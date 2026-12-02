@@ -652,9 +652,16 @@ class Runner:
         # a group without its list of stocks is named in the run's status (the admin page), not passed over in silence
         if empty and not last_error:
             last_error = "No list of stocks for " + ", ".join(GROUPS[g]["name"] for g in empty)
+        # (acc113, LIVE20-038) the day's stored closes against the exchange's official close file, India only: a mismatch is an alert in Admin
+        close_check = None
+        if region == "IN" and bases:
+            try:
+                close_check = official_close.verify_stored(last_trading(region, through), {s_: b[0] for s_, b in bases.items()})
+            except Exception as e:      # the check never costs the run
+                print("breadth close check:", str(e)[:120])
         _set_status(region, ran_at=_now(), as_of=as_of, stocks=len(by_stock), loaded=loaded, failed=failed,
                     last_error=last_error, full=full, scan_seconds=round(scan_secs, 2), no_members=[GROUPS[g]["name"] for g in empty],
-                    scan_stocks=sum(len(v) for v in scans.values()))
+                    scan_stocks=sum(len(v) for v in scans.values()), close_check=close_check)
         if self.after:                  # the alerts on these groups, now their new day is stored
             try:
                 self.after(region, groups, now)

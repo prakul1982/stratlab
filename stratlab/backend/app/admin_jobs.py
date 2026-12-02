@@ -52,6 +52,11 @@ def plain_error(text: str | None) -> str | None:
     return plain
 
 
+def official_close_tol() -> float:
+    from . import official_close
+    return official_close.CLOSE_TOL * 100
+
+
 HOLIDAYS_ENOUGH = 30          # days of holidays on file that keep a failed read of the exchange's list a Check (R13-012)
 
 
@@ -333,11 +338,22 @@ def rows() -> list[dict]:
         log = [f"{r}: {v.get('loaded', 0)} stocks read, prices to {v.get('as_of')}" + (f", {v['failed']} failed" if v.get("failed") else "") for r, v in ok.items()]
         log += [f"{r}: trend scans of {v['scan_stocks']} stocks took {v['scan_seconds']} s" for r, v in ok.items() if v.get("scan_stocks")]
         err = "; ".join(f"{r}: {v.get('last_error')}" for r, v in failed if v.get("last_error")) or None
+        # (acc113, LIVE20-038) the stored closes against the exchange's official close file: what differs is a Check, named
+        checks = {r: v["close_check"] for r, v in ok.items() if isinstance(v.get("close_check"), dict)}
+        for r, c in checks.items():
+            if c.get("pending"):
+                log.append(f"{r}: stored closes not yet checked against the exchange's official close (the file isn't stored yet)")
+            else:
+                log.append(f"{r}: {c['checked']} stored closes of {c['day']} checked against the official close, {c['mismatched']} differ")
+        alert = next((c for c in checks.values() if c.get("alert")), None)
+        warn = (f"{alert['mismatched']} of {alert['checked']} stored closes of {alert['day']} differ from the exchange's official close by more than "
+                f"{official_close_tol():g}%, worst " + ", ".join(f"{w['symbol']} {w['stored']:,.2f} against {w['official']:,.2f}" for w in alert["worst"][:3])) if alert else None
         return _row("breadth", "Market breadth", f"India about 6:30 PM IST, US about {m.breadth.due_label('US').replace(' ET', '')} New York time, on trading days",
                     max((v["ran_at"] for v in ok.values()), default=None), err, log,
                     [{"label": "Run India", "path": "/admin/breadth/run?region=IN&full=true"}, {"label": "Run US", "path": "/admin/breadth/run?region=US&full=true"}],
                     running=m.breadth_runner.running, started=m.breadth_runner.started_at,
-                    note="The first run reads two years of prices: a few minutes for the US, 20 to 25 minutes for India (it needs the day's broker login).")
+                    note="The first run reads two years of prices: a few minutes for the US, 20 to 25 minutes for India (it needs the day's broker login).",
+                    check=warn)
     add("Market breadth", breadth)
     add("Intraday breadth rounds", lambda: breadth_live_row(m.breadth_live.status(), m.breadth_live_job.status))
 

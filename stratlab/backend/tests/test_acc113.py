@@ -144,3 +144,35 @@ def test_a_large_companys_revenue_growth_beyond_50_percent_needs_the_annual_figu
         assert routes._metric(routes.yoy_confirmed("US", small), "Revenue YoY")         # not a large company: as it is
     finally:
         routes.public_facts = old
+
+
+def test_stored_closes_are_checked_against_the_official_close_and_mismatches_alert():      # LIVE20-038
+    from app import admin_jobs, official_close
+    official = {"ICICIBANK": 1349.0, "TCS": 2076.0, "INFY": 1500.0, "A": 10.0, "B": 10.0, "C": 10.0, "D": 10.0}
+    stored = {"ICICIBANK": 1650.0, "TCS": 2077.0, "INFY": 1500.0, "A": 11.0, "B": 9.0, "C": 12.0, "D": 8.0}
+    got = official_close.compare_closes("2026-12-01", stored, official)
+    assert got["checked"] == 7 and got["mismatched"] == 5 and got["alert"] is True and got["worst"][0]["symbol"] == "ICICIBANK"
+    assert official_close.compare_closes("2026-12-01", {"TCS": 2077.0}, official)["mismatched"] == 0       # 0.05%: the official close's own basis
+    pending = official_close.compare_closes("2026-12-01", stored, None)
+    assert pending["pending"] and not pending["alert"]
+    wide = {f"S{i}": 100.0 for i in range(2000)}
+    one_off = official_close.compare_closes("2026-12-01", {**wide, "S1": 150.0}, wide)
+    assert one_off["mismatched"] == 1 and one_off["alert"] is False                                           # one in two thousand is not an alert
+
+
+def test_the_breadth_job_row_says_when_closes_differ_from_the_official_file():
+    from app import admin_jobs
+    from types import SimpleNamespace
+    st = {"IN": {"ran_at": "2026-12-01T13:00:00+00:00", "as_of": "2026-12-01", "loaded": 10, "close_check": {
+        "day": "2026-12-01", "checked": 100, "mismatched": 9, "alert": True, "pending": False,
+        "worst": [{"symbol": "ICICIBANK", "stored": 1650.0, "official": 1349.0, "pct": 22.3}]}}}
+    m = SimpleNamespace(breadth=SimpleNamespace(status=lambda: st, due_label=lambda r: "4:35 PM ET"),
+                        breadth_runner=SimpleNamespace(running=None, started_at=None))
+    import app.admin_jobs as aj
+    old = aj._m
+    try:
+        aj._m = lambda: m
+        row = next(r for r in aj.rows() if r["id"] == "breadth")
+    finally:
+        aj._m = old
+    assert row["state"] == "warn" and "ICICIBANK 1,650.00 against 1,349.00" in row["error"]
