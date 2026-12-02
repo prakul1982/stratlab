@@ -15,6 +15,8 @@ import html
 from collections import Counter
 import json
 import re
+import threading
+import time
 from datetime import datetime, timezone
 from urllib.parse import quote
 
@@ -672,6 +674,40 @@ def sitemap_rows(site: str) -> list[tuple[str, str | None]]:
     return out
 
 
+THEMES_OF_FOR = 3600             # seo102: how long the company-to-theme links are kept before they are worked out again
+_THEMES_OF: dict = {}            # region -> (worked out at, {symbol: [(theme page, theme name, layer)]})
+_THEMES_OF_LOCK = threading.Lock()
+
+
+def themes_of(region: str) -> dict[str, list[tuple[str, str, str]]]:
+    """seo102: {page symbol: [(theme page address, theme name, layer name)]} for every theme page offered to search engines (indexable)
+    that lists the company in a layer (its checked companies, share.theme_layers, which every such page lists), so a company's page
+    links to the themes it is in. From the stored entries only, worked out at most once an hour per market (a few KB kept)."""
+    now = time.time()
+    hit = _THEMES_OF.get(region)
+    if hit and now - hit[0] < THEMES_OF_FOR:
+        return hit[1]
+    with _THEMES_OF_LOCK:
+        hit = _THEMES_OF.get(region)
+        if hit and now - hit[0] < THEMES_OF_FOR:
+            return hit[1]
+        known = stock_pages.companies(region)
+        out: dict[str, list[tuple[str, str, str]]] = {}
+        for x in entries(region):
+            p = payload(x)
+            layers = theme_layers(p) if p else []
+            if len(layers) < MIN_LAYERS or len({c["ticker"] for v in layers for c in v["companies"]}) < MIN_MEMBERS:
+                continue
+            label, href = short_label(x["label"]), path(x["region"], x["slug"])
+            for v in layers:
+                for c in v["companies"]:
+                    sym = str(c.get("ticker") or "")
+                    if sym in known and not any(h == href for h, _l, _n in out.get(sym, [])):
+                        out.setdefault(sym, []).append((href, label, v["name"]))
+        _THEMES_OF[region] = (time.time(), out)
+        return out
+
+
 def latest_day() -> str:
     return max((datetime.fromtimestamp(float(x["at"]), timezone.utc).date().isoformat() for x in entries() if x.get("at")), default="")
 
@@ -717,7 +753,7 @@ def render(v: dict) -> str:
             + (f"; {v['prices_older']} compan{'y' if v['prices_older'] == 1 else 'ies'} at an earlier close"
                if v.get("prices") and v.get("prices_older") else "") + "</p>")
     # conv101 (P2, funnel 27 Nov: the only call to action sat 91% of the way down, under 180 company cards on a phone): what signing up opens and
-    # what the theme's deck holds, at the top. The deck itself is on Basic and Pro (plans.PLANS decks_per_month; Free gets the sample deck), so
+    # what the theme's deck holds, at the top. The deck itself: Free one theme PDF a month, marked; Basic and Pro more (plans.PLANS decks_per_month, DECK_RULES), so
     # the page offers the free sample to look at, never the theme's own deck as free
     n_layers = len(v["layers"])
     outline = ["Cover and the theme at a glance", f"The value chain: {n_layers} layer{'' if n_layers == 1 else 's'}, as a chart and a table"]
@@ -731,8 +767,8 @@ def render(v: dict) -> str:
              f'<a class="btn ghost" href="{e(site)}/sample-deck">Preview a theme deck, no sign-in</a></div>'
              f'<details class="how" data-deck-preview><summary>What the {e(label)} slide deck holds</summary><ol>'
              + "".join(f"<li>{e(x)}</li>" for x in outline)
-             + f'</ol><p class="muted small">Slide decks are on Basic and Pro. A free account can open the theme itself and download '
-             f'<a href="{e(site)}/sample-deck">the sample deck</a>.</p></details></section>')
+             + f'</ol><p class="muted small">A free account makes one theme deck a month as a PDF, marked "Made with StratLab"; Basic and Pro make '
+             f'more, as PDF or PowerPoint. Anyone can download <a href="{e(site)}/sample-deck">the sample deck</a>.</p></details></section>')
     if v.get("older"):             # r66e (LIVE12A-001): a theme shown from its read under an earlier version of the checks says so
         body += ('<p class="note" data-older>' + e(OLDER_LINE + (" " + RECHECKING_LINE if v.get("rechecking") else "")) + "</p>")
     if v.get("evidence"):          # e54: the companies by what their place rests on, adding up to those shown

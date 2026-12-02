@@ -22,6 +22,7 @@ _web = os.environ.get("E2E_WEB_PORT", "5599")
 os.environ.setdefault("AUTOFIX", "0")      # no self-healing sweep re-running jobs under the browser tests
 os.environ.setdefault("THEME_AUTO_POST", "0")     # no hidden blog post drafted beside the browser tests' theme reads
 os.environ.setdefault("THEME_DESCRIBE_MORE", "0")  # no background description read beside the browser tests' theme views
+os.environ["SOCIAL_OFFLINE"] = "1"                 # social103: the fake world never calls X or LinkedIn (app/social.py refuses)
 os.environ.setdefault("FRONTEND_ORIGIN", f"http://127.0.0.1:{_web},http://localhost:{_web}")   # the browser tests' page
 from tests import e2e_clock  # noqa: E402
 # the world's fixed moment (tests/e2e_clock.py), set before the app reads any time. Only when run as the server: a test
@@ -41,6 +42,10 @@ LOSS = "ORIONPOLY"      # the made-up company with loss years (tests/fake_fundam
 def build():
     mp = pytest.MonkeyPatch()
     w = world.build(mp)
+    # the world is a server that has been up a while (its jobs' records are the build's own), past the first hour after a restart that
+    # Admin's checks wait out (ops104)
+    from app import job_status
+    mp.setattr(job_status, "STARTED", time.time() - 2 * job_status.RESTART_GRACE)
     from app import guard
     for limit in ("PER_MINUTE_USER", "PER_MINUTE_ANON", "PER_MINUTE_ADDRESS"):   # the sweep opens hundreds of pages a minute as one user
         mp.setattr(guard, limit, 100_000)

@@ -7,8 +7,9 @@ went here (record), and Admin shows one row a source with the truth and a plain 
   - a good answer after a failure clears the row at once: a source is never shown broken after its next good read;
   - one failed read, or a short run of them, is a source not answering for a moment: "Retrying", not a warning (it is asked again by
     itself, and pages use their last good copy meanwhile);
-  - a source that keeps failing (FAILS_LASTING reads in a row over LASTING_AFTER) is a Check, and one with no good answer for a day a
-    Problem, said with what it holds up and that nothing in Admin fixes it, unless it is one only the owner can fix (the email service, the
+  - a source that keeps failing (FAILS_LASTING reads in a row over LASTING_AFTER) is a Check, and one whose reads failed for a day a
+    Problem (both spans run to the last failed read, not to now: a source nobody asks over a weekend or since a restart is not failing
+    meanwhile, ops104), said with what it holds up and that nothing in Admin fixes it, unless it is one only the owner can fix (the email service, the
     payment keys), which then says exactly what to do and goes to Needs your attention;
   - a file served by another host after the first refused (the archive's mirrors) is OK, with a note naming both hosts.
 
@@ -45,6 +46,9 @@ KNOWN: dict[str, tuple[str, str, bool, str]] = {
     "sec": ("The SEC (EDGAR)", "US company figures and filings", False, "/admin/data"),
     "mail": ("Email service", "alert emails, newsletters and sign-in links", True, "/admin/system"),
     "payments": ("Razorpay", "subscriptions and payment events", True, "/admin/money"),
+    # social103: the daily theme post; a post that fails its one retry is the owner's to look at (a sign-in turned down, a key)
+    "x": ("X (daily post)", "the daily theme post on X", True, "/admin/social"),
+    "linkedin": ("LinkedIn (daily post)", "the daily theme post on LinkedIn", True, "/admin/social"),
 }
 # a research source's own name (intel.net.Source.name) -> its key here
 NAMES = {"The SEC": "sec"}
@@ -191,6 +195,11 @@ def owner_action(k: str, error: str | None) -> str:
         if re.search(r"\b(401|403)\b|authentication|unauthori|invalid|key", e):
             return "Razorpay turned the server's keys down: check RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in Railway, then press Check payments setup in Admin → Money."
         return "Press Check payments setup in Admin → Money: it says what Razorpay answers."
+    if k in ("x", "linkedin"):
+        name = "X" if k == "x" else "LinkedIn"
+        if re.search(r"\b(401|403)\b|turned the stored sign-in down|run out|reconnect|connect", e):
+            return f"Open Admin → Social and press Connect {name} again, then Post now to check."
+        return f"Open Admin → Social: the last posts say what {name} answered; Post now tries again."
     return "Open Admin to see what failed."
 
 
@@ -204,7 +213,8 @@ def judge(k: str, row: dict, now: float | None = None) -> dict:
             "error": row.get("error") if fail_at else None, "fails": fails, "before_restart": bool(row.get("before_restart")),
             "owner": False, "action": None}
     if not ok_at and not fail_at:
-        idle = {"mail": "No email sent since the server started.",
+        idle = {"mail": "No email sent since the server started.", "x": "No post sent since the server started.",
+                "linkedin": "No post sent since the server started.",
                 "payments": "Not read since the server started: Money's lists, the setup check and Razorpay's payment events read it."}
         return {**base, "state": "ok", "word": "Not asked yet", "detail": idle.get(k, "Not asked since the server started; it is read when a page or job needs it.")}
     failing = bool(fail_at) and (not ok_at or fail_at > ok_at) and fails > 0
@@ -227,12 +237,15 @@ def judge(k: str, row: dict, now: float | None = None) -> dict:
                     "detail": f"Failing since {_clock(since)}, {fails} tries in a row: {why}.{good} {action}"}
         return {**base, "state": "ok", "word": "Retrying",
                 "detail": f"One try failed at {_clock(fail_at)}: {why}. The next one is tried by itself; you are told here if it fails again.{good}"}
-    down_for = now - (ok_at or since)
+    # how long it is known to have failed: from the last good answer (or the first failure) to the LAST FAILURE, not to now (ops104): a
+    # source no job asks over a weekend, a holiday or since a restart is not failing all that time, so its row stays what the reads showed
+    # (Admin turned a Friday evening's two refusals into "Down" by Saturday evening without one more read)
+    down_for = fail_at - (ok_at or since)
     if down_for >= DOWN_AFTER:
         return {**base, "state": "bad", "word": "Down",
                 "detail": f"No good answer for {_span(down_for)}: {why} ({fails} tries in a row).{good} Pages that need it show their last good copy. "
                           "This is the source's side (it turns the server away or doesn't answer); nothing in Admin fixes it, and StratLab keeps asking."}
-    if fails >= FAILS_LASTING and now - since >= LASTING_AFTER:
+    if fails >= FAILS_LASTING and fail_at - since >= LASTING_AFTER:
         return {**base, "state": "warn", "word": "Not answering",
                 "detail": f"Not answering since {_clock(since)}: {why} ({fails} tries in a row).{good} StratLab keeps asking and uses its last good copy "
                           "meanwhile; nothing for you to do."}
@@ -245,8 +258,17 @@ def rows(now: float | None = None) -> list[dict]:
     _load()
     with _lock:
         st = {k: dict(v) for k, v in _st.items()}
-    order = list(KNOWN) + sorted((k for k in st if k not in KNOWN), key=lambda k: str(st[k].get("label") or k).lower())
+    order = [k for k in KNOWN if k != "x" or _x_on()] + sorted((k for k in st if k not in KNOWN), key=lambda k: str(st[k].get("label") or k).lower())
     return [judge(k, st.get(k, {}), now) for k in order]
+
+
+def _x_on() -> bool:
+    """X's daily post row only while X posting is turned on (SOCIAL_X; social103: LinkedIn only for now)."""
+    try:
+        from .config import settings
+        return bool(getattr(settings, "SOCIAL_X", False))
+    except Exception:
+        return False
 
 
 def watch(name: str, fn, label: str | None = None):

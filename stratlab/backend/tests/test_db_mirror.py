@@ -113,11 +113,12 @@ def test_a_stale_copy_is_served_while_one_background_read_runs(fake, monkeypatch
     real = db._all_from_db
     started, go, calls = threading.Event(), threading.Event(), []
 
-    def slow(prefix, page=1000):
+    # (ops104: the mirror's read passes the copy it holds as `reuse`; the stand-in takes it and passes it on)
+    def slow(prefix, page=1000, reuse=None):
         calls.append(prefix)
         started.set()
         go.wait(2)
-        return real(prefix, page)
+        return real(prefix, page, reuse)
     monkeypatch.setattr(db, "_all_from_db", slow)
     assert db.get_setting("stocks:page:IN:A") == "1"          # served from the old copy at once
     started.wait(2)
@@ -155,7 +156,7 @@ def test_one_key_before_any_copy_is_read_alone(fake, monkeypatch):
     fake.reads = 0
     called = []
     real = db._all_from_db
-    monkeypatch.setattr(db, "_all_from_db", lambda prefix, page=1000: called.append(prefix) or real(prefix, page))
+    monkeypatch.setattr(db, "_all_from_db", lambda prefix, page=1000, reuse=None: called.append(prefix) or real(prefix, page, reuse))   # (ops104: takes `reuse`)
     assert db.get_setting("stocks:page:IN:BBB") == "BBB"
     assert db.get_setting("stocks:page:IN:NONE") is None
     assert called == [] and fake.reads == 2                  # two single-key reads, no full read
@@ -176,7 +177,7 @@ def test_reload_mirror_keeps_serving_the_copy_and_reads_again(fake, monkeypatch)
     fake.reads = 0
     gate = threading.Event()
     real = db._all_from_db
-    monkeypatch.setattr(db, "_all_from_db", lambda p, page=1000: (gate.wait(2), real(p, page))[1])
+    monkeypatch.setattr(db, "_all_from_db", lambda p, page=1000, reuse=None: (gate.wait(2), real(p, page, reuse))[1])   # (ops104: takes `reuse`)
     db.reload_mirror()
     assert db.get_setting("stocks:page:IN:A") == "1"          # not thrown away
     gate.set()
@@ -190,8 +191,9 @@ def test_a_write_during_the_full_read_is_not_lost(fake, monkeypatch):
     real = db._all_from_db
     started, go = threading.Event(), threading.Event()
 
-    def slow(prefix, page=1000):
-        rows = real(prefix, page)                    # the read sees the database before the write below
+    # (ops104: the mirror's read passes the copy it holds as `reuse`; the stand-in takes it and passes it on)
+    def slow(prefix, page=1000, reuse=None):
+        rows = real(prefix, page, reuse)             # the read sees the database before the write below
         started.set()
         go.wait(5)
         return rows

@@ -38,7 +38,9 @@ from . import holdings, holdings_file, instrument_kinds, money_calendar, quote_s
 from . import autofix
 from . import product_analytics  # noqa: E402  (conv101: sign-up and checkout events from the server)
 from . import guest_try  # noqa: E402  (conv101: try one idea without signing in)
+from . import social
 from . import money_mf
+from . import offers  # noqa: E402  (price102: founding-member and student prices)
 from . import money_mf_nav
 from . import money_mf_ter
 from . import money_mf_behaviour
@@ -131,6 +133,7 @@ from .models import BreadthAlertReq, DeleteMyDataReq
 from .models import CorpActionReq, TaxFmvReq, TaxImportReq, TaxInputsReq
 from .models import (AdminPlanReq, AIReq, EmailPrefsReq, FirstStepsReq, NewsletterReq, OnboardingReq, AuditReq, MarketAuditReq, PricesReq, SellerReq, BillingDetailsReq, HolidaysReq, ModerateReq, PromoReq, ReportReq, ScanAlertReq, ScanReq, CustomScanReq, ScreenRunReq, ScreenSaveReq, StockAlertReq, IdeasReq, LibraryReq, PlanInterestReq, PrefsReq, PushReq, ImportReq, AlertsReq, TelegramCodeReq, ExperimentReq, LiveStartReq, NotebookReq, SaveStrategyReq,
                      Strategy, SubscribeReq, VerifyReq, ViewAsReq)
+from .models import OfferPlansReq, StudentDecisionReq, StudentReq
 from .plans import holdings_limit
 from . import money_networth
 from .plans import networth_items
@@ -138,7 +141,7 @@ from .plans import FEATURE_PLAN, PLANS, allows, offer_state, promo_active, promo
 from .plans import stock_alerts as stock_alert_limit
 from .plans import access_plan, ai_reads_per_day, bigger_plan, free_basic_until, screens as screens_limit
 from .plans import decks as decks_limit, deepdives as deepdives_limit, payments_live  # noqa: F401  (tests set main.payments_live)
-from .plans import limit_message as plan_limit_message, limit_of, not_on_plan, allows_for, free_change_notice
+from .plans import limit_message as plan_limit_message, limit_of, not_on_plan, allows_for, free_change_notice, deck_refusal, deck_rules
 
 kite = KiteService()
 hub = TickHub(kite)
@@ -486,6 +489,7 @@ def start_jobs():
     _start("ai_providers.job", ai_providers.job.start)          # measures the AI models every 6 hours
     _start("memory-janitor", lambda: threading.Thread(target=memguard.janitor, daemon=True, name="memory-janitor").start())   # expired cache entries out, the heap trimmed (MEM-001)
     _start("theme_recheck.job", _theme_recheck_start)     # r66e: every stored theme checked again after a version change, one at a time
+    _start("social.job", social.job.start)           # social103: X and LinkedIn's daily theme post, once a day when switched on
     _start("autofix", lambda: threading.Thread(target=autofix.loop, daemon=True, name="autofix").start())   # self-healing: retries what failed, emails the owner only when that fails (owner, 4 Nov)
 
 
@@ -505,6 +509,7 @@ app.include_router(research_routes.router)
 from . import sample_deck  # noqa: E402  (FREE-TIER: the public sample deck, /pricing/sample-deck)
 app.include_router(sample_deck.router)
 app.include_router(money_mf.router)          # /money/mutual-funds
+app.include_router(social.router)            # /admin/social: X and LinkedIn's daily theme post (social103)
 app.include_router(feedback.router)          # /feedback from anyone, /admin/feedback the inbox (owner, 4 Nov)
 app.include_router(money_mf_ter.router)      # /money/mutual-funds/costs
 app.include_router(money_mf_ter.admin_router)  # /admin/ter
@@ -699,7 +704,6 @@ app.add_middleware(HeavyGate, routes=UPLOADS, slots_env="UPLOAD_SLOTS")   # file
 app.add_middleware(Guard)   # size cap, rate limit, security headers; inside CORS so its replies stay readable
 app.add_middleware(CORSMiddleware, allow_origins=settings.FRONTEND_ORIGINS,
                    allow_methods=["*"], allow_headers=["*"], max_age=7200)   # a browser asks before each call only every 2 h, not 10 min
-app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=6)   # outermost: JSON and pages go compressed (a chart is 5x smaller)
 
 
 HEAD_PATHS = re.compile(r"^/(?:stocks(?:/.*)?|blog(?:/.*)?|themes(?:/.*)?|r/[^/]+|embed/.+|status|sample-deck|sitemap\.xml|sitemaps/[^/]+|robots\.txt)$")
@@ -732,6 +736,70 @@ class HeadAsGet:
         await self.app({**scope, "method": "GET"}, receive, drop_body)
 
 
+# seo102: an ETag on every public page, sitemap and robots.txt, and 304 Not Modified when the asker already holds that copy
+# (If-None-Match), so a crawler re-reading 13,000 company pages spends its visit on the pages that changed (Search Console:
+# "Discovered, currently not indexed"); the tag is of the page as the server writes it, before compression (weak: W/)
+CONDITIONAL_TYPES = (b"text/html", b"application/xml", b"text/xml", b"text/plain")
+
+
+def etag_of(body: bytes) -> str:
+    return 'W/"' + hashlib.sha1(body).hexdigest()[:20] + '"'
+
+
+def etag_matches(header: str | None, tag: str) -> bool:
+    """Whether an If-None-Match header names `tag` (weak comparison, RFC 9110 13.1.2), or is "*"."""
+    if not header:
+        return False
+    want = tag.removeprefix("W/")
+    return any(t.strip() == "*" or t.strip().removeprefix("W/") == want for t in header.split(","))
+
+
+class Conditional:
+    """Plain ASGI, for GET on a public page (HEAD_PATHS): a 200 HTML, XML or text answer is sent with its ETag, or as an empty 304 with
+    the same headers when the request's If-None-Match names it. Anything else (another status or type, a cookie, no-store, a tag
+    already set) passes through untouched."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or scope["method"] != "GET" or not HEAD_PATHS.match(scope["path"]):
+            return await self.app(scope, receive, send)
+        asked = next((v.decode("latin-1") for k, v in scope.get("headers") or [] if k == b"if-none-match"), None)
+        start: dict = {}
+        chunks: list[bytes] = []
+        through = False
+
+        async def hold(message):
+            nonlocal through
+            if message["type"] == "http.response.start":
+                heads = {k.lower(): v for k, v in message.get("headers") or []}
+                if (message.get("status") != 200 or not heads.get(b"content-type", b"").startswith(CONDITIONAL_TYPES)
+                        or b"set-cookie" in heads or b"etag" in heads or b"no-store" in heads.get(b"cache-control", b"")):
+                    through = True
+                    return await send(message)
+                start.update(message)
+                return
+            if message["type"] != "http.response.body" or through:
+                return await send(message)
+            chunks.append(message.get("body") or b"")
+            if message.get("more_body"):
+                return
+            body = b"".join(chunks)
+            tag = etag_of(body)
+            headers = [(k, v) for k, v in start.get("headers") or [] if k.lower() != b"etag"] + [(b"etag", tag.encode())]
+            if etag_matches(asked, tag):
+                kept = [(k, v) for k, v in headers if k.lower() not in (b"content-length", b"content-type")]
+                await send({"type": "http.response.start", "status": 304, "headers": kept})
+                return await send({"type": "http.response.body", "body": b""})
+            await send({**start, "headers": headers})
+            await send({"type": "http.response.body", "body": body})
+
+        await self.app(scope, receive, hold)
+
+
+app.add_middleware(Conditional)   # inside the compression: the tag is of the page itself, whatever encoding it goes out in
+app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=6)   # JSON and pages go compressed (a chart is 5x smaller)
 app.add_middleware(HeadAsGet)     # outside even the compression, so HEAD sees what GET sends
 
 
@@ -1014,6 +1082,74 @@ class CurrencyPlansReq(BaseModel):
     currencies: list[str] = Field(default_factory=lambda: ["USD", "EUR", "GBP"], max_length=5)
 
 
+@app.get("/admin/offers")
+def admin_offers(_=Depends(admin.admin_profile)):
+    """price102: the founding-member offer (its plans, deadline, paying customers against the 100, why it is closed) and the student
+    requests."""
+    return offers.admin_view()
+
+
+@app.put("/admin/offers/plans")
+def admin_offer_plans(req: OfferPlansReq, who=Depends(admin.admin_profile)):
+    """price102: the founding-member and student Razorpay plan IDs, pasted from the Razorpay dashboard (a blank one clears it)."""
+    try:
+        offers.save_plan_ids(req.model_dump(exclude_unset=True))
+    except ValueError as e:
+        err(400, "bad_plan_id", str(e))
+    log.info("admin %s: offer plans %s", who.get("email"), sorted(req.model_dump(exclude_unset=True)))
+    return offers.admin_view()
+
+
+@app.post("/admin/offers/razorpay-plans")
+def admin_make_offer_plans(who=Depends(admin.admin_profile)):
+    """price102: make the three offer plans at Razorpay with the app's own key, in rupees, every year (as "Make the currency plans" does),
+    and store their IDs. A plan already set is kept. Pressed by the owner in Admin → Prices; nothing calls it by itself."""
+    made, error, have = {}, None, offers.plan_ids()
+    for field in offers.FIELDS:
+        if have[field]:
+            continue
+        plan = field.split("_")[1]
+        kind = "founding member" if field.startswith("founding") else "student"
+        try:
+            got = billing.client().plan.create({
+                "period": "yearly", "interval": 1,
+                "item": {"name": f"StratLab {plan.title()} ({kind}, yearly)", "amount": offers.AMOUNT[field] * 100, "currency": "INR",
+                         "description": f"StratLab {plan.title()} plan, billed yearly, {kind} price"},
+                "notes": {"plan": plan, "period": "year", "currency": "INR", "offer": field.split("_")[0]}})
+            made[field] = got["id"]
+        except Exception as e:
+            error = public_text(str(e))[:200]
+            break
+    if made:
+        offers.save_plan_ids(made)
+    log.info("admin %s: offer plans made %s", who.get("email"), sorted(made))
+    return {"made": made, **({"error": error} if error else {}), **offers.admin_view()}
+
+
+@app.post("/admin/students/{user_id}")
+def admin_student_decision(user_id: str, req: StudentDecisionReq, who=Depends(admin.admin_profile)):
+    """price102: approve a student's request at the student price ("price") or with Basic for a year given by hand ("grant"), or turn it down."""
+    try:
+        row = offers.decide(user_id, req.decision, who.get("email"))
+    except LookupError as e:
+        err(404, "no_request", str(e))
+    except ValueError as e:
+        err(400, "bad_decision", str(e))
+    log.info("admin %s: student %s %s", who.get("email"), user_id, req.decision)
+    return {"request": row, "students": offers.requests()}
+
+
+@app.post("/student/apply")
+def student_apply(req: StudentReq, profile=Depends(current_profile)):
+    """price102 (GTM P3): ask for the student price of Basic (₹2,499 a year). The owner checks the college email or ID note by hand."""
+    throttle(profile, "student_apply", 3, 3600, "That's a lot of requests in an hour. Try again later.")
+    try:
+        offers.apply(profile, req.college, req.college_email, req.note)
+    except ValueError as e:
+        err(400, "bad_request", str(e))
+    return {"student": offers.student_public(profile["id"])}
+
+
 @app.post("/admin/prices/razorpay-plans")
 def admin_make_currency_plans(req: CurrencyPlansReq, who=Depends(admin.admin_profile)):
     """Make the Razorpay plans that let a currency be charged in that currency at its fixed price (the owner, 25 Oct:
@@ -1058,7 +1194,8 @@ def me(profile=Depends(current_profile)):
     uid = profile["id"]
     # the person's settings read below one by one, in one database call (R11E: 11 to 18 round trips on a cold /me)
     db.prefetch_settings([alerts.ALERT_OFF + uid, daily_report.PREFS + uid, holdings.KEY + uid, user_data.WATCHLIST + uid,
-                          push.KEYS, feedback.NOTE_KEY + uid, admin.TEST_ACCOUNTS])       # (conv101: the test accounts, for `internal`)
+                          push.KEYS, feedback.NOTE_KEY + uid, admin.TEST_ACCOUNTS,       # (conv101: the test accounts, for `internal`)
+                          offers.STUDENT_KEY + uid])                                     # (price102: the person's student request)
     try:
         lifecycle.seen(profile)       # remembers the visit; welcomes a brand-new account
     except Exception as e:
@@ -1118,6 +1255,8 @@ def me(profile=Depends(current_profile)):
         "data_note": data_note(),
         "billing_enabled": billing.enabled(), "yearly_enabled": billing.yearly_enabled(), "plans": public_plans(),
         "offer": offer_state(promo=not seen),
+        # price102: the person's student request and, once approved at it, the price their Basic yearly checkout is at
+        "student": None if seen else offers.student_public(uid),
         "onboarding": onboarding_of(profile["id"]),
         "notes": feedback.notes_for(uid),          # one-line notes for the person: a figure they reported was fixed
         "established": established_of(profile["id"]),
@@ -3435,8 +3574,11 @@ def check_deep(profile, kind: str, sym: str, region: str, mark: str | None = Non
                                        "deep dives", monthly=True, after="Companies you've already opened this month still open."), "deepdive_limit")
         # a deck is a company's or a theme's: its PDF and its PowerPoint count as one, so those still download (DP1-026); a company's and
         # a theme's decks share the month's count (EXPORT)
+        # price102: Free's one deck is a theme's PDF (plans.DECK_RULES), so its words name no PowerPoint
+        pdf_only = "pptx" not in deck_rules(profile)["formats"]
         upgrade(plan_limit_message(profile["_plan"], key, f"You've made {limit} slide deck{'' if limit == 1 else 's'} this month", "decks", monthly=True,
-                                   after="A company's or a theme's PDF and PowerPoint count as one deck, so a deck you've already made this "
+                                   after="The theme deck you've already made this month still downloads." if pdf_only else
+                                         "A company's or a theme's PDF and PowerPoint count as one deck, so a deck you've already made this "
                                          "month still downloads in either format."), "deck_limit")
     return mark
 
@@ -4701,6 +4843,9 @@ def deep_dive_deck(symbol: str, region: str = "IN", format: str = "pptx", profil
     region = deep_region(region)
     sym = deep_symbol(symbol, region)
     base = deep_base(sym, region)
+    # price102: Free's one deck a month is a theme's PDF; a company's deck is Basic's (plans.DECK_RULES), refused before anything counts
+    if why := deck_refusal(profile, "company", "pdf" if format == "pdf" else "pptx"):
+        upgrade(why, "deck_limit")
     marks = {k: check_deep(profile, k, sym, region) for k in ("deepdive", "deck")}   # both limits before either counts
     for k, mark in marks.items():
         if mark:
@@ -5650,7 +5795,7 @@ def stock_page_slash(region: str, symbol: str):
 
 
 @app.get("/stocks/{region}/{symbol}", response_class=HTMLResponse)
-def stock_page(region: str, symbol: str, ref: str | None = None):
+def stock_page(request: Request, region: str, symbol: str, ref: str | None = None):
     """A listed company's public page: facts only, built from stored or cheap data, never AI. Opened from a shared
     card, `ref` is the sharer's invite code, and the page's links into the app carry it."""
     r = stock_pages.REGIONS.get(region.lower())
@@ -5664,6 +5809,7 @@ def stock_page(region: str, symbol: str, ref: str | None = None):
     ref = ref if ref and referrals.CODE.match(ref) else None
     if region != region.lower() or symbol != sym:          # one address per company
         return RedirectResponse(stock_pages.path(r, sym) + (f"?ref={ref}" if ref else ""), status_code=301)
+    seen = stock_pages.crawler_visit(request.headers.get("user-agent"))     # seo102: a crawler isn't kept waiting for a rebuild
     try:
         page, stored = stock_page_store.served(r, sym, co)
     except stock_pages.Busy:
@@ -5671,6 +5817,8 @@ def stock_page(region: str, symbol: str, ref: str | None = None):
         # crawlers, and never cached
         return HTMLResponse(stock_pages.busy_page(r, sym, co.get("name")), status_code=503,
                             headers={"Retry-After": "600", "Cache-Control": "no-store"})
+    finally:
+        stock_pages._crawler_visit.reset(seen)
     if stored.get("not_company"):
         return HTMLResponse(page, status_code=404)             # a fund or a note: no company page (R6V-001)
     if r == "IN":                           # the surveillance lists change daily, so they're added as the page is sent
@@ -6775,7 +6923,14 @@ def subscribe(req: SubscribeReq, profile=Depends(current_profile), x_analytics: 
     throttle(profile, "subscribe", 5, 60, "That's a lot of checkouts in a minute. Try again in a minute.")
     throttle(profile, "subscribe_day", 20, 86400, "You've started a lot of checkouts today. Try again tomorrow.")
     try:
-        out = billing.create_subscription(profile, req.plan, req.period, req.currency)
+        # price102: the offer the page showed, when it said one (older pages send none and are charged what checkout charges)
+        extra = {"expect_offer": req.offer} if "offer" in req.model_fields_set else {}
+        out = billing.create_subscription(profile, req.plan, req.period, req.currency, **extra)
+    except offers.OfferChanged as e:
+        now = e.args[0] if e.args else None
+        err(409, "price_changed", "The price changed just now: " + ("the founding-member price has ended" if req.offer == "founding" and not now
+                                                                    else "this plan has another price for you now")
+            + ". Check the amount on the plan again, then subscribe.")
     except ValueError as e:
         err(503, "billing_offline", str(e))
     except rz_errors.BadRequestError as e:
@@ -7021,7 +7176,17 @@ def server_status() -> dict:
             # new Help & feedback reports, for "Needs your attention"
             "feedback_new": feedback.new_count(),
             # each outside source's last good answer and last failure, with a plain verdict (admin100: the archive's refusals had no row)
-            "sources": source_health_rows()}
+            "sources": source_health_rows(),
+            # social103: X and LinkedIn's daily post: connected, on, LinkedIn's sign-in end, a post that failed both tries (Needs your attention)
+            "social": social_rows()}
+
+
+def social_rows() -> list:
+    try:
+        return social.summary()
+    except Exception as e:                  # Overview shows the rest without it
+        print("social rows:", str(e)[:120])
+        return []
 
 
 def source_health_rows() -> list:
@@ -7876,7 +8041,9 @@ PLATFORM_RUN = "platform-check-run"
 PLATFORM_BUILD_RUN = "platform-check-build"
 PLATFORM_RECHECK_RUN = "platform-check-again"
 PLATFORM_RECHECK = timedelta(hours=1)             # a check that failed in an automatic run alone is run again this long after it
-PLATFORM_BUILD_AFTER = timedelta(minutes=20)      # a new build is checked once it has been up this long (its caches warm, its jobs started)
+# a new build is checked once it has been up this long (its caches warm, its jobs run once): the first hour after a restart, as every Admin
+# check waits it out (ops104; it was 20 minutes, before some jobs' first runs)
+PLATFORM_BUILD_AFTER = timedelta(hours=1)
 
 
 def platform_build_due(now: datetime) -> str | None:

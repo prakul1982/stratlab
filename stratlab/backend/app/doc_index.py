@@ -428,6 +428,10 @@ class Job:
         finally:
             self.running, self.started = False, None
             self.lock.release()
+            # the night's documents are read a turn at a time, each turn's release at most every couple of minutes: the whole run's
+            # memory handed back once it ends, as the other heavy jobs do (ops104)
+            from . import memguard
+            memguard.release_memory(force=True)
         return out
 
     def discover(self, store, per_market: int, left, problems: list[str], beat=None) -> int:

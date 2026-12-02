@@ -9,6 +9,7 @@ os.environ["THEME_DESCRIBE_MORE"] = "0"               # no background descriptio
 os.environ["THEME_RECHECK"] = "0"                      # r66e: no background re-check of the stored themes (tests call theme_recheck.step)
 os.environ["READ_BEHIND"] = "0"                        # no stored read worked out again on a worker behind the page (LIVE10A-008/011)
 os.environ["OFFICIAL_CLOSE_FETCH"] = "0"               # no exchange file or broker read for official closes (app/official_close.py)
+os.environ["SOCIAL_OFFLINE"] = "1"                     # social103: no call to X or LinkedIn from tests, ever (app/social.py refuses)
 os.environ["ANTHROPIC_API_KEY_2"] = ""                # no second Claude key from a shell or .env: tests that want one set it
 
 import pytest
@@ -248,6 +249,15 @@ def page_builds_waited_for(monkeypatch):
     from app import blog_research, stock_pages
     monkeypatch.setattr(stock_pages, "BUILD_WAIT", None)
     blog_research._tried.clear()         # the theme posts another test worked out under today's rules (mem100: once per rules in a process)
+    yield
+
+
+@pytest.fixture(autouse=True)
+def server_up_for_hours(monkeypatch):
+    """Every test sees a server that started long ago, whatever moment it runs at (ops104: Admin's checks wait out the first hour after a
+    restart, job_status.settling); tests/test_ops104.py sets the start to check that hour."""
+    from app import job_status
+    monkeypatch.setattr(job_status, "STARTED", float("-inf"))
     yield
 
 
