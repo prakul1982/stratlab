@@ -237,6 +237,8 @@ UPLOADS = [
     ("POST", re.compile(r"^/money/dividends/import/?$")),
     ("POST", re.compile(r"^/trade/journal/import-tax/?$")),
     ("POST", re.compile(r"^/connect/statement/?$")),
+    ("POST", re.compile(r"^/tax/filed/read/?$")),            # tax106: a filed return's JSON
+    ("POST", re.compile(r"^/money/tax-paid/read/?$")),       # tax106: AIS JSON or Form 26AS text
 ]
 
 

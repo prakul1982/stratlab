@@ -269,7 +269,8 @@ def _advance_year(profile, fy: int, i: dict | None, plain: dict | None = None) -
             try:
                 c, equity, units = tax_computed(profile, plain)
                 y = tax_lots.years_with_total([fy], equity, c["intraday"], instrument_kinds.bucket_rows(units, c["names"]), units,
-                                              c["names"], plain["business"], plain["income"], dividends_for_tax(profile), limit=0)[fy]
+                                              c["names"], plain["business"], plain["income"], dividends_for_tax(profile), limit=0,
+                                              filed=plain.get("filed"))[fy]
                 tax = (y["total"].get("total") or 0.0) if y["total"].get("available") else 0.0
                 out["plain"] = {"tax": round(tax, 2), "due": tax >= adv.THRESHOLD,
                                 "rows": [{**d, "amount": round(tax * d["pct"], 2)} for d in adv.due_dates(fy)]}
@@ -293,7 +294,7 @@ def _advance_year(profile, fy: int, i: dict | None, plain: dict | None = None) -
         other = [r for r in units if cut is None or r["sold"] <= cut]
         div = sum(a for d, a in div_events if cut is None or d <= cut)
         y = tax_lots.years_with_total([fy], rows, c["intraday"], instrument_kinds.bucket_rows(other, c["names"]), other, c["names"],
-                                      i["business"], i["income"], {**earlier, fy: div}, limit=0)[fy]
+                                      i["business"], i["income"], {**earlier, fy: div}, limit=0, filed=i.get("filed"))[fy]
         if cut is None:
             whole.update(y["total"])
         return (y["total"].get("total") or 0.0) if y["total"].get("available") else 0.0
@@ -455,7 +456,8 @@ def long_term(profile=Depends(current_profile)):
     i = M.tax_inputs(profile)
     c, equity, units = tax_computed(profile, i)
     full = allows(profile["_plan"], "tax_tools")
-    out = ltcg.tracker({**c, "realised": equity, "open": c["equity_open"], "unit_rows": instrument_kinds.bucket_rows(units, c["names"])},
+    out = ltcg.tracker({**c, "realised": equity, "open": c["equity_open"], "unit_rows": instrument_kinds.bucket_rows(units, c["names"]),
+                        "filed": i.get("filed")},
                        i["quotes"], i["today"], full)
     below = tax_lots.below_cost(c["open"], i["quotes"], i["today"])
     if not full:                  # lot-by-lot facts are Pro: a locked figure is no figure, never a false 0 (DP2-003)

@@ -1,0 +1,13 @@
+{"ITR2": {
+  "CreationInfo": {"SWVersionNo": "R4", "SWCreatedBy": "SW92201", "XMLCreationDate": "2019-08-20"},
+  "Form_ITR2": {"FormName": "ITR-2", "AssessmentYear": "2019-20"},
+  "PartA_GEN1": {"FilingStatus": {"ReturnFileSec": 11}},
+  "ScheduleCFL": {
+    "LossCFFromPrevYrToAY": {"CarryFwdLossDetail": {"DateOfFiling": "2018-07-31", "TotalSTCGPTILossCF": 9000, "TotalLTCGPTILossCF": 0}},
+    "CurrentAYloss": {"LossSummaryDetail": {"TotalSTCGPTILossCF": 0, "TotalLTCGPTILossCF": 11000}}
+  },
+  "TaxPayments": {"TaxPayment": [{"BSRCode": "0510308", "DateDep": "2018-12-14", "SrlNoOfChaln": 33, "Amt": 8000}], "TotalTaxPayments": 8000},
+  "TDSonOthThanSals": {"TDSonOthThanSal": [{"EmployerOrDeductorOrCollectDetl": {"TAN": "MUMA00000F", "EmployerOrDeductorOrCollecterName": "EXAMPLE BANK"}, "TotTDSOnAmtPaid": 1200, "ClaimOutOfTotTDSOnAmtPaid": 1200}], "TotalTDSonOthThanSals": 1200},
+  "PartB_TTI": {"TaxPaid": {"TaxesPaid": {"AdvanceTax": 8000, "TDS": 1200, "TCS": 0, "SelfAssessmentTax": 0, "TotalTaxesPaid": 9200}}},
+  "Verification": {"Date": "2019-08-20"}
+}}
