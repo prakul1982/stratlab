@@ -29,7 +29,8 @@ export function PageBreadcrumb({ mine = false, space: showing }: { mine?: boolea
   const co = /^\/research\/(IN|US)\/([^/]+?)(\/deep)?\/?$/i.exec(pathname);
   if (co) {
     const region = co[1].toUpperCase(), sym = decodeURIComponent(co[2]), name = knownName(region, sym) ?? sym.toUpperCase();
-    const trail = [{ label: NAV.invest.label, to: NAV.invest.home }, { label: "Look up a company", to: "/research" }, ...(co[3] ? [{ label: name, to: `/research/${region}/${co[2]}` }] : [])];
+    const home = locate("/research");
+    const trail = [{ label: NAV.invest.label, to: NAV.invest.home }, ...(home ? [{ label: home.group.label, to: groupPath(home.space, home.group) }] : []), { label: "Look up a company", to: "/research" }, ...(co[3] ? [{ label: name, to: `/research/${region}/${co[2]}` }] : [])];
     return <Breadcrumb trail={trail} page={co[3] ? "Deep dive" : name} />;
   }
   if (pathname === MINE_HOME) return <Breadcrumb trail={[{ label: MINE_NAME, to: MINE_HOME }]} />;

@@ -14,7 +14,7 @@ const look = (page: Page) => page.evaluate(() => {
     headerFont: css(link, "font-family"), headerSize: css(link, "font-size"),
     h1Font: css(h1, "font-family"), h1Weight: css(h1, "font-weight"), h1Size: css(h1, "font-size"),
     h1Left: Math.round(box?.left ?? -1),
-    signIn: document.querySelector(".pub-nav .btn")?.textContent?.trim() ?? "",
+    signIn: (document.querySelector(".pub-nav .btn") as HTMLElement | null)?.innerText?.trim() ?? "",
   };
 });
 
@@ -66,4 +66,19 @@ test("while the app starts, a public page never shows a bare 'Loading…' or goe
   const first = seen.findIndex((s) => s.startsWith("h1"));     // (before the first byte arrives there is no page to show)
   expect(first).toBeGreaterThanOrEqual(0);
   expect(seen.slice(first).filter((s) => s.startsWith("none") || s.endsWith("true"))).toEqual([]);
+});
+
+test("phone: the public library's filters are one Filters button with a sheet, and the first results are on the first screen", async ({ browser, baseURL }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await ctx.newPage();
+  await page.goto(baseURL + "/library");
+  const btn = page.getByTestId("filters-button");
+  await expect(btn).toBeVisible({ timeout: 30_000 });
+  await expect(btn).toHaveText(/^Filters/);
+  await expect(page.getByTestId("lib-summary")).toBeInViewport();
+  await btn.click();
+  await expect(page.getByTestId("filters-sheet")).toBeVisible();
+  await page.getByRole("button", { name: "Show results" }).click();
+  await expect(page.getByTestId("filters-sheet")).toHaveCount(0);
+  await ctx.close();
 });

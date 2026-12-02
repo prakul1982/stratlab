@@ -237,7 +237,8 @@ export function pubFrame(template, { body, wide = "" }) {
   const links = PUB_LINKS.map(([to, name]) => `<a href="${to}">${name}</a>`).join("");
   const head = `<header class="pub-nav" data-boot-head><a href="/" aria-label="StratLab home"><span class="logo logo-40">${LOGO_40}<span class="logo-word"><b>Strat</b>Lab</span></span></a>`
     + `<nav class="pub-links" aria-label="Site">${links}</nav><details class="lp-menu pub-menu"><summary>Menu</summary><nav aria-label="Site (menu)">${links}</nav></details>`
-    + `<a class="btn outline sm" href="/login">Sign in</a></header>`;
+    + (wide.includes("lib") ? `<a class="btn sm" href="/login" aria-label="Continue with Google"><span class="pub-long">Continue with Google</span><span class="pub-short" aria-hidden="true">Sign in</span></a>`   // the library's header action, as PublicLibrary draws it
+      : `<a class="btn outline sm" href="/login">Sign in</a>`) + `</header>`;
   const main = `<main id="main" class="pub-main k-page${wide}" data-boot data-readable>\n<article class="legal-body stack">\n${body}\n</article>\n${b[1]}\n</main>`;
   return template.replace(block, () => `<div class="pub">\n${head}\n${main}\n</div>`);
 }
