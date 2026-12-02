@@ -4,6 +4,7 @@ Everything here is the signed-in user's own data, built on the tax report's inpu
 F&O totals and income, My Holdings and the stored corporate actions. Free sees the year totals, the due dates and
 the exemption used; Basic adds the dividend detail; Pro adds the advance tax amounts and the lot-by-lot facts."""
 from datetime import date, datetime
+from typing import Literal
 
 from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field
@@ -40,11 +41,26 @@ class IncludeReq(BaseModel):
 class Payment(BaseModel):
     d: date
     amount: float = Field(..., ge=0, le=1e11)
+    kind: Literal["advance", "self"] | None = None          # tax106: none goes by the date (by 31 March advance tax)
+    bsr: str = Field("", max_length=12)
+    challan: str = Field("", max_length=12)
+    src: Literal["manual", "itr", "ais", "26as"] | None = None
+
+
+class TdsLine(BaseModel):
+    """tax106: one TDS or TCS line: the section (194, 194A, 195 for an NRI's broker...), who cut it, the amount."""
+    kind: Literal["TDS", "TCS"] = "TDS"
+    section: str = Field("", max_length=16)
+    who: str = Field("", max_length=120)
+    tan: str = Field("", max_length=12)
+    amount: float = Field(..., ge=0, le=1e11)
+    src: Literal["manual", "itr", "ais", "26as"] | None = None
 
 
 class AdvanceReq(BaseModel):
     fy: int = Field(..., ge=2000, le=2100)
     tds: float = Field(0, ge=0, le=1e11)
+    lines: list[TdsLine] | None = Field(None, max_length=adv.MAX_LINES)      # None: the year's saved lines are kept
     paid: list[Payment] = Field(default_factory=list, max_length=adv.MAX_PAYMENTS)
 
 
@@ -286,12 +302,15 @@ def _advance_year(profile, fy: int, i: dict | None, plain: dict | None = None) -
     business = any(b["fy"] == fy for b in i["business"]) or any(x["fy"] == fy for x in c["intraday"])
     turnover = tax_lots.business_year(fy, i["business"])["turnover"] + sum(x.get("turnover") or 0 for x in c["intraday"] if x["fy"] == fy)
     audit = tax_total.audit_applies(fy, turnover, business)      # the audit case's date, as extended (R29B-015, DH-001)
-    s = adv.schedule(fy, full_tax, upto, mine["tds"], mine["paid"], t, business, audit)
+    tds, tcs = adv.credits(mine)
+    s = adv.schedule(fy, full_tax, upto, tds, mine["paid"], t, business, audit, tcs=tcs)
     rounded = (whole.get("rounded") or {}).get("tax")
-    out.update({"schedule": s, "inputs": mine,
-                # DH-003: the year's tax with the interest on it and what's paid taken off, as one figure
-                "payable": adv.payable(fy, s, full_tax if rounded is None else rounded, (whole.get("income") or {}).get("total") or 0.0,
-                                       mine["paid"], t, business, audit, exempt=_exemption(fy, whole)),
+    tax = full_tax if rounded is None else rounded
+    # DH-003: the year's tax with the interest on it and what's paid taken off, as one figure
+    pay = adv.payable(fy, s, tax, (whole.get("income") or {}).get("total") or 0.0, mine["paid"], t, business, audit, exempt=_exemption(fy, whole))
+    out.update({"schedule": s, "inputs": mine, "payable": pay,
+                # tax106: estimated tax less everything paid, as "still to pay" or "refund due", the running year too
+                "standing": adv.standing(fy, s, tax, mine["paid"], t, pay), "sources": adv.SOURCE_NAMES,
                 "return_due": tax_due.due(fy, tax_due.return_kind(business, audit))["date"].isoformat(), "audit": audit,
                 "dividends_in_estimate": round(sum(a for _, a in div_events), 2),
                 "dividend_tds": next((y["tds"]["expected"] for y in dv["years"] if y["fy"] == fy), 0.0),
@@ -409,7 +428,9 @@ def advance_tax_save(req: AdvanceReq, profile=Depends(current_profile)):
     M = _m()
     M.need(profile, "tax_tools", "Advance tax amounts")
     M.throttle(profile, "tax_edit", 120, 3600, "That's a lot of changes in an hour. Try again a little later.")
-    adv.save_year(profile["id"], req.fy, {"tds": req.tds, "paid": [{"d": p.d.isoformat(), "amount": p.amount} for p in req.paid]})
+    lines = [x.model_dump() for x in req.lines] if req.lines is not None else (adv.load(profile["id"])["years"].get(req.fy) or {}).get("lines", [])
+    adv.save_year(profile["id"], req.fy, {"tds": req.tds, "lines": lines,
+                                          "paid": [{**p.model_dump(exclude={"d"}), "d": p.d.isoformat()} for p in req.paid]})
     return M.ok(advance_view(profile, req.fy))
 
 
