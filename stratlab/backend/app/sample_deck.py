@@ -141,6 +141,14 @@ WHAT_IT_HOLDS = (
 )
 
 
+def heading_name(theme: str) -> str:
+    """The theme as the page's heading names it: "India real estate" is "Real estate (India)" (LIVE20B-024: the heading ran the
+    theme straight on from "Sample theme deck")."""
+    import re
+    m = re.match(r"^(India|US|USA)\s+(.+)$", (theme or "").strip())
+    return f"{m.group(2)[:1].upper()}{m.group(2)[1:]} ({m.group(1)})" if m else (theme or "")
+
+
 def page_html() -> tuple[str, int]:
     """The sample deck's page: what it is, what a theme deck holds, the download, and how to get decks of any theme. The page's Open Graph
     tags give a shared link its title, description and picture. (html, status): 200 with a deck to give, else a short page kept out of search."""
@@ -180,7 +188,7 @@ def page_html() -> tuple[str, int]:
     free, basic, pro = (plans.PLANS[p]["decks_per_month"] for p in ("free", "basic", "pro"))
     per = lambda n: "unlimited" if n is None else f"{n} a month"      # noqa: E731
     holds = "".join(f"<li>{e(x)}</li>" for x in WHAT_IT_HOLDS)
-    body = (f'<h1>Sample theme deck <span class="muted">{e(theme)}</span></h1>'
+    body = (f'<h1>Sample theme deck: {e(heading_name(theme))}</h1>'
             '<p class="muted">A real deck StratLab made from its theme map, as it was made: free to download, no sign-in, nothing to fill in.</p>'
             f'<div class="ctas" data-sample-download><a class="btn" href="{e(pdf)}" download>Download the sample deck (PDF)</a>'
             f'<a class="btn ghost" href="{e(site)}/pricing">See the plans</a></div>'
