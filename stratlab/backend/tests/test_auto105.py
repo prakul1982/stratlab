@@ -455,7 +455,7 @@ def test_the_founding_words_say_the_saving_the_places_left_and_the_regular_price
     words = offers.founding_words({"basic": 6999, "pro": 19999}, 97, {"basic": 699, "pro": 1999})
     assert words["badge"] == "Save up to 40% · founding price ends 31 Dec"          # Basic: 1 - 4,999 / (699 x 12) = 40.4%
     assert words["places"] == "97 of 100 places left"
-    assert words["card"] == {"basic": "Founding price until 31 Dec · renews at ₹4,999 a year", "pro": "Founding price until 31 Dec · renews at ₹14,999 a year"}
+    assert words["card"] == {"basic": "Founding price until 31 Dec, kept on renewal", "pro": "Founding price until 31 Dec, kept on renewal"}
     assert words["regular"] == "Regular yearly prices after 31 Dec 2026: Basic ₹6,999, Pro ₹19,999."
     assert "rupees only" in words["inr_only"]
     assert offers.founding_words({"basic": 6999, "pro": 19999})["places"] == "", "no count, no places line"

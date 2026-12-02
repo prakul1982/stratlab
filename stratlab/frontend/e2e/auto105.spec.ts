@@ -158,3 +158,52 @@ test("the Pro trial: days left in Account and the sidebar chip, with an honest p
   await expect(page.locator("#plan")).toContainText("Pro trial: 5 days left");
   if (info.project.name !== "phone") await expect(page.getByTestId("plan-chip").first()).toHaveText("Pro trial · 5d");
 });
+
+test("LIVE20B-010: who makes StratLab is hidden until Admin has a name, then shows on the landing page and About", async ({ page, request }) => {
+  const admin = { Authorization: "Bearer admin-token" };
+  await page.goto("/about");
+  await expect(page.getByRole("heading", { level: 1, name: "About" })).toBeVisible({ timeout: 30_000 });
+  await page.waitForTimeout(1500);
+  await expect(page.getByTestId("maker")).toHaveCount(0);
+  try {
+    expect((await request.put(`${API}/admin/maker`, { headers: admin, data: { name: "Test Maker", background: "Builds StratLab." } })).ok()).toBeTruthy();
+    await page.goto("/about");
+    const block = page.getByTestId("maker");
+    await expect(block).toBeVisible({ timeout: 30_000 });
+    await expect(block.getByRole("heading", { name: "Who makes StratLab" })).toBeVisible();
+    await expect(page.getByTestId("maker-name")).toHaveText("Test Maker");
+    await expect(block.getByRole("link", { name: "support@stratlab.studio" })).toHaveAttribute("href", "mailto:support@stratlab.studio");
+    await page.goto("/");
+    await expect(page.getByTestId("maker")).toBeVisible({ timeout: 30_000 });
+  } finally {
+    await request.put(`${API}/admin/maker`, { headers: admin, data: { name: "" } });          // hidden again for every other spec
+  }
+});
+
+test("LIVE20B-001/003: a strategy page leads with its verdict; Plans opens on Yearly with the founding badge while the offer runs", async ({ page }, info) => {
+  await page.goto("/library");
+  await expect(page.getByTestId("lib-frame")).toHaveText("Most rules don't beat buy and hold. StratLab shows you which, before you risk money.", { timeout: 30_000 });
+  await page.getByRole("link", { name: /^Open the verdict/ }).first().click();
+  await expect(page.getByTestId("lib-headline")).toHaveText(/^(Held up: all \d checks passed|\d of \d checks passed)( · [+−]?[\d,.]+% after costs \(buy and hold [+−]?[\d,.]+%\))?$/, { timeout: 30_000 });
+  // Plans with the founding offer running (the fake world has no Razorpay plans, so the offer is given in the answer, as the server sends it)
+  const me = who(info, 6);
+  await signedIn(page, me.session);
+  const F = { open: true, until: "2026-12-31T18:29:00+00:00", seats: 100, left: 97, prices: { basic: 4999, pro: 14999 }, was: { basic: 6999, pro: 19999 },
+    deadline: "31 Dec 2026, 11:59 pm IST", line: "Founding-member prices for the first 100 members.", note: { basic: "n", pro: "n" }, year: { basic: "y", pro: "y" },
+    short: "31 Dec", card: { basic: "Founding price until 31 Dec, kept on renewal", pro: "Founding price until 31 Dec, kept on renewal" },
+    places: "97 of 100 places left", badge: "Save up to 40% · founding price ends 31 Dec", regular: "Regular yearly prices after 31 Dec 2026: Basic ₹6,999, Pro ₹19,999.",
+    inr_only: "The founding-member prices are in rupees only; US dollar prices don't change." };
+  for (const path of ["/me", "/pricing"]) {
+    await page.route((u) => u.pathname === path, async (r) => {
+      const res = await r.fetch();
+      const body = await res.json();
+      await r.fulfill({ response: res, json: { ...body, billing_enabled: true, yearly_enabled: true, offer: { ...(body.offer ?? {}), mode: "paid", payments: true, yearly: true, founding: F } } });
+    });
+  }
+  await page.goto("/plans");
+  await expect(page.getByTestId("founding-badge")).toHaveText("Save up to 40% · founding price ends 31 Dec", { timeout: 30_000 });
+  await expect(page.getByRole("radio", { name: /Yearly/ }).first()).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByText("Founding-member prices for the first 100 members. 97 of 100 places left.")).toBeVisible();
+  await expect(page.getByTestId("founding-basic")).toHaveText("Founding price until 31 Dec, kept on renewal");
+  await expect(page.getByTestId("regular-yearly")).toHaveText("Regular yearly prices after 31 Dec 2026: Basic ₹6,999, Pro ₹19,999.");
+});

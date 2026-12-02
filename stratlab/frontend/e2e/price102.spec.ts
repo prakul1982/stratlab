@@ -47,11 +47,13 @@ test("plans: the founding-member yearly prices, struck-through old prices and th
   const errors = await open(page, "/plans", "Compare the plans", who(0, info.project.name === "phone", info.repeatEachIndex));
   const banner = page.getByTestId("founding-banner");
   await expect(banner).toContainText("Founding-member prices for the first 100 members, until 31 Dec 2026, 11:59 pm IST: Basic ₹4,999 a year (was ₹6,999), Pro ₹14,999 a year (was ₹19,999).");
-  // monthly prices don't change
-  await expect(page.getByTestId("plan-card-basic").locator(".k-plan-price")).toContainText("₹699");
-  await expect(page.getByTestId("was-basic")).toHaveCount(0);
+  // (changed on purpose, auto105 LIVE20B-003: Plans opens on Yearly while the founding prices run) monthly prices don't change
   const basic = page.getByTestId("plan-card-basic");
   await expect(basic.getByRole("button", { name: "Upgrade to Basic" })).toBeEnabled({ timeout: 30_000 });     // the account has answered
+  await expect(basic.locator(".k-plan-price")).toContainText("₹4,999");
+  await page.getByRole("radio", { name: "Monthly" }).first().click();
+  await expect(basic.locator(".k-plan-price")).toContainText("₹699");
+  await expect(page.getByTestId("was-basic")).toHaveCount(0);
   await banner.getByRole("button", { name: "See yearly prices" }).click();
   await expect(basic.locator(".k-plan-price")).toContainText("₹4,999");
   await expect(page.getByTestId("was-basic")).toHaveText("₹6,999");

@@ -190,7 +190,7 @@ def founding_words(was: dict, left: int | None = None, month: dict | None = None
     seats, p = FOUNDING_SEATS, FOUNDING_PRICE
     save = max((int((1 - p[k] / (month[k] * 12)) * 100) for k in p if month and month.get(k)), default=0)
     extra = {"short": short,
-             "card": {k: f"Founding price until {short} · renews at {_rupees(p[k])} a year" for k in p},
+             "card": {k: f"Founding price until {short}, kept on renewal" for k in p},
              "places": f"{left} of {seats} places left" if left is not None else "",
              "badge": (f"Save up to {save}% · founding price ends {short}" if save > 0 else f"Founding price ends {short}"),
              "regular": f"Regular yearly prices after {FOUNDING_UNTIL.day} {FOUNDING_UNTIL:%b %Y}: Basic {_rupees(was['basic'])}, Pro {_rupees(was['pro'])}.",
