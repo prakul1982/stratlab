@@ -706,7 +706,7 @@ app.add_middleware(CORSMiddleware, allow_origins=settings.FRONTEND_ORIGINS,
                    allow_methods=["*"], allow_headers=["*"], max_age=7200)   # a browser asks before each call only every 2 h, not 10 min
 
 
-HEAD_PATHS = re.compile(r"^/(?:stocks(?:/.*)?|blog(?:/.*)?|themes(?:/.*)?|r/[^/]+|embed/.+|status|sample-deck|sitemap\.xml|sitemaps/[^/]+|robots\.txt)$")
+HEAD_PATHS = re.compile(r"^/(?:stocks(?:/.*)?|blog(?:/.*)?|themes(?:/.*)?|r/[^/]+|embed/.+|status|sample-deck|sitemap\.xml|sitemaps/[^/]+|robots\.txt|\.well-known/assetlinks\.json)$")
 
 
 class HeadAsGet:
@@ -5850,6 +5850,30 @@ def public_business():
     Admin → Invoices (they already print on every invoice). Blank fields stay blank; the pages fall back to config.js."""
     s = invoices.seller()
     return {k: (s.get(k) or "").strip() for k in ("legal_name", "address", "email")}
+
+
+ANDROID_PACKAGE = "studio.stratlab.app"
+
+
+def android_fingerprints() -> list[str]:
+    """feat112: the SHA-256 fingerprints of the Android app's signing certificates (Play App Signing's, and the upload key's if the owner
+    wants it), from the env var ANDROID_SHA256_FINGERPRINTS, comma-separated: AA:BB:...:FF (32 pairs). Anything that isn't one is dropped,
+    so a typo never serves a broken file. Read on each request, so a change needs no code."""
+    out: list[str] = []
+    for raw in (os.environ.get("ANDROID_SHA256_FINGERPRINTS") or "").split(","):
+        f = raw.strip().upper().replace(" ", "")
+        if re.fullmatch(r"(?:[0-9A-F]{2}:){31}[0-9A-F]{2}", f) and f not in out:
+            out.append(f)
+    return out
+
+
+@app.get("/.well-known/assetlinks.json")
+def assetlinks():
+    """Digital Asset Links: proves stratlab.studio and the Android app (studio.stratlab.app) belong together, so the app opens the site
+    full screen as a Trusted Web Activity. Empty list until the owner sets ANDROID_SHA256_FINGERPRINTS (docs: android/README.md)."""
+    body = [{"relation": ["delegate_permission/common.handle_all_urls"],
+             "target": {"namespace": "android_app", "package_name": ANDROID_PACKAGE, "sha256_cert_fingerprints": android_fingerprints()}}]
+    return JSONResponse(body, headers={"Cache-Control": "public, max-age=300", "Access-Control-Allow-Origin": "*"})
 
 
 @app.get("/robots.txt")

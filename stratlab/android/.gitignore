@@ -1,0 +1,11 @@
+# never commit a signing key or its passwords
+*.keystore
+*.jks
+keystore.properties
+signing.properties
+local.properties
+.gradle/
+build/
+app/build/
+*.aab
+*.apk

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="launcherName">StratLab</string>
+    <string name="assetStatements" translatable="false">[{ \"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://stratlab.studio\"}}]</string>
+    <string name="shortcut_test">Test an idea</string>
+    <string name="shortcut_paper">Paper trading</string>
+    <string name="shortcut_library">Strategy library</string>
+</resources>

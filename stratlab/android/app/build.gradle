@@ -1,0 +1,70 @@
+plugins {
+    id 'com.android.application'
+}
+
+// The release signing key is NOT in this repository. Play App Signing signs what is delivered to users; the upload key stays on the
+// owner's computer. To sign a release locally, put keystore.properties (ignored by git) next to this folder's build.gradle with
+// storeFile, storePassword, keyAlias, keyPassword. With no such file the release bundle is built unsigned (Android Studio's
+// Build > Generate Signed Bundle signs it instead).
+def keystoreProps = new Properties()
+def keystoreFile = rootProject.file('keystore.properties')
+if (keystoreFile.exists()) keystoreFile.withInputStream { keystoreProps.load(it) }
+
+def twa = [
+    packageId   : 'studio.stratlab.app',
+    host        : 'stratlab.studio',
+    startUrl    : '/?source=android-app',
+    versionCode : 1,
+    versionName : '1.0.0',
+]
+
+android {
+    namespace twa.packageId
+    compileSdk 36
+
+    defaultConfig {
+        applicationId twa.packageId
+        minSdk 21
+        targetSdk 36
+        versionCode twa.versionCode
+        versionName twa.versionName
+
+        // what AndroidManifest.xml and res/values/strings.xml read (the same values as ../twa-manifest.json)
+        manifestPlaceholders = [
+            hostName          : twa.host,
+            defaultUrl        : "https://${twa.host}${twa.startUrl}".toString(),
+            launcherName      : 'StratLab',
+            assetStatements   : '[{ "relation": ["delegate_permission/common.handle_all_urls"], "target": {"namespace": "web", "site": "https://' + twa.host + '"}}]',
+            webManifestUrl    : "https://${twa.host}/site.webmanifest".toString(),
+            fileProviderAuthority: "${twa.packageId}.fileprovider".toString(),
+        ]
+    }
+
+    signingConfigs {
+        if (keystoreProps['storeFile']) {
+            release {
+                storeFile file(keystoreProps['storeFile'])
+                storePassword keystoreProps['storePassword']
+                keyAlias keystoreProps['keyAlias']
+                keyPassword keystoreProps['keyPassword']
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (keystoreProps['storeFile']) signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.6.2'
+}

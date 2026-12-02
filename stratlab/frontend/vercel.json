@@ -196,6 +196,10 @@
   ],
   "rewrites": [
     {
+      "source": "/.well-known/assetlinks.json",
+      "destination": "https://stratlab-production-ca25.up.railway.app/.well-known/assetlinks.json"
+    },
+    {
       "source": "/ingest/static/:path*",
       "destination": "https://us-assets.i.posthog.com/static/:path*"
     },

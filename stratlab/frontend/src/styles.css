@@ -3625,3 +3625,7 @@ th > .k-report { position: absolute; right: 4px; top: 50%; margin: -12px 0 0; }
 .gt-stats dd { margin: 2px 0 0; font-weight: 600; }
 @media (max-width: 640px) { .gt-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .gt-next { background: var(--chip); border-radius: 12px; padding: 14px; }
+
+/* feat112: inside the Android app (public/boot.js sets data-app) a link to the plans page is not shown where it sits in a page: the
+   plan is managed on the website (Google Play's payments policy). The account menu's own "Plan" entry stays; it opens a page with no prices. */
+html[data-app="android"] a[href="/plans"]:not([role="menuitem"]):not([data-keep]) { display: none; }
