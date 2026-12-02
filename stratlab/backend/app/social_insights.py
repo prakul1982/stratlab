@@ -61,6 +61,24 @@ def theme_words(label: str) -> str:
     return t
 
 
+# a theme whose name already names its companies ("Private banks", "Electric utilities"): "20 listed Indian private banks", not "... banks companies"
+NOUNS = {"banks": "bank", "lenders": "lender", "insurers": "insurer", "airlines": "airline", "utilities": "utility", "homebuilders": "homebuilder",
+         "restaurants": "restaurant", "trusts": "trust", "railroads": "railroad", "hospitals": "hospital", "miners": "miner", "reits": "REIT"}
+ADJ = {"semiconductors": "semiconductor"}       # ... and one said as a plural noun but used before "companies" in the singular
+
+
+def things(label: str, plural: bool = True) -> str:
+    """The theme's companies in a sentence: "aerospace and defense companies", "private banks", "semiconductor companies"; singular with
+    `plural` False: "aerospace and defense company", "private bank"."""
+    t = theme_words(label)
+    head, _, last = t.rpartition(" ")
+    if last.lower() in NOUNS:
+        return t if plural else f"{head} {NOUNS[last.lower()]}".strip()
+    if last.lower() in ADJ:
+        t = f"{head} {ADJ[last.lower()]}".strip()
+    return f"{t} {'companies' if plural else 'company'}"
+
+
 def adj(region: str) -> str:
     return "Indian" if region == "IN" else "US"
 
@@ -188,7 +206,7 @@ def valued(snap: dict) -> list[dict]:
 
 def group(snap: dict, n: int | None = None) -> str:
     """ "84 listed US aerospace and defense companies"."""
-    return f"{n if n is not None else snap['n']:,} listed {adj(snap['region'])} {theme_words(snap['label'])} companies"
+    return f"{n if n is not None else snap['n']:,} listed {adj(snap['region'])} {things(snap['label'])}"
 
 
 def _enough(m: int, snap: dict) -> bool:
@@ -209,7 +227,10 @@ def mf(snap: dict, v: float) -> str:
 
 
 def capline(c: dict, snap: dict) -> str:
-    return f"{c['name']}, {mf(snap, c['cap'])}" if snap["region"] == "IN" and snap.get("fx") else f"{c['name']} ({mf(snap, c['cap'])})"
+    """ "GE Aerospace ($348.2B)", "HDFC Bank (₹13.24 lakh crore, about $142.4B)"."""
+    if snap["region"] == "IN" and snap.get("fx"):
+        return f"{c['name']} ({inr_text(c['cap'])}, about {usd_text(crore_to_musd(c['cap'], snap['fx']))})"
+    return f"{c['name']} ({money(snap['region'], c['cap'])})"
 
 
 def _bands(region: str) -> list[tuple[str, float, float]]:
@@ -244,7 +265,7 @@ def i_top(snap: dict) -> dict | None:
             "lines": [f"Next by market value: {', '.join(capline(c, snap) for c in rest[:3])}.",
                       f"Market values at the {close} close."],
             "short": f"Largest at the {close} close: {', '.join(capline(c, snap) for c in vs[:3])}.",
-            "card": _card(f"The {min(5, len(vs))} largest {adj(r)} {theme_words(snap['label'])} companies",
+            "card": _card(f"The {min(5, len(vs))} largest {adj(r)} {things(snap['label'])}",
                           f"Market value at the {close} close", [{"label": c["name"], "value": c["cap"], "text": mf(snap, c["cap"])} for c in vs[:5]],
                           _cover_note(snap, len(vs), "a market value"))}
 
@@ -295,7 +316,7 @@ def i_movers(snap: dict) -> dict | None:
         return None
     m = len(m1)
     full = m >= snap["n"]
-    among = f"the {m:,} {adj(snap['region'])} {theme_words(snap['label'])} companies" + ("" if full else " with a full month of prices")
+    among = f"the {m:,} {adj(snap['region'])} {things(snap['label'])}" + ("" if full else " with a full month of prices")
     if full:
         among = f"the {group(snap)}"
     up = sum(1 for _, x in order if x > 0)
@@ -339,7 +360,8 @@ def i_profit(snap: dict) -> dict | None:
         hook = f"How many of the {group(snap)} make money? {p:,} of the {mp:,} with a reported year made a profit in their latest full year."
     lines = []
     if _enough(mg, snap):
-        lines.append(f"{g:,} of {of_the(mg, snap, 'three years of revenue')} grew revenue over the last 3 years.")
+        lines.append(f"All {of_the(mg, snap, 'three years of revenue')[4:]} grew revenue over the last 3 years." if g == mg else
+                     f"{g:,} of {of_the(mg, snap, 'three years of revenue')} grew revenue over the last 3 years.")
     fin = snap.get("fin") or {}
     losers = [c for c in valued(snap) if isinstance((fin.get(c["s"]) or (None, None))[0], (int, float)) and fin[c["s"]][0] <= 0]
     if losers:
@@ -355,28 +377,36 @@ def i_profit(snap: dict) -> dict | None:
             "tags": ["Earnings"]}
 
 
+def median(xs: list[float]) -> float:
+    ys = sorted(xs)
+    k = len(ys) // 2
+    return ys[k] if len(ys) % 2 else (ys[k - 1] + ys[k]) / 2
+
+
 def i_spread(snap: dict) -> dict | None:
+    """The largest against the middle company (the median: a lone tiny listing at the bottom doesn't make the story), and how many sit in
+    each size band."""
     vs = valued(snap)
     if not _enough(len(vs), snap) or len(vs) < 10 or not day_text(snap["close"]):
         return None
     r, close = snap["region"], day_text(snap["close"])
-    big, small = vs[0], vs[-1]
-    ratio = big["cap"] / small["cap"]
-    if ratio < 20:
+    big, mid = vs[0], median([c["cap"] for c in vs])
+    ratio = big["cap"] / mid
+    if ratio < 3:
         return None
-    t = f"{adj(r)} {theme_words(snap['label'])}"
+    t = f"{adj(r)} {things(snap['label'], plural=False)}"
     bands = _band_counts(snap)
     hi, lo = bands[0], bands[-1]
-    lines = [f"{capline(big, snap)} at one end, {capline(small, snap)} at the other ({close} close)."]
+    lines = [f"Largest: {capline(big, snap)}. Middle of the pack: {mf(snap, mid)}. Values at the {close} close."]
     if hi[1] and lo[1]:
         lines.append(f"{hi[1]:,} {'is' if hi[1] == 1 else 'are'} worth {hi[0][0].lower() + hi[0][1:]}; {lo[1]:,} {lo[0][0].lower() + lo[0][1:]}.")
     if len(vs) < snap["n"]:
         lines.append(f"{len(vs):,} of the {snap['n']:,} have a market value in the data.")
     return {"type": "spread",
-            "hook": f"The largest {t} company is worth about {times(ratio)} times the smallest.",
+            "hook": f"The typical {t} is worth {mf(snap, mid)}. {big['name']} is worth about {times(ratio)} times that.",
             "lines": lines,
-            "short": f"The largest is worth about {times(ratio)} times the smallest ({close} close).",
-            "card": _card(f"From {money(r, small['cap'])} to {money(r, big['cap'])}", f"{t} · companies by market value at the {close} close",
+            "short": f"{big['name']} is worth about {times(ratio)} times the group's middle company ({close} close).",
+            "card": _card(f"Half are worth under {money(r, mid)}", f"{adj(r)} {theme_words(snap['label'])} · companies by market value at the {close} close",
                           [{"label": name, "value": k, "text": f"{k:,}"} for name, k in bands], _cover_note(snap, len(vs), "a market value"), kind="counts"),
             "tags": ["MarketCap"]}
 
@@ -395,8 +425,8 @@ def usd_of(c: dict, region: str, fx: float) -> float:
 
 
 def both(c: dict, region: str, fx: float) -> str:
-    """A company's value in its market's money, a rupee value with its dollar figure: "₹3.10 lakh crore (about $36.6B)"."""
-    return usd_text(c["cap"]) if region == "US" else f"{inr_text(c['cap'])} (about {usd_text(crore_to_musd(c['cap'], fx))})"
+    """A company's value in its market's money, a rupee value with its dollar figure: "₹3.10 lakh crore, about $36.6B"."""
+    return usd_text(c["cap"]) if region == "US" else f"{inr_text(c['cap'])}, about {usd_text(crore_to_musd(c['cap'], fx))}"
 
 
 def i_versus(snap: dict) -> dict | None:
@@ -407,14 +437,15 @@ def i_versus(snap: dict) -> dict | None:
     fx = snap["fx"]
     a, b = us["top"][0], ind["top"][0]
     ua, ub = usd_of(a, "US", fx), usd_of(b, "IN", fx)
-    t = theme_words(snap["label"])
+    t = things(snap["label"])
     lines = [f"Largest in the US: {a['name']} ({both(a, 'US', fx)}). In India: {b['name']} ({both(b, 'IN', fx)}).",
              (f"{a['name']} alone is worth about {times(ua / ub)} times {b['name']}." if ua >= ub else
               f"{b['name']} is worth about {times(ub / ua)} times {a['name']}.")]
     bars = [{"label": f"{c['name']} (US)", "value": usd_of(c, "US", fx), "text": both(c, "US", fx)} for c in us["top"][:3]]
     bars += [{"label": f"{c['name']} (India)", "value": usd_of(c, "IN", fx), "text": both(c, "IN", fx)} for c in ind["top"][:3]]
     return {"type": "versus",
-            "hook": f"The US has {us['n']:,} listed {t} companies. India has {ind['n']:,}. Here is how the biggest compare.",
+            "hook": (f"The US has {us['n']:,} listed {t}. India has {ind['n']:,}. Here is how the biggest compare." if snap["region"] == "US" else
+                     f"India has {ind['n']:,} listed {t}. The US has {us['n']:,}. Here is how the biggest compare."),
             "lines": lines,
             "short": f"In India, the same theme has {ind['n']:,} listed companies; its largest is {b['name']} ({both(b, 'IN', fx)})."
             if snap["region"] == "US" else f"In the US, the same theme has {us['n']:,} listed companies; its largest is {a['name']} ({both(a, 'US', fx)}).",
@@ -435,16 +466,16 @@ def i_multi(snap: dict) -> dict | None:
         return None
     s, k = order[0]
     also = sum(1 for _, x in order if x >= 2)
-    t = f"{adj(snap['region'])} {theme_words(snap['label'])}"
-    lines = [f"{also:,} of the {snap['n']:,} {theme_words(snap['label'])} companies also sit in at least one other StratLab theme."]
+    t = f"{adj(snap['region'])} {things(snap['label'], plural=False)}"
+    lines = [f"{also:,} of the {snap['n']:,} {things(snap['label'])} also sit in at least one other StratLab theme."]
     nxt = [kv for kv in order[1:3] if kv[1] >= 2]
     if nxt:
         lines.append("Next: " + ", ".join(f"{names[x]} ({n_word(kk, 'theme')})" for x, kk in nxt) + ".")
     return {"type": "multi",
-            "hook": f"{names[s]} shows up in {k} of StratLab's {total} {adj(snap['region'])} themes, more than any other {t} company.",
+            "hook": f"{names[s]} shows up in {k} of StratLab's {total} {adj(snap['region'])} themes, more than any other {t}.",
             "lines": lines,
             "short": f"{names[s]} sits in {k} of StratLab's {total} {adj(snap['region'])} themes, the most of the group.",
-            "card": _card(f"{names[s]} is in {k} themes", f"{t} companies by how many of StratLab's {total} {adj(snap['region'])} themes list them",
+            "card": _card(f"{names[s]} is in {k} themes", f"{adj(snap['region'])} {things(snap['label'])} by how many of StratLab's {total} {adj(snap['region'])} themes list them",
                           [{"label": names[x], "value": kk, "text": n_word(kk, "theme")} for x, kk in order[:5]], "", kind="counts"),
             "tags": ["Investing"]}
 
@@ -489,7 +520,9 @@ def figures(snap: dict) -> set[str]:
             add(pct(100 * part / total))
         if len(vs) > 5:
             addm(sum(c["cap"] for c in vs[5:]))
-        add(times(vs[0]["cap"] / vs[-1]["cap"]))
+        mid = median([c["cap"] for c in vs])
+        addm(mid)
+        add(times(vs[0]["cap"] / mid))
         for _, k in _band_counts(snap):
             add(f"{k:,}")
         out |= BAND_FIGURES
@@ -622,6 +655,8 @@ def build(snap: dict, link: str, avoid: list[str] | None = None, lint=None) -> d
         if not ins:
             continue
         support = next((avail[x] for x in ("concentration", "versus", "multi", "movers") if x != t and avail.get(x)), None)
+        if t == "versus":                    # a post about two markets: a fact of one market alone would be ambiguous beside it
+            support = None
         if t in ("concentration", "spread"):
             support = next((avail[x] for x in ("movers", "versus", "multi", "profit") if avail.get(x)), None)
         text = compose(snap, ins, link, support)

@@ -322,7 +322,7 @@ def test_india_against_the_us_says_rupees_with_their_dollar_figure_at_the_stored
     s = snap()
     got = si.i_versus(s)
     assert got["hook"] == "The US has 14 listed aerospace and defense companies. India has 12. Here is how the biggest compare."
-    assert "Hindustan Aeronautics (₹3.10 lakh crore (about $36.6B))" in got["lines"][0]
+    assert "Hindustan Aeronautics (₹3.10 lakh crore, about $36.6B)" in got["lines"][0]
     assert got["card"]["note"] == "Rupees at ₹84.62 to the dollar."
     no_fx = si.snapshot(aero(), {**extra(), "fx": None})
     assert si.i_versus(no_fx) is None
