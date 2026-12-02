@@ -915,7 +915,7 @@ def no_post_note(net: str, today: date | None = None) -> str:
     except Exception:
         entries = []
     if not entries:
-        return "No public theme page yet: the daily post starts once a theme is mapped and checked."
+        return "No public theme page yet: posting starts once a theme is mapped and checked."
     skip = social_post.recent(rows(), net, today)
     left = [e for e in entries if social_post.theme_key(e) not in skip]
     if not left:
