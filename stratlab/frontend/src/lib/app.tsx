@@ -17,6 +17,7 @@ import { emailLinkIn, hasSavedSession, hasSignInCode, withoutEmailLink, withoutS
 import { useLiveRefresh } from "./liveRefresh";
 import { saveView, savedView, viewForFocus, viewFromSaved, viewToServer, type SpaceView } from "./spaces";
 import { toastMs } from "./toastTime";
+import { readMe, keepMe } from "./meCache";
 import { markNudge, nudgeFor, nudgeSeen } from "./upgradeNudge";
 import { LIMITS } from "./planCore";
 
@@ -141,6 +142,7 @@ export function AppProvider({ children, goToPlans }: { children: ReactNode; goTo
     else notify(err?.message || "Something went wrong. Try again.");
   }, [notify]);
 
+  const uidRef = useRef<string | undefined>(undefined);
   const refreshMe = useCallback(async () => {
     try {
       // one quiet second try when the server or the network had a moment (a 503 or no answer): the person sees the
@@ -151,6 +153,7 @@ export function AppProvider({ children, goToPlans }: { children: ReactNode; goTo
         return api<Me>("/me");
       });
       setMe(m);
+      keepMe(uidRef.current, m);
       setMeError(null);
       meIn.current = true;
       setDataOffline(!m.data_online);
@@ -226,6 +229,10 @@ export function AppProvider({ children, goToPlans }: { children: ReactNode; goTo
 
   useEffect(() => {
     if (!session) { setMe(null); setNotebooks(null); resetAnalytics(); resetInterest(); return; }
+    uidRef.current = session.user?.id;
+    // perf116: the copy of /me this tab kept a moment ago draws the pages at once; the answer asked for below replaces it
+    const kept = readMe<Me>(session.user?.id);
+    if (kept) { setMe((cur) => cur ?? kept); }
     const ref = takeRef();          // arrived by a friend's invite link: say so once (the server counts new accounts only)
     if (ref) api("/me/referral", { method: "POST", body: { code: ref } }).catch(() => undefined);
     refreshMe();
