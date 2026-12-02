@@ -1,4 +1,8 @@
-"""The daily theme post's words (social103, owner 28 Nov: "daily posting on X and LinkedIn fully automated; I have no time to post").
+"""The theme post's words (social103, owner 28 Nov: "daily posting on X and LinkedIn fully automated; I have no time to post").
+
+social104 (owner 2 Dec, of the live LinkedIn post: "what is this shit"): LinkedIn's post is written by social_insights (a hook, a few
+lines each with a real number, the page's link, hashtags, "Facts, not investment advice.", and an image card), with every number traced to
+one snapshot of stored data; what follows is X's post, unchanged (X is off).
 
 One theme a day per network, picked in rotation from the public theme pages (public_themes.entries: the themes the site offers anyone),
 written from that theme's live public page (public_themes.view): the same counts, names and dates the page shows, so a reader who opens
@@ -71,7 +75,8 @@ def check(net: str, parts: list[str], link: str) -> None:
     whole = "\n".join(parts)
     if link not in whole:
         raise PostRefused("The post has no link to the theme's page.")
-    if NOT_ADVICE not in parts[0]:
+    from .social_insights import NOT_ADVICE as LI_NOT_ADVICE
+    if (NOT_ADVICE if net == "x" else LI_NOT_ADVICE) not in parts[0]:
         raise PostRefused("The post doesn't say it is not investment advice.")
 
 
@@ -151,20 +156,52 @@ def lines(f: dict, limit: int = X_LIMIT) -> dict:
             "check": keep(check_line)}
 
 
-def build(net: str, v: dict, site: str, thread: bool = False) -> dict | None:
+def build_linkedin(v: dict, site: str, extra: dict | None = None, avoid: list[str] | None = None) -> dict | None:
+    """LinkedIn's post (social104): social_insights' first insight type with data, in rotation after `avoid` (the last types posted), with
+    its image card; None when the theme gives none that passes the lint, the length, the link check and the trace of every number."""
+    from . import social_insights as si
+    if not v.get("members") or not v.get("label"):
+        return None
+    snap = si.snapshot(v, extra)
+    link = link_for(site, v["region"], v["slug"], "linkedin")
+    got = si.build(snap, link, avoid, lint=lint)
+    if not got:
+        return None
+    try:
+        check("linkedin", [got["text"]], link)
+    except PostRefused:
+        return None
+    return {"parts": [got["text"]], "link": link, "insight": got["insight"], "card": got["card"],
+            "figures": len(si.NUM_RX.findall(got["text"])),
+            "theme": {"region": v["region"], "slug": v["slug"], "label": snap["label"], "name": v.get("name")}}
+
+
+def recent_insights(rows: list[dict], net: str, k: int = 2) -> list[str]:
+    """The insight types of the newest `k` posts on `net` that went out (or may have), newest first: the next post takes another."""
+    out: list[str] = []
+    for r in sorted(rows, key=lambda r: str(r.get("at") or ""), reverse=True):
+        if r.get("net") == net and r.get("insight") and (r.get("status") in ("posted", "unknown", "sending") or r.get("ids")):
+            out.append(r["insight"])
+            if len(out) >= k:
+                break
+    return out
+
+
+def build(net: str, v: dict, site: str, thread: bool = False, extra: dict | None = None, avoid: list[str] | None = None) -> dict | None:
     """The post for one network from a theme page's view: {"parts": [...], "link", "figures", "theme": {...}}, or None when the theme gives
     no fit headline or the post would not pass check().
 
     X (pay-per-use, lead 28 Nov: a post with a link costs about $0.20, a reply $0.01): one post, the link in it only: the headline
     (companies, layers, the map's date), as many further facts as fit (the largest layer, the largest companies by market value, the
     membership check), the not-advice line and the link. With `thread` (off unless the owner turns it on), the headline post with the link,
-    then one reply a further fact, none with a link: three or four posts. LinkedIn: one post with every fact, the layers' names, the link
-    and the not-advice line."""
+    then one reply a further fact, none with a link: three or four posts. LinkedIn: build_linkedin (social104)."""
+    if net == "linkedin":
+        return build_linkedin(v, site, extra, avoid)
     f = facts(v)
     if not f["label"] or f["members"] <= 0 or f["layers"] <= 0:
         return None
     link = link_for(site, v["region"], v["slug"], net)
-    if net == "x":
+    if net == "x":                                           # (LinkedIn returned above)
         ln = lines(f, X_LIMIT)
         if not ln["head"]:
             return None
@@ -183,19 +220,6 @@ def build(net: str, v: dict, site: str, thread: bool = False) -> dict | None:
                 if len(single(said + [x], False)) <= X_LIMIT:
                     said.append(x)
             parts = [single(said, True) if len(single(said, True)) <= X_LIMIT else single(said, False)] if said else [first]
-    else:
-        ln = lines(f, LINKEDIN_LIMIT)
-        if not ln["head"]:
-            return None
-        body = [ln["head"]]
-        names = f"Its layers: {', '.join(f['layer_names'][:8])}{', and more' if len(f['layer_names']) > 8 else ''}."
-        if len(f["layer_names"]) > 1 and _ok(names):
-            body.append(names)
-        body += [x for x in (ln["layer"], ln["top"], ln["check"]) if x]
-        tail = [f"Every company, layer by layer, on the theme's public page: {link}", NOT_ADVICE]
-        while len("\n\n".join(body + tail)) > LINKEDIN_LIMIT and len(body) > 1:
-            body.pop()
-        parts = ["\n\n".join(body + tail)]
     figures = 2 + sum(1 for k in ("layer", "top", "check") if ln[k] and ln[k] in "\n".join(parts))
     try:
         check(net, parts, link)

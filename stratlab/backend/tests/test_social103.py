@@ -18,6 +18,9 @@ from tests import world
 IST = timezone(timedelta(hours=5, minutes=30))
 ADMIN, PRO = world.headers("admin-token"), world.headers("pro-token")
 SECRETS = ("acc-X-1", "ref-X-1", "acc-X-2", "ref-X-2", "acc-LI-1", "the-x-client-secret", "the-li-client-secret")
+# (changed on purpose, social104) LinkedIn posts as the StratLab Company Page: its own app, the pages the member administers, the image upload
+PAGE_ID = "5550001"
+UPLOAD = "https://www.linkedin.com/dms-uploads/sp/abc123"
 
 
 def co(t, name, verified=True):
@@ -61,9 +64,15 @@ class FakeNet:
             self.tweet += 1
             return httpx.Response(201, json={"data": {"id": str(self.tweet), "text": kw["json"]["text"]}})
         if url == social.LI_TOKEN:
-            return httpx.Response(200, json={"access_token": "acc-LI-1", "expires_in": 5184000, "scope": "openid,profile,w_member_social"})
-        if url == social.LI_ME:
-            return httpx.Response(200, json={"sub": "abc123", "name": "The Owner"})
+            return httpx.Response(200, json={"access_token": "acc-LI-1", "expires_in": 5184000, "scope": "w_organization_social,rw_organization_admin"})
+        if url.startswith(social.LI_ACLS):
+            return httpx.Response(200, json={"elements": [{"organization": f"urn:li:organization:{PAGE_ID}", "role": "ADMINISTRATOR", "state": "APPROVED"}]})
+        if url == social.LI_ORGS + PAGE_ID:
+            return httpx.Response(200, json={"localizedName": "StratLab", "vanityName": "stratlab"})
+        if url == social.LI_IMAGES:
+            return httpx.Response(200, json={"value": {"uploadUrl": UPLOAD, "image": "urn:li:image:C4E10AQ"}})
+        if url == UPLOAD:
+            return httpx.Response(201)
         if url == social.LI_POSTS:
             return httpx.Response(201, json={}, headers={"x-restli-id": "urn:li:share:777"})
         raise AssertionError(f"unexpected call {method} {url}")
@@ -81,8 +90,8 @@ def w(monkeypatch):
     monkeypatch.setattr(settings, "SOCIAL_X", True)          # X is off on the server until the owner wants it; its code is tested here
     monkeypatch.setattr(settings, "X_CLIENT_ID", "the-x-client")
     monkeypatch.setattr(settings, "X_CLIENT_SECRET", "the-x-client-secret")
-    monkeypatch.setattr(settings, "LINKEDIN_CLIENT_ID", "the-li-client")
-    monkeypatch.setattr(settings, "LINKEDIN_CLIENT_SECRET", "the-li-client-secret")
+    monkeypatch.setattr(settings, "LINKEDIN_PAGE_CLIENT_ID", "the-li-client")            # (changed on purpose, social104) the page's own app
+    monkeypatch.setattr(settings, "LINKEDIN_PAGE_CLIENT_SECRET", "the-li-client-secret")
     monkeypatch.setattr(settings, "PUBLIC_API_URL", "https://stratlab-production-ca25.up.railway.app")
     # every company with a market value at the 27 Nov close, as the screens' index has them (the page's largest companies)
     caps = {t: 1000.0 * (i + 1) for i, t in enumerate(["SHIPA", "SHIPB", "SHIPC", "SHIPD", "ELA", "ELB", "ELC", "AMA", "AMB",
@@ -106,7 +115,8 @@ def keep(region, q, payload):
 def connect(c, net_name):
     url = c.post(f"/admin/social/{net_name}/connect", headers=ADMIN).json()["url"]
     state = parse_qs(urlparse(url).query)["state"][0]
-    r = c.get(f"/admin/social/{net_name}/callback", params={"code": "the-code", "state": state}, follow_redirects=False)
+    door = "linkedin-page" if net_name == "linkedin" else net_name      # (changed on purpose, social104) the Company Page's own callback
+    r = c.get(f"/admin/social/{door}/callback", params={"code": "the-code", "state": state}, follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"].endswith(f"/admin/social?social={net_name}&result=connected")
     return url
 
@@ -154,15 +164,18 @@ def test_x_thread_when_turned_on_is_facts_with_dates_link_once_and_not_advice_ea
         assert social_post.lint(p) == [] and "%" not in p and "median" not in p.lower() and "margin" not in p.lower()
 
 
-def test_linkedin_post_is_one_post_within_1300_with_every_fact_and_its_own_link():
+def test_linkedin_post_is_one_post_within_1300_with_a_hook_its_own_link_and_not_advice():
+    # (changed on purpose, social104: owner 2 Dec, "what is this shit") a hook, short lines with real numbers, the page's link, hashtags and
+    # "Facts, not investment advice." at the end; no "layers", "map made" or "membership check"
     got = social_post.build("linkedin", view(), "https://stratlab.studio")
     assert len(got["parts"]) == 1
     text = got["parts"][0]
-    assert len(text) <= social_post.LINKEDIN_LIMIT and text.endswith("Facts only, not investment advice.")
+    assert len(text) <= social_post.LINKEDIN_LIMIT and text.endswith("Facts, not investment advice.")
     assert "https://stratlab.studio/themes/in/defence?from=linkedin" in text and "?from=x" not in text
-    for bit in ("9 listed companies in 3 layers (map made 20 Nov 2026)", "Its layers: Shipyards, Electronics, Ammunition.", "27 Nov 2026 close",
-                "Membership check of 21 Nov 2026"):
-        assert bit in text
+    assert "All 9 companies" in text and "27 Nov 2026" in text
+    for jargon in ("layer", "map made", "membership check", "Membership check"):
+        assert jargon not in text
+    assert got["card"]["bars"] and got["insight"]
 
 
 def test_a_long_theme_still_fits_both_networks():
@@ -203,7 +216,7 @@ def test_check_refuses_a_post_without_its_link_or_not_advice_line_or_over_length
         social_post.check("x", [f"Defence. {link}"], link)
     with pytest.raises(social_post.PostRefused, match="over 280"):
         social_post.check("x", [f"Facts only, not investment advice. {link} " + "x" * 280], link)
-    social_post.check("linkedin", [f"Facts only, not investment advice. {link} " + "x" * 1000], link)
+    social_post.check("linkedin", [f"Facts, not investment advice. {link} " + "x" * 1000], link)    # (changed on purpose, social104) its words
 
 
 def test_rotation_takes_turns_by_market_and_never_repeats_a_theme_within_30_days():
@@ -302,18 +315,19 @@ def test_a_refused_code_exchange_says_why_in_admin_without_the_secret(w):
     assert not x["connected"] and "authorization code was invalid" in x["problem"] and "the-x-client-secret" not in x["problem"]
 
 
-def test_linkedin_connects_with_openid_and_shows_when_its_sign_in_ends(w, time_machine):
+def test_linkedin_connects_as_the_company_page_and_shows_when_its_sign_in_ends(w, time_machine):
+    # (changed on purpose, social104) the Community Management API on the page's own app, its callback, the page it posts as
     time_machine.move_to(at("2026-11-28", "11:00"))
     c, net = w["client"], w["net"]
     url = connect(c, "linkedin")
     q = parse_qs(urlparse(url).query)
-    assert url.startswith(social.LI_AUTHORIZE) and q["scope"] == ["openid profile w_member_social"]
-    assert q["redirect_uri"] == ["https://stratlab-production-ca25.up.railway.app/admin/social/linkedin/callback"]
+    assert url.startswith(social.LI_AUTHORIZE) and q["scope"] == ["w_organization_social rw_organization_admin"]
+    assert q["redirect_uri"] == ["https://stratlab-production-ca25.up.railway.app/admin/social/linkedin-page/callback"]
     m, u, kw = next(x for x in net.calls if x[1] == social.LI_TOKEN)
     assert kw["data"]["client_secret"] == "the-li-client-secret" and kw["data"]["grant_type"] == "authorization_code"
-    assert "acc-LI-1" not in db.get_setting("social:auth:linkedin")
+    assert "acc-LI-1" not in db.get_setting("social:auth:linkedin-page")
     li = next(n for n in c.get("/admin/social", headers=ADMIN).json()["networks"] if n["key"] == "linkedin")
-    assert li["account"] == "The Owner" and li["days_left"] in (59, 60) and li["expires_at"]
+    assert li["account"] == "StratLab" and li["page"] == {"id": PAGE_ID, "name": "StratLab"} and li["days_left"] in (59, 60) and li["expires_at"]
     # 54 days on: six days left, said on Overview for Needs your attention
     time_machine.shift(timedelta(days=54))
     row = next(x for x in c.get("/admin/overview?fresh=1", headers=ADMIN).json()["server"]["social"] if x["key"] == "linkedin")
@@ -392,9 +406,11 @@ def test_the_daily_job_posts_once_a_day_at_its_time_and_never_twice(w, time_mach
     assert len(tweets) == 1 and "reply" not in tweets[0]["json"]                              # one post a day on X, no thread by default
     assert tweets[0]["headers"]["Authorization"] == "Bearer acc-X-1"
     li = net.posts(social.LI_POSTS)
-    assert len(li) == 1 and li[0]["json"]["author"] == "urn:li:person:abc123" and li[0]["json"]["visibility"] == "PUBLIC"
+    # (changed on purpose, social104) as the Company Page, never the person, with its image
+    assert len(li) == 1 and li[0]["json"]["author"] == f"urn:li:organization:{PAGE_ID}" and li[0]["json"]["visibility"] == "PUBLIC"
+    assert li[0]["json"]["content"]["media"]["id"] == "urn:li:image:C4E10AQ"
     assert li[0]["headers"]["X-Restli-Protocol-Version"] == "2.0.0" and len(li[0]["headers"]["LinkedIn-Version"]) == 6
-    assert "\\(" in li[0]["json"]["commentary"]                                              # little text: reserved characters escaped
+    assert "{hashtag|\\#|" in li[0]["json"]["commentary"]                                     # little text: hashtags as LinkedIn's own
     # again the same day, in the same window, or after a restart: nothing more
     for hm in ("09:46", "10:30", "13:00"):
         time_machine.move_to(at("2026-11-30", hm))
@@ -510,9 +526,12 @@ def test_the_admin_page_previews_the_next_post_per_network(w):
     page = c.get("/admin/social", headers=ADMIN).json()
     x, li = page["networks"]
     assert x["next"]["theme"] == "Defence" and x["next"]["parts"][0].startswith("Defence in India:") and "?from=x" in x["next"]["link"]
-    assert li["next"]["parts"][0].endswith("Facts only, not investment advice.") and "?from=linkedin" in li["next"]["link"]
-    assert x["vars"] == ["X_CLIENT_ID", "X_CLIENT_SECRET"] and li["vars"] == ["LINKEDIN_CLIENT_ID", "LINKEDIN_CLIENT_SECRET"]
-    assert page["schedule"] == "9:40 AM India time, Monday to Saturday" and page["posts"] == []
+    # (changed on purpose, social104) LinkedIn's own words and image, the page's app keys, each network's own days
+    assert li["next"]["parts"][0].endswith("Facts, not investment advice.") and "?from=linkedin" in li["next"]["link"]
+    assert li["next"]["image"].startswith("data:image/png;base64,")
+    assert x["vars"] == ["X_CLIENT_ID", "X_CLIENT_SECRET"] and li["vars"] == ["LINKEDIN_PAGE_CLIENT_ID", "LINKEDIN_PAGE_CLIENT_SECRET"]
+    assert x["schedule"] == "9:40 AM India time, Monday to Saturday" and li["schedule"] == "9:40 AM India time, Monday, Wednesday and Friday"
+    assert page["posts"] == []
 
 
 def test_disconnect_forgets_the_sign_in_and_switches_off(w):
