@@ -68,7 +68,7 @@ def test_india_tax_estimate_short_and_long_term():
     trades = [{"entry_t": "2024-01-01T00:00:00+05:30", "exit_t": "2024-03-01T00:00:00+05:30", "pnl": 10000},
               {"entry_t": "2023-01-01T00:00:00+05:30", "exit_t": "2024-06-01T00:00:00+05:30", "pnl": 225000}]
     tax = C.tax_estimate("in_eq", trades)
-    assert tax["amount"] == pytest.approx(10000 * 0.20 + (225000 - 125000) * 0.125)
+    assert tax["amount"] == pytest.approx(10000 * 0.15 + (225000 - 125000) * 0.10)  # (changed on purpose, bt114 025: sales before 23 Jul 2024 pay the 15% / 10% rates, as the Tax report does)
     assert C.tax_estimate("crypto", trades)["amount"] is None
 
 
@@ -78,7 +78,7 @@ def test_tax_estimate_nets_short_term_loss_and_needs_more_than_12_months():
               {"entry_t": "2023-01-01" + ist, "exit_t": "2024-06-01" + ist, "pnl": 145000}]
     assert C.tax_estimate("in_eq", trades)["amount"] == pytest.approx((125000 - 125000) * 0.125)
     one_year = {"entry_t": "2023-03-01" + ist, "exit_t": "2024-03-01" + ist, "pnl": 100000}       # exactly 12 months: short
-    assert C.tax_estimate("in_eq", [one_year])["amount"] == pytest.approx(100000 * 0.20)
+    assert C.tax_estimate("in_eq", [one_year])["amount"] == pytest.approx(100000 * 0.15)  # (changed on purpose, bt114 025: sales before 23 Jul 2024 pay the 15% / 10% rates, as the Tax report does)
     assert C.tax_estimate("in_eq", [{**one_year, "exit_t": "2024-03-02" + ist}])["amount"] == 0   # within the exemption
 
 

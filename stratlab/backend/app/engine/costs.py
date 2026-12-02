@@ -176,39 +176,107 @@ def _fy(exit_t) -> int:
     return d.year if d.month >= 4 else d.year - 1
 
 
+def _date_of(t) -> str | None:
+    try:
+        return datetime.fromisoformat(str(t)).date().isoformat()
+    except (TypeError, ValueError):
+        return None
+
+
+def _no_estimate(kind: str) -> str:
+    return ("F&O profit is taxed as business income at your slab rate, so it isn't estimated here."
+            if kind in ("in_fut", "in_opt", "in_bse_opt", "in_mcx_fut", "in_mcx_opt")
+            else "Currency F&O profit is taxed as business income at your slab rate, so it isn't estimated here."
+            if kind.startswith("in_cds_")
+            else "Tax on fund units depends on what the fund holds, so it isn't estimated here." if kind == "in_etf"
+            else "Tax depends on where you live, so it isn't estimated for this market.")
+
+
 def tax_estimate(kind: str, trades: list[dict]) -> dict:
-    """A rough capital-gains estimate on the net profit, STT added back (capital-gains rules don't allow it as a
-    deduction). Only India equity is estimated. The ₹1.25 lakh of long-term gains that is free of tax is for each
-    financial year, and a loss no gain of its year could absorb carries on to the next year (RC3T-003: a ten-year test
-    had the exemption once)."""
-    if kind != "in_eq":
-        note = ("F&O profit is taxed as business income at your slab rate, so it isn't estimated here."
-                if kind in ("in_fut", "in_opt", "in_bse_opt", "in_mcx_fut", "in_mcx_opt")
-                else "Currency F&O profit is taxed as business income at your slab rate, so it isn't estimated here."
-                if kind.startswith("in_cds_")
-                else "Intraday equity profit is taxed as speculative business income at your slab rate, so it isn't estimated here."
-                if kind == "in_eq_mis"
-                else "Tax on fund units depends on what the fund holds, so it isn't estimated here." if kind == "in_etf"
-                else "Tax depends on where you live, so it isn't estimated for this market.")
-        return {"amount": None, "note": note}
-    # the gain before STT: the trade's P&L is after it, and capital-gains rules don't deduct it (rev10a)
-    gain = lambda t: t["pnl"] + IN_EQUITY["stt"] * (t.get("qty") or 0) * ((t.get("entry") or 0) + (t.get("exit") or 0))  # noqa: E731
-    years: dict[int, list[float]] = {}
+    """A rough Indian tax estimate on the backtest's trades, worked a financial year at a time (bt114, report finding 025),
+    with the same rules and rates as the Tax report (tax_lots: its year() sets losses off, applies the exemption and the
+    dated rates):
+    - STT is added back (capital-gains rules don't allow it as a deduction);
+    - each year's short-term and long-term gains and losses are netted: a short-term loss sets off short-term gains then
+      long-term gains, a long-term loss only long-term gains;
+    - a loss left over is carried forward for up to 8 years (tax_lots.CF_YEARS) and set off before the ₹1.25 lakh a year
+      exemption of long-term gains (RC3T-003: a ten-year test had the exemption once);
+    - a trade opened and closed the same day is speculative business income (intraday equity, every trade): its own
+      bucket, taxed at the slab rate so no tax figure, its losses set off only against speculative gains and carried for 4
+      years.
+    Returns {"amount" (None when the rules give no figure), "note", "steps" (plain words, a list), "years" (each year's
+    net figures)}."""
+    from .. import tax_lots as T
+    if kind not in ("in_eq", "in_eq_mis"):
+        return {"amount": None, "note": _no_estimate(kind), "steps": [], "years": []}
+    mis = kind == "in_eq_mis"
+    realised: dict[int, list[dict]] = {}
+    spec: dict[int, float] = {}
     for t in trades:
-        got = years.setdefault(_fy(t.get("exit_t")), [0.0, 0.0])
-        got[1 if _long_term(t.get("entry_t"), t.get("exit_t")) else 0] += gain(t)
-    amount, lost_short, lost_long = 0.0, 0.0, 0.0
-    for fy in sorted(years):
-        short, long_ = years[fy][0] - lost_short, years[fy][1] - lost_long
-        if short < 0 < long_:   # a short-term loss also sets off long-term gains; a long-term loss only long-term ones
-            absorbed = min(-short, long_)
-            short, long_ = short + absorbed, long_ - absorbed
-        amount += max(0.0, short) * IN_STCG + max(0.0, long_ - IN_LTCG_EXEMPT) * IN_LTCG
-        lost_short, lost_long = max(0.0, -short), max(0.0, -long_)
-    return {"amount": round(amount, 2),
-            "note": ("Rough estimate: 20% on short-term gains, 12.5% on long-term gains above ₹1.25 lakh in each financial year, "
-                     "on gains before STT (STT isn't deductible from capital gains). A year's net loss is set off against the next years' "
-                     "gains; your other income can change it.")}
+        sold, bought = _date_of(t.get("exit_t")), _date_of(t.get("entry_t"))
+        if not sold:
+            continue
+        fy = T.fy_of(sold)
+        if mis or sold == bought:                       # speculative: its own bucket, taxed at the slab rate
+            spec[fy] = spec.get(fy, 0.0) + t["pnl"]      # business income: STT is deductible, so after costs
+            continue
+        qty, ent, ex = t.get("qty") or 0, t.get("entry") or 0, t.get("exit") or 0
+        gain = t["pnl"] + IN_EQUITY["stt"] * qty * (ent + ex)       # before STT (rev10a)
+        long_ = bought is not None and _long_term(t.get("entry_t"), t.get("exit_t"))
+        realised.setdefault(fy, []).append({"fy": fy, "gain": gain, "term": "LT" if long_ else "ST", "sold": sold, "bought": bought or sold,
+                                            "sale": ex * qty, "cost": ex * qty - gain, "qty": qty, "key": str(t.get("symbol") or ""),
+                                            "bonus": False, "gf": None})
+    pools: list[dict] = []                                # capital losses brought forward: {fy, kind st/lt, amt}
+    spec_pool: list[dict] = []                            # speculative losses brought forward: {fy, amt}
+    amount, steps, years = 0.0, [], []
+    for fy in sorted(set(realised) | set(spec)):
+        label = T.fy_label(fy)
+        cap = [p for p in pools if fy - p["fy"] <= T.CF_YEARS[p["kind"]]]
+        y = T.year(fy, realised.get(fy, []), [], 0, brought=cap)
+        got, lines = {"fy": fy, "label": label}, []
+        if realised.get(fy):
+            lines.append(f"{label}: short-term net {T.money(y['stcg']['net'])}, long-term net {T.money(y['ltcg']['net'])} "
+                         f"(gains before STT, from the trades closed in the year).")
+            lines += [f"{label}: {x}" for x in y["steps"]]
+            lines.append(f"{label}: estimated tax {T.money(y['tax'])}.")
+            amount += y["tax"]
+            got.update(short=y["stcg"]["net"], long=y["ltcg"]["net"], tax=y["tax"], exempt=y["exemption"]["used"])
+        pools = [{"fy": p["fy"], "kind": p["kind"], "amt": p["left"]} for p in y["brought_forward"] if p["left"] > T.EPS]
+        pools += [{"fy": fy, "kind": k, "amt": y["carry_forward"][k]} for k in ("st", "lt") if y["carry_forward"][k] > T.EPS]
+        if fy in spec:
+            net = spec[fy]
+            live = [p for p in spec_pool if fy - p["fy"] <= T.CF_YEARS["speculative"]]
+            left = []
+            for p in sorted(live, key=lambda p: p["fy"]):
+                used = min(max(net, 0.0), p["amt"])
+                if used > T.EPS:
+                    net -= used
+                    lines.append(f"{label}: speculative loss of {T.money(p['amt'])} from {T.fy_label(p['fy'])} set off {T.money(used)} against this year's intraday profit.")
+                if p["amt"] - used > T.EPS:
+                    left.append({"fy": p["fy"], "amt": p["amt"] - used})
+            lines.insert(0, f"{label}: intraday (opened and closed the same day) net {T.money(spec[fy])} is speculative business income, its own bucket: "
+                            "only intraday profit absorbs an intraday loss.")
+            if net < -T.EPS:
+                left.append({"fy": fy, "amt": -net})
+                lines.append(f"{label}: intraday loss of {T.money(-net)} carried forward for 4 years, against intraday profit only.")
+            elif net > T.EPS:
+                lines.append(f"{label}: intraday income after set-off {T.money(net)}, taxed at your slab rate (not in the tax figure).")
+            spec_pool = left
+            got.update(speculative=round(spec[fy], 2), speculative_taxable=round(max(net, 0.0), 2))
+        else:
+            spec_pool = [p for p in spec_pool if fy - p["fy"] <= T.CF_YEARS["speculative"]]
+        steps += lines
+        years.append(got)
+    if mis:
+        note = ("Intraday equity profit is taxed as speculative business income at your slab rate, so no tax figure is given. Each year's intraday "
+                "result is its own bucket: a loss sets off only intraday profit, and carries forward 4 years.")
+        return {"amount": None, "note": note, "steps": steps, "years": years}
+    note = ("Rough estimate, a financial year at a time: short-term gains 20% (15% for sales before 23 Jul 2024), long-term gains 12.5% (10% before) above "
+            "₹1.25 lakh in each financial year, on gains before STT (STT isn't deductible from capital gains). A year's net loss is set off against the "
+            "next years' gains (up to 8 years), a short-term loss against short-term then long-term gains and a long-term loss only against long-term "
+            "gains. Trades opened and closed on one day are speculative business income at your slab rate and are left out of the figure. "
+            "Your other income can change it.")
+    return {"amount": round(amount, 2), "note": note, "steps": steps, "years": years}
 
 
 def floor_to(q: float, step: float) -> float:
