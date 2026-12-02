@@ -7,8 +7,9 @@ went here (record), and Admin shows one row a source with the truth and a plain 
   - a good answer after a failure clears the row at once: a source is never shown broken after its next good read;
   - one failed read, or a short run of them, is a source not answering for a moment: "Retrying", not a warning (it is asked again by
     itself, and pages use their last good copy meanwhile);
-  - a source that keeps failing (FAILS_LASTING reads in a row over LASTING_AFTER) is a Check, and one with no good answer for a day a
-    Problem, said with what it holds up and that nothing in Admin fixes it, unless it is one only the owner can fix (the email service, the
+  - a source that keeps failing (FAILS_LASTING reads in a row over LASTING_AFTER) is a Check, and one whose reads failed for a day a
+    Problem (both spans run to the last failed read, not to now: a source nobody asks over a weekend or since a restart is not failing
+    meanwhile, ops104), said with what it holds up and that nothing in Admin fixes it, unless it is one only the owner can fix (the email service, the
     payment keys), which then says exactly what to do and goes to Needs your attention;
   - a file served by another host after the first refused (the archive's mirrors) is OK, with a note naming both hosts.
 
@@ -227,12 +228,15 @@ def judge(k: str, row: dict, now: float | None = None) -> dict:
                     "detail": f"Failing since {_clock(since)}, {fails} tries in a row: {why}.{good} {action}"}
         return {**base, "state": "ok", "word": "Retrying",
                 "detail": f"One try failed at {_clock(fail_at)}: {why}. The next one is tried by itself; you are told here if it fails again.{good}"}
-    down_for = now - (ok_at or since)
+    # how long it is known to have failed: from the last good answer (or the first failure) to the LAST FAILURE, not to now (ops104): a
+    # source no job asks over a weekend, a holiday or since a restart is not failing all that time, so its row stays what the reads showed
+    # (Admin turned a Friday evening's two refusals into "Down" by Saturday evening without one more read)
+    down_for = fail_at - (ok_at or since)
     if down_for >= DOWN_AFTER:
         return {**base, "state": "bad", "word": "Down",
                 "detail": f"No good answer for {_span(down_for)}: {why} ({fails} tries in a row).{good} Pages that need it show their last good copy. "
                           "This is the source's side (it turns the server away or doesn't answer); nothing in Admin fixes it, and StratLab keeps asking."}
-    if fails >= FAILS_LASTING and now - since >= LASTING_AFTER:
+    if fails >= FAILS_LASTING and fail_at - since >= LASTING_AFTER:
         return {**base, "state": "warn", "word": "Not answering",
                 "detail": f"Not answering since {_clock(since)}: {why} ({fails} tries in a row).{good} StratLab keeps asking and uses its last good copy "
                           "meanwhile; nothing for you to do."}

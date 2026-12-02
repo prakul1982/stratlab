@@ -131,7 +131,8 @@ def _row(id: str, name: str, schedule: str, last_run: str | None, error: str | N
     failure (an IPO filing no exchange lists yet): Check, with that line, when nothing failed."""
     # a job switched off on purpose (schedule "Off") is not waiting for anything: OK, its line says Off (admin100: two switched-off jobs sat
     # on amber Check on Overview for good)
-    state = "bad" if error else "ok" if last_run or schedule == "Off" else "warn"
+    # ...and a job with nothing on record in the first hour after a restart is waiting for its first run, not a Check (ops104)
+    state = "bad" if error else "ok" if last_run or schedule == "Off" or job_status.settling() else "warn"
     problems = [str(x) for x in (log or []) if x] if error else []
     failed = len(problems)
     if error and parts and 0 < failed < parts:
@@ -292,7 +293,8 @@ def breadth_live_row(st: dict, job: dict | None = None, now: datetime | None = N
     row = _row("breadth-live", "Intraday breadth rounds", "Every quarter hour (09:15 to 15:30 IST) while the Indian market is open",
                s.get("at"), error, log + ([f"Scheduler: {(job or {})['last_error']}"] if (job or {}).get("last_error") else []),
                note="Each round reads the live prices of every stock in the India breadth groups, a few requests in all.")
-    if not error and BL.is_open("IN", now):
+    # a round that hasn't come round yet in the first hour after a restart is the restart, not a late round (ops104)
+    if not error and BL.is_open("IN", now) and not job_status.settling(now.timestamp()):
         day, slot = now.astimezone(BL.IST).date().isoformat(), BL.slot_of(now)
         if s.get("day") == day and s.get("time"):
             last = datetime.fromisoformat(f"{day}T{s['time']}:00").replace(tzinfo=BL.IST)
@@ -426,7 +428,10 @@ def rows() -> list[dict]:
         row = _row("holidays", "Exchange holidays", "Every day", a.get("at"), a.get("error"),
                    [f"{a['count']} holidays in the last read" if a.get("at") else ""], [{"label": "Read now", "path": "/admin/holidays/refresh"}])
         left = cal.get("days_left")
-        if row["state"] == "bad" and isinstance(left, int) and left >= HOLIDAYS_ENOUGH:
+        # ...and so is it while the holidays on file are all the exchange has published, by the calendar's season-aware rule: on 2 Dec the
+        # year's list has 29 days left and next year's comes out in mid-December, so a failed read is a Check, not a Problem (ops104: the
+        # 30-day line made it a Problem in Needs your attention every December the exchange turned this server away)
+        if row["state"] == "bad" and isinstance(left, int) and (left >= HOLIDAYS_ENOUGH or cal.get("state") == "ok"):
             # holidays are published months ahead: the live list being unreachable (the exchange turns this server away)
             # is a Check while the days on file still cover the weeks ahead, not a Problem (R13-012), in the words the
             # Services light uses (R12-010)

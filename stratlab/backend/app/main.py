@@ -7962,7 +7962,9 @@ PLATFORM_RUN = "platform-check-run"
 PLATFORM_BUILD_RUN = "platform-check-build"
 PLATFORM_RECHECK_RUN = "platform-check-again"
 PLATFORM_RECHECK = timedelta(hours=1)             # a check that failed in an automatic run alone is run again this long after it
-PLATFORM_BUILD_AFTER = timedelta(minutes=20)      # a new build is checked once it has been up this long (its caches warm, its jobs started)
+# a new build is checked once it has been up this long (its caches warm, its jobs run once): the first hour after a restart, as every Admin
+# check waits it out (ops104; it was 20 minutes, before some jobs' first runs)
+PLATFORM_BUILD_AFTER = timedelta(hours=1)
 
 
 def platform_build_due(now: datetime) -> str | None:

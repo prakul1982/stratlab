@@ -251,6 +251,15 @@ def page_builds_waited_for(monkeypatch):
     yield
 
 
+@pytest.fixture(autouse=True)
+def server_up_for_hours(monkeypatch):
+    """Every test sees a server that started long ago, whatever moment it runs at (ops104: Admin's checks wait out the first hour after a
+    restart, job_status.settling); tests/test_ops104.py sets the start to check that hour."""
+    from app import job_status
+    monkeypatch.setattr(job_status, "STARTED", float("-inf"))
+    yield
+
+
 def _forget_overview():
     m = sys.modules.get("app.main")
     if m is not None:
