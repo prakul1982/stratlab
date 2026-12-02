@@ -333,7 +333,7 @@ test("space homes line up: one content width, four equal tool cards without hole
         await expect(page.locator(".k-more-link").filter({ hasText: /^(Strategy library|Options builder|Paper trading|Trade journal|Test an idea)/ })).toHaveCount(0);
       }
       if (path === "/invest") {
-        await expect(page.locator(".k-more-link").filter({ hasText: /^(Filings|Stocks|Investor home|Breadth|Sectors|Chart rules|Figures)/ })).toHaveCount(0);
+        await expect(page.locator(".k-more-link").filter({ hasText: /^(Filings|Stocks|Investor home|Breadth|Sector rotation|Trend scan|Screener)/ })).toHaveCount(0);
       }
       await sane(page, errors, phone);
     }

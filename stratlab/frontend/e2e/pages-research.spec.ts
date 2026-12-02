@@ -127,7 +127,7 @@ for (const [path, ready] of [["/research/IN/RELIANCE", "Reliance"], ["/research/
 test("screens: filter by plain facts, sort by a column, save one; no provider names", async ({ page }, info) => {
   const phone = info.project.name === "phone";
   const tag = `e2e screen ${info.project.name} ${Date.now()}`;          // both projects share the fake database
-  const errors = await open(page, "/research/screens?region=IN", "Filter companies by plain facts");
+  const errors = await open(page, "/research/screens?region=IN", "Screener");
   await answerLevel(page);
   await expect(page.getByText(/20 of 20 companies match/)).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText(/Prices as of \d+ \w+ \d{4}/)).toBeVisible();              // read today, like the rest of the app
@@ -212,7 +212,7 @@ test("deals and insider trades: a dated table on the company page and the deep d
 });
 
 test("screens: promoter or insider bought in the last N days", async ({ page }, info) => {
-  const errors = await open(page, "/research/screens?region=IN", "Filter companies by plain facts");
+  const errors = await open(page, "/research/screens?region=IN", "Screener");
   await answerLevel(page);
   await expect(page.getByText(/20 of 20 companies match/)).toBeVisible({ timeout: 30_000 });
   if (info.project.name === "phone") await page.getByRole("button", { name: /Show filters/ }).click();
@@ -260,7 +260,7 @@ test("surveillance flags: badges with what each measure is on the company page, 
   await expect(table.locator("[data-surveillance=RELIANCE]").getByText("LT-ASM 2")).toBeVisible({ timeout: 30_000 });
   await sane(page, errors);
 
-  errors = await open(page, "/research/screens?region=IN", "Filter companies by plain facts");
+  errors = await open(page, "/research/screens?region=IN", "Screener");
   await answerLevel(page);
   await expect(page.getByText(/20 of 20 companies match/)).toBeVisible({ timeout: 30_000 });
   if (info.project.name === "phone") await page.getByRole("button", { name: /Show filters/ }).click();

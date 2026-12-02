@@ -86,7 +86,7 @@ test("item 2: a long intro is one sentence with More, and a card's notes are a c
   let errors = await open(page, "/invest/flows", "Flows");
   await expect(page.locator(".k-page-head .k-lede")).toContainText("the exchange's provisional figures, published each trading evening");
   await expect(page.locator(".k-page-head .k-lede").getByRole("button", { name: "More" })).toHaveCount(0);
-  errors = errors.concat(await open(page, "/research/screens", "Filter companies by plain facts"));
+  errors = errors.concat(await open(page, "/research/screens", "Screener"));
   const lede = page.locator(".k-page-head .k-lede");
   const rest = lede.getByTestId("lede-rest");
   await expect(rest).toBeHidden();

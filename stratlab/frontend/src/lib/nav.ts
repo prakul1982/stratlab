@@ -33,7 +33,7 @@ export interface NavPage {
   /** Only part of the page is on `flag`'s plan, and the page has no gate of its own (lib/gates.ts): its card says
    * "Basic for part" (My Holdings' filings and dividends, DP2-009). */
   part?: boolean;
-  /** The name it had in the menu before IA-1, when that was another ("Screener" for Find stocks' Figures). */
+  /** The name it had in the menu before IA-1, when that was another ("Figures" for Find stocks' Screener). */
   was?: string;
   /** A page of the entry every space shares (Calendar): the space it belongs to, which its address already says. */
   space?: SpaceId;
@@ -59,7 +59,7 @@ const fromData = (to: string): NavEntry | undefined =>
 function page(to: string, label: string, icon: string, words: string, o: { line?: string; blurb?: string; also?: RegExp; flag?: string; part?: boolean; was?: string; space?: SpaceId; tab?: string } = {}): NavPage {
   const d = fromData(to);
   const line = o.line ?? d?.title ?? o.blurb ?? d?.blurb ?? label;
-  // the old name is one of the words search looks through, so "Screener" still finds Find stocks' Figures
+  // the old name is one of the words search looks through, so "Figures" still finds Find stocks' Screener
   return { to, label, icon, words: o.was ? `${o.was.toLowerCase()} ${words}` : words, line, blurb: o.blurb ?? d?.blurb ?? line,
     also: o.also, flag: o.flag, part: o.part, was: o.was, space: o.space, tab: o.tab };
 }
@@ -164,16 +164,16 @@ export const NAV: Record<SpaceId, { label: string; home: string; groups: NavGrou
         page("/research/search", "Search filings", "search", "transcripts concall", { blurb: "Words and phrases inside call transcripts, investor presentations, annual reports and earnings releases, each linked to the filed copy.", flag: "doc_search" }),
       ] },
       { id: "find-stocks", label: "Find stocks", icon: "search", blurb: "Find companies by their figures, by what their charts do, or by what they filed.", pages: [
-        page("/research/screens", "Figures", "search", "screener screen filter companies growth debt returns roe pe fundamentals ratios",
-          { was: "Screener", line: "Filter companies by plain facts: growth, debt, returns." }),
-        page("/research/scan", "Chart rules", "pulse", "trend scan scanner stage 2 stage two supertrend st s2 weinstein signals nifty 50 daily alert build your own custom scanner chart rules",
-          { was: "Trend scan", line: "Which stocks are in a rising trend (Stage 2) with the Supertrend line also pointing up, or your own chart rules run over a group." }),
+        page("/research/screens", "Screener", "search", "figures screener screen filter companies growth debt returns roe pe fundamentals ratios",
+          { was: "Figures", line: "Filter companies by plain facts: growth, debt, returns." }),
+        page("/research/scan", "Trend scan", "pulse", "chart rules trend scan scanner stage 2 stage two supertrend st s2 weinstein signals nifty 50 daily alert build your own custom scanner chart rules",
+          { was: "Chart rules", line: "Which stocks are in a rising trend (Stage 2) with the Supertrend line also pointing up, or your own chart rules run over a group." }),
         page("/research/filings", "Filings", "bell", "red flags filings announcements qip fund raise preferential rights issue pledge resignation auditor default sebi rating downgrade",
           { was: "Red flags", line: "Fund raises, pledges, resignations and defaults your held and watched companies filed." }),
       ] },
       { id: "market-today", label: "Market today", icon: "pulse", was: ["market-view"],
         blurb: "The market as a whole today: its mood, how many stocks rise and fall, which sectors lead, where the institutions' money went, and today's brief.", pages: [
-        page("/research/pulse", "Mood", "pulse", "market pulse today news mood indices nifty sensex headlines index levels", { was: "Market pulse", line: "Index levels, headlines and today's mood." }),
+        page("/research/pulse", "Market mood", "pulse", "market pulse today news mood indices nifty sensex headlines index levels", { was: "Market pulse", line: "Index levels, headlines and today's mood." }),
         page("/invest/breadth", "Breadth", "pulse", "market breadth advance decline advances declines a/d line ad ratio mcclellan oscillator summation index new highs lows 52 week dma moving average trin arms thrust sector breadth nifty 500 midcap smallcap",
           { was: "Market breadth" }),
         page("/invest/heatmap", "Heatmap", "layers", "heatmap heat map treemap tiles sector map market cap",
@@ -181,7 +181,7 @@ export const NAV: Record<SpaceId, { label: string; home: string; groups: NavGrou
             blurb: "Every company of an index as a tile, sized by market value, coloured by its change, grouped by sector. India and the US." }),
         page("/invest/movers", "Movers", "pulse", "movers top gainers losers most active traded volume spikes shockers 52 week high low",
           { line: "The day's gainers, losers, most traded, volume spikes and 52-week highs and lows." }),
-        page("/research/rotation", "Sectors", "compass", "sector rotation relative strength momentum quadrant leading lagging improving weakening rrg sectors", { was: "Sector rotation", line: "Which sectors lead, weaken, lag or improve against the market." }),
+        page("/research/rotation", "Sector rotation", "compass", "sector rotation relative strength momentum quadrant leading lagging improving weakening rrg sectors", { was: "Sectors", line: "Which sectors lead, weaken, lag or improve against the market." }),
         page("/invest/flows", "Flows", "wallet", "flows fii dii fpi foreign institutional domestic institutional cash market net buying selling crore money flow",
           { line: "What foreign and domestic institutions bought and sold in India's cash market, day by day.",
             blurb: "The FIIs' and DIIs' net buying in the cash market: the latest day's bought, sold and net, and every recorded day as a table and a chart." }),
@@ -277,7 +277,7 @@ const MOVED: Record<string, [SpaceId, string]> = { more: ["invest", "market-data
 export const pageAt = (to: string): Located | null => ALL_PAGES.find((l) => l.page.to === to) ?? null;
 
 /** A page's name with its entry, for search and the tab's title: "Find stocks › Figures", or the page alone when the entry
- * is that one page ("Themes"). `was` adds the old name: "Find stocks › Figures (Screener)". */
+ * is that one page ("Themes"). `was` adds the old name: "Find stocks › Screener (Figures)". */
 export function placeName(l: Located, was = false): string {
   const own = l.group.pages.length === 1 ? l.page.label : `${l.group.label} › ${l.page.label}`;
   return was && l.page.was ? `${own} (${l.page.was})` : own;

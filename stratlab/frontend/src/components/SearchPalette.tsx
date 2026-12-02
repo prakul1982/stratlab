@@ -44,7 +44,7 @@ function intentFor(q: string): Intent | null {
   if (/red flags?|\bqip\b|pledge|fund ?raise|auditor resign/i.test(t))
     return { title: here("/research/filings"), sub: "Fund raises, pledges, resignations and defaults filed in the last 3 months", to: "/research/filings" };
   if (/stage ?(2|two)|supertrend|\bst ?s2\b/i.test(t))
-    return { title: "Stage 2 + Supertrend scan", sub: "Which stocks are in Stage 2 with the Supertrend up",
+    return { title: here("/research/scan"), sub: "Which stocks are in Stage 2 with the Supertrend up",
              to: /nifty ?50/i.test(t) ? "/research/scan?set=nifty50" : /bank ?nifty/i.test(t) ? "/research/scan?set=banknifty" : "/research/scan" };
   if (/dividend|ex[- ]?date|record date|bonus (issue|share)|stock split|corporate action/i.test(t))
     return { title: here("/research/corporate-actions"), sub: "Dividends, bonus issues and splits by ex-date, for your stocks or every company", to: "/research/corporate-actions" };
@@ -247,7 +247,7 @@ export function SearchPalette({ onClose }: { onClose: () => void }) {
         "Deep dive Apollo Hospitals": "Business, 10 years of numbers, capex plans, management's record",
         "Which sectors are leading right now?": "Sector rotation against the market",
         "Red flags in my watchlist": "Fund raises, pledges, resignations, defaults",
-        "Stage 2 stocks in NIFTY 50": "The Stage 2 + Supertrend scan",
+        "Stage 2 stocks in NIFTY 50": "The Trend scan",
         "Compare TCS and Infosys": "Side by side, with an AI read",
         "Test: buy NIFTY when RSI drops below 30": "Builds the rules, runs the test, shows the verdict",
         "Paper trade a 20/50 EMA cross on Bitcoin": "Builds it and starts paper trading",

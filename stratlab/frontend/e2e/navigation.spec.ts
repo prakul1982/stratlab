@@ -201,8 +201,8 @@ test("All features lists every page by space and group, is linked from the accou
   await expect(features.getByRole("region", { name: "Invest: Market data" }).locator("li").filter({ hasText: "Margin funding" })).not.toContainText(/\bNew\b/);
   // a renamed tab says its old name, and the list narrows by it
   await features.getByLabel("Narrow the list of features").fill("screener");
-  await expect(features.getByRole("link", { name: "Figures", exact: true })).toBeVisible();
-  await expect(features.locator("li").filter({ hasText: "Figures" }).first()).toContainText("was Screener");
+  await expect(features.getByRole("link", { name: "Screener", exact: true })).toBeVisible();   // (changed on purpose, site115 LIVE20B-008: one name per tool)
+  await expect(features.locator("li").filter({ hasText: "Screener" }).first()).toContainText("was Figures");
   // narrowing, and a friendly message when nothing matches
   await features.getByLabel("Narrow the list of features").fill("tax");
   await expect(features.getByRole("link", { name: "Tax report", exact: true })).toBeVisible();

@@ -28,7 +28,7 @@ export const NUMBERS: [keyof Limits, string][] = [["backtests_per_month", "Backt
   ["ai_reads_per_day", "Fresh AI reads a day, refreshes included (Free has no refreshes; reads already written, and the market mood, never count)"]];
 export const FLAGS: [string, string][] = [["indicators", "All 20+ indicators in strategy rules"], ["group_live", "Paper trade a whole group (on 5-minute, 15-minute or 1-hour candles)"], ["options", "Options paper trading at set times"],
   ["alerts", "Trade notifications"], ["daily_report", "Daily report after the close"], ["newsletter", "Daily Market Brief and My Stocks by email"],
-  ["scans", "Stage 2 + Supertrend scan, with a daily alert"],
+  ["scans", "Trend scan (Stage 2 + Supertrend), with a daily alert"],
   // what the filings feature unlocks on My Holdings too, so Plans and that page's lock agree (DP2-009)
   ["filings", "Red flags across your watchlist and holdings: each holding's red flags, recent filings and results date on My Holdings, with an evening alert"],
   ["investor_home", "Watchlist at a glance"], ["fno", "Indian F&O in notebooks and backtests"], ["options_signal", "Options entered on your own rules' signals"],

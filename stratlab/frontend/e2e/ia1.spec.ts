@@ -193,8 +193,8 @@ test("Help lists every page by the name it had and where it is now, and the one 
   const places = page.getByTestId("help-places");
   await expect(places.getByRole("row")).toHaveCount(ALL_PAGES.length + 1, { timeout: 30_000 });
   await page.getByLabel("Narrow the pages and explanations").fill("screener");
-  await expect(places.getByRole("row", { name: /Screener/ })).toContainText("Invest › Find stocks › Figures");
-  await places.getByRole("link", { name: "Invest › Find stocks › Figures" }).click();
+  await expect(places.getByRole("row", { name: /Screener/ })).toContainText("Invest › Find stocks › Screener")   // (changed on purpose, site115 LIVE20B-008: one name per tool);
+  await places.getByRole("link", { name: "Invest › Find stocks › Screener" }).click();
   await expect(page).toHaveURL(/\/research\/screens$/);
   expect(errors).toEqual([]);
 });
