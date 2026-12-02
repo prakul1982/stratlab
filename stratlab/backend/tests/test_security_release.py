@@ -36,7 +36,9 @@ def _deps(dep) -> list:
 
 # the broker's login redirect lands here without a session; the signed `state` it carries is checked instead
 CALLBACKS = {"/admin/kite/callback",
-             "/admin/social/x/callback", "/admin/social/linkedin/callback"}   # (changed on purpose, social103) the networks send the owner back here; one-time state-checked
+             # (changed on purpose, social103) the networks send the owner back here; one-time state-checked; (changed on purpose, social104)
+             # LinkedIn's is the Company Page app's own callback, the personal sign-in's is gone
+             "/admin/social/x/callback", "/admin/social/linkedin-page/callback"}
 
 
 def _routes(routes) -> list:

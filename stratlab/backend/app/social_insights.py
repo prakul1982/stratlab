@@ -9,7 +9,7 @@ post uses ONE count of the theme's companies: the companies its public page list
 ("70 of the 84 have a market value").
 
 Insight types (TYPES), each skipped when its data is missing, rotated so consecutive posts differ:
-  - concentration: how much of the theme's market value the largest few hold;
+  - concentration: how much of the theme's market value the largest few make up;
   - movers: the biggest one-month gain and fall (the heatmap's stored month, with its day), the year so far beside it;
   - profit: how many made a profit in their latest full year, and how many grew revenue over three years (the screens' index);
   - versus: the same theme in India and the US (counts and largest companies; rupees with their dollar figure at the stored rate);
@@ -266,7 +266,7 @@ def i_concentration(snap: dict) -> dict | None:
     k10 = min(10, len(vs) - 1)
     s10 = 100 * sum(c["cap"] for c in vs[:k10]) / total
     hook = (f"Just 3 of the {group(snap)} make up {pct(s3)} of their combined market value." if s3 >= 40 else
-            f"The 3 largest of the {group(snap)} hold {pct(s3)} of their combined market value.")
+            f"The 3 largest of the {group(snap)} account for {pct(s3)} of their combined market value.")
     lines = [f"{names_list([capline(c, snap) for c in vs[:3]])}: {mf(snap, top3)} of {mf(snap, total)} at the {close} close.",
              f"The {k10} largest make up {pct(s10)}; the other {len(vs) - k10:,}{'' if len(vs) == snap['n'] else ' with a market value'} share the rest."]
     if len(vs) < snap["n"]:
@@ -276,7 +276,7 @@ def i_concentration(snap: dict) -> dict | None:
     if len(vs) > 5:
         bars.append({"label": f"The other {len(vs) - 5:,}", "value": others, "text": mf(snap, others), "muted": True})
     return {"type": "concentration", "hook": hook, "lines": lines,
-            "short": f"The 3 largest hold {pct(s3)} of the group's market value ({close} close).",
+            "short": f"The 3 largest make up {pct(s3)} of the group's market value ({close} close).",
             "card": _card(f"{pct(s3)} of the market value sits in 3 companies", f"{adj(r)} {theme_words(snap['label'])} · market value at the {close} close",
                           bars, _cover_note(snap, len(vs), "a market value")),
             "tags": ["MarketCap"]}
