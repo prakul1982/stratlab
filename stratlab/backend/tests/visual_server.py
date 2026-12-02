@@ -42,6 +42,10 @@ LOSS = "ORIONPOLY"      # the made-up company with loss years (tests/fake_fundam
 def build():
     mp = pytest.MonkeyPatch()
     w = world.build(mp)
+    # the world is a server that has been up a while (its jobs' records are the build's own), past the first hour after a restart that
+    # Admin's checks wait out (ops104)
+    from app import job_status
+    mp.setattr(job_status, "STARTED", time.time() - 2 * job_status.RESTART_GRACE)
     from app import guard
     for limit in ("PER_MINUTE_USER", "PER_MINUTE_ANON", "PER_MINUTE_ADDRESS"):   # the sweep opens hundreds of pages a minute as one user
         mp.setattr(guard, limit, 100_000)

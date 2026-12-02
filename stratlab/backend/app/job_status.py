@@ -76,6 +76,20 @@ class Status(dict):
         self._changed(set(kw) | (set(dict(*a)) if a else set()) | (set(self) - before))
 
 
+# ---------- the first hour after a restart (ops104) ----------
+# The owner, 2 Dec: "Admin keeps showing issues". Right after a restart (production's of 1 Dec 00:15 UTC) a job with nothing on record yet,
+# a round not come round yet, or a check run before the jobs have run once is not a fault: every job runs by itself within its own schedule.
+# For RESTART_GRACE after this server started, Admin's job rows and checks wait instead of calling such a gap a Check.
+RESTART_GRACE = 3600            # seconds
+STARTED = time.time()           # when this server started (the tests pin it)
+
+
+def settling(now: float | None = None) -> bool:
+    """Whether this server started less than RESTART_GRACE ago."""
+    up = (time.time() if now is None else now) - STARTED
+    return 0 <= up < RESTART_GRACE
+
+
 # ---------- a job stuck or running too long (LIVE3-006) ----------
 # Admin showed "Market breadth · Running · 15 h ago": the running flag beside the last finished run's time, with nothing to say how
 # long the run had been going or whether that was too long, and "Needs your attention" silent. Every job row now carries when its run

@@ -61,6 +61,10 @@ def test_a_source_not_answering_is_retrying_then_a_check_then_down_never_the_own
     H.record("nse-archive", False, "every archive host refused this server (403)", now=NOW + 40 * 60)
     r = row("nse-archive", NOW + 41 * 60)
     assert r["state"] == "warn" and r["word"] == "Not answering" and "nothing for you to do" in r["detail"] and not r["owner"]
+    # (changed on purpose, ops104: "Down" is a day of failed reads, up to the last one, not a day of the clock since the first: a source nobody
+    # asks over a weekend or since a restart isn't failing meanwhile, so the day's reads are recorded here)
+    assert row("nse-archive", NOW + 25 * 3600)["word"] == "Not answering"
+    H.record("nse-archive", False, "every archive host refused this server (403)", now=NOW + 25 * 3600)
     r = row("nse-archive", NOW + 25 * 3600)
     assert r["state"] == "bad" and r["word"] == "Down" and "nothing in Admin fixes it" in r["detail"] and not r["owner"]
     H.record("nse-archive", True, now=NOW + 25 * 3600 + 5)                # the next good read: cleared at once

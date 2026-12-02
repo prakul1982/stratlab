@@ -303,7 +303,10 @@ def heavy_idle(name: str, timeout: float, force_release: bool = True):
 def status() -> dict:
     """Which heavy job has the turn, how many wait, the process's memory and the caches' size (Admin)."""
     from .intel import net
+    from . import compute
     return {"running": TURNS.name, "since": TURNS.since, "waiting": TURNS.waiting(), "rss_mb": rss_mb(),
+            # the backtest workers' own memory, outside this process but in Railway's figure (ops104)
+            "workers_mb": compute.workers_mb(),
             "cache_mb": round(net.cache_bytes() / 1048576, 1), "cache_budget_mb": round(CACHE_BUDGET / 1048576),
             "allocators": allocators()}
 
@@ -408,11 +411,14 @@ def over_soft(rss: float | None = None) -> dict:
 
 def janitor(every: float = 300.0, sleep=time.sleep):
     """Every few minutes: expired cache entries out, the caches under budget, and the heap trimmed (the jobs do it after
-    their own work; this catches what pages and imports left); past SOFT_MB, the caches cut harder (over_soft)."""
+    their own work; this catches what pages and imports left); past SOFT_MB, the caches cut harder (over_soft); idle backtest workers
+    shut (compute.release_idle)."""
     while True:
         sleep(every)
         try:
             release_memory(force=True, full=False)
             over_soft()
+            from . import compute
+            compute.release_idle()           # the backtest workers (~130 MB each, outside this process) shut once idle (ops104)
         except Exception as e:
             print("memguard: janitor failed:", str(e)[:120])
