@@ -53,3 +53,83 @@ def test_the_steps_are_in_plain_words_year_by_year():
     assert got["amount"] == pytest.approx(8_125)
     text = " ".join(got["steps"])
     assert "FY 2024-25" in text and "₹1,25,000 of long-term gains is exempt" in text and "estimated tax ₹8,125" in text
+
+
+# ---------- 026: the checks are about the return above buying and holding ----------
+from app.engine import verdict as V  # noqa: E402
+from app.engine.hold import cumulative, exposure, span_return  # noqa: E402
+from app.models import Strategy  # noqa: E402
+
+
+def unseen(r2_pct, hold):
+    # five closed trades in the unseen part adding up to r2_pct of ₹1,00,000
+    trades = [{"pnl": r2_pct * 1000 / 5} for _ in range(5)]
+    return V.unseen_check(trades, [], 100000, [False] * 5, [False] * 5, ("2020", "2022", "2022", "2023"), 10, hold=hold)
+
+
+def test_unseen_passes_on_the_excess_over_buy_and_hold_not_on_a_profit():
+    # Tata Steel: +25.0% on the unseen years while buying and holding made +54.6% there. Main: "passed, kept making money"
+    got = unseen(25.0, 54.6)
+    assert got["status"] == "fail" and "trailed buying and holding" in got["detail"] and "+25.0% against +54.6%" in got["detail"]
+    assert got["data"]["hold"] == 54.6 and got["data"]["excess"] == pytest.approx(-29.6)
+    # +10.0% against −5.0%: ahead of it
+    assert unseen(10.0, -5.0)["status"] == "pass"
+    # a loss smaller than buy and hold's loss is ahead of it too, and said as a loss
+    lost = unseen(-2.0, -9.0)
+    assert lost["status"] == "pass" and "lost money" in lost["detail"] and "but less than buying and holding" in lost["detail"]
+    # a loss deeper than a gain of buy and hold's
+    assert unseen(-2.0, 3.0)["status"] == "fail"
+    # without a buy and hold figure (an older caller) the check is as it was
+    assert V.unseen_check([{"pnl": 100.0}] * 5, [], 100000, [False] * 5, [False] * 5, ("2020", "2022", "2022", "2023"), 10)["status"] == "pass"
+
+
+def test_nearby_counts_the_settings_that_beat_buy_and_hold(monkeypatch):
+    # 25 settings all returning +25.0% (Tata Steel: "nearby passed 25/25") against buy and hold's +55.0%: none beat it
+    s = Strategy(entry=[{"l": {"t": "ema", "p": 20}, "op": "xa", "r": {"t": "ema", "p": 50}}])
+    cap = s.risk.capital
+    monkeypatch.setattr(V, "simulate", lambda *a, **k: (None, [cap, cap * 1.25]))
+    bars = [{"t": "2020-01-01", "o": 1, "h": 1, "l": 1, "c": 1, "v": 1}] * 5
+    got = V.check_nearby(bars, s, 1, 1, "flat", None, True, 55.0)
+    assert got["status"] == "fail" and got["data"]["beat"] == 0 and got["data"]["profitable"] == got["data"]["total"]
+    assert "beat buying and holding (+55.0%)" in got["detail"] and "most trailed it" in got["detail"]
+    # against buy and hold's −10.0% every one of them beats it
+    ok = V.check_nearby(bars, s, 1, 1, "flat", None, True, -10.0)
+    assert ok["status"] == "pass" and ok["data"]["beat"] == ok["data"]["total"]
+    # no yardstick: made money, as before
+    assert V.check_nearby(bars, s, 1, 1, "flat", None, True)["data"]["beat"] is None
+
+
+def test_the_verdict_words_a_trailing_run_as_trailing_buy_and_hold():
+    checks = [{"id": "unseen", "status": "fail", "data": {"hold": 54.6}}, {"id": "nearby", "status": "pass", "data": {"hold": 54.6}},
+              {"id": "shuffle", "status": "pass"}, {"id": "sample", "status": "pass"}]
+    v = V.decide(checks, 40, 25.0, Strategy(entry=[{"l": {"t": "price"}, "op": "gt", "r": {"t": "num", "v": 1}}]), 1000, 3650, 54.6)
+    assert v["verdict"] == "luck" and "it trailed buying and holding on the unseen part of the period" in v["summary"]
+    assert v["headline"].endswith("trailed buy and hold on the unseen part of the period.")
+
+
+def test_buy_and_hold_adds_stored_dividends_and_the_matched_line_scales_with_exposure():
+    view = [{"t": f"2024-0{m}-01", "c": 100.0} for m in range(1, 7)]
+    # a ₹5 dividend with its ex-date on 1 Mar: ₹100 → ₹100 + 5 = +5.0% over the six months at a flat price
+    cum = cumulative(view, [("2024-03-01", 5.0), ("2023-12-01", 9.0)])        # the one before the start isn't counted
+    assert cum == [0.0, 0.0, 5.0, 5.0, 5.0, 5.0]
+    assert span_return(view, cum, 0, 5) == pytest.approx(5.0)
+    # half the account in a position on average: half of buy and hold's return
+    assert exposure([0, 50, 100, 50], [100, 100, 100, 100]) == pytest.approx(0.5)
+    # a dividend over half the close is a split's mismatch, left out
+    assert cumulative(view, [("2024-03-01", 80.0)])[-1] == 0.0
+
+
+def test_backtest_reports_buy_and_hold_with_dividends_and_the_matched_line():
+    from app.engine.core import backtest
+    from tests.test_engine import bars_from
+    s = Strategy(entry=[{"l": {"t": "price"}, "op": "gt", "r": {"t": "num", "v": 0}}], exit=[{"l": {"t": "price"}, "op": "lt", "r": {"t": "num", "v": 0}}])
+    bars = bars_from([100.0] * 40)
+    price_only = backtest(bars, s, 5)
+    assert price_only["stats"]["dividends"] == "not_stored" and price_only["stats"]["buy_hold_ret"] == pytest.approx(0.0)
+    day = bars[20]["t"][:10]
+    got = backtest(bars, s, 5, dividends=[(day, 2.0)])
+    assert got["stats"]["dividends"] == "added" and got["stats"]["buy_hold_ret"] == pytest.approx(2.0)
+    assert got["stats"]["buy_hold_price_ret"] == pytest.approx(0.0)
+    assert 0 < got["stats"]["exposure"] <= 100
+    assert got["stats"]["buy_hold_matched_ret"] == pytest.approx(got["stats"]["exposure"] / 100 * 2.0)
+    assert len(got["buy_hold_matched"]) == len(got["buy_hold"])

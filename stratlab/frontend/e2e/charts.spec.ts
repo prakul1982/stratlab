@@ -154,7 +154,7 @@ test("charts: an experiment's equity curve has ranges, Index to 100 and a legend
   const nb = await post("/notebooks", { name: "Charts test", question: "Do the charts work?", strategy: EMA, instrument: "CRYPTO:BTC-USD" });
   await post(`/notebooks/${nb.id}/experiments`, { days: 1500 });
   const errors = await open(page, `/n/${nb.id}/e/1`);
-  const chart = page.locator(".ch").filter({ has: page.getByRole("button", { name: "Buy and hold" }) });
+  const chart = page.locator(".ch").filter({ has: page.getByRole("button", { name: "Buy and hold", exact: true }) });
   await expect(chart).toBeVisible({ timeout: 30_000 });
   // ranges: 1Y shows the last year only
   const ranges = chart.getByRole("group", { name: "Chart range" });
@@ -169,11 +169,11 @@ test("charts: an experiment's equity curve has ranges, Index to 100 and a legend
   await expect(chart.locator(".ch-tip b").first()).toHaveText(/^\d+(\.\d+)?$/);
   await expect(chart.locator(".ch-tip")).toContainText(/\(\$[\d,]+\)/);
   await chart.getByRole("button", { name: "Index to 100" }).click();
-  // switch buy and hold off
-  await chart.getByRole("button", { name: "Buy and hold" }).click();
+  // switch buy and hold off (changed on purpose, bt114 026: a second line, "Buy and hold, same capital in use", sits beside it, so the name is exact)
+  await chart.getByRole("button", { name: "Buy and hold", exact: true }).click();
   await point(page, chart, 0.6, phone);
   await expect(chart.locator(".ch-tip")).toContainText("Strategy");
-  await expect(chart.locator(".ch-tip")).not.toContainText("Buy and hold");
+  await expect(chart.locator(".ch-tip")).not.toContainText(/Buy and hold(?!, same)/);
   await ranges.getByRole("button", { name: "All" }).click();
   await expect(chart.getByRole("button", { name: "Reset zoom" })).toHaveCount(0);
   await sane(page, errors, phone);

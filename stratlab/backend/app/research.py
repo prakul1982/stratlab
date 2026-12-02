@@ -258,14 +258,34 @@ def _with_fo(strategy, inst: dict | None, bars: list[dict]) -> list[dict]:
     return stock_futures.enrich(str(inst.get("symbol") or ""), bars)
 
 
+def stored_dividends(inst: dict | None) -> list | None:
+    """The cash dividends stored for a listed company, [(ex-date, per share)], from its Corporate actions card's stored rows (no read of
+    any source), or None when nothing is stored for the instrument (an index, a coin, a currency, a company never read): buy and hold
+    then counts the price alone, and the verdict says so (bt114, report 026)."""
+    sid = str((inst or {}).get("id") or "")
+    region, _, sym = sid.partition(":")
+    if region not in ("IN", "US") or not sym:
+        return None
+    try:
+        from . import corp_actions
+        rows = corp_actions.actions_for(region, sym, None, fetch=False)
+        if not corp_actions.hist_load(region, sym).get("at"):
+            return None                      # its history was never read: nothing is stored, not "no dividends"
+    except Exception as e:
+        print("stored dividends for the backtest:", sid, str(e)[:120])
+        return None
+    return [(r["ex_date"], float(r["amount"])) for r in rows
+            if r.get("kind") == "dividend" and isinstance(r.get("amount"), (int, float)) and r["amount"] > 0 and r.get("ex_date")]
+
+
 def run(strategy, data: dict) -> dict:
     """Backtest plus verdict."""
     bars, start = data["bars"], data["start"]
     bars = _with_fo(strategy, data.get("inst"), bars)
-    out = backtest(bars, strategy, start, data["lot"], data["kind"])
+    out = backtest(bars, strategy, start, data["lot"], data["kind"], dividends=data.get("dividends"))
     out["verdict"] = with_notes(evaluate(bars, strategy, start, out, data["lot"], data["kind"], data["days"], data["max_days"]),
                                 run_notes(strategy, data))
-    for k in ("_paths", "_split"):           # the checks' working, not part of the result
+    for k in ("_paths", "_split", "_hold_cum"):           # the checks' working, not part of the result
         out.pop(k, None)
     need = data.get("warmup") or warmup_need(strategy)[0]
     out.update({"instrument": data["inst"], "lot": data["lot"], "days": data["days"], "warmup_short": start < need})
@@ -311,6 +331,7 @@ def record(result: dict, strategy, label: str, version: int, now: str) -> dict:
         "stats": result["stats"], "costs": result["costs"], "verdict": result["verdict"],
         "series": {"t": ds([b["t"] for b in bars]), "close": ds([b["c"] for b in bars]),
                    "equity": ds(result["equity"]), "buy_hold": ds(result["buy_hold"]),
+                   **({"buy_hold_matched": ds(result["buy_hold_matched"])} if result.get("buy_hold_matched") else {}),
                    "overlays": {k: ds(v) for k, v in list(result["overlays"].items())[:4]},
                    "split": split_ds},
         "trades": trades,
@@ -386,6 +407,7 @@ def record_group(result: dict, strategy, label: str, version: int, now: str, gro
         "range": {"from": times[0] if times else now, "to": times[-1] if times else now},
         "stats": result["stats"], "costs": result["costs"], "verdict": result["verdict"],
         "series": {"t": ds(times), "close": [], "equity": ds(result["equity"]), "buy_hold": ds(result["buy_hold"]),
+                   **({"buy_hold_matched": ds(result["buy_hold_matched"])} if result.get("buy_hold_matched") else {}),
                    "overlays": {}, "split": split_ds},
         "trades": trades,
         "group": {"name": group.get("name"), "members": result["members"], "max_open": result["max_open"],

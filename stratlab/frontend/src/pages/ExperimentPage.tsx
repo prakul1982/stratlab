@@ -10,7 +10,7 @@ import { DrawdownBand, Heatmap, SplitBars, XYChart } from "../components/Charts"
 import { pctTick, moneyCompact } from "../lib/chartFormat";
 import { instrumentLoader, PriceChart, strategyStudies, type Tf } from "../charts/price/lazy";
 import { Info, Modal, STATUS_NAME } from "../components/ui";
-import { Badge, Card, CardHead, ChartFrame, ConfirmDialog, DataTable, EmptyState, FactTable, Field, FormActions, FormGrid, Notice, PageHeader, Seg, Signed, Skeleton, Stat, StatRow, usePhone, type Column } from "../components/kit";
+import { Badge, Card, CardHead, ChartFrame, ConfirmDialog, DataTable, EmptyState, FactTable, Field, FormActions, FormGrid, Notice, PageHeader, ScrollList, Seg, Signed, Skeleton, Stat, StatRow, usePhone, type Column } from "../components/kit";
 import { usePersisted } from "../lib/persist";
 import { HELP, testFills } from "../lib/help";
 import { NotebookProblem, useNotebook } from "./NotebookPage";
@@ -163,7 +163,7 @@ function CheckCard({ c, cur }: { c: Check; cur: string }) {
       )}
       {c.id === "nearby" && d && (
         <>
-          <Heatmap grid={d.grid} yours={d.yours} label={`Returns for ${d.total} nearby settings; ${d.profitable} profitable`} />
+          <Heatmap grid={d.grid} yours={d.yours} hold={d.hold ?? null} label={d.hold != null ? `Returns for ${d.total} nearby settings; ${d.beat} beat buy and hold` : `Returns for ${d.total} nearby settings; ${d.profitable} profitable`} />
           <div className="k-spread k-note">
             <span>{d.col_label} {d.cols[0]} → {d.cols[d.cols.length - 1]}</span>
             {d.row_label && <span>{d.row_label} {d.rows[0]} → {d.rows[d.rows.length - 1]}</span>}
@@ -379,6 +379,10 @@ function ExperimentView({ nb, e }: { nb: Notebook; e: Experiment }) {
   const stats: [string, string, number | null, string, string?][] = [
     ["Total return", pct(st.ret), st.ret, HELP.totalReturn],
     ["Buy and hold", pct(st.buy_hold_ret), st.buy_hold_ret, HELP.buyHold],
+    // bt114: buy and hold matched to the share of the account the strategy had invested on average
+    ...(st.buy_hold_matched_ret != null && st.exposure != null
+      ? [["Buy and hold, same capital in use", pct(st.buy_hold_matched_ret), st.buy_hold_matched_ret, `${HELP.buyHoldMatched} This run had on average ${st.exposure.toFixed(0)}% of the account invested.`] as [string, string, number | null, string]]
+      : []),
     ["Worst fall", fall(st.mdd), st.mdd, HELP.worstFall],
     ["Win rate", st.n ? `${st.win.toFixed(0)}%` : "–", null, HELP.winRate],
     ["Profit factor", st.pf == null ? "∞" : !st.n ? "–" : st.pf > 100 ? "> 100" : st.pf.toFixed(2), null, HELP.profitFactor],
@@ -467,6 +471,7 @@ function ExperimentView({ nb, e }: { nb: Notebook; e: Experiment }) {
           series={[
             { id: "strategy", label: "Strategy", values: e.series.equity, color: "var(--ink)", width: 2 },
             { id: "hold", label: "Buy and hold", values: e.series.buy_hold, color: "var(--muted)", width: 1.5, dash: "5 4" },
+            ...(e.series.buy_hold_matched ? [{ id: "hold-matched", label: "Buy and hold, same capital in use", values: e.series.buy_hold_matched, color: "var(--series-3, var(--muted))", width: 1.5, dash: "2 3" }] : []),
           ]} />
       </ChartFrame>
 
@@ -479,7 +484,11 @@ function ExperimentView({ nb, e }: { nb: Notebook; e: Experiment }) {
           ))}
         </StatRow>
         {/* R11C-017: said where the number is, not only behind the info button */}
-        <p className="k-note" data-testid="buy-hold-note">Buy and hold is worked out from prices alone: dividends are not added{e.instrument.market === "US" ? ", so a US stock's dividends are left out" : ""}.</p>
+        <p className="k-note" data-testid="buy-hold-note">{st.dividends === "added"
+          ? <>Buy and hold includes the cash dividends stored for this company ({pct(st.dividends_pct ?? 0)} of the starting price, not reinvested); the price alone returned {pct(st.buy_hold_price_ret ?? st.buy_hold_ret)}.</>
+          : st.dividends === "none_in_window" ? "Buy and hold is worked out from prices and the dividends stored for this company: none fell in this period."
+          : st.dividends === "not_stored" ? "Buy and hold is worked out from prices alone: no dividends are stored for this instrument (an index, a group or a company not read yet), so none are added."
+          : <>Buy and hold is worked out from prices alone: dividends are not added{e.instrument.market === "US" ? ", so a US stock's dividends are left out" : ""}.</>}</p>
       </Card>
 
         <Card label="What you'd keep">
@@ -494,6 +503,8 @@ function ExperimentView({ nb, e }: { nb: Notebook; e: Experiment }) {
             { id: "kept", k: <b>{e.costs.tax.amount != null ? "In your pocket" : "After costs"}</b>, v: <b className={upDown(e.costs.kept)}>{money(e.costs.kept, cur)}</b> },
           ]} />
           <p className="k-note">{e.costs.tax.note}</p>
+          {/* bt114 (025): the estimate's working, a financial year at a time, in plain words */}
+          {!!e.costs.tax.steps?.length && <ScrollList label="How the tax estimate was worked out"><ul className="k-list k-small" data-testid="tax-steps">{e.costs.tax.steps.map((s, i) => <li key={i}>{s}</li>)}</ul></ScrollList>}
         </Card>
       </section>
 

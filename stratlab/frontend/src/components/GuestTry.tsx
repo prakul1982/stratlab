@@ -18,7 +18,8 @@ type Check = { id: string; status: "pass" | "warn" | "fail" | string };
 type Result = {
   idea: Idea; instrument: Inst & { currency?: string | null }; range?: { from: string; to: string } | null; left: number; kept: boolean;
   verdict: { verdict: string; headline: string; summary?: string; passed: number; total: number; checks: Check[] };
-  stats: { ret?: number | null; buy_hold?: number | null; mdd?: number | null; trades?: number | null; unseen?: number | null };
+  stats: { ret?: number | null; buy_hold?: number | null; mdd?: number | null; trades?: number | null; unseen?: number | null;
+    unseen_hold?: number | null; buy_hold_matched?: number | null; exposure?: number | null; dividends?: string | null };
 };
 
 const CHECK_NAME: Record<string, string> = { unseen: "Unseen years", nearby: "Nearby settings", shuffle: "Bad-luck drawdown", sample: "Enough trades" };
@@ -116,6 +117,12 @@ export function GuestTry({ symbol: wanted, market: wantedMarket, where = "landin
             <div><dt className="small muted">On unseen years</dt><dd><Pct v={res.stats.unseen} /></dd></div>
             <div><dt className="small muted">Trades</dt><dd>{res.stats.trades ?? "–"}</dd></div>
           </dl>
+          {/* bt114: the yardstick of the luck checks, and the dividends said where buy and hold is shown */}
+          <p className="small muted" data-testid="guest-hold-note">
+            {res.stats.buy_hold_matched != null && res.stats.exposure != null && <>Buy and hold with the same average capital in use ({res.stats.exposure.toFixed(0)}% of the account): <Pct v={res.stats.buy_hold_matched} />. </>}
+            {res.stats.unseen_hold != null && <>The unseen-years and nearby-settings checks ask whether it beat buying and holding over the same stretch (on the unseen years, buy and hold: <Pct v={res.stats.unseen_hold} />). </>}
+            {res.stats.dividends === "added" ? "Buy and hold includes the dividends stored for this company." : "Buy and hold is from prices alone: no dividends are stored for this instrument."}
+          </p>
           <div className="stack small lp-checklist">
             {res.verdict.checks.map((c) => <div key={c.id} className="spread"><span>{CHECK_NAME[c.id] ?? c.id}</span><span className={`badge ${c.status}`}>{STATUS[c.status] ?? c.status}</span></div>)}
           </div>
