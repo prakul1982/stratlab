@@ -3625,3 +3625,7 @@ th > .k-report { position: absolute; right: 4px; top: 50%; margin: -12px 0 0; }
 .gt-stats dd { margin: 2px 0 0; font-weight: 600; }
 @media (max-width: 640px) { .gt-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .gt-next { background: var(--chip); border-radius: 12px; padding: 14px; }
+
+/* tax106: taxes paid and the filed return's losses (components/TaxesPaid.tsx, FiledReturn.tsx) */
+.tp-part { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.k-input.tp-amount { width: 9rem; max-width: 100%; text-align: right; }
