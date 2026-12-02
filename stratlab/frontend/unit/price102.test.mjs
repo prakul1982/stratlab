@@ -37,8 +37,10 @@ test("the pages show the server's words, and the yearly label says founding pric
   assert.doesNotMatch(studentLine(), /\b(hurry|only|last chance|buy|sell)\b/i);
   for (const f of ["src/pages/PlansPage.tsx", "src/pages/Login.tsx"]) {
     const src = read(f);
-    assert.match(src, /\{founding\.line\}/, f);
-    assert.match(src, /founding!?\.note\[p\]/, f);
+    // (changed on purpose, auto105 LIVE20B-003: the landing banner leads with the saving, deadline and places left, falling back to the
+    // line; a card's note is the server's one-line `card`, falling back to `note`)
+    assert.match(src, /founding\.line/, f);
+    assert.match(src, /founding!?\.card\?\.\[p\] \?\? founding!?\.note\[p\]/, f);
     assert.match(src, /label: founding \? FOUNDING_YEARLY : YEARLY_LABEL/, f);
   }
   assert.equal(foundingOf({ founding: { ...F, note: undefined } }), null);          // an older server's answer without the words: nothing shown

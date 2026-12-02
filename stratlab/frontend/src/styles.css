@@ -3625,3 +3625,8 @@ th > .k-report { position: absolute; right: 4px; top: 50%; margin: -12px 0 0; }
 .gt-stats dd { margin: 2px 0 0; font-weight: 600; }
 @media (max-width: 640px) { .gt-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .gt-next { background: var(--chip); border-radius: 12px; padding: 14px; }
+
+/* LIVE20B-010 (auto105): who makes StratLab, centred on the landing page and About; a photo only once one is set */
+.maker { max-width: 720px; margin: 0 auto; padding: 24px 0; text-align: center; }
+.maker .row { justify-content: center; }
+.maker-photo { border-radius: 50%; object-fit: cover; flex: none; }

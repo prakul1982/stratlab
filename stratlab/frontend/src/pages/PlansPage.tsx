@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { CANCEL_NOTE, DATA_LINE, TRUST_LINE } from "../content/trust";
 import { changeDay, graceLine } from "../lib/freeChange";
 import { AccountWait } from "../components/AccountWait";
-import { Card, ConfirmDialog, FieldGroup, FormGrid, Notice, PageHeader, Seg } from "../components/kit";
+import { Badge, Card, ConfirmDialog, FieldGroup, FormGrid, Notice, PageHeader, Seg } from "../components/kit";
 import { Link } from "react-router-dom";
 import { LegalLinks } from "../components/LegalLinks";
 import { api, loadRazorpay } from "../lib/api";
@@ -42,7 +42,9 @@ export function PlansPage() {
   const billing = offer ? canBuy(offer) : me?.billing_enabled !== false;
   const yearlyOk = offer ? offer.yearly : !!me?.yearly_enabled;
   const intro = pricingIntro(offer, LIMITS.pro, "app");
-  const [yearly, setYearly] = useState(false);
+  // LIVE20B-003 (auto105): Yearly first while the founding-member prices run, until the person picks
+  const [yearPick, setYearly] = useState<boolean | null>(null);
+  const yearly = yearPick ?? !!foundingOf(offer);
   const period = yearly && yearlyOk ? "year" : "month";
   const paid = me?.paid_plan ?? me?.plan;   // me.plan is Pro for everyone during the launch offer
   // LIVE10A-003: a Free account in its grace still has its earlier decks: the line under the cards says so ("1 a month until 27 Nov")
@@ -185,6 +187,7 @@ export function PlansPage() {
           {billing && yearlyOk && <FieldGroup label="Billed">
             <Seg label="Billing period" value={yearly ? "year" : "month"} onChange={(v) => setYearly(v === "year")}
               options={[{ value: "month", label: "Monthly" }, { value: "year", label: founding ? FOUNDING_YEARLY : YEARLY_LABEL, short: YEARLY_SHORT }]} />
+            {founding?.badge && <span data-testid="founding-badge"><Badge tone="ok" dot={false}>{founding.badge}</Badge></span>}
           </FieldGroup>}
           {(usd || pricingStatus === "loading") && <FieldGroup label="Prices in"><CurrencySwitch cur={cur} auto={pc.auto} onChange={pc.choose} /></FieldGroup>}
         </FormGrid></div>
@@ -192,7 +195,8 @@ export function PlansPage() {
       {/* price102 (GTM P1): the founding-member prices, said once above the cards with the deadline and the seats; the yearly cards show them */}
       {founding && billing && (
         <div data-testid="founding-banner"><Notice label="Founding-member prices" actions={!yearly && yearlyOk ? <button type="button" className="btn sm" onClick={() => setYearly(true)}>See yearly prices</button> : undefined}>
-          {founding.line}
+          {founding.line}{founding.places ? ` ${founding.places}.` : ""}
+          {cur === "USD" && founding.inr_only ? ` ${founding.inr_only} In US dollars that is about ${aboutUsd(founding.prices.basic, rate)} for Basic and ${aboutUsd(founding.prices.pro, rate)} for Pro.` : ""}
         </Notice></div>
       )}
       {viewAs && billing && <div id="plans-viewas" data-testid="plans-viewas"><Notice tone="warn" role="status">{viewingPlansNote(planName(viewAs))}</Notice></div>}
@@ -211,7 +215,7 @@ export function PlansPage() {
                   {/* price102: the yearly price it replaces, struck through, beside an offer's price shown in rupees */}
                   {offerFor(p, period) && !paidPrice(p as "basic" | "pro", period).usdShown && <s className="k-plan-was" data-testid={`was-${p}`} aria-label={`was ₹${rupees(p, period).toLocaleString("en-IN")}`}>₹{rupees(p, period).toLocaleString("en-IN")}</s>}</div>
                 {price.about && <span className="k-note" data-testid={`about-${p}`}>{price.about}</span>}
-                {offerFor(p, period) === "founding" && founding && p !== "free" && <span className="k-note k-plan-offer" data-testid={`founding-${p}`}>{founding.note[p]}</span>}
+                {offerFor(p, period) === "founding" && founding && p !== "free" && <span className="k-note k-plan-offer" data-testid={`founding-${p}`}>{founding.card?.[p] ?? founding.note[p]}</span>}
                 {offerFor(p, period) === "student" && <span className="k-note k-plan-offer" data-testid={`student-${p}`}>Your approved student price, yearly.</span>}
                 {price.inr && gst && <span className="k-note">incl. GST</span>}
                 {period === "year" && p !== "free" && savingOf(p) && <span className="k-note">Saves {savingOf(p)} a year against paying monthly</span>}
@@ -246,6 +250,8 @@ export function PlansPage() {
         {billing ? (
           <>
             <li>{gst ? "Rupee prices include 18% GST, and every payment gets a GST invoice in Account." : "The price shown is all you pay: no GST is added. Every payment gets an invoice in Account."}</li>
+            {/* LIVE20B-004 (auto105): the standard yearly prices are the regular ones after the founding offer */}
+            {founding?.regular && <li data-testid="regular-yearly">{founding.regular}{cur === "USD" && founding.inr_only ? ` ${founding.inr_only}` : ""}</li>}
             <li>Paid plans renew each month or year until you cancel, any time from Account. By subscribing you agree to the <Link className="link" to="/terms">terms</Link> and the <Link className="link" to="/refunds">cancellation and refund policy</Link>.</li>
           </>
         ) : finePrint(offer, { currency: "INR", inRupees: false, inRupeesYear: false,

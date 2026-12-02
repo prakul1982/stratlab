@@ -682,6 +682,8 @@ def offer_state(now: datetime | None = None, promo: bool = True) -> dict:
         "yearly": billing.yearly_enabled() or bool(founding),
         # price102 (GTM P1): the founding-member yearly prices while they can be bought (offers.founding_public), else None
         "founding": founding,
+        # LIVE20B-005 (auto105): the student price, shown signed out too, while payments are on
+        "student": offers.student_offer() if payments else None,
         "promo_until": until.isoformat() if until else None,
         "free_now": {k: info[k] for k in LIMIT_KEYS},
         "free_trial_days": PLANS["free"]["live_trial_days"],

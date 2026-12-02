@@ -16,7 +16,8 @@ export function studentLine(price = STUDENT_PRICE): string {
  * the college email or the ID note by hand and approves Basic at the student price, or gives Basic for a year. Signed in only. */
 export function StudentApply() {
   const { me, refreshMe, notify } = useApp();
-  const [open, setOpen] = useState(false);
+  // LIVE20B-005 (auto105): /plans?student=1, where the landing page's "Apply" comes back to after sign-in, opens the form at once
+  const [open, setOpen] = useState(() => { try { return new URLSearchParams(location.search).get("student") === "1"; } catch { return false; } });
   const [college, setCollege] = useState("");
   const [email, setEmail] = useState("");
   const [note, setNote] = useState("");
@@ -55,6 +56,7 @@ export function StudentApply() {
         <Dialog title="Student price for Basic" onClose={() => setOpen(false)}>
           <FormGrid onSubmit={send} label="Student request" noValidate>
             <Field label="College or university" value={college} onChange={(e) => setCollege(e.target.value)} maxLength={120} wide required />
+            <p className="k-small k-muted" data-testid="student-one-of">One of these two is needed: your college email, or a note about your student ID.</p>
             <Field label="College email" type="email" optional value={email} onChange={(e) => setEmail(e.target.value)} maxLength={200} wide
               hint="An address your college gave you, ending in its own domain" />
             <Field label="Or a note about your student ID" optional value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} wide

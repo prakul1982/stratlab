@@ -9,6 +9,7 @@ import { useAdmin, type Plan } from "./AdminContext";
 import { UserDialog } from "./UserDialog";
 import { StudentRequests } from "./OffersPanel";
 import { GrowthPanel } from "./GrowthPanel";
+import { MakerPanel } from "./MakerPanel";
 import { PLAN_FILTERS, PLAN_NAME, PLAN_RANK, monthShort, planNote, trialNote, untilWords, usersPath, type PlanFilter, type UserRow } from "./users";
 
 /** An address that breaks after its "@" when its column is narrow, never inside a word ("load59@example .com", admin90). */
@@ -293,6 +294,7 @@ export function UsersSection() {
       <TestAccountsCard />
 
       <GrowthPanel />
+      <MakerPanel />
       <InviteRewards onChanged={() => loadUsers(q, plan)} />
       <StudentRequests />
 

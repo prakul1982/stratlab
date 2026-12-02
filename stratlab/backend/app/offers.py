@@ -164,25 +164,38 @@ def founding_open(now: datetime | None = None) -> bool:
 
 def founding_public(now: datetime | None = None) -> dict | None:
     """What the pages say while the offer runs (plans.offer_state's "founding"): the deadline, the seats, the prices and what they
-    replace. How many seats are left is not said (Admin has it)."""
+    replace. LIVE20B-003 (auto105, the coordinator: "showing places left is fine: it is a fact from offers.py"): how many of the places are
+    left too, from the same count that closes the offer (paying_customers), when it can be read."""
     if not founding_open(now):
         return None
     from .plans import PLANS
     was = {p: PLANS[p]["price_year"] for p in FOUNDING_PRICE}
-    return {"open": True, "until": FOUNDING_UNTIL.astimezone(timezone.utc).isoformat(), "seats": FOUNDING_SEATS,
-            "prices": dict(FOUNDING_PRICE), "was": was, **founding_words(was)}
+    paid = paying_customers()
+    left = max(0, FOUNDING_SEATS - paid) if isinstance(paid, int) else None
+    month = {p: PLANS[p]["price"] for p in FOUNDING_PRICE}
+    return {"open": True, "until": FOUNDING_UNTIL.astimezone(timezone.utc).isoformat(), "seats": FOUNDING_SEATS, "left": left,
+            "prices": dict(FOUNDING_PRICE), "was": was, **founding_words(was, left, month)}
 
 
 def _rupees(v: int) -> str:
     return f"₹{v:,}"           # the prices are under a lakh, where Indian and Western grouping agree
 
 
-def founding_words(was: dict) -> dict:
+def founding_words(was: dict, left: int | None = None, month: dict | None = None) -> dict:
     """The offer in words, once, for every page (the landing page's JavaScript budget is too tight to carry them): the deadline, the line
-    above the plan cards, a yearly card's note and a lock's yearly price. Facts only."""
+    above the plan cards, a yearly card's note (one line, LIVE20B-003), a lock's yearly price, the places left, the saving against paying
+    monthly ("Save up to 40%", from the prices) and that the offer is in rupees only (LIVE20B-004). Facts only."""
     day = f"{FOUNDING_UNTIL.day} {FOUNDING_UNTIL:%b %Y}, 11:59 pm IST"
+    short = f"{FOUNDING_UNTIL.day} {FOUNDING_UNTIL:%b}"
     seats, p = FOUNDING_SEATS, FOUNDING_PRICE
-    return {"deadline": day,
+    save = max((int((1 - p[k] / (month[k] * 12)) * 100) for k in p if month and month.get(k)), default=0)
+    extra = {"short": short,
+             "card": {k: f"Founding price until {short} · renews at {_rupees(p[k])} a year" for k in p},
+             "places": f"{left} of {seats} places left" if left is not None else "",
+             "badge": (f"Save up to {save}% · founding price ends {short}" if save > 0 else f"Founding price ends {short}"),
+             "regular": f"Regular yearly prices after {FOUNDING_UNTIL.day} {FOUNDING_UNTIL:%b %Y}: Basic {_rupees(was['basic'])}, Pro {_rupees(was['pro'])}.",
+             "inr_only": "The founding-member prices are in rupees only; US dollar prices don't change."}
+    return {"deadline": day, **extra,
             "line": (f"Founding-member prices for the first {seats} members, until {day}: Basic {_rupees(p['basic'])} a year (was {_rupees(was['basic'])}), "
                      f"Pro {_rupees(p['pro'])} a year (was {_rupees(was['pro'])}). The price stays the same for as long as you renew. Monthly prices don't change."),
             "note": {k: f"Founding-member price for the first {seats} members, until {day}. Renews at {_rupees(p[k])} a year for as long as you keep it."
@@ -191,6 +204,12 @@ def founding_words(was: dict) -> dict:
 
 
 # ---------- students ----------
+def student_offer() -> dict:
+    """LIVE20B-005 (auto105): the student price as every Plans page and the landing page's prices say it, signed in or not."""
+    return {"price": STUDENT_PRICE["basic"],
+            "line": f"Student? Basic is {_rupees(STUDENT_PRICE['basic'])} a year for students, approved by hand with a college email or a note about your student ID."}
+
+
 def student_of(uid: str) -> dict | None:
     try:
         row = db.json_value(db.get_setting(STUDENT_KEY + uid), {})

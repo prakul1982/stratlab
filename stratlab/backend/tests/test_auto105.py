@@ -413,3 +413,65 @@ def test_paying_during_the_trial_ends_it_and_the_founding_count_never_counts_a_t
     billing.activate(dict(prof), {"id": "sub_trial1", "current_end": int((datetime.now(timezone.utc) + timedelta(days=365)).timestamp())})
     assert pro_trial.admin_note("u-free")["state"] == "paid"
     assert pro_trial.until({"id": "u-free"}) is None
+
+
+# ---------- LIVE20B-010: who makes StratLab ----------
+def test_who_makes_stratlab_is_hidden_until_the_owner_types_a_name_and_shows_his_words_then(w, monkeypatch):
+    from app import site_maker
+    from app.config import settings
+    c = w["client"]
+    site_maker.forget()
+    assert c.get("/public/maker").json() == {"maker": None}, "hidden while empty: nothing invented"
+    assert c.put("/admin/maker", json={"name": "A Name"}, headers=headers("pro-token")).status_code == 403
+    r = c.put("/admin/maker", json={"name": "  A <b>Name</b> ", "background": "Line one.\n Line two."}, headers=headers("admin-token"))
+    assert r.status_code == 200 and r.json()["maker"] == {"name": "A Name", "background": "Line one. Line two.", "photo": ""}
+    got = c.get("/public/maker").json()["maker"]
+    assert got["name"] == "A Name" and got["background"] == "Line one. Line two." and got["photo"] is None
+    assert got["contact"] == settings.REPLY_TO_EMAIL
+    assert got["usage"] is None, "a small count is never shown"
+    # from the floor up, the real count (the owner's own backtests left out), kept for an hour
+    monkeypatch.setattr(site_maker, "backtests_run", lambda now=None: 1234)
+    assert c.get("/public/maker").json()["maker"]["usage"] == "1,234 backtests run on StratLab so far"
+    assert c.put("/admin/maker", json={"name": "A Name", "photo": "javascript:x"}, headers=headers("admin-token")).status_code == 400
+    c.put("/admin/maker", json={"name": ""}, headers=headers("admin-token"))
+    assert c.get("/public/maker").json() == {"maker": None}
+
+
+def test_the_usage_figure_leaves_out_the_owner_and_is_counted_once_an_hour(w, monkeypatch):
+    from app import site_maker
+    site_maker.forget()
+    for uid in ("u-free", "u-free", "u-basic", "u-admin"):
+        db.add_usage(uid, "backtest")
+    monkeypatch.setattr(site_maker, "_own_ids", lambda: {"u-admin"})
+    assert site_maker.backtests_run(now=100.0) == 3
+    db.add_usage("u-pro", "backtest")
+    assert site_maker.backtests_run(now=200.0) == 3, "kept for the hour"
+    assert site_maker.backtests_run(now=100.0 + site_maker.TTL + 1) == 4
+
+
+# ---------- LIVE20B-003/004/005: the founding offer's words, places left, the student line ----------
+def test_the_founding_words_say_the_saving_the_places_left_and_the_regular_prices(w, monkeypatch):
+    from app import offers
+    words = offers.founding_words({"basic": 6999, "pro": 19999}, 97, {"basic": 699, "pro": 1999})
+    assert words["badge"] == "Save up to 40% · founding price ends 31 Dec"          # Basic: 1 - 4,999 / (699 x 12) = 40.4%
+    assert words["places"] == "97 of 100 places left"
+    assert words["card"] == {"basic": "Founding price until 31 Dec · renews at ₹4,999 a year", "pro": "Founding price until 31 Dec · renews at ₹14,999 a year"}
+    assert words["regular"] == "Regular yearly prices after 31 Dec 2026: Basic ₹6,999, Pro ₹19,999."
+    assert "rupees only" in words["inr_only"]
+    assert offers.founding_words({"basic": 6999, "pro": 19999})["places"] == "", "no count, no places line"
+    # the places left come from the same count that closes the offer
+    monkeypatch.setattr(offers, "founding_open", lambda now=None: True)
+    monkeypatch.setattr(offers, "paying_customers", lambda: 3)
+    got = offers.founding_public()
+    assert got["left"] == 97 and got["places"] == "97 of 100 places left"
+    monkeypatch.setattr(offers, "paying_customers", lambda: None)
+    assert offers.founding_public()["left"] is None
+
+
+def test_the_student_price_is_said_signed_out_while_payments_are_on(w, monkeypatch):
+    from app import billing, plans as plans_mod
+    monkeypatch.setattr(billing, "enabled", lambda: True)
+    st = plans_mod.offer_state()["student"]
+    assert st["price"] == 2499 and st["line"].startswith("Student? Basic is ₹2,499 a year")
+    monkeypatch.setattr(billing, "enabled", lambda: False)
+    assert plans_mod.offer_state()["student"] is None

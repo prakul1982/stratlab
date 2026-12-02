@@ -5701,6 +5701,38 @@ def guest_save(req: GuestTryReq, profile=Depends(current_profile)):
     return {"id": nb["id"], "name": nb["name"]}
 
 
+@app.get("/public/maker")
+def public_maker():
+    """LIVE20B-010: who makes StratLab, for the landing page and About ({name, background, photo, contact, usage}); {"maker": null} while
+    the owner hasn't typed a name in Admin (the block is hidden then)."""
+    from . import site_maker
+    return JSONResponse({"maker": site_maker.public()}, headers={"Cache-Control": "public, max-age=300"})
+
+
+@app.get("/admin/maker")
+def admin_maker(_=Depends(admin.admin_profile)):
+    from . import site_maker
+    return {"maker": site_maker.maker(), "contact": settings.REPLY_TO_EMAIL, "floor": site_maker.FLOOR, "backtests": site_maker.backtests_run()}
+
+
+class MakerReq(BaseModel):
+    name: str = Field("", max_length=200)
+    background: str = Field("", max_length=1000)
+    photo: str = Field("", max_length=500)
+
+
+@app.put("/admin/maker")
+def admin_save_maker(req: MakerReq, who=Depends(admin.admin_profile)):
+    """The owner's name and background for "Who makes StratLab" (empty name: the block is hidden)."""
+    from . import site_maker
+    try:
+        row = site_maker.save(req.name, req.background, req.photo)
+    except ValueError as e:
+        err(400, "bad_maker", str(e))
+    log.info("admin %s: who makes StratLab updated", who.get("email"))
+    return {"maker": row, "contact": settings.REPLY_TO_EMAIL, "floor": site_maker.FLOOR, "backtests": site_maker.backtests_run()}
+
+
 @app.get("/admin/growth")
 def admin_growth(_=Depends(admin.admin_profile)):
     """auto105: Admin → Users → Growth loops: the switches, invites and the invite bonus, guest tests saved, visits from shared links,

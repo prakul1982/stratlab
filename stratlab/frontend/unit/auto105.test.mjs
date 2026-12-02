@@ -113,3 +113,50 @@ test("what the same coverage costs from separate tools: public list prices with 
   assert.match(read("src/pages/PlansPage.tsx"), /<SeparateTools proYear=/);
   assert.doesNotMatch(read("src/pages/Login.tsx"), /SeparateTools|separateTools/);
 });
+
+test("LIVE20B-001: a strategy's page leads with the verdict, then buy and hold; the hero picks one that matched buy and hold when there is one", async () => {
+  const lib = await import("../src/lib/libraryList.ts");
+  const ex = await import("../src/lib/landingExamples.ts");
+  const held = { verdict: { verdict: "edge", passed: 3, total: 3 }, stats: { ret: 34.94, buy_hold: 129.6, trades: 40 } };
+  assert.equal(lib.verdictLead(held), "Held up: all 3 checks passed · +34.9% after costs (buy and hold +129.6%)");
+  assert.equal(lib.verdictLead({ ...held, verdict: { verdict: "luck", passed: 1, total: 3 } }), "1 of 3 checks passed · +34.9% after costs (buy and hold +129.6%)");
+  assert.equal(lib.verdictLead({ ...held, ran: false }), null);
+  assert.equal(lib.LIBRARY_FRAME, "Most rules don't beat buy and hold. StratLab shows you which, before you risk money.");
+  const e = (id, market, gap, unseen) => ({ id, name: id, market, instrument: { symbol: id }, group: null, verdict: { verdict: "edge", passed: 3, total: 3 },
+    stats: { ret: 10, unseen }, vs_hold: { gap } });
+  assert.equal(ex.heroExample([e("in-behind", "IN", -90, 20), e("us-ahead", "US", 4, 2)]).id, "us-ahead", "matched or beat buy and hold comes first");
+  assert.equal(ex.heroExample([e("in-behind", "IN", -90, 20), e("us-behind", "US", -5, 30)]).id, "in-behind", "else the rule as before");
+  assert.equal(ex.pickExamples([e("in-behind", "IN", -90, 20), e("us-ahead", "US", 0, 2)], 1)[0].id, "us-ahead");
+  assert.match(read("src/pages/PublicLibrary.tsx"), /verdictLead\(e\) \?\? e\.verdict\.fact_headline/);
+});
+
+test("LIVE20B-003/004/005: Yearly first while the founding prices run, the regular yearly prices said as such, the student line signed out", async () => {
+  const core = await import("../src/lib/offerCore.ts");
+  const o = { mode: "paid", payments: true, yearly: true, founding: { regular: "Regular yearly prices after 31 Dec 2026: Basic ₹6,999, Pro ₹19,999.",
+    inr_only: "The founding-member prices are in rupees only; US dollar prices don't change." } };
+  const lines = core.finePrint(o, { currency: "INR", inRupees: false, inRupeesYear: false, year: { basic: "₹6,999", pro: "₹19,999" } });
+  assert.ok(lines.includes("Regular yearly prices after 31 Dec 2026: Basic ₹6,999, Pro ₹19,999."));
+  assert.ok(!lines.some((l) => l.startsWith("Paying yearly")));
+  const usd = core.finePrint(o, { currency: "USD", inRupees: false, inRupeesYear: false, year: { basic: "$80", pro: "$200" } });
+  assert.ok(usd.some((l) => l.endsWith("rupees only; US dollar prices don't change.")));
+  const after = core.finePrint({ ...o, founding: null }, { currency: "INR", inRupees: false, inRupeesYear: false, year: { basic: "₹6,999", pro: "₹19,999" } });
+  assert.ok(after.some((l) => l.startsWith("Paying yearly: Basic ₹6,999")), "after the offer, as before");
+  const login = read("src/pages/Login.tsx");
+  assert.match(login, /const period = chosen \?\? \(founding && offer\?\.yearly \? "year" : "month"\)/);
+  assert.match(login, /startSignIn\("\/plans\?student=1"\)/);
+  const plans = read("src/pages/PlansPage.tsx");
+  assert.match(plans, /const yearly = yearPick \?\? !!foundingOf\(offer\)/);
+  assert.match(plans, /founding\?\.badge && <span data-testid="founding-badge">/);
+  const st = read("src/components/StudentApply.tsx");
+  assert.match(st, /get\("student"\) === "1"/);
+  assert.match(st, /One of these two is needed: your college email, or a note about your student ID\./);
+});
+
+test("LIVE20B-010: who makes StratLab is drawn only with a name, loads on its own, and the contact is the server's", () => {
+  const m = read("src/components/MakerBlock.tsx");
+  assert.match(m, /if \(!m\?\.name\) return null;/);
+  assert.match(m, /href=\{`mailto:\$\{m\.contact\}`\}/);
+  assert.doesNotMatch(m, /stratlab\.studio/, "the address comes from the server, never written here");
+  assert.match(read("src/pages/Login.tsx"), /const MakerBlock = lazy\(\(\) => import\("\.\.\/components\/MakerBlock"\)\)/);
+  assert.match(read("src/pages/LegalPage.tsx"), /page\.path === "\/about" && <Suspense fallback=\{null\}><MakerBlock \/>/);
+});
