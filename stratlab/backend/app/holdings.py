@@ -9,6 +9,7 @@ import re
 from datetime import date, datetime, timedelta, timezone
 
 from . import db, instrument_kinds
+from . import family as _family
 
 KEY = "holdings:"
 SOURCES = ("Zerodha Console", "Zerodha Kite", "Zerodha Kite file", "Statement", "Interactive Brokers", "Groww", "Upstox", "Angel One", "ICICI Direct", "HDFC Securities", "CSV", "Manual",
@@ -50,7 +51,33 @@ def _parse(raw: str | None) -> dict:
 
 def load(uid: str) -> dict:
     """{"items": [...], "source", "updated_at"}; empty when the user has none (or the row is damaged)."""
+    if _family.is_all(uid):
+        return _sum(uid)
     return _parse(db.get_setting(_key(uid)))
+
+
+def _sum(sid: str) -> dict:
+    """Whole family (feat111): the owner's and each covered member's holdings added up by stock: quantities summed, the average cost
+    weighted by quantity. Read-only (the id ends in ~all, which db refuses to write)."""
+    uid, _ = _family.split(sid)
+    merged: dict[tuple, dict] = {}
+    latest = None
+    for one in _family.sum_ids(uid):
+        got = _parse(db.get_setting(_key(one)))
+        latest = max([x for x in (latest, got["updated_at"]) if x], default=None)
+        for i in got["items"]:
+            k = (i["symbol"], market_of(i))
+            m = merged.get(k)
+            if not m:
+                merged[k] = dict(i)
+                continue
+            q0, q1 = float(m["qty"]), float(i["qty"])
+            if isinstance(m.get("avg"), (int, float)) and isinstance(i.get("avg"), (int, float)) and q0 + q1:
+                m["avg"] = (m["avg"] * q0 + i["avg"] * q1) / (q0 + q1)
+            else:
+                m.pop("avg", None)
+            m["qty"] = q0 + q1
+    return {"items": list(merged.values()), "source": "Family" if len(merged) else None, "updated_at": latest}
 
 
 ADJUST_KEYS = ("since", "applied", "dismissed", "adjusted")      # what corporate actions keep on a holding

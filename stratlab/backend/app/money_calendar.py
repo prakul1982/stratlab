@@ -31,6 +31,7 @@ from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Query, Request
+from . import family
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
 
@@ -557,7 +558,7 @@ def send_reminders(today: date, send=_send, run=None) -> int:
     sent = 0
     for k, raw in db.all_settings_with_prefix(KEY):
         uid = k[len(KEY):]
-        if not uid or ":" in uid or (run and run.seen(uid)):
+        if not uid or ":" in uid or family.is_member(uid) or (run and run.seen(uid)):
             continue
         r = clean_reminders(db.json_value(raw, {}).get("reminders"))
         if not r["on"] or not r["cats"]:
@@ -659,7 +660,7 @@ def view(profile, start: date, end: date, cats: set[str] | None = None) -> dict:
 
 @router.get("")
 def calendar(start: str | None = Query(None, max_length=10), end: str | None = Query(None, max_length=10),
-             cats: str | None = Query(None, max_length=60), profile=Depends(current_profile)):
+             cats: str | None = Query(None, max_length=60), profile=Depends(family.person_profile)):
     """The user's money dates between two days (by default the past week and the next 90 days): tax dates, results
     and corporate actions for their holdings and watchlist, the other Money pages' dates and their own events."""
     today = _today()
@@ -701,7 +702,7 @@ def _clean_event(req: EventReq, eid: str) -> dict:
 
 
 @router.post("/events")
-def add_event(req: EventReq, profile=Depends(current_profile)):
+def add_event(req: EventReq, profile=Depends(family.person_profile)):
     """Add one of the user's own dates (an FD maturing, a premium, a birthday gift), once or repeating."""
     _limit(f"edit:{profile['id']}", 120, 3600, "That's a lot of changes in an hour. Try again a little later.")
     data = load(profile["id"])
@@ -715,7 +716,7 @@ def add_event(req: EventReq, profile=Depends(current_profile)):
 
 
 @router.put("/events/{eid}")
-def edit_event(eid: str, req: EventReq, profile=Depends(current_profile)):
+def edit_event(eid: str, req: EventReq, profile=Depends(family.person_profile)):
     _limit(f"edit:{profile['id']}", 120, 3600, "That's a lot of changes in an hour. Try again a little later.")
     data = load(profile["id"])
     if not any(e["id"] == eid for e in data["events"]):
@@ -728,7 +729,7 @@ def edit_event(eid: str, req: EventReq, profile=Depends(current_profile)):
 
 
 @router.delete("/events/{eid}")
-def delete_event(eid: str, profile=Depends(current_profile)):
+def delete_event(eid: str, profile=Depends(family.person_profile)):
     data = load(profile["id"])
     if not any(e["id"] == eid for e in data["events"]):
         _err(404, "not_found", "That event isn't in your calendar any more.")
@@ -742,7 +743,7 @@ class FeedReq(BaseModel):
 
 
 @router.post("/feed")
-def make_feed(req: FeedReq, profile=Depends(current_profile)):
+def make_feed(req: FeedReq, profile=Depends(family.owner_profile)):
     """A new private feed link (any older one stops working). Amounts are left out unless asked for."""
     _limit(f"feed:{profile['id']}", 20, 3600, "That's a lot of new links in an hour. Try again a little later.")
     feed = new_feed(profile["id"], req.amounts)
@@ -750,7 +751,7 @@ def make_feed(req: FeedReq, profile=Depends(current_profile)):
 
 
 @router.put("/feed")
-def feed_settings(req: FeedReq, profile=Depends(current_profile)):
+def feed_settings(req: FeedReq, profile=Depends(family.owner_profile)):
     """Whether the feed shows the user's amounts. The link stays the same."""
     data = load(profile["id"])
     if not data["feed"]:
@@ -762,7 +763,7 @@ def feed_settings(req: FeedReq, profile=Depends(current_profile)):
 
 
 @router.delete("/feed")
-def delete_feed(profile=Depends(current_profile)):
+def delete_feed(profile=Depends(family.owner_profile)):
     """Turn the feed link off: calendars subscribed to it stop getting updates."""
     revoke_feed(profile["id"])
     return {"deleted": True}
@@ -793,7 +794,7 @@ class RemindReq(BaseModel):
 
 
 @router.put("/reminders")
-def reminders(req: RemindReq, profile=Depends(current_profile)):
+def reminders(req: RemindReq, profile=Depends(family.owner_profile)):
     """Reminders a few days before each date, by email or phone notification, for the categories picked (Basic and up)."""
     if req.on and not _reminders_allowed(profile):
         _err(402, "upgrade_required", f"Money calendar reminders are on the {PLANS[FEATURE_PLAN['money_reminders']]['name']} plan.")
@@ -806,7 +807,7 @@ def reminders(req: RemindReq, profile=Depends(current_profile)):
 
 
 @router.delete("")
-def delete_all(profile=Depends(current_profile)):
+def delete_all(profile=Depends(family.person_profile)):
     """Delete my money calendar: my own events, the feed link and the reminder settings, at once."""
     delete(profile["id"])
     return {"deleted": True}

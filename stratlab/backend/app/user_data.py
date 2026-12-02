@@ -104,6 +104,13 @@ def _tax(uid: str) -> None:
     tax_total.delete_inputs(uid)
 
 
+def _family(uid: str) -> int:
+    """Family members (feat111): every member's data and then the list itself. The list stays when a member's data can't be erased, so
+    the step can be run again."""
+    from . import family
+    return family.erase_all(uid)
+
+
 ALERT_KEYS = ("stock_alerts.KEY", "scan.ALERT_KEY", "results.ALERT_KEY", "corp_actions.ALERT_KEY", "intel.filings.ALERT_KEY",
               "breadth.ALERT_KEY", "fo_changes.ALERT_KEY", "shareholders.FOLLOW_KEY", "screens.KEY", "market_events.USER_KEY", "ipo.USER_KEY")
 PREF_KEYS = ("daily_report.PREFS", "lifecycle.PREFS", "lifecycle.SEEN", "alerts.CONFIRMED", "alerts.ALERT_OFF", "push.PREFIX",
@@ -243,6 +250,7 @@ def _signals(uid: str) -> None:
 
 
 STEPS: list[Step] = [
+    ("family", "Family members and their data", _family),
     ("drawings", "Chart drawings", _drawings),
     ("connect", "Connected accounts (tokens, inbox address, statement password)", _connect),
     ("holdings", "Holdings", _holdings),
@@ -395,7 +403,21 @@ def _x_mod(module: str, fn: str) -> Callable[[str], object]:
     return run
 
 
+def _x_family(uid: str) -> dict:
+    """Each family member as the app shows them (the PAN masked, the consent and its date) with the figures kept for them."""
+    from . import family
+    out = []
+    for m in family.members(uid):
+        sid = family.scoped(uid, m["id"])
+        data = {key: _clean(fn(sid)) for key, label, fn in EXPORT if key in MEMBER_EXPORT}
+        out.append({**family.public(m), "data": data})
+    return {"members": out}
+
+
+MEMBER_EXPORT = ("holdings", "net_worth", "net_worth_history", "tax_lots", "mutual_funds", "money_calendar", "tax_inputs", "connected_accounts")
+
 EXPORT: list[tuple[str, str, Callable[[str], object]]] = [
+    ("family", "Family members and their data", _x_family),
     ("holdings", "Holdings", _x_mod("holdings", "load")),
     ("net_worth", "Net worth", _x_mod("money_networth", "load")),
     ("net_worth_history", "Net worth history", _x_mod("money_networth", "history")),

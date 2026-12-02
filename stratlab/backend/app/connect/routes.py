@@ -10,6 +10,7 @@ import re
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, Request
+from .. import family
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import RedirectResponse, Response
 from pydantic import BaseModel, Field, field_validator
@@ -78,13 +79,13 @@ def _plus_days(iso: str | None, days: int) -> str:
 
 
 @router.get("")
-def connect_view(profile=Depends(current_profile)):
+def connect_view(profile=Depends(family.person_profile)):
     """Where each connection stands: the statement inbox (address, last mail), Zerodha, Interactive Brokers, uploaded figures."""
     return ok(view(profile))
 
 
 @router.delete("")
-def connect_delete(profile=Depends(current_profile)):
+def connect_delete(profile=Depends(family.person_profile)):
     """Disconnect everything: the forwarding address, every stored password and token."""
     kite_user.disconnect(profile["id"])
     kite_user.drop_pending(profile["id"])
@@ -99,7 +100,7 @@ class PasswordReq(BaseModel):
 
 
 @router.post("/inbox")
-def inbox_turn_on(profile=Depends(current_profile)):
+def inbox_turn_on(profile=Depends(family.person_profile)):
     """Make the user's private forwarding address (the same one again if it already exists)."""
     _limit(profile, "connect_addr", 12)
     if not inbound.configured():
@@ -109,7 +110,7 @@ def inbox_turn_on(profile=Depends(current_profile)):
 
 
 @router.put("/inbox/password")
-def inbox_password(req: PasswordReq, profile=Depends(current_profile)):
+def inbox_password(req: PasswordReq, profile=Depends(family.person_profile)):
     """Keep the statement password (encrypted) so the inbox can open locked statements. Never shown again."""
     _limit(profile, "connect_pw", 20)
     if not vault.ready():
@@ -122,13 +123,13 @@ def inbox_password(req: PasswordReq, profile=Depends(current_profile)):
 
 
 @router.delete("/inbox/password")
-def inbox_password_delete(profile=Depends(current_profile)):
+def inbox_password_delete(profile=Depends(family.person_profile)):
     state.update(profile["id"], "inbox", pw=None)
     return ok(view(profile))
 
 
 @router.post("/inbox/new-address")
-def inbox_new_address(profile=Depends(current_profile)):
+def inbox_new_address(profile=Depends(family.person_profile)):
     """A new forwarding address; the old one stops working at once."""
     _limit(profile, "connect_addr", 6)
     if not inbound.configured():
@@ -138,7 +139,7 @@ def inbox_new_address(profile=Depends(current_profile)):
 
 
 @router.delete("/inbox")
-def inbox_delete(profile=Depends(current_profile)):
+def inbox_delete(profile=Depends(family.person_profile)):
     """Turn the inbox off: the address stops working and the stored password is deleted."""
     state.drop(profile["id"], "inbox")
     return ok(view(profile))
@@ -152,7 +153,7 @@ class StatementReq(BaseModel):
 
 
 @router.post("/statement")
-async def upload_statement(req: StatementReq, profile=Depends(current_profile)):
+async def upload_statement(req: StatementReq, profile=Depends(family.person_profile)):
     """The fallback to the inbox: upload a CAMS, KFintech, NSDL or CDSL statement (PDF) by hand. Read by the same code."""
     _limit(profile, "connect_statement", 30, "That's a lot of uploads in an hour. Try again a little later.")
     data = _decode(req.data, statements.MAX_PDF)

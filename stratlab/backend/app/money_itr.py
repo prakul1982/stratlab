@@ -39,6 +39,7 @@ from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Query
+from . import family
 from fastapi.responses import Response
 
 from . import instrument_kinds, money_advance_tax as adv, money_dividends as divs, money_routes, money_us_routes
@@ -914,7 +915,7 @@ def preview(profile, fy: int) -> dict:
 
 
 @router.get("")
-def itr(fy: int | None = Query(None, ge=2018, le=2100), profile=Depends(current_profile)):
+def itr(fy: int | None = Query(None, ge=2018, le=2100), profile=Depends(family.person_profile)):
     """The year's ITR schedules from the tax report: Schedule 112A, CG (with Table F), OS, the ITR-3 business figures,
     tax paid, FSI and TR with the Form 67 workings, and Schedule FA. Prepared to help fill the return; not a return."""
     fy = fy or tax_lots.fy_of(money_routes.today().isoformat()) - 1
@@ -923,7 +924,7 @@ def itr(fy: int | None = Query(None, ge=2018, le=2100), profile=Depends(current_
 
 @router.get("/export")
 def itr_export(fy: int = Query(..., ge=2018, le=2100), format: str = Query("xlsx", pattern="^(xlsx|zip|pdf)$"),
-               profile=Depends(current_profile)):
+               profile=Depends(family.person_profile)):
     """The schedules as an Excel workbook, a ZIP of CSV files (with the 112A upload layout), or the PDF pack for your CA."""
     M = _m()
     M.need(profile, "itr_export", "The ITR-ready export")

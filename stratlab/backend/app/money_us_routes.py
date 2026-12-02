@@ -9,6 +9,7 @@ import uuid
 from datetime import date, datetime, timedelta
 
 from fastapi import APIRouter, Depends, Query, Request
+from . import family
 from fastapi.responses import Response
 from pydantic import BaseModel, Field, field_validator
 
@@ -296,7 +297,7 @@ def _row(r: dict) -> dict:
 
 @router.get("")
 def us_tax(fy: int | None = Query(None, ge=2000, le=2100), cy: int | None = Query(None, ge=2000, le=2100),
-           profile=Depends(current_profile)):
+           profile=Depends(family.person_profile)):
     """US stocks in Indian tax: the user's US trades, each year's gains in rupees (Rule 115), every open lot's term,
     and on Pro the sale-by-sale workings, US dividends with the foreign tax credit, and Schedule FA for a calendar
     year. Arithmetic on the user's own trades, not tax advice."""
@@ -304,7 +305,7 @@ def us_tax(fy: int | None = Query(None, ge=2000, le=2100), cy: int | None = Quer
 
 
 @router.post("/trades")
-def add_trade(req: TradeReq, profile=Depends(current_profile)):
+def add_trade(req: TradeReq, profile=Depends(family.person_profile)):
     """Add one US purchase or sale by hand (date, buy or sell, ticker, shares, price and fees in dollars)."""
     M = _m()
     M.throttle(profile, "tax_edit", 120, 3600, "That's a lot of changes in an hour. Try again a little later.")
@@ -326,7 +327,7 @@ def add_trade(req: TradeReq, profile=Depends(current_profile)):
 
 
 @router.delete("/trades/{tid}")
-def delete_trade(tid: str, profile=Depends(current_profile)):
+def delete_trade(tid: str, profile=Depends(family.person_profile)):
     """Delete one US trade (by its id: trades typed in, or read from a file since ids were added)."""
     M = _m()
     if not us.remove(profile["id"], tid[:40]):
@@ -337,7 +338,7 @@ def delete_trade(tid: str, profile=Depends(current_profile)):
 @router.post("/import", openapi_extra={"requestBody": {"content": {
     "application/json": {"schema": UploadReq.model_json_schema()},
     "application/octet-stream": {"schema": {"type": "string", "format": "binary"}}}}})
-async def import_trades(request: Request, filename: str = Query("", max_length=200), profile=Depends(current_profile)):
+async def import_trades(request: Request, filename: str = Query("", max_length=200), profile=Depends(family.person_profile)):
     """A file of US trades from the user's US broker (CSV or Excel: date, buy or sell, ticker, shares, price in
     dollars, fees). The file is the request body (the name in the query), or base64 in JSON ({filename, data})."""
     from fastapi.concurrency import run_in_threadpool
@@ -375,14 +376,14 @@ def _import(profile, data: bytes, filename: str):
 
 
 @router.delete("")
-def delete_all(profile=Depends(current_profile)):
+def delete_all(profile=Depends(family.person_profile)):
     """Delete every US trade the user saved."""
     us.delete(profile["id"])
     return {"deleted": True}
 
 
 @router.get("/schedule-fa.csv")
-def fa_csv(cy: int = Query(..., ge=2000, le=2100), profile=Depends(current_profile)):
+def fa_csv(cy: int = Query(..., ge=2000, le=2100), profile=Depends(family.person_profile)):
     """Schedule FA Table A3 for a calendar year as a CSV, laid out like the schedule (Pro)."""
     from . import money_itr
     M = _m()

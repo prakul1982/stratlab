@@ -21,6 +21,7 @@ from html.parser import HTMLParser
 
 import httpx
 from fastapi import APIRouter, Depends
+from . import family
 
 from . import db
 from . import money_mf as mf
@@ -711,7 +712,7 @@ router = APIRouter(prefix="/money/mutual-funds", tags=["money"])
 
 
 @router.get("/costs")
-def mf_costs(profile=Depends(current_profile)):
+def mf_costs(profile=Depends(family.person_profile)):
     """What each fund held costs a year: its TER and the rupees on the current value (everyone), with the parts, the
     other plan beside it, changes since purchase and category changes (Basic and up)."""
     return ok(costs(profile["id"], profile["_plan"]))
