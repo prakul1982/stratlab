@@ -1,0 +1,328 @@
+[
+ {
+  "id": "roce-above-20-and-debt-to-equity-under-0-5",
+  "group": "Returns on capital",
+  "name": "ROCE above 20% and debt to equity under 0.5",
+  "formula": "ROCE > 20 AND Debt to equity < 0.5"
+ },
+ {
+  "id": "roe-above-15-and-roce-above-15",
+  "group": "Returns on capital",
+  "name": "ROE above 15% and ROCE above 15%",
+  "formula": "ROE > 15 AND ROCE > 15"
+ },
+ {
+  "id": "roce-above-25",
+  "group": "Returns on capital",
+  "name": "ROCE above 25%",
+  "formula": "ROCE > 25"
+ },
+ {
+  "id": "roe-above-20-and-net-margin-above-15",
+  "group": "Returns on capital",
+  "name": "ROE above 20% and net margin above 15%",
+  "formula": "ROE > 20 AND Net margin > 15"
+ },
+ {
+  "id": "roce-above-20-and-ebitda-margin-above-20",
+  "group": "Returns on capital",
+  "name": "ROCE above 20% and EBITDA margin above 20%",
+  "formula": "ROCE > 20 AND EBITDA margin > 20"
+ },
+ {
+  "id": "roce-above-15-and-p-e-under-20",
+  "group": "Returns on capital",
+  "name": "ROCE above 15% and P/E under 20",
+  "formula": "ROCE > 15 AND P/E < 20"
+ },
+ {
+  "id": "sales-growth-3y-above-15-and-roce-above-15",
+  "group": "Growth",
+  "name": "Sales growth 3Y above 15% and ROCE above 15%",
+  "formula": "Sales growth 3Y > 15 AND ROCE > 15"
+ },
+ {
+  "id": "sales-growth-3y-above-20",
+  "group": "Growth",
+  "name": "Sales growth 3Y above 20%",
+  "formula": "Sales growth 3Y > 20"
+ },
+ {
+  "id": "quarter-sales-and-profit-growth-both-above-20",
+  "group": "Growth",
+  "name": "Quarter sales and profit growth both above 20%",
+  "formula": "Quarter sales growth > 20 AND Quarter profit growth > 20"
+ },
+ {
+  "id": "quarter-profit-growth-above-25-and-p-e-under-30",
+  "group": "Growth",
+  "name": "Quarter profit growth above 25% and P/E under 30",
+  "formula": "Quarter profit growth > 25 AND P/E < 30"
+ },
+ {
+  "id": "sales-growth-3y-above-15-and-debt-to-equity-under-1",
+  "group": "Growth",
+  "name": "Sales growth 3Y above 15% and debt to equity under 1",
+  "formula": "Sales growth 3Y > 15 AND Debt to equity < 1"
+ },
+ {
+  "id": "quarter-sales-growth-above-15-and-price-above-its-200-day-av",
+  "group": "Growth",
+  "name": "Quarter sales growth above 15% and price above its 200-day average",
+  "formula": "Quarter sales growth > 15 AND Close > SMA(200)"
+ },
+ {
+  "id": "sales-growth-3y-above-10-and-net-margin-above-10",
+  "group": "Growth",
+  "name": "Sales growth 3Y above 10% and net margin above 10%",
+  "formula": "Sales growth 3Y > 10 AND Net margin > 10"
+ },
+ {
+  "id": "p-e-under-15-and-roe-above-15",
+  "group": "Valuation",
+  "name": "P/E under 15 and ROE above 15%",
+  "formula": "P/E < 15 AND ROE > 15"
+ },
+ {
+  "id": "p-b-under-1-5-and-roe-above-12",
+  "group": "Valuation",
+  "name": "P/B under 1.5 and ROE above 12%",
+  "formula": "P/B < 1.5 AND ROE > 12"
+ },
+ {
+  "id": "p-e-under-12",
+  "group": "Valuation",
+  "name": "P/E under 12",
+  "formula": "P/E < 12"
+ },
+ {
+  "id": "p-e-under-20-and-sales-growth-3y-above-15",
+  "group": "Valuation",
+  "name": "P/E under 20 and sales growth 3Y above 15%",
+  "formula": "P/E < 20 AND Sales growth 3Y > 15"
+ },
+ {
+  "id": "p-b-under-1",
+  "group": "Valuation",
+  "name": "P/B under 1",
+  "formula": "P/B < 1"
+ },
+ {
+  "id": "p-e-under-15-and-dividend-yield-above-2",
+  "group": "Valuation",
+  "name": "P/E under 15 and dividend yield above 2%",
+  "formula": "P/E < 15 AND Dividend yield > 2"
+ },
+ {
+  "id": "debt-to-equity-under-0-1",
+  "group": "Debt",
+  "name": "Debt to equity under 0.1",
+  "formula": "Debt to equity < 0.1"
+ },
+ {
+  "id": "debt-to-equity-above-2",
+  "group": "Debt",
+  "name": "Debt to equity above 2",
+  "formula": "Debt to equity > 2"
+ },
+ {
+  "id": "debt-to-equity-under-0-3-and-roce-above-18",
+  "group": "Debt",
+  "name": "Debt to equity under 0.3 and ROCE above 18%",
+  "formula": "Debt to equity < 0.3 AND ROCE > 18"
+ },
+ {
+  "id": "dividend-yield-above-3",
+  "group": "Dividends",
+  "name": "Dividend yield above 3%",
+  "formula": "Dividend yield > 3"
+ },
+ {
+  "id": "dividend-yield-above-2-and-debt-to-equity-under-0-5",
+  "group": "Dividends",
+  "name": "Dividend yield above 2% and debt to equity under 0.5",
+  "formula": "Dividend yield > 2 AND Debt to equity < 0.5"
+ },
+ {
+  "id": "dividend-yield-above-4-and-roe-above-10",
+  "group": "Dividends",
+  "name": "Dividend yield above 4% and ROE above 10%",
+  "formula": "Dividend yield > 4 AND ROE > 10"
+ },
+ {
+  "id": "market-cap-above-20-000-crore-and-roce-above-15",
+  "group": "Size",
+  "name": "Market cap above ₹20,000 crore and ROCE above 15%",
+  "formula": "Market cap > 20000 AND ROCE > 15",
+  "region": "IN"
+ },
+ {
+  "id": "market-cap-between-1-000-and-5-000-crore-with-roce-above-20",
+  "group": "Size",
+  "name": "Market cap between ₹1,000 and ₹5,000 crore with ROCE above 20%",
+  "formula": "Market cap > 1000 AND Market cap < 5000 AND ROCE > 20",
+  "region": "IN"
+ },
+ {
+  "id": "price-above-its-200-day-average-and-rsi-under-40",
+  "group": "Price trend",
+  "name": "Price above its 200-day average and RSI under 40",
+  "formula": "Close > SMA(200) AND RSI(14) < 40"
+ },
+ {
+  "id": "price-above-its-50-day-and-200-day-averages",
+  "group": "Price trend",
+  "name": "Price above its 50-day and 200-day averages",
+  "formula": "Close > SMA(50) AND Close > SMA(200)"
+ },
+ {
+  "id": "50-day-average-above-the-200-day-average",
+  "group": "Price trend",
+  "name": "50-day average above the 200-day average",
+  "formula": "SMA(50) > SMA(200)"
+ },
+ {
+  "id": "price-below-its-200-day-average",
+  "group": "Price trend",
+  "name": "Price below its 200-day average",
+  "formula": "Close < SMA(200)"
+ },
+ {
+  "id": "price-above-the-supertrend-and-its-200-day-average",
+  "group": "Price trend",
+  "name": "Price above the Supertrend and its 200-day average",
+  "formula": "Close > Supertrend AND Close > SMA(200)"
+ },
+ {
+  "id": "price-below-the-supertrend",
+  "group": "Price trend",
+  "name": "Price below the Supertrend",
+  "formula": "Close < Supertrend"
+ },
+ {
+  "id": "20-day-ema-above-the-50-day-ema-price-above-the-20-day-ema",
+  "group": "Price trend",
+  "name": "20-day EMA above the 50-day EMA, price above the 20-day EMA",
+  "formula": "EMA(20) > EMA(50) AND Close > EMA(20)"
+ },
+ {
+  "id": "stage-2-price-above-a-rising-150-day-average",
+  "group": "Price trend",
+  "name": "Stage 2: price above a rising 150-day average",
+  "formula": "Stage = 2"
+ },
+ {
+  "id": "stage-4-price-below-a-falling-150-day-average",
+  "group": "Price trend",
+  "name": "Stage 4: price below a falling 150-day average",
+  "formula": "Stage = 4"
+ },
+ {
+  "id": "price-above-its-200-day-average-and-below-its-20-day-ema",
+  "group": "Price trend",
+  "name": "Price above its 200-day average and below its 20-day EMA",
+  "formula": "Close > SMA(200) AND Close < EMA(20)"
+ },
+ {
+  "id": "rsi-under-30",
+  "group": "RSI",
+  "name": "RSI under 30",
+  "formula": "RSI(14) < 30"
+ },
+ {
+  "id": "rsi-above-70",
+  "group": "RSI",
+  "name": "RSI above 70",
+  "formula": "RSI(14) > 70"
+ },
+ {
+  "id": "rsi-between-50-and-60-with-price-above-its-50-day-average",
+  "group": "RSI",
+  "name": "RSI between 50 and 60 with price above its 50-day average",
+  "formula": "RSI(14) > 50 AND RSI(14) < 60 AND Close > SMA(50)"
+ },
+ {
+  "id": "7-day-rsi-under-20-and-price-above-its-200-day-average",
+  "group": "RSI",
+  "name": "7-day RSI under 20 and price above its 200-day average",
+  "formula": "RSI(7) < 20 AND Close > SMA(200)"
+ },
+ {
+  "id": "within-5-of-the-52-week-high",
+  "group": "52-week range",
+  "name": "Within 5% of the 52-week high",
+  "formula": "52W high distance > -5"
+ },
+ {
+  "id": "more-than-30-below-the-52-week-high",
+  "group": "52-week range",
+  "name": "More than 30% below the 52-week high",
+  "formula": "52W high distance < -30"
+ },
+ {
+  "id": "within-10-of-the-52-week-low",
+  "group": "52-week range",
+  "name": "Within 10% of the 52-week low",
+  "formula": "52W low distance < 10"
+ },
+ {
+  "id": "within-5-of-the-52-week-high-with-roce-above-15",
+  "group": "52-week range",
+  "name": "Within 5% of the 52-week high with ROCE above 15%",
+  "formula": "52W high distance > -5 AND ROCE > 15"
+ },
+ {
+  "id": "volume-more-than-twice-its-20-day-average-price-up-on-the-da",
+  "group": "Volume",
+  "name": "Volume more than twice its 20-day average, price up on the day",
+  "formula": "Volume vs average > 2 AND Change 1D > 0"
+ },
+ {
+  "id": "volume-more-than-three-times-its-20-day-average",
+  "group": "Volume",
+  "name": "Volume more than three times its 20-day average",
+  "formula": "Volume vs average > 3"
+ },
+ {
+  "id": "volume-above-twice-the-average-with-price-above-its-50-day-a",
+  "group": "Volume",
+  "name": "Volume above twice the average with price above its 50-day average",
+  "formula": "Volume vs average > 2 AND Close > SMA(50)"
+ },
+ {
+  "id": "up-more-than-20-in-3-months-and-above-the-200-day-average",
+  "group": "Price change",
+  "name": "Up more than 20% in 3 months and above the 200-day average",
+  "formula": "Change 3M > 20 AND Close > SMA(200)"
+ },
+ {
+  "id": "down-more-than-20-in-3-months",
+  "group": "Price change",
+  "name": "Down more than 20% in 3 months",
+  "formula": "Change 3M < -20"
+ },
+ {
+  "id": "up-more-than-50-in-a-year-with-debt-to-equity-under-1",
+  "group": "Price change",
+  "name": "Up more than 50% in a year with debt to equity under 1",
+  "formula": "Change 1Y > 50 AND Debt to equity < 1"
+ },
+ {
+  "id": "roce-above-20-sales-growth-3y-above-15-debt-to-equity-under-",
+  "group": "Combined",
+  "name": "ROCE above 20%, sales growth 3Y above 15%, debt to equity under 0.5 and price above its 200-day average",
+  "formula": "ROCE > 20 AND Sales growth 3Y > 15 AND Debt to equity < 0.5 AND Close > SMA(200)"
+ },
+ {
+  "id": "roe-above-15-p-e-under-25-and-rsi-under-50",
+  "group": "Combined",
+  "name": "ROE above 15%, P/E under 25 and RSI under 50",
+  "formula": "ROE > 15 AND P/E < 25 AND RSI(14) < 50"
+ },
+ {
+  "id": "no-red-flag-filings-in-3-months-roce-above-15-and-price-abov",
+  "group": "Combined",
+  "name": "No red-flag filings in 3 months, ROCE above 15% and price above its 200-day average",
+  "formula": "Red flags 3M = 0 AND ROCE > 15 AND Close > SMA(200)"
+ }
+]

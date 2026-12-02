@@ -351,6 +351,28 @@ class ScreenSaveReq(BaseModel):
     notify: bool = False
 
 
+class FormulaRunReq(BaseModel):
+    """feat108: a formula screen to run; formula_screen.parse reads the formula itself."""
+    region: Literal["IN", "US"] = "IN"
+    formula: str = Field(..., min_length=1, max_length=2000)
+    sort: Optional[str] = Field(None, max_length=30)
+    desc: Optional[bool] = None
+
+
+class FormulaSaveReq(BaseModel):
+    """feat108: a formula screen to keep, with or without its daily message of companies that newly match it (Basic and up)."""
+    name: str = Field(..., min_length=1, max_length=60)
+    region: Literal["IN", "US"] = "IN"
+    formula: str = Field(..., min_length=1, max_length=2000)
+    notify: bool = False
+
+
+class FormulaDescribeReq(BaseModel):
+    """feat108: a screen described in plain words, for the AI builder's routing to write as a formula."""
+    text: str = Field(..., min_length=1, max_length=2000)
+    region: Literal["IN", "US"] = "IN"
+
+
 class MarketAuditReq(BaseModel):
     region: Literal["IN", "US"] = "IN"
     on: bool | None = None

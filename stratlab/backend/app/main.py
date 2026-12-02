@@ -134,6 +134,7 @@ from .models import CorpActionReq, TaxFmvReq, TaxImportReq, TaxInputsReq
 from .models import (AdminPlanReq, AIReq, EmailPrefsReq, FirstStepsReq, NewsletterReq, OnboardingReq, AuditReq, MarketAuditReq, PricesReq, SellerReq, BillingDetailsReq, HolidaysReq, ModerateReq, PromoReq, ReportReq, ScanAlertReq, ScanReq, CustomScanReq, ScreenRunReq, ScreenSaveReq, StockAlertReq, IdeasReq, LibraryReq, PlanInterestReq, PrefsReq, PushReq, ImportReq, AlertsReq, TelegramCodeReq, ExperimentReq, LiveStartReq, NotebookReq, SaveStrategyReq,
                      Strategy, SubscribeReq, VerifyReq, ViewAsReq)
 from .models import OfferPlansReq, StudentDecisionReq, StudentReq
+from .models import FormulaDescribeReq, FormulaRunReq, FormulaSaveReq
 from .plans import holdings_limit
 from . import money_networth
 from .plans import networth_items
@@ -6031,6 +6032,104 @@ def delete_screen(sid: str, profile=Depends(current_profile)):
     return ok(screens_page(profile))
 
 
+# ---------- formula screens (feat108): a screen written as a formula, saved, with a daily message of new matches ----------
+from . import formula_screen  # noqa: E402
+
+
+def formula_page(profile) -> dict:
+    """The formula screens a person keeps, their plan's count and whether the daily messages and the CSV are on their plan."""
+    mine = formula_screen.items(profile["id"])
+    return {"items": [formula_screen.view(s) for s in mine], "limit": limit_of(profile, "formula_screens"), "count": len(mine),
+            "alerts": allows(profile["_plan"], "formula_alerts"), "alerts_plan": PLANS[FEATURE_PLAN["formula_alerts"]]["name"]}
+
+
+@app.get("/research/formula/meta")
+def formula_meta(profile=Depends(current_profile)):
+    """Every field the formula box offers, the ready-made formula screens, the person's saved ones and how fresh the numbers are."""
+    snaps = {r: formula_screen.snapshot(r) for r in formula_screen.REGIONS}
+    return ok({"fields": formula_screen.field_list(), "scans": formula_screen.ready_made(), **formula_page(profile),
+               "prices": {r: {"as_of": v.get("as_of"), "stocks": len(v["rows"])} for r, v in snaps.items()},
+               "limits": {"text": formula_screen.MAX_TEXT, "comparisons": formula_screen.MAX_COMPARISONS, "rows": formula_screen.MAX_ROWS}})
+
+
+@app.post("/research/formula/run")
+def formula_run(req: FormulaRunReq, profile=Depends(current_profile)):
+    """The companies that meet a formula, from the stored index and the stored indicator rows (never a data source or AI per request)."""
+    throttle(profile, "formula_run", 120, 60, "You're running formulas very quickly. Wait a minute, then try again.")
+    try:
+        got = formula_screen.run(req.region, req.formula, req.sort, req.desc)
+    except formula_screen.FormulaError as e:
+        err(400, "bad_formula", str(e))
+    return ok(got)
+
+
+@app.post("/research/formula/describe")
+def formula_describe(req: FormulaDescribeReq, profile=Depends(current_profile)):
+    """A screen in plain words written as a formula by the AI strategy builder's routing (an AI build, counted as one when the AI made a
+    formula that reads); words that already read as a formula come back as they are, at no cost."""
+    quick = formula_screen.already(req.text)
+    if quick:
+        return ok({**quick, "usage": None})
+    with ai_slot(profile) as (used, limit):
+        try:
+            out = formula_screen.describe(req.text, lambda system, text: ask_json(system, text, max_tokens=800))
+        except formula_screen.FormulaError as e:
+            err(400, "bad_formula", str(e))
+        except AIBusy as e:
+            err(503, "ai_busy", str(e))
+        except AIError as e:
+            err(422, "ai_failed", str(e))
+        cached = last_from_cache()
+        charged = bool(out.get("used_ai")) and not cached and bool(out.get("formula")) and not out.get("error")
+        if charged:
+            db.add_usage(profile["id"], "ai")
+    return ok({**out, "usage": {"ai_used": used + charged, "ai_limit": limit}})
+
+
+@app.get("/research/formula/saved")
+def formula_saved(profile=Depends(current_profile)):
+    return ok(formula_page(profile))
+
+
+def save_formula(profile, req: FormulaSaveReq, sid: str | None = None) -> dict:
+    if req.notify and not allows(profile["_plan"], "formula_alerts"):
+        upgrade(f"Daily messages of new matches are on the {PLANS[FEATURE_PLAN['formula_alerts']]['name']} plan. Your screen can still be "
+                "saved without them.", "formula_alerts")
+    limit = limit_of(profile, "formula_screens")
+    try:
+        s = formula_screen.save(profile["id"], req.name, req.region, req.formula, req.notify, limit, sid)
+    except formula_screen.FormulaError as e:
+        err(400, "bad_formula", str(e))
+    except formula_screen.LimitReached as e:
+        upgrade(plan_limit_message(profile["_plan"], "formula_screens", f"Your {PLANS[profile['_plan']]['name']} plan keeps {e.limit} saved "
+                                   f"formula screen{'s' if e.limit != 1 else ''}. Delete one to save another", "saved formula screens"),
+                "formula_limit")
+    if s is None:
+        err(404, "not_found", "That formula screen is gone. Reload the page.")
+    return {"screen": formula_screen.view(s), **formula_page(profile)}
+
+
+@app.post("/research/formula/saved")
+def create_formula(req: FormulaSaveReq, profile=Depends(current_profile)):
+    throttle(profile, "formula_save", 60, 3600, "That's a lot of saved formula screens in an hour. Try again later.")
+    return ok(save_formula(profile, req))
+
+
+@app.put("/research/formula/saved/{sid}")
+def edit_formula(sid: str, req: FormulaSaveReq, profile=Depends(current_profile)):
+    if not formula_screen.valid_id(sid):
+        err(404, "not_found", "That formula screen is gone. Reload the page.")
+    throttle(profile, "formula_save", 60, 3600, "That's a lot of formula screen changes in an hour. Try again later.")
+    return ok(save_formula(profile, req, sid))
+
+
+@app.delete("/research/formula/saved/{sid}")
+def delete_formula(sid: str, profile=Depends(current_profile)):
+    if not formula_screen.valid_id(sid) or not formula_screen.delete(profile["id"], sid):
+        err(404, "not_found", "That formula screen is gone. Reload the page.")
+    return ok(formula_page(profile))
+
+
 # ---------- market breadth: how many stocks take part in the market's moves ----------
 def breadth_load(region: str, symbol: str, days: int, max_wait: float | None = None) -> list[dict]:
     """A stock's daily candles for the breadth run, kept out of the price cache (a whole market would empty it). `max_wait`: a page's
@@ -6115,6 +6214,11 @@ def breadth_index(region: str, symbol: str, days: int) -> list[dict]:
 
 def breadth_alerts(region: str, groups: list[str], now):
     breadth.check_alerts(groups, now, lambda uid: db.get_profile(uid), lambda p: allows(access_plan(p), "breadth"))
+    try:                # feat108: the formula screens' daily new-match messages, from the indicator rows this run just stored
+        formula_screen.daily(region, now, lambda uid: db.get_profile(uid), lambda p: allows(access_plan(p), "formula_alerts"),
+                             lambda p: limit_of(p, "formula_screens"))
+    except Exception as e:
+        print("formula screen messages failed:", region, str(e)[:160])
 
 
 breadth_runner = breadth.Runner(lambda r, s, d: breadth_load(r, s, d), lambda r, s, d: breadth_index(r, s, d),

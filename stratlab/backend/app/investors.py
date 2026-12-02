@@ -103,7 +103,10 @@ def merge_names(keys: list[str]) -> list[list[str]]:
 
 def _proper(name: str) -> str:
     """A name as filed, in its own case, or title case when filed all in capitals or lower case ("ASHISH KACHOLIA" -> "Ashish Kacholia")."""
-    n = shareholders.tidy_name(name).strip(" .,;")
+    words = shareholders.tidy_name(name).strip(" .,;").split()
+    while len(words) > 2 and re.sub(r"[^A-Z]", "", words[0].upper()) in shareholders.HONORIFICS:
+        words = words[1:]                 # "Mr. Vijay Kedia" -> "Vijay Kedia"
+    n = " ".join(words)
     if n.isupper() or n.islower():
         n = " ".join(w[:1].upper() + w[1:].lower() for w in n.split())
     return n

@@ -141,7 +141,7 @@ The full list, with where each thing lives in the app, is in **[docs/FEATURES.md
 </picture>
 
 **Alerts**
-- Stock alerts (price, day move, moving average, RSI, Stage, 52-week high or low; for India, insider trades, deals and surveillance; an ETF's gap to its NAV), F&O contract changes touching your watchlist or paper sessions, results and corporate-action messages, the red-flag and Stage 2 alerts, market breadth crossing a level, every paper trade and a daily report, advance tax and money calendar reminders, the Market Brief and My Stocks newsletters, and a weekly email per saved screen.
+- Stock alerts (price, day move, moving average, RSI, Stage, 52-week high or low; for India, insider trades, deals and surveillance; an ETF's gap to its NAV), F&O contract changes touching your watchlist or paper sessions, results and corporate-action messages, the red-flag and Stage 2 alerts, market breadth crossing a level, every paper trade and a daily report, advance tax and money calendar reminders, the Market Brief and My Stocks newsletters, a weekly email per saved screen, and a daily message per saved formula screen.
 - By phone notification (install from the browser), Telegram or email to a confirmed address.
 
 **Everyday**
@@ -178,6 +178,7 @@ and the landing page's e2e test checks the plans it shows against the server's.
 | Refresh of a stored result (a theme, its figures, an AI read): each Refresh is one fresh AI read | None | ✓ | ✓ |
 | Market Watch lists / symbols in a list / charts that keep drawings / indicators on a chart | 1 / 20 / 3 / 3 | 10 / 100 / Unlimited / 10 | Unlimited |
 | Stock alerts on at once / saved screens (running a screen has no limit) / holdings kept | 3 / 1 / 30 | 25 / 10 / 100 | 100 / 25 / 300 |
+| Saved formula screens (writing and running a formula has no limit) | 1 | 10 | Unlimited |
 | Mutual fund schemes / Net worth entries / trades the journal keeps | 5 / 5 / 50 | Unlimited | Unlimited |
 | All 20+ indicators in strategy rules (Free: price, SMA, EMA, RSI; price charts show every indicator on every plan) | – | ✓ | ✓ |
 | Group and options paper trading, trade notifications, daily report | – | ✓ | ✓ |
@@ -187,6 +188,7 @@ and the landing page's e2e test checks the plans it shows against the server's.
 | Mutual fund capital gains, fund costs in rupees (parts, both plans, changes), Net worth history, dividends by company with TDS, money calendar reminders | – | ✓ | ✓ |
 | The tax report's CSV and PDF downloads (the report on screen is for everyone) | – | ✓ | ✓ |
 | F&O change alerts, ETF gap alerts | – | ✓ | ✓ |
+| Formula screens' daily new-match messages after the close, and their results as a CSV | – | ✓ | ✓ |
 | IPO offer-document summaries and IPO alerts; business updates in numbers and named holders search; chart replay; market event reminders | – | ✓ | ✓ |
 | Stock futures and margin-funding history with their alerts; closing auction history; the India VIX filter on options sessions | – | ✓ | ✓ |
 | Fund behaviour, the SIP test's dip rules, rates after tax at your own rate, the floating-rate loan check | – | ✓ | ✓ |

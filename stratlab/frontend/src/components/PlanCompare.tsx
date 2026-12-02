@@ -4,7 +4,7 @@ import { Disclosure } from "./kit/Disclosure";
 import type { ReactNode } from "react";
 import { Info } from "./ui";
 import { ADS, FLAG_GROUP, FLAG_GROUPS, FLAGS, LIMITS, NUMBERS, unlimitedLabel, type Limits, type PlanId } from "../lib/plans";
-import { EVERYONE, hasMore, MORE_FLAGS, SHARE_LINKS } from "../lib/planFeatures";
+import { EVERYONE, FORMULA_SCREENS, hasMore, MORE_FLAGS, SHARE_LINKS } from "../lib/planFeatures";
 import { changeCount, changeDay } from "../lib/freeChange";
 import type { FreeChange } from "../lib/types";
 import { useSampleDeck } from "./SampleDeck";
@@ -33,6 +33,11 @@ export function PlanCompare({ plans, grace }: { plans?: Record<string, Partial<L
     const n = v === undefined ? SHARE_LINKS[p] : v;
     return n == null ? "Unlimited" : n.toLocaleString("en-IN");
   };
+  const formulaCell = (p: PlanId) => {
+    const v = (plans?.[p] as { formula_screens?: number | null } | undefined)?.formula_screens;
+    const n = v === undefined ? FORMULA_SCREENS[p] : v;
+    return n == null ? "Unlimited" : n.toLocaleString("en-IN");
+  };
   const ids: PlanId[] = ["free", "basic", "pro"];
   const names = { free: "Free", basic: "Basic", pro: "Pro" };
   type Row = { id: string; label: string; cell: (p: PlanId) => string };
@@ -50,6 +55,8 @@ export function PlanCompare({ plans, grace }: { plans?: Record<string, Partial<L
     { id: "limits", title: "How much", rows: [...NUMBERS.map(([k, label]) => ({ id: String(k), label, cell: (p: PlanId) => num(p, k) })),
       // bet 3: public share links (planFeatures.ts SHARE_LINKS, the server's share_links_per_month), after the other limits
       { id: "share_links_per_month", label: "Public share links a month, of a deep dive or a theme", cell: (p: PlanId) => shareCell(p) },
+      // feat108: saved formula screens (planFeatures.ts FORMULA_SCREENS, the server's formula_screens)
+      { id: "formula_screens", label: "Saved formula screens", cell: (p: PlanId) => formulaCell(p) },
       { id: "ads", label: "Ads on StratLab (Google ads on public pages and under AI answers)", cell: (p: PlanId) => ADS[p] }] },
     ...FLAG_GROUPS.map((g) => ({ id: `paid-${g.id}`, title: g.title, sub: "What each plan adds", rows: flagRows(g.id) })),
   ];
