@@ -298,3 +298,15 @@ def test_renamed_holder_is_one_holder_across_quarters(monkeypatch):
     monkeypatch.setattr(S, "company", lambda sym: co)
     v = S.company_view("RELIANCE")
     assert v["holders"][0]["change"] == "down" and v["holders"][0]["prev_pct"] == 2.59 and v["dropped"] == []
+
+
+def test_popular_cold_answers_from_the_kept_list_and_builds_behind(w, monkeypatch):
+    """perf116: the page before anything is typed must not wait for the whole index to be read (19 s live on a cold start)."""
+    F.seed()
+    first = S.popular()                                   # built, and kept for the next cold start
+    assert first and json.loads(db.get_setting(S.POPULAR_KEY)) == first
+    S.forget()
+    built = []
+    monkeypatch.setattr(S, "_build_behind", lambda: built.append(1))
+    monkeypatch.setattr(S, "_all_keys", lambda: pytest.fail("a cold answer must not read every company"))
+    assert S.popular(wait=False) == first and built == [1]
