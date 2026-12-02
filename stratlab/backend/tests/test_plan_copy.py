@@ -100,6 +100,7 @@ CARD_WORDS = {
     "stock_futures": "stock futures history",
     "mtf": "margin funding history",
     "mf_behaviour": "fund behaviour",
+    "xray": "portfolio X-ray",   # (changed on purpose, feat110: a new Basic feature)
     "sip_luck": "SIP dip rules",
     "rates_slab": "after your own tax",
     "loan_check": "floating-rate loan check",

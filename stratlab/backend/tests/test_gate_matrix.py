@@ -140,7 +140,7 @@ def test_every_paid_feature_is_refused_somewhere_on_the_server():
                  "mf_gains": "mutual fund view", "dividends": "dividends view", "money_reminders": "money calendar reminders",
                  "journal": "journal view and /trade/journal/compare", "mf_costs": "fund costs view", "etf_gaps": "ETF gap alerts",
                  "biz_updates": "business update views and alert", "holders": "holder search", "stock_futures": "history views and MWPL alert",
-                 "mtf": "history views and alert", "mf_behaviour": "fund behaviour view", "sip_luck": "dip rules in the SIP test",
+                 "mtf": "history views and alert", "mf_behaviour": "fund behaviour view", "xray": "X-ray view (/holdings/xray)", "sip_luck": "dip rules in the SIP test",
                  "rates_slab": "rates at your own slab", "loan_check": "loan check view",
                  # (updated on purpose: a new feature) Free gets the movers' top 5 rather than a refusal (tests/test_movers.py)
                  "movers": "the movers' full lists and filters",
