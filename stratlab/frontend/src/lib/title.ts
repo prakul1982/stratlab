@@ -72,6 +72,7 @@ export function rememberName(region: string, symbol: string, name: string | null
     const keys = Object.keys(all);
     for (const old of keys.slice(0, Math.max(0, keys.length - 200))) delete all[old];
     localStorage.setItem(NAMES_KEY, JSON.stringify(all));
+    window.dispatchEvent(new Event("stratlab:company-name"));     // the breadcrumb names the company (LIVE20B-012)
   } catch { /* storage off */ }
 }
 

@@ -1,8 +1,10 @@
+import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { Breadcrumb, usePhone } from "./kit";
 import { MINE_HOME, MINE_NAME, type SpaceView } from "../lib/spaces";
 import { NAV, groupPath, locate, locateGroup } from "../lib/nav";
 import { usePins } from "../lib/pins";
+import { knownName } from "../lib/title";
 
 /** The personal pages that are not in a space: "My space › Settings". Plans, Help and All features too, so every page of
  * the account menu has the same trail (DI-019: /plans and /help had none, /features said "StratLab › All features"). */
@@ -20,6 +22,16 @@ export function PageBreadcrumb({ mine = false, space: showing }: { mine?: boolea
   const { pathname } = useLocation();
   const pins = usePins();
   const phone = usePhone();
+  const [, again] = useState(0);
+  useEffect(() => { const f = () => again((n) => n + 1); window.addEventListener("stratlab:company-name", f); return () => window.removeEventListener("stratlab:company-name", f); }, []);
+  // LIVE20B-012: a company's page and its deep dive name the company, not the entry's "Look up a company": "Invest › Look up a company › Infosys",
+  // and "… › Infosys › Deep dive"
+  const co = /^\/research\/(IN|US)\/([^/]+?)(\/deep)?\/?$/i.exec(pathname);
+  if (co) {
+    const region = co[1].toUpperCase(), sym = decodeURIComponent(co[2]), name = knownName(region, sym) ?? sym.toUpperCase();
+    const trail = [{ label: NAV.invest.label, to: NAV.invest.home }, { label: "Look up a company", to: "/research" }, ...(co[3] ? [{ label: name, to: `/research/${region}/${co[2]}` }] : [])];
+    return <Breadcrumb trail={trail} page={co[3] ? "Deep dive" : name} />;
+  }
   if (pathname === MINE_HOME) return <Breadcrumb trail={[{ label: MINE_NAME, to: MINE_HOME }]} />;
   // every space's home starts the same way as My space: its one-word name (R1-028)
   const home = (Object.keys(NAV) as (keyof typeof NAV)[]).find((k) => NAV[k].home === pathname);
