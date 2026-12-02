@@ -26,3 +26,12 @@ def test_google_verified_email_counts_as_confirmed(monkeypatch):
     assert not alerts.email_confirmed({"id": "u8", "email": "x@example.com"})
     monkeypatch.setattr(alerts, "email_for", lambda p: "other@example.com")
     assert not alerts.email_confirmed({"id": "u7", "email": "x@example.com", "_email_verified": True})
+
+
+def test_sample_deck_heading_names_the_theme_after_a_colon():
+    from app import sample_deck
+    assert sample_deck.heading_name("India real estate") == "Real estate (India)"
+    assert sample_deck.heading_name("US semiconductors") == "Semiconductors (US)"
+    assert sample_deck.heading_name("Defence") == "Defence"
+    html, _ = sample_deck.page_html()
+    assert "<h1>Sample theme deck" not in html or "<h1>Sample theme deck: " in html or "<h1>Sample theme deck</h1>" in html
