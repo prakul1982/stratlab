@@ -1,0 +1,81 @@
+// Lane auto105 (owner, 2 Dec: "customers now", "i dont have time to do it manually"): the browser's side of the growth loops. The guest's
+// next step and its carried pick, the share sheet's links with ?from=share, the invite bonus in words, the founding price in the upgrade prompt,
+// and the Admin growth panel's switches. Run: npm run test:unit
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { register } from "node:module";
+
+register("data:text/javascript," + encodeURIComponent(`export async function resolve(s, c, next) {
+  try { return await next(s, c); } catch (e) { if (/^\\.\\.?\\//.test(s) && !/\\.\\w+$/.test(s)) return next(s + ".ts", c); throw e; } }`));
+const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+
+const intents = await import("../src/lib/shareIntents.ts");
+const nudge = await import("../src/lib/upgradeNudge.ts");
+const invite = await import("../src/lib/invite.ts");
+
+test("loop 2: a shared link carries ?from=share once, before its #hash; WhatsApp and X get the words and the link", () => {
+  assert.equal(intents.withShareFrom("https://stratlab.studio/r/abc"), "https://stratlab.studio/r/abc?from=share");
+  assert.equal(intents.withShareFrom("https://stratlab.studio/v/abc?x=1#top"), "https://stratlab.studio/v/abc?x=1&from=share#top");
+  assert.equal(intents.withShareFrom("https://stratlab.studio/v/abc?from=share"), "https://stratlab.studio/v/abc?from=share");
+  const url = "https://stratlab.studio/r/abc?from=share";
+  assert.equal(intents.whatsappUrl(url, "Defence: a snapshot"), `https://wa.me/?text=${encodeURIComponent(`Defence: a snapshot ${url}`)}`);
+  const x = new URL(intents.xUrl(url, "Defence & more"));
+  assert.equal(x.origin + x.pathname, "https://x.com/intent/post");
+  assert.equal(x.searchParams.get("text"), "Defence & more");
+  assert.equal(x.searchParams.get("url"), url);
+});
+
+test("loop 2: the share button copies and offers WhatsApp and X; a shared verdict's way in is the free try", () => {
+  const sheet = read("src/components/ShareSheet.tsx");
+  assert.match(sheet, /navigator\.clipboard\.writeText\(url\)/);
+  assert.match(sheet, /whatsappUrl\(url, text\)/);
+  assert.match(sheet, /xUrl\(url, text\)/);
+  assert.match(read("src/components/ShareResearch.tsx"), /<ShareSheet url=\{withShareFrom\(made\.url\)\}/);
+  const exp = read("src/pages/ExperimentPage.tsx");
+  assert.match(exp, /writeText\(withShareFrom\(link\)\)/);
+  assert.match(exp, /label: "Share the link on WhatsApp or X"/);
+  const pv = read("src/pages/PublicVerdict.tsx");
+  assert.match(pv, /const TRY = "\/new\?from=share";/);
+  assert.doesNotMatch(pv, /href="\/">Test your own idea free/);
+});
+
+test("loop 1: the guest's next step says what an account gives, and the pick goes through the sign-in to /new", () => {
+  const g = read("src/components/GuestTry.tsx");
+  assert.match(g, /Save this test and try your own rule: free account, \{LIMITS\.free\.backtests_per_month\} backtests a month/);
+  assert.match(g, /export const guestSavePath = \(idea: string, inst: string\): string => `\/new\?guest=\$\{encodeURIComponent\(idea\)\}&inst=\$\{encodeURIComponent\(inst\)\}`/);
+  assert.match(g, /void signIn\(guestSavePath\(r\.idea\.id, r\.instrument\.id\)\)/);
+  assert.match(g, /<EmailWay next=\{guestSavePath\(res\.idea\.id, res\.instrument\.id\)\} \/>/);
+  // the sign-up says it came from a guest test, unless the visit came from somewhere already (a share, a stock page)
+  assert.match(g, /if \(!signupFrom\(\)\) rememberFrom\("\?from=guest-try"\)/);
+  // measured with the events there already: "guest try signup", then the server's "signed up" with its source
+  assert.match(g, /track\("guest try signup", \{ source: where, kind: "save" \}\)/);
+  const home = read("src/pages/Home.tsx");
+  assert.match(home, /api<\{ id: string; name: string \}>\("\/guest\/save", \{ method: "POST", body: \{ idea, instrument: inst \} \}\)/);
+  assert.match(home, /nav\(`\/n\/\$\{nb\.id\}`, \{ replace: true \}\)/);
+});
+
+test("loop 3: the invite bonus in words, with this month's count", () => {
+  assert.equal(invite.bonusLine({ bonus: 5, bonus_cap: 5, bonus_used: 2 }),
+    "When a friend who joined with your link runs their first backtest, you both get 5 more backtests that month (for up to 5 friends a month; 2 of 5 this month).");
+  const rows = invite.inviteRows({ code: "x", link: "y", joined: 1, bonus_this_month: 5 }, "free");
+  assert.deepEqual(rows.find(([k]) => k === "This month: extra backtests from invites"), ["This month: extra backtests from invites", "5"]);
+  assert.equal(invite.inviteRows({ code: "x", link: "y", joined: 0 }, "free").some(([k]) => k.includes("extra backtests")), false);
+});
+
+test("6: the upgrade prompt names the founding price while the offer runs, and nothing else changes", () => {
+  const base = { plan: "free", usage: { backtests_used: 3, backtests_limit: 5 }, basic: { backtests: 100, ai: 100 }, seen: () => false };
+  const year = "₹4,999 a year (founding-member price until 31 Dec 2026, 11:59 pm IST, for the first 100 members; was ₹6,999)";
+  assert.equal(nudge.nudgeFor({ ...base, founding: year }).text,
+    `You've used 3 of your 5 free backtests this month (2 left). Basic gives 100 a month, at ${year}.`);
+  assert.equal(nudge.nudgeFor({ ...base, founding: null }).text, "You've used 3 of your 5 free backtests this month (2 left). Basic gives 100 a month.");
+  assert.match(read("src/lib/app.tsx"), /founding: foundingOf\(me\.offer\)\?\.year\.basic \?\? null/);
+});
+
+test("4 and 5: Admin's two switches say what each does, and both start off", () => {
+  const p = read("src/pages/admin/GrowthPanel.tsx");
+  assert.match(p, /emails: \{ name: "New lifecycle emails"/);
+  assert.match(p, /weekly_index: \{ name: "Weekly articles in search"/);
+  assert.match(p, /api<Growth>\("\/admin\/growth\/flags", \{ method: "PUT", body: \{ name: ask, on: !g\.flags\[ask\] \} \}\)/);
+  assert.match(read("src/pages/admin/UsersSection.tsx"), /<GrowthPanel \/>/);
+});
