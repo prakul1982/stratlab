@@ -1726,7 +1726,7 @@ def unique_filings(rows: list[dict]) -> list[dict]:
 
 
 # "/DE/", "/MD/", "/CAN/" (any case), "/NEW"; fix20 (the live R75 US Steel and metals deck: "Southern Copper Corp/"): a lone trailing "/"
-_REGISTRATION = re.compile(r"\s*/\s*(?:(?:[A-Za-z]{2,3}|NEW)\s*/?)?\s*$")
+_REGISTRATION = re.compile(r"\s*[/\\]\s*(?:(?:[A-Za-z]{2,3}|NEW)\s*[/\\]?)?\s*$")
 
 
 def strip_registration(name: str | None) -> str | None:
@@ -1737,7 +1737,7 @@ def strip_registration(name: str | None) -> str | None:
     out = str(name).strip()
     for _ in range(2):
         out = _REGISTRATION.sub("", out).strip() or out
-    return out
+    return out.replace("\\", "").strip() or out       # (acc113, LIVE20-033: "US BANCORP \DE\": a stray backslash mark goes too)
 
 
 def _financial(p: dict, nums: dict, symbol: str) -> bool:

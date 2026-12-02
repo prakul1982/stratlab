@@ -2719,13 +2719,19 @@ def class_shares(inst: dict) -> dict[str, float]:
         # EquivalentClassAMember
         dims = (ctx.get(cid) or {}).get("dims") or {}
         m = dims.get(CLASS_AXIS) if len(dims) == 1 else None
-        return re.sub(r"member|equivalent|common|stock|shares?", "", m.lower()) or None if m else None
+        # (acc113: a plain "CommonStockMember" is a class of its own, "commonstock", not nothing)
+        return (re.sub(r"member|equivalent|common|stock|shares?", "", m.lower()) or "ordinary") if m else None
     tickers: dict[str, str] = {}
     shares: dict[str, tuple[str, float]] = {}
     eps: dict[tuple, dict[str, float]] = {}
+    plain_eps = False
     for ns, concept, cid, unit, text in inst["facts"]:
         member = cls(cid)
         if not member:
+            # (acc113, LIVE20-004) one earnings-per-share figure for all classes, given with no class dimension: the classes share
+            # the earnings alike (HEICO's common stock and Class A), whatever the weight of each class's EPS would have been
+            if concept in EPS_CONCEPTS and unit and unit.endswith("/shares") and not (ctx.get(cid) or {}).get("dims") and (ctx.get(cid) or {}).get("start"):
+                plain_eps = plain_eps or _x_num(text) is not None
             continue
         if concept == "TradingSymbol" and text:
             tickers.setdefault(price_symbol(text), member)
@@ -2741,6 +2747,8 @@ def class_shares(inst: dict) -> dict[str, float]:
         return {}
     # one period's earnings per share for every class: the latest, longest one that covers them all
     full = [(k, v) for k, v in eps.items() if set(shares) <= set(v) and all(v[m] for m in shares)]
+    if not full and plain_eps and not eps:
+        return {t: float(round(sum(n for _, n in shares.values()))) for t, member in tickers.items() if member in shares}
     if not full:
         return {}
     _, per = max(full, key=lambda kv: (kv[0][1], _days(kv[0][0], kv[0][1]), kv[0][2] == "EarningsPerShareBasic"))

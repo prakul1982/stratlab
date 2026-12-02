@@ -168,7 +168,10 @@ def peer_set(rows: list[dict], symbol: str) -> tuple[dict | None, list[dict], st
 
 def peer_row(r: dict, lender: bool, own: bool = False) -> dict:
     """One line of the peers table, as the index stores it."""
-    return {"symbol": r.get("symbol"), "name": r.get("name") or r.get("symbol"), "own": own,
+    # (acc113, LIVE20-033: "US BANCORP \DE\", "JPMORGAN CHASE & CO": the company's name in title case, its filing's state mark dropped)
+    from .stock_pages import proper_name
+    name = (proper_name(r.get("name"), r.get("symbol")) if r.get("name") else None) or r.get("symbol")
+    return {"symbol": r.get("symbol"), "name": name, "own": own,
             "market_cap": _num(r.get("market_cap")), "sales_growth": _r(r.get("sales_cagr_3y")),
             "ebitda": None if lender else _r(r.get("opm")), "net": _r(r.get("net_margin")),
             "ret": _r(r.get("roe")) if lender else _r(r.get("roce")), "pe": _r(r.get("pe"))}
