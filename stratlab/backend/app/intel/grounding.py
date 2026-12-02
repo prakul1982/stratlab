@@ -93,11 +93,26 @@ def _stems(text: str | None) -> set[str]:
     return {w[:5] for w in re.findall(r"[a-z]+", str(text or "").lower()) if len(w) > 2 and w not in _IND_GENERIC}
 
 
+_VALUE_AMT = r"(?:₹|Rs\.?\s?|\$)\s?[\d,]+(?:\.\d+)?\s?(?:lakh crore|crore|trillion|billion|lakh|million|bn|mn|cr|lakh cr)\b"
+_WIPED_AFTER = re.compile(r"(" + _VALUE_AMT + r")\s+(?:of (?:the )?(?:market value|investor wealth|wealth|value)\s+)?(?:was |were |got |is |has been )?(?:wiped (?:out|off)|erased|lost|vanished)\b(?:\s+(?:of|from)\s+(?:the\s+)?(?:market value|market cap(?:italisation|italization)?|investor wealth|wealth))?", re.I)
+_WIPED_BEFORE = re.compile(r"\b(?:wip(?:ed|es|ing) (?:out|off)|eras(?:ed|es|ing))\s+(?:about |nearly |over |around |roughly )?(" + _VALUE_AMT + r")(?:\s+(?:of|from|off)\s+(?:the\s+)?(?:market value|market cap(?:italisation|italization)?|investor wealth|wealth|value))?", re.I)
+
+
+def market_value_words(t):
+    """A market's loss of value said as the fact it is: "₹4 lakh crore wiped out" is "total market value fell about ₹4 lakh crore"
+    (LIVE20B-022: a drama word is not a measurement, and the figure is a change in total market value, not money anyone lost)."""
+    if not isinstance(t, str):
+        return t
+    t = _WIPED_AFTER.sub(lambda m: f"total market value fell about {m.group(1)}", t)
+    return _WIPED_BEFORE.sub(lambda m: f"total market value fell about {m.group(1)}", t)
+
+
 def tidy_text(t):
     """A doubled full stop ("...partnerships..") made single; an ellipsis stays (R6O-017). A comma or semicolon left
     before a full stop ("strategic offset mandates,.") goes (DE-014)."""
     if not isinstance(t, str):
         return t
+    t = market_value_words(t)
     t = re.sub(r"\s*[,;:]+\s*(?=\.(?!\.))", "", t)
     return re.sub(r"(?<!\.)\.\.(?!\.)", ".", t)
 
