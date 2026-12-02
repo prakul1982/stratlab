@@ -571,6 +571,9 @@ from . import embeds, public_themes, share  # noqa: E402  (bet 3: public, sharea
 app.include_router(share.router)               # /research/share/..., /research/shares: share links to a deep dive or a theme
 app.include_router(share.page_router)          # /r/<token>: a share link's public page
 app.include_router(public_themes.router)       # /themes, /themes/<in|us>/<slug>: public theme pages
+from . import investors  # noqa: E402  (feat108: public pages of individuals named above 1%)
+app.include_router(investors.router)           # /investors/in, /investors/in/<slug>: public investor pages
+app.include_router(investors.api_router)       # /invest/investors/<slug>: a listed person's spellings, for Follow this holder
 app.include_router(theme_routes.admin_router)  # /admin/themes/industries/repick: the owner's switch to have the AI pick a theme's industries again (ex49)
 app.include_router(embeds.router)              # /embed/price/..., /embed/theme/...: charts other sites may frame
 app.include_router(supply_links.router)        # /research/links: customers and suppliers named in filings
@@ -706,7 +709,7 @@ app.add_middleware(CORSMiddleware, allow_origins=settings.FRONTEND_ORIGINS,
                    allow_methods=["*"], allow_headers=["*"], max_age=7200)   # a browser asks before each call only every 2 h, not 10 min
 
 
-HEAD_PATHS = re.compile(r"^/(?:stocks(?:/.*)?|blog(?:/.*)?|themes(?:/.*)?|r/[^/]+|embed/.+|status|sample-deck|sitemap\.xml|sitemaps/[^/]+|robots\.txt)$")
+HEAD_PATHS = re.compile(r"^/(?:stocks(?:/.*)?|blog(?:/.*)?|themes(?:/.*)?|investors(?:/.*)?|r/[^/]+|embed/.+|status|sample-deck|sitemap\.xml|sitemaps/[^/]+|robots\.txt)$")
 
 
 class HeadAsGet:

@@ -1,0 +1,404 @@
+"""Public pages of named individual holders (feat108): /investors/in, the individuals who hold above 1% in the most listed companies,
+and /investors/in/<slug>, one person's every company above 1% in the latest shareholding filing, with the change since the quarter before.
+
+The data is the named-holders store (shareholders.py): each company's quarterly shareholding pattern names every public holder above 1%.
+Nobody is picked by hand. The list is a rule over that store:
+- a holder is an individual: a public holder the filing files as an individual (resident, non-resident or foreign), not a company, fund,
+  trust, HUF, director or promoter's relative (INDIVIDUAL_KINDS);
+- one person's spellings are put together by a rule (merge_names): the same first and last word, and the shorter spelling's middle words a
+  subsequence of the longer's, an initial matching the word it starts ("ASHISH R KACHOLIA" and "ASHISH RAMESHCHANDRA KACHOLIA"); a short
+  spelling that fits two different long ones is left on its own rather than guessed;
+- the list is the TOP people by the number of companies whose latest filing names them above 1%, at least MIN_COMPANIES each, ties
+  alphabetical.
+
+Facts only, in neutral words: "holds above 1% in the latest shareholding filing". Nobody is ranked as good, called a "superstar", or said to
+be worth copying; no returns are worked out and nothing says buy or sell. The pages read stored data only (no source call, no AI); what they
+show is worked out at most once every FOR seconds and kept small (bounded caches)."""
+import html
+import re
+import threading
+import time
+from pathlib import Path
+
+from fastapi import APIRouter, Depends
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
+
+from . import shareholders, stock_pages
+from .auth import current_profile
+from .config import settings
+from .responses import err, ok
+from .share import FACTS_LINE, day_text
+from .titles import page_title
+
+router = APIRouter(include_in_schema=False)
+api_router = APIRouter(tags=["invest"])
+
+INDIVIDUAL_KINDS = {"Individual", "Non-resident Indian", "Foreign individual"}
+TOP = 50                       # people on the index page
+MIN_COMPANIES = 2              # companies above 1% a person needs to be on it
+FOR = 600                      # seconds the list and each page's rows are kept before they are worked out again
+MAX_PAGES = 64                 # investor pages' rows kept in memory at once
+CACHE = "public, max-age=600, s-maxage=21600, stale-while-revalidate=86400"
+MISSING_CACHE = "public, max-age=60, s-maxage=300"
+SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*\Z")
+HOLDS = "holds above 1% in the latest shareholding filing"
+METHOD = ("How this page is made: every listed company files its shareholding pattern with the exchange each quarter, naming every public "
+          "holder above 1%. This page lists the companies whose latest filing names this person above 1%, with the stake as filed and the "
+          "change since the company's filing for the quarter before. A line marked “no longer above 1%” means the latest filing "
+          "doesn't name the person: the stake may have been sold or may simply be under 1%. Spellings of one name are put together by a "
+          "rule (the same first and last name, the middle names or initials agreeing). Names are as filed; StratLab works out no figure "
+          "here and nothing on this page is a recommendation.")
+INDEX_METHOD = ("Who is listed: individuals (not companies, funds or trusts, and not a company's directors or promoters' relatives) named "
+                "above 1% in the latest shareholding filing of at least " + str(MIN_COMPANIES) + " listed companies, the " + str(TOP) +
+                " named in the most companies, ties in alphabetical order. The list follows the filings: it is worked out again as new "
+                "filings come in, never picked by hand.")
+
+SORT_JS = (Path(__file__).with_name("investors_sort.js")).read_text(encoding="utf-8")
+import hashlib  # noqa: E402
+SORT_JS_V = hashlib.sha1(SORT_JS.encode()).hexdigest()[:8]
+
+_lock = threading.Lock()
+_memo: dict = {}               # "list" -> (at, [...]); ("page", slug) -> (at, {...})
+
+
+def forget():
+    """Drop what is kept in memory (between tests)."""
+    with _lock:
+        _memo.clear()
+
+
+# ---------- names ----------
+def _initial_fits(a: str, b: str) -> bool:
+    """One middle word fits another: the same word, or one is a single letter that starts the other."""
+    return a == b or (len(a) == 1 and b.startswith(a)) or (len(b) == 1 and a.startswith(b))
+
+
+def compatible(short: list[str], long: list[str]) -> bool:
+    """Whether two names (word lists, `short` no longer than `long`) can be one person: the same first and last word, and every middle
+    word of the shorter fits a middle word of the longer, in order."""
+    if len(short) < 2 or len(long) < 2 or short[0] != long[0] or short[-1] != long[-1]:
+        return False
+    rest = iter(long[1:-1])
+    return all(any(_initial_fits(w, x) for x in rest) for w in short[1:-1])
+
+
+def merge_names(keys: list[str]) -> list[list[str]]:
+    """Name keys (shareholders.norm) put together as people: each key joins the one group whose longest spelling it is compatible with,
+    longest keys first; a key that fits none starts a group, and one that fits two groups (two different people it could be) stays alone."""
+    groups: list[list[list[str]]] = []
+    by_ends: dict[tuple[str, str], list[int]] = {}
+    for key in sorted(set(keys), key=lambda k: (-len(k.split()), -len(k), k)):
+        words = key.split()
+        if len(words) < 2:
+            groups.append([words])
+            continue
+        fits = [i for i in by_ends.get((words[0], words[-1]), []) if compatible(words, groups[i][0])]
+        if len(fits) == 1:
+            groups[fits[0]].append(words)
+            continue
+        groups.append([words])
+        by_ends.setdefault((words[0], words[-1]), []).append(len(groups) - 1)
+    return [[" ".join(w) for w in g] for g in groups]
+
+
+def _proper(name: str) -> str:
+    """A name as filed, in its own case, or title case when filed all in capitals or lower case ("ASHISH KACHOLIA" -> "Ashish Kacholia")."""
+    n = shareholders.tidy_name(name).strip(" .,;")
+    if n.isupper() or n.islower():
+        n = " ".join(w[:1].upper() + w[1:].lower() for w in n.split())
+    return n
+
+
+def slug_of(words: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", words.lower()).strip("-")[:80]
+
+
+# ---------- the list ----------
+def _individuals() -> dict[str, dict]:
+    """Every individual's name key in each company's latest stored quarter: {key: {"companies": {symbol}, "spelt": {name: n}, "filed"}}."""
+    out: dict[str, dict] = {}
+    for sym, co in shareholders._index().items():
+        qs = sorted(co["q"])
+        if not qs:
+            continue
+        latest = co["q"][qs[-1]] or {}
+        filed = str(latest.get("filed") or qs[-1])[:10]
+        for r in shareholders._rows(latest):
+            if r["group"] != "public" or r["kind"] not in INDIVIDUAL_KINDS or not r["key"]:
+                continue
+            k = out.setdefault(r["key"], {"companies": set(), "spelt": {}, "filed": ""})
+            k["companies"].add(sym)
+            k["spelt"][r["name"]] = k["spelt"].get(r["name"], 0) + 1
+            k["filed"] = max(k["filed"], filed)
+    return out
+
+
+def people() -> list[dict]:
+    """The index page's list: [{"slug", "name", "keys", "companies", "filed"}], the TOP individuals named above 1% in the most companies'
+    latest filings (MIN_COMPANIES or more), most first, then by name. Worked out at most once every FOR seconds."""
+    now = time.time()
+    with _lock:
+        hit = _memo.get("list")
+        if hit and now - hit[0] < FOR:
+            return hit[1]
+    ind = _individuals()
+    rows = []
+    for keys in merge_names(list(ind)):
+        cos = set().union(*(ind[k]["companies"] for k in keys))
+        if len(cos) < MIN_COMPANIES:
+            continue
+        spelt: dict[str, int] = {}
+        for k in keys:
+            for n, c in ind[k]["spelt"].items():
+                spelt[n] = spelt.get(n, 0) + c
+        name = _proper(min(spelt.items(), key=lambda kv: (-kv[1], kv[0]))[0])
+        longest = max(keys, key=lambda k: (len(k.split()), len(k)))
+        rows.append({"name": name, "keys": sorted(keys), "companies": len(cos), "filed": max(ind[k]["filed"] for k in keys),
+                     "_short": slug_of(" ".join([longest.split()[0], longest.split()[-1]])), "_long": slug_of(longest)})
+    rows.sort(key=lambda r: (-r["companies"], r["name"].lower()))
+    rows = rows[:TOP]
+    shorts: dict[str, int] = {}
+    for r in rows:
+        shorts[r["_short"]] = shorts.get(r["_short"], 0) + 1
+    seen: set[str] = set()
+    for r in rows:                    # "ashish-kacholia"; two people of the same first and last name keep their middle names
+        s = r["_short"] if shorts[r["_short"]] == 1 else r["_long"]
+        base, n = s, 2
+        while s in seen:
+            s, n = f"{base}-{n}", n + 1
+        seen.add(s)
+        r["slug"] = s
+        del r["_short"], r["_long"]
+    with _lock:
+        _memo["list"] = (time.time(), rows)
+    return rows
+
+
+def find(slug: str) -> dict | None:
+    return next((p for p in people() if p["slug"] == slug), None)
+
+
+def holdings_of(person: dict) -> dict:
+    """One person's lines (shareholders.holdings over their spellings), kept FOR seconds, at most MAX_PAGES people at a time."""
+    now, key = time.time(), ("page", person["slug"], tuple(person["keys"]))
+    with _lock:
+        hit = _memo.get(key)
+        if hit and now - hit[0] < FOR:
+            return hit[1]
+    got = shareholders.holdings(person["keys"])
+    rows = [r for r in got["rows"] if r.get("pct") is not None or r.get("change") == "dropped"]
+    for r in rows:
+        r["status"] = {"new": "New above 1%", "up": "Up", "down": "Down", "same": "Same", "dropped": "No longer above 1%"}.get(r.get("change"), "")
+    for r in rows:                    # the company's name as its own page names it ("XPRO INDIA LIMITED" filed in capitals: "Xpro India Ltd")
+        r["company"] = _company_name(r["symbol"], r["company"])
+    rows.sort(key=lambda r: (r.get("pct") is None, -(r.get("pct") or 0), r["company"].upper()))
+    out = {"rows": rows, "held": sum(1 for r in rows if r.get("pct") is not None), "new": sum(1 for r in rows if r.get("change") == "new"),
+           "exited": sum(1 for r in rows if r.get("change") == "dropped"),
+           "filed": max((str(r.get("filed") or r.get("quarter") or "")[:10] for r in rows), default="") or None}
+    with _lock:
+        if len(_memo) > MAX_PAGES:
+            for k in [k for k in _memo if k != "list"][:len(_memo) // 2]:
+                _memo.pop(k, None)
+        _memo[key] = (time.time(), out)
+    return out
+
+
+def _company_name(symbol: str, filed: str) -> str:
+    try:
+        listed = (stock_pages.companies("IN").get(symbol) or {}).get("name")
+    except Exception:
+        listed = None
+    return str(listed or stock_pages.tidy_in_name(filed) or filed or symbol)
+
+
+# ---------- the sitemap ----------
+def path(slug: str | None = None) -> str:
+    return "/investors/in" + (f"/{slug}" if slug else "")
+
+
+def sitemap_rows(site: str) -> list[tuple[str, str | None]]:
+    """(address, day) for the sitemap: the index page (the newest filing among the people listed) and each person's page (the newest
+    filing that names them)."""
+    rows = people()
+    newest = max((r["filed"] for r in rows if r.get("filed")), default=None)
+    return [(site + path(), newest)] + [(site + path(r["slug"]), r.get("filed") or None) for r in rows]
+
+
+def latest_day() -> str:
+    return max((r["filed"] for r in people() if r.get("filed")), default="")
+
+
+# ---------- pages ----------
+STYLE = ("<style>.sortable th button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:4px;min-height:44px;font-weight:600}"
+         ".sortable th button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}.sortable th[aria-sort=ascending] button::after{content:\"▲\";font-size:11px}"
+         ".sortable th[aria-sort=descending] button::after{content:\"▼\";font-size:11px}.cotbl.inv{max-height:80vh;overflow:auto}"
+         ".cotbl.inv thead th{position:sticky;top:0;background:var(--card);z-index:1}.cotbl.inv td{white-space:nowrap}"
+         ".cotbl.inv td:first-child{white-space:normal;min-width:180px}.chg-up{color:var(--up)}.chg-down{color:var(--down)}"
+         "@media (max-width:640px){.cotbl.inv table{font-size:14px}}</style>")
+
+
+def _script() -> str:
+    return f'<script src="/investors/sort.js?v={SORT_JS_V}" defer></script>'
+
+
+def _th(label: str, kind: str = "num", left: bool = False, first: str | None = None) -> str:
+    cls = ' class="l"' if left else ""
+    sort = f' aria-sort="{first}"' if first else ""
+    return f'<th scope="col"{cls} data-kind="{kind}"{sort}><button type="button">{html.escape(label)}</button></th>'
+
+
+def _pct(v) -> str:
+    return "–" if v is None else f"{v:.2f}%"
+
+
+def _change_cell(r: dict) -> str:
+    d = r.get("pct_change")
+    if d is None:
+        return '<td data-v="">–</td>'
+    if abs(d) < 0.005:
+        return '<td data-v="0">0.00 pts</td>'
+    up = d > 0
+    # ▲/▼ in green and red (house rule), the points of the company's shares as filed
+    return f'<td data-v="{d}" class="{"chg-up" if up else "chg-down"}">{"▲" if up else "▼"} {abs(d):.2f} pts</td>'
+
+
+def render(person: dict, got: dict) -> str:
+    e = html.escape
+    site = settings.PUBLIC_SITE_URL
+    canonical = site + path(person["slug"])
+    name = person["name"]
+    held = got["held"]
+    title = page_title(f"{name}: companies held above 1%")
+    desc = (f"{name} {HOLDS} of {held} listed compan{'y' if held == 1 else 'ies'} in India, with each stake and the change since the quarter "
+            "before. Facts from filings, not advice.")
+    crumbs_html, crumbs_ld = stock_pages._crumbs([("Investors", path()), (name, path(person["slug"]))])
+    ld = stock_pages._ld({"@context": "https://schema.org", "@type": "Dataset", "name": f"{name}: companies held above 1% (India)",
+                          "description": stock_pages.clamp_desc(desc, 300), "url": canonical, "dateModified": got.get("filed") or person.get("filed"),
+                          "creator": {"@type": "Organization", "name": "StratLab", "url": site}, "isAccessibleForFree": True,
+                          "about": {"@type": "Person", "name": name}}) + crumbs_ld
+    head = stock_pages._head(title, desc, canonical, extra=ld + STYLE)
+    app = f"{site}/invest/holders?investor={person['slug']}"
+    rows = ""
+    for r in got["rows"]:
+        filed = str(r.get("filed") or "")[:10]
+        rows += (f'<tr><td data-v="{e(r["company"].lower())}"><a href="{e(stock_pages.path("IN", r["symbol"]))}">{e(r["company"])}</a> '
+                 f'<span class="muted small">{e(r["symbol"])}</span></td>'
+                 f'<td data-v="{"" if r.get("pct") is None else r["pct"]}">{_pct(r.get("pct"))}</td>'
+                 f'<td data-v="{"" if r.get("prev_pct") is None else r["prev_pct"]}">{_pct(r.get("prev_pct"))}</td>'
+                 + _change_cell(r) +
+                 f'<td class="l" data-v="{e(r["status"])}">{e(r["status"])}</td>'
+                 f'<td data-v="{e(r["quarter"])}">{e(day_text(r["quarter"]))}</td>'
+                 f'<td data-v="{e(filed)}">{e(day_text(filed)) or "–"}</td></tr>')
+    thead = ("<tr>" + _th("Company", "text", left=True) + _th("Stake", first="descending") + _th("Quarter before") + _th("Change")
+             + _th("Status", "text", left=True) + _th("Filing quarter", "text") + _th("Filed", "text") + "</tr>")
+    bits = [f"{held} compan{'y' if held == 1 else 'ies'} above 1%"]
+    if got["new"]:
+        bits.append(f"{got['new']} new since the quarter before")
+    if got["exited"]:
+        bits.append(f"{got['exited']} no longer above 1%")
+    body = (crumbs_html + f"<h1>{e(name)} <span class=\"muted\">holdings above 1%</span></h1>"
+            f'<p class="muted">{e(name)} {HOLDS} of these listed companies in India: {e(", ".join(bits))}'
+            + (f" · newest filing {e(day_text(got['filed']))}" if got.get("filed") else "") + ".</p>")
+    if rows:
+        body += (f'<section class="card" data-holdings><h2>Companies</h2><div class="cotbl inv"><table class="sortable" data-sortable '
+                 f'aria-label="{e(name)}: companies above 1%"><thead>{thead}</thead><tbody>{rows}</tbody></table></div>'
+                 '<p class="muted small">Stakes are percentages of each company\'s shares, as filed. The change is in percentage points against '
+                 'the company\'s filing for the quarter before. Tap a column\'s name to sort by it.</p></section>')
+    else:
+        body += '<p class="note">No company\'s latest filing names this person above 1% now.</p>'
+    body += (f'<section class="card" data-cta><h2>Follow {e(name)}\'s filings</h2><p>Sign in to follow this holder: StratLab sends you a '
+             "message when a company's new shareholding filing lists them, with the stake and its change. Following is on the Basic plan.</p>"
+             f'<div class="ctas"><a class="btn" rel="nofollow" href="{e(app)}">Follow this holder (needs sign-in)</a>'
+             f'<a class="btn ghost" href="{e(site)}{path()}">Every investor listed</a></div></section>'
+             f'<details class="how"><summary>How this page is made</summary><p>{e(METHOD)}</p></details>'
+             f'<p class="note">{e(FACTS_LINE)} <a href="{e(site)}/help#feedback">Report an error</a>.</p>')
+    return stock_pages._page(head, app, body, src="investor").replace("</body>", _script() + "</body>", 1)
+
+
+def directory() -> str:
+    e = html.escape
+    site = settings.PUBLIC_SITE_URL
+    rows = people()
+    canonical = site + path()
+    title = page_title("Investors in India: named holders above 1%")
+    desc = (f"Individuals named above 1% in the most listed companies' latest shareholding filings in India, with each one's companies and "
+            "changes. Facts from filings, not advice.")
+    _crumb_line, crumbs_ld = stock_pages._crumbs([("Investors", path())])
+    newest = max((r["filed"] for r in rows if r.get("filed")), default=None)
+    ld = stock_pages._ld({"@context": "https://schema.org", "@type": "ItemList", "name": "Individuals named above 1% in listed companies in India",
+                          "url": canonical, "numberOfItems": len(rows),
+                          "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": r["name"], "url": site + path(r["slug"])}
+                                              for i, r in enumerate(rows)]}) + crumbs_ld
+    head = stock_pages._head(title, desc, canonical, extra=ld + STYLE)
+    body = (f"<h1>Investors <span class=\"muted\">named above 1% in India</span></h1>"
+            f'<p class="muted">Individuals named as holding above 1% in the latest shareholding filings of at least {MIN_COMPANIES} listed companies '
+            f"in India, those named in the most companies first" + (f" · newest filing {e(day_text(newest))}" if newest else "")
+            + ". Facts as filed, not advice.</p>")
+    if rows:
+        trs = "".join(f'<tr><td data-v="{e(r["name"].lower())}"><a href="{e(path(r["slug"]))}">{e(r["name"])}</a></td>'
+                      f'<td data-v="{r["companies"]}">{r["companies"]}</td><td data-v="{e(r["filed"] or "")}">{e(day_text(r["filed"])) or "–"}</td></tr>'
+                      for r in rows)
+        body += ('<section class="card" data-investors><h2>Investors</h2><div class="cotbl inv"><table class="sortable" data-sortable '
+                 'aria-label="Investors named above 1%"><thead><tr>' + _th("Name", "text", left=True)
+                 + _th("Companies above 1%", first="descending") + _th("Newest filing", "text") + f"</tr></thead><tbody>{trs}</tbody></table></div>"
+                 '<p class="muted small">Tap a column\'s name to sort by it.</p></section>')
+    else:
+        body += '<p class="note">No shareholding filings have been read yet.</p>'
+    body += (f'<details class="how"><summary>Who is listed</summary><p>{e(INDEX_METHOD)}</p></details>'
+             f'<div class="ctas"><a class="btn" rel="nofollow" href="{e(site)}/invest/holders">Search any holder in the app (needs sign-in)</a></div>'
+             f'<p class="note">{e(FACTS_LINE)}</p>')
+    # no breadcrumb line over the h1: "Investors" over "Investors" says the page's name twice (as the themes' directory, LIVE9A-020)
+    return stock_pages._page(head, f"{site}/invest/holders", body, src="investor").replace("</body>", _script() + "</body>", 1)
+
+
+def not_found() -> str:
+    site = settings.PUBLIC_SITE_URL
+    head = stock_pages._head(page_title("Investor not found"), "No investor at this address.", site + path(), robots="noindex,follow")
+    return stock_pages._page(head, None, f'<h1>No investor at this address</h1><p><a href="{path()}">See every investor listed</a></p>', src="investor")
+
+
+def _missing():
+    return HTMLResponse(not_found(), status_code=404, headers={"Cache-Control": MISSING_CACHE, "X-Robots-Tag": "noindex"})
+
+
+@router.get("/investors")
+@router.get("/investors/", include_in_schema=False)
+def investors_root():
+    return RedirectResponse(path(), status_code=301, headers={"Cache-Control": CACHE})
+
+
+@router.get("/investors/in")
+@router.get("/investors/in/", include_in_schema=False)
+def investors_index():
+    return HTMLResponse(directory(), headers={"Cache-Control": CACHE})
+
+
+@router.get("/investors/sort.js")
+def sort_js():
+    return Response(SORT_JS, media_type="text/javascript; charset=utf-8", headers={"Cache-Control": "public, max-age=31536000, immutable"})
+
+
+@router.get("/investors/{region}/{slug}")
+def investor_page(region: str, slug: str):
+    if region != "in" or not SLUG.match(slug or "") or len(slug) > 80:
+        return _missing()
+    person = find(slug)
+    if not person:
+        return _missing()
+    return HTMLResponse(render(person, holdings_of(person)), headers={"Cache-Control": CACHE})
+
+
+# ---------- the app's side: a listed person's spellings, for "Follow this holder" (Invest > Named holders) ----------
+@api_router.get("/invest/investors/{slug}")
+def investor_names(slug: str, profile=Depends(current_profile)):
+    """The person at a public investor page, as the app's holder search names them: their label and every spelling put together."""
+    if not SLUG.match(slug or "") or len(slug) > 80:
+        err(404, "not_found", "No investor at this address.")
+    person = find(slug)
+    if not person:
+        err(404, "not_found", "No investor at this address.")
+    return ok({"slug": person["slug"], "label": person["name"], "names": person["keys"], "companies": person["companies"],
+               "page": path(person["slug"])})
+
+
+__all__ = ["router", "api_router", "people", "find", "holdings_of", "sitemap_rows", "merge_names", "compatible", "render", "directory"]

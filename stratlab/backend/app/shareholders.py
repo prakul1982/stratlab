@@ -684,7 +684,9 @@ def _save_follows(uid: str, items: list[dict]):
     db.set_setting(FOLLOW_KEY + uid, json.dumps({"uid": uid, "items": items}, separators=(",", ":"), ensure_ascii=False))
 
 
-def follow(uid: str, label: str, names: list[str]) -> dict:
+def follow(uid: str, label: str, names: list[str], every: bool = False) -> dict:
+    """Follow a holder by the spellings ticked. `every` (feat108, "Follow this holder" from a public investor page): a message on each new
+    filing that lists them, an unchanged stake too, not only on a change."""
     keys = sorted({norm(n[:200]) for n in names if norm(n[:200])})[:MAX_NAMES]
     if not keys:
         raise ValueError("Pick at least one name to follow.")
@@ -692,12 +694,14 @@ def follow(uid: str, label: str, names: list[str]) -> dict:
     same = next((i for i in items if i.get("names") == keys), None)
     if same:
         same["label"] = tidy_name(label)[:80] or same["label"]
+        if every:
+            same["every"] = True
     else:
         if len(items) >= MAX_FOLLOWS:
             raise ValueError(f"You can follow up to {MAX_FOLLOWS} holders. Unfollow one first.")
         import secrets
         same = {"id": secrets.token_hex(5), "label": tidy_name(label)[:80] or keys[0].title(), "names": keys,
-                "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+                "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), **({"every": True} if every else {})}
         items.append(same)
     _save_follows(uid, items)
     return same
@@ -712,8 +716,9 @@ def unfollow(uid: str, fid: str) -> bool:
     return True
 
 
-def change_line(label: str, company_name: str, symbol: str, before: dict | None, now: dict | None, quarter: str) -> str | None:
-    """One followed holder's change in one company, in words: "new in Safari Industries (SAFARI) at 1.84%"."""
+def change_line(label: str, company_name: str, symbol: str, before: dict | None, now: dict | None, quarter: str, every: bool = False) -> str | None:
+    """One followed holder's change in one company, in words: "new in Safari Industries (SAFARI) at 1.84%". `every`: an unchanged stake is
+    a line too ("unchanged in ... at 1.84%"), for a holder followed for every new filing (feat108)."""
     q = _quarter_words(quarter)
     if now and not before:
         return f"{label}: new in {company_name} ({symbol}) at {now['pct']:.2f}% ({q})"
@@ -722,6 +727,8 @@ def change_line(label: str, company_name: str, symbol: str, before: dict | None,
     if now and before and (now["shares"] != before["shares"] or abs(now["pct"] - before["pct"]) >= 0.01):
         way = "up" if now["shares"] > before["shares"] or now["pct"] > before["pct"] else "down"
         return f"{label}: {way} in {company_name} ({symbol}) from {before['pct']:.2f}% to {now['pct']:.2f}% ({q})"
+    if every and now:
+        return f"{label}: unchanged in {company_name} ({symbol}) at {now['pct']:.2f}% ({q})"
     return None
 
 
@@ -746,7 +753,8 @@ def follow_changes(symbol: str, company_name: str, before_q: dict | None, now_q:
             now, before, _ = pair(n_rows, b_rows, keys, True)       # a holder renamed in the filing hasn't gone (DF-016)
             def total(hit):
                 return {"shares": sum(r["shares"] for r in hit), "pct": round(sum(r["pct"] for r in hit), 2)} if hit else None
-            line = change_line(f.get("label") or "A holder you follow", company_name, symbol, total(before), total(now), quarter)
+            line = change_line(f.get("label") or "A holder you follow", company_name, symbol, total(before), total(now), quarter,
+                               every=bool(f.get("every")))
             if line:
                 out.setdefault(uid, []).append(line)
     return out
@@ -989,6 +997,7 @@ def holder_holdings(req: HoldingsReq, profile=Depends(current_profile)):
 class FollowReq(BaseModel):
     label: str = Field(min_length=1, max_length=120)
     names: list[str] = Field(min_length=1, max_length=2000)
+    every: bool = False             # feat108: a message on each new filing that lists the holder, not only on a change
 
 
 @router.put("/invest/holders/follow")
@@ -996,7 +1005,7 @@ def holder_follow(req: FollowReq, profile=Depends(current_profile)):
     """Follow a holder (the spellings ticked): a message when a new quarter's filing changes their list."""
     _need(profile, "Following a holder")
     try:
-        item = follow(profile["id"], req.label, req.names)
+        item = follow(profile["id"], req.label, req.names, every=req.every)
     except ValueError as e:
         err(400, "bad_follow", str(e))
     return ok({"item": item, "follows": follows(profile["id"])})
