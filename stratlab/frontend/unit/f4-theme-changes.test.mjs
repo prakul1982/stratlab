@@ -55,7 +55,7 @@ test("f4: the theme page shows 'What changed' and the downloads hold 'Workbook (
 
 test("f4: the plans name both features on Basic and up, in the table and on Basic's card", async () => {
   const F = await import("../src/lib/planFeatures.ts");
-  assert.deepEqual(F.MORE_FLAGS.map(([f, , p]) => [f, p]), [["theme_changes", "basic"], ["theme_workbook", "basic"]]);
+  assert.deepEqual(F.MORE_FLAGS.map(([f, , p]) => [f, p]), [["theme_changes", "basic"], ["theme_workbook", "basic"], ["formula_alerts", "basic"]]); // (changed on purpose, feat108: the formula screen alerts row)
   for (const f of ["theme_changes", "theme_workbook"]) {
     assert.deepEqual(["free", "basic", "pro"].map((p) => F.hasMore(p, f)), [false, true, true]);
   }

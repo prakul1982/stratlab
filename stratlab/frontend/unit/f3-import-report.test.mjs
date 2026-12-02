@@ -60,7 +60,7 @@ test("the import opens from Market Watch and the watchlist page; a file is Basic
   assert.match(dlg, /\/watch\/import\/resolve/);
   assert.match(dlg, /\/watch\/import\/file/);
   assert.match(dlg, /features\?\.watchlist_import !== false/);
-  assert.match(server("plans.py"), /"watchlist_import"\}/);
+  assert.match(server("plans.py"), /"watchlist_import",\s*"formula_alerts"\}/ /* (changed on purpose, feat108: formula_alerts follows it in the set) */);
   assert.match(read("src/lib/plans.ts"), /\["watchlist_import", "Watchlist import from a CSV or Excel file"\]/);
   assert.match(read("src/lib/planFeatures.ts"), /watchlist import from a file/);
   assert.match(W.FILE_LOCK, /Basic plan/);
