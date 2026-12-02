@@ -699,21 +699,34 @@ def all_settings_with_prefix(prefix: str, page: int = 1000) -> list[tuple[str, s
     return _all_from_db(prefix, page)
 
 
-def _all_from_db(prefix: str, page: int = 1000) -> list[tuple[str, str]]:
+def _same(reuse: dict | None, k: str, v):
+    """The value already held for `k` when it is the same text (ops104), else `v`: see _all_from_db."""
+    if reuse:
+        old = reuse.get(k)
+        if old is not None and old == v:
+            return old
+    return v
+
+
+def _all_from_db(prefix: str, page: int = 1000, reuse: dict | None = None) -> list[tuple[str, str]]:
+    """`reuse`: the rows already held for the prefix (the mirror's copy). A row whose text hasn't changed keeps that string, and the copy
+    just read is dropped with its page (ops104: the 6-hourly read of every stored company page made a whole second copy of tens of MB
+    and moved every long-lived page string to new memory, each time beside whatever else was being built: memory crept up a step a read)."""
     out, after = [], ""
     while True:
         q = sb().table("app_settings").select("key,value").like("key", prefix + "%")
         if after:
             q = q.gt("key", after)
         rows = q.order("key").limit(page).execute().data
-        out += [(r["key"], r["value"]) for r in rows]
+        out += [(r["key"], _same(reuse, r["key"], r["value"])) for r in rows]
         if len(rows) < page:
             break
         after = rows[-1]["key"]
     ms = market_store.store()
     if ms is not None and market_store.touches_prefix(prefix):
         merged = dict(out)
-        merged.update(ms.all_with_prefix(prefix))      # the second database's copy is the newer one
+        for k, v in ms.all_with_prefix(prefix):          # the second database's copy is the newer one
+            merged[k] = _same(reuse, k, v)
         out = sorted(merged.items())
     return out
 
@@ -779,9 +792,11 @@ def _load_mirror_held(prefix: str, since: float | None) -> dict:
         if _mirror_usable(m) and (since is None or m["at"] >= since):
             return m["rows"]
         _mirror_log = {}
+        held = m["rows"] if _mirror_usable(m) else None
     client = id(sb())
     try:
-        rows = dict(_all_from_db(prefix))
+        rows = dict(_all_from_db(prefix, reuse=held))
+        held = None
     except Exception:
         with _mirror_lock:
             _mirror_log = None
@@ -807,8 +822,12 @@ def _start_reload(prefix: str, force: bool = False) -> None:
 
 
 def _reload(prefix: str, since: float) -> None:
+    from . import memguard
     try:
-        _load_mirror(prefix, since)
+        # in the memory guard's turn, like every heavy job (ops104): a whole read of the stored pages never stacks on another job's peak,
+        # and the memory is handed back after it
+        with memguard.heavy(f"settings mirror: {prefix}", force_release=True):
+            _load_mirror(prefix, since)
         with _mirror_lock:
             _mirror_retry_at.pop(prefix, None)
     except Exception as e:

@@ -408,11 +408,14 @@ def over_soft(rss: float | None = None) -> dict:
 
 def janitor(every: float = 300.0, sleep=time.sleep):
     """Every few minutes: expired cache entries out, the caches under budget, and the heap trimmed (the jobs do it after
-    their own work; this catches what pages and imports left); past SOFT_MB, the caches cut harder (over_soft)."""
+    their own work; this catches what pages and imports left); past SOFT_MB, the caches cut harder (over_soft); idle backtest workers
+    shut (compute.release_idle)."""
     while True:
         sleep(every)
         try:
             release_memory(force=True, full=False)
             over_soft()
+            from . import compute
+            compute.release_idle()           # the backtest workers (~130 MB each, outside this process) shut once idle (ops104)
         except Exception as e:
             print("memguard: janitor failed:", str(e)[:120])

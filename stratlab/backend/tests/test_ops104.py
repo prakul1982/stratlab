@@ -8,6 +8,7 @@
 from app import main  # noqa: F401, I001  (main first: it loads the modules in the order they need)
 import io
 import logging
+import time
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -170,3 +171,89 @@ def test_the_holidays_read_failing_in_december_is_a_check_while_the_years_list_i
     # past the day next year's list is due (data.calendar.NEXT_YEAR_DUE) the calendar says warn: a real shortage stays a Problem
     monkeypatch.setattr(main, "calendar_status", lambda: {"days_left": 10, "state": "warn", "auto": err})
     assert next(r for r in admin_jobs.rows() if r["id"] == "holidays")["state"] == "bad"
+
+
+# ---------- memory: the backtest workers ----------
+def test_idle_backtest_workers_are_shut_and_busy_ones_never(monkeypatch):
+    from app import compute
+
+    class Pool:
+        shut = 0
+
+        def shutdown(self, wait=True, cancel_futures=False):
+            Pool.shut += 1
+    monkeypatch.setattr(compute, "_pool", Pool())
+    monkeypatch.setattr(compute, "_last_use", [1000.0])
+    monkeypatch.setattr(compute, "_busy", [0])
+    assert compute.release_idle(1000.0 + compute.IDLE_AFTER - 1) is False and Pool.shut == 0      # used a moment ago
+    compute._busy[0] = 1
+    assert compute.release_idle(1000.0 + compute.IDLE_AFTER + 1) is False and Pool.shut == 0      # a backtest is running
+    compute._busy[0] = 0
+    assert compute.release_idle(1000.0 + compute.IDLE_AFTER + 1) is True and Pool.shut == 1
+    assert compute._pool is None                                   # the next backtest starts a worker again
+    assert compute.release_idle(1e9) is False
+
+
+def test_a_worker_is_replaced_after_its_share_of_backtests_and_the_janitor_shuts_idle_ones(monkeypatch):
+    from app import compute, memguard
+    got = {}
+    monkeypatch.setenv("BACKTEST_PROCESSES", "2")
+    monkeypatch.setattr(compute, "_pool", None)
+    monkeypatch.setattr(compute, "ProcessPoolExecutor", lambda **kw: got.update(kw) or "pool")
+    assert compute._get() == "pool" and got["max_tasks_per_child"] == compute.TASKS_PER_WORKER and got["max_workers"] == 2
+    monkeypatch.setattr(compute, "_pool", None)
+    calls = []
+    monkeypatch.setattr(compute, "release_idle", lambda: calls.append(1))
+    monkeypatch.setattr(memguard, "release_memory", lambda **k: {})
+    monkeypatch.setattr(memguard, "over_soft", lambda: {})
+    rounds = iter(range(2))
+
+    def sleep(_):
+        if next(rounds, None) is None:
+            raise SystemExit
+    with pytest.raises(SystemExit):
+        memguard.janitor(sleep=sleep)
+    assert calls == [1, 1]
+
+
+def test_a_worker_gives_the_same_backtest_and_hands_its_memory_back(monkeypatch):
+    from app import compute, memguard, research
+    from app.models import Strategy
+    from tests.stress_requests import EMA
+    from tests.test_compute import data
+    trims = []
+    monkeypatch.setattr(memguard, "malloc_trim", lambda: trims.append(1) or True)
+    s = Strategy(**EMA)
+    assert compute._work(s.model_dump(), data())["trades"] == research.run(s, data())["trades"] and trims == [1]
+
+
+# ---------- memory: the stored pages' 6-hourly read ----------
+def test_the_mirrors_read_keeps_the_strings_of_unchanged_rows_and_takes_the_memory_turn(monkeypatch):
+    import json
+    from app import memguard
+    from tests.fake_db import FakeSupabase
+    fake = FakeSupabase()
+    monkeypatch.setattr(db, "_client", fake)
+    fake.tables.setdefault("app_settings", [])
+    fake.tables["app_settings"] += [{"key": f"stocks:page:IN:S{i}", "value": json.dumps({"i": i})} for i in range(5)]
+    orig = db._all_from_db
+
+    def parsed(prefix, page=1000, reuse=None):          # as PostgREST answers: new strings on every read
+        return [(k, db._same(reuse, k, json.loads(json.dumps(v)))) for k, v in orig(prefix, page)]
+    monkeypatch.setattr(db, "_all_from_db", lambda prefix, page=1000, reuse=None: parsed(prefix, page, reuse))
+    db.forget_mirror()
+    first = dict(db._mirror_rows("stocks:"))
+    fake.tables["app_settings"][2]["value"] = json.dumps({"i": "changed"})
+    turns = []
+    real_heavy = memguard.heavy
+
+    def heavy(name, force_release=False):
+        turns.append((name, force_release))
+        return real_heavy(name, force_release)
+    monkeypatch.setattr(memguard, "heavy", heavy)
+    db._reload("stocks:", time.monotonic())
+    again = db._mirror_rows("stocks:")
+    assert turns == [("settings mirror: stocks:", True)]
+    assert all(again[k] is first[k] for k in first if not k.endswith("S2"))      # the same objects: nothing moved
+    assert again["stocks:page:IN:S2"] == json.dumps({"i": "changed"})
+    db.forget_mirror()
