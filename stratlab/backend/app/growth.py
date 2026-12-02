@@ -156,6 +156,8 @@ def on_backtest(profile: dict, now: datetime | None = None) -> str | None:
     uid = profile.get("id")
     if not uid or uid in _no_bonus:
         return None
+    if len(_no_bonus) > 50000:                   # bounded: a forgotten account is just read once more
+        _no_bonus.clear()
     by = referrals.referred_by(uid)
     if not by or db.get_setting(INV + uid):
         _no_bonus.add(uid)

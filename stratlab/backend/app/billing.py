@@ -307,6 +307,11 @@ def activate(profile: dict, sub: dict):
     db.update_profile(profile["id"], plan=plan, plan_status="active", razorpay_subscription_id=sub["id"],
                       current_period_end=_ts(sub.get("current_end")), pending_subscription_id=None,
                       cancel_at_period_end=old == sub["id"] and bool(profile.get("cancel_at_period_end")))
+    try:                                   # auto105: paying during the Pro trial ends the trial cleanly
+        from . import pro_trial
+        pro_trial.end(profile["id"], "paid")
+    except Exception as e:
+        print("could not end the Pro trial:", str(e)[:160])
     try:                                   # a subscription now: no longer a plan given by hand
         from . import admin
         admin.mark_granted(profile["id"], False)

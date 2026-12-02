@@ -17,6 +17,7 @@ import { SampleDeckLink, SampleDeckPageLink } from "../components/SampleDeck";
 import { PlanInterestButton } from "../components/PlanInterest";
 import { StudentApply } from "../components/StudentApply";
 import { FOUNDING_YEARLY, foundingOf } from "../lib/founding";
+import { SeparateTools } from "../components/SeparateTools";
 import { track } from "../lib/analytics";
 import { LIMITS, PRICE, WHO, type Limits, type PlanId } from "../lib/plans";
 import { KEY } from "../lib/planKeys";
@@ -238,6 +239,8 @@ export function PlansPage() {
         <p className="k-small k-muted">{me.billing.cancel_at_period_end ? "Ends" : "Renews"} on {dateOnly(me.billing.renews_or_ends)}.</p>
       )}
       <PlanCompare plans={me?.plans as Record<string, Partial<Limits>> | undefined} grace={me?.free_change} />
+      {/* auto105: what the same coverage costs from separate tools (public list prices with sources), beside Pro's yearly price */}
+      {(founding?.prices.pro ?? rupees("pro", "year")) > 0 && <SeparateTools proYear={founding?.prices.pro ?? rupees("pro", "year")} founding={!!founding} />}
       {/* the small print, short and in one place (R11, owner 5 Nov: a wall of small print under the table) */}
       <ul className="k-fineprint" aria-label="The small print">
         {billing ? (

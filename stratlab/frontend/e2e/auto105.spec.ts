@@ -126,3 +126,35 @@ test("4 and 5: Admin → Users shows the growth loops with both switches off unt
   const { scroll, width } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, width: window.innerWidth }));
   expect(scroll).toBeLessThanOrEqual(width + 1);
 });
+
+test("Plans: what the same coverage costs from separate tools, each price with its source and date", async ({ page }, info) => {
+  const me = who(info, 4);
+  const errors = await signedIn(page, me.session);
+  await page.goto("/plans");
+  const card = page.getByTestId("separate-tools");
+  await expect(card).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("separate-total")).toHaveText("₹23,088 to ₹26,316 a year");
+  await expect(card.getByRole("link", { name: /screener\.in\/premium/ })).toHaveAttribute("href", "https://www.screener.in/premium/");
+  await expect(card).toContainText("as of 25 Oct 2026");
+  await expect(card).toContainText("StratLab doesn't do everything each one does");
+  const { scroll, width } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, width: window.innerWidth }));
+  expect(scroll).toBeLessThanOrEqual(width + 1);
+  expect(errors).toEqual([]);
+});
+
+test("the Pro trial: days left in Account and the sidebar chip, with an honest prompt", async ({ page }, info) => {
+  const me = who(info, 5);
+  await signedIn(page, me.session);
+  const until = new Date(Date.now() + 5 * 86_400_000 - 3_600_000).toISOString();
+  // the fake world's accounts are older than the trial: this one's /me answer is given a running trial, as the server sends it
+  await page.route((u) => u.pathname === "/me", async (r) => {
+    const res = await r.fetch();
+    const body = await res.json();
+    await r.fulfill({ response: res, json: { ...body, plan: "pro", pro_trial: { until, days_left: 5, days: 7 } } });
+  });
+  await page.goto("/account");
+  await expect(page.getByTestId("trial-prompt")).toContainText("Your Pro trial ends on", { timeout: 30_000 });
+  await expect(page.getByTestId("trial-prompt")).toContainText("everything you made stays");
+  await expect(page.locator("#plan")).toContainText("Pro trial: 5 days left");
+  if (info.project.name !== "phone") await expect(page.getByTestId("plan-chip").first()).toHaveText("Pro trial · 5d");
+});

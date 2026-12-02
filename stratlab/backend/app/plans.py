@@ -644,6 +644,12 @@ def access_plan(profile: dict) -> str:
     plan = effective_plan(profile)
     if plan == "free":
         try:
+            from . import pro_trial           # auto105: a new account's 7-day Pro trial (never stored as a plan, never counted as paying)
+            if pro_trial.until(profile):
+                return "pro"
+        except Exception as e:
+            print("pro trial check failed:", str(e)[:160])
+        try:
             if free_basic_until(profile):
                 return "basic"
         except Exception as e:      # free time is a bonus: a fault here never takes away anything else

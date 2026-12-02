@@ -332,7 +332,16 @@ def users(q: str, month_start: str, limit: int = 200, plan: str | None = None, i
         "sign_ins_unread": bool(seen_error),
         "experiments": usage[r["id"]]["backtest"], "ai_builds": usage[r["id"]]["ai"], "referrals": invited.get(r["id"], 0),
         "free_months": months.get(r["id"], 0),
+        "pro_trial": _trial(r["id"]),              # auto105: the 7-day Pro trial ({until, state: running | paid | over}), or None
     } for r in rows]
+
+
+def _trial(uid: str) -> dict | None:
+    try:
+        from . import pro_trial
+        return pro_trial.admin_note(uid)
+    except Exception:
+        return None
 
 
 ENDING_DAYS = 7          # a plan given by hand that ends within this many days (or ended this many days ago) is listed

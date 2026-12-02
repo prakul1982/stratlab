@@ -320,3 +320,96 @@ def test_admin_growth_needs_the_owner(w):
     assert g["flags"] == {"emails": False, "weekly_index": False}
     assert set(g) >= {"invites", "bonus", "guest_saves", "share_visits", "articles"}
     assert c.put("/admin/growth/flags", json={"name": "nope", "on": True}, headers=headers("admin-token")).status_code == 400
+
+
+# ---------- the 7-day Pro trial (owner, 2 Dec, through the coordinator) ----------
+from app import pro_trial  # noqa: E402
+
+
+def new_account(w, uid: str, made: datetime | None = None, email: str | None = None):
+    made = made or datetime.now(timezone.utc) - timedelta(minutes=5)
+    for p in w["db"].tables["profiles"]:
+        if p["id"] == uid:
+            p["created_at"] = made.isoformat()
+            if email:
+                p["email"] = email
+    db.forget_profiles() if hasattr(db, "forget_profiles") else None
+
+
+@pytest.fixture
+def trial(w):
+    pro_trial.forget()
+    pro_trial.mark_start(datetime.now(timezone.utc) - timedelta(hours=1))
+    yield w
+    pro_trial.forget()
+
+
+def test_a_new_account_gets_pro_for_seven_days_and_an_older_one_none(trial):
+    c = trial["client"]
+    new_account(trial, "u-free")
+    me = c.get("/me", headers=headers("free-token")).json()
+    assert me["plan"] == "pro" and me["paid_plan"] == "free"
+    assert me["pro_trial"]["days_left"] == 7 and me["pro_trial"]["days"] == 7
+    assert me["usage"]["backtests_limit"] is None, "Pro's limits while it runs"
+    end = datetime.fromisoformat(me["pro_trial"]["until"])
+    assert timedelta(days=6, hours=23) < end - datetime.now(timezone.utc) <= timedelta(days=7)
+    # an account made before the trial was switched on (every existing one) never gets it
+    old = c.get("/me", headers=headers("basic-token")).json()
+    assert old["pro_trial"] is None
+    assert pro_trial.row("u-basic") is None
+    # nothing is stored as a plan: billing and the paying counts never see a trial
+    prof = next(p for p in trial["db"].tables["profiles"] if p["id"] == "u-free")
+    assert prof["plan"] == "free" and not prof.get("razorpay_subscription_id")
+
+
+def test_one_trial_per_mailbox_and_none_for_an_account_made_again(trial):
+    c = trial["client"]
+    now = (datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat()
+    assert pro_trial.maybe_start({"id": "u-n1", "email": "Some.One+a@gmail.com", "created_at": now, "plan": "free"}) == "started"
+    # the same Google account or address again, as another account (deleted and made again, or a +tag or dots)
+    assert pro_trial.maybe_start({"id": "u-auto105-0", "email": "someone@googlemail.com",
+                                  "created_at": (datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat(), "plan": "free"}) == "used"
+    assert pro_trial.row("u-auto105-0") is None and pro_trial.until({"id": "u-n1"})
+    # a sign-in whose address isn't the profile's (the sign-in didn't prove it) starts none
+    new_account(trial, "u-free", email="other@example.com")
+    assert c.get("/me", headers=headers("free-token")).json()["pro_trial"] is None
+    # an account a day old or more, and one already paying, get none
+    assert pro_trial.maybe_start({"id": "u-x1", "email": "x1@example.com", "created_at": (datetime.now(timezone.utc) - timedelta(days=2)).isoformat()}) is None
+    assert pro_trial.maybe_start({"id": "u-x2", "email": "x2@example.com", "created_at": datetime.now(timezone.utc).isoformat(),
+                                  "plan": "pro", "plan_status": "active"}) is None
+    assert pro_trial.row("u-x1") is None and pro_trial.row("u-x2") is None
+
+
+def test_at_the_end_the_account_is_free_again_with_its_data_kept_and_pro_locked(trial):
+    c = trial["client"]
+    new_account(trial, "u-free")
+    from tests.test_notebooks import EMA
+    nb = c.post("/notebooks", json={"name": "kept", "strategy": EMA, "instrument": "CRYPTO:BTC-USD"}, headers=headers("free-token")).json()
+    assert c.get("/me", headers=headers("free-token")).json()["plan_info"]["fno"] is True
+    # seven days later
+    r = json.loads(db.get_setting("protrial:u-free"))
+    db.set_setting("protrial:u-free", json.dumps({**r, "until": (datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat()}))
+    pro_trial._rows.update(read_at=-1e9)
+    me = c.get("/me", headers=headers("free-token")).json()
+    assert me["plan"] == "free" and me["pro_trial"] is None
+    assert me["plan_info"]["fno"] is False and me["usage"]["backtests_limit"] == 5, "Free's locks and limits, as for any Free account"
+    assert c.get(f"/notebooks/{nb['id']}", headers=headers("free-token")).status_code == 200, "data kept"
+    assert pro_trial.admin_note("u-free")["state"] == "over"
+    assert pro_trial.maybe_start({"id": "u-free", "email": "free@example.com", "created_at": datetime.now(timezone.utc).isoformat()}) is None, "never a second"
+
+
+def test_paying_during_the_trial_ends_it_and_the_founding_count_never_counts_a_trial(trial, monkeypatch):
+    from app import billing, offers
+    c = trial["client"]
+    new_account(trial, "u-free")
+    c.get("/me", headers=headers("free-token"))
+    assert pro_trial.admin_note("u-free")["state"] == "running"
+    assert "u-free" not in (offers._paying_ids() or set())
+    users = c.get("/admin/users", headers=headers("admin-token")).json()
+    row = next(u for u in (users if isinstance(users, list) else users.get("users", [])) if u["id"] == "u-free")
+    assert row["pro_trial"]["state"] == "running" and row["plan"] == "free" and row["paying"] is False
+    monkeypatch.setattr(billing, "plan_for", lambda sub: "pro")
+    prof = next(p for p in trial["db"].tables["profiles"] if p["id"] == "u-free")
+    billing.activate(dict(prof), {"id": "sub_trial1", "current_end": int((datetime.now(timezone.utc) + timedelta(days=365)).timestamp())})
+    assert pro_trial.admin_note("u-free")["state"] == "paid"
+    assert pro_trial.until({"id": "u-free"}) is None

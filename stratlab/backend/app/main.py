@@ -41,7 +41,7 @@ from . import guest_try  # noqa: E402  (conv101: try one idea without signing in
 from . import social
 from . import money_mf
 from . import offers  # noqa: E402  (price102: founding-member and student prices)
-from . import growth, share_card  # noqa: E402  (auto105: hands-free growth loops and share preview pictures)
+from . import growth, pro_trial, share_card  # noqa: E402  (auto105: hands-free growth loops and share preview pictures)
 from . import money_mf_nav
 from . import money_mf_ter
 from . import money_mf_behaviour
@@ -357,6 +357,7 @@ async def lifespan(app: FastAPI):
     threading.Thread(target=warm_when_alone, daemon=True, name="warm-caches").start()
     # every container serves requests; only the lease's holder runs the jobs and live sessions (a deploy overlaps two)
     leader.current.start(on_gain=lead, on_lose=follow)
+    pro_trial.mark_start()       # auto105: accounts made from the first start with this code on get the 7-day Pro trial (once, kept)
     yield
     if leader.current.leading():
         try:
@@ -1219,6 +1220,8 @@ def me(profile=Depends(current_profile)):
         "view_as": seen,
         "promo": {"until": until.isoformat()} if not seen and (until := promo_until()) and promo_active() else None,
         "free_basic_until": fb.isoformat() if not seen and profile.get("_paid_plan") == "free" and (fb := free_basic_until(profile)) else None,
+        # auto105: the 7-day Pro trial of a new account while it runs ({until, days_left, days}), else None
+        "pro_trial": pro_trial.public(profile) if not seen and profile.get("_paid_plan") == "free" and not promo_active() else None,
         "billing": ({"subscribed_plan": None if seen == "free" else seen, "status": None if seen == "free" else "active",
                      "renews_or_ends": None, "cancel_at_period_end": False, "given_by_owner": False} if seen else
                     {"subscribed_plan": profile.get("plan"), "status": profile.get("plan_status"),

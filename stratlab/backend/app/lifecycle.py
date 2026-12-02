@@ -371,15 +371,20 @@ def growth_email(kind: str, profile: dict, ctx: dict) -> tuple[str, str, str]:
     tests = f"{free['backtests_per_month']} backtests a month"
     if kind == "growth_welcome":
         items = [("Test an idea", "write it in plain words, or start from a classic rule set. You see the return after every charge beside "
-                                  "the market's own move over the same years, and four checks for luck." + (f" Free gives {tests}." if on_free else ""), "/new"),
+                                  "the stock's own move over the same years, and four checks for luck." + (f" Free gives {tests}." if on_free else ""), "/new"),
                  ("Get a theme deck", "every listed company in a sector, layer by layer, as a slide deck." +
                   (f" Free makes {free['decks_per_month']} theme deck a month as a PDF." if on_free else ""), "/research/themes"),
                  ("Look into a company", "the reported numbers, its filings and the business in its own words.", "/research"),
                  ("Invite a friend", f"when a friend joins with your link and runs a first backtest, you both get {growth.BONUS} more backtests "
                                      "that month.", "/invite")]
+        from . import pro_trial
+        trial_end = ctx.get("trial_until") or pro_trial.until(profile)
+        trial = ([f"Your account has every Pro feature free for {pro_trial.TRIAL_DAYS} days, until {_day(_last_day(trial_end))}, with "
+                  "no card. Then it moves to the Free plan, and everything you made stays, unless you choose a plan."]
+                 if trial_end else [])
         return _compose("Welcome to StratLab: test your first idea", [
             "StratLab tests trading ideas on years of real Indian and US prices, after every charge, and checks whether a result "
-            "could be luck. Here is where to start:"], ("Test an idea", "/new"), items, label="Welcome")
+            "could be luck.", *trial, "Here is where to start:"], ("Test an idea", "/new"), items, label="Welcome")
     if kind == "growth_day2":
         return _compose("Your first backtest takes two minutes", [
             "You haven't run a backtest yet. Start from a classic rule set, such as a 20/50 EMA cross on RELIANCE, or write your own idea in "

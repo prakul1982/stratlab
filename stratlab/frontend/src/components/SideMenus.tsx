@@ -9,6 +9,7 @@ import { useMinute } from "../lib/clock";
 import type { Market, Me } from "../lib/types";
 import { Close, Compass, Download, Gear, Help, Layers, LogOut, Share, Shield, Updown, User, Wallet } from "./Icons";
 import { openFeedback } from "./FeedbackOpen";
+import { trialChip, trialLeft } from "../lib/account";
 
 /** Feedback's icon, here and not in Icons.tsx: Icons rides in the file every visitor downloads, and the landing page's budget
  * (R5V-020, 450 kB) had no room for a drawing only the signed-in menu shows. */
@@ -123,7 +124,9 @@ export function AccountMenu({ me, onTour, onGo }: { me: Me | null; onTour: () =>
   const id = useId();
   const email = me?.email ?? "";
   const initial = (email.match(/[a-z0-9]/i)?.[0] ?? "?").toUpperCase();
-  const plan = me?.plan_info.name;
+  // auto105: a new account's Pro trial says so, with its days left (the Plan item has the full words)
+  const plan = me?.pro_trial && !me.promo ? trialChip(me.pro_trial) : me?.plan_info.name;
+  const planFull = me?.pro_trial && !me.promo ? trialLeft(me.pro_trial) : plan;
   const { viewAs, setViewAs } = useApp();
   // the item goes with the menu, so focus goes back to the button first (and a dialog the item opens returns it there)
   const done = (f?: () => void) => () => { setOpen(false); btn.current?.focus(); f?.(); };
@@ -143,7 +146,7 @@ export function AccountMenu({ me, onTour, onGo }: { me: Me | null; onTour: () =>
         <span className="avatar" aria-hidden="true">{initial}</span>
         {/* "Account", not the start of the sign-in email: the chip is on every screen, and a screen share showed the owner's address (RC2A-041); the full address is in the menu */}
         <span className="acct-name">Account</span>
-        {plan && <span className="plan-tag">{plan}</span>}
+        {plan && <span className="plan-tag" data-testid="plan-chip" title={planFull}>{plan}</span>}
         <span className="sr-only">{plan ? " plan" : ""}, account menu</span>
         <Updown size={14} />
       </button>
@@ -153,7 +156,7 @@ export function AccountMenu({ me, onTour, onGo }: { me: Me | null; onTour: () =>
           {email && <div className="side-pop-head" role="presentation"><span className="muted acct-email">{email}</span></div>}
           <Link role="menuitem" to="/account" onClick={done(onGo)}><User size={16} />Account</Link>
           <Link role="menuitem" to="/settings" onClick={done(onGo)}><Gear size={16} />Settings</Link>
-          <Link role="menuitem" to="/plans" onClick={done(onGo)}><Wallet size={16} />Plan{plan && <span className="plan-tag">{plan}</span>}</Link>
+          <Link role="menuitem" to="/plans" onClick={done(onGo)}><Wallet size={16} />Plan{planFull && <span className="plan-tag" data-testid="plan-item-tag">{planFull}</span>}</Link>
           <Link role="menuitem" to="/invite" onClick={done(onGo)}><Share size={16} />Invite friends</Link>
           <Link role="menuitem" to="/app" onClick={done(onGo)}><Download size={16} />Get the app</Link>
           <hr />

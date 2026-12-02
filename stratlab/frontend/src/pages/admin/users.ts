@@ -9,6 +9,8 @@ export interface UserRow {
   plan_until: string | null; cancel_at_period_end?: boolean; paying: boolean; experiments: number; ai_builds: number; referrals?: number; free_months?: number;
   /** a test account (DJ-001), the last sign-in, and the later of it and the last experiment or AI build (DJ-009) */
   test?: boolean; last_sign_in?: string | null; last_active?: string | null; sign_ins_unread?: boolean;
+  /** auto105: the 7-day Pro trial of a new account: its end, and whether it runs, ended by a payment, or is over */
+  pro_trial?: { until: string | null; state: "running" | "paid" | "over" } | null;
 }
 
 const istDay = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
@@ -50,4 +52,10 @@ export const PLAN_FILTERS: { value: PlanFilter; label: string }[] = [
 /** The address that lists users: the email search, the plan, and the test accounts when shown (DJ-001). */
 export function usersPath(q: string, plan: PlanFilter, test = false): string {
   return `/admin/users?q=${encodeURIComponent(q)}${plan === "all" ? "" : `&plan=${plan}`}${test ? "&test=1" : ""}`;
+}
+
+/** auto105: a user's Pro trial in Admin: "Pro trial · until 9 Dec 2026", "Pro trial · ended 9 Dec 2026", "Pro trial · ended by a payment". */
+export function trialNote(t: NonNullable<UserRow["pro_trial"]>, now: Date = new Date()): string {
+  if (t.state === "paid") return "Pro trial · ended by a payment";
+  return t.until ? `Pro trial · ${untilWords(t.until, now)}` : "Pro trial";
 }

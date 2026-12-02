@@ -79,3 +79,37 @@ test("4 and 5: Admin's two switches say what each does, and both start off", () 
   assert.match(p, /api<Growth>\("\/admin\/growth\/flags", \{ method: "PUT", body: \{ name: ask, on: !g\.flags\[ask\] \} \}\)/);
   assert.match(read("src/pages/admin/UsersSection.tsx"), /<GrowthPanel \/>/);
 });
+
+test("the Pro trial in words: Account, the sidebar chip and an honest prompt with the founding prices", async () => {
+  const acct = await import("../src/lib/account.ts");
+  assert.equal(acct.trialLeft({ days_left: 5 }), "Pro trial: 5 days left");
+  assert.equal(acct.trialLeft({ days_left: 1 }), "Pro trial: 1 day left");
+  assert.equal(acct.trialChip({ days_left: 5 }), "Pro trial · 5d");
+  const me = { plan: "pro", paid_plan: "free", plan_info: { name: "Pro" }, pro_trial: { until: "2026-12-09T10:00:00+00:00", days_left: 7, days: 7 } };
+  assert.equal(acct.planLabel(me), "Pro trial");
+  assert.equal(acct.planLabel({ ...me, promo: { until: "2026-12-20T00:00:00Z" } }), "Free", "the launch offer's Pro is not the trial");
+  const line = "Founding-member prices for the first 100 members, until 31 Dec 2026, 11:59 pm IST: Basic ₹4,999 a year (was ₹6,999), Pro ₹14,999 a year (was ₹19,999).";
+  const words = acct.trialPrompt(me.pro_trial, line);
+  assert.match(words, /^Your Pro trial ends on 9 Dec 2026\. Then your account moves to Free: everything you made stays, and Pro's extras lock unless you choose a plan\. Founding-member prices/);
+  assert.doesNotMatch(acct.trialPrompt(me.pro_trial, null), /Founding/);
+  assert.match(read("src/components/SideMenus.tsx"), /me\?\.pro_trial && !me\.promo \? trialChip\(me\.pro_trial\)/);
+  assert.match(read("src/pages/AccountPage.tsx"), /trialPrompt\(me\.pro_trial, foundingOf\(me\.offer\)\?\.line\)/);
+});
+
+test("what the same coverage costs from separate tools: public list prices with a source and a date each, totalled", async () => {
+  const t = await import("../src/content/separateTools.ts");
+  for (const r of t.SEPARATE_TOOLS) {
+    assert.match(r.source, /^https:\/\//, r.tool);
+    assert.match(r.asOf, /^\d{1,2} [A-Z][a-z]{2} 20\d\d$/, r.tool);
+    assert.ok(r.low > 0 && r.high >= r.low, r.tool);
+  }
+  assert.deepEqual(t.separateTotal(), { low: 4999 + 2990 + 9600 + 5499, high: 4999 + 2990 + 11328 + 6999 });
+  assert.equal(t.rangeText(23088, 26316), "₹23,088 to ₹26,316 a year");
+  assert.equal(t.rangeText(4999, 4999), "₹4,999 a year");
+  // neutral words, never a knock at another tool
+  const all = JSON.stringify(t.SEPARATE_TOOLS) + read("src/components/SeparateTools.tsx");
+  assert.doesNotMatch(all, /\b(worse|better than|overpriced|expensive|cheaper|inferior|beats?)\b/i);
+  // only on the signed-in Plans page, not in the landing page's code
+  assert.match(read("src/pages/PlansPage.tsx"), /<SeparateTools proYear=/);
+  assert.doesNotMatch(read("src/pages/Login.tsx"), /SeparateTools|separateTools/);
+});
