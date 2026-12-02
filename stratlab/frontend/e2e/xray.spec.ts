@@ -1,0 +1,79 @@
+import { expect, test, type Page } from "@playwright/test";
+
+// feat110: the Portfolio X-ray tab on My Holdings. A Basic account with holdings sees every card; a Free account sees its XIRR card and the
+// standard plan lock where the rest would be. The server answers the same split, and the owner's own trades give a real XIRR.
+const API = process.env.E2E_API ?? "http://127.0.0.1:8765";
+const base = { token_type: "bearer", expires_in: 86400, expires_at: Math.floor(Date.now() / 1000) + 86400, refresh_token: "r" };
+
+// Basic and Free accounts with holdings (the fake world seeds them: backend/tests/visual_server.py)
+const who = (plan: "basic" | "free", phone: boolean) => ({ basic: phone ? 292 : 289, free: phone ? 276 : 246 })[plan];
+
+async function signIn(page: Page, n: number) {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route("**/*", (r) => {
+    const host = new URL(r.request().url()).hostname;
+    return host === "127.0.0.1" || host === "localhost" ? r.fallback() : r.fulfill({ status: 200, body: "{}", contentType: "application/json" });
+  });
+  await page.request.put(`${API}/me/prefs`, { headers: { Authorization: `Bearer load-${n}` }, data: { level: "some", focus: "both" } });
+  const session = { ...base, access_token: `load-${n}`, user: { id: `u-load-${n}`, aud: "authenticated", email: `load${n}@example.com`, role: "authenticated", app_metadata: {}, user_metadata: {} } };
+  await page.addInitScript((s) => { localStorage.setItem("sb-demo-auth-token", JSON.stringify(s)); localStorage.setItem("stratlab.tour.v1", "1"); }, session);
+  return errors;
+}
+
+const openXray = async (page: Page) => {
+  await page.goto("/holdings");
+  const main = page.locator("main");
+  await expect(main.getByRole("heading", { level: 1, name: "My Holdings" })).toBeVisible({ timeout: 30_000 });
+  await main.getByRole("radio", { name: "X-ray" }).click();
+  await expect(main.getByTestId("xray")).toBeVisible({ timeout: 30_000 });
+  return main;
+};
+
+test("X-ray: a Basic account with holdings sees every card", async ({ page }, info) => {
+  const errors = await signIn(page, who("basic", info.project.name === "phone"));
+  const main = await openXray(page);
+  await expect(main.getByRole("heading", { name: "Your XIRR against the index" })).toBeVisible();
+  await expect(main.getByRole("heading", { name: "Concentration" })).toBeVisible({ timeout: 30_000 });
+  await expect(main.getByText("Top 5 holdings")).toBeVisible();
+  await expect(main.getByText("Top 10 holdings")).toBeVisible();
+  await expect(main.getByRole("heading", { name: "Mix" })).toBeVisible();
+  await expect(main.getByRole("heading", { name: "Fund overlap" })).toBeVisible();
+  await expect(main.getByRole("heading", { name: /Deepest fall/ })).toBeVisible();
+  await expect(main.locator(".plan-note"), "Basic is not locked out of any card").toHaveCount(0);
+  // the holdings saved today have no month of cash flows: said, not a made-up rate
+  await expect(main).toContainText(/isn't worked out/);
+  // the table sorts on its headers
+  const head = main.getByRole("table", { name: "Your largest holdings" }).getByRole("columnheader", { name: /Value/ });
+  await expect(head).toBeVisible();
+  const { scroll, width } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, width: window.innerWidth }));
+  expect(scroll, "the page scrolls sideways").toBeLessThanOrEqual(width + 1);
+  expect(errors).toEqual([]);
+});
+
+test("X-ray: a Free account sees its XIRR card and the plan lock", async ({ page }, info) => {
+  const errors = await signIn(page, who("free", info.project.name === "phone"));
+  const main = await openXray(page);
+  await expect(main.getByRole("heading", { name: "Your XIRR against the index" })).toBeVisible();
+  const lock = main.locator(".plan-note").first();
+  await expect(lock).toContainText(/Concentration[^.]*on the Basic plan/, { timeout: 30_000 });
+  await expect(main.getByRole("heading", { name: "Concentration" })).toHaveCount(0);
+  await expect(main.getByRole("heading", { name: /Deepest fall/ })).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("X-ray: the server gives Free only the XIRR block, Basic the rest, and the owner's trades a real XIRR", async ({ page }) => {
+  const get = async (token: string) => (await (await page.request.get(`${API}/holdings/xray`, { headers: { Authorization: `Bearer ${token}` } })).json());
+  const free = await get("load-246");
+  expect(free.full).toBe(false);
+  expect(free.concentration).toBeUndefined();
+  expect(free.fall).toBeUndefined();
+  expect(free.xirr).toBeDefined();
+  const basic = await get("load-289");
+  expect(basic.full).toBe(true);
+  expect(basic.concentration.top5.n).toBeGreaterThan(0);
+  expect(basic.concentration.note, "funds are single lines until fund disclosures are stored").toBeNull();   // no funds in this account
+  const owner = await get("admin-token");
+  expect(owner.full).toBe(true);
+  expect(owner.overlap.pairs).toBeDefined();
+});

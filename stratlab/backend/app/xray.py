@@ -379,7 +379,7 @@ def build(plan_full: bool, view: dict, items: list[dict], mf_data: dict, trades:
         x_us = xirr_block(us["flows"], us_terms, {"sp500": get("US", "^GSPC", range_for(min(d for d, _ in us["flows"]), now))}, INDICES["US"], US_LABEL)
         x_us["note"] = ("US holdings keep no purchase dates, so each is counted as bought on the day you saved it, at your average price, "
                         "in dollars.")
-    out = {"as_of": now, "full": plan_full, "method": METHOD,
+    out = {"as_of": now, "full": plan_full, "method": METHOD, "usd_inr": rate,
            "xirr": {"india": x_in, "us": x_us, "empty": x_in is None and x_us is None}}
     if not plan_full:
         return out

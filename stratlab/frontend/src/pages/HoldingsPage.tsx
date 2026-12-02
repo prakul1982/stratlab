@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { api, dataUrl, type ApiError } from "../lib/api";
 import { numberProblem, problems, qtyProblem, type Limits } from "../lib/validate";
 import { useApp } from "../lib/app";
@@ -84,8 +84,13 @@ function FilingsCell({ f, allowed, plan }: { f?: Facts; allowed: boolean; plan?:
 const QTY: Limits = { min: 0, above: true, max: 1e9 };
 const AVG: Limits = { min: 0, max: 1e8, optional: true };
 
+// feat110: the Portfolio X-ray tab is its own chunk, fetched only when the tab opens
+const XrayTab = lazy(() => import("./XrayTab"));
+
 export function HoldingsPage() {
   const phone = usePhone();
+  const [params, setParams] = useSearchParams();
+  const tab = params.get("tab") === "xray" ? "xray" : "positions";
   const { fail, notify, markets } = useApp();
   const [view, setView] = useState<View | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -379,13 +384,28 @@ export function HoldingsPage() {
 
     </>
   );
-  return (
-    <div className="k-page">
+  const head = (
       <PageHeader eyebrow="Money · Portfolio" title="My Holdings" asOf={view?.prices_at} asOfTz={rows.length > 0 && rows.every(isUS) ? marketTz("US") : undefined}
         asOfLabel={view?.us_prices_at ? "India prices as of" : "Prices as of"}
         actions={view?.us_prices_at ? <Badge>US prices as of {asOfText(view.us_prices_at, { tz: marketTz("US") })}</Badge> : undefined}
         lede="Your broker's holdings file, valued at the latest prices (the last close when the market is shut): each stock's value, gain or loss, and your sector mix."
         info="Facts, not advice. Only you can see your holdings." infoLabel="About your holdings" />
+  );
+  const tabs = view && rows.length > 0 && (
+    <Seg label="My Holdings view" value={tab} onChange={(v) => { const n = new URLSearchParams(params); if (v === "xray") n.set("tab", "xray"); else n.delete("tab"); setParams(n, { replace: true }); }}
+      options={[{ value: "positions", label: "Positions" }, { value: "xray", label: "X-ray" }]} />
+  );
+  if (tab === "xray" && view && rows.length > 0) return (
+    <div className="k-page">
+      {head}
+      {tabs}
+      <Suspense fallback={<Card><Skeleton label="Opening the X-ray" /></Card>}><XrayTab /></Suspense>
+    </div>
+  );
+  return (
+    <div className="k-page">
+      {head}
+      {tabs}
 
       {/* LIVE7B-013: someone with holdings sees their own figures first; the import and the broker guide (about 420px) come after them.
           With none yet, the import is the page's first card. Placed once the holdings are read, so it never jumps from top to bottom */}
