@@ -22,9 +22,10 @@ def days_between(a: str, b: str) -> int | None:
 
 # LIVE20-023: capex out of line with the company's own depreciation (a year's capex under this share of it is not a capex figure)
 CAPEX_DEP_MIN = 0.25
+CAPEX_EST_DEP_MIN = 0.5     # an estimate (growth in fixed assets plus the year's depreciation) below half of the depreciation: an asset sold or reclassified
 
 
-def capex_plausible(capex: float | None, dep: float | None, gross_block: float | None = None) -> bool:
+def capex_plausible(capex: float | None, dep: float | None, gross_block: float | None = None, floor: float = CAPEX_DEP_MIN) -> bool:
     """Whether a year's capex can be right beside the same year's depreciation and gross block: capex under CAPEX_DEP_MIN of depreciation
     (RELIANCE's Mar 2019 ₹7,864 cr against ₹20,000 cr of depreciation) or over the gross block itself is out. Unknown inputs pass."""
     if capex is None:
@@ -32,7 +33,7 @@ def capex_plausible(capex: float | None, dep: float | None, gross_block: float |
     c = abs(capex)
     if c == 0:
         return True          # a nil is a statement of the filings (no purchases that year), not a misread line
-    if dep and dep > 0 and c < CAPEX_DEP_MIN * dep:
+    if dep and dep > 0 and c < floor * dep:
         return False
     if gross_block and gross_block > 0 and c > gross_block:
         return False
