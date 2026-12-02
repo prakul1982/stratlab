@@ -52,10 +52,23 @@ test("tax106: taxes paid typed in on the Tax report change still to pay, step by
   await expect(card.getByRole("table", { name: "Tax payments" }).getByRole("row").filter({ hasText: "0510308" })).toContainText("Advance tax");
   await expect(card.getByRole("list", { name: "How still to pay is worked out" })).toContainText("₹50,000 of advance tax");
 
-  // every header sorts; a payment can be removed again
-  await card.getByRole("table", { name: "Tax payments" }).getByRole("button", { name: "Amount" }).click();
-  await card.getByRole("button", { name: /^Remove the payment of/ }).click();
-  await expect(page.getByText("Payment removed. Still to pay is updated.")).toBeVisible();
+  // a self-assessment payment after the year; every header sorts; payments can be removed again
+  await card.getByRole("textbox", { name: "Date paid" }).fill("2026-07-10");
+  await card.getByLabel("Amount paid").fill("10000");
+  await card.getByLabel("Kind of payment").selectOption("self");
+  await card.getByRole("button", { name: "Add payment" }).click();
+  const pays = card.getByRole("table", { name: "Tax payments" });
+  await expect(pays.getByRole("row").filter({ hasText: "10 Jul 2026" })).toContainText("Self-assessment tax");
+  if (info.project.name !== "phone") {            // a phone sorts a long table by its select, so its headers aren't buttons
+    await pays.getByRole("button", { name: "Sort Amount" }).click();
+    await expect(pays.locator("tbody tr").first()).toContainText("₹50,000");
+    await pays.getByRole("button", { name: "Sort Amount" }).click();
+    await expect(pays.locator("tbody tr").first()).toContainText("₹10,000");
+  }
+  await card.getByRole("button", { name: "Remove the payment of 10 Jul 2026" }).click();
+  await expect(pays.getByRole("row").filter({ hasText: "10 Jul 2026" })).toHaveCount(0);
+  await card.getByRole("button", { name: "Remove the payment of 15 Sep 2025" }).click();
+  await expect(page.getByText("Payment removed. Still to pay is updated.").first()).toBeVisible();
   await expect(figure).toHaveText(afterTds);
   await expect(page.getByText(/not tax advice/i).first()).toBeVisible();
   await sane(page, errors);

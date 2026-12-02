@@ -141,7 +141,7 @@ test("tax report: tradebooks from several brokers, one year's gains, lots below 
   if (info.project.name === "phone") await touchable(page);
 
   // three files, two brokers, one pick: what they added up to, with the line left out
-  await page.locator("input[type=file]").setInputFiles(["upstox_tradebook.csv", "zerodha_tax_pnl.xlsx", "zerodha_console_tradebook.csv"].map((f) => TRADEBOOKS + f));
+  await page.getByLabel("Tradebook or tax P&L file").setInputFiles(["upstox_tradebook.csv", "zerodha_tax_pnl.xlsx", "zerodha_console_tradebook.csv"].map((f) => TRADEBOOKS + f));      // (changed on purpose, tax106: the page has a second upload, the filed ITR)
   await expect(page.getByText(/Read 3 files: 15 trades added/)).toBeVisible({ timeout: 60_000 });
   await expect(page.getByRole("table", { name: "Lines left out" }).getByText(/Futures, options/)).toBeVisible();
   await expect(page.getByText(/15 trades from 3 files/)).toBeVisible();
@@ -190,8 +190,8 @@ test("tax report: the tax P&L ZIP as the broker gives it, F&O included, checked 
   expect((await request.delete(`${API}/tax`, { headers: { Authorization: `Bearer ${token}` } })).ok()).toBeTruthy();
   const errors = await open(page, "/tax-report", "Capital gains on your shares", sessionAs(token, id, email));
   await settle(page);
-  await expect(page.locator("input[type=file]")).toHaveAttribute("accept", /\.zip/);
-  await page.locator("input[type=file]").setInputFiles(TAXPNL + "zerodha_taxpnl_2024_2025.zip");
+  await expect(page.getByLabel("Tradebook or tax P&L file")).toHaveAttribute("accept", /\.zip/);      // (changed on purpose, tax106: the page has a second upload, the filed ITR)
+  await page.getByLabel("Tradebook or tax P&L file").setInputFiles(TAXPNL + "zerodha_taxpnl_2024_2025.zip");      // (changed on purpose, tax106: the page has a second upload, the filed ITR)
   await expect(page.getByText(/Read as a Zerodha tax P&L: 18 trades added/)).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText(/7 F&O, commodity and currency lines added up as business income/)).toBeVisible();
   await expect(page.getByText(/From the ZIP: Commodity \(2 lines\), Non-equity \(1 line\), Equity short term \(3 lines\), Equity long term \(2 lines\), Equity intraday \(3 lines\), F&O \(4 lines\), Currency \(1 line\)/)).toBeVisible();
@@ -294,7 +294,7 @@ test("tax report: the tax P&L ZIP as the broker gives it, F&O included, checked 
 test("tax report: a file that isn't a tradebook gets a plain answer", async ({ page }) => {
   const errors = await open(page, "/tax-report", "Capital gains on your shares");
   await settle(page);
-  await page.locator("input[type=file]").setInputFiles(HOLDINGS_FILES + "upstox_holdings.csv");
+  await page.getByLabel("Tradebook or tax P&L file").setInputFiles(HOLDINGS_FILES + "upstox_holdings.csv");      // (changed on purpose, tax106: the page has a second upload, the filed ITR)
   await expect(page.getByText(/looks like a holdings file/)).toBeVisible({ timeout: 30_000 });
   await sane(page, errors);
 });
