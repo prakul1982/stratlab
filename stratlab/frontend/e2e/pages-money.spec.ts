@@ -419,12 +419,15 @@ test("money tax tools: dividends from a file into the estimate, advance tax by d
   await page.getByRole("radio", { name: "Advance tax" }).click();
   await expect(page.getByRole("table", { name: "Due dates" }).locator("tbody tr")).toHaveCount(4);          // TABLE-SWEEP: the four dates are a table
   await expect(page.getByLabel("Tax for the year", { exact: true })).toBeVisible();
-  await page.getByRole("textbox", { name: "TDS for the year" }).fill("50000");
-  await page.getByRole("button", { name: "Add a payment" }).click();
-  await page.getByRole("textbox", { name: "Payment 1 date" }).fill(`${fy}-06-15`);
-  await page.getByLabel("Payment 1 amount").fill("20000");
-  await page.getByRole("button", { name: "Save and update" }).click();
-  await expect(page.getByText("Saved. The instalments are updated.")).toBeVisible();
+  // (changed on purpose, tax106: TDS is a line with its section and deductor, and each payment is added on its own and saved at once)
+  const paidCard = page.getByRole("region", { name: "Taxes paid" });
+  await paidCard.getByLabel("TDS or TCS amount").fill("50000");
+  await paidCard.getByRole("button", { name: "Add line" }).click();
+  await expect(page.getByText("Line added. Still to pay is updated.")).toBeVisible();
+  await paidCard.getByRole("textbox", { name: "Date paid" }).fill(`${fy}-06-15`);
+  await paidCard.getByLabel("Amount paid").fill("20000");
+  await paidCard.getByRole("button", { name: "Add payment" }).click();
+  await expect(page.getByText("Payment added. Still to pay is updated.")).toBeVisible();
   const instalments = page.getByRole("table", { name: "Instalments" });
   await expect(instalments.getByRole("row")).toHaveCount(5);
   await expect(instalments.getByRole("row").nth(1)).toContainText("₹20,000");
@@ -435,7 +438,7 @@ test("money tax tools: dividends from a file into the estimate, advance tax by d
   await page.reload();
   await settle(page);
   await expect(page.getByRole("radiogroup", { name: "Advance tax reminders" }).getByRole("radio", { name: "On" })).toHaveAttribute("aria-checked", "true");
-  await expect(page.getByRole("textbox", { name: "TDS for the year" })).toHaveValue("50000");
+  await expect(page.getByRole("table", { name: "TDS and TCS lines" }).getByRole("row").filter({ hasText: "₹50,000" }).first()).toBeVisible();   // (changed on purpose, tax106)
 
   // the long-term exemption, with the lots below cost next to it
   await page.getByRole("radio", { name: "Long-term exemption" }).click();
