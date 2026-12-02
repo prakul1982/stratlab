@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useApp } from "../lib/app";
 import { asOf, fmtDate, latestDue, marketTz, pct, price, ratio } from "../lib/format";
@@ -85,7 +85,34 @@ function rememberLoaded(key: string, n: number) {
 
 /** Companies filtered by plain facts, in a table. No ranking, scores or picks: the user's own conditions, sorted
  * by market value (the largest first) or by the column they choose. */
+// feat108: the formula view, loaded only when it is opened (the Screener's own first load doesn't carry it)
+const FormulaScreen = lazy(() => import("./FormulaScreen"));
+const VIEWS = [{ value: "figures", label: "Filters" }, { value: "formula", label: "Formula" }];
+
+/** The Screener: the fixed filters (Figures), or a formula (feat108), picked by ?view= so a link opens either. */
 export function ScreensPage() {
+  const [params, setParams] = useSearchParams();
+  const view = params.get("view") === "formula" ? "formula" : "figures";
+  const pickView = (v: string) => setParams(v === "formula" ? new URLSearchParams({ view: "formula" }) : new URLSearchParams(), { replace: false });
+  const viewSwitch = <Seg label="Screen with" value={view} onChange={pickView} options={VIEWS} />;
+  return view === "formula" ? <FormulaView viewSwitch={viewSwitch} /> : <FiguresScreen viewSwitch={viewSwitch} />;
+}
+
+function FormulaView({ viewSwitch }: { viewSwitch: ReactNode }) {
+  const [region, setRegion] = useRegion();
+  return (
+    <div className="k-page">
+      <PageHeader eyebrow={eyebrowOf("/research/screens")} title="Screen with a formula"
+        lede="Write the conditions as a formula, or describe them in words; see every company that meets them. Nothing here scores companies."
+        info="Reported figures from each company's results and filings; price indicators worked out from daily closes after each session. Facts, not advice." />
+      <Suspense fallback={<><div className="k-toolbar">{viewSwitch}<RegionSwitch region={region} setRegion={setRegion} /></div><Card><Skeleton label="Opening the formula screener" lines={4} /></Card></>}>
+        <FormulaScreen region={region} toolbar={<div className="k-toolbar">{viewSwitch}<RegionSwitch region={region} setRegion={setRegion} /></div>} />
+      </Suspense>
+    </div>
+  );
+}
+
+function FiguresScreen({ viewSwitch }: { viewSwitch: ReactNode }) {
   const { fail, notify, me } = useApp();
   const [region, setRegion] = useRegion();
   const [params, setParams] = useSearchParams();
@@ -215,7 +242,7 @@ export function ScreensPage() {
       {latestDue(out?.as_of_newest ?? out?.as_of, out?.pending) && <p className="k-note" data-testid="screens-pending">{latestDue(out?.as_of_newest ?? out?.as_of, out?.pending)}</p>}
       {staleNote(out?.stale) && <p className="k-note" data-testid="screens-stale">{staleNote(out?.stale)}</p>}
       {out?.insider_note && <p className="k-note" data-testid="screens-insider-note">{out.insider_note}</p>}
-      <div className="k-toolbar"><RegionSwitch region={region} setRegion={pickRegion} /></div>
+      <div className="k-toolbar">{viewSwitch}<RegionSwitch region={region} setRegion={pickRegion} /></div>
 
       {saved && saved.items.length > 0 && (
         <Card label="Your saved screens">
