@@ -161,7 +161,7 @@ def gone_html() -> str:
 GONE_HEADERS = {"Cache-Control": "no-cache", "X-Robots-Tag": "noindex"}
 
 
-def preview_html(token: str, snap: dict, has_image: bool) -> str:
+def preview_html(token: str, snap: dict, has_image: bool, from_share: bool = False) -> str:
     """A tiny page for link previews (WhatsApp, X, LinkedIn read these tags); people are sent on to the app."""
     e = html.escape
     v = snap.get("verdict") or {}
@@ -170,7 +170,7 @@ def preview_html(token: str, snap: dict, has_image: bool) -> str:
     desc = v.get("summary") or "An honest backtest verdict from StratLab."
     site = settings.PUBLIC_SITE_URL
     img = f"{site}/v/{token}.png" if has_image else f"{site}/og-image.png"
-    dest = f"{site}/verdict/{token}"
+    dest = f"{site}/verdict/{token}" + ("?from=share" if from_share else "")     # auto105: the visit's ?from=share goes on into the app
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <title>{e(page_title(title))}</title>
 <meta name="description" content="{e(desc)}">

@@ -41,6 +41,7 @@ from . import guest_try  # noqa: E402  (conv101: try one idea without signing in
 from . import social
 from . import money_mf
 from . import offers  # noqa: E402  (price102: founding-member and student prices)
+from . import growth, share_card  # noqa: E402  (auto105: hands-free growth loops and share preview pictures)
 from . import money_mf_nav
 from . import money_mf_ter
 from . import money_mf_behaviour
@@ -1195,7 +1196,8 @@ def me(profile=Depends(current_profile)):
     # the person's settings read below one by one, in one database call (R11E: 11 to 18 round trips on a cold /me)
     db.prefetch_settings([alerts.ALERT_OFF + uid, daily_report.PREFS + uid, holdings.KEY + uid, user_data.WATCHLIST + uid,
                           push.KEYS, feedback.NOTE_KEY + uid, admin.TEST_ACCOUNTS,       # (conv101: the test accounts, for `internal`)
-                          offers.STUDENT_KEY + uid])                                     # (price102: the person's student request)
+                          offers.STUDENT_KEY + uid,                                      # (price102: the person's student request)
+                          growth.BONUS_KEY + uid])                                       # (auto105: extra backtests from invites)
     try:
         lifecycle.seen(profile)       # remembers the visit; welcomes a brand-new account
     except Exception as e:
@@ -2050,6 +2052,7 @@ def run_test(profile, strategy: Strategy, req, hint: dict | None = None) -> dict
     if data.get("stored_through"):
         out["stored_through"] = data["stored_through"]      # run on the stored daily closes while the live data was offline
     invite_rewards.safe_touch(profile, "backtest")
+    growth.safe_on_backtest(profile)                       # auto105: the invite bonus on an invited friend's first backtest
     used = backtests_used(profile)
     out["usage"] = {"backtests_used": used, "backtests_limit": limit}
     return out
@@ -2082,6 +2085,7 @@ def run_group_test(profile, strategy: Strategy, group: dict, req, version: int) 
         result = research.run_group(datasets, strategy, group, min(req.days, max_days), max_days)
         db.add_usage(profile["id"], "backtest")
     invite_rewards.safe_touch(profile, "backtest")
+    growth.safe_on_backtest(profile)                       # auto105: the invite bonus on an invited friend's first backtest
     rec = research.record_group(result, strategy, req.label, version, db.now_iso(), group, datasets, problems)
     return rec, {"backtests_used": backtests_used(profile), "backtests_limit": limit}
 
@@ -5047,26 +5051,34 @@ def public_verdict(token: str):
     snap = public.load(token)
     if not snap:
         err(404, "not_found", "This link was turned off or never existed.")
-    # whether the link keeps its own card picture, so the page names it as its preview image too (DA-034)
-    return {**snap, "image": public.has_image(token)}
+    # the link's card picture, so the page names it as its preview image too (DA-034); since auto105 every link has one (the server
+    # draws it when the browser sent none)
+    return {**snap, "image": True}
 
 
 @app.get("/v/{token}.png")
 def public_verdict_image(token: str):
     png = public.image(token)
     if not png:
-        err(404, "not_found", "No image for this link.")
+        # auto105: a link whose browser sent no card of its own gets one drawn by the server from its snapshot (kept in memory)
+        snap = public.load(token)
+        if not snap:
+            err(404, "not_found", "No image for this link.")
+        png = share_card.verdict_card(token, snap)
     return Response(content=png, media_type="image/png", headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/v/{token}")
-def public_verdict_page(token: str):
+def public_verdict_page(token: str, request: Request):
     snap = public.load(token)
     if not snap:
         # a notice that the link isn't available, not the landing page in silence (R11C-015, R11D)
         return HTMLResponse(public.gone_html(), status_code=404, headers=public.GONE_HEADERS)
+    shared = request.query_params.get("from") == "share"
+    if shared:                                   # auto105: people who came from a shared link, counted (robots left out)
+        growth.count_share_visit("v", request.headers.get("user-agent"))
     # not kept by the CDN: a link turned off is a 404 at once, not a cached page for another half minute (DA-035)
-    return HTMLResponse(public.preview_html(token, snap, public.has_image(token)), headers={"Cache-Control": "no-cache"})
+    return HTMLResponse(public.preview_html(token, snap, True, from_share=shared), headers={"Cache-Control": "no-cache"})
 
 
 # ---------- company fact cards: an image and a public link that previews as it ----------
@@ -5662,6 +5674,54 @@ def guest_try_options():
 def guest_try_run(req: GuestTryReq, request: Request):
     """conv101 (P1): one backtest and verdict for a visitor, no sign-in: nothing stored, a few a day per address (guest_try)."""
     return guest_try.run(markets, compute.run, req.idea, req.instrument, caller_address(request.scope))
+
+
+@app.post("/guest/save")
+def guest_save(req: GuestTryReq, profile=Depends(current_profile)):
+    """auto105 (loop 1): the test a visitor ran before signing up, kept in their account as a notebook with its result, once per account.
+    The pick came through the sign-in in the page to come back to (/new?guest=…); nothing is saved before this signed-in call. The run is
+    not counted against the plan's backtests (it is the result they already saw)."""
+    if req.idea not in guest_try.IDEAS or req.instrument not in guest_try.INSTRUMENTS:
+        err(400, "unknown_pick", "That test isn't one of the ideas a visitor can try.")
+    uid = profile["id"]
+    if not growth.claim_guest_save(uid, req.idea, req.instrument):
+        err(409, "already_saved", "The test you ran before signing up is already saved in your notebooks.")
+    try:
+        body = guest_try.notebook_for(markets, compute.run, req.idea, req.instrument)
+        body["name"] = unique_name(profile, body["name"])
+        body["instrument"] = instrument_summary(req.instrument)
+        nb = save_notebook(profile, body)
+    except BaseException:
+        growth.release_guest_save(uid)          # nothing kept: the next sign-in may try again
+        raise
+    growth.guest_saved(uid, nb["id"])
+    return {"id": nb["id"], "name": nb["name"]}
+
+
+@app.get("/admin/growth")
+def admin_growth(_=Depends(admin.admin_profile)):
+    """auto105: Admin → Users → Growth loops: the switches, invites and the invite bonus, guest tests saved, visits from shared links,
+    and the weekly theme articles."""
+    from . import weekly_article
+    return {**growth.admin_view(), "articles": weekly_article.admin_rows()}
+
+
+class GrowthFlagReq(BaseModel):
+    name: str = Field(max_length=20)
+    on: bool
+
+
+@app.put("/admin/growth/flags")
+def admin_growth_flag(req: GrowthFlagReq, who=Depends(admin.admin_profile)):
+    """The owner's switch for the lifecycle emails' new wording ("emails") or the weekly theme articles in search ("weekly_index")."""
+    if req.name not in growth.FLAG_NAMES:
+        err(400, "bad_flag", "There's no such switch.")
+    out = growth.set_flag(req.name, req.on)
+    from . import weekly_article
+    if req.name == "weekly_index":
+        weekly_article.apply_index(req.on)
+    log.info("admin %s: growth flag %s = %s", who.get("email"), req.name, req.on)
+    return {**growth.admin_view(), "flags": out, "articles": weekly_article.admin_rows()}
 
 
 @app.get("/stocks/pv.js", include_in_schema=False)
@@ -8781,6 +8841,10 @@ def my_referrals(profile=Depends(current_profile)):
     except Exception as e:         # the link still shows without the counts
         print("invite rewards:", str(e)[:160])
         mine = {"joined": len(referrals.joined(profile["id"])), "months": 0, "free_basic_until": None, "banked_days": 0}
+    try:
+        mine = {**mine, **growth.bonuses_of(profile["id"])}       # auto105: the invite bonus (5 more backtests each side)
+    except Exception as e:
+        print("invite bonus:", str(e)[:160])
     return {"code": code, "link": referrals.link(code), **mine}
 
 

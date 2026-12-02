@@ -276,8 +276,13 @@ def _limit(who, key: str):
     if isinstance(who, dict):
         plan = plan_of(who)
         if plan == "free" and key in FREE_BEFORE and free_grace_until(who):
-            return FREE_BEFORE[key]
-        return PLANS[plan][key]
+            base = FREE_BEFORE[key]
+        else:
+            base = PLANS[plan][key]
+        if key == "backtests_per_month" and base is not None and who.get("id") and not view_as_of(who.get("_view_as")):
+            from . import growth          # auto105: the invite bonus, extra backtests this month for a friend's first backtest
+            base += growth.bonus(who["id"])
+        return base
     return PLANS[who][key]
 
 

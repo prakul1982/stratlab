@@ -2884,7 +2884,8 @@ def clamp_desc(desc: str, n: int = DESC_MAX) -> str:
     return text if len(text) <= n else text[:n - 1].rsplit(" ", 1)[0].rstrip(" ,.;:") + "…"
 
 
-def _head(title: str, desc: str, canonical: str, extra: str = "", robots: str = "index,follow", og_type: str = "website") -> str:
+def _head(title: str, desc: str, canonical: str, extra: str = "", robots: str = "index,follow", og_type: str = "website",
+          image: str | None = None) -> str:
     desc = clamp_desc(desc)
     # a page kept out of search results names no canonical address: it would point a search engine at a page it was told
     # not to list (R10V-005: the 404 for a company that doesn't exist said its canonical address was /stocks)
@@ -2892,6 +2893,9 @@ def _head(title: str, desc: str, canonical: str, extra: str = "", robots: str = 
     indexed = not robots.startswith("noindex")
     link = f'<link rel="canonical" href="{e(canonical)}">\n' if indexed else ""
     og_url = f'<meta property="og:url" content="{e(canonical)}">' if indexed else ""
+    # auto105: a shared link's own preview picture (share_card.py), else the site's
+    pic = image or f"{site}/og-image.png"
+    size = '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">' if image else ""
     # the heading's and the text's fonts asked for first, so they are in before the first paint where they can be, not
     # swapped in after it, moving the list and the search under a heading that rewraps (R75-002: /stocks' layout shift)
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
@@ -2906,8 +2910,8 @@ def _head(title: str, desc: str, canonical: str, extra: str = "", robots: str = 
 <meta name="theme-color" content="#F5F1E8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#141311" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="{og_type}"><meta property="og:site_name" content="StratLab">
 <meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}">
-{og_url}<meta property="og:image" content="{site}/og-image.png">
-<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{e(title)}"><meta name="twitter:description" content="{e(desc)}"><meta name="twitter:image" content="{site}/og-image.png">
+{og_url}<meta property="og:image" content="{e(pic)}">{size}
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{e(title)}"><meta name="twitter:description" content="{e(desc)}"><meta name="twitter:image" content="{e(pic)}">
 {extra}<style>{STYLE}</style></head>"""
 
 

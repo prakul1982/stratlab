@@ -40,7 +40,8 @@ PUBLIC = {"/health", "/version", "/plans", "/pricing", "/markets", "/public/v/{t
           "/public/data-online",                    # (updated on purpose, LIVE11B-004) whether market data is online and its note, read beside the sign-in check
           # (updated on purpose, bet 3) public research: a share link's page (its random token is the key), the public theme pages and
           # the embeddable charts; making, listing and turning off links needs sign-in
-          "/r/{token}", "/themes", "/themes/{region}", "/themes/{region}/{s}",
+          # (changed on purpose, auto105 loop 2) a share link's preview picture, drawn from its snapshot
+          "/r/{token}", "/r/{token}.png", "/themes", "/themes/{region}", "/themes/{region}/{s}",
           # (updated on purpose, AS1) /themes/ is the same public directory: the site's host forwards /themes with the slash
           "/themes/",
           "/embed/price/{region}/{symbol}", "/embed/price/{symbol}", "/embed/theme/{region}/{slug}"}

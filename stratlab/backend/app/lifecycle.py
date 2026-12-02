@@ -49,8 +49,18 @@ EMAILS = {
     "receipt": ("Payment receipt", True),
     "plan_ended": ("Plan changed to Free", True),
     "invite_reward": ("Invite reward: free Basic time", True),
+    # auto105: built, and sent only once the owner turns on Admin → Users → Growth loops → "New lifecycle emails" (growth flag
+    # "emails") after approving the words ("no mail without my OK"); until then the welcome and day-2 emails above go as before
+    "growth_welcome": ("Welcome, new wording (off until you approve it)", False),
+    "growth_day2": ("Day 2: your first test, new wording (off until you approve it)", False),
+    "founding_reminder": ("Founding-member prices end in 7 days, Free accounts (off until you approve it)", False),
+    "free_deck": ("Your free theme deck this month, Free accounts (off until you approve it)", False),
 }
-ORDER = ("trial_end", "promo_end", "trial_before", "promo_before", "welcome", "day2", "inactive")   # most urgent first
+ORDER = ("trial_end", "promo_end", "trial_before", "promo_before", "founding_reminder", "welcome", "day2", "free_deck", "inactive")   # most urgent first
+FOUNDING_REMIND_DAYS = 7                                 # the founding reminder goes this many days before the offer ends
+ACTIVE_DAYS = 30                                         # "active": a visit in the last 30 days
+DECK_FROM_DAY = 1                                        # the free deck note goes from this day of the month...
+DECK_UNTIL_DAY = 7                                       # ...to this one (a sweep that missed the 1st still sends it)
 
 # the inactive email's "what's new": (title, one line, where in the app)
 WHATS_NEW = [
@@ -347,7 +357,59 @@ def build(kind: str, profile: dict, ctx: dict | None = None) -> tuple[str, str, 
                  else "You've got a free month of StratLab Basic")
         return _compose(title, [first, when, "Nothing to pay and nothing to set up. Invite more friends from the Invite friends page."],
                         ("See your invites", "/invite"), transactional=tx, label="Invite reward", extra=[includes, rules])
+    if kind in ("growth_welcome", "growth_day2", "founding_reminder", "free_deck"):
+        return growth_email(kind, profile, ctx)
     raise ValueError(f"Unknown email: {kind}")
+
+
+def growth_email(kind: str, profile: dict, ctx: dict) -> tuple[str, str, str]:
+    """auto105's four emails (the owner approves their words before any is sent: scratchpad auto105-emails.md has them as text). The
+    figures are plans.py's and offers.py's own, never typed here."""
+    from . import growth
+    free = PLANS["free"]
+    on_free = own_plan(profile) == "free"
+    tests = f"{free['backtests_per_month']} backtests a month"
+    if kind == "growth_welcome":
+        items = [("Test an idea", "write it in plain words, or start from a classic rule set. You see the return after every charge beside "
+                                  "the market's own move over the same years, and four checks for luck." + (f" Free gives {tests}." if on_free else ""), "/new"),
+                 ("Get a theme deck", "every listed company in a sector, layer by layer, as a slide deck." +
+                  (f" Free makes {free['decks_per_month']} theme deck a month as a PDF." if on_free else ""), "/research/themes"),
+                 ("Look into a company", "the reported numbers, its filings and the business in its own words.", "/research"),
+                 ("Invite a friend", f"when a friend joins with your link and runs a first backtest, you both get {growth.BONUS} more backtests "
+                                     "that month.", "/invite")]
+        return _compose("Welcome to StratLab: test your first idea", [
+            "StratLab tests trading ideas on years of real Indian and US prices, after every charge, and checks whether a result "
+            "could be luck. Here is where to start:"], ("Test an idea", "/new"), items, label="Welcome")
+    if kind == "growth_day2":
+        return _compose("Your first backtest takes two minutes", [
+            "You haven't run a backtest yet. Start from a classic rule set, such as a 20/50 EMA cross on RELIANCE, or write your own idea in "
+            "plain words.",
+            "You'll see the return after costs beside the stock's own move over the same years, and four checks for luck: years the rules never saw, nearby settings, "
+            "1,000 reshuffles of the trades and the number of trades.",
+            *([f"Your Free plan has {tests}, and you haven't used any this month."] if on_free else [])],
+            ("Test an idea", "/new"), label="Getting started")
+    if kind == "founding_reminder":
+        from . import offers
+        p, was = offers.FOUNDING_PRICE, ctx.get("was") or {k: PLANS[k]["price_year"] for k in ("basic", "pro")}
+        end = ctx.get("end") or offers.FOUNDING_UNTIL
+        b = PLANS["basic"]
+        money = lambda v: kit.money(v, "INR", 0)        # noqa: E731
+        return _compose("Founding-member prices end in 7 days", [
+            f"StratLab's founding-member yearly prices end {_end_text(end)}, or when {offers.FOUNDING_SEATS} members have paid, if that "
+            "comes first.",
+            "The price stays the same for as long as you renew. Monthly prices don't change.",
+            f"Basic gives {b['backtests_per_month']} backtests a month, {b['deepdives_per_month']} company deep dives and "
+            f"{b['decks_per_month']} theme or company decks a month, in PowerPoint too.",
+            "If you do nothing, your Free plan stays as it is."],
+            ("See plans", "/plans"), label="Founding-member prices",
+            tiles=[kit.Tile("Basic, a year", f"{money(p['basic'])} (was {money(was['basic'])})"),
+                   kit.Tile("Pro, a year", f"{money(p['pro'])} (was {money(was['pro'])})")])
+    month_name = ctx.get("month") or datetime.now(IST).strftime("%B")
+    return _compose(f"Your free theme deck for {month_name}", [
+        f"Your Free plan makes {free['decks_per_month']} theme deck a month, and this month's is ready to make: every listed company in "
+        "the theme, layer by layer, with each layer's margins and returns, as a PDF.",
+        "Open any theme in the library and press PDF. Each page of a Free deck carries the line \"Made with StratLab\"."],
+        ("Open the themes", "/research/themes"), label="Your free deck")
 
 
 def receipt_blocks(inv: dict) -> list:
@@ -405,6 +467,11 @@ def sample(kind: str, now: datetime | None = None) -> dict:
         return {"plan": "pro", "access": "free"}
     if kind == "invite_reward":
         return {"role": "referrer", "until": now + timedelta(days=30), "banked": 0}
+    if kind == "founding_reminder":
+        from . import offers
+        return {"end": offers.FOUNDING_UNTIL}
+    if kind == "free_deck":
+        return {"month": now.astimezone(IST).strftime("%B")}
     return {}
 
 
@@ -509,8 +576,28 @@ def seen(profile: dict, now: datetime | None = None) -> bool:
     _seen_today[uid] = today
     db.set_setting(SEEN + uid, today)
     if is_new(profile, now) and alerts.email_ready() and "welcome" not in sent(uid):
-        later(send, profile, "welcome", None, None, now)
+        later(send, profile, welcome_kind(), "welcome", None, now)
     return True
+
+
+def growth_on() -> bool:
+    """auto105: the owner turned on the new emails (Admin → Users → Growth loops) after approving their words."""
+    try:
+        from . import growth
+        return growth.on("emails")
+    except Exception:
+        return False
+
+
+def welcome_kind() -> str:
+    """The welcome in the words the owner approved: the new wording once he turns it on, else the one sent until now. Kept under one key
+    ("welcome"), so nobody gets both."""
+    return "growth_welcome" if growth_on() else "welcome"
+
+
+def decks_this_month(uid: str, now: datetime) -> int:
+    start = now.astimezone(IST).replace(day=1, hour=0, minute=0, second=0, microsecond=0).isoformat()
+    return db.count_usage(uid, "deck", start)
 
 
 def ran_backtest(uid: str) -> bool:
@@ -531,9 +618,11 @@ def _recent_tip(record: dict, now: datetime) -> bool:
 
 
 def due(profile: dict, now: datetime, record: dict, seen_day: str | None, promo_end: datetime | None,
-        backtested=None) -> list[tuple[str, str, dict]]:
+        backtested=None, growth: bool = False, founding_end: datetime | None = None, paid=None, decks=None) -> list[tuple[str, str, dict]]:
     """(kind, key, details) of every tips email due for this user now, most urgent first. `promo_end` is when a
-    running launch offer ends; `backtested` answers whether they've run a backtest (asked only when it matters)."""
+    running launch offer ends; `backtested` answers whether they've run a backtest (asked only when it matters).
+    auto105, only with `growth` (the owner's switch): the welcome and day-2 emails in their new words, the founding reminder while the
+    offer runs (`founding_end`; `paid` answers whether the account ever paid) and the free deck note (`decks`: decks made this month)."""
     if _recent_tip(record, now):
         return []
     today = now.astimezone(IST).date()
@@ -562,10 +651,24 @@ def due(profile: dict, now: datetime, record: dict, seen_day: str | None, promo_
     except (KeyError, TypeError, ValueError):
         age = None
     if age is not None and age < WELCOME_WINDOW:
-        out["welcome"] = ("welcome", "welcome", {})
+        out["welcome"] = ("growth_welcome" if growth else "welcome", "welcome", {})
     if age is not None and DAY2_WINDOW[0] <= age < DAY2_WINDOW[1] and "day2" not in record:
         if backtested is None or not backtested():
-            out["day2"] = ("day2", "day2", {})
+            out["day2"] = ("growth_day2" if growth else "day2", "day2", {})
+    active = False
+    if seen_day:
+        try:
+            active = (today - date.fromisoformat(seen_day)).days < ACTIVE_DAYS
+        except (TypeError, ValueError):
+            active = False
+    if growth and free and active and not promo_end:
+        if founding_end and now < founding_end and _last_day(founding_end) - timedelta(days=FOUNDING_REMIND_DAYS) <= today \
+                and "founding_reminder" not in record and not (paid and paid()):
+            out["founding_reminder"] = ("founding_reminder", "founding_reminder", {"end": founding_end})
+        key = f"free_deck:{today:%Y-%m}"
+        made_this_month = age is not None and age < timedelta(days=today.day)
+        if DECK_FROM_DAY <= today.day <= DECK_UNTIL_DAY and key not in record and not made_this_month and (decks is None or not decks()):
+            out["free_deck"] = ("free_deck", key, {"month": f"{today:%B}"})
     if seen_day:
         try:
             quiet = (today - date.fromisoformat(seen_day)).days
@@ -586,12 +689,25 @@ def sweep(now: datetime | None = None) -> int:
     seen_days = {k[len(SEEN):]: v for k, v in db.all_settings_with_prefix(SEEN)}
     end = promo_until()
     end = end if end and now < end else None
+    grow, founding_end, payers = growth_on(), None, None
+    if grow:
+        try:
+            from . import offers
+            founding_end = offers.FOUNDING_UNTIL if offers.founding_open(now) else None
+            payers = offers._paying_ids() if founding_end else None
+        except Exception as e:                 # no founding reminder this sweep, the rest go
+            print("lifecycle: founding offer not read:", str(e)[:120])
+            founding_end = None
+        if founding_end and payers is None:    # who has paid is unknown: nobody is reminded rather than a payer
+            founding_end = None
     count = 0
     for p in db.all_profiles():
         uid = p.get("id")
         if not uid or uid in off or not address(p):
             continue
-        for kind, key, ctx in due(p, now, records.get(uid, {}), seen_days.get(uid), end, lambda: ran_backtest(uid)):
+        for kind, key, ctx in due(p, now, records.get(uid, {}), seen_days.get(uid), end, lambda: ran_backtest(uid),
+                                  growth=grow, founding_end=founding_end, paid=lambda: uid in (payers or set()),
+                                  decks=lambda: decks_this_month(uid, now) > 0):
             if send(p, kind, key, ctx, now):
                 count += 1
                 break

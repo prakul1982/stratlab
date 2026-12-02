@@ -3,7 +3,7 @@ import { api } from "../lib/api";
 import { useApp } from "../lib/app";
 import { shareLink, siteUrl } from "../lib/share";
 import { track } from "../lib/analytics";
-import { FRIEND_GETS, inviteRows, plural, youGetLines, type Invites } from "../lib/invite";
+import { bonusLine, FRIEND_GETS, inviteRows, plural, youGetLines, type Invites } from "../lib/invite";
 import { Share } from "../components/Icons";
 import { Badge, Card, CardHead, ErrorState, FactTable, Field, FormActions, FormGrid, PageHeader, Skeleton } from "../components/kit";
 
@@ -11,7 +11,7 @@ import { Badge, Card, CardHead, ErrorState, FactTable, Field, FormActions, FormG
 export function InvitePage() {
   return (
     <div className="k-page">
-      <PageHeader title="Invite friends" lede="Share your link. A friend who joins and uses StratLab gets a month of Basic free, and you earn free time too." />
+      <PageHeader title="Invite friends" lede="Share your link. When a friend joins and runs a first backtest you both get 5 more backtests that month; a friend who keeps using StratLab gets a month of Basic free, and you earn free time too." />
       <InviteCard />
     </div>
   );
@@ -48,6 +48,7 @@ function InviteCard() {
       </FormGrid>
       <div className="k-stack" data-testid="invite-reward-line">
         <p className="k-small"><b>What a friend gets.</b> {FRIEND_GETS}</p>
+        <p className="k-small" data-testid="invite-bonus-line"><b>Both of you, straight away.</b> {bonusLine(v)}</p>
         <p className="k-small"><b>What you get:</b></p>
         <ul className="k-list">{youGetLines(v, paid).map((l) => <li key={l}>{l}</li>)}</ul>
       </div>
