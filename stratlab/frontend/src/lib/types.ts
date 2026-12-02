@@ -331,3 +331,20 @@ export interface OptionSnapshot {
      * falls before the day's last entry (R7T-013) */
     cool_until?: string | null; next_entry?: string | null };
 }
+
+/** feat109: an options backtest on end-of-day prices (backend/app/options/backtest.py). */
+export interface OptBtTrade {
+  entry_t: string; exit_t: string | null; expiry: string; held: number; premium: number; gross: number; costs: number; pnl: number;
+  why: string; part: "built" | "unseen"; lot: number; atm: number | null; settle?: number | null;
+}
+export interface OptBtCycle { expiry: string; trades: number; premium: number; gross: number; costs: number; pnl: number; open: boolean; first: string; last: string | null }
+export interface OptBtResult {
+  underlying: string; exchange: string; capital: number; range: { from: string; to: string; days: number };
+  stats: { n: number; open: number; ret: number; net: number; gross: number; costs: number; win: number; pf: number | null; avg: number; best: number | null; worst: number | null; mdd: number; avg_held: number | null };
+  series: { t: string[]; equity: number[]; split: number }; trades: OptBtTrade[]; cycles: OptBtCycle[]; costs: { key: string; label: string; amount: number }[];
+  skips: Record<string, number>; eod: string; source: string; notes: string[]; verdict: Verdict; missing_days?: number;
+}
+export interface OptBtProgress { name: string | null; done: number; total: number; running: boolean; eta_s: number; error: string | null }
+export type OptBtAnswer =
+  | { status: "done"; result: OptBtResult; sample?: boolean; note?: string }
+  | { status: "fetching" | "busy"; fetch: OptBtProgress; message?: string; have?: number; need?: number };

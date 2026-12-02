@@ -73,9 +73,10 @@ test("landing: the three spaces with Trade first, alerts, plans, FAQ and markets
   // (R5V-019, R80-001: one listed contract backtests on its own prices (Pro); strike-picking strategies are paper traded only)
   const options = page.locator("#faq details:not(.lp-phone-fold)", { hasText: "Can I backtest options?" });
   await options.locator("summary").click();
-  await expect(options).toContainText("NIFTY, BANKNIFTY, FINNIFTY, MIDCPNIFTY and SENSEX");
-  await expect(options).toContainText("What you can do today is paper trade options");
-  await expect(options).toContainText("One contract at a time");
+  // (changed on purpose, feat109: options structures backtest on the exchanges' end-of-day files)
+  await expect(options).toContainText("end-of-day prices");
+  await expect(options).toContainText("Options can be paper traded too");
+  await expect(options).toContainText("a single listed futures or options contract");
   // the invite rule, in the backend's own numbers (R5V-019: the owner's longer wording was one sentence nobody could follow;
   // unit/seo.test.mjs checks each number against app/invite_rewards.py)
   const invites = page.locator("#faq details:not(.lp-phone-fold)", { hasText: "How do invite rewards work?" });

@@ -13,7 +13,8 @@ const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 test("R80-001: the Pro card and the FAQ say the same about backtesting options", async () => {
   const { FAQ } = await import("../src/content/faq.ts");
   const opt = FAQ.find((f) => f.q === "Can I backtest options?");
-  assert.match(opt.a[0], /^One contract at a time\. On Pro, a notebook can backtest a single listed futures or options contract/);
+  assert.match(opt.a[0], /^Yes, on Pro, on the exchanges' end-of-day prices\. /);
+  assert.match(opt.a[1], /a single listed futures or options contract/);   // (changed on purpose, feat109: options structures backtest on end-of-day files)
   assert.doesNotMatch(opt.a[0], /^No\./);
   const plans = read("src/lib/plans.ts") + read("src/lib/planFeatures.ts");          // LIVE4-020: the full lists are in their own file
   assert.match(plans, /in notebooks, each backtested on its own past prices/);

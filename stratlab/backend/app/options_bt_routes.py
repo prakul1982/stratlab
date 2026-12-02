@@ -123,7 +123,7 @@ def status(profile=Depends(current_profile)):
 
 @router.get("/sample")
 def sample():
-    """One real result, as the page shows it, for everyone: what a Pro backtest gives (the lock shows it on Free and Basic)."""
+    """One worked result on made-up prices, as the page shows it, for everyone: what a Pro backtest gives (the lock shows it on Free and Basic)."""
     try:
         return json.loads(SAMPLE.read_text(encoding="utf-8"))
     except (OSError, ValueError):
