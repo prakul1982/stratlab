@@ -121,6 +121,7 @@ from . import mood_job
 from . import biz_updates, library_seed, shareholders
 from . import positioning
 from . import fo_changes_routes
+from . import options_bt_routes
 from . import closing_auction
 from . import replay_routes, signals_routes
 from . import market_events_routes
@@ -525,6 +526,7 @@ app.include_router(journal_routes.router)     # /trade/journal
 app.include_router(connect_routes.router)     # /connect: statement inbox, Zerodha login, IBKR, EPF/NPS/AIS uploads
 app.include_router(connect_routes.hook_router)  # /inbound/email/<provider>: the mail service's webhook (no sign-in, signed)
 app.include_router(fo_changes_routes.router)  # /trade/fo-changes
+app.include_router(options_bt_routes.router)  # /options/backtest: options backtests on end-of-day prices (Pro)
 app.include_router(replay_routes.router)      # /trade/replay: chart replay practice
 app.include_router(signals_routes.router)     # /trade/signals: forward-testing outside signals
 app.include_router(signals_routes.hook_router)  # /hooks/signal/<token>: the signal webhook (no sign-in)

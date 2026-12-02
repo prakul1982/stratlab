@@ -49,6 +49,8 @@ export const PAGE_GATES: Record<string, Gate> = {
   "/money/rates": { feature: "rates_slab", whole: false },
   "/money/calendar": { feature: "money_reminders", whole: false },
   "/options": { feature: "options", whole: false },
+  // feat109: the backtest of a structure on end-of-day prices is Pro; Free and Basic see one sample result under the lock
+  "/options/backtest": { feature: "options_backtest", whole: false },
   // the filings search: Free searches by company and sees the first 3 results; every result and the filters are Basic
   "/research/search": { feature: "doc_search", whole: false },
 };

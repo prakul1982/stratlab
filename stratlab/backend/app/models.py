@@ -643,6 +643,48 @@ class OptRollReq(OptGreeksReq):
     to_expiry: Optional[str] = Field(None, pattern=r"^\d{4}-\d{2}-\d{2}$")
 
 
+class OptBtEntry(BaseModel):
+    """When an options backtest opens the structure (options/backtest.py): on a weekday, a number of trading days before
+    the expiry, or when a notebook's rules on the underlying's daily candles open a trade."""
+    mode: Literal["weekday", "dte", "signal"] = "dte"
+    weekday: int = Field(3, ge=0, le=4)              # Monday 0 .. Friday 4
+    dte: int = Field(3, ge=1, le=40)                 # trading days before the expiry
+    rules: Optional[Strategy] = None                 # mode "signal": the rules, on daily candles
+    notebook: Optional[str] = Field(None, max_length=60)
+    name: str = Field("", max_length=80)
+
+    @model_validator(mode="after")
+    def _rules(self):
+        if self.mode == "signal":
+            if self.rules is None or not self.rules.entry:
+                raise ValueError("Pick a notebook whose rules have an entry, to enter on its signals.")
+            if self.rules.tf != "1d":
+                raise ValueError("The backtest uses end-of-day prices, so the rules need daily candles.")
+        return self
+
+
+class OptBtExit(BaseModel):
+    hold: int = Field(0, ge=0, le=60)                # the most trading days a trade is held (0: to expiry, or a stop or target)
+
+
+class OptBacktestReq(BaseModel):
+    """An options backtest on the exchange's end-of-day prices: the builder's structure, when to enter, when to exit."""
+    strategy: OptionStrategy
+    entry: OptBtEntry = Field(default_factory=OptBtEntry)
+    exit: OptBtExit = Field(default_factory=OptBtExit)
+    start: str = Field(..., pattern=r"^\d{4}-\d{2}-\d{2}$")
+    end: str = Field(..., pattern=r"^\d{4}-\d{2}-\d{2}$")
+    slip: float = Field(0.5, ge=0, le=10)            # slippage on each leg's fill, % of its premium
+
+    @model_validator(mode="after")
+    def _span(self):
+        if self.strategy.exchange not in ("NFO", "BFO"):
+            raise ValueError("Options backtests cover NSE and BSE options (the exchanges' daily files).")
+        if not self.start < self.end:
+            raise ValueError("The backtest's start has to come before its end.")
+        return self
+
+
 class FastEntry(BaseModel):
     """Live group options: enter on the price as it moves instead of at candle close, and skip poor fills."""
     ticks: bool = False                                  # check entry rules on the forming candle (India, live ticks)

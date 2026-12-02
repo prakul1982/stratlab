@@ -79,9 +79,10 @@ def _candidates(contracts, atm: float, opt: str, quotes: dict) -> list[tuple[flo
     return out
 
 
-def pick(contracts, atm: float, leg, quotes: dict, m: dict | None) -> tuple[float | None, str]:
+def pick(contracts, atm: float, leg, quotes: dict, m: dict | None, option=G.option) -> tuple[float | None, str]:
     """(strike, why) for one leg: why is what the order log shows ("PE 24,300 picked: model delta −0.21, nearest to
-    −0.20"), or why nothing could be picked when the strike is None."""
+    −0.20"), or why nothing could be picked when the strike is None. `option` works out one option's model figures
+    (greeks.option); an options backtest passes one that remembers them, as it picks on the same day's prices many times."""
     rule = getattr(leg, "pick", "offset")
     opt = leg.opt
     sign = 1 if opt == "CE" else -1
@@ -92,7 +93,7 @@ def pick(contracts, atm: float, leg, quotes: dict, m: dict | None) -> tuple[floa
             return None, f"No pricing model yet for the {opt} delta rule (it needs prices at the at-the-money strike)."
         deltas = []
         for k, _ in cands:
-            g = G.option(quotes.get(contracts.key(opt, k)), k, opt, m)
+            g = option(quotes.get(contracts.key(opt, k)), k, opt, m)
             if g.get("iv_from") == "price" and g.get("delta") is not None:
                 deltas.append((k, g["delta"]))
         if not deltas:

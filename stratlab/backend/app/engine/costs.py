@@ -19,6 +19,10 @@ IN_ETF = {"stt_sell": 0.00001, "exchange": 0.0000307, "sebi": 0.000001, "stamp_b
 IN_EQUITY_MIS = {"stt_sell": 0.00025, "exchange": 0.0000307, "sebi": 0.000001, "stamp_buy": 0.00003}   # intraday
 IN_FUTURES = {"stt_sell": 0.0005, "exchange": 0.0000183, "sebi": 0.000001, "stamp_buy": 0.00002}     # STT 0.05% on sells (0.02% before 1 Apr 2026)
 IN_OPTIONS = {"stt_sell": 0.0015, "exchange": 0.0003513, "sebi": 0.000001, "stamp_buy": 0.00003}    # STT 0.15% of premium on sells (0.1% before 1 Apr 2026)
+# STT on an option exercised at expiry: 0.15% of its settlement value (strike to final settlement price, times the units),
+# paid by the holder (Budget 2026, from 1 Apr 2026, as the sale rate); the options backtest charges it on bought options
+# settled in the money (options/backtest.py)
+IN_OPTIONS_EXERCISE = 0.0015
 IN_BSE_OPTIONS = {**IN_OPTIONS, "exchange": 0.000325}   # BSE index options (SENSEX, BANKEX): ₹3,250 a crore of premium
 IN_MCX_OPTIONS = {"stt_sell": 0.0005, "exchange": 0.000418, "sebi": 0.000001, "stamp_buy": 0.00003}   # CTT, not STT
 IN_MCX_FUTURES = {"stt_sell": 0.0001, "exchange": 0.000021, "sebi": 0.000001, "stamp_buy": 0.00002}   # CTT on non-agri sells
