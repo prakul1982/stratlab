@@ -643,8 +643,8 @@ def popular(limit: int = POPULAR, wait: bool = True) -> list[dict]:
     if hit is not None:
         return hit
     if not wait:
-        kept = db.json_value(db.get_setting(POPULAR_KEY), None)
-        if isinstance(kept, list) and kept:
+        kept = db.json_value(db.get_setting(POPULAR_KEY), [])
+        if kept:
             _build_behind()
             return kept[:limit]
     keys = {k: v for k, v in _all_keys().items() if v.get("group") != "promoter"}
@@ -653,7 +653,7 @@ def popular(limit: int = POPULAR, wait: bool = True) -> list[dict]:
     out = out[:limit]
     _cache.set("popular", out, INDEX_TTL)
     try:
-        if out and db.json_value(db.get_setting(POPULAR_KEY), None) != out:
+        if out and db.json_value(db.get_setting(POPULAR_KEY), []) != out:
             db.set_setting(POPULAR_KEY, json.dumps(out))
     except Exception as e:                      # only a head start for the next cold start
         print("holders popular:", str(e)[:120])
