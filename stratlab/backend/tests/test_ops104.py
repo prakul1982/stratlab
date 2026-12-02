@@ -257,3 +257,11 @@ def test_the_mirrors_read_keeps_the_strings_of_unchanged_rows_and_takes_the_memo
     assert all(again[k] is first[k] for k in first if not k.endswith("S2"))      # the same objects: nothing moved
     assert again["stocks:page:IN:S2"] == json.dumps({"i": "changed"})
     db.forget_mirror()
+
+
+def test_admin_memory_names_the_backtest_workers_memory(monkeypatch):
+    from app import compute, memguard
+    monkeypatch.setattr(compute, "workers_mb", lambda: [128.4, 130.1])
+    assert memguard.status()["workers_mb"] == [128.4, 130.1]
+    monkeypatch.undo()
+    assert compute.workers_mb() == [] or all(v > 0 for v in compute.workers_mb())

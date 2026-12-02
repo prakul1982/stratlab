@@ -303,7 +303,10 @@ def heavy_idle(name: str, timeout: float, force_release: bool = True):
 def status() -> dict:
     """Which heavy job has the turn, how many wait, the process's memory and the caches' size (Admin)."""
     from .intel import net
+    from . import compute
     return {"running": TURNS.name, "since": TURNS.since, "waiting": TURNS.waiting(), "rss_mb": rss_mb(),
+            # the backtest workers' own memory, outside this process but in Railway's figure (ops104)
+            "workers_mb": compute.workers_mb(),
             "cache_mb": round(net.cache_bytes() / 1048576, 1), "cache_budget_mb": round(CACHE_BUDGET / 1048576),
             "allocators": allocators()}
 

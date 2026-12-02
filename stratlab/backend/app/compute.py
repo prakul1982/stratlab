@@ -58,6 +58,20 @@ def _reset():
         old.shutdown(wait=False, cancel_futures=True)
 
 
+def workers_mb() -> list[float]:
+    """Each running worker's resident memory in MB (Linux; Admin → /admin/memory): Railway counts it beside the server's own."""
+    with _lock:
+        pids = list(getattr(_pool, "_processes", None) or {}) if _pool is not None else []
+    out = []
+    for pid in pids:
+        try:
+            with open(f"/proc/{pid}/statm") as f:
+                out.append(round(int(f.read().split()[1]) * os.sysconf("SC_PAGE_SIZE") / 1048576, 1))
+        except (OSError, ValueError, IndexError):
+            continue
+    return out
+
+
 def release_idle(now: float | None = None) -> bool:
     """Shut the workers when no backtest has asked for IDLE_AFTER seconds and none runs (called by the memory janitor's round).
     True when it shut them."""
