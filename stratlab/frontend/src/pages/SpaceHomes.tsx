@@ -17,7 +17,7 @@ import { useWatchlist, REGION_NAME, type Region } from "../lib/research";
 import type { LiveRow } from "../lib/types";
 import { unreadLine, unreadSymbols } from "../lib/filingsText";
 import { AsOf, Loading, PanelSkel, VerdictBadge } from "../components/ui";
-import { Card, CardHead, DataTable, Disclosure, FigureTable, PageHeader, Seg, Signed, ScrollList } from "../components/kit";
+import { Card, CardHead, DataTable, Disclosure, EmptyState, FigureTable, PageHeader, Seg, Signed, ScrollList } from "../components/kit";
 import { addDaysIso } from "../lib/mine";
 import { TYPE_NAME, myStockRows, type ActionIn, type CalRow, type ResultIn } from "../lib/calendarRows";
 import { calHref } from "../lib/calendarShow";
@@ -238,8 +238,9 @@ function NextIdea({ count = 3, hideStart = false }: { count?: number; hideStart?
             <span className="k-stack tight space-recent-text">
               <b className="space-recent-name">{n.name}</b>
               <span className="tiny muted">{n.instrument && "symbol" in n.instrument ? `${n.instrument.symbol} · ` : ""}{n.summary?.experiments ?? 0} run{n.summary?.experiments === 1 ? "" : "s"} · {ago(n.updated_at)}</span>
+              {/* LIVE20B-019: the verdict on its own line under the name, so the name has the card's whole width (it was cut to "Momentum…" beside the pill) */}
+              {n.summary?.last_legacy ? <span className="tiny muted">Last run's figures not shown</span> : <span className="space-recent-verdict"><VerdictBadge v={n.summary?.last_verdict} label={n.summary?.last_verdict === "no_edge" && typeof n.summary.last_return === "number" && n.summary.last_return <= -100 ? "Capital lost" : undefined} /></span>}
             </span>
-            {n.summary?.last_legacy ? <span className="tiny muted">Last run's figures not shown</span> : <VerdictBadge v={n.summary?.last_verdict} label={n.summary?.last_verdict === "no_edge" && typeof n.summary.last_return === "number" && n.summary.last_return <= -100 ? "Capital lost" : undefined} />}
           </Link>
         ))}
       </div>
@@ -586,7 +587,7 @@ function MoneyComing() {
       <CardHead title="Coming up" actions={<SeeCalendar to="/money/calendar" />} />
       {v === null ? <PanelSkel label="Reading your money dates" lines={2} />
         : v === "error" ? <p className="small muted">Your money dates couldn't be read just now. <Link className="link" to="/money/calendar">Try the Calendar</Link>.</p>
-        : !next.length ? <p className="small muted">Nothing dated in the next 60 days. Tax due dates show here, and the dates you add: an FD maturing, an EMI, a premium.</p>
+        : !next.length ? <EmptyState title="Nothing dated yet" action={{ label: "Open the calendar", to: "/money/calendar" }}>Nothing in the next 60 days. Tax due dates show here, and the dates you add: an FD maturing, an EMI, a premium.</EmptyState>
         : (
           // three columns: each row stacks on a phone, so its detail is never off the edge (ui-lint R18)
           <DataTable label="Coming up" rows={next} rowKey={(e) => e.id} stack
