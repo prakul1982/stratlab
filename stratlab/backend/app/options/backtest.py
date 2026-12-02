@@ -53,6 +53,7 @@ class Day:
         self._con: dict[str, Contracts] = {}
         self._model: dict[str, dict | None] = {}
         self._opt: dict = {}
+        self._q: dict[str, dict] = {}
 
     def expiries(self) -> list[str]:
         return sorted(e for e in self.exps if e >= self.day)
@@ -88,15 +89,16 @@ class Day:
         return self._con[expiry]
 
     def quotes(self, expiry: str) -> dict:
-        c = self.contracts(expiry)
-        if not c:
-            return {}
-        out = {}
-        for (o, k) in c.by:
-            px = self.price(expiry, o, k)
-            if px:
-                out[c.key(o, k)] = {"ltp": px}
-        return out
+        """The expiry's closes as the strike rules read quotes ({key: {"ltp": close}}), worked out once a day."""
+        if expiry not in self._q:
+            c = self.contracts(expiry)
+            out = {}
+            for (o, k) in (c.by if c else {}):
+                px = self.price(expiry, o, k)
+                if px:
+                    out[c.key(o, k)] = {"ltp": px}
+            self._q[expiry] = out
+        return self._q[expiry]
 
     def atm(self, expiry: str) -> float | None:
         c, f = self.contracts(expiry), self.forward(expiry)
@@ -132,16 +134,46 @@ def monthly_expiries(expiries: list[str]) -> set[str]:
     return set(last.values())
 
 
-def pick_expiry(day: Day, choice: str, monthly: set[str]) -> str | None:
+MOVED_DAYS = 4          # an expiry listed under a day that isn't a trading day, with another this close that is: the same one, moved
+
+
+def expiries_of(days: list[Day]) -> list[str]:
+    """The expiries the files list over the period, without the ones the exchange moved: a contract whose expiry day became a
+    holiday is listed under the new day from then on (NIFTY's June 2023 monthly, 29 Jun listed until 28 Jun was set), so a
+    listed day that isn't a trading day, with another listed expiry within MOVED_DAYS that is, is the same expiry."""
+    listed = sorted({e for d in days for e in d.exps})
+    traded = {d.day for d in days}
+    last = days[-1].day if days else ""
+    out = []
+    for e in listed:
+        if e <= last and e not in traded:
+            de = date.fromisoformat(e)
+            if any(x in traded and abs((date.fromisoformat(x) - de).days) <= MOVED_DAYS for x in listed if x != e):
+                continue
+        out.append(e)
+    return out
+
+
+def follow(expiry: str, day: Day) -> str:
+    """The expiry a position's contracts are listed under on `day`: its own, or the day the exchange moved it to."""
+    if expiry in day.exps or day.day > expiry:
+        return expiry
+    de = date.fromisoformat(expiry)
+    near = [e for e in day.exps if e >= day.day and abs((date.fromisoformat(e) - de).days) <= MOVED_DAYS]
+    return min(near, key=lambda e: abs((date.fromisoformat(e) - de).days)) if near else expiry
+
+
+def pick_expiry(day: Day, choice: str) -> str | None:
     """The expiry an entry on `day` trades: the nearest after the day ("current"), the one after it ("next"), or the
-    nearest month's last expiry ("month"). An expiry on the entry day itself settles at that close, so it is never picked."""
+    month's expiry, the last one the day's file lists in the nearest month ("month"). An expiry on the entry day itself
+    settles at that close, so it is never picked."""
     exps = [e for e in day.expiries() if e > day.day]
     if not exps:
         return None
     if choice == "next":
         return exps[1] if len(exps) > 1 else None
     if choice == "month":
-        return next((e for e in exps if e in monthly), None)
+        return max(e for e in exps if e[:7] == exps[0][:7])
     return exps[0]
 
 
@@ -286,7 +318,7 @@ class Run:
                 return base
             idx = {d: i for i, d in enumerate(names)}
             return {names[idx[d] + self.entry_shift]: None for d in base if 0 <= idx[d] + self.entry_shift < len(names)}
-        exps = sorted({e for d in self.days for e in d.exps})
+        exps = expiries_of(self.days)
         monthly = monthly_expiries(exps)
         anchors = [e for e in exps if (e in monthly if self.s.expiry == "month" else True)]
         return entry_days(names, "dte", dte=max(1, self.entry.dte + self.entry_shift), anchors=anchors)
@@ -297,7 +329,6 @@ class Run:
         s = self.s
         ent = self.entries()
         exits_signal = {b for _, b in self.signal if b}
-        monthly = monthly_expiries(sorted({e for d in self.days for e in d.exps}))
         eq, realized, trades, paths, pos = [], 0.0, [], [], None
         for i, day in enumerate(self.days):
             if pos is not None and day.day > pos["entry_t"]:
@@ -315,7 +346,7 @@ class Run:
                 if self.entry.mode == "dte" and anchor:
                     expiry = anchor if s.expiry != "next" else next((e for e in day.expiries() if e > anchor), None)
                 else:
-                    expiry = pick_expiry(day, s.expiry, monthly)
+                    expiry = pick_expiry(day, s.expiry)
                 if not expiry:
                     self._skip("no expiry to trade")
                 elif self._vix_ok(day.day):
@@ -355,6 +386,9 @@ class Run:
         return sum(_sign(lg["side"]) * (lg["last"] - lg["entry"]) * lg["qty"] for lg in pos["legs"])
 
     def _check_exit(self, pos: dict, day: Day, exits_signal: set) -> tuple[bool, str, float | None]:
+        moved = follow(pos["expiry"], day)
+        if moved != pos["expiry"]:
+            pos["moved_from"], pos["expiry"] = pos.get("moved_from") or pos["expiry"], moved
         if day.day >= pos["expiry"]:
             e = day.exps.get(pos["expiry"]) if day.day == pos["expiry"] else None
             settle = (e or {}).get("settle_under") or (e or {}).get("spot")
@@ -405,7 +439,7 @@ class Run:
                 "lot": pos["lot"], "lot_from": pos["lot_from"], "atm": pos["atm"], "forward": round(pos["fwd"], 2) if pos["fwd"] else None,
                 "premium": round(pos["premium"], 2), "gross": round(gross, 2), "costs": round(costs, 2),
                 "cost_items": {k: round(v, 2) for k, v in items.items()}, "pnl": gross - costs, "why": why,
-                "settle": settle, "_exit_costs": cost_out["total"] + stt_ex}
+                "settle": settle, "moved_from": pos.get("moved_from"), "_exit_costs": cost_out["total"] + stt_ex}
 
     def _open_view(self, pos: dict) -> dict:
         pnl = self._mtm(pos)

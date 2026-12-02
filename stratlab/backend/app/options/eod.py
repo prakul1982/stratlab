@@ -63,6 +63,11 @@ _cache = TTLCache(max_items=120, max_bytes=64 * 1024 * 1024)      # unpacked mon
 _lock = threading.Lock()
 
 
+def forget():
+    """Drop the months read into memory (tests, a store switched under the app)."""
+    _cache.clear()
+
+
 def kind_of(name: str) -> str:
     return "index" if name in INDICES else "stock"
 
@@ -120,7 +125,9 @@ def read_file(text: str, names) -> tuple[str | None, dict[str, dict[str, dict]]]
     if not udiff and "INSTRUMENT" not in col:
         raise ValueError("not an F&O bhavcopy")
     if udiff:
-        c = {k: col.get(v) for k, v in dict(tp="FinInstrmTp", sym="TckrSymb", exp="XpryDt", k="StrkPric", opt="OptnTp",
+        # the actual expiry where the file states one (a contract whose expiry day became a holiday expires the day before)
+        exp_col = "FininstrmActlXpryDt" if "FininstrmActlXpryDt" in col else "XpryDt"
+        c = {k: col.get(v) for k, v in dict(tp="FinInstrmTp", sym="TckrSymb", exp=exp_col, k="StrkPric", opt="OptnTp",
                                                 close="ClsPric", settle="SttlmPric", oi="OpnIntrst", vol="TtlTradgVol",
                                                 lot="NewBrdLotQty", under="UndrlygPric", day="TradDt").items()}
         opts, futs = {"IDO", "STO"}, {"IDF", "STF"}
@@ -143,6 +150,8 @@ def read_file(text: str, names) -> tuple[str | None, dict[str, dict[str, dict]]]
         if tp not in opts and tp not in futs:
             continue
         exp = _day_iso(get(r, "exp"))
+        if not exp and udiff:
+            exp = _day_iso(r[col["XpryDt"]]) if col.get("XpryDt") is not None and col["XpryDt"] < len(r) else None
         if not exp:
             continue
         day = day or _day_iso(get(r, "day"))

@@ -453,6 +453,10 @@ def build(monkeypatch, real_clock: bool = False) -> dict:
     from app import exchange_days, stock_desks
     exchange_days.clear_cache()                 # the stock desks' days another test stored
     monkeypatch.setattr(stock_desks.runner, "pace", 0)
+    from app.options import eod as options_eod
+    from tests import fake_options_eod
+    options_eod.forget()                        # options backtests' kept months another test stored, and their prices from the made-up market
+    monkeypatch.setattr(options_eod, "FETCHER", options_eod.Fetcher(lambda: fake_options_eod.source()))
     from app import auth
     auth._cache.clear()
     auth._rejected.clear()
