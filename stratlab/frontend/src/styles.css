@@ -778,7 +778,7 @@ td.num, .num { font-family: var(--sans); }
 .legal-body { gap: 12px; line-height: 1.65; }
 /* the policy's text in the page's own flow (its gaps the article's); laid out but hidden until the seller's details are in (LIVE3-012) */
 .legal-text { display: contents; }
-.legal-wait > * { visibility: hidden; }
+/* (site115: the words stay on screen while the seller's details come, as the page's HTML drew them: never a blank, so no rule hides .legal-wait) */
 .legal-body .h3 { margin-top: 22px; font: 600 21px/1.25 var(--serif); letter-spacing: -.01em; }
 .legal-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
 .legal-tabs a[aria-current="page"] { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }

@@ -62,14 +62,17 @@ export function bootBody({ heading, summary, faq = false }) {
 
 /** A policy page's whole text as HTML (content/legal.ts, the words the app draws too), so /terms, /privacy, /refunds and
  * /contact read without JavaScript, and still do when the app's files fail to download. */
+const LEGAL_TABS = [["/about", "About StratLab"], ["/terms", "Terms of service"], ["/privacy", "Privacy policy"], ["/refunds", "Cancellation and refunds"], ["/contact", "Contact us"]];   // components/LegalLinks.tsx LEGAL_PAGES (unit/site115 keeps them equal)
 export function legalBody(path, heading) {
   const tok = (t) => t.t === "b" ? `<b>${text(t.s)}</b>` : t.t === "code" ? `<code>${text(t.s)}</code>`
-    : t.t === "mail" ? `<a href="mailto:${attr(t.to)}">${text(t.s)}</a>` : t.t === "link" ? `<a href="${attr(t.to)}">${text(t.s)}</a>` : text(t.s);
+    : t.t === "mail" ? `<a class="link" href="mailto:${attr(t.to)}">${text(t.s)}</a>` : t.t === "link" ? `<a class="link" href="${attr(t.to)}">${text(t.s)}</a>` : text(t.s);
   const html = (s) => inline(s, DEFAULT_BUSINESS).map(tok).join("");
-  const blocks = LEGAL_BLOCKS[path].map((b) => "h" in b ? `<h2>${text(b.h)}</h2>`
+  const blocks = LEGAL_BLOCKS[path].map((b) => "h" in b ? `<h2 class="h3">${text(b.h)}</h2>`
     : "p" in b ? `<p>${html(b.p)}</p>`
     : `<ul>\n${b.ul.filter((li) => typeof li === "string" || DEFAULT_BUSINESS[li.when]).map((li) => `<li>${html(typeof li === "string" ? li : li.text)}</li>`).join("\n")}\n</ul>`);
-  return `<h1>${text(heading)}</h1>\n<p>Last updated ${text(LEGAL_UPDATED[path])}</p>\n${blocks.join("\n")}`;
+  // the page's own tabs and "Last updated" line, as pages/LegalPage.tsx draws them (the same row of links, so the app drawing over it moves nothing)
+  const tabs = `<nav class="legal-tabs" aria-label="Policy pages">${LEGAL_TABS.map(([to, title]) => `<a class="k-pagenav-a" href="${to}"${to === path ? ' aria-current="page"' : ""}>${text(title)}</a>`).join("")}</nav>`;
+  return `${tabs}\n<h1>${text(heading)}</h1>\n<p class="small muted">Last updated ${text(LEGAL_UPDATED[path])}</p>\n${blocks.join("\n")}`;
 }
 
 /** The 404 page's way back: the home page, the company pages and the strategy library (plain links, no script needed). */
@@ -211,8 +214,36 @@ export function plansFrame(template, { heading, summary, after = "" }) {
   return template.replace(block, () => frame).replace(head, () => `${head}\n${early}`);
 }
 
+/** Preload each given built font file (once) in the head. */
+export function preloadFonts(template, fonts = []) {
+  fonts = fonts.filter((f) => !template.includes(`/assets/${f}"`));
+  if (!fonts.length) return template;
+  return template.replace("</head>", () => fonts.map((f) => `<link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/${attr(f)}">\n`).join("") + "</head>");
+}
+
+/** The built file of the Plex 500 face the public header's links use (the first-screen preloads in publicFonts.mjs have the other faces). */
+export const pubFonts = (names) => names.filter((n) => /^ibm-plex-sans-latin-500-normal-[\w-]+\.woff2$/.test(n)).sort();
+
+// ---------- the other public pages' start-up frame (site115, LIVE20B-002) ----------
+// /about, /privacy, /terms, /refunds, /contact, /library, a library strategy and the 404: the page as the app draws it (components/PublicFrame:
+// the same `pub` frame, header, links, Sign in, `pub-main`, the heading as `page-title`), with the app's stylesheet and fonts, so the first paint
+// is the page itself, not a plain stand-in (Georgia and the system font, a 720px column) that the app then replaced after a blank "Loading…".
+const LOGO_40 = MARK_SVG.replace('width="19" height="46"', 'width="16" height="40"').replace(/id="boot-g"/, 'id="pub-g"').replace(/id="boot-r"/, 'id="pub-r"').replace(/url\(#boot-g\)/, "url(#pub-g)").replace(/url\(#boot-r\)/, "url(#pub-r)");
+const PUB_LINKS = [["/library", "Library"], ["/stocks", "Companies"], ["/themes", "Themes"], ["/blog", "Blog"], ["/pricing", "Plans"], ["/about", "About"], ["/contact", "Contact"]];
+export function pubFrame(template, { body, wide = "" }) {
+  const block = /<header class="boot-head">[\s\S]*?<\/header>\n<main>\n<div class="boot[^"]*" data-boot>\n<h1>[^<]*<\/h1>\n<p>[^<]*<\/p>\n(<p class="boot-foot">[\s\S]*?<\/p>)\n<\/div>\n<\/main>/;
+  const b = block.exec(template);
+  if (!b) throw new Error("index.html has no start-up block");
+  const links = PUB_LINKS.map(([to, name]) => `<a href="${to}">${name}</a>`).join("");
+  const head = `<header class="pub-nav" data-boot-head><a href="/" aria-label="StratLab home"><span class="logo logo-40">${LOGO_40}<span class="logo-word"><b>Strat</b>Lab</span></span></a>`
+    + `<nav class="pub-links" aria-label="Site">${links}</nav><details class="lp-menu pub-menu"><summary>Menu</summary><nav aria-label="Site (menu)">${links}</nav></details>`
+    + `<a class="btn outline sm" href="/login">Sign in</a></header>`;
+  const main = `<main id="main" class="pub-main k-page${wide}" data-boot data-readable>\n<article class="legal-body stack">\n${body}\n</article>\n${b[1]}\n</main>`;
+  return template.replace(block, () => `<div class="pub">\n${head}\n${main}\n</div>`);
+}
+
 /** The template (index.html as built) with one page's own tags, and its own heading and words in the plain block. */
-export function pageHtml(template, { title, description, canonical, index, jsonld = "", heading, summary, faq = false, body = "", after = "", readable = !!body, hero = false, login = null, plans = false, fonts = [] }) {
+export function pageHtml(template, { title, description, canonical, index, jsonld = "", heading, summary, faq = false, body = "", after = "", readable = !!body, hero = false, login = null, plans = false, fonts = [], wide = "" }) {
   const swap = (re, to) => {
     if (!re.test(template)) throw new Error(`index.html has no ${re}`);
     template = template.replace(re, () => to);
@@ -235,13 +266,10 @@ export function pageHtml(template, { title, description, canonical, index, jsonl
   if (heading && login) return loginFrame(template, { heading, summary: summary?.length ? summary : [], signup: login === "signup" });
   if (heading && plans) return plansFrame(template, { heading, summary: summary?.length ? summary : [description], after });
   if (heading) {
-    // the page's one heading and its words, where index.html has the home page's (the app replaces the block when it draws)
-    const boot = /(<div class="boot[^"]*" data-boot>\n)<h1>[^<]*<\/h1>\n<p>[^<]*<\/p>/;
-    if (!boot.test(template)) throw new Error(`index.html has no ${boot}`);
-    // the landing's frame while the code downloads (LIVE13B-001, heroFrame) is the home page's alone: another page keeps the plain block
-    template = template.replace(boot, (_, open) => open.replace(/ boot-hero\b/, "")
-      .replace("data-boot>", readable ? "data-boot data-readable>" : "data-boot>")
-      + (body || bootBody({ heading, summary: summary?.length ? summary : [description], faq }) + after));
+    // the page's one heading and its words, in the app's own frame (pubFrame: the same header, fonts and column as the page the app draws)
+    template = preloadFonts(template, fonts);
+    const words = body || bootBody({ heading, summary: summary?.length ? summary : [description], faq }) + after;
+    return pubFrame(template, { body: words.replace("<h1>", wide.includes("lib") ? '<h1 class="k-h1">' : '<h1 class="page-title">'), wide: wide });
   }
   return template;
 }
@@ -254,16 +282,17 @@ export const LIBRARY_LINKS = `\n<ul class="boot-links">\n${LIBRARY_SEEDS.map(([i
 export const HOME_LINKS = `\n<ul class="boot-links">\n${BROWSE_COMPANIES.map(([to, name]) => `<li><a href="${attr(to)}">${text(name)}</a></li>`).join("\n")}\n</ul>`;
 
 /** Every file to write, as [path under dist, html]. The home page replaces index.html itself. */
-export function pageFiles(template, fonts = []) {
+export function pageFiles(template, fonts = [], pub = []) {
   // R15: the ad landing's page, from its own words (content/ad.ts), not the landing page's table
   const files = [...PAGES, AD_PAGE].map((p) => [p.path === "/" ? "index.html" : `${p.path.slice(1)}/index.html`,
     pageHtml(template, { title: p.title, description: p.description, canonical: p.index ? absolute(p.canonical ?? p.path) : null, index: p.index,
       jsonld: p.path === "/" ? homeJsonLd() : p.path === "/faq" ? faqJsonLd() : p.path === "/plans" ? plansJsonLd() : "", heading: p.heading, summary: p.summary,
       body: LEGAL_BLOCKS[p.path] ? legalBody(p.path, p.heading) : "",
       after: p.path === "/library" ? LIBRARY_LINKS : p.path === "/" ? HOME_LINKS : p.path === "/plans" || p.path === "/pricing" ? plansList() : "",
-      faq: p.path === "/faq", hero: p.path === "/", login: p.path === "/login" ? "login" : p.path === "/signup" ? "signup" : null, plans: p.path === "/plans" || p.path === "/pricing", fonts })]);
+      faq: p.path === "/faq", hero: p.path === "/", login: p.path === "/login" ? "login" : p.path === "/signup" ? "signup" : null, plans: p.path === "/plans" || p.path === "/pricing", fonts: p.path === "/" ? fonts : pub,
+      wide: LEGAL_BLOCKS[p.path] ? " legal" : p.path === "/library" ? " lib" : "" })]);
   files.push(["404.html", pageHtml(template, { title: withBrand("Page not found"), description: NOT_FOUND_DESCRIPTION, canonical: null, index: false,
-    heading: "Page not found", summary: [NOT_FOUND_DESCRIPTION], after: NOT_FOUND_LINKS, readable: true })]);
+    heading: "Page not found", summary: [NOT_FOUND_DESCRIPTION], after: NOT_FOUND_LINKS, readable: true, fonts: pub })]);
   return files;
 }
 
@@ -272,11 +301,11 @@ export function pageFiles(template, fonts = []) {
  * ({id: the public library's entry}), the title, description and opening words lead with the verdict's result, the
  * words the page itself shows once it has drawn ("117.1 points behind buy and hold after costs: …"), so a link preview
  * or a crawler that runs no script reads the same (R8V-008). Without an entry, the strategy's own words. */
-export function libraryFiles(template, entries = {}) {
+export function libraryFiles(template, entries = {}, pub = []) {
   return LIBRARY_SEEDS.map(([id, name]) => {
     const p = libraryMeta(id, name, entries[id]);
     return [`${p.path.slice(1)}/index.html`, pageHtml(template, { title: p.title, description: p.description, canonical: absolute(p.path), index: true,
-      heading: p.heading, summary: p.summary })];
+      heading: p.heading, summary: p.summary, fonts: pub, wide: " lib" })];
   });
 }
 
@@ -327,9 +356,10 @@ export function seoPages() {
       const template = readFileSync(join(out, "index.html"), "utf8");
       const entries = await libraryEntries();
       const fonts = heroFonts(readdirSync(join(out, "assets")));
+      const pub = pubFonts(readdirSync(join(out, "assets")));
       const boot = join(out, "boot.js");
       writeFileSync(boot, leanScript(readFileSync(boot, "utf8")));
-      for (const [file, html] of [...pageFiles(template, fonts), ...libraryFiles(template, entries)]) {
+      for (const [file, html] of [...pageFiles(template, fonts, pub), ...libraryFiles(template, entries, pub)]) {
         mkdirSync(dirname(join(out, file)), { recursive: true });
         writeFileSync(join(out, file), html);
       }
