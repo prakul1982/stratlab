@@ -124,6 +124,36 @@ def is_lender(row: dict | None, facts: dict | None) -> bool:
     return row.get("opm") is None and row.get("roce") is None and row.get("roe") is not None
 
 
+PE_CHECK_TIMES = 2.0       # a company's P/E beyond this many times its peers' median is flagged for a manual check (LIVE20-004)
+
+
+def header_figures(row: dict, facts: dict) -> dict:
+    """(acc113, LIVE20-027) the "this company" row from the same figure set as the page's header (the stored page's facts, which the header
+    reads), never the screens' index row from another close: NVDA's header said $3.78T and a P/E of 19.8, its peers row $3.66T and 19.2;
+    JPM's 3-year sales growth +12.3% in the row against +3.4% in the header. A figure the page doesn't have leaves the row's own."""
+    from . import stock_pages
+    out = dict(row)
+    cap, pe = stock_pages.shown_cap(facts), stock_pages.shown_pe(facts)
+    g = (facts.get("growth") or {}).get("sales_cagr_3y") if isinstance(facts.get("growth"), dict) else None
+    if cap is not None:
+        out["market_cap"] = cap
+    if "pe" in facts:
+        out["pe"] = _r(pe) if pe is not None else None
+    if _num(g) is not None:
+        out["sales_growth"] = _r(g)
+    return out
+
+
+def pe_check(row: dict | None, median: dict | None) -> dict | None:
+    """(acc113, LIVE20-004) a P/E above PE_CHECK_TIMES the peers' median (from at least three peers) carries `pe_check`: the figure is
+    shown as it is, with a note that it needs a manual check (a share count or a class of shares left out gives such a P/E)."""
+    if not row or not median or (median.get("pe_n") or 0) < 3 or not median.get("pe") or not row.get("pe"):
+        return row
+    if row["pe"] > PE_CHECK_TIMES * median["pe"]:
+        return {**row, "pe_check": f"P/E is more than {PE_CHECK_TIMES:g} times the peers' median ({median['pe']:g}): check the figures by hand"}
+    return row
+
+
 def peer_set(rows: list[dict], symbol: str) -> tuple[dict | None, list[dict], str]:
     """(the company's own index row, its peers nearest first, the set's basis "industry" | "sector" | "none"). Peers share its
     industry (its sector when the industry has fewer than PEERS_WIDEN others), its market and, for a US company, its kind of
@@ -201,11 +231,15 @@ def peers_view(region: str, symbol: str, rows: list[dict], facts: dict | None, s
     own, peers, basis = peer_set(rows, symbol)
     lender = is_lender(own, facts)
     all_rows = [peer_row(r, lender) for r in peers]
+    own_row = peer_row(own, lender, own=True) if own else None
+    if own_row and isinstance(facts, dict) and facts:
+        own_row = header_figures(own_row, facts)
+    own_row = pe_check(own_row, median_row(all_rows) if all_rows else None)
     shown = all_rows if see["full"] else all_rows[:PEERS_FREE]
     hidden = len(all_rows) - len(shown)
     out = {"symbol": symbol, "region": region, "basis": basis, "basis_words": BASIS_WORDS[basis], "lender": lender,
            "return_label": "ROE" if lender else "ROCE", "unit": "₹ crore" if region == "IN" else "$ million",
-           "own": peer_row(own, lender, own=True) if own else None, "rows": shown, "total": len(all_rows),
+           "own": own_row, "rows": shown, "total": len(all_rows),
            "median": median_row(shown) if shown else None, "can_sort": see["full"], "can_export": see["export"], "as_of": as_of,
            "locked": None, "export_locked": None}
     if hidden > 0:

@@ -39,6 +39,7 @@ from zoneinfo import ZoneInfo
 from . import blog, db, instrument_kinds, memguard, sector_members, site_pages, universes
 from .branding import public_text
 from .config import settings
+from .data_rules import stale_quarter
 from .intel.net import TTLCache
 from .titles import page_title
 
@@ -119,6 +120,9 @@ PRE_REVENUE_MAX = 20_000.0     # $ million: a company with under $10 million of 
 # a US market value under a year's profit (a P/E under 1) is a share count far too low, not a company (R10C: AYR's 17,840
 # shares at $100 gave $1.8 million against $178 million of profit, a P/E of 0.0 and a dividend yield of 3,519%)
 PE_MIN_US = 1.0
+PB_MAX_BANK = 8.0              # (acc113, LIVE20-005) a bank or lender at more than 8 times its book, any other company at more than 30 times: a value that cannot be right
+PB_MAX = 30.0
+PE_VS_FY = 2.5                 # (acc113, LIVE20-019) a P/E more than this many times off the market value over the latest year's profit
 YIELD_MAX = 50.0               # a dividend yield above this (%) is a share count or dividend error: n/a, never ranked
 # what the price source calls something that trades but isn't a company's stock
 FUND_TYPES = {"ETF": "an exchange-traded product (an ETF or ETN)", "MUTUALFUND": "a fund", "INDEX": "an index",
@@ -871,6 +875,22 @@ def fit_to_exchange_range(bars: list[dict], row, report_day: str | None, through
     return out if out is not None else bars
 
 
+FLAT_SESSIONS = 5              # (acc113, LIVE20-005) this many closed sessions in a row with no trade or open = high = low = close: a stale price
+
+
+def flat_sessions(bars: list[dict]) -> int:
+    """How many of the latest closed sessions in a row show no trade: no volume, or open, high, low and close all the same price (a thin
+    OTC share's standing quote, WBHC's $6.83 bn of deck value on a flat candle). 0 when the last session traded."""
+    n = 0
+    for b in reversed(bars or []):
+        o, h, l_, c = (_num(b.get(k)) for k in ("o", "h", "l", "c"))
+        if c is not None and o == h == l_ == c:
+            n += 1
+        else:
+            break
+    return n
+
+
 def price_facts(bars: list[dict], region: str | None = None, now: datetime | None = None) -> dict:
     """The last close, its date and the range over the last 365 days of daily candles. With `region`, only closed
     sessions count (see closed_bars), so the price is the close of the day it's dated."""
@@ -879,7 +899,8 @@ def price_facts(bars: list[dict], region: str | None = None, now: datetime | Non
         return {}
     low, high = year_low_high(bars)
     out = {"price": _num(bars[-1].get("c")), "price_at": str(bars[-1].get("t") or "")[:10], "price_basis": "close",
-           "high52": high, "low52": low, "price_official": bool(bars[-1].get("official"))}
+           "high52": high, "low52": low, "price_official": bool(bars[-1].get("official")),
+           "price_flat": flat_sessions(bars)}
     # a share listed within the year: its range is since its first day of trading, and the page says so (RC1-007: ZETWERK's
     # "1-year range" two days after listing)
     try:
@@ -926,7 +947,7 @@ def with_new_close(f: dict, bars: list[dict], analyse=None) -> dict:
     same_day_close = not is_close(f) and str(new.get("price_at") or "") == str(f.get("price_at") or "")
     if not new_p or new_p <= 0 or not (newer or same_day_close):
         return f
-    out = {**f, **{k: new[k] for k in ("price", "price_at", "price_basis", "high52", "low52", "price_official") if new.get(k) is not None}}
+    out = {**f, **{k: new[k] for k in ("price", "price_at", "price_basis", "high52", "low52", "price_official", "price_flat") if new.get(k) is not None}}
     if old_p and old_p > 0 and can_reprice(old_p, new_p, f.get("region") or "IN", f.get("symbol"), f.get("price_at")):
         k = new_p / old_p
         for key in ("market_cap", "pe"):
@@ -1087,6 +1108,12 @@ def cap_problem(f: dict | None) -> str | None:
         return "depositary share ratio unknown"
     if cap > CAP_CEILING.get(region, float("inf")):
         return "above any company's value"
+    # (acc113, LIVE20-005) a value off a price that has not traded, or off a book value no company trades at: left out, never totalled
+    if (_num(f.get("price_flat")) or 0) >= FLAT_SESSIONS:
+        return "price has not traded"
+    pb = _num(f.get("pb"))
+    if pb is not None and pb > (PB_MAX_BANK if f.get("bank") else PB_MAX):
+        return "price to book out of range"
     if region == "US" and foreign_filer(f):
         if _num(f.get("v")) is not None and f["v"] < ADR_CHECKED and not str(f.get("unit") or "$").startswith("$"):
             return "not checked for depositary shares"
@@ -1407,9 +1434,40 @@ def shown_pe(f: dict | None):
     """The P/E to show: None for a loss, a P/E above PE_MAX, a market value that fails a check, earnings from a year
     that ended more than about 15 months before the price (pe_stale), or an Indian P/E far off the profit (pe_off_profit)."""
     pe = _num((f or {}).get("pe"))
-    if pe is None or pe <= 0 or pe > PE_MAX or cap_problem(f) or pe_stale(f) or pe_off_profit(f, pe):
+    if pe is None or pe <= 0 or pe > PE_MAX or cap_problem(f) or pe_stale(f) or pe_off_profit(f, pe) or pe_problem(f, pe):
         return None
     return pe
+
+
+def pe_problem(f: dict | None, pe: float | None = None) -> str | None:
+    """(acc113, LIVE20-019) why a positive P/E doesn't fit the company's own latest full year: that year is a loss (JSW Cement, Kesoram,
+    ideaForge, Centum: a P/E on four quarters beside a year of losses), or the P/E is more than PE_VS_FY times off the market value over
+    that year's profit (a gain-driven P/E: LTC 4.3, NHI, CoreCivic). Such a P/E is flagged and kept out of every median and ranking
+    (shown_pe is None). None when it fits, or when the year's profit is in another unit than the market value."""
+    f = f or {}
+    pe = pe if pe is not None else _num(f.get("pe"))
+    if not pe or pe <= 0:
+        return None
+    cut = str(f.get("demerger_on") or "")[:10]
+    end = pe_period(f)[1] or figures_end(f)
+    if cut and end:
+        try:
+            # earnings of a twelve months that began before the demerger or spin-off are the whole company's, the price is the rest's (LIVE20-007)
+            if date.fromisoformat(cut) > date.fromisoformat(end) - timedelta(days=365):
+                return "earnings from before a demerger or spin-off"
+        except ValueError:
+            pass
+    years = [y for y in f.get("years") or [] if isinstance(y, dict) and str(y.get("year") or "").strip().upper() != "TTM"]
+    fy = _num(years[-1].get("profit")) if years else None
+    if fy is None:
+        return None
+    if fy < 0:
+        return "full-year loss"
+    cap = _num(f.get("market_cap"))
+    unit, cap_unit = str(f.get("unit") or ""), str(f.get("market_cap_unit") or "")
+    if cap and fy > 0 and unit and unit == cap_unit and not 1 / PE_VS_FY <= pe / (cap / fy) <= PE_VS_FY:
+        return "far from market value over the year's profit"
+    return None
 
 
 def shown_yield(f: dict | None):
@@ -1510,7 +1568,9 @@ def lender_figures(p: dict) -> dict | None:
     for key, label in (("gnpa", "gross npa"), ("nnpa", "net npa")):
         vals = _row_of(qt, label)
         at = next((i for i in range(min(len(vals), len(qcols)) - 1, -1, -1) if _num(vals[i]) is not None), None)
-        if at is not None:
+        if at is not None and stale_quarter(qcols, at):
+            out["npa_stale"] = qcols[at]          # (acc113, LIVE20-008) older than two reported quarters: not shown, the date kept
+        elif at is not None:
             out[key], out["npa_of"] = round(_num(vals[at]), 2), qcols[at]
     pl, bal = p.get("pl") or {}, p.get("balance") or {}
     cols = [str(c).strip() for c in pl.get("cols") or []]
@@ -1594,7 +1654,7 @@ def facts(region: str, symbol: str, p: dict, nums: dict, snap: dict, trend: dict
     return {
         "v": FACTS_VERSION, **{k: checks[k] for k in ("sales_usd", "cap_unverified", "not_company", "divs_paid", "pe_basis", "pe_end", "eps",
                                                       "foreign", "profit_usd", "annual_unread", "annual_filed", "annual_form", "no_numbers", "cap_why",
-                                                      "type_unread", "eps_q", "no_interest", "pe_oneoff", "revenue_basis", "registrant", "cap_rule")
+                                                      "type_unread", "eps_q", "no_interest", "pe_oneoff", "revenue_basis", "registrant", "cap_rule", "demerger_on")
                                if checks.get(k) is not None},
         "region": region, "symbol": symbol, "name": name, "exchange": exchange,
         "industry": _dedupe(public_text(str(x)) for x in (p.get("industry_path") or []) if x)[:4],
@@ -1603,7 +1663,7 @@ def facts(region: str, symbol: str, p: dict, nums: dict, snap: dict, trend: dict
         **({"report_currency": p["currency"], "fx": p["fx"]} if p.get("currency") and p.get("currency") not in ("USD", "INR") and p.get("fx") else
            {"report_currency": p["currency"]} if p.get("currency") and p.get("currency") not in ("USD", "INR") else {}),
         "price": prices.get("price"), "price_at": prices.get("price_at"),
-        "price_basis": prices.get("price_basis"),
+        "price_basis": prices.get("price_basis"), **({"price_flat": prices["price_flat"]} if prices.get("price_flat") else {}),
         "high52": prices.get("high52") or snap.get("high52"), "low52": prices.get("low52") or snap.get("low52"),
         **({"range_whole": True} if whole_range else {}),
         **({"range_since": prices["range_since"]} if prices.get("range_since") else {}),

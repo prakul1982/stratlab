@@ -9,6 +9,7 @@ import time
 from datetime import date, datetime, timedelta, timezone
 
 from . import db
+from .data_rules import capex_plausible
 from .ai_providers import AIError, complete, extract_json, salvage_items
 from .docs import pdf_links, quote_found, ranked_windows, windows
 from .intel.filings import file_words as _file_words, is_call, ist_now
@@ -203,6 +204,11 @@ def numbers(p: dict) -> dict:
             capex = (fa[i] - fa[i - 1]) + d_cwip + d_dep
             if capex < 0:     # assets sold, written down or reclassified that year: the estimate means nothing
                 capex, cut = None, True
+        # (acc113, LIVE20-023) a year's capex, reported or estimated, beside the same year's depreciation: under a quarter of it (RELIANCE's
+        # Mar 2019 ₹7,864 cr against about ₹20,000 cr of depreciation: the fixed-asset line read from a part of the cash flow) is no capex
+        # figure; the year shows none and says so (capex_cut), and no free cash flow is made from it
+        if capex is not None and not bank and not capex_plausible(capex, dep[i] if i < len(dep) else None):
+            capex, cut = None, True
         s = sales[i] if i < len(sales) else None
         c = cfo[i] if cfo else None
         pr = profit[i] if i < len(profit) else None

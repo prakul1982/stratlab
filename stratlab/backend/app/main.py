@@ -5223,6 +5223,16 @@ def stock_page_facts(region: str, co: dict) -> dict | None:
                     checks["profit_usd"] = sec.basis_profit(p, basis["basis"])
             if pe and pe > 0:
                 checks["eps"] = round(close / pe, 4)
+    # (acc113, LIVE20-007) the latest demerger or spin-off the company's corporate actions record: no ratio is made across it
+    try:
+        from .corp_actions import actions_for
+        today_ = datetime.now(timezone.utc).date().isoformat()
+        cut = max((str(a.get("ex_date") or "")[:10] for a in actions_for(region, sym, None, fetch=False)
+                   if isinstance(a, dict) and a.get("kind") == "demerger" and str(a.get("ex_date") or "")[:10] <= today_), default="")
+        if cut:
+            checks["demerger_on"] = cut
+    except Exception:
+        pass
     nums = deepdive.numbers(p)
     # a share listed within the year: its balance sheet predates the issue, so the source's share count stands (LIVE2-025)
     snap = screener_summary(p, (prices or {}).get("range_since") if region == "IN" else None)
