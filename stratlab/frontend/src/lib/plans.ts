@@ -22,7 +22,7 @@ export const ADS: Record<PlanId, string> = { free: "After you allow them", basic
 export const NUMBERS: [keyof Limits, string][] = [["backtests_per_month", "Backtests a month, each with a verdict"], ["ai_builds_per_month", "AI strategy builds a month"],
   ["live_limit", "Paper trading sessions at a time"], ["group_size", "Instruments in a group test"], ["deepdives_per_month", "Company deep dives a month"],
   ["decks_per_month", "Slide decks a month, of a company or a theme (its PDF and PowerPoint are one deck)"], ["themes_per_month", "New themes mapped a month"], ["stock_alerts", "Stock alerts on at a time"], ["screens", "Saved screens"], ["holdings", "Holdings kept"],
-  ["mf_schemes", "Mutual fund schemes kept"], ["networth_items", "Net worth entries"], ["journal_trades", "Trades the journal keeps"],
+  ["mf_schemes", "Mutual fund schemes kept"], ["networth_items", "Net worth entries"], ["journal_trades", "Trades the journal keeps"], ["family_members", "Family members (their holdings, funds, net worth and tax kept apart)"],
   ["watchlists", "Market Watch lists (the first is your Research watchlist)"], ["watchlist_symbols", "Symbols in one Market Watch list"],
   ["chart_saves", "Charts that keep your drawings and indicators"], ["chart_indicators", "Indicators on one chart"],
   ["ai_reads_per_day", "Fresh AI reads a day, refreshes included (Free has no refreshes; reads already written, and the market mood, never count)"]];

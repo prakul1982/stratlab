@@ -7,6 +7,7 @@ import { Copy, Trash } from "../../components/Icons";
 import { track } from "../../lib/analytics";
 import { Earlier } from "../../components/Earlier";
 import { Card, CardHead, CheckField, ChipSet, ConfirmDialog, DateField, EmptyState, ErrorState, Field, FormActions, FormGrid, PageHeader, PlanNote, ScrollList, Seg, Select, Skeleton } from "../../components/kit";
+import { MemberScope, useActiveMember } from "../../components/MemberScope";
 
 /* /money/calendar: tax due dates, results and dividends for your holdings and watchlist, plus your own dates, as a list
  * or a month, with a private link for any calendar app and reminders. Built from the kit (components/kit). */
@@ -123,8 +124,9 @@ function Month({ y, m, events, today, picked, onPick }: { y: number; m: number; 
 }
 
 /** cal94: one filter of the one Calendar (its row of filters is `top`, under the title; `eyebrow` names the space it was opened in). */
-export function MoneyCalendarPage({ top, eyebrow = "Money · Calendar" }: { top?: ReactNode; eyebrow?: string } = {}) {
+function MoneyCalendarPageInner({ top, eyebrow = "Money · Calendar" }: { top?: ReactNode; eyebrow?: string } = {}) {
   const { fail, notify } = useApp();
+  const acting = useActiveMember();
   const [mode, setMode] = useState<"list" | "month">(() => { try { return localStorage.getItem("stratlab.moneycal.mode") === "month" ? "month" : "list"; } catch { return "list"; } });
   const [cats, setCats] = useState<Cat[]>(["tax", "holdings", "money", "custom", "market"]);
   const [view, setView] = useState<View | null>(null);
@@ -314,7 +316,7 @@ export function MoneyCalendarPage({ top, eyebrow = "Money · Calendar" }: { top?
           </Earlier>
         </Card>
 
-      <div className="k-two mc-grid">
+      {acting === "me" && <div className="k-two mc-grid">
           <Card label="Calendar feed">
             <CardHead title="In your calendar app" info="The link works without signing in, so treat it like a password. Make a new one if it's been shared, or turn it off. Calendar apps check it every few hours." />
             <p className="k-small k-muted">A private link with these dates for the past month and the next year. In Google Calendar: Other calendars, then From URL. On an iPhone or Mac: add a calendar subscription.</p>
@@ -357,7 +359,7 @@ export function MoneyCalendarPage({ top, eyebrow = "Money · Calendar" }: { top?
               </FormGrid>
             )}
           </Card>
-      </div>
+      </div>}
 
       <section className="k-stack">
         {view.notes.length > 0 && <ul className="k-list muted">{view.notes.map((n, i) => <li key={i}>{n}</li>)}</ul>}
@@ -373,4 +375,9 @@ export function MoneyCalendarPage({ top, eyebrow = "Money · Calendar" }: { top?
       {ask && <ConfirmDialog title={ask.title} confirmLabel={ask.label} onConfirm={() => void confirm()} onClose={() => setAsk(null)} busy={busy}>{ask.body}</ConfirmDialog>}
     </div>
   );
+}
+
+/** feat111: the member switcher on top, the page below drawn again for the person picked. */
+export function MoneyCalendarPage(props: Parameters<typeof MoneyCalendarPageInner>[0]) {
+  return <MemberScope><MoneyCalendarPageInner {...props} /></MemberScope>;
 }

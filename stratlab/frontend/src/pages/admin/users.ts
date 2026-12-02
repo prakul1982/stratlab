@@ -6,7 +6,7 @@ import type { Plan } from "./AdminContext";
 
 export interface UserRow {
   id: string; email: string | null; created_at: string | null; plan: Plan; plan_set: string; plan_status: string | null;
-  plan_until: string | null; cancel_at_period_end?: boolean; paying: boolean; experiments: number; ai_builds: number; referrals?: number; free_months?: number;
+  plan_until: string | null; cancel_at_period_end?: boolean; paying: boolean; experiments: number; ai_builds: number; referrals?: number; free_months?: number; /** a count only: no member's name or PAN reaches Admin (feat111) */ family_members?: number;
   /** a test account (DJ-001), the last sign-in, and the later of it and the last experiment or AI build (DJ-009) */
   test?: boolean; last_sign_in?: string | null; last_active?: string | null; sign_ins_unread?: boolean;
 }

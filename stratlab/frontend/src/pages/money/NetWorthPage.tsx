@@ -15,6 +15,7 @@ import { track } from "../../lib/analytics";
 import { scrollBehavior } from "../../lib/motion";
 import { Card, CardHead, ChartFrame, ConfirmDialog, DateField, DataTable, Delta, EmptyState, ErrorState, FactTable, Field, FormActions, FormGrid, Notice, Notes, PageHeader, PlanNote, Select, ShareTable, Skeleton, TilePicker, useRange, type Column, type TileGroup } from "../../components/kit";
 import { download as saveFile } from "../../lib/share";
+import { MemberScope } from "../../components/MemberScope";
 
 /* /money/net-worth: what you own minus what you owe: stocks from My Holdings, plus the deposits, provident funds, gold,
  * property and loans added here, each with how it is worked out and its date. Built from the kit (components/kit). */
@@ -299,7 +300,7 @@ function PrepayBox({ loan, onClose }: { loan: Row; onClose: () => void }) {
   );
 }
 
-export function NetWorthPage() {
+function NetWorthPageInner() {
   const { fail, notify, me } = useApp();
   const [view, setView] = useState<View | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -661,4 +662,9 @@ export function NetWorthPage() {
       {ask && <ConfirmDialog title={ask.title} confirmLabel={ask.label} busy={busy} onConfirm={() => void confirm()} onClose={() => setAsk(null)}>{ask.body}</ConfirmDialog>}
     </div>
   );
+}
+
+/** feat111: the member switcher on top, the page below drawn again for the person picked. */
+export function NetWorthPage() {
+  return <MemberScope family><NetWorthPageInner /></MemberScope>;
 }

@@ -211,7 +211,7 @@ def _resolve(profile: dict, x_member: str | None, allow_family: bool) -> dict:
     uid = profile["id"]
     if mid.lower() == "family":
         if not allow_family:
-            _bad(400, "one_person", "This is kept for one person at a time (tax is per PAN and is never added up). Pick a person.")
+            _bad(400, "one_person", "Whole family is a read-only total, and tax is kept per person (by PAN), never added up. Pick one person.")
         if not active_ids(uid, profile["_plan"]):
             _bad(402, "family_limit", "Whole family needs at least one family member on your plan.")
         return {**profile, "id": scoped(uid, ALL), "account_id": uid, "member_id": ALL, "member_name": "Whole family"}

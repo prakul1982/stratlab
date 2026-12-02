@@ -21,6 +21,7 @@ import { orList } from "../lib/brokers";
 import { BrokerGuide } from "../components/BrokerGuide";
 import { SourceChip } from "../components/kit/SourceChip";
 import { dayLabel, dollarRate, editChange, importedLine, oldPart, pnlLabel, priceNote, syncedNote, type Change, type Closes, type HoldingSource, type Mkt } from "../lib/holdingsEdit";
+import { MemberScope } from "../components/MemberScope";
 
 /* /holdings: the stocks you hold, valued at today's prices: each one's value, gain or loss, trend and filings, the sector
  * mix, dividends and corporate actions, from a broker file or typed in. Facts, not advice. Built from the kit
@@ -84,7 +85,7 @@ function FilingsCell({ f, allowed, plan }: { f?: Facts; allowed: boolean; plan?:
 const QTY: Limits = { min: 0, above: true, max: 1e9 };
 const AVG: Limits = { min: 0, max: 1e8, optional: true };
 
-export function HoldingsPage() {
+function HoldingsPageInner() {
   const phone = usePhone();
   const { fail, notify, markets } = useApp();
   const [view, setView] = useState<View | null>(null);
@@ -630,4 +631,9 @@ function EditHolding({ row, busy, onClose, onSave, onRemove, fallback }: {
       </FormGrid>
     </Modal>
   );
+}
+
+/** feat111: the member switcher on top, the page below drawn again for the person picked. */
+export function HoldingsPage() {
+  return <MemberScope family><HoldingsPageInner /></MemberScope>;
 }

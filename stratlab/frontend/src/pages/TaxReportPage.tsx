@@ -15,6 +15,7 @@ import { fyLink, movedYearNote, openFy, yearHasTrades } from "../lib/fy";
 import { useAskedFy } from "../lib/useFy";
 import { gainLabel, usSharesNote } from "../lib/usGains";
 import { download as saveFile } from "../lib/share";
+import { MemberScope } from "../components/MemberScope";
 
 /* /tax-report: capital gains on shares and funds from the tradebooks you upload, matched first in, first out, with the
  * exemption and set-off, F&O and intraday kept apart, and the year's total tax estimate. Estimates, never advice.
@@ -131,7 +132,7 @@ function keepTaxHold(v: { head: boolean; pill: boolean }) {
   try { localStorage.setItem(HOLD_KEY, JSON.stringify(v)); } catch { /* a private window: the place is held next time too */ }
 }
 
-export function TaxReportPage() {
+function TaxReportPageInner() {
   const { fail, notify, me } = useApp();
   // FREE-TIER: the report on screen is for everyone; its CSV and PDF downloads are Basic's (a Free account in its grace still has them)
   const canExport = me?.plan_info?.features?.tax_export !== false;
@@ -755,4 +756,9 @@ function FmvRow({ symbol, id, fmv, onSave }: { symbol: string; id: string; fmv?:
       </FormGrid>
     </div>
   );
+}
+
+/** feat111: the member switcher on top, the page below drawn again for the person picked. */
+export function TaxReportPage() {
+  return <MemberScope><TaxReportPageInner /></MemberScope>;
 }
