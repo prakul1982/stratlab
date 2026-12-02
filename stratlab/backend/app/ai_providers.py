@@ -118,6 +118,9 @@ def plan(task: str = "quick", need_tokens: int = 0, bulk: bool | None = None) ->
     """(provider, model) in the order a request for this job would ask them right now. `bulk` (default: inside a
     bulk() block) is a background job: Claude Haiku only, never Sonnet."""
     names, fixed = _names(task)
+    only_ = _only.get()
+    if only_:
+        names = [n for n in names if n == only_]        # fill107: the owner's "Fill the site" run asks Claude alone
     bulk = _bulk.get() if bulk is None else bulk
     pairs = R.route(task, names, need_tokens, fixed, bulk)
     if fixed:
@@ -185,6 +188,21 @@ _asking_again: contextvars.ContextVar[bool] = contextvars.ContextVar("asking_aga
 
 _from_cache: contextvars.ContextVar[bool] = contextvars.ContextVar("answer_from_cache", default=False)
 _bulk: contextvars.ContextVar[bool] = contextvars.ContextVar("ai_bulk", default=False)
+
+
+_only: contextvars.ContextVar[str] = contextvars.ContextVar("ai_only", default="")
+
+
+@contextlib.contextmanager
+def only(provider: str):
+    """Inside the block every complete() asks this one provider and no other (fill107: the owner's one-time "Fill the site" run spends
+    Claude's monthly credit, never the free providers' quota that people's own requests fall back on). Outside it nothing changes: the
+    routing and its fallback order are the same for everyone else."""
+    tok = _only.set(provider)
+    try:
+        yield
+    finally:
+        _only.reset(tok)
 
 
 @contextlib.contextmanager

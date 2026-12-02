@@ -748,15 +748,7 @@ def company_ai(region: str, symbol: str, refresh: bool = False, background: bool
     pro = key[2]
 
     def build():
-        # the same figures as the page (its dividend yield) and the results calendar, so the read can tell a
-        # filed quarter from one still to come (R6O-001)
-        c = page_figures(r, source_call(lambda: hub.company(r, s)))
-        try:
-            from .. import results as results_calendar
-            c = {**c, "results_calendar": results_calendar.lookup(r, c["symbol"])}
-        except Exception:
-            pass
-        return A.company(c, _ai, pro, company_key_facts(r, c))
+        return build_company_read(r, s, pro)
     # R19: one read per company, kept for everyone until someone presses Refresh (owner, 7 Nov: no automatic re-reads)
     counted = refresh or ai_auto_counts(profile)
     if background and not refresh and not A.peek("company", key):
@@ -787,6 +779,31 @@ def company_ai(region: str, symbol: str, refresh: bool = False, background: bool
             return ok({"unavailable": True, "code": d["code"], "message": d.get("message") or "No AI read right now."})
         raise
     return ok(A.clean_company(read))
+
+
+def build_company_read(r: str, s: str, pro: bool) -> dict:
+    """A company's AI read, written now: the same figures as the page (its dividend yield) and the results calendar, so the read can tell
+    a filed quarter from one still to come (R6O-001). The page's own read and the owner's "Fill the site" run (fill107) both write it here."""
+    c = page_figures(r, source_call(lambda: hub.company(r, s)))
+    try:
+        from .. import results as results_calendar
+        c = {**c, "results_calendar": results_calendar.lookup(r, c["symbol"])}
+    except Exception:
+        pass
+    return A.company(c, _ai, pro, company_key_facts(r, c))
+
+
+def write_company_read(r: str, s: str) -> dict:
+    """fill107: write a company's shared read (the one Basic and Pro readers get, and Free readers too: company_read_key) and keep it for
+    everyone, as a Refresh would, without counting against anyone's day. Two writes of the same company at once (a visitor's page and the
+    run) wait for each other: one read, written once."""
+    key = (r, s, True)
+    k = repr(("company", key))
+    with _building_lock:
+        one = _building.setdefault(k, threading.Lock())
+    with one:
+        out, _ = A.cached("company", key, 12 * 3600, True, lambda: build_company_read(r, s, True))
+    return out
 
 
 def page_now(r: str, s: str) -> dict | None:
@@ -1136,6 +1153,14 @@ def listed_once(r: str, out: dict, name: str) -> dict:
                                    for v in out.get("value_chain") or []]}
 
 
+def theme_intro_of(r: str, name: str | None, payload: dict) -> dict:
+    """fill107: {"intro": the theme's checked plain-English intro} when one is kept for its map as it is; {} otherwise (the page shows
+    the map's own summary)."""
+    from .. import theme_intro
+    text = theme_intro.current(r, name or "", payload)
+    return {"intro": text} if text else {}
+
+
 @router.get("/sector")
 def sector(q: str, region: str = "IN", refresh: bool = False, profile=Depends(current_profile)):
     """A theme's read. R19: from the theme library when it holds this theme (however it's written), at once and for everyone; worked
@@ -1155,13 +1180,13 @@ def sector(q: str, region: str = "IN", refresh: bool = False, profile=Depends(cu
         old = theme_library.older(r, q)
         if old is not None:
             from . import theme_recheck
-            return ok({**sector_served(r, old["payload"]),
+            return ok({**sector_served(r, old["payload"]), **theme_intro_of(r, old.get("name"), old["payload"]),
                        "older": {"at": computed._iso(old["at"]) if old.get("at") else None, "rechecking": theme_recheck.ask(r, old["name"])}})
     if hit is not None:
         # r69e (LIVE13A-003: "Last updated 7 Nov" beside "checked on 18 Nov"): the read says when it was checked, beside when its map was made
         checked_at = {"checked_at": computed._iso(hit["at"]) if hit.get("at") else None}
         if not refresh:
-            return ok({**listed_once(r, sector_served(r, hit["payload"]), hit["name"]), **checked_at})
+            return ok({**listed_once(r, sector_served(r, hit["payload"]), hit["name"]), **checked_at, **theme_intro_of(r, hit["name"], hit["payload"])})
         state = computed.refresh_gate(profile, "theme", hit["at"])
         if state != "go":
             return ok({**listed_once(r, sector_served(r, hit["payload"]), hit["name"]), **checked_at, "refresh_state": state})
