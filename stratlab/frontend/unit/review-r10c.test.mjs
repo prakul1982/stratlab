@@ -9,10 +9,10 @@ register("data:text/javascript," + encodeURIComponent(`export async function res
 const { metricText, screenCap, screenNum, usdAmount } = await import("../src/lib/researchFormat.ts");
 
 test("a negative per-share amount has its sign in front of the currency, as a true minus", () => {
-  assert.equal(metricText({ label: "EPS TTM", value: -1.2, unit: "money" }, "USD"), "−$1.2");
-  assert.equal(metricText({ label: "Book value", value: -45.3, unit: "money" }, "INR"), "−₹45.3");
-  assert.equal(metricText({ label: "EPS TTM", value: -0.001, unit: "money" }, "USD"), "$0");         // never "$-0"
-  assert.equal(metricText({ label: "EPS TTM", value: 1234.5, unit: "money" }, "INR"), "₹1,234.5");
+  assert.equal(metricText({ label: "EPS TTM", value: -1.2, unit: "money" }, "USD"), "−$1.20");   // (changed on purpose, acc113 LIVE20-032: money always shows two decimals)
+  assert.equal(metricText({ label: "Book value", value: -45.3, unit: "money" }, "INR"), "−₹45.30");
+  assert.equal(metricText({ label: "EPS TTM", value: -0.001, unit: "money" }, "USD"), "$0.00");      // never "$-0"
+  assert.equal(metricText({ label: "EPS TTM", value: 1234.5, unit: "money" }, "INR"), "₹1,234.50");
 });
 
 test("a deep dive amount puts the sign first", () => {

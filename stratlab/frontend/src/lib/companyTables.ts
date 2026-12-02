@@ -8,6 +8,7 @@ export interface Lock { plan: "basic" | "pro"; message: string }
 export interface PeerRow {
   symbol: string; name: string; own: boolean;
   market_cap: number | null; sales_growth: number | null; ebitda: number | null; net: number | null; ret: number | null; pe: number | null;
+  /** a P/E more than twice the peers' median: the figure needs a manual check (LIVE20-004) */ pe_check?: string | null;
 }
 export type PeerKey = "market_cap" | "sales_growth" | "ebitda" | "net" | "ret" | "pe";
 export const PEER_KEYS: PeerKey[] = ["market_cap", "sales_growth", "ebitda", "net", "ret", "pe"];

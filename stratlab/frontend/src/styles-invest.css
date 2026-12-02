@@ -72,6 +72,9 @@
 .inv-mt .k-table :is(th, td):nth-child(2) { width: 24%; }
 .inv-mt .k-table :is(th, td):nth-child(3) { width: 32%; }
 .inv-mt .k-table :is(th, td):nth-child(4) { width: 92px; }
+/* (acc113, LIVE20-034) a measure's name breaks between words only, never inside one, at any width */
+.inv-mt .k-table :is(th, td):first-child { overflow-wrap: normal; word-break: normal; hyphens: manual; }
+.inv-stale { white-space: nowrap; }
 .inv-mt .k-table thead th:first-child { color: var(--ink-2); font-weight: 600; }
 /* LIVE7B-010: on a phone a group of Key numbers is a list under its name: the measure and its value on one line, the basis and the usual range
    across under them, a line between measures (no card inside the card); wider, the group's name is its table's first column header */

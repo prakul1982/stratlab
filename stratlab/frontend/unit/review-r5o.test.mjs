@@ -71,8 +71,9 @@ test("the screener starts with the largest companies (R5O-012)", () => {
 
 test("whole-number growth rates stay whole, and the compare page names each section (R5O-021)", async () => {
   const { metricText } = await import("../src/lib/researchFormat.ts");
-  assert.equal(metricText({ label: "5Y", value: -12, unit: "%±", dp: 0 }, "INR"), "−12%");
-  assert.equal(metricText({ label: "10Y", value: 6, unit: "%±", dp: 0 }, "INR"), "+6%");
+  // (changed on purpose, acc113 LIVE20-032: one formatter per unit: a percentage always shows one decimal, whatever the source's `dp`)
+  assert.equal(metricText({ label: "5Y", value: -12, unit: "%±", dp: 0 }, "INR"), "−12.0%");
+  assert.equal(metricText({ label: "10Y", value: 6, unit: "%±", dp: 0 }, "INR"), "+6.0%");
   assert.equal(metricText({ label: "1Y", value: -31.42, unit: "%±" }, "INR"), "−31.4%");
   const research = read("src/pages/Research.tsx");
   assert.match(research, /label=\{`\$\{sec\.title\} for both companies`\}/);

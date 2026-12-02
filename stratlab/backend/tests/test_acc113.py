@@ -176,3 +176,9 @@ def test_the_breadth_job_row_says_when_closes_differ_from_the_official_file():
     finally:
         aj._m = old
     assert row["state"] == "warn" and "ICICIBANK 1,650.00 against 1,349.00" in row["error"]
+
+
+def test_floats_leave_the_api_rounded():      # LIVE20-032
+    from app.responses import safe
+    got = safe({"a": 0.1 + 0.2, "b": [19439028404.616165, 1.08123], "c": float("nan"), "d": {"e": 3.1999999999999997}, "n": 5, "px": 2077.0})
+    assert got == {"a": 0.3, "b": [19439028404.6, 1.08123], "c": None, "d": {"e": 3.2}, "n": 5, "px": 2077.0}

@@ -23,9 +23,10 @@ def err(status: int, code: str, message: str, fields: dict[str, str] | None = No
 
 
 def safe(obj: Any) -> Any:
-    """`obj` with every NaN or infinite float, however deep, turned into None."""
+    """`obj` with every NaN or infinite float, however deep, turned into None; and every other float held to 12 significant digits
+    (acc113, LIVE20-032: 19439028404.616165, 0.30000000000000004 and 3.1999999999999997 left the API as the arithmetic made them)."""
     if isinstance(obj, float):
-        return obj if math.isfinite(obj) else None
+        return float(f"{obj:.12g}") if math.isfinite(obj) else None
     if isinstance(obj, dict):
         return {k: safe(v) for k, v in obj.items()}
     if isinstance(obj, (list, tuple)):
