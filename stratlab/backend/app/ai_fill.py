@@ -44,6 +44,7 @@ READS_MAX = 3000
 DRAFTS = 8
 WORKERS = 2
 RESERVE_USD = 3.0              # per key, kept for people's own requests
+LAST_USD = 0.25                # with less than this to spend (beyond the reserves) the run stops: about the dearest one request can be
 STALE_DAYS = 30                # a company read older than this is written again
 INR_PER_USD = 88.0             # only to put India's market values (crore) beside the US's ($ million) in one order
 AUTO_DAYS = 2
@@ -61,7 +62,8 @@ _saved = [0.0]
 # or an overloaded model (waited out)
 _BILLING = re.compile(r"credit balance|insufficient (credit|balance|funds)|out of credits|billing|payment|credit is (used up|spent)|"
                       r"credit for this month is spent|usage limits?\b", re.I)
-_LIMIT = re.compile(r"budget \(\$[\d.]+\) is used up|could pass what is left|past the first claude key|isn't set; the free models", re.I)
+_LIMIT = re.compile(r"budget \(\$[\d.]+\) is used up|could pass what is left|past the first claude key|isn't set; the free models|"
+                    r"credit kept back", re.I)
 _BUSY = re.compile(r"rate limit|429|529|overloaded|busy|waiting \d+|cooling|server error 5\d\d|timed out|high demand", re.I)
 
 
@@ -293,7 +295,7 @@ def _over(spent_usd: float) -> str | None:
     if cap is not None and spent_usd >= cap:
         return f"reached the run's cap of ${cap:.2f}"
     left = room()["total"]
-    if left is not None and left <= 0:
+    if left is not None and left <= LAST_USD:
         return f"both keys are down to their ${RESERVE_USD:.0f} reserve (or used up)"
     return None
 

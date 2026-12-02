@@ -70,6 +70,7 @@ export function FillSitePanel({ keys, onView }: { keys: KeyCredit[]; onView: (v:
   const { notify, fail } = useApp();
   const [v, setV] = useState<FillView | null>(null);
   const [cap, setCap] = useState("");
+  const [reads, setReads] = useState("500");
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const load = useCallback(async () => { try { setV(await api<FillView>("/admin/ai/fill")); } catch (e) { fail(e); } }, [fail]);
@@ -115,6 +116,8 @@ export function FillSitePanel({ keys, onView }: { keys: KeyCredit[]; onView: (v:
           <FormGrid label="Start the run" inline onSubmit={(e) => { e.preventDefault(); setAsking(true); }}>
             <Field label="Spend cap" unit="$" type="number" min={1} step="1" value={cap} onChange={(e) => setCap(e.target.value)} optional
               hint={`Empty: ${usd(v.default_cap_usd)} (what the keys have left, less the reserve)`} />
+            <Field label="Companies to read" type="number" min={0} max={3000} step="50" value={reads} onChange={(e) => setReads(e.target.value)}
+              hint="Most visited first, then the largest; about $0.03 each" />
             <FormActions>
               {v.running
                 ? <button type="button" className="btn sm" disabled={busy} onClick={() => void act("/admin/ai/fill/stop", undefined, "Stopping after the requests under way.")}>Stop</button>
@@ -128,7 +131,7 @@ export function FillSitePanel({ keys, onView }: { keys: KeyCredit[]; onView: (v:
       )}
       {asking && v && (
         <ConfirmDialog title="Start filling the site with AI?" confirmLabel="Start" danger={false} busy={busy} onClose={() => setAsking(false)}
-          onConfirm={() => { setAsking(false); void act("/admin/ai/fill/start", capNum ? { cap_usd: capNum } : {}, "Started. Progress updates here every few seconds."); }}>
+          onConfirm={() => { setAsking(false); void act("/admin/ai/fill/start", { ...(capNum ? { cap_usd: capNum } : {}), reads: Math.max(0, Math.min(3000, Number(reads) || 0)) }, "Started. Progress updates here every few seconds."); }}>
           {`It spends up to ${usd(capNum ?? v.default_cap_usd)} of Claude credit (an estimate from token counts), in the background, two requests at a time. It stops by itself when the work is done, the cap is reached, or the API says the credit is used up; you can stop it at any time.`}
         </ConfirmDialog>
       )}

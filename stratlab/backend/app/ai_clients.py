@@ -522,6 +522,10 @@ class AnthropicHTTP:
             elif not ai_spend.key1_allows(model, pinned(self.name)):
                 raise CallError("tier", f"{model} is past the first Claude key's Sonnet limit this month; its next model answers")
         held = ai_spend.reserve(est)
+        if held is None and ai_spend.holding_back_usd():
+            # a job keeping some credit back for people's own requests (the "Fill the site" run) reached it: not a fault of Claude's, so
+            # Claude isn't paused for everyone (a "credit" error would pause it until the month turns)
+            raise CallError("tier", f"this request would reach the credit kept back for people's own requests ({model})")
         if held is None:
             cap = ai_spend.cap_usd()
             raise CallError("credit", f"this month's Claude budget (${cap:.0f}) is used up or can't be read; the free models "

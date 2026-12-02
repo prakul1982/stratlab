@@ -346,3 +346,16 @@ def test_a_draft_is_stored_hidden_and_noindex_with_only_stored_figures(monkeypat
     assert post["published"] is False and post["indexable"] is False
     text = json.dumps(post["blocks"])
     assert "rally" not in text and "40%" not in text and "$53.1B" in text       # the sentence with a made-up figure left out
+
+
+def test_reaching_the_kept_back_credit_never_pauses_claude_for_everyone():
+    settings.ANTHROPIC_API_KEY_2 = ""
+    S.set_credit(1, 3.02, time.time() + 2 * DAY)                    # $0.02 beyond the reserve: less than a request may cost
+    sent = []
+    with S.holding_back(3.0), pytest.raises(C.CallError) as e:
+        ask(claude(sent))
+    assert e.value.kind == "tier" and "kept back" in e.value.detail and sent == []
+    R.record_fail("anthropic", SONNET, e.value)
+    assert R.ready("anthropic", SONNET) == 0                          # people's own requests still reach Claude
+    ask(claude(sent))
+    assert sent == ["k1"]

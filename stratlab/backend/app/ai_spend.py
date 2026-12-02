@@ -358,6 +358,11 @@ def holding_back(usd: float):
         _held_back.reset(tok)
 
 
+def holding_back_usd() -> float:
+    """What the job running in this context keeps back of each key's credit (0: none)."""
+    return _held_back.get()
+
+
 def room_usd(slot: int, held_back: float = 0.0) -> float | None:
     """What a key may still spend now, `held_back` dollars short: the smaller of its monthly limit left and the Console credit left (when
     entered); nothing when it isn't set. None while its spend can't be read."""
