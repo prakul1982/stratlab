@@ -216,7 +216,7 @@ export function ThemesPage() {
               {themeReady(r) && <ShareResearchButton kind="theme" region={region} target={q} label="this theme" />}</>} />
             <StoredNote busy={rf.busy} state={rf.state} at={r.generated_at > 0 ? r.generated_at : null} tz={marketTz(region)} />
             {olderNote(r.older, fmtDate) && <p className="k-note" data-testid="theme-older">{olderNote(r.older, fmtDate)}</p>}
-            {r.summary && <p className="k-lede">{r.summary}</p>}
+            {(r.intro || r.summary) && <p className="k-lede" data-testid={r.intro ? "theme-intro" : undefined}>{r.intro || r.summary}</p>}
             {/* LIVE13A-020 (LIVE12A-021): after a colon the phrase keeps its own capital ("converges on Leading-edge…" read as a typo) */}
             {r.core && <p className="k-small">The point everything converges on: <b>{r.core}</b>.</p>}
             <ThemeDownloads r={r} dive={dive} region={region} theme={q} />

@@ -89,7 +89,9 @@ export interface Co { name: string; ticker: string; what?: string | null; base?:
   basis?: "industry" | "list" | "added" }
 export interface SectorClaim { text: string; status: "current" | "general"; source: { headline: string; at: string; outlet: string; url: string } | null }
 export interface SectorAI {
-  sector: string; summary: string; market_size: string; cagr: number | null; cagr_note: string;
+  sector: string; summary: string; market_size: string;
+  /** fill107: the theme's checked plain-English intro (written from its stored facts) when one is kept for its map as it is */
+  intro?: string; cagr: number | null; cagr_note: string;
   etfs: { ticker: string; name: string }[]; sub_themes: { name: string; detail: string; companies: Co[] }[]; core: string;
   clusters: { name: string; companies: Co[] }[];
   screen: { name: string; ticker: string; layer: string; one_line: string }[];

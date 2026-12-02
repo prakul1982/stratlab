@@ -6,6 +6,7 @@ import { Badge, Card, CardHead, ConfirmDialog, DataTable, Disclosure, Light, Ske
 import { blockedLine, providerWord } from "./aiBlocks";
 import { aiCountText } from "../../lib/connection";
 import { shortLinks } from "./attention";
+import { FillSitePanel, type KeyCredit } from "./FillSitePanel";
 
 // Admin only: provider names are fine here (never on public pages).
 type Model = {
@@ -236,6 +237,8 @@ export function AIPanel({ onChanged }: { onChanged?: () => void }) {
             Last time nothing could answer ({ago(iso(v.last_failure.at))}, {v.routes[v.last_failure.task]?.label.toLowerCase() ?? v.last_failure.task}): <Said text={v.last_failure.detail} /></p>}
 
           {v.claude && (on.some((p) => p.name === "anthropic") || (v.claude.usd ?? 0) > 0) && <ClaudeMonth c={v.claude} />}
+          {/* fill107: the Console's credit per key and the one-time "Fill the site with AI" run, beside the spend they draw on */}
+          {v.claude && (v.claude.keys ?? []).some((k) => k.configured) && <FillSitePanel keys={(v.claude.keys ?? []) as KeyCredit[]} onView={setV} />}
 
           {on.length > 0 && (
             <div className="k-stack k-small" aria-label="Routing order">
