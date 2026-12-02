@@ -17,7 +17,7 @@ import { RegionSwitch } from "../components/Research";
 import { EventsPage } from "./trade/EventsPage";
 import { MoneyCalendarPage } from "./money/MoneyCalendarPage";
 import { SIZE_NAME, type Facets } from "../components/CalendarFilters";
-import { Card, ChipBar, ChipSet, DataTable, ErrorState, Field, PageHeader, Select, Skeleton, type Column } from "../components/kit";
+import { Card, ChipBar, ChipSet, DataTable, ErrorState, Field, FilterSheet, PageHeader, Select, Skeleton, usePhone, type Column } from "../components/kit";
 
 /* The one Calendar (IA-1 item 3; cal94, owner 26 Nov: one Calendar, fixed in the sidebar). One row of filters switches what it shows:
  * every date, your stocks' results and ex-dates, the market's events and F&O expiries, results days, dividends and splits, IPO dates,
@@ -162,14 +162,8 @@ function DatesTable({ show, eyebrow, chips }: { show: Exclude<CalShow, "events" 
     { key: "name", header: "What", wrap: true, cell: (r) => <><Link className="link" to={r.to}>{r.name}</Link>{r.mine && <span className="k-note k-muted"> · yours</span>}</> },
     { key: "detail", header: "Detail", wrap: true, cell: (r) => r.detail || <span className="k-muted">–</span> },
   ];
-  return (
-    <div className="k-page">
-      <PageHeader eyebrow={eyebrow} title={view.title} lede={view.lede} />
-      <Card label="Which dates" className="cal-filters" testId="cal-show">
-        {chips}
-        <div className="k-toolbar">
-          <RegionSwitch region={region} setRegion={(r: Region) => setRegion(r)} />
-        </div>
+  const phone = usePhone();
+  const facetRows = <>
         {/* LIVE13A-011: the size and sector row holds its place while the first answer is out (it arrived with it and pushed the list down
             88px); disabled until then */}
         {narrows && !facets && res !== "error" && (
@@ -196,6 +190,18 @@ function DatesTable({ show, eyebrow, chips }: { show: Exclude<CalShow, "events" 
             </Field>
           </div>
         )}
+  </>;
+  return (
+    <div className="k-page">
+      <PageHeader eyebrow={eyebrow} title={view.title} lede={view.lede} />
+      <Card label="Which dates" className="cal-filters" testId="cal-show">
+        {/* LIVE20B-009: on a phone the dates, size and sector choices are one "Filters (n)" sheet, so the count and the first dates are on the first screen */}
+        {phone ? <div className="k-toolbar"><RegionSwitch region={region} setRegion={(r: Region) => setRegion(r)} />
+          <FilterSheet count={size.length + (sector ? 1 : 0)}>{chips}{facetRows}</FilterSheet></div> : <>{chips}
+        <div className="k-toolbar">
+          <RegionSwitch region={region} setRegion={(r: Region) => setRegion(r)} />
+        </div>
+        {facetRows}</>}
         <p className="k-small k-muted" data-testid="cal-count">
           {loading ? "Reading the calendars…" : `${rows.length.toLocaleString("en-IN")} date${rows.length === 1 ? "" : "s"} from ${fmtDate(today, { weekday: true, year: false })} to ${fmtDate(until, { weekday: true, year: false })}`}
           {scope === "mine" ? ". Results and corporate actions for your holdings, watchlist, notebooks and paper sessions." : "."}

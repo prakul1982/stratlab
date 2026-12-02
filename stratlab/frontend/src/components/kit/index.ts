@@ -20,6 +20,7 @@ export { FigureTable, type Figure } from "./FigureTable";
 export { Notes } from "./Notes";
 export { Notice, PlanNote } from "./Notice";
 export { ConfirmDialog } from "./ConfirmDialog";
+export { FilterSheet } from "./FilterSheet";
 export { Dialog, useDialogFocus, usePopover, tabbables } from "./Dialog";
 export { Meter, ShareTable, type ShareRow } from "./BarList";
 export { Disclosure } from "./Disclosure";

@@ -115,8 +115,10 @@ export function useDialogFocus(ref: RefObject<HTMLElement | null>, active: boole
 
 /** A modal dialog: a title row with a close button, the content, a dimmed page behind it. Esc, the × and a click on the
  * dimmed page close it; focus stays inside while it's open and goes back to what opened it. */
-export function Dialog({ title, onClose, children, wide, fallback, label, startOnClose }: {
+export function Dialog({ title, onClose, children, wide, sheet, fallback, label, startOnClose }: {
   title: string; onClose: () => void; children: ReactNode; wide?: boolean;
+  /** A sheet from the bottom of the screen (a phone's filters), not a box in its middle. */
+  sheet?: boolean;
   /** Focus starts on the close button, not on a choice inside (a question nobody should answer by accident with Enter). */
   startOnClose?: boolean;
   /** Where focus goes when the button that opened this is gone after it closes (a removed row's neighbour). */
@@ -130,8 +132,8 @@ export function Dialog({ title, onClose, children, wide, fallback, label, startO
   // open side panel catching the confirm's clicks): an opener inside Market Watch's panel or Home (each a CSS container, which
   // holds a fixed box inside it) kept the dimmed page and the box inside that part of the page, under the panel's own layer
   return createPortal(
-    <div className="modal-back" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className={`modal${wide ? " wide" : ""}`} role="dialog" aria-modal="true" aria-label={label ?? title} ref={box}>
+    <div className={`modal-back${sheet ? " sheet" : ""}`} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className={`modal${wide ? " wide" : ""}${sheet ? " sheet" : ""}`} role="dialog" aria-modal="true" aria-label={label ?? title} ref={box}>
         <div className="modal-head">
           <h2 className="h2">{title}</h2>
           <button type="button" className="icon-btn" data-close aria-label="Close" onClick={onClose}><Close /></button>
