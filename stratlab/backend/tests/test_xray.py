@@ -157,7 +157,7 @@ def test_build_with_a_fake_chart_and_no_funds():
         return {"candles": [{"t": d + "T00:00:00+05:30", "c": base * m} for d, m in zip(days, mult)]}
     lists = {"Large": {"AAA"}, "Mid": set(), "Small": set()}
     free = X.build(False, {"rows": rows, "usd_inr": 83.0}, items, {}, [], [], chart, lists, now="2024-06-03")
-    assert free["full"] is False and "concentration" not in free and free["xirr"]["india"]["xirr"] is not None
+    assert free["full"] is False and free["concentration"]["look_through"] is False and free["xirr"]["india"]["xirr"] is not None
     got = X.build(True, {"rows": rows, "usd_inr": 83.0}, items, {}, [], [], chart, lists, now="2024-06-03")
     ind = got["xirr"]["india"]
     assert ind["from"] == "2023-01-02" and ind["to"] == "2024-06-03" and [i["key"] for i in ind["index"]] == ["nifty50", "nifty500"]
@@ -166,3 +166,18 @@ def test_build_with_a_fake_chart_and_no_funds():
     assert top["top5"]["n"] == 2 and top["total"] == 1500.0 + 120 * 83.0 and "single lines" not in (top["note"] or "")
     assert got["mix"]["size"][0]["name"] == "Large" and got["mix"]["size"][0]["pct"] == 100.0
     assert got["overlap"]["pairs"] == [] and got["fall"]["result"]["fall_pct"] <= 0
+    assert got["level"] == "pro" and got["concentration"]["largest"]["name"] == "Beta Inc"   # 120 dollars at 83 is 9,960 rupees, more than Alpha's 1,500
+    # (changed on purpose, xray120) Free has the concentration of what is held; Basic adds the look-through; overlap and the fall are Pro's
+    assert free["level"] == "free" and free["concentration"]["look_through"] is False and "overlap" not in free and "fall" not in free
+    basic = X.build("basic", {"rows": rows, "usd_inr": 83.0}, items, {}, [], [], chart, lists, now="2024-06-03")
+    assert basic["concentration"]["look_through"] is True and "overlap" not in basic and "fall" not in basic and "mix" in basic
+
+
+def test_drawdown_episodes_with_dates_and_an_open_one():
+    days = [f"2024-01-{d:02d}" for d in range(1, 11)]
+    vals = [100, 90, 95, 100, 105, 99, 94, 96, 100, 102]
+    ep = X.drawdown_episodes(days, vals)
+    assert ep[0]["fall_pct"] == -10.5 and ep[0]["trough"] == "2024-01-07" and ep[0]["recovered"] is None
+    assert ep[1]["fall_pct"] == -10.0 and ep[1]["recovered"] == "2024-01-04"
+    assert X.drawdown_episodes(days, [100, 99, 100, 101, 100, 102, 103, 104, 105, 106]) == []       # under 5%: no episode
+

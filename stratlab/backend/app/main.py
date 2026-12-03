@@ -1,5 +1,6 @@
 """StratLab API."""
 import base64
+from collections import OrderedDict
 import hashlib
 from contextlib import contextmanager
 import binascii
@@ -4197,16 +4198,34 @@ def holdings_facts(profile=Depends(family.family_profile)):
                "checked": min(len(items), HOLDINGS_FACTS), "count": len(items)})
 
 
+_XRAY_CACHE: "OrderedDict[tuple, tuple[float, dict]]" = OrderedDict()
+_XRAY_LOCK = threading.Lock()
+_XRAY_TTL, _XRAY_MAX = 600.0, 32      # an answer is reused for 10 minutes; at most 32 are kept (the oldest goes first)
+
+
 @app.get("/holdings/xray")
 def holdings_xray(profile=Depends(family.family_profile)):
-    """The Portfolio X-ray tab: your XIRR beside the index's on the same cash flows (everyone); concentration, the mix, fund
-    overlap and the deepest fall (Basic and up). Facts about your stored holdings, trades and funds; never advice."""
+    """The Portfolio X-ray tab: your XIRR beside the index's on the same cash flows and the concentration of what you hold
+    (everyone); the stocks inside your funds added to yours (Basic and up); fund overlap and the drawdown history (Pro).
+    Facts about your stored holdings, trades and funds; never advice. Worked out when asked and kept for 10 minutes
+    (a bounded cache, keyed on the person, the plan level and what the answer was worked from)."""
     uid = profile["id"]
-    full = allows(profile["_plan"], "xray")
-    lists = {"Large": set(breadth.members("nifty50")), "Mid": set(breadth.members("midcap150")), "Small": set(breadth.members("smallcap250"))} if full else {}
-    got = xray.build(full, holdings_view(profile), holdings.load(uid)["items"], money_mf.load(uid), tax_lots.load(uid)["trades"],
-                     money_dividends.load(uid)["rows"], research_hub.chart, lists, pool_map=_investor_pool.map)
-    return ok({**got, "plan": PLANS[FEATURE_PLAN["xray"]]["name"]})
+    level = "pro" if allows(profile["_plan"], "xray_pro") else "basic" if allows(profile["_plan"], "xray_lookthrough") else "free"
+    view, items, mfd, trades, divs = holdings_view(profile), holdings.load(uid)["items"], money_mf.load(uid), tax_lots.load(uid)["trades"], money_dividends.load(uid)["rows"]
+    key = (uid, level, hashlib.sha1(json.dumps([view.get("rows"), view.get("usd_inr"), items, mfd, trades, divs], sort_keys=True, default=str).encode()).hexdigest())
+    with _XRAY_LOCK:
+        hit = _XRAY_CACHE.get(key)
+        if hit and time.time() - hit[0] < _XRAY_TTL:
+            _XRAY_CACHE.move_to_end(key)
+            return ok(hit[1])
+    lists = {"Large": set(breadth.members("nifty50")), "Mid": set(breadth.members("midcap150")), "Small": set(breadth.members("smallcap250"))}
+    got = xray.build(level, view, items, mfd, trades, divs, research_hub.chart, lists, pool_map=_investor_pool.map)
+    got = {**got, "plan": PLANS[FEATURE_PLAN["xray_lookthrough"]]["name"], "plan_pro": PLANS[FEATURE_PLAN["xray_pro"]]["name"]}
+    with _XRAY_LOCK:
+        _XRAY_CACHE[key] = (time.time(), got)
+        while len(_XRAY_CACHE) > _XRAY_MAX:
+            _XRAY_CACHE.popitem(last=False)
+    return ok(got)
 
 
 @app.post("/holdings/import")
