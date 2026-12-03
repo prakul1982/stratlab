@@ -259,9 +259,11 @@ def page_shares(f: dict | None, row: dict | None) -> dict | None:
     if row_at != f_at:
         return f
     have = num(f.get("market_cap"))
+    # acc123 (LIVE21 N-01): the page's own P/E at the same close is kept beside, for validate_row's parity check (a deck P/E is the page's to 10%)
+    pe_page = {"page_pe": num(row.get("pe"))} if num(row.get("pe")) is not None and row_at == f_at else {}
     if have is not None and have > 0 and abs(rc - have) <= SHARES_APART * max(rc, have):
-        return {**f, "page_cap": round(rc / rp * p, 2)}
-    out = {**f, "market_cap": round(rc / rp * p, 2), "page_cap": round(rc / rp * p, 2)}
+        return {**f, "page_cap": round(rc / rp * p, 2), **pe_page}
+    out = {**f, "market_cap": round(rc / rp * p, 2), "page_cap": round(rc / rp * p, 2), **pe_page}
     if num(row.get("pe")) is not None:
         out["pe"] = num(row.get("pe"))          # the page's own P/E at the same close (a split's scaled one was 4x off too)
     return out
@@ -1049,6 +1051,11 @@ def validate_row(r: dict, f: dict, last: dict | None) -> dict:
         r["cap_excluded"] = "differs from the company page's market value by more than 10%"
         r["cap"] = None
     why_pe = stock_pages.pe_problem(f)
+    # acc123 (LIVE21 N-01: the A&D deck's HEICO P/E 23.2 beside its page's 60.6): a P/E more than PAGE_CAP_TOL apart from the page's own at the
+    # same close is held out of every median and ranking, with its reason, like a market value
+    if not why_pe and num(r.get("pe")) and num(f.get("page_pe")) and abs(r["pe"] / f["page_pe"] - 1) > PAGE_CAP_TOL:
+        why_pe = "differs from the company page's P/E by more than 10%"
+        r["pe"] = None
     if why_pe:
         r["pe_flag"] = why_pe
         if why_pe.startswith("earnings from before"):

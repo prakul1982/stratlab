@@ -74,3 +74,14 @@ def test_a_thinly_traded_share_has_no_one_year_return_or_price_sentence_N09():
     assert grounding.thin_price_claim("The share price has risen 214.3% over one year.", facts)
     assert not grounding.thin_price_claim("The share price has risen 214.3% over one year.", {})
     assert not grounding.thin_price_claim("Revenue grew 12% to $2.1 billion.", facts)
+
+
+def test_a_deck_pe_far_from_the_pages_is_held_out_N01():
+    from app.intel import theme_data as D
+    r = D.validate_row({"symbol": "HEI", "cap": 50900.0, "pe": 23.2}, {"market_cap": 50900.0, "page_cap": 50900.0, "page_pe": 60.6, "pe": 23.2}, None)
+    assert r["pe"] is None and "differs from the company page's P/E" in r["pe_flag"]
+    r = D.validate_row({"symbol": "HEI", "cap": 50900.0, "pe": 60.0}, {"market_cap": 50900.0, "page_cap": 50900.0, "page_pe": 60.6, "pe": 60.0}, None)
+    assert r["pe"] == 60.0 and "pe_flag" not in r
+    row = {"market_cap": 50900.0, "price": 364.13, "price_at": "2026-12-02", "pe": 60.6}
+    got = D.page_shares({"market_cap": 19600.0, "price": 364.13, "price_at": "2026-12-02", "pe": 23.2}, row)
+    assert got["market_cap"] == 50900.0 and got["page_pe"] == 60.6 and got["pe"] == 60.6
