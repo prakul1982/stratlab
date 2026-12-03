@@ -11,6 +11,9 @@ const L = LIMITS;
 export const SHARE_LINKS: Record<PlanId, number | null> = { free: 1, basic: 30, pro: null };
 /** Saved formula screens (feat108): the server's plans.py formula_screens; backend/tests/test_feat108.py fails when these drift from it.
  * null: no limit. Here beside SHARE_LINKS for the same reason (the landing page's budget). Writing and running a formula has no limit. */
+/** Screen backtests (feat118): the server's plans.py screen_backtests_per_day, screen_backtest_years and screen_backtest_quarterly; test_feat118.py
+ * fails when these drift from it. null: no limit (Pro tests the full history). */
+export const SCREEN_BACKTESTS = { per_day: { free: 1, basic: 10, pro: null } as Record<PlanId, number | null>, years: { free: 5, basic: 10, pro: null } as Record<PlanId, number | null> };
 export const FORMULA_SCREENS: Record<PlanId, number | null> = { free: 1, basic: 10, pro: null };
 
 export const FEATURES: Record<PlanId, string[]> = {
@@ -20,7 +23,7 @@ export const FEATURES: Record<PlanId, string[]> = {
     `Today's derivatives positioning, F&O contract changes, the top 5 market movers and the first 3 results of a filings search, and a journal of your last ${L.free.journal_trades} trades`,
     // a deep dive on Free has the report card and checklist too (DP1-021); price102: one theme deck a month as a PDF, marked; reads already written never count
     `${L.free.deepdives_per_month} company deep dive a month with the report card and checklist, ${L.free.decks_per_month} theme deck (PDF) a month, ${L.free.ai_reads_per_day} fresh AI reads a day, and the sample deck to download; ${SHARE_LINKS.free} share link`,
-    `Price charts, screens, every theme already mapped (and ${L.free.themes_per_month} new theme a month), the heatmap, sector rotation, today's market breadth and ETF prices against NAV`,
+    `Price charts, screens (${SCREEN_BACKTESTS.per_day.free} screen backtest a day, monthly, last ${SCREEN_BACKTESTS.years.free} years), every theme already mapped (and ${L.free.themes_per_month} new theme a month), the heatmap, sector rotation, today's market breadth and ETF prices against NAV`,
     `${L.free.stock_alerts} stock alerts and ${L.free.screens} saved screen; import up to ${L.free.holdings} holdings, ${L.free.mf_schemes} mutual funds and ${L.free.networth_items} net worth entries; Market Watch with ${L.free.watchlists} list of ${L.free.watchlist_symbols} symbols and drawings kept on ${L.free.chart_saves} charts`,
     // the same words as the table's row (DP2-010: "a weekly My Stocks email" here, "Weekly Market Brief and My Stocks" there)
     "Tax report on screen, money calendar, the Market Brief on News, the weekly Market Brief and My Stocks emails, every market we cover and your own CSV"],
@@ -33,7 +36,7 @@ export const FEATURES: Record<PlanId, string[]> = {
     // f4: a theme's workbook counts as its deck of the month; the full change log ("What changed") is Basic (Free sees the latest refresh's summary)
     `${L.basic.deepdives_per_month} company deep dives, ${L.basic.decks_per_month} slide decks and ${L.basic.themes_per_month} new themes a month (a theme's workbook in Excel counts as its deck), ${SHARE_LINKS.basic} public share links, theme change logs and business group figures`,
     "Company pages: every peer and ten years of statements and shareholding, customers and suppliers named in filings, business updates in numbers, named-holder search, IPO offer document summaries and search inside filings and call transcripts",
-    `Scans: ${FORMULA_SCREENS.basic} saved formula screens with formula screen alerts, the Stage 2 scan and every other trend scan, watchlist red flags, Watchlist at a glance, portfolio X-ray, market breadth charts, margin funding history`,
+    `Scans: ${FORMULA_SCREENS.basic} saved formula screens with formula screen alerts, ${SCREEN_BACKTESTS.per_day.basic} screen backtests a day, monthly or quarterly over ${SCREEN_BACKTESTS.years.basic} years, the Stage 2 scan and every other trend scan, watchlist red flags, Watchlist at a glance, portfolio X-ray, market breadth charts, margin funding history`,
     "Money: tax report downloads, every mutual fund and net worth entry, fund capital gains, fund costs in rupees, fund behaviour, dividends with TDS, deposit rates after your own tax, a floating-rate loan check"],
   pro: ["Everything in Basic, plus:", `Unlimited backtests, deep dives and decks, with unlimited share links; up to ${AI_BUILDS_PER_DAY} AI builds a day; filings search over every year of a company's filings, with the results as a CSV`,
     `Paper trade ${L.pro.live_limit} strategies at a time; group tests of up to ${L.pro.group_size}, with faster entries and a spread limit`,
@@ -42,7 +45,7 @@ export const FEATURES: Record<PlanId, string[]> = {
     "Export a notebook's rules and trades, a company's statements to Excel, forward-test alert webhooks in paper trading, and StratLab in your AI assistant; links across a theme's companies, with CSV",
     "Advance tax amounts and the long-term exemption lot by lot",
     "US stocks in Indian tax sale by sale, and ITR-ready schedules with a PDF pack for your CA",
-    `${L.pro.stock_alerts} stock alerts, ${L.pro.screens} saved screens, unlimited saved formula screens, ${L.pro.holdings} holdings, unlimited Market Watch lists and indicators`],
+    `${L.pro.stock_alerts} stock alerts, ${L.pro.screens} saved screens, unlimited saved formula screens and screen backtests over the full history, ${L.pro.holdings} holdings, unlimited Market Watch lists and indicators`],
 };
 
 /** The lists as they may be said now: with no sample deck on the server (`sample` false), Free's line doesn't promise one (LIVE15A-003). */

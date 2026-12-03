@@ -307,3 +307,11 @@ def test_route_needs_sign_in_and_a_job_is_the_persons_own(w):
     jid = r.json()["job"]
     assert c.get(f"/research/formula/backtest/{jid}", headers=headers("basic-token")).status_code == 404
     assert c.get("/research/formula/backtest/not-a-job", headers=headers("free-token")).status_code == 404
+
+
+def test_plan_copy_lists_match_plans_py():
+    import pathlib
+    ts = (pathlib.Path(__file__).parents[2] / "frontend/src/lib/planFeatures.ts").read_text()
+    m = re.search(r"SCREEN_BACKTESTS = \{ per_day: \{ free: (\d+), basic: (\d+), pro: null \}.*?years: \{ free: (\d+), basic: (\d+), pro: null \}", ts)
+    assert m and [int(x) for x in m.groups()] == [PLANS["free"]["screen_backtests_per_day"], PLANS["basic"]["screen_backtests_per_day"],
+                                                   PLANS["free"]["screen_backtest_years"], PLANS["basic"]["screen_backtest_years"]]
