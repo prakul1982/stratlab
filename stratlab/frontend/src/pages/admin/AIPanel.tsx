@@ -328,7 +328,8 @@ function ProviderBlock({ p, test, busy, rerank, pin, block }: {
     : sec < 5400 ? ` (full again within ${Math.round(sec / 60)} min)` : ` (full again within ${Math.round(sec / 3600)} h)`;
   return (
     <div className="ai-provider" aria-label={p.label}>
-      <div className="k-spread">
+      {/* the Re-rank button beside the provider's name and lights, not 400 px off at the far end of the row (rel105 ui-lint R20) */}
+      <div className="k-row">
         <span className="k-row">
           <b>{p.label}</b>
           {light ? <Light state={light} word={word} /> : <Badge>{word}</Badge>}
