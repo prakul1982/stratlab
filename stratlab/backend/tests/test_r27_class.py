@@ -214,7 +214,8 @@ def test_unknown_and_low_confidence_companies_are_listed_but_left_out_of_the_lay
 
 def test_a_left_out_company_shown_on_the_layer_page_is_marked_with_its_note():
     from tests.synth_structures_r27class import build
-    t = build("IN", "Lenders", [
+    # changed on purpose, rel106 merging deck105 (LIVE20A-017): a layer named like its theme is no layer, so the theme is "Bank lending", the layer "Lenders"
+    t = build("IN", "Bank lending", [
         ("Lenders", "Lend.", [(f"L{i}", f"Loanco {i} Ltd", "a bank that lends", "Private Sector Bank", "lending", (), "high") for i in range(3)]
          + [("LW", "Vaguefin Ltd", "a group", "Private Sector Bank", "lending", (), "low")]),
         ("Fund managers", "Fees.", [(f"F{i}", f"Fundco {i} Ltd", "manages funds for fees", "Asset Management Company", "asset_management", (), "high")

@@ -3875,6 +3875,11 @@ def off_layer(layer: str, theme: str, about: str | None, line: str = "") -> dict
         root = st[:max(4, len(st) - 2)]
         if any(w.startswith(root) for w in mine):
             return None
+    # rel106 (changed on purpose, merged tree: Duke Energy, "an electric utility holding company", in "Regulated vertically integrated utilities"): a layer
+    # named by modifiers of the theme's own kind ("regulated", "integrated") ("alloy suppliers" in Steel) is not off for a company whose words state a word of the theme's name
+    tw = {w for w in _stems(theme) if len(w) >= 4}
+    if any(any(w.startswith(t[:max(4, len(t) - 2)]) for w in mine) for t in tw):
+        return None
     return {"layer": str(layer), "detail": f"its own business words say none of what its map layer “{layer}” is named for ({', '.join(sorted(stems))}): "
                                            f"“{_one_line(text)[:120]}”"}
 

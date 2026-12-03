@@ -151,13 +151,14 @@ def test_a_short_roll_stays_on_the_layer_page_and_adds_no_appendix_page():
 
 
 def test_a_page_that_shows_every_company_says_it_on_their_rows_and_keeps_its_room():
-    t = build("IN", "Lenders", [
+    # changed on purpose, rel106 merging deck105 (LIVE20A-017): a layer named like its theme is no layer, so the theme is "Bank lending", the layer "Lenders"
+    t = build("IN", "Bank lending", [
         ("Lenders", "Lend.", [(f"L{i}", f"Loanco {i} Ltd", "a bank that lends", "Private Sector Bank", "lending", (), "high") for i in range(3)]
          + [("LW", "Vaguefin Ltd", "a group", "Private Sector Bank", "lending", (), "low")]),
         ("Fund managers", "Fees.", [(f"F{i}", f"Fundco {i} Ltd", "manages funds for fees", "Asset Management Company", "asset_management", (), "high")
                                     for i in range(3)])], [])
     from app.intel import theme_base as B
-    vc = B.by_model(copy.deepcopy(t["map"]["value_chain"]), t["models"], "Lenders", tags=t["tags"], confidence=t["confidence"])
+    vc = B.by_model(copy.deepcopy(t["map"]["value_chain"]), t["models"], "Bank lending", tags=t["tags"], confidence=t["confidence"])
     _, slides = deck_of("IN", {**t["map"], "value_chain": vc}, t["facts"])
     page = next(s for s in slides if s.title.startswith("Layer ") and "Lenders" in s.title)
     assert "(3 in the layer's calculations)" in page.subtitle

@@ -949,7 +949,7 @@ _LOG_DAY = re.compile(r"On (\d{1,2} [A-Z][a-z]{2} \d{4})(, the latest change \(n
 _WORK_OF = re.compile(r"(?:don't show the work of|show it is of|not the work of|the work of) “([^”]+)”")
 _LAYER_SAID = re.compile(r"“([^”]+)” (?:renamed|removed|added|split|merged)|renamed “([^”]+)”|from “([^”]+)” to “([^”]+)”|from “([^”]+)”\)|into “([^”]+)”")
 _ADDED_LAYER = re.compile(r"“([^”]+)” (?:added|back) \((\d[\d,]*) compan(?:y|ies)\)(?:, ([^;]*))?")
-SMALL_SAID = "Smaller layers"
+SMALL_SAID = "Layers of two companies or fewer"          # rel106 (changed on purpose, merging deck105: the page was "Smaller layers")
 _SMALL_HEAD = re.compile(r"^\s*Layer\s{2,}Company\s{2,}What it does")
 _THIN_STAT = re.compile(r"(?<![\d(.])[−-]?\d[\d,]*(?:\.\d+)?(?:%|x\b| pts\b)")
 
@@ -1448,7 +1448,7 @@ def p57_checks(pages: list[str], add) -> None:
                                 break
                         if seen and words and any(_says_word(seen, w) for w in words):
                             add("words contradict", n, it[:200])
-        if re.search(r"^\s*Smaller layers\s*$", page, re.M):
+        if re.search(r"^\s*(?:Smaller layers|Layers of two companies or fewer)\s*$", page, re.M):
             for name, body in _small_layer_chunks(page):
                 name = re.sub(r" \((?:larger|smaller)\)$", "", name)
                 if name.startswith("Other ") or name in EARNING_LABELS:
