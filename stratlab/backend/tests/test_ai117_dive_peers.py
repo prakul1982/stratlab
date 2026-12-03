@@ -32,3 +32,35 @@ def test_segment_shares_are_filled_or_stay_empty():
     part = deepdive.clean_business({"segments": [{"name": "A", "revenue": 5}, {"name": "B"}]})
     assert [s["share_pct"] for s in part["segments"]] == [None, None]
     assert deepdive.clean_business({"summary": "s", "revenue_basis": "whatever"})["revenue_basis"] is None
+
+
+# ---------- 024: at least 5 peers; the valuation's own median ----------
+def _row(sym, cap, industry="Oil", sector="Energy", **kw):
+    return {"symbol": sym, "name": sym, "industry": industry, "sector": sector, "market_cap": cap, "foreign": False, **kw}
+
+
+def test_a_company_has_at_least_five_peers_by_widening_sector_then_the_band():
+    from app import company_tables as T
+    assert T.PEERS_WIDEN == 5
+    rows = [_row("BIG", 1_000_000), _row("O1", 800_000), _row("O2", 600_000),                      # two in its industry within the band
+            *[_row(f"S{i}", 500_000 - i * 1000, industry=f"Other{i}") for i in range(1, 4)],      # three more of the sector
+            _row("TINY", 1000, industry="Other9")]                                                  # far outside 20x: not used while 5 are had
+    own, peers, basis = T.peer_set(rows, "BIG")
+    assert len(peers) >= 5 and basis == "sector" and "TINY" not in {p["symbol"] for p in peers}
+    # fewer than five within 20x: the band widens (60x, then none), said in the basis
+    rows2 = [_row("BIG", 10_000_000)] + [_row(f"P{i}", 10_000_000 / (30 + i), industry="Oil") for i in range(1, 7)]
+    own, peers, basis = T.peer_set(rows2, "BIG")
+    assert len(peers) == 6 and basis == "industry_wide" and basis in T.BASIS_WORDS
+    rows3 = [_row("BIG", 10_000_000)] + [_row(f"Q{i}", 10_000_000 / (100 + i), industry="Oil") for i in range(1, 7)]
+    own, peers, basis = T.peer_set(rows3, "BIG")
+    assert len(peers) == 6 and basis == "industry_any"
+
+
+def test_valuation_compares_the_theme_with_its_own_five_year_median_and_the_market():
+    from datetime import date
+    from app.intel import theme_data as D
+    assert D.PEER_MIN == 5 and D.DIVE_TEXT == 60
+    pts = [{"d": f"2025-{m:02d}-01", "pe": 10 + m} for m in range(1, 9)] + [{"d": "2019-01-01", "pe": 99}]    # one point older than five years
+    got = D.own_pe_median(pts, date(2026, 12, 3))
+    assert got == {"median": 14.5, "n": 8, "since": "2025-01-01"}
+    assert D.own_pe_median(pts[:3], date(2026, 12, 3)) is None                                      # too few kept weeks to call it a median

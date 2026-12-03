@@ -10101,6 +10101,11 @@ def _numbers(slides: list, v: dict, sec: dict, cap, eb, left_out: list, name_of)
             ha = val["history_apart"]
             notes.append(f"{_n(ha['points'], 'earlier weekly median', 'earlier weekly medians')} of another membership "
                          f"({', '.join(f'{k:,}' for k in ha['n'])} companies, against its {ha['now']:,} now) left out of the theme's P/E history.")
+        own5 = val.get("own_5y")
+        if own5 and val.get("pe") and val.get("market_pe"):         # ai117 (024): the theme's median P/E against its own history and the market's
+            notes.insert(0, f"The theme's median P/E is {_times(val['pe']['median'])} now; its own median over {_n(own5['n'], 'week')} kept since "
+                            f"{own5['since']} is {_times(own5['median'])}; the median of all {val.get('market_n', 0):,} listed companies with one is "
+                            f"{_times(val['market_pe']['median'])}.")
         if len(hist) < MIN_POINTS:
             notes.append("The theme's own P/E history builds forward from its page: it keeps the median once a week"
                          + (f" ({_n(len(hist), 'week')} so far; a line is drawn from {MIN_POINTS})." if hist else "."))
