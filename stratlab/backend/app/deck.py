@@ -6059,7 +6059,7 @@ def contents_after(rows: list, gone: set) -> list:
     return out
 
 
-_LAYER_LIST = re.compile(r"^(Median [^:.]{3,60} by layer: [^.]*)")
+_LAYER_LIST = re.compile(r"^(Median [^:.]{3,60} by layer: (?:[^.]|(?<=\d)\.(?=\d))*)")
 
 
 def headline_parts(text: str) -> list[str]:
