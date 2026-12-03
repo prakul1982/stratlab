@@ -71,7 +71,7 @@ export function checksBeyond(line: string, label: string | null | undefined): st
 }
 
 export { checksOf, headTone, trails, unseenLabel } from "../lib/tradeUi";
-export { holdResult, libMeta, libraryTally, liveOptions, marketChoices, marketName, strategyName } from "../lib/libraryList";
+export { holdResult, libMeta, LIBRARY_FRAME, libraryTally, liveOptions, marketChoices, marketName, strategyName, verdictLead } from "../lib/libraryList";
 
 /** The return beside buy and hold, as the notebook's verdict says it (R5O-014). */
 export function HoldLine({ e }: { e: LibEntry }) {

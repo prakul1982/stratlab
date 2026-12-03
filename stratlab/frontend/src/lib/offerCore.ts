@@ -117,7 +117,9 @@ export function finePrint(o: Offer | null | undefined, x: {
   } else if (buy && x.inRupees && x.charged) {
     out.push(`Paid in rupees for now: a card is charged ${x.charged.basic} (Basic) or ${x.charged.pro} (Pro) a month${gst ? " including GST" : " (no GST is added)"}, and your bank converts it, so the amount in ${x.currency} can differ.`);
   }
-  if (buy && o?.yearly && x.year) {
+  // LIVE20B-004 (auto105): while the founding prices run, the standard yearly prices are the regular ones after it ends, said so
+  if (buy && o?.yearly && o.founding?.regular) out.push(o.founding.regular + (inr ? "" : ` ${o.founding.inr_only ?? ""}`.trimEnd()));
+  else if (buy && o?.yearly && x.year) {
     const rupeesYear = x.inRupeesYear && !inr;
     out.push(`Paying yearly: Basic ${x.year.basic}, Pro ${x.year.pro}${!rupeesYear ? "" : x.chargedYear
       ? `, charged in rupees: ${x.chargedYear.basic} (Basic) or ${x.chargedYear.pro} (Pro) a year` : ", charged in rupees"}.`);

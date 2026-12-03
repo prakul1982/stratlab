@@ -25,10 +25,13 @@ PUBLIC = {"/health", "/version", "/plans", "/pricing", "/markets", "/public/v/{t
           "/news-link/{iid}/{n}",
           # routes on included routers, seen since the sweep reads every router (newer FastAPI keeps them unflattened; LIVE4-016):
           "/blog", "/blog/", "/blog/briefs", "/blog/briefs/", "/blog/research", "/blog/research/", "/blog/{slug}", "/blog/{slug}/",
+          "/.well-known/assetlinks.json",           # (changed on purpose, rel105 merging feat112) the Android app's public link file
+          "/options/backtest/sample",               # (changed on purpose, rel105 merging feat109) a worked example on made-up prices
           "/blog/feed.xml",                         # the public blog and its feed
           "/connect/dhan/callback", "/connect/kite/callback", "/connect/upstox/callback",   # broker logins return here (state-checked)
-          # (changed on purpose, social103) X and LinkedIn send the owner back here after Admin → Social → Connect (one-time state-checked)
-          "/admin/social/x/callback", "/admin/social/linkedin/callback",
+          # (changed on purpose, social103) X and LinkedIn send the owner back here after Admin → Social → Connect (one-time state-checked);
+          # (changed on purpose, social104) LinkedIn's is the Company Page app's own, the personal sign-in's callback is gone
+          "/admin/social/x/callback", "/admin/social/linkedin-page/callback",
           "/feedback",                              # a report from anyone, signed in or not (throttled per address)
           "/hooks/signal/{token}",                  # a chart alert's webhook: the secret token in the address is the key
           "/inbound/email/{provider}",              # the mail provider's inbound hook (signature-checked)
@@ -38,9 +41,11 @@ PUBLIC = {"/health", "/version", "/plans", "/pricing", "/markets", "/public/v/{t
           # (updated on purpose: new public pages) each market's movers (their top 5) and the data status page with its JSON
           "/stocks/{region}/movers", "/status", "/public/data-status",
           "/public/data-online",                    # (updated on purpose, LIVE11B-004) whether market data is online and its note, read beside the sign-in check
+          "/public/maker",                          # (changed on purpose, auto105 LIVE20B-010) who makes StratLab, for the landing page and About
           # (updated on purpose, bet 3) public research: a share link's page (its random token is the key), the public theme pages and
           # the embeddable charts; making, listing and turning off links needs sign-in
-          "/r/{token}", "/themes", "/themes/{region}", "/themes/{region}/{s}",
+          # (changed on purpose, auto105 loop 2) a share link's preview picture, drawn from its snapshot
+          "/r/{token}", "/r/{token}.png", "/themes", "/themes/{region}", "/themes/{region}/{s}",
           # (updated on purpose, AS1) /themes/ is the same public directory: the site's host forwards /themes with the slash
           "/themes/",
           "/embed/price/{region}/{symbol}", "/embed/price/{symbol}", "/embed/theme/{region}/{slug}"}

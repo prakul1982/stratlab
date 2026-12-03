@@ -260,8 +260,8 @@ def page_shares(f: dict | None, row: dict | None) -> dict | None:
         return f
     have = num(f.get("market_cap"))
     if have is not None and have > 0 and abs(rc - have) <= SHARES_APART * max(rc, have):
-        return f
-    out = {**f, "market_cap": round(rc / rp * p, 2)}
+        return {**f, "page_cap": round(rc / rp * p, 2)}
+    out = {**f, "market_cap": round(rc / rp * p, 2), "page_cap": round(rc / rp * p, 2)}
     if num(row.get("pe")) is not None:
         out["pe"] = num(row.get("pe"))          # the page's own P/E at the same close (a split's scaled one was 4x off too)
     return out
@@ -563,8 +563,9 @@ CHECKS = {"sign": "net profit positive, return on capital negative", "sign_page"
           "ebitda_under_max": f"EBITDA margin below −{MARGIN_MAX:.0f}%", "no_revenue": "a margin on no positive revenue",
           "unit_gap": f"net profit {UNIT_GAP:.0f} times its revenue or more (the two out of scale: a unit gap)",
           "year_gap": f"revenue {YEAR_GAP:.0f} times the year before's, or a {YEAR_GAP:.0f}th of it (a unit gap between years)",
-          "neg_capital": "return on capital with negative capital employed", "ebitda_lines": "EBITDA margin that the year's operating profit over revenue doesn't give"}
+          "demerger": "earnings from before a demerger or spin-off set against the value after it", "neg_capital": "return on capital with negative capital employed", "ebitda_lines": "EBITDA margin that the year's operating profit over revenue doesn't give"}
 STATE_WORDS = {VERIFIED: "verified against its own filed figures", UNVERIFIED: "not reconciled", INVALID: "invalid"}
+PAGE_CAP_TOL = 0.10          # acc113 (LIVE20-005): a deck's market value for a company and its page's within this share of each other, else out of the totals
 REVENUE_CAP_MAX = 200         # lane n2: a revenue above this many times the market value...
 REVENUE_PROFIT_MIN = 0.002    # ...whose years' profit or loss never reached this share of it is out of scale with the filing (a unit slip)
 
@@ -1039,6 +1040,19 @@ def validate_row(r: dict, f: dict, last: dict | None) -> dict:
     reconciled with its own filed figures (verify_net). (An EBITDA margin above EBITDA_UNUSUAL% is checked with the company's model:
     validate_model.)"""
     prof, net = r.get("profit"), r.get("net")
+    # acc113 (LIVE20-005, LIVE20-019): a market value or P/E the page's own checks refuse is named on the row (the deck's footnote reads it:
+    # "left out of the totals: ..."), and a value more than PAGE_CAP_TOL apart from the page's own is held out of every total
+    why_cap = stock_pages.cap_problem(f)
+    if why_cap and num(f.get("market_cap")):
+        r["cap_excluded"] = why_cap
+    elif r.get("cap") is not None and num(f.get("page_cap")) and abs(r["cap"] / f["page_cap"] - 1) > PAGE_CAP_TOL:
+        r["cap_excluded"] = "differs from the company page's market value by more than 10%"
+        r["cap"] = None
+    why_pe = stock_pages.pe_problem(f)
+    if why_pe:
+        r["pe_flag"] = why_pe
+        if why_pe.startswith("earnings from before"):
+            hold(r, "ev_ebitda", "demerger", state=UNVERIFIED, why=CHECKS["demerger"])      # no ratio across a demerger: EV over pre-event EBITDA too
     # R48: a positive net profit beside a negative ROCE, and a net margin of the other sign from the page's own, are reconciled with the year's
     # stored lines (sign_reconcile, page_reconcile) and the net margin's record says what they show (verify_net); a ROCE is taken out only on
     # negative capital employed (invalid) or when the year's lines give it the other sign (not reconciled)

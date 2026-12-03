@@ -91,6 +91,7 @@ CARD_WORDS = {
     "cas_history": "closing auction history",
     "vix_filter": "India VIX entry filter",
     "strike_rules": "strikes picked by delta or premium",
+    "options_backtest": "options backtests on end-of-day prices",      # (changed on purpose, feat109: a new Pro feature)
     "chart_replay": "chart replay practice",
     "signal_webhooks": "alert webhooks",
     "event_reminders": "market event reminders",
@@ -100,6 +101,7 @@ CARD_WORDS = {
     "stock_futures": "stock futures history",
     "mtf": "margin funding history",
     "mf_behaviour": "fund behaviour",
+    "xray": "portfolio X-ray",   # (changed on purpose, feat110: a new Basic feature)
     "sip_luck": "SIP dip rules",
     "rates_slab": "after your own tax",
     "loan_check": "floating-rate loan check",

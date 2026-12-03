@@ -180,6 +180,8 @@ export interface Me {
   /** The site owner is viewing the app as this plan (lib/viewAs.ts); the server sends it for the owner only, null when it is off. */
   view_as?: "free" | "basic" | "pro" | null;
   promo?: { until: string } | null; free_basic_until?: string | null;
+  /** auto105: a new account's 7-day Pro trial while it runs (backend pro_trial.public), else null */
+  pro_trial?: { until: string; days_left: number; days: number } | null;
   /** FREE-TIER: an account made before the smaller Free plan keeps the old counts until `on`; the notice lists each change (lib/freeChange.ts). */
   free_change?: FreeChange | null;
   prefs?: { level: Level | null; focus?: Focus | null; space?: "trade" | "invest" | "money" | "all" | null; mine?: { order: string[]; hidden: string[] } | null; broker?: string | null;
@@ -205,12 +207,17 @@ export interface Offer {
   free_now: Record<string, number | null>; free_trial_days: number | null;
   /** price102: the founding-member yearly prices while they can be bought (backend offers.founding_public), else null */
   founding?: Founding | null;
+  /** LIVE20B-005 (auto105): the student price, said signed out too (backend offers.student_offer) */
+  student?: { price: number; line: string } | null;
 }
 
 /** price102 (GTM P1): Basic and Pro yearly at founding-member prices until `until` or the first `seats` paying customers, kept on renewal. */
 export interface Founding { open: boolean; until: string; seats: number; prices: { basic: number; pro: number }; was: { basic: number; pro: number };
   /** the server's words: "31 Dec 2026, 11:59 pm IST", the line above the plan cards, a yearly card's note and a lock's yearly price per plan */
-  deadline: string; line: string; note: { basic: string; pro: string }; year: { basic: string; pro: string } }
+  deadline: string; line: string; note: { basic: string; pro: string }; year: { basic: string; pro: string };
+  /** LIVE20B-003/004 (auto105): places left, a card's one-line note, the saving badge, the regular yearly prices after the offer, and that
+   *  the offer is in rupees only (the server's words; older answers lack them) */
+  left?: number | null; short?: string; card?: { basic: string; pro: string }; places?: string; badge?: string; regular?: string; inr_only?: string }
 
 /** price102 (GTM P3): the person's student request; `price` is set once approved at the student price (their Basic yearly checkout). */
 export interface StudentState { status: "pending" | "approved" | "rejected"; mode: "price" | "grant" | null; at: string | null; decided_at: string | null; price: number | null }
@@ -331,3 +338,20 @@ export interface OptionSnapshot {
      * falls before the day's last entry (R7T-013) */
     cool_until?: string | null; next_entry?: string | null };
 }
+
+/** feat109: an options backtest on end-of-day prices (backend/app/options/backtest.py). */
+export interface OptBtTrade {
+  entry_t: string; exit_t: string | null; expiry: string; held: number; premium: number; gross: number; costs: number; pnl: number;
+  why: string; part: "built" | "unseen"; lot: number; atm: number | null; settle?: number | null;
+}
+export interface OptBtCycle { expiry: string; trades: number; premium: number; gross: number; costs: number; pnl: number; open: boolean; first: string; last: string | null }
+export interface OptBtResult {
+  underlying: string; exchange: string; capital: number; range: { from: string; to: string; days: number };
+  stats: { n: number; open: number; ret: number; net: number; gross: number; costs: number; win: number; pf: number | null; avg: number; best: number | null; worst: number | null; mdd: number; avg_held: number | null };
+  series: { t: string[]; equity: number[]; split: number }; trades: OptBtTrade[]; cycles: OptBtCycle[]; costs: { key: string; label: string; amount: number }[];
+  skips: Record<string, number>; eod: string; source: string; notes: string[]; verdict: Verdict; missing_days?: number;
+}
+export interface OptBtProgress { name: string | null; done: number; total: number; running: boolean; eta_s: number; error: string | null }
+export type OptBtAnswer =
+  | { status: "done"; result: OptBtResult; sample?: boolean; note?: string }
+  | { status: "fetching" | "busy"; fetch: OptBtProgress; message?: string; have?: number; need?: number };

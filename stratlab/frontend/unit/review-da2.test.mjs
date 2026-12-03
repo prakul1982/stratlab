@@ -105,7 +105,8 @@ test("DA-036: the share card has no ruled lines and its reason is whole sentence
 test("DA-037, DA-038: the library leads with the gap to buy and hold and says once what every card repeated", () => {
   const page = read("src/pages/LibraryPage.tsx");
   assert.match(page, /useState\("hold"\)/);
-  assert.match(page, /\{ value: "hold", label: "Ahead of buy and hold", short: "Vs hold" \}, \{ value: "best", label: "Most checks passed", short: "Checks" \}/);
+  // (changed on purpose, auto105 LIVE20B-023: "Ahead of buy and hold" put rows that lost money on unseen years first; the sort says what it sorts by)
+  assert.match(page, /\{ value: "hold", label: "Most points vs buy and hold", short: "Vs hold" \}, \{ value: "best", label: "Most checks passed", short: "Checks" \}/);
   assert.doesNotMatch(page, /trails\(e\) && <p className="k-note" data-testid="lib-checks-not-hold">/);
   assert.match(page, /data-testid="lib-list-notes"/);
   assert.match(L.LIBRARY_DATES, /A copy is tested again up to the latest prices, so its figures can differ\./);

@@ -3,7 +3,7 @@ import { fmtDate } from "./format";
 /* The words a library strategy's card and page share, kept free of React so the unit tests read them directly. The
  * title and description live with the site's page words (content/seo.ts), so the build writes the same ones into each
  * strategy's own HTML (R8V-008). */
-export { libraryDescription, libraryTitle, whereShown } from "../content/seo";
+export { checksLead, libraryDescription, libraryTitle, whereShown } from "../content/seo";
 
 /** "11 Oct 2021 to 6 Oct 2026": the tested period by its days, never the stored timestamps (R6V-004). */
 export const testedRange = (r: { from: string; to: string } | null | undefined) =>

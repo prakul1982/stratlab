@@ -6,7 +6,7 @@ import io
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from .tax_lots import DISCLAIMER, SETOFF_RULES, money
+from .tax_lots import DISCLAIMER, SETOFF_RULES, fy_label, money
 from .tax_total import AGE_NAMES
 from .email_kit import fmt_date as _day
 
@@ -39,7 +39,8 @@ def summary_lines(y: dict) -> list[tuple[str, str]]:
     for b in y["buckets"]:
         out.append((f"{b['label']} at {_pct(None if b.get('slab') else b['rate'])}: taxable", f"{money(b['taxable'])} (tax {money(b['tax'])})"))
     for p in y.get("brought_forward") or []:
-        out.append((f"Brought forward from {p['label']}: {'short' if p['kind'] == 'st' else 'long'}-term loss",
+        src = f" (from your filed return for {fy_label(p['filed'])})" if p.get("filed") is not None else ""
+        out.append((f"Brought forward from {p['label']}{src}: {'short' if p['kind'] == 'st' else 'long'}-term loss",
                     f"{money(p['amt'])} ({money(p['used'])} set off, {money(p['left'])} still carried)"))
     out += [("Tax on share gains, before basic exemption, rebate, surcharge and cess", money(y["tax"])),
             ("The same with 4% cess", money(y["tax_with_cess"])),
@@ -51,6 +52,39 @@ def summary_lines(y: dict) -> list[tuple[str, str]]:
         out.append((f"{seg['label']}: charges", money(seg["charges"])))
         out.append((f"{seg['label']}: turnover, exit by exit (netted per contract)",
                     f"{money(seg['turnover'])} ({money(seg['turnover_contract'])})"))
+    return out
+
+
+def losses_used(y: dict) -> list[tuple[str, str]]:
+    """tax106: the losses brought forward that the year set off, in one line each kind, and where they came from."""
+    t = y.get("total") or {}
+    rows = list(y.get("brought_forward") or []) + (list(t.get("brought_forward") or []) if t.get("available") else [])
+    names = {"st": "Short-term capital loss", "lt": "Long-term capital loss", "speculative": "Intraday (speculative) loss",
+             "business": "F&O, commodity and currency (business) loss"}
+    out = []
+    for k, name in names.items():
+        used = sum(p["used"] for p in rows if p["kind"] == k)
+        if used > 0.005:
+            src = sorted({p["filed"] for p in rows if p["kind"] == k and p.get("filed") is not None})
+            out.append((f"{name} brought forward and set off" + (f" (from your filed return for {', '.join(fy_label(f) for f in src)})" if src else ""),
+                        money(used)))
+    return out
+
+
+def paid_lines(paid: dict | None) -> list[tuple[str, str]]:
+    """tax106: the taxes paid entered for the year and what is still to pay or due back (money_advance_tax.standing),
+    or a line saying none were entered."""
+    if not paid:
+        return [("Taxes paid", "None entered: advance tax, TDS and TCS paid aren't taken off (enter them in Taxes paid)")]
+    out = [("TDS", money(paid["tds"]))]
+    if paid.get("tcs"):
+        out.append(("TCS", money(paid["tcs"])))
+    out += [("Advance tax paid", money(paid["advance"])), ("Self-assessment tax paid", money(paid["self_assessment"])),
+            ("Taxes paid in all", money(paid["paid"]))]
+    if paid.get("interest") or paid.get("fee"):
+        out.append(("Interest (sections 234A, 234B, 234C) and late fee", money(paid["interest"] + paid["fee"])))
+    out.append({"to_pay": ("Still to pay (estimate)", money(paid["amount"])), "refund": ("Refund due (estimate)", money(paid["amount"])),
+                "settled": ("Still to pay (estimate)", money(0))}[paid["status"]])
     return out
 
 
@@ -77,7 +111,8 @@ def total_lines(y: dict) -> list[tuple[str, str]]:
             ("Share of the total: F&O, commodity and currency", money(p["fno"])), ("Share of the total: other income", money(p["other"]))]
     for p in t.get("brought_forward") or []:
         what = "Speculative loss" if p["kind"] == "speculative" else "Business loss"
-        out.append((f"{what} brought forward from FY {p['fy']}-{str(p['fy'] + 1)[2:]}",
+        src = f" (from your filed return for {fy_label(p['filed'])})" if p.get("filed") is not None else ""
+        out.append((f"{what} brought forward from FY {p['fy']}-{str(p['fy'] + 1)[2:]}{src}",
                     f"{money(p['amt'])} ({money(p['used'])} set off, {money(p['left'])} still carried)"))
     cf = t["carry_forward"]
     if cf["speculative"]:
@@ -87,8 +122,9 @@ def total_lines(y: dict) -> list[tuple[str, str]]:
     return out
 
 
-def to_csv(y: dict, rows: list[dict], names: dict) -> str:
-    """A spreadsheet-friendly file: the summary, then one line per matched sale."""
+def to_csv(y: dict, rows: list[dict], names: dict, paid: dict | None = None) -> str:
+    """A spreadsheet-friendly file: the summary, then one line per matched sale. `paid`: the year's taxes paid and what
+    is still to pay (money_advance_tax.standing), when the plan has them."""
     out = io.StringIO()
     w = csv.writer(out, lineterminator="\r\n")
     w.writerow([f"StratLab tax report, {y['label']}"])
@@ -109,6 +145,15 @@ def to_csv(y: dict, rows: list[dict], names: dict) -> str:
             w.writerow(["Note", _safe(note)])
         for fact in y.get("filing") or []:
             w.writerow(["Note", _safe(fact)])
+    if losses_used(y):
+        w.writerow([])
+        w.writerow(["Losses brought forward used"])
+        for label, value in losses_used(y):
+            w.writerow([label, value])
+    w.writerow([])
+    w.writerow(["Taxes paid"])
+    for label, value in paid_lines(paid):
+        w.writerow([label, value])
     w.writerow([])
     w.writerow(["Stock", "ISIN", "Bought", "Sold", "Quantity", "Cost (with charges)", "Sale (after charges)", "Gain or loss",
                 "Term", "Rate", "Note"])
@@ -133,7 +178,7 @@ def to_csv(y: dict, rows: list[dict], names: dict) -> str:
     return out.getvalue()
 
 
-def to_pdf(y: dict, names: dict, below: dict | None = None) -> bytes:
+def to_pdf(y: dict, names: dict, below: dict | None = None, paid: dict | None = None) -> bytes:
     """A one or two page summary: the year's numbers, the set-off steps, the rules and the disclaimer."""
     from reportlab.lib.colors import HexColor
     from reportlab.lib.pagesizes import A4
@@ -160,6 +205,9 @@ def to_pdf(y: dict, names: dict, below: dict | None = None) -> bytes:
         if y["total"].get("steps"):
             story += [Paragraph("How we got here", h2)] + [Paragraph(f"{i}. " + escape(s), body) for i, s in enumerate(y["total"]["steps"], 1)]
         story += [Paragraph("<b>Note:</b> " + escape(n), body) for n in y["total"].get("notes") or []]
+    if losses_used(y):
+        story += [Paragraph("Losses brought forward used", h2), Table([[a, b] for a, b in losses_used(y)], colWidths=[110 * mm, 66 * mm], style=grid)]
+    story += [Paragraph("Taxes paid", h2), Table([[Paragraph(escape(a), body), b] for a, b in paid_lines(paid)], colWidths=[110 * mm, 66 * mm], style=grid)]
     story += [Paragraph("Capital gains and other results", h2),
               Table([[a, b] for a, b in summary_lines(y)], colWidths=[110 * mm, 66 * mm], style=grid)]
     if y["steps"]:

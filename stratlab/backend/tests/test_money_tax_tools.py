@@ -230,7 +230,8 @@ def test_upcoming_instalments_show_what_is_left_to_pay():
 def test_stored_figures_are_checked():
     v = A.clean_year({"tds": -5, "paid": [{"d": "2026-06-15", "amount": 100}, {"d": "2026-02-30", "amount": 5}, {"d": "x", "amount": 1},
                                           {"d": "2026-07-01", "amount": float("inf")}, "junk"]})
-    assert v == {"tds": 0.0, "paid": [{"d": "2026-06-15", "amount": 100.0}]}
+    # (changed on purpose, tax106: a year also keeps its TDS and TCS lines, none here)
+    assert v == {"tds": 0.0, "lines": [], "paid": [{"d": "2026-06-15", "amount": 100.0}]}
 
 
 def test_reminders_go_7_days_and_1_day_before():

@@ -571,10 +571,10 @@ export function OptionsPage() {
 
   return (
     <div className="k-page">
-      {/* one "i" for the page, holding why there is no options backtest too: two icons around the chip read as stray (DP1-025) */}
-      <PageHeader eyebrow="Trade · Practise" title="Options builder" info={<>{HELP.options}<br /><br /><b>Why live paper trading only:</b> {HELP.optBacktest}</>} infoLabel="About options"
+      {/* one "i" for the page, holding how options backtests work too: two icons around the chip read as stray (DP1-025) */}
+      <PageHeader eyebrow="Trade · Practise" title="Options builder" info={<>{HELP.options}<br /><br /><b>Backtesting a structure:</b> {HELP.optBacktest}</>} infoLabel="About options"
         lede="Paper trade option structures on live NSE, BSE, MCX and NSE currency (USDINR) prices. Fills use the real bid and ask; a contract with none is priced from its last trade, and the page says so."
-        actions={<span title={HELP.optBacktest}><Badge tone="plain" dot={false}>Live paper trading only</Badge></span>} />
+        actions={<span title={HELP.optBacktest}><Badge tone="plain" dot={false}>Backtest on end-of-day prices (Pro)</Badge></span>} />
 
       {/* LIVE18B-008: with Indian data offline (known as the page starts) the note is drawn at once, in the server's words, not inserted above
           "What to trade" when the list answers (a phone's card moved down 187px at 5.3 s) */}
@@ -742,6 +742,7 @@ export function OptionsPage() {
         <FormGrid label="Price and start" onSubmit={(e) => { e.preventDefault(); void price_(); }}>
           <Field label="Name" wide maxLength={80} value={s.name} onChange={(e) => patch({ name: e.target.value })} />
           <FormActions>
+            <Link className="btn quiet" to="/options/backtest" data-testid="opt-backtest-link" onClick={() => { try { localStorage.setItem(DRAFT, JSON.stringify(s)); } catch { /* storage off */ } }}>Backtest this structure</Link>
             <button type="submit" className="btn quiet" disabled={pricing || (!!offline && !recordedUnd)}>{pricing ? "Pricing…" : offline && recordedUnd ? (preview ? "Price again on the last close" : "Price it on the last close") : preview ? "Price again" : "Price it now"}</button>
             <button type="button" className="btn" disabled={starting || !!offline || !canStart || (ruleMode && (!s.signal || !signalOk)) || timeIssues.length > 0 || notes.length > 0} onClick={() => setConfirmStart(true)}>{starting ? "Starting…" : !canStart ? <><Lock />Start paper trading (Basic)</> : ruleMode && !signalOk ? <><Lock />Start paper trading (Pro)</> : "Start paper trading"}</button>
             {/* the Free plan's trial is for strategies: the lock says so, not just "Basic" (R59-005) */}

@@ -31,6 +31,10 @@ interface Snapshot {
 }
 type Member = NonNullable<Snapshot["group"]>["members"][number];
 
+/** auto105 (loop 2): the way in from a shared verdict: /new, where a visitor tries one idea with no sign-in (Gate's guest try), and the visit
+ *  is said to have come from a shared link (?from=share, kept for the sign-up). */
+const TRY = "/new?from=share";
+
 const d = (iso: string) => { const t = asDate(iso); return `${monthShort(t)} ${t.getFullYear()}`; };
 
 /** True the first time this tab finds a link gone (then it is sent to the shared address's real 404), false after. */
@@ -79,7 +83,7 @@ export function PublicVerdict({ token }: { token: string }) {
   ];
 
   return (
-    <PublicFrame action={<a className="btn sm" href="/">Test your own idea free</a>}>
+    <PublicFrame action={<a className="btn sm" href={TRY}>Test your own idea free</a>}>
         {!snap && !gone && <Card><Skeleton label="Opening the verdict" /></Card>}
         {gone && (
           <ErrorState title="This verdict isn't available" action={{ label: "See what StratLab does", to: "/" }}>
@@ -142,8 +146,8 @@ export function PublicVerdict({ token }: { token: string }) {
 
             <Card label="Test your own idea">
               <CardHead title="Is your idea real, or just lucky?" />
-              <p className="k-small k-muted">Describe a strategy in plain words. StratLab tests it on years of real prices, after real costs, and runs the same four honesty checks.</p>
-              <a className="btn k-btn-end" href="/">Test your own idea free</a>
+              <p className="k-small k-muted">Try one of StratLab's well-known rule sets on a stock now, no sign-in needed, or describe your own in plain words with a free account. StratLab tests it on years of real prices, after real costs, and runs the same four honesty checks.</p>
+              <a className="btn k-btn-end" href={TRY}>Test your own idea free</a>
             </Card>
             <p className="k-note">Shared from StratLab. Research and paper trading only: past results don't predict future returns, and this isn't investment advice. The strategy's rules are private to the person who shared it.</p>
             {/* ADS-1: after the closing note, clear of the "Test your own idea" button; nothing while ads are off */}

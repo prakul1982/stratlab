@@ -104,3 +104,6 @@
 .adm-post { display: flex; flex-direction: column; gap: var(--s1); padding: var(--s2) var(--s3); border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--chip); }
 .adm-post-t { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--t-small, 14px); }
 .adm-cap { width: 6em; margin-left: var(--s2); }
+/* social104: the next LinkedIn post's image (1200 × 627) and the page app's setup steps */
+.adm-post-img { display: block; width: 100%; max-width: 600px; height: auto; aspect-ratio: 1200 / 627; object-fit: contain; border: 1px solid var(--line); border-radius: var(--r-ctl); }
+.adm-steps { margin: 0; padding-left: 1.4em; display: flex; flex-direction: column; gap: var(--s1); overflow-wrap: anywhere; }

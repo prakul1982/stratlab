@@ -45,8 +45,10 @@ class Settings:
     SOCIAL_X = _env("SOCIAL_X", "false").lower() == "true"     # X off until the owner wants it (it charges per post); LinkedIn always on
     X_CLIENT_ID = _env("X_CLIENT_ID")
     X_CLIENT_SECRET = _env("X_CLIENT_SECRET")
-    LINKEDIN_CLIENT_ID = _env("LINKEDIN_CLIENT_ID")
-    LINKEDIN_CLIENT_SECRET = _env("LINKEDIN_CLIENT_SECRET")
+    # social104: the Company Page's own LinkedIn app (Community Management API, which LinkedIn allows only alone on an app); posts go out
+    # as the StratLab page only. social103's LINKEDIN_CLIENT_ID / LINKEDIN_CLIENT_SECRET (the personal sign-in) are no longer read.
+    LINKEDIN_PAGE_CLIENT_ID = _env("LINKEDIN_PAGE_CLIENT_ID")
+    LINKEDIN_PAGE_CLIENT_SECRET = _env("LINKEDIN_PAGE_CLIENT_SECRET")
     # Statement inbox: mail to u-<random>@INBOUND_DOMAIN reaches /inbound/email/<provider>?k=<INBOUND_WEBHOOK_SECRET>
     INBOUND_DOMAIN = _env("INBOUND_DOMAIN").lower().lstrip("@")
     INBOUND_PROVIDER = _env("INBOUND_PROVIDER", "brevo").lower()          # "brevo" (inbound parsing) or "signed" (HMAC-signed JSON)

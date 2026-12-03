@@ -7,6 +7,8 @@ export type ExampleEntry = {
   id: string; name: string; market: string; ran?: boolean;
   instrument: { symbol: string } | null; group: { name: string } | null;
   verdict: { verdict: string; passed: number; total: number };
+  /** the return's gap to buy and hold over the same dates, in points (the library's vs_hold) */
+  vs_hold?: { gap: number } | null;
 };
 
 /** The markets a newcomer recognises first. */
@@ -29,7 +31,9 @@ export function pickExamples<T extends ExampleEntry>(entries: T[], n = 3): T[] {
     const pick = [...(unseen.length ? unseen : fresh)].sort((a, b) => rank(a.market) - rank(b.market))[0];
     if (pick) out.push(pick);
   };
-  take(ran.filter(passedAll));
+  // LIVE20B-001 (auto105): the passing card is one that also matched or beat buy and hold when there is one
+  const held = ran.filter(passedAll);
+  take(held.some(matchedHold) ? held.filter(matchedHold) : held);
   take(ran.filter(failed));
   while (out.length < n && out.length < ran.length) take(ran);
   return out.slice(0, n);
@@ -48,5 +52,10 @@ export function exampleEyebrow(e: ExampleEntry, title: string): string | null {
  * those unseen years. Its own page says everything else, buy and hold included. null when none qualifies (the button then opens the list). */
 export function heroExample<T extends ExampleEntry & { stats?: { ret?: number | null; unseen?: number | null } | null }>(entries: T[]): T | null {
   const ok = entries.filter((e) => e.ran !== false && passedAll(e) && (e.stats?.ret ?? 0) > 0 && (e.stats?.unseen ?? 0) >= 1);
-  return [...ok].sort((a, b) => rank(a.market) - rank(b.market) || (b.stats?.unseen ?? 0) - (a.stats?.unseen ?? 0))[0] ?? null;
+  // LIVE20B-001 (auto105): one that also matched or beat buy and hold comes first, when the library has one (by rule, never by name)
+  return [...ok].sort((a, b) => Number(!matchedHold(a)) - Number(!matchedHold(b)) || rank(a.market) - rank(b.market)
+    || (b.stats?.unseen ?? 0) - (a.stats?.unseen ?? 0))[0] ?? null;
 }
+
+/** Matched or beat buy and hold over the same dates (within 0.05 points). */
+export const matchedHold = (e: { vs_hold?: { gap: number } | null }) => !!e.vs_hold && e.vs_hold.gap >= -0.05;

@@ -17,6 +17,8 @@ It is spent for the month once its meter reaches that limit (less than KEY2_LAST
 problem or a rejected key; then requests go to ANTHROPIC_API_KEY under the rules above. Its spend never counts toward the
 first key's cap or Sonnet/Haiku tier. The record keeps a short hash of the key (never the key), so a new key value starts
 afresh; the month turning starts both keys afresh. Without ANTHROPIC_API_KEY_2 nothing here changes."""
+import contextlib
+import contextvars
 import hashlib
 import json
 import math
@@ -168,7 +170,7 @@ def _load(st: dict, prefix: str, sig: str | None = None) -> dict | None:
                     data[k] = saved[k]
             data["models"] = {str(k): {"micros": int(v.get("micros") or 0), "requests": int(v.get("requests") or 0)}
                               for k, v in (saved.get("models") or {}).items() if isinstance(v, dict)}
-            if sig is not None and isinstance(saved.get("spent"), dict):
+            if isinstance(saved.get("spent"), dict):
                 data["spent"] = {"why": str(saved["spent"].get("why") or "")[:300], "at": float(saved["spent"].get("at") or 0)}
         except (ValueError, TypeError, AttributeError):
             pass
@@ -200,9 +202,183 @@ def spent_usd() -> float | None:
 
 
 def key2_active() -> bool:
-    """The second key is set, its month can be read, and it isn't spent: it is asked first."""
+    """The second key is set, its month can be read, and it isn't spent (nor past the credit the owner entered from the
+    Console: fill107): it can answer."""
     data = _current2()
-    return bool(data is not None and not _key2_done(data))
+    return bool(data is not None and not _key2_done(data) and not credit_gone(2))
+
+
+# ---------- the Console's promotional credit per key (fill107, owner 2 Dec) ----------
+# The owner's Anthropic credit is a grant per key that renews to GRANT_USD on a date each month (same day and time), not on the 1st. Per
+# key the owner enters in Admin what the Console says is left and when it renews ("ai:credit:<slot>"); what this app spent with that key
+# since then is taken off it (from the monthly meters above, the one record of spend: the meter's reading when it was entered is kept as
+# the starting point). At the renewal the credit left goes back to the grant, counted from that moment, and the next renewal is a month
+# on. A key with nothing left of its credit isn't asked; the key that renews first is asked first. Nothing entered: as before.
+CREDIT_ROW = "ai:credit:{}"
+GRANT_USD = 100.0
+CREDIT_FOR = 30.0                  # seconds a read of the entered credit is used before reading it again
+CREDIT_LAST_USD = 0.05             # with less than this left of the entered credit the key counts as used up
+_credit_cache: dict = {}
+
+
+def _meter_row(slot: int) -> tuple[dict | None, str]:
+    return (_current2(), "ai:spend2") if slot == 2 else (_current(), "ai:spend")
+
+
+def next_month_same_time(at: float) -> float:
+    """The same day and time a month later (UTC); a day the next month hasn't (31 Jan) is its last day."""
+    import calendar
+    d = datetime.fromtimestamp(at, timezone.utc)
+    y, m = d.year + (d.month == 12), d.month % 12 + 1
+    return d.replace(year=y, month=m, day=min(d.day, calendar.monthrange(y, m)[1])).timestamp()
+
+
+def credit_info(slot: int, now: float | None = None) -> dict | None:
+    """What the owner entered for this key ({"left_usd", "renews_at", "grant_usd", "set_at", "base_month", "base_micros"}) or None.
+    Past its renewal it is renewed here: the grant is left again, counted from now, and the renewal moves a month on."""
+    store = _store()
+    hit = _credit_cache.get(slot)
+    t = time.time() if now is None else now
+    if hit and hit[0] is store and t - hit[1] < CREDIT_FOR and not (hit[2] and hit[2].get("renews_at") and t >= hit[2]["renews_at"]):
+        return hit[2]
+    try:
+        raw = store.get(CREDIT_ROW.format(slot))
+        rec = json.loads(raw) if raw else None
+    except Exception:  # noqa: BLE001  (unreadable: as if nothing were entered, the monthly limits still hold)
+        rec = None
+    rec = rec if isinstance(rec, dict) and (rec.get("left_usd") is not None or rec.get("renews_at")) else None
+    if rec and rec.get("renews_at") and t >= float(rec["renews_at"]):
+        nxt = float(rec["renews_at"])
+        for _ in range(60):
+            if nxt > t:
+                break
+            nxt = next_month_same_time(nxt)
+        rec = set_credit(slot, float(rec.get("grant_usd") or GRANT_USD), nxt, grant_usd=rec.get("grant_usd"), renewed=True)
+    _credit_cache[slot] = (store, t, rec)
+    return rec
+
+
+def set_credit(slot: int, left_usd: float | None, renews_at: float | None, grant_usd: float | None = None,
+               renewed: bool = False) -> dict | None:
+    """Keep what the Console says for this key, now: its spend from here on is taken off `left_usd`. Both None: forget it."""
+    if left_usd is None and not renews_at:
+        rec = None
+    else:
+        data, _ = _meter_row(slot)
+        if data is not None and data.get("spent"):
+            with _write_lock:          # a new credit for this key (entered, or renewed): whatever the API said before is over
+                with _lock:
+                    data["spent"] = None
+                    snap = dict(data)
+                _save("ai:spend2" if slot == 2 else "ai:spend", snap)
+        rec = {"left_usd": None if left_usd is None else round(max(0.0, float(left_usd)), 4),
+               "renews_at": float(renews_at) if renews_at else None, "grant_usd": float(grant_usd or GRANT_USD), "set_at": time.time(),
+               "base_month": month(), "base_micros": int((data or {}).get("micros") or 0), **({"renewed": True} if renewed else {})}
+    try:
+        _store().set(CREDIT_ROW.format(slot), json.dumps(rec) if rec else "")
+    except Exception:  # noqa: BLE001
+        pass
+    _credit_cache[slot] = (_store(), time.time(), rec)
+    return rec
+
+
+def _month_after(m: str) -> str:
+    y, mo = int(m[:4]), int(m[5:7])
+    return f"{y + (mo == 12)}-{mo % 12 + 1:02d}"
+
+
+def spent_since_set(slot: int) -> float | None:
+    """What this app spent with the key since the owner entered its credit (from the monthly meters), in dollars; None when unknown."""
+    rec = credit_info(slot)
+    if not rec:
+        return None
+    data, prefix = _meter_row(slot)
+    if data is None:
+        return None
+    cur, m = month(), str(rec.get("base_month") or month())
+    base = int(rec.get("base_micros") or 0)
+    if m == cur:
+        return max(0, data["micros"] - base) / 1e6
+    total, step = 0, m
+    for _ in range(24):                  # the months from the one it was entered in up to this one
+        if step == cur:
+            total += data["micros"]
+            break
+        try:
+            row = json.loads(_store().get(f"{prefix}:{step}") or "{}")
+            micros = int(row.get("micros") or 0)
+        except Exception:  # noqa: BLE001
+            micros = 0
+        total += max(0, micros - base) if step == m else micros
+        step = _month_after(step)
+    return total / 1e6
+
+
+def credit_left(slot: int) -> float | None:
+    """What is left of the credit the owner entered for this key, less this app's spend since; None when none was entered."""
+    rec = credit_info(slot)
+    if not rec or rec.get("left_usd") is None:
+        return None
+    since = spent_since_set(slot)
+    return round(float(rec["left_usd"]) - (since or 0.0), 4)
+
+
+def credit_gone(slot: int) -> bool:
+    """Nothing is left of the credit entered for this key (or, the first key, the API called its credit used up: mark_spent): it isn't
+    asked until its renewal."""
+    if slot == 1 and ((_current() or {}).get("spent")):
+        return True
+    left = credit_left(slot)
+    return left is not None and left < CREDIT_LAST_USD
+
+
+def first_slot() -> int:
+    """Which key is asked first: the one whose credit renews first (fill107: its leftover would lapse first), among those that can
+    answer; with no renewal entered, the second key first as before."""
+    def key(slot: int):
+        at = (credit_info(slot) or {}).get("renews_at")
+        return (float(at) if at else float("inf"), 0 if slot == 2 else 1)
+    if not key1() or credit_gone(1):
+        return 2
+    if not key2_active():
+        return 1
+    return min((1, 2), key=key)
+
+
+# a job that must leave some of a key's credit for people's own requests (the "Fill the site" run) sets this: its requests stop that far short
+_held_back: contextvars.ContextVar[float] = contextvars.ContextVar("claude_held_back", default=0.0)
+
+
+@contextlib.contextmanager
+def holding_back(usd: float):
+    tok = _held_back.set(float(usd))
+    try:
+        yield
+    finally:
+        _held_back.reset(tok)
+
+
+def holding_back_usd() -> float:
+    """What the job running in this context keeps back of each key's credit (0: none)."""
+    return _held_back.get()
+
+
+def room_usd(slot: int, held_back: float = 0.0) -> float | None:
+    """What a key may still spend now, `held_back` dollars short: the smaller of its monthly limit left and the Console credit left (when
+    entered); nothing when it isn't set. None while its spend can't be read."""
+    if (slot == 1 and not key1()) or (slot == 2 and not key2()):
+        return 0.0
+    data, _ = _meter_row(slot)
+    if data is None:
+        return None
+    if (slot == 2 and _key2_done(data)) or (slot == 1 and data.get("spent")):
+        return 0.0
+    limit = credit2_usd() if slot == 2 else cap_usd()
+    room = limit - data["micros"] / 1e6
+    left = credit_left(slot)
+    if left is not None:
+        room = min(room, left)
+    return round(max(0.0, room - held_back), 4)
 
 
 def reserve(est_micros: int, key: int = 1) -> int | None:
@@ -217,10 +393,14 @@ def reserve(est_micros: int, key: int = 1) -> int | None:
         data, st, limit = _current(), _state, cap_usd()
         if data is None:
             return None
+    back = _held_back.get()
+    left = credit_left(key)
     with _lock:
         held = sum(st["pending"].values())
-        if data["micros"] + held + est_micros > limit * 1e6:
+        if data["micros"] + held + est_micros > (limit - back) * 1e6:
             return None
+        if left is not None and held + est_micros > (left - back) * 1e6:
+            return None                 # past what the Console's credit has left (fill107)
         _state["next"] += 1
         st["pending"][_state["next"]] = est_micros
         return _state["next"]
@@ -240,10 +420,48 @@ def _save(prefix: str, data: dict):
         pass
 
 
+# fill107: a job that wants to know what its own Claude replies cost (the owner's "Fill the site" run) opens a meter; record() adds each
+# reply priced above to it as well as to the month's total. The month's meters stay the one record of what was spent.
+_meter: contextvars.ContextVar[dict | None] = contextvars.ContextVar("claude_meter", default=None)
+
+
+@contextlib.contextmanager
+def metered(into: dict):
+    """Inside the block every Claude reply's cost and tokens are also added to `into` ({"micros", "input", "output", "requests"})."""
+    tok = _meter.set(into)
+    try:
+        yield into
+    finally:
+        _meter.reset(tok)
+
+
+def left_usd() -> float | None:
+    """What is left this month across the keys that are set: each key's limit (the first key's cap, the second's credit) less its spend,
+    never below nothing. None while a key's spend can't be read (then nobody knows what is left)."""
+    total = 0.0
+    on = [k for k in keys_view() if k["configured"]]
+    if not on:
+        return 0.0
+    for k in on:
+        if k["usd"] is None:
+            return None
+        if k["slot"] == 2 and k["state"] == "spent":
+            continue                        # the API called it spent (credit used up, billing): nothing left on it whatever the meter says
+        total += max(0.0, k["credit_usd"] - k["usd"])
+    return round(total, 4)
+
+
 def record(model: str, usage: dict | None, refusal: bool = False, key: int = 1) -> int:
     """Add one billed reply to this month's total for the key that sent it, and save it. Returns what it cost
     (millionths of a dollar)."""
     micros = cost_micros(model, usage or {})
+    m = _meter.get()
+    if m is not None:
+        with _lock:
+            m["micros"] = m.get("micros", 0) + micros
+            m["input"] = m.get("input", 0) + _n(usage, "input_tokens") + _n(usage, "cache_creation_input_tokens") + _n(usage, "cache_read_input_tokens")
+            m["output"] = m.get("output", 0) + _n(usage, "output_tokens")
+            m["requests"] = m.get("requests", 0) + 1
     if key == 2:
         data, st, prefix = _current2(), _state2, "ai:spend2"
         if data is None:
@@ -276,9 +494,21 @@ def record(model: str, usage: dict | None, refusal: bool = False, key: int = 1) 
     return micros
 
 
-def mark_spent(why: str):
+def mark_spent(why: str, key: int = 2):
     """The API said the second key can't be used (credit used up, a billing problem, a rejected key): it is spent until
-    the month turns or the key value changes, and the first key answers. `why` must already have any key taken out."""
+    the month turns or the key value changes, and the first key answers. `why` must already have any key taken out.
+    key=1 (fill107): the first key, asked first because its credit renews first, said the same: it is spent until the month turns or
+    the owner enters its credit again, and the second key answers."""
+    if key == 1:
+        data = _current()
+        if data is None:
+            return
+        with _write_lock:
+            with _lock:
+                data["spent"] = {"why": str(why or "the API refused it")[:300], "at": time.time()}
+                snap = dict(data)
+            _save("ai:spend", snap)
+        return
     k = key2()
     if not k:
         return
@@ -308,7 +538,7 @@ def claude_models(task: str, pinned: str = "", bulk: bool = False) -> list[str]:
     second key is active its credit decides instead (Sonnet first for research and long, whatever the first key spent).
     `bulk`: a background or batch job (the daily filing reader, the IPO catch-up, the newsletter) asks Haiku only, so
     the Sonnet share goes to the reads a person is waiting for (owner, 4 Nov)."""
-    if key2_active():
+    if key2_active() and first_slot() == 2:
         # the second key's own credit: Sonnet for research reads and long documents until it is spent (owner, 12 Nov)
         if pinned:
             return [pinned]
@@ -316,7 +546,9 @@ def claude_models(task: str, pinned: str = "", bulk: bool = False) -> list[str]:
     if key2() and not key1():
         return []                       # the second key is spent (or unreadable) and there is no first key
     spent = spent_usd()
-    if spent is None or spent >= cap_usd():
+    if spent is None or spent >= cap_usd() or credit_gone(1):
+        if key2_active():               # the first key can't answer (cap, or its credit used up): the second's rules
+            return [pinned] if pinned else ([HAIKU] if task == "quick" or bulk else [SONNET, HAIKU])
         return []
     if pinned:
         return [pinned]
@@ -346,6 +578,10 @@ def keys_view() -> list[dict]:
         s1, t1 = "standby", "Waiting: the second key answers until its credit is spent."
     else:
         s1, t1 = "active", "Answering Claude requests."
+    if k1 and credit_gone(1):
+        s1, t1 = "spent", "Its credit is used up (as entered from the Console, or the API said so): skipped until it renews."
+    elif k1 and s1 == "standby" and first_slot() == 1:
+        s1, t1 = "active", "Answering Claude requests first: its credit renews first."
     one = {"slot": 1, "variable": KEY1_ENV, "configured": bool(k1), "fingerprint": fingerprint(k1),
            "usd": None if d1 is None else _usd(d1["micros"]), "credit_usd": cap,
            "requests": None if d1 is None else d1["requests"], "state": s1, "state_text": t1}
@@ -359,12 +595,20 @@ def keys_view() -> list[dict]:
         s2, t2 = "spent", f"Spent for this month ({why}); the first key answers until the month turns."
     else:
         s2, t2 = "active", "Answering Claude requests first, Sonnet for research and long documents, until its credit is spent."
+    if k2 and s2 == "active" and first_slot() == 1:
+        s2, t2 = "standby", "Waiting: the first key's credit renews first, so it answers until it is used up."
+    elif k2 and s2 != "spent" and credit_gone(2):
+        s2, t2 = "spent", "The credit entered from the Console is used up: skipped until it renews."
     spent2 = (d2 or {}).get("spent") or None
     two_row = {"slot": 2, "variable": KEY2_ENV, "configured": bool(k2), "fingerprint": fingerprint(k2),
                "usd": None if d2 is None else _usd(d2["micros"]), "credit_usd": credit,
                "requests": None if d2 is None else d2["requests"], "state": s2, "state_text": t2,
                "spent_reason": spent2["why"] if spent2 else None, "spent_at": spent2["at"] if spent2 else None,
                "models": {} if d2 is None else {m: {"usd": _usd(v["micros"]), "requests": v["requests"]} for m, v in d2["models"].items()}}
+    for row in (one, two_row):
+        rec = credit_info(row["slot"]) or {}
+        row.update(console_left_usd=rec.get("left_usd"), console_set_at=rec.get("set_at"), renews_at=rec.get("renews_at"),
+                   credit_left_usd=credit_left(row["slot"]), grant_usd=rec.get("grant_usd"))
     return [one, two_row]
 
 
@@ -373,7 +617,7 @@ def view() -> dict:
     data = _current()
     cap, until = cap_usd(), sonnet_until_usd()
     keys = keys_view()
-    active = next((k["slot"] for k in keys if k["state"] == "active"), None)
+    active = next((k["slot"] for k in sorted(keys, key=lambda k: k["slot"] != first_slot()) if k["state"] == "active"), None)
     on = [k for k in keys if k["configured"]]
     extra = {"keys": keys, "active_key": active,
              "budget_usd": round(sum(k["credit_usd"] for k in on), 2) if on else cap,
@@ -395,3 +639,4 @@ def reset():
     with _lock:
         _state.update(month=None, data=None, store=None, retry_at=0.0, pending={}, next=0)
         _state2.update(month=None, data=None, store=None, retry_at=0.0, pending={}, sig=None)
+        _credit_cache.clear()

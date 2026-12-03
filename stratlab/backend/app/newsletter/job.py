@@ -1090,6 +1090,7 @@ class Job:
         month = f"{local:%Y-%m}"
         from .. import blog, blog_research
         self.blog_versions(now, blog, blog_research)
+        self.weekly_article(now)
         if self.last.get("blog-research") == month:
             return
         try:
@@ -1098,6 +1099,20 @@ class Job:
             print("newsletters: the blog's research run failed:", str(e)[:160])
         if local.day >= blog_research.RESEARCH_DAY:
             self.last["blog-research"] = month         # done now, or done before (a restart): not looked at again this month
+
+    def weekly_article(self, now: datetime) -> None:
+        """auto105: once a week (from Wednesday 9:00 IST), the blog's weekly theme article from one theme's kept figures
+        (weekly_article.py; noindex until the owner turns it on). The week is remembered in memory once looked at, so a tick that has
+        nothing to do reads nothing."""
+        from .. import weekly_article
+        week = weekly_article.week_of(now)
+        if self.last.get("weekly-article") == week or not weekly_article.due(now):
+            return
+        try:
+            weekly_article.run_if_due(now)
+        except Exception as e:                      # the week was claimed first: the next week tries again
+            print("newsletters: the weekly theme article failed:", str(e)[:160])
+        self.last["weekly-article"] = week
 
     def _start_failed(self, region: str, day: date, weekly: bool, e: Exception, problems: list) -> tuple[int, bool]:
         """Said in Admin and the log, per region; the day stays open, so the next check tries again."""

@@ -68,8 +68,11 @@ def test_bad_images_and_tokens_are_refused(api, store):
     nb = api.post("/notebooks", json={"name": "T", "strategy": EMA, "instrument": "CRYPTO:BTC-USD"}).json()
     api.post(f"/notebooks/{nb['id']}/experiments", json={"days": 400})
     token = api.post(f"/notebooks/{nb['id']}/experiments/1/share", json={"image": base64.b64encode(b"GIF89a").decode()}).json()["token"]
-    assert api.get(f"/v/{token}.png").status_code == 404          # not a PNG: no image stored
-    assert 'og-image.png' in api.get(f"/v/{token}").text           # falls back to the site image
+    assert not public.has_image(token)                             # not a PNG: no image stored
+    # (changed on purpose, auto105 loop 2: a link with no picture of its own gets one drawn by the server from its snapshot, not the site's)
+    img = api.get(f"/v/{token}.png")
+    assert img.status_code == 200 and img.content.startswith(b"\x89PNG") and img.content != base64.b64decode(base64.b64encode(b"GIF89a"))
+    assert f"/v/{token}.png" in api.get(f"/v/{token}").text and 'og-image.png' not in api.get(f"/v/{token}").text
     assert api.get("/public/v/..%2Fetc").status_code == 404
     # deleting the notebook turns its links off
     api.delete(f"/notebooks/{nb['id']}")

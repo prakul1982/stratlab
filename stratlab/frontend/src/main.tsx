@@ -80,6 +80,7 @@ const MarketPage = page(() => import("./pages/MarketPage"), "MarketPage");
 const OptionsPage = page(() => import("./pages/OptionsPage"), "OptionsPage");
 const PositioningPage = page(() => import("./pages/PositioningPage"), "PositioningPage");
 const ImportPage = page(() => import("./pages/ImportPage"), "ImportPage");
+const OptionsBacktest = page(() => import("./pages/OptionsBacktest"), "OptionsBacktest");
 const OptionsSession = page(() => import("./pages/OptionsSession"), "OptionsSession");
 const PaperPage = page(() => import("./pages/PaperPage"), "PaperPage");
 const ReplayPage = page(() => import("./pages/trade/ReplayPage"), "ReplayPage");
@@ -315,6 +316,7 @@ function Routed() {
         <Route path="/options" element={<OptionsPage />} />
         <Route path="/trade/positioning" element={<PositioningPage />} />
         <Route path="/trade/positioning/stocks" element={<StockFuturesPage />} />
+        <Route path="/options/backtest" element={<OptionsBacktest />} />
         <Route path="/options/s/:sid" element={<OptionsSession />} />
         <Route path="/paper" element={<PaperPage />} />
         <Route path="/paper/:sid" element={<PaperPage />} />

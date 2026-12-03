@@ -30,7 +30,7 @@ from .plans import allows, plan_of
 from .tax_lots import fy_label, money
 from .tax_total import round10
 
-KEY = "advtax:"                   # advtax:<uid> = {"remind": bool, "years": {"2026": {"tds", "paid": [{d, amount}]}}}
+KEY = "advtax:"                   # advtax:<uid> = {"remind": bool, "years": {"2026": {"tds", "lines": [TDS/TCS], "paid": [{d, amount, kind}]}}}
 RUN_KEY = "moneyjob:advtax:"      # moneyjob:advtax:<due date>:<days before> = when it ran
 THRESHOLD = 10000.0
 INSTALMENTS = ((6, 15, 0.15), (9, 15, 0.45), (12, 15, 0.75), (3, 15, 1.0))
@@ -41,7 +41,7 @@ MONTHS_234C = (3, 3, 3, 1)
 # extensions (tax_due.py), so an audit case's FY 2025-26 date is 21 November 2026, not 31 October (DH-001, R29B-015)
 FEE_234F, FEE_234F_SMALL = 5000.0, 1000.0      # a return after its due date; ₹1,000 when total income is ₹5 lakh or less
 MAX_AMOUNT = 1e11
-MAX_PAYMENTS = 24
+MAX_PAYMENTS = 40                 # advance and self-assessment tax payments a year (tax106: was 24, with no kinds)
 REMIND_DAYS = (7, 1)
 REMIND_AT = ("Asia/Kolkata", "09:00")
 ASSUMPTIONS = [
@@ -93,11 +93,18 @@ def return_due(fy: int, business: bool = False, audit: bool = False) -> date:
     return tax_due.return_due(fy, business, audit)
 
 
+def is_advance(fy: int, p: dict) -> bool:
+    """A payment counts as advance tax when it is dated by 31 March of the year and wasn't entered as self-assessment
+    tax: advance tax can't be paid after the year ends, so one marked advance but dated later counts as self-assessment
+    tax (the steps say so). A payment entered before kinds were kept goes by its date alone."""
+    return p["d"] <= f"{fy + 1}-03-31" and p.get("kind") != "self"
+
+
 def split_paid(fy: int, payments: list[dict]) -> tuple[list[dict], list[dict]]:
     """(advance tax, self-assessment tax): payments dated by 31 March of the year are advance tax, later ones
-    self-assessment tax (section 140A). The ITR export splits them the same way."""
-    end = f"{fy + 1}-03-31"
-    return [p for p in payments if p["d"] <= end], [p for p in payments if p["d"] > end]
+    self-assessment tax (section 140A), and one entered as self-assessment tax is that whatever its date (tax106). The
+    ITR export splits them the same way."""
+    return [p for p in payments if is_advance(fy, p)], [p for p in payments if not is_advance(fy, p)]
 
 
 def month_no(fy: int, day: date) -> int:
@@ -116,7 +123,8 @@ def interest_234b(fy: int, short: float, later: list[dict], today: date, return_
     for p in sorted(later, key=lambda p: p["d"]):
         if left <= 0.005:
             break
-        n = max(1, month_no(fy, date.fromisoformat(p["d"])))
+        # month 0: self-assessment tax paid before 1 April (tax106) comes off the shortfall before any interest
+        n = max(0, month_no(fy, date.fromisoformat(p["d"])))
         use = min(left, p["amount"])
         paid_months[n] = paid_months.get(n, 0.0) + use
         left = round(left - use, 2)
@@ -124,8 +132,8 @@ def interest_234b(fy: int, short: float, later: list[dict], today: date, return_
     unpaid = left > 0.005
     end = max(today, return_by) if unpaid else date.fromisoformat(paid_until) if paid_until else return_by
     last = month_no(fy, end) if unpaid or paid_until else 0
-    periods, out, cur = [], short, 0.0
-    for m in range(1, max(0, last) + 1):
+    periods, out, cur = [], round(short - paid_months.get(0, 0.0), 2), 0.0
+    for m in range(1 if out > 0.005 else 0, max(0, last) + 1 if out > 0.005 else 0):
         base = floor100(out)
         if periods and periods[-1]["base"] == base:
             periods[-1]["months"] += 1
@@ -141,21 +149,23 @@ def interest_234b(fy: int, short: float, later: list[dict], today: date, return_
 
 
 def schedule(fy: int, tax: float, tax_upto: list[float], tds: float, payments: list[dict], today: date,
-             business: bool = False, audit: bool = False) -> dict:
+             business: bool = False, audit: bool = False, tcs: float = 0.0) -> dict:
     """The year's instalments. `tax` is the year's total tax; `tax_upto[i]` the same with only the share gains and
     dividends that had arisen by due date i (the last is to 15 March). `tds` is the TDS for the year and `payments`
     the tax paid ({d, amount}): by 31 March advance tax, after it self-assessment tax. `business` is whether the year
-    has business income, which moves the return's due date (and so 234B's months) to 31 August."""
+    has business income, which moves the return's due date (and so 234B's months) to 31 August. `tcs` is the tax
+    collected at source the user entered: like TDS, it comes off the tax before the instalments (section 209(1)(d))."""
     payments = sorted(payments, key=lambda p: p["d"])
     advance, later = split_paid(fy, payments)
-    net = max(0.0, tax - tds)
+    credit = tds + tcs
+    net = max(0.0, tax - credit)
     due = net >= THRESHOLD
     today_s = today.isoformat()
     paid_march_end = paid_by(advance, f"{fy + 1}-03-31")
     rows, nxt = [], None
     for dd, upto in zip(due_dates(fy), tax_upto):
         i = dd["n"]
-        base = max(0.0, min(net, upto - tds))
+        base = max(0.0, min(net, upto - credit))
         paid = paid_by(advance, dd["date"])
         late = 0.0
         if i == 3:
@@ -193,10 +203,11 @@ def schedule(fy: int, tax: float, tax_upto: list[float], tds: float, payments: l
             "self_assessment": round(sum(p["amount"] for p in later), 2), "unpaid": b["unpaid"] if b else 0.0,
             "fully_paid": b["fully_paid"] if b else True, "to_today": b["to_today"] if b else False,
             "return_by": rb.isoformat()}
-    return {"fy": fy, "label": fy_label(fy), "tax": round(tax, 2), "tds": round(tds, 2), "net": round(net, 2), "due": due,
+    return {"fy": fy, "label": fy_label(fy), "tax": round(tax, 2), "tds": round(tds, 2), "tcs": round(tcs, 2), "net": round(net, 2), "due": due,
             "threshold": THRESHOLD, "instalments": rows, "next": nxt, "paid": paid_year,
             "self_assessment": b234["self_assessment"],
-            "interest_234c": round(sum(r["interest_234c"] for r in rows), 2), "b234": b234, "steps": steps(fy, net, due, rows, b234)}
+            "interest_234c": round(sum(r["interest_234c"] for r in rows), 2), "b234": b234,
+            "steps": steps(fy, net, due, rows, b234, tcs > 0, [p for p in payments if p.get("kind") == "advance" and not is_advance(fy, p)])}
 
 
 def interest_234a(fy: int, owed: float, later: list[dict], due_day: date, on: date) -> dict:
@@ -235,14 +246,18 @@ def payable(fy: int, s: dict, tax: float, income: float, payments: list[dict], t
     on = max(today, rb)
     advance, later = split_paid(fy, payments)
     adv_t, sa_t = sum(p["amount"] for p in advance), sum(p["amount"] for p in later)
-    left = tax - s["tds"] - adv_t - sa_t
+    tcs = s.get("tcs") or 0.0
+    left = tax - s["tds"] - tcs - adv_t - sa_t
     sa_by_due = sum(p["amount"] for p in later if p["d"] <= rb.isoformat())
-    a = interest_234a(fy, max(0.0, tax - s["tds"] - adv_t - sa_by_due), later, rb, on)
+    a = interest_234a(fy, max(0.0, tax - s["tds"] - tcs - adv_t - sa_by_due), later, rb, on)
     i234b = s["b234"]["interest"] if s["b234"]["applies"] else 0.0
     needed = exempt is None or income > exempt
     fee = (FEE_234F if income > 500000 else FEE_234F_SMALL) if a["late"] and needed else 0.0
     total = max(0.0, left) + a["interest"] + i234b + s["interest_234c"] + fee
-    lines = [("Tax on total income, rounded to ₹10 (section 288B)", tax), ("Less TDS", -s["tds"]), ("Less advance tax paid", -adv_t)]
+    lines = [("Tax on total income, rounded to ₹10 (section 288B)", tax), ("Less TDS", -s["tds"])]
+    if tcs:
+        lines.append(("Less TCS", -tcs))
+    lines.append(("Less advance tax paid", -adv_t))
     if sa_t:
         lines.append(("Less self-assessment tax paid", -sa_t))
     lines += [("Interest under section 234A (late return)", a["interest"]), ("Interest under section 234B", i234b),
@@ -250,7 +265,7 @@ def payable(fy: int, s: dict, tax: float, income: float, payments: list[dict], t
     if fee:
         lines.append(("Late fee under section 234F", fee))
     lines.append(("Payable now, rounded to ₹10 (section 288B)", round10(total)))
-    return {"fy": fy, "label": fy_label(fy), "tax": round(tax, 2), "tds": s["tds"], "advance": round(adv_t, 2),
+    return {"fy": fy, "label": fy_label(fy), "tax": round(tax, 2), "tds": s["tds"], "tcs": round(tcs, 2), "advance": round(adv_t, 2),
             "self_assessment": round(sa_t, 2), "balance": round(max(0.0, left), 2), "refund": round(max(0.0, -left), 2),
             "interest_234a": a["interest"], "months_234a": a["months"], "interest_234b": round(i234b, 2),
             "months_234b": s["b234"]["months"] if s["b234"]["applies"] else 0, "interest_234c": s["interest_234c"],
@@ -258,17 +273,72 @@ def payable(fy: int, s: dict, tax: float, income: float, payments: list[dict], t
             "lines": [{"label": k, "amount": round(v, 2)} for k, v in lines]}
 
 
+def standing(fy: int, s: dict, tax: float, payments: list[dict], today: date, p: dict | None = None) -> dict:
+    """tax106: the year's estimated tax with every tax already paid taken off, as "still to pay" or "refund due", for any
+    year, the one still running included. `s` is schedule()'s result, `p` payable()'s for a year that has ended (it adds
+    the interest under section 234A and the section 234F fee once the due date has passed). For the year still running
+    the interest is what has built up so far: section 234C on the instalments already due (section 234B starts only
+    after 31 March). Each step in plain words."""
+    advance, later = split_paid(fy, payments)
+    adv_t, sa_t = round(sum(x["amount"] for x in advance), 2), round(sum(x["amount"] for x in later), 2)
+    tds, tcs = s["tds"], s.get("tcs") or 0.0
+    running = today <= date(fy + 1, 3, 31)
+    paid = round(tds + tcs + adv_t + sa_t, 2)
+    left = round(tax - paid, 2)
+    if p:
+        interest = round(p["interest_234a"] + p["interest_234b"] + p["interest_234c"], 2)
+        fee = p["fee_234f"]
+    else:
+        interest = round(s["interest_234c"] + (s["b234"]["interest"] if s["b234"]["applies"] and not running else 0.0), 2)
+        fee = 0.0
+    net = round(left + interest + fee, 2)
+    status = "to_pay" if net > 0.5 else "refund" if net < -0.5 else "settled"
+    n_tds = f"{money(tds)} of TDS" + (f" and {money(tcs)} of TCS" if tcs else "")
+    out = [f"Estimated tax for {fy_label(fy)}: {money(tax)}" + (" (the year is still running, so it can change)." if running else "."),
+           f"Taken off: {n_tds}, {money(adv_t)} of advance tax ({len(advance)} payment{'' if len(advance) == 1 else 's'})"
+           + (f" and {money(sa_t)} of self-assessment tax ({len(later)} payment{'' if len(later) == 1 else 's'})" if later else "")
+           + f", {money(paid)} in all."]
+    out.append(f"Tax less what is paid: {money(left)}" + (" (more has been paid than the tax)." if left < -0.005 else "."))
+    if interest or fee:
+        parts = []
+        if p and p["interest_234a"]:
+            parts.append(f"{money(p['interest_234a'])} under section 234A")
+        b = p["interest_234b"] if p else (s["b234"]["interest"] if s["b234"]["applies"] and not running else 0.0)
+        if b:
+            parts.append(f"{money(b)} under section 234B")
+        if (p["interest_234c"] if p else s["interest_234c"]):
+            parts.append(f"{money(p['interest_234c'] if p else s['interest_234c'])} under section 234C")
+        if fee:
+            parts.append(f"the {money(fee)} late fee under section 234F")
+        out.append("Added: interest of " + ", ".join(parts) + (" so far, on the instalments already due." if running else "."))
+    if status == "to_pay":
+        out.append(f"Still to pay: {money(net)}" + (", worked out from the dates and amounts you entered." if not running else
+                                                     ". Advance tax still due by the coming dates is in the instalments table."))
+    elif status == "refund":
+        out.append(f"Refund due: {money(-net)}. The tax paid is more than the estimate; the department refunds the excess "
+                   "once the return is processed (with interest under section 244A when it is due).")
+    else:
+        out.append("Nothing left to pay and no refund: what is paid matches the estimate.")
+    return {"fy": fy, "tax": round(tax, 2), "tds": round(tds, 2), "tcs": round(tcs, 2), "advance": adv_t, "self_assessment": sa_t,
+            "paid": paid, "left": left, "interest": interest, "fee": fee, "net": net, "status": status,
+            "amount": round(abs(net), 2) if status != "settled" else 0.0, "running": running, "steps": out}
+
+
 def _month(iso: str) -> str:
     return datetime.fromisoformat(iso).strftime("%B %Y")
 
 
-def steps(fy: int, net: float, due: bool, rows: list[dict], b234: dict) -> list[str]:
-    """The working in plain words."""
+def steps(fy: int, net: float, due: bool, rows: list[dict], b234: dict, tcs: bool = False, moved: list[dict] | None = None) -> list[str]:
+    """The working in plain words. `tcs`: whether TCS was entered (named beside TDS); `moved`: payments entered as
+    advance tax but dated after 31 March, counted as self-assessment tax."""
+    less = "less TDS and TCS" if tcs else "less TDS"
+    note = [f"{money(p['amount'])} entered as advance tax on {datetime.fromisoformat(p['d']).strftime('%-d %B %Y')} is after "
+            f"31 March, when advance tax for the year can no longer be paid, so it counts as self-assessment tax." for p in moved or []]
     if not due:
-        return [f"The year's tax less TDS is {money(net)}, below {money(THRESHOLD)}, so no advance tax is due "
+        return [f"The year's tax {less} is {money(net)}, below {money(THRESHOLD)}, so no advance tax is due "
                 f"(section 208{'; section 404 of the Income-tax Act, 2025' if fy >= 2026 else ''}). Any tax left is paid "
-                "as self-assessment tax before filing."]
-    out = [f"The year's tax less TDS is {money(net)}: {money(THRESHOLD)} or more, so advance tax is due."]
+                "as self-assessment tax before filing."] + note
+    out = [f"The year's tax {less} is {money(net)}: {money(THRESHOLD)} or more, so advance tax is due."] + note
     for r in rows:
         if r["n"] < 3:
             line = (f"By {r['label']}: {r['pct'] * 100:g}% of {money(r['base'])} = {money(r['required'])}; paid by then "
@@ -323,8 +393,44 @@ def _amount(x) -> float:
     return round(min(float(x), MAX_AMOUNT), 2)
 
 
+SOURCES = ("manual", "itr", "ais", "26as")       # where a line came from: typed in, or confirmed from an uploaded file
+SOURCE_NAMES = {"manual": "Entered by you", "itr": "From your filed ITR", "ais": "From your AIS", "26as": "From your Form 26AS"}
+MAX_LINES = 60                    # TDS and TCS lines a year
+
+
+def _text(x, n: int) -> str:
+    """A short label as stored: printable, trimmed, cut to n characters."""
+    return re.sub(r"[\x00-\x1f\x7f]+", " ", str(x or "")).strip()[:n] if isinstance(x, (str, int)) and not isinstance(x, bool) else ""
+
+
+def _src(x) -> str | None:
+    return x if x in SOURCES and x != "manual" else None
+
+
+def clean_line(x) -> dict | None:
+    """One TDS or TCS line as stored (tax106): its kind, the section (194, 194A, 195...), the deductor or collector
+    and its TAN (both optional), the amount, and where it came from."""
+    if not isinstance(x, dict):
+        return None
+    a = _amount(x.get("amount"))
+    if a <= 0:
+        return None
+    kind = "TCS" if str(x.get("kind") or "").upper() == "TCS" else "TDS"
+    sec = re.sub(r"[^0-9A-Za-z()]", "", _text(x.get("section"), 16)).upper()[:12]
+    tan = re.sub(r"[^0-9A-Za-z]", "", _text(x.get("tan"), 12)).upper()[:10]
+    out = {"kind": kind, "section": sec, "who": _text(x.get("who"), 80), "amount": a}
+    if tan:
+        out["tan"] = tan
+    if _src(x.get("src")):
+        out["src"] = x["src"]
+    return out
+
+
 def clean_year(v) -> dict:
-    """TDS and payments as stored, each checked: amounts 0 or more and capped, dates real."""
+    """TDS and payments as stored, each checked: amounts 0 or more and capped, dates real. A payment may say whether it
+    is advance or self-assessment tax and carry its challan's BSR code and serial number; `lines` are the TDS and TCS
+    lines (tax106). `tds` is the one TDS figure of the year, as entered before lines were kept (and as the AIS upload in
+    Connected accounts sets it): it is added to the lines."""
     v = v if isinstance(v, dict) else {}
     paid = []
     for p in v.get("paid") or []:
@@ -335,8 +441,31 @@ def clean_year(v) -> dict:
                 continue
             a = _amount(p.get("amount"))
             if a > 0:
-                paid.append({"d": p["d"], "amount": a})
-    return {"tds": _amount(v.get("tds")), "paid": sorted(paid, key=lambda p: p["d"])[:MAX_PAYMENTS]}
+                row = {"d": p["d"], "amount": a}
+                if p.get("kind") in ("advance", "self"):
+                    row["kind"] = p["kind"]
+                bsr, chl = re.sub(r"\D", "", _text(p.get("bsr"), 12))[:7], re.sub(r"\D", "", _text(p.get("challan"), 12))[:5]
+                if bsr:
+                    row["bsr"] = bsr
+                if chl:
+                    row["challan"] = chl
+                if _src(p.get("src")):
+                    row["src"] = p["src"]
+                paid.append(row)
+    lines = [ln for ln in (clean_line(x) for x in (v.get("lines") or [])[:MAX_LINES * 2] if isinstance(v.get("lines"), list)) if ln]
+    return {"tds": _amount(v.get("tds")), "lines": lines[:MAX_LINES], "paid": sorted(paid, key=lambda p: p["d"])[:MAX_PAYMENTS]}
+
+
+def credits(v: dict) -> tuple[float, float]:
+    """(TDS, TCS) of a stored year: the lines of each kind, and the one TDS figure entered before lines were kept."""
+    tds = v.get("tds") or 0.0
+    tcs = 0.0
+    for ln in v.get("lines") or []:
+        if ln["kind"] == "TCS":
+            tcs += ln["amount"]
+        else:
+            tds += ln["amount"]
+    return round(tds, 2), round(tcs, 2)
 
 
 def load(uid: str) -> dict:

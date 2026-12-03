@@ -41,14 +41,16 @@ from . import guest_try  # noqa: E402  (conv101: try one idea without signing in
 from . import social
 from . import money_mf
 from . import offers  # noqa: E402  (price102: founding-member and student prices)
+from . import growth, pro_trial, share_card  # noqa: E402  (auto105: hands-free growth loops and share preview pictures)
 from . import money_mf_nav
 from . import money_mf_ter
 from . import money_mf_behaviour
+from . import money_dividends, xray
 from . import sip_test
 from . import run_marks
 from . import fixed_income
 from . import loan_check
-from . import money_advance_tax, money_routes
+from . import money_advance_tax, money_routes, tax_filed
 from . import journal_routes
 from . import user_data
 from .connect import brokers as connect_brokers, routes as connect_routes, sync as connect_sync, jobs as connect_jobs, kite_user as connect_kite, redact as connect_redact
@@ -121,6 +123,7 @@ from . import mood_job
 from . import biz_updates, library_seed, shareholders
 from . import positioning
 from . import fo_changes_routes
+from . import options_bt_routes
 from . import closing_auction
 from . import replay_routes, signals_routes
 from . import market_events_routes
@@ -356,6 +359,7 @@ async def lifespan(app: FastAPI):
     threading.Thread(target=warm_when_alone, daemon=True, name="warm-caches").start()
     # every container serves requests; only the lease's holder runs the jobs and live sessions (a deploy overlaps two)
     leader.current.start(on_gain=lead, on_lose=follow)
+    pro_trial.mark_start()       # auto105: accounts made from the first start with this code on get the 7-day Pro trial (once, kept)
     yield
     if leader.current.leading():
         try:
@@ -525,6 +529,7 @@ app.include_router(journal_routes.router)     # /trade/journal
 app.include_router(connect_routes.router)     # /connect: statement inbox, Zerodha login, IBKR, EPF/NPS/AIS uploads
 app.include_router(connect_routes.hook_router)  # /inbound/email/<provider>: the mail service's webhook (no sign-in, signed)
 app.include_router(fo_changes_routes.router)  # /trade/fo-changes
+app.include_router(options_bt_routes.router)  # /options/backtest: options backtests on end-of-day prices (Pro)
 app.include_router(replay_routes.router)      # /trade/replay: chart replay practice
 app.include_router(signals_routes.router)     # /trade/signals: forward-testing outside signals
 app.include_router(signals_routes.hook_router)  # /hooks/signal/<token>: the signal webhook (no sign-in)
@@ -544,6 +549,7 @@ from . import watch_import                     # noqa: E402  /watch/import: a wa
 app.include_router(watch_import.router)
 app.include_router(money_us_routes.router)     # /money/us-tax
 app.include_router(money_itr.router)           # /money/itr
+app.include_router(tax_filed.router)           # /tax/filed (a filed return's losses), /money/tax-paid/read (AIS, Form 26AS)
 app.include_router(etf_nav.router)             # /invest/etf-gaps
 app.include_router(closing_auction.router)     # /trade/closing-auction
 app.include_router(vix.router)                 # /trade/vix
@@ -701,12 +707,45 @@ app.add_middleware(RequestWaits)      # innermost: a request's source calls don'
 app.add_middleware(db.SettingsMemo)   # each request reads a setting from the database once
 app.add_middleware(HeavyGate)   # inside the guard: heavy work takes turns, ordinary pages don't wait behind it
 app.add_middleware(HeavyGate, routes=UPLOADS, slots_env="UPLOAD_SLOTS")   # file imports take turns too, in their own gate
+
+
+class ErrorsAsJson:
+    """(acc113, LIVE20-028: the WBHC AI read's "CORS error" on a 5xx) an exception no handler took becomes a JSON 500 here, inside the CORS
+    middleware, so the browser reads the error (and the page shows "AI read unavailable") instead of a blocked cross-origin response.
+    Starlette's own last-resort 500 is sent outside CORS and carries no CORS headers. Plain ASGI."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        started = False
+
+        async def watch(message):
+            nonlocal started
+            started = started or message["type"] == "http.response.start"
+            await send(message)
+        try:
+            await self.app(scope, receive, watch)
+        except Exception as e:
+            if started:
+                raise
+            print("server error:", scope.get("method"), scope.get("path"), type(e).__name__, str(e)[:160])
+            report(e, path=scope.get("path"))
+            body = json.dumps({"detail": {"code": "server_error", "message": "Something went wrong on our side. Try again in a moment."}}).encode()
+            await send({"type": "http.response.start", "status": 500, "headers": [(b"content-type", b"application/json"),
+                                                                                (b"content-length", str(len(body)).encode())]})
+            await send({"type": "http.response.body", "body": body})
+
+
+app.add_middleware(ErrorsAsJson)   # inside CORS: a 500's reply carries the CORS headers too
 app.add_middleware(Guard)   # size cap, rate limit, security headers; inside CORS so its replies stay readable
 app.add_middleware(CORSMiddleware, allow_origins=settings.FRONTEND_ORIGINS,
                    allow_methods=["*"], allow_headers=["*"], max_age=7200)   # a browser asks before each call only every 2 h, not 10 min
 
 
-HEAD_PATHS = re.compile(r"^/(?:stocks(?:/.*)?|blog(?:/.*)?|themes(?:/.*)?|r/[^/]+|embed/.+|status|sample-deck|sitemap\.xml|sitemaps/[^/]+|robots\.txt)$")
+HEAD_PATHS = re.compile(r"^/(?:stocks(?:/.*)?|blog(?:/.*)?|themes(?:/.*)?|r/[^/]+|embed/.+|status|sample-deck|sitemap\.xml|sitemaps/[^/]+|robots\.txt|\.well-known/assetlinks\.json)$")
 
 
 class HeadAsGet:
@@ -1195,7 +1234,8 @@ def me(profile=Depends(current_profile)):
     # the person's settings read below one by one, in one database call (R11E: 11 to 18 round trips on a cold /me)
     db.prefetch_settings([alerts.ALERT_OFF + uid, daily_report.PREFS + uid, holdings.KEY + uid, user_data.WATCHLIST + uid,
                           push.KEYS, feedback.NOTE_KEY + uid, admin.TEST_ACCOUNTS,       # (conv101: the test accounts, for `internal`)
-                          offers.STUDENT_KEY + uid])                                     # (price102: the person's student request)
+                          offers.STUDENT_KEY + uid,                                      # (price102: the person's student request)
+                          growth.BONUS_KEY + uid])                                       # (auto105: extra backtests from invites)
     try:
         lifecycle.seen(profile)       # remembers the visit; welcomes a brand-new account
     except Exception as e:
@@ -1217,6 +1257,8 @@ def me(profile=Depends(current_profile)):
         "view_as": seen,
         "promo": {"until": until.isoformat()} if not seen and (until := promo_until()) and promo_active() else None,
         "free_basic_until": fb.isoformat() if not seen and profile.get("_paid_plan") == "free" and (fb := free_basic_until(profile)) else None,
+        # auto105: the 7-day Pro trial of a new account while it runs ({until, days_left, days}), else None
+        "pro_trial": pro_trial.public(profile) if not seen and profile.get("_paid_plan") == "free" and not promo_active() else None,
         "billing": ({"subscribed_plan": None if seen == "free" else seen, "status": None if seen == "free" else "active",
                      "renews_or_ends": None, "cancel_at_period_end": False, "given_by_owner": False} if seen else
                     {"subscribed_plan": profile.get("plan"), "status": profile.get("plan_status"),
@@ -2050,6 +2092,7 @@ def run_test(profile, strategy: Strategy, req, hint: dict | None = None) -> dict
     if data.get("stored_through"):
         out["stored_through"] = data["stored_through"]      # run on the stored daily closes while the live data was offline
     invite_rewards.safe_touch(profile, "backtest")
+    growth.safe_on_backtest(profile)                       # auto105: the invite bonus on an invited friend's first backtest
     used = backtests_used(profile)
     out["usage"] = {"backtests_used": used, "backtests_limit": limit}
     return out
@@ -2082,6 +2125,7 @@ def run_group_test(profile, strategy: Strategy, group: dict, req, version: int) 
         result = research.run_group(datasets, strategy, group, min(req.days, max_days), max_days)
         db.add_usage(profile["id"], "backtest")
     invite_rewards.safe_touch(profile, "backtest")
+    growth.safe_on_backtest(profile)                       # auto105: the invite bonus on an invited friend's first backtest
     rec = research.record_group(result, strategy, req.label, version, db.now_iso(), group, datasets, problems)
     return rec, {"backtests_used": backtests_used(profile), "backtests_limit": limit}
 
@@ -4145,6 +4189,18 @@ def holdings_facts(profile=Depends(current_profile)):
                "checked": min(len(items), HOLDINGS_FACTS), "count": len(items)})
 
 
+@app.get("/holdings/xray")
+def holdings_xray(profile=Depends(current_profile)):
+    """The Portfolio X-ray tab: your XIRR beside the index's on the same cash flows (everyone); concentration, the mix, fund
+    overlap and the deepest fall (Basic and up). Facts about your stored holdings, trades and funds; never advice."""
+    uid = profile["id"]
+    full = allows(profile["_plan"], "xray")
+    lists = {"Large": set(breadth.members("nifty50")), "Mid": set(breadth.members("midcap150")), "Small": set(breadth.members("smallcap250"))} if full else {}
+    got = xray.build(full, holdings_view(profile), holdings.load(uid)["items"], money_mf.load(uid), tax_lots.load(uid)["trades"],
+                     money_dividends.load(uid)["rows"], research_hub.chart, lists, pool_map=_investor_pool.map)
+    return ok({**got, "plan": PLANS[FEATURE_PLAN["xray"]]["name"]})
+
+
 @app.post("/holdings/import")
 def holdings_import(req: HoldingsImportReq, profile=Depends(current_profile)):
     """Read a holdings export from the user's broker (or any CSV with symbol and quantity), match each line to a
@@ -4656,7 +4712,9 @@ def tax_inputs(profile) -> dict:
             live = False
     return {"data": data, "trades": trades, "acts": acts, "corp_left": left, "fmv": fmv, "fmv_src": fmv_src, "pre": pre, "quotes": quotes,
             "live": live, "items": holdings.indian(holdings.load(uid)["items"]), "today": today.isoformat(), "business": data["business"],
-            "income": tax_total.load_inputs(uid)}
+            "income": tax_total.load_inputs(uid),
+            # tax106: the losses carried forward by the filed returns the user confirmed, by the return's year
+            "filed": tax_filed.pools(uid)}
 
 
 def tax_mf(profile) -> dict:
@@ -4672,7 +4730,7 @@ def tax_view(profile) -> dict:
     usr = money_us_routes.for_tax(profile)
     div_in, div_out = money_routes.dividends_split(profile)
     rep = tax_lots.report(i["trades"], i["acts"], i["fmv"], i["quotes"], i["items"], i["today"], i["business"], i["income"],
-                          extra=mf["rows"] + usr["rows"], dividends=div_in, more_years=set(usr["years"]))
+                          extra=mf["rows"] + usr["rows"], dividends=div_in, more_years=set(usr["years"]), filed=i["filed"])
     rep["names"].update(mf["names"])
     rep["names"].update(usr["names"])
     # RC2B-005: the 31 Jan 2018 price is asked for shares only. A fund's sale carries its own grandfathered NAV (the Money
@@ -4689,6 +4747,7 @@ def tax_view(profile) -> dict:
             "prices": i["live"], "prices_at": _prices_at([q for q in i["quotes"].values() if q], True) if i["live"] else None,
             "fmv": {k: {"value": i["fmv"].get(k), "source": i["fmv_src"].get(k)} for k in i["pre"]},
             "max_trades": tax_lots.MAX_TRADES,
+            "filed": tax_filed.view(profile["id"]),          # tax106: the filed returns confirmed, with their losses
             # DH-003: the year being filed as one "payable now" figure, with the interest (Pro: it needs Tax tools' payments)
             "payable": money_routes.payable_for_report(profile, i) if rep["years"] else None}
 
@@ -4801,6 +4860,7 @@ def tax_delete(profile=Depends(current_profile)):
     tax_lots.delete(profile["id"])
     tax_total.delete_inputs(profile["id"])
     money_routes.delete_all(profile["id"])
+    tax_filed.delete(profile["id"])
     return {"deleted": True}
 
 
@@ -4816,13 +4876,19 @@ def tax_export_file(fy: int = Query(..., ge=2000, le=2100), format: str = Query(
     i = tax_inputs(profile)
     c, equity, units = money_routes.tax_computed(profile, i)
     y = tax_lots.years_with_total([fy], equity, c["intraday"], instrument_kinds.bucket_rows(units, c["names"]), units, c["names"],
-                                  i["business"], i["income"], money_routes.dividends_for_tax(profile), limit=None)[fy]
+                                  i["business"], i["income"], money_routes.dividends_for_tax(profile), limit=None, filed=i.get("filed"))[fy]
     name = f"stratlab-tax-{y['label'].replace(' ', '-')}"
+    paid = None                    # tax106: the taxes paid and what is still to pay, where the plan has them (Tax tools' amounts)
+    if allows(profile["_plan"], "tax_tools") and money_advance_tax.load(profile["id"])["years"].get(fy):
+        try:
+            paid = money_routes._advance_year(profile, fy, i).get("standing")
+        except Exception as e:
+            print("tax export taxes paid:", type(e).__name__)
     if format == "pdf":
         below = tax_lots.below_cost(c["open"], i["quotes"], i["today"]) if fy == tax_lots.fy_of(i["today"]) else None
-        return Response(tax_export.to_pdf(y, c["names"], below), media_type="application/pdf",
+        return Response(tax_export.to_pdf(y, c["names"], below, paid), media_type="application/pdf",
                         headers={"Content-Disposition": f'attachment; filename="{name}.pdf"'})
-    return Response(tax_export.to_csv(y, y["rows"], c["names"]), media_type="text/csv; charset=utf-8",
+    return Response(tax_export.to_csv(y, y["rows"], c["names"], paid), media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": f'attachment; filename="{name}.csv"'})
 
 
@@ -5051,26 +5117,34 @@ def public_verdict(token: str):
     snap = public.load(token)
     if not snap:
         err(404, "not_found", "This link was turned off or never existed.")
-    # whether the link keeps its own card picture, so the page names it as its preview image too (DA-034)
-    return {**snap, "image": public.has_image(token)}
+    # the link's card picture, so the page names it as its preview image too (DA-034); since auto105 every link has one (the server
+    # draws it when the browser sent none)
+    return {**snap, "image": True}
 
 
 @app.get("/v/{token}.png")
 def public_verdict_image(token: str):
     png = public.image(token)
     if not png:
-        err(404, "not_found", "No image for this link.")
+        # auto105: a link whose browser sent no card of its own gets one drawn by the server from its snapshot (kept in memory)
+        snap = public.load(token)
+        if not snap:
+            err(404, "not_found", "No image for this link.")
+        png = share_card.verdict_card(token, snap)
     return Response(content=png, media_type="image/png", headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/v/{token}")
-def public_verdict_page(token: str):
+def public_verdict_page(token: str, request: Request):
     snap = public.load(token)
     if not snap:
         # a notice that the link isn't available, not the landing page in silence (R11C-015, R11D)
         return HTMLResponse(public.gone_html(), status_code=404, headers=public.GONE_HEADERS)
+    shared = request.query_params.get("from") == "share"
+    if shared:                                   # auto105: people who came from a shared link, counted (robots left out)
+        growth.count_share_visit("v", request.headers.get("user-agent"))
     # not kept by the CDN: a link turned off is a 404 at once, not a cached page for another half minute (DA-035)
-    return HTMLResponse(public.preview_html(token, snap, public.has_image(token)), headers={"Cache-Control": "no-cache"})
+    return HTMLResponse(public.preview_html(token, snap, True, from_share=shared), headers={"Cache-Control": "no-cache"})
 
 
 # ---------- company fact cards: an image and a public link that previews as it ----------
@@ -5233,6 +5307,16 @@ def stock_page_facts(region: str, co: dict) -> dict | None:
                     checks["profit_usd"] = sec.basis_profit(p, basis["basis"])
             if pe and pe > 0:
                 checks["eps"] = round(close / pe, 4)
+    # (acc113, LIVE20-007) the latest demerger or spin-off the company's corporate actions record: no ratio is made across it
+    try:
+        from .corp_actions import actions_for
+        today_ = datetime.now(timezone.utc).date().isoformat()
+        cut = max((str(a.get("ex_date") or "")[:10] for a in actions_for(region, sym, None, fetch=False)
+                   if isinstance(a, dict) and a.get("kind") == "demerger" and str(a.get("ex_date") or "")[:10] <= today_), default="")
+        if cut:
+            checks["demerger_on"] = cut
+    except Exception:
+        pass
     nums = deepdive.numbers(p)
     # a share listed within the year: its balance sheet predates the issue, so the source's share count stands (LIVE2-025)
     snap = screener_summary(p, (prices or {}).get("range_since") if region == "IN" else None)
@@ -5695,6 +5779,86 @@ def guest_try_run(req: GuestTryReq, request: Request):
     return guest_try.run(markets, compute.run, req.idea, req.instrument, caller_address(request.scope))
 
 
+@app.post("/guest/save")
+def guest_save(req: GuestTryReq, profile=Depends(current_profile)):
+    """auto105 (loop 1): the test a visitor ran before signing up, kept in their account as a notebook with its result, once per account.
+    The pick came through the sign-in in the page to come back to (/new?guest=…); nothing is saved before this signed-in call. The run is
+    not counted against the plan's backtests (it is the result they already saw)."""
+    if req.idea not in guest_try.IDEAS or req.instrument not in guest_try.INSTRUMENTS:
+        err(400, "unknown_pick", "That test isn't one of the ideas a visitor can try.")
+    uid = profile["id"]
+    if not growth.claim_guest_save(uid, req.idea, req.instrument):
+        err(409, "already_saved", "The test you ran before signing up is already saved in your notebooks.")
+    try:
+        body = guest_try.notebook_for(markets, compute.run, req.idea, req.instrument)
+        body["name"] = unique_name(profile, body["name"])
+        body["instrument"] = instrument_summary(req.instrument)
+        nb = save_notebook(profile, body)
+    except BaseException:
+        growth.release_guest_save(uid)          # nothing kept: the next sign-in may try again
+        raise
+    growth.guest_saved(uid, nb["id"])
+    return {"id": nb["id"], "name": nb["name"]}
+
+
+@app.get("/public/maker")
+def public_maker():
+    """LIVE20B-010: who makes StratLab, for the landing page and About ({name, background, photo, contact, usage}); {"maker": null} while
+    the owner hasn't typed a name in Admin (the block is hidden then)."""
+    from . import site_maker
+    return JSONResponse({"maker": site_maker.public()}, headers={"Cache-Control": "public, max-age=300"})
+
+
+@app.get("/admin/maker")
+def admin_maker(_=Depends(admin.admin_profile)):
+    from . import site_maker
+    return {"maker": site_maker.maker(), "contact": settings.REPLY_TO_EMAIL, "floor": site_maker.FLOOR, "backtests": site_maker.backtests_run()}
+
+
+class MakerReq(BaseModel):
+    name: str = Field("", max_length=200)
+    background: str = Field("", max_length=1000)
+    photo: str = Field("", max_length=500)
+
+
+@app.put("/admin/maker")
+def admin_save_maker(req: MakerReq, who=Depends(admin.admin_profile)):
+    """The owner's name and background for "Who makes StratLab" (empty name: the block is hidden)."""
+    from . import site_maker
+    try:
+        row = site_maker.save(req.name, req.background, req.photo)
+    except ValueError as e:
+        err(400, "bad_maker", str(e))
+    log.info("admin %s: who makes StratLab updated", who.get("email"))
+    return {"maker": row, "contact": settings.REPLY_TO_EMAIL, "floor": site_maker.FLOOR, "backtests": site_maker.backtests_run()}
+
+
+@app.get("/admin/growth")
+def admin_growth(_=Depends(admin.admin_profile)):
+    """auto105: Admin → Users → Growth loops: the switches, invites and the invite bonus, guest tests saved, visits from shared links,
+    and the weekly theme articles."""
+    from . import weekly_article
+    return {**growth.admin_view(), "articles": weekly_article.admin_rows()}
+
+
+class GrowthFlagReq(BaseModel):
+    name: str = Field(max_length=20)
+    on: bool
+
+
+@app.put("/admin/growth/flags")
+def admin_growth_flag(req: GrowthFlagReq, who=Depends(admin.admin_profile)):
+    """The owner's switch for the lifecycle emails' new wording ("emails") or the weekly theme articles in search ("weekly_index")."""
+    if req.name not in growth.FLAG_NAMES:
+        err(400, "bad_flag", "There's no such switch.")
+    out = growth.set_flag(req.name, req.on)
+    from . import weekly_article
+    if req.name == "weekly_index":
+        weekly_article.apply_index(req.on)
+    log.info("admin %s: growth flag %s = %s", who.get("email"), req.name, req.on)
+    return {**growth.admin_view(), "flags": out, "articles": weekly_article.admin_rows()}
+
+
 @app.get("/stocks/pv.js", include_in_schema=False)
 def stock_pv_js():
     """conv101 (T1): the pageview beacon of the pages the server draws (backend/app/pv.js), addressed by its hash in the page."""
@@ -5881,6 +6045,30 @@ def public_business():
     Admin → Invoices (they already print on every invoice). Blank fields stay blank; the pages fall back to config.js."""
     s = invoices.seller()
     return {k: (s.get(k) or "").strip() for k in ("legal_name", "address", "email")}
+
+
+ANDROID_PACKAGE = "studio.stratlab.app"
+
+
+def android_fingerprints() -> list[str]:
+    """feat112: the SHA-256 fingerprints of the Android app's signing certificates (Play App Signing's, and the upload key's if the owner
+    wants it), from the env var ANDROID_SHA256_FINGERPRINTS, comma-separated: AA:BB:...:FF (32 pairs). Anything that isn't one is dropped,
+    so a typo never serves a broken file. Read on each request, so a change needs no code."""
+    out: list[str] = []
+    for raw in (os.environ.get("ANDROID_SHA256_FINGERPRINTS") or "").split(","):
+        f = raw.strip().upper().replace(" ", "")
+        if re.fullmatch(r"(?:[0-9A-F]{2}:){31}[0-9A-F]{2}", f) and f not in out:
+            out.append(f)
+    return out
+
+
+@app.get("/.well-known/assetlinks.json")
+def assetlinks():
+    """Digital Asset Links: proves stratlab.studio and the Android app (studio.stratlab.app) belong together, so the app opens the site
+    full screen as a Trusted Web Activity. Empty list until the owner sets ANDROID_SHA256_FINGERPRINTS (docs: android/README.md)."""
+    body = [{"relation": ["delegate_permission/common.handle_all_urls"],
+             "target": {"namespace": "android_app", "package_name": ANDROID_PACKAGE, "sha256_cert_fingerprints": android_fingerprints()}}]
+    return JSONResponse(body, headers={"Cache-Control": "public, max-age=300", "Access-Control-Allow-Origin": "*"})
 
 
 @app.get("/robots.txt")
@@ -7275,6 +7463,11 @@ def holiday_pass() -> bool | None:
     try:
         if not leader.leading():      # another container leads: it runs this pass
             return None
+        try:                          # fill107: the owner's auto-run of "Fill the site" (off by default), on its day; no loop of its own
+            from . import ai_fill
+            ai_fill.auto_tick()
+        except Exception as e:
+            print("fill auto-run check failed:", str(e)[:160])
         for fetch, market in ((lambda: filings_feed.holidays(named=True), "IN"), (lambda: filings_feed.holidays("CD", named=True), "CDS")):
             failed |= bool(trading_calendar.refresh_from_exchange(fetch, market).get("error"))
     except Exception as e:
@@ -8812,6 +9005,10 @@ def my_referrals(profile=Depends(current_profile)):
     except Exception as e:         # the link still shows without the counts
         print("invite rewards:", str(e)[:160])
         mine = {"joined": len(referrals.joined(profile["id"])), "months": 0, "free_basic_until": None, "banked_days": 0}
+    try:
+        mine = {**mine, **growth.bonuses_of(profile["id"])}       # auto105: the invite bonus (5 more backtests each side)
+    except Exception as e:
+        print("invite bonus:", str(e)[:160])
     return {"code": code, "link": referrals.link(code), **mine}
 
 

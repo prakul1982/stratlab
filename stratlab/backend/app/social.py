@@ -1,27 +1,34 @@
-"""Admin → Social: the daily theme post on X and LinkedIn, posted by the server as the owner (social103, owner 28 Nov: "daily posting on
-X and LinkedIn fully automated; I have no time to post").
+"""Admin → Social: the theme post on LinkedIn (and X, off), posted by the server (social103, owner 28 Nov: "daily posting on X and LinkedIn
+fully automated; I have no time to post"). social104 (owner 2 Dec: "its posting on my personal ac from which i made the page not on the
+stratlab page … dont post from my ac"): LinkedIn posts go out ONLY as the StratLab Company Page, never as a person.
 
-Connecting: the owner presses Connect X or Connect LinkedIn in Admin → Social. The server makes a one-time state (and, for X, a PKCE
-verifier), keeps them sealed for STATE_TTL seconds, and sends the browser to the network's own sign-in page; the network sends it back
-to {PUBLIC_API_URL}/admin/social/<x|linkedin>/callback (the Kite login's pattern: the backend's own address, as the site's host serves
+Connecting: the owner presses Connect in Admin → Social. The server makes a one-time state (and, for X, a PKCE verifier), keeps them sealed
+for STATE_TTL seconds, and sends the browser to the network's own sign-in page; the network sends it back to
+{PUBLIC_API_URL}/admin/social/<x|linkedin-page>/callback (the Kite login's pattern: the backend's own address, as the site's host serves
 /admin as the app), where the state is checked and used up, the code is exchanged for tokens server-side, and the tokens are stored
-sealed with the app's own vault (connect/vault.py, CONNECT_SECRET_KEY) under social:auth:<net>. No token is ever logged, put in an error,
-sent to the browser or kept unsealed; Admin sees only the account's name and when the sign-in ends.
+sealed with the app's own vault (connect/vault.py, CONNECT_SECRET_KEY). No token is ever logged, put in an error, sent to the browser or
+kept unsealed; Admin sees only the account's name and when the sign-in ends.
 
   - X: OAuth 2.0 Authorization Code with PKCE (S256), scopes tweet.read tweet.write users.read offline.access, a confidential client
     (X_CLIENT_ID / X_CLIENT_SECRET). The access token lasts two hours; before a post the server renews it with the refresh token, and X
     hands back a new refresh token each time, stored at once (the old one stops working).
-  - LinkedIn: OAuth 2.0 (Sign In with LinkedIn using OpenID Connect + Share on LinkedIn), scopes openid profile w_member_social
-    (LINKEDIN_CLIENT_ID / LINKEDIN_CLIENT_SECRET); the member's id from /v2/userinfo; posts through the Posts API as that member. Its
-    token lasts about 60 days with no refresh: Admin shows the day it ends and Needs your attention says "reconnect LinkedIn" from
-    LINKEDIN_WARN_DAYS days before.
+  - LinkedIn: the Community Management API on a LinkedIn app of its own (LinkedIn allows no other product beside it), with its own keys
+    LINKEDIN_PAGE_CLIENT_ID / LINKEDIN_PAGE_CLIENT_SECRET and scopes w_organization_social rw_organization_admin. After the sign-in the
+    server lists the Company Pages the member is an ADMINISTRATOR of (organizationAcls); with one it is chosen, with several the owner picks
+    the StratLab page in Admin. Posts go through the Posts API with author urn:li:organization:<id>, each with its image (Images API:
+    initializeUpload, then the PNG, then the post's content.media). The sign-in lasts about 60 days; a refresh token, where LinkedIn gives
+    one, renews it, else Admin says "reconnect" from LINKEDIN_WARN_DAYS days before. Stored under social:auth:linkedin-page.
+  - The old personal sign-in (social103, stored under social:auth:linkedin) is never read for posting: Admin shows it as "Old personal
+    sign-in, not used for posting" with Disconnect. Every call that would post or upload to LinkedIn passes _guard(), which refuses any
+    author or owner that isn't an organization before anything leaves the machine.
 
-Posting: once a day per network at RUN_AT India time, Monday to Saturday, when the network is connected and switched on (each is off until
-the owner turns it on). The job (Job) sleeps until the next run time and does one bounded run: it picks the next theme (social_post.pick),
-claims the day's slot in the post log with a compare-and-set (two runs, two containers or a restart never post twice: a slot already
-claimed is left), sends, and writes what happened. A failure the network answered is tried once more RETRY_AFTER later; a second failure
-stays failed and shows in Admin → Social, in Needs your attention and as the network's row under Data sources (source_health). A send
-cut off without an answer (a timeout, a restart mid-send) is "unknown" and never tried again by itself: it may have gone out.
+Posting: at RUN_AT India time on each network's days (LinkedIn Monday, Wednesday and Friday unless the owner changes them; X Monday to
+Saturday), when the network is connected and switched on (each is off until the owner turns it on; the LinkedIn switch can't be turned
+on until a page is connected). The job (Job) sleeps until the next run time and does one bounded run: it picks the next theme
+(social_post.pick), claims the day's slot in the post log with a compare-and-set (two runs, two containers or a restart never post twice),
+sends, and writes what happened. A failure the network answered is tried once more RETRY_AFTER later; a second failure stays failed and
+shows in Admin → Social, in Needs your attention and as the network's row under Data sources (source_health). A send cut off without an
+answer (a timeout, a restart mid-send) is "unknown" and never tried again by itself: it may have gone out.
 
 X is behind SOCIAL_X (owner, 28 Nov: LinkedIn only for now, as X charges per post): off, Admin shows LinkedIn only and X never connects
 or posts. Turned on, X posts once a day, one post with its link (about $0.20 each, X_COST_* below), no thread unless switched on, and
@@ -40,14 +47,14 @@ import secrets
 import threading
 import time
 from datetime import date, datetime, timedelta, timezone
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlparse
 
 import httpx
 from fastapi import APIRouter, Depends
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
 
-from . import admin, db, leader, social_post
+from . import admin, db, leader, social_card, social_post
 from .config import settings
 from .connect import vault
 from .responses import err
@@ -55,25 +62,34 @@ from .responses import err
 IST = timezone(timedelta(hours=5, minutes=30))
 
 NAMES = {"x": "X", "linkedin": "LinkedIn"}
-VARS = {"x": ("X_CLIENT_ID", "X_CLIENT_SECRET"), "linkedin": ("LINKEDIN_CLIENT_ID", "LINKEDIN_CLIENT_SECRET")}
-SCOPES = {"x": "tweet.read tweet.write users.read offline.access", "linkedin": "openid profile w_member_social"}
+# social104: LinkedIn posts as the Company Page, through the Community Management API on an app of its own (its own keys)
+VARS = {"x": ("X_CLIENT_ID", "X_CLIENT_SECRET"), "linkedin": ("LINKEDIN_PAGE_CLIENT_ID", "LINKEDIN_PAGE_CLIENT_SECRET")}
+SCOPES = {"x": "tweet.read tweet.write users.read offline.access", "linkedin": "w_organization_social rw_organization_admin"}
+DOOR = {"x": "x", "linkedin": "linkedin-page"}   # the callback's path part and the state's network: an old personal sign-in's state never fits
 X_AUTHORIZE = "https://x.com/i/oauth2/authorize"
 X_TOKEN = "https://api.x.com/2/oauth2/token"
 X_ME = "https://api.x.com/2/users/me"
 X_TWEETS = "https://api.x.com/2/tweets"
 LI_AUTHORIZE = "https://www.linkedin.com/oauth/v2/authorization"
 LI_TOKEN = "https://www.linkedin.com/oauth/v2/accessToken"
-LI_ME = "https://api.linkedin.com/v2/userinfo"
 LI_POSTS = "https://api.linkedin.com/rest/posts"
+LI_ACLS = "https://api.linkedin.com/rest/organizationAcls"
+LI_ORGS = "https://api.linkedin.com/rest/organizations/"
+LI_IMAGES = "https://api.linkedin.com/rest/images?action=initializeUpload"
+ORG_URN = re.compile(r"urn:li:organization:\d{1,20}")
+ORGS_MAX = 20                        # pages listed after a sign-in (the member administers these)
 
 STATE_KEY = "social:oauth"           # {sha256(state): {"net", "verifier" (sealed), "at"}}: sign-ins under way
-AUTH_KEY = "social:auth:"            # + net: the stored sign-in (tokens sealed)
+AUTH_KEY = "social:auth:"            # + x / linkedin-page: the stored sign-in (tokens sealed)
+LEGACY_KEY = "social:auth:linkedin"  # social103's personal LinkedIn sign-in: shown, disconnectable, NEVER used to post
 CONF_KEY = "social:conf"             # {"x": {"enabled": bool}, "linkedin": {...}}
 LOG_KEY = "social:log"               # the post log, newest last
 STATE_TTL = 600                      # seconds a sign-in may take
 STATES_MAX = 6
 RUN_AT, RUN_UNTIL = "09:40", "13:40"  # India time: the day's post goes at RUN_AT; a retry or a late start no later than RUN_UNTIL
-RUN_DAYS = (0, 1, 2, 3, 4, 5)        # Monday to Saturday
+RUN_DAYS = (0, 1, 2, 3, 4, 5)        # Monday to Saturday (X's days)
+DAYS = {"x": RUN_DAYS, "linkedin": (0, 2, 4)}   # social104: LinkedIn three times a week, Monday, Wednesday and Friday (the owner can change them)
+DAY_NAMES = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 RETRY_AFTER = 15 * 60                # a failed post is tried once more this long after
 SENDING_STALE = 10 * 60              # a "sending" row this old was cut off (a restart mid-send): unknown, never sent again by itself
 MANUAL_GAP = 10 * 60                 # "Post now" at most once in this long per network (a double click is not two posts)
@@ -151,7 +167,28 @@ def _why(r: httpx.Response, who: str) -> str:
     return f"{who} answered {r.status_code}: {said}"
 
 
+def _guard(method: str, url: str, kw: dict) -> None:
+    """social104 (owner, 2 Dec: "dont post from my ac"): every call that would post or upload to LinkedIn carries an organization as its
+    author or owner, or it is refused here, before anything leaves the machine. A person's URN anywhere in what would be sent to LinkedIn
+    is refused too, whatever the address."""
+    if "linkedin.com" not in url or method.upper() not in ("POST", "PUT"):
+        return
+    body = kw.get("json")
+    said = json.dumps(body) if body is not None else ""
+    if "urn:li:person" in said or "urn:li:member" in said:
+        raise SocialError("Refused: StratLab never posts on LinkedIn as a person, only as its Company Page.")
+    if url.startswith(LI_POSTS) and method.upper() == "POST":
+        who = (body or {}).get("author") if isinstance(body, dict) else None
+    elif url.startswith(LI_IMAGES):
+        who = ((body or {}).get("initializeUploadRequest") or {}).get("owner") if isinstance(body, dict) else None
+    else:
+        return
+    if not ORG_URN.fullmatch(str(who or "")):
+        raise SocialError("Refused: a LinkedIn post goes out only as the StratLab Company Page (an organization), never as a person.")
+
+
 def _call(method: str, url: str, who: str, **kw) -> httpx.Response:
+    _guard(method, url, kw)
     try:
         return HTTP(method, url, **kw)
     except SocialError:
@@ -181,16 +218,50 @@ def configured(net: str) -> bool:
 
 
 def redirect_uri(net: str) -> str:
-    return f"{settings.PUBLIC_API_URL}/admin/social/{net}/callback"
+    return f"{settings.PUBLIC_API_URL}/admin/social/{DOOR[net]}/callback"
+
+
+def auth_key(net: str) -> str:
+    """Where a network's sign-in is kept: LinkedIn's is the Company Page's (social104), never the old personal one (LEGACY_KEY)."""
+    return AUTH_KEY + DOOR[net]
 
 
 def auth(net: str) -> dict:
-    return db.json_value(db.get_setting(AUTH_KEY + net), {})
+    return db.json_value(db.get_setting(auth_key(net)), {})
+
+
+def page_of(a: dict) -> dict | None:
+    """The Company Page a LinkedIn sign-in posts as: {"id", "name"}, or None until one is chosen (or when what is stored isn't a page)."""
+    acc = a.get("account") or {}
+    org = str(acc.get("org") or "")
+    if not re.fullmatch(r"\d{1,20}", org):
+        return None
+    hit = next((o for o in acc.get("orgs") or [] if str(o.get("id")) == org), None)
+    return {"id": org, "name": str((hit or {}).get("name") or f"Company Page {org}")}
+
+
+def signed_in(net: str) -> bool:
+    a = auth(net)
+    return bool(a.get("access")) and not a.get("broken")
 
 
 def connected(net: str) -> bool:
+    """Ready to post: signed in, and for LinkedIn a Company Page chosen."""
     a = auth(net)
-    return bool(a.get("access")) and not a.get("broken")
+    return bool(a.get("access")) and not a.get("broken") and (net != "linkedin" or page_of(a) is not None)
+
+
+def legacy() -> dict | None:
+    """social103's personal LinkedIn sign-in, if one is still stored: its name and since when. Shown so the owner can disconnect it; never
+    used to post."""
+    a = db.json_value(db.get_setting(LEGACY_KEY), {})
+    if not a.get("access"):
+        return None
+    return {"name": str((a.get("account") or {}).get("name") or "your LinkedIn profile")[:80], "connected_at": a.get("connected_at")}
+
+
+def forget_legacy() -> None:
+    db.delete_setting(LEGACY_KEY)
 
 
 # X's API is pay-per-use (lead, 28 Nov 2026, from third-party guides): what one call costs, in US dollars. One place to change them.
@@ -201,10 +272,18 @@ X_MONTH_CAP = 31                     # X posts a month (a thread counts once) be
 CAP_MAX = 200
 
 
+def _days(v, net: str) -> tuple[int, ...]:
+    if isinstance(v, list) and v and all(isinstance(d, int) and 0 <= d <= 6 for d in v):
+        return tuple(sorted(set(v)))
+    return DAYS[net]
+
+
 def conf() -> dict:
-    """Each network's switch (off until the owner turns it on); for X also the monthly cap and whether facts go on as replies (off)."""
+    """Each network's switch (off until the owner turns it on) and posting days; for X also the monthly cap and whether facts go on as
+    replies (off). social104: LinkedIn's switch of social103 (posting as the person) counts for nothing: off until turned on for the page."""
     c = db.json_value(db.get_setting(CONF_KEY), {})
-    out = {n: {"enabled": bool((c.get(n) or {}).get("enabled"))} for n in NAMES}
+    out = {n: {"enabled": bool((c.get(n) or {}).get("enabled")) and (n != "linkedin" or (c.get(n) or {}).get("page") is True),
+               "days": _days((c.get(n) or {}).get("days"), n)} for n in NAMES}
     x = c.get("x") or {}
     cap = x.get("cap")
     out["x"].update(cap=int(cap) if isinstance(cap, int) and 0 <= cap <= CAP_MAX else X_MONTH_CAP, thread=bool(x.get("thread")))
@@ -214,7 +293,10 @@ def conf() -> dict:
 def set_conf(net: str, **fields) -> dict:
     def fn(raw):
         c = db.json_value(raw, {})
-        c[net] = {**(c.get(net) or {}), **fields}
+        cur = dict(c.get(net) or {})
+        if net == "linkedin" and cur.get("page") is not True:      # social103's switch (as the person) never carries over
+            cur.pop("enabled", None)
+        c[net] = {**cur, **fields, **({"page": True} if net == "linkedin" else {})}
         return json.dumps(c)
     db.update_setting(CONF_KEY, fn)
     return conf()
@@ -269,6 +351,8 @@ def _trim(rs: list[dict]) -> list[dict]:
         if r.get("status") in ("posted", "unknown", "failed") and r.get("parts"):
             r["first"] = (r["parts"][0] or "")[:140]
             r.pop("parts", None)
+        if r.get("status") in ("posted", "unknown", "failed"):
+            r.pop("card", None)
     return rs
 
 
@@ -316,7 +400,7 @@ def start(net: str) -> str:
 
     def fn(raw):
         st = {k: v for k, v in db.json_value(raw, {}).items() if isinstance(v, dict) and now - float(v.get("at") or 0) < STATE_TTL}
-        st[_hash(state)] = {"net": net, "verifier": vault.seal(verifier), "at": now}
+        st[_hash(state)] = {"net": DOOR[net], "verifier": vault.seal(verifier), "at": now}
         return json.dumps(dict(sorted(st.items(), key=lambda kv: kv[1]["at"])[-STATES_MAX:]))
     db.update_setting(STATE_KEY, fn)
     cid = client(net)[0]
@@ -342,7 +426,7 @@ def take_state(net: str, state: str) -> str | None:
         return json.dumps(st) if hit is not None else None
     db.update_setting(STATE_KEY, fn)
     hit = got.get("hit")
-    if not isinstance(hit, dict) or hit.get("net") != net or now - float(hit.get("at") or 0) >= STATE_TTL:
+    if not isinstance(hit, dict) or hit.get("net") != DOOR[net] or now - float(hit.get("at") or 0) >= STATE_TTL:
         return None
     return vault.unseal(hit.get("verifier")) or None
 
@@ -359,13 +443,13 @@ def _store(net: str, tok: dict, account: dict, old: dict | None = None) -> dict:
          "refresh_expires_at": now + float(tok["refresh_token_expires_in"]) if tok.get("refresh_token_expires_in") else (old or {}).get("refresh_expires_at"),
          "scope": str(tok.get("scope") or SCOPES[net])[:200], "account": account,
          "connected_at": (old or {}).get("connected_at") or _iso(now), "refreshed_at": _iso(now)}
-    db.set_setting(AUTH_KEY + net, json.dumps(a))
+    db.set_setting(auth_key(net), json.dumps(a))
     return a
 
 
 def finish(net: str, code: str, state: str, error: str = "") -> str:
     """The network sent the owner back: check and use up the state, exchange the code, store the sign-in. Returns a short result word for
-    the Admin page: connected, denied, expired, failed."""
+    the Admin page: connected, pick_page (LinkedIn: several pages, the owner picks one), no_page, denied, expired, failed."""
     verifier = take_state(net, state)
     if verifier is None:
         return "expired"
@@ -388,22 +472,70 @@ def finish(net: str, code: str, state: str, error: str = "") -> str:
             if r.status_code != 200:
                 raise SocialError(_why(r, "LinkedIn"))
             tok = r.json()
-            me = _call("GET", LI_ME, "LinkedIn", headers={"Authorization": f"Bearer {tok.get('access_token')}"})
-            u = me.json() if me.status_code == 200 else {}
-            if not (isinstance(u, dict) and u.get("sub")):
-                raise SocialError(_why(me, "LinkedIn") if me.status_code != 200 else "LinkedIn didn't say which member signed in.")
-            account = {"id": str(u["sub"]), "name": str(u.get("name") or "your LinkedIn profile")[:80]}
+            orgs = admin_pages(str(tok.get("access_token") or ""))
+            if not orgs:
+                _note_problem(net, "LinkedIn says this member isn't an administrator of any Company Page. Sign in as an admin of the StratLab "
+                                   "page (the page's Admin tools → Manage admins), then press Connect again.")
+                return "no_page"
+            old = auth(net)
+            keep = str((old.get("account") or {}).get("org") or "")
+            org = orgs[0]["id"] if len(orgs) == 1 else (keep if any(o["id"] == keep for o in orgs) else None)
+            account = {"orgs": orgs, "org": org, "name": next((o["name"] for o in orgs if o["id"] == org), None)}
         _store(net, tok, account)
     except (SocialError, ValueError) as e:
         _note_problem(net, f"Connecting failed: {clean(e)}")
         return "failed"
     _note_problem(net, None)
-    return "connected"
+    forget_preview()
+    return "pick_page" if net == "linkedin" and not account.get("org") else "connected"
+
+
+def _li_headers(tok: str) -> dict:
+    return {"Authorization": f"Bearer {tok}", "LinkedIn-Version": li_version(), "X-Restli-Protocol-Version": "2.0.0"}
+
+
+def admin_pages(tok: str) -> list[dict]:
+    """The Company Pages the signed-in member is an approved ADMINISTRATOR of: [{"id", "name", "vanity"}], at most ORGS_MAX."""
+    r = _call("GET", f"{LI_ACLS}?q=roleAssignee&role=ADMINISTRATOR&state=APPROVED", "LinkedIn", headers=_li_headers(tok))
+    if r.status_code != 200:
+        raise SocialError(_why(r, "LinkedIn") + " (listing the pages you administer)")
+    ids: list[str] = []
+    for e in (r.json() or {}).get("elements") or []:
+        urn = str((e or {}).get("organization") or (e or {}).get("organizationTarget") or "")
+        if ORG_URN.fullmatch(urn) and (e.get("role") in (None, "ADMINISTRATOR")) and urn.rsplit(":", 1)[1] not in ids:
+            ids.append(urn.rsplit(":", 1)[1])
+    out = []
+    for oid in ids[:ORGS_MAX]:
+        name, vanity = f"Company Page {oid}", None
+        try:
+            o = _call("GET", f"{LI_ORGS}{oid}", "LinkedIn", headers=_li_headers(tok))
+            if o.status_code == 200:
+                j = o.json() or {}
+                name = str(j.get("localizedName") or name)[:80]
+                vanity = str(j.get("vanityName") or "")[:80] or None
+        except SocialError:
+            pass
+        out.append({"id": oid, "name": name, "vanity": vanity})
+    return out
+
+
+def choose_page(org: str) -> dict:
+    """Admin picks which of the listed Company Pages LinkedIn posts as (one the member administers, as listed at the sign-in)."""
+    a = auth("linkedin")
+    if not a.get("access"):
+        raise SocialError("Connect the StratLab Company Page first.")
+    orgs = (a.get("account") or {}).get("orgs") or []
+    hit = next((o for o in orgs if str(o.get("id")) == str(org)), None)
+    if not hit:
+        raise SocialError("That page isn't one this sign-in administers: press Connect again to list them afresh.")
+    db.set_setting(auth_key("linkedin"), json.dumps({**a, "account": {**a["account"], "org": str(hit["id"]), "name": hit.get("name")}}))
+    forget_preview()
+    return hit
 
 
 def disconnect(net: str) -> None:
     """Forget the stored sign-in here (and switch the network off). The app stays allowed in the network's own settings until removed there."""
-    db.delete_setting(AUTH_KEY + net)
+    db.delete_setting(auth_key(net))
     set_enabled(net, False)
     _note_problem(net, None)
 
@@ -451,6 +583,21 @@ def refresh_x() -> dict:
         return _store("x", r.json(), a.get("account") or {}, old=a)
 
 
+def refresh_linkedin(a: dict) -> dict:
+    """Renew the Company Page sign-in with its refresh token, where LinkedIn gave one (apps it allows programmatic refresh); the account
+    (the pages and the one chosen) is kept."""
+    with _refresh_lock:
+        rt = vault.unseal(a.get("refresh"))
+        if not rt:
+            return a
+        cid, secret = client("linkedin")
+        r = _call("POST", LI_TOKEN, "LinkedIn", data={"grant_type": "refresh_token", "refresh_token": rt, "client_id": cid, "client_secret": secret})
+        if r.status_code != 200:
+            raise SocialError(f"LinkedIn didn't renew the sign-in ({_why(r, 'LinkedIn')}): press Reconnect LinkedIn.", status=r.status_code,
+                              reconnect=True)
+        return _store("linkedin", r.json(), a.get("account") or {}, old=a)
+
+
 def access_token(net: str) -> tuple[str, dict]:
     a = auth(net)
     if not a.get("access"):
@@ -459,6 +606,9 @@ def access_token(net: str) -> tuple[str, dict]:
         raise SocialError(f"{NAMES[net]} turned the stored sign-in down: press Connect {NAMES[net]} again.", reconnect=True)
     if net == "x" and float(a.get("expires_at") or 0) - _now() <= REFRESH_BEFORE:
         a = refresh_x()
+    if net == "linkedin" and float(a.get("expires_at") or 0) - _now() <= REFRESH_BEFORE and a.get("refresh") \
+            and float(a.get("refresh_expires_at") or 0) > _now():
+        a = refresh_linkedin(a)
     if net == "linkedin" and float(a.get("expires_at") or 0) <= _now():
         raise SocialError("LinkedIn's sign-in has run out (it lasts about 60 days): press Reconnect LinkedIn in Admin → Social.", reconnect=True)
     tok = vault.unseal(a.get("access"))
@@ -485,6 +635,13 @@ _LI_RESERVED = re.compile(r"([\\|{}@\[\]()<>#*_~])")
 def li_escape(text: str) -> str:
     """LinkedIn's commentary is "little text": its reserved characters are escaped, or the post is cut off at the first one."""
     return _LI_RESERVED.sub(r"\\\1", text)
+
+
+def li_commentary(text: str) -> str:
+    """The post's words as little text: everything escaped, and each hashtag ("#Aerospace" after a space or a line's start) written as
+    LinkedIn's hashtag template so it is a hashtag, not a plain "#"."""
+    out = li_escape(text)
+    return re.sub(r"(^|(?<=\s))\\#([A-Za-z][A-Za-z0-9]{0,40})\b", r"{hashtag|\\#|\2}", out, flags=re.M)
 
 
 def send_x(parts: list[str], ids: list[str], on_part) -> list[str]:
@@ -519,16 +676,38 @@ def x_url(a: dict, pid: str) -> str:
     return f"https://x.com/{name or 'i/web'}/status/{pid}"
 
 
-def send_linkedin(text: str) -> str:
+def upload_image(tok: str, owner: str, png: bytes) -> str:
+    """The post's image on LinkedIn (Images API): initializeUpload as the page, then the PNG to the address LinkedIn gives (a LinkedIn
+    address only: the token never goes anywhere else); its urn:li:image id."""
+    r = _call("POST", LI_IMAGES, "LinkedIn", json={"initializeUploadRequest": {"owner": owner}}, headers=_li_headers(tok))
+    if r.status_code not in (200, 201):
+        raise SocialError(_why(r, "LinkedIn") + " (starting the image upload)", status=r.status_code, reconnect=r.status_code == 401)
+    v = (r.json() or {}).get("value") or {}
+    url, image = str(v.get("uploadUrl") or ""), str(v.get("image") or "")
+    host = (urlparse(url).hostname or "").lower()
+    if not url.startswith("https://") or not (host == "linkedin.com" or host.endswith(".linkedin.com")) or not image.startswith("urn:li:image:"):
+        raise SocialError("LinkedIn's image upload answer wasn't one StratLab can use (no LinkedIn upload address or image id).")
+    up = _call("PUT", url, "LinkedIn", content=png, headers={"Authorization": f"Bearer {tok}", "Content-Type": "image/png"})
+    if up.status_code not in (200, 201):
+        raise SocialError(_why(up, "LinkedIn") + " (uploading the image)", status=up.status_code)
+    return image
+
+
+def send_linkedin(text: str, png: bytes | None = None, alt: str = "") -> str:
+    """One post as the Company Page (author urn:li:organization:<id>, never a person), with its image when there is one."""
     tok, a = access_token("linkedin")
-    who = (a.get("account") or {}).get("id")
-    if not who:
-        raise SocialError("LinkedIn's stored sign-in doesn't say which member it is: press Reconnect LinkedIn.", reconnect=True)
-    body = {"author": f"urn:li:person:{who}", "commentary": li_escape(text), "visibility": "PUBLIC",
+    page = page_of(a)
+    if not page:
+        raise SocialError("No Company Page is chosen for LinkedIn: pick the StratLab page in Admin → Social.", reconnect=True)
+    author = f"urn:li:organization:{page['id']}"
+    if not ORG_URN.fullmatch(author):
+        raise SocialError("Refused: a LinkedIn post goes out only as the StratLab Company Page.")
+    body = {"author": author, "commentary": li_commentary(text), "visibility": "PUBLIC",
             "distribution": {"feedDistribution": "MAIN_FEED", "targetEntities": [], "thirdPartyDistributionChannels": []},
             "lifecycleState": "PUBLISHED", "isReshareDisabledByAuthor": False}
-    r = _call("POST", LI_POSTS, "LinkedIn", json=body, headers={"Authorization": f"Bearer {tok}", "LinkedIn-Version": li_version(),
-                                                               "X-Restli-Protocol-Version": "2.0.0"})
+    if png:
+        body["content"] = {"media": {"id": upload_image(tok, author, png), "altText": clean(alt)[:300] or "A chart of the post's figures"}}
+    r = _call("POST", LI_POSTS, "LinkedIn", json=body, headers=_li_headers(tok))
     if r.status_code not in (200, 201):
         raise SocialError(_why(r, "LinkedIn"), status=r.status_code, reconnect=r.status_code == 401)
     urn = r.headers.get("x-restli-id") or r.headers.get("x-linkedin-id") or ""
@@ -551,7 +730,12 @@ def deliver(row: dict) -> dict:
             ids = send_x(row.get("parts") or [], row.get("ids") or [], lambda got: _patch(rid, ids=list(got)))
             out = _patch(rid, status="posted", ids=ids, url=x_url(auth("x"), ids[0]) if ids else None, error=None)
         else:
-            urn = send_linkedin((row.get("parts") or [""])[0])
+            card = row.get("card")
+            png = None
+            if isinstance(card, dict):
+                th = row.get("theme") or {}
+                png = social_card.render(card, str(th.get("region") or "US"), str(th.get("label") or ""))
+            urn = send_linkedin((row.get("parts") or [""])[0], png, f"{(card or {}).get('title') or ''}. {(card or {}).get('sub') or ''}")
             out = _patch(rid, status="posted", ids=[urn] if urn else [], url=f"https://www.linkedin.com/feed/update/{urn}/" if urn else None,
                          error=None)
         _health(net, True)
@@ -574,7 +758,8 @@ def deliver(row: dict) -> dict:
 def _new_row(net: str, kind: str, day: str, post: dict) -> dict:
     t = _iso()
     return {"id": secrets.token_hex(6), "net": net, "kind": kind, "day": day, "theme": post["theme"], "parts": post["parts"],
-            "link": post["link"], "status": "sending", "attempts": 1, "ids": [], "url": None, "error": None, "at": t, "updated": t}
+            "link": post["link"], "insight": post.get("insight"), **({"card": post["card"]} if post.get("card") else {}),
+            "status": "sending", "attempts": 1, "ids": [], "url": None, "error": None, "at": t, "updated": t}
 
 
 def claim_daily(net: str, day: str, post: dict) -> dict | None:
@@ -628,7 +813,56 @@ _preview: dict = {}
 _preview_lock = threading.Lock()
 
 
-def _make(net: str, entry: dict) -> dict | None:
+def gather(v: dict) -> dict:
+    """What a LinkedIn post may say beside the theme's page, each from stored data with its date (social104, social_insights.snapshot):
+    the heatmap's stored month and year-so-far changes of the theme's companies, their latest-year profit and three-year revenue growth
+    from the screens' index, the other market's page of the same theme, how many public themes list each company, and the stored dollar
+    rate. A part that can't be read is left out (its insight type is skipped), never guessed."""
+    from . import heatmap, public_themes, screens
+    region = v["region"]
+    syms = {c.get("symbol") for x in v.get("layers") or [] for c in x.get("companies") or [] if c.get("symbol")}
+    out: dict = {}
+    try:
+        doc = heatmap.load(region)
+        i1, iy = heatmap.PERIODS.index("1m") + 1, heatmap.PERIODS.index("ytd") + 1
+        rows = {s_: r for s_, r in (doc.get("stocks") or {}).items() if s_ in syms}
+        if doc.get("day") and rows and not doc.get("unsettled"):
+            out["heat"] = {"day": str(doc["day"])[:10], "m1": {s_: r[i1] for s_, r in rows.items() if isinstance(r[i1], (int, float))},
+                           "ytd": {s_: r[iy] for s_, r in rows.items() if isinstance(r[iy], (int, float))}}
+    except Exception:
+        pass
+    try:
+        out["fin"] = {r["symbol"]: (r.get("net_margin"), r.get("sales_cagr_3y")) for r in screens.load_index(region).get("rows") or []
+                      if r.get("symbol") in syms and (r.get("net_margin") is not None or r.get("sales_cagr_3y") is not None)}
+    except Exception:
+        pass
+    try:
+        other = "US" if region == "IN" else "IN"
+        mine = public_themes.short_label(v.get("label") or "").lower()
+        hit = next((e for e in public_themes.entries(other) if e["slug"] == v.get("slug") or public_themes.short_label(e["label"]).lower() == mine), None)
+        p = public_themes.payload(hit) if hit else None
+        ov = public_themes.view(hit, p) if p else None
+        if ov and ov.get("indexable"):
+            out["other"] = ov
+    except Exception:
+        pass
+    try:
+        links = public_themes.themes_of(region)
+        out["multi"] = {s_: len(links[s_]) for s_ in syms if links.get(s_)}
+        out["themes_total"] = len({h for xs in links.values() for h, _l, _n in xs})
+    except Exception:
+        pass
+    try:
+        from . import pricing
+        fx = pricing.usd_inr()
+        if not fx.get("fallback"):
+            out["fx"] = float(fx["rate"])
+    except Exception:
+        pass
+    return out
+
+
+def _make(net: str, entry: dict, avoid: list[str] | None = None) -> dict | None:
     from . import public_themes
     p = public_themes.payload(entry)
     if not p:
@@ -636,6 +870,8 @@ def _make(net: str, entry: dict) -> dict | None:
     v = public_themes.view(entry, p)
     if not v.get("indexable"):
         return None
+    if net == "linkedin":
+        return social_post.build(net, v, settings.PUBLIC_SITE_URL, extra=gather(v), avoid=avoid)
     return social_post.build(net, v, settings.PUBLIC_SITE_URL, thread=net == "x" and conf()["x"]["thread"])
 
 
@@ -644,15 +880,30 @@ def next_post(net: str, today: date | None = None, fresh: bool = False) -> dict 
     from . import public_themes
     today = today or datetime.now(IST).date()
     rs = rows()
-    key = (net, today.isoformat(), social_post.last_posted(rs, net), len(rs), conf()["x"]["thread"])
+    key = (net, today.isoformat(), social_post.last_posted(rs, net), len(rs), conf()["x"]["thread"], json.dumps(auth(net).get("account")))
     with _preview_lock:
         hit = _preview.get(net)
         if not fresh and hit and hit[0] == key and _now() - hit[1] < PREVIEW_FOR:
             return hit[2]
-    got = social_post.pick(net, public_themes.entries(), rs, today, lambda e: _make(net, e))
+    avoid = social_post.recent_insights(rs, net)
+    got = social_post.pick(net, public_themes.entries(), rs, today, lambda e: _make(net, e, avoid))
     with _preview_lock:
         _preview[net] = (key, _now(), got)
     return got
+
+
+def preview_image(post: dict) -> str | None:
+    """The next post's image as a data address for Admin's preview (drawn once per preview)."""
+    if not post or not isinstance(post.get("card"), dict):
+        return None
+    if "_png" not in post:
+        th = post.get("theme") or {}
+        try:
+            post["_png"] = "data:image/png;base64," + base64.b64encode(social_card.render(post["card"], th.get("region") or "US",
+                                                                                         th.get("label") or "")).decode()
+        except Exception:
+            post["_png"] = None
+    return post["_png"]
 
 
 def no_post_note(net: str, today: date | None = None) -> str:
@@ -664,7 +915,7 @@ def no_post_note(net: str, today: date | None = None) -> str:
     except Exception:
         entries = []
     if not entries:
-        return "No public theme page yet: the daily post starts once a theme is mapped and checked."
+        return "No public theme page yet: posting starts once a theme is mapped and checked."
     skip = social_post.recent(rows(), net, today)
     left = [e for e in entries if social_post.theme_key(e) not in skip]
     if not left:
@@ -699,7 +950,7 @@ def daily(net: str, today: date) -> dict | None:
 def post_now(net: str) -> dict:
     """Admin's "Post now" (for testing): the next post, sent at once, retried once at once if the network refused it."""
     if not connected(net):
-        raise SocialError(f"{NAMES[net]} isn't connected yet.")
+        raise SocialError("The StratLab Company Page isn't connected yet." if net == "linkedin" else f"{NAMES[net]} isn't connected yet.")
     settle_stale()
     if any(r.get("net") == net and r.get("kind") == "manual" and r.get("status") in ("sending", "posted") and _age(r) < MANUAL_GAP
            for r in rows()):
@@ -721,21 +972,43 @@ def post_now(net: str) -> dict:
 
 
 # ---------- the daily job ----------
-def next_run(now: datetime) -> datetime:
-    """The next RUN_AT on a posting day, India time, from `now` (today's when it is still ahead)."""
+def all_days() -> tuple[int, ...]:
+    """The days any network in use posts on (the job wakes on these)."""
+    try:
+        c = conf()
+        return tuple(sorted({d for n in nets() for d in c[n]["days"]}))
+    except Exception:
+        return RUN_DAYS
+
+
+def days_text(days) -> str:
+    """ "Monday, Wednesday and Friday", "Monday to Saturday", "every day"."""
+    ds = sorted(set(days))
+    if len(ds) == 7:
+        return "every day"
+    if len(ds) >= 3 and ds == list(range(ds[0], ds[-1] + 1)):
+        return f"{DAY_NAMES[ds[0]]} to {DAY_NAMES[ds[-1]]}"
+    names = [DAY_NAMES[d] for d in ds]
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
+def next_run(now: datetime, days=None) -> datetime:
+    """The next RUN_AT on a posting day (`days`, else every network's), India time, from `now` (today's when it is still ahead)."""
+    days = all_days() if days is None else days
     local = now.astimezone(IST)
     h, m = (int(x) for x in RUN_AT.split(":"))
     for i in range(8):
         d = local.date() + timedelta(days=i)
         at = datetime(d.year, d.month, d.day, h, m, tzinfo=IST)
-        if d.weekday() in RUN_DAYS and at > local:
+        if d.weekday() in days and at > local:
             return at
     return local + timedelta(days=1)
 
 
-def in_window(now: datetime) -> bool:
+def in_window(now: datetime, days=None) -> bool:
+    days = all_days() if days is None else days
     local = now.astimezone(IST)
-    return local.weekday() in RUN_DAYS and RUN_AT <= local.strftime("%H:%M") < RUN_UNTIL
+    return local.weekday() in days and RUN_AT <= local.strftime("%H:%M") < RUN_UNTIL
 
 
 class Job:
@@ -770,7 +1043,7 @@ class Job:
             c = conf()
             today = now.astimezone(IST).date()
             for net in nets():
-                if not c[net]["enabled"] or not connected(net):
+                if not c[net]["enabled"] or not connected(net) or today.weekday() not in c[net]["days"]:
                     continue
                 try:
                     got = daily(net, today)
@@ -812,7 +1085,7 @@ def summary() -> list[dict]:
         bad = last if last and str(last.get("day") or "") >= since and (
             last.get("status") == "unknown" or (last.get("status") == "failed" and int(last.get("attempts") or 1) >= 2)) else None
         p = problem(net)
-        out.append({"key": net, "name": NAMES[net], "configured": configured(net), "connected": bool(a.get("access")) and not a.get("broken"),
+        out.append({"key": net, "name": NAMES[net], "configured": configured(net), "connected": connected(net),
                     "enabled": c[net]["enabled"], "expires_at": _iso(float(a["expires_at"])) if net == "linkedin" and a.get("expires_at") else None,
                     "days_left": _days_left(a) if net == "linkedin" and a.get("access") else None,
                     "problem": (a.get("broken") and f"{NAMES[net]} turned the stored sign-in down: press Connect {NAMES[net]} again.") or (p or {}).get("text"),
@@ -834,13 +1107,13 @@ def _public_row(r: dict) -> dict:
 def admin_view() -> dict:
     """Admin → Social: each network (set up, connected as whom, until when, on or off, the next post) and the last SHOW posts."""
     now = datetime.now(timezone.utc)
-    nxt = next_run(now)
-    when = f"{nxt.strftime('%a')} {nxt.day} {nxt.strftime('%b')}, {nxt.strftime('%I:%M %p').lstrip('0')} IST"
     cards = []
     s = {x["key"]: x for x in summary()}
     c = conf()
     for net in nets():
         a = auth(net)
+        nxt = next_run(now, c[net]["days"])
+        when = f"{nxt.strftime('%a')} {nxt.day} {nxt.strftime('%b')}, {nxt.strftime('%I:%M %p').lstrip('0')} IST"
         try:
             preview = next_post(net)
             note = None if preview else no_post_note(net)
@@ -849,15 +1122,21 @@ def admin_view() -> dict:
         cards.append({**s[net], "vars": list(VARS[net]), "callback": redirect_uri(net), "scopes": SCOPES[net],
                      "account": (a.get("account") or {}).get("name") if a.get("access") else None,
                      "connected_at": a.get("connected_at") if a.get("access") else None,
-                     "renews": net == "x",
+                     "renews": net == "x" or bool(a.get("refresh") and float(a.get("refresh_expires_at") or 0) > _now()),
+                     "days": list(c[net]["days"]), "schedule": f"{RUN_AT_TEXT} India time, {days_text(c[net]['days'])}",
+                     **({"signed_in": signed_in(net), "page": page_of(a) if a.get("access") else None,
+                         "pages": [{"id": str(o.get("id")), "name": o.get("name")} for o in (a.get("account") or {}).get("orgs") or []]
+                         if a.get("access") else [],
+                         "legacy": legacy()} if net == "linkedin" else {}),
                      **({"month": {**x_month(), "cap": c["x"]["cap"], "paused": x_capped(),
                                    "rates": {"link_post": X_COST_LINK_POST, "plain_post": X_COST_PLAIN_POST, "reply": X_COST_REPLY},
                                    "usd_inr": _usd_inr()},
                          "thread": c["x"]["thread"]} if net == "x" else {}),
-                     "next": {"at": when, "parts": preview["parts"], "theme": preview["theme"]["label"], "link": preview["link"]} if preview else None,
+                     "next": {"at": when, "parts": preview["parts"], "theme": preview["theme"]["label"], "link": preview["link"],
+                              "insight": preview.get("insight"), "image": preview_image(preview)} if preview else None,
                      "next_note": note})
     posts = [_public_row(r) for r in reversed(rows())][:SHOW]
-    return {"networks": cards, "posts": posts, "vault_ready": vault.ready(), "schedule": f"{RUN_AT_TEXT} India time, Monday to Saturday",
+    return {"networks": cards, "posts": posts, "vault_ready": vault.ready(), "schedule": f"{RUN_AT_TEXT} India time",
             "offline": offline()}
 
 
@@ -886,6 +1165,11 @@ class SwitchReq(BaseModel):
     enabled: bool | None = None
     cap: int | None = None              # X only: posts a month before X posting pauses
     thread: bool | None = None          # X only: the further facts as replies (each a paid call)
+    days: list[int] | None = None       # the weekdays it posts on (0 Monday … 6 Sunday)
+
+
+class PageReq(BaseModel):
+    org: str
 
 
 @router.get("/admin/social")
@@ -905,12 +1189,17 @@ def admin_social_connect(net: str, _=Depends(admin.admin_profile)):
 def admin_social_switch(net: str, req: SwitchReq, _=Depends(admin.admin_profile)):
     _net(net)
     if req.enabled and not connected(net):
-        err(400, "not_connected", f"Connect {NAMES[net]} first: the switch turns on once it is connected.")
+        err(400, "not_connected", "Connect the StratLab Company Page first (and pick it, if you administer several): the switch turns on "
+                                  "once the page is connected. StratLab never posts as your own profile." if net == "linkedin" else
+            f"Connect {NAMES[net]} first: the switch turns on once it is connected.")
     if (req.cap is not None or req.thread is not None) and net != "x":
-        err(400, "x_only", "The monthly cap and replies are X's settings (LinkedIn posts once a day, free).")
+        err(400, "x_only", "The monthly cap and replies are X's settings (LinkedIn posting is free).")
     if req.cap is not None and not 0 <= req.cap <= CAP_MAX:
         err(400, "bad_cap", f"The monthly cap is a whole number from 0 to {CAP_MAX}.")
-    fields = {k: v for k, v in (("enabled", req.enabled), ("cap", req.cap), ("thread", req.thread)) if v is not None}
+    if req.days is not None and (not req.days or len(req.days) > 7 or any(not 0 <= d <= 6 for d in req.days)):
+        err(400, "bad_days", "Pick at least one day of the week.")
+    fields = {k: v for k, v in (("enabled", req.enabled), ("cap", req.cap), ("thread", req.thread),
+                                ("days", sorted(set(req.days)) if req.days else None)) if v is not None}
     if fields:
         set_conf(net, **fields)
     forget_preview()
@@ -933,6 +1222,23 @@ def admin_social_disconnect(net: str, _=Depends(admin.admin_profile)):
     return admin_view()
 
 
+@router.put("/admin/social/linkedin/page")
+def admin_social_page(req: PageReq, _=Depends(admin.admin_profile)):
+    """social104: which of the Company Pages the sign-in administers LinkedIn posts as."""
+    try:
+        choose_page(req.org)
+    except SocialError as e:
+        err(400, "bad_page", str(e))
+    return admin_view()
+
+
+@router.post("/admin/social/linkedin/legacy/disconnect")
+def admin_social_legacy_disconnect(_=Depends(admin.admin_profile)):
+    """social104: forget social103's personal LinkedIn sign-in (never used to post since)."""
+    forget_legacy()
+    return admin_view()
+
+
 def _back(net: str, result: str) -> RedirectResponse:
     return RedirectResponse(f"{settings.PUBLIC_SITE_URL}/admin/social?{urlencode({'social': net, 'result': result})}", status_code=303,
                             headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
@@ -945,6 +1251,7 @@ def x_callback(code: str = "", state: str = "", error: str = ""):
     return _back("x", finish("x", code, state, error))
 
 
-@router.get("/admin/social/linkedin/callback", include_in_schema=False)
-def linkedin_callback(code: str = "", state: str = "", error: str = ""):
+# social104: the Company Page's own LinkedIn app sends the owner back here (the personal sign-in's /admin/social/linkedin/callback is gone)
+@router.get("/admin/social/linkedin-page/callback", include_in_schema=False)
+def linkedin_page_callback(code: str = "", state: str = "", error: str = ""):
     return _back("linkedin", finish("linkedin", code, state, error))

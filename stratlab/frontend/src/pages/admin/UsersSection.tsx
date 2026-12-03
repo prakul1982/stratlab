@@ -8,7 +8,9 @@ import { endsAt } from "../../lib/offer";
 import { useAdmin, type Plan } from "./AdminContext";
 import { UserDialog } from "./UserDialog";
 import { StudentRequests } from "./OffersPanel";
-import { PLAN_FILTERS, PLAN_NAME, PLAN_RANK, monthShort, planNote, untilWords, usersPath, type PlanFilter, type UserRow } from "./users";
+import { GrowthPanel } from "./GrowthPanel";
+import { MakerPanel } from "./MakerPanel";
+import { PLAN_FILTERS, PLAN_NAME, PLAN_RANK, monthShort, planNote, trialNote, untilWords, usersPath, type PlanFilter, type UserRow } from "./users";
 
 /** An address that breaks after its "@" when its column is narrow, never inside a word ("load59@example .com", admin90). */
 export function Email({ value }: { value: string | null | undefined }) {
@@ -234,8 +236,9 @@ export function UsersSection() {
     { key: "email", header: "Email", rowHeader: true, wrap: true, sortValue: (u) => u.email ?? null, cell: (u) => <><Email value={u.email} />{u.test && <> <Badge dot={false}>Test</Badge></>}</> },
     // the badge with its note under it, always: a note that sometimes wrapped made uneven rows (DJ-014)
     { key: "plan", header: "Plan", sortValue: (u) => PLAN_RANK[u.plan], cell: (u) => (
-      <span className="k-stack adm-plan"><Badge tone={u.plan === "free" ? "plain" : "ok"} dot={false}>{PLAN_NAME[u.plan]}</Badge>
-        {u.plan !== "free" && <span className="k-small k-muted">{planNote(u)}</span>}</span>) },
+      <span className="k-stack adm-plan"><Badge tone={u.plan === "free" && u.pro_trial?.state !== "running" ? "plain" : "ok"} dot={false}>{u.plan === "free" && u.pro_trial?.state === "running" ? "Trial" : PLAN_NAME[u.plan]}</Badge>
+        {u.plan !== "free" && <span className="k-small k-muted">{planNote(u)}</span>}
+        {u.pro_trial && <span className="k-small k-muted" data-testid="admin-trial">{trialNote(u.pro_trial)}</span>}</span>) },
     // every header sorts (owner rule; admin90: only Joined and Last active did), each by its value, not its words; as listed, newest first
     { key: "joined", header: "Joined", sortValue: (u) => (u.created_at ? Date.parse(u.created_at) : null), cell: (u) => dateOnly(u.created_at) },
     { key: "active", header: "Last active", sortValue: (u) => (u.last_active ? Date.parse(u.last_active) : null), info: "The later of the last sign-in and the last experiment or AI build this month",
@@ -290,6 +293,8 @@ export function UsersSection() {
 
       <TestAccountsCard />
 
+      <GrowthPanel />
+      <MakerPanel />
       <InviteRewards onChanged={() => loadUsers(q, plan)} />
       <StudentRequests />
 

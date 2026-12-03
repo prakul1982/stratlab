@@ -1,5 +1,5 @@
 import { ReportScope } from "./kit/ReportFigure";
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { deckFileName } from "../lib/deckName";
 import { deckWhenReady } from "../lib/deckReady";
 import { REGION_NAME } from "../lib/research";
@@ -242,8 +242,26 @@ export function ThemeDownloads({ r, dive, region, theme }: { r: SectorAI; dive: 
       {/* the month's count after the buttons, not between two of them (LIVE11A-014) */}
       {decksNote && <span className="k-note" data-testid="decks-left">{decksNote}{marked ? `; each page of a Free deck says "Made with StratLab · stratlab.studio" with this theme's link` : ""}</span>}
       {preparing && <Working small label={preparing} />}
+      {making && !preparing && <DeckSteps />}
       {spent && lock === "deck" && <div className="theme-wb-lock" role="status" data-testid="deck-spent"><PlanNote plan="basic">{spent}</PlanNote> <SampleDeckLink className="link" label="Sample deck" /></div>}
     </div>
+  );
+}
+
+/** perf116: a deck takes a while to make (the server reads each company's figures, then draws every slide): the steps it goes through, in words,
+ * the current one marked, so the wait is not one spinner. The steps move on with the time since the press (the server sends no progress of its
+ * own), the last one stays until the file arrives. */
+const DECK_STEPS = ["Reading the theme's map and its checks", "Pulling each company's figures", "Drawing the slides", "Writing the file"];
+function DeckSteps() {
+  const [at, setAt] = useState(0);
+  useEffect(() => {
+    const t = window.setInterval(() => setAt((n) => Math.min(DECK_STEPS.length - 1, n + 1)), 6000);
+    return () => window.clearInterval(t);
+  }, []);
+  return (
+    <ol className="k-small k-muted deck-steps" role="status" aria-label="Making the deck" data-testid="deck-steps">
+      {DECK_STEPS.map((x, i) => <li key={x} aria-current={i === at ? "step" : undefined} className={i === at ? "deck-step-on" : i > at ? "deck-step-todo" : undefined}>{i < at ? "✓ " : i === at ? "… " : "· "}{x}</li>)}
+    </ol>
   );
 }
 

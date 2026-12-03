@@ -15,6 +15,8 @@ import { fyLink, movedYearNote, openFy, yearHasTrades } from "../lib/fy";
 import { useAskedFy } from "../lib/useFy";
 import { gainLabel, usSharesNote } from "../lib/usGains";
 import { download as saveFile } from "../lib/share";
+import { TaxesPaidCard } from "../components/TaxesPaid";
+import { FiledReturnCard, type FiledView } from "../components/FiledReturn";
 
 /* /tax-report: capital gains on shares and funds from the tradebooks you upload, matched first in, first out, with the
  * exemption and set-off, F&O and intraday kept apart, and the year's total tax estimate. Estimates, never advice.
@@ -49,7 +51,9 @@ type Payable = { fy: number; locked: boolean; plan?: string; total?: number; due
 type Year = {
   fy: number; label: string; stcg: Side; ltcg: Side; foreign?: { st: Side; lt: Side; count: number } | null; exempt_old: number | null; exemption: { limit: number; used: number; left: number };
   buckets: Bucket[]; steps: string[]; tax: number; tax_with_cess: number; carry_forward: { st: number; lt: number };
-  losses?: { st: number; lt: number }; brought_forward?: { fy: number; label: string; kind: "st" | "lt"; amt: number; used: number; left: number }[];
+  losses?: { st: number; lt: number }; brought_forward?: { fy: number; label: string; kind: "st" | "lt"; amt: number; used: number; left: number; filed?: number }[];
+  /** tax106: the filed return whose losses carried forward reach this year */
+  filed_return?: { fy: number; label: string; applied_here: boolean } | null;
   intraday: { count: number; buy: number; sell: number; pnl: number; turnover: number; stt?: number; stt_estimated?: boolean }; gf_missing: number; gf_applied: number; count: number; rows: Sale[];
   business: Business; total: Total; inputs: Inputs; other_regime: { regime: "new" | "old"; total: number } | null; filing: string[]; turnover: number;
   mutual_funds?: MfYear | null;
@@ -74,6 +78,8 @@ type Report = {
   mf?: { allowed: boolean; count: number; plan: string };
   us_trades?: number;
   payable?: Payable | null;
+  /** tax106: the filed returns confirmed, with their losses carried forward */
+  filed?: FiledView;
 };
 type Problem = { line: number | null; text: string; reason: string };
 type Skipped = { name: string; reason: string };
@@ -361,6 +367,8 @@ export function TaxReportPage() {
         )}
       </Card>
 
+      {rep && <FiledReturnCard filed={rep.filed} years={[...new Set([rep.current_fy - 1, ...rep.years.map((x) => x.fy).filter((x) => x < rep.current_fy)])].sort((a, b) => b - a)} onChanged={load} />}
+
       {!rep && (error
         ? <ErrorState title="Your tax report couldn't be read" action={{ label: "Try again", onClick: load }}>{error}</ErrorState>
         : <Card><Skeleton label="Opening your tax report" /></Card>)}
@@ -383,10 +391,11 @@ export function TaxReportPage() {
             {movedFrom != null && movedFrom !== y.fy && <p className="k-small k-muted" data-testid="tax-moved-year">{movedYearNote(movedFrom, y.fy, rep.current_fy, "trades")}</p>}
           </Card>
 
-          <PageNav items={[{ id: "tax-total", label: "Total tax" }, { id: "tax-gains", label: "Gains" }, ...(y.count > 0 ? [{ id: "tax-sales", label: "Each sale" }] : []),
+          <PageNav items={[{ id: "tax-total", label: "Total tax" }, { id: "tax-paid", label: "Taxes paid" }, { id: "tax-gains", label: "Gains" }, ...(y.count > 0 ? [{ id: "tax-sales", label: "Each sale" }] : []),
             { id: "tax-below", label: "Lots below cost" }, { id: "tax-how", label: "How it works" }]} />
 
           <TotalCard y={y} onSave={saveInputs} filing={y.filing.length > 0} />
+          <TaxesPaidCard key={y.fy} fy={y.fy} onChanged={load} />
 
           <Card id="tax-gains">
             <CardHead title={`Gains in ${y.label}`} />
@@ -407,6 +416,7 @@ export function TaxReportPage() {
                   foot={lossRows.length ? { kind: "Net", gains: inr(y.buckets.reduce((n, b) => n + b.gains, 0) + lossRows.reduce((n, b) => n + b.gains, 0)),
                     after: inr(y.buckets.reduce((n, b) => n + b.after_setoff, 0) + lossRows.reduce((n, b) => n + b.after_setoff, 0)) } : undefined} />}
             {y.steps.length > 0 && <ul className="k-list">{y.steps.map((s, i) => <li key={i}>{s}</li>)}</ul>}
+            {y.filed_return && <p className="k-note" data-testid="tax-filed-used">Losses brought forward into {y.label} come from your filed return for {y.filed_return.label} (confirmed above), in place of those your files would carry from that year and before.</p>}
             {/* LIVE1B-009: the tax at the special rates is a step toward the total, said as that under the table, not a second headline figure */}
             {y.buckets.length > 0 && <p className="k-note">Tax at these rates: {inr(y.tax)} ({inr(y.tax_with_cess)} with 4% cess), before the unused basic exemption, the 87A rebate and surcharge. The total tax estimate above applies them.</p>}
             {y.exempt_old != null && <p className="k-note">Long-term results on sales before 1 April 2018 ({inr(y.exempt_old)}) were exempt under the old section 10(38), so they aren't counted.</p>}
@@ -575,8 +585,8 @@ function TotalCard({ y, onSave, filing }: { y: Year; onSave: (fy: number, v: Omi
   return (
     <Card id="tax-total" label="Total tax estimate">
       <CardHead title={<>Total tax estimate, <span className="nowrap">{y.label}</span></>} infoLabel="What the total covers"
-        info="Slab tax on your other income, intraday and F&O results, plus tax on share gains at the special rates, less the section 87A rebate where it applies, plus surcharge and 4% cess. It is worked out for an individual of the age band and residency you choose below. Advance tax and TDS already paid aren't taken off." />
-      <p className="k-small k-muted">Covers only the income you enter or import here: the trades in your files and the other income you type below, for an individual of the age band and residency you choose. House property, foreign income, other capital assets and anything else left out aren't counted, and advance tax and TDS already paid aren't included.{filing && <> <a className="link" href="#tax-filing">Which return and whether a tax audit applies</a>.</>}</p>
+        info="Slab tax on your other income, intraday and F&O results, plus tax on share gains at the special rates, less the section 87A rebate where it applies, plus surcharge and 4% cess. It is worked out for an individual of the age band and residency you choose below. Advance tax and TDS already paid aren't taken off here: Taxes paid, below, takes them off." />
+      <p className="k-small k-muted">Covers only the income you enter or import here: the trades in your files and the other income you type below, for an individual of the age band and residency you choose. House property, foreign income, other capital assets and anything else left out aren't counted, and advance tax and TDS already paid aren't included. <a className="link" href="#tax-paid">Taxes paid</a> takes them off.{filing && <> <a className="link" href="#tax-filing">Which return and whether a tax audit applies</a>.</>}</p>
       {(y.dividends_left_out ?? 0) > 0 && (
         <Notice tone="warn" label="Dividends left out" role="note" action={{ label: "Include them in Tax tools", to: fyLink("/money/tax-tools", y.fy) }}>
           <b>Dividends of {inr(y.dividends_left_out)} in {y.label} are not counted in this total.</b> They are taxable income; the total counts them once you include them in Tax tools.

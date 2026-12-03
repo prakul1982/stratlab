@@ -86,7 +86,7 @@
 	}
 
 	# Paths the API draws (vercel.json rewrites to the API host)
-	@api path /v/* /c/* /r/* /themes /themes/* /embed /embed/* /money/calendar/feed/* /stocks /stocks/* /blog /blog/* /status /sitemap.xml /sitemaps /sitemaps/* /unsubscribe /email/confirm /news-link/* /sample-deck /sample-deck.pdf /pricing/sample-deck
+	@api path /.well-known/assetlinks.json /v/* /c/* /r/* /themes /themes/* /embed /embed/* /money/calendar/feed/* /stocks /stocks/* /blog /blog/* /status /sitemap.xml /sitemaps /sitemaps/* /unsubscribe /email/confirm /news-link/* /sample-deck /sample-deck.pdf /pricing/sample-deck
 	handle @api {
 		reverse_proxy {$API_UPSTREAM:https://stratlab-production-ca25.up.railway.app} {
 			header_up Host {upstream_hostport}

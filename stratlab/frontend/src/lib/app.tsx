@@ -17,7 +17,9 @@ import { emailLinkIn, hasSavedSession, hasSignInCode, withoutEmailLink, withoutS
 import { useLiveRefresh } from "./liveRefresh";
 import { saveView, savedView, viewForFocus, viewFromSaved, viewToServer, type SpaceView } from "./spaces";
 import { toastMs } from "./toastTime";
+import { readMe, keepMe } from "./meCache";
 import { markNudge, nudgeFor, nudgeSeen } from "./upgradeNudge";
+import { foundingOf } from "./founding";
 import { LIMITS } from "./planCore";
 
 const ME_RETRY_MS = 1500;
@@ -141,6 +143,7 @@ export function AppProvider({ children, goToPlans }: { children: ReactNode; goTo
     else notify(err?.message || "Something went wrong. Try again.");
   }, [notify]);
 
+  const uidRef = useRef<string | undefined>(undefined);
   const refreshMe = useCallback(async () => {
     try {
       // one quiet second try when the server or the network had a moment (a 503 or no answer): the person sees the
@@ -151,6 +154,7 @@ export function AppProvider({ children, goToPlans }: { children: ReactNode; goTo
         return api<Me>("/me");
       });
       setMe(m);
+      keepMe(uidRef.current, m);
       setMeError(null);
       meIn.current = true;
       setDataOffline(!m.data_online);
@@ -226,6 +230,10 @@ export function AppProvider({ children, goToPlans }: { children: ReactNode; goTo
 
   useEffect(() => {
     if (!session) { setMe(null); setNotebooks(null); resetAnalytics(); resetInterest(); return; }
+    uidRef.current = session.user?.id;
+    // perf116: the copy of /me this tab kept a moment ago draws the pages at once; the answer asked for below replaces it
+    const kept = readMe<Me>(session.user?.id);
+    if (kept) { setMe((cur) => cur ?? kept); }
     const ref = takeRef();          // arrived by a friend's invite link: say so once (the server counts new accounts only)
     if (ref) api("/me/referral", { method: "POST", body: { code: ref } }).catch(() => undefined);
     refreshMe();
@@ -252,7 +260,8 @@ export function AppProvider({ children, goToPlans }: { children: ReactNode; goTo
   useEffect(() => {
     if (!me) return;
     const n = nudgeFor({ plan: me.plan, viewAs: me.view_as, usage: me.usage, seen: nudgeSeen,
-      basic: { backtests: LIMITS.basic.backtests_per_month, ai: LIMITS.basic.ai_builds_per_month } });
+      basic: { backtests: LIMITS.basic.backtests_per_month, ai: LIMITS.basic.ai_builds_per_month },
+      founding: foundingOf(me.offer)?.year.basic ?? null });        // auto105: the prompt names the founding price while it runs
     if (!n) return;
     markNudge(n.key);
     track("upgrade prompt shown", { kind: n.kind });

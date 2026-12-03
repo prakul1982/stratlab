@@ -95,7 +95,7 @@ export function LibraryPage() {
           <label className="k-search"><Search size={18} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search: RSI, BANKNIFTY, breakout" aria-label="Search the library" /></label>
           <Select label="Verdict" value={verdict} onChange={setVerdict} options={VERDICTS.map(([value, label]) => ({ value, label }))} />
           <Seg label="Whose" options={[{ value: "official", label: "StratLab's own" }, { value: "users", label: "Everyone's" }]} value={whose} onChange={(v) => setWhose(v as typeof whose)} />
-          <Seg label="Sort" options={[{ value: "hold", label: "Ahead of buy and hold", short: "Vs hold" }, { value: "best", label: "Most checks passed", short: "Checks" },
+          <Seg label="Sort" options={[{ value: "hold", label: "Most points vs buy and hold", short: "Vs hold" }, { value: "best", label: "Most checks passed", short: "Checks" },
             { value: "new", label: "Newest" }, { value: "copied", label: "Most copied", short: "Copied" }]} value={sort} onChange={setSort} />
         </div>
         {/* only the markets that have strategies, each with how many; wrapped on a phone too, so none is cut off at the edge (MO-5b, VR1-181) */}

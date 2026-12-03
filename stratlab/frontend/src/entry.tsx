@@ -93,8 +93,9 @@ async function start() {
       .map((f) => document.fonts.load(f)))]).then(heroFaces).catch(() => undefined);
   const visitorCode = account ? null : import("./visitor/visitorMain");
   visitorCode?.catch(() => undefined);
-  const [{ captureRef }, { startErrorReports }] = await Promise.all([import("./lib/share"), import("./lib/sentry")]);
-  captureRef();                       // a friend's invite link: kept until sign-in
+  // rel105: the invite helper is downloaded only when the address carries a friend's ?ref= code (the landing's first download stays under budget)
+  const [share, { startErrorReports }] = await Promise.all([/[?&]ref=/.test(location.search) ? import("./lib/share") : null, import("./lib/sentry")]);
+  share?.captureRef();                // a friend's invite link: kept until sign-in
   startErrorReports({ lazy: !account });   // a visitor's page downloads the error reporter only if something breaks
   if (account) {
     const app = await appCode!;

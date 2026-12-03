@@ -6,11 +6,13 @@ import { asOf as asOfText, dateOnly, inr, money, qty as qtyText, signTone } from
 import { Info } from "../../components/ui";
 import { Lock, Trash } from "../../components/Icons";
 import { track } from "../../lib/analytics";
-import { Badge, Card, CardHead, type Column, ConfirmDialog, DataTable, DateField, EmptyState, ErrorState, Field, FieldGroup, FormActions, FormGrid, Meter, Notice, PageHeader, PlanNote, Seg, Select, Skeleton, UploadButton, UploadProblem, useUploadProblem, Notes, FigureTable, Working } from "../../components/kit";
+import { Badge, Card, CardHead, type Column, ConfirmDialog, DataTable, EmptyState, ErrorState, Field, FieldGroup, FormGrid, Meter, Notice, PageHeader, PlanNote, Seg, Select, Skeleton, UploadButton, UploadProblem, useUploadProblem, Notes, FigureTable, Working } from "../../components/kit";
 import { fyLink, fyRole, movedYearNote, openFy } from "../../lib/fy";
 import { useAskedFy } from "../../lib/useFy";
 import { usSharesNote } from "../../lib/usGains";
-import { b234Note } from "../../lib/advanceTax";
+import { b234Note, type PaidYear } from "../../lib/advanceTax";
+import { TaxesPaid, type Standing } from "../../components/TaxesPaid";
+import { FiledReturnLoader } from "../../components/FiledReturn";
 
 /* /money/tax-tools: dividends and the TDS on them, advance tax by date, and the long-term exemption, built on the tax
  * report and My Holdings. Estimates and arithmetic on the user's own figures. Built from the kit (components/kit). */
@@ -40,11 +42,10 @@ type Instalment = DueDate & {
   tolerated: boolean; status: "passed" | "next" | "later";
 };
 type Schedule = {
-  fy: number; label: string; tax: number; tds: number; net: number; due: boolean; threshold: number; instalments: Instalment[]; next: number | null; paid: number;
+  fy: number; label: string; tax: number; tds: number; tcs?: number; net: number; due: boolean; threshold: number; instalments: Instalment[]; next: number | null; paid: number;
   interest_234c: number; b234: { applies: boolean; paid: number; ninety_pct: number; short: number; months: number; until: string; interest: number;
     self_assessment?: number; unpaid?: number; fully_paid?: boolean; to_today?: boolean }; steps: string[];
 };
-type Payment = { d: string; amount: number };
 /** A past year's tax with what's paid taken off and the interest added, as one figure (DH-003). */
 type Payable = {
   fy: number; label: string; tax: number; tds: number; advance: number; self_assessment: number; balance: number; refund: number;
@@ -56,7 +57,9 @@ type Advance = {
   fy: number; label: string; dates: DueDate[]; remind: boolean; locked: boolean; as_of: string; assumptions: string[]; threshold: number; current_fy: number;
   /** the reminders are the money calendar's, on Basic (DP2-004) */
   remind_locked?: boolean; remind_plan?: string;
-  schedule?: Schedule; inputs?: { tds: number; paid: Payment[] }; dividends_in_estimate?: number; dividend_tds?: number; income_saved?: boolean;
+  schedule?: Schedule; inputs?: PaidYear; dividends_in_estimate?: number; dividend_tds?: number; income_saved?: boolean;
+  /** tax106: the estimated tax less every tax paid, as still to pay or refund due */
+  standing?: Standing; sources?: Record<string, string>;
   payable?: Payable | null; return_due?: string; audit?: boolean;
   /** a year before the one shown still owes tax (DH-020) */
   owed?: { fy: number; label: string; total: number; balance: number; due: string }; opened_on_owed?: boolean;
@@ -267,7 +270,6 @@ function DividendsTab() {
 }
 
 // ---------- advance tax ----------
-const num = (s: string) => { const n = Number(s.replace(/[,\s₹]/g, "")); return s.trim() === "" ? 0 : Number.isFinite(n) && n >= 0 ? n : NaN; };
 
 function AdvanceTab() {
   const { fail, notify } = useApp();
@@ -353,6 +355,7 @@ function AdvanceTab() {
               { key: "tax", label: "Tax for the year (estimate)", value: <span aria-label="Tax for the year">{inr(s.tax)}</span>,
                 note: <>From the <Link className="link" to={fyLink("/tax-report", v.fy)}>tax report</Link>{v.income_saved ? "" : ", no other income entered"}{v.dividends_in_estimate ? ` · ${inr(v.dividends_in_estimate)} of dividends in it` : ""}</> },
               { key: "tds", label: "Less TDS", value: inr(s.tds > 0 ? -s.tds : 0), note: "As you entered it" },          // TABLE-SWEEP: taken off, so signed as in the payable table
+              ...(s.tcs ? [{ key: "tcs", label: "Less TCS", value: inr(-s.tcs), note: "As you entered it" }] : []),
               { key: "net", label: "Advance tax for the year", value: <span aria-label="Advance tax for the year">{s.due ? inr(s.net) : "None due"}</span>, note: s.due ? `${inr(s.paid)} paid so far` : `Below ${inr(s.threshold)}` },
               ...(s.due ? [{ key: "234c", label: "Interest so far (234C)", value: inr(s.interest_234c), tone: s.interest_234c > 0 ? "down" : undefined, note: "On instalments already due" }] : []),
               ...(s.b234.applies ? [{ key: "234b", label: "Interest (234B)", value: inr(s.b234.interest), tone: "down", note: b234Note(s.b234, inr) }] : []),
@@ -360,9 +363,14 @@ function AdvanceTab() {
             {s.due && <DataTable label="Instalments" columns={cols} rows={s.instalments} rowKey={(r) => String(r.n)} />}
             <Notes label="How the advance tax is worked out" items={s.steps} />
           </Card>
-          <PaymentsForm key={v.fy} v={v} onSaved={setV} />
+          {/* tax106: TDS and TCS lines, advance and self-assessment tax by date, the AIS or Form 26AS read, and still to pay */}
+          <Card label="Taxes paid">
+            <CardHead title={`Taxes paid and still to pay, ${v.label}`} info="The year's estimated tax less the TDS, TCS, advance tax and self-assessment tax already paid, with interest under sections 234A, 234B and 234C worked out from the dates you enter. An estimate, not tax advice; check with a CA." />
+            <TaxesPaid key={v.fy} v={v} onSaved={(n) => setV(n as Advance)} />
+          </Card>
         </>
       )}
+      {!v.locked && <FiledReturnLoader years={[v.current_fy - 1, v.current_fy - 2]} onChanged={() => setTries((n) => n + 1)} />}
 
       <Card>
         <CardHead title="The rules, in plain words" />
@@ -398,52 +406,6 @@ function PayableCard({ p }: { p: Payable }) {
         return { key: l.label, label: total ? <b>{l.label}</b> : l.label, value: total ? <b>{inr(l.amount)}</b> : inr(l.amount) };
       })} />
     </Card>
-  );
-}
-
-function PaymentsForm({ v, onSaved }: { v: Advance; onSaved: (a: Advance) => void }) {
-  const { fail, notify } = useApp();
-  const [tds, setTds] = useState(v.inputs?.tds ? String(v.inputs.tds) : "");
-  const [rows, setRows] = useState<{ d: string; amount: string }[]>((v.inputs?.paid ?? []).map((p) => ({ d: p.d, amount: String(p.amount) })));
-  const [saving, setSaving] = useState(false);
-  const t = num(tds);
-  const bad = Number.isNaN(t) || rows.some((r) => !r.d || Number.isNaN(num(r.amount)));
-  const save = async () => {
-    setSaving(true);
-    try {
-      onSaved(await api<Advance>("/money/advance-tax", { method: "PUT", body: { fy: v.fy, tds: t, paid: rows.filter((r) => num(r.amount) > 0).map((r) => ({ d: r.d, amount: num(r.amount) })) } }));
-      notify("Saved. The instalments are updated.");
-      track("advance tax saved", { payments: rows.length });
-    } catch (e) { fail(e); } finally { setSaving(false); }
-  };
-  return (
-    <Card label="TDS and advance tax paid">
-      <CardHead title={`TDS and advance tax paid, ${v.label}`} />
-      <FormGrid onSubmit={(e) => { e.preventDefault(); if (!bad && !saving) void save(); }}>
-        <Field label="TDS for the year" unit="₹" inputMode="decimal" placeholder="e.g. 50000" value={tds} onChange={(e) => setTds(e.target.value)}
-          info={<>All tax deducted at source for the year: on salary, interest, dividends and the like. Form 26AS or the AIS lists it.{v.dividend_tds ? ` The TDS expected on your dividends is ${inr(v.dividend_tds)}.` : ""}</>} />
-        <div className="k-field wide"><div className="k-label-row"><span className="k-lbl">Advance tax paid</span></div>
-          {rows.length === 0 && <p className="k-small k-muted">None entered. Add each payment you made, with its date.</p>}</div>
-        {rows.map((r, i) => (
-          <PaymentRow key={i} i={i} r={r} onChange={(n) => setRows((x) => x.map((y, j) => (j === i ? n : y)))} onRemove={() => setRows((x) => x.filter((_, j) => j !== i))} />
-        ))}
-        {bad && <p className="k-small k-down k-field wide">Enter amounts in rupees, 0 or more, and a date for each payment.</p>}
-        <FormActions>
-          <button type="submit" className="btn" disabled={bad || saving}>{saving ? "Saving…" : "Save and update"}</button>
-          {rows.length < 24 && <button type="button" className="btn quiet" onClick={() => setRows((x) => [...x, { d: "", amount: "" }])}>Add a payment</button>}
-        </FormActions>
-      </FormGrid>
-    </Card>
-  );
-}
-
-function PaymentRow({ i, r, onChange, onRemove }: { i: number; r: { d: string; amount: string }; onChange: (r: { d: string; amount: string }) => void; onRemove: () => void }) {
-  return (
-    <>
-      <DateField label="Date paid" value={r.d} onChange={(d) => onChange({ ...r, d })} ariaLabel={`Payment ${i + 1} date`} />
-      <Field label="Amount" unit="₹" inputMode="decimal" value={r.amount} onChange={(e) => onChange({ ...r, amount: e.target.value })} aria-label={`Payment ${i + 1} amount`} />
-      <div className="k-field"><button type="button" className="btn quiet" onClick={onRemove} aria-label={`Remove payment ${i + 1}`}>Remove</button></div>
-    </>
   );
 }
 

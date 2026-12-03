@@ -15,6 +15,7 @@ exchange_calendars>=4.13,<5  # exchange holidays; update yearly for the next yea
 pypdf>=6.21.4,<7                # reads company presentations and call transcripts (deep dive)
 python-pptx>=1.0.2,<2       # the company deck download
 reportlab>=4.2,<5           # the deck as a PDF (same slides as the PowerPoint)
+pillow>=10,<14              # the LinkedIn post's image card (social104) and the share preview pictures (share_card.py); python-pptx needs it too
 casparser>=1.4.1,<2       # reads the mutual fund CAS PDF (MIT; its ISIN list and pypdfium2 come with it)
 cryptography>=50.0.2,<51        # encrypts the passwords and tokens users connect (Fernet)
 psycopg[binary,pool]>=3.2,<4      # the optional second database for market data (MARKET_DATABASE_URL)

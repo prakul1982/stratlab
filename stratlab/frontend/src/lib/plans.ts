@@ -51,6 +51,7 @@ export const FLAGS: [string, string][] = [["indicators", "All 20+ indicators in 
   ["cas_history", "Closing auction history: up to 60 days of auction closes against the reference price, and index closes"],
   ["vix_filter", "Options sessions that enter only inside an India VIX band"],
   ["strike_rules", "Option strikes picked by model delta, a delta range, premium or a share of the ATM straddle"],
+  ["options_backtest", "Options backtests on the exchange's end-of-day prices: your structure from the builder, with the verdict's four checks"],
   ["chart_replay", "Chart replay practice on past candles, logged to the journal"],
   ["signal_webhooks", "Forward-test TradingView or Chartink alerts in paper trading with a secret webhook"],
   ["event_reminders", "Reminders of market events: RBI policy, data releases, the Fed, index changes and expiries"],
@@ -60,6 +61,7 @@ export const FLAGS: [string, string][] = [["indicators", "All 20+ indicators in 
   ["stock_futures", "Stock futures: each F&O stock's OI, buildup, rollover, basis and MWPL history, with MWPL alerts"],
   ["mtf", "Margin funding: each stock's and the market's MTF history, with alerts on a funded level"],
   ["mf_behaviour", "Fund behaviour: your return against each fund's in rupees, your SIP record and redemptions after a fall"],
+  ["xray", "Portfolio X-ray on My Holdings: concentration with the stocks inside your funds, sector and size mix, fund overlap and your deepest fall"],
   ["sip_luck", "SIP test: dip rules, and the same SIP from every start month"],
   ["rates_slab", "Fixed-income rates after tax at the rate from your own tax estimate"],
   ["loan_check", "Floating-rate loans: is your rate following its benchmark, and what each change did"],
@@ -88,8 +90,8 @@ export const FLAG_GROUPS: { id: "trade" | "research" | "money"; title: string }[
 export const FLAG_GROUP: Record<string, "trade" | "research" | "money"> = {
   indicators: "trade", group_live: "trade", options: "trade", alerts: "trade", daily_report: "trade", fno: "trade", options_signal: "trade",
   fast_entries: "trade", export: "trade", positioning: "trade", journal: "trade", fo_alerts: "trade", options_whatif: "trade", cas_history: "trade",
-  vix_filter: "trade", strike_rules: "trade", chart_replay: "trade", signal_webhooks: "trade", event_reminders: "trade", stock_futures: "trade",
+  vix_filter: "trade", strike_rules: "trade", options_backtest: "trade", chart_replay: "trade", signal_webhooks: "trade", event_reminders: "trade", stock_futures: "trade",
   mtf: "trade", assistant: "trade",
   networth: "money", mf_gains: "money", dividends: "money", tax_tools: "money", money_reminders: "money", mf_costs: "money", itr_export: "money",
-  us_tax: "money", tax_export: "money", mf_behaviour: "money", sip_luck: "money", rates_slab: "money", loan_check: "money",
+  us_tax: "money", tax_export: "money", mf_behaviour: "money", xray: "money", sip_luck: "money", rates_slab: "money", loan_check: "money",
 };

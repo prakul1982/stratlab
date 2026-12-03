@@ -19,6 +19,8 @@ import { libraryDraft } from "../lib/shareText";
 import { MoreMenu } from "../components/MoreMenu";
 import { track } from "../lib/analytics";
 import { siteUrl, download } from "../lib/share";
+import { withShareFrom } from "../lib/shareIntents";
+import { ShareSheet } from "../components/ShareSheet";
 import { Book, Download, Globe, Layers, Pencil, Pulse, Share, Trash } from "../components/Icons";
 import { usePlansToast } from "../components/PlanInterest";
 import "./trade/trade.css";
@@ -147,7 +149,7 @@ const withOpen = (n: number, open: number) => `${tradeCount(n)}${open ? ` + ${op
 /** A trade's return after costs: its P&L as a share of what it put in (so P&L and Return always agree in sign). */
 const tradeRet = (t: Trade) => (t.qty && t.entry ? (t.pnl / (t.qty * t.entry)) * 100 : t.ret);
 
-function CheckCard({ c, cur }: { c: Check; cur: string }) {
+export function CheckCard({ c, cur }: { c: Check; cur: string }) {
   const d = c.data;
   return (
     <Card label={c.title}>
@@ -580,7 +582,9 @@ function usePublicLink(nb: Notebook, e: Experiment) {
       try { await navigator.clipboard.writeText(url); notify("Public link made and copied."); } catch { notify("Public link made."); }
     } catch (x) { fail(x); } finally { linking.current = false; }
   };
-  const copy = async () => { if (!link) return; try { await navigator.clipboard.writeText(link); notify("Link copied."); } catch { notify(link); } };
+  // auto105: the link people pass on carries ?from=share (visits from it are counted); the share sheet adds WhatsApp and X
+  const [sheet, setSheet] = useState(false);
+  const copy = async () => { if (!link) return; try { await navigator.clipboard.writeText(withShareFrom(link)); notify("Link copied."); } catch { notify(link); } };
   const off = async () => {
     setAsk(null);
     try { await api(`/notebooks/${nb.id}/experiments/${e.v}/share`, { method: "DELETE" }); setToken(null); notify("Public link turned off."); } catch (x) { fail(x); }
@@ -596,9 +600,10 @@ function usePublicLink(nb: Notebook, e: Experiment) {
         </ConfirmDialog>
       )}
       {ask === "off" && <ConfirmDialog title="Turn off the public link?" confirmLabel="Turn it off" onConfirm={off} onClose={() => setAsk(null)}>Anyone who has it will see that it's gone.</ConfirmDialog>}
+      {sheet && link && <ShareSheet url={withShareFrom(link)} text={`${e.verdict.headline} ${nb.name} on ${where}, after costs: a backtest on StratLab.`} kind="verdict" onClose={() => setSheet(false)} />}
     </>
   );
-  return { token, link, copy, askMake: () => setAsk("make"), askOff: () => setAsk("off"), dialogs };
+  return { token, link, copy, askMake: () => setAsk("make"), askOff: () => setAsk("off"), openSheet: () => setSheet(true), dialogs };
 }
 type PublicLink = ReturnType<typeof usePublicLink>;
 
@@ -608,6 +613,7 @@ function PublicLinkNote({ pub }: { pub: PublicLink }) {
   return (
     <Notice label="Public link" actions={<>
       <button type="button" className="btn sm" onClick={pub.copy}>Copy link</button>
+      <button type="button" className="btn outline sm" onClick={pub.openSheet} data-testid="public-link-share">WhatsApp or X</button>
       <button type="button" className="btn quiet sm danger" onClick={pub.askOff}>Turn off</button>
     </>}>
       <span data-testid="public-link-note"><b>This verdict is public.</b> Anyone with this link can open it: <a className="link k-any" href={pub.link} target="_blank" rel="noopener noreferrer">{pub.link}</a></span>
@@ -665,6 +671,7 @@ function ShareMenu({ nb, e, pub }: { nb: Notebook; e: Experiment; pub: PublicLin
         { label: "Share the card as an image", icon: <Share size={16} />, run: image },
         ...(pub.token ? [
           { label: "Copy the public link", run: pub.copy },
+          { label: "Share the link on WhatsApp or X", run: pub.openSheet },
           { label: "Turn off the public link", run: pub.askOff, danger: true },
         ] : [{ label: "Make a public link", run: pub.askMake }]),
         ...(upload ? [] : lib ? [

@@ -49,6 +49,8 @@ export const PAGE_GATES: Record<string, Gate> = {
   "/money/rates": { feature: "rates_slab", whole: false },
   "/money/calendar": { feature: "money_reminders", whole: false },
   "/options": { feature: "options", whole: false },
+  // feat109: the backtest of a structure on end-of-day prices is Pro; Free and Basic see one sample result under the lock
+  "/options/backtest": { feature: "options_backtest", whole: false },
   // the filings search: Free searches by company and sees the first 3 results; every result and the filters are Basic
   "/research/search": { feature: "doc_search", whole: false },
 };
@@ -76,7 +78,7 @@ export const IPO_PAGE_GATE: Gate = { feature: "ipo_summary", whole: false };
 export const ELSEWHERE: Record<string, string> = {
   indicators: "the rules editor", fno: "Indian F&O instruments", group_live: "paper trading a group", options_signal: "the options builder",
   fast_entries: "group paper trading", alerts: "Settings", daily_report: "Settings", export: "a notebook's More menu (and a company page's tables)",
-  newsletter: "Settings", dividends: "Tax tools (by company)", mf_costs: "Mutual funds", mf_behaviour: "Mutual funds", options_whatif: "the options builder",
+  newsletter: "Settings", dividends: "Tax tools (by company)", mf_costs: "Mutual funds", mf_behaviour: "Mutual funds", xray: "My Holdings (the X-ray tab)", options_whatif: "the options builder",
   vix_filter: "the options builder", strike_rules: "the options builder", loan_check: "Net worth",
   assistant: "Connect an AI assistant (its own plan note)", ipo_summary: "an IPO's own page (its gate is below)",
   supply: "company page", supply_pro: "themes",

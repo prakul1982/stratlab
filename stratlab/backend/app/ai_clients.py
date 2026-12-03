@@ -482,6 +482,23 @@ class AnthropicHTTP:
                 "messages": [{"role": "user", "content": text}],
                 "output_config": {"effort": EFFORT.get(task, "low")}}
         est = ai_spend.estimate_micros(model, len(system) + len(text), room)
+        if ai_spend.key2_active() and ai_spend.first_slot() == 1:
+            # fill107: the first key's credit renews first (its leftover lapses first), so it answers first while it has credit (and its tier allows the model);
+            # refused by its limits, or answered with used-up credit or a billing problem, the second key answers the same request
+            from .ai_rank import pinned
+            if key_for(self.name) and ai_spend.key1_allows(model, pinned(self.name)):
+                held = ai_spend.reserve(est)
+                if held is not None:
+                    try:
+                        return self._send(1, held, model, body, deadline)
+                    except CallError as e:
+                        if not (e.kind in ("credit", "auth") or (e.kind != "rate" and _KEY_GONE.search(e.detail or ""))):
+                            raise
+                        ai_spend.mark_spent(redact(e.detail), key=1)
+            held = ai_spend.reserve(est, key=2)
+            if held is None:
+                raise CallError("tier", f"this request could pass what is left of the Claude keys' credit ({model})")
+            return self._send(2, held, model, body, deadline)
         if ai_spend.key2_active():
             held = ai_spend.reserve(est, key=2)
             if held is not None:
@@ -505,6 +522,10 @@ class AnthropicHTTP:
             elif not ai_spend.key1_allows(model, pinned(self.name)):
                 raise CallError("tier", f"{model} is past the first Claude key's Sonnet limit this month; its next model answers")
         held = ai_spend.reserve(est)
+        if held is None and ai_spend.holding_back_usd():
+            # a job keeping some credit back for people's own requests (the "Fill the site" run) reached it: not a fault of Claude's, so
+            # Claude isn't paused for everyone (a "credit" error would pause it until the month turns)
+            raise CallError("tier", f"this request would reach the credit kept back for people's own requests ({model})")
         if held is None:
             cap = ai_spend.cap_usd()
             raise CallError("credit", f"this month's Claude budget (${cap:.0f}) is used up or can't be read; the free models "

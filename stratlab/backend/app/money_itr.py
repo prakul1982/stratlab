@@ -101,7 +101,7 @@ def gather(profile, fy: int) -> dict:
     dv = money_routes.dividends_for_tax(profile)
     unit_rows = instrument_kinds.bucket_rows(units, c["names"])
     y = tax_lots.years_with_total([fy], equity, c["intraday"], unit_rows, units, c["names"], i["business"], i["income"], dv,
-                                  limit=None)[fy]
+                                  limit=None, filed=i.get("filed"))[fy]
     # dividends: the year's lines, from the user's files or the estimate (as Tax tools shows them)
     stored, est, ahead, rate = money_routes.dividend_parts(uid, fetch=False)
     dview = divs.view(stored, est, ahead, rate, money_routes.today())
@@ -122,7 +122,7 @@ def gather(profile, fy: int) -> dict:
             "div_left_out": round(dyear["total"], 2) if dyear and dyear.get("taxed") and src != "none" and not dyear.get("include") and dyear.get("total", 0) > 0 else 0.0,
             "us_div": money_us_routes.us_dividends(profile, fy, y), "fa": money_us_routes.fa_for(profile, fy),
             "us_count": usr["count"], "us_allowed": usr["allowed"], "us_warning": ((usr.get("years") or {}).get(fy) or {}).get("warning"),
-            "tds": saved["tds"], "paid": saved["paid"],
+            "tds": saved["tds"], "lines": saved["lines"], "paid": saved["paid"], "standing": a.get("standing"),
             "mf_count": len(mf["rows"]), "made": datetime.now(IST)}
 
 
@@ -422,7 +422,8 @@ def t_business(g: dict) -> dict:
 def t_tax_paid(g: dict) -> dict:
     fy = g["fy"]
     advance, later = adv.split_paid(fy, g["paid"])           # the same split as the 234B working in Tax tools
-    rows = [["Advance tax", p["d"], r2(p["amount"]), "", ""] for p in advance] + [["Self-assessment tax", p["d"], r2(p["amount"]), "", ""] for p in later]
+    rows = [["Advance tax", p["d"], r2(p["amount"]), p.get("bsr", ""), p.get("challan", "")] for p in advance] + \
+        [["Self-assessment tax", p["d"], r2(p["amount"]), p.get("bsr", ""), p.get("challan", "")] for p in later]
     if g["paid"]:
         adv_t = sum(p["amount"] for p in advance)
         sa_t = sum(p["amount"] for p in later)
@@ -430,6 +431,11 @@ def t_tax_paid(g: dict) -> dict:
         rows.append(["Total self-assessment tax", "", r2(sa_t), "", ""])
     if g["tds"]:
         rows.append(["TDS you entered (Schedule TDS)", "", r2(g["tds"]), "", ""])
+    # tax106: each TDS and TCS line with its section and deductor, for Schedules TDS2 and TCS
+    for ln in g.get("lines") or []:
+        who = ln.get("who") or ""
+        rows.append([f"{ln['kind']}{' u/s ' + ln['section'] if ln.get('section') else ''}" + (f": {who}" if who else "")
+                     + (f" ({ln['tan']})" if ln.get("tan") else ""), "", r2(ln["amount"]), "", ""])
     dt = (g["div_year"] or {}).get("tds") or {}
     if dt.get("expected"):
         rows.append(["Dividend TDS the rule gives (check Form 26AS)", "", r2(dt["expected"]), "", ""])
@@ -437,7 +443,8 @@ def t_tax_paid(g: dict) -> dict:
                  ["From the payments entered in Tax tools: those dated by 31 March are advance tax, those after it self-assessment "
                   "tax. Fill the BSR code and challan serial number from each challan (the AIS's 'Payment of taxes' section has "
                   "them); the portal's prefill often misses advance tax challans.",
-                  "TDS needs each deductor's TAN and amounts from Form 26AS for Schedule TDS; only the total you entered is here."])
+                  "TDS and TCS: each line you entered or read from the AIS, Form 26AS or your last return, with its section, "
+                  "deductor and TAN where known; Schedules TDS2 and TCS ask for each deductor's TAN and amount, as Form 26AS lists them."])
 
 
 CF_UNTIL = {"st": 8, "lt": 8, "speculative": 4, "business": 8}
@@ -459,8 +466,8 @@ def t_cfl(g: dict) -> dict:
             for f, k, a in sorted(left) if a > 0.5]
     return table("cfl", "Schedule CFL (losses carried forward)", ["Year the loss arose", "Kind", "Left to carry forward",
                                                                    "Can be set off up to"], rows,
-                 ["Losses left after this year's set-off, as the tax report works them out from your files (losses from years "
-                  "not in your files aren't here). A loss carries forward only when the return of the year it arose was filed "
+                 ["Losses left after this year's set-off, as the tax report works them out from your files and from the filed "
+                  "return you uploaded or entered, if any (losses from other years aren't here). A loss carries forward only when the return of the year it arose was filed "
                   "by its due date (section 80).",
                   "Capital losses and business losses carry forward 8 years, intraday (speculative) losses 4 years."], sheet="CFL")
 
@@ -648,7 +655,19 @@ def summary(g: dict) -> list[tuple[str, str]]:
     out.append(("Advance tax entered", money(sum(p["amount"] for p in advance))))
     if later:
         out.append(("Self-assessment tax entered", money(sum(p["amount"] for p in later))))
-    out.append(("TDS entered", money(g["tds"])))
+    tds, tcs = adv.credits({"tds": g["tds"], "lines": g.get("lines") or []})
+    out.append(("TDS entered", money(tds)))
+    if tcs:
+        out.append(("TCS entered", money(tcs)))
+    # tax106: the losses brought forward that the year used, and where they came from
+    used = [p for p in list(y.get("brought_forward") or []) + list((t.get("brought_forward") or []) if t.get("available") else []) if p["used"] > 0.005]
+    if used:
+        src = sorted({p["filed"] for p in used if p.get("filed") is not None})
+        out.append(("Losses brought forward set off this year" + (f" (from your filed return for {', '.join(fy_label(f) for f in src)})" if src else " (from your files)"),
+                    money(sum(p["used"] for p in used))))
+    st = g.get("standing")
+    if st and st["status"] != "settled":
+        out.append(("Still to pay (estimate)" if st["status"] == "to_pay" else "Refund due (estimate)", money(st["amount"])))
     p = g.get("payable")
     if p:                             # DH-003: the year's tax, what's paid and the interest, as one figure
         out.append(("Interest under sections 234A, 234B and 234C", money(p["interest_234a"] + p["interest_234b"] + p["interest_234c"])))

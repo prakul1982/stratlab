@@ -12,6 +12,7 @@ from datetime import date, datetime, timedelta, timezone
 from datetime import time as dtime
 
 from .. import name_search, quote_share
+from ..data_rules import stale_quarter
 from ..kite_service import KiteService
 from .finnhub import Finnhub
 from .net import NotFound, SourceError, num, rate_wait, with_rate_wait
@@ -333,7 +334,11 @@ def bank_metrics(scr: dict | None) -> list[dict]:
         vals = _row(qt, key)
         at = next((i for i in range(len(vals) - 1, -1, -1) if vals[i] is not None), None)
         if at is not None and at < len(qt.get("cols") or []):
-            out.append({**_item(label, vals[at], "%"), "period": f"Quarter to {qt['cols'][at]}", "note": f"Quarter to {qt['cols'][at]}"})
+            item = {**_item(label, vals[at], "%"), "period": f"Quarter to {qt['cols'][at]}", "note": f"Quarter to {qt['cols'][at]}"}
+            if stale_quarter(qt["cols"], at):
+                # (acc113, LIVE20-008) older than two reported quarters: kept with a red "stale" mark and its date, never as today's figure
+                item = {**item, "stale": str(qt["cols"][at]), "note": f"Stale: last reported in the quarter to {qt['cols'][at]}"}
+            out.append(item)
     pl, bal = (scr or {}).get("pl") or {}, (scr or {}).get("balance") or {}
     years = [i for i, c in enumerate(pl.get("cols") or []) if str(c).strip().upper() != "TTM"]
     rev, paid = _row(pl, "Revenue", "Sales"), _row(pl, "Interest")

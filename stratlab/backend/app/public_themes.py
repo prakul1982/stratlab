@@ -613,6 +613,8 @@ def view(entry: dict, p: dict) -> dict:
             # r66e (LIVE12A-001): a theme stored under older rules says so, and that it is being checked again while it is in the queue
             "older": older, "rechecking": rechecking,
             "summary": public_words(p.get("summary"), 700), "layers": layers, "members": n,
+            # fill107: the theme's checked plain-English intro (theme_intro.py) when one is kept for its map as it is; else today's text
+            "intro": _intro(region, entry["name"], p),
             # r64e (LIVE11A-015: Semiconductors "102 companies" here, 104 in the app, deck and blog): the theme's companies, those not
             # confirmed yet not listed here, so the page says how many it leaves out
             "all": cn["all"], "counts": cn,
@@ -624,6 +626,11 @@ def view(entry: dict, p: dict) -> dict:
             **_price_label(once, caps, dcaps, newer, dive_days(dive), _index_days(region), dive_day, region, layers),
             "day": _map_day(region, p, entry),
             "indexable": len(layers) >= MIN_LAYERS and n >= MIN_MEMBERS}
+
+
+def _intro(region: str, name: str, p: dict) -> str | None:
+    from . import theme_intro
+    return theme_intro.current(region, name, p)
 
 
 def _price_label(once, caps, dcaps, newer, ddays, idays, dive_day, region, layers) -> dict:
@@ -822,8 +829,8 @@ def render(v: dict) -> str:
     body += notes
     if not v["layers"]:
         body += '<p class="note">No company in this theme has been checked yet.</p>'
-    if v["summary"]:
-        body += f'<section class="card" data-about><h2>About the theme</h2><p>{e(v["summary"])}</p></section>'
+    if v.get("intro") or v["summary"]:
+        body += f'<section class="card" data-about><h2>About the theme</h2><p>{e(v.get("intro") or v["summary"])}</p></section>'
     body += (f'<section class="card" data-cta><h2>See the full theme on StratLab</h2><p>Sign in for the whole theme: the figures of each layer, '
              f"every company placed by the map and how it was checked, the tailwinds and risks with their sources, the news and the slides.</p>"
              f'<div class="ctas"><a class="btn" rel="nofollow" href="{e(app)}">Open the {e(label)} theme (needs sign-in)</a><a class="btn ghost" href="{e(site)}/pricing">See the plans</a></div></section>'

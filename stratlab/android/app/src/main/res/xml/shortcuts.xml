@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="test" android:shortcutShortLabel="@string/shortcut_test" android:enabled="true">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="studio.stratlab.app"
+            android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity"
+            android:data="https://stratlab.studio/new?source=android-app" />
+    </shortcut>
+    <shortcut android:shortcutId="paper" android:shortcutShortLabel="@string/shortcut_paper" android:enabled="true">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="studio.stratlab.app"
+            android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity"
+            android:data="https://stratlab.studio/paper?source=android-app" />
+    </shortcut>
+    <shortcut android:shortcutId="library" android:shortcutShortLabel="@string/shortcut_library" android:enabled="true">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="studio.stratlab.app"
+            android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity"
+            android:data="https://stratlab.studio/library?source=android-app" />
+    </shortcut>
+</shortcuts>

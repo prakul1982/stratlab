@@ -123,6 +123,8 @@ export const NAV: Record<SpaceId, { label: string; home: string; groups: NavGrou
           { line: "Rules other traders published, each with the verdict it earned. Copy one and re-test it." }),
         page("/import", "Import", "upload", "import pine script tradingview python metatrader amibroker config json bot code upload convert",
           { was: "Import a strategy", line: "Bring a strategy from Pine Script, Python, MetaTrader or AmiBroker, or a config file.", blurb: "Pine Script, Python, MetaTrader, AmiBroker, a config file or plain words: StratLab turns it into rules you can read, edit and test." }),
+        page("/options/backtest", "Options backtest", "layers", "options backtest straddle strangle condor end of day bhavcopy expiry weekday delta premium stt costs nifty banknifty finnifty sensex",
+          { line: "Test a structure from the Options builder on the exchange's end-of-day prices, with the four luck checks.", blurb: "Your options structure tested on the exchanges' daily prices, entered by weekday, days before expiry or a notebook's signal, with costs and the four luck checks.", flag: "options_backtest" }),
       ] },
       { id: "practise", label: "Practise", icon: "pulse",
         blurb: "Trade with fake money: rules live on real prices, option structures at the live bid and ask, your own alerts, or past candles. Nothing here sends a real order.", pages: [

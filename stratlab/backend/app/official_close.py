@@ -749,3 +749,43 @@ def find_sessions(now: datetime | None = None) -> list[str]:
             tc.note_session("IN", d)
             out.append(d.isoformat())
     return out
+
+
+# ---------- the daily check of stored closes against the official file (acc113, LIVE20-038) ----------
+CLOSE_TOL = 0.0025            # a stored close more than this share from the exchange's official close is a mismatch (the official close is the
+                              # volume-weighted last half hour: a few tenths of a percent from the last trade is normal; ICICI "1,650.00" was not)
+CLOSE_ALERT_MIN = 5           # this many mismatches, or CLOSE_ALERT_SHARE of the stocks checked, raises the alert in Admin
+CLOSE_ALERT_SHARE = 0.01
+
+
+def compare_closes(day, closes: dict[str, float], official: dict[str, float] | None) -> dict:
+    """{"day", "checked", "mismatched", "worst": [{"symbol", "stored", "official", "pct"}], "alert": bool, "pending": bool}: each stored close
+    against the exchange's official close of that day. `pending`: the official file isn't out (or isn't stored) yet, nothing checked."""
+    d = _day(day)
+    if not official:
+        return {"day": d, "checked": 0, "mismatched": 0, "worst": [], "alert": False, "pending": True}
+    bad, checked = [], 0
+    for sym, got in (closes or {}).items():
+        off = official.get(str(sym).upper())
+        if not isinstance(got, (int, float)) or not off or off <= 0 or got <= 0:
+            continue
+        checked += 1
+        pct = (got / off - 1) * 100
+        if abs(pct) > CLOSE_TOL * 100:
+            bad.append({"symbol": str(sym).upper(), "stored": round(float(got), 2), "official": round(float(off), 2), "pct": round(pct, 2)})
+    bad.sort(key=lambda r: -abs(r["pct"]))
+    alert = bool(bad) and (len(bad) >= CLOSE_ALERT_MIN or len(bad) >= CLOSE_ALERT_SHARE * checked)
+    return {"day": d, "checked": checked, "mismatched": len(bad), "worst": bad[:5], "alert": alert, "pending": False}
+
+
+def verify_stored(day, kept: dict[str, float]) -> dict:
+    """The daily check: the closes the day's run stored, against the stored official closes of that day (read without asking the exchange:
+    the evening's file is read by the closes' own job, see `closes`)."""
+    return compare_closes(day, kept, stored(day) or closes_of(day))
+
+
+def closes_of(day) -> dict[str, float] | None:
+    try:
+        return globals()["closes"](day)       # (`closes` is the parameter's name above: the module's function, read here)
+    except Exception:
+        return None

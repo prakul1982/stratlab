@@ -20,8 +20,8 @@ import time
 from datetime import datetime, timedelta, timezone
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends
-from fastapi.responses import HTMLResponse
+from fastapi import APIRouter, Depends, Request
+from fastapi.responses import HTMLResponse, Response
 
 from . import db, deepdive, plans, public, stock_pages
 from .auth import current_profile
@@ -312,11 +312,27 @@ def turn_off_share(token: str, profile=Depends(current_profile)):
     return ok({"on": False})
 
 
+IMAGE_HEADERS = {"Cache-Control": "public, max-age=300", "X-Robots-Tag": "noindex"}
+
+
+@page_router.get("/r/{token}.png")
+def share_image(token: str):
+    """auto105: the link's preview picture, drawn by the server from its snapshot (share_card.py, kept in memory)."""
+    snap = load(token)
+    if not snap:
+        return Response(status_code=404, headers=public.GONE_HEADERS)
+    from . import share_card
+    return Response(share_card.research_card(token, snap), media_type="image/png", headers=IMAGE_HEADERS)
+
+
 @page_router.get("/r/{token}")
-def share_page(token: str):
+def share_page(token: str, request: Request):
     snap = load(token)
     if not snap:
         return HTMLResponse(public.gone_html(), status_code=404, headers=public.GONE_HEADERS)
+    if request.query_params.get("from") == "share":          # auto105: people who came from a shared link, counted (robots left out)
+        from . import growth
+        growth.count_share_visit("r", request.headers.get("user-agent"))
     return HTMLResponse(render(token, snap), headers=HEADERS)
 
 
@@ -337,7 +353,7 @@ def render(token: str, snap: dict) -> str:
     site = settings.PUBLIC_SITE_URL
     app = site + (snap.get("app") or "/")
     title = page_title(f"{snap['title']}: {'theme' if snap['kind'] == 'theme' else 'deep dive'} snapshot")
-    head = stock_pages._head(title, description(snap), url(token), robots="noindex,follow", og_type="article")
+    head = stock_pages._head(title, description(snap), url(token), robots="noindex,follow", og_type="article", image=f"{site}/r/{token}.png")
     made = day_text(snap.get("made"))
     as_of = snap.get("as_of") or ""
     what = "theme map" if snap["kind"] == "theme" else "deep dive"
@@ -364,5 +380,11 @@ def render(token: str, snap: dict) -> str:
     body += (f'<section class="card" data-cta><h2>See the full research on StratLab</h2><p>This is a dated snapshot. Sign in for the live version: {e(more)}.</p>'
              f'<div class="ctas"><a class="btn" href="{e(app)}">See the full research on StratLab</a>'
              + (f'<a class="btn ghost" href="{e(site + page)}">{"The theme" if snap["kind"] == "theme" else "The company"}\'s public page</a>' if page else "")
-             + f'</div></section><p class="note">{e(FACTS_LINE)} Figures can have changed since the snapshot was taken.</p>')
-    return stock_pages._page(head, app, body)
+             + "</div></section>"
+             # auto105: the way in for someone who never used StratLab: the free try, no sign-in needed to start (/new shows it)
+             f'<section class="card" data-try><h2>Test your own idea free</h2><p>Pick a well-known rule set and a stock, and see how it did on '
+             f'five years of real prices after costs, with four checks for luck. No sign-in to try it; a free account saves it and gives '
+             f'{plans.PLANS["free"]["backtests_per_month"]} backtests a month.</p><div class="ctas">'
+             f'<a class="btn" href="{e(site)}/new?from=share">Test your own idea free, no sign-in to try</a></div></section>'
+             f'<p class="note">{e(FACTS_LINE)} Figures can have changed since the snapshot was taken.</p>')
+    return stock_pages._page(head, app, body, src="share")

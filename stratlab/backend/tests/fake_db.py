@@ -47,6 +47,8 @@ USERS = {
     **{f"site85-{i}": (f"u-site85-{i}", f"site85{i}@example.com", "pro" if i < 12 else "free") for i in range(24)},
     # lane inv96's e2e (e2e/inv96.spec.ts): its own Pro accounts, one per test and project
     **{f"inv96-{i}": (f"u-inv96-{i}", f"inv96{i}@example.com", "pro") for i in range(8)},
+    # lane auto105's e2e (e2e/auto105.spec.ts): its own Free accounts, one per test and project (a guest test is saved once per account)
+    **{f"auto105-{i}": (f"u-auto105-{i}", f"auto105{i}@example.com", "free") for i in range(24)},
     "free-token": ("u-free", "free@example.com", "free"),
     "basic-token": ("u-basic", "basic@example.com", "basic"),
     "pro-token": ("u-pro", "pro@example.com", "pro"),

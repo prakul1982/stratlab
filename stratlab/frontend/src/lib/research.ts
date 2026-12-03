@@ -7,7 +7,8 @@ import { SETTLING, focusParam } from "./researchFormat";
 export type Region = "IN" | "US";
 export const REGION_NAME: Record<Region, string> = { IN: "India", US: "United States" };
 export interface MetricItem { label: string; value: number | null; unit: "x" | "%" | "%±" | "money" | "cr"; note?: string; dp?: number;
-  /** shown instead of a figure: "n/m" for a growth rate off a tiny base (DD-018) */ text?: string }
+  /** shown instead of a figure: "n/m" for a growth rate off a tiny base (DD-018) */ text?: string;
+  /** the quarter a figure last reported in, when that is older than two reported quarters: shown with a red "stale" mark and its date (LIVE20-008) */ stale?: string }
 export interface MetricGroup { title: string; items: MetricItem[] }
 /** `similar`: how many near-repeats of this headline were folded into it (DE-017) */
 export interface NewsItem { headline: string; url: string; source: string; at: string | null; similar?: number }
@@ -89,7 +90,9 @@ export interface Co { name: string; ticker: string; what?: string | null; base?:
   basis?: "industry" | "list" | "added" }
 export interface SectorClaim { text: string; status: "current" | "general"; source: { headline: string; at: string; outlet: string; url: string } | null }
 export interface SectorAI {
-  sector: string; summary: string; market_size: string; cagr: number | null; cagr_note: string;
+  sector: string; summary: string; market_size: string;
+  /** fill107: the theme's checked plain-English intro (written from its stored facts) when one is kept for its map as it is */
+  intro?: string; cagr: number | null; cagr_note: string;
   etfs: { ticker: string; name: string }[]; sub_themes: { name: string; detail: string; companies: Co[] }[]; core: string;
   clusters: { name: string; companies: Co[] }[];
   screen: { name: string; ticker: string; layer: string; one_line: string }[];

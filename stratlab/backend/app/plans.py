@@ -62,7 +62,7 @@ PLANS = {
                      "event_reminders",
                      "biz_updates", "holders",
                      "stock_futures", "mtf",
-                     "mf_behaviour", "sip_luck", "rates_slab", "loan_check",
+                     "mf_behaviour", "sip_luck", "rates_slab", "loan_check", "xray",
                      "ipo_summary", "ipo_alerts", "movers",
                      "earnings_calls", "group_figures",
                      "doc_search",
@@ -98,13 +98,13 @@ PLANS = {
         "features": {"indicators", "fno", "group_live", "options", "options_signal", "fast_entries", "alerts", "daily_report",
                      "export", "newsletter", "scans", "filings", "investor_home", "networth", "mf_gains", "dividends", "tax_tools", "money_reminders",
                      "breadth", "positioning", "journal", "itr_export", "us_tax", "mf_costs", "etf_gaps", "fo_alerts", "options_whatif", "cas_history",
-                     "vix_filter", "strike_rules",
+                     "vix_filter", "strike_rules", "options_backtest",
                      "chart_replay", "signal_webhooks",
                      "event_reminders",
                      "biz_updates", "holders",
                      "assistant",
                      "stock_futures", "mtf",
-                     "mf_behaviour", "sip_luck", "rates_slab", "loan_check",
+                     "mf_behaviour", "sip_luck", "rates_slab", "loan_check", "xray",
                      "ipo_summary", "ipo_alerts", "movers",
                      "earnings_calls", "group_figures",
                      "doc_search", "doc_search_all",
@@ -137,19 +137,20 @@ PLANS = {
 # history (today's auction, live, is for everyone); vix_filter: the India VIX entry filter on options sessions (the India VIX
 # panel, its history and percentile are for everyone; India VIX in notebook rules comes with the other indicators);
 # strike_rules: options legs whose strike is picked by model delta, a delta range, premium or a share of the ATM straddle
-# (the builder's preview of what a rule picks is for everyone); chart_replay: chart replay practice, logged to the trade journal; signal_webhooks: a secret webhook URL that moves paper sessions from outside alerts (TradingView, Chartink), with the signal log and the verdict's checks on the forward test; event_reminders: reminders of market events (RBI, data releases, the Fed, index changes, expiries) by phone, Telegram or email (the events calendar, its index badges and adding the events to your Money calendar are for everyone); biz_updates: monthly and quarterly business updates read into numbers on company pages, the sector view and the "new business update" alert (the list of update filings is for everyone); holders: searching named holders above 1% across companies and following one (each company's named holders are for everyone); assistant: StratLab in your AI assistant (the MCP server, mcp_server.py): read-only tools and paper orders in your own paper sessions, with keys made on Account; stock_futures: each F&O stock's stored history (OI, buildup, rollover, basis, MWPL use) and the alert on MWPL use crossing 80% (today's table is for everyone); mtf: a stock's and the market's margin-funding history and the alert on a funded level (today's numbers and the MTF cost calculator are for everyone); mf_behaviour: fund behaviour, i.e. the gap to each fund's own return in rupees, the SIP record, redemptions after a fall and holding periods (your XIRR beside the fund's NAV return is for everyone); sip_luck: the SIP test's dip rules and the spread of results over every start month (a plain SIP test with charges and the lump sum is for everyone); rates_slab: fixed-income rates after tax at the marginal rate from your own tax estimate (after tax at a slab you pick is for everyone); loan_check: each floating-rate loan against its benchmark, the gap to your statement's rate and what each change did (the benchmark, spread and reset fields and the reset dates in the calendar are for everyone); ipo_summary: the summary of an IPO's offer document (what the company does, its figures, what the money is for, the main risk factors and the promoters, each statement checked against a quote from the document); ipo_alerts: an alert when an IPO opens, closes, is allotted or lists (the IPO lists, each issue's page and facts, its bids by category and its trading since listing are for everyone); movers: the market movers in full, i.e. every row of each list (gainers, losers, most traded,
+# (the builder's preview of what a rule picks is for everyone); options_backtest: backtesting an option structure on the exchanges'
+# end-of-day prices, with the verdict's four checks (feat109; Free and Basic see one sample result under the lock); chart_replay: chart replay practice, logged to the trade journal; signal_webhooks: a secret webhook URL that moves paper sessions from outside alerts (TradingView, Chartink), with the signal log and the verdict's checks on the forward test; event_reminders: reminders of market events (RBI, data releases, the Fed, index changes, expiries) by phone, Telegram or email (the events calendar, its index badges and adding the events to your Money calendar are for everyone); biz_updates: monthly and quarterly business updates read into numbers on company pages, the sector view and the "new business update" alert (the list of update filings is for everyone); holders: searching named holders above 1% across companies and following one (each company's named holders are for everyone); assistant: StratLab in your AI assistant (the MCP server, mcp_server.py): read-only tools and paper orders in your own paper sessions, with keys made on Account; stock_futures: each F&O stock's stored history (OI, buildup, rollover, basis, MWPL use) and the alert on MWPL use crossing 80% (today's table is for everyone); mtf: a stock's and the market's margin-funding history and the alert on a funded level (today's numbers and the MTF cost calculator are for everyone); mf_behaviour: fund behaviour, i.e. the gap to each fund's own return in rupees, the SIP record, redemptions after a fall and holding periods (your XIRR beside the fund's NAV return is for everyone); xray: the Portfolio X-ray tab on My Holdings, i.e. concentration (top 5 and top 10), the sector and size mix, fund overlap and the deepest fall (your XIRR beside the index's on the same cash flows is for everyone); sip_luck: the SIP test's dip rules and the spread of results over every start month (a plain SIP test with charges and the lump sum is for everyone); rates_slab: fixed-income rates after tax at the marginal rate from your own tax estimate (after tax at a slab you pick is for everyone); loan_check: each floating-rate loan against its benchmark, the gap to your statement's rate and what each change did (the benchmark, spread and reset fields and the reset dates in the calendar are for everyone); ipo_summary: the summary of an IPO's offer document (what the company does, its figures, what the money is for, the main risk factors and the promoters, each statement checked against a quote from the document); ipo_alerts: an alert when an IPO opens, closes, is allotted or lists (the IPO lists, each issue's page and facts, its bids by category and its trading since listing are for everyone); movers: the market movers in full, i.e. every row of each list (gainers, losers, most traded,
 # volume spikes, 52-week highs and lows), the index and smallest-market-value filters and the CSV (the top 5 of each list for the
 # default index, and the public page's same top 5, are for everyone); earnings_calls: the earnings-call calendar in full, i.e. every week ahead, the calls already held, the transcript, recording and presentation links filed after a call, the filters (your stocks, type, a company) and the calls of your stocks in the money calendar's feed (this week's calls, each with its notice and webcast or dial-in link, are for everyone); group_figures: business group figures, i.e. each member's 1-month and 1-year change, its promoter holding, the members' heatmap and the group's own longer changes (the groups, their members, market values and the day's change are for everyone); watchlist_import: importing a watchlist from a CSV or Excel file, picking its column (pasting symbols is for everyone, up to the plan's watchlist limits)
 FEATURES = ("indicators", "fno", "group_live", "options", "options_signal", "fast_entries", "alerts", "daily_report", "export",
             "newsletter", "scans", "filings", "investor_home", "networth", "mf_gains", "dividends", "tax_tools", "money_reminders",
             "breadth", "positioning", "journal", "itr_export", "us_tax", "mf_costs", "etf_gaps", "fo_alerts", "options_whatif",
-            "cas_history", "vix_filter", "strike_rules",
+            "cas_history", "vix_filter", "strike_rules", "options_backtest",
             "chart_replay", "signal_webhooks",
             "event_reminders",
             "biz_updates", "holders",
             "assistant",
             "stock_futures", "mtf",
-            "mf_behaviour", "sip_luck", "rates_slab", "loan_check",
+            "mf_behaviour", "sip_luck", "rates_slab", "loan_check", "xray",
             "ipo_summary", "ipo_alerts", "movers",
             "earnings_calls", "group_figures",
             "doc_search", "doc_search_all",
@@ -276,8 +277,13 @@ def _limit(who, key: str):
     if isinstance(who, dict):
         plan = plan_of(who)
         if plan == "free" and key in FREE_BEFORE and free_grace_until(who):
-            return FREE_BEFORE[key]
-        return PLANS[plan][key]
+            base = FREE_BEFORE[key]
+        else:
+            base = PLANS[plan][key]
+        if key == "backtests_per_month" and base is not None and who.get("id") and not view_as_of(who.get("_view_as")):
+            from . import growth          # auto105: the invite bonus, extra backtests this month for a friend's first backtest
+            base += growth.bonus(who["id"])
+        return base
     return PLANS[who][key]
 
 
@@ -639,6 +645,12 @@ def access_plan(profile: dict) -> str:
     plan = effective_plan(profile)
     if plan == "free":
         try:
+            from . import pro_trial           # auto105: a new account's 7-day Pro trial (never stored as a plan, never counted as paying)
+            if pro_trial.until(profile):
+                return "pro"
+        except Exception as e:
+            print("pro trial check failed:", str(e)[:160])
+        try:
             if free_basic_until(profile):
                 return "basic"
         except Exception as e:      # free time is a bonus: a fault here never takes away anything else
@@ -671,6 +683,8 @@ def offer_state(now: datetime | None = None, promo: bool = True) -> dict:
         "yearly": billing.yearly_enabled() or bool(founding),
         # price102 (GTM P1): the founding-member yearly prices while they can be bought (offers.founding_public), else None
         "founding": founding,
+        # LIVE20B-005 (auto105): the student price, shown signed out too, while payments are on
+        "student": offers.student_offer() if payments else None,
         "promo_until": until.isoformat() if until else None,
         "free_now": {k: info[k] for k in LIMIT_KEYS},
         "free_trial_days": PLANS["free"]["live_trial_days"],

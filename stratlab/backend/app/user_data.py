@@ -102,6 +102,8 @@ def _tax(uid: str) -> None:
     money_mf.delete(uid)
     money_calendar.delete(uid)
     tax_total.delete_inputs(uid)
+    from . import tax_filed
+    tax_filed.delete(uid)                     # tax106: a filed return's losses as confirmed (the taxes paid go with advance tax above)
 
 
 ALERT_KEYS = ("stock_alerts.KEY", "scan.ALERT_KEY", "results.ALERT_KEY", "corp_actions.ALERT_KEY", "intel.filings.ALERT_KEY",
@@ -405,6 +407,8 @@ EXPORT: list[tuple[str, str, Callable[[str], object]]] = [
     ("mutual_funds", "Mutual funds", _x_mod("money_mf", "load")),
     ("money_calendar", "Money calendar", _x_mod("money_calendar", "load")),
     ("tax_inputs", "Tax report inputs", _x_mod("tax_total", "load_inputs")),
+    ("taxes_paid", "Taxes paid (TDS, TCS, advance and self-assessment tax)", _x_mod("money_advance_tax", "load")),
+    ("filed_returns", "Filed returns' losses carried forward, as confirmed", _x_mod("tax_filed", "load")),
     ("chart_drawings", "Chart drawings", _x_drawings),
     ("chart_replays", "Chart replay sessions", _x_mod("replay", "load_all")),
     ("alerts", "Alerts and follows", _x_alerts),

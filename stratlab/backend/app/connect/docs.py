@@ -332,7 +332,7 @@ def confirm(profile: dict, kind: str, figures: dict, apply_tds: bool = False, li
         docs["ais"] = ais
         if apply_tds and vals["tds"] is not None:
             saved = adv.load(uid)["years"].get(fy) or adv.clean_year({})
-            adv.save_year(uid, fy, {"tds": vals["tds"], "paid": saved["paid"]})
+            adv.save_year(uid, fy, {**saved, "tds": vals["tds"]})        # the TDS and TCS lines and payments stay (tax106)
             notes.append("TDS set in Tax tools.")
         if rows:
             added, _ = divs.add(uid, rows, "AIS", "statement")

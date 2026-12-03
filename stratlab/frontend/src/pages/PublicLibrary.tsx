@@ -10,8 +10,8 @@ import { Search } from "../components/IconsLite";
 import { OpenApp, PublicFrame } from "../components/PublicFrame";
 import { adsLive } from "../lib/ads";
 import { CONFIG } from "../lib/adsConfig";
-import { CHECK_RESULT, CHECKS_NOT_HOLD, pricesStop, checksOf, headTone, LibraryTable, libraryTally, liveOptions, marketChoices, Rules, shownStats, strategyName, libMeta, testedRange, trails, unseenLabel, VERDICTS, whereShown, type LibEntry } from "../components/LibraryBits";
-import { libraryDescription, libraryTitle } from "../lib/libraryText";
+import { CHECK_RESULT, CHECKS_NOT_HOLD, pricesStop, checksOf, headTone, LibraryTable, LIBRARY_FRAME, libraryTally, liveOptions, marketChoices, Rules, shownStats, strategyName, libMeta, testedRange, trails, unseenLabel, verdictLead, VERDICTS, whereShown, type LibEntry } from "../components/LibraryBits";
+import { checksLead, libraryDescription, libraryTitle } from "../lib/libraryText";
 import { Badge } from "../components/kit/Badge";
 import { Card, CardHead } from "../components/kit/Card";
 import { ChipBar } from "../components/kit/ChipBar";
@@ -106,6 +106,7 @@ export function PublicLibrary() {
           <>
             {/* what the list adds up to, from its data, and what the checks mean once (DK-014: every card repeated it) */}
             <div className="k-stack k-tight">
+              <p className="k-small" data-testid="lib-frame">{LIBRARY_FRAME}</p>
               <p className="k-small" data-testid="lib-summary"><b>{tally.line}</b></p>
               <p className="k-note" data-testid="lib-checks-not-hold">{CHECKS_NOT_HOLD} Points are the gap in total return after costs, over the same dates.</p>
               {/* only when a search or a filter narrows the list: the summary above already counts them all (VR1-171) */}
@@ -143,7 +144,7 @@ export function PublicLibraryEntry({ id }: { id: string }) {
   useEffect(() => {
     if (!e) return;
     // the result first, as the page's headline leads with it, and the universe once (R7V-006)
-    const title = libraryTitle(plainTerms(e.name), e.verdict.fact_headline, e.verdict.label ?? e.verdict.headline);
+    const title = libraryTitle(plainTerms(e.name), e.verdict.fact_headline, e.verdict.label ?? e.verdict.headline, checksLead(e));
     document.title = title;
     const desc = libraryDescription({ name: plainTerms(e.name), where: where(e), group: e.group?.name, factHeadline: e.verdict.fact_headline,
       headline: e.verdict.headline, reason: e.reason });
@@ -161,7 +162,9 @@ export function PublicLibraryEntry({ id }: { id: string }) {
           <div className="k-stack">
             <span className="k-eyebrow">{[plainTerms(e.name), whereShown(plainTerms(e.name), where(e), e.group?.name), `${TF_NAME[e.tf] ?? e.tf} candles`].filter(Boolean).join(" · ")}</span>
             {/* the result in the checks' own words, with buy and hold beside it, the same words as the library card (R6V-005) */}
-            <h1 className={`verdict-head pub-head ${headTone(e)}`} data-testid="lib-headline">{e.verdict.fact_headline ?? e.verdict.headline}</h1>
+            {/* LIVE20B-001 (auto105): the verdict first, then the return beside buy and hold; the engine's sentence under it */}
+            <h1 className={`verdict-head pub-head ${headTone(e)}`} data-testid="lib-headline">{verdictLead(e) ?? e.verdict.fact_headline ?? e.verdict.headline}</h1>
+            {verdictLead(e) && <p className="k-small" data-testid="lib-fact">{e.verdict.fact_headline ?? e.verdict.headline}</p>}
             <span className="k-note k-row"><Badge tone="ok" dot={false}>{e.badge ?? "StratLab"}</Badge><span data-testid="lib-tested">{e.range ? `Tested ${testedRange(e.range)}` : "Tested on past prices"}</span></span>
             {pricesStop(e.range, e.ran_at ?? e.published_at) && <p className="k-note k-warn-text" data-testid="lib-stops">{pricesStop(e.range, e.ran_at ?? e.published_at)}</p>}
           </div>

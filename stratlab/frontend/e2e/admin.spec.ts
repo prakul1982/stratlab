@@ -298,10 +298,10 @@ test("admin: Overview, Data and jobs and System tell a service's state in the sa
   await shot(page, "admin-system-after", info);
 });
 
-test("admin emails: 29 kinds listed, each shown in a frame with no scripts at a desktop or a phone width, or as text", async ({ page }, info) => {
+test("admin emails: 33 kinds listed, each shown in a frame with no scripts at a desktop or a phone width, or as text", async ({ page }, info) => {
   const errors = await open(page, "/admin/emails", "Confirm your email");
   const list = page.getByRole("list", { name: "Emails" });
-  await expect(list.getByRole("listitem")).toHaveCount(29, { timeout: 30_000 });
+  await expect(list.getByRole("listitem")).toHaveCount(33, { timeout: 30_000 });   // (changed on purpose, rel105: auto105 adds four emails that stay off until the owner approves them: growth welcome, growth day 2, founding reminder, free deck)
   await shot(page, "admin-emails", info);
   await list.getByRole("link", { name: /Market brief, India \(daily\)/ }).click();
   await expect(page).toHaveURL(/\/admin\/emails\/market_in$/);

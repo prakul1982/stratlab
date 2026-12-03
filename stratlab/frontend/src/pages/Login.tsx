@@ -40,6 +40,22 @@ const PublicAd = () => (ADS_HERE ? <Suspense fallback={null}><PublicAdLazy /></S
 // conv101 (P1): try one idea without signing in; its code loads only when a visitor opens it (the landing's 450 KB budget, review-r5)
 const GuestTry = lazy(() => importWithRetry(() => import("../components/GuestTry")).then((m) => ({ default: m.GuestTry })));
 const PlanCompare = lazy(() => importWithRetry(() => import("../components/PlanCompare")).then((m) => ({ default: m.PlanCompare })));
+const MakerBlock = lazy(() => import("../components/MakerBlock"));        // LIVE20B-010: who makes StratLab, hidden until the owner names himself
+/** rel105: the maker block's code and its read come only as a visitor nears the foot of the page, so the landing's first download stays under
+ * its budget (the block sits below the plans; most visitors who scroll there get it before it is on screen). */
+function MakerWhenNear() {
+  const at = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const el = at.current;
+    if (near || !el) return;
+    if (!("IntersectionObserver" in window)) { setNear(true); return; }
+    const io = new IntersectionObserver((seen) => { if (seen.some((e) => e.isIntersecting)) { setNear(true); io.disconnect(); } }, { rootMargin: "600px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [near]);
+  return <div ref={at} className="lp-wrap" data-testid="maker-slot">{near && <Suspense fallback={null}><MakerBlock className="lp-maker" /></Suspense>}</div>;
+}
 // sign-in by email (owner, 16 Nov): on the sign-in page only while /config.js switches it on; its code loads only then
 import { EmailWay } from "../components/EmailWay";
 import { SampleDeckLink, SampleDeckPageLink, useSampleDeck } from "../components/SampleDeck";
@@ -517,6 +533,7 @@ export function Login({ section: asked = null, heading, intro, plansOnly = false
       {/* signed out, the plans page has the same side-by-side tables as signed in, loaded only here (R60-012) */}
       {plansOnly && <section className="lp-sec lp-compare"><div className="lp-wrap"><Suspense fallback={null}><PlanCompare /></Suspense></div></section>}
 
+      {full && <MakerWhenNear />}
       {!plansOnly && <>
       {(full || slim === "faq") && <section id="faq" className="lp-sec lp-alt">
         <div className="lp-wrap lp-split lp-split-top">
@@ -587,7 +604,11 @@ function Pricing({ top }: { top?: { heading: string; error: string | null } } = 
   const offer = pricing?.offer ?? null;
   const rupees = (p: PlanId, year = false) => `₹${PRICE[p][year ? 1 : 0].toLocaleString("en-IN")}`;
   const intro = pricingIntro(offer, LIMITS.pro, "landing");
-  const [period, setPeriod] = useState<"month" | "year">("month");
+  const [chosen, setPeriod] = useState<"month" | "year" | null>(null);
+  // price102 (owner, 28 Nov, GTM P1): the founding-member yearly prices while the server says they run, on the yearly cards charged in rupees
+  const founding = offer?.payments ? foundingOf(offer) : null;
+  // LIVE20B-003 (auto105): Yearly first while the founding prices run, until the visitor picks
+  const period = chosen ?? (founding && offer?.yearly ? "year" : "month");
   // the fine print's yearly prices are the ones a card shows: dollars while dollars are shown (LIVE10B-002: "Paying yearly: Basic
   // ₹6,999" in the dollar view)
   const yearly = (p: "basic" | "pro") => (cur === "USD" && usd ? dollarText(usd[`${p}_year`]) : rupees(p, true));
@@ -599,8 +620,6 @@ function Pricing({ top }: { top?: { heading: string; error: string | null } } = 
   const showYear = !!(offer?.yearly && offer.payments);
   // the sample deck's line, drawn once: under the cards, or on a phone on the landing page in the prices' fold (live5)
   const deckLine = <p className="small muted" data-testid="sample-deck-line">{DECK_LINE} <SampleDeckLink label="Download a sample deck" /><SampleDeckPageLink /></p>;
-  // price102 (owner, 28 Nov, GTM P1): the founding-member yearly prices while the server says they run, on the yearly cards charged in rupees
-  const founding = offer?.payments ? foundingOf(offer) : null;
   const foundingOn = !!founding && period === "year" && checkoutCur(cur, usd, "year", usdOn) === "INR";
   // /plans on its own (`top`): the page's one heading and one short line, so the cards are in view on a desktop screen (DK-004: an h1,
   // an eyebrow and a second heading put them 620 px down). The launch offer's longer lede moves under the cards.
@@ -631,7 +650,8 @@ function Pricing({ top }: { top?: { heading: string; error: string | null } } = 
           {loading && <span className="lp-skel lp-skel-cur" />}
           {!loading && usd && <CurrencySwitch cur={cur} auto={pc.auto} onChange={pc.choose} />}
         </div>
-        {founding && !loading && <p className="small lp-center lp-founding" data-testid="founding-banner">{founding.line}</p>}
+        {/* LIVE20B-003/004 (auto105): the saving, the deadline and the places left in one line (the cards say the renewal); rupees only, said */}
+        {founding && !loading && <p className="small lp-center lp-founding" data-testid="founding-banner">{founding.badge ? [founding.badge, founding.places].filter(Boolean).join(" · ") + "." : founding.line}{cur === "USD" && founding.inr_only ? ` ${founding.inr_only}` : ""}</p>}
         <div className="lp-prices">
           {PLAN_IDS.map((p) => {
             const year = showYear && period === "year" && p !== "free";
@@ -667,7 +687,7 @@ function Pricing({ top }: { top?: { heading: string; error: string | null } } = 
                     <span className="small lp-price-note">
                       {gst && price?.chargedCur !== "USD" ? "incl. GST" : ""}
                       {save != null && <span className="lp-save">{`Saves ${saveText} a year against paying monthly`}</span>}
-                      {offerPrice != null && <span className="lp-offer-note" data-testid={`founding-${p}`}>{founding!.note[p]}</span>}
+                      {offerPrice != null && <span className="lp-offer-note" data-testid={`founding-${p}`}>{founding!.card?.[p] ?? founding!.note[p]}</span>}
                     </span>
                   )}
                 </div>
@@ -699,7 +719,9 @@ function Pricing({ top }: { top?: { heading: string; error: string | null } } = 
         {!loading && top && intro.title !== "Plans" && <p className="small muted k-measure m80">{intro.lede}</p>}
         {loading ? <span className="lp-skel lp-skel-fine" /> : <PhoneFold label="Prices, invoices and renewals"><p className="small muted k-measure m80" data-testid="usd-note">{[...small, cur === "USD" && usd ? usdPricesNote(usd, period, usdOn) : usdNote(rate, pricing?.usd_inr?.fallback, usd)].join(" ")}</p>
           {/* on the landing page on a phone the sample deck goes with the prices' small print, one fold away (live5) */}
-          {!top && phone && deckLine}</PhoneFold>}
+          {!top && phone && deckLine}
+          {/* LIVE20B-005 (auto105): the student price, signed out too; Apply signs in, then opens the form on Plans */}
+          {offer?.student && <p className="small muted k-measure m80" data-testid="student-line">{offer.student.line} <button type="button" className="link" onClick={() => void startSignIn("/plans?student=1")}>Apply</button></p>}</PhoneFold>}
       </div>
     </section>
   );

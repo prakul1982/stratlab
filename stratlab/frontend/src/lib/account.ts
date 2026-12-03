@@ -42,7 +42,9 @@ export function planRun(me: Pick<Me, "plan" | "paid_plan" | "billing" | "view_as
 const PLAN_LABEL: Record<string, string> = { free: "Free", basic: "Basic", pro: "Pro" };
 
 /** The plan they have (from `paid_plan`), not the launch offer's Pro that `plan` and `plan_info` show for everyone then. */
-export function planLabel(me: Pick<Me, "plan" | "paid_plan" | "plan_info"> & Partial<Pick<Me, "promo" | "free_basic_until">>): string {
+export function planLabel(me: Pick<Me, "plan" | "paid_plan" | "plan_info"> & Partial<Pick<Me, "promo" | "free_basic_until" | "pro_trial">>): string {
+  // auto105: a new account's Pro trial is the plan it has for now, though nothing is paid
+  if (me.pro_trial && !me.promo) return "Pro trial";
   // Basic earned through invites is the plan they have, though nothing is paid (paid_plan is "free" then)
   if (me.free_basic_until && !me.promo) return PLAN_LABEL.basic ?? "Basic";
   return PLAN_LABEL[me.paid_plan ?? me.plan] ?? me.plan_info.name;
@@ -178,4 +180,20 @@ export function usageSpans(long: boolean[]): boolean[] {
   });
   if (col === 1) out[out.length - 1] = true;
   return out;
+}
+
+/** auto105: the Pro trial in words: "Pro trial: 5 days left" (the last day is "1 day left"). */
+export function trialLeft(t: { days_left: number }): string {
+  return `Pro trial: ${t.days_left} ${t.days_left === 1 ? "day" : "days"} left`;
+}
+
+/** auto105: the short form for the sidebar's plan chip: "Pro trial · 5d". */
+export function trialChip(t: { days_left: number }): string {
+  return `Pro trial · ${t.days_left}d`;
+}
+
+/** auto105: what happens at the end, honestly, with the founding prices while they run (the server's own line). */
+export function trialPrompt(t: { until: string }, foundingLine?: string | null): string {
+  return `Your Pro trial ends on ${dateOnly(t.until)}. Then your account moves to Free: everything you made stays, and Pro's extras lock unless you choose a plan.`
+    + (foundingLine ? ` ${foundingLine}` : "");
 }

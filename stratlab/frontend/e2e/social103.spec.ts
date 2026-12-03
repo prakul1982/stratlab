@@ -27,7 +27,8 @@ test("social103 Admin → Social: each network's state, its switch off until con
   await expect(page.getByRole("heading", { level: 1, name: "Social" })).toBeVisible();
   // owner, 28 Nov: LinkedIn only for now (X charges per post): X's card isn't shown while SOCIAL_X is off on the server
   await expect(page.getByTestId("social-x")).toHaveCount(0);
-  for (const [key, name, vars] of [["linkedin", "LinkedIn", "LINKEDIN_CLIENT_ID and LINKEDIN_CLIENT_SECRET"]] as const) {
+  // (changed on purpose, social104) LinkedIn posts only as the StratLab Company Page: its own app's keys, its own callback, its days
+  for (const [key, name, vars] of [["linkedin", "the StratLab page", "LINKEDIN_PAGE_CLIENT_ID and LINKEDIN_PAGE_CLIENT_SECRET"]] as const) {
     const card = page.getByTestId(`social-${key}`);
     await expect(card).toBeVisible();
     // no app keys in the fake world: it says which variables to add, and nothing can be pressed that would leave the site
@@ -35,15 +36,15 @@ test("social103 Admin → Social: each network's state, its switch off until con
     await expect(card).toContainText(vars);
     await expect(card.getByRole("button", { name: `Connect ${name}` })).toBeDisabled();
     await expect(card.getByRole("button", { name: "Post now" })).toBeDisabled();
-    await expect(card.getByRole("checkbox", { name: new RegExp(`^Post daily on ${name}, 9:40 AM India time, Monday to Saturday`) })).not.toBeChecked();
-    await expect(card.getByRole("checkbox", { name: new RegExp(`^Post daily on ${name}`) })).toBeDisabled();
-    await expect(card).toContainText(`/admin/social/${key}/callback`);
+    await expect(card.getByRole("checkbox", { name: new RegExp(`^Post on ${name}, 9:40 AM India time, Monday, Wednesday and Friday`) })).not.toBeChecked();
+    await expect(card.getByRole("checkbox", { name: new RegExp(`^Post on ${name}`) })).toBeDisabled();
+    await expect(card).toContainText("/admin/social/linkedin-page/callback");
     // the next post: its words with their length against the network's limit, or why there is none
     const next = page.getByTestId(`social-next-${key}`);
     await expect(next).toContainText(/Next post/);
     const text = await next.innerText();
     if (/of (280|1300) characters/.test(text)) {
-      expect(text).toContain("Facts only, not investment advice.");
+      expect(text).toContain("Facts, not investment advice.");
       expect(text).toContain(`?from=${key}`);
       expect(text).not.toMatch(/\b(buy|sell|target|recommend\w*)\b/i);
     } else {
