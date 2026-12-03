@@ -95,3 +95,19 @@ def test_no_layer_stands_apart_only_when_every_five_company_layer_is_within_the_
     c = {**_lay("API makers", 27.9), "adjacent": {"kind": "x"}, "why": "x"}
     line = D.apart_line([a, b], [a, b, c], "ebitda", "EBITDA margins", "0.4")
     assert "stands apart" not in line and "API makers" in line and "not compared" in line and "A, B" in line
+
+
+def test_past_tense_only_description_is_no_member_but_a_present_one_is():
+    from app.intel import theme_base as B
+    assert B.not_operating("The company was previously engaged in the manufacture of cement and allied products.")
+    assert B.not_operating("Erstwhile a cement maker, it formerly operated two plants in Gujarat.")
+    assert not B.not_operating("The company, formerly engaged in trading, now manufactures cement.")
+    assert not B.not_operating("Acme Cement Ltd, formerly known as Acme Ltd, manufactures cement.")
+
+
+def test_a_layer_of_another_business_model_than_the_theme_is_adjacent():
+    a = D.model_layer("Restaurants", "Foodservice distribution")
+    assert a and a["where"] == "layer" and a["kind"] == "distribution businesses"
+    assert D.model_layer("Software", "Ad-funded platforms")["kind"] == "advertising businesses"
+    assert D.model_layer("Payments", "Payment networks") is None           # the theme's own name states it
+    assert D.model_layer("Restaurants", "Quick-service chains") is None

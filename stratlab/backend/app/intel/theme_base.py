@@ -5358,6 +5358,13 @@ NOT_OPERATING = re.compile(
     r"|\b(?:has|had)\s+(?:since\s+)?(?:ceased|discontinued|stopped)\s+(?:all\s+)?(?:of\s+)?(?:its\s+)?(?:business\s+|manufacturing\s+|"
     r"commercial\s+)?(?:operations|production|manufacturing|business)\b(?!\s+(?:of|at|in|from)\b)"
     r"|\bno\s+(?:current\s+)?(?:products|operations)\s+or\s+customers\b", re.I)
+# deck105 (LIVE20A-029, Cement: Scan Projects): a description in the past tense only ("was previously engaged in", "formerly operated") names
+# what the company did, never what it does; "formerly known as" is a name. Not read when the same sentence says what it does now.
+PAST_ONLY = re.compile(
+    r"\b(?:was|were)\s+(?:previously|formerly|earlier|erstwhile)\s+(?:engaged|involved|operating|in\s+the\s+business)\b"
+    r"|\b(?:previously|formerly|erstwhile)\s+(?:engaged|involved|operated|manufactured|produced|ran)\b"
+    r"|\b(?:was|were)\s+(?:engaged|involved)\s+in\b[^.]*\buntil\s+(?:\w+\s+)?\d{4}\b", re.I)
+PRESENT_NOW = re.compile(r"\b(?:now|currently|today|at\s+present|presently)\b|\band\s+(?:is|are|also)\b", re.I)
 NOT_OPERATING_SENTENCES = 3          # read in the first sentences of its own words (a later line of a past unit's closure is no such word)
 _NO_BUSINESS_LAYER = re.compile(r"\b(?:shell|dormant|inactive|non[- ]?operat\w*|holding|blank[- ]check)\b", re.I)
 # what is made of the theme's own product ("Asbestos Cement Products", "AAC blocks", "cement bags"): the theme's word before one of these
@@ -5370,7 +5377,7 @@ MADE_OF = {"product", "products", "pipe", "pipes", "sheet", "sheets", "block", "
 def not_operating(words) -> str:
     """r69e: the sentence of a company's own words (among its first NOT_OPERATING_SENTENCES) that says it runs no business now, "" when none does."""
     for x in _sentences(" ".join(own_text(words).split()))[:NOT_OPERATING_SENTENCES]:
-        if NOT_OPERATING.search(x):
+        if NOT_OPERATING.search(x) or (PAST_ONLY.search(x) and not PRESENT_NOW.search(x)):
             return x.strip()
     return ""
 

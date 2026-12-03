@@ -4401,6 +4401,24 @@ def narrowed_adjacent(theme: str, layer: str) -> dict | None:
     return None
 
 
+# deck105 (LIVE20A-015, Restaurants' "foodservice distribution" $191.8bn and Software's "ad-funded platforms" $640.7bn leading "most revenue"): a
+# layer whose name states another business model than a theme's core (distribution, advertising, payments, telecom) when the theme's own name
+# does not state it is adjacent participants: shown, in no size headline, total, median or ranking.
+_MODEL_LAYER_WORDS = (("distribution", r"distribut\w*|wholesal\w*"), ("advertising", r"advertis\w*|ad[- ](?:funded|supported)"),
+                      ("payments", r"payments?"), ("telecom", r"telecom\w*|broadband"))
+
+
+def model_layer(theme: str, layer: str) -> dict | None:
+    t, lay = str(theme or ""), str(layer or "")
+    if not t or not lay or lay.startswith("Other "):
+        return None
+    for kind, pat in _MODEL_LAYER_WORDS:
+        if re.search(r"\b(?:" + pat + r")\b", lay, re.I) and not re.search(r"\b(?:" + pat + r")\b", t, re.I):
+            return {"kind": f"{kind} businesses", "theme": f"own business ({theme})", "where": "layer",
+                    "text": f"its layer “{lay}” is named for {kind}, a business model the theme's name does not state"[:120]}
+    return None
+
+
 def own_layer_work(adj: dict, layer: str, about: str) -> bool:
     """r582 (R58.2, the live R58.1 Media deck: GTPL Hathway, "India's largest MSO providing Digital Cable TV services and ... a Wireline
     Broadband service provider", and Ortel, "a regional MSO and broadband operator ... offering digital cable TV", adjacent connectivity
@@ -5002,6 +5020,11 @@ def build(region: str, theme: str, checked: dict, src: Sources) -> dict:
     for s in rows:
         if not rows[s].get("adjacent"):
             a = narrowed_adjacent(theme, first.get(s) or "")
+            if a:
+                rows[s]["adjacent"] = a
+    for s in rows:
+        if not rows[s].get("adjacent"):
+            a = model_layer(theme, first.get(s) or "")
             if a:
                 rows[s]["adjacent"] = a
     # r69e (owner, 18 Nov: HSBC and National Grid in US themes' core figures): a company listed in the US but based abroad, one whose annual
