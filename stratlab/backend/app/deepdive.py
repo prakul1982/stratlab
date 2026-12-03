@@ -417,12 +417,16 @@ RULES = """Rules:
 
 BUSINESS = """You explain how an Indian listed company makes money, from its own investor presentation and filings.
 Return {"summary": "2-3 sentences: what it sells, to whom, and how it earns",
- "segments": [{"name": "...", "share_pct": number or null, "what": "one line"}],
+ "segments": [{"name": "...", "share_pct": number or null, "revenue": number or null, "what": "one line"}],
+ "revenue_basis": "gross | net | null",
  "customers": "who buys, in one line", "drivers": ["what moves revenue", ...],
  "strengths": ["advantages the company itself points to", ...], "risks": ["risks the company names", ...],
  "measures": [{"name": "the operating measure", "value": "as stated, with its unit", "period": "e.g. Q1 FY27", "change": "vs a year
   earlier if stated, else null", "quote": "short exact quote", "source": "S1"}]}
-At most 6 segments and 5 items per list. For "measures", look for the INDUSTRY MEASURES listed with the company (the numbers
+At most 6 segments and 5 items per list. A segment's "revenue" is its revenue as the excerpt states it, in one unit for every segment
+(a number, no unit text); "share_pct" is its share of the company's revenue when the excerpt gives it. "revenue_basis" is "gross" when the
+revenue the excerpts state is before duties, taxes or the cost of sales a company collects for others (gross revenue, revenue including
+excise or GST, gross written premium), "net" when it is after them, null when the excerpts don't say. For "measures", look for the INDUSTRY MEASURES listed with the company (the numbers
 this industry is judged on, such as revenue per occupied bed for a hospital); include only those the excerpts state, up to 8.
 """ + RULES
 
@@ -482,12 +486,39 @@ def _plain(text, length: int) -> str:
     return " ".join(x for x in _SENT.split(" ".join(str(text or "").split())) if not ADVICE.search(x))[:length]
 
 
+REVENUE_BASIS = {"gross": "Revenue in this read is gross: before duties, taxes or amounts collected for others. The reported tables' revenue may be net of them, so the two are not the same figure.",
+                 "net": "Revenue in this read is net of duties, taxes and amounts collected for others."}
+
+
+def _amount(v):
+    try:
+        f = float(str(v).replace(",", ""))
+        return f if f > 0 else None
+    except (TypeError, ValueError):
+        return None
+
+
+def fill_shares(segs: list[dict], amounts: list) -> list[dict]:
+    """Each segment's share of revenue (ai117, 022): the share the read gives, else its revenue over the total of the segments listed when
+    every segment states one revenue amount (the share is then of the listed segments, said in "share_of"). With no share either way it stays
+    empty, and a table with no share in any row has no share column."""
+    if segs and all(s.get("share_pct") is None for s in segs) and len(segs) >= 2 and all(a is not None for a in amounts):
+        total = sum(amounts)
+        if total > 0:
+            return [{**s, "share_pct": round(a / total * 100, 1), "share_of": "listed segments"} for s, a in zip(segs, amounts)]
+    return segs
+
+
 def clean_business(d: dict) -> dict:
-    segs = []
+    segs, amounts = [], []
     for s in (d.get("segments") or [])[:6]:
         if isinstance(s, dict) and str(s.get("name") or "").strip():
             segs.append({"name": str(s["name"])[:80], "share_pct": _num(s.get("share_pct")), "what": _plain(s.get("what"), 200)})
-    return {"summary": _plain(d.get("summary"), 700), "segments": segs, "customers": _plain(d.get("customers"), 300),
+            amounts.append(_amount(s.get("revenue")))
+    segs = fill_shares(segs, amounts)
+    basis = str(d.get("revenue_basis") or "").strip().lower()
+    basis = basis if basis in ("gross", "net") else None
+    return {"revenue_basis": basis, "revenue_basis_note": REVENUE_BASIS.get(basis), "summary": _plain(d.get("summary"), 700), "segments": segs, "customers": _plain(d.get("customers"), 300),
             "drivers": _clip(d.get("drivers"), 5, plain=True), "strengths": _clip(d.get("strengths"), 5, plain=True),
             "risks": _clip(d.get("risks"), 5)}     # a risk is said as one ("could pressure margins"): kept as the filing words it
 
@@ -925,6 +956,27 @@ def store(symbol: str, reads: dict) -> dict:
 
 def fresh(v: dict | None) -> bool:
     return bool(v) and time.time() - float(v.get("ts") or 0) < KEEP
+
+
+RESULTS_KINDS = ("presentation", "transcript", "earnings_release")
+# a read is flagged stale the day newer results are filed (so inside the 3 days the review asks for) and is written again on the next request
+# for it: never an always-on loop
+
+
+def newer_results(v: dict | None, docs: list[dict] | None) -> str | None:
+    """The day of the newest results document (a results presentation, call transcript or earnings release) filed after a read was
+    written, or None (ai117, 022: RELIANCE read on 8 Oct from the July deck, its Q2 results out on 30 Oct)."""
+    if not v:
+        return None
+    wrote = str(v.get("at") or "")[:10]
+    days = [str(d.get("at") or "")[:10] for d in docs or [] if d.get("kind") in RESULTS_KINDS]
+    later = [x for x in days if x and wrote and x > wrote]
+    return max(later) if later else None
+
+
+def current(v: dict | None, docs: list[dict] | None) -> bool:
+    """A read still to be served as it is: kept under a week and no newer results document filed since it was written."""
+    return fresh(v) and newer_results(v, docs) is None
 
 
 # ---------- US companies: the 10-K and earnings releases filed with the SEC ----------
