@@ -55,6 +55,15 @@ def quadrant(x: float, y: float) -> str:
     return "improving" if y >= 100 else "lagging"
 
 
+def include_strongest(rows: list[dict]) -> None:
+    """deck105 (LIVE20A-037, the live chart's Leading quadrant empty of drawn dots): the member furthest from the centre in each quadrant is
+    always drawn (core), whatever the default list of broad sectors holds."""
+    for q in ("leading", "improving", "weakening", "lagging"):
+        inq = [r for r in rows if r["quadrant"] == q]
+        if inq and not any(r["core"] for r in inq):
+            max(inq, key=lambda r: (r["x"] - 100) ** 2 + (r["y"] - 100) ** 2)["core"] = True
+
+
 def _z(s: pd.Series, n: int) -> pd.Series:
     sd = s.rolling(n).std()
     return 100 + (s - s.rolling(n).mean()) / sd.where(sd > 0)
@@ -236,6 +245,7 @@ def compute(registry, market: str, members: list[tuple[str, str]], interval: str
                      "quadrant": quadrant(x, y), "heading": heading(pts), "core": market != "IN" or sym in CORE_IN,
                      "stocks": len(sector_members.members(market, sym)),
                      "moved": quadrant(first["x"], first["y"]) if len(pts) == tail + 1 else None})
+    include_strongest(rows)
     order = {"leading": 0, "improving": 1, "weakening": 2, "lagging": 3}
     rows.sort(key=lambda r: (order[r["quadrant"]], -r["x"]))
     return {"benchmark": _label(market, bsym, None) if bench else bsym, "interval": interval, "tail": tail, "rows": rows, "skipped": skipped,

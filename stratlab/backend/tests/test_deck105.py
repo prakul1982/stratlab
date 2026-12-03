@@ -111,3 +111,19 @@ def test_a_layer_of_another_business_model_than_the_theme_is_adjacent():
     assert D.model_layer("Software", "Ad-funded platforms")["kind"] == "advertising businesses"
     assert D.model_layer("Payments", "Payment networks") is None           # the theme's own name states it
     assert D.model_layer("Restaurants", "Quick-service chains") is None
+
+
+def test_the_strongest_member_of_every_quadrant_is_drawn():
+    from app import rotation as R
+    rows = [{"x": 103, "y": 104, "quadrant": "leading", "core": False}, {"x": 101, "y": 101, "quadrant": "leading", "core": False},
+            {"x": 95, "y": 96, "quadrant": "lagging", "core": True}]
+    R.include_strongest(rows)
+    assert [r["core"] for r in rows] == [True, False, True]
+
+
+def test_a_by_layer_list_in_a_headline_is_one_part():
+    from app import deck as DK
+    t = "Median EBITDA margin by layer: Tour operators 5.5%; Hotels and resorts 27.9%. Capital differs, so they are not ranked."
+    assert DK.headline_parts(t) == [t]
+    assert DK.headline_parts("A is highest; B is lowest") == ["A is highest", "B is lowest"]
+    assert DK.headline_parts("Median EBITDA margin by layer: A 5%; B 6%. Why; second") == ["Median EBITDA margin by layer: A 5%; B 6%. Why", "second"]

@@ -6059,6 +6059,21 @@ def contents_after(rows: list, gone: set) -> list:
     return out
 
 
+_LAYER_LIST = re.compile(r"^(Median [^:.]{3,60} by layer: [^.]*)")
+
+
+def headline_parts(text: str) -> list[str]:
+    """deck105 (LIVE20A-035, the live Airlines deck: "Median EBITDA margin by layer: Tour operators ... 5.5%; Hotels and resorts 27.9%. Capital
+    for each ..." kept only its first layer): the "; " between the layers of a "by layer:" list is inside one clause, never a part of its own."""
+    t = str(text or "")
+    m = _LAYER_LIST.match(t)
+    if not m:
+        return t.split("; ")
+    head = m.group(1)
+    rest = t[len(head):]
+    return [head + (rest.split("; ")[0])] + rest.split("; ")[1:]
+
+
 def check_deck(slides: list) -> list[dict]:
     """The consistency check before a deck is stored (R25): every percentage, multiple, gap in points and count that a headline (a slide's
     subtitle), a finding or a question states is looked for among the figures the deck's own tables, charts and tiles show, the rows they all
@@ -6076,13 +6091,13 @@ def check_deck(slides: list) -> list[dict]:
     for s in slides[1:]:
         if s.subtitle and s.kind == "content":
             keep = []
-            for part in s.subtitle.split("; "):
+            for part in headline_parts(s.subtitle):
                 miss = bad(part)
                 if miss:
                     dropped.append({"slide": s.title, "text": part, "figures": miss})
                 else:
                     keep.append(part)
-            s.subtitle = "; ".join(keep) if keep and keep[0] == s.subtitle.split("; ")[0] else ""
+            s.subtitle = "; ".join(keep) if keep and keep[0] == headline_parts(s.subtitle)[0] else ""
         for b in s.blocks:
             if b["kind"] != "cards" or not (s.title in CLAIM_CARDS or any(it.get("title") == "Questions the figures raise" for it in b.get("items") or [])):
                 continue
@@ -6384,7 +6399,7 @@ def family_sweep(slides: list, v: dict) -> list[dict]:
     for s in slides[1:]:
         why = family_flag(s.subtitle, fams) if s.subtitle and s.kind == "content" else None
         if why:
-            whole.update({part: why for part in s.subtitle.split("; ") if _RANKING.search(part)})
+            whole.update({part: why for part in headline_parts(s.subtitle) if _RANKING.search(part)})
     return _sweep(slides, lambda t: whole.get(t) or family_flag(t, fams), "headline", claims_only=True)
 
 
@@ -6418,7 +6433,7 @@ def _sweep(slides: list, judge, rule: str, claims_only: bool = False, text: bool
         if s.title == "Contents":
             continue
         if s.subtitle and s.kind == "content":
-            parts, keep = s.subtitle.split("; "), []
+            parts, keep = headline_parts(s.subtitle), []
             for part in parts:
                 why = judge(part)
                 (out.append({"slide": s.title, "text": part, "why": why, "rule": rule}) if why else keep.append(part))
