@@ -195,7 +195,8 @@ def test_e80_a_description_verified_row_carries_no_empty_membership_label(monkey
              {"name": "Boston Properties", "page": None, "symbol": "BXP", "cap": "$11B", "revenue": None, "evidence": "description_verified"},
              {"name": "Paramount Group", "page": None, "symbol": "PGRE", "cap": "$1B", "revenue": None, "evidence": "industry_code_supported"}]}]}
     html = public_themes.render(v)
-    assert html.count('data-label="Membership"') == 1 and '<td class="l"></td>' in html
+    # ux124 (R-005, updated on purpose): the verified row says so in its cell instead of an empty one
+    assert html.count('data-label="Membership"') == 2 and '<td class="l"></td>' not in html
     assert ".cotbl[data-stack] td:empty{display:none}" in html
 
 

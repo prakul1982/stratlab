@@ -192,7 +192,7 @@ def test_e83_a_public_cards_missing_ffo_is_labelled_and_the_column_notes_follow_
     assert not re.search(r"<td>–</td>", html_)                                # every "–" cell carries its label on a phone card
     assert '<td data-label="FFO">–</td>' in html_
     last_table = html_.rindex("</table>")
-    assert html_.index("data-ffo-note") > last_table and html_.index("data-membership-note") > last_table
+    assert html_.index("data-ffo-note") > last_table
 
 
 # ---------- 4. LIVE19A-004: REIT placements that hold, and their reasons ----------

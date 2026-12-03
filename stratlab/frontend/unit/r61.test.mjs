@@ -39,7 +39,7 @@ test("R61: every visitor's Continue with Google has the email way beside it, dra
   // (updated on purpose, R64 owner: "make it proper": the hero's email way is a full-size button in the row beside Google)
   assert.match(login, /\{cta\(\)\}\n\s*\{\/\*[^\n]*\*\/\}\n\s*\{!login && <EmailWay className="lp-cta-2" \/>\}/);
   assert.match(read("src/pages/AdLanding.tsx"), /<EmailWay next=\{null\} className="lp-cta-2" \/>/);
-  assert.match(read("src/pages/PublicLibrary.tsx"), /small && emailSignInOn\(\) \? <button type="button" className="btn sm" onClick=\{\(\) => void startSignIn\("\/library"\)\}>Sign in<\/button>/);
+  assert.match(read("src/pages/PublicLibrary.tsx"), /small && emailSignInOn\(\) \? <button type="button" className="btn outline sm" onClick=\{\(\) => void startSignIn\("\/library"\)\}>Sign in<\/button>/);
   // the sign-in page opened at #email puts the cursor in the address box
   assert.match(read("src/components/EmailSignIn.tsx"), /if \(location\.hash !== "#email" \|\| !box\.current\) return;/);
 });

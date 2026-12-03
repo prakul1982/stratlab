@@ -805,6 +805,8 @@ function HeroDemo() {
               <div className="stack small lp-checklist">
                 {d.checks.map(([t, s]) => <div key={t} className="spread"><span>{t}</span><span className={`badge ${s}`}>{STATUS[s]}</span></div>)}
               </div>
+              {/* ux124 (R-012): the card is an illustration; the real ones, by strategy and date, are one link away */}
+              <p className="small muted lp-sample-note">An example of how a verdict reads. <Link to="/library">Open a real one from the library, no sign-in</Link></p>
             </div>
           </div>
         ))}
@@ -852,10 +854,11 @@ function GuestTrySection() {
   return (
     <section id="try" className={`lp-sec lp-try${phone ? " lp-try-phone" : ""}`} aria-labelledby="try-h">
       <div className={`lp-wrap stack ${phone ? "g12" : "g18"}`}>
+        {/* ux124 (R-015): one heading on every screen; the desktop's eyebrow no longer repeats "no sign-in" */}
         {phone ? <h2 id="try-h" className="serif lp-h3">Try one idea now, no sign-in</h2> : (
           <div className="lp-head">
-            <span className="eyebrow">No sign-in</span>
-            <h2 id="try-h" className="serif lp-h2">Try one idea now.</h2>
+            <span className="eyebrow">Free to try</span>
+            <h2 id="try-h" className="serif lp-h2">Try one idea now, no sign-in</h2>
             <p className="lp-p">Pick a well-known rule set and a stock. StratLab runs its real test on five years of prices after every charge and shows the verdict, good or bad.</p>
           </div>
         )}

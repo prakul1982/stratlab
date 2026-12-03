@@ -785,7 +785,7 @@ td.num, .num { font-family: var(--sans); }
 .pub-main.legal { max-width: 800px; }
 .legal-body { gap: 12px; line-height: 1.65; }
 /* the policy's text in the page's own flow (its gaps the article's); laid out but hidden until the seller's details are in (LIVE3-012) */
-.legal-text { display: contents; }
+.legal-text, .held-words { display: contents; }
 /* (site115: the words stay on screen while the seller's details come, as the page's HTML drew them: never a blank, so no rule hides .legal-wait) */
 .legal-body .h3 { margin-top: 22px; font: 600 21px/1.25 var(--serif); letter-spacing: -.01em; }
 .legal-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
@@ -946,6 +946,7 @@ table.legs input[type=number] { width: 72px !important; }
 .pub:has(.pub-main.lib) { --pub-w: 1144px; }
 .pub-nav { display: flex; justify-content: space-between; align-items: center; padding: 18px max(clamp(16px, 4vw, 48px), calc((100% - var(--pub-w)) / 2 + clamp(16px, 4vw, 32px))); border-bottom: 1px solid var(--line); }
 .pub:has(.pub-main.lib) .pub-main { max-width: 1144px; }   /* VR1-171: the signed-out library is as wide as the app pages (1080 of content), not 896 */
+.pub-main .k-h1 { font-size: clamp(32px, 4vw, 46px); }   /* ux124 (R-007): a public page's title is 46px here as on the company, theme and blog pages (it was 42) */
 .pub-main { max-width: 960px; margin: 0 auto; padding: 36px clamp(16px, 4vw, 32px) 64px; }
 /* while a public page is still a loading placeholder, its main fills the screen, so the footer waits below it instead of
    showing under the placeholder and jumping down when the page arrives (R75-002: /library's layout shift on a phone) */
