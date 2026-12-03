@@ -342,9 +342,12 @@ def test_peers_are_of_similar_value_in_the_same_sector_outside_the_theme_else_wi
     assert deck.peer_set_words(got["pe"]) == "(own sector, similar market value, outside this theme)"          # lane s3-r40: "this theme", no "the the" on a wrap (updated on purpose)
     assert "with comparable peers (own sector, similar market value, outside this theme)" in deck.pe_peer_line(got["pe"])
     assert deck.pe_peer_line(got["pe"]).endswith("; 1 with no comparable peer set (left out)")
-    # nine outside the theme and one of the theme's own of the same sector: the theme's other companies are counted
+    # four outside the theme and one of the theme's own of the same sector: the theme's other companies are counted
+    # (changed on purpose, rel106 merging lane-ai117 024: a company needs PEER_MIN = 5 comparable peers, was 10; nine outside the theme are now enough
+    # by themselves ("sector": 2), so the theme's own are counted only where fewer than five are outside it)
     theme_mate = {"symbol": "T", "cap": 9000, "pe": 15.0, "sector": "Financial Services"}
-    with_mate = D.peers_section([rows[0], theme_mate], fin[:9] + [{**theme_mate, "market_cap": 9000}] + other)
+    assert D.peers_section([rows[0], theme_mate], fin[:9] + [{**theme_mate, "market_cap": 9000}] + other)["pe"]["sets"] == {"sector": 2}
+    with_mate = D.peers_section([rows[0], theme_mate], fin[:4] + [{**theme_mate, "market_cap": 9000}] + other)
     assert with_mate["pe"]["sets"].get("sector_theme") == 1
     mk = D.peers_section(rows[1:], other)
     assert mk["pe"]["sets"] == {"none": 1} and mk["pe"]["n"] == 0 and deck.peer_set_words(mk["pe"]) == "(no comparable peer set)"

@@ -468,8 +468,9 @@ def test_first_steps_tick_from_real_data(w):
     newsletter_prefs.set("u-free", market_in="weekly")
     first_steps.mark("u-free", "deepdive")
     ticks = {s["id"]: s["done"] for s in c.get("/me/first-steps", headers=headers("free-token")).json()["steps"]}
-    # a newsletter chosen while the email isn't confirmed sends nothing yet, so the step isn't done (DP2-030)
-    assert ticks == {"backtest": True, "watchlist": True, "deepdive": True, "paper": False, "alerts": False}
+    # a newsletter chosen while the email isn't confirmed sends nothing yet, so the step isn't done (DP2-030); this user signed in with Google,
+    # which proved the address, so it counts as confirmed (changed on purpose, rel106 merging lane-site115 LIVE20B-016)
+    assert ticks == {"backtest": True, "watchlist": True, "deepdive": True, "paper": False, "alerts": True}
     db.set_setting(alerts.CONFIRMED + "u-free", "free@example.com")
     ticks = {s["id"]: s["done"] for s in c.get("/me/first-steps", headers=headers("free-token")).json()["steps"]}
     assert ticks == {"backtest": True, "watchlist": True, "deepdive": True, "paper": False, "alerts": True}

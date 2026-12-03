@@ -54,6 +54,7 @@ def test_features_per_plan_once_payments_are_live(paid):
              "doc_search",       # (updated on purpose, lane b1: the filings search, and its every-year archive and CSV on Pro below)
              "tables",   # (updated on purpose: lane c-f2's company tables in full are Basic)
              "watchlist_import",   # (updated on purpose, f3: the watchlist import from a file is Basic)
+             "formula_alerts",   # (changed on purpose, rel106 merging lane-feat108: a saved formula screen's daily messages are Basic)
              "tax_export",             # (updated on purpose, FREE-TIER: the tax report's downloads are Basic's)
              "theme_changes", "theme_workbook",      # (updated on purpose, f4: a theme's full change log and its workbook are Basic)
              "xray",        # (changed on purpose, feat110: the Portfolio X-ray tab on My Holdings is Basic)

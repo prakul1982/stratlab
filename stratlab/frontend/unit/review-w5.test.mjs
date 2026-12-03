@@ -11,7 +11,8 @@ register("data:text/javascript," + encodeURIComponent(`export async function res
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
 test("/tour is the app's address for the tour: routed, sent to the app by the site and the offline worker, named for a visitor", async () => {
-  const { isAppPath, describePath } = await import("../src/lib/deepLinks.ts");
+  const { isAppPath } = await import("../src/lib/deepLinks.ts");
+  const { describePath } = await import("../src/lib/describePath.ts");  // (changed on purpose, rel106: describePath moved to lib/describePath.ts so the landing page does not carry lib/nav.ts)
   assert.ok(isAppPath("/tour"));
   assert.equal(describePath("/tour").what, "the tour");
   assert.match(read("src/main.tsx"), /<Route path="\/tour" element=\{<TourRoute \/>\} \/>/);

@@ -42,16 +42,22 @@ def test_the_next_quarters_meeting_stays():
 # ---------- item 7 (CX1 problems 8 and 9): peers of a like size, with the rule said ----------
 def test_peers_are_of_a_like_size_and_the_rule_is_said():
     from app import company_tables as T
+    # (changed on purpose, rel106 merging lane-ai117 024: a company needs at least PEERS_WIDEN = 5 peers, was 3, so two more refiners of a like size
+    # are added here; with only three of a like size the market-value band widens, which the next test of this file's lane covers)
     rows = [{"symbol": "BIG", "industry": "Refineries", "sector": "Energy", "market_cap": 1819000.0},
             *[{"symbol": s, "industry": "Refineries", "sector": "Energy", "market_cap": c}
-              for s, c in (("IOC", 200000.0), ("BPCL", 140000.0), ("HPCL", 92000.0), ("MRPL", 25000.0), ("MICRO1", 498.0), ("MICRO2", 74.0), ("NOCAP", None))]]
+              for s, c in (("IOC", 200000.0), ("BPCL", 140000.0), ("HPCL", 92000.0), ("CPCL", 110000.0), ("NRL", 120000.0), ("MRPL", 25000.0), ("MICRO1", 498.0), ("MICRO2", 74.0), ("NOCAP", None))]]
     own, peers, basis = T.peer_set(rows, "BIG")
-    assert basis == "industry" and [p["symbol"] for p in peers] == ["IOC", "BPCL", "HPCL"]     # ₹25,000 cr and the micro-caps are out
+    assert basis == "industry" and [p["symbol"] for p in peers] == ["IOC", "BPCL", "NRL", "CPCL", "HPCL"]     # ₹25,000 cr and the micro-caps are out
     v = T.peers_view("IN", "BIG", rows, None, {"full": True, "export": True})
-    assert v["median"]["market_cap"] == 140000 and "between 1/20 of its own and 20 times it" in v["basis_words"]
-    # a small company's peers are small ones
-    _, small, _ = T.peer_set(rows, "MICRO1")
-    assert [p["symbol"] for p in small] == ["MICRO2"]
+    assert v["median"]["market_cap"] == 120000 and "between 1/20 of its own and 20 times it" in v["basis_words"]
+    # a small company has too few of a like size: the band widens, nearest in value first, and the table says so
+    _, small, sb = T.peer_set(rows, "MICRO1")
+    assert sb == "industry_any" and [p["symbol"] for p in small][0] == "MICRO2"
+    # three of a like size are too few (ai117 024): the band is widened and said
+    few = [r for r in rows if r["symbol"] not in ("CPCL", "NRL")]
+    _, wide, wb = T.peer_set(few, "BIG")
+    assert wb == "industry_any" and [p["symbol"] for p in wide][:3] == ["IOC", "BPCL", "HPCL"] and "any market value" in T.BASIS_WORDS[wb]
 
 
 # ---------- LIVE9A-017: the sector chart from the copy kept at the close; a busy benchmark said once, in plain words ----------

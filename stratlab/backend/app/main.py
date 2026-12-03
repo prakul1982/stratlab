@@ -4198,7 +4198,7 @@ def holdings_facts(profile=Depends(family.family_profile)):
 
 
 @app.get("/holdings/xray")
-def holdings_xray(profile=Depends(current_profile)):
+def holdings_xray(profile=Depends(family.family_profile)):
     """The Portfolio X-ray tab: your XIRR beside the index's on the same cash flows (everyone); concentration, the mix, fund
     overlap and the deepest fall (Basic and up). Facts about your stored holdings, trades and funds; never advice."""
     uid = profile["id"]
@@ -6317,7 +6317,7 @@ def formula_saved(profile=Depends(current_profile)):
 def save_formula(profile, req: FormulaSaveReq, sid: str | None = None) -> dict:
     if req.notify and not allows(profile["_plan"], "formula_alerts"):
         upgrade(f"Daily messages of new matches are on the {PLANS[FEATURE_PLAN['formula_alerts']]['name']} plan. Your screen can still be "
-                "saved without them.", "formula_alerts")
+                "saved without them.")
     limit = limit_of(profile, "formula_screens")
     try:
         s = formula_screen.save(profile["id"], req.name, req.region, req.formula, req.notify, limit, sid)

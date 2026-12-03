@@ -60,8 +60,10 @@ ICICI_READ = {
 
 def test_the_icicibank_read_is_written_the_pages_way_and_holds_nothing_a_bank_has_not():
     out = G.polish_company(ICICI_READ, "IN", lender=True)
-    assert "0.63%" in out["summary"] and "0.6261510128913406" not in out["summary"]
-    assert "₹57,936 crore" in out["summary"] and "₹1,187.60" in out["summary"]
+    # (changed on purpose, rel106 merging lane-ai117 020: a read keeps no frozen price facts, so the day's change and the 52-week range are no longer
+    # in the summary; the page fills them live at render)
+    assert "0.63%" not in out["summary"] and "0.6261510128913406" not in out["summary"] and "52-week" not in out["summary"]
+    assert "₹57,936 crore" in out["summary"] and "₹1,187.60" not in out["summary"]
     assert "2.56" in out["valuation_note"] and "2.55977229601518" not in out["valuation_note"]
     assert out["bear"] == []                                   # EBITDA for a bank, "not explicitly stated" filler, "highly competitive"
     assert [i["title"] for i in out["ideas"]] == ["Trend Following Strategy", "Breakout Strategy"]   # the "mean reversion" crossover goes

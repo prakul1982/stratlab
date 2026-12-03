@@ -102,6 +102,8 @@ ROUTES = [
     ("watchlist_import", "post", "/watch/import/file", {"data": "U3ltYm9sClRDUwo=", "filename": "list.csv"}),
     # (updated on purpose: lane b2's new Pro feature, the customer and supplier links as a CSV)
     ("supply_pro", "get", "/research/links/IN/LT/csv", None),
+    # (changed on purpose, rel106 merging lane-feat108: a saved formula screen's daily messages are Basic)
+    ("formula_alerts", "post", "/research/formula/saved", {"name": "Gate", "region": "IN", "formula": "ROCE > 20", "notify": True}),
 ]
 
 

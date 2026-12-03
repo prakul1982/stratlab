@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { locate, locateGroup } from "./nav";
-import { isAppPath } from "./deepLinks";
-import { BRAND, HOME_TITLE, withBrand } from "../content/seo";
+import { NOT_FOUND_TITLE, PUBLIC_TITLES, signedOutTitleLite } from "./titleLite";
+import { BRAND, withBrand } from "../content/seo";
 
 /** The browser tab's title. Every page gets one from the one map of pages (lib/nav.ts): "Holdings · StratLab", the page's
  * own name in the menu and the brand, one pattern everywhere (owner, 18 Nov; content/seo.ts withBrand). A page that knows something
@@ -81,29 +81,15 @@ export function knownName(region: string, symbol: string): string | null {
   catch { return null; }
 }
 
-/** The pages anyone can open, with the name each gives its tab: the policies, the sign-in addresses and the landing page's
- * "about". Every public page has a title of its own, never the sign-in page's. */
-export const PUBLIC_TITLES: Record<string, string> = {
-  "/terms": "Terms", "/privacy": "Privacy", "/refunds": "Refunds", "/contact": "Contact",
-  "/login": "Sign in", "/signup": "Sign up", "/about": "About", "/faq": "Questions", "/library": "Strategy library",
-};
-
-/** The title of a page nothing is at. */
-export const NOT_FOUND_TITLE = withBrand("Page not found");
+export { PUBLIC_TITLES, NOT_FOUND_TITLE, signedOutTitleLite };
 
 /** The title for a visitor who isn't signed in: "Sign in: Options builder · StratLab" on an app address (so a tab says
  * what it is waiting for), "Plans · StratLab" on /pricing and /plans, "Terms · StratLab" on a policy, "Page not found ·
  * StratLab" where nothing is, the brand alone on the landing page itself. */
 export function signedOutTitle(path: string): string {
+  const known = signedOutTitleLite(path);
+  if (known) return known;
   const p = path.split(/[?#]/)[0].replace(/(.)\/$/, "$1");
-  if (PUBLIC_TITLES[p]) return withBrand(PUBLIC_TITLES[p]);
-  if (p === "/plans" || p === "/pricing" || p === "/upgrade") return withBrand("Plans");      // signed in or out, one name (LIVE13A-023)
-  if (p === "/help") return withBrand("Help");
-  if (p === "/") return HOME_TITLE;
-  if (p === "/tour") return withBrand("How StratLab works");          // a visitor's tour: the landing's spaces and steps (LIVE9B-029)
-  if (p === "/features") return withBrand("What StratLab does");      // its own title, not the home page's (DI-033)
-  if (p === "/app") return withBrand("Get the app");                 // readable signed out: the install steps (DI-029)
-  if (!isAppPath(p)) return NOT_FOUND_TITLE;
   if (p === "/admin" || p.startsWith("/admin/")) return withBrand("Sign in");     // never names a page only some open
   const name = pageName(p);
   return withBrand(name ? `Sign in: ${name}` : "Sign in");

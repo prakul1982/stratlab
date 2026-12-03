@@ -11,6 +11,7 @@ register("data:text/javascript," + encodeURIComponent(`export async function res
 const offer = await import("../src/lib/offer.ts");
 const back = await import("../src/lib/returnTo.ts");
 const links = await import("../src/lib/deepLinks.ts");
+const { describePath } = await import("../src/lib/describePath.ts");   // (changed on purpose, rel106: describePath moved to lib/describePath.ts so the landing page does not carry lib/nav.ts)
 const onb = await import("../src/lib/onboarding.ts");
 const { mcpEndpoint } = await import("../src/lib/mcp.ts");
 const { LIMITS } = await import("../src/lib/plans.ts");
@@ -146,15 +147,15 @@ test("every route in main.tsx is an app address, and nothing else is", () => {
 });
 
 test("a signed-out visitor is told what's at the address", () => {
-  assert.deepEqual(links.describePath("/research/IN/reliance"), { what: "RELIANCE", company: { region: "IN", symbol: "RELIANCE", deep: false } });
-  assert.equal(links.describePath("/research/US/NVDA/deep").what, "the deep dive on NVDA");
-  assert.equal(links.describePath("/research/watchlist").company, undefined);
-  assert.equal(links.describePath("/n/abc").what, "this notebook");
-  assert.equal(links.describePath("/n/abc/e/2").what, "this experiment");
-  assert.equal(links.describePath("/holdings").what, "Holdings");
-  assert.equal(links.describePath("/library").what, "Strategy library");
-  assert.equal(links.describePath("/tax-report").what, "Tax report");
-  assert.equal(links.describePath("/nope"), null);
+  assert.deepEqual(describePath("/research/IN/reliance"), { what: "RELIANCE", company: { region: "IN", symbol: "RELIANCE", deep: false } });
+  assert.equal(describePath("/research/US/NVDA/deep").what, "the deep dive on NVDA");
+  assert.equal(describePath("/research/watchlist").company, undefined);
+  assert.equal(describePath("/n/abc").what, "this notebook");
+  assert.equal(describePath("/n/abc/e/2").what, "this experiment");
+  assert.equal(describePath("/holdings").what, "Holdings");
+  assert.equal(describePath("/library").what, "Strategy library");
+  assert.equal(describePath("/tax-report").what, "Tax report");
+  assert.equal(describePath("/nope"), null);
 });
 
 test("the welcome question: once per account, on a home page only; the tour only right after it", () => {

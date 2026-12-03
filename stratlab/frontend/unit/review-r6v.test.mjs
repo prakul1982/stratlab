@@ -15,6 +15,7 @@ const seo = await import("../src/content/seo.ts");
 const { libraryFiles } = await import("../scripts/seoPages.mjs");
 const { testedRange, whereShown, CHECK_RESULT } = await import("../src/lib/libraryText.ts");
 const links = await import("../src/lib/deepLinks.ts");
+const { describePath } = await import("../src/lib/describePath.ts");   // (changed on purpose, rel106: describePath moved to lib/describePath.ts so the landing page does not carry lib/nav.ts)
 const { signedOutTitle } = await import("../src/lib/title.ts");
 
 test("every StratLab library strategy gets its own HTML with its own title and address (R6V-012)", () => {
@@ -62,8 +63,8 @@ test("a page still loading is a main landmark with a heading, and the boot error
 });
 
 test("a visitor at an admin address is asked to sign in, with no promise of an admin page (R6V-013)", () => {
-  assert.deepEqual(links.describePath("/admin"), { what: "StratLab", restricted: true });
-  assert.equal(links.describePath("/admin/users").restricted, true);
+  assert.deepEqual(describePath("/admin"), { what: "StratLab", restricted: true });
+  assert.equal(describePath("/admin/users").restricted, true);
   assert.equal(signedOutTitle("/admin"), "Sign in · StratLab");
   assert.match(read("src/pages/Gate.tsx"), /d\.restricted \? "Sign in to StratLab"/);
 });

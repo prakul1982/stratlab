@@ -175,7 +175,7 @@ export const NAV: Record<SpaceId, { label: string; home: string; groups: NavGrou
       ] },
       { id: "market-today", label: "Market today", icon: "pulse", was: ["market-view"],
         blurb: "The market as a whole today: its mood, how many stocks rise and fall, which sectors lead, where the institutions' money went, and today's brief.", pages: [
-        page("/research/pulse", "Market mood", "pulse", "market pulse today news mood indices nifty sensex headlines index levels", { was: "Market pulse", line: "Index levels, headlines and today's mood." }),
+        page("/research/pulse", "Market mood", "pulse", "market pulse today news mood indices nifty sensex headlines index levels", { was: "Market pulse", tab: "Mood", line: "Index levels, headlines and today's mood." }),
         page("/invest/breadth", "Breadth", "pulse", "market breadth advance decline advances declines a/d line ad ratio mcclellan oscillator summation index new highs lows 52 week dma moving average trin arms thrust sector breadth nifty 500 midcap smallcap",
           { was: "Market breadth" }),
         page("/invest/heatmap", "Heatmap", "layers", "heatmap heat map treemap tiles sector map market cap",
@@ -183,7 +183,7 @@ export const NAV: Record<SpaceId, { label: string; home: string; groups: NavGrou
             blurb: "Every company of an index as a tile, sized by market value, coloured by its change, grouped by sector. India and the US." }),
         page("/invest/movers", "Movers", "pulse", "movers top gainers losers most active traded volume spikes shockers 52 week high low",
           { line: "The day's gainers, losers, most traded, volume spikes and 52-week highs and lows." }),
-        page("/research/rotation", "Sector rotation", "compass", "sector rotation relative strength momentum quadrant leading lagging improving weakening rrg sectors", { was: "Sectors", line: "Which sectors lead, weaken, lag or improve against the market." }),
+        page("/research/rotation", "Sector rotation", "compass", "sector rotation relative strength momentum quadrant leading lagging improving weakening rrg sectors", { was: "Sectors", tab: "Sectors", line: "Which sectors lead, weaken, lag or improve against the market." }),
         page("/invest/flows", "Flows", "wallet", "flows fii dii fpi foreign institutional domestic institutional cash market net buying selling crore money flow",
           { line: "What foreign and domestic institutions bought and sold in India's cash market, day by day.",
             blurb: "The FIIs' and DIIs' net buying in the cash market: the latest day's bought, sold and net, and every recorded day as a table and a chart." }),

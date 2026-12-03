@@ -4441,8 +4441,11 @@ def model_layer(theme: str, layer: str) -> dict | None:
     t, lay = str(theme or ""), str(layer or "")
     if not t or not lay or lay.startswith("Other "):
         return None
+    # rel106: a network's distribution ("Integrated power distribution", "Gas distribution", "Water distribution") is a utility's own work, not
+    # the business model of distributing goods
+    lay_ = re.sub(r"\b(?:power|electric\w*|gas|water|energy|utility|utilities|grid|transmission)\s+(?:\w+\s+)?distribut\w*", " ", lay, flags=re.I)
     for kind, pat in _MODEL_LAYER_WORDS:
-        if re.search(r"\b(?:" + pat + r")\b", lay, re.I) and not re.search(r"\b(?:" + pat + r")\b", t, re.I):
+        if re.search(r"\b(?:" + pat + r")\b", lay_, re.I) and not re.search(r"\b(?:" + pat + r")\b", t, re.I):
             return {"kind": f"{kind} businesses", "theme": f"own business ({theme})", "where": "layer",
                     "text": f"its layer “{lay}” is named for {kind}, a business model the theme's name does not state"[:120]}
     return None

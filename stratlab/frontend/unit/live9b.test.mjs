@@ -194,7 +194,7 @@ test("LIVE9B-028, 029: the plan named once on Account; a visitor's /tour shows h
   assert.doesNotMatch(read("src/pages/AccountPage.tsx"), /<div><dt>Plan<\/dt><dd>\{planName\}<\/dd><\/div>/);
   const { visitorView } = await import("../src/lib/deepLinks.ts");
   assert.deepEqual(visitorView("/tour"), { kind: "landing", section: "about", panel: undefined });
-  assert.match(read("src/lib/title.ts"), /if \(p === "\/tour"\) return withBrand\("How StratLab works"\);/);
+  assert.match(read("src/lib/titleLite.ts"), /if \(p === "\/tour"\) return withBrand\("How StratLab works"\);/);          // (changed on purpose, rel106: the visitor titles that need no menu moved to titleLite.ts, off the landing page's first download)
   assert.match(read("src/styles.css"), /\.legal-links \.legal-feedback \{ color: var\(--muted\); \}/);
 });
 

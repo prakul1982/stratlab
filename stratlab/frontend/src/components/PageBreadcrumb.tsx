@@ -30,7 +30,9 @@ export function PageBreadcrumb({ mine = false, space: showing }: { mine?: boolea
   if (co) {
     const region = co[1].toUpperCase(), sym = decodeURIComponent(co[2]), name = knownName(region, sym) ?? sym.toUpperCase();
     const home = locate("/research");
-    const trail = [{ label: NAV.invest.label, to: NAV.invest.home }, ...(home ? [{ label: home.group.label, to: groupPath(home.space, home.group) }] : []), { label: "Look up a company", to: "/research" }, ...(co[3] ? [{ label: name, to: `/research/${region}/${co[2]}` }] : [])];
+    // a phone's row holds one line: "Invest › Infosys › Deep dive" (the longer trail broke onto a second line and pushed the title 43px down, ui-lint R17)
+    const short = [{ label: NAV.invest.label, to: NAV.invest.home }, ...(co[3] ? [{ label: name, to: `/research/${region}/${co[2]}` }] : [])];
+    const trail = phone ? short : [{ label: NAV.invest.label, to: NAV.invest.home }, ...(home ? [{ label: home.group.label, to: groupPath(home.space, home.group) }] : []), { label: "Look up a company", to: "/research" }, ...(co[3] ? [{ label: name, to: `/research/${region}/${co[2]}` }] : [])];
     return <Breadcrumb trail={trail} page={co[3] ? "Deep dive" : name} />;
   }
   if (pathname === MINE_HOME) return <Breadcrumb trail={[{ label: MINE_NAME, to: MINE_HOME }]} />;

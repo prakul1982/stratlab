@@ -200,7 +200,7 @@ test("the menu (IA-1): a space's short list of entries, the one you are in lit, 
   await expect(side.getByRole("link", { name: "Find stocks", exact: true })).toHaveClass(/in-section/);
   await side.getByRole("link", { name: "Market today", exact: true }).click();
   await expect(page).toHaveURL(/\/research\/pulse$/);
-  await tab(page, phone, "Market today", "Sector rotation");
+  await tab(page, phone, "Market today", phone ? "Sector rotation" : "Sectors");          // (changed on purpose, rel106: the tab row uses the short tab name "Sectors" so Market today's seven tabs stay on the breadcrumb's row; the phone menu says the page's full name)
   await expect(page).toHaveURL(/\/research\/rotation$/);
   side = await menu(page, phone);
   await expect(side.locator('#side-sub-market-today a[href="/research/rotation"]')).toHaveClass(/active/);

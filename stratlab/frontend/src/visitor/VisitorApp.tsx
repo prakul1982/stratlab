@@ -1,10 +1,10 @@
 import { lazy, Suspense, useLayoutEffect, useRef, type ComponentType } from "react";
 import { useLocation } from "react-router-dom";
+import { NOT_FOUND_TITLE, signedOutTitleLite } from "../lib/titleLite";
 import { isPlansPath, slimOf, visitorView } from "../lib/deepLinks";
 import { applySeo, seoFor, type SeoKind } from "../lib/seo";
-import { HOME_TITLE, landingHeading, landingIntro } from "../content/seo";
+import { HOME_TITLE, landingHeading, landingIntro, withBrand } from "../content/seo";
 import { heldStartup } from "../lib/held";
-import { NOT_FOUND_TITLE, signedOutTitle, withBrand } from "../lib/title";
 import { Opening } from "../components/LoadGuard";
 import { importWithRetry } from "../lib/lazyRetry";
 import { PublicMarkets } from "../components/watch/PublicLauncher";
@@ -55,9 +55,15 @@ export function VisitorApp({ userId }: { userId?: string } = {}) {
     // "Strategy library" for a second and then its name again (R10V-006)
     if (start && view.kind === "libraryEntry" && document.title && document.title !== HOME_TITLE) return;
     const title = view.kind === "notfound" ? NOT_FOUND_TITLE : view.kind === "verdict" ? withBrand("Shared verdict")
-      : view.kind === "libraryEntry" ? withBrand("Strategy library") : signedOutTitle(pathname);
+      : view.kind === "libraryEntry" ? withBrand("Strategy library") : signedOutTitleLite(pathname) ?? withBrand("Sign in");
     document.title = title;
     applySeo(seoFor(pathname, kind, view.kind === "libraryEntry" ? { index: false } : {}), title);
+    // an app address names the page it waits for ("Sign in: Holdings"): the menu's page list is fetched for it, not carried by the landing page
+    if (!["notfound", "verdict", "libraryEntry"].includes(view.kind) && !signedOutTitleLite(pathname)) {
+      let live = true;
+      void import("../lib/title").then((m) => { if (live) { const t = m.signedOutTitle(pathname); document.title = t; applySeo(seoFor(pathname, kind, {}), t); } }).catch(() => undefined);
+      return () => { live = false; };
+    }
   }, [pathname, kind, view.kind]);
 
   // while a page's code downloads, the page is still a page: a main landmark with a heading (R6V-013)

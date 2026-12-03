@@ -180,7 +180,7 @@ def test_the_vehicle_financiers_are_adjacent_in_the_automotive_theme_on_the_live
     adj = {x["symbol"]: x for x in v["adjacent"]}
     assert set(adj) == {"BAJFINANCE", "SHRIRAMFIN", "M&MFIN"} and adj["BAJFINANCE"]["kind"] == "lenders and financiers"
     assert next(b for b in v["layers"] if b["layer"] == "Vehicle financiers")["adjacent"]["kind"] == "lenders and financiers"
-    assert "183 core members (the 3 adjacent participants apart)" in text and "Core and adjacent" in text
+    assert "182 core members (the 3 adjacent participants apart)" in text and "Core and adjacent" in text          # (changed on purpose, rel106 merging deck105 decision 2: M&M, a whole-company member with no theme segment stored, is listed under the total, not counted: 182 core members, was 183)
     assert not deck_check.check_text(text)["counts"]["scope core"]
 
 
