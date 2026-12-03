@@ -178,3 +178,33 @@ def test_off_layer_judges_support_by_meaning_acc123():
     assert D.off_layer("Launch services", "Space", garmin, "", industry=["Scientific & Technical Instruments"], segments=[{"name": "Fitness"}, {"name": "Outdoor"}])
     steel = "A steel producer making flat and long steel products, with blast furnaces and rolling mills serving many industries." + pad
     assert D.off_layer("Building materials", "Construction", steel, "", industry=["Steel"], segments=[{"name": "Steel"}])
+
+
+def test_a_description_must_name_the_company_itself_acc123():
+    from app.intel import theme_base as B, theme_routes as TR
+    cebbco = "Commercial Engineers & Body Builders Company Ltd (CEBBCO) is primarily involved in the business of manufacturing metal fabrication comprising load bodies for commercial vehicles."
+    assert B.names_stranger(cebbco, "Jupiter Wagons Limited")
+    got, cut = TR.own_got("IN", "JWL", {"about": cebbco, "page": True, "at": "2026-11-01T00:00:00"}, "Jupiter Wagons Limited")
+    assert cut and got["about"] == "" and got["other"].startswith("Commercial Engineers")
+    # the company itself, its fuller or earlier names, and stated renames are its own
+    assert not B.names_stranger(cebbco, "Commercial Engineers & Body Builders Co Ltd")
+    assert not B.names_stranger("Jupiter Wagons Limited, formerly Commercial Engineers & Body Builders Company Ltd, makes rail wagons.", "Jupiter Wagons Limited")
+    assert not B.names_stranger("Jindal Steel & Power Limited is a steel maker.", "Jindal Steel Limited")
+    assert not B.names_stranger("Tata Consultancy Services Limited provides IT services.", "TCS Ltd")
+    assert not B.names_stranger("Alphabet Inc. offers search and cloud.", "Alphabet Inc.")
+    assert not B.names_stranger("Our company designs chips.", "Nvidia Corporation")
+    assert not B.names_stranger("Dummy makes things.", "Other Ltd")
+
+
+def test_admin_lists_descriptions_that_name_another_company_acc123(monkeypatch):
+    import json
+    from app import db, library_admin
+    from app.intel import theme_routes
+    cebbco = "Commercial Engineers & Body Builders Company Ltd (CEBBCO) is primarily involved in manufacturing load bodies for commercial vehicles."
+    rows = {"theme:evidence:IN:JWL": json.dumps({"about": cebbco}),
+            "theme:evidence:IN:TCS": json.dumps({"about": "Tata Consultancy Services Limited provides IT services."}),
+            "theme:evidence:IN:NONE": json.dumps({"about": ""})}
+    monkeypatch.setattr(db, "all_settings_with_prefix", lambda prefix, page=1000: sorted((k, v) for k, v in rows.items() if k.startswith(prefix)))
+    monkeypatch.setattr(theme_routes, "_index_name", lambda reg, sym: {"JWL": "Jupiter Wagons Limited", "TCS": "TCS Ltd"}.get(sym, ""))
+    got = library_admin.description_strangers("IN")
+    assert [r["symbol"] for r in got] == ["JWL"] and got[0]["names"].startswith("Commercial Engineers")
