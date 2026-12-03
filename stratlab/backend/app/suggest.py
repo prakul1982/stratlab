@@ -41,7 +41,17 @@ def index(rows: list[dict], market: str | None = None, boost: set | None = None)
     """The rows (from _entry) indexed by symbol, BSE code, ISIN, name and the market's short names."""
     return name_search.NameIndex(rows, symbol=lambda r: r["_sym"], name=lambda r: r["name"],
                                  codes=lambda r: (r["_code"], r["_isin"], r["id"]), boost=boost,
-                                 aliases=name_search.ALIASES.get(market or "", {}))
+                                 aliases={**renamed_aliases(market), **name_search.ALIASES.get(market or "", {})})
+
+
+def renamed_aliases(market: str | None) -> dict[str, list[str]]:
+    """data100: a US ticker renamed (PSKY, now SKYD) typed into search finds the company now (stock_pages.rename_aliases); {} when the
+    renames can't be read."""
+    try:
+        from . import stock_pages
+        return stock_pages.rename_aliases(market or "")
+    except Exception:
+        return {}
 
 
 def rank(q: str, rows: list[dict] | name_search.NameIndex, limit: int = LIMIT) -> list[dict]:
@@ -99,9 +109,11 @@ def with_etfs(rows: list[dict], etfs: dict[str, dict]) -> list[dict]:
 
 
 def us_rows(companies: list[dict]) -> list[dict]:
-    """From the list of US companies ([{symbol, name}]): common shares only."""
+    """From the list of US companies ([{symbol, name}]): common shares only, each named as its company page names it
+    (stock_pages.proper_name: search listed "RELIANCE, INC." under "Reliance Industries Limited", ui100)."""
+    from .stock_pages import proper_name
     listed = {str(c.get("symbol") or "").upper() for c in companies}
-    return [_entry(t, c.get("name") or t, "US", "US") for c in companies
+    return [_entry(t, proper_name(c.get("name"), t) or c.get("name") or t, "US", "US") for c in companies
             if (t := str(c.get("symbol") or "").upper()) and us_common(t, listed)]
 
 

@@ -301,7 +301,7 @@ def test_the_sample_deck_has_a_page_with_a_preview_and_a_stable_pdf_address(w, m
 
 def test_a_theme_decks_footer_names_the_site_and_the_themes_public_page(monkeypatch):
     from app import deck
-    assert deck.THEME_DECK_VERSION == 97
+    assert deck.THEME_DECK_VERSION == 99  # rel104 (changed on purpose, rel104 merging lane-deck101 and lane-data100 together: deck 99, above Release 103's 97); conv101: deck 97, the footer names the theme's public page
     monkeypatch.setattr(public_themes, "entries", lambda region=None: [{"region": "IN", "name": "defence", "label": "Defence", "slug": "defence", "aliases": []}])
     assert public_themes.public_address("IN", "Defence") == "stratlab.studio/themes/in/defence"
     assert public_themes.public_address("IN", "Unmapped thing") == "stratlab.studio/themes/in"

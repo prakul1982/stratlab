@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { ALL_GROUPS, ALL_PAGES, NAV, groupPath, placeName } from "../src/lib/nav";
+import { ALL_GROUPS, ALL_PAGES, NAV, groupPath } from "../src/lib/nav";
+import { placeLabel } from "../src/lib/placeTrail";
 
 // Navigation (IA-1): the sidebar is one short list of entries, each a page whose tools are its row of tabs; an entry's page of
 // cards and the old groups' addresses open it; every page has a breadcrumb, "All features" lists every page, and ⌘K finds pages
@@ -245,7 +246,8 @@ test("⌘K finds every page, including by everyday words: MTF and 'borrowed mone
   for (const l of ALL_PAGES) {
     for (const q of [l.page.label, ...(l.page.was ? [l.page.was] : [])]) {
       const box = await ask(q);
-      await expect(box.getByRole("option", { name: new RegExp(`^${esc(placeName(l, true))}`) }).first(), q).toBeVisible();
+      // (changed on purpose, rel104: ui100 makes ⌘K say each part of a place once, "Calendar" not "Calendar › Calendar", via placeLabel)
+      await expect(box.getByRole("option", { name: new RegExp(`^${esc(placeLabel(l, true))}`) }).first(), q).toBeVisible();
     }
   }
   // choosing a page by its everyday word opens it

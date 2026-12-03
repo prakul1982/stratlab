@@ -37,7 +37,7 @@ FEW_BASE = 4                  # a highest or lowest median on this many companie
 COMPARE_MIN = MIN_BASE
 # R31 (the owner's review of the live R30 decks): a layer-vs-layer headline (the value chain's line, findings, questions) needs at least this
 # many companies with the figure in each layer it compares; tables still show every layer and mark (green, red) those of COMPARE_MIN or more
-DIVE_TEXT = 57         # deck99 (the deck96 audit's open items, 27 Nov: dive text 57, deck 96): one issuer's two listings kept once (same_company, Brookfield Renewable), a member of the theme in a map layer of another kind out of that layer's figures as another business than the layer's, never other work (Dominion Energy), the film industry's companies of Media and entertainment only on words of the media; rel98 (fix98 and map98 together, 27 Nov: dive text 56, deck 95, changed on purpose); map98 (a company of the map's own layers whose own first business sentence states another principal business listed as other work); fix98 (production, 27 Nov: EA, QRVO, TMHC, TPH and SPR read for every dive after leaving the SEC's list): a member no longer on its market's current list of companies listed as no longer listed, in no figure, median, total or ranking (theme_listed), a renamed ticker read by its current one (PSKY, now SKYD); deck96 (every live theme deck checked, 26 Nov): a company of a curated industry whose own words don't say the kind the theme takes it for is listed as describing other work (recreational boat makers in Aerospace and defense); e90 (the live R90 alcobev deck): a business demerged into a listed successor leaves the layers, found on the live shape (the successor whose only stored year is the demerging company's latest), an unconfirmed revenue basis marked on every row; e89 (the owner's Alcoholic beverages deck): one size and quality floor (too_small), a revenue basis of excise duty labelled, a business demerged since its year the whole company, drinks words verify spirits makers; e85 (LIVE21A-002/004): US companies judged on the words read again from their annual reports where no stored line could be quoted; the earlier closes counted over every company with a market value, as the public page counts them; e84 (LIVE20A-001/019): a company's words verify its layer by any form of the layer name's words or a product of its kind (WORK_KINDS), the halves of a split layer that layer, a curated theme of two entries at once judged by its work (Gold miners); description-verified only on a line a page shows (quoted_words), kept states of an earlier evidence rule judged again; e83 (LIVE19A-003, LIVE19B-005): a company of AI-picked official industries description-verified only on the theme's own work (work_test); a broken series' growth cleared before the layers copy their rows; e82 (LIVE18A-004/007): P/FFO with its basis in the valuation and on each row; the theme's sector FFO medians of one basis; e82: e81 (LIVE17A-002): every line the dive quotes read from the words a page may quote (theme_base.quotable: never an encyclopedia's sentence, never a fragment the store cut short), the map's line too; e80 (LIVE16A): a theme's market values on its stored page's share count (CrowdStrike after its split, TCS); each layer's placed count on the whole map; e79 (the live R77 decks): a company based abroad out of its layer's figures by itself, never its layer adjacent for its US members (LIVE15A-035); a US piece's shares of revenue read on its row's own revenue (LIVE15A-008); a map line no longer in the company's words not shown (LIVE15A-020); each layer's placed count; the "Other" group said plainly as not ranked; e78 (the live R76 decks): a sector figure that never applies to how a company earns taken off its row (a mortgage REIT's FFO and P/FFO), lines of a concept read with the company's name aside; e77 (the live R76 decks): a company put under a new holding company named as its reporting registrant, from a page stored before it kept one; fix20 (the live R75 decks, LIVE14): an encyclopedia's ranking, a founding clause or a heading never a company's own words; a sub-theme no member fits not shown; an adjacent participant listed in the US but based abroad, or a holding company of other members, said as what it is, never "its principal business is of listed in the US, based abroad"; a US member named as its reporting registrant names itself (Exxon Mobil Corporation) and its page's own name tidied with its symbol (ATI, not "Ati"; no lone "/"); r69e (R69): a sub-theme whose name joins parts takes, for each, the one layer that says it; a year's EBITDA margin worked out to one decimal as the latest one is; r68e (R68): the theme's rules read by the map's own name whatever search reached it (the core-and-adjacent split the same on every path), the split versioned and each company joining or leaving the core members said; r67e (R67): every move the theme's change log serves with the dive said with its company's reason (a member past the figures with the placement's), a layer past the figures renamed no move, a screened-out company's own words quoted; r66e (R66): a dated head count, a rebranding or a listing line never quoted as a company's own words, a stored description of another company never read as its own; r65e (R65): a layer of one official industry its companies' words don't say listed in "Other" with the reason, a coverage fall's why counting the members past the figures' window; r64e (R64): a layer whose name states distributors says its distributors are in its figures by their own words, a stored change-log reason ended on a whole word, a company's quote a whole sentence (LIVE11A-003), a sub-theme filled from the layer it was named for (LIVE11A-005), a margin beyond revenue named on its row (LIVE11A-008), a halves-together ranking figure said so (LIVE11A-009); r63e (R63): kept weekly P/E points of another membership out of the theme's history, a US bank's revenue not on the FTE basis where its page keeps no lines, two listings one of whose words names the other by its symbol kept once; r62 (R62): farm-input makers a theme's core kind with their suppliers adjacent or outside its core business, regulated, merchant, equipment and contracting operating models never ranked together, one company's figures under two symbols with one description kept once, NII / assets beyond half of assets out of every median; r60 (R60): a company's line read by its layer's concept too (theme_base.layer_concepts), layers of one company kept; r59 (R59): the placement's listed_out and the figures' window change which companies a layer's figures and table hold; r582 (R58.2): a connectivity operator whose principal words name its layer's own work (cable) in a layer whose name says none of the kind's words is of the theme's work, not adjacent; r581 (R58.1): a company kept in the theme on its own words against one layer's answer quotes the sentence that says the theme's work; r58 (R58, the owner's review of the live R57.2 decks): non-bank financiers and broadband operators as adjacent participants, a company kept on its own words against one layer's answer in the theme by those words, a parent and its subsidiary filer merged when the filer's titles are all it has stored; r572 (R57.2, the live R57.1 decks): a company in its layer's figures as the map placed it, its own words contradicting nothing ("by_map"); p57 (R56 review): a published member kept through a re-check says so in its place in the theme (theme_record "kept_member"); t56 (R55 review): the placements' taxonomy guard (layers restored, the informative share guarded) and each company the map's check left out with its business-membership reason; v55 (R55 review): a company the map named from another industry whose check gave no answer is in the theme when its principal business, in its own words, fits the theme (membership), else not checked yet, never "own words describe other work" (evidence_state, unchecked_why, data_checks "unchecked"); c54 (R53 review): scope boundaries apart from the core members (SCOPE_KINDS, scope_adjacent), a member with no stored figures listed (no_figures_row), one company under two symbols merged when its stored description names the other (same_company); d53 (R53): one company under two symbols merged (same_company), adjacent participants apart from the core members (BUSINESS_KINDS, adjacent_of), companies spending ahead of their revenue apart from the margin medians (DEVELOPER), an early-stage layer's commercial companies against its own stage's median (stage_check), layer names a line says as the dive shows them (same_names); gl52 (R52): "none_found" and "unfit" reasons, no "read as" for a low-confidence model, one precision in a headline gap, halves ranked as one, the stock-pay rule, theme size by a conglomerate's theme segment; rv51 (R51): a layer's business model only from its own records (named_fit); a company of the theme's industries whose principal business fits it never screened out by its words (membership); gl50 (R50): a chain with no way of earning read shown, not ranked; a parent's listed subsidiary out of totals adding both; the latest quarter most companies report; a clinical-stage layer's commercial companies out of its figures; ex49 (R49): each company left out of a layer's figures with its precise reason (a different revenue model with both models, insufficient evidence with what is missing, the part of a partial one), the capital-intensity proxy labelled and its inputs checked, layers ranked only of one business model the map's words support, which net-above-EBITDA lines are still missing; vr48 (R48): figures reconciled with the year's lines before any is held, the comparison basis (updated on purpose); cl48 (R47): a company listed in its layer as another way of earning is said so in the layer's line, the coverage control (theme_changes.coverage_control); vf46 (R46): each checked figure's source record and statement lines, a net margin above EBITDA reconciled line by line; c1 (R44): each company's place in the theme with its reason ("theme": theme_record) apart from its comparison decision ("comparison"), a layer named by how its companies earn says why it is never ranked; R44.1: a loss in a verification reason printed with the real minus (deck 55, dive text 15, updated on purpose); R44 (lane v1): each unusual figure verified against its own filed figures, not reconciled or invalid (verify_net, figure_states), never dropped by a cutoff alone; the dive's coverage of informative layers; R43.1: the whole-point margins counted among the margins there are ("3 of the 1" on the live Insurance deck); d1: halves of a split layer never ranked, no ranking on a gap under a point, peers named and like for like, every company in a layer or "Other", the not-checked-yet mark; LIVE7A (lane t1): every company at the index's newest close and one price date, own words without encyclopedia leads or a cut word, whole-point margins and gaps printed whole, operating figures of old periods left out and listed once, click-bait headlines left out, "Dividend: Dividend" said once; R40: a layer the split named only by how its companies earn is never ranked ("a group by how they earn, of different businesses"), a market-value half with fewer than 3 companies in its figures undone; LIVE6-007: a company's "what" only when it is its own words about its work (theme_base.own_words); R36: one company under two symbols kept once; R36: a ranking headline says which layers it ranks and why a shown layer beyond it is not ranked; lane m1: each company row keeps its place in its layer's calculations ("calc") and a layer's "n" is taken from them; R35: sub-theme members by their whole description, the peers behind each peer median and their price date; part of a stored dive's key (theme_routes.dive_key): bump when the dive's own sentences change, so a kept dive is made again
+DIVE_TEXT = 59         # rel104 (lane-deck101 and lane-data100 together, 2 Dec: dive text 59, deck 99, each above Release 103's 57/97); deck101 (every live R99 deck read again, 27 Nov: dive text 58, deck 98): layers whose names state different operating models said plainly, a layer name's possessive ("makers'"), a sentence that turns from or adds to one before it no line of a company's own words (theme_base); data100 (company data wrong at the source, 27 Nov: dive text 58, deck 97, changed on purpose): members one SEC registrant (Black Hills renamed Bright Horizon Energy: BKH and HZN) kept once under the SEC's first ticker ("by": "registrant"); a subsidiary filing in a member's combined report linked as its subsidiary and out of totals adding both (filed_in); deck99 (the deck96 audit's open items, 27 Nov: dive text 57, deck 96): one issuer's two listings kept once (same_company, Brookfield Renewable), a member of the theme in a map layer of another kind out of that layer's figures as another business than the layer's, never other work (Dominion Energy), the film industry's companies of Media and entertainment only on words of the media; rel98 (fix98 and map98 together, 27 Nov: dive text 56, deck 95, changed on purpose); map98 (a company of the map's own layers whose own first business sentence states another principal business listed as other work); fix98 (production, 27 Nov: EA, QRVO, TMHC, TPH and SPR read for every dive after leaving the SEC's list): a member no longer on its market's current list of companies listed as no longer listed, in no figure, median, total or ranking (theme_listed), a renamed ticker read by its current one (PSKY, now SKYD); deck96 (every live theme deck checked, 26 Nov): a company of a curated industry whose own words don't say the kind the theme takes it for is listed as describing other work (recreational boat makers in Aerospace and defense); e90 (the live R90 alcobev deck): a business demerged into a listed successor leaves the layers, found on the live shape (the successor whose only stored year is the demerging company's latest), an unconfirmed revenue basis marked on every row; e89 (the owner's Alcoholic beverages deck): one size and quality floor (too_small), a revenue basis of excise duty labelled, a business demerged since its year the whole company, drinks words verify spirits makers; e85 (LIVE21A-002/004): US companies judged on the words read again from their annual reports where no stored line could be quoted; the earlier closes counted over every company with a market value, as the public page counts them; e84 (LIVE20A-001/019): a company's words verify its layer by any form of the layer name's words or a product of its kind (WORK_KINDS), the halves of a split layer that layer, a curated theme of two entries at once judged by its work (Gold miners); description-verified only on a line a page shows (quoted_words), kept states of an earlier evidence rule judged again; e83 (LIVE19A-003, LIVE19B-005): a company of AI-picked official industries description-verified only on the theme's own work (work_test); a broken series' growth cleared before the layers copy their rows; e82 (LIVE18A-004/007): P/FFO with its basis in the valuation and on each row; the theme's sector FFO medians of one basis; e82: e81 (LIVE17A-002): every line the dive quotes read from the words a page may quote (theme_base.quotable: never an encyclopedia's sentence, never a fragment the store cut short), the map's line too; e80 (LIVE16A): a theme's market values on its stored page's share count (CrowdStrike after its split, TCS); each layer's placed count on the whole map; e79 (the live R77 decks): a company based abroad out of its layer's figures by itself, never its layer adjacent for its US members (LIVE15A-035); a US piece's shares of revenue read on its row's own revenue (LIVE15A-008); a map line no longer in the company's words not shown (LIVE15A-020); each layer's placed count; the "Other" group said plainly as not ranked; e78 (the live R76 decks): a sector figure that never applies to how a company earns taken off its row (a mortgage REIT's FFO and P/FFO), lines of a concept read with the company's name aside; e77 (the live R76 decks): a company put under a new holding company named as its reporting registrant, from a page stored before it kept one; fix20 (the live R75 decks, LIVE14): an encyclopedia's ranking, a founding clause or a heading never a company's own words; a sub-theme no member fits not shown; an adjacent participant listed in the US but based abroad, or a holding company of other members, said as what it is, never "its principal business is of listed in the US, based abroad"; a US member named as its reporting registrant names itself (Exxon Mobil Corporation) and its page's own name tidied with its symbol (ATI, not "Ati"; no lone "/"); r69e (R69): a sub-theme whose name joins parts takes, for each, the one layer that says it; a year's EBITDA margin worked out to one decimal as the latest one is; r68e (R68): the theme's rules read by the map's own name whatever search reached it (the core-and-adjacent split the same on every path), the split versioned and each company joining or leaving the core members said; r67e (R67): every move the theme's change log serves with the dive said with its company's reason (a member past the figures with the placement's), a layer past the figures renamed no move, a screened-out company's own words quoted; r66e (R66): a dated head count, a rebranding or a listing line never quoted as a company's own words, a stored description of another company never read as its own; r65e (R65): a layer of one official industry its companies' words don't say listed in "Other" with the reason, a coverage fall's why counting the members past the figures' window; r64e (R64): a layer whose name states distributors says its distributors are in its figures by their own words, a stored change-log reason ended on a whole word, a company's quote a whole sentence (LIVE11A-003), a sub-theme filled from the layer it was named for (LIVE11A-005), a margin beyond revenue named on its row (LIVE11A-008), a halves-together ranking figure said so (LIVE11A-009); r63e (R63): kept weekly P/E points of another membership out of the theme's history, a US bank's revenue not on the FTE basis where its page keeps no lines, two listings one of whose words names the other by its symbol kept once; r62 (R62): farm-input makers a theme's core kind with their suppliers adjacent or outside its core business, regulated, merchant, equipment and contracting operating models never ranked together, one company's figures under two symbols with one description kept once, NII / assets beyond half of assets out of every median; r60 (R60): a company's line read by its layer's concept too (theme_base.layer_concepts), layers of one company kept; r59 (R59): the placement's listed_out and the figures' window change which companies a layer's figures and table hold; r582 (R58.2): a connectivity operator whose principal words name its layer's own work (cable) in a layer whose name says none of the kind's words is of the theme's work, not adjacent; r581 (R58.1): a company kept in the theme on its own words against one layer's answer quotes the sentence that says the theme's work; r58 (R58, the owner's review of the live R57.2 decks): non-bank financiers and broadband operators as adjacent participants, a company kept on its own words against one layer's answer in the theme by those words, a parent and its subsidiary filer merged when the filer's titles are all it has stored; r572 (R57.2, the live R57.1 decks): a company in its layer's figures as the map placed it, its own words contradicting nothing ("by_map"); p57 (R56 review): a published member kept through a re-check says so in its place in the theme (theme_record "kept_member"); t56 (R55 review): the placements' taxonomy guard (layers restored, the informative share guarded) and each company the map's check left out with its business-membership reason; v55 (R55 review): a company the map named from another industry whose check gave no answer is in the theme when its principal business, in its own words, fits the theme (membership), else not checked yet, never "own words describe other work" (evidence_state, unchecked_why, data_checks "unchecked"); c54 (R53 review): scope boundaries apart from the core members (SCOPE_KINDS, scope_adjacent), a member with no stored figures listed (no_figures_row), one company under two symbols merged when its stored description names the other (same_company); d53 (R53): one company under two symbols merged (same_company), adjacent participants apart from the core members (BUSINESS_KINDS, adjacent_of), companies spending ahead of their revenue apart from the margin medians (DEVELOPER), an early-stage layer's commercial companies against its own stage's median (stage_check), layer names a line says as the dive shows them (same_names); gl52 (R52): "none_found" and "unfit" reasons, no "read as" for a low-confidence model, one precision in a headline gap, halves ranked as one, the stock-pay rule, theme size by a conglomerate's theme segment; rv51 (R51): a layer's business model only from its own records (named_fit); a company of the theme's industries whose principal business fits it never screened out by its words (membership); gl50 (R50): a chain with no way of earning read shown, not ranked; a parent's listed subsidiary out of totals adding both; the latest quarter most companies report; a clinical-stage layer's commercial companies out of its figures; ex49 (R49): each company left out of a layer's figures with its precise reason (a different revenue model with both models, insufficient evidence with what is missing, the part of a partial one), the capital-intensity proxy labelled and its inputs checked, layers ranked only of one business model the map's words support, which net-above-EBITDA lines are still missing; vr48 (R48): figures reconciled with the year's lines before any is held, the comparison basis (updated on purpose); cl48 (R47): a company listed in its layer as another way of earning is said so in the layer's line, the coverage control (theme_changes.coverage_control); vf46 (R46): each checked figure's source record and statement lines, a net margin above EBITDA reconciled line by line; c1 (R44): each company's place in the theme with its reason ("theme": theme_record) apart from its comparison decision ("comparison"), a layer named by how its companies earn says why it is never ranked; R44.1: a loss in a verification reason printed with the real minus (deck 55, dive text 15, updated on purpose); R44 (lane v1): each unusual figure verified against its own filed figures, not reconciled or invalid (verify_net, figure_states), never dropped by a cutoff alone; the dive's coverage of informative layers; R43.1: the whole-point margins counted among the margins there are ("3 of the 1" on the live Insurance deck); d1: halves of a split layer never ranked, no ranking on a gap under a point, peers named and like for like, every company in a layer or "Other", the not-checked-yet mark; LIVE7A (lane t1): every company at the index's newest close and one price date, own words without encyclopedia leads or a cut word, whole-point margins and gaps printed whole, operating figures of old periods left out and listed once, click-bait headlines left out, "Dividend: Dividend" said once; R40: a layer the split named only by how its companies earn is never ranked ("a group by how they earn, of different businesses"), a market-value half with fewer than 3 companies in its figures undone; LIVE6-007: a company's "what" only when it is its own words about its work (theme_base.own_words); R36: one company under two symbols kept once; R36: a ranking headline says which layers it ranks and why a shown layer beyond it is not ranked; lane m1: each company row keeps its place in its layer's calculations ("calc") and a layer's "n" is taken from them; R35: sub-theme members by their whole description, the peers behind each peer median and their price date; part of a stored dive's key (theme_routes.dive_key): bump when the dive's own sentences change, so a kept dive is made again
 HEADLINE_MIN = 5
 # R27 (headline eligibility): a comparison is said as a headline only on a figure for at least this share of the companies of each group it
 # compares (a layer, a family); one with less is shown as data, never ranked (the live R26 Semis deck: "RPO growth -3.9%" of 21 of 53)
@@ -1910,34 +1910,50 @@ def chain_table(blocks: list[dict]) -> dict:
 _HALF_NAME = re.compile(r" \((?:larger|smaller)\)$")
 
 
-def _chain_table(blocks: list[dict]) -> dict:
-    """The whole chain in one table: a row per layer, with the layer that has the highest median EBITDA margin and the one with the
-    lowest named. The table's order is the chain's."""
-    rows = []
+def possessive(name: str) -> str:
+    """deck101 (the live R99 Defence deck: "Explosives and missile makers's companies together earn …"): a name's possessive, a name that
+    ends in an s taking the apostrophe alone ("makers'", "Siemens'")."""
+    name = str(name or "")
+    return name + ("'" if name.endswith("s") else "'s")
 
-    def row_of(b):
-        e, n, c = (b["stats"].get(k) for k in ("ebitda", "net", "roce"))
-        return {"layer": b["layer"], "n": b["n"], "listed": b.get("listed") or len(b.get("companies") or []), "revenue": b["revenue"], "ebitda": e["median"] if e else None, "net": n["median"] if n else None,
-                     "roce": c["median"] if c else None, "ebitda_n": e["n"] if e else 0, "official": bool(b.get("official")), "rest": b.get("basis") == "rest",
-                     **{k: (b["stats"].get(k) or {}).get("median") for k in LENDER_KEYS}, "roe_n": (b["stats"].get("roe") or {}).get("n", 0),
-                     **{f"{k}_n": (b["stats"].get(k) or {}).get("n", 0) for k in STAT_KEYS if k not in ("ebitda", "roe")},
-                     **{k: (b["stats"].get(k) or {}).get("median") for k in FAMILY_CHAIN}, **{f"{k}_n": (b["stats"].get(k) or {}).get("n", 0) for k in FAMILY_CHAIN},
-                "model": b.get("model"), "intensity": b.get("intensity"), "basis": period_basis([c for c in b.get("companies") or [] if c.get("status") != "unverified"]),
-                **({"scale": b["scale"]} if b.get("scale") else {}), **({"adjacent": True} if b.get("adjacent") else {}),
-                **({"abroad": True} if isinstance(b.get("adjacent"), dict) and b["adjacent"].get("kind") == FOREIGN_KIND else {}),
-                "aggregate": b.get("aggregate"), **({"ffo_basis": b["ffo_basis"]} if b.get("ffo_basis") else {})}
-    rows = [row_of(b) for b in blocks]
-    # gl52 (R52, the rotating review of Release 51: Cement's "Regional cement makers" and Airlines' "Hotels and resorts", each split into
-    # halves by market value, left those themes with no ranking at all): the two halves of a layer split by market value are one layer, ranked
-    # as one against the others (its companies together); the halves stay in the table as detail, never ranked on their own
-    wholes = []
+
+def chain_row(b: dict) -> dict:
+    """One layer's row of the chain's table (_chain_table): its counts, revenue, medians and their bases, way of earning and period basis."""
+    e, n, c = (b["stats"].get(k) for k in ("ebitda", "net", "roce"))
+    return {"layer": b["layer"], "n": b["n"], "listed": b.get("listed") or len(b.get("companies") or []), "revenue": b["revenue"], "ebitda": e["median"] if e else None, "net": n["median"] if n else None,
+                 "roce": c["median"] if c else None, "ebitda_n": e["n"] if e else 0, "official": bool(b.get("official")), "rest": b.get("basis") == "rest",
+                 **{k: (b["stats"].get(k) or {}).get("median") for k in LENDER_KEYS}, "roe_n": (b["stats"].get("roe") or {}).get("n", 0),
+                 **{f"{k}_n": (b["stats"].get(k) or {}).get("n", 0) for k in STAT_KEYS if k not in ("ebitda", "roe")},
+                 **{k: (b["stats"].get(k) or {}).get("median") for k in FAMILY_CHAIN}, **{f"{k}_n": (b["stats"].get(k) or {}).get("n", 0) for k in FAMILY_CHAIN},
+            "model": b.get("model"), "intensity": b.get("intensity"), "basis": period_basis([c for c in b.get("companies") or [] if c.get("status") != "unverified"]),
+            **({"scale": b["scale"]} if b.get("scale") else {}), **({"adjacent": True} if b.get("adjacent") else {}),
+            **({"abroad": True} if isinstance(b.get("adjacent"), dict) and b["adjacent"].get("kind") == FOREIGN_KIND else {}),
+            "aggregate": b.get("aggregate"), **({"ffo_basis": b["ffo_basis"]} if b.get("ffo_basis") else {})}
+
+
+def halves_rows(blocks: list[dict]) -> list[dict]:
+    """gl52: each layer split into halves by market value as one layer, its two halves' companies together, a row of the chain's table
+    ("halves": True, "of": [the larger half, the smaller half]); only halves of one way of earning are one layer. deck101: the deck's value
+    chain table shows the same row, so a ranking of the whole layer is of a figure the table shows."""
+    out = []
     for b in blocks:
         sib = next((x for x in blocks if b.get("scale") == "larger" and x.get("scale") == "smaller" and x["layer"] == b.get("sibling")), None)
         if sib is not None and model_family_of(b.get("model")) == model_family_of(sib.get("model")):
             both = layer_block(_HALF_NAME.sub("", b["layer"]), [{k: x for k, x in r.items() if k != "calc"} for r in b["companies"] + sib["companies"]],
                                set(b.get("company_wide") or []) | set(sib.get("company_wide") or []))
-            wholes.append({**row_of({**both, "model": b.get("model"), "official": b.get("official"), "basis": b.get("basis"), "adjacent": b.get("adjacent")}),
-                           "halves": True})
+            out.append({**chain_row({**both, "model": b.get("model"), "official": b.get("official"), "basis": b.get("basis"), "adjacent": b.get("adjacent")}),
+                        "halves": True, "of": [b["layer"], sib["layer"]]})
+    return out
+
+
+def _chain_table(blocks: list[dict]) -> dict:
+    """The whole chain in one table: a row per layer, with the layer that has the highest median EBITDA margin and the one with the
+    lowest named. The table's order is the chain's."""
+    rows = [chain_row(b) for b in blocks]
+    # gl52 (R52, the rotating review of Release 51: Cement's "Regional cement makers" and Airlines' "Hotels and resorts", each split into
+    # halves by market value, left those themes with no ranking at all): the two halves of a layer split by market value are one layer, ranked
+    # as one against the others (its companies together); the halves stay in the table as detail, never ranked on their own
+    wholes = halves_rows(blocks)
     # only the map's own layers (an official industry's leftover companies overlap them: "Vehicle assembly" and "Commercial Vehicles"), each
     # with MIN_BASE companies in its median, and only a gap wider than the rounding of whole-point margins, name a highest and a lowest
     # the "Other ..." group (companies that fit none of the map's layers) is never compared (R22)
@@ -1986,9 +2002,7 @@ def _chain_table(blocks: list[dict]) -> dict:
         # most, are described, each with its own figure, never ranked, whatever their capital figures
         whole = whole_points([c for b in blocks for c in b["companies"]])
         each = [f"{r['layer']} {pts(r['ebitda'], whole)}" + (f" ({w[2:]})" if (w := few(r["ebitda_n"], r["n"])) else "") for r in have]
-        line = ("Median EBITDA margin by layer: " + "; ".join(each) + ". Their operating models differ ("
-                + "; ".join(f"{r['layer']}: {operating_words(r['model']) or 'not stated by its name'}" for r in have)
-                + "), so these layers are not ranked.")
+        line = ("Median EBITDA margin by layer: " + "; ".join(each) + ". " + operating_differ(have) + ", so these layers are not ranked.")
         return {"rows": rows, "line": line, "highest": None, "lowest": None, "measure": "ebitda", "compared": [], "gap": None,
                 "not_ranked": [r["layer"] for r in have]}
     have = one_operating(have, lambda r: r["model"])
@@ -2085,7 +2099,7 @@ def _chain_table(blocks: list[dict]) -> dict:
         skew = [r for r in (hi, lo) if r.get("aggregate") is not None and abs(r["ebitda"] - r["aggregate"]) >= SKEW_GAP]
         if skew:
             line += " " + " ".join(
-                f"{r['layer']}'s companies together earn {pts(r['aggregate'])} of their revenue as EBITDA, against its median company's "
+                f"{possessive(r['layer'])} companies together earn {pts(r['aggregate'])} of their revenue as EBITDA, against its median company's "
                 f"{pts(r['ebitda'])}, so its median is set by its {'smaller' if r['aggregate'] > r['ebitda'] else 'larger'} companies."
                 for i, r in enumerate(skew) if r not in skew[:i])
     return {"rows": rows, "line": line, "highest": hi["layer"] if hi else None, "lowest": lo["layer"] if lo else None, "measure": measure,
@@ -2490,6 +2504,20 @@ def one_operating(rows: list, model) -> list:
     if c[0][1] == c[1][1]:
         return []
     return [r for r, o in zip(rows, ops) if o in ("", c[0][0])]
+
+
+def operating_differ(rows: list) -> str:
+    """deck101 (the live R99 Capital goods deck's headline: "Their operating models differ (Cables, transformers and electrical equipment
+    makers: equipment making (stated by the layer's own name); Industrial machinery and engines makers: not stated by its name; …)"): the
+    layers' operating models said plainly, each model once with the layers whose names state it, then those whose names state none."""
+    by: dict = {}
+    for r in rows:
+        by.setdefault(operating_of(r["model"]), []).append(r["layer"])
+    said = [f"{OPERATING_WORDS[o]} ({', '.join(ls)})" for o, ls in by.items() if o in OPERATING_WORDS]
+    none_ = [x for o, ls in by.items() if o not in OPERATING_WORDS for x in ls]
+    return ("Their operating models differ by the layers' names: " + "; ".join(said)
+            + (f"; {'the name of ' + none_[0] + ' states' if len(none_) == 1 else 'the names of ' + ', '.join(none_[:-1]) + ' and ' + none_[-1] + ' state'} none"
+               if none_ else ""))
 
 
 def operating_words(model) -> str:
@@ -3076,6 +3104,31 @@ def parents_of(symbols: list[str], names: dict, src) -> dict:
                 best = (p, pct)
         if best:
             out[sym] = {"parent": best[0], "parent_name": names.get(best[0]) or best[0], "pct": round(best[1], 1), "quarter": qs[-1]}
+    return out
+
+
+def filed_in(rows: dict, facts: dict, lst: dict | None, now_as: dict | None = None) -> dict:
+    """data100: {member: {"parent", "parent_name", "pct": 100.0, "quarter": "", "by": "report"}} for each US member whose stored page says
+    it files its annual report in another registrant's combined report (facts' "filed_with": {"cik", "name"}) when that registrant is a
+    member too, found by its SEC number on the SEC's current list. {} with no list."""
+    from . import theme_listed
+    if not lst or not lst.get("ciks"):
+        return {}
+    by_cik = {}
+    for s in rows:
+        cik = theme_listed.registrant_of((now_as or {}).get(s, s), lst)
+        if cik is not None:
+            by_cik.setdefault(cik, s)
+    out = {}
+    for s in rows:
+        fw = (facts.get(s) or {}).get("filed_with") if isinstance(facts.get(s), dict) else None
+        try:
+            par = by_cik.get(int((fw or {}).get("cik"))) if isinstance(fw, dict) else None
+        except (TypeError, ValueError):
+            par = None
+        if par and par != s:
+            out[s] = {"parent": par, "parent_name": (rows.get(par) or {}).get("name") or fw.get("name") or par, "pct": 100.0, "quarter": "",
+                      "by": "report"}
     return out
 
 
@@ -4725,7 +4778,8 @@ def build(region: str, theme: str, checked: dict, src: Sources) -> dict:
     now_as: dict[str, str] = {}
     for s, c in placed.items():
         f_ = facts.get(s) if isinstance(facts.get(s), dict) else {}
-        t_ = theme_listed.renamed(region, s, [c.get("name"), f_.get("name"), f_.get("registrant")], lst, taken=set(placed))
+        t_ = theme_listed.renamed(region, s, [c.get("name"), f_.get("name"), f_.get("registrant")], lst, taken=set(placed),
+                                  cik=theme_listed.page_cik(f_))           # data100: and by the registrant its stored page names
         if t_:
             now_as[s] = t_
             nf_ = src.facts(t_)
@@ -4831,10 +4885,18 @@ def build(region: str, theme: str, checked: dict, src: Sources) -> dict:
                 rows[s]["adjacent"] = {"kind": FOREIGN_KIND, "theme": "companies based in the US", "where": "filing",
                                        "text": f"files its annual report with the SEC on Form {form}, a foreign issuer's report"}
     # d53 (R53): one company under two symbols with the same filed figures, merged before any median, total or list (same_company)
+    # data100 (the deck audits: Bright Horizon Energy kept under Black Hills "by description"): members the SEC's current list names under one
+    # registrant are one company, merged first and said so ("by": "registrant"), under the ticker the SEC lists first for it
+    reg_dups = theme_listed.same_registrant(region, list(rows), lst, now_as,
+                                            page_ciks={s: theme_listed.page_cik(facts.get(s)) for s in rows if region == "US"})
+    dup_rows = [{"symbol": s, "name": rows[s]["name"], "kept": k, "kept_name": rows[k]["name"], "by": "registrant"} for s, k in sorted(reg_dups.items())]
+    for s in reg_dups:
+        rows.pop(s, None)
     dups = same_company(list(rows.values()), about=src.about)
-    dup_rows = [{"symbol": s, "name": rows[s]["name"], "kept": k, "kept_name": rows[k]["name"],
-                 **({"by": "family"} if same_family(rows[s], rows[k]) else {} if _one_name(rows[s]["name"], rows[k]["name"]) else {"by": "description"})}
-                for s, k in sorted(dups.items())]
+    dup_rows += [{"symbol": s, "name": rows[s]["name"], "kept": k, "kept_name": rows[k]["name"],
+                  **({"by": "family"} if same_family(rows[s], rows[k]) else {} if _one_name(rows[s]["name"], rows[k]["name"]) else {"by": "description"})}
+                 for s, k in sorted(dups.items())]
+    dup_rows.sort(key=lambda x: x["symbol"])
     for s in dups:
         rows.pop(s, None)
 
@@ -4892,6 +4954,10 @@ def build(region: str, theme: str, checked: dict, src: Sources) -> dict:
     market = [m for m in (src.index_rows() or []) if isinstance(m, dict)]
     # gl50: each listed subsidiary of another company of the theme, from the stored shareholding filings (parents_of)
     parents = parents_of(sorted(s for s, r in rows.items() if r.get("status") != "unverified"), names, src)
+    # data100: a US member that files its annual report in another member's combined report (sec.SEC.filed_with: Connecticut Light & Power
+    # in Eversource's) is that member's subsidiary: its own figures are in the parent's consolidated ones, so a total adding both leaves it
+    # out (gl50, consolidated_in; holding_across), as a stored shareholding filing does in India
+    parents.update({s: p for s, p in filed_in(rows, facts, lst, now_as).items() if s not in parents})
     for s, p in parents.items():
         rows[s]["parent"] = p
     holding_across(rows, parents, first, wide, theme)
@@ -5146,7 +5212,8 @@ def build(region: str, theme: str, checked: dict, src: Sources) -> dict:
     # gl50: the parent and listed subsidiary pairs, and whether the parent's stored figures are consolidated (its basis) or the whole company's
     out["parents"] = [{"symbol": s, "name": rows[s]["name"], "parent": p["parent"], "parent_name": rows[p["parent"]]["name"] if p["parent"] in rows else p["parent_name"],
                        "pct": p["pct"], "quarter": p["quarter"], "basis": (rows.get(p["parent"]) or {}).get("basis") or "",
-                       "parent_wide": p["parent"] in wide, "same_layer": layer_of.get(s) == layer_of.get(p["parent"])}
+                       "parent_wide": p["parent"] in wide, "same_layer": layer_of.get(s) == layer_of.get(p["parent"]),
+                       **({"by": p["by"]} if p.get("by") else {})}          # data100: "report", found by a combined annual report (filed_in)
                       for s, p in sorted(parents.items()) if s in layer_of and p["parent"] in layer_of]
     out["sections"]["margin_drivers"] = margin_drivers(out["sections"]["margins"], rows, layer_of)
     out["sections"]["quarter"] = quarter_section(members, out["sections"]["events"].get("results_filed"))
