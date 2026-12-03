@@ -36,7 +36,7 @@ export const FEATURES: Record<PlanId, string[]> = {
     // f4: a theme's workbook counts as its deck of the month; the full change log ("What changed") is Basic (Free sees the latest refresh's summary)
     `${L.basic.deepdives_per_month} company deep dives, ${L.basic.decks_per_month} slide decks and ${L.basic.themes_per_month} new themes a month (a theme's workbook in Excel counts as its deck), ${SHARE_LINKS.basic} public share links, theme change logs and business group figures`,
     "Company pages: every peer and ten years of statements and shareholding, customers and suppliers named in filings, business updates in numbers, named-holder search, IPO offer document summaries and search inside filings and call transcripts",
-    `Scans: ${FORMULA_SCREENS.basic} saved formula screens with formula screen alerts, ${SCREEN_BACKTESTS.per_day.basic} screen backtests a day, monthly or quarterly over ${SCREEN_BACKTESTS.years.basic} years, the Stage 2 scan and every other trend scan, watchlist red flags, Watchlist at a glance, portfolio X-ray, market breadth charts, margin funding history`,
+    `Scans: ${FORMULA_SCREENS.basic} saved formula screens with formula screen alerts, the Stage 2 scan and every other trend scan, watchlist red flags, Watchlist at a glance, portfolio X-ray, market breadth charts, margin funding history`,
     "Money: tax report downloads, every mutual fund and net worth entry, fund capital gains, fund costs in rupees, fund behaviour, dividends with TDS, deposit rates after your own tax, a floating-rate loan check"],
   pro: ["Everything in Basic, plus:", `Unlimited backtests, deep dives and decks, with unlimited share links; up to ${AI_BUILDS_PER_DAY} AI builds a day; filings search over every year of a company's filings, with the results as a CSV`,
     `Paper trade ${L.pro.live_limit} strategies at a time; group tests of up to ${L.pro.group_size}, with faster entries and a spread limit`,
@@ -56,7 +56,7 @@ export const featuresNow = (sample: boolean): Record<PlanId, string[]> =>
 export const EVERYONE = ["Every market, and your own CSV",
   "Price charts: candles, Heikin-Ashi or bars, indicators, drawings kept on your account, and compare",
   "Market Watch on every page: lists across every market we cover, live prices, and charts from 1 minute to 1 month with drawings",
-  "Options builder: charges to open and close, breakevens and the most it can make or lose after them", "Screens (unlimited runs), formula screens with more than 50 ready-made scans, sector rotation and the results calendar",
+  "Options builder: charges to open and close, breakevens and the most it can make or lose after them", "Screens (unlimited runs), formula screens with more than 50 ready-made scans and screen backtests (limits by plan), sector rotation and the results calendar",
   "Every theme already mapped", "Red flags on every company page",
   "Corporate actions, deals and surveillance lists", "Today's market breadth numbers", "Derivatives positioning today: participant OI, FII/DII flows, PCR and the option chain facts",
   "F&O contract changes: stocks entering and leaving F&O, lot sizes and expiry days",
