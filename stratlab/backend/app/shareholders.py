@@ -528,7 +528,7 @@ def _index() -> dict[str, dict]:
                 out[k[len(KEY):]] = {"name": co.get("name") or k[len(KEY):], "q": {q: qs[q] for q in keep}}
     except Exception:
         return {}
-    _cache.set("index", out, 600)
+    _cache.set("index", out, INDEX_TTL)
     return out
 
 
@@ -538,6 +538,10 @@ def quarter_end(day: str) -> bool:
 
 
 COVERAGE_KEY = "holders:coverage"
+POPULAR_KEY = "holders:popular"
+# perf116: the search index is rebuilt from every stored company (19 s live) whenever it expires, and the next visitor waited for it.
+# It only changes when a filing is stored (store() empties the cache then), so it is kept for hours, not 10 minutes (still bounded by _cache)
+INDEX_TTL = 6 * 3600
 _building = threading.Lock()
 
 
@@ -549,6 +553,7 @@ def _build_behind() -> None:
     def work():
         try:
             coverage(wait=True)
+            popular(wait=True)
         finally:
             _building.release()
     threading.Thread(target=work, daemon=True, name="holders-index").start()
@@ -593,7 +598,7 @@ def _all_keys() -> dict[str, dict]:
                 spelt.setdefault(r["key"], {})[r["name"]] = spelt.get(r["key"], {}).get(r["name"], 0) + 1
     for key, k in keys.items():                        # the spelling filed most often names the key ("Corpn" once is not it)
         k["name"] = min(spelt[key].items(), key=lambda kv: (-kv[1], kv[0]))[0]
-    _cache.set("keys", keys, 600)
+    _cache.set("keys", keys, INDEX_TTL)
     return keys
 
 
@@ -630,16 +635,28 @@ def search(query: str) -> list[dict]:
     return groups[:MAX_RESULTS]
 
 
-def popular(limit: int = POPULAR) -> list[dict]:
-    """The public holders named in the most companies, for the page before anything is typed: {"label", "companies"}."""
+def popular(limit: int = POPULAR, wait: bool = True) -> list[dict]:
+    """The public holders named in the most companies, for the page before anything is typed: {"label", "companies"}.
+    perf116: with `wait` off and nothing in memory, the list kept from the last build answers at once and the index is built
+    behind it (the cold build read every company, 19 s on the page's first answer)."""
     hit = _cache.get("popular")
     if hit is not None:
         return hit
+    if not wait:
+        kept = db.json_value(db.get_setting(POPULAR_KEY), [])
+        if kept:
+            _build_behind()
+            return kept[:limit]
     keys = {k: v for k, v in _all_keys().items() if v.get("group") != "promoter"}
     out = [{"label": g["label"], "companies": g["companies"]} for g in _groups(keys)]
     out.sort(key=lambda g: (-g["companies"], g["label"].upper()))
     out = out[:limit]
-    _cache.set("popular", out, 600)
+    _cache.set("popular", out, INDEX_TTL)
+    try:
+        if out and db.json_value(db.get_setting(POPULAR_KEY), []) != out:
+            db.set_setting(POPULAR_KEY, json.dumps(out))
+    except Exception as e:                      # only a head start for the next cold start
+        print("holders popular:", str(e)[:120])
     return out
 
 
@@ -967,7 +984,7 @@ def holder_search(q: str = "", profile=Depends(current_profile)):
         err(400, "short_query", "Type at least three letters of the holder's name.")
     return ok({"q": q, "groups": search(q) if q else [], "coverage": coverage(), "follows": follows(profile["id"]), "note": NOTE,
                # before anything is typed: the holders named in the most companies, one tap each (DF-019)
-               "popular": [] if q else popular()})
+               "popular": [] if q else popular(wait=False)})
 
 
 class HoldingsReq(BaseModel):
