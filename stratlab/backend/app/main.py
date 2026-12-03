@@ -7368,6 +7368,11 @@ def holiday_pass() -> bool | None:
     try:
         if not leader.leading():      # another container leads: it runs this pass
             return None
+        try:                          # fill107: the owner's auto-run of "Fill the site" (off by default), on its day; no loop of its own
+            from . import ai_fill
+            ai_fill.auto_tick()
+        except Exception as e:
+            print("fill auto-run check failed:", str(e)[:160])
         for fetch, market in ((lambda: filings_feed.holidays(named=True), "IN"), (lambda: filings_feed.holidays("CD", named=True), "CDS")):
             failed |= bool(trading_calendar.refresh_from_exchange(fetch, market).get("error"))
     except Exception as e:

@@ -78,3 +78,61 @@ def ai_block(req: BlockReq, profile=Depends(admin.admin_profile)):
     """Never use this model (or allow it again). A block keeps who made it and when."""
     AI.block(_provider(req.provider), req.model.strip(), req.blocked, profile.get("email"))
     return AI.admin_view()
+
+
+# ---------- fill107: the Console's credit per Claude key, and the one-time "Fill the site with AI" run ----------
+class CreditReq(BaseModel):
+    slot: int = Field(..., ge=1, le=2)
+    left_usd: float | None = Field(None, ge=0, le=100000)
+    renews_at: float | None = Field(None, ge=0)         # a timestamp (seconds): when the Console's credit renews; None: not entered
+
+
+class FillStartReq(BaseModel):
+    cap_usd: float | None = Field(None, gt=0, le=100000)
+    reads: int | None = Field(None, ge=0, le=3000)
+
+
+class FillAutoReq(BaseModel):
+    on: bool
+    days: int | None = Field(None, ge=1, le=14)
+
+
+@router.post("/credit")
+def ai_credit(req: CreditReq, _=Depends(admin.admin_profile)):
+    """What the Anthropic Console says is left of a key's credit and when it renews (both empty: forget them). This app's spend with the
+    key from now on is taken off it; at the renewal it goes back to $100 and the next renewal is a month on; the key that renews first is
+    asked first."""
+    from . import ai_spend
+    ai_spend.set_credit(req.slot, req.left_usd, req.renews_at)
+    return AI.admin_view()
+
+
+@router.get("/fill")
+def ai_fill_view(_=Depends(admin.admin_profile)):
+    from . import ai_fill
+    return ai_fill.view()
+
+
+@router.post("/fill/start")
+def ai_fill_start(req: FillStartReq, profile=Depends(admin.admin_profile)):
+    """Start the one-time run in the background (company reads, theme intros, weekly drafts), spending Claude's credit up to the cap."""
+    from . import ai_fill
+    try:
+        return ai_fill.start(req.cap_usd, req.reads, by=profile.get("email") or "admin")
+    except ValueError as e:
+        err(409, "fill_not_started", str(e))
+
+
+@router.post("/fill/stop")
+def ai_fill_stop(_=Depends(admin.admin_profile)):
+    from . import ai_fill
+    return ai_fill.stop()
+
+
+@router.post("/fill/auto")
+def ai_fill_auto(req: FillAutoReq, _=Depends(admin.admin_profile)):
+    """Turn the auto-run on or off: the daily job starts the run `days` before each renewal of a key's credit (before the month's end
+    when no renewal is entered)."""
+    from . import ai_fill
+    ai_fill.set_auto(req.on, req.days)
+    return ai_fill.view()
