@@ -5,6 +5,7 @@ from datetime import datetime
 import numpy as np
 import pandas as pd
 from . import costs as C
+from . import hold as hold_math
 from .indicators import compute_full, ref_name, OSCILLATORS
 
 OP_NAME = {"xa": "crosses above", "xb": "crosses below", "gt": "is above", "lt": "is below", "eq": "is"}
@@ -657,10 +658,12 @@ def simulate(bars: list[dict], strategy, start: int, end: int | None = None, lot
     equity = [strategy.risk.capital]
     # where each trade sits in `equity`: [index before its entry, index of its exit (None while open), entry bar]
     eng.spans = []
+    eng.held_value = []            # the position's value at each candle, for the exposure-matched buy and hold (bt114)
     for i in range(start + 1, end):
         was, closed = eng.qty > 0, len(eng.trades)
         eng.step(bars, ctx, i)
         equity.append(max(eng.equity(bars[i]["c"]), 0.0))
+        eng.held_value.append(abs(eng.qty) * bars[i]["c"])
         j = len(equity) - 1
         if was and len(eng.trades) > closed:
             eng.spans[-1][1] = j
@@ -671,7 +674,9 @@ def simulate(bars: list[dict], strategy, start: int, end: int | None = None, lot
     return eng, equity
 
 
-def backtest(bars: list[dict], strategy, start: int, lot: float = 1, cost_kind: str = "flat") -> dict:
+def backtest(bars: list[dict], strategy, start: int, lot: float = 1, cost_kind: str = "flat", dividends: list | None = None) -> dict:
+    """`dividends`: the instrument's stored cash dividends as [(ex-date, per share)], or None when none are stored: buy and hold
+    then counts the price alone (bt114)."""
     tf = strategy.tf
     ctx = Ctx(bars, intraday=tf != "1d", base_min=TF_MIN[tf])
     eng, equity = simulate(bars, strategy, start, lot=lot, cost_kind=cost_kind, ctx=ctx)
@@ -682,7 +687,11 @@ def backtest(bars: list[dict], strategy, start: int, lot: float = 1, cost_kind: 
         open_trade = open_position(eng, bars[-1]["c"])
     st = stats(equity, eng.trades, cap, PER_YEAR[tf], span_years(bars[start]["t"], bars[-1]["t"]))
     first = view[0]["c"]
-    bh = [cap * b["c"] / first for b in view]
+    cum = hold_math.cumulative(view, dividends)
+    bh = [cap * (b["c"] + c) / first for b, c in zip(view, cum)]            # with the dividends stored, as cash
+    bh_ret = ((view[-1]["c"] + cum[-1]) / first - 1) * 100
+    expo = hold_math.exposure(eng.held_value, equity[1:])
+    matched = [cap * (1 + expo * (v / cap - 1)) for v in bh]               # the same average share of the account invested
     # period returns
     ts = ctx.df.t.iloc[start:].reset_index(drop=True)
     periods, cur, s_eq = [], None, equity[0]
@@ -720,8 +729,11 @@ def backtest(bars: list[dict], strategy, start: int, lot: float = 1, cost_kind: 
         # each trade's day-by-day changes in account value, for the bad-luck drawdown check
         "_paths": [np.diff(np.asarray(equity[a:(len(equity) - 1 if b is None else b) + 1], dtype=float)) for a, b, _ in eng.spans],
         "bars": [{"t": b["t"], "o": b["o"], "h": b["h"], "l": b["l"], "c": b["c"]} for b in view],
-        "equity": clean(equity), "buy_hold": clean(bh), "drawdown": clean(st.pop("dd")),
-        "stats": {**st, "buy_hold_ret": (view[-1]["c"] / first - 1) * 100, "skipped_size": eng.skipped_size,
+        "_hold_cum": cum,
+        "equity": clean(equity), "buy_hold": clean(bh), "buy_hold_matched": clean(matched), "drawdown": clean(st.pop("dd")),
+        "stats": {**st, "buy_hold_ret": bh_ret, "buy_hold_price_ret": (view[-1]["c"] / first - 1) * 100,
+                  "dividends_pct": cum[-1] / first * 100, "dividends": "not_stored" if dividends is None else "added" if cum[-1] > 0 else "none_in_window",
+                  "exposure": expo * 100, "buy_hold_matched_ret": expo * bh_ret, "skipped_size": eng.skipped_size,
                   "emptied_on": eng.emptied_on},
         "trades": eng.trades, "open_trade": open_trade, "events": eng.events,
         "overlays": overlays, "oscillators": osc, "periods": periods[-60:],

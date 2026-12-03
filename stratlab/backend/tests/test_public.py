@@ -83,7 +83,7 @@ def test_snapshot_keeps_only_the_stats_the_page_shows(api, store):
     nb = api.post("/notebooks", json={"name": "x", "strategy": EMA, "instrument": "CRYPTO:BTC-USD"}).json()
     api.post(f"/notebooks/{nb['id']}/experiments", json={"days": 400})
     token = api.post(f"/notebooks/{nb['id']}/experiments/1/share", json={}).json()["token"]
-    assert set(api.get(f"/public/v/{token}").json()["stats"]) == {"ret", "buy_hold_ret", "mdd", "n"}      # no pnl (it shows the capital)
+    assert set(api.get(f"/public/v/{token}").json()["stats"]) == {"ret", "buy_hold_ret", "buy_hold_matched_ret", "exposure", "dividends", "mdd", "n"}      # (changed on purpose, bt114 026) no pnl (it shows the capital)
 
 
 def test_a_group_snapshot_has_no_member_amounts():
@@ -139,5 +139,5 @@ def test_a_link_shared_before_shows_only_the_stats_the_page_shows(api, store):
               "group": {"name": "g", "max_open": 2, "members": [{"symbol": "A", "trades": 3, "pnl": 500, "avg": 9, "win": 50, "buy_hold": 1}]}}
     store["share:abcdef12"] = json.dumps(legacy)
     snap = api.get("/public/v/abcdef12").json()
-    assert set(snap["stats"]) == {"ret", "buy_hold_ret", "mdd", "n"}          # pnl / ret would give the capital
+    assert set(snap["stats"]) == {"ret", "buy_hold_ret", "buy_hold_matched_ret", "exposure", "dividends", "mdd", "n"}          # pnl / ret would give the capital (changed on purpose, bt114 026: the matched hold line, exposure and dividends are shown too)
     assert snap["group"]["members"] == [{"symbol": "A", "trades": 3, "win": 50, "buy_hold": 1}]

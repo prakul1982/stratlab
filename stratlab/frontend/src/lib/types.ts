@@ -58,13 +58,17 @@ export interface Verdict {
 export interface Stats {
   ret: number; pnl: number; cagr: number | null; mdd: number; sharpe: number; n: number; win: number;
   pf: number | null; avg: number; buy_hold_ret: number;
+  // bt114: buy and hold with the dividends stored added (cash, not reinvested), on prices alone, and the line matched to the share of
+  // the account the strategy had invested on average; `dividends` says whether any were added
+  buy_hold_price_ret?: number; dividends_pct?: number; dividends?: "added" | "none_in_window" | "not_stored";
+  exposure?: number; buy_hold_matched_ret?: number;
   skipped_size?: number;     // entry signals skipped because one share or lot cost more than the budget
   emptied_on?: string | null; // the day the account reached zero (R13S-001): nothing traded after it, the loss stops at -100%
   shown_ret?: number;        // a run saved before accounts stopped at zero: the return it was stored with (R18-008)
 }
 export interface Costs {
   gross_pnl: number; total: number; items: { label: string; amount: number }[]; net_pnl: number;
-  tax: { amount: number | null; note: string }; kept: number;
+  tax: { amount: number | null; note: string; steps?: string[] }; kept: number;
 }
 export interface Trade {
   entry_t: string; exit_t: string | null; entry: number; exit: number; qty: number; pnl: number;
@@ -86,7 +90,7 @@ export interface Experiment {
   omitted_pnl?: number;              // ...and their P&L
   v: number; label: string; created_at: string; strategy: Strategy; instrument: Instrument; days: number; tf: Tf;
   candles: number; range: { from: string; to: string }; stats: Stats; costs: Costs; verdict: Verdict;
-  series: { t: string[]; close: number[]; equity: (number | null)[]; buy_hold: (number | null)[];
+  series: { t: string[]; close: number[]; equity: (number | null)[]; buy_hold: (number | null)[]; buy_hold_matched?: (number | null)[];
     overlays: Record<string, (number | null)[]>; split: number | null };
   trades: Trade[];
   basket?: Basket;

@@ -11,6 +11,7 @@ import math
 from datetime import datetime
 
 from . import costs as C
+from . import hold as hold_math
 from .core import PER_YEAR, TF_MIN, Ctx, Engine, clean, open_position, span_years, stats, write_off
 
 
@@ -71,7 +72,7 @@ def run(datasets: list[dict], strategy, max_open: int, t_from: str | None = None
         b["eng"].funds = funds
         b["eng"].slots = max_open
 
-    equity, hold, times = [], [], []
+    equity, hold, times, held = [], [], [], []
     episodes: list[list] = []        # stretches with any position open: [index before, last index] in [capital, *equity]
     day, most_open = None, 0
     for k in timeline:
@@ -121,6 +122,7 @@ def run(datasets: list[dict], strategy, max_open: int, t_from: str | None = None
         n_all = len(books) or 1
         hold.append(cap_total / n_all * sum(b["bars"][b["last"]]["c"] / b["bars"][b["first"]]["c"] if b["first"] is not None else 1.0
                                             for b in books))
+        held.append(sum(abs(b["eng"].qty) * b["bars"][b["last"]]["c"] for b in books if b["eng"].qty > 0 and b["last"] is not None))
         times.append(k.isoformat())
 
     trades = sorted(({**t, "symbol": b["inst"].get("symbol")} for b in books for t in b["eng"].trades), key=lambda t: t["exit_t"])
@@ -131,7 +133,9 @@ def run(datasets: list[dict], strategy, max_open: int, t_from: str | None = None
             px = b["bars"][b["last"]]["c"]
             open_trades.append({"symbol": b["inst"].get("symbol"), **open_position(e, px)})
     if not equity:
-        equity, hold, times = [cap_total], [cap_total], []
+        equity, hold, times, held = [cap_total], [cap_total], [], [0.0]
+    expo = hold_math.exposure(held, equity)                  # the share of the pot invested, on average (bt114)
+    bh_ret = (hold[-1] / cap_total - 1) * 100
     st = stats(equity, trades, cap_total, PER_YEAR[strategy.tf], span_years(times[0], times[-1]) if times else None)
     items: dict[str, float] = {}
     for b in books:
@@ -154,8 +158,8 @@ def run(datasets: list[dict], strategy, max_open: int, t_from: str | None = None
                         "buy_hold": round((b["bars"][b["last"]]["c"] / b["bars"][b["first"]]["c"] - 1) * 100, 2) if b["first"] is not None else None})
     members.sort(key=lambda m: -m["pnl"])
     return {
-        "times": times, "equity": clean(equity), "buy_hold": clean(hold), "drawdown": clean(st.pop("dd")),
-        "stats": {**st, "buy_hold_ret": (hold[-1] / cap_total - 1) * 100,
+        "times": times, "equity": clean(equity), "buy_hold": clean(hold), "buy_hold_matched": clean([cap_total * (1 + expo * (h / cap_total - 1)) for h in hold]), "drawdown": clean(st.pop("dd")),
+        "stats": {**st, "buy_hold_ret": bh_ret, "exposure": expo * 100, "buy_hold_matched_ret": expo * bh_ret, "dividends": "not_stored",
                   "emptied_on": state["emptied_on"] or next((b["eng"].emptied_on for b in books if b["eng"].emptied_on), None)},
         "trades": trades, "open_trades": open_trades, "members": members,
         "costs": {"gross_pnl": round(net + paid, 2), "total": round(paid, 2), "items": C.breakdown(items),

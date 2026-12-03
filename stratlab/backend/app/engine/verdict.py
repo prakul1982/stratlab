@@ -60,12 +60,14 @@ MIN_UNSEEN_TRADES = 5
 
 
 def unseen_check(trades: list[dict], open_trades: list[dict], capital: float, built: list[bool], spans: list[bool],
-                 labels: tuple[str, str, str, str], split_index: int, who: str = "It") -> dict:
+                 labels: tuple[str, str, str, str], split_index: int, who: str = "It", hold: float | None = None) -> dict:
     """The unseen-data check from the run's own trades: each trade counts with the part it was opened in (a trade
     opened before the split and closed after it counts with the built part), so the two parts' trades add up to the
     whole test and each part's return is the sum of its trades' P&L after costs, as a % of the starting capital. A
     trade still open at the end counts with its part at its value on the last close. `built` and `spans` hold one flag
-    per trade, closed trades first, then the open ones."""
+    per trade, closed trades first, then the open ones. `hold`: buying and holding's return over the unseen part (dividends
+    stored included); when given, the check passes on the excess over it, not on a profit above zero (bt114, report 026: Tata
+    Steel at −29.6 points behind buy and hold passed "kept making money")."""
     every = [*trades, *open_trades]
     n_closed = len(trades)
     part = lambda b: [t for t, x in zip(every, built) if x == b]       # noqa: E731
@@ -77,7 +79,7 @@ def unseen_check(trades: list[dict], open_trades: list[dict], capital: float, bu
     data = {"built_ret": r1, "unseen_ret": r2, "built_trades": closed_in(True), "unseen_trades": closed_in(False),
             "open_built": open_in.count("built"), "open_unseen": open_in.count("unseen"), "spanning": sum(spans),
             "built_from": labels[0], "built_to": labels[1], "unseen_from": labels[2], "unseen_to": labels[3],
-            "split_index": split_index}
+            "split_index": split_index, "hold": hold, "excess": None if hold is None else r2 - hold}
     # the minimum counts closed trades, as `unseen_trades` does: a trade still open isn't a result yet (rev10a)
     n, held = data["unseen_trades"], data["open_unseen"]
     if not u_tr:
@@ -88,6 +90,17 @@ def unseen_check(trades: list[dict], open_trades: list[dict], capital: float, bu
                 f"Only {n} trade{'s' if n != 1 else ''} {'closed' if held else 'happened'} in the unseen part{still}")
         status, detail = "warn", (f"{head}, {'+' if r2 >= 0 else '−'}{abs(r2):.1f}% in all: "
                                   f"too few to tell, as one or two trades decide the result. It needs at least {MIN_UNSEEN_TRADES} closed.")
+    elif hold is not None:
+        sign = lambda v: f"{'+' if v >= 0 else '−'}{abs(v):.1f}%"          # noqa: E731
+        both = f"{sign(r2)} against {sign(hold)} for buying and holding"
+        if r2 > hold:
+            status = "pass"
+            detail = (f"{who} beat buying and holding on the unseen part of the period: {both}." if r2 > 0 else
+                      f"{who} lost money on the unseen part of the period, but less than buying and holding: {both}.")
+        else:
+            status = "fail"
+            detail = (f"{who} trailed buying and holding on the part of the period it hadn't seen: {both}." if r2 > 0 else
+                      f"{who} lost money on the part of the period it hadn't seen: {both}.")
     elif r2 > 0:
         # "the unseen part": the rules were set before the test, so "tuned" would claim a fitting that fixed rules never had (DA-024)
         status, detail = "pass", ("It kept making money on the unseen part of the period." if who == "It"
@@ -95,6 +108,15 @@ def unseen_check(trades: list[dict], open_trades: list[dict], capital: float, bu
     else:
         status, detail = "fail", f"{who} lost money on the part of the period it hadn't seen."
     return {"id": "unseen", "title": "Unseen data", "status": status, "detail": detail, "data": data}
+
+
+def unseen_hold(bars, base: dict, start: int) -> float:
+    """Buying and holding over the unseen part of one instrument's test, dividends stored included."""
+    from .hold import span_return
+    split = base["_split"]
+    view = bars[start:]
+    cum = base.get("_hold_cum") or [0.0] * len(view)
+    return span_return(view, cum, max(0, min(split - start, len(view) - 1)), len(view) - 1)
 
 
 def check_unseen(bars, base: dict, start: int, capital: float) -> dict:
@@ -105,7 +127,7 @@ def check_unseen(bars, base: dict, start: int, capital: float) -> dict:
     return unseen_check(base["trades"], [base["open_trade"]] if base.get("open_trade") else [], capital, built,
                         [bool(t.get("spans_split")) for t in every],
                         (_year_label(bars, start), _year_label(bars, split), _year_label(bars, split), _year_label(bars, len(bars) - 1)),
-                        split - start)
+                        split - start, hold=unseen_hold(bars, base, start))
 
 
 def _market_cut(c) -> tuple[str, float] | None:
@@ -174,8 +196,10 @@ def _with(strategy, subs: dict[tuple, float]):
     return s
 
 
-def check_nearby(bars, strategy, start, lot, kind, ctx, traded: bool | None = None) -> dict:
-    """`traded`: whether the exact settings made any trade (False: none at all, so there's nothing to compare)."""
+def check_nearby(bars, strategy, start, lot, kind, ctx, traded: bool | None = None, hold: float | None = None) -> dict:
+    """`traded`: whether the exact settings made any trade (False: none at all, so there's nothing to compare). `hold`: buying and
+    holding's return over the same test (dividends stored included); when given, a setting counts when it beat that, not when it
+    made money (bt114, report 026)."""
     keys = _param_keys(strategy)
     if not keys:
         return {"id": "nearby", "title": "Nearby settings", "status": "skip",
@@ -185,7 +209,7 @@ def check_nearby(bars, strategy, start, lot, kind, ctx, traded: bool | None = No
     rows_key = keys[1] if len(keys) > 1 else None
     cols = _values(cols_key)
     rows = _values(rows_key) if rows_key else [None]
-    grid, profitable, total, yours = [], 0, 0, [0, 0]
+    grid, profitable, beat, total, yours = [], 0, 0, 0, [0, 0]
     for ri, rv in enumerate(rows):
         row = []
         for ci, cv in enumerate(cols):
@@ -196,21 +220,30 @@ def check_nearby(bars, strategy, start, lot, kind, ctx, traded: bool | None = No
             r = _ret(eq, cap)
             row.append(round(r, 2))
             profitable += r > 0
+            beat += hold is not None and r > hold
             total += 1
             if cv == cols_key[1] and (rv is None or rv == rows_key[1]):
                 yours = [ri, ci]
         grid.append(row)
-    share = profitable / total
+    won = profitable if hold is None else beat
+    share = won / total
     status = "pass" if share >= 0.6 else "warn" if share >= 0.4 else "fail"
-    detail = {"pass": f"{profitable} of {total} settings near yours made money too.",
-              "warn": f"{profitable} of {total} settings near yours made money: the result changes a lot with the exact numbers.",
-              "fail": f"{profitable} of {total} settings near yours made money; most lost money."}[status]
+    if hold is None:
+        detail = {"pass": f"{profitable} of {total} settings near yours made money too.",
+                  "warn": f"{profitable} of {total} settings near yours made money: the result changes a lot with the exact numbers.",
+                  "fail": f"{profitable} of {total} settings near yours made money; most lost money."}[status]
+    else:
+        hs = f"{'+' if hold >= 0 else '−'}{abs(hold):.1f}%"
+        detail = {"pass": f"{beat} of {total} settings near yours beat buying and holding ({hs}) over the same period too.",
+                  "warn": f"{beat} of {total} settings near yours beat buying and holding ({hs}): the result changes a lot with the exact numbers.",
+                  "fail": f"{beat} of {total} settings near yours beat buying and holding ({hs}); most trailed it."}[status]
     if traded is False:
         # no trade with the exact settings: nothing to compare the neighbours with (R11C-006: "Failed ... Your exact
         # numbers look like a lucky fit" on a test with no trades)
         status = "skip"
         detail = (f"Your settings made no trades in this period, so there is no result of yours to compare. "
-                  f"{profitable} of {total} settings near yours made money.")
+                  + (f"{profitable} of {total} settings near yours made money." if hold is None
+                     else f"{beat} of {total} settings near yours beat buying and holding."))
 
     def label(key):
         if key[0] in MARKET:
@@ -219,7 +252,7 @@ def check_nearby(bars, strategy, start, lot, kind, ctx, traded: bool | None = No
 
     data = {"grid": grid, "cols": cols, "rows": rows if rows_key else [], "col_label": label(cols_key),
             "row_label": label(rows_key) if rows_key else None, "yours": yours,
-            "profitable": profitable, "total": total}
+            "profitable": profitable, "total": total, "hold": hold, "beat": beat if hold is not None else None}
     return {"id": "nearby", "title": "Nearby settings", "status": status, "detail": detail, "data": data}
 
 
@@ -381,7 +414,8 @@ def evaluate(bars: list[dict], strategy, start: int, base: dict, lot: float = 1,
     trades = base["trades"]
     checks = [
         check_unseen(bars, base, start, strategy.risk.capital),
-        check_nearby(bars, strategy, start, lot, cost_kind, ctx, bool(trades or base.get("open_trade"))),
+        check_nearby(bars, strategy, start, lot, cost_kind, ctx, bool(trades or base.get("open_trade")),
+                     base["stats"].get("buy_hold_ret")),
         check_shuffle(trades, strategy.risk.capital, paths=base.get("_paths")),
         check_sample(len(trades)),
     ]
@@ -424,7 +458,9 @@ def fact_label(verdict: str, checks: list[dict], n: int, none: bool = False, ope
     if verdict == "luck":
         by = {c["id"]: c.get("status") for c in checks}
         if by.get("unseen") == "fail":
-            return "Lost money on the unseen part of the period"
+            u = next((c.get("data") for c in checks if c.get("id") == "unseen"), None) or {}
+            return ("Trailed buy and hold on the unseen part of the period" if u.get("hold") is not None
+                    else "Lost money on the unseen part of the period")
         if by.get("nearby") == "fail":
             return "Failed the nearby-settings check"
     if not run:
@@ -607,6 +643,8 @@ def decide(checks: list[dict], n: int, ret: float, strategy, days: int, max_days
     over the same period: the summary always states how the two compare. `open_n`: trades still open at the end. `years`:
     the test's length (the requested days when not given), for the yearly rates the summary gives."""
     by = {c["id"]: c["status"] for c in checks}
+    # the checks of a run since bt114 are about the return above buying and holding (their data carries `hold`); an older one's, about a profit
+    vs = {c["id"]: isinstance(c.get("data"), dict) and c["data"].get("hold") is not None for c in checks}
     none = n == 0 and abs(ret) < 1e-9          # not one trade, not even one still open: nothing happened to judge
     if none:
         verdict = "not_enough"
@@ -630,18 +668,22 @@ def decide(checks: list[dict], n: int, ret: float, strategy, days: int, max_days
         verdict = "luck"
         bits = []
         if by["unseen"] == "fail":
-            bits.append("it lost money on the unseen part of the period")
+            bits.append("it trailed buying and holding on the unseen part of the period" if vs["unseen"]
+                        else "it lost money on the unseen part of the period")
         if by["nearby"] == "fail":
-            bits.append("most settings near yours lost money")
+            bits.append("most settings near yours trailed buying and holding" if vs["nearby"] else "most settings near yours lost money")
         summary = "It made money overall, but " + " and ".join(bits) + "."
     elif by["unseen"] == "pass" and by["nearby"] in ("pass", "skip") and by["shuffle"] != "fail":
         verdict = "edge"
         # only what the checks showed: a nearby-settings check that wasn't run (a group of stocks) proves nothing about
         # the settings (R6V-005)
-        summary = ("It made money after costs, kept making money on unseen data, and settings near yours made money too."
+        beat = vs["unseen"] and by["nearby"] in ("pass", "skip")
+        summary = (("It made money after costs, beat buying and holding on the unseen part, and settings near yours beat it too."
+                    if beat else "It made money after costs, kept making money on unseen data, and settings near yours made money too.")
                    if by["nearby"] == "pass" else
-                   "It made money after costs and kept making money on unseen data. The nearby-settings check wasn't "
-                   "run, so this doesn't show whether the result depends on the exact settings.")
+                   ("It made money after costs and beat buying and holding on the unseen part." if beat
+                    else "It made money after costs and kept making money on unseen data.")
+                   + " The nearby-settings check wasn't run, so this doesn't show whether the result depends on the exact settings.")
         if by["shuffle"] == "warn":
             summary += " With the trades in a worse order, the worst fall was much deeper."
     else:
@@ -686,8 +728,11 @@ def evaluate_portfolio(run, base: dict, strategy, days: int, max_days: int) -> d
         every = [*base["trades"], *opened]
         built = [_when(t["entry_t"]) < split for t in every]
         spans = [b and (t.get("exit_t") is None or _when(t["exit_t"]) >= split) for t, b in zip(every, built)]
+        series = base.get("buy_hold") or []
+        # equal-weight buy and hold over the unseen part: the group's own line, prices only (no dividends are added to a group's)
+        held = (series[-1] / series[k] - 1) * 100 if len(series) == len(times) and series[k] and series[-1] is not None else None
         checks.append(unseen_check(base["trades"], opened, cap, built, spans,
-                                   (times[0][:4], times[k][:4], times[k][:4], times[-1][:4]), k, who="The portfolio"))
+                                   (times[0][:4], times[k][:4], times[k][:4], times[-1][:4]), k, who="The portfolio", hold=held))
     else:
         checks.append({"id": "unseen", "title": "Unseen data", "status": "skip", "detail": "Too short a period to split.", "data": None})
     checks.append({"id": "nearby", "title": "Nearby settings", "status": "skip",
