@@ -2685,10 +2685,17 @@ def size_section(rows: list[dict], wide=(), segs=None, words_of=None) -> dict:
             **({"whole_listed": whole} if whole else {})}
 
 
+AGG_COVER = 70         # deck105 (LIVE20A-002): an aggregate growth over fewer than this share of the theme's revenue is not shown
+
+
 def aggregate_growth(rows: list[dict]) -> dict:
-    """Revenue and profit growth of the theme's companies together over one and three years (the companies that report both ends),
-    and the median of the companies' own one, three and five-year rates."""
+    """Revenue and profit growth of the theme's companies together over one and three years: each company's own latest financial year against
+    the year before it (or three before), so a company whose year ends in March, June or September counts with the December ones; the
+    companies that report both ends. deck105 (LIVE20A-002: US Semis "+8.3% growth, 33 cos" without NVDA, MU, AVGO and QCOM, whose years end
+    off December; A&D 27 of 54, Software 45 of 93): the aggregate carries its coverage (the share of the theme's latest revenue of the
+    companies in it, "cover") and is left out when that is under AGG_COVER; and the median of the companies' own one, three and five-year rates."""
     out = {"aggregate": {}, "median": {}}
+    total_rev = sum(num(r["years"][-1].get("sales")) or 0 for r in rows if r.get("years") and (num(r["years"][-1].get("sales")) or 0) > 0)
     for key, label in (("sales", "revenue"), ("profit", "profit")):
         for back, tag in ((1, "1y"), (3, "3y")):
             pairs = []
@@ -2697,13 +2704,15 @@ def aggregate_growth(rows: list[dict]) -> dict:
                 if len(ys) > back and all(_next_year(ys[-1 - back + i]["year"], ys[-back + i]["year"]) for i in range(back)):
                     a, b = num(ys[-1 - back][key]), num(ys[-1][key])
                     if a and b and a > 0 and b > 0:
-                        pairs.append((a, b, ys[-1]["year"]))
-            if pairs:
-                year = Counter(p[2] for p in pairs).most_common(1)[0][0]          # the companies whose newest year is the usual one
-                pairs = [p for p in pairs if p[2] == year]
+                        pairs.append((a, b, ys[-1]["year"], num(ys[-1].get("sales")) or 0))
             if len(pairs) >= 2:
                 a, b = sum(p[0] for p in pairs), sum(p[1] for p in pairs)
-                out["aggregate"][f"{label}_{tag}"] = {"value": round(((b / a) ** (1 / back) - 1) * 100, 1), "n": len(pairs), "year": year}
+                cover = round(sum(p[3] for p in pairs) / total_rev * 100) if total_rev else 100
+                if cover < AGG_COVER:
+                    continue
+                year = Counter(p[2] for p in pairs).most_common(1)[0][0]
+                out["aggregate"][f"{label}_{tag}"] = {"value": round(((b / a) ** (1 / back) - 1) * 100, 1), "n": len(pairs), "year": year, "cover": cover,
+                                                      "of": len(rows)}
         for tag in ("1y", "3y", "5y"):
             s = stat(r.get(f"{key}_{tag}") for r in rows)
             if s:

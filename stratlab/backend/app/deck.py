@@ -7841,7 +7841,7 @@ def theme_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
                 return companies_cell(r["n"], r.get("listed"))
             if k == "revenue":
                 return amt(r.get("revenue"))
-            got = _medn(None, r["n"], fmt_.get(k, _pc), n=r.get(f"{k}_n"), value=r.get(k))
+            got = _medn(None, r["n"], fmt_.get(k) or metric_fmt(k), n=r.get(f"{k}_n"), value=r.get(k))
             # e82 (LIVE18A-007): a layer's FFO median is of one basis, said on it
             return got + (f" ({r['ffo_basis']})" if k in ("ffo_share", "p_ffo") and r.get("ffo_basis") and r.get(k) is not None else "")
         head, widths = ["Layer"] + [c[1] for c in cols], [2.9] + [c[2] for c in cols]
@@ -9183,6 +9183,13 @@ for _p in _OPS_PROFILES:
 _SHORT = {"npa": "NPA", "cet1": "CET1", "sbc": "SBC", "rpo": "RPO", "fcf": "FCF", "r&d": "R&D", "nii": "NII", "vnb": "VNB"}
 
 
+def metric_fmt(key: str, amt=None):
+    """deck105 (LIVE20A-001: US REIT deck "P/FFO 24.9%", a multiple the dive holds as one): one formatter for a figure by its registry unit
+    (metric_registry.BY_ID), the default of every table column; a key the registry doesn't hold (a margin, a return) prints as a share."""
+    from .intel.metric_registry import BY_ID
+    return sector_fmt(key, amt) if key in BY_ID else _pc
+
+
 def sector_fmt(key: str, amt=None):
     """How one filed sector figure prints: a share in %, a change signed, a ratio in times, days whole, an amount in the theme's money."""
     from .intel.metric_registry import BY_ID
@@ -10000,7 +10007,9 @@ def _numbers(slides: list, v: dict, sec: dict, cap, eb, left_out: list, name_of)
         vs += aggregate_margin_rows(sec.get("margins") or {})
         vh_, vs, vw_, _ = drop_empty(["Median", "Theme", "Companies", "All listed"], vs, [2.8, 1.3, 1.3, 1.3], keep=(0, 1))
         r1 = (agg.get("revenue_1y") or {}).get("value")
-        msg = (f"Revenue together grew {_chg(r1)} in the latest year ({_n((agg.get('revenue_1y') or {}).get('n') or 0, 'company', 'companies')})" if r1 is not None
+        a1 = agg.get("revenue_1y") or {}
+        cov = f", {a1['cover']}% of the theme's revenue" if a1.get("cover") is not None else ""       # deck105 (LIVE20A-002): the tile says its coverage
+        msg = (f"Revenue together grew {_chg(r1)} in the latest year ({_n(a1.get('n') or 0, 'company', 'companies')}{cov}, each on its own latest financial year)" if r1 is not None
                else "Growth and margins of the theme's companies")
         if meds.get("ebitda") and mk.get("opm"):
             msg += (f"; the median company's EBITDA margin is {_pcw(meds['ebitda']['median'], bool(whole))} ({meds['ebitda']['n']}) against {_pcw(mk['opm']['median'], bool(whole))} "

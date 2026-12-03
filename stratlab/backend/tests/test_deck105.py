@@ -55,3 +55,30 @@ def test_admin_library_lists_flagged_placements_with_the_theme_to_remap(monkeypa
         assert got["flagged"][0]["layer"] == "Launch services" and got["flagged"][0]["theme_id"] in {t["id"] for t in got["themes"]}
     finally:
         world["close"]()
+
+
+def _co(sym, sales_a, sales_b, ya, yb, profit=(10, 12)):
+    return {"symbol": sym, "years": [{"year": ya, "sales": sales_a, "profit": profit[0]}, {"year": yb, "sales": sales_b, "profit": profit[1]}]}
+
+
+def test_aggregate_growth_reads_each_companys_own_latest_year_and_states_its_coverage():
+    rows = [_co("A", 100, 110, "Dec 2024", "Dec 2025"), _co("B", 200, 240, "Jan 2025", "Jan 2026"), _co("C", 50, 60, "Mar 2025", "Mar 2026")]
+    g = D.aggregate_growth(rows)["aggregate"]["revenue_1y"]
+    assert g["n"] == 3 and g["cover"] == 100 and g["of"] == 3 and g["value"] == round((410 / 350 - 1) * 100, 1)
+    # a theme whose growth covers under 70% of its revenue shows none: one big company with no prior year
+    big = {"symbol": "BIG", "years": [{"year": "Dec 2025", "sales": 1000, "profit": 100}]}
+    assert "revenue_1y" not in D.aggregate_growth(rows + [big])["aggregate"]
+
+
+def test_every_registry_figure_prints_in_its_own_unit():
+    from app import deck
+    from app.intel.metric_registry import BY_ID
+    for key, m in BY_ID.items():
+        out = deck.metric_fmt(key)(24.9)
+        if m.unit == "x":
+            assert out.endswith("x") and "%" not in out, (key, out)           # P/FFO, P/B, solvency: a multiple, never a percentage
+        elif m.unit == "pct":
+            assert "%" in out, (key, out)
+        elif m.unit == "chg":
+            assert "%" in out and out[0] in "+−-", (key, out)
+    assert deck.metric_fmt("p_ffo")(24.9) == "24.9x" or deck.metric_fmt("p_ffo")(24.9).startswith("24.9")
