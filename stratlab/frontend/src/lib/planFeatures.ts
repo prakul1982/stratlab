@@ -35,7 +35,7 @@ export const FEATURES: Record<PlanId, string[]> = {
   pro: ["Everything in Basic, plus:", `Unlimited backtests, deep dives and decks, with unlimited share links; up to ${AI_BUILDS_PER_DAY} AI builds a day; filings search over every year of a company's filings, with the results as a CSV`,
     `Paper trade ${L.pro.live_limit} strategies at a time; group tests of up to ${L.pro.group_size}, with faster entries and a spread limit`,
     "Indian F&O contracts (futures and options on stocks and indices) in notebooks, each backtested on its own past prices; the stocks themselves are on every plan",
-    "Options paper trading on your own rules' signals, strikes picked by delta or premium, and what-if sliders with a roll preview",
+    "Options paper trading on your own rules' signals, strikes picked by delta or premium, and what-if sliders with a roll preview; options backtests on end-of-day prices",
     "Export a notebook's rules and trades, a company's statements to Excel, forward-test alert webhooks in paper trading, and StratLab in your AI assistant; links across a theme's companies, with CSV",
     "Advance tax amounts and the long-term exemption lot by lot",
     "US stocks in Indian tax sale by sale, and ITR-ready schedules with a PDF pack for your CA",

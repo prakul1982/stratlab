@@ -77,7 +77,7 @@ def registry() -> list[dict]:
         "engine/costs.py IN_EQUITY_MIS", "https://incometaxindia.gov.in (Securities Transaction Tax rates)")
     add("stt_futures", "trading_costs", "STT, futures", f"{_pct(C.IN_FUTURES['stt_sell'])} on sells", "engine/costs.py IN_FUTURES",
         budget26, "2026-04-01")
-    add("stt_options", "trading_costs", "STT, options", f"{_pct(C.IN_OPTIONS['stt_sell'])} of premium on sells (exercise also 0.15%, not modelled)",
+    add("stt_options", "trading_costs", "STT, options", f"{_pct(C.IN_OPTIONS['stt_sell'])} of premium on sells; on exercise {_pct(C.IN_OPTIONS_EXERCISE)} of the settlement value (the options backtest charges it; paper sessions don't)",
         "engine/costs.py IN_OPTIONS", budget26, "2026-04-01")
     add("ctt", "trading_costs", "CTT, MCX", f"futures {_pct(C.IN_MCX_FUTURES['stt_sell'])}, options {_pct(C.IN_MCX_OPTIONS['stt_sell'])} on sells (non-agri)",
         "engine/costs.py IN_MCX_*", "Finance Act 2013 as amended (CTT)")

@@ -23,7 +23,7 @@ test("the map has the owner's menu entries, in order (IA-1: 42 entries became 14
   // nothing removed: the 42 pages the menu had, plus Flows, the Calendar's All dates, the Heatmap (L4) and Movers beside it
   // (updated on purpose: Movers is a new page), and (updated on purpose, f5) the Calendar's Earnings calls and Companies' Business groups
   // (updated on purpose, lane b1: plus Search filings, a new page under Companies)
-  assert.equal(ALL_PAGES.length, 49);
+  assert.equal(ALL_PAGES.length, 50);   // (changed on purpose, feat109: plus Options backtest, a new tab under Strategies)
 });
 
 test("each page has one address, a one-liner and a place", () => {

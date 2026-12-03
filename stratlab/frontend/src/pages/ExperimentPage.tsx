@@ -147,7 +147,7 @@ const withOpen = (n: number, open: number) => `${tradeCount(n)}${open ? ` + ${op
 /** A trade's return after costs: its P&L as a share of what it put in (so P&L and Return always agree in sign). */
 const tradeRet = (t: Trade) => (t.qty && t.entry ? (t.pnl / (t.qty * t.entry)) * 100 : t.ret);
 
-function CheckCard({ c, cur }: { c: Check; cur: string }) {
+export function CheckCard({ c, cur }: { c: Check; cur: string }) {
   const d = c.data;
   return (
     <Card label={c.title}>
