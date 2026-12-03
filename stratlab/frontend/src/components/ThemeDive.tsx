@@ -259,8 +259,8 @@ function DeckSteps() {
     return () => window.clearInterval(t);
   }, []);
   return (
-    <ol className="k-small k-muted" role="status" aria-label="Making the deck" data-testid="deck-steps" style={{ listStyle: "none", margin: 0, padding: 0, textAlign: "center", width: "100%" }}>
-      {DECK_STEPS.map((x, i) => <li key={x} aria-current={i === at ? "step" : undefined} style={{ fontWeight: i === at ? 600 : 400, opacity: i > at ? 0.55 : 1 }}>{i < at ? "✓ " : i === at ? "… " : "· "}{x}</li>)}
+    <ol className="k-small k-muted deck-steps" role="status" aria-label="Making the deck" data-testid="deck-steps">
+      {DECK_STEPS.map((x, i) => <li key={x} aria-current={i === at ? "step" : undefined} className={i === at ? "deck-step-on" : i > at ? "deck-step-todo" : undefined}>{i < at ? "✓ " : i === at ? "… " : "· "}{x}</li>)}
     </ol>
   );
 }

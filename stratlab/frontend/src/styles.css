@@ -3650,3 +3650,8 @@ html[data-app="android"] a[href="/plans"]:not([role="menuitem"]):not([data-keep]
 .maker { max-width: 720px; margin: 0 auto; padding: 24px 0; text-align: center; }
 .maker .row { justify-content: center; }
 .maker-photo { border-radius: 50%; object-fit: cover; flex: none; }
+
+/* perf116 (rel105: as classes, the no-inline-style rule): the steps shown while a theme deck is made */
+.deck-steps { list-style: none; margin: 0; padding: 0; text-align: center; width: 100%; }
+.deck-step-on { font-weight: 600; }
+.deck-step-todo { opacity: 0.55; }
