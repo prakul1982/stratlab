@@ -284,10 +284,12 @@ def test_a_conglomerate_counts_its_theme_segment_or_says_its_whole_market_value_
     s = D.size_section(rows, {"CONG", "WIDE"}, segs.get, lambda sym: B.kind_stems("Airlines and travel airports"))
     big = {x["symbol"]: x for x in s["biggest"]}
     assert big["CONG"]["cap"] == 40.0 and big["CONG"]["segment"] == "Airports" and big["CONG"]["full_cap"] == 400.0
-    assert big["WIDE"]["whole"] and s["total_cap"] == 100.0 + 40.0 + 300.0 + 50.0
-    assert deck.size_mark(big["CONG"]) == " (its Airports segment, 10.0% of revenue)" and deck.size_mark(big["WIDE"]) == " (whole company)"
+    # (changed on purpose, deck105 2 Dec: a whole-company member with no theme segment is in no total or share, listed under them)
+    assert "WIDE" not in big and s["whole_listed"] == [{"symbol": "WIDE", "name": "Wideco", "cap": 300.0}]
+    assert s["total_cap"] == 100.0 + 40.0 + 50.0 and s["companies"] == 3
+    assert deck.size_mark(big["CONG"]) == " (its Airports segment, 10.0% of revenue)"
     note = deck.size_note(s)
-    assert "its segment that is the theme's" in note and "whole market value" in note
+    assert "its segment that is the theme's" in note and "no total or share" in note
     assert D.size_section(rows)["total_cap"] == 850.0                       # with no whole-company member, as before
 
 

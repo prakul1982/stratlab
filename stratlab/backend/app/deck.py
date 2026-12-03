@@ -9947,9 +9947,9 @@ def size_note(size: dict) -> str:
     if size.get("segment_counted"):
         parts.append("a company that runs other businesses too counts the share of its market value of its segment that is the theme's, by that "
                      "segment's share of its revenue")
-    if size.get("whole_counted"):
-        parts.append(f"{_n(size['whole_counted'], 'company that runs', 'companies that run')} other businesses too with no such segment stored "
-                     "count their whole market value, marked “(whole company)”")
+    if size.get("whole_listed"):
+        parts.append(f"{_n(len(size['whole_listed']), 'company that runs', 'companies that run')} other businesses too with no such segment stored "
+                     "are in no total or share, and are listed under the table with their market value")
     return (" " + "; ".join(parts)[:1].upper() + "; ".join(parts)[1:] + ".") if parts else ""
 
 
@@ -9969,7 +9969,13 @@ def _numbers(slides: list, v: dict, sec: dict, cap, eb, left_out: list, name_of)
             rows.append(["The three largest together", cap(sum(x.get("cap") or 0 for x in big[:3])), _pc(size["top3_share"])])
         rows.append([f"All {size.get('with_value', 0):,} companies with figures and a market value", cap(size.get("total_cap")), "100.0%"])
         lw = 6.2
-        s.add("table", (M, TOP, lw, BOT - TOP - 0.3), head=["Company", "Market value", "Share of the theme"], rows=rows, widths=[3.2, 1.5, 1.5], strong=list(range(len(big), len(rows))))
+        wl = size.get("whole_listed") or []       # deck105: whole-company members with no theme segment stored, under the table, in no total
+        wl_note = (f"Not in the total or shares (whole companies, no theme segment stored): "
+                   + "; ".join(f"{name_of(x['symbol'], x['name'])} {cap(x.get('cap'))}" for x in wl[:6]) + (f"; and {len(wl) - 6} more" if len(wl) > 6 else "")) if wl else ""
+        wh_ = 0.5 if wl_note else 0
+        s.add("table", (M, TOP, lw, BOT - TOP - 0.3 - wh_), head=["Company", "Market value", "Share of the theme"], rows=rows, widths=[3.2, 1.5, 1.5], strong=list(range(len(big), len(rows))))
+        if wl_note:
+            s.add("text", (M, BOT - 0.3 - wh_ + 0.05, lw, wh_ - 0.05), paras=[wl_note], size=BODY_MIN, floor=BODY_MIN, color=MUTED)
         top = big[:10]
         s.add("hbars", (M + lw + 0.4, TOP, CW - lw - 0.4, BOT - TOP - 0.3), title="Share of the theme's market value", cats=[x["name"] for x in top],
               vals=[x.get("share") or 0 for x in top], fmt="pct")

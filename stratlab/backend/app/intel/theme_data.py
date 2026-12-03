@@ -2659,8 +2659,8 @@ def size_section(rows: list[dict], wide=(), segs=None, words_of=None) -> dict:
     Enterprises, its whole market value, 35.1% of Airlines and travel; L&T 29.8% of Renewable energy; Grasim 21.9% of Cement): a company that
     runs other businesses too (`wide`) counts the share of its market value of its segment that is the theme's (`segs(symbol)`: its reported
     segments; `words_of(symbol)`: the theme's and its layer's words), by that segment's share of revenue; with no such segment stored, its whole
-    market value is counted and its row says so ("whole": True)."""
-    caps = []
+    market value is left out of the total and shares and listed apart with that value ("whole_listed", deck105)."""
+    caps, whole = [], []
     for r in rows:
         if not r.get("cap"):
             continue
@@ -2670,15 +2670,19 @@ def size_section(rows: list[dict], wide=(), segs=None, words_of=None) -> dict:
             if seg:
                 c, note = r["cap"] * seg["pct"] / 100, {"segment": seg["name"], "segment_pct": seg["pct"], "full_cap": r["cap"]}
             else:
-                note = {"whole": True}
+                # deck105 (owner, 2 Dec: Adani Enterprises in Airlines and travel; L&T, Grasim, Reliance, Berkshire elsewhere): a
+                # whole-company member with no theme segment stored is in no total or share: listed under them with its value
+                whole.append({"symbol": r["symbol"], "name": r["name"], "cap": r["cap"]})
+                continue
         caps.append((c, r, note))
     caps.sort(key=lambda t: -t[0])
+    whole.sort(key=lambda w: -w["cap"])
     total = sum(c for c, _, _ in caps)
-    return {"companies": len(rows), "with_value": len(caps), "total_cap": total or None,
+    return {"companies": len(rows) - len(whole), "with_value": len(caps), "total_cap": total or None,
             "biggest": [{"symbol": r["symbol"], "name": r["name"], "cap": c, "share": round(c / total * 100, 1), **note} for c, r, note in caps[:5]] if total else [],
             "top3_share": round(sum(c for c, _, _ in caps[:3]) / total * 100, 1) if total and len(caps) >= 3 else None,
-            **({"segment_counted": sum(1 for _, _, n in caps if n.get("segment")), "whole_counted": sum(1 for _, _, n in caps if n.get("whole"))}
-               if any(n for _, _, n in caps) else {})}
+            **({"segment_counted": sum(1 for _, _, n in caps if n.get("segment"))} if any(n for _, _, n in caps) else {}),
+            **({"whole_listed": whole} if whole else {})}
 
 
 def aggregate_growth(rows: list[dict]) -> dict:
@@ -4175,7 +4179,7 @@ def company_kind(c: dict, about: str | None = None, segments=None) -> tuple[str,
 
 ADJACENT_WHERE = {"industry": "its official industry", "segment": "its largest reported segment",
                   "description": "the first sentence of its description that says what it does now",
-                  "holding": "its listed subsidiary's stored shareholding filing"}
+                  "holding": "its listed subsidiary's stored shareholding filing", "layer": "the name of its layer"}
 
 
 def supplier_of(c: dict, kind: str, about: str | None = None, segments=None) -> dict | None:
@@ -4288,6 +4292,36 @@ def nonbank_adjacent(c: dict, theme: str, about: str | None = None) -> dict | No
     m = NONBANK_WORDS.search(text)
     if m:
         return {**said, "where": "description", "text": (_one_line(about) or text)[:120]}
+    return None
+
+
+# deck105 (owner, 2 Dec: "regional" banks counting national, global, money-centre and custody banks): a theme whose own name narrows its
+# kind with one of these words treats a layer whose name states the opposite kind as adjacent participants: shown, in no core total,
+# median, ranking or headline. Each narrowing word of the theme's name has the words that state the opposite kind in a layer's name
+_NARROW_PAIRS = {"regional": r"national|global|money[- ]cent(?:er|re)|custody|custodian|foreign|international|universal|multinational|"
+                             r"systemically important|big (?:four|six|banks)",
+                 "community": r"national|global|money[- ]cent(?:er|re)|custody|custodian|foreign|international|universal|multinational",
+                 "local": r"national|global|foreign|international|multinational",
+                 "public sector": r"private|foreign|global|international", "public-sector": r"private|foreign|global|international",
+                 "private sector": r"public|state[- ]owned|government|foreign|global|international",
+                 "private-sector": r"public|state[- ]owned|government|foreign|global|international"}
+
+
+def narrowed_adjacent(theme: str, layer: str) -> dict | None:
+    """deck105: {"kind", "theme", "where", "text"} when the theme's own name narrows its kind (_NARROW_PAIRS: "regional" banks) and a layer's
+    name states the opposite kind ("National and global banks", "Custody banks") without the narrowing word itself; else None. Read on names
+    only, so every company of such a layer is an adjacent participant by its layer."""
+    t, lay = str(theme or "").lower(), str(layer or "")
+    if not t or not lay or lay.startswith("Other "):
+        return None
+    for word, opp in _NARROW_PAIRS.items():
+        if not re.search(r"\b" + word + r"\b", t) or re.search(r"\b" + word + r"\b", lay, re.I):
+            continue
+        m = re.search(r"\b(?:" + opp + r")\b", lay, re.I)
+        if m:
+            noun = " ".join(re.sub(r"\b" + word + r"\b", " ", t).split()) or "companies"
+            return {"kind": f"{m.group(0).lower()} {noun}", "theme": f"own business ({theme})", "where": "layer",
+                    "text": f"its layer “{lay}” is named for the opposite of the theme's “{word}”"[:120]}
     return None
 
 
@@ -4627,10 +4661,13 @@ def layer_coverage(checked: dict) -> dict | None:
 # SUPPLIER_KINDS, SCOPE_KINDS, nonbank_adjacent, theme_business, own_layer_work, and the theme name they read, theme_name). Bump it, with
 # its name in POPULATION_RULE, whenever a change of them moves any company between the two; a company that moves under the same version
 # moves on its own evidence (its official industry or words as read now), and the deck names it with that evidence either way
-POPULATION = 2
+POPULATION = 3
 POPULATION_RULE = {1: "core and adjacent by the kind of business the map's own theme name states (r68e)",
                    2: "core and adjacent by the kind of business the map's own theme name states; a US-listed company based abroad (a "
-                      "Form 20-F or 40-F filer) adjacent in a US theme (r69e)"}
+                      "Form 20-F or 40-F filer) adjacent in a US theme (r69e)",
+                   3: "core and adjacent by the kind of business the map's own theme name states; a US-listed company based abroad adjacent in "
+                      "a US theme; the companies of a layer named for the opposite of a narrowed theme name (\"regional\" banks: national, global, "
+                      "custody) adjacent (deck105)"}
 FOREIGN_KIND = "listed in the US, based abroad"
 _FOREIGN_FORM = re.compile(r"^\s*(20-F|40-F)\b")
 # fix20 (the live R75 US Oil and gas and US Telecom decks: "most of its companies' principal business is of listed in the US, based abroad"):
@@ -4872,6 +4909,12 @@ def build(region: str, theme: str, checked: dict, src: Sources) -> dict:
             if a and own_layer_work(a, first.get(s) or "", src.about(s) or c_.get("what") or ""):
                 rows[s]["core_kept"] = f"its own principal words name the work its layer “{first.get(s) or ''}” is named for, the theme's own"
                 continue
+            if a:
+                rows[s]["adjacent"] = a
+    # deck105 (owner, 2 Dec): a layer named for the opposite of what a narrowed theme name says ("regional" banks: "National and global banks")
+    for s in rows:
+        if not rows[s].get("adjacent"):
+            a = narrowed_adjacent(theme, first.get(s) or "")
             if a:
                 rows[s]["adjacent"] = a
     # r69e (owner, 18 Nov: HSBC and National Grid in US themes' core figures): a company listed in the US but based abroad, one whose annual
