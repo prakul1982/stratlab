@@ -773,14 +773,19 @@ function AllFilings({ region, scope, pro }: { region: Region; scope: "all" | "mi
     return () => { live = false; };
   }, [pro, region, scope, flag, frm, to, qP, tries]);
   const filterKey = `${region}|${scope}|${flag}|${frm}|${to}|${qP}|${tries}`;
+  // rel104: the scroll's end can fire twice before the busy state re-renders (CI asked for page 2 twice, then had no page 3): a ref holds the
+  // load in flight and the page reached, so a second call while one runs asks for nothing
+  const inFlight = useRef(false), pageRef = useRef(pageAt);
+  pageRef.current = pageAt;
   const loadMore = () => {
-    if (!data || loadingMore || pageAt >= data.pages) return;
-    const at = filterKey, next = pageAt + 1;
+    if (!data || inFlight.current || pageRef.current >= data.pages) return;
+    const at = filterKey, next = pageRef.current + 1;
+    inFlight.current = true;
     setLoadingMore(true);
     const qs = new URLSearchParams({ region, scope, flag, frm, to, q: qP, page: String(next), size: "25" });
     api<AllOut>(`/research/redflags?${qs}`)
-      .then((x) => { if (at !== keyRef.current) return; setItems((cur) => { const seen = new Set(cur.map((r) => r.id)); return [...cur, ...x.items.filter((r) => !seen.has(r.id))]; }); setPageAt(next); })
-      .catch(() => undefined).finally(() => setLoadingMore(false));
+      .then((x) => { if (at !== keyRef.current) return; setItems((cur) => { const seen = new Set(cur.map((r) => r.id)); return [...cur, ...x.items.filter((r) => !seen.has(r.id))]; }); pageRef.current = next; setPageAt(next); })
+      .catch(() => undefined).finally(() => { inFlight.current = false; setLoadingMore(false); });
   };
   const keyRef = useRef(filterKey);
   keyRef.current = filterKey;
