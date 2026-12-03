@@ -24,7 +24,8 @@ test("a library strategy's tab title and description lead with its result and na
   const errors = await open(page, "/library/seed-supertrend-us");
   const entry = await (await page.request.get(`${API}/public/library/seed-supertrend-us`)).json();
   const v = entry.verdict;
-  await expect(h1(page)).toHaveText(v.fact_headline ?? v.headline, { timeout: 30_000 });
+  await expect(h1(page)).toHaveText(/checks passed · .+ after costs/, { timeout: 30_000 });   // (changed on purpose, rel105: auto105 LIVE20B-001 leads the page with the checks and the return beside buy and hold; the old headline is the line under it)
+  await expect(page.getByTestId("lib-fact")).toHaveText(v.fact_headline ?? v.headline);
   const lead = String(v.fact_headline ?? v.label ?? v.headline).split(";")[0].replace(/\.\s*$/, "").trim();
   // changed on purpose in R10V-005: the title is the result, a short strategy name and StratLab in about 60 characters (it was
   // "<result>: <full name with its universe> · StratLab", up to 117), and the description at most 160

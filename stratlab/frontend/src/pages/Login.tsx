@@ -41,6 +41,21 @@ const PublicAd = () => (ADS_HERE ? <Suspense fallback={null}><PublicAdLazy /></S
 const GuestTry = lazy(() => importWithRetry(() => import("../components/GuestTry")).then((m) => ({ default: m.GuestTry })));
 const PlanCompare = lazy(() => importWithRetry(() => import("../components/PlanCompare")).then((m) => ({ default: m.PlanCompare })));
 const MakerBlock = lazy(() => import("../components/MakerBlock"));        // LIVE20B-010: who makes StratLab, hidden until the owner names himself
+/** rel105: the maker block's code and its read come only as a visitor nears the foot of the page, so the landing's first download stays under
+ * its budget (the block sits below the plans; most visitors who scroll there get it before it is on screen). */
+function MakerWhenNear() {
+  const at = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const el = at.current;
+    if (near || !el) return;
+    if (!("IntersectionObserver" in window)) { setNear(true); return; }
+    const io = new IntersectionObserver((seen) => { if (seen.some((e) => e.isIntersecting)) { setNear(true); io.disconnect(); } }, { rootMargin: "600px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [near]);
+  return <div ref={at} className="lp-wrap" data-testid="maker-slot">{near && <Suspense fallback={null}><MakerBlock className="lp-maker" /></Suspense>}</div>;
+}
 // sign-in by email (owner, 16 Nov): on the sign-in page only while /config.js switches it on; its code loads only then
 import { EmailWay } from "../components/EmailWay";
 import { SampleDeckLink, SampleDeckPageLink, useSampleDeck } from "../components/SampleDeck";
@@ -518,7 +533,7 @@ export function Login({ section: asked = null, heading, intro, plansOnly = false
       {/* signed out, the plans page has the same side-by-side tables as signed in, loaded only here (R60-012) */}
       {plansOnly && <section className="lp-sec lp-compare"><div className="lp-wrap"><Suspense fallback={null}><PlanCompare /></Suspense></div></section>}
 
-      {full && <div className="lp-wrap"><Suspense fallback={null}><MakerBlock className="lp-maker" /></Suspense></div>}
+      {full && <MakerWhenNear />}
       {!plansOnly && <>
       {(full || slim === "faq") && <section id="faq" className="lp-sec lp-alt">
         <div className="lp-wrap lp-split lp-split-top">
