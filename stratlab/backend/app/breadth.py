@@ -25,7 +25,7 @@ from zoneinfo import ZoneInfo
 import numpy as np
 import pandas as pd
 
-from . import db, heatmap, job_status, memguard, movers, official_close, rotation, scan_presets, sector_members, universes
+from . import db, formula_screen, heatmap, job_status, memguard, movers, official_close, rotation, scan_presets, sector_members, universes
 from .engine.indicators import stage
 from .data import calendar
 from . import deals  # noqa: F401  (before the newsletter job, which imports it back while loading)
@@ -550,6 +550,7 @@ class Runner:
         marks: dict[str, list] = {}                              # each stock's last day and 52-week marks, for the market movers
         scans: dict[str, dict[str, dict | None]] = {}            # group -> {symbol: scan_presets.evaluate answer}
         scan_secs, scan_groups = 0.0, set(scan_presets.STORED.values())
+        formula_rows: dict[str, list] = {}                       # feat108: each stock's indicator row, for the formula screens
         for i, (sym, gs) in enumerate(sorted(by_stock.items())):
             self._still_mine(run_no, began)
             if i and self.gap:
@@ -585,6 +586,13 @@ class Runner:
                 marks[sym] = mark
             for g in gs:
                 tally.add(g, flags, sec.get(sym), sector_from)
+            try:                        # feat108: the formula screens' price indicators, from the candles just read (no second request)
+                ind = formula_screen.indicator_row(bars, through)
+            except Exception as e:      # a formula-screen problem never costs the breadth counts
+                ind = None
+                print("breadth formula row:", sym, str(e)[:120])
+            if ind:
+                formula_rows[sym] = ind
             mine = [g for g in gs if g in scan_groups]
             if mine:                    # the trend scans' presets, from the candles just read (no second request)
                 began = time.perf_counter()
@@ -644,6 +652,11 @@ class Runner:
                 movers.save_marks(region, last_trading(region, through), marks)
             except Exception as e:      # the movers' 52-week lists wait for the next run
                 print("breadth movers save:", region, str(e)[:120])
+        if formula_rows:
+            try:
+                formula_screen.save_snapshot(region, formula_rows, last_trading(region, through))
+            except Exception as e:      # the formula screens keep the day before's rows
+                print("breadth formula rows save:", region, str(e)[:120])
         for g, found in scans.items():
             try:
                 scan_presets.save(g, scan_presets.build(found))

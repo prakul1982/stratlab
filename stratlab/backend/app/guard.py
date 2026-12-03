@@ -43,7 +43,7 @@ COMPANY_PAGE = re.compile(r"^/stocks/(?:in|us)/[^/]+$", re.I)
 # conv101 (T1): every other page the site shows from the API (the company directories, themes, the blog, data status, the sample deck) runs one
 # script of the site's own, the pageview beacon (/stocks/pv.js), which posts to the site's own /ingest: script-src and connect-src 'self',
 # nothing inline, no other origin. Share previews, mail pages and the rest of the API's pages stay script-free.
-SITE_PAGE = re.compile(r"^/(?:stocks|themes|blog)(?:/.*)?$|^/status$|^/sample-deck$", re.I)
+SITE_PAGE = re.compile(r"^/(?:stocks|themes|investors|blog)(?:/.*)?$|^/status$|^/sample-deck$", re.I)
 # embeddable charts (embeds.py) are the only pages another site may frame: no X-Frame-Options, and frame-ancestors * (bet 3)
 EMBED = re.compile(r"^/embed/")
 EMBED_CSP = (b"content-security-policy", HTML_CSP[1].replace(b"frame-ancestors 'none'", b"frame-ancestors *"))

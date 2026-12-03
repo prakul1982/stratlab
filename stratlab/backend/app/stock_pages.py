@@ -4669,7 +4669,7 @@ def sitemap_index() -> str:
     """The sitemap index. Each file's lastmod is the newest of its own addresses' (seo102: the company files said the companies list's
     refresh day, today, every day, whether or not any page in them changed)."""
     site = settings.PUBLIC_SITE_URL
-    names = ["pages", "blog", "directory", "themes"] + [f"stocks-{r}-{i + 1}" for r, R in REGIONS.items() for i in range(max(1, -(-len(companies(R)) // CHUNK)))]
+    names = ["pages", "blog", "directory", "themes", "investors"] + [f"stocks-{r}-{i + 1}" for r, R in REGIONS.items() for i in range(max(1, -(-len(companies(R)) // CHUNK)))]
     known: dict = {}
     def day(n: str) -> str:
         if n == "pages":
@@ -4686,6 +4686,13 @@ def sitemap_index() -> str:
                 return public_themes.latest_day()
             except Exception as ex:
                 print("sitemap: the themes' day couldn't be read:", str(ex)[:120])
+                return ""
+        if n == "investors":              # feat108: the public investor pages, the newest filing that names one of them
+            try:
+                from . import investors
+                return investors.latest_day()
+            except Exception as ex:
+                print("sitemap: the investors' day couldn't be read:", str(ex)[:120])
                 return ""
         if n == "directory":              # the A-Z and index lists: the newest day one of them changed (seo102)
             return _newest(directory_urls())
@@ -4746,6 +4753,9 @@ def sitemap(name: str) -> str | None:
     if name == "themes":                 # the theme directory and the theme pages offered to search engines (public_themes.py)
         from . import public_themes
         return _urlset(public_themes.sitemap_rows(site))
+    if name == "investors":              # feat108: the investor index and each listed person's page (investors.py)
+        from . import investors
+        return _urlset(investors.sitemap_rows(site))
     bits = name.split("-")
     if len(bits) != 3 or bits[0] != "stocks" or bits[1] not in REGIONS or not bits[2].isdigit() or len(bits[2]) > 6:
         return None

@@ -14,6 +14,7 @@ PLANS = {
         "holdings": 30,               # stocks in My Holdings
         "stock_alerts": 3,            # active price and indicator alerts on stocks
         "screens": 1,                 # saved stock screens (running a screen has no limit on any plan)
+        "formula_screens": 1,         # feat108: saved formula screens (running a formula has no limit; the daily messages are Basic's formula_alerts)
         "deepdives_per_month": 1,     # companies opened in the deep dive (each counted once a month)
         # price102 (owner, 28 Nov: "all ok to do", GTM P2): one THEME deck a month, PDF only, every page marked "Made with StratLab ·
         # stratlab.studio" with the theme's public link (DECK_RULES); a company's deck, PowerPoint and the workbook stay on Basic
@@ -42,6 +43,7 @@ PLANS = {
         "holdings": 100,
         "stock_alerts": 25,
         "screens": 10,
+        "formula_screens": 10,
         "deepdives_per_month": 15,
         "decks_per_month": 5,
         "share_links_per_month": 30,
@@ -70,7 +72,8 @@ PLANS = {
                      "tax_export",
                      "theme_changes", "theme_workbook",
                      "supply",
-                     "watchlist_import"},
+                     "watchlist_import",
+                     "formula_alerts"},
     },
     "pro": {
         "name": "Pro", "price": 1999, "price_year": 19999,
@@ -82,6 +85,7 @@ PLANS = {
         "holdings": 300,
         "stock_alerts": 100,
         "screens": 25,
+        "formula_screens": None,      # unlimited (formula_screen.MAX_SAVED_ANY keeps one person's row small)
         "deepdives_per_month": None,  # unlimited (and no daily cap on fresh AI reads: ai_reads_per_day)
         "decks_per_month": None,
         "share_links_per_month": None,  # unlimited
@@ -112,7 +116,8 @@ PLANS = {
                      "tax_export",
                      "theme_changes", "theme_workbook",
                      "supply", "supply_pro",
-                     "watchlist_import"},
+                     "watchlist_import",
+                     "formula_alerts"},
     },
 }
 # indicators: every indicator beyond price, SMA, EMA and RSI; fno: Indian futures and options;
@@ -158,7 +163,10 @@ FEATURES = ("indicators", "fno", "group_live", "options", "options_signal", "fas
             "tax_export",
             "theme_changes", "theme_workbook",
             "supply", "supply_pro",
-            "watchlist_import")
+            "watchlist_import",
+            "formula_alerts")
+# formula_alerts (feat108): a saved formula screen's daily message after the close with the companies that newly match it, and a formula
+# screen's results as a CSV (writing and running a formula, the ready-made scans and saving formula_screens of them are for everyone)
 # doc_search: search inside filings and call transcripts with every hit and every filter (sector, a stored theme's companies, kind
 # of document, dates), over the last year (Free: the first DOC_SEARCH["free"]["hits"] hits of a search, filtered by company only;
 # visitors: nothing, it needs sign-in); doc_search_all: every year stored (a company's documents across all its years, from its

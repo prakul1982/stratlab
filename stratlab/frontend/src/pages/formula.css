@@ -1,0 +1,9 @@
+/* feat108: the Screener's formula view (/research/screens?view=formula): the formula box with its buttons, and the plain-words line under it.
+   Loaded with that view only, never with the first download or the Screener's filters. */
+.formula-box { display: flex; flex-direction: column; gap: var(--s2, 8px); margin: 0 0 var(--s3, 12px); }
+.formula-box .k-field { margin: 0; }
+.formula-text { font-family: var(--mono, ui-monospace, SFMono-Regular, Menlo, monospace); width: 100%; box-sizing: border-box; resize: vertical; min-height: 64px; }
+.formula-acts { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: var(--s2, 8px) var(--s3, 12px); }
+.formula-acts > .k-field { margin: 0; flex: 0 1 420px; min-width: 0; }
+.formula-describe { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s2, 8px); margin: 0 0 var(--s3, 12px); }
+.formula-describe > .k-field { flex: 1 1 280px; min-width: 0; margin: 0; }

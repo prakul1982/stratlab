@@ -61,9 +61,26 @@ function IndiaHolders({ toolbar }: { toolbar: React.ReactNode }) {
   const [hold, setHold] = useState<Holdings | null>(null);
   const [show, setShow] = useState("all");
   const [follows, setFollows] = useState<Follow[]>([]);
+  // feat108: opened from a public investor page (/investors/in/<slug>): that person's spellings, and following asks for every new filing
+  const investor = params.get("investor") ?? "";
+  const [fromPage, setFromPage] = useState<string | null>(null);
   // the plan says it's locked: nothing is asked that the server would refuse (DP1-019)
   const { me } = useApp();
   const off = me?.plan_info.features?.holders === false;
+
+  useEffect(() => {
+    if (!investor || off || !me || !/^[a-z0-9-]{1,80}$/.test(investor)) return;
+    let live = true;
+    api<{ slug: string; label: string; names: string[]; companies: number; page: string }>(`/invest/investors/${investor}`)
+      .then((p) => {
+        if (!live) return;
+        setFromPage(p.page);
+        setGroup({ label: p.label, companies: p.companies, names: p.names.map((k) => ({ key: k, name: k, companies: 0 })) });
+        setPicked(p.names);
+      })
+      .catch((e) => live && setError((e as Error).message));
+    return () => { live = false; };
+  }, [investor, off, !!me]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (off) { setLocked(true); return; }
@@ -104,7 +121,7 @@ function IndiaHolders({ toolbar }: { toolbar: React.ReactNode }) {
   const follow = async () => {
     if (!group) return;
     try {
-      const r = await api<{ follows: Follow[] }>("/invest/holders/follow", { method: "PUT", body: { label: group.label, names: picked } });
+      const r = await api<{ follows: Follow[] }>("/invest/holders/follow", { method: "PUT", body: { label: group.label, names: picked, every: !!fromPage } });
       setFollows(r.follows);
     } catch (e) { setError((e as Error).message); }
   };
@@ -190,6 +207,7 @@ function IndiaHolders({ toolbar }: { toolbar: React.ReactNode }) {
                 // following says so, and the way to stop is its own plain button (DF-019: "Following · stop")
                 actions={following ? <span className="k-row tight"><Badge tone="plain">Following</Badge><button className="btn quiet sm" onClick={() => unfollow(following.id)}>Stop following</button></span>
                   : <button className="btn quiet sm" onClick={follow} disabled={!picked.length}>Follow this holder</button>} />
+              {fromPage && <p className="k-note" data-testid="holder-from-page">From the public page of this holder: following sends a message on each new shareholding filing that lists them above 1%, with the stake and its change. <a className="link" href={fromPage}>The public page</a></p>}
               {group.names.length > 1 && (() => {
                 // site88 (owner: "what is this UI": one tick box a row and "N companies" wrapping in a narrow column): one line folded, "N spellings
                 // counted as this holder · Review", opening a compact table: a tick box column, the spelling on one line (cut with …, the whole of it

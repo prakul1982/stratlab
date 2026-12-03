@@ -124,6 +124,8 @@ CARD_WORDS = {
     # (updated on purpose: lane b2's new features)
     "supply": "customers and suppliers named in filings",
     "supply_pro": "links across a theme's companies",
+    # (changed on purpose, feat108: a new Basic feature, the formula screens' daily new-match messages and CSV)
+    "formula_alerts": "formula screen alerts",
 }
 
 
