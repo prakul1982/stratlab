@@ -85,7 +85,7 @@ def test_the_theme_deck_has_the_cover_chain_layers_members_claims_and_notes():
     assert deck.NOTES_TITLE in [s.title for s in deck.held(slides)]
     # (no "Layers side by side": no layer of this fixture has a median of 3 companies, so the page would hold only names; the questions the
     # figures raise have a page of their own)
-    assert titles == ["Test theme", "Contents", "Key findings", "The value chain by layer", "Smaller layers", "Growth and profitability",
+    assert titles == ["Test theme", "Contents", "Key findings", "The value chain by layer", "Layers of two companies or fewer", "Growth and profitability",
                       "What moved the aggregate margin", "Questions the figures raise", "Size and shape", "Valuation", "Price", "Tailwinds and risks",
                       "Every company's figures", *method] and method == [deck.METHOD_TITLE]
     assert slides[0].kind == "cover" and slides[0].subtitle == "India (NSE and BSE) · Theme deep dive" and "Theme deep dive" in footer
@@ -99,7 +99,7 @@ def test_the_theme_deck_has_the_cover_chain_layers_members_claims_and_notes():
     figs = table_of(slides, "Every company's figures")
     assert figs["head"][:3] == ["Company", "Layer", "Market value"] and figs["rows"][1][:3] == ["Mine A", "Mining", "₹40,000 cr"]
     # changed on purpose (lane t1, LIVE7A-014): a whole figure keeps ".0" in a column where another figure has a decimal (one precision a column)
-    row = table_of(slides, deck.SMALL_TITLE)["rows"][0][1:]          # lane d1: a layer of 2 is rows of "Smaller layers" (updated on purpose)
+    row = table_of(slides, deck.SMALL_TITLE)["rows"][0][1:]          # lane d1: a layer of 2 is rows of "Layers of two companies or fewer" (updated on purpose)
     assert row[0] == "Mine A" and row[2:4] == ["₹1,500 cr", "50%"] and row[4] in ("24%", "24.0%") and row[5] in ("15%", "15.0%") and row[6] == "Mar 2026"   # R16: whole points as filed
     claims = next(b for s in slides if s.title == "Tailwinds and risks" for b in s.blocks if b["kind"] == "flow")["items"]
     assert claims[0]["text"] == "A battery subsidy" and [t[0] for t in claims[0]["tags"]] == ["Tailwind", "Dated source"]   # R16: "Checked" meant only that a headline exists
@@ -154,7 +154,7 @@ def test_a_us_theme_deck_writes_dollars():
     slides, _ = deck.theme_plan(v)
     assert slides[0].subtitle == "US · Theme deep dive"
     assert table_of(slides, "Every company's figures")["rows"][1][2] == "$40 bn"
-    assert table_of(slides, deck.SMALL_TITLE)["rows"][0][3] == "$1.50 bn"          # lane d1: the layer of 2 is rows of "Smaller layers" (updated on purpose)
+    assert table_of(slides, deck.SMALL_TITLE)["rows"][0][3] == "$1.50 bn"          # lane d1: the layer of 2 is rows of "Layers of two companies or fewer" (updated on purpose)
 
 
 def test_the_deck_route_downloads_both_formats_as_one_deck_and_stops_at_the_plan_limit(api):

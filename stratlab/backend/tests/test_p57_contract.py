@@ -353,7 +353,7 @@ def test_deck_check_fails_a_removal_on_a_group_the_deck_has_no_layer_of():
 
 
 def test_deck_check_fails_a_small_layer_whose_name_none_of_its_companies_says():
-    page = ("Smaller layers\n\n Layer                            Company                   What it does                                    Revenue\n\n"
+    page = ("Layers of two companies or fewer\n\n Layer                            Company                   What it does                                    Revenue\n\n"
             "                                                            Duolingo offers courses on 42\n"
             " Hotels, travel and                Duolingo, Inc.                                                            $1.04 bn\n"
             " consumer services                                          languages, ranging from English, French\n\n"
