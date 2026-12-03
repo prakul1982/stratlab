@@ -29,3 +29,34 @@ def test_a_us_read_is_dated_on_the_new_york_day_N04(monkeypatch):
             return dt.datetime(2026, 12, 3, 20, 0, tzinfo=dt.timezone.utc).astimezone(tz)
     monkeypatch.setattr(dt, "datetime", Fake)
     assert ai.exchange_date("US").isoformat() == "2026-12-03"
+
+
+def test_peers_never_reach_micro_caps_beside_a_mega_cap_N07():
+    from app import company_tables as T
+    rows = [{"symbol": "BIG", "market_cap": 1.8e7, "industry": "Refineries", "sector": "Energy"}]
+    rows += [{"symbol": f"M{i}", "market_cap": c, "industry": "Refineries", "sector": "Energy"} for i, c in enumerate((543, 414, 98, 70, 69))]
+    rows += [{"symbol": "ONGC", "market_cap": 3.0e6, "industry": "Oil", "sector": "Energy"}, {"symbol": "GAIL", "market_cap": 1.2e6, "industry": "Gas", "sector": "Energy"}]
+    own, peers, basis = T.peer_set(rows, "BIG")
+    assert {p["symbol"] for p in peers} == {"ONGC", "GAIL"}
+    assert all(p["market_cap"] > 1e5 for p in peers)
+
+
+def test_a_name_without_its_surname_tail_is_the_same_person_when_a_company_is_shared_N08():
+    from app import investors
+    keys = ["mahendra girdharilal wadhwani", "mahendra girdharilal", "mahendra shah"]
+    comps = {"mahendra girdharilal wadhwani": {"CYBERMEDIA", "A"}, "mahendra girdharilal": {"CYBERMEDIA", "B"}, "mahendra shah": {"Z"}}
+    got = investors.merge_names(keys, comps)
+    assert sorted(map(sorted, got)) == [["mahendra girdharilal", "mahendra girdharilal wadhwani"], ["mahendra shah"]]
+    # no shared holding: two people
+    assert len(investors.merge_names(keys[:2], {keys[0]: {"A"}, keys[1]: {"B"}})) == 2
+    # without the companies the earlier rule stands
+    assert len(investors.merge_names(keys[:2])) == 2
+
+
+def test_the_index_counts_the_companies_the_page_lists_N08(monkeypatch):
+    from app import investors, shareholders
+    monkeypatch.setattr(investors, "_individuals", lambda: {"rekha jhunjhunwala": {"companies": {f"C{i}" for i in range(22)}, "spelt": {"Rekha Jhunjhunwala": 22}, "filed": "2026-11-01"}})
+    monkeypatch.setattr(shareholders, "holdings", lambda keys: {"count": 24, "rows": []})
+    investors.forget()
+    assert investors.people()[0]["companies"] == 24
+    investors.forget()
