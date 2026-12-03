@@ -15,6 +15,7 @@ PAGES = [
     ("/refunds", "2026-10-25"),
     ("/contact", "2026-09-26"),
     ("/about", "2026-11-13"),
+    ("/tax/advance-tax", "2026-12-03"),          # tax122: the advance-tax try-out landing (frontend/src/content/taxLanding.ts; /tax names it as canonical)
 ]
 
 

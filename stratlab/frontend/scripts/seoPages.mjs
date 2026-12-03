@@ -11,6 +11,7 @@ import { dirname, join } from "node:path";
 import { absolute, BROWSE_COMPANIES, HOME_DESCRIPTION, INSTAGRAM, LIBRARY_SEEDS, libraryMeta, NOT_FOUND_DESCRIPTION, PAGES, SITE, withBrand } from "../src/content/seo.ts";
 import { FAQ, faqText } from "../src/content/faq.ts";
 import { AD_PAGE } from "../src/content/ad.ts";
+import { TAX_ALIAS, TAX_FAQ, TAX_FILES_LINE, TAX_HEADLINE, TAX_LEDE, TAX_PAGE, TAX_TRUST } from "../src/content/taxLanding.ts";
 import { DEFAULT_BUSINESS, inline, LEGAL_BLOCKS as POLICY_BLOCKS, LEGAL_UPDATED } from "../src/content/legal.ts";
 import { ABOUT_BLOCKS } from "../src/content/about.ts";
 import { CANCEL_NOTE, DATA_LINE, TRUST_LINE } from "../src/content/trust.ts";
@@ -35,6 +36,15 @@ export function homeJsonLd() {
     faqPage(),
   ]);
 }
+
+/** tax122: /tax/advance-tax's structured data: its five questions about advance tax, the same words the page draws (content/taxLanding.ts). */
+export const taxJsonLd = () => ld([{ "@context": "https://schema.org", "@type": "FAQPage",
+  mainEntity: TAX_FAQ.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) }]);
+
+/** tax122: the landing's words as plain HTML in the page's start-up block (the app draws the page over them): the heading, the opening lines, the
+ * trust lines and the questions with their answers, so a crawler or a reader with scripts off reads the page whole. */
+export const taxBody = () => `<h1>${text(TAX_HEADLINE)}</h1>\n<p>${text(TAX_LEDE)}</p>\n<p>${text(TAX_FILES_LINE)}</p>\n<p><b>${text(TAX_TRUST[0])}</b></p>\n`
+  + `<h2 class="h3">Advance tax on share sales, in short</h2>\n${TAX_FAQ.map((f) => `<h3>${text(f.q)}</h3>\n<p>${text(f.a)}</p>`).join("\n")}\n<p class="small muted">${text(TAX_TRUST[1])}</p>`;
 
 /** /faq's structured data: the questions it answers (R7V-008: only the home page carried them). */
 export const faqJsonLd = () => ld([faqPage()]);
@@ -285,10 +295,10 @@ export const HOME_LINKS = `\n<ul class="boot-links">\n${BROWSE_COMPANIES.map(([t
 /** Every file to write, as [path under dist, html]. The home page replaces index.html itself. */
 export function pageFiles(template, fonts = [], pub = []) {
   // R15: the ad landing's page, from its own words (content/ad.ts), not the landing page's table
-  const files = [...PAGES, AD_PAGE].map((p) => [p.path === "/" ? "index.html" : `${p.path.slice(1)}/index.html`,
+  const files = [...PAGES, AD_PAGE, TAX_PAGE, TAX_ALIAS].map((p) => [p.path === "/" ? "index.html" : `${p.path.slice(1)}/index.html`,
     pageHtml(template, { title: p.title, description: p.description, canonical: p.index ? absolute(p.canonical ?? p.path) : null, index: p.index,
-      jsonld: p.path === "/" ? homeJsonLd() : p.path === "/faq" ? faqJsonLd() : p.path === "/plans" ? plansJsonLd() : "", heading: p.heading, summary: p.summary,
-      body: LEGAL_BLOCKS[p.path] ? legalBody(p.path, p.heading) : "",
+      jsonld: p.path === "/" ? homeJsonLd() : p.path === "/faq" ? faqJsonLd() : p.path === "/plans" ? plansJsonLd() : p === TAX_PAGE ? taxJsonLd() : "", heading: p.heading, summary: p.summary,
+      body: LEGAL_BLOCKS[p.path] ? legalBody(p.path, p.heading) : p === TAX_PAGE || p === TAX_ALIAS ? taxBody() : "",
       after: p.path === "/library" ? LIBRARY_LINKS : p.path === "/" ? HOME_LINKS : p.path === "/plans" || p.path === "/pricing" ? plansList() : "",
       faq: p.path === "/faq", hero: p.path === "/", login: p.path === "/login" ? "login" : p.path === "/signup" ? "signup" : null, plans: p.path === "/plans" || p.path === "/pricing", fonts: p.path === "/" ? fonts : pub,
       wide: LEGAL_BLOCKS[p.path] ? " legal" : p.path === "/library" ? " lib" : "" })]);

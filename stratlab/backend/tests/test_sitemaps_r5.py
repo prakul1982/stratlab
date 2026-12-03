@@ -32,7 +32,9 @@ def test_the_pages_sitemap_lists_every_public_page_with_the_day_it_changed(w):
     for url, day in got.items():
         assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", day or ""), (url, day)
     # (updated on purpose, AS1: /about is a page of its own now, indexed and listed)
-    assert [p for p, _ in site_pages.PAGES] == ["/", "/plans", "/faq", "/library", "/terms", "/privacy", "/refunds", "/contact", "/about"]
+    # (changed on purpose, tax122: the advance-tax landing /tax/advance-tax is a public, indexed page)
+    assert [p for p, _ in site_pages.PAGES] == ["/", "/plans", "/faq", "/library", "/terms", "/privacy", "/refunds", "/contact", "/about", "/tax/advance-tax"]
+    assert "https://stratlab.studio/tax/advance-tax" in got
     assert "https://stratlab.studio/about" in got
 
 

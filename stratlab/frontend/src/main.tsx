@@ -299,6 +299,9 @@ function Routed() {
         <Route path="/signup" element={<Redirect to="/" />} />
         <Route path="/about" element={<Redirect to="/features" />} />
         <Route path="/start" element={<Redirect to="/" />} />
+        {/* tax122: the advance-tax landing is for visitors; signed in, the tax report is where the file goes */}
+        <Route path="/tax" element={<Redirect to="/tax-report" />} />
+        <Route path="/tax/advance-tax" element={<Redirect to="/tax-report" />} />
         <Route path="/trade/g/:group" element={<GroupPage />} />
         <Route path="/invest/g/:group" element={<GroupPage />} />
         <Route path="/money/g/:group" element={<GroupPage />} />

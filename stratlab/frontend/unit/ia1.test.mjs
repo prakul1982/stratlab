@@ -56,7 +56,7 @@ test("IA-1: about 15 entries, every old address is a tab of the entry it belongs
   // the two new tabs are app addresses, and the site sends them (and the Calendar) to the app
   for (const to of ["/calendar", "/invest/flows"]) assert.ok(isAppPath(to) && locate(to)?.page.to === to, to);
   const rule = JSON.parse(read("vercel.json")).rewrites.find((r) => r.destination === "/index.html");
-  assert.match(rule.source, /\|calendar\)/);
+  assert.match(rule.source, /\|calendar(\||\))/);   // (changed on purpose, tax122: "tax" follows calendar in the list)
   assert.match(read("public/sw.js"), /\|dev\|calendar\)/);
   assert.match(read("src/main.tsx"), /<Route path="\/calendar" element=\{<CalendarPage \/>\} \/>/);
   assert.match(read("src/main.tsx"), /<Route path="\/invest\/flows" element=\{<FlowsPage \/>\} \/>/);

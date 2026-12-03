@@ -22,6 +22,8 @@ export const APP_ROUTES = [
   "/calendar", "/invest/flows", "/invest/heatmap", "/invest/movers",
   // R15: the ad landing; signed in, it is home
   "/start",
+  // tax122: the advance-tax landing; signed in, it is the tax report
+  "/tax", "/tax/advance-tax",
   // f5: the Calendar's earnings calls and Invest's business groups
   "/research/earnings-calls", "/invest/groups", "/invest/groups/:slug",
 ];
@@ -63,7 +65,7 @@ export function landingSection(path: string): string | null | undefined {
 export type VisitorView =
   | { kind: "landing"; section: string | null; panel?: "login" | "signup" }
   | { kind: "legal" } | { kind: "verdict"; token: string } | { kind: "library" } | { kind: "libraryEntry"; id: string }
-  | { kind: "gate" } | { kind: "notfound" } | { kind: "ad" };
+  | { kind: "gate" } | { kind: "notfound" } | { kind: "ad" } | { kind: "tax" };
 
 
 const LEGAL = /^\/(about|terms|privacy|refunds|contact)$/;
@@ -72,6 +74,8 @@ export function visitorView(path: string, search = ""): VisitorView {
   const p = clean(path).replace(/(.)\/$/, "$1");
   // R15: the ad landing, at its own address and on "/" for a visit from the ad
   if (p === "/start" || (p === "/" && isAdVisit(search))) return { kind: "ad" };
+  // tax122: the advance-tax landing, for the paid ad, at its own address and /tax
+  if (p === "/tax" || p === "/tax/advance-tax") return { kind: "tax" };
   if (LEGAL.test(p)) return { kind: "legal" };
   const v = p.match(/^\/verdict\/([^/]+)$/);
   if (v) return { kind: "verdict", token: safeDecode(v[1]) };

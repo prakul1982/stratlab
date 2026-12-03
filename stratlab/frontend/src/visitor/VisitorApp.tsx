@@ -22,6 +22,7 @@ export const loadGate = () => import("../pages/Gate");
 export const loadVerdict = () => import("../pages/PublicVerdict");
 export const loadLibrary = () => import("../pages/PublicLibrary");
 export const loadAd = () => import("../pages/AdLanding");
+export const loadTax = () => import("../pages/TaxLanding");
 const Login = page(loadLogin, "Login");
 const LegalPage = page(loadLegal, "LegalPage");
 const SignInGate = page(loadGate, "SignInGate");
@@ -30,11 +31,12 @@ const PublicVerdict = page(loadVerdict, "PublicVerdict");
 const PublicLibrary = page(loadLibrary, "PublicLibrary");
 const PublicLibraryEntry = page(loadLibrary, "PublicLibraryEntry");
 const AdLanding = page(loadAd, "AdLanding");
+const TaxLanding = page(loadTax, "TaxLanding");
 
 /** The first page's code, started at once (in parallel with the rest of the start-up) for an address. */
 export function warmVisitorPage(path: string): Promise<unknown> {
   const v = visitorView(path);
-  const load = v.kind === "landing" ? loadLogin : v.kind === "legal" ? loadLegal : v.kind === "verdict" ? loadVerdict
+  const load = v.kind === "tax" ? loadTax : v.kind === "landing" ? loadLogin : v.kind === "legal" ? loadLegal : v.kind === "verdict" ? loadVerdict
     : v.kind === "library" || v.kind === "libraryEntry" ? loadLibrary : loadGate;
   return load().catch(() => undefined);       // only a head start: the page itself reports a failed download
 }
@@ -54,6 +56,7 @@ export function VisitorApp({ userId }: { userId?: string } = {}) {
     // a strategy's page arrives with its own title and tags from the build; until its data is here the tab keeps them, not
     // "Strategy library" for a second and then its name again (R10V-006)
     if (start && view.kind === "libraryEntry" && document.title && document.title !== HOME_TITLE) return;
+    if (view.kind === "tax") return;        // tax122: the page sets its own title, description and canonical address (pages/TaxLanding.tsx), as the ad landing does
     const title = view.kind === "notfound" ? NOT_FOUND_TITLE : view.kind === "verdict" ? withBrand("Shared verdict")
       : view.kind === "libraryEntry" ? withBrand("Strategy library") : signedOutTitleLite(pathname) ?? withBrand("Sign in");
     document.title = title;
@@ -81,6 +84,7 @@ export function VisitorApp({ userId }: { userId?: string } = {}) {
     {/* the ad landing waits on the splash: the words held for "/" are the full landing page's, not its own */}
     <Suspense fallback={view.kind === "ad" ? wait : fallback}>
       {view.kind === "ad" ? <AdLanding />
+        : view.kind === "tax" ? <TaxLanding />
         : view.kind === "landing" ? <Login section={view.section} heading={landingHeading(pathname)} intro={landingIntro(pathname)} plansOnly={isPlansPath(pathname)} slim={slimOf(pathname) ?? undefined} />
         : view.kind === "legal" ? <LegalPage />
         : view.kind === "verdict" ? <PublicVerdict token={view.token} />

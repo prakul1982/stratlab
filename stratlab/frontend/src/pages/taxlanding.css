@@ -1,0 +1,53 @@
+/* tax122: the advance-tax landing (/tax/advance-tax, and /tax). The line, the way to try a file, then the result and the way in. Phone first: the
+   buttons are on the first screen, the result is one column under them. House classes (lp-card, btn, badge, banner) as the ad landing uses. */
+.txl { display: flex; flex-direction: column; }
+.txl-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 14px; padding-bottom: 14px; }
+.txl-main { flex: 1 0 auto; display: flex; flex-direction: column; gap: 36px; padding-top: clamp(12px, 4vh, 44px); padding-bottom: 40px; max-width: 860px; }
+.txl-hero { display: flex; flex-direction: column; gap: 16px; }
+.txl-h1 { margin: 0; font-size: clamp(30px, 4.4vw, 50px); line-height: 1.08; font-weight: 400; letter-spacing: -.025em; color: var(--ink); }
+.txl-lede { margin: 0; font-size: clamp(17px, 2vw, 20px); line-height: 1.45; color: var(--ink-2); max-width: 720px; }
+.txl-drop { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 14px; border: 1px dashed var(--line); border-radius: 14px; }
+.txl-drop.over { border-color: var(--blue); background: color-mix(in srgb, var(--blue) 6%, transparent); }
+.txl-free { flex-basis: 100%; }
+.txl-files, .txl-trust { margin: 0; max-width: 720px; }
+.txl-trust { color: var(--ink); }
+.txl-status:empty { display: none; }
+.txl-result, .txl-signup { padding: 22px 24px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.txl-res-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.txl-res-h { margin: 0; font-size: clamp(22px, 3vw, 30px); line-height: 1.15; font-weight: 400; letter-spacing: -.02em; }
+.txl-big { font-weight: 600; color: var(--blue); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.txl-res-sub { margin: 0; color: var(--ink-2); }
+.txl-table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+.txl-table th, .txl-table td { padding: 9px 8px; border-bottom: 1px solid var(--line); text-align: left; font-weight: 400; }
+.txl-table thead th { color: var(--muted); font-size: 13px; }
+.txl-table tbody th { font-weight: 500; }
+.txl-table tr[data-status="passed"] { color: var(--muted); }
+.txl-r { text-align: right !important; }
+.txl-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.txl-dl { margin: 0; display: flex; flex-direction: column; font-size: 14.5px; }
+.txl-row { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.txl-row dt { color: var(--ink-2); }
+.txl-row dd { margin: 0; font-weight: 500; }
+.txl-note { display: block; }
+.txl-more summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; }
+.txl-years { margin: 0 0 8px; padding-left: 18px; font-size: 14px; color: var(--ink-2); display: flex; flex-direction: column; gap: 6px; }
+.txl-facts { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+.txl-su-h, .txl-h2 { margin: 0; font-size: clamp(22px, 2.8vw, 28px); line-height: 1.15; font-weight: 400; letter-spacing: -.02em; }
+.txl-su-p { margin: 0; color: var(--ink-2); max-width: 680px; }
+.txl-remind { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; min-height: 40px; padding: 4px 0; }
+.txl-remind input { margin-top: 3px; width: 18px; height: 18px; flex: none; }
+.txl-go { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.txl-faq { display: flex; flex-direction: column; gap: 10px; }
+.txl-q { border-top: 1px solid var(--line); padding: 4px 0; }
+.txl-q summary { cursor: pointer; font-weight: 500; min-height: 44px; display: flex; align-items: center; }
+.txl-q p { margin: 2px 0 12px; color: var(--ink-2); max-width: 720px; }
+.txl-foot { padding-top: 16px; padding-bottom: 24px; border-top: 1px solid var(--line); }
+@media (max-width: 760px) {
+  .txl-main { gap: 24px; padding-bottom: 28px; }
+  .txl-hero { gap: 12px; }
+  .txl-cta, .txl-drop .lp-cta-2 { width: 100%; justify-content: center; }
+  .txl-drop { padding: 12px; }
+  .txl-result, .txl-signup { padding: 16px; }
+  .txl-go .btn, .txl-go > span:has(.btn) { width: 100%; }
+  .txl-go .btn { justify-content: center; }
+}
