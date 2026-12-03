@@ -136,7 +136,8 @@ def test_every_paid_feature_is_refused_somewhere_on_the_server():
     elsewhere = {"indicators": "check_features, live.session_needs", "fno": "check_features, charts, replay",
                  "group_live": "POST /live/groups", "fast_entries": "POST /live/groups", "options": "POST /options/sessions",
                  "options_signal": "POST /options/sessions", "vix_filter": "POST /options/sessions", "strike_rules": "POST /options/sessions",
-                 "options_whatif": "POST /options/roll", "daily_report": "PUT /me/alerts", "networth": "net worth entry count",
+                 "options_whatif": "POST /options/roll", "options_backtest": "POST /options/backtest (402 lock with one sample; test_options_backtest.py)", "daily_report": "PUT /me/alerts", "networth": "net worth entry count",
+                 # (changed on purpose, rel105 merging feat109: options_backtest is refused by POST /options/backtest above)
                  "mf_gains": "mutual fund view", "dividends": "dividends view", "money_reminders": "money calendar reminders",
                  "journal": "journal view and /trade/journal/compare", "mf_costs": "fund costs view", "etf_gaps": "ETF gap alerts",
                  "biz_updates": "business update views and alert", "holders": "holder search", "stock_futures": "history views and MWPL alert",
