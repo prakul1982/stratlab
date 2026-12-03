@@ -186,7 +186,7 @@ def test_confirming_the_newsletter_address(monkeypatch):
         pro = db.get_profile("u-pro")
         assert alerts.newsletter_email(pro) == "pro@example.com" and not alerts.email_confirmed(pro)
 
-        r = c.post("/me/email/confirm", headers=W.headers("pro-token"))
+        r = c.post("/me/email/confirm", headers=W.headers("email-pro-token"))
         assert r.json() == {"confirmed": False, "sent_to": "pro@example.com"}
         to, body, html = sent[0]
         link = next(ln.split(": ", 1)[1] for ln in body.splitlines() if ln.startswith("Confirm my email: "))
@@ -201,7 +201,7 @@ def test_confirming_the_newsletter_address(monkeypatch):
         r = c.post(link[link.index("/email/confirm"):])                  # the button on that page
         assert r.status_code == 200 and "pro@example.com" in r.text
         assert alerts.email_confirmed(db.get_profile("u-pro"))
-        assert c.post("/me/email/confirm", headers=W.headers("pro-token")).json() == {"confirmed": True, "sent_to": None}
+        assert c.post("/me/email/confirm", headers=W.headers("email-pro-token")).json() == {"confirmed": True, "sent_to": None}
 
         db.update_profile("u-pro", alert_email="new@example.com")          # a new address needs confirming again
         assert not alerts.email_confirmed(db.get_profile("u-pro"))

@@ -50,6 +50,7 @@ USERS = {
     "free-token": ("u-free", "free@example.com", "free"),
     "basic-token": ("u-basic", "basic@example.com", "basic"),
     "pro-token": ("u-pro", "pro@example.com", "pro"),
+    "email-pro-token": ("u-pro", "pro@example.com", "pro"),   # the pro user, but by email sign-up: Google proved nothing (site115 LIVE20B-016)
     "email-signup-admin-token": ("u-imposter", "owner@example.com", "free"),   # the admin's address, but by email sign-up
     "admin-token": ("u-admin", "owner@example.com", "pro"),
 }
@@ -248,7 +249,7 @@ class FakeAuth:
             u = None                          # the sign-in record is gone: the token no longer checks out
         if not u:
             raise AuthApiError("invalid JWT: unable to parse or verify signature", 401, "bad_jwt")
-        provider = "email" if token == "email-signup-admin-token" or token in {f"su1-{i}" for i in range(6)} else "google"
+        provider = "email" if token in ("email-signup-admin-token", "email-pro-token") or token in {f"su1-{i}" for i in range(6)} else "google"
         return SimpleNamespace(user=SimpleNamespace(id=u[0], email=u[1], email_confirmed_at="2026-01-01T00:00:00Z",
                                                     app_metadata={"provider": provider, "providers": [provider]}))
 
@@ -262,7 +263,7 @@ class FakeSupabase:
         self.tables["profiles"] = [{"id": uid, "email": email, "plan": plan, "created_at": "2026-09-01T00:00:00+00:00",
                                     "plan_status": "active" if plan != "free" else None,
                                     "current_period_end": None}          # paid plans given by hand, with no end date
-                                   for uid, email, plan in USERS.values()]
+                                   for uid, email, plan in {u[0]: u for u in USERS.values()}.values()]
 
     def table(self, name):
         return Query(self, name)
