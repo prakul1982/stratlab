@@ -175,7 +175,8 @@ def test_a_visitor_tries_one_idea_with_nothing_stored_and_a_few_tries_a_day(w):
     assert r.status_code == 200, r.text
     j = r.json()
     assert j["verdict"]["headline"] and j["verdict"]["total"] >= 3 and {x["id"] for x in j["verdict"]["checks"]} >= {"unseen", "sample"}
-    assert set(j["stats"]) == {"ret", "buy_hold", "mdd", "trades", "unseen"} and j["kept"] is False and j["left"] == guest_try.PER_ADDRESS_PER_DAY - 1
+    # (changed on purpose, bt114 026: matched hold line, exposure, dividends, unseen-years hold)
+    assert set(j["stats"]) == {"ret", "buy_hold", "buy_hold_matched", "exposure", "dividends", "mdd", "trades", "unseen", "unseen_hold"} and j["kept"] is False and j["left"] == guest_try.PER_ADDRESS_PER_DAY - 1
     assert "trades" not in j or isinstance(j.get("trades"), (int, type(None))), "no trade list"
     assert {k: len(v) for k, v in w["db"].tables.items()} == before, "nothing written to the database"
     # the same pick again today: the kept result, not counted
