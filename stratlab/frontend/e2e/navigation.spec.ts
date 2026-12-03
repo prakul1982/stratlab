@@ -127,7 +127,8 @@ test("every page has a breadcrumb: space, entry and tab; the entry's tabs are th
   // a few pages from other spaces and ones that were tabs or deeper
   for (const [path, trail] of [
     ["/trade/signals", /Trade\s*›\s*Practise\s*›\s*Forward test/], ["/trade/positioning/stocks", /Trade\s*›\s*F&O desk\s*›\s*Positioning/],
-    ["/research/IN/TCS", /Invest\s*›\s*Companies\s*›\s*Look up a company/], ["/research/investor", /Invest\s*›\s*Watchlist\s*›\s*Stocks/],
+    // (changed on purpose, rel106 merging lane-site115 LIVE20B-012: a company's page names the company; a phone's one line is "Invest › the company")
+    ["/research/IN/TCS", phone ? /^Invest\s*›\s*(TCS|Tata Consultancy)/ : /Invest\s*›\s*Companies\s*›\s*Look up a company\s*›\s*(TCS|Tata Consultancy)/], ["/research/investor", /Invest\s*›\s*Watchlist\s*›\s*Stocks/],
     // (changed on purpose, cal94, owner 26 Nov: one Calendar fixed in the sidebar): /money/calendar's trail is "Money › Calendar"
     ["/money/calendar", /^Money\s*›\s*Calendar\s*▾/], ["/holdings", /Money\s*›\s*Portfolio\s*›\s*Holdings/], ["/notebooks", /Trade\s*›\s*Strategies\s*›\s*Notebooks/],
     ["/trade/journal", /^Trade\s*›\s*Trade journal\s*▾/], ["/research/themes", /^Invest\s*›\s*Themes\s*▾/],

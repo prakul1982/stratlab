@@ -353,7 +353,8 @@ test("search labels each result with its space", async ({ page }, info) => {
   // IA-1: a tab's result names its entry, and an old name finds it where it is now
   await expect(box.getByRole("option", { name: /^Practise › Options builder/ }).locator(".space-tag")).toHaveText("Trade");
   await box.getByLabel("Search or ask anything").fill("sector rotation");
-  await expect(box.getByRole("option", { name: /^Market today › Sectors \(Sector rotation\)/ }).first().locator(".space-tag")).toHaveText("Invest");
+  // (changed on purpose, rel106 merging lane-site115: one name per tool, so the page is "Sector rotation" and "Sectors" is its old name)
+  await expect(box.getByRole("option", { name: /^Market today › Sector rotation \(Sectors\)/ }).first().locator(".space-tag")).toHaveText("Invest");
   await box.getByLabel("Search or ask anything").fill("money");
   await box.getByRole("option", { name: /^Money/ }).first().click();
   await expect(page).toHaveURL(/\/money$/);
