@@ -257,7 +257,7 @@ def test_live15a_016_an_indian_page_build_records_the_share_count_rule():
     src = inspect.getsource(main.stock_page_facts) if hasattr(main, "stock_page_facts") else open(main.__file__).read()
     assert 'checks["cap_rule"] = CAP_RULE' in src
     from app import stock_pages as SP
-    assert '"cap_rule")' in inspect.getsource(SP.facts)
+    assert '"cap_rule"' in inspect.getsource(SP.facts)    # (changed on purpose, rel105 merging acc113: "demerger_on" follows it in the list)
 
 
 # ---------- LIVE15A-025 (Low): Mood names a company as its reporting registrant ----------

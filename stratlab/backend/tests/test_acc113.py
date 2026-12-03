@@ -182,3 +182,10 @@ def test_floats_leave_the_api_rounded():      # LIVE20-032
     from app.responses import safe
     got = safe({"a": 0.1 + 0.2, "b": [19439028404.616165, 1.08123], "c": float("nan"), "d": {"e": 3.1999999999999997}, "n": 5, "px": 2077.0})
     assert got == {"a": 0.3, "b": [19439028404.6, 1.08123], "c": None, "d": {"e": 3.2}, "n": 5, "px": 2077.0}
+
+
+def test_a_company_worth_100_billion_or_more_may_trade_above_30_times_book():
+    # (rel105 merging acc113) Apple, Nvidia, Eli Lilly: a real P/B above 30; the limit is for smaller companies
+    assert stock_pages.cap_problem(_page(market_cap=2_700_000.0, pb=36.7)) is None
+    assert stock_pages.cap_problem(_page(market_cap=2_700_000.0, pb=36.7, bank=True)) == "price to book out of range"
+    assert stock_pages.cap_problem(_page(market_cap=50_000.0, pb=36.7)) == "price to book out of range"

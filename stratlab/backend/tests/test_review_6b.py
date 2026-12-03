@@ -37,8 +37,12 @@ def test_a_refresh_without_a_valid_picture_drops_the_old_one(api, capped):
     api.post(f"/notebooks/{nb['id']}/experiments", json={"days": 400})
     token = api.post(f"/notebooks/{nb['id']}/experiments/1/share", json={"image": "data:image/png;base64," + PNG}).json()["token"]
     assert public.has_image(token)
+    kept = api.get(f"/v/{token}.png").content
     api.post(f"/notebooks/{nb['id']}/experiments/1/share", json={"image": "data:image/png;base64,bm90IGEgcG5n"})
-    assert not public.has_image(token) and api.get(f"/v/{token}.png").status_code == 404
+    # (changed on purpose, rel105 merging auto105) with no kept picture the server draws the preview, so the link has one: not the old picture
+    assert not public.has_image(token)
+    drawn = api.get(f"/v/{token}.png")
+    assert drawn.status_code == 200 and drawn.content[:8] == b"\x89PNG\r\n\x1a\n" and drawn.content != kept
     assert api.get(f"/public/v/{token}").status_code == 200       # the link itself stays
 
 

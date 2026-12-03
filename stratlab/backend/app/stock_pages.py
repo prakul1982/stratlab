@@ -122,6 +122,9 @@ PRE_REVENUE_MAX = 20_000.0     # $ million: a company with under $10 million of 
 PE_MIN_US = 1.0
 PB_MAX_BANK = 8.0              # (acc113, LIVE20-005) a bank or lender at more than 8 times its book, any other company at more than 30 times: a value that cannot be right
 PB_MAX = 30.0
+# rel105 (merge of acc113): a company worth $100 billion or more (₹ 8.5 lakh crore) can really trade above 30 times its book (Apple, Nvidia, Eli Lilly: buybacks and
+# intangibles shrink the book), so the 30x limit is for smaller companies, where it is a share count or a price that cannot be right
+PB_MAX_FREE = {"US": 100_000.0, "IN": 850_000.0}
 PE_VS_FY = 2.5                 # (acc113, LIVE20-019) a P/E more than this many times off the market value over the latest year's profit
 YIELD_MAX = 50.0               # a dividend yield above this (%) is a share count or dividend error: n/a, never ranked
 # what the price source calls something that trades but isn't a company's stock
@@ -1226,7 +1229,7 @@ def cap_problem(f: dict | None) -> str | None:
     if (_num(f.get("price_flat")) or 0) >= FLAT_SESSIONS:
         return "price has not traded"
     pb = _num(f.get("pb"))
-    if pb is not None and pb > (PB_MAX_BANK if f.get("bank") else PB_MAX):
+    if pb is not None and pb > (PB_MAX_BANK if f.get("bank") else PB_MAX) and (f.get("bank") or cap < PB_MAX_FREE.get(region, float("inf"))):
         return "price to book out of range"
     if region == "US" and foreign_filer(f):
         if _num(f.get("v")) is not None and f["v"] < ADR_CHECKED and not str(f.get("unit") or "$").startswith("$"):

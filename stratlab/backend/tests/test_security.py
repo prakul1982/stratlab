@@ -25,6 +25,8 @@ PUBLIC = {"/health", "/version", "/plans", "/pricing", "/markets", "/public/v/{t
           "/news-link/{iid}/{n}",
           # routes on included routers, seen since the sweep reads every router (newer FastAPI keeps them unflattened; LIVE4-016):
           "/blog", "/blog/", "/blog/briefs", "/blog/briefs/", "/blog/research", "/blog/research/", "/blog/{slug}", "/blog/{slug}/",
+          "/.well-known/assetlinks.json",           # (changed on purpose, rel105 merging feat112) the Android app's public link file
+          "/options/backtest/sample",               # (changed on purpose, rel105 merging feat109) a worked example on made-up prices
           "/blog/feed.xml",                         # the public blog and its feed
           "/connect/dhan/callback", "/connect/kite/callback", "/connect/upstox/callback",   # broker logins return here (state-checked)
           # (changed on purpose, social103) X and LinkedIn send the owner back here after Admin → Social → Connect (one-time state-checked);

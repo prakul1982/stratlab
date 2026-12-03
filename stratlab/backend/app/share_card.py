@@ -14,6 +14,7 @@ import io
 import threading
 from collections import OrderedDict
 from pathlib import Path
+from .titles import BRAND
 
 W, H, PAD = 1200, 630, 64
 KEPT = 64                                  # cards kept in memory
@@ -138,12 +139,12 @@ def research_card(token: str, snap: dict) -> bytes:
     from .share import day_text
     made = day_text(snap.get("made"))
     if snap.get("kind") == "theme":
-        eyebrow = f"Theme · {'India' if snap.get('region') == 'IN' else 'US'} · StratLab"
+        eyebrow = f"Theme · {'India' if snap.get('region') == 'IN' else 'US'} · {BRAND}"
         layers = snap.get("layers") or []
         figs = [(x["name"], f"{x['n']} compan{'y' if x['n'] == 1 else 'ies'}", "") for x in layers[:4]]
         line = snap.get("subtitle") or ""
     else:
-        eyebrow = f"Company deep dive · {snap.get('symbol') or ''} · StratLab"
+        eyebrow = f"Company deep dive · {snap.get('symbol') or ''} · {BRAND}"
         figs = [(k, v, "") for k, v in (snap.get("facts") or [])[:4]]
         line = snap.get("subtitle") or ""
     foot = f"Facts, not advice · snapshot {made}" if made else "Facts, not advice"

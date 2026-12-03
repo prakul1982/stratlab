@@ -17,14 +17,20 @@ def w(monkeypatch):
 
 
 # ---------- LIVE3-003: the index (themes, screens, peers) takes each page's newest close as the price job moves it ----------
+# (changed on purpose, rel105 merging acc113) a P/E more than 2.5 times off market value over the year's profit is kept out of every
+# row (pe_problem), so these two pages carry the profit their P/E and market value imply
+def _yr(profit):
+    return [{"year": "Dec 2025", "sales": 400_000.0, "profit": profit, "opm": 20.0, "debt": 100.0}]
+
+
 def test_the_price_job_moves_the_index_rows_with_the_pages_so_a_theme_shows_the_pages_market_value(w, monkeypatch):
     now = datetime.now(timezone.utc)
     day = now.date()
     iso = lambda back: (day - timedelta(days=back)).isoformat()          # noqa: E731
     monkeypatch.setattr(stock_pages, "last_close", lambda region, n=None: (day, now - timedelta(hours=3)))
     built = now.timestamp() - 5 * 3600
-    pages_in = {"NVDA": us(symbol="NVDA", name="Nvidia", price=100.0, price_at=iso(1), market_cap=4_000_000.0, pe=50.0),
-                "AMD": us(symbol="AMD", name="AMD", price=200.0, price_at=iso(1), market_cap=300_000.0, pe=40.0)}
+    pages_in = {"NVDA": us(symbol="NVDA", name="Nvidia", price=100.0, price_at=iso(1), market_cap=4_000_000.0, pe=50.0, years=_yr(80_000.0)),
+                "AMD": us(symbol="AMD", name="AMD", price=200.0, price_at=iso(1), market_cap=300_000.0, pe=40.0, years=_yr(7_500.0))}
     for s, f in pages_in.items():
         db.set_setting(f"stocks:page:US:{s}", json.dumps({"ts": built, "facts": f}))
     # the index as gathered before the close: the old prices, for every company in it

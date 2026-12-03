@@ -304,7 +304,7 @@ def test_a_theme_map_and_its_check_survive_a_deploy(lib):
     calls = len(lib.calls)
     A._cache.clear()                                   # a new process
     r, theme, m, _ = routes.sector_map({"id": "u1", "_plan": "free", "plan": "free"}, "US", "AI data centers")
-    assert m["generated_at"] == first["generated_at"]
+    assert m["generated_at"] == pytest.approx(first["generated_at"], abs=0.01)     # (changed on purpose, rel105 merging acc113: API floats are rounded to 2 places)
     c = theme_routes.checked(r, theme, m)
     assert c["placements"]["checked"] and len(lib.calls) == calls
 

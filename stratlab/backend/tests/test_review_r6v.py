@@ -74,7 +74,7 @@ def test_real_large_companies_keep_their_market_value():
 
 def test_negative_and_huge_pe_are_na():
     assert stock_pages.shown_pe(us(pe=-12.0)) is None and stock_pages.shown_pe(us(pe=1000.5)) is None
-    assert stock_pages.shown_pe(us(pe=999.0)) == 999.0
+    assert stock_pages.shown_pe(us(pe=999.0, market_cap=1_998_000.0)) == 999.0  # (changed on purpose, rel105 merging acc113: market value over the year's profit now agrees with the P/E)
 
 
 def test_an_etn_filed_under_its_bank_is_not_a_company(w):
