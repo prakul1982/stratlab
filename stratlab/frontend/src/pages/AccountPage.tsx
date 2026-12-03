@@ -12,12 +12,13 @@ import { HELP } from "../lib/help";
 import { LegalLinks } from "../components/LegalLinks";
 import { InvoicesCard } from "../components/InvoicesCard";
 import { ResearchSharesCard } from "../components/ResearchSharesCard";
-import { Badge, Card, CardHead, ConfirmDialog, Field, FormActions, FormGrid, LinkCard, PageHeader } from "../components/kit";
+import { Badge, Card, CardHead, ConfirmDialog, Field, FormActions, FormGrid, LinkCard, Notice, PageHeader } from "../components/kit";
 import { FreeChangeNotice } from "../components/FreeChangeNotice";
 import { LIMITS } from "../lib/plans";
 import { AccountWait } from "../components/AccountWait";
 import { Modal } from "../components/ui";
-import { accountMethod, aiBuildsUse, confirmMatches, EMAIL_LINK_NOTE, keptRow, monthlyUse, noneOnPlan, plannedKept, planLabel, planRow, planRun, sessionsRunning, trialUse, usageSpans, type KeptLimit } from "../lib/account";
+import { accountMethod, aiBuildsUse, confirmMatches, EMAIL_LINK_NOTE, keptRow, monthlyUse, noneOnPlan, plannedKept, planLabel, planRow, planRun, sessionsRunning, trialLeft, trialPrompt, trialUse, usageSpans, type KeptLimit } from "../lib/account";
+import { foundingOf } from "../lib/founding";
 import { aiReadsUse } from "../lib/aiReason";
 import { TileGrid } from "../components/TileGrid";
 
@@ -79,6 +80,7 @@ export function AccountPage() {
   const usage: [string, string][] = [
     ...(me.promo ? [["Launch offer", `Every Pro feature free until ${endsAt(me.promo.until)}`] as [string, string]] : []),
     ...(!me.promo && me.free_basic_until ? [["Free Basic from invites", `Until ${dateOnly(me.free_basic_until)}`] as [string, string]] : []),
+    ...(!me.promo && me.pro_trial ? [["Pro trial", `${trialLeft(me.pro_trial).replace("Pro trial: ", "")}, until ${dateOnly(me.pro_trial.until)}`] as [string, string]] : []),
     // a plan given by the owner under the launch offer: one statement, so "ends 22 Oct" never sits beside "No end date"
     // a plan StratLab gave has nothing to renew or cancel: said, as there's no Cancel button for it (DP2-031)
     ...(row ? [me.promo && row[0] === "Given by StratLab" ? ["After the launch offer", `${planName}, given by StratLab. ${row[1]}`] as [string, string]
@@ -117,7 +119,9 @@ export function AccountPage() {
 
       <Card id="plan" label="Plan and usage">
         <CardHead title="Plan and usage" info={HELP.experimentsQuota}
-          actions={<Badge tone="plain" dot={false}>{planName}{me.promo ? " (launch offer)" : me.free_basic_until ? " (free from invites)" : ""}</Badge>} />
+          actions={<Badge tone="plain" dot={false}>{me.pro_trial && !me.promo ? trialLeft(me.pro_trial) : <>{planName}{me.promo ? " (launch offer)" : me.free_basic_until ? " (free from invites)" : ""}</>}</Badge>} />
+        {/* auto105: the trial's end said honestly, with the founding prices while they run, and the way to choose a plan */}
+        {me.pro_trial && !me.promo && <Notice label="Pro trial" actions={<Link className="btn sm" to="/plans">See plans</Link>}><span data-testid="trial-prompt">{trialPrompt(me.pro_trial, foundingOf(me.offer)?.line)}</span></Notice>}
         {/* View as shows the viewed plan's limits beside the account's own use: said, so "5 of 2" never reads as a fault (R6O-013) */}
         {me.view_as && <p className="k-small k-muted k-hint-line" data-testid="viewas-usage">Your own use this month, against the {me.plan_info.name} plan's limits you're viewing as. Your real plan's limits are unchanged.</p>}
         {/* VR2-008: a long value takes the whole row (it wrapped to a second line and made its neighbour in the other column as tall) */}

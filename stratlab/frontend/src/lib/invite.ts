@@ -7,6 +7,9 @@ export type Invites = {
   code: string; link: string; joined: number; months?: number; free_basic_until?: string | null; banked_days?: number;
   use_months?: number; use_cap?: number; paid_months?: number; paid_cap?: number; extras?: number; extra_cap?: number;
   extra_pct?: number; extra_days?: number; waiting_to_subscribe?: number;
+  /** auto105: the invite bonus (backend growth.bonuses_of): backtests each side gets, the inviter's monthly cap and how much of it is used,
+   *  and the extra backtests this account has this month */
+  bonus?: number; bonus_cap?: number; bonus_used?: number; bonus_this_month?: number;
 };
 type Plan = "free" | "basic" | "pro";
 
@@ -15,6 +18,13 @@ export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n ==
 
 /** What a friend gets: the same for everyone. */
 export const FRIEND_GETS = "A friend who joins with your link and uses StratLab on 3 different days in their first 2 weeks gets a month of Basic free.";
+
+/** auto105: the invite bonus in words: both sides get more backtests in the month of the friend's first backtest. */
+export function bonusLine(v: Pick<Invites, "bonus" | "bonus_cap" | "bonus_used">): string {
+  const n = v.bonus ?? 5, cap = v.bonus_cap ?? 5;
+  return `When a friend who joined with your link runs their first backtest, you both get ${n} more backtests that month `
+    + `(for up to ${cap} friends a month; ${v.bonus_used ?? 0} of ${cap} this month).`;
+}
 
 /** What you get, on the plan you have now (`paid`: the plan you have without the launch offer). Someone on Free gets
  * Basic straight away; someone on Basic or Pro has the time kept for when their plan stops, as the server does it. */
@@ -49,6 +59,7 @@ export function inviteRows(v: Invites, paid: Plan): [string, string][] {
   ];
   if ((v.extras ?? 0) > 0 || (v.paid_months ?? 0) >= (v.paid_cap ?? 2)) rows.push(["This year: extra time", plural((v.extras ?? 0) * (v.extra_days ?? 8), "day")]);
   if ((v.waiting_to_subscribe ?? 0) > 0) rows.push(["Waiting to subscribe", plural(v.waiting_to_subscribe ?? 0, "friend")]);
+  if (v.bonus_this_month != null) rows.push(["This month: extra backtests from invites", String(v.bonus_this_month)]);
   if (paid !== "free") rows.push(["Kept for when your plan stops", (v.banked_days ?? 0) > 0 ? plural(v.banked_days ?? 0, "day") + " of Basic" : "Nothing yet"]);
   else if (v.free_basic_until) rows.push(["Free Basic", `Until ${dateOnly(v.free_basic_until)}`]);
   return rows;

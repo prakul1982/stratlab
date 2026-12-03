@@ -136,6 +136,38 @@ def run(registry, runner, idea: str, inst_id: str, address: str, now: datetime |
     return {**answer, "kept": False, "left": left}
 
 
+def notebook_for(registry, runner, idea: str, inst_id: str, now: datetime | None = None) -> dict:
+    """auto105: the visitor's test as a notebook for their new account (main.py POST /guest/save, once per account, only after sign-in):
+    the same rule set run again on the same instrument and period, kept as the notebook's first experiment, with the rules in it so the
+    person can change them and test again. Not counted against the account's backtests and not against the visitors' daily limits (one
+    per account bounds it). Raises the API's errors (400 unknown pick, 503 busy or data offline)."""
+    if idea not in IDEAS or inst_id not in INSTRUMENTS:
+        err(400, "unknown_pick", "That test isn't one of the ideas a visitor can try.")
+    slug, name = IDEAS[idea]
+    market, symbol, _ = INSTRUMENTS[inst_id]
+    strategy = library_seed.strategy_of(library_seed.STRATEGIES[slug], name, market)
+    if not _run_lock.acquire(timeout=30):
+        err(503, "guest_busy", "Another test is running. Try again in a minute.")
+    try:
+        req = SimpleNamespace(instrument=inst_id, days=DAYS, bars=None, upload=None, label="")
+        try:
+            data = research.load(registry, strategy, req)
+            out = runner(strategy, data)
+        except research.ResearchError as e:
+            err(e.status, e.code, e.message)
+    finally:
+        _run_lock.release()
+    at = (now or datetime.now(timezone.utc)).isoformat()
+    rec = research.record(out, strategy, "Your test from before you signed up", 1, at)
+    rec["req_days"] = DAYS
+    exps = research.slim([rec])
+    return {"name": f"{name} · {symbol}", "question": "", "kind": "notebook",
+            "notes": (f"Saved from the test you ran before signing up: {name} on {symbol}, five years of daily prices after costs. "
+                      "Change the rules and test again, or describe your own idea in plain words."),
+            "strategy": strategy.model_dump() if hasattr(strategy, "model_dump") else dict(strategy),
+            "experiments": exps, "summary": research.summary(exps), "next_v": 2}
+
+
 def forget() -> None:
     """Tests: every count and kept result gone."""
     global _day, _runs

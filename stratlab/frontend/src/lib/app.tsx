@@ -19,6 +19,7 @@ import { saveView, savedView, viewForFocus, viewFromSaved, viewToServer, type Sp
 import { toastMs } from "./toastTime";
 import { readMe, keepMe } from "./meCache";
 import { markNudge, nudgeFor, nudgeSeen } from "./upgradeNudge";
+import { foundingOf } from "./founding";
 import { LIMITS } from "./planCore";
 
 const ME_RETRY_MS = 1500;
@@ -259,7 +260,8 @@ export function AppProvider({ children, goToPlans }: { children: ReactNode; goTo
   useEffect(() => {
     if (!me) return;
     const n = nudgeFor({ plan: me.plan, viewAs: me.view_as, usage: me.usage, seen: nudgeSeen,
-      basic: { backtests: LIMITS.basic.backtests_per_month, ai: LIMITS.basic.ai_builds_per_month } });
+      basic: { backtests: LIMITS.basic.backtests_per_month, ai: LIMITS.basic.ai_builds_per_month },
+      founding: foundingOf(me.offer)?.year.basic ?? null });        // auto105: the prompt names the founding price while it runs
     if (!n) return;
     markNudge(n.key);
     track("upgrade prompt shown", { kind: n.kind });

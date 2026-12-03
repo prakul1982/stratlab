@@ -277,8 +277,13 @@ def _limit(who, key: str):
     if isinstance(who, dict):
         plan = plan_of(who)
         if plan == "free" and key in FREE_BEFORE and free_grace_until(who):
-            return FREE_BEFORE[key]
-        return PLANS[plan][key]
+            base = FREE_BEFORE[key]
+        else:
+            base = PLANS[plan][key]
+        if key == "backtests_per_month" and base is not None and who.get("id") and not view_as_of(who.get("_view_as")):
+            from . import growth          # auto105: the invite bonus, extra backtests this month for a friend's first backtest
+            base += growth.bonus(who["id"])
+        return base
     return PLANS[who][key]
 
 
@@ -640,6 +645,12 @@ def access_plan(profile: dict) -> str:
     plan = effective_plan(profile)
     if plan == "free":
         try:
+            from . import pro_trial           # auto105: a new account's 7-day Pro trial (never stored as a plan, never counted as paying)
+            if pro_trial.until(profile):
+                return "pro"
+        except Exception as e:
+            print("pro trial check failed:", str(e)[:160])
+        try:
             if free_basic_until(profile):
                 return "basic"
         except Exception as e:      # free time is a bonus: a fault here never takes away anything else
@@ -672,6 +683,8 @@ def offer_state(now: datetime | None = None, promo: bool = True) -> dict:
         "yearly": billing.yearly_enabled() or bool(founding),
         # price102 (GTM P1): the founding-member yearly prices while they can be bought (offers.founding_public), else None
         "founding": founding,
+        # LIVE20B-005 (auto105): the student price, shown signed out too, while payments are on
+        "student": offers.student_offer() if payments else None,
         "promo_until": until.isoformat() if until else None,
         "free_now": {k: info[k] for k in LIMIT_KEYS},
         "free_trial_days": PLANS["free"]["live_trial_days"],

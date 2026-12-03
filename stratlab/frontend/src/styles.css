@@ -3645,3 +3645,8 @@ th > .k-report { position: absolute; right: 4px; top: 50%; margin: -12px 0 0; }
 /* feat112: inside the Android app (public/boot.js sets data-app) a link to the plans page is not shown where it sits in a page: the
    plan is managed on the website (Google Play's payments policy). The account menu's own "Plan" entry stays; it opens a page with no prices. */
 html[data-app="android"] a[href="/plans"]:not([role="menuitem"]):not([data-keep]) { display: none; }
+
+/* LIVE20B-010 (auto105): who makes StratLab, centred on the landing page and About; a photo only once one is set */
+.maker { max-width: 720px; margin: 0 auto; padding: 24px 0; text-align: center; }
+.maker .row { justify-content: center; }
+.maker-photo { border-radius: 50%; object-fit: cover; flex: none; }

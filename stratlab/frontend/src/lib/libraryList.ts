@@ -1,7 +1,7 @@
 /* What the public library's list says about itself: pure (its imports are the page words and the formats, and a type), so the unit
  * tests load it alone; the card pieces in components/LibraryBits.tsx re-export it. */
 import type { LibEntry } from "../components/LibraryBits";
-import { num, TF_NAME } from "./format";
+import { num, pct, TF_NAME } from "./format";
 import { groupLabel, plainTerms } from "../content/seo";
 
 /** A library card's one result line: the return against buy and hold in points, nothing else ("108.5 points behind buy and hold").
@@ -19,6 +19,22 @@ export function libraryTally(rows: LibEntry[]): { total: number; behind: number;
   const behind = rows.filter((e) => e.vs_hold && e.vs_hold.gap <= -0.05).length;
   const failed = rows.filter((e) => (e.verdict.checks ?? []).some((c) => c.status === "fail")).length;
   return { total: rows.length, behind, failed, line: `${behind} of ${rows.length} finished behind buy and hold · ${failed} failed a check` };
+}
+
+/** LIVE20B-001 (auto105): the framing above the list's tally, in plain words: most rules lose to buy and hold, and that is what StratLab is
+ * for. */
+export const LIBRARY_FRAME = "Most rules don't beat buy and hold. StratLab shows you which, before you risk money.";
+
+/** LIVE20B-001 (auto105): a strategy page's headline leads with the verdict, then the return beside buy and hold: "Held up: all 3 checks
+ * passed · +34.9% after costs (buy and hold +129.6%)"; "1 of 3 checks passed · …" when some failed. Null when it didn't trade (the
+ * engine's own headline says so). */
+export function verdictLead(e: Pick<LibEntry, "verdict" | "stats" | "ran">): string | null {
+  const v = e.verdict;
+  if (e.ran === false || (e.stats.trades ?? 1) <= 0 || !v.total) return null;
+  const checks = v.passed === v.total ? `Held up: all ${v.total} checks passed` : `${v.passed} of ${v.total} checks passed`;
+  const ret = e.stats.ret, hold = e.stats.buy_hold;
+  if (ret == null) return checks;
+  return `${checks} · ${pct(ret)} after costs` + (hold == null ? "" : ` (buy and hold ${pct(hold)})`);
 }
 
 /** The options of a filter that have something behind them: the empty choice, the chosen one, and every option some entry matches

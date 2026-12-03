@@ -5,6 +5,11 @@ import { track } from "../lib/analytics";
 import { Google } from "./IconsLite";
 import { EmailWay } from "./EmailWay";
 import { LIMITS } from "../lib/planCore";
+import { rememberFrom, signupFrom } from "../lib/analyticsExtras";
+
+/** auto105 (loop 1): the page to open after sign-in, carrying the visitor's pick. The pick goes through the sign-in in the page to come back
+ * to (lib/returnTo, kept in this browser); the new account's /new saves it as a notebook (POST /guest/save), nothing before that. */
+export const guestSavePath = (idea: string, inst: string): string => `/new?guest=${encodeURIComponent(idea)}&inst=${encodeURIComponent(inst)}`;
 
 /* Try one idea without signing in (conv101, P1): one of a few of the library's well-known rule sets on one of a few well-known stocks or
  * Bitcoin, run by the server's real backtest and verdict on five years of daily prices after costs (backend app/guest_try.py). Nothing is
@@ -66,6 +71,9 @@ export function GuestTry({ symbol: wanted, market: wantedMarket, where = "landin
     finally { setBusy(false); }
   };
   const join = () => { track("guest try signup", { source: where }); void signIn("/new"); };
+  // the sign-up says it came from a guest test (the server's "signed up" event carries it), unless the visit already came from somewhere
+  const fromTry = () => { if (!signupFrom()) rememberFrom("?from=guest-try"); };
+  const save = (r: Result) => { fromTry(); track("guest try signup", { source: where, kind: "save" }); void signIn(guestSavePath(r.idea.id, r.instrument.id)); };
 
   if (failed) return <p className="small muted" role="status">{failed}</p>;
   if (!opts) return <div className="lp-card gt-card" aria-busy="true"><span className="lp-skel lp-skel-p" /><span className="lp-skel lp-skel-p" /></div>;
@@ -120,13 +128,13 @@ export function GuestTry({ symbol: wanted, market: wantedMarket, where = "landin
             {res.verdict.checks.map((c) => <div key={c.id} className="spread"><span>{CHECK_NAME[c.id] ?? c.id}</span><span className={`badge ${c.status}`}>{STATUS[c.status] ?? c.status}</span></div>)}
           </div>
           <p className="small muted">Facts about the past, not advice: a result says nothing about what comes next.</p>
-          <div className="gt-next stack g8">
-            <b>Keep this test, change its rules, or write your own idea in plain words</b>
+          <div className="gt-next stack g8" data-testid="guest-next">
+            <b>Save this test and try your own rule: free account, {LIMITS.free.backtests_per_month} backtests a month</b>
             <div className="row wrap g12">
-              <button type="button" className="btn lp-cta" onClick={join}><Google />Sign up free with Google</button>
-              <EmailWay next="/new" />
+              <button type="button" className="btn lp-cta" onClick={() => save(res)}><Google />Sign up free with Google</button>
+              <span onClickCapture={fromTry}><EmailWay next={guestSavePath(res.idea.id, res.instrument.id)} /></span>
             </div>
-            <span className="small muted">Free: {res.left > 0 ? `${res.left} more ${res.left === 1 ? "try" : "tries"} today without an account; ` : ""}an account gives {LIMITS.free.backtests_per_month} backtests a month, saved, no card.</span>
+            <span className="small muted">This test is saved to your account once you sign in. No card.{res.left > 0 ? ` ${res.left} more ${res.left === 1 ? "try" : "tries"} today without an account.` : ""}</span>
           </div>
         </div>
       )}

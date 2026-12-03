@@ -21,7 +21,9 @@ export function istMonth(now = Date.now()): string {
 
 /** The prompt due now for this account, or null. `basic`: Basic's own limits ({backtests, ai}); `seen`: whether a key was shown already. */
 export function nudgeFor(o: { plan?: string | null; viewAs?: string | null; usage?: NudgeUsage | null; basic: { backtests: number | null; ai: number | null };
-  seen: (key: string) => boolean; now?: number }): Nudge | null {
+  seen: (key: string) => boolean; now?: number;
+  /** auto105: Basic's yearly price while the founding-member offer runs, in the server's words (offer.founding.year.basic), else null */
+  founding?: string | null }): Nudge | null {
   if (o.plan !== "free" || o.viewAs || !o.usage) return null;
   const month = istMonth(o.now);
   for (const f of FEATURES) {
@@ -31,7 +33,8 @@ export function nudgeFor(o: { plan?: string | null; viewAs?: string | null; usag
     const key = `stratlab.nudge.${f.kind}.${month}`;
     if (o.seen(key)) continue;
     const left = limit - used;
-    const text = `You've used ${used} of your ${limit} ${f.words} this month (${left} left). ${f.basic(f.kind === "backtests" ? o.basic.backtests : o.basic.ai)}.`;
+    const text = `You've used ${used} of your ${limit} ${f.words} this month (${left} left). ${f.basic(f.kind === "backtests" ? o.basic.backtests : o.basic.ai)}`
+      + (o.founding ? `, at ${o.founding}.` : ".");
     return { key, kind: f.kind, text };
   }
   return null;

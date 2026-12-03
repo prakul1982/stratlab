@@ -122,6 +122,9 @@ def current_profile(authorization: str | None = Header(None), x_view_as: str | N
     # for every other account, so it can't be used to look at paid features; access_plan honours it first.
     if owner and (seen := view_as_of(x_view_as)):
         profile["_view_as"] = seen
+    if same and not owner:                        # the address the sign-in just proved (Google, or the emailed code)
+        from . import pro_trial
+        pro_trial.safe_start(profile)             # auto105: a new account's 7-day Pro trial, once per mailbox (pro_trial.py)
     profile["_plan"] = access_plan(profile)       # Pro for everyone during the launch offer
     if owner and not profile.get("_view_as"):
         profile["_plan"] = "pro"

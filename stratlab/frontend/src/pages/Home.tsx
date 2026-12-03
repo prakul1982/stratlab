@@ -152,8 +152,38 @@ function usePrefill(setWhere: (w: Where) => void, setMissing: (s: string) => voi
   return prefill;
 }
 
+/** auto105 (loop 1): /new?guest=<idea>&inst=<instrument>, the page a visitor's guest test asked to open after sign-in (components/GuestTry):
+ *  the test is saved in the new account as a notebook with its result (POST /guest/save, once per account), then the notebook opens. */
+function useGuestSave(): boolean {
+  const loc = useLocation();
+  const nav = useNavigate();
+  const { notify, fail, refreshNotebooks } = useApp();
+  const started = useRef(false);
+  const q = new URLSearchParams(loc.search);
+  const idea = q.get("guest"), inst = q.get("inst");
+  const [saving, setSaving] = useState(Boolean(idea && inst));
+  useEffect(() => {
+    if (!idea || !inst || started.current) return;
+    started.current = true;
+    api<{ id: string; name: string }>("/guest/save", { method: "POST", body: { idea, instrument: inst } })
+      .then((nb) => {
+        void refreshNotebooks();
+        notify(`Saved your test as "${nb.name}". Change its rules and test again, or write your own idea below it.`);
+        nav(`/n/${nb.id}`, { replace: true });
+      })
+      .catch((e: { status?: number; message?: string }) => {
+        setSaving(false);
+        if (e?.status === 409) notify(e.message || "Your test is already saved in your notebooks.");
+        else fail(e);
+        nav("/new", { replace: true });
+      });
+  }, [idea, inst]); // eslint-disable-line react-hooks/exhaustive-deps
+  return saving;
+}
+
 /** `hide`: tools the page around it already links to (on the Trade home, the strip's Import card), offered once. */
 export function NewNotebook({ hide = [] }: { hide?: string[] }) {
+  const savingGuest = useGuestSave();
   const { markets } = useApp();
   const [where, setWhere] = useState<Where>({ market: "", instrument: null });
   const [missing, setMissing] = useState("");
@@ -188,6 +218,7 @@ export function NewNotebook({ hide = [] }: { hide?: string[] }) {
       {new URLSearchParams(loc.search).get("then") === "group" && !prefill?.symbol && (
         <Notice>Testing on a group: describe the rules here (or name the group, like "on NIFTY 50 stocks"). Next you'll pick the stocks or coins.</Notice>
       )}
+      {savingGuest && <Notice><span data-testid="guest-saving">Saving the test you ran before signing up…</span></Notice>}
       {missing && <Notice tone="warn">{missing}</Notice>}
       {prefill?.symbol ? (
         <Notice>From Research: testing {prefill.text ? "an idea" : "a strategy"} on {prefill.symbol}. Check the rules below, then build.</Notice>
