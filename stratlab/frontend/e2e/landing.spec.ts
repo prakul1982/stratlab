@@ -365,6 +365,7 @@ test("landing: 'ten markets', 'facts, not tips' and 'never real orders' are neve
   const hero = (await page.locator(".lp-hero").innerText()).toLowerCase();
   expect(hero).not.toMatch(/ten markets|never tips|facts|real orders|paper trading only/);
   // (updated on purpose, NAV3, CX-1: the hero's line is the one promise, not "one place for trading ideas, company research and your own money")
-  expect(hero).toContain("write it in plain words. stratlab tests it on years of real prices after every charge");
+  // (changed on purpose, Release 107: one plain line saying what StratLab is, then the try-out button)
+  expect(hero).toContain("stratlab tests a trading idea on years of real prices after every charge");
   expect(errors).toEqual([]);
 });

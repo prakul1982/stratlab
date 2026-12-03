@@ -76,7 +76,9 @@ export function AdLanding() {
             {AD_POINTS.map((p) => <li key={p}>{p}</li>)}
           </ul>
           <div className="adl-go">
-            <button type="button" className="btn lp-cta adl-cta" onClick={() => void go()}><Google />Try free with Google</button>
+            {/* Release 107: the ad says "Free, no sign-up": the first way in is the try-out (/new, its address keeps the ad's parameters) */}
+            <Link className="btn lp-cta adl-cta" to={`/new${search}#try`} data-testid="ad-try" onClick={() => track("ad_try_click", { kind, source })}>Try it now: free, no sign-up</Link>
+            <button type="button" className="btn outline adl-cta" onClick={() => void go()}><Google />Try free with Google</button>
             <EmailWay next={null} className="lp-cta-2" />
             <span className="small muted">Free to start · No card · No coding</span>
           </div>

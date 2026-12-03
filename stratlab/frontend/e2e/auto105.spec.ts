@@ -34,9 +34,10 @@ test("loop 1: the guest's next step names what a free account gives, and the pic
   await page.goto("/new?from=share");
   const tool = page.getByTestId("gate-try").getByTestId("guest-try");
   await expect(tool).toBeVisible({ timeout: 30_000 });
-  await tool.getByRole("radio", { name: "20/50 EMA cross" }).click();
-  await tool.getByRole("radio", { name: "BTC/USD" }).click();
-  await tool.getByRole("button", { name: "Run the test" }).click();
+  // (changed on purpose, Release 107: /new's try-out is the compact one: the rule in plain words, the stock in a list, one Run button)
+  await tool.getByRole("radio", { name: "Fast average crosses the slow one" }).click();
+  await tool.getByLabel("Stock").selectOption("CRYPTO:BTC-USD");
+  await tool.getByRole("button", { name: "Run", exact: true }).click();
   const next = page.getByTestId("guest-next");
   await expect(next).toBeVisible({ timeout: 60_000 });
   await expect(next).toContainText("Save this test and try your own rule: free account, 5 backtests a month");

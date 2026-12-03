@@ -45,11 +45,12 @@ test("loop 1: the guest's next step says what an account gives, and the pick goe
   assert.match(g, /Save this test and try your own rule: free account, \{LIMITS\.free\.backtests_per_month\} backtests a month/);
   assert.match(g, /export const guestSavePath = \(idea: string, inst: string\): string => `\/new\?guest=\$\{encodeURIComponent\(idea\)\}&inst=\$\{encodeURIComponent\(inst\)\}`/);
   assert.match(g, /void signIn\(guestSavePath\(r\.idea\.id, r\.instrument\.id\)\)/);
-  assert.match(g, /<EmailWay next=\{guestSavePath\(res\.idea\.id, res\.instrument\.id\)\} \/>/);
+  assert.match(g, /<EmailWay next=\{guestSavePath\(r\.idea\.id, r\.instrument\.id\)\} \/>/);
   // the sign-up says it came from a guest test, unless the visit came from somewhere already (a share, a stock page)
-  assert.match(g, /if \(!signupFrom\(\)\) rememberFrom\("\?from=guest-try"\)/);
+  assert.match(g, /if \(!signupFrom\(\)\) rememberFrom\(wantsTryOut\(location\.search\) \? "\?from=ad" : "\?from=guest-try"\)/);
+  // (changed on purpose, Release 107: the save button is shared by the compact try-out; an ad visit keeps "ad" as its source; the events carry the channel)
   // measured with the events there already: "guest try signup", then the server's "signed up" with its source
-  assert.match(g, /track\("guest try signup", \{ source: where, kind: "save" \}\)/);
+  assert.match(g, /track\("guest try signup", \{ source: where, kind: "save", channel: tryChannel\(location\.search\) \}\)/);
   const home = read("src/pages/Home.tsx");
   assert.match(home, /api<\{ id: string; name: string \}>\("\/guest\/save", \{ method: "POST", body: \{ idea, instrument: inst \} \}\)/);
   assert.match(home, /nav\(`\/n\/\$\{nb\.id\}`, \{ replace: true \}\)/);

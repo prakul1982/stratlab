@@ -6,6 +6,7 @@ import { Google } from "./IconsLite";
 import { EmailWay } from "./EmailWay";
 import { LIMITS } from "../lib/planCore";
 import { rememberFrom, signupFrom } from "../lib/analyticsExtras";
+import { tryChannel, wantsTryOut } from "../lib/entry";
 
 /** auto105 (loop 1): the page to open after sign-in, carrying the visitor's pick. The pick goes through the sign-in in the page to come back
  * to (lib/returnTo, kept in this browser); the new account's /new saves it as a notebook (POST /guest/save), nothing before that. */
@@ -16,7 +17,7 @@ export const guestSavePath = (idea: string, inst: string): string => `/new?guest
  * saved; a few tries a day per visitor. The verdict is shown as the engine gives it, a loss as plainly as a gain, and the way to keep, change
  * or paper trade it is a free account. Loaded only when a visitor opens it (the landing page's own download stays under its budget). */
 
-type Idea = { id: string; name: string; text: string };
+type Idea = { id: string; name: string; plain?: string; text: string };
 type Inst = { id: string; market: string; symbol: string; name: string };
 type Options = { ideas: Idea[]; instruments: Inst[]; per_day: number; days: number };
 type Check = { id: string; status: "pass" | "warn" | "fail" | string };
@@ -40,7 +41,9 @@ function Pct({ v }: { v?: number | null }) {
 
 const year = (iso?: string) => (iso ? new Date(iso).toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" }) : "");
 
-export function GuestTry({ symbol: wanted, market: wantedMarket, where = "landing" }: { symbol?: string | null; market?: string | null; where?: string } = {}) {
+/** `compact`: the first-visit try-out (/new and the ad landing): the rules in plain words, the stock in one list, one Run button, and the result
+ * leads with after-cost return against buy and hold and the skill-or-luck verdict. Without it, the landing's fuller block. */
+export function GuestTry({ symbol: wanted, market: wantedMarket, where = "landing", compact = false }: { symbol?: string | null; market?: string | null; where?: string; compact?: boolean } = {}) {
   const [opts, setOpts] = useState<Options | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [idea, setIdea] = useState<string>("");
@@ -66,19 +69,82 @@ export function GuestTry({ symbol: wanted, market: wantedMarket, where = "landin
     if (!idea || !inst || busy) return;
     setBusy(true); setProblem(null);
     const pick = opts?.instruments.find((i) => i.id === inst);
-    track("guest try run", { kind: idea, region: pick?.market, source: where });
+    track("guest try run", { kind: idea, region: pick?.market, source: where, channel: tryChannel(location.search) });
     try { setRes(await publicPost<Result>("/public/try", { idea, instrument: inst })); }
     catch (e) { const x = e as ApiError; setProblem({ msg: x?.message || "The test couldn't run. Try again in a minute.", limit: x?.status === 429 }); }
     finally { setBusy(false); }
   };
-  const join = () => { track("guest try signup", { source: where }); void signIn("/new"); };
+  const join = () => { track("guest try signup", { source: where, channel: tryChannel(location.search) }); void signIn("/new"); };
   // the sign-up says it came from a guest test (the server's "signed up" event carries it), unless the visit already came from somewhere
-  const fromTry = () => { if (!signupFrom()) rememberFrom("?from=guest-try"); };
-  const save = (r: Result) => { fromTry(); track("guest try signup", { source: where, kind: "save" }); void signIn(guestSavePath(r.idea.id, r.instrument.id)); };
+  // (a visit from an ad keeps "ad" as where it came from, so the account's sign-up event says so)
+  const fromTry = () => { if (!signupFrom()) rememberFrom(wantsTryOut(location.search) ? "?from=ad" : "?from=guest-try"); };
+  const save = (r: Result) => { fromTry(); track("guest try signup", { source: where, kind: "save", channel: tryChannel(location.search) }); void signIn(guestSavePath(r.idea.id, r.instrument.id)); };
+
+  const nextStep = (r: Result) => (
+          <div className="gt-next stack g8" data-testid="guest-next">
+            <b>Save this test and try your own rule: free account, {LIMITS.free.backtests_per_month} backtests a month</b>
+            <div className="row wrap g12">
+              <button type="button" className="btn lp-cta" onClick={() => save(r)}><Google />Sign up free with Google</button>
+              <span onClickCapture={fromTry}><EmailWay next={guestSavePath(r.idea.id, r.instrument.id)} /></span>
+            </div>
+            <span className="small muted">This test is saved to your account once you sign in. No card.{r.left > 0 ? ` ${r.left} more ${r.left === 1 ? "try" : "tries"} today without an account.` : ""}</span>
+          </div>
+  );
 
   if (failed) return <p className="small muted" role="status">{failed}</p>;
   if (!opts) return <div className="lp-card gt-card" aria-busy="true"><span className="lp-skel lp-skel-p" /><span className="lp-skel lp-skel-p" /></div>;
   const chosen = opts.ideas.find((i) => i.id === idea);
+  if (compact) return (
+    <div className="lp-card gt-card gt-compact stack g12" data-testid="guest-try">
+      <div className="gt-chips" role="radiogroup" aria-label="Rule">
+        {opts.ideas.map((i) => (
+          <button key={i.id} type="button" role="radio" aria-checked={idea === i.id} className={`gt-chip${idea === i.id ? " on" : ""}`}
+            onClick={() => { setIdea(i.id); setRes(null); }}>{i.plain ?? i.name}</button>
+        ))}
+      </div>
+      {chosen && <p className="small muted gt-rule" id={`${base}-rule`}>{chosen.text}</p>}
+      <div className="gt-run">
+        <label className="small gt-stock"><span className="sr-only">Stock</span>
+          <select value={inst} onChange={(e) => { setInst(e.target.value); setRes(null); }} aria-label="Stock">
+            {opts.instruments.map((i) => <option key={i.id} value={i.id}>{i.symbol} · {i.name} ({MARKET[i.market] ?? i.market})</option>)}
+          </select>
+        </label>
+        <button type="button" className="btn lp-cta" onClick={() => void run()} disabled={busy} aria-describedby={`${base}-rule`}>{busy ? "Running…" : "Run"}</button>
+      </div>
+      <span className="small muted">Five years of daily prices, after every charge. Nothing is saved.</span>
+      {problem && (
+        <div className="stack g8" role="alert">
+          <p className="small">{problem.msg}</p>
+          {problem.limit && <div className="row wrap g12"><button type="button" className="btn lp-cta" onClick={join}><Google />Sign up free with Google</button><EmailWay next="/new" /></div>}
+        </div>
+      )}
+      {res && (
+        <div className="gt-result stack g12" data-testid="guest-result" aria-live="polite">
+          <span className="eyebrow">{res.idea.name} · {res.instrument.name} ({res.instrument.symbol}){res.range ? ` · ${year(res.range.from)} to ${year(res.range.to)}` : ""}</span>
+          <dl className="gt-stats gt-stats-two">
+            <div><dt className="small muted">Return after costs</dt><dd><Pct v={res.stats.ret} /></dd></div>
+            <div><dt className="small muted">Buy and hold, same years</dt><dd><Pct v={res.stats.buy_hold} /></dd></div>
+          </dl>
+          <div className="stack g8" data-testid="guest-verdict">
+            <span className="small muted">Skill or luck?</span>
+            <b className="serif gt-headline">{res.verdict.headline}</b>
+            <span className="small muted">{res.verdict.passed} of {res.verdict.total} luck checks passed.</span>
+          </div>
+          <details className="small">
+            <summary>The four checks and the buy-and-hold note</summary>
+            <div className="stack small lp-checklist">
+              {res.verdict.checks.map((c) => <div key={c.id} className="spread"><span>{CHECK_NAME[c.id] ?? c.id}</span><span className={`badge ${c.status}`}>{STATUS[c.status] ?? c.status}</span></div>)}
+            </div>
+            <p className="small muted" data-testid="guest-hold-note">
+              {res.stats.dividends === "added" ? "Buy and hold includes the dividends stored for this company." : "Buy and hold is from prices alone: no dividends are stored for this instrument."}
+            </p>
+          </details>
+          <p className="small muted">Facts about the past, not advice: a result says nothing about what comes next.</p>
+          {nextStep(res)}
+        </div>
+      )}
+    </div>
+  );
   return (
     <div className="lp-card gt-card stack g18" data-testid="guest-try">
       <fieldset className="gt-pick">
@@ -135,14 +201,7 @@ export function GuestTry({ symbol: wanted, market: wantedMarket, where = "landin
             {res.verdict.checks.map((c) => <div key={c.id} className="spread"><span>{CHECK_NAME[c.id] ?? c.id}</span><span className={`badge ${c.status}`}>{STATUS[c.status] ?? c.status}</span></div>)}
           </div>
           <p className="small muted">Facts about the past, not advice: a result says nothing about what comes next.</p>
-          <div className="gt-next stack g8" data-testid="guest-next">
-            <b>Save this test and try your own rule: free account, {LIMITS.free.backtests_per_month} backtests a month</b>
-            <div className="row wrap g12">
-              <button type="button" className="btn lp-cta" onClick={() => save(res)}><Google />Sign up free with Google</button>
-              <span onClickCapture={fromTry}><EmailWay next={guestSavePath(res.idea.id, res.instrument.id)} /></span>
-            </div>
-            <span className="small muted">This test is saved to your account once you sign in. No card.{res.left > 0 ? ` ${res.left} more ${res.left === 1 ? "try" : "tries"} today without an account.` : ""}</span>
-          </div>
+          {nextStep(res)}
         </div>
       )}
     </div>
