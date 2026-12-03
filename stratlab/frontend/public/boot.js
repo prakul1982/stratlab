@@ -121,6 +121,14 @@
   } catch (e) { /* storage off */ }
 
 
+  // feat112: the Android app opens /?source=android-app (a Trusted Web Activity). Kept for the session; the app's styles hide the buy
+  // buttons on data-app (Google Play: subscriptions bought on the website are not sold inside the app). Same rule as src/lib/androidApp.ts.
+  try {
+    var inApp = /[?&]source=android-app(&|$)/.test(location.search || "") || (document.referrer || "").indexOf("android-app://") === 0;
+    try { if (inApp) sessionStorage.setItem("stratlab.android-app", "1"); else inApp = sessionStorage.getItem("stratlab.android-app") === "1"; } catch (e) { /* storage off */ }
+    if (inApp) document.documentElement.setAttribute("data-app", "android");
+  } catch (e) {}
+
   // the home address: only it shows the landing's start-up hero (LIVE13B-001)
   try {
     var path = location.pathname;

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.StratLab" parent="Theme.AppCompat.Light.NoActionBar" />
+    <!-- the window the app shows before the site is drawn: the site's paper colour and the mark, as the web app's own start-up does -->
+    <style name="Theme.StratLab.Launcher" parent="Theme.StratLab">
+        <item name="android:windowBackground">@color/backgroundColor</item>
+    </style>
+</resources>

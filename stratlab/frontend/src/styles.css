@@ -3641,3 +3641,7 @@ th > .k-report { position: absolute; right: 4px; top: 50%; margin: -12px 0 0; }
 /* tax106: taxes paid and the filed return's losses (components/TaxesPaid.tsx, FiledReturn.tsx) */
 .tp-part { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
 .k-input.tp-amount { width: 9rem; max-width: 100%; text-align: right; }
+
+/* feat112: inside the Android app (public/boot.js sets data-app) a link to the plans page is not shown where it sits in a page: the
+   plan is managed on the website (Google Play's payments policy). The account menu's own "Plan" entry stays; it opens a page with no prices. */
+html[data-app="android"] a[href="/plans"]:not([role="menuitem"]):not([data-keep]) { display: none; }

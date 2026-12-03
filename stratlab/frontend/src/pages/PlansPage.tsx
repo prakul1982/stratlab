@@ -18,6 +18,7 @@ import { PlanInterestButton } from "../components/PlanInterest";
 import { StudentApply } from "../components/StudentApply";
 import { FOUNDING_YEARLY, foundingOf } from "../lib/founding";
 import { track } from "../lib/analytics";
+import { inAndroidApp, MANAGE_LINE } from "../lib/androidApp";
 import { LIMITS, PRICE, WHO, type Limits, type PlanId } from "../lib/plans";
 import { KEY } from "../lib/planKeys";
 import { readViewAs } from "../lib/viewAs";
@@ -163,6 +164,13 @@ export function PlansPage() {
     );
   };
 
+  // feat112: in the Android app nothing is sold (Google Play's payments policy): no prices, no buttons, no link to the payment page
+  if (inAndroidApp()) return (
+    <div className="k-page" data-testid="plans-android">
+      <PageHeader eyebrow="Account · Plan" title="Your plan" actions={<Link to="/account" className="btn quiet sm">← Account</Link>} />
+      <Notice label="Plans">{MANAGE_LINE}. {me ? `You are on the ${planName((paid ?? "free") as PlanId)} plan.` : ""}</Notice>
+    </div>
+  );
   // signed in: hold until the account has answered, so the signed-out page is never drawn for someone who is signed in
   if (!ready || (session && !me)) return <div className="k-page"><PageHeader eyebrow="Account · Plans" title="Plans" /><Card label="Loading plans"><AccountWait label="Loading plans" /></Card></div>;
   return (
