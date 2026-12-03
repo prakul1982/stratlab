@@ -96,7 +96,7 @@ test("item 36: each heading lists its pages; the section you are in is open, the
   await expect(sub.getByRole("link")).toHaveText(find.pages.map((p) => p.label));
   await expect(page.getByTestId("hub-tabs").getByRole("link")).toHaveText(find.pages.map((p) => p.label));
   for (const p of find.pages) await expect(sub.getByRole("link", { name: p.label, exact: true })).toHaveAttribute("href", p.to);
-  await expect(sub.getByRole("link", { name: "Figures", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(sub.getByRole("link", { name: "Screener", exact: true })).toHaveAttribute("aria-current", "page");
   await expect(nav.locator("[aria-current=page]")).toHaveCount(1);
   await expect(nav.getByRole("link", { name: "Find stocks", exact: true })).not.toHaveClass(/active/);      // never two selected at once
   // the others are folded behind their buttons; a heading with one page has none

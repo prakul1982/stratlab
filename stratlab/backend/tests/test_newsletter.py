@@ -303,7 +303,7 @@ def test_market_issues_list_and_read(w, monkeypatch):
 def test_newsletter_choices(w):
     c = w["client"]
     me = c.get("/me/newsletters", headers=headers("pro-token")).json()
-    assert me == {"market_in": "off", "market_us": "off", "my_stocks": "off", "email": "pro@example.com", "confirmed": False,
+    assert me == {"market_in": "off", "market_us": "off", "my_stocks": "off", "email": "pro@example.com", "confirmed": True,   # (changed on purpose, site115 LIVE20B-016: the sign-in address Google proved counts as confirmed)
                   "allowed": {"market_daily": True, "my_stocks": True, "my_stocks_daily": True}}
     out = c.put("/me/newsletters", json={"market_in": "daily", "my_stocks": "weekly"}, headers=headers("pro-token")).json()
     assert (out["market_in"], out["market_us"], out["my_stocks"]) == ("daily", "off", "weekly")

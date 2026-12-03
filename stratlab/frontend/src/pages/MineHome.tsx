@@ -19,6 +19,7 @@ import { useAfterPaint } from "../lib/defer";
 import { researchApi, savedRegion, useWatchlist, type Quote, type Region } from "../lib/research";
 import { greetingAt, greetingZone, hourIn } from "../lib/greeting";
 import type { LiveRow } from "../lib/types";
+import { SeeCalendar } from "./SpaceHomes";
 import { Badge, Card, CardHead, Delta, EmptyState, ErrorState, PageHeader, ScrollList, Signed, Skeleton, Spark, Stat } from "../components/kit";
 import { FirstSteps } from "../components/FirstSteps";
 import { PromoCountdown } from "../components/PromoCountdown";
@@ -173,7 +174,10 @@ function NetWorthCard() {
   if (v === "none" || v.assets.length + v.liabilities.length === 0) {
     return (
       <Card testId="mine-networth">
-        <EmptyState title="Net worth" action={{ label: "Add what you own", to: "/money/net-worth" }}>Your net worth shows here once you add your stocks, funds, deposits and loans.</EmptyState>
+        {/* LIVE20B-020: the same shape as the Paper sessions card beside it: a title, one figure with its line, one button */}
+        <CardHead title="Net worth" />
+        <Stat label="What you own minus what you owe" value="Nothing added yet" note="Your net worth shows here once you add your stocks, funds, deposits and loans." />
+        <div><Link className="btn sm" to="/money/net-worth">Add what you own</Link></div>
       </Card>
     );
   }
@@ -220,7 +224,9 @@ function PnlCard() {
   if (h === "none" || !h.rows.length) {
     return (
       <Card testId="mine-pnl">
-        <EmptyState title="Your P&L" action={{ label: "Add your holdings", to: "/holdings" }}>How your stocks moved today shows here once you bring in your holdings file.</EmptyState>
+        <CardHead title="Your P&L" />
+        <Stat label="Today" value="No holdings yet" note="How your stocks moved today shows here once you bring in your holdings file." />
+        <div><Link className="btn sm" to="/holdings">Add your holdings</Link></div>
       </Card>
     );
   }
@@ -344,7 +350,7 @@ function ComingCard({ rows }: { rows: Up[] | null }) {
   return (
     <Card testId="mine-coming">
       {/* cal94: "See calendar" opens the one Calendar on My space's own filter (your stocks' dates, else every date) */}
-      <CardHead title="Coming up" actions={<Link className="btn quiet sm" to="/calendar" data-testid="see-calendar">See calendar</Link>} />
+      <CardHead title="Coming up" actions={<SeeCalendar to="/calendar" />} />
       {rows === null ? <Skeleton label="Reading your calendars" lines={3} />
         : !rows.length ? <EmptyState title="Nothing dated yet" action={{ label: "Open the calendar", to: "/calendar" }}>Tax dates, results and dividends for your stocks and market events show here.</EmptyState>
         : (

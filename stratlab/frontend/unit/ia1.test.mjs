@@ -26,9 +26,10 @@ const MOVED = {
   "/trade/events": ["calendar", "Market events & expiries"], "/trade/journal": ["my-trades", "Trade journal"],
   "/research": ["companies", "Look up a company"], "/research/compare": ["companies", "Compare"],
   "/invest/business-updates": ["companies", "Business updates"], "/invest/holders": ["companies", "Named holders"],
-  "/research/screens": ["find-stocks", "Figures"], "/research/scan": ["find-stocks", "Chart rules"], "/research/filings": ["find-stocks", "Filings"],
+  // (changed on purpose, site115 LIVE20B-008: one name per tool)
+  "/research/screens": ["find-stocks", "Screener"], "/research/scan": ["find-stocks", "Trend scan"], "/research/filings": ["find-stocks", "Filings"],
   "/research/themes": ["themes", "Themes"],
-  "/research/pulse": ["market-today", "Mood"], "/invest/breadth": ["market-today", "Breadth"], "/research/rotation": ["market-today", "Sectors"], "/news": ["market-today", "Today's brief"],
+  "/research/pulse": ["market-today", "Market mood"], "/invest/breadth": ["market-today", "Breadth"], "/research/rotation": ["market-today", "Sector rotation"], "/news": ["market-today", "Today's brief"], // (changed on purpose, site115 LIVE20B-008)
   "/invest/etf-gaps": ["market-data", "ETF vs NAV"], "/invest/margin-funding": ["market-data", "Margin funding"], "/invest/stock-lending": ["market-data", "Stock lending fees"],
   "/research/results": ["company-dates", "Results"], "/research/corporate-actions": ["company-dates", "Corporate actions"], "/invest/ipos": ["company-dates", "IPOs"],
   "/research/watchlist": ["watch", "Stocks"], "/alerts": ["watch", "Alerts"],
@@ -100,10 +101,10 @@ test("IA-1: search finds every page by its old name and its new one, and says wh
     assert.equal(match(name, 3)[0]?.to, to, `"${name}" finds ${to}`);
   }
   const screener = match("Screener", 1)[0];
-  assert.equal(screener.title, "Find stocks › Figures (Screener)");
+  assert.equal(screener.title, "Find stocks › Screener (Figures)"); // (changed on purpose, site115 LIVE20B-008: one name per tool)
   assert.equal(placeName(locate("/research/themes")), "Themes");
   // a renamed tab's browser title names its entry; an unchanged one keeps its title
-  assert.equal(titleFor("/research/screens"), "Figures · StratLab");      // (updated on purpose, owner 18 Nov: one tab-title pattern, "Page · StratLab")
+  assert.equal(titleFor("/research/screens"), "Screener · StratLab"); // (changed on purpose, site115 LIVE20B-008: one name per tool)      // (updated on purpose, owner 18 Nov: one tab-title pattern, "Page · StratLab")
   assert.equal(titleFor("/holdings"), "Holdings · StratLab");
 });
 

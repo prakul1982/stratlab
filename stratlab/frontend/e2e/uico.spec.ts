@@ -135,7 +135,7 @@ test("compare: the two companies are one table, a long note is a numbered note u
 
 test("screener: the numeric filters are one table with equal boxes, and the results come first on a phone", async ({ page }, info) => {
   const phone = info.project.name === "phone";
-  const errors = await open(page, "/research/screens?region=IN", "Filter companies by plain facts");
+  const errors = await open(page, "/research/screens?region=IN", "Screener");
   await expect(page.getByText(/20 of 20 companies match/)).toBeVisible({ timeout: 30_000 });
   if (phone) {
     // folded: the filters are one "Filters" bar, the results are under it, and "Save this screen" isn't in the way
@@ -172,7 +172,7 @@ test("screener: the numeric filters are one table with equal boxes, and the resu
 test("screener: when the filters can't load, there is a Try again", async ({ page }) => {
   let fail = true;
   await page.route("**/research/screens/meta**", (r) => (fail ? r.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ detail: { code: "x", message: "The filters couldn't be read." } }) }) : r.fallback()));
-  await open(page, "/research/screens?region=IN", "Filter companies by plain facts");
+  await open(page, "/research/screens?region=IN", "Screener");
   const again = page.getByRole("button", { name: "Try again" }).first();
   await expect(again).toBeVisible({ timeout: 30_000 });
   fail = false;

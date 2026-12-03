@@ -96,6 +96,8 @@ export function AccountPage() {
     // the daily cap on fresh AI reads, said plainly with today's count (R8O-002); a company's read already written today
     // and the market mood never count
     ...(u.ai_reads_today != null ? [["Fresh AI reads today", aiReadsUse(u.ai_reads_today, u.ai_reads_limit ?? null, u.ai_reads_cap_for ?? null, u.ai_reads_plan_limit)] as [string, string]] : []),
+    // the search box's AI answers have their own daily count on every plan, Pro too (LIVE20B-017: the "no daily cap" above is for fresh reads only)
+    ...(me.plan_info.search_ai_per_day != null ? [["AI answers in the search box", `${me.plan_info.search_ai_per_day} a day (starts again at midnight India time)`] as [string, string]] : []),
     // Free's sessions run in the trial: its days left, or that it ended (DP2-031)
     ["Paper sessions running", me.trial ? trialUse(me) : sessionsRunning(me)],
     ...((kept ?? plannedKept(me.plan_info as unknown as Record<string, unknown>)).map(keptRow).filter((r): r is [string, string] => !!r)),

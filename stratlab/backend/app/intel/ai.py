@@ -753,13 +753,13 @@ No outlook: describe what happened, not what will happen. Tickers are {'NSE symb
         out = {**out, "tone": re.sub(r"\b(closed|ended|finished) at\b", "stood at", str(out.get("tone") or ""), flags=re.I)}
     # numbers the page's way (R7O-001), index levels as the cards show them (DE-017), and a day as the app writes it
     # (R70-010: "as of 2026‑10‑16")
-    tidy = lambda t: grounding.app_dates(grounding.card_levels(grounding.tidy_numbers(t, region), indices))          # noqa: E731
+    tidy = lambda t: grounding.market_value_words(grounding.app_dates(grounding.card_levels(grounding.tidy_numbers(t, region), indices)))          # noqa: E731
     # the day's main story from the headlines, worked out in code (DD-001); the mood itself is the Market pulse tables' and
     # headline (mood.py), not a sentence of this read (MOOD-1). Where the FII/DII figures come from whenever the read quotes them
     titles = [str(h.get("headline") or "") for h in headlines[:14]]
     story = grounding.story_of(str(r.get("driver") or ""), titles)
     quoted = grounding.flow_text(" ".join([str(out.get("tone") or "")] + [f.get("title", "") + " " + f.get("detail", "") for f in out.get("flows") or []]))
-    return {**out, "tone": tidy(out.get("tone")), "story_line": grounding.main_story(str(r.get("driver") or ""), titles),
+    return {**out, "tone": tidy(out.get("tone")), "story_line": grounding.market_value_words(grounding.main_story(str(r.get("driver") or ""), titles)),
             # the headlines the count is of, with the ones that carry the story marked, so "3 of 8" is checkable on the page (MOOD-1)
             "story": {**story, "headlines": titles} if story else None,
             "flows_source": grounding.flows_source(cash_facts) if cash_facts and quoted else "",

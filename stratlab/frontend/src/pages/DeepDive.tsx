@@ -20,6 +20,7 @@ import { ShareResearchButton } from "../components/ShareResearch";
 import { track } from "../lib/analytics";
 import { CHECK_BADGE, checkCountsLine } from "../lib/checklistText";
 import { busyLine, busyRetryIn } from "../lib/busyRetry";
+import { DeckButton } from "../components/DeckButton";
 
 type Year = { year: string; sales: number | null; profit: number | null; opm: number | null; capex: number | null;
   capex_pct_sales: number | null; cfo: number | null; cfi: number | null; fcf: number | null; debt: number | null };
@@ -298,8 +299,8 @@ export function DeepDivePage() {
             <Link className="btn quiet sm" to="/plans" title={u?.deck_limit === 0 ? deckLock() : companyDeckLock()} data-testid="deck-locked">🔒 Slides: on Basic</Link>
             <SampleDeckLink className="btn quiet sm" label="Sample deck" />
           </> : <>
-          <button className="btn quiet sm" disabled={!!decking} onClick={() => downloadDeck("pptx")} title="Numbers, business, plans, report card and checklist as slides, with sources">{decking === "pptx" ? "Making the deck…" : "Slides (PowerPoint)"}</button>
-          <button className="btn quiet sm" disabled={!!decking} onClick={() => downloadDeck("pdf")} title="The same slides as a PDF, to read or share anywhere">{decking === "pdf" ? "Making the PDF…" : "Slides (PDF)"}</button>
+          <DeckButton format="pptx" making={decking === "pptx"} disabled={!!decking} onClick={() => downloadDeck("pptx")} title="Numbers, business, plans, report card and checklist as slides, with sources" />
+          <DeckButton format="pdf" making={decking === "pdf"} disabled={!!decking} onClick={() => downloadDeck("pdf")} title="The same slides as a PDF, to read or share anywhere" />
           </>}
           {/* EXPORT: every reported year's figures, as numbers in the reporting unit (the company page's 10 years) */}
           {(n?.years.length ?? 0) > 0 && <CsvButton name={`${sym} figures by year`} label="every reported year's figures" text="Figures (CSV)" rows={n!.years}

@@ -103,7 +103,7 @@ test("every paid feature has a page that names its lock, or a known place inside
   assert.equal(gates.gateFor("/trade/signals/abc").feature, "signal_webhooks");
   assert.equal(gates.gateFor("/holdings"), null);
   assert.equal(gates.gatePlan(gates.gateFor("/money/us-tax")), "pro");
-  assert.equal(gates.featureName("scans"), "Stage 2 + Supertrend scan, with a daily alert");
+  assert.equal(gates.featureName("scans"), "Trend scan (Stage 2 + Supertrend), with a daily alert"); // (changed on purpose, site115 LIVE20B-008: one name per tool)
   assert.ok(L2.basic.features.includes("scans"));
 });
 

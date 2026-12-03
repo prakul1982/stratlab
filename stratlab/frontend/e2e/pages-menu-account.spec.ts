@@ -189,8 +189,8 @@ test("the menu (IA-1): a space's short list of entries, the one you are in lit, 
   // an entry opens its first tab; the tabs are the pages that were entries, each at its own address
   await main.getByRole("link", { name: "Find stocks", exact: true }).click();
   await expect(page).toHaveURL(/\/research\/screens$/);
-  await expect(page.getByTestId("hub-tabs").locator("a")).toHaveText(["Figures", "Chart rules", "Filings"]);
-  await tab(page, phone, "Find stocks", "Chart rules");
+  await expect(page.getByTestId("hub-tabs").locator("a")).toHaveText(["Screener", "Trend scan", "Filings"])   // (changed on purpose, site115 LIVE20B-008);
+  await tab(page, phone, "Find stocks", "Trend scan");
   await expect(page).toHaveURL(/\/research\/scan$/);
   await expect(page.getByRole("navigation", { name: "Scans" }), "no old second row of tabs").toHaveCount(0);
   await expect(page.locator(".research-nav, .sub-seg")).toHaveCount(0);
@@ -200,7 +200,7 @@ test("the menu (IA-1): a space's short list of entries, the one you are in lit, 
   await expect(side.getByRole("link", { name: "Find stocks", exact: true })).toHaveClass(/in-section/);
   await side.getByRole("link", { name: "Market today", exact: true }).click();
   await expect(page).toHaveURL(/\/research\/pulse$/);
-  await tab(page, phone, "Market today", "Sectors");
+  await tab(page, phone, "Market today", "Sector rotation");
   await expect(page).toHaveURL(/\/research\/rotation$/);
   side = await menu(page, phone);
   await expect(side.locator('#side-sub-market-today a[href="/research/rotation"]')).toHaveClass(/active/);

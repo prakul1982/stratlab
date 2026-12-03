@@ -413,6 +413,7 @@ SYSTEM = """You write the two-to-three sentence summary at the top of a market n
 Use ONLY the FACTS given. Restate what happened; never say what to do or what may happen next.
 Never: buy, sell, hold or accumulate; targets or price levels to watch; picks, "hot" names or favourites; outlook,
 forecasts, expectations or predictions; any company or ticker that is not in the facts; numbers not in the facts.
+A fall in the market's total value is written "total market value fell about ₹X lakh crore", never "wiped out", "erased" or "lost".
 A scan names its own fixed list of stocks: call it by that name, never "large caps" or the market, and never say a stock was the only one in the market.
 The line above your summary already gives each index's move, and a list below gives each index's level: don't restate them. Say what else happened, as short prose a person would say: the sectors that moved on the rotation chart, how many stocks the scan newly named, the day's headlines in a few words. A stock a scan named is named for meeting its rule: never give its price move beside it. Numbers with thousands separators (22,520.45). Plain English, no markdown, no emojis. Reply with ONLY this JSON: {"summary": "..."}"""
 
@@ -438,6 +439,8 @@ def ai_summary(f: dict) -> str | None:
         text = str(extract_json(raw).get("summary") or "").strip()
     except (AIError, ValueError, AttributeError, TypeError):
         return None
+    from ..intel import grounding as _g
+    text = _g.market_value_words(text)
     text = close_date_words(day_first(no_scan_moves(not_the_indices(two_decimals(own_weekday(re.sub(r"\s+", " ", text)[:700], f)), f), scan_names(f))), f)
     return text if text and grounded(text, f) and not robotic(text) else None
 

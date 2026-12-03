@@ -16,6 +16,8 @@ import { Badge } from "../components/kit/Badge";
 import { Card, CardHead } from "../components/kit/Card";
 import { ChipBar } from "../components/kit/ChipBar";
 import { Select } from "../components/kit/Form";
+import { FilterSheet } from "../components/kit/FilterSheet";
+import { usePhone } from "../components/kit/DataTable";
 import { PageHeader } from "../components/kit/PageHeader";
 import { FactTable } from "../components/kit/FactTable";
 import { EmptyState, ErrorState, Skeleton } from "../components/kit/States";
@@ -73,6 +75,7 @@ export function PublicLibrary() {
   const [q, setQ] = useState("");
   const [verdict, setVerdict] = useState("");
   const [market, setMarket] = useState("");
+  const phone = usePhone();
   // VR7-004: every strategy stays in the page (a search engine's phone browser reads it); the table shows the first twelve on a
   // phone and "Show 12 more" the next (LibraryTable)
   useEffect(() => {
@@ -95,9 +98,13 @@ export function PublicLibrary() {
       <Card label="Find a strategy">
         <div className="k-toolbar">
           <label className="k-search"><Search size={18} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search: RSI, breakout, NIFTY" aria-label="Search the library" /></label>
-          <Select label="Verdict" value={verdict} onChange={setVerdict} options={verdicts.map(([value, label]) => ({ value, label }))} />
+          {phone ? <FilterSheet count={(verdict ? 1 : 0) + (market ? 1 : 0)}>
+            <Select label="Verdict" value={verdict} onChange={setVerdict} options={verdicts.map(([value, label]) => ({ value, label }))} />
+            {markets.length > 2 && <ChipBar label="Market" options={markets} value={market} onChange={setMarket} wrap />}
+          </FilterSheet>
+            : <Select label="Verdict" value={verdict} onChange={setVerdict} options={verdicts.map(([value, label]) => ({ value, label }))} />}
         </div>
-        {markets.length > 2 && <ChipBar label="Market" options={markets} value={market} onChange={setMarket} wrap />}
+        {!phone && markets.length > 2 && <ChipBar label="Market" options={markets} value={market} onChange={setMarket} wrap />}
       </Card>
       {rows === null ? <Card><Skeleton label="Opening the library" page /></Card>
         : failed ? <ErrorState title="The library couldn't be opened" action={{ label: "Try again", onClick: () => setAgain((x) => x + 1) }}>Your connection or ours dropped for a moment.</ErrorState>

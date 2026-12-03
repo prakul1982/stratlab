@@ -28,7 +28,7 @@ test("four tours, one per space, each with what is worth knowing there (the old 
   assert.equal(new Set(ALL.map((s) => s.id)).size, ALL.length, "step ids are unique");
   // what StratLab is for, not only its chrome: the real strengths each have a step
   const titles = ALL.map((s) => `${s.title} ${s.body}`).join("\n");
-  for (const must of [/deep dive/i, /AI read/i, /Themes?/, /slides/i, /Heatmap|tile/i, /Mood, Breadth, Sectors and Flows/, /Results/, /IPO/, /plain words/,
+  for (const must of [/deep dive/i, /AI read/i, /Themes?/, /slides/i, /Heatmap|tile/i, /Market mood, Breadth, Sector rotation and Flows/, /Results/, /IPO/, /plain words/,
     /past prices|real prices/, /paper trad/i, /options|straddle/i, /holdings/i, /capital gains|Capital gains/, /net worth|own and owe/i, /brief/i, /Ask or do anything/, /Market Watch/])
     assert.match(titles, must);
 });

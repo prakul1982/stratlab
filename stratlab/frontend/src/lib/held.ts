@@ -17,6 +17,9 @@ export function startupHtml(root: Pick<Element, "querySelector"> | null): string
   // (the home page's is the landing's own header, LIVE13B-001: marked data-boot-head)
   const isHead = !!head && (head.className == "boot-head" || !!(head as Element).hasAttribute?.("data-boot-head"));
   const outer = (isHead ? head!.outerHTML : "") + main.outerHTML;
+  // a page in the app's own frame (scripts/seoPages.mjs pubFrame): its `pub` wrapper too, so the header's and the column's rules still apply (site115)
+  const wrap = isHead && (main.parentElement as Element | null)?.classList?.contains("pub");
+  if (wrap) return `<div class="pub">${outer}</div>`.replace(/\bboot-wait\b\s*/g, "");
   return outer.replace(/\bboot-wait\b\s*/g, "").replace(/class="boot\s+"/g, 'class="boot"');
 }
 

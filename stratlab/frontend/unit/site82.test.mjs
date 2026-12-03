@@ -27,7 +27,7 @@ test("LIVE19B-008: the journal's as-of row from the first frame, and its upload 
   assert.match(j, /asOfPending=\{!j\} infoRow/);
   assert.match(j, /<Card label="Bring in your trades" className="j-bring">/);
   const head = read("src/components/kit/PageHeader.tsx");
-  assert.match(head, /const inLede = inline && !infoRow;/);
+  assert.match(head, /const inLede = inline;/); // (changed on purpose, site115 LIVE20B-013: the (i) ends the lede, never alone on a row)
   assert.match(css, /\.j-bring > \.k-card-head > \.k-card-actions > \.k-seg, \.j-bring > \.k-card-head > \.k-card-actions > \.btn, \.j-bring \.k-row > \.k-upload,/);
 });
 

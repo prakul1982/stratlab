@@ -7,7 +7,7 @@ import { LIMITS } from "../lib/plans";
 import { VS_HOLD_SAID } from "../lib/termMeanings";
 import { LibraryTable, libMeta, marketChoices, strategyName, trails, VERDICTS, type LibEntry, CHECKS_NOT_HOLD } from "../components/LibraryBits";
 import { Search } from "../components/Icons";
-import { Card, ChipBar, ConfirmDialog, EmptyState, ErrorState, PageHeader, Seg, Select, Skeleton } from "../components/kit";
+import { Card, ChipBar, ConfirmDialog, EmptyState, ErrorState, FilterSheet, PageHeader, Seg, Select, Skeleton, usePhone } from "../components/kit";
 import { LIBRARY_DATES } from "../lib/libraryText";
 import "./trade/trade.css";
 
@@ -85,6 +85,16 @@ export function LibraryPage() {
   // StratLab's own list, R5O-014)
   const ours = whose === "official";
 
+  const phone = usePhone();
+  // LIVE20B-009: on a phone the verdict, whose, sort and market choices are one "Filters (n)" button with a sheet; the search and the first results stay above the fold
+  const controls = <>
+    <Select label="Verdict" value={verdict} onChange={setVerdict} options={VERDICTS.map(([value, label]) => ({ value, label }))} />
+    <Seg label="Whose" options={[{ value: "official", label: "StratLab's own" }, { value: "users", label: "Everyone's" }]} value={whose} onChange={(v) => setWhose(v as typeof whose)} />
+    <Seg label="Sort" options={[{ value: "hold", label: "Most points vs buy and hold", short: "Vs hold" }, { value: "best", label: "Most checks passed", short: "Checks" },
+      { value: "new", label: "Newest" }, { value: "copied", label: "Most copied", short: "Copied" }]} value={sort} onChange={setSort} />
+  </>;
+  // only the markets that have strategies, each with how many; wrapped on a phone too, so none is cut off at the edge (MO-5b, VR1-181)
+  const marketBar = choices.length > 2 ? <ChipBar label="Market" options={choices} value={market} onChange={setMarket} wrap /> : null;
   return (
     <div className="k-page">
       <PageHeader eyebrow="Trade · Strategies" title="Strategy library"
@@ -93,13 +103,9 @@ export function LibraryPage() {
       <Card label="Find a strategy">
         <div className="k-toolbar">
           <label className="k-search"><Search size={18} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search: RSI, BANKNIFTY, breakout" aria-label="Search the library" /></label>
-          <Select label="Verdict" value={verdict} onChange={setVerdict} options={VERDICTS.map(([value, label]) => ({ value, label }))} />
-          <Seg label="Whose" options={[{ value: "official", label: "StratLab's own" }, { value: "users", label: "Everyone's" }]} value={whose} onChange={(v) => setWhose(v as typeof whose)} />
-          <Seg label="Sort" options={[{ value: "hold", label: "Most points vs buy and hold", short: "Vs hold" }, { value: "best", label: "Most checks passed", short: "Checks" },
-            { value: "new", label: "Newest" }, { value: "copied", label: "Most copied", short: "Copied" }]} value={sort} onChange={setSort} />
+          {phone ? <FilterSheet count={(verdict ? 1 : 0) + (market ? 1 : 0) + (whose !== "official" ? 1 : 0) + (sort !== "hold" ? 1 : 0)}>{controls}{marketBar}</FilterSheet> : controls}
         </div>
-        {/* only the markets that have strategies, each with how many; wrapped on a phone too, so none is cut off at the edge (MO-5b, VR1-181) */}
-        {choices.length > 2 && <ChipBar label="Market" options={choices} value={market} onChange={setMarket} wrap />}
+        {!phone && marketBar}
       </Card>
       {rows === null ? <Card><Skeleton label="Opening the library" page /></Card>
         : failed ? <ErrorState title="The library couldn't be opened" action={{ label: "Try again", onClick: () => setAgain((x) => x + 1) }}>Your connection or ours dropped for a moment. Nothing was lost.</ErrorState>
