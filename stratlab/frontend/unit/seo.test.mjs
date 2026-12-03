@@ -86,7 +86,7 @@ test("every public page has its own title, description and one canonical address
   assert.equal(seo.absolute("/terms"), "https://stratlab.studio/terms");
   // the backend lists the same indexable pages with the same last-changed days
   const py = backend("app/site_pages.py");
-  const theirs = [...py.matchAll(/\("(\/[a-z/]*)", "(\d{4}-\d{2}-\d{2})"\)/g)].map((m) => [m[1], m[2]]);
+  const theirs = [...py.matchAll(/\("(\/[a-z/-]*)", "(\d{4}-\d{2}-\d{2})"\)/g)].map((m) => [m[1], m[2]]);
   assert.deepEqual(theirs, seo.sitemapPages().map((p) => [p.path, p.updated]));
   // an alias names the page it repeats, and the sign-in addresses stay out of search
   for (const p of seo.PAGES.filter((x) => !x.index)) assert.ok(["/help", "/login", "/signup"].includes(p.path), p.path);      // (updated on purpose, AS1: /about is its own page now, drawn like the policies and indexed, for AdSense's publisher-identity check)
@@ -116,7 +116,7 @@ test("each page's own HTML is written at build time, with structured data on the
   const template = read("index.html");
   const files = Object.fromEntries(pageFiles(template));
   assert.deepEqual(Object.keys(files).sort(), ["404.html", "about/index.html", "contact/index.html", "faq/index.html", "help/index.html", "index.html", "library/index.html",
-    "login/index.html", "plans/index.html", "pricing/index.html", "privacy/index.html", "refunds/index.html", "signup/index.html", "start/index.html", "terms/index.html"]);      // R15: + the ad landing
+    "login/index.html", "plans/index.html", "pricing/index.html", "privacy/index.html", "refunds/index.html", "signup/index.html", "start/index.html", "tax/advance-tax/index.html", "tax/index.html", "terms/index.html"]);      // R15: + the ad landing; tax122: + the advance-tax landing and its /tax alias
   for (const [file, html] of Object.entries(files)) {
     for (const re of [/<title>/g, /<meta name="description"/g, /<meta name="robots"/g]) assert.equal((html.match(re) ?? []).length, 1, `${file} ${re}`);
     // changed on purpose in R8V-008: the 404 page names no canonical address (it named the home page); every other one names one,

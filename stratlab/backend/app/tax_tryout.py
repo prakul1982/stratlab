@@ -1,0 +1,224 @@
+"""The advance-tax try-out for a visitor with no account (tax122; the landing page /tax/advance-tax).
+
+A visitor uploads their broker's tax P&L or tradebook (or picks the built-in sample) and gets the summary the tax report and Tax tools
+already work out: short-term and long-term gains, the long-term exemption, intraday and F&O business income, the tax estimate and the
+advance tax due by each instalment. Nothing here is a new tax rule: the file is read by holdings_file.parse_trades, the gains and the
+estimate come from tax_lots (compute, years_with_total) and the instalments from money_advance_tax (due_dates, schedule), the same
+functions the signed-in pages call, on the same inputs a new account starts from (new regime, no other income, no TDS or advance tax
+paid yet).
+
+Nothing is stored. The file is read from the request body in memory, worked out, and dropped with the answer: no account, no setting, no
+trade, no file and no result is written, and nothing about the visitor is kept. The per-address limit lives in memory under a salted hash of
+the address (the salt is random per process and never written down) and goes when the hour ends or the process restarts. The file is held to
+TRY_MAX_BYTES, one read runs at a time (a crowd of visitors never queues an account's request behind them), and the whole site's reads an hour
+are capped. Arithmetic on the visitor's own file; never a view on what to do."""
+import hashlib
+import secrets
+import threading
+from datetime import date, datetime, timezone
+
+from . import holdings_file, instrument_kinds, money_advance_tax as adv, tax_lots
+from .responses import err
+
+TRY_MAX_BYTES = 5 * 1024 * 1024        # a file from the broker is a few hundred KB; the signed-in import takes 10 MB, this is half of it
+PER_ADDRESS_PER_HOUR = 8               # reads from one address an hour (the built-in sample isn't counted: it reads no file)
+READS_PER_HOUR = 600                   # reads an hour for all visitors together, whatever the addresses
+WAIT_SECONDS = 15                      # how long a read waits for the one running before it says "busy"
+SAMPLE_PER_HOUR = 120                  # sample views from one address an hour (cheap, but never unbounded)
+MAX_PROBLEMS = 5
+
+_SALT = secrets.token_bytes(16)
+_lock = threading.Lock()
+_run_lock = threading.Lock()
+_hour = ""
+_reads: dict[str, int] = {}
+_samples: dict[str, int] = {}
+_total = 0
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _who(address: str) -> str:
+    return hashlib.sha256(_SALT + (address or "?").encode()).hexdigest()[:24]
+
+
+def _roll(hour: str) -> None:
+    global _hour, _total
+    if hour != _hour:
+        _hour, _total = hour, 0
+        _reads.clear()
+        _samples.clear()
+
+
+def _today() -> date:
+    from . import money_routes          # late: it imports the tax code this file also uses
+    return money_routes.today()
+
+
+# ---------- what the page says it does and doesn't know ----------
+NOTES = [
+    "Worked out from this file alone: new tax regime, no salary or other income, and no TDS or advance tax paid yet. Your own figures can "
+    "change the amount.",
+    "Shown by the rules in the Income-tax Act as of FY 2026-27. An estimate, not tax advice: check it with your CA.",
+]
+
+
+def _tax_of(y: dict) -> float:
+    """The year's total tax as the tax report works it out, rounded as the return rounds it (money_routes._advance_year does the same)."""
+    t = y["total"]
+    if not t.get("available"):
+        return 0.0
+    rounded = (t.get("rounded") or {}).get("tax")
+    return float(t["total"] if rounded is None else rounded)
+
+
+def _year_row(y: dict) -> dict:
+    """One year as the page lists it: the figures the tax report's year headline shows."""
+    ex = y["exemption"]
+    lt_taxable = sum(b["taxable"] for b in y["buckets"] if b["key"].startswith("lt"))
+    fno = y["business"]
+    return {"fy": y["fy"], "label": y["label"],
+            "stcg": y["stcg"], "ltcg": y["ltcg"],
+            "exemption": {"limit": ex["limit"], "used": ex["used"], "left": ex["left"]},
+            "ltcg_taxable": round(lt_taxable, 2),
+            "intraday": {"count": y["intraday"]["count"], "pnl": y["intraday"]["pnl"], "turnover": y["intraday"]["turnover"]},
+            "fno": {"trades": fno["trades"], "net": fno["net"], "turnover": fno["turnover"]} if fno["segments"] else None,
+            "carry_forward": y["carry_forward"], "tax": round(_tax_of(y), 2), "count": y["count"],
+            "gf_missing": y["gf_missing"]}
+
+
+def work_out(trades: list[dict], business: list[dict], acts: dict, today: date) -> dict:
+    """The summary for these trades and F&O totals: every year in them with its gains, the exemption and the estimated tax, and the
+    current year's instalments (tax_lots and money_advance_tax, as Tax tools works them out with nothing entered)."""
+    t = today.isoformat()
+    cur = tax_lots.fy_of(t)
+    c = tax_lots.compute(trades, acts, {}, t)
+    equity, units = tax_lots.split_units(c)
+    unit_rows = instrument_kinds.bucket_rows(units, c["names"])
+    fys = sorted({r["fy"] for r in c["realised"]} | {i["fy"] for i in c["intraday"]} | {b["fy"] for b in business} | {cur}, reverse=True)
+    got = tax_lots.years_with_total(fys, equity, c["intraday"], unit_rows, units, c["names"], business, {}, {}, limit=0)
+
+    def tax_by(cut: str | None) -> float:
+        """The current year's tax on the sales up to `cut` (a due date): gains that arise later fall in the later instalments (section 234C)."""
+        rows = [r for r in equity if cut is None or r["sold"] <= cut]
+        other = [r for r in units if cut is None or r["sold"] <= cut]
+        y = tax_lots.years_with_total([cur], rows, c["intraday"], instrument_kinds.bucket_rows(other, c["names"]), other, c["names"],
+                                      business, {}, {}, limit=0)[cur]
+        return _tax_of(y)
+    full = tax_by(None)
+    upto = [tax_by(d["date"]) for d in adv.due_dates(cur)]
+    biz = any(b["fy"] == cur for b in business) or any(i["fy"] == cur for i in c["intraday"])
+    sched = adv.schedule(cur, full, upto, 0.0, [], today, biz, False)
+    inst = [{"n": r["n"], "date": r["date"], "label": r["label"], "pct": r["pct"], "required": r["required"], "status": r["status"]}
+            for r in sched["instalments"]]
+    years = [_year_row(got[fy]) for fy in fys if got[fy]["count"] or got[fy]["intraday"]["count"] or got[fy]["business"]["segments"] or fy == cur]
+    unmatched = {u["key"] for u in c["unmatched"]}
+    return {"as_of": t, "fy": cur, "label": tax_lots.fy_label(cur),
+            "year": next(y for y in years if y["fy"] == cur), "other_years": [y for y in years if y["fy"] != cur],
+            "advance": {"tax": sched["tax"], "due": sched["due"], "threshold": sched["threshold"], "instalments": inst,
+                        "by_dec": next((r for r in inst if r["n"] == 2), None), "by_mar": next((r for r in inst if r["n"] == 3), None),
+                        "business": biz},
+            "unmatched": {"companies": len(unmatched), "lines": len(c["unmatched"])},
+            "notes": NOTES, "disclaimer": tax_lots.DISCLAIMER}
+
+
+# ---------- reading a file ----------
+def read(data: bytes, filename: str, match, acts_for, today: date | None = None) -> dict:
+    """The summary for an uploaded file. `match`: main.tax_match (a trade's listed company), `acts_for(symbols)`: each company's stored
+    bonuses and splits. Raises the API's 400 for a file that can't be read. Nothing is kept."""
+    if not data:
+        err(400, "bad_file", "That file is empty.")
+    if len(data) > TRY_MAX_BYTES:
+        err(413, "file_too_big", f"That file is larger than {TRY_MAX_BYTES // (1024 * 1024)} MB. Sign in to upload a larger one, "
+                                 "or split the tradebook by year.")
+    try:
+        parsed = holdings_file.parse_trades(data, filename)
+    except holdings_file.FileError as e:
+        err(400, "bad_file", str(e))
+    trades, missed = match(parsed["trades"])
+    business = parsed.get("business") or []
+    if not trades and not business:
+        err(400, "bad_file", "No sales or purchases could be read from that file. Use the tax P&L or the tradebook from your broker's "
+                             "console (Zerodha, Groww, Upstox, Angel One, ICICI Direct or HDFC Securities).")
+    today = today or _today()
+    syms = sorted({t["sym"] for t in trades if t.get("sym") and t.get("src") != "pnl"})
+    out = work_out(trades, business, acts_for(syms) if syms else {}, today)
+    problems = parsed.get("problems") or []
+    return {**out, "sample": False, "broker": parsed["broker"], "kind": parsed["kind"], "read": len(trades),
+            "fno_lines": sum(b["trades"] for b in business), "problem_count": len(problems), "problems": problems[:MAX_PROBLEMS],
+            "not_listed": len(missed), "skipped": parsed.get("skipped", [])[:MAX_PROBLEMS]}
+
+
+def sample_trades(today: date) -> tuple[list[dict], list[dict]]:
+    """The built-in sample: made-up round numbers for this financial year, no real company in it (the names say "Sample"). One long-term
+    sale above the exemption, one short-term, one same-day (intraday) and an F&O total."""
+    cur = tax_lots.fy_of(today.isoformat())
+
+    def d(y: int, m: int, day: int) -> str:
+        return min(date(y, m, day), today).isoformat()
+
+    def trade(name: str, when: str, side: str, qty: int, price: int) -> dict:
+        return {"d": when, "side": side, "qty": float(qty), "price": float(price), "symbol": name, "name": name, "isin": "", "src": "tradebook", "t": ""}
+    trades = [
+        trade("Sample company A", d(cur - 2, 6, 10), "B", 500, 1000), trade("Sample company A", d(cur, 6, 12), "S", 500, 2000),
+        trade("Sample company B", d(cur, 7, 8), "B", 400, 500), trade("Sample company B", d(cur, 8, 20), "S", 400, 750),
+        trade("Sample company C", d(cur, 9, 4), "B", 100, 1000), trade("Sample company C", d(cur, 9, 4), "S", 100, 1100),
+    ]
+    fno = {"seg": "fno", "fy": cur, "first": d(cur, 4, 10), "last": d(cur, 9, 25), "trades": 40, "pnl": 50000.0, "charges": 5000.0, "stt": 800.0,
+           "turnover": 900000.0, "turnover_contract": 900000.0, "options": {"pnl": 50000.0, "turnover": 900000.0, "trades": 40},
+           "futures": {"pnl": 0.0, "turnover": 0.0, "trades": 0}, "by": [{"u": "Sample index", "pnl": 50000.0, "turnover": 900000.0, "trades": 40}],
+           "src": "sample"}
+    return trades, [fno]
+
+
+def sample(today: date | None = None) -> dict:
+    today = today or _today()
+    trades, business = sample_trades(today)
+    return {**work_out(trades, business, {}, today), "sample": True, "broker": "Sample", "kind": "sample", "read": len(trades), "fno_lines": 40,
+            "problem_count": 0, "problems": [], "not_listed": 0, "skipped": []}
+
+
+# ---------- limits ----------
+def check(address: str, sample_only: bool = False, now: datetime | None = None) -> str:
+    """Count one read for this address in this hour and return its salted key; raises 429 over the address's limit, 503 over the site's."""
+    global _total
+    hour = (now or _now()).strftime("%Y-%m-%dT%H")
+    who = _who(address)
+    with _lock:
+        _roll(hour)
+        if sample_only:
+            if _samples.get(who, 0) >= SAMPLE_PER_HOUR:
+                err(429, "tryout_limit", "That's a lot of views in an hour. Try again a little later.")
+            _samples[who] = _samples.get(who, 0) + 1
+            return who
+        if _reads.get(who, 0) >= PER_ADDRESS_PER_HOUR:
+            err(429, "tryout_limit", f"That's {PER_ADDRESS_PER_HOUR} files in an hour without an account. Try again in a little while, "
+                                     "or sign in free: there is no hourly limit on your own report.")
+        if _total >= READS_PER_HOUR:
+            err(503, "tryout_busy", "Lots of people are trying their files right now. Try again in a few minutes, or sign in free.")
+        _reads[who] = _reads.get(who, 0) + 1
+        _total += 1
+    return who
+
+
+def release(who: str) -> None:
+    """Give a read back (the file never got read: the server was busy), so a refused try doesn't use up the address's hour."""
+    global _total
+    with _lock:
+        if _reads.get(who):
+            _reads[who] -= 1
+            _total = max(0, _total - 1)
+
+
+def run(data: bytes, filename: str, address: str, match, acts_for) -> dict:
+    """One read for a visitor: within the address's and the site's hourly limits, one at a time."""
+    who = check(address)
+    if not _run_lock.acquire(timeout=WAIT_SECONDS):
+        release(who)
+        err(503, "tryout_busy", "Another file is being read. Try again in a minute.")
+    try:
+        return read(data, filename, match, acts_for)
+    finally:
+        _run_lock.release()

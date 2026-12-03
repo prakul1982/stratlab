@@ -1,0 +1,187 @@
+import { useEffect, useRef, useState, type DragEvent } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { EmailWay } from "../components/EmailWay";
+import { Google } from "../components/IconsLite";
+import { Logo } from "../components/Logo";
+import { absolute } from "../content/seo";
+import { TAX_ASSUME, TAX_DESCRIPTION, TAX_FAQ, TAX_FILES_LINE, TAX_HEADLINE, TAX_LEDE, TAX_PATH, TAX_REMIND_LABEL, TAX_SIGNUP_LINES, TAX_SIGNUP_TITLE, TAX_TITLE,
+  TAX_TRUST, taxSource } from "../content/taxLanding";
+import { inr } from "../lib/format";
+import { track } from "../lib/analytics";
+import { signIn, signInUnfinished } from "../lib/signin";
+import { signInProblem } from "../lib/signinError";
+import { applySeo } from "../lib/seo";
+import { MAX_BYTES, sendNow, trySample, tryFile, type Instalment, type TaxYear, type TryOut } from "../lib/taxTryout";
+import "./taxlanding.css";
+
+/* tax122: the advance-tax landing for a paid ad (/tax/advance-tax, and /tax). A tax tool for people who sell shares: facts and arithmetic, no
+ * advice. Upload a broker's tax P&L or tradebook, or see the sample, with no sign-in: the server reads the file in memory with the tax report's
+ * own code and keeps nothing (backend/app/tax_tryout.py), and the page shows the gains, the exemption, the F&O and intraday income, the tax
+ * estimate and the advance tax by each due date. Then the way in: a free account. Its own file and stylesheet, loaded only for this view, so the
+ * landing page's download stays as it was (R5V-020). Words: content/taxLanding.ts. */
+
+const rs = (v: number | null | undefined) => inr(v);
+type Phase = { s: "idle" } | { s: "busy"; what: string } | { s: "done"; r: TryOut } | { s: "error"; message: string };
+
+/** The instalment to put first: the next one, else the last. */
+const headlineOf = (rows: Instalment[]) => rows.find((r) => r.status === "next") ?? rows[rows.length - 1];
+
+function Row({ k, v, note }: { k: string; v: string; note?: string }) {
+  return <div className="txl-row"><dt>{k}{note && <span className="txl-note small muted">{note}</span>}</dt><dd className="txl-num">{v}</dd></div>;
+}
+
+function Result({ r }: { r: TryOut }) {
+  const y = r.year, a = r.advance;
+  const head = headlineOf(a.instalments);
+  const year = (t: TaxYear) => `${t.label}: short-term ${rs(t.stcg.net)}, long-term ${rs(t.ltcg.net)}, estimated tax ${rs(t.tax)}`;
+  return (
+    <section className="lp-card txl-result" aria-labelledby="txl-res-h" data-testid="tax-result">
+      <div className="txl-res-top">
+        <span className={`badge ${r.sample ? "warn" : "pass"}`}>{r.sample ? "Sample · made-up numbers" : `${r.broker} file`}</span>
+        <span className="small muted">{r.sample ? "Round figures for illustration; none of them is yours." : `${r.read} line${r.read === 1 ? "" : "s"} read${r.fno_lines ? ` · ${r.fno_lines} F&O line${r.fno_lines === 1 ? "" : "s"}` : ""}`}</span>
+      </div>
+      <h2 id="txl-res-h" className="serif txl-res-h">
+        {!a.due ? <>No advance tax is due on this {r.sample ? "sample" : "file"} for {r.label}</>
+          : head.status === "passed" ? <>Advance tax for {r.label}: {rs(head.required)} by {head.label}, which has passed</>
+          : <>Advance tax by {head.label}: <b className="txl-big">{rs(head.required)}</b></>}
+      </h2>
+      <p className="txl-res-sub">
+        {!a.due ? <>The estimated tax for {r.label} is {rs(a.tax)}, under the {rs(a.threshold)} at which advance tax starts (section 208).</>
+          : <>That is {Math.round(head.pct * 100)}% of the {rs(a.tax)} estimated for {r.label}, cumulative. The rest, up to {rs(a.by_mar?.required)}, is due by {a.by_mar?.label}.</>}
+      </p>
+      <h3 className="h3">Instalments, {r.label}</h3>
+      <table className="txl-table" data-testid="tax-instalments">
+        <caption className="sr-only">Advance tax by due date</caption>
+        <thead><tr><th scope="col">Due</th><th scope="col">Cumulative share</th><th scope="col" className="txl-r">Due by then</th></tr></thead>
+        <tbody>{a.instalments.map((i) => (
+          <tr key={i.date} data-status={i.status}><th scope="row">{i.label}{i.status === "passed" ? " (passed)" : ""}</th><td>{Math.round(i.pct * 100)}%</td><td className="txl-r txl-num">{rs(i.required)}</td></tr>
+        ))}</tbody>
+      </table>
+      <h3 className="h3">What it is worked out from</h3>
+      <dl className="txl-dl">
+        <Row k="Short-term capital gains" v={rs(y.stcg.net)} note={y.stcg.losses ? `after ${rs(y.stcg.losses)} of losses` : undefined} />
+        <Row k="Long-term capital gains" v={rs(y.ltcg.net)} />
+        <Row k={`Exemption used (limit ${rs(y.exemption.limit)} a year)`} v={rs(y.exemption.used)} />
+        <Row k="Long-term gains after the exemption" v={rs(y.ltcg_taxable)} />
+        <Row k="Intraday income" v={rs(y.intraday.pnl)} note={y.intraday.count ? `${y.intraday.count} day${y.intraday.count === 1 ? "" : "s"} with same-day trades` : undefined} />
+        <Row k="F&O income, after charges" v={y.fno ? rs(y.fno.net) : "none in this file"} />
+        <Row k={`Estimated tax for ${r.label}`} v={rs(y.tax)} />
+      </dl>
+      {r.other_years.length > 0 && (
+        <details className="txl-more"><summary>Other years in this file ({r.other_years.length})</summary>
+          <ul className="txl-years">{r.other_years.map((t) => <li key={t.fy}>{year(t)}</li>)}</ul></details>
+      )}
+      <ul className="txl-facts small muted">
+        {r.unmatched.lines > 0 && <li>{r.unmatched.lines} sale line{r.unmatched.lines === 1 ? " has" : "s have"} no matching purchase in the file (bought before it starts), so {r.unmatched.lines === 1 ? "it isn't" : "they aren't"} counted. Add the earlier file after you sign in.</li>}
+        {y.gf_missing > 0 && <li>{y.gf_missing} sale{y.gf_missing === 1 ? "" : "s"} of shares bought before 1 Feb 2018 need the 31 Jan 2018 price to apply the grandfathering. You can add it after you sign in.</li>}
+        {r.problem_count > 0 && <li>{r.problem_count} line{r.problem_count === 1 ? "" : "s"} in the file couldn't be read and {r.problem_count === 1 ? "is" : "are"} left out.</li>}
+        <li>{TAX_ASSUME}</li>
+      </ul>
+    </section>
+  );
+}
+
+export function TaxLanding() {
+  const { pathname, search } = useLocation();
+  const src = taxSource(search);
+  const [error, setError] = useState<string | null>(() => signInProblem(location.search, location.hash, signInUnfinished()));
+  const [phase, setPhase] = useState<Phase>({ s: "idle" });
+  const [remind, setRemind] = useState(false);
+  const [over, setOver] = useState(false);
+  const seen = useRef(false);
+  const pick = useRef<HTMLInputElement>(null);
+  const kind = pathname.replace(/\/+$/, "") === "/tax" ? "tax" : "advance";
+  // its own title, description and canonical address, set after the visitor half's own (as the ad landing does)
+  useEffect(() => {
+    document.title = TAX_TITLE;
+    applySeo({ description: TAX_DESCRIPTION, canonical: absolute(TAX_PATH), index: true }, TAX_TITLE);
+  }, []);
+  useEffect(() => {
+    if (seen.current) return;
+    seen.current = true;
+    track("tax_landing_view", { kind, ...src });
+  }, [kind, src.source, src.medium, src.campaign]);          // eslint-disable-line react-hooks/exhaustive-deps
+
+  const run = async (what: "sample" | "file", go: () => Promise<TryOut>, label: string) => {
+    track("tax_tryout_run", { kind: what, ...src });
+    setPhase({ s: "busy", what: label });
+    try { setPhase({ s: "done", r: await go() }); }
+    catch (e) { setPhase({ s: "error", message: (e as Error).message || "That didn't work. Try again." }); }
+  };
+  const upload = (f: File | undefined | null) => {
+    if (!f) return;
+    if (f.size > MAX_BYTES) { setPhase({ s: "error", message: `That file is larger than ${MAX_BYTES / (1024 * 1024)} MB. Split the tradebook by year, or sign in to upload a larger one.` }); return; }
+    void run("file", () => tryFile(f), f.name);
+  };
+  const drop = (e: DragEvent) => { e.preventDefault(); setOver(false); upload(e.dataTransfer.files?.[0]); };
+
+  // the next page after sign-in: the tax report, where the file is saved; with the reminder box ticked, Tax tools' advance tax tab, which turns the
+  // reminders on once where the plan has them (pages/money/TaxToolsPage.tsx)
+  const next = remind ? "/money/tax-tools?tab=advance&remind=1" : "/tax-report";
+  const signup = async (method: "google" | "email") => {
+    const props = { method, remind, ...src };
+    void import("../lib/analyticsExtras").then((m) => m.rememberFrom("?from=tax")).catch(() => undefined);      // the server's "signed up" says it came from here
+    if (method === "email") { track("tax_signup", props); return; }
+    if (!(await sendNow("tax_signup", props))) track("tax_signup", props);
+    void signIn(next).catch(() => setError("Couldn't start Google sign-in. Check your connection and try again."));
+  };
+  const done = phase.s === "done" ? phase.r : null;
+  const busy = phase.s === "busy";
+  return (
+    <div className="lp txl">
+      <a className="skip-link sr-only" href="#main">Skip to main content</a>
+      <header className="txl-top lp-wrap">
+        <a href="/" className="brand" aria-label="StratLab home"><Logo size={34} /></a>
+        <a className="btn outline sm" href="/login">Sign in</a>
+      </header>
+      <main id="main" tabIndex={-1} className="lp-wrap txl-main">
+        <section className="txl-hero" aria-labelledby="txl-h1">
+          <span className="eyebrow">Tax tool · for people who sell shares</span>
+          <h1 id="txl-h1" className="serif txl-h1">{TAX_HEADLINE}</h1>
+          <p className="serif txl-lede">{TAX_LEDE}</p>
+          <div className={`txl-drop${over ? " over" : ""}`} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={drop}>
+            <input ref={pick} id="txl-file" className="sr-only" type="file" accept=".csv,.xlsx,.xls,.zip,.txt,.tsv" aria-label="Your broker's tax P&L or tradebook"
+              onChange={(e) => { upload(e.target.files?.[0]); e.target.value = ""; }} disabled={busy} data-testid="tax-file" />
+            <button type="button" className="btn lp-cta txl-cta" disabled={busy} onClick={() => pick.current?.click()}>Upload your file</button>
+            <button type="button" className="btn outline lp-cta-2" disabled={busy} onClick={() => void run("sample", trySample, "the sample")}>See a sample</button>
+            <span className="small muted txl-free">Free · No sign-in to try it · or drop the file here</span>
+          </div>
+          <p className="small muted txl-files">{TAX_FILES_LINE}</p>
+          <p className="small txl-trust" data-testid="tax-trust"><b>{TAX_TRUST[0]}</b></p>
+          <div aria-live="polite" className="txl-status">
+            {busy && <p className="banner" role="status">Reading {phase.what}…</p>}
+            {phase.s === "error" && <p className="banner" role="alert">{phase.message}</p>}
+          </div>
+        </section>
+
+        {done && <Result r={done} />}
+
+        {done && (
+          <section className="lp-card txl-signup" aria-labelledby="txl-su-h" data-testid="tax-signup">
+            <h2 id="txl-su-h" className="serif txl-su-h">{TAX_SIGNUP_TITLE}</h2>
+            {TAX_SIGNUP_LINES.map((l) => <p key={l} className="txl-su-p">{l}</p>)}
+            <label className="txl-remind"><input type="checkbox" checked={remind} onChange={(e) => setRemind(e.target.checked)} /> {TAX_REMIND_LABEL}</label>
+            <div className="txl-go">
+              <button type="button" className="btn lp-cta" onClick={() => void signup("google")}><Google />Continue with Google</button>
+              <span onClickCapture={() => void signup("email")}><EmailWay next={next} className="lp-cta-2" /></span>
+              <span className="small muted">Free account · No card</span>
+            </div>
+            {error && <p className="banner" role="alert">{error}</p>}
+          </section>
+        )}
+
+        <section className="txl-faq" aria-labelledby="txl-faq-h">
+          <h2 id="txl-faq-h" className="serif txl-h2">Advance tax on share sales, in short</h2>
+          {TAX_FAQ.map((f) => <details key={f.q} className="txl-q"><summary>{f.q}</summary><p>{f.a}</p></details>)}
+          <p className="small muted txl-trust2">{TAX_TRUST[1]}</p>
+        </section>
+      </main>
+      <footer className="lp-wrap txl-foot">
+        <nav className="k-row k-small legal-links" aria-label="Policies">
+          {([["/terms", "Terms of service"], ["/privacy", "Privacy policy"], ["/refunds", "Cancellation and refunds"], ["/contact", "Contact us"]] as const)
+            .map(([to, t]) => <Link key={to} className="muted" to={to}>{t}</Link>)}
+        </nav>
+      </footer>
+    </div>
+  );
+}

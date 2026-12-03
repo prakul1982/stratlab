@@ -23,6 +23,7 @@ import { holdStartup } from "./lib/held";
 /** The first public page's code, by address (the same files VisitorApp loads, asked for early). */
 const publicPage = (p: string) =>
   /^\/start\/?$/.test(p) || (p === "/" && isAdVisit(location.search)) ? import("./pages/AdLanding")
+    : /^\/tax(\/advance-tax)?\/?$/.test(p) ? import("./pages/TaxLanding")
     : /^\/(about|terms|privacy|refunds|contact)\/?$/.test(p) ? import("./pages/LegalPage")
     : /^\/verdict\//.test(p) ? import("./pages/PublicVerdict")
     : /^\/library(\/|$)/.test(p) ? import("./pages/PublicLibrary")

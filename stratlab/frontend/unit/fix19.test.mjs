@@ -58,7 +58,7 @@ test("no page writes its own ' · StratLab': the app's titles go through withBra
   const files = [];
   const walk = (d) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (/\.(ts|tsx)$/.test(f)) files.push(p); } };
   walk(new URL("../src", import.meta.url).pathname);
-  const allowed = new Set(["content/seo.ts", "content/ad.ts"]);
+  const allowed = new Set(["content/seo.ts", "content/ad.ts", "content/taxLanding.ts"]);       // (changed on purpose, tax122: the advance-tax landing's title, in its own words file like the ad landing's)
   for (const f of files) {
     const rel = f.split("/src/")[1];
     if (allowed.has(rel)) continue;

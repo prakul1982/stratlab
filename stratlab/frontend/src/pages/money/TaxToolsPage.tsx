@@ -297,6 +297,18 @@ function AdvanceTab() {
     try { await api("/money/advance-tax/reminders", { method: "PUT", body: { on } }); setV((x) => (x ? { ...x, remind: on } : x)); notify(on ? "Reminders on: 7 days and 1 day before each date." : "Reminders off."); }
     catch (e) { fail(e); }
   };
+  // tax122: the reminder box ticked on the advance-tax landing (/tax/advance-tax) comes here as ?remind=1 after sign-in: turned on once, where the plan has
+  // reminders (Basic); on Free the page says they are on Basic, as it always does. The mark is taken out of the address either way.
+  const [search, setSearch] = useSearchParams();
+  const asking = useRef(false);
+  useEffect(() => {
+    if (!v || asking.current || search.get("remind") !== "1") return;
+    asking.current = true;
+    const next = new URLSearchParams(search);
+    next.delete("remind");
+    setSearch(next, { replace: true });
+    if (!v.remind_locked && !v.remind) void remind(true);
+  }, [v, search, setSearch]);          // eslint-disable-line react-hooks/exhaustive-deps
   if (!v) return error ? failedLoad("The instalments couldn't be worked out", error, () => setTries((n) => n + 1)) : loading("Working out the instalments");
   const s = v.schedule;
   const cols: Column<Instalment>[] = [

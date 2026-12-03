@@ -356,4 +356,7 @@ export const pageMeta = (path: string): PageMeta | undefined => PAGES.find((p) =
 export const absolute = (path: string) => SITE + (path === "/" ? "/" : path);
 
 /** The pages a sitemap lists: indexable, and the page itself rather than an alias or a page whose canonical address is another's. */
-export const sitemapPages = () => PAGES.filter((p) => p.index && (p.canonical ?? p.path) === p.path);
+export const sitemapPages = (): Pick<PageMeta, "path" | "updated">[] =>
+  [...PAGES.filter((p) => p.index && (p.canonical ?? p.path) === p.path), TAX_SITEMAP];
+/** tax122: the advance-tax landing's address in the sitemap. Its words (content/taxLanding.ts) stay out of this file, which the landing page downloads (R5V-020). */
+const TAX_SITEMAP = { path: "/tax/advance-tax", updated: "2026-12-03" };

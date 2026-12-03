@@ -39,6 +39,7 @@ from . import holdings, holdings_file, instrument_kinds, money_calendar, quote_s
 from . import autofix
 from . import product_analytics  # noqa: E402  (conv101: sign-up and checkout events from the server)
 from . import guest_try  # noqa: E402  (conv101: try one idea without signing in)
+from . import tax_tryout  # noqa: E402  (tax122: the advance-tax try-out, no sign-in)
 from . import social
 from . import money_mf
 from . import offers  # noqa: E402  (price102: founding-member and student prices)
@@ -5785,6 +5786,36 @@ def guest_try_options():
 def guest_try_run(req: GuestTryReq, request: Request):
     """conv101 (P1): one backtest and verdict for a visitor, no sign-in: nothing stored, a few a day per address (guest_try)."""
     return guest_try.run(markets, compute.run, req.idea, req.instrument, caller_address(request.scope))
+
+
+def tryout_actions(symbols: list[str]) -> dict[str, list[dict]]:
+    """tax122: each company's bonuses and splits as already stored (nothing fetched, nothing written), for a visitor's tradebook. A tax P&L
+    line already shows its own, so only tradebook companies come here."""
+    try:
+        today = datetime.now(IST).date()
+        cal = corp_actions.load("IN")["rows"]
+        return {s: [a for a in corp_actions.actions_for("IN", s, None, today, fetch=False, cal=cal) if corp_actions.adjusts(a)] for s in symbols}
+    except Exception as e:
+        print("try-out corporate actions:", type(e).__name__)
+        return {}
+
+
+@app.get("/public/tax-tryout/sample")
+def tax_tryout_sample(request: Request):
+    """tax122: the landing page's built-in sample (made-up round numbers, no file): the summary and the advance tax instalments."""
+    tax_tryout.check(caller_address(request.scope), sample_only=True)
+    return ok(tax_tryout.sample())
+
+
+@app.post("/public/tax-tryout", openapi_extra={"requestBody": {"content": {"application/octet-stream": {"schema": {"type": "string", "format": "binary"}}}}})
+async def tax_tryout_run(request: Request, filename: str = Query("", max_length=200)):
+    """tax122: a visitor's broker tax P&L or tradebook (the file as the body, 5 MB at most; the name in the query) read in memory with the
+    tax report's own code, answered with the summary and the advance tax due by each date. Nothing is stored; a few files an hour per address
+    (tax_tryout)."""
+    body = await request.body()                    # the guard has already held the body to its size
+    if len(body) > tax_tryout.TRY_MAX_BYTES:
+        err(413, "file_too_big", "That file is larger than 5 MB. Sign in to upload a larger one, or split the tradebook by year.")
+    return ok(await run_in_threadpool(tax_tryout.run, body, filename, caller_address(request.scope), tax_match, tryout_actions))
 
 
 @app.post("/guest/save")

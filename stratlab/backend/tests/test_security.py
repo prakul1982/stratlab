@@ -23,6 +23,8 @@ PUBLIC = {"/health", "/version", "/plans", "/pricing", "/markets", "/public/v/{t
           "/pricing/sample-deck", "/pricing/sample-deck/info",
           "/stocks/pv.js", "/sample-deck", "/sample-deck.pdf",     # conv101 (added on purpose): the pages' pageview beacon, the sample deck's page and PDF
           "/public/try",                                          # conv101 (added on purpose): a visitor's one try, no sign-in, a few a day per address
+          # (added on purpose, tax122) the advance-tax landing's try-out: a visitor's tax file or the sample, read in memory and not kept, a few an hour per address
+          "/public/tax-tryout", "/public/tax-tryout/sample",
           # a Market Brief's headline from the plain-text email: forwards only to a link stored in that brief (R13-003)
           "/news-link/{iid}/{n}",
           # routes on included routers, seen since the sweep reads every router (newer FastAPI keeps them unflattened; LIVE4-016):
