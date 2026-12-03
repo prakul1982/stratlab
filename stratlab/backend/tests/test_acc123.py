@@ -108,4 +108,4 @@ def test_the_size_tile_names_members_with_no_market_value_N02():
 
 def test_the_screens_roe_says_its_basis_N06():
     from app import screens
-    assert "end of the last reported financial year" in screens.RANGES["roe"][2] and "last 12 months" in screens.FIELDS["roe"][2]
+    assert "end of the last reported financial year" in screens.RANGES["roe"][2] and "last 12 months" in screens.RANGES["roe"][2]
