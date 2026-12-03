@@ -2,7 +2,7 @@
 
   1. the four counts nest: with figures <= confirmed <= considered, every calculation's count <= with figures ("confirmed 59 (of 60 checked) ·
      with figures 60" counted an unconfirmed company among those with figures); the publication gate fails a deck whose counts don't nest
-  2. a layer with one confirmed company has no page of its own: one row of the "Smaller layers" page after the layer pages, in the value
+  2. a layer with one confirmed company has no page of its own: one row of the "Layers of two companies or fewer" page after the layer pages, in the value
      chain's order; it stays in the value chain's table
 """
 import pytest
@@ -106,8 +106,8 @@ def test_a_layer_with_one_confirmed_company_is_a_row_of_one_smaller_layers_page_
     titles = [s.title for s in slides]
     layer_pages = [t for t in titles if t.startswith("Layer ")]
     assert layer_pages == ["Layer 1 · Formulation makers", "Layer 2 · Bulk drug makers"]             # numbered without a gap
-    assert titles.count("Smaller layers") == 1 and titles.index("Smaller layers") == titles.index(layer_pages[-1]) + 1
-    t = table_of(slides, "Smaller layers")
+    assert titles.count("Layers of two companies or fewer") == 1 and titles.index("Layers of two companies or fewer") == titles.index(layer_pages[-1]) + 1
+    t = table_of(slides, "Layers of two companies or fewer")
     assert t["head"][:3] == ["Layer", "Company", "What it does"] and "Revenue" in t["head"] and "EBITDA margin" in t["head"]
     rows = plain(t["rows"])
     assert [r[0] for r in rows] == ["Biosimilar developers", "Animal health makers"]                 # the value chain's order, never ranked
@@ -116,7 +116,7 @@ def test_a_layer_with_one_confirmed_company_is_a_row_of_one_smaller_layers_page_
     assert all(r[t["head"].index("Revenue")] not in ("", "–") for r in rows)
     chain = [r[0] for r in table_of(slides, "The value chain by layer")["rows"]]
     assert {"Biosimilar developers", "Animal health makers", "Formulation makers", "Bulk drug makers"} <= set(chain)   # kept in the table
-    small = next(s for s in slides if s.title == "Smaller layers")
+    small = next(s for s in slides if s.title == "Layers of two companies or fewer")
     for word in ("highest", "lowest", "largest", "smallest", "fastest", "slowest", "rank"):
         assert word not in (small.subtitle or "").lower() + " ".join(str(c) for r in rows for c in r).lower()
     every_rule("smaller layers (IN)", v, slides)

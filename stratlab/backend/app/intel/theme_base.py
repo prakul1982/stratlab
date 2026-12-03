@@ -682,6 +682,44 @@ def sub_theme_only(m: dict) -> list[dict]:
     return list(out.values())
 
 
+_PLACEHOLDER_LAYER = re.compile(r"^(?:unused|unnamed|unassigned|unclassified|miscellaneous|misc\.?|tbd|placeholder|n/?a|none|layer\s*\d*|other layers?)\b", re.I)
+
+
+def placeholder_layer(name: str, theme: str = "") -> bool:
+    """deck105 (LIVE20A-017: an "Unused layer" on the live Defence page; Pharma's layer "Pharmaceuticals" under the theme "Pharma"): a layer name that
+    is a placeholder, or only the theme's own name (its words, a country or a plural aside), says no layer."""
+    n = " ".join(str(name or "").split())
+    if not n or _PLACEHOLDER_LAYER.match(n):
+        return True
+    strip = lambda t: {w.rstrip("s") for w in re.findall(r"[a-z]+", str(t).lower()) if w not in ("and", "the", "of", "india", "indian", "us", "usa", "companies", "sector", "industry")}  # noqa: E731
+    a, b = strip(n), strip(theme)
+    stem = lambda ws: {w[:6] for w in ws}  # noqa: E731
+    return bool(a) and bool(b) and stem(a) == stem(b) and not n.lower().startswith("other ")
+
+
+def without_placeholder_layers(m: dict, theme: str) -> dict:
+    """The map with each layer of no company gone and each placeholder-named layer's companies in the "Other" group (made when it has none)."""
+    vc = [dict(v, companies=list(v.get("companies") or [])) for v in m.get("value_chain") or []]
+    keep, moved = [], []
+    for v in vc:
+        own = not (v.get("official") and v.get("basis") == "rest")
+        if own and not v["companies"]:
+            continue
+        if own and placeholder_layer(v.get("layer") or "", theme):
+            moved += v["companies"]
+            continue
+        keep.append(v)
+    if len(keep) == len(vc):
+        return m
+    if moved:
+        rest = next((v for v in keep if v.get("official") and v.get("basis") == "rest"), None)
+        if rest is None:
+            rest = {"layer": other_label(theme or m.get("sector") or ""), "description": "", "official": True, "basis": "rest", "companies": []}
+            keep.append(rest)
+        rest["companies"] = sorted(rest["companies"] + moved, key=lambda c: (-(c.get("cap") or 0), c.get("ticker") or ""))
+    return {**m, "value_chain": keep}
+
+
 def with_sub_only(m: dict, theme: str) -> dict:
     """The map with each company it names in a sub-theme only (sub_theme_only) in its "Other" group (made when it has none), so every company
     of the theme is in a layer or in "Other", never in neither (d1). A map whose own layers place them (place_rest) has none left."""

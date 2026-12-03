@@ -124,7 +124,7 @@ def test_gate_one_company_layer_fails_only_without_words():
 
 
 def test_deck_check_thin_layer_reads_the_printed_words():
-    page = ("Smaller layers\n"
+    page = ("Layers of two companies or fewer\n"
             " Layer                 Company                What it does                                 Revenue      Net margin\n"
             "\n"
             " Reinsurance           General Insurance      General Insurance Corporation of India is    ₹52,986 cr   18.2%\n"
@@ -148,7 +148,7 @@ def test_deck_check_flags_a_thin_layer_only_without_evidence():
         page = ("Since the previous version: layers changed 1: “Reinsurance” added (1 company).\n\n"
                 " Layer                    Companies     Revenue        Net margin\n"
                 f" Reinsurance                      1     ₹52,986 cr     {stat}\n\n"
-                "Smaller layers\n"
+                "Layers of two companies or fewer\n"
                 " Layer          Company          What it does                                    Revenue\n\n"
                 f" Reinsurance    GIC Re           {what:46}  ₹52,986 cr\n\n"
                 "Each of these layers has one member company, so it has no median, range or ranking.\n")

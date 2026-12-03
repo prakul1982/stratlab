@@ -127,3 +127,31 @@ def test_a_by_layer_list_in_a_headline_is_one_part():
     assert DK.headline_parts(t) == [t]
     assert DK.headline_parts("A is highest; B is lowest") == ["A is highest", "B is lowest"]
     assert DK.headline_parts("Median EBITDA margin by layer: A 5%; B 6%. Why; second") == ["Median EBITDA margin by layer: A 5%; B 6%. Why", "second"]
+
+
+def test_a_column_empty_in_over_four_fifths_of_five_or_more_rows_is_dropped():
+    from app import deck as DK
+    head = ["Company", "A", "B"]
+    rows = [[f"c{i}", "1%", "5%" if i == 0 else "n/a"] for i in range(6)]
+    h, r, w, _ = DK.drop_empty(head, rows, [1, 1, 1])
+    assert h == ["Company", "A"]
+    rows[1][2] = rows[2][2] = "4%"                   # 3 of 6 filled: kept
+    assert DK.drop_empty(head, rows, [1, 1, 1])[0] == head
+    assert DK.drop_empty(head, rows[:3], [1, 1, 1])[0] == head          # fewer than five rows: only an all-empty column goes
+
+
+def test_placeholder_and_theme_named_layers_are_no_layers():
+    from app.intel import theme_base as B
+    assert B.placeholder_layer("Unused layer", "Defence") and B.placeholder_layer("Layer 3")
+    assert B.placeholder_layer("Pharmaceuticals", "Pharma") and B.placeholder_layer("Defence companies", "Defence")
+    assert not B.placeholder_layer("API makers", "Pharma") and not B.placeholder_layer("Other pharma", "Pharma")
+    m = {"value_chain": [{"layer": "Unused layer", "companies": []}, {"layer": "Pharmaceuticals", "companies": [{"ticker": "A", "cap": 1}]},
+                         {"layer": "API makers", "companies": [{"ticker": "B"}]}]}
+    out = B.without_placeholder_layers(m, "Pharma")
+    names = [v["layer"] for v in out["value_chain"]]
+    assert names[0] == "API makers" and len(names) == 2 and out["value_chain"][1]["companies"][0]["ticker"] == "A"
+
+
+def test_a_weekly_median_over_a_membership_over_a_twentieth_off_is_another_population():
+    keep, apart = D.same_population([{"d": "a", "pe": 1, "n": 40}, {"d": "b", "pe": 1, "n": 37}, {"d": "c", "pe": 1, "n": 39}, {"d": "d", "pe": 1}], 40)
+    assert [p["d"] for p in apart] == ["b"] and len(keep) == 3
