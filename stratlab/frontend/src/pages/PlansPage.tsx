@@ -202,7 +202,7 @@ export function PlansPage() {
       )}
       {/* price102 (GTM P1): the founding-member prices, said once above the cards with the deadline and the seats; the yearly cards show them */}
       {founding && billing && (
-        <div data-testid="founding-banner"><Notice label="Founding-member prices" actions={!yearly && yearlyOk ? <button type="button" className="btn sm" onClick={() => setYearly(true)}>See yearly prices</button> : undefined}>
+        <div data-testid="founding-banner"><Notice label="Founding-member prices" top={false} actions={!yearly && yearlyOk ? <button type="button" className="btn sm" onClick={() => setYearly(true)}>See yearly prices</button> : undefined}>
           {founding.line}{founding.places ? ` ${founding.places}.` : ""}
           {cur === "USD" && founding.inr_only ? ` ${founding.inr_only} In US dollars that is about ${aboutUsd(founding.prices.basic, rate)} for Basic and ${aboutUsd(founding.prices.pro, rate)} for Pro.` : ""}
         </Notice></div>

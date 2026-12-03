@@ -24,8 +24,10 @@ test("a library strategy's tab title and description lead with its result and na
   const errors = await open(page, "/library/seed-supertrend-us");
   const entry = await (await page.request.get(`${API}/public/library/seed-supertrend-us`)).json();
   const v = entry.verdict;
-  await expect(h1(page)).toHaveText(v.fact_headline ?? v.headline, { timeout: 30_000 });
-  const lead = String(v.fact_headline ?? v.label ?? v.headline).split(";")[0].replace(/\.\s*$/, "").trim();
+  await expect(h1(page)).toHaveText(/checks passed · .+ after costs/, { timeout: 30_000 });   // (changed on purpose, rel105: auto105 LIVE20B-001 leads the page with the checks and the return beside buy and hold; the old headline is the line under it)
+  await expect(page.getByTestId("lib-fact")).toHaveText(v.fact_headline ?? v.headline);
+  // (changed on purpose, rel105: the tab title leads with the same checks as the page's headline, auto105 LIVE20B-001, not with the old fact headline)
+  const lead = (await h1(page).innerText()).split(/;|,(?!\d)|\.(?!\d)/)[0].trim();
   // changed on purpose in R10V-005: the title is the result, a short strategy name and StratLab in about 60 characters (it was
   // "<result>: <full name with its universe> · StratLab", up to 117), and the description at most 160
   await expect.poll(() => page.title()).toMatch(/ · StratLab$/);

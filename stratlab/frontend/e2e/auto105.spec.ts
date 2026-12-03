@@ -174,6 +174,7 @@ test("LIVE20B-010: who makes StratLab is hidden until Admin has a name, then sho
     await expect(page.getByTestId("maker-name")).toHaveText("Test Maker");
     await expect(block.getByRole("link", { name: "support@stratlab.studio" })).toHaveAttribute("href", "mailto:support@stratlab.studio");
     await page.goto("/");
+    await page.getByTestId("maker-slot").scrollIntoViewIfNeeded();   // (changed on purpose, rel105: the block loads as a visitor nears it, for the landing's budget)
     await expect(page.getByTestId("maker")).toBeVisible({ timeout: 30_000 });
   } finally {
     await request.put(`${API}/admin/maker`, { headers: admin, data: { name: "" } });          // hidden again for every other spec

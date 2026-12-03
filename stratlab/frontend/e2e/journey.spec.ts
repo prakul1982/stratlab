@@ -15,7 +15,10 @@ async function check(page: Page, errors: string[], phone: boolean) {
   expect(errors, "uncaught errors in the page").toEqual([]);
   const { scroll, width } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, width: window.innerWidth }));
   expect(scroll, "the page scrolls sideways").toBeLessThanOrEqual(width + 1);
-  const text = await page.locator("main").innerText();
+  // (changed on purpose, rel105 auto105: the owner asked for Plans to name the separate tools and their list prices with their sources, so
+  // that table, and only that table, may name them)
+  const text = await page.locator("main").evaluate((m) => { const t = Array.from(m.querySelectorAll<HTMLElement>('[data-testid="separate-tools"]')); t.forEach((e) => { e.style.display = "none"; });
+    const out = m.innerText; t.forEach((e) => { e.style.display = ""; }); return out; });
   for (const bad of [/\bNaN\b/, /\bundefined\b/, /\[object Object\]/, /\bInfinity\b/, /yahoo|finnhub|screener\.in|kite connect/i]) {
     expect(text, `"${bad}" on the page`).not.toMatch(bad);
   }
