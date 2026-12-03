@@ -273,3 +273,50 @@ def test_what_cannot_be_checked_says_why_and_what_can_is_settled():
     card = rc.view({"guidance": list(rows.values()), "read": [], "at": "x"}, NUMS, today)
     assert card["unchecked"] == 3 and card["no_figure"] == 1 and card["met"] == 1                # the plan with no figure is not "couldn't check"
     assert all(r.get("why") for r in card["rows"] if r["result"] == "unchecked")
+
+
+# ---------- ai117 (021): numeric guidance read from the words, settled against the next reported period, said plainly when there is none ----------
+def test_ai117_numeric_guidance_from_release_words_without_ai():
+    said = date(2025, 8, 20)
+    text = ("Revenue is expected to be $43.0 billion, plus or minus 2%, in the third quarter of fiscal 2026. "
+            "We expect revenue growth of 15 to 18% in FY26. We target an EBITDA margin of about 20% for FY27. "
+            "Our revenue grew 18% last year. The company does not provide guidance for FY27 revenue growth of 12%. Capex of Rs 1,500 crore is planned in FY26.")
+    got = {(g["metric"], g["period"]): g for g in rc.outlook_guidance(text, said, 3)}
+    assert got[("revenue", "Q3 FY26")]["low"] == 42140.0 and got[("revenue", "Q3 FY26")]["high"] == 43860.0 and got[("revenue", "Q3 FY26")]["unit"] == "million"
+    assert (got[("revenue_growth", "FY26")]["low"], got[("revenue_growth", "FY26")]["high"]) == (15.0, 18.0)
+    assert got[("margin", "FY27")]["low"] == 20.0 and got[("capex", "FY26")]["low"] == 1500.0 and got[("capex", "FY26")]["unit"] == "crore"
+    assert not any(g["what"].startswith(("Our revenue grew", "The company does not")) for g in got.values())
+    # carried through clean like an AI target: the quote must be in the document, the period not yet over
+    labels = {"S1": {"title": "release", "at": "2025-08-20T10:00", "url": "u", "kind": "earnings_release"}}
+    out = rc.clean({"guidance": [{**g, "source": "S1"} for g in got.values()]}, labels, {"S1": text})
+    assert len(out) == len(got)
+
+
+def test_ai117_next_quarter_and_merge():
+    assert rc.parse_period("next quarter", date(2025, 8, 20), 3) == {"kind": "Q", "fy": 2026, "q": 3}
+    assert rc.parse_period("this quarter", date(2025, 8, 20), 3) == {"kind": "Q", "fy": 2026, "q": 2}
+    assert rc.parse_period("the next quarter", date(2026, 2, 1), 3) == {"kind": "Q", "fy": 2027, "q": 1}
+    a = [{"metric": "margin", "period": "FY26", "low": 20.0}]
+    assert rc.merge_guidance(a, [{"metric": "margin", "period": "FY26", "low": 20.0}, {"metric": "capex", "period": "FY26", "low": 5.0}]) == a + [{"metric": "capex", "period": "FY26", "low": 5.0}]
+
+
+def test_ai117_card_says_plainly_why_no_verdict():
+    nums = deepdive.numbers(company())
+    none = rc.view({"guidance": [], "read": [{"kind": "transcript"}], "at": "x"}, nums, today=date(2026, 9, 30))
+    assert none["numeric"] == 0 and "No numeric guidance was found" in none["note"]
+    pend = rc.view({"guidance": rc.clean({"guidance": [g("revenue_growth", 20, "FY27")]}, CALLS), "read": [], "at": "x"}, nums, today=date(2026, 9, 30))
+    assert pend["numeric"] == 1 and pend["note"] and "reported yet" in pend["note"]
+    done = rc.view({"guidance": rc.clean({"guidance": [g("revenue_growth", 15, "FY25", high=18)]}, CALLS), "read": [], "at": "x"}, nums, today=date(2026, 9, 30))
+    assert done["met"] == 1 and done["note"] is None
+
+
+def test_ai117_presentation_outlook_read_without_an_ai_request(monkeypatch):
+    calls = [{"kind": "transcript", "at": "2025-08-10T10:00", "title": "Call", "url": "c"},
+             {"kind": "presentation", "at": "2025-08-10T09:00", "title": "Q1 FY26 results presentation", "url": "p"}]
+    texts = {"c": "Call text. " * 400, "p": ("We expect revenue growth of 15 to 18% in FY27. " + "Slide text about the quarter. " * 120)}
+    seen = []
+    monkeypatch.setattr(rc, "complete", lambda s, t, **k: seen.append(t) or json.dumps({"guidance": []}))
+    out = rc.read("ACME", "Acme", calls, FakeDocs(texts), (None, None))
+    assert len(seen) == 1                                           # the presentation costs no AI request
+    assert any(g["metric"] == "revenue_growth" and g["low"] == 15.0 and g["period"] == "FY27" for g in out["guidance"])
+    assert any(r["kind"] == "presentation" for r in out["read"])

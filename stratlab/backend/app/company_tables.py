@@ -42,7 +42,8 @@ FULL = "tables"                  # Basic: every peer and sorting, every statemen
 EXPORT = "export"                # Pro's export: the statements as a workbook or CSV, the peers as CSV
 PEERS_MAX = 10                   # peers in the full table
 PEERS_FREE = 3                   # peers a Free account or a visitor sees, beside the company's own row
-PEERS_WIDEN = 3                  # an industry with fewer peers than this is widened to the company's sector
+PEERS_WIDEN = 5                  # an industry with fewer peers than this is widened to the company's sector (ai117, 024: was 3; RELIANCE had 2 peers)
+PEER_BANDS = (20, 60, None)   # the market-value band tried first, then wider while a company has fewer than PEERS_WIDEN peers, then none
 PEER_BAND = 20                   # a peer's market value is within a twentieth of the company's own and twenty times it (rel1, CX1)
 YEARS_MAX = 12                   # years of statements kept on the page (as many as stored, up to this)
 YEARS_FREE = 3                   # the latest years of profit and loss a Free account sees
@@ -166,7 +167,7 @@ def peer_set(rows: list[dict], symbol: str) -> tuple[dict | None, list[dict], st
 
     cap = _num(own.get("market_cap"))
 
-    def alike(r: dict) -> bool:
+    def alike(r: dict, band=PEER_BAND) -> bool:
         """The same kind of filer and, when the company has a market value, one within PEER_BAND times of it either way (CX1: Reliance's
         table held ₹74-498 cr companies that pulled its peers' median value to ₹10,851 cr)."""
         if r.get("symbol") == symbol or bool(r.get("foreign")) != bool(own.get("foreign")):
@@ -174,15 +175,27 @@ def peer_set(rows: list[dict], symbol: str) -> tuple[dict | None, list[dict], st
         if not cap or cap <= 0:
             return True
         m = _num(r.get("market_cap"))
-        return m is not None and cap / PEER_BAND <= m <= cap * PEER_BAND
-    basis, got = "none", []
-    if own.get("industry"):
-        got = [r for r in rows if alike(r) and r.get("industry") == own["industry"]]
-        basis = "industry" if got else "none"
-    if len(got) < PEERS_WIDEN and own.get("sector"):
-        wide = [r for r in rows if alike(r) and r.get("sector") == own["sector"]]
-        if len(wide) > len(got):
-            got, basis = wide, "sector"
+        return m is not None and (band is None or cap / band <= m <= cap * band)
+
+    def collect(band) -> tuple[list[dict], str]:
+        basis, got = "none", []
+        if own.get("industry"):
+            got = [r for r in rows if alike(r, band) and r.get("industry") == own["industry"]]
+            basis = "industry" if got else "none"
+        if len(got) < PEERS_WIDEN and own.get("sector"):
+            wide = [r for r in rows if alike(r, band) and r.get("sector") == own["sector"]]
+            if len(wide) > len(got):
+                got, basis = wide, "sector"
+        return got, basis
+    # at least PEERS_WIDEN peers (ai117, 024): when the first band gives fewer, the market-value band is widened step by step (a company
+    # of a one-of-a-kind size has no peers within 20 times of it), the nearest in value first; the table says so
+    got, basis = collect(PEER_BAND)
+    for band in PEER_BANDS[1:]:
+        if len(got) >= PEERS_WIDEN or not cap or cap <= 0:
+            break
+        more, more_basis = collect(band)
+        if len(more) > len(got):
+            got, basis = more, more_basis + ("_wide" if band else "_any")
     if not got:
         return own, [], "none"
 
@@ -220,7 +233,11 @@ def median_row(rows: list[dict]) -> dict:
     return out
 
 
-BASIS_WORDS = {"industry": f"same industry, market value between 1/{PEER_BAND} of its own and {PEER_BAND} times it, nearest first",
+BASIS_WORDS = {"industry_wide": "same industry, market value within 60 times of its own (the companies of a like size are too few), nearest first",
+               "industry_any": "same industry, any market value (the companies of a like size are too few), nearest first",
+               "sector_wide": "same sector, market value within 60 times of its own (its industry and the companies of a like size are too few), nearest first",
+               "sector_any": "same sector, any market value (its industry and the companies of a like size are too few), nearest first",
+               "industry": f"same industry, market value between 1/{PEER_BAND} of its own and {PEER_BAND} times it, nearest first",
                "sector": f"same sector (its industry has too few listed companies of a like size), market value between 1/{PEER_BAND} of its own "
                          f"and {PEER_BAND} times it, nearest first",
                "none": f"no companies of its industry or sector with a market value between 1/{PEER_BAND} of its own and {PEER_BAND} times it "

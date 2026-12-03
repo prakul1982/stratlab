@@ -3558,8 +3558,10 @@ def deep_view(sym: str, base: dict) -> dict:
                          "cap_note": stock_pages.CAP_UNAVAILABLE if snap.get("cap_problem") else None},
             "industry_measures": industry.measures(p, sym),
             "valuation": industry.valuation(p, snap, industry.classify(p, nums, sym)["group"], industry.measures(p, sym)["key"]),
-            "documents": base["docs"], "doc_note": base["doc_note"], "reads": reads, "reads_stale": not deepdive.fresh(reads),
-            "card": card_view, "card_stale": not deepdive.fresh(card), "trend": base["trend"], "filings": base["filings"],
+            "documents": base["docs"], "doc_note": base["doc_note"], "reads": reads, "reads_stale": not deepdive.current(reads, base["docs"]),
+            "reads_stale_why": ("Results were filed on " + deepdive.newer_results(reads, base["docs"]) + " after this read was made: read again for them.")
+                               if deepdive.newer_results(reads, base["docs"]) else None,
+            "card": card_view, "card_stale": not deepdive.current(card, base["docs"]), "trend": base["trend"], "filings": base["filings"],
             "checklist": checklist.evaluate(p, nums, base["filings"], base["trend"], card_view, None if us else sym, base.get("trades")),
             "ai": True, "report_card": True, "as_of": datetime.now(timezone.utc).isoformat(timespec="minutes"),
             "numbers_at": p.get("fetched_at"), "price_at": close_day(base["trend"]),
@@ -3664,7 +3666,7 @@ def deep_dive_read(symbol: str, refresh: bool = False, region: str = "IN", years
     base = deep_base(sym, region, years)
     use_deep(profile, "deepdive", sym, region)
     have = deepdive.stored(key)
-    if deepdive.fresh(have) and not refresh:
+    if deepdive.current(have, base["docs"]) and not refresh:      # a read made before newer results were filed is read again on request (ai117, 022)
         return ok(deep_view(sym, base))
     if not base["docs"] and not base["p"].get("about"):
         err(404, "no_documents", f"No annual report or earnings release was found for this company in the last {years} years." if region == "US"
@@ -4940,7 +4942,7 @@ def deep_dive_card(symbol: str, refresh: bool = False, region: str = "IN", years
     years = deep_years(years)
     base = deep_base(sym, region, years)
     use_deep(profile, "deepdive", sym, region)
-    if deepdive.fresh(report_card.stored(key)) and not refresh:
+    if deepdive.current(report_card.stored(key), base["docs"]) and not refresh:
         return ok(deep_view(sym, base))
     kind = "earnings_release" if us else "transcript"
     if not any(d["kind"] == kind for d in base["docs"]):

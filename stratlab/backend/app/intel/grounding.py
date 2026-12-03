@@ -1736,7 +1736,57 @@ PREDICTS = re.compile(r"\bsuggest\w*\b|\bsignal(s|ed|led|ing|ling)?\s+(of|that|a
                       r"|\b(upward|downward|positive|negative|building|strong|weak|bullish|bearish)\s+momentum\b|\btrend shift\b"
                       r"|\bbeat\b|\bbeats\b|\bupside\b|\bdownside\b|\bpotential\b|\bopportunit", re.I)
 # a lender's book has no EBITDA, operating margin or debt-to-equity that means anything (R7O-001: ICICIBANK "EBITDA margin -20.0%")
-LENDER_WORDS = re.compile(r"\bebitda\b|\boperating (profit )?margin\b|\bdebt[- ]to[- ]equity\b|\bd/e\b|\bcapex\b", re.I)
+# ai117 (020): nor a return on capital employed (HDFCBANK's read gave a ROCE); a bank's measures are its NIM, asset quality and ROE/ROA
+LENDER_WORDS = re.compile(r"\bebitda\b|\boperating (profit )?margin\b|\bdebt[- ]to[- ]equity\b|\bd/e\b|\bcapex\b|\broce\b|\breturn on capital employed\b", re.I)
+
+# ai117 (020): a price fact (the year's change, the 52-week high, low or range) moves every session and the read is kept for days: it is
+# never frozen in the read's text, the page fills it live beside the read (read["price_facts"]) from the price history of now
+_YEAR_WINDOW = r"(?:1|one|12|twelve)[- ]?(?:year|month|yr)s?|\b1Y\b|\b(?:past|last|trailing) (?:year|12 months)\b|\bover the (?:past |last )?year\b"
+_PRICE_WORDS = r"\b(?:price|prices|share price|stock|shares|return|returns|trading|traded|trades|down|up|fallen|fell|risen|rose|gained|lost|dropped|slid|climbed)\b"
+PRICE_FACT = re.compile(r"\b52[- ]?(?:week|wk)s?\b[^.]{0,30}\b(?:high|low|range)\b|\b(?:high|low|range)\b[^.]{0,20}\b52[- ]?(?:week|wk)s?\b", re.I)
+_YEAR_PRICE = re.compile(rf"(?:{_YEAR_WINDOW})", re.I)
+
+
+def frozen_price_fact(s: str) -> bool:
+    """A sentence that states the year's price change or the 52-week high, low or range with a figure in it (a text the page fills live)."""
+    if not re.search(r"\d", s or ""):
+        return False
+    if PRICE_FACT.search(s):
+        return True
+    return bool(_YEAR_PRICE.search(s) and re.search(_PRICE_WORDS, s, re.I) and re.search(r"[-+−–]?\d[\d,.]*\s?%", s)
+                and not re.search(r"\b(?:revenue|sales|profit|income|earnings|eps|margin|growth|cagr|dividend|assets|deposits|advances|loans)\b", s, re.I))
+
+
+# an event with a date (a merger, a demerger, an acquisition, a listing, a split) is told only on a date the facts or the company's filings
+# carry (HDFCBANK's read gave a merger date its filings don't)
+_EVENT = re.compile(r"\b(?:merg\w*|amalgamat\w*|demerg\w*|acqui\w*|spin[- ]?off|listing|listed on|delist\w*|stock split|bonus issue|rights issue|buyback|takeover)\b", re.I)
+_EV_MON = "jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec"
+_DATE = re.compile(rf"\b(?:(\d{{1,2}})(?:st|nd|rd|th)?\s+)?({_EV_MON})[a-z]*\.?,?\s+(?:(\d{{1,2}}),?\s+)?(20\d\d|19\d\d)\b|\b(20\d\d)-(\d\d)-(\d\d)\b", re.I)
+
+
+def _dates_in(text: str) -> set:
+    """Each (year, month, day or None) a text names."""
+    out = set()
+    for m in _DATE.finditer(text or ""):
+        if m.group(5):
+            out.add((int(m.group(5)), int(m.group(6)), int(m.group(7))))
+        else:
+            mon = _EV_MON.split("|").index(m.group(2).lower()[:3]) + 1
+            day = m.group(1) or m.group(3)
+            out.add((int(m.group(4)), mon, int(day) if day else None))
+    return out
+
+
+def event_dates_checked(s: str, known: str) -> bool:
+    """False for a sentence about an event whose date is in none of `known` (the facts and the filings' own words as text): the day when it
+    names one, else the month and year."""
+    if not _EVENT.search(s or ""):
+        return True
+    have = _dates_in(known)
+    for y, m, d in _dates_in(s):
+        if not any(h[0] == y and h[1] == m and (d is None or h[2] in (None, d)) for h in have):
+            return False
+    return True
 
 
 # a direction word must say what its numbers do (R8B-003: AAPL "Net profit declined from FY24 (93.7 B) to FY25 (112.0 B)",
@@ -1822,7 +1872,7 @@ def plain_ok(s: str, lender: bool = False) -> bool:
     figure the page doesn't show, for a bank or lender no EBITDA or operating margin, and no direction word that its
     own numbers contradict."""
     return not (FILLER.search(s) or EFFECTIVE.search(s) or UNSOURCED.search(s) or (lender and LENDER_WORDS.search(s))
-                or SIZED.search(s) or not moves_agree(s))
+                or SIZED.search(s) or frozen_price_fact(s) or not moves_agree(s))
 
 
 # a figure labelled by size, which is the reader's call ("Dividend yield 0.3% is low", "Debt of ₹4.03 lakh crore remains

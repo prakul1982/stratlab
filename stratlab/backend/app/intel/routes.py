@@ -773,6 +773,14 @@ def company_ai(region: str, symbol: str, refresh: bool = False, background: bool
     pro = has_indicators(profile["_plan"])       # which indicators the read may mention; the facts are the same
     key = company_read_key(r, s, pro)
     pro = key[2]
+    # ai117 (020): a read written before the latest results were filed is written again on this request (or the old one is served when
+    # that can't be done now); never a timer
+    kept = A.get("company", key)
+    try:
+        from .. import results as results_calendar
+        A.need_after("company", key, A.after_results_ts(results_calendar.lookup(r, s), ist_date()))
+    except Exception:
+        A.need_after("company", key, None)
 
     def build():
         return build_company_read(r, s, pro)
@@ -785,7 +793,9 @@ def company_ai(region: str, symbol: str, refresh: bool = False, background: bool
             failed = behind_the_page(("company",) + key, lambda: ai_call(profile, "company", key, 12 * 3600, False, build, counted=counted))
             if failed is None and not A.peek("company", key):
                 return ok({"pending": True})
-            if failed:
+            if failed and kept is not None:
+                A.need_after("company", key, None)           # the earlier read is served (ai117, 020)
+            elif failed:
                 d = failed["error"]
                 return ok({"unavailable": True, "code": d.get("code") or "ai_failed", "message": d.get("message") or "No AI read right now."})
     try:
@@ -797,11 +807,20 @@ def company_ai(region: str, symbol: str, refresh: bool = False, background: bool
             read = A.filed_watch(read, results_calendar.lookup(r, s), ist_date())       # a read kept from before the filing (LIVE7B-003)
         except Exception:
             pass
-        read = A.regrounded(read, page_now(r, s))          # held to the page's figures of now (LIVE8B-009)
+        now = page_now(r, s)
+        read = A.regrounded(read, now)          # held to the page's figures of now (LIVE8B-009)
+        try:
+            bars = hub.chart(r, s, "1y").get("candles") if now else None
+        except Exception:
+            bars = None
+        read = A.with_live_price(read, now, bars)       # the year's change and the 52-week range of now, never frozen in text (ai117, 020)
     except HTTPException as e:
         # the read is a nice-to-have on a page that has loaded: no AI answer today is an answer ("unavailable", and why),
         # not a failed request on every company page opened
         d = e.detail if isinstance(e.detail, dict) else {}
+        if d.get("code") in ("ai_failed", "ai_busy", "research_ai_limit") and kept is not None:
+            A.need_after("company", key, None)
+            return ok(A.clean_company(A.with_live_price(kept, page_now(r, s))))      # the earlier read, its price facts live
         if d.get("code") in ("ai_failed", "ai_busy", "research_ai_limit"):
             return ok({"unavailable": True, "code": d["code"], "message": d.get("message") or "No AI read right now."})
         raise
