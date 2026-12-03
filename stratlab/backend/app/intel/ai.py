@@ -13,6 +13,15 @@ from . import grounding
 from .net import TTLCache
 from ..kite_service import ist_date
 
+
+def exchange_date(region: str | None):
+    """acc123 (LIVE21 N-04: a US read \"as of 4 Dec 2026\" on 3 Dec ET): today's date on the company's own exchange, the India day for India, the New York day for the US."""
+    if region == "US":
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        return datetime.now(ZoneInfo("America/New_York")).date()
+    return ist_date()
+
 _cache = TTLCache(max_items=2000)
 BASICS = "price, simple moving average (SMA), exponential moving average (EMA) and RSI"
 PRO = BASICS + ", MACD, Bollinger Bands, VWAP and Supertrend"
@@ -204,7 +213,7 @@ def company_facts(c: dict) -> dict:
              "annual_trend": c.get("trend"), "earnings_surprises": c.get("earnings"),
              "shareholding": c.get("shareholding"),
              "about": ((c.get("about") or {}).get("wiki") or {}).get("extract") or (c.get("about") or {}).get("profile"),
-             "recent_headlines": [n["headline"] for n in (c.get("news") or [])[:6]], "today": ist_date().isoformat()}
+             "recent_headlines": [n["headline"] for n in (c.get("news") or [])[:6]], "today": exchange_date(c.get("region")).isoformat()}
     years = [p.get("y") for p in ((c.get("trend") or {}).get("revenue") or (c.get("trend") or {}).get("profit") or [])]
     if years:
         facts["latest_fiscal_year"] = (f"{years[-1]} is the latest full year reported; use it for the company's present. "
@@ -233,7 +242,7 @@ def company_facts(c: dict) -> dict:
         d = c["delisted"]
         facts["status"] = (f"No longer listed: {'merged into ' + d['into'] if d.get('into') else d.get('how')}"
                            + (f", delisted on {d['on']}" if d.get("on") else "") + ". Write about it in the past tense; it has no live price and no trading ideas.")
-    facts["results"] = results_status(c, ist_date())
+    facts["results"] = results_status(c, exchange_date(c.get("region")))
     if c["region"] == "IN":
         fq, fy = grounding.fiscal_quarter(ist_date(), "IN")
         filed = (facts["results"] or {}).get("status") == "filed"
@@ -399,7 +408,7 @@ FACTS write them. Leave out anything the FACTS don't state rather than saying it
             "position": str(r.get("position") or "")[:500], "watch": [w for w in _clip(r.get("watch"), 4) if not PAST_WATCH.search(str(w))], "ideas": ideas[:3]}
     # checked in code against the facts it was given: no advice or forecast, no number that isn't in them, the
     # right fiscal-quarter labels, ideas worded as rules to test (R5O-027)
-    out = grounding.ground_company(read, facts, c.get("region") or "IN", ist_date())
+    out = grounding.ground_company(read, facts, c.get("region") or "IN", exchange_date(c.get("region")))
     out = without_unfiled_events(out, known_dates_text(c, facts))
     # numbers the page's way, no filler or "can be effective", no comparison the page can't show, no EBITDA for a
     # lender, ideas named for their rule (R7O-001, R7O-002)
@@ -407,7 +416,7 @@ FACTS write them. Leave out anything the FACTS don't state rather than saying it
            "region": c.get("region") or "IN", "checks": READ_CHECKS}
     status = facts.get("results") or {}
     if status.get("status") == "filed_not_read":       # LIVE7B-003: filed on its day, not in the page's table yet
-        out = filed_watch(out, {"next": {"date": status["filed_on"], "out": True}}, ist_date())
+        out = filed_watch(out, {"next": {"date": status["filed_on"], "out": True}}, exchange_date(c.get("region")))
     if not out["summary"] and not out["bull"] and not out["bear"]:
         raise AIError("The AI's read didn't hold up against the company's numbers. Press Refresh to try again.")
     return out
@@ -465,7 +474,7 @@ def live_price_facts(c: dict | None, bars: list[dict] | None = None) -> dict | N
         out["one_year_change"] = year
     if not out:
         return None
-    return {**out, "as_of": ist_date().isoformat()}
+    return {**out, "as_of": exchange_date(c.get("region")).isoformat()}
 
 
 def with_live_price(read: dict, c: dict | None, bars: list[dict] | None = None) -> dict:
@@ -495,7 +504,7 @@ def regrounded(read: dict, c: dict | None, today=None) -> dict:
         rows = [r for r in read.get("facts") or [] if isinstance(r, dict) and isinstance(r.get("items"), list)]
         if rows:
             facts["key_facts"] = {r.get("label"): {i.get("label"): i.get("text") for i in r["items"] if isinstance(i, dict)} for r in rows}
-        got = grounding.ground_company({k: read.get(k) for k in READ_TEXT}, facts, c.get("region") or "IN", today or ist_date())
+        got = grounding.ground_company({k: read.get(k) for k in READ_TEXT}, facts, c.get("region") or "IN", today or exchange_date(c.get("region")))
     except Exception as e:                     # the check can't run: the read as it was stored
         print("company read: regrounding", str(e)[:120])
         return read

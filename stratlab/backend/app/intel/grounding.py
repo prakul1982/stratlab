@@ -1034,7 +1034,7 @@ def ground_company(read: dict, facts: dict, region: str, today) -> dict:
     # a sentence that gives a cause ("...which has driven a recent 2% stock surge") stands only on a headline on the page that reports it
     # (RC2A-026: a RELIANCE read called the Jio IPO's subscription the cause of a 2% surge no headline or price on the page showed)
     titles = [str(h) for h in facts.get("recent_headlines") or []]
-    backed = lambda check: (lambda s: check(s) and cause_backed(s, titles))        # noqa: E731
+    backed = lambda check: (lambda s: check(s) and cause_backed(s, titles) and cap_current(s, facts))        # noqa: E731
     seen: set = set()                 # each quarter's one-off said once in the read (LIVE7B-004: the tax-rate note twice)
     for k in ("summary", "valuation_note", "position"):
         res[k] = base_noted(keep_sentences(read.get(k) or "", pool, backed(page.check)), facts, seen)
@@ -1760,13 +1760,41 @@ _YEAR_WINDOW = r"(?:1|one|12|twelve)[- ]?(?:year|month|yr)s?|\b1Y\b|\b(?:past|la
 _PRICE_WORDS = r"\b(?:price|prices|share price|stock|shares|return|returns|trading|traded|trades|down|up|fallen|fell|risen|rose|gained|lost|dropped|slid|climbed)\b"
 PRICE_FACT = re.compile(r"\b52[- ]?(?:week|wk)s?\b[^.]{0,30}\b(?:high|low|range)\b|\b(?:high|low|range)\b[^.]{0,20}\b52[- ]?(?:week|wk)s?\b", re.I)
 _YEAR_PRICE = re.compile(rf"(?:{_YEAR_WINDOW})", re.I)
+# acc123 (LIVE21 N-03: NVDA "23.3% below its 50-day" beside the table's 23.7%, JPM 2.2% against 3.5%): the distance of the price from a moving
+# average moves with every close, so it is the page's table's, never a frozen figure in the read's text
+MOVING_AVG = re.compile(r"\b\d{2,3}[- ]?(?:day|dma|d)\b[^.]{0,40}\b(?:average|averages|avg|moving|ma|sma|ema)\b[^.]{0,60}\d\s?%"
+                        r"|\d\s?%[^.]{0,60}\b(?:above|below|under|over|beneath)\b[^.]{0,30}\b\d{2,3}[- ]?(?:day|dma)\b"
+                        r"|\b\d{2,3}[- ]?(?:day|dma)\b[^.]{0,40}\b(?:average|avg|moving|ma)\b[^.]{0,40}\b(?:above|below|under|over)\b[^.]{0,40}\d\s?%", re.I)
+CAP_WORDS = re.compile(r"\b(?:market (?:value|cap|capitali[sz]ation)|capitali[sz]ation|valued at|worth)\b", re.I)
+CAP_DRIFT = 0.003          # a market value in a read is the page's of now to this share (it moves with every close)
+
+
+def cap_current(s: str, facts: dict) -> bool:
+    """acc123 (LIVE21 N-03: RELIANCE's read "₹17.86 lakh crore" beside the page's ₹18.07): a sentence that states the company's market value
+    with an amount states the page's market value of now (`facts["market_cap"]`, as the page writes it) to CAP_DRIFT; a stored read whose
+    figure has moved is left out and made again. True when no amount is stated, or the facts carry none."""
+    if not CAP_WORDS.search(s or ""):
+        return True
+    have = [v for m in _MONEY.finditer(str(facts.get("market_cap") or "")) if (u := _UNIT.get(re.sub(r"\s+", " ", (m.group(3) or "").lower())))
+            for v in [float(m.group(2).replace(",", "")) * u]]
+    if not have:
+        return True
+    for m in _MONEY.finditer(s):
+        u = _UNIT.get(re.sub(r"\s+", " ", (m.group(3) or "").lower()))
+        if not u or not (m.group(1) or "") and u < 1e7:
+            continue
+        v = float(m.group(2).replace(",", "")) * u
+        if v >= 1e6 and abs(v / have[0] - 1) > CAP_DRIFT and not any(abs(v / h - 1) <= CAP_DRIFT for h in have):
+            if 0.5 < v / have[0] < 2:             # about this company's value: a figure of another kind (revenue) is never judged
+                return False
+    return True
 
 
 def frozen_price_fact(s: str) -> bool:
     """A sentence that states the year's price change or the 52-week high, low or range with a figure in it (a text the page fills live)."""
     if not re.search(r"\d", s or ""):
         return False
-    if PRICE_FACT.search(s):
+    if PRICE_FACT.search(s) or MOVING_AVG.search(s):
         return True
     return bool(_YEAR_PRICE.search(s) and re.search(_PRICE_WORDS, s, re.I) and re.search(r"[-+−–]?\d[\d,.]*\s?%", s)
                 and not re.search(r"\b(?:revenue|sales|profit|income|earnings|eps|margin|growth|cagr|dividend|assets|deposits|advances|loans)\b", s, re.I))
