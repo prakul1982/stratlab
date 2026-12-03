@@ -44,6 +44,53 @@ MISS_FOR = 60
 _missed: dict = {}
 
 
+# ai117 (020): a read written before the company's latest results were filed is written again (once, on the next request, never by a loop):
+# the route says the earliest a kept read may be written; a kept read older than that is as good as missing. Bounded.
+_need_after: dict = {}
+
+
+def need_after(kind: str, key_parts: tuple, ts: float | None) -> None:
+    k = _key(kind, *key_parts)
+    if ts is None:
+        _need_after.pop(k, None)
+        return
+    if len(_need_after) > 5000:
+        _need_after.clear()
+    _need_after[k] = ts
+
+
+def _too_old(k: str, hit):
+    """The kept read, or None when it was written before the earliest the route asked for."""
+    ts = _need_after.get(k)
+    if hit is None or ts is None:
+        return hit
+    return hit if float(hit.get("generated_at") or 0) >= ts else None
+
+
+def results_day(cal: dict | None, today) -> str | None:
+    """The day of the latest results the company has filed (the calendar's last results, or the next ones once out), or None."""
+    cal = cal or {}
+    nxt = cal.get("next") or {}
+    days = [str(x)[:10] for x in ((cal.get("last") or {}).get("date"), nxt.get("date") if nxt.get("out") else None) if x]
+    days = [d for d in days if d <= today.isoformat()]
+    return max(days) if days else None
+
+
+def after_results_ts(cal: dict | None, today) -> float | None:
+    """The earliest time (epoch) a company read stays current: the start of the day its latest results were filed (a read written on that day
+    stands, so a read is never written again on every request)."""
+    from datetime import datetime
+    from ..kite_service import IST
+    day = results_day(cal, today)
+    if not day:
+        return None
+    try:
+        d = datetime.fromisoformat(day).replace(tzinfo=IST)
+    except ValueError:
+        return None
+    return d.timestamp()
+
+
 def _stored(kind: str, key_parts: tuple):
     """The shared store's read for (kind, key) or None; put back in memory when found."""
     if kind not in PERSIST:
@@ -58,6 +105,8 @@ def _stored(kind: str, key_parts: tuple):
         if len(_missed) > 5000:
             _missed.clear()
         _missed[k] = time.time()
+        return None
+    if _too_old(k, e["value"]) is None:
         return None
     _cache.set(k, e["value"], MEMORY_TTL)
     return e["value"]
@@ -85,7 +134,7 @@ def cached(kind: str, key_parts: tuple, ttl: float, refresh: bool, build, by: st
     Refresh this is (counted in the shared store's index)."""
     k = _key(kind, *key_parts)
     if not refresh:
-        hit = _cache.get(k)
+        hit = _too_old(k, _cache.get(k))
         if hit is None:
             hit = _stored(kind, key_parts)
         if hit is not None:
@@ -112,7 +161,7 @@ def peek(kind: str, key_parts: tuple) -> bool:
 
 def get(kind: str, key_parts: tuple) -> dict | None:
     """The stored read itself, or None."""
-    hit = _cache.get(_key(kind, *key_parts))
+    hit = _too_old(_key(kind, *key_parts), _cache.get(_key(kind, *key_parts)))
     return hit if hit is not None else _stored(kind, key_parts)
 
 
@@ -315,7 +364,7 @@ percentages: never a price level typed into it (not "above 8255", not the curren
 tomorrow), and a title that names an indicator (an SMA, an RSI, a 5-day low) names one the rule uses. Write each as a rule
 to test ("Enter long when …" or "Enter short when …"), never as an instruction to buy or sell the stock. Use only numbers
 that are in the FACTS, copied as they are (a growth rate, yield or return is the FACTS' own figure, never your own
-sum); label Indian fiscal quarters as the FACTS' fiscal_now does. Describe the present with latest_fiscal_year and the
+sum); label Indian fiscal quarters as the FACTS' fiscal_now does. Never write the one-year price change or the 52-week high, low or range: the page shows them live beside the read. Never write the date of a merger, acquisition or listing unless the FACTS give that date. A bank's measures are its net interest margin, asset quality, deposits and return on equity: never ROCE. Describe the present with latest_fiscal_year and the
 results status in "results": a year or quarter the FACTS report is never "estimated", "upcoming" or "due". "watch"
 lists only dates ahead that the FACTS give, never results already filed and never a month written as a date
 (not "results filed on 2026-06"), never a quarter's end; with none, say the next results date isn't announced yet. No "only", "just", "merely",
@@ -351,6 +400,7 @@ FACTS write them. Leave out anything the FACTS don't state rather than saying it
     # checked in code against the facts it was given: no advice or forecast, no number that isn't in them, the
     # right fiscal-quarter labels, ideas worded as rules to test (R5O-027)
     out = grounding.ground_company(read, facts, c.get("region") or "IN", ist_date())
+    out = without_unfiled_events(out, known_dates_text(c, facts))
     # numbers the page's way, no filler or "can be effective", no comparison the page can't show, no EBITDA for a
     # lender, ideas named for their rule (R7O-001, R7O-002)
     out = {**grounding.polish_company(out, c.get("region") or "IN", bool(c.get("bank"))), "lender": bool(c.get("bank")),
@@ -374,6 +424,64 @@ def figures_only(lines: list) -> list:
 READ_TEXT = ("summary", "valuation_note", "position", "bull", "bear", "watch")
 
 
+def known_dates_text(c: dict | None, facts: dict | None = None) -> str:
+    """The words whose dates an event in a read may use: the facts, and the page's filings and results calendar."""
+    parts = [json.dumps(facts or {}, default=str)]
+    for k in ("filings", "results_calendar", "corporate_actions", "range52", "merger", "delisted"):
+        if (c or {}).get(k):
+            parts.append(json.dumps(c[k], default=str))
+    return " ".join(parts)
+
+
+def without_unfiled_events(read: dict, known: str) -> dict:
+    """A read with each sentence about a dated event (merger, demerger, acquisition, listing) dropped when its date is in none of `known`:
+    the event's date is a filed fact or not told (ai117, 020)."""
+    out = dict(read)
+    def keep(text):
+        return " ".join(x for x in grounding._SENT.split(" ".join(str(text).split())) if x and grounding.event_dates_checked(x, known))
+    for k in ("summary", "valuation_note", "position"):
+        if isinstance(out.get(k), str):
+            out[k] = keep(out[k])
+    for k in ("bull", "bear", "watch"):
+        if isinstance(out.get(k), list):
+            out[k] = [x for x in (keep(i) for i in out[k]) if x]
+    return out
+
+
+def live_price_facts(c: dict | None, bars: list[dict] | None = None) -> dict | None:
+    """The year's price change and the 52-week range as the page has them now (ai117, 020): filled at render time beside the read, never
+    kept in its text. None when the page has neither."""
+    if not c:
+        return None
+    from .key_facts import _metric, _first, price_trend
+    out = {}
+    r52 = c.get("range52") or {}
+    if r52.get("low") is not None and r52.get("high") is not None:
+        out["range_52w"] = {"low": r52["low"], "high": r52["high"], **({"since": r52["since"]} if r52.get("since") else {})}
+    page_1y = _first(_metric(c, "Per share and returns", "1Y return"), _metric(c, "Stock price CAGR", "1Y"))
+    row = price_trend(bars or [], page_1y)
+    year = next((i["text"] for i in (row or {}).get("items") or [] if i.get("label") == "1-year price change"), None)
+    if year:
+        out["one_year_change"] = year
+    if not out:
+        return None
+    return {**out, "as_of": ist_date().isoformat()}
+
+
+def with_live_price(read: dict, c: dict | None, bars: list[dict] | None = None) -> dict:
+    """A served read with its price row and price facts of now; a stored row of an earlier day is replaced."""
+    live = live_price_facts(c, bars)
+    if not live or not isinstance(read, dict):
+        return read
+    out = {**read, "price_facts": live}
+    from .key_facts import _metric, _first, price_trend
+    page_1y = _first(_metric(c, "Per share and returns", "1Y return"), _metric(c, "Stock price CAGR", "1Y"))
+    row = price_trend(bars or [], page_1y) if bars else None
+    if row and isinstance(out.get("facts"), list):
+        out["facts"] = [row if isinstance(r, dict) and r.get("id") == "price" else r for r in out["facts"]]
+    return out
+
+
 def regrounded(read: dict, c: dict | None, today=None) -> dict:
     """A stored company read held to the page's figures as they are now (LIVE8B-009: a read written on 11 Nov said "P/E is 38.17" and
     "beat the estimate in three of the last four quarters, $2.05 against $2.03" on 14 Nov, beside the page's P/E 39.7 and its "4 of 4
@@ -391,6 +499,7 @@ def regrounded(read: dict, c: dict | None, today=None) -> dict:
     except Exception as e:                     # the check can't run: the read as it was stored
         print("company read: regrounding", str(e)[:120])
         return read
+    got = without_unfiled_events(got, known_dates_text(c, facts))
     return {**read, **{k: got.get(k) for k in READ_TEXT if k in got}}
 
 
