@@ -44,6 +44,7 @@ from . import offers  # noqa: E402  (price102: founding-member and student price
 from . import money_mf_nav
 from . import money_mf_ter
 from . import money_mf_behaviour
+from . import money_dividends, xray
 from . import sip_test
 from . import run_marks
 from . import fixed_income
@@ -4177,6 +4178,18 @@ def holdings_facts(profile=Depends(current_profile)):
     rows = dict(_investor_pool.map(one, items[:HOLDINGS_FACTS]))
     return ok({"rows": rows, "filings": can, "filings_plan": PLANS[FEATURE_PLAN["filings"]]["name"],
                "checked": min(len(items), HOLDINGS_FACTS), "count": len(items)})
+
+
+@app.get("/holdings/xray")
+def holdings_xray(profile=Depends(current_profile)):
+    """The Portfolio X-ray tab: your XIRR beside the index's on the same cash flows (everyone); concentration, the mix, fund
+    overlap and the deepest fall (Basic and up). Facts about your stored holdings, trades and funds; never advice."""
+    uid = profile["id"]
+    full = allows(profile["_plan"], "xray")
+    lists = {"Large": set(breadth.members("nifty50")), "Mid": set(breadth.members("midcap150")), "Small": set(breadth.members("smallcap250"))} if full else {}
+    got = xray.build(full, holdings_view(profile), holdings.load(uid)["items"], money_mf.load(uid), tax_lots.load(uid)["trades"],
+                     money_dividends.load(uid)["rows"], research_hub.chart, lists, pool_map=_investor_pool.map)
+    return ok({**got, "plan": PLANS[FEATURE_PLAN["xray"]]["name"]})
 
 
 @app.post("/holdings/import")

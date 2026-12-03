@@ -288,7 +288,8 @@ def holders_and_updates(mp):
     fake_biz.seed(("JSWSTEEL", "NMDC"))
     import json
     from app import db, holdings
-    for uid in ("u-load-289", "u-load-292"):
+    # (feat110: u-load-246 and 276 are Free accounts with the same holdings, for the X-ray tab's lock)
+    for uid in ("u-load-289", "u-load-292", "u-load-246", "u-load-276"):
         holdings.save(uid, [{"symbol": "MARUTI", "qty": 10, "avg": 11000.0}, {"symbol": "TCS", "qty": 5, "avg": 3500.0}], "manual")
         db.set_setting(f"watchlist:{uid}", json.dumps({"items": [{"symbol": "TVSMOTOR", "region": "IN"}, {"symbol": "JSWSTEEL", "region": "IN"},
                                                                   {"symbol": "MARUTI", "region": "IN"}, {"symbol": "AAPL", "region": "US"}]}))
