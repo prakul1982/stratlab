@@ -12,6 +12,12 @@ from datetime import date, datetime, timezone
 from . import db
 
 PREFIX = "lib:"
+
+
+def _gap_points(gap) -> str:
+    from .engine.verdict import gap_points
+    return gap_points(gap)
+
 ID = re.compile(r"^[A-Za-z0-9_-]{6,24}$")
 RANK = {"edge": 0, "mixed": 1, "not_enough": 2, "luck": 3, "no_edge": 4}
 REASONS = {"spam": "Spam or advertising", "offensive": "Offensive or abusive", "misleading": "Misleading or a scam",
@@ -237,8 +243,8 @@ def restated(e: dict) -> dict:
         if hold["gap"] <= -1:
             # behind buy and hold: the shortfall leads, before any check it passed (R6V-005: "Passed all 3 checks run"
             # above "+55.8% vs +172.9%, 117.1 points behind")
-            head = (f"Lost money after costs, {abs(hold['gap']):.1f} points behind buy and hold" if lab == "Lost money after costs"
-                    else f"{abs(hold['gap']):.1f} points behind buy and hold after costs; {lab[:1].lower() + lab[1:]}")
+            head = (f"Lost money after costs, {_gap_points(hold['gap'])} points behind buy and hold" if lab == "Lost money after costs"
+                    else f"{_gap_points(hold['gap'])} points behind buy and hold after costs; {lab[:1].lower() + lab[1:]}")
     out: list[str] = []
     if hold:
         # from the unrounded figures, as the page's headline numbers are: rounded to 2 places and then to 1, −27.2549

@@ -2695,6 +2695,9 @@ def size_section(rows: list[dict], wide=(), segs=None, words_of=None) -> dict:
     segments; `words_of(symbol)`: the theme's and its layer's words), by that segment's share of revenue; with no such segment stored, its whole
     market value is left out of the total and shares and listed apart with that value ("whole_listed", deck105)."""
     caps, whole = [], []
+    # acc123 (LIVE21 N-02: TSMC, UMC, GlobalFoundries and Tower in "Contract chip foundries", "0 in the layer's calculations", the tile silent): the
+    # members with no market value are named beside the total, so it never reads as the theme's whole size
+    no_value = [{"symbol": r["symbol"], "name": r.get("name") or r["symbol"], **({"abroad": True} if r.get("abroad") else {})} for r in rows if not r.get("cap")]
     for r in rows:
         if not r.get("cap"):
             continue
@@ -2716,7 +2719,7 @@ def size_section(rows: list[dict], wide=(), segs=None, words_of=None) -> dict:
             "biggest": [{"symbol": r["symbol"], "name": r["name"], "cap": c, "share": round(c / total * 100, 1), **note} for c, r, note in caps[:5]] if total else [],
             "top3_share": round(sum(c for c, _, _ in caps[:3]) / total * 100, 1) if total and len(caps) >= 3 else None,
             **({"segment_counted": sum(1 for _, _, n in caps if n.get("segment"))} if any(n for _, _, n in caps) else {}),
-            **({"whole_listed": whole} if whole else {})}
+            **({"whole_listed": whole} if whole else {}), **({"no_value": no_value[:12], "no_value_n": len(no_value)} if no_value else {})}
 
 
 AGG_COVER = 70         # deck105 (LIVE20A-002): an aggregate growth over fewer than this share of the theme's revenue is not shown

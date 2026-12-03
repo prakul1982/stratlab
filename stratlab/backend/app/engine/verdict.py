@@ -471,6 +471,13 @@ def fact_label(verdict: str, checks: list[dict], n: int, none: bool = False, ope
     return f"{len(run)} of 4 checks run · {'all ' if passed == len(run) else ''}{passed} passed"
 
 
+def gap_points(gap: float) -> str:
+    """acc123 (LIVE21 N-12: "30.0 points behind" in the headline and "30.1" in the card for a gap of 30.05): the gap in points, to one decimal,
+    from the gap rounded to two as the library stores it, half up: the one value every line prints."""
+    from decimal import ROUND_HALF_UP, Decimal
+    return str(Decimal(str(round(abs(gap), 2))).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
+
+
 def fact_headline(verdict: str, checks: list[dict], n: int, ret: float, hold: float | None, none: bool = False,
                   open_n: int = 0) -> str:
     """The headline of a verdict as facts (R11C-009: "Likely a real edge." over +55.8% against +173.6% for buy and hold):
@@ -483,13 +490,13 @@ def fact_headline(verdict: str, checks: list[dict], n: int, ret: float, hold: fl
     low = lab[:1].lower() + lab[1:]
     costs = "" if "after costs" in low else " after costs"     # "…; lost money after costs." says it once (R59-008)
     if gap <= -1:
-        return f"{abs(gap):.1f} points behind buy and hold{costs}; {low}."
+        return f"{gap_points(gap)} points behind buy and hold{costs}; {low}."
     if lab == "Lost money after costs":
         # a loss "ahead of buy and hold" read as a contradiction (LIVE10A-035): the loss leads, both returns said
         return (f"Lost money after costs ({_pc(ret)}); buying and holding lost more ({_pc(hold)})." if gap >= 1
                 else f"Lost money after costs ({_pc(ret)}), within a point of buying and holding ({_pc(hold)}).")
     if gap >= 1:
-        return f"{gap:.1f} points ahead of buy and hold{costs}; {low}."
+        return f"{gap_points(gap)} points ahead of buy and hold{costs}; {low}."
     return f"Within a point of buy and hold{costs}; {low}."
 
 
