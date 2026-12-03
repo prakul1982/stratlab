@@ -3794,10 +3794,47 @@ def other_work_why(c: dict, o: dict) -> str:
     return f"the theme's map places it in “{o.get('layer') or ''}”, but {other_work_detail(o)}"
 
 
+# deck105 (owner, 2 Dec: Garmin as most of US Space launch revenue, study-abroad and food companies in Airlines' hotels layer): words
+# that say what a layer is for are the layer name's own; these generic words say nothing of it
+_LAYER_GENERIC = {"service", "services", "compan", "companies", "maker", "makers", "producer", "producers", "provider", "providers",
+                  "product", "products", "operator", "operators", "manufacturer", "manufacturers", "equipment", "system", "systems",
+                  "solution", "solutions", "other", "developer", "developers", "supplier", "suppliers", "distributor", "distributors",
+                  "retail", "trading", "large", "smaller", "larger", "business", "group", "firms", "player", "players", "industry",
+                  "sector", "enabler", "enablers", "platform", "platforms", "technology", "technologies", "infrastructure", "support"}
+
+
+def layer_stems(layer: str) -> set[str]:
+    """deck105: the stems of what a layer's own name says it is for (generic words and the (larger)/(smaller) halves' marks left out)."""
+    name = re.sub(r"\s*\((?:larger|smaller)\)$", "", str(layer or ""))
+    return {w for w in _stems(name) if w not in _LAYER_GENERIC and not any(w.startswith(g) for g in _LAYER_GENERIC if len(g) > 5)}
+
+
+def off_layer(layer: str, theme: str, about: str | None, line: str = "") -> dict | None:
+    """deck105: {"layer", "detail"} when the AI map's placement of a company in a layer is off: the company's own business words (its
+    stored description, read as a page may quote it, and its line) say none of what the layer's name says it is for, and read at least 80
+    characters. A layer whose name says nothing specific (only generic words) and a company with no words of its own are never judged
+    (missing words never remove a member). The company stays out of that layer's figures until the map is made again (Admin → Library)."""
+    stems = layer_stems(layer) - _stems(theme)
+    text = " ".join(str(x or "") for x in (about, line)).strip()
+    if not stems or len(text) < 80:
+        return None
+    low = set(re.findall(r"[a-z]+", text.lower()))
+    mine = {w for w in low if len(w) >= 4}
+    for st in stems:
+        root = st[:max(4, len(st) - 2)]
+        if any(w.startswith(root) for w in mine):
+            return None
+    return {"layer": str(layer), "detail": f"its own business words say none of what its map layer “{layer}” is named for ({', '.join(sorted(stems))}): "
+                                           f"“{_one_line(text)[:120]}”"}
+
+
 def layer_other_out(r: dict, v: dict) -> dict:
     """deck99: a member of the theme whose own sentence states another kind of business than its map layer's (rows' "layer_other"), out of
     that layer's figures as another business than the layer's (calc_record "unfit"), in that layer only."""
     from .theme_base import _HALF_RX
+    off = r.get("off_layer")           # deck105: the placement the layer's name doesn't fit (off_layer), out of that layer's figures
+    if off and _HALF_RX.sub("", str(off.get("layer") or "")) == _HALF_RX.sub("", str(v.get("layer") or "")):
+        return {"model_out": "other", "out_why": "unfit", "unfit_why": off["detail"]}
     o = r.get("layer_other")
     if not o or _HALF_RX.sub("", str(o.get("layer") or "")) != _HALF_RX.sub("", str(v.get("layer") or "")):
         return {}
@@ -4305,6 +4342,23 @@ _NARROW_PAIRS = {"regional": r"national|global|money[- ]cent(?:er|re)|custody|cu
                  "public sector": r"private|foreign|global|international", "public-sector": r"private|foreign|global|international",
                  "private sector": r"public|state[- ]owned|government|foreign|global|international",
                  "private-sector": r"public|state[- ]owned|government|foreign|global|international"}
+
+
+def supplier_layer(kind: str, layer: str) -> dict | None:
+    """deck105 (owner, 2 Dec: IN Fertilizers and agrochemicals' headline and totals on the 27 core companies with figures, chemical-maker
+    layers adjacent): in a theme whose name states `kind` with supplier kinds (SUPPLIER_KINDS), a layer whose name states a supplier kind
+    and not the core kind is an adjacent layer: each of its companies an adjacent participant of that kind. None else."""
+    sup = SUPPLIER_KINDS.get(kind)
+    lay = str(layer or "")
+    if not sup or not lay or lay.startswith("Other "):
+        return None
+    core = next(p for n, p in BUSINESS_KINDS if n == kind)
+    if re.search(core, lay, re.I):
+        return None
+    for name, pat in sup:
+        if re.search(pat, lay, re.I):
+            return {"kind": name, "theme": kind, "where": "layer", "text": f"its layer “{lay}” is named for {name}, not for {kind}"[:120]}
+    return None
 
 
 def narrowed_adjacent(theme: str, layer: str) -> dict | None:
@@ -4846,6 +4900,10 @@ def build(region: str, theme: str, checked: dict, src: Sources) -> dict:
             if s in other_kind:          # map98: the sentence of its own words that states its other principal business, quoted
                 rows[s]["other_work"] = other_kind[s]
                 rows[s]["theme"]["why"] = other_work_why(c, other_kind[s])
+            if s not in layer_kind and s not in other_kind and first.get(s) in map_layer and every_status[s] != "unverified" and not c.get("base"):
+                offl = off_layer(first[s], theme, quoted[s][1] if s in quoted else src.about(s), lines_.get(s) or "")
+                if offl and c.get("basis") != "list":      # deck105: the placement's layer doesn't fit what the company's own words say
+                    rows[s]["off_layer"] = offl
             if s in layer_kind:          # deck99: a member of the theme out of its map layer's figures, its sentence quoted
                 rows[s]["layer_other"] = layer_kind[s]
                 rows[s]["theme"]["why"] += f"; the theme's map places it in “{layer_kind[s]['layer']}”, but {layer_kind[s]['detail']}"
@@ -4911,6 +4969,13 @@ def build(region: str, theme: str, checked: dict, src: Sources) -> dict:
                 continue
             if a:
                 rows[s]["adjacent"] = a
+    # deck105 (owner, 2 Dec): in a theme of farm-input makers a layer of chemical makers is adjacent: its companies in no core figure
+    if tkind in SUPPLIER_KINDS:
+        for s in rows:
+            if not rows[s].get("adjacent"):
+                a = supplier_layer(tkind, first.get(s) or "")
+                if a:
+                    rows[s]["adjacent"] = a
     # deck105 (owner, 2 Dec): a layer named for the opposite of what a narrowed theme name says ("regional" banks: "National and global banks")
     for s in rows:
         if not rows[s].get("adjacent"):
@@ -5243,6 +5308,9 @@ def build(region: str, theme: str, checked: dict, src: Sources) -> dict:
     out["too_small_period"] = period
     # d53: the adjacent participants, by kind, shown and in no theme figure; the kind the theme's core members are of
     out["core_kind"] = tkind
+    # deck105: the placements the layer's name doesn't fit (off_layer), listed for Admin → Library's "Re-map"
+    out["off_layer"] = [{"symbol": r["symbol"], "name": r["name"], "layer": r["off_layer"]["layer"], "why": r["off_layer"]["detail"]}
+                        for r in listed if r.get("off_layer")][:60]
     out["population_rule"] = POPULATION          # r68e: the core-and-adjacent rules' version this split is of (theme_changes.population_change)
     out["adjacent"] = [{"symbol": r["symbol"], "name": r["name"], "kind": r["adjacent"]["kind"], "where": r["adjacent"]["where"],
                         "text": r["adjacent"]["text"], "layer": layer_name.get(r["symbol"]) or "",

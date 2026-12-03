@@ -2278,7 +2278,9 @@ def dive_of(r: str, theme: str, m: dict, refresh: bool = False, by: str | None =
         dups = sorted({str(x.get("symbol")) for x in hit.get("duplicates") or [] if isinstance(x, dict) and x.get("symbol")})
         if computed.put(theme_library.DIVE, key, value, label=m.get("sector") or theme,
                         region=r, by=by, meta={"q": m.get("_library") or theme_library.normalise(theme, r), "rules": theme_base.RULES,
-                                               "dups": dups, **({"pub": pub} if pub else {})}) is None:
+                                               "dups": dups, **({"pub": pub} if pub else {}),
+                                               **({"flagged": [{k: x.get(k) for k in ("symbol", "name", "layer", "why")} for x in (hit.get("off_layer") or [])[:20]]}
+                                                  if hit.get("off_layer") else {})}) is None:
             keep_unkept(key, value)          # e80: not kept (the store refused it): served from here, never the older dive, until it is
         else:
             _UNKEPT.pop(json.dumps(key, default=str), None)

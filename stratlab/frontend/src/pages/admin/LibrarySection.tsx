@@ -24,7 +24,9 @@ type Gate = { passed: number; of: number; items: GateItem[]; dropped: { rule: st
 type Deck = { id: string; label: string; region: string; at: string | null; size: number; hits: number; gate: Gate | null;
   /** why it is no longer the file people get ("older version", "earlier day"), null when it is (older servers don't send it) */
   stale?: string | null };
-type View = { stores: Store[]; themes: Theme[]; decks?: Deck[]; stored: Stored[]; saved: { kind: string; count: number }[] | null;
+/* deck105: a placement the AI map made that the company's own words don't fit; kept out of its layer's figures until the theme is re-mapped */
+type Flagged = { theme: string; region: string; theme_id: string | null; symbol: string; name: string; layer: string; why: string };
+type View = { stores: Store[]; themes: Theme[]; flagged?: Flagged[]; decks?: Deck[]; stored: Stored[]; saved: { kind: string; count: number }[] | null;
   /** how many kept decks match in all (the list is the newest 60), and how many of every kept deck nobody is served any more (admin90) */
   decks_total?: number; decks_old?: number };
 
@@ -68,6 +70,16 @@ export function LibrarySection() {
     catch (e) { fail(e); }
     finally { setBusy(null); }
   };
+  const flagCols: Column<Flagged>[] = [
+    { key: "c", header: "Company", rowHeader: true, wrap: true, lead: true, cell: (f) => <span className="k-stack k-tight"><b>{f.name}</b><span className="k-note">{f.symbol}</span></span> },
+    { key: "t", header: "Theme", wrap: true, cell: (f) => `${f.theme} (${REGION_WORD[f.region] ?? f.region})` },
+    { key: "l", header: "Placed in layer", wrap: true, cell: (f) => f.layer },
+    { key: "w", header: "Why flagged", wrap: true, cell: (f) => f.why },
+    { key: "x", header: "", action: true, cell: (f) => {
+      const t = view?.themes.find((x) => x.id === f.theme_id);
+      return <button type="button" className="btn quiet sm" disabled={!f.theme_id || busy === f.theme_id || !!t?.refreshing} onClick={() => { void act("refresh", "theme", f.theme_id ?? ""); }}>{t?.refreshing ? "Re-mapping…" : "Re-map"}</button>;
+    } },
+  ];
   const total = view ? view.stores.reduce((a, s) => ({ hits: a.hits + s.hits, sec: a.sec + s.saved_seconds, calls: a.calls + s.saved_ai_calls, bytes: a.bytes + s.bytes }), { hits: 0, sec: 0, calls: 0, bytes: 0 }) : null;
 
   const storeCols: Column<Store>[] = [
@@ -151,6 +163,12 @@ export function LibrarySection() {
           : !view.themes.length ? <EmptyState title={q || region ? "No theme matches" : "No theme kept yet"}>A theme is kept here once its read is finished: its map written and every company checked.</EmptyState>
             : <DataTable label="Themes in the library" rows={view.themes} rowKey={(t) => t.id} columns={themeCols} stack />}
       </Card>
+      {!!view?.flagged?.length && (
+        <Card label="Flagged placements">
+          <CardHead title={`Flagged placements (${view.flagged.length})`} info="Companies the AI map placed in a layer whose name the company's own business words don't match (a navigation-device maker as a space launch company). Each is kept out of its layer's figures until the theme is re-mapped. Re-map writes the theme's map again, the same as Refresh now on its row above." />
+          <DataTable label="Placements flagged as not fitting their layer" rows={view.flagged} rowKey={(f) => `${f.theme_id}-${f.symbol}`} columns={flagCols} stack />
+        </Card>
+      )}
       <Card label="Theme decks">
         <CardHead title={`Theme decks${view?.decks ? ` (${view.decks_total != null && view.decks_total > view.decks.length ? `newest ${view.decks.length} of ${view.decks_total}` : view.decks.length})` : ""}`}
           info="Every kept theme deck with its publication check: figures sourced, headlines that reproduce, counts that reconcile, comparable peers, headline samples, clear marks and plain facts. A sentence or figure that fails is dropped before the deck is kept; this shows what was. A deck is kept for the day it was made, so each day's stays behind once the next is made: those, and decks made by older code, are never downloaded again and can be removed."
