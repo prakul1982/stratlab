@@ -1901,7 +1901,7 @@ def chain_table(blocks: list[dict]) -> dict:
                "their business models differ by the map's own words" if "business models differ" in line else
                "their operating models differ by the layers' own names" if "operating models differ" in line else
                f"capital for each unit of revenue differs more than {INTENSITY_WORD}" if INTENSITY_WORD in line else
-               "their medians are within a point of each other" if "no layer stands apart" in line or "is the same" in line else "")
+               "their medians are within a point of each other" if "no layer stands apart" in line or "of each other" in line or "is the same" in line else "")
         out["basis"] = comparison_basis("chain", "return on equity" if key == "roe" else "EBITDA margin", groups, made=bool(out.get("highest")),
                                         why=why, left=out.get("unranked") or [], high=out.get("highest"), low=out.get("lowest"))
     return out
@@ -2035,8 +2035,7 @@ def _chain_table(blocks: list[dict]) -> dict:
             gap = gap_of(max(r["ebitda"] for r in have), min(r["ebitda"] for r in have), whole_points([c for b in blocks for c in b["companies"]]))  # as printed (R25)
             hi = lo = None
             # R27: a tie (no gap as printed) is no comparison: no sentence, never "within 0.0 points"
-            line = (f"The median EBITDA margins of the {len(have)} layers with at least {HEADLINE_MIN} companies are within {gap} "
-                    f"{'point' if float(gap) == 1 else 'points'} of each other: no layer stands apart.") if float(gap) > 0 else None      # d1: "1 point"
+            line = apart_line(have, rows, "ebitda", "EBITDA margins", gap) if float(gap) > 0 else None      # d1: "1 point"
         else:
             whole = whole_points([c for b in blocks for c in b["companies"]])
             # m2 (outside review of the live R32 decks): every highest/lowest headline says, in its own sentence, which layers it ranks
@@ -2076,8 +2075,7 @@ def _chain_table(blocks: list[dict]) -> dict:
                 # no comparison
                 gap = gap_of(hi["roe"], lo["roe"])
                 hi = lo = None
-                line = (f"The median return on equity of the {len(lend)} layers with at least {HEADLINE_MIN} companies is within {gap} points: "
-                        "no layer stands apart.") if float(gap) > 0 else f"The median return on equity of the {len(lend)} layers with at least {HEADLINE_MIN} companies is the same."
+                line = apart_line(lend, rows, "roe", "return on equity", gap, "is") if float(gap) > 0 else f"The median return on equity of the {len(lend)} layers with at least {HEADLINE_MIN} companies is the same."
             else:
                 out = unranked_rows(rows, lend, "roe")
                 w_ = one_precision(True, hi["roe"], lo["roe"])          # gl52: one precision for both figures
@@ -2121,6 +2119,21 @@ UNREAD_WHY = "how their companies earn is not read"
 
 
 HALVES_SAID = "its larger and smaller halves together, "      # r64e (LIVE11A-009): a figure on no row of the table, said as what it is of
+
+
+def apart_line(have: list, rows: list, key: str, what: str, gap, verb: str = "are") -> str:
+    """deck105 (LIVE20A-003: IN Pharma "2 layers ... no layer stands apart" while 4 layers had at least 5 companies, API makers 27.9% against
+    about 20%): the sentence of layers whose medians are within a point. "No layer stands apart" only when every layer with at least
+    HEADLINE_MIN companies with the figure is among them; else it names the layers compared and each other such layer with why it is out."""
+    pt = "point" if float(gap) == 1 else "points"
+    names = [r["layer"] for r in have]
+    big = [r for r in unranked_rows(rows, have, key) if (r.get(f"{key}_n") or 0) >= HEADLINE_MIN and r.get("why") != RANK_WHY["rest"]]
+    if not big:
+        return (f"The median {what} of the {len(have)} layers with at least {HEADLINE_MIN} companies {verb} within {gap} {pt} of each other: no layer stands apart.")
+    each = "; ".join(f"{r['layer']} ({r['why']})" for r in big)
+    return (f"Among the {len(have)} layers compared ({', '.join(names)}), the median {what} {verb} within {gap} {pt} of each other; "
+            f"{len(big)} other {'layer' if len(big) == 1 else 'layers'} with at least {HEADLINE_MIN} companies with the figure "
+            f"{'is' if len(big) == 1 else 'are'} not compared: {each}.")
 
 
 def rank_scope(n: int, out: list | None = None) -> str:

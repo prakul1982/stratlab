@@ -82,3 +82,16 @@ def test_every_registry_figure_prints_in_its_own_unit():
         elif m.unit == "chg":
             assert "%" in out and out[0] in "+−-", (key, out)
     assert deck.metric_fmt("p_ffo")(24.9) == "24.9x" or deck.metric_fmt("p_ffo")(24.9).startswith("24.9")
+
+
+def _lay(name, e, n=6, model=None):
+    return {"layer": name, "ebitda": e, "ebitda_n": n, "n": n, "official": False, "rest": False, "model": model, "adjacent": None, "scale": None}
+
+
+def test_no_layer_stands_apart_only_when_every_five_company_layer_is_within_the_threshold():
+    a, b = _lay("A", 20.0), _lay("B", 20.4)
+    same = D.apart_line([a, b], [a, b], "ebitda", "EBITDA margins", "0.4")
+    assert "no layer stands apart" in same and same.startswith("The median EBITDA margins of the 2 layers")
+    c = {**_lay("API makers", 27.9), "adjacent": {"kind": "x"}, "why": "x"}
+    line = D.apart_line([a, b], [a, b, c], "ebitda", "EBITDA margins", "0.4")
+    assert "stands apart" not in line and "API makers" in line and "not compared" in line and "A, B" in line
