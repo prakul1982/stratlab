@@ -1,0 +1,17 @@
+{"assessmentYear": "2026-27", "financialYear": "2025-26",
+ "partB1": {"title": "TDS/TCS Information", "information": [
+   {"informationCode": "TDS-194A", "informationDescription": "Interest from deposit", "sourceName": "EXAMPLE BANK LTD", "tan": "MUMA00000B",
+    "tdsDeducted": 2500, "transactions": [
+      {"transactionDate": "30/09/2025", "amountPaid": 12500, "tdsDeducted": 1250, "tdsDeposited": 1250},
+      {"transactionDate": "31/03/2026", "amountPaid": 12500, "tdsDeducted": 1250, "tdsDeposited": 1250}]},
+   {"informationCode": "TDS-195", "informationDescription": "Other sums payable to a non-resident", "sourceName": "EXAMPLE BROKING PVT LTD", "tan": "BLRA00000C",
+    "transactions": [{"transactionDate": "15/11/2025", "amountPaid": 90000, "tdsDeducted": 18720, "tdsDeposited": 18720}]},
+   {"informationCode": "TCS-206CQ", "informationDescription": "Remittance under LRS", "sourceName": "EXAMPLE FX LTD", "tan": "DELA00000G",
+    "transactions": [{"transactionDate": "02/02/2026", "amountPaid": 1200000, "tcsCollected": 40000}]}]},
+ "partB3": {"title": "Payment of taxes", "payments": [
+   {"type": "Advance tax", "minorHead": "100", "bsrCode": "0510308", "dateOfDeposit": "14/09/2025", "challanNo": "12001", "totalTax": 30000},
+   {"type": "Advance tax", "minorHead": "100", "bsrCode": "0510308", "dateOfDeposit": "13/03/2026", "challanNo": "12902", "totalTax": 45000},
+   {"type": "Self assessment tax", "minorHead": "300", "bsrCode": "6390340", "dateOfDeposit": "20/07/2026", "challanNo": "30411", "totalTax": 5500},
+   {"type": "Advance tax", "minorHead": "100", "note": "no date or amount here"}]},
+ "partB2": {"title": "SFT information", "information": [{"informationCode": "SFT-005", "informationDescription": "Purchase of time deposits", "amount": 500000}]}
+}

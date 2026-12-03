@@ -1,0 +1,16 @@
+{"ITR": {"ITR3": {
+  "CreationInfo": {"SWVersionNo": "1.1", "SWCreatedBy": "SW10000003", "JSONCreatedBy": "SW10000003", "JSONCreationDate": "2026-10-15", "IntermediaryCity": "Pune", "Digest": "y"},
+  "Form_ITR3": {"FormName": "ITR-3", "AssessmentYear": "2026", "SchemaVer": "Ver1.0", "FormVer": "Ver1.0"},
+  "PartA_GEN1": {"PersonalInfo": {"PAN": "AAAPB0000B"}, "FilingStatus": {"ReturnFileSec": 12, "OptOutNewTaxRegime": "N", "SeventhProvisio139": "N"}},
+  "ScheduleCFL": {
+    "LossCFFromPrev5thYearFromAY": {"CarryFwdLossDetail": {"DateOfFiling": "2021-12-30", "TotalHPPTILossCF": 0, "BusLossOthThanSpecLossCF": 0, "LossFrmSpecBusCF": 7000, "LossFrmSpecifiedBusCF": 0, "TotalSTCGPTILossCF": 0, "TotalLTCGPTILossCF": 0, "OthSrcLossRaceHorseCF": 0}},
+    "LossCFFromPrev3rdYearFromAY": {"CarryFwdLossDetail": {"DateOfFiling": "2023-07-31", "TotalHPPTILossCF": 0, "BusLossOthThanSpecLossCF": 150000, "LossFrmSpecBusCF": 2500, "LossFrmSpecifiedBusCF": 0, "TotalSTCGPTILossCF": 0, "TotalLTCGPTILossCF": 0, "OthSrcLossRaceHorseCF": 0}},
+    "AdjTotBFLossInBFLA": {"LossSummaryDetail": {"BusLossOthThanSpecLossCF": 50000, "LossFrmSpecBusCF": 0}},
+    "CurrentAYloss": {"LossSummaryDetail": {"TotalHPPTILossCF": 30000, "BusLossOthThanSpecLossCF": 0, "LossFrmSpecBusCF": 4000, "TotalSTCGPTILossCF": 25000, "TotalLTCGPTILossCF": 0}},
+    "TotalLossCFSummary": {"LossSummaryDetail": {"TotalHPPTILossCF": 30000, "BusLossOthThanSpecLossCF": 100000, "LossFrmSpecBusCF": 13500, "TotalSTCGPTILossCF": 25000, "TotalLTCGPTILossCF": 0}}
+  },
+  "ScheduleIT": {"TaxPayment": [{"BSRCode": "0004329", "DateDep": "2026-10-10", "SrlNoOfChaln": 501, "Amt": 12000}]},
+  "ScheduleTDS2": {"TDSOthThanSalaryDtls": [{"TDSCreditName": "S", "TANOfDeductor": "MUMA00000E", "TaxDeductCreditDtls": {"TaxDeductedOwnHands": 3000, "TaxClaimedOwnHands": 3000}, "HeadOfIncome": "OS", "TDSSection": "195"}]},
+  "PartB_TTI": {"TaxPaid": {"TaxesPaid": {"AdvanceTax": 0, "TDS": 3000, "TCS": 0, "SelfAssessmentTax": 12000, "TotalTaxesPaid": 15000}}},
+  "Verification": {"Capacity": "S", "Place": "Pune", "Date": "2026-10-15"}
+}}}

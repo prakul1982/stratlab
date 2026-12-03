@@ -1,0 +1,17 @@
+File Creation Date^02-12-2026
+Permanent Account Number (PAN)^AAAPA0000A^Current Status of PAN^Active and Operative^Financial Year^2025-26^Assessment Year^2026-27
+Name of Assessee^TEST PERSON
+Annual Tax Statement
+PART-I - Details of Tax Deducted at Source
+Sr. No.^Name of Deductor^TAN of Deductor^^^^^Total Amount Paid / Credited(Rs.)^Total Tax Deducted(Rs.)^Total TDS Deposited(Rs.)
+1^EXAMPLE BROKING PVT LTD^BLRA00000C^^^^^90000.00^18720.00^18720.00
+^Sr. No.^Section^Transaction Date^Status of Booking^Date of Booking^Remarks^Amount Paid / Credited(Rs.)^Tax Deducted(Rs.)^TDS Deposited(Rs.)
+^1^195^15-Nov-2025^F^20-Jan-2026^-^90000.00^18720.00^18720.00
+PART-II - Details of Tax Deducted at Source for 15G / 15H
+No Transactions Present
+PART-IV - Details of Tax Deducted at Source u/s 194IA/ 194IB / 194M/ 194S (For Seller/Landlord of Property/Contractors or Professionals/Seller of Virtual Digital Asset)
+No Transactions Present
+PART-VI - Details of Tax Collected at Source
+No Transactions Present
+PART-VIII - Details of Tax Deducted at Source u/s 194IA/ 194IB /194M/194S (For Buyer/Tenant of Property /Person making payment of rent/ contractual or professional fees /Buyer of Virtual Digital Asset)
+No Transactions Present

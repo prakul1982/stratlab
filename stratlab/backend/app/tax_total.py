@@ -381,7 +381,8 @@ def estimate(fy: int, inputs: dict, buckets: list[dict], intraday: float, busine
         left -= take
         used = p["amt"] - left
         what = "intraday (speculative) loss" if p["kind"] == "speculative" else "F&O, commodity and currency (business) loss"
-        steps.append(f"Brought forward from FY {p['fy']}-{str(p['fy'] + 1)[2:]}: {what} of {money(p['amt'])}, {money(used)} of it "
+        src = f" (from your filed return for FY {p['filed']}-{str(p['filed'] + 1)[2:]})" if p.get("filed") is not None else ""
+        steps.append(f"Brought forward from FY {p['fy']}-{str(p['fy'] + 1)[2:]}{src}: {what} of {money(p['amt'])}, {money(used)} of it "
                      f"set off against this year's {'intraday profit' if p['kind'] == 'speculative' else 'business income'}"
                      + (f", {money(left)} still carried forward." if left > 0.005 else "."))
         if p["kind"] == "speculative":

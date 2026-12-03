@@ -1,0 +1,33 @@
+{"ITR": {"ITR2": {
+  "CreationInfo": {"SWVersionNo": "1.0", "SWCreatedBy": "SW20000002", "JSONCreatedBy": "SW20000002", "JSONCreationDate": "2025-07-20", "IntermediaryCity": "Delhi", "Digest": "x"},
+  "Form_ITR2": {"FormName": "ITR-2", "Description": "For Individuals and HUFs not having income from profits and gains of business or profession", "AssessmentYear": "2025", "SchemaVer": "Ver1.0", "FormVer": "Ver1.0"},
+  "PartA_GEN1": {
+    "PersonalInfo": {"AssesseeName": {"FirstName": "TEST", "SurNameOrOrgName": "PERSON"}, "PAN": "AAAPA0000A", "DOB": "1980-01-01"},
+    "FilingStatus": {"ReturnFileSec": 11, "OptOutNewTaxRegime": "N", "ItrFilingDueDate": "2025-09-15", "ResidentialStatus": "RES"}
+  },
+  "ScheduleCGFor23": {"ShortTermCapGainFor23": {"TotalSTCG": -20000}, "LongTermCapGain23": {"TotalLTCG": 5000}},
+  "ScheduleCFL": {
+    "LossCFFromPrev8thYearFromAY": {"CarryFwdLossDetail": {"DateOfFiling": "2017-07-31", "TotalHPPTILossCF": 0, "TotalSTCGPTILossCF": 3000, "TotalLTCGPTILossCF": 0, "OthSrcLossRaceHorseCF": 0}},
+    "LossCFFromPrev6thYearFromAY": {"CarryFwdLossDetail": {"DateOfFiling": "2019-07-30", "TotalHPPTILossCF": 0, "TotalSTCGPTILossCF": 10000, "TotalLTCGPTILossCF": 4000, "OthSrcLossRaceHorseCF": 0}},
+    "LossCFFromPrev2ndYearFromAY": {"CarryFwdLossDetail": {"DateOfFiling": "2023-07-25", "TotalHPPTILossCF": 12000, "TotalSTCGPTILossCF": 0, "TotalLTCGPTILossCF": 6000, "OthSrcLossRaceHorseCF": 0}},
+    "LossCFFromPrevYrToAY": {"CarryFwdLossDetail": {"DateOfFiling": "2024-07-28", "TotalHPPTILossCF": 0, "TotalSTCGPTILossCF": 40000, "TotalLTCGPTILossCF": 0, "OthSrcLossRaceHorseCF": 0}},
+    "TotalOfBFLossesEarlierYrs": {"LossSummaryDetail": {"TotalHPPTILossCF": 12000, "TotalSTCGPTILossCF": 53000, "TotalLTCGPTILossCF": 10000, "OthSrcLossRaceHorseCF": 0}},
+    "AdjTotBFLossInBFLA": {"LossSummaryDetail": {"TotalHPPTILossCF": 0, "TotalSTCGPTILossCF": 5000, "TotalLTCGPTILossCF": 5000, "OthSrcLossRaceHorseCF": 0}},
+    "CurrentAYloss": {"LossSummaryDetail": {"TotalHPPTILossCF": 0, "TotalSTCGPTILossCF": 20000, "TotalLTCGPTILossCF": 0, "OthSrcLossRaceHorseCF": 0}},
+    "TotalLossCFSummary": {"LossSummaryDetail": {"TotalHPPTILossCF": 12000, "TotalSTCGPTILossCF": 68000, "TotalLTCGPTILossCF": 5000, "OthSrcLossRaceHorseCF": 0}}
+  },
+  "ScheduleIT": {"TaxPayment": [
+      {"BSRCode": "0510308", "DateDep": "2024-09-14", "SrlNoOfChaln": 11201, "Amt": 15000},
+      {"BSRCode": "0510308", "DateDep": "2025-03-15", "SrlNoOfChaln": 11877, "Amt": 25000},
+      {"BSRCode": "6390340", "DateDep": "2025-07-18", "SrlNoOfChaln": 20311, "Amt": 4200}],
+    "TotalTaxPayments": 44200},
+  "ScheduleTDS1": {"TDSonSalary": [{"EmployerOrDeductorOrCollectDetl": {"TAN": "DELA00000A", "EmployerOrDeductorOrCollecterName": "EXAMPLE EMPLOYER LTD"}, "IncChrgSal": 900000, "TotalTDSSal": 60000}], "TotalTDSonSalaries": 60000},
+  "ScheduleTDS2": {"TDSOthThanSalaryDtls": [
+      {"TDSCreditName": "S", "TANOfDeductor": "MUMA00000B", "BroughtFwdTDSAmt": 0, "TaxDeductCreditDtls": {"TaxDeductedOwnHands": 1500, "TaxClaimedOwnHands": 1500}, "GrossAmount": 15000, "HeadOfIncome": "OS", "TDSSection": "194A"},
+      {"TDSCreditName": "S", "TANOfDeductor": "BLRA00000C", "BroughtFwdTDSAmt": 0, "TaxDeductCreditDtls": {"TaxDeductedOwnHands": 700, "TaxClaimedOwnHands": 700}, "GrossAmount": 7000, "HeadOfIncome": "OS", "TDSSection": "194"}],
+    "TotalTDSonOthThanSals": 2200},
+  "ScheduleTCS": {"TCS": [{"EmployerOrDeductorOrCollectDetl": {"TAN": "PNEA00000D", "EmployerOrDeductorOrCollecterName": "EXAMPLE CARS LTD"}, "TotalTCS": 9000, "AmtTCSClaimedThisYear": 9000}], "TotalSchTCS": 9000},
+  "PartB_TTI": {"TaxPaid": {"TaxesPaid": {"AdvanceTax": 40000, "TDS": 62200, "TCS": 9000, "SelfAssessmentTax": 4200, "TotalTaxesPaid": 115400}, "BalTaxPayable": 0}},
+  "Verification": {"Declaration": {"AssesseeVerName": "TEST PERSON", "FatherName": "X", "AssesseeVerPAN": "AAAPA0000A"}, "Capacity": "S", "Place": "Delhi", "Date": "2025-07-20"},
+  "SomethingNew2031": {"Unknown": [1, 2, {"deep": true}]}
+}}}

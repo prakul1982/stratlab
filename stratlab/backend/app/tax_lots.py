@@ -36,8 +36,8 @@ EPS = 1e-6
 
 DISCLAIMER = ("An estimate from the files you uploaded and the income you entered, not tax advice. It covers only "
               "the income you enter or import here, for an individual of the age band and residency you choose. Slab "
-              "tax depends on your full income, and advance tax and TDS already paid aren't included. Check it with a "
-              "chartered accountant (CA) before you file or pay tax.")
+              "tax depends on your full income, and advance tax and TDS (and TCS) already paid come off only where you "
+              "enter them, under Taxes paid. Check it with a chartered accountant (CA) before you file or pay tax.")
 SEGMENTS = ("fno", "commodity", "currency")
 SEGMENT_NAMES = {"fno": "F&O", "commodity": "Commodity", "currency": "Currency"}
 MAX_BUSINESS = 120                # segment-year totals kept (three segments, many years, a few files each)
@@ -66,7 +66,8 @@ NOTES = [
     "your broker's file (including STT and CTT, which business income can deduct) are taken off the result.",
     "Losses left over in an earlier year of your files are brought forward into the later years (capital and F&O "
     "losses for 8 years, intraday for 4), as if each return was filed by its due date. Losses from years not in your "
-    "files aren't included.",
+    "files aren't included, unless you upload or enter a filed return: from the year after it, the losses its Schedule "
+    "CFL carries forward take the place of those worked out from your files for that year and before.",
     "Turnover is the total of profits and losses, trade by trade. Brokers' summaries often net them per contract "
     "first, which gives a smaller figure; both are shown. Intraday turnover counts each round trip's difference "
     "between sale and purchase before any charge, as the ICAI Guidance Note on Tax Audit counts it; the intraday "
@@ -317,7 +318,7 @@ def _carried(fy: int, y: dict, rest: list[dict]) -> list[dict]:
     `rest`: the intraday and business losses brought in, which pass through a year with no estimate."""
     t = y["total"]
     bf = y["brought_forward"] + (t["brought_forward"] if t.get("available") else rest)
-    out = [{"fy": p["fy"], "kind": p["kind"], "amt": p.get("left", p["amt"])} for p in bf]
+    out = [{"fy": p["fy"], "kind": p["kind"], "amt": p.get("left", p["amt"]), **({"filed": p["filed"]} if p.get("filed") is not None else {})} for p in bf]
     own = t["carry_forward"] if t.get("available") else {"speculative": max(0.0, -y["intraday"]["pnl"]), "business": max(0.0, -y["business"]["net"])}
     out += [{"fy": fy, "kind": k, "amt": y["carry_forward"][k]} for k in ("st", "lt")]
     out += [{"fy": fy, "kind": k, "amt": own[k]} for k in ("speculative", "business")]
@@ -325,19 +326,34 @@ def _carried(fy: int, y: dict, rest: list[dict]) -> list[dict]:
 
 
 def years_with_total(fys, equity: list[dict], intraday: list[dict], unit_rows: list[dict], units: list[dict], names: dict,
-                     business: list[dict], inputs: dict[int, dict], dividends: dict[int, float], limit: int | None = MAX_ROWS) -> dict[int, dict]:
+                     business: list[dict], inputs: dict[int, dict], dividends: dict[int, float], limit: int | None = MAX_ROWS,
+                     filed: dict[int, list[dict]] | None = None) -> dict[int, dict]:
     """with_total(year()) for each year in `fys`, with the losses carried forward from every earlier year in the files
-    (capital losses 8 years, intraday 4 years, business 8 years), oldest first. Assumes each return was filed in time."""
+    (capital losses 8 years, intraday 4 years, business 8 years), oldest first. Assumes each return was filed in time.
+
+    `filed` (tax106): the losses a filed return the user confirmed carries into the next year, by the return's year
+    ({fy: [{fy, kind, amt}]}, tax_filed.pools). From the first year after a return, its losses stand in place of all
+    those the files carried from that year and before, so none counts twice: the return is what was filed."""
     data = {r["fy"] for r in equity} | {r["fy"] for r in unit_rows} | {i["fy"] for i in intraday} | {b["fy"] for b in business}
     pools: list[dict] = []
     out = {}
+    prev = None
     for fy in sorted(set(fys) | {d for d in data if d < max(fys)}):
+        got = [r for r in (filed or {}) if r < fy and (prev is None or r >= prev)]
+        prev = fy
+        source = None
+        if got:
+            source = max(got)
+            pools = [{"fy": p["fy"], "kind": p["kind"], "amt": p["amt"], "filed": source} for p in filed[source] if p["amt"] > EPS]
         live = [p for p in pools if fy - p["fy"] <= CF_YEARS[p["kind"]]]
         cap, rest = [p for p in live if p["kind"] in ("st", "lt")], [p for p in live if p["kind"] not in ("st", "lt")]
         y = with_total(year(fy, equity, intraday, limit if fy in fys else 0, units=unit_rows, brought=cap), business, inputs.get(fy),
                        dividends.get(fy, 0.0), instrument_kinds.other_year(fy, units, names) if fy in fys else None, brought=rest)
         pools = _carried(fy, y, rest)
         if fy in fys:
+            if source is not None or any(p.get("filed") is not None for p in live):
+                r = source if source is not None else max(p["filed"] for p in live if p.get("filed") is not None)
+                y["filed_return"] = {"fy": r, "label": fy_label(r), "applied_here": source is not None}
             out[fy] = y
     return out
 
@@ -881,11 +897,13 @@ def year(fy: int, realised: list[dict], intraday: list[dict], limit: int | None 
     st_left = use(LT_ORDER, st_left, "Short-term losses")
     bf = []
     for p in sorted(brought or [], key=lambda p: (p["fy"], p["kind"])):       # oldest first; long-term before short-term
-        what = f"Brought forward from {fy_label(p['fy'])}: {'short' if p['kind'] == 'st' else 'long'}-term loss"
+        src = f" (from your filed return for {fy_label(p['filed'])})" if p.get("filed") is not None else ""
+        what = f"Brought forward from {fy_label(p['fy'])}{src}: {'short' if p['kind'] == 'st' else 'long'}-term loss"
         left = use(ST_ORDER + LT_ORDER if p["kind"] == "st" else LT_ORDER, p["amt"], what)
         if left > EPS:
             steps.append(f"{what} of {money(left)} not set off this year, still carried forward.")
-        bf.append({"fy": p["fy"], "label": fy_label(p["fy"]), "kind": p["kind"], "amt": _r(p["amt"]), "used": _r(p["amt"] - left), "left": _r(left)})
+        bf.append({"fy": p["fy"], "label": fy_label(p["fy"]), "kind": p["kind"], "amt": _r(p["amt"]), "used": _r(p["amt"] - left), "left": _r(left),
+                   **({"filed": p["filed"]} if p.get("filed") is not None else {})})
     cap = exemption(fy)
     ex_left, exempt = cap, {b: 0.0 for b in net}
     for b in ("lt_new", "lt_old"):
@@ -987,7 +1005,7 @@ def holdings_check(open_lots: list[dict], items: list[dict]) -> list[dict]:
 
 def report(trades: list[dict], actions: dict, fmv: dict, quotes: dict, items: list[dict], today: str,
            business: list[dict] | None = None, inputs: dict[int, dict] | None = None, extra: list[dict] | None = None,
-           dividends: dict[int, float] | None = None, more_years: set[int] | None = None) -> dict:
+           dividends: dict[int, float] | None = None, more_years: set[int] | None = None, filed: dict[int, list[dict]] | None = None) -> dict:
     """The whole page: every financial year with trades or F&O (and the current one), each with its total tax
     estimate, open lots below cost, and the lines that couldn't be worked out."""
     c = compute(trades, actions, fmv, today)
@@ -1003,7 +1021,7 @@ def report(trades: list[dict], actions: dict, fmv: dict, quotes: dict, items: li
         cur["qty"] = round(cur["qty"] + u["qty"], 4)
         cur["first"] = min(cur["first"], u["d"])
     unit_rows = instrument_kinds.bucket_rows(units, c["names"])
-    got = years_with_total(fys, equity, c["intraday"], unit_rows, units, c["names"], business, inputs, dividends or {})
+    got = years_with_total(fys, equity, c["intraday"], unit_rows, units, c["names"], business, inputs, dividends or {}, filed=filed)
     return {"years": [got[y] for y in fys], "current_fy": fy_of(today), "kinds": kinds(c["names"]),
             "unit_notes": instrument_kinds.NOTES if any(kinds(c["names"]).values()) else [],
             "below_cost": below_cost(c["open"], quotes, today), "names": c["names"],
