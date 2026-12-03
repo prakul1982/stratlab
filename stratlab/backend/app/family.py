@@ -233,6 +233,16 @@ def person_profile(profile=Depends(current_profile), x_member: str | None = Head
     return _resolve(profile, x_member, False)
 
 
+def deps_for(profile_dep):
+    """(family_profile, person_profile) built on a given sign-in dependency, for routers that are handed theirs (make_router)."""
+    def fam(profile=Depends(profile_dep), x_member: str | None = Header(None)) -> dict:
+        return _resolve(profile, x_member, True)
+
+    def person(profile=Depends(profile_dep), x_member: str | None = Header(None)) -> dict:
+        return _resolve(profile, x_member, False)
+    return fam, person
+
+
 def owner_profile(profile=Depends(current_profile), x_member: str | None = Header(None)) -> dict:
     """For what stays the account owner's own (reminders and the calendar feed go to the owner): a member named is refused."""
     if (x_member or "").strip().lower() not in ("", "me", "self", "owner"):
