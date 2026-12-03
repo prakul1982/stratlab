@@ -10,6 +10,7 @@ import math
 import logging
 from html import escape as html_escape
 import re
+from types import SimpleNamespace
 import secrets
 import sys
 import threading
@@ -138,7 +139,7 @@ from .models import CorpActionReq, TaxFmvReq, TaxImportReq, TaxInputsReq
 from .models import (AdminPlanReq, AIReq, EmailPrefsReq, FirstStepsReq, NewsletterReq, OnboardingReq, AuditReq, MarketAuditReq, PricesReq, SellerReq, BillingDetailsReq, HolidaysReq, ModerateReq, PromoReq, ReportReq, ScanAlertReq, ScanReq, CustomScanReq, ScreenRunReq, ScreenSaveReq, StockAlertReq, IdeasReq, LibraryReq, PlanInterestReq, PrefsReq, PushReq, ImportReq, AlertsReq, TelegramCodeReq, ExperimentReq, LiveStartReq, NotebookReq, SaveStrategyReq,
                      Strategy, SubscribeReq, VerifyReq, ViewAsReq)
 from .models import OfferPlansReq, StudentDecisionReq, StudentReq
-from .models import FormulaDescribeReq, FormulaRunReq, FormulaSaveReq
+from .models import FormulaDescribeReq, FormulaRunReq, FormulaSaveReq, ScreenBacktestReq
 from .plans import holdings_limit
 from . import money_networth
 from .plans import networth_items
@@ -6351,6 +6352,89 @@ def delete_formula(sid: str, profile=Depends(current_profile)):
     if not formula_screen.valid_id(sid) or not formula_screen.delete(profile["id"], sid):
         err(404, "not_found", "That formula screen is gone. Reload the page.")
     return ok(formula_page(profile))
+
+
+# ---------- backtest a screen (feat118): a formula screen as a rebalanced equal-weight basket, after costs ----------
+from . import screen_backtest  # noqa: E402
+
+
+def screen_bt_limits(profile) -> dict:
+    """What the person's plan includes for a screen backtest: a count a day (None: unlimited), the years back, quarterly rebalancing."""
+    return {"per_day": limit_of(profile, "screen_backtests_per_day"), "years": limit_of(profile, "screen_backtest_years"),
+            "quarterly": bool(limit_of(profile, "screen_backtest_quarterly"))}
+
+
+def screen_bt_used(profile) -> int:
+    since = datetime.now(IST).replace(hour=0, minute=0, second=0, microsecond=0).isoformat()
+    return db.count_usage(profile["id"], "screen_backtest", since)
+
+
+def screen_bt_candles(region: str, symbol: str, days: int) -> list[dict]:
+    """A company's daily candles for a screen backtest: the breadth run's read (kept out of the price cache), and for India, when the
+    broker's data login is off, the other source's (read exactly, so the chart cache is not filled with a whole market)."""
+    try:
+        return breadth_load(region, symbol, days)
+    except Exception:
+        if region != "IN":
+            raise
+    from .intel.company import _yahoo_in
+    return research_hub.yahoo.chart(_yahoo_in(symbol), "1d", days, exact=True)["candles"]
+
+
+def screen_bt_deps():
+    return SimpleNamespace(
+        load=screen_bt_candles,
+        bench=lambda region, days: research_hub.yahoo.chart(screen_backtest.BENCH[region][0], "1d", days, exact=True)["candles"],
+        facts=lambda region, symbol: ((stock_pages._setting(f"stocks:page:{region}:{symbol}") or {}).get("facts")),
+        rows=lambda region: screens.load_index(region).get("rows") or [],
+        today=lambda: datetime.now(IST).date())
+
+
+@app.get("/research/formula/backtest/plan")
+def screen_backtest_plan(profile=Depends(current_profile)):
+    """The plan's limits for backtesting a screen, today's count, which fields can be tested, and the caveats the page shows."""
+    lim = screen_bt_limits(profile)
+    used = screen_bt_used(profile)
+    return ok({"limits": lim, "used": used, "left": None if lim["per_day"] is None else max(0, lim["per_day"] - used),
+               "plan": PLANS[profile["_plan"]]["name"], "testable": screen_backtest.testable_ids(),
+               "rank_extra": screen_backtest.RANK_EXTRA, "universe": screen_backtest.MAX_UNIVERSE, "default_cap": screen_backtest.DEFAULT_CAP,
+               "max_cap": screen_backtest.MAX_CAP, "caveats": screen_backtest.CAVEATS, "lag_days": screen_backtest.LAG_DAYS,
+               "benchmarks": {r: {"name": b[1], "kind": b[2]} for r, b in screen_backtest.BENCH.items()}})
+
+
+@app.post("/research/formula/backtest")
+def screen_backtest_start(req: ScreenBacktestReq, profile=Depends(current_profile)):
+    """Start a backtest of a screen: the answer when the same one was kept, else a job the page polls. Counted on the plan's daily allowance
+    when a run finishes; a run already going counts against it too, so parallel requests can't pass the limit together."""
+    throttle(profile, "screen_backtest", 12, 60, "You're starting screen backtests very quickly. Wait a minute, then try again.")
+    lim = screen_bt_limits(profile)
+    try:
+        spec = screen_backtest.clean(req.model_dump(), lim)
+    except screen_backtest.PlanError as e:
+        upgrade(str(e))
+    except screen_backtest.BacktestError as e:
+        err(400, "bad_screen_backtest", str(e))
+    stamp = f"{screens.version(spec['region'])}:{formula_screen.snapshot(spec['region']).get('at')}:{datetime.now(IST).date().isoformat()}"
+    kept = screen_backtest.cached(screen_backtest.spec_key(spec, stamp))
+    if kept is None and lim["per_day"] is not None and screen_bt_used(profile) + screen_backtest.running(profile["id"]) >= lim["per_day"]:
+        upgrade(f"You've used all {lim['per_day']} screen backtest{'s' if lim['per_day'] != 1 else ''} today on the {PLANS[profile['_plan']]['name']} plan. "
+                "The count starts again at midnight India time." + lift(profile["_plan"], "screen_backtests_per_day", "screen backtests"), "screen_backtest_limit")
+    try:
+        got = screen_backtest.start(profile["id"], spec, screen_bt_deps(), stamp, lambda: db.add_usage(profile["id"], "screen_backtest"))
+    except screen_backtest.BacktestError as e:
+        err(429, "busy", str(e))
+    return ok(got)
+
+
+@app.get("/research/formula/backtest/{job}")
+def screen_backtest_job(job: str, profile=Depends(current_profile)):
+    """A started backtest: its progress, and the result or the plain-words reason when it is over."""
+    if not re.fullmatch(r"[0-9a-f]{16}", job):
+        err(404, "not_found", "That test is gone. Start it again.")
+    got = screen_backtest.status(job, profile["id"])
+    if got is None:
+        err(404, "not_found", "That test is gone. Start it again.")
+    return ok(got)
 
 
 # ---------- market breadth: how many stocks take part in the market's moves ----------
