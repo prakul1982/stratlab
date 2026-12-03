@@ -11,7 +11,7 @@ import { OpenApp, PublicFrame } from "../components/PublicFrame";
 import { adsLive } from "../lib/ads";
 import { CONFIG } from "../lib/adsConfig";
 import { CHECK_RESULT, CHECKS_NOT_HOLD, pricesStop, checksOf, headTone, LibraryTable, LIBRARY_FRAME, libraryTally, liveOptions, marketChoices, Rules, shownStats, strategyName, libMeta, testedRange, trails, unseenLabel, verdictLead, VERDICTS, whereShown, type LibEntry } from "../components/LibraryBits";
-import { libraryDescription, libraryTitle } from "../lib/libraryText";
+import { checksLead, libraryDescription, libraryTitle } from "../lib/libraryText";
 import { Badge } from "../components/kit/Badge";
 import { Card, CardHead } from "../components/kit/Card";
 import { ChipBar } from "../components/kit/ChipBar";
@@ -144,7 +144,7 @@ export function PublicLibraryEntry({ id }: { id: string }) {
   useEffect(() => {
     if (!e) return;
     // the result first, as the page's headline leads with it, and the universe once (R7V-006)
-    const title = libraryTitle(plainTerms(e.name), e.verdict.fact_headline, e.verdict.label ?? e.verdict.headline);
+    const title = libraryTitle(plainTerms(e.name), e.verdict.fact_headline, e.verdict.label ?? e.verdict.headline, checksLead(e));
     document.title = title;
     const desc = libraryDescription({ name: plainTerms(e.name), where: where(e), group: e.group?.name, factHeadline: e.verdict.fact_headline,
       headline: e.verdict.headline, reason: e.reason });

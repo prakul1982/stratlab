@@ -195,6 +195,14 @@ export const whereShown = (name: string, where: string | null | undefined, group
 const lead = (factHeadline?: string | null, label?: string | null) =>
   ((factHeadline ?? "").split(";")[0].trim() || (label ?? "").trim()).replace(/\.\s*$/, "");
 
+/** LIVE20B-001 (auto105): the checks part of a strategy page's headline, "Held up: all 3 checks passed" or "1 of 3 checks passed"; null when
+ * it didn't trade (the engine's own headline says so). The page's headline adds the return to it; the tab title keeps this part (rel105). */
+export function checksLead(e: { ran?: boolean | null; stats?: { trades?: number | null } | null; verdict?: { passed?: number | null; total?: number | null } | null }): string | null {
+  const v = e.verdict;
+  if (e.ran === false || (e.stats?.trades ?? 1) <= 0 || !v?.total) return null;
+  return v.passed === v.total ? `Held up: all ${v.total} checks passed` : `${v.passed ?? 0} of ${v.total} checks passed`;
+}
+
 /** The longest title and description a search result shows whole: about 60 characters of title, 160 of description
  * (R10V-005: the verdict pages' titles ran to 117 characters and their descriptions to 293, which cut off the strategy's
  * name and StratLab). */
@@ -216,8 +224,9 @@ const cut = (text: string, max: number) => {
  * "Passed all 3 checks run" over a page that leads with "117.1 points behind buy and hold"), then a short strategy name and
  * StratLab, in at most TITLE_MAX characters: "117.1 points behind buy and hold: Supertrend flip · StratLab". Too long, the
  * lead says "pts", then the name loses its bracket, then its tail (R10V-005). */
-export const libraryTitle = (name: string, factHeadline?: string | null, label?: string | null) => {
-  const l = lead(factHeadline, label).replace(/\s+after costs$/i, "");
+export const libraryTitle = (name: string, factHeadline?: string | null, label?: string | null, checks?: string | null) => {
+  // (rel105: the page's headline now leads with the checks, LIVE20B-001, so the tab title leads with them too)
+  const l = checks || lead(factHeadline, label).replace(/\s+after costs$/i, "");
   const short = shortName(name);
   const make = (a: string, n: string) => withBrand(a ? `${a}: ${n}` : n);
   const abbreviated = l.replace(/\bpoints\b/, "pts");
@@ -276,7 +285,8 @@ export function groupLabel(name: string, members?: number | null): string {
 export type LibraryEntryWords = {
   name?: string; reason?: string | null; market?: string; instrument?: { symbol?: string } | null;
   group?: { name: string; members?: unknown[] | null } | null;
-  verdict?: { fact_headline?: string | null; headline?: string | null; label?: string | null; fact_summary?: string | null; summary?: string | null } | null;
+  ran?: boolean | null; stats?: { trades?: number | null } | null;
+  verdict?: { passed?: number | null; total?: number | null; fact_headline?: string | null; headline?: string | null; label?: string | null; fact_summary?: string | null; summary?: string | null } | null;
 };
 
 /** Where an entry was tested, as its page says it: the group with its count, else the instrument or the market. */
@@ -296,7 +306,7 @@ export const libraryMeta = (id: string, name: string, e?: LibraryEntryWords | nu
     const shown = plainTerms(e.name ?? name);
     return {
       path: `/library/${id}`, index: true,
-      title: libraryTitle(shown, v.fact_headline, v.label ?? v.headline),
+      title: libraryTitle(shown, v.fact_headline, v.label ?? v.headline, checksLead(e)),
       description: libraryDescription({ name: shown, where: testedOn(e), group: e.group?.name, factHeadline: v.fact_headline, headline: v.headline, reason: e.reason }),
       heading: head,
       summary: [shown, ...((v.fact_summary ?? v.summary) ? [String(v.fact_summary ?? v.summary)] : []), ...rules, about],

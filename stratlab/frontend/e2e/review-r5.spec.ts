@@ -263,7 +263,7 @@ test.describe("StratLab's own library, readable signed out (R5V-011)", () => {
     await expect(h1(page)).toHaveText("1 of 4 checks passed · +12.5% after costs (buy and hold +40.1%)", { timeout: 30_000 });   // (changed on purpose, rel105: auto105 LIVE20B-001 leads the page with the checks and the return beside buy and hold; the old headline is the line under it)
     await expect(page.getByTestId("lib-fact")).toHaveText("Probably luck.");
     // the result first, then the strategy (R7V-006: this was "<strategy>: <result>", while the page leads with the result)
-    await expect(page).toHaveTitle(/^Probably luck: 20\/50 EMA cross.* · StratLab$/);
+    await expect(page).toHaveTitle(/^1 of 4 checks passed: 20\/50 EMA cross.* · StratLab$/);   // (changed on purpose, rel105: the tab title leads with the checks, as the page's headline does, auto105 LIVE20B-001)
     await expect(page.locator("main")).toContainText("The rules that were tested");
     await expect(page.locator("main")).toContainText("Buy when");
     for (const c of ["Unseen years", "Nearby settings", "Bad-luck drawdown", "Enough trades"]) await expect(page.locator(".pub-checks")).toContainText(c);

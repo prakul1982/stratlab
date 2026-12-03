@@ -2,7 +2,7 @@
  * tests load it alone; the card pieces in components/LibraryBits.tsx re-export it. */
 import type { LibEntry } from "../components/LibraryBits";
 import { num, pct, TF_NAME } from "./format";
-import { groupLabel, plainTerms } from "../content/seo";
+import { checksLead, groupLabel, plainTerms } from "../content/seo";
 
 /** A library card's one result line: the return against buy and hold in points, nothing else ("108.5 points behind buy and hold").
  * The card used to say it four times (a pill, a sentence, the checks line again, and a note); the figures stay in its stats row
@@ -29,9 +29,8 @@ export const LIBRARY_FRAME = "Most rules don't beat buy and hold. StratLab shows
  * passed · +34.9% after costs (buy and hold +129.6%)"; "1 of 3 checks passed · …" when some failed. Null when it didn't trade (the
  * engine's own headline says so). */
 export function verdictLead(e: Pick<LibEntry, "verdict" | "stats" | "ran">): string | null {
-  const v = e.verdict;
-  if (e.ran === false || (e.stats.trades ?? 1) <= 0 || !v.total) return null;
-  const checks = v.passed === v.total ? `Held up: all ${v.total} checks passed` : `${v.passed} of ${v.total} checks passed`;
+  const checks = checksLead(e);
+  if (!checks) return null;
   const ret = e.stats.ret, hold = e.stats.buy_hold;
   if (ret == null) return checks;
   return `${checks} · ${pct(ret)} after costs` + (hold == null ? "" : ` (buy and hold ${pct(hold)})`);

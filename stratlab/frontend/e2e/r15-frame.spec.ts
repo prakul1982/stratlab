@@ -56,8 +56,9 @@ test("a section closes to its header row with one click and stays closed after a
 
 // ---------- 2: sections move up and down, and keep their place ----------
 test("Move up puts a section above its neighbour, kept after a reload; On this page follows; Reset order puts it back", async ({ page }) => {
+  // (changed on purpose, rel105 tax106: "Taxes paid" now sits between "Total tax" and "Gains", so Gains' neighbour above is Taxes paid; `total` below is that neighbour)
   const errors = await open(page, "/tax-report");
-  const total = section(page, "tax-total"), gains = section(page, "tax-gains");
+  const total = section(page, "tax-paid"), gains = section(page, "tax-gains");
   await expect(gains).toBeVisible({ timeout: 30_000 });
   expect(await top(gains)).toBeGreaterThan(await top(total));
   const menu = gains.getByRole("button", { name: "Move section" });
@@ -69,10 +70,10 @@ test("Move up puts a section above its neighbour, kept after a reload; On this p
   await expect.poll(async () => (await top(gains)) < (await top(total))).toBe(true);
   // "On this page" lists them where they now are
   const nav = page.getByRole("navigation", { name: "On this page" });
-  await expect(nav.getByRole("link").nth(0)).toHaveText("Gains");
+  await expect(nav.getByRole("link").nth(1)).toHaveText("Gains");
   await page.reload();
   await expect(section(page, "tax-gains")).toBeVisible({ timeout: 30_000 });
-  await expect.poll(async () => (await top(section(page, "tax-gains"))) < (await top(section(page, "tax-total")))).toBe(true);
+  await expect.poll(async () => (await top(section(page, "tax-gains"))) < (await top(section(page, "tax-paid")))).toBe(true);
   // by keyboard: Enter opens the menu on its first item, the arrows move, Enter chooses
   await section(page, "tax-gains").getByRole("button", { name: "Move section" }).focus();
   await page.keyboard.press("Enter");
@@ -80,10 +81,10 @@ test("Move up puts a section above its neighbour, kept after a reload; On this p
   await page.keyboard.press("ArrowUp");
   await expect(page.getByRole("menuitem", { name: "Reset order" })).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect.poll(async () => (await top(section(page, "tax-gains"))) > (await top(section(page, "tax-total")))).toBe(true);
+  await expect.poll(async () => (await top(section(page, "tax-gains"))) > (await top(section(page, "tax-paid")))).toBe(true);
   await page.reload();
   await expect(section(page, "tax-gains")).toBeVisible({ timeout: 30_000 });
-  expect(await top(section(page, "tax-gains"))).toBeGreaterThan(await top(section(page, "tax-total")));
+  expect(await top(section(page, "tax-gains"))).toBeGreaterThan(await top(section(page, "tax-paid")));
   expect(errors).toEqual([]);
 });
 
