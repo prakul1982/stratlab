@@ -1034,7 +1034,7 @@ def ground_company(read: dict, facts: dict, region: str, today) -> dict:
     # a sentence that gives a cause ("...which has driven a recent 2% stock surge") stands only on a headline on the page that reports it
     # (RC2A-026: a RELIANCE read called the Jio IPO's subscription the cause of a 2% surge no headline or price on the page showed)
     titles = [str(h) for h in facts.get("recent_headlines") or []]
-    backed = lambda check: (lambda s: check(s) and cause_backed(s, titles) and cap_current(s, facts))        # noqa: E731
+    backed = lambda check: (lambda s: check(s) and cause_backed(s, titles) and cap_current(s, facts) and not thin_price_claim(s, facts))        # noqa: E731
     seen: set = set()                 # each quarter's one-off said once in the read (LIVE7B-004: the tax-rate note twice)
     for k in ("summary", "valuation_note", "position"):
         res[k] = base_noted(keep_sentences(read.get(k) or "", pool, backed(page.check)), facts, seen)
@@ -1767,6 +1767,14 @@ MOVING_AVG = re.compile(r"\b\d{2,3}[- ]?(?:day|dma|d)\b[^.]{0,40}\b(?:average|av
                         r"|\b\d{2,3}[- ]?(?:day|dma)\b[^.]{0,40}\b(?:average|avg|moving|ma)\b[^.]{0,40}\b(?:above|below|under|over)\b[^.]{0,40}\d\s?%", re.I)
 CAP_WORDS = re.compile(r"\b(?:market (?:value|cap|capitali[sz]ation)|capitali[sz]ation|valued at|worth)\b", re.I)
 CAP_DRIFT = 0.003          # a market value in a read is the page's of now to this share (it moves with every close)
+
+
+def thin_price_claim(s: str, facts: dict) -> bool:
+    """acc123 (LIVE21 N-09: WBHC, a flat 550.00 candle, "the share price has risen 214.3% over one year"): a sentence that gives a price change
+    or the price's range of a thinly traded share (facts["thin_trading"]) is left out."""
+    return bool(facts.get("thin_trading")) and bool(re.search(r"\d\s?%", s or "") and re.search(_PRICE_WORDS, s or "", re.I)
+                                                  and not re.search(r"\b(?:revenue|sales|profit|income|earnings|eps|margin|growth|cagr|dividend)\b", s or "", re.I)
+                                                  or PRICE_FACT.search(s or ""))
 
 
 def cap_current(s: str, facts: dict) -> bool:

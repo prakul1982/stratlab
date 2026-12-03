@@ -242,6 +242,9 @@ def company_facts(c: dict) -> dict:
         d = c["delisted"]
         facts["status"] = (f"No longer listed: {'merged into ' + d['into'] if d.get('into') else d.get('how')}"
                            + (f", delisted on {d['on']}" if d.get("on") else "") + ". Write about it in the past tense; it has no live price and no trading ideas.")
+    if c.get("thin_trading"):
+        facts["thin_trading"] = ("Thinly traded: fewer than 10 of the last 30 sessions had a trade, so its price and returns say little. "
+                                 "Say nothing about the share price, its change or its range.")
     facts["results"] = results_status(c, exchange_date(c.get("region")))
     if c["region"] == "IN":
         fq, fy = grounding.fiscal_quarter(ist_date(), "IN")
@@ -470,8 +473,8 @@ def live_price_facts(c: dict | None, bars: list[dict] | None = None) -> dict | N
     page_1y = _first(_metric(c, "Per share and returns", "1Y return"), _metric(c, "Stock price CAGR", "1Y"))
     row = price_trend(bars or [], page_1y)
     year = next((i["text"] for i in (row or {}).get("items") or [] if i.get("label") == "1-year price change"), None)
-    if year:
-        out["one_year_change"] = year
+    if year and not (c.get("thin_trading") or (bars and __import__("app.stock_pages", fromlist=["x"]).is_thin(bars))):
+        out["one_year_change"] = year          # acc123 (N-09): never on a share that trades on under 10 days in 30
     if not out:
         return None
     return {**out, "as_of": exchange_date(c.get("region")).isoformat()}

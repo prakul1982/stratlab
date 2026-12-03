@@ -60,3 +60,17 @@ def test_the_index_counts_the_companies_the_page_lists_N08(monkeypatch):
     investors.forget()
     assert investors.people()[0]["companies"] == 24
     investors.forget()
+
+
+def test_a_thinly_traded_share_has_no_one_year_return_or_price_sentence_N09():
+    from app import stock_pages
+    flat = {"o": 550.0, "h": 550.0, "l": 550.0, "c": 550.0, "v": 0}
+    live = {"o": 100.0, "h": 103.0, "l": 99.0, "c": 102.0, "v": 5000}
+    thin = [live] * 5 + [flat] * 25
+    assert stock_pages.traded_sessions(thin) == 5 and stock_pages.is_thin(thin)
+    assert not stock_pages.is_thin([live] * 30) and stock_pages.traded_sessions([live] * 12) is None       # a new listing is not thin
+    assert stock_pages.price_facts([{**live, "t": f"2026-10-{d:02d}"} for d in range(1, 6)] + [{**flat, "t": f"2026-11-{d:02d}"} for d in range(1, 26)]).get("thin_trading")
+    facts = {"thin_trading": "x"}
+    assert grounding.thin_price_claim("The share price has risen 214.3% over one year.", facts)
+    assert not grounding.thin_price_claim("The share price has risen 214.3% over one year.", {})
+    assert not grounding.thin_price_claim("Revenue grew 12% to $2.1 billion.", facts)

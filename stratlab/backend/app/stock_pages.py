@@ -1007,6 +1007,30 @@ def flat_sessions(bars: list[dict]) -> int:
     return n
 
 
+THIN_TRADED = 10               # acc123 (LIVE21 N-09): fewer sessions than this with a trade in the last 30 make a share thin: no one-year return or price sentence
+THIN_WINDOW = 30
+
+
+def traded_sessions(bars: list[dict], n: int = THIN_WINDOW) -> int | None:
+    """acc123: how many of the latest `n` sessions show a trade (an open, high, low and close that are not all one price, and a volume when
+    the bar has one); None with fewer than `n` sessions (a new listing is not thin by this rule)."""
+    last = [b for b in bars or [] if isinstance(b, dict)][-n:]
+    if len(last) < n:
+        return None
+    k = 0
+    for b in last:
+        o, h, l_, c = (_num(b.get(x)) for x in ("o", "h", "l", "c"))
+        v = _num(b.get("v"))
+        if c is not None and not (o == h == l_ == c) and v != 0:
+            k += 1
+    return k
+
+
+def is_thin(bars: list[dict]) -> bool:
+    got = traded_sessions(bars)
+    return got is not None and got < THIN_TRADED
+
+
 def price_facts(bars: list[dict], region: str | None = None, now: datetime | None = None) -> dict:
     """The last close, its date and the range over the last 365 days of daily candles. With `region`, only closed
     sessions count (see closed_bars), so the price is the close of the day it's dated."""
@@ -1016,7 +1040,7 @@ def price_facts(bars: list[dict], region: str | None = None, now: datetime | Non
     low, high = year_low_high(bars)
     out = {"price": _num(bars[-1].get("c")), "price_at": str(bars[-1].get("t") or "")[:10], "price_basis": "close",
            "high52": high, "low52": low, "price_official": bool(bars[-1].get("official")),
-           "price_flat": flat_sessions(bars)}
+           "price_flat": flat_sessions(bars), **({"thin_trading": True} if is_thin(bars) else {})}
     # a share listed within the year: its range is since its first day of trading, and the page says so (RC1-007: ZETWERK's
     # "1-year range" two days after listing)
     try:
@@ -1063,7 +1087,7 @@ def with_new_close(f: dict, bars: list[dict], analyse=None) -> dict:
     same_day_close = not is_close(f) and str(new.get("price_at") or "") == str(f.get("price_at") or "")
     if not new_p or new_p <= 0 or not (newer or same_day_close):
         return f
-    out = {**f, **{k: new[k] for k in ("price", "price_at", "price_basis", "high52", "low52", "price_official", "price_flat") if new.get(k) is not None}}
+    out = {**f, **{k: new[k] for k in ("price", "price_at", "price_basis", "high52", "low52", "price_official", "price_flat", "thin_trading") if new.get(k) is not None}}
     if old_p and old_p > 0 and can_reprice(old_p, new_p, f.get("region") or "IN", f.get("symbol"), f.get("price_at")):
         k = new_p / old_p
         for key in ("market_cap", "pe"):
@@ -1797,6 +1821,7 @@ def facts(region: str, symbol: str, p: dict, nums: dict, snap: dict, trend: dict
            {"report_currency": p["currency"]} if p.get("currency") and p.get("currency") not in ("USD", "INR") else {}),
         "price": prices.get("price"), "price_at": prices.get("price_at"),
         "price_basis": prices.get("price_basis"), **({"price_flat": prices["price_flat"]} if prices.get("price_flat") else {}),
+        **({"thin_trading": True} if prices.get("thin_trading") else {}),
         "high52": prices.get("high52") or snap.get("high52"), "low52": prices.get("low52") or snap.get("low52"),
         **({"range_whole": True} if whole_range else {}),
         **({"range_since": prices["range_since"]} if prices.get("range_since") else {}),
