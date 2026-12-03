@@ -737,6 +737,15 @@ def placed(region: str, theme: str, m: dict, out: dict, ask=None) -> dict:
     from .. import computed
     key = ["place", region, theme.lower(), int(float(m.get("generated_at") or 0)), theme_base.RULES]
     kept, version = kept_placement(region, theme, m)
+    # deck119 (LIVE20A-011): the stored must-consider lists' companies (and, on this background run, those with a quarter of revenue in
+    # the theme's segment) missing from the map are added as candidates, so this run reads and checks them like any other
+    try:
+        from . import must_consider
+        wd = theme_data.name_words(out, theme) if ask is not None else set()
+        pool = must_consider.stored_pool(region, [r_.get("symbol") for r_ in _routes().index_rows(region) or [] if isinstance(r_, dict)]) if ask is not None else None
+        out = must_consider.with_must(region, theme, out, wd, pool)
+    except Exception as e:
+        print("theme: must-consider not added:", type(e).__name__, str(e)[:100])
     names = {c["ticker"]: c.get("name") for v in out.get("value_chain") or [] for c in v.get("companies") or []}
     if ask is not None:                       # the background check, about to ask the AI: the companies it places carry their own words
         describe_unplaced(region, out, names, kept)
@@ -2280,7 +2289,10 @@ def dive_of(r: str, theme: str, m: dict, refresh: bool = False, by: str | None =
                         region=r, by=by, meta={"q": m.get("_library") or theme_library.normalise(theme, r), "rules": theme_base.RULES,
                                                "dups": dups, **({"pub": pub} if pub else {}),
                                                **({"flagged": [{k: x.get(k) for k in ("symbol", "name", "layer", "why")} for x in (hit.get("off_layer") or [])[:20]]}
-                                                  if hit.get("off_layer") else {})}) is None:
+                                                  if hit.get("off_layer") else {}),
+                                               # deck119 (LIVE20A-011): the must-consider companies the map lacks, for Admin → Library
+                                               **({"missing": [{k: x.get(k) for k in ("symbol", "name", "source", "why")} for x in (hit.get("must_missing") or [])[:20]]}
+                                                  if hit.get("must_missing") else {})}) is None:
             keep_unkept(key, value)          # e80: not kept (the store refused it): served from here, never the older dive, until it is
         else:
             _UNKEPT.pop(json.dumps(key, default=str), None)

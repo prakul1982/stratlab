@@ -109,6 +109,31 @@ def flagged_placements(region: str = "") -> list[dict]:
     return out[:200]
 
 
+def missing_must_consider(region: str = "") -> list[dict]:
+    """deck119 (LIVE20A-011): the must-consider companies (stored index/ETF lists, a quarter of revenue in the theme's segment) that a theme's
+    newest kept dive does not hold in its map: one row per company and theme, from the dive's small `missing` list (no dive is opened). The
+    deck pipeline adds each as a candidate on the theme's next run (must_consider.with_must), so a row leaves this list once it has been read."""
+    from .intel import theme_library
+    ents = computed.index(theme_library.DIVE).get("entries") or {}
+    newest: dict[tuple, dict] = {}
+    for e in (x for x in ents.values() if isinstance(x, dict)):
+        m = e.get("meta") or {}
+        if not m.get("missing") or (region and e.get("region") != region):
+            continue
+        k = (e.get("region"), m.get("q"))
+        if k not in newest or float(e.get("at") or 0) > float(newest[k].get("at") or 0):
+            newest[k] = e
+    themes = {(t.get("region"), (t.get("meta") or {}).get("q")): t for t in computed.entries(theme_library.KIND, "", region)}
+    out = []
+    for (reg, q), e in newest.items():
+        t = themes.get((reg, q))
+        for x in e["meta"]["missing"]:
+            out.append({"theme": e.get("label") or q, "region": reg, "theme_id": (t or {}).get("id"), "symbol": x.get("symbol"), "name": x.get("name"),
+                        "source": x.get("source"), "why": x.get("why")})
+    out.sort(key=lambda r: (str(r["theme"]).lower(), str(r["symbol"])))
+    return out[:200]
+
+
 DECKS_SHOWN = 60                 # the newest kept theme decks listed with their publication check
 
 
@@ -147,7 +172,7 @@ def library_view(q: str = "", region: str = "", _=Depends(admin.admin_profile)):
     stored = [{"prefix": p, "label": label, **_prefix_stats(p)} for p, label in STORED]
     reg = region if region in ("IN", "US") else ""
     decks = computed.entries("deck:theme", q[:80], reg, limit=100_000)
-    return {"stores": computed.stats(), "themes": _themes(q[:80], reg), "flagged": flagged_placements(reg), "decks": _decks(q[:80], reg), "stored": stored,
+    return {"stores": computed.stats(), "themes": _themes(q[:80], reg), "flagged": flagged_placements(reg), "missing": missing_must_consider(reg), "decks": _decks(q[:80], reg), "stored": stored,
             "saved": saved_counts(),
             # admin90: the list shows the newest DECKS_SHOWN; how many match in all, and how many of every kept deck nobody gets any more
             "decks_total": len(decks), "decks_old": len(old_decks())}
