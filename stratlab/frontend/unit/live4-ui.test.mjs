@@ -188,7 +188,7 @@ test("LIVE4-011: sector rotation says once that an index has no stocks list, and
 });
 
 test("LIVE4-012: a page's (i) ends its lede when there is no as-of badge, never in front of its buttons; Net worth has one Add an entry", () => {
-  assert.match(read("src/components/kit/PageHeader.tsx"), /const inline = !!info && !!lede && !when && !asOfPending;/);
+  assert.match(read("src/components/kit/PageHeader.tsx"), /const inline = !!info && !!lede && !when && !actions;/); // (changed on purpose, site115 LIVE20B-013: the (i) ends the lede also while the date is pending)
   const nw = read("src/pages/money/NetWorthPage.tsx");
   assert.match(nw, /<EmptyState title="Nothing added yet">/);
   // (changed on purpose, site85 LIVE21B-008: a second, disabled copy holds the button's place while the entries are read, never beside the first)

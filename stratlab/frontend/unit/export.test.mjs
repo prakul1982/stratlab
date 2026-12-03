@@ -92,8 +92,12 @@ test("themes: Slides (PDF), Slides (PowerPoint) and the companies' CSV, the deck
   // R21: the file comes through deckWhenReady (the server answers "preparing" while the theme's AI map is written)
   // r60b (LIVE9A-005, updated on purpose): a US theme's file is named by New York's day
   assert.match(d, /download\(blob, deckFileName\(`\$\{theme\} theme \(\$\{REGION_NAME\[region\]\}\)`, format, new Date\(\), region === "US" \? "America\/New_York" : undefined\)\)/);
-  assert.match(d, />\{making === "pdf" \? "Making the PDF…" : "Slides \(PDF\)"\}</);
-  assert.match(d, />\{making === "pptx" \? "Making the deck…" : "Slides \(PowerPoint\)"\}</);
+  // (changed on purpose, site115 LIVE20B-014: the one DeckButton holds the labels)
+  assert.match(d, /<DeckButton format="pdf"/);
+  assert.match(d, /<DeckButton format="pptx"/);
+  const btn = read("src/components/DeckButton.tsx");
+  assert.match(btn, /"Making the PDF…" : "Making the deck…"/);
+  assert.match(btn, /"Slides \(PDF\)" : "Slides \(PowerPoint\)"/);
   assert.match(read("src/pages/ThemesPage.tsx"), /<ThemeDownloads r=\{r\} dive=\{dive\} region=\{region\} theme=\{q\} \/>/);
   assert.match(read("src/lib/theme.ts"), /deck: \(r: Region, theme: string, format: "pptx" \| "pdf"\) => api<Response>\(`\/research\/theme-dive\/deck\?/);
 });

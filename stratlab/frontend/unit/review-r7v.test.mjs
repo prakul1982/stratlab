@@ -52,7 +52,7 @@ test("an unknown library address is a real 404 with a noindex head, the known on
   for (const [id] of seo.LIBRARY_SEEDS) assert.ok(files[`library/${id}/index.html`], id);
   assert.ok(files["library/index.html"]);
   assert.match(files["404.html"], /<meta name="robots" content="noindex, follow">/);
-  assert.match(files["404.html"], /<h1>Page not found<\/h1>/);
+  assert.match(files["404.html"], /<h1 class="page-title">Page not found<\/h1>/);
 });
 
 test("the library and policy pages have their own h1 and words in the raw HTML, and one h1 each (R7V-008)", () => {
