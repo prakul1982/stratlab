@@ -148,6 +148,9 @@ test.describe("P1: try one idea without an account", () => {
     await expect(res.locator(".gt-stats .k-delta").first()).toHaveText(/^[▲▼] [+−]\d/);
     await expect(res.getByRole("button", { name: "Sign up free with Google" })).toBeVisible();
     await expect(res).toContainText("Real test, not saved");
+    // bt114 (026): the guest try says what buy and hold is here (same capital in use, the checks' yardstick, dividends) as the account's page does
+    await expect(res.getByTestId("guest-hold-note")).toContainText(/Buy and hold (includes the dividends|is from prices alone)/);
+    await expect(res.getByTestId("guest-hold-note")).toContainText("same average capital in use");
   });
 
   test("/new for a visitor: the sign-in, and one idea to try right there, with the stock a company page named picked", async ({ page }) => {

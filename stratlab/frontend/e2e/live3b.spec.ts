@@ -131,7 +131,8 @@ test("a result page says its result once: headline, one table of figures, the ex
   const nb = await post("/notebooks", { name: "LIVE3 verdict", question: "Does the cross work?", strategy: EMA, instrument: "CRYPTO:BTC-USD" });
   await post(`/notebooks/${nb.id}/experiments`, { days: 1500 });
   const shared = await post(`/notebooks/${nb.id}/experiments/1/share`, {});
-  for (const [path, rows] of [["/library/seed-supertrend-us", 5], [`/verdict/${shared.token}`, 4]] as const) {
+  // (changed on purpose, rel106 merging lane-bt114: a verdict whose run has an exposure-matched buy and hold shows it as a row, "Buy and hold, same capital in use"
+  for (const [path, rows] of [["/library/seed-supertrend-us", 5], [`/verdict/${shared.token}`, 5]] as const) {
     for (const w of [390, 1440]) {
       await page.unrouteAll({ behavior: "ignoreErrors" });
       await open(page, path, null, w);

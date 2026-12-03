@@ -202,7 +202,7 @@ def test_currency_derivatives_tax_note_and_stt_added_back():
          "exit": 1100.0, "pnl": 9000.0}
     stt = 0.001 * 100 * (1000 + 1100)
     tax = C.tax_estimate("in_eq", [t])
-    assert tax["amount"] == pytest.approx((9000 + stt) * 0.20)
+    assert tax["amount"] == pytest.approx((9000 + stt) * 0.15)  # (changed on purpose, bt114 025: sales before 23 Jul 2024 pay 15%, as the Tax report does)
     assert "estimate" in tax["note"].lower() and "STT" in tax["note"]
 
 

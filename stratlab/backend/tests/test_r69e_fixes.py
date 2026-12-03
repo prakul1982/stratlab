@@ -103,7 +103,8 @@ def test_the_themes_own_product_named_as_what_a_company_makes():
 
 
 CEMENT_OUT = ("BURNPUR", "KEIL", "BIGBLOC")
-CEMENT_KEEP = ("SCANPRO", "KEERTHI", "PANCM", "SKCIL", "SRICC", "VAICC")
+# changed on purpose, rel106 merging deck105 (LIVE20A-029): Scan Projects' words are past tense only ("was previously engaged in"), so it is no member: in "Other"
+CEMENT_KEEP = ("KEERTHI", "PANCM", "SKCIL", "SRICC", "VAICC")
 
 
 def _to_other(d):
@@ -135,6 +136,7 @@ def test_non_cement_and_non_operating_makers_are_out_of_the_cement_producers_on_
     assert "no business now" in _where(out, "BURNPUR")[1]["refit"]["why"]
     assert "Pressure Pipes" in _where(out, "KEIL")[1]["refit"]["why"]
     assert "AAC Blocks" in _where(out, "BIGBLOC")[1]["refit"]["why"]
+    assert _where(out, "SCANPRO")[0] == "Other cement companies"
     for s in CEMENT_KEEP:
         lay, _ = _where(out, s)
         assert lay and "producers" in lay, (s, lay)
@@ -275,7 +277,7 @@ def test_a_us_listed_company_based_abroad_is_shown_beside_the_core_and_counted_i
     adj = {a["symbol"]: a for a in v.get("adjacent") or []}
     assert "SEC0" in adj and adj["SEC0"]["kind"] == D.FOREIGN_KIND and "20-F" in adj["SEC0"]["text"], adj
     assert "SEC1" not in adj
-    assert v.get("population_rule") == D.POPULATION == 2
+    assert v.get("population_rule") == D.POPULATION == 3     # changed on purpose, rel106 merging deck105 (POPULATION 2 → 3)
 
 
 # ---------- LIVE13B-009 / next-engine: the deck's own sentences ----------

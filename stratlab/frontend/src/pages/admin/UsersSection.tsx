@@ -248,6 +248,7 @@ export function UsersSection() {
     { key: "ai", header: `AI builds (${mon})`, cardLabel: `AI builds (${mon})`, numeric: true, cell: (u) => u.ai_builds },
     ...(more.on ? [
       { key: "inv", header: "Invited", info: "Accounts that signed up through this user's invite link", numeric: true, cell: (u: UserRow) => u.referrals ?? 0 },
+      { key: "fam", header: "Family members", info: "How many family members this account keeps (a number only: Admin never sees their names or PANs)", numeric: true, cell: (u: UserRow) => u.family_members ?? 0 },
       { key: "free", header: "Free months", info: "Free months of Basic this user earned from invites", numeric: true, cell: (u: UserRow) => u.free_months ?? 0 },
     ] : []),
     { key: "do", header: <span className="sr-only">Actions</span>, action: true, cell: (u) => (

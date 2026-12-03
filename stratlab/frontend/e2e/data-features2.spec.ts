@@ -149,10 +149,17 @@ async function showAllCards(page: import("@playwright/test").Page) {
 // TABLES EVERYWHERE (owner, 4 Nov: "make tables?"): the library is one table, a row a strategy (a compact card on a phone)
 const libRows = (page: import("@playwright/test").Page) => page.getByRole("table", { name: "Strategies" }).locator("tbody tr:not(.k-detail-row)");
 
+// (changed on purpose, rel106 merging lane-site115 LIVE20B-009: on a phone the library's Whose, Verdict, Sort and Market choices are in the "Filters" sheet: `sheeted` opens it, runs the step, and closes it with "Show results")
+async function sheeted(page: import("@playwright/test").Page, phone: boolean, step: () => Promise<void>) {
+  if (phone) { await page.getByTestId("filters-button").click(); await expect(page.getByTestId("filters-sheet")).toBeVisible(); }
+  await step();
+  if (phone) await page.getByRole("button", { name: "Show results" }).click();
+}
+
 test("strategy library: StratLab's own strategies, each with the verdict it earned", async ({ page }, info) => {
   const phone = info.project.name === "phone";
   const errors = await open(page, "/library", "Strategy library", phone ? 292 : 289);
-  await page.getByRole("radio", { name: "StratLab's own" }).click();
+  await sheeted(page, phone, async () => { await page.getByRole("radio", { name: "StratLab's own" }).click(); });
   const cards = libRows(page);
   await expect(cards.first()).toBeVisible({ timeout: 20_000 });
   await showAllCards(page);
@@ -174,13 +181,15 @@ test("strategy library: StratLab's own strategies, each with the verdict it earn
   await sane(page, errors);
   // R15 (owner: "in everyone don't show stratlab ones"): Everyone's is what people published, none of StratLab's own.
   // R16 changed this on purpose (owner, 7 Nov: "remove the all option"): two choices, StratLab's own first and picked when the page opens
-  await page.getByRole("radio", { name: "Everyone's" }).click();
+  await sheeted(page, phone, async () => {
+    await page.getByRole("radio", { name: "Everyone's" }).click();
+    const whose = page.getByRole("radiogroup", { name: "Whose" });
+    await expect(whose.getByRole("radio")).toHaveText(["StratLab's own", "Everyone's"]);
+    await expect(whose.getByRole("radio", { name: "All" })).toHaveCount(0);
+  });
   await expect(page.getByText("By StratLab", { exact: true })).toHaveCount(0, { timeout: 20_000 });
-  const whose = page.getByRole("radiogroup", { name: "Whose" });
-  await expect(whose.getByRole("radio")).toHaveText(["StratLab's own", "Everyone's"]);
-  await expect(whose.getByRole("radio", { name: "All" })).toHaveCount(0);
   await page.reload();
-  await expect(page.getByRole("radio", { name: "StratLab's own" })).toBeChecked({ timeout: 30_000 });
+  await sheeted(page, phone, async () => { await expect(page.getByRole("radio", { name: "StratLab's own" })).toBeChecked({ timeout: 30_000 }); });
   await expect(cards.first()).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText("By StratLab", { exact: true }).first()).toBeVisible();
 });
@@ -188,19 +197,21 @@ test("strategy library: StratLab's own strategies, each with the verdict it earn
 test("strategy library: one table, the same facts once, sortable columns, and a market filter with samples for every market (MO-5)", async ({ page }, info) => {
   const phone = info.project.name === "phone";
   const errors = await open(page, "/library", "Strategy library", phone ? 296 : 295);
-  await page.getByRole("radio", { name: "StratLab's own" }).click();
+  await sheeted(page, phone, async () => { await page.getByRole("radio", { name: "StratLab's own" }).click(); });
   const cards = libRows(page);
   await expect(cards.first()).toBeVisible({ timeout: 20_000 });
   // the market filter lists only markets that have samples, each with its count, and every market the backtester reads has some
   const filter = page.getByRole("group", { name: "Market" });
-  await expect(filter.getByRole("button", { name: "All markets" })).toHaveAttribute("aria-pressed", "true");
-  for (const m of ["India", "United States", "United Kingdom", "Europe", "Japan", "Crypto", "Forex", "Indian commodities", "Indian currency futures", "Global commodities"])
-    await expect(filter.getByRole("button", { name: new RegExp(`^${m} · \\d+$`) }), m).toBeVisible();
   await showAllCards(page);
   const all = await cards.count();
-  await filter.getByRole("button", { name: /^Japan · / }).click();
+  await sheeted(page, phone, async () => {
+    await expect(filter.getByRole("button", { name: "All markets" })).toHaveAttribute("aria-pressed", "true");
+    for (const m of ["India", "United States", "United Kingdom", "Europe", "Japan", "Crypto", "Forex", "Indian commodities", "Indian currency futures", "Global commodities"])
+      await expect(filter.getByRole("button", { name: new RegExp(`^${m} · \\d+$`) }), m).toBeVisible();
+    await filter.getByRole("button", { name: /^Japan · / }).click();
+    await expect(filter.getByRole("button", { name: /^Japan · / })).toHaveAttribute("aria-pressed", "true");
+  });
   await expect.poll(async () => cards.count(), { timeout: 20_000 }).toBeLessThan(all);
-  await expect(filter.getByRole("button", { name: /^Japan · / })).toHaveAttribute("aria-pressed", "true");
   for (const t of await cards.locator('td[data-label="Market"]').allTextContents()) expect(t).toMatch(/^Japan · .* candles/);
   // the columns, each figure once; the gap to buy and hold in points, once
   const table = page.getByRole("table", { name: "Strategies" });

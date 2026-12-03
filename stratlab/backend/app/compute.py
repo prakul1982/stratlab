@@ -88,6 +88,8 @@ def release_idle(now: float | None = None) -> bool:
 def run(strategy, data: dict) -> dict:
     """research.run(strategy, data), in a worker process when there are any."""
     from . import research
+    if "dividends" not in data:               # read here, where the stored rows are, and sent with the data (bt114)
+        data = {**data, "dividends": research.stored_dividends(data.get("inst"))}
     if processes() == 0:
         return research.run(strategy, data)
     with _lock:

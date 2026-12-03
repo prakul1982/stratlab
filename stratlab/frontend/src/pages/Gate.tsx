@@ -6,7 +6,7 @@ import { PageHeader } from "../components/kit/PageHeader";
 import { Google } from "../components/IconsLite";
 import { PublicFrame } from "../components/PublicFrame";
 import { publicGet, type ApiError } from "../lib/http";
-import { describePath } from "../lib/deepLinks";
+import { describePath } from "../lib/describePath";
 import { emailSignInOn, signIn, signInEnded, signInUnfinished } from "../lib/signin";
 import { UNFINISHED_SIGNIN } from "../lib/signinError";
 import { hasSavedSession } from "../lib/entry";

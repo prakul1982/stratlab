@@ -7,6 +7,7 @@ from datetime import date, datetime
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query, Request
+from . import family
 from pydantic import BaseModel, Field
 
 from . import corp_actions, holdings, holdings_file, instrument_kinds, tax_due, tax_lots, tax_total
@@ -144,7 +145,7 @@ def import_from_tax_file(profile, data: bytes, filename: str) -> int:
 
 
 @router.get("/dividends")
-def dividends(profile=Depends(current_profile)):
+def dividends(profile=Depends(family.person_profile)):
     """Dividend income per financial year (from the user's files, or estimated from their holdings), the TDS expected,
     US dividends with the US tax withheld, and whether each year goes into the total tax estimate."""
     return _m().ok(dividend_view(profile))
@@ -153,7 +154,7 @@ def dividends(profile=Depends(current_profile)):
 @router.post("/dividends/import", openapi_extra={"requestBody": {"content": {
     "application/json": {"schema": DividendUploadReq.model_json_schema()},
     "application/octet-stream": {"schema": {"type": "string", "format": "binary"}}}}})
-async def dividends_import(request: Request, filename: str = Query("", max_length=200), profile=Depends(current_profile)):
+async def dividends_import(request: Request, filename: str = Query("", max_length=200), profile=Depends(family.person_profile)):
     """A dividend file: a CSV or Excel file of the user's dividends, or their broker's tax P&L with a dividend sheet.
     The file is the request body (the name in the query), or base64 in JSON ({filename, data})."""
     from fastapi.concurrency import run_in_threadpool
@@ -187,7 +188,7 @@ def _import(profile, data: bytes, filename: str):
 
 
 @router.put("/dividends/include")
-def dividends_include(req: IncludeReq, profile=Depends(current_profile)):
+def dividends_include(req: IncludeReq, profile=Depends(family.person_profile)):
     """Include a year's dividends in the total tax estimate, or leave them out."""
     M = _m()
     M.throttle(profile, "tax_edit", 120, 3600, "That's a lot of changes in an hour. Try again a little later.")
@@ -196,7 +197,7 @@ def dividends_include(req: IncludeReq, profile=Depends(current_profile)):
 
 
 @router.delete("/dividends")
-def dividends_delete(profile=Depends(current_profile)):
+def dividends_delete(profile=Depends(family.person_profile)):
     """Delete the uploaded dividends and the include choices (the estimate from holdings is worked out, not stored)."""
     divs.delete(profile["id"])
     return {"deleted": True}
@@ -417,14 +418,14 @@ def payable_for_report(profile, i: dict) -> dict | None:
 
 
 @router.get("/advance-tax")
-def advance_tax(fy: int | None = Query(None, ge=2020, le=2100), profile=Depends(current_profile)):
+def advance_tax(fy: int | None = Query(None, ge=2020, le=2100), profile=Depends(family.person_profile)):
     """The year's advance tax instalments: the due dates, and (Pro) the cumulative amounts due by each from the total
     tax estimate, less the TDS and advance tax entered, with section 234C and 234B interest."""
     return _m().ok(advance_view(profile, fy))
 
 
 @router.put("/advance-tax")
-def advance_tax_save(req: AdvanceReq, profile=Depends(current_profile)):
+def advance_tax_save(req: AdvanceReq, profile=Depends(family.person_profile)):
     """Save the year's TDS and the advance tax paid (date and amount of each payment)."""
     M = _m()
     M.need(profile, "tax_tools", "Advance tax amounts")
@@ -436,7 +437,7 @@ def advance_tax_save(req: AdvanceReq, profile=Depends(current_profile)):
 
 
 @router.put("/advance-tax/reminders")
-def advance_tax_reminders(req: RemindReq, profile=Depends(current_profile)):
+def advance_tax_reminders(req: RemindReq, profile=Depends(family.owner_profile)):
     """Turn the reminders 7 days and 1 day before each due date on or off (email to a confirmed address, and phone
     notifications where set up). Dates only; no amounts are sent."""
     M = _m()
@@ -449,7 +450,7 @@ def advance_tax_reminders(req: RemindReq, profile=Depends(current_profile)):
 
 # ---------- the long-term exemption ----------
 @router.get("/ltcg")
-def long_term(profile=Depends(current_profile)):
+def long_term(profile=Depends(family.person_profile)):
     """This year's long-term exemption used and left, and (Pro) each open long-term lot's gain at today's price, the
     lots turning long-term in the next 30, 60 or 90 days, and the open lots below cost."""
     M = _m()

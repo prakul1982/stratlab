@@ -20,7 +20,7 @@ def _at(end: str, v: float, filed: str = "2026-02-20") -> dict:
 INSURANCE_P11 = """INSURANCE · THE VALUE CHAIN
 
 
-Smaller layers
+Layers of two companies or fewer
 2 layers of 2 member companies or fewer, 2 companies: the company, what it does and its key figures, one row each
 
 

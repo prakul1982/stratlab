@@ -14,6 +14,7 @@ PLANS = {
         "holdings": 30,               # stocks in My Holdings
         "stock_alerts": 3,            # active price and indicator alerts on stocks
         "screens": 1,                 # saved stock screens (running a screen has no limit on any plan)
+        "formula_screens": 1,         # feat108: saved formula screens (running a formula has no limit; the daily messages are Basic's formula_alerts)
         "deepdives_per_month": 1,     # companies opened in the deep dive (each counted once a month)
         # price102 (owner, 28 Nov: "all ok to do", GTM P2): one THEME deck a month, PDF only, every page marked "Made with StratLab ·
         # stratlab.studio" with the theme's public link (DECK_RULES); a company's deck, PowerPoint and the workbook stay on Basic
@@ -25,6 +26,7 @@ PLANS = {
         "networth_items": 5,          # typed-in entries in Net worth (assets, loans and policies)
         "mf_schemes": 5,              # mutual fund schemes kept (Money: mutual funds)
         "journal_trades": 50,         # closed trades the trade journal keeps and counts (Trade: journal)
+        "family_members": 0,          # family members whose holdings, funds, net worth and tax are kept beside your own (Settings: Family; feat111)
         "watchlists": 1,              # Market Watch lists (the Research watchlist is the first): None is no limit
         "watchlist_symbols": 20,      # symbols in one Market Watch list
         "chart_saves": 3,             # charts whose drawings and indicators are kept on the account
@@ -42,6 +44,7 @@ PLANS = {
         "holdings": 100,
         "stock_alerts": 25,
         "screens": 10,
+        "formula_screens": 10,
         "deepdives_per_month": 15,
         "decks_per_month": 5,
         "share_links_per_month": 30,
@@ -51,6 +54,7 @@ PLANS = {
         "networth_items": None,
         "mf_schemes": None,       # unlimited
         "journal_trades": None,
+        "family_members": 1,
         "watchlists": 10,
         "watchlist_symbols": 100,
         "chart_saves": None,
@@ -70,7 +74,8 @@ PLANS = {
                      "tax_export",
                      "theme_changes", "theme_workbook",
                      "supply",
-                     "watchlist_import"},
+                     "watchlist_import",
+                     "formula_alerts"},
     },
     "pro": {
         "name": "Pro", "price": 1999, "price_year": 19999,
@@ -82,6 +87,7 @@ PLANS = {
         "holdings": 300,
         "stock_alerts": 100,
         "screens": 25,
+        "formula_screens": None,      # unlimited (formula_screen.MAX_SAVED_ANY keeps one person's row small)
         "deepdives_per_month": None,  # unlimited (and no daily cap on fresh AI reads: ai_reads_per_day)
         "decks_per_month": None,
         "share_links_per_month": None,  # unlimited
@@ -91,6 +97,7 @@ PLANS = {
         "networth_items": None,
         "mf_schemes": None,
         "journal_trades": None,
+        "family_members": 4,
         "watchlists": None,
         "watchlist_symbols": None,
         "chart_saves": None,
@@ -112,7 +119,8 @@ PLANS = {
                      "tax_export",
                      "theme_changes", "theme_workbook",
                      "supply", "supply_pro",
-                     "watchlist_import"},
+                     "watchlist_import",
+                     "formula_alerts"},
     },
 }
 # indicators: every indicator beyond price, SMA, EMA and RSI; fno: Indian futures and options;
@@ -158,7 +166,10 @@ FEATURES = ("indicators", "fno", "group_live", "options", "options_signal", "fas
             "tax_export",
             "theme_changes", "theme_workbook",
             "supply", "supply_pro",
-            "watchlist_import")
+            "watchlist_import",
+            "formula_alerts")
+# formula_alerts (feat108): a saved formula screen's daily message after the close with the companies that newly match it, and a formula
+# screen's results as a CSV (writing and running a formula, the ready-made scans and saving formula_screens of them are for everyone)
 # doc_search: search inside filings and call transcripts with every hit and every filter (sector, a stored theme's companies, kind
 # of document, dates), over the last year (Free: the first DOC_SEARCH["free"]["hits"] hits of a search, filtered by company only;
 # visitors: nothing, it needs sign-in); doc_search_all: every year stored (a company's documents across all its years, from its
@@ -439,7 +450,7 @@ def plan_info(plan: str, profile: dict | None = None) -> dict:
     rules = deck_rules(who)
     out = {**info, "group_size": group_size(who), "holdings": holdings_limit(plan), "stock_alerts": stock_alerts(who),
            "screens": screens(who), "deepdives_per_month": deepdives(who), "decks_per_month": decks(who), "themes_per_month": themes(who),
-           "networth_items": networth_items(plan), "mf_schemes": mf_limit(plan), "journal_trades": journal_limit(plan), "indicators": has_indicators(plan), "fno": has_fno(plan),
+           "networth_items": networth_items(plan), "mf_schemes": mf_limit(plan), "journal_trades": journal_limit(plan), "family_members": PLANS[plan]["family_members"], "indicators": has_indicators(plan), "fno": has_fno(plan),
            "ai_reads_per_day": ai_reads_per_day(who), "search_ai_per_day": search_ai_per_day(who),
            "features": {f: allows(plan, f) or (isinstance(who, dict) and allows_for(who, f)) for f in FEATURES},
            # price102: the decks this account makes (Free: a theme's PDF, marked)
@@ -660,7 +671,7 @@ def access_plan(profile: dict) -> str:
 
 LIMIT_KEYS = ("backtests_per_month", "ai_builds_per_month", "live_limit", "group_size", "deepdives_per_month", "decks_per_month",
               "themes_per_month", "stock_alerts", "screens", "holdings", "networth_items", "mf_schemes", "journal_trades",
-              "ai_reads_per_day", "search_ai_per_day")
+              "family_members", "ai_reads_per_day", "search_ai_per_day")
 
 
 def offer_state(now: datetime | None = None, promo: bool = True) -> dict:

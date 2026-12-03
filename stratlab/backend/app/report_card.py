@@ -15,6 +15,7 @@ from .deepdive import RULES, customer_problems, readable, unread
 from .docs import quote_found, ranked_windows
 from .kite_service import ist_date
 
+PRESENTATIONS = 3              # results presentations read as well as the calls
 MAX_CALLS = 6                  # earnings calls read, spread over the last two years (the default)
 YEARS = (1, 5)                 # how far back a read may go, in years
 
@@ -259,11 +260,23 @@ def _month_end(y: int, m: int) -> date:
     return date(y, m, cal.monthrange(y, m)[1])
 
 
+def quarter_after(d: date, fye: int = 3, step: int = 0) -> dict:
+    """The fiscal quarter `d` falls in (step 0), or the one `step` quarters later, as a period."""
+    fy = fy_of(d, fye)
+    months_into = (d.month - fye - 1) % 12            # 0 for the first month of the fiscal year
+    q = months_into // 3 + step
+    return {"kind": "Q", "fy": fy + q // 4, "q": q % 4 + 1}
+
+
 def parse_period(text: str | None, said: date | None = None, fye: int = 3) -> dict | None:
     """'FY26', 'FY2025-26', 'Q2 FY26', '2QFY26', 'Q2FY2026' → {"kind": "FY"|"Q", "fy": 2026, "q": 2}. With the call date,
     'this year' / 'current fiscal' / 'next year' are resolved too."""
     raw = str(text or "").lower()
     if said is not None:
+        if re.search(r"\b(?:next|coming|following) (?:fiscal |financial )?quarter\b", raw):
+            return quarter_after(said, fye, 1)
+        if re.search(r"\b(?:this|current) (?:fiscal |financial )?quarter\b", raw):
+            return quarter_after(said, fye, 0)
         if re.search(r"\bnext (?:financial |fiscal )?year\b|\bnext fiscal\b", raw):
             return {"kind": "FY", "fy": fy_of(said, fye) + 1}
         if re.search(r"\b(?:this|current) (?:financial |fiscal )?year\b|\b(?:this|current) fiscal\b", raw):
@@ -346,6 +359,84 @@ def clean(d: dict, labels: dict, texts: dict | None = None, fye: int = 3, voice:
     return out
 
 
+# ---------- numeric guidance read from the words themselves (no AI): a release's or call's outlook sentence ----------
+_METRIC_WORDS = [("net_margin", re.compile(r"\b(?:net|pat) margins?\b", re.I)), ("gross_margin", re.compile(r"\bgross margins?\b", re.I)),
+                 ("margin", re.compile(r"\b(?:ebitda|operating|ebit) margins?\b|\bmargins?\b", re.I)),
+                 ("revenue_growth", re.compile(r"\b(?:revenue|sales|top ?line|turnover)\b[^.%]{0,40}\b(?:growth|grow|grew|increase)\b|\b(?:growth|grow)\b[^.%]{0,30}\b(?:revenue|sales|top ?line)\b", re.I)),
+                 ("ebitda_growth", re.compile(r"\bebitda\b[^.%]{0,40}\b(?:growth|grow|increase)\b", re.I)),
+                 ("profit_growth", re.compile(r"\b(?:profit|pat|earnings|net income)\b[^.%]{0,40}\b(?:growth|grow|increase)\b", re.I)),
+                 ("roe", _ROE_WORDS)]
+_PCT_RANGE = re.compile(r"(?<![\d.])(\d{1,3}(?:\.\d+)?)\s*(?:%|per ?cent)?\s*(?:-|–|—|to|and)\s*(\d{1,3}(?:\.\d+)?)\s*(?:%|per ?cent)|(?<![\d.])(\d{1,3}(?:\.\d+)?)\s*(?:%|per ?cent)", re.I)
+_PM = re.compile(r"\$\s?(\d[\d,]*(?:\.\d+)?)\s*(billion|million|bn|mn)\b[^.]{0,40}?(?:plus or minus|\+/-|±)\s*(\d+(?:\.\d+)?)\s*%", re.I)
+_CAPEX = re.compile(r"\bcapex\b|capital expenditures?|capital spending", re.I)
+_AMOUNT = re.compile(r"(?:rs\.?|inr|₹|\$)\s?(\d[\d,]*(?:\.\d+)?)\s*(crore|cr|billion|million|bn|mn)\b", re.I)
+_QWORD = {"first": 1, "second": 2, "third": 3, "fourth": 4}
+_SENTENCE = re.compile(r"(?<=[.!?])\s+(?=[A-Z₹$\"'(])")
+_FY_SAID = re.compile(r"\bfiscal(?: year)?\s*'?(20\d\d|\d\d)\b|\bFY\s?'?(20\d\d|\d\d)\b", re.I)
+_Q_SAID = re.compile(r"\b(first|second|third|fourth) quarter(?: of)?(?: (?:fiscal|the fiscal year|FY))?\s*'?(20\d\d|\d\d)?", re.I)
+_NO_FIGURES = re.compile(r"\b(?:no|not)\b[^.]{0,30}\bguidance\b|\bdoes not (?:provide|give)\b|\bnot (?:provide|giving|give)\b", re.I)
+
+
+def sentence_period(text: str, said: date, fye: int = 3) -> dict | None:
+    """The period a sentence names: 'Q2 FY26', 'the second quarter of fiscal 2027', 'fiscal 2026', 'FY26', 'next quarter', 'next year'."""
+    per = parse_period(text, said, fye)
+    if per:
+        return per
+    m = _Q_SAID.search(text)
+    if m:
+        y = m.group(2)
+        fy = _fy(y) if y else None
+        if fy is None:                                 # "the fourth quarter": the next one of that number from the saying
+            fy = fy_of(said, fye)
+            if period_end({"kind": "Q", "fy": fy, "q": _QWORD[m.group(1).lower()]}, fye) <= said:
+                fy += 1
+        return {"kind": "Q", "fy": fy, "q": _QWORD[m.group(1).lower()]}
+    m = _FY_SAID.search(text)
+    if m:
+        fy = _fy(m.group(1) or m.group(2))
+        return {"kind": "FY", "fy": fy} if fy else None
+    return None
+
+
+def outlook_guidance(text: str, said: date, fye: int = 3, us: bool = False) -> list[dict]:
+    """Numeric guidance found in a document's words with no AI: a sentence that looks ahead, names a measure and a figure (a percentage, a
+    range, "$43.0 billion, plus or minus 2%", a capex amount) and a period. Each carries the sentence as its quote, so it is checked like any
+    other target. A document that says it gives no guidance gives none."""
+    out = []
+    for raw in _SENTENCE.split(" ".join((text or "").split())):
+        sent = raw.strip()
+        if not 25 <= len(sent) <= 400 or not _AHEAD.search(sent) or _NO_FIGURES.search(sent):
+            continue
+        if _HISTORY.search(sent) and not _AHEAD.search(sent) or sent.endswith("?"):
+            continue
+        per = sentence_period(sent, said, fye)
+        if not per or period_end(per, fye) <= said:
+            continue
+        base = {"period": period_label(per), "what": sent[:160], "quote": sent[:300]}
+        m = _PM.search(sent)
+        if m:                                           # "revenue is expected to be $43.0 billion, plus or minus 2%"
+            v = float(m.group(1).replace(",", "")) * (1000 if m.group(2).lower() in ("billion", "bn") else 1)
+            pm = float(m.group(3)) / 100
+            metric = "revenue" if _REVENUE_WORDS.search(sent) else "other"
+            out.append({**base, "metric": metric, "low": round(v * (1 - pm), 1), "high": round(v * (1 + pm), 1), "unit": "million"})
+            continue
+        if _CAPEX.search(sent):
+            a = _AMOUNT.search(sent)
+            if a:
+                v = float(a.group(1).replace(",", ""))
+                u = a.group(2).lower()
+                v = v * 1000 if u in ("billion", "bn") else v
+                out.append({**base, "metric": "capex", "low": v, "high": None, "unit": "million" if u in ("billion", "million", "bn", "mn") else "crore"})
+            continue
+        metric = next((k for k, rx in _METRIC_WORDS if rx.search(sent)), None)
+        pm = _PCT_RANGE.search(sent)
+        if not metric or not pm:
+            continue
+        low, high = (float(pm.group(1)), float(pm.group(2))) if pm.group(2) else (float(pm.group(3)), None)
+        out.append({**base, "metric": metric, "low": low, "high": high, "unit": "%"})
+    return out[:12]
+
+
 def pick_calls(docs_list: list[dict], n: int = MAX_CALLS) -> list[dict]:
     """Up to n call transcripts spread over the look-back, so older promises (now checkable) are included."""
     calls = sorted([d for d in docs_list if d["kind"] == "transcript"], key=lambda d: d["at"], reverse=True)
@@ -364,18 +455,27 @@ class NoCalls(Exception):
 PER_CALL = 16000            # characters of each call sent to the AI: the passages richest in guidance
 
 
+def merge_guidance(read: list[dict], own: list[dict]) -> list[dict]:
+    """The AI's targets plus those found in the words, a target both found once (same measure, period and low end)."""
+    have = {(g["metric"], g["period"], g["low"]) for g in read}
+    return read + [g for g in own if (g["metric"], g["period"], g["low"]) not in have]
+
+
 def read_call(symbol: str, name: str, d: dict, text: str, ai) -> list[dict]:
     """One call, one AI request: small enough for the free models to read carefully."""
     labels, texts = {"S1": {"title": d["title"], "at": d["at"], "url": d["url"], "kind": d["kind"]}}, {"S1": text}
     excerpt = ranked_windows(text, GUIDANCE_WORDS, limit=PER_CALL)
+    what = "earnings call transcript"
     head = (f"COMPANY: {name} ({symbol}, NSE)\nCALL DATE: {d['at'][:10]} (that is FY{fy_of(date.fromisoformat(d['at'][:10])) % 100:02d})\n\n"
-            f"[S1] earnings call transcript: {d['title']}\n{excerpt}")
+            f"[S1] {what}: {d['title']}\n{excerpt}")
     raw = complete(GUIDANCE, head, gemini=ai[0], anthropic=ai[1], max_tokens=3000, kind="long")
     try:
         parsed = extract_json(raw)
     except AIError:
         parsed = {"guidance": salvage_items(raw, "guidance")}       # a reply cut off mid-list keeps what's complete
-    return clean(parsed, labels, texts, voice=name)
+    # what the words themselves state (a figure, a period, a forward cue) is added to what the AI pulled out (ai117, 021)
+    own = clean({"guidance": [{**g, "source": "S1"} for g in outlook_guidance(text, date.fromisoformat(d["at"][:10]))]}, labels, texts, voice=name)
+    return merge_guidance(clean(parsed, labels, texts, voice=name), own)
 
 
 def read(symbol: str, name: str, docs_list: list[dict], docs_api, ai, hosts: tuple[str, ...] = (), years: int = 2) -> dict:
@@ -383,6 +483,9 @@ def read(symbol: str, name: str, docs_list: list[dict], docs_api, ai, hosts: tup
     rest = [d for d in docs_list if d["kind"] == "transcript" and d not in picked]
     out = {"guidance": [], "problems": [], "read": []}
     pairs = readable(docs_api, picked + rest, len(picked), out["problems"], hosts)
+    # ai117 (021): results presentations hold the outlook too (a quarter's release, the CFO's commentary): the latest few are read as well
+    decks = sorted([d for d in docs_list if d["kind"] == "presentation"], key=lambda d: d["at"], reverse=True)[:PRESENTATIONS]
+    deck_pairs = readable(docs_api, decks, len(decks), out["problems"], hosts) if decks else []
     if not pairs:
         raise NoCalls(out["problems"])
     pairs.sort(key=lambda p: p[0]["at"], reverse=True)
@@ -396,7 +499,13 @@ def read(symbol: str, name: str, docs_list: list[dict], docs_api, ai, hosts: tup
             out["problems"].append(unread(d["title"], e, "the AI couldn't read it this time"))
     if pairs and failed == len(pairs):
         raise last                               # none read: the endpoint reports busy (try later) or failed
-    settle(out, pairs, ai, name, 3)
+    # the presentations are read for the outlook they state in words, no AI request (ai117, 021)
+    for d, text in deck_pairs:
+        labels = {"S1": {"title": d["title"], "at": d["at"], "url": d["url"], "kind": d["kind"]}}
+        own = clean({"guidance": [{**g, "source": "S1"} for g in outlook_guidance(text, date.fromisoformat(d["at"][:10]))]}, labels, {"S1": text}, voice=name)
+        out["guidance"] = merge_guidance(out["guidance"], own)
+        out["read"].append({"kind": d["kind"], "at": d["at"], "title": d["title"]})
+    settle(out, pairs + deck_pairs, ai, name, 3)
     out["years"] = years
     return out
 
@@ -594,6 +703,19 @@ def _dedupe(items: list[dict]) -> list[dict]:
     return sorted(list(first.values()) + rest, key=lambda g: g["said_at"], reverse=True)
 
 
+def no_verdict_note(numeric: int, settled: int, pending: int, read: int) -> str | None:
+    """The card says plainly why it has no verdict: no numeric guidance in what was read, or guidance none of whose period has been reported yet.
+    None when at least one target is settled."""
+    if settled:
+        return None
+    docs = f"the {read} documents read" if read > 1 else "the document read" if read else "the documents read"
+    if not numeric:
+        return f"No numeric guidance was found in {docs}: management gave no figure for a future period (or none that can be quoted)."
+    if pending == numeric:
+        return f"{numeric} numeric target{'s' if numeric != 1 else ''} found; none is for a period whose results are reported yet."
+    return f"{numeric} numeric target{'s' if numeric != 1 else ''} found; the reported numbers don't have a figure to settle any of them."
+
+
 def view(stored_card: dict | None, nums: dict, today: date | None = None) -> dict | None:
     if not stored_card:
         return None
@@ -605,7 +727,9 @@ def view(stored_card: dict | None, nums: dict, today: date | None = None) -> dic
     missed = sum(r["result"] == "missed" for r in rows)
     checked = met + missed
     plain = sum(r["result"] == "unchecked" and bool(r.get("qualitative")) for r in rows)
-    return {"rows": rows, "met": met, "missed": missed, "pending": sum(r["result"] == "pending" for r in rows),
+    numeric = sum(g.get("low") is not None for g in kept)
+    return {"note": no_verdict_note(numeric, checked, sum(r["result"] == "pending" for r in rows), len(stored_card.get("read") or [])),
+            "numeric": numeric, "rows": rows, "met": met, "missed": missed, "pending": sum(r["result"] == "pending" for r in rows),
             "unchecked": sum(r["result"] == "unchecked" for r in rows) - plain, "no_figure": plain,
             "score": round(met / checked * 100) if checked else None, "read": stored_card.get("read") or [],
             "problems": customer_problems(stored_card.get("problems")), "at": stored_card.get("at"), "years": stored_card.get("years") or 2}
@@ -686,7 +810,8 @@ def read_us(symbol: str, name: str, docs_list: list[dict], sec_api, ai, fye: int
                 parsed = extract_json(raw)
             except AIError:
                 parsed = {"guidance": salvage_items(raw, "guidance")}
-            out["guidance"] += clean(parsed, labels, texts, fye)
+            own = clean({"guidance": [{**g, "source": "S1"} for g in outlook_guidance(text, said, fye, us=True)]}, labels, texts, fye)
+            out["guidance"] += merge_guidance(clean(parsed, labels, texts, fye), own)
             out["read"].append({"kind": d["kind"], "at": d["at"], "title": d["title"]})
         except AIError as e:
             failed, last = failed + 1, e

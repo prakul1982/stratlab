@@ -21,7 +21,8 @@ test("the forwarded paths are exactly vercel.json's rewrites to the API", () => 
   // (changed on purpose, conv101) /sample-deck, /sample-deck.pdf and /pricing/sample-deck: the sample deck's page and PDF at the site's own address;
   // (changed on purpose, feat112) /.well-known/assetlinks.json: the Android app's Digital Asset Links file, a page of the API (it reads the fingerprints from an env var)
   // /ingest (PostHog through the site's own address) is not the API's, so a local copy doesn't forward it
-  assert.deepEqual(forwardedPaths().sort(), ["/.well-known/assetlinks.json", "/blog/:path*", "/c/:token", "/email/confirm", "/embed/:path*", "/money/calendar/feed/:token", "/news-link/:issue/:n", "/pricing/sample-deck", "/r/:token", "/sample-deck", "/sample-deck.pdf", "/sitemap.xml", "/sitemaps/:path*", "/status", "/stocks/:path*", "/themes", "/themes/:path*", "/unsubscribe", "/v/:token"]);
+  // (changed on purpose, feat108: /investors and /investors/<in>/<slug>, the public pages of individuals named above 1%, are the API's)
+  assert.deepEqual(forwardedPaths().sort(), ["/.well-known/assetlinks.json", "/blog/:path*", "/c/:token", "/email/confirm", "/embed/:path*", "/investors", "/investors/:path*", "/money/calendar/feed/:token", "/news-link/:issue/:n", "/pricing/sample-deck", "/r/:token", "/sample-deck", "/sample-deck.pdf", "/sitemap.xml", "/sitemaps/:path*", "/status", "/stocks/:path*", "/themes", "/themes/:path*", "/unsubscribe", "/v/:token"]);
   assert.deepEqual(forwardedPaths(), vercel.rewrites.filter((r) => external(r) && !/posthog\.com/.test(r.destination)).map((r) => r.source));
   // the only other rewrite is the app's own catch-all
   assert.deepEqual(vercel.rewrites.filter((r) => !external(r)).map((r) => r.destination), ["/index.html"]);

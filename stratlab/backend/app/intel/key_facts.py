@@ -87,6 +87,8 @@ def lender_labels(rows: list, lender: bool) -> list:
             if not isinstance(i, dict):
                 continue
             label = str(i.get("label") or "")
+            if lender and label.strip().upper() == "ROCE":
+                continue                     # a lender has no capital employed (ai117, 020): a kept read too
             if lender and label.startswith("Sales, "):
                 label = top_line(True) + label[len("Sales"):]
             items.append({**i, "label": label, "text": minus(i.get("text"))})
@@ -245,7 +247,7 @@ def margins_and_returns(c: dict, nums: dict | None, s: dict) -> dict | None:
     roe = _first(s.get("roe"), _metric(c, "Returns and quality", "ROE"), _metric(c, "Profitability", "ROE"))
     return _row("margins", "Margins and returns",
                 _item(label, trend),
-                _item("ROCE", _pct(roce) if roce is not None else None), _item("ROE", _pct(roe) if roe is not None else None))
+                _item("ROCE", _pct(roce) if roce is not None and not (c.get("bank") or (nums or {}).get("bank")) else None), _item("ROE", _pct(roe) if roe is not None else None))
 
 
 def build(c: dict, reported: dict | None, bars: list[dict] | None) -> list[dict]:

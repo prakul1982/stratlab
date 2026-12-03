@@ -365,6 +365,12 @@ export function EarningsBars({ rows: raw, basis }: { rows: Company["earnings"]; 
 type ReadRow = { id: string; area: string; body: ReactNode };
 function ReadTable({ r }: { r: CompanyAI }) {
   const rows: ReadRow[] = [
+    // the price facts as of now, from the page's own prices (never the read's text)
+    ...(r.price_facts && (r.price_facts.one_year_change || r.price_facts.range_52w) ? [{ id: "price-now", area: "Price now", body: <span className="k-small" data-testid="price-facts">
+      {r.price_facts.one_year_change ? `1-year price change ${r.price_facts.one_year_change}` : ""}
+      {r.price_facts.one_year_change && r.price_facts.range_52w ? "; " : ""}
+      {r.price_facts.range_52w ? `${r.price_facts.range_52w.since ? "range since listing" : "52-week range"} ${price(r.price_facts.range_52w.low, r.region === "US" ? "USD" : "INR")} to ${price(r.price_facts.range_52w.high, r.region === "US" ? "USD" : "INR")}` : ""}
+      {` (as of ${fmtDate(r.price_facts.as_of)})`}</span> }] : []),
     ...(r.valuation_note ? [{ id: "valuation", area: "Valuation", body: <span className="k-small">{r.valuation_note}</span> }] : []),
     // facts only: one list of figures that stand out, not "strengths" and "risks" (round 39)
     ...(r.bull.length > 0 || r.bear.length > 0 ? [{ id: "notable", area: "Notable figures", body: <ul className="k-list" data-testid="notable-figures">{[...r.bull, ...r.bear].map((b) => <li key={b}>{b}</li>)}</ul> }] : []),

@@ -682,6 +682,44 @@ def sub_theme_only(m: dict) -> list[dict]:
     return list(out.values())
 
 
+_PLACEHOLDER_LAYER = re.compile(r"^(?:unused|unnamed|unassigned|unclassified|miscellaneous|misc\.?|tbd|placeholder|n/?a|none|layer\s*\d*|other layers?)\b", re.I)
+
+
+def placeholder_layer(name: str, theme: str = "") -> bool:
+    """deck105 (LIVE20A-017: an "Unused layer" on the live Defence page; Pharma's layer "Pharmaceuticals" under the theme "Pharma"): a layer name that
+    is a placeholder, or only the theme's own name (its words, a country or a plural aside), says no layer."""
+    n = " ".join(str(name or "").split())
+    if not n or _PLACEHOLDER_LAYER.match(n):
+        return True
+    strip = lambda t: {w.rstrip("s") for w in re.findall(r"[a-z]+", str(t).lower()) if w not in ("and", "the", "of", "india", "indian", "us", "usa", "companies", "sector", "industry")}  # noqa: E731
+    a, b = strip(n), strip(theme)
+    stem = lambda ws: {w[:6] for w in ws}  # noqa: E731
+    return bool(a) and bool(b) and stem(a) == stem(b) and not n.lower().startswith("other ")
+
+
+def without_placeholder_layers(m: dict, theme: str) -> dict:
+    """The map with each layer of no company gone and each placeholder-named layer's companies in the "Other" group (made when it has none)."""
+    vc = [dict(v, companies=list(v.get("companies") or [])) for v in m.get("value_chain") or []]
+    keep, moved = [], []
+    for v in vc:
+        own = not (v.get("official") and v.get("basis") == "rest")
+        if own and not v["companies"]:
+            continue
+        if own and placeholder_layer(v.get("layer") or "", theme):
+            moved += v["companies"]
+            continue
+        keep.append(v)
+    if len(keep) == len(vc):
+        return m
+    if moved:
+        rest = next((v for v in keep if v.get("official") and v.get("basis") == "rest"), None)
+        if rest is None:
+            rest = {"layer": other_label(theme or m.get("sector") or ""), "description": "", "official": True, "basis": "rest", "companies": []}
+            keep.append(rest)
+        rest["companies"] = sorted(rest["companies"] + moved, key=lambda c: (-(c.get("cap") or 0), c.get("ticker") or ""))
+    return {**m, "value_chain": keep}
+
+
 def with_sub_only(m: dict, theme: str) -> dict:
     """The map with each company it names in a sub-theme only (sub_theme_only) in its "Other" group (made when it has none), so every company
     of the theme is in a layer or in "Other", never in neither (d1). A map whose own layers place them (place_rest) has none left."""
@@ -5358,6 +5396,13 @@ NOT_OPERATING = re.compile(
     r"|\b(?:has|had)\s+(?:since\s+)?(?:ceased|discontinued|stopped)\s+(?:all\s+)?(?:of\s+)?(?:its\s+)?(?:business\s+|manufacturing\s+|"
     r"commercial\s+)?(?:operations|production|manufacturing|business)\b(?!\s+(?:of|at|in|from)\b)"
     r"|\bno\s+(?:current\s+)?(?:products|operations)\s+or\s+customers\b", re.I)
+# deck105 (LIVE20A-029, Cement: Scan Projects): a description in the past tense only ("was previously engaged in", "formerly operated") names
+# what the company did, never what it does; "formerly known as" is a name. Not read when the same sentence says what it does now.
+PAST_ONLY = re.compile(
+    r"\b(?:was|were)\s+(?:previously|formerly|earlier|erstwhile)\s+(?:engaged|involved|operating|in\s+the\s+business)\b"
+    r"|\b(?:previously|formerly|erstwhile)\s+(?:engaged|involved|operated|manufactured|produced|ran)\b"
+    r"|\b(?:was|were)\s+(?:engaged|involved)\s+in\b[^.]*\buntil\s+(?:\w+\s+)?\d{4}\b", re.I)
+PRESENT_NOW = re.compile(r"\b(?:now|currently|today|at\s+present|presently)\b|\band\s+(?:is|are|also)\b", re.I)
 NOT_OPERATING_SENTENCES = 3          # read in the first sentences of its own words (a later line of a past unit's closure is no such word)
 _NO_BUSINESS_LAYER = re.compile(r"\b(?:shell|dormant|inactive|non[- ]?operat\w*|holding|blank[- ]check)\b", re.I)
 # what is made of the theme's own product ("Asbestos Cement Products", "AAC blocks", "cement bags"): the theme's word before one of these
@@ -5370,7 +5415,7 @@ MADE_OF = {"product", "products", "pipe", "pipes", "sheet", "sheets", "block", "
 def not_operating(words) -> str:
     """r69e: the sentence of a company's own words (among its first NOT_OPERATING_SENTENCES) that says it runs no business now, "" when none does."""
     for x in _sentences(" ".join(own_text(words).split()))[:NOT_OPERATING_SENTENCES]:
-        if NOT_OPERATING.search(x):
+        if NOT_OPERATING.search(x) or (PAST_ONLY.search(x) and not PRESENT_NOW.search(x)):
             return x.strip()
     return ""
 

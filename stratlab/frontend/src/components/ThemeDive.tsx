@@ -5,7 +5,7 @@ import { deckWhenReady } from "../lib/deckReady";
 import { REGION_NAME } from "../lib/research";
 import { Link } from "react-router-dom";
 import { Badge, Card, CardHead, DataTable, Select, Spark, Signed, Meter, PlanNote, usePhone, Working, type Column } from "./kit";
-import { Download } from "./Icons";
+import { DeckButton } from "./DeckButton";
 import { ThemeCsvButton, WorkbookButton } from "./ThemeChanges";
 import { useApp } from "../lib/app";
 import { download } from "../lib/share";
@@ -234,9 +234,9 @@ export function ThemeDownloads({ r, dive, region, theme }: { r: SectorAI; dive: 
       <span className="k-small k-muted">Download</span>
       {locked ? <><Link className="btn quiet sm" to="/plans" title={deckLock()} data-testid="deck-locked">🔒 Slides: on Basic</Link>
         <SampleDeckLink className="btn quiet sm" label="Sample deck" /></> : <>
-      <button type="button" className="btn quiet sm" disabled={!!making || !dive} onClick={() => deck("pdf")} title="The whole theme as slides in a PDF: the chain and each layer, every company with its figures, the tailwinds and risks with their sources, the news and the theme in numbers"><Download size={16} />{making === "pdf" ? "Making the PDF…" : "Slides (PDF)"}</button>
+      <DeckButton format="pdf" making={making === "pdf"} disabled={!!making || !dive} onClick={() => deck("pdf")} title="The whole theme as slides in a PDF: the chain and each layer, every company with its figures, the tailwinds and risks with their sources, the news and the theme in numbers" />
       {pptxOff ? <Link className="btn quiet sm" to="/plans" title={pptxLock()} data-testid="pptx-locked">🔒 PowerPoint: on Basic</Link>
-        : <button type="button" className="btn quiet sm" disabled={!!making || !dive} onClick={() => deck("pptx")} title="The same slides as PowerPoint"><Download size={16} />{making === "pptx" ? "Making the deck…" : "Slides (PowerPoint)"}</button>}</>}
+        : <DeckButton format="pptx" making={making === "pptx"} disabled={!!making || !dive} onClick={() => deck("pptx")} title="The same slides as PowerPoint" />}</>}
       <WorkbookButton region={region} theme={theme} dive={dive} locked={lock === "workbook"} onLock={() => setLock("workbook")} />
       {rows.length > 0 && <ThemeCsvButton region={region} theme={theme} dive={dive} locked={lock === "csv"} onLock={() => setLock("csv")} />}
       {/* the month's count after the buttons, not between two of them (LIVE11A-014) */}

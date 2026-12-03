@@ -50,11 +50,12 @@ test("every footer links to About StratLab: the landing page's and a policy page
 test("a page's HTML as built has the site's menu and links to About, for a reader that runs no script", () => {
   for (const file of ["index.html", "terms/index.html", "faq/index.html", "about/index.html", "library/index.html"]) {
     const html = built(file);
-    const nav = html.match(/<nav class="boot-nav" aria-label="Site">(.*?)<\/nav>/)?.[1] ?? "";
+    // (changed on purpose, rel106 merging lane-site115: a prerendered page wears the app's header, so its nav is class "pub-links"; the landing page keeps "boot-nav". The same links, none lost)
+    const nav = html.match(/<nav class="(?:boot-nav|pub-links)" aria-label="Site">(.*?)<\/nav>/)?.[1] ?? "";
     for (const href of ["/library", "/stocks", "/themes", "/blog", "/about", "/contact"]) expect(nav, `${file} ${href}`).toContain(`href="${href}"`);
     expect(html, file).toContain('<a href="/about">About</a></p>');
   }
   const about = built("about/index.html");
-  expect(about).toContain("<h2>Where the figures come from</h2>");
+  expect(about).toMatch(/<h2( class="h3")?>Where the figures come from<\/h2>/);       // (changed on purpose, rel106 merging lane-site115: the prerendered page's headings wear the app's class "h3")
   expect(about).toMatch(/<meta name="robots" content="index, follow">/);
 });

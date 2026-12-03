@@ -94,7 +94,11 @@ async function showAllCards(page: import("@playwright/test").Page) {
 
 test("Library: groups say what they hold and ST S2 is spelled out (R3-014)", async ({ page }) => {
   const errors = await open(page, "/library");
+  // (changed on purpose, rel106 merging lane-site115 LIVE20B-009: on a phone "Whose" is in the Filters sheet; opened to press it, closed again)
+  const sheet = page.getByTestId("filters-button");
+  if (await sheet.count()) await sheet.click();
   await page.getByRole("radio", { name: "StratLab's own" }).click();
+  if (await sheet.count()) await page.getByRole("button", { name: "Show results" }).click();
   const cards = page.locator(".lib-table tbody tr:not(.k-detail-row)");        // one table since TABLES EVERYWHERE (owner, 4 Nov)
   await expect(cards.first()).toBeVisible({ timeout: 30_000 });
   await showAllCards(page);
@@ -187,8 +191,9 @@ test("the notebook's name box fits its name, and the heatmap has a key (R3-012)"
     const grid = page.getByRole("grid", { name: /nearby settings/ });
     await expect(grid).toBeVisible();
     {
-      await expect(page.getByLabel("Colour key")).toContainText("Made money");
-      await expect(page.getByLabel("Colour key")).toContainText("Lost money");
+      // (changed on purpose, rel106 merging lane-bt114: the key reads "Beat buy and hold / Trailed buy and hold" when the grid is judged against buy and hold, "Made money / Lost money" otherwise)
+      await expect(page.getByLabel("Colour key")).toContainText(/Beat buy and hold|Made money/);
+      await expect(page.getByLabel("Colour key")).toContainText(/Trailed buy and hold|Lost money/);
       await expect(grid.getByRole("gridcell").first()).toHaveAttribute("title", /%/);
     }
     const { box, card } = await page.evaluate(() => {

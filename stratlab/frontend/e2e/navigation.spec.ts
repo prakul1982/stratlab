@@ -127,7 +127,8 @@ test("every page has a breadcrumb: space, entry and tab; the entry's tabs are th
   // a few pages from other spaces and ones that were tabs or deeper
   for (const [path, trail] of [
     ["/trade/signals", /Trade\s*›\s*Practise\s*›\s*Forward test/], ["/trade/positioning/stocks", /Trade\s*›\s*F&O desk\s*›\s*Positioning/],
-    ["/research/IN/TCS", /Invest\s*›\s*Companies\s*›\s*Look up a company/], ["/research/investor", /Invest\s*›\s*Watchlist\s*›\s*Stocks/],
+    // (changed on purpose, rel106 merging lane-site115 LIVE20B-012: a company's page names the company; a phone's one line is "Invest › the company")
+    ["/research/IN/TCS", phone ? /^Invest\s*›\s*(TCS|Tata Consultancy)/ : /Invest\s*›\s*Companies\s*›\s*Look up a company\s*›\s*(TCS|Tata Consultancy)/], ["/research/investor", /Invest\s*›\s*Watchlist\s*›\s*Stocks/],
     // (changed on purpose, cal94, owner 26 Nov: one Calendar fixed in the sidebar): /money/calendar's trail is "Money › Calendar"
     ["/money/calendar", /^Money\s*›\s*Calendar\s*▾/], ["/holdings", /Money\s*›\s*Portfolio\s*›\s*Holdings/], ["/notebooks", /Trade\s*›\s*Strategies\s*›\s*Notebooks/],
     ["/trade/journal", /^Trade\s*›\s*Trade journal\s*▾/], ["/research/themes", /^Invest\s*›\s*Themes\s*▾/],
@@ -202,8 +203,8 @@ test("All features lists every page by space and group, is linked from the accou
   await expect(features.getByRole("region", { name: "Invest: Market data" }).locator("li").filter({ hasText: "Margin funding" })).not.toContainText(/\bNew\b/);
   // a renamed tab says its old name, and the list narrows by it
   await features.getByLabel("Narrow the list of features").fill("screener");
-  await expect(features.getByRole("link", { name: "Figures", exact: true })).toBeVisible();
-  await expect(features.locator("li").filter({ hasText: "Figures" }).first()).toContainText("was Screener");
+  await expect(features.getByRole("link", { name: "Screener", exact: true })).toBeVisible();   // (changed on purpose, site115 LIVE20B-008: one name per tool)
+  await expect(features.locator("li").filter({ hasText: "Screener" }).first()).toContainText("was Figures");
   // narrowing, and a friendly message when nothing matches
   await features.getByLabel("Narrow the list of features").fill("tax");
   await expect(features.getByRole("link", { name: "Tax report", exact: true })).toBeVisible();

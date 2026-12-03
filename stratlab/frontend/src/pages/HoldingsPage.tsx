@@ -21,6 +21,7 @@ import { orList } from "../lib/brokers";
 import { BrokerGuide } from "../components/BrokerGuide";
 import { SourceChip } from "../components/kit/SourceChip";
 import { dayLabel, dollarRate, editChange, importedLine, oldPart, pnlLabel, priceNote, syncedNote, type Change, type Closes, type HoldingSource, type Mkt } from "../lib/holdingsEdit";
+import { MemberScope } from "../components/MemberScope";
 
 /* /holdings: the stocks you hold, valued at today's prices: each one's value, gain or loss, trend and filings, the sector
  * mix, dividends and corporate actions, from a broker file or typed in. Facts, not advice. Built from the kit
@@ -87,7 +88,7 @@ const AVG: Limits = { min: 0, max: 1e8, optional: true };
 // feat110: the Portfolio X-ray tab is its own chunk, fetched only when the tab opens
 const XrayTab = lazy(() => import("./XrayTab"));
 
-export function HoldingsPage() {
+function HoldingsPageInner() {
   const phone = usePhone();
   const [params, setParams] = useSearchParams();
   const tab = params.get("tab") === "xray" ? "xray" : "positions";
@@ -650,4 +651,9 @@ function EditHolding({ row, busy, onClose, onSave, onRemove, fallback }: {
       </FormGrid>
     </Modal>
   );
+}
+
+/** feat111: the member switcher on top, the page below drawn again for the person picked. */
+export function HoldingsPage() {
+  return <MemberScope family><HoldingsPageInner /></MemberScope>;
 }

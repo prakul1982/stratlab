@@ -23,6 +23,7 @@ from typing import Literal
 from zoneinfo import ZoneInfo
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
+from . import family
 from fastapi.concurrency import run_in_threadpool
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
@@ -137,6 +138,7 @@ from .models import CorpActionReq, TaxFmvReq, TaxImportReq, TaxInputsReq
 from .models import (AdminPlanReq, AIReq, EmailPrefsReq, FirstStepsReq, NewsletterReq, OnboardingReq, AuditReq, MarketAuditReq, PricesReq, SellerReq, BillingDetailsReq, HolidaysReq, ModerateReq, PromoReq, ReportReq, ScanAlertReq, ScanReq, CustomScanReq, ScreenRunReq, ScreenSaveReq, StockAlertReq, IdeasReq, LibraryReq, PlanInterestReq, PrefsReq, PushReq, ImportReq, AlertsReq, TelegramCodeReq, ExperimentReq, LiveStartReq, NotebookReq, SaveStrategyReq,
                      Strategy, SubscribeReq, VerifyReq, ViewAsReq)
 from .models import OfferPlansReq, StudentDecisionReq, StudentReq
+from .models import FormulaDescribeReq, FormulaRunReq, FormulaSaveReq
 from .plans import holdings_limit
 from . import money_networth
 from .plans import networth_items
@@ -512,6 +514,7 @@ research_routes.corp_sources = corp_job.sources          # a US company page's d
 app.include_router(research_routes.router)
 from . import sample_deck  # noqa: E402  (FREE-TIER: the public sample deck, /pricing/sample-deck)
 app.include_router(sample_deck.router)
+app.include_router(family.router)            # /family: Settings -> Family (feat111)
 app.include_router(money_mf.router)          # /money/mutual-funds
 app.include_router(social.router)            # /admin/social: X and LinkedIn's daily theme post (social103)
 app.include_router(feedback.router)          # /feedback from anyone, /admin/feedback the inbox (owner, 4 Nov)
@@ -577,6 +580,9 @@ from . import embeds, public_themes, share  # noqa: E402  (bet 3: public, sharea
 app.include_router(share.router)               # /research/share/..., /research/shares: share links to a deep dive or a theme
 app.include_router(share.page_router)          # /r/<token>: a share link's public page
 app.include_router(public_themes.router)       # /themes, /themes/<in|us>/<slug>: public theme pages
+from . import investors  # noqa: E402  (feat108: public pages of individuals named above 1%)
+app.include_router(investors.router)           # /investors/in, /investors/in/<slug>: public investor pages
+app.include_router(investors.api_router)       # /invest/investors/<slug>: a listed person's spellings, for Follow this holder
 app.include_router(theme_routes.admin_router)  # /admin/themes/industries/repick: the owner's switch to have the AI pick a theme's industries again (ex49)
 app.include_router(embeds.router)              # /embed/price/..., /embed/theme/...: charts other sites may frame
 app.include_router(supply_links.router)        # /research/links: customers and suppliers named in filings
@@ -745,7 +751,7 @@ app.add_middleware(CORSMiddleware, allow_origins=settings.FRONTEND_ORIGINS,
                    allow_methods=["*"], allow_headers=["*"], max_age=7200)   # a browser asks before each call only every 2 h, not 10 min
 
 
-HEAD_PATHS = re.compile(r"^/(?:stocks(?:/.*)?|blog(?:/.*)?|themes(?:/.*)?|r/[^/]+|embed/.+|status|sample-deck|sitemap\.xml|sitemaps/[^/]+|robots\.txt|\.well-known/assetlinks\.json)$")
+HEAD_PATHS = re.compile(r"^/(?:stocks(?:/.*)?|blog(?:/.*)?|themes(?:/.*)?|investors(?:/.*)?|r/[^/]+|embed/.+|status|sample-deck|sitemap\.xml|sitemaps/[^/]+|robots\.txt|\.well-known/assetlinks\.json)$")
 
 
 class HeadAsGet:
@@ -3558,8 +3564,10 @@ def deep_view(sym: str, base: dict) -> dict:
                          "cap_note": stock_pages.CAP_UNAVAILABLE if snap.get("cap_problem") else None},
             "industry_measures": industry.measures(p, sym),
             "valuation": industry.valuation(p, snap, industry.classify(p, nums, sym)["group"], industry.measures(p, sym)["key"]),
-            "documents": base["docs"], "doc_note": base["doc_note"], "reads": reads, "reads_stale": not deepdive.fresh(reads),
-            "card": card_view, "card_stale": not deepdive.fresh(card), "trend": base["trend"], "filings": base["filings"],
+            "documents": base["docs"], "doc_note": base["doc_note"], "reads": reads, "reads_stale": not deepdive.current(reads, base["docs"]),
+            "reads_stale_why": ("Results were filed on " + deepdive.newer_results(reads, base["docs"]) + " after this read was made: read again for them.")
+                               if deepdive.newer_results(reads, base["docs"]) else None,
+            "card": card_view, "card_stale": not deepdive.current(card, base["docs"]), "trend": base["trend"], "filings": base["filings"],
             "checklist": checklist.evaluate(p, nums, base["filings"], base["trend"], card_view, None if us else sym, base.get("trades")),
             "ai": True, "report_card": True, "as_of": datetime.now(timezone.utc).isoformat(timespec="minutes"),
             "numbers_at": p.get("fetched_at"), "price_at": close_day(base["trend"]),
@@ -3664,7 +3672,7 @@ def deep_dive_read(symbol: str, refresh: bool = False, region: str = "IN", years
     base = deep_base(sym, region, years)
     use_deep(profile, "deepdive", sym, region)
     have = deepdive.stored(key)
-    if deepdive.fresh(have) and not refresh:
+    if deepdive.current(have, base["docs"]) and not refresh:      # a read made before newer results were filed is read again on request (ai117, 022)
         return ok(deep_view(sym, base))
     if not base["docs"] and not base["p"].get("about"):
         err(404, "no_documents", f"No annual report or earnings release was found for this company in the last {years} years." if region == "US"
@@ -4157,7 +4165,7 @@ def zerodha_read(profile) -> dict | None:
 
 
 @app.get("/holdings")
-def my_holdings(profile=Depends(current_profile)):
+def my_holdings(profile=Depends(family.family_profile)):
     """The user's holdings at today's prices: value, gain or loss, the day's change and the mix by sector."""
     # `zerodha_open`: whether Zerodha login is open for this account, so the page doesn't offer a connection that isn't there (LIVE1B-042)
     # `brokers`: the other connected brokers' last reads; `brokers_open`: the brokers this account may connect, so the page
@@ -4173,7 +4181,7 @@ def brokers_open(profile) -> list[str]:
 
 
 @app.get("/holdings/facts")
-def holdings_facts(profile=Depends(current_profile)):
+def holdings_facts(profile=Depends(family.family_profile)):
     """For each held stock (the largest 40): its stage and Supertrend and, on plans with filings, red flags in the
     last 3 months, the latest filings and a scheduled results meeting. The same facts the other pages show."""
     items = sorted(holdings.indian(holdings.load(profile["id"])["items"]), key=lambda i: -(i["qty"] * (i.get("avg") or 1)))
@@ -4190,7 +4198,7 @@ def holdings_facts(profile=Depends(current_profile)):
 
 
 @app.get("/holdings/xray")
-def holdings_xray(profile=Depends(current_profile)):
+def holdings_xray(profile=Depends(family.family_profile)):
     """The Portfolio X-ray tab: your XIRR beside the index's on the same cash flows (everyone); concentration, the mix, fund
     overlap and the deepest fall (Basic and up). Facts about your stored holdings, trades and funds; never advice."""
     uid = profile["id"]
@@ -4202,7 +4210,7 @@ def holdings_xray(profile=Depends(current_profile)):
 
 
 @app.post("/holdings/import")
-def holdings_import(req: HoldingsImportReq, profile=Depends(current_profile)):
+def holdings_import(req: HoldingsImportReq, profile=Depends(family.person_profile)):
     """Read a holdings export from the user's broker (or any CSV with symbol and quantity), match each line to a
     listed company and save the holdings. Lines that don't match are listed, never guessed."""
     throttle(profile, "holdings_import", 30, 3600, "That's a lot of uploads in an hour. Try again a little later.")
@@ -4309,7 +4317,7 @@ def _check_sizes(found: list[dict], before: list[dict]) -> None:
 
 
 @app.put("/holdings")
-def holdings_edit(req: HoldingsReq, profile=Depends(current_profile)):
+def holdings_edit(req: HoldingsReq, profile=Depends(family.person_profile)):
     """Change the holdings by hand: add a stock, change a quantity or average price, remove one. `changes` are applied
     to the holdings as saved now, so every other holding stays exactly as saved (a broker sync that landed while the
     page was open included). Symbols that match no listed company are sent back and left out."""
@@ -4454,14 +4462,14 @@ def holdings_corp_view(profile, fetch: bool = True) -> dict:
 
 
 @app.get("/holdings/corp-actions")
-def holdings_corp_actions(profile=Depends(current_profile)):
+def holdings_corp_actions(profile=Depends(family.person_profile)):
     """Dividends ahead and of the last twelve months for the user's holdings, and bonuses or splits since the
     holdings were saved, offered as a one-click adjustment (never made without the user)."""
     return ok(holdings_corp_view(profile))
 
 
 @app.post("/holdings/corp-actions")
-def holdings_corp_action(req: CorpActionReq, profile=Depends(current_profile)):
+def holdings_corp_action(req: CorpActionReq, profile=Depends(family.person_profile)):
     """Apply a bonus or split to one holding's quantity and average price, set it aside, or undo the last one."""
     throttle(profile, "holdings_edit", 120, 3600, "That's a lot of changes in an hour. Try again a little later.")
     sym = req.symbol.strip().upper()
@@ -4490,7 +4498,7 @@ def holdings_corp_action(req: CorpActionReq, profile=Depends(current_profile)):
 
 
 @app.delete("/holdings")
-def holdings_delete(profile=Depends(current_profile)):
+def holdings_delete(profile=Depends(family.person_profile)):
     """Delete my holdings: every saved position, at once."""
     holdings.delete(profile["id"])
     return {"deleted": True}
@@ -4753,7 +4761,7 @@ def tax_view(profile) -> dict:
 
 
 @app.get("/tax")
-def tax_report(profile=Depends(current_profile)):
+def tax_report(profile=Depends(family.person_profile)):
     """The tax report: realised capital gains per financial year with the estimated tax, the exemption used, the
     set-off, intraday kept apart, and open lots below cost at today's prices. An estimate, not tax advice."""
     return ok(tax_view(profile))
@@ -4766,7 +4774,7 @@ TAX_TOO_BIG = "Split the tradebook by year and upload each one."
     "application/json": {"schema": TaxImportReq.model_json_schema()},
     "application/octet-stream": {"schema": {"type": "string", "format": "binary"}}}}})
 async def tax_import(request: Request, filename: str = Query("", max_length=200), mode: Literal["replace", "add"] = Query("add"),
-                     profile=Depends(current_profile)):
+                     profile=Depends(family.person_profile)):
     """Read a tradebook, a tax P&L file or the ZIP of them from the user's broker (or a plain CSV of trades) and save
     its trades with the ones already uploaded, duplicates dropped. Lines that can't be read are listed with the reason.
 
@@ -4829,7 +4837,7 @@ def tax_import_file(profile, data: bytes, filename: str, mode: str) -> dict:
 
 
 @app.put("/tax/fmv")
-def tax_fmv(req: TaxFmvReq, profile=Depends(current_profile)):
+def tax_fmv(req: TaxFmvReq, profile=Depends(family.person_profile)):
     """Set (or clear) the 31 Jan 2018 price a share used to grandfather one company's lots bought before 1 Feb 2018."""
     throttle(profile, "tax_edit", 120, 3600, "That's a lot of changes in an hour. Try again a little later.")
     data = tax_lots.load(profile["id"])
@@ -4844,7 +4852,7 @@ def tax_fmv(req: TaxFmvReq, profile=Depends(current_profile)):
 
 
 @app.put("/tax/inputs")
-def tax_income(req: TaxInputsReq, profile=Depends(current_profile)):
+def tax_income(req: TaxInputsReq, profile=Depends(family.person_profile)):
     """Save what the total tax estimate needs for one financial year: the regime, other income (and how much of it
     is salary), deductions under the old regime, the age band and residency. Kept with the user's tax data and
     deleted with it."""
@@ -4854,7 +4862,7 @@ def tax_income(req: TaxInputsReq, profile=Depends(current_profile)):
 
 
 @app.delete("/tax")
-def tax_delete(profile=Depends(current_profile)):
+def tax_delete(profile=Depends(family.person_profile)):
     """Delete my tax data: every uploaded trade and file, the income entered for the estimate, and the dividends and
     advance tax figures of the tax tools, at once."""
     tax_lots.delete(profile["id"])
@@ -4866,7 +4874,7 @@ def tax_delete(profile=Depends(current_profile)):
 
 @app.get("/tax/export")
 def tax_export_file(fy: int = Query(..., ge=2000, le=2100), format: str = Query("csv", pattern="^(csv|pdf)$"),
-                    profile=Depends(current_profile)):
+                    profile=Depends(family.person_profile)):
     """One financial year's report as a CSV (every realised line) or a PDF summary. Basic and up (FREE-TIER: the report on screen is
     for everyone; a Free account in the grace still downloads, plans.allows_for)."""
     if not allows_for(profile, "tax_export"):
@@ -4940,7 +4948,7 @@ def deep_dive_card(symbol: str, refresh: bool = False, region: str = "IN", years
     years = deep_years(years)
     base = deep_base(sym, region, years)
     use_deep(profile, "deepdive", sym, region)
-    if deepdive.fresh(report_card.stored(key)) and not refresh:
+    if deepdive.current(report_card.stored(key), base["docs"]) and not refresh:
         return ok(deep_view(sym, base))
     kind = "earnings_release" if us else "transcript"
     if not any(d["kind"] == kind for d in base["docs"]):
@@ -6247,6 +6255,104 @@ def delete_screen(sid: str, profile=Depends(current_profile)):
     return ok(screens_page(profile))
 
 
+# ---------- formula screens (feat108): a screen written as a formula, saved, with a daily message of new matches ----------
+from . import formula_screen  # noqa: E402
+
+
+def formula_page(profile) -> dict:
+    """The formula screens a person keeps, their plan's count and whether the daily messages and the CSV are on their plan."""
+    mine = formula_screen.items(profile["id"])
+    return {"items": [formula_screen.view(s) for s in mine], "limit": limit_of(profile, "formula_screens"), "count": len(mine),
+            "alerts": allows(profile["_plan"], "formula_alerts"), "alerts_plan": PLANS[FEATURE_PLAN["formula_alerts"]]["name"]}
+
+
+@app.get("/research/formula/meta")
+def formula_meta(profile=Depends(current_profile)):
+    """Every field the formula box offers, the ready-made formula screens, the person's saved ones and how fresh the numbers are."""
+    snaps = {r: formula_screen.snapshot(r) for r in formula_screen.REGIONS}
+    return ok({"fields": formula_screen.field_list(), "scans": formula_screen.ready_made(), **formula_page(profile),
+               "prices": {r: {"as_of": v.get("as_of"), "stocks": len(v["rows"])} for r, v in snaps.items()},
+               "limits": {"text": formula_screen.MAX_TEXT, "comparisons": formula_screen.MAX_COMPARISONS, "rows": formula_screen.MAX_ROWS}})
+
+
+@app.post("/research/formula/run")
+def formula_run(req: FormulaRunReq, profile=Depends(current_profile)):
+    """The companies that meet a formula, from the stored index and the stored indicator rows (never a data source or AI per request)."""
+    throttle(profile, "formula_run", 120, 60, "You're running formulas very quickly. Wait a minute, then try again.")
+    try:
+        got = formula_screen.run(req.region, req.formula, req.sort, req.desc)
+    except formula_screen.FormulaError as e:
+        err(400, "bad_formula", str(e))
+    return ok(got)
+
+
+@app.post("/research/formula/describe")
+def formula_describe(req: FormulaDescribeReq, profile=Depends(current_profile)):
+    """A screen in plain words written as a formula by the AI strategy builder's routing (an AI build, counted as one when the AI made a
+    formula that reads); words that already read as a formula come back as they are, at no cost."""
+    quick = formula_screen.already(req.text)
+    if quick:
+        return ok({**quick, "usage": None})
+    with ai_slot(profile) as (used, limit):
+        try:
+            out = formula_screen.describe(req.text, lambda system, text: ask_json(system, text, max_tokens=800))
+        except formula_screen.FormulaError as e:
+            err(400, "bad_formula", str(e))
+        except AIBusy as e:
+            err(503, "ai_busy", str(e))
+        except AIError as e:
+            err(422, "ai_failed", str(e))
+        cached = last_from_cache()
+        charged = bool(out.get("used_ai")) and not cached and bool(out.get("formula")) and not out.get("error")
+        if charged:
+            db.add_usage(profile["id"], "ai")
+    return ok({**out, "usage": {"ai_used": used + charged, "ai_limit": limit}})
+
+
+@app.get("/research/formula/saved")
+def formula_saved(profile=Depends(current_profile)):
+    return ok(formula_page(profile))
+
+
+def save_formula(profile, req: FormulaSaveReq, sid: str | None = None) -> dict:
+    if req.notify and not allows(profile["_plan"], "formula_alerts"):
+        upgrade(f"Daily messages of new matches are on the {PLANS[FEATURE_PLAN['formula_alerts']]['name']} plan. Your screen can still be "
+                "saved without them.")
+    limit = limit_of(profile, "formula_screens")
+    try:
+        s = formula_screen.save(profile["id"], req.name, req.region, req.formula, req.notify, limit, sid)
+    except formula_screen.FormulaError as e:
+        err(400, "bad_formula", str(e))
+    except formula_screen.LimitReached as e:
+        upgrade(plan_limit_message(profile["_plan"], "formula_screens", f"Your {PLANS[profile['_plan']]['name']} plan keeps {e.limit} saved "
+                                   f"formula screen{'s' if e.limit != 1 else ''}. Delete one to save another", "saved formula screens"),
+                "formula_limit")
+    if s is None:
+        err(404, "not_found", "That formula screen is gone. Reload the page.")
+    return {"screen": formula_screen.view(s), **formula_page(profile)}
+
+
+@app.post("/research/formula/saved")
+def create_formula(req: FormulaSaveReq, profile=Depends(current_profile)):
+    throttle(profile, "formula_save", 60, 3600, "That's a lot of saved formula screens in an hour. Try again later.")
+    return ok(save_formula(profile, req))
+
+
+@app.put("/research/formula/saved/{sid}")
+def edit_formula(sid: str, req: FormulaSaveReq, profile=Depends(current_profile)):
+    if not formula_screen.valid_id(sid):
+        err(404, "not_found", "That formula screen is gone. Reload the page.")
+    throttle(profile, "formula_save", 60, 3600, "That's a lot of formula screen changes in an hour. Try again later.")
+    return ok(save_formula(profile, req, sid))
+
+
+@app.delete("/research/formula/saved/{sid}")
+def delete_formula(sid: str, profile=Depends(current_profile)):
+    if not formula_screen.valid_id(sid) or not formula_screen.delete(profile["id"], sid):
+        err(404, "not_found", "That formula screen is gone. Reload the page.")
+    return ok(formula_page(profile))
+
+
 # ---------- market breadth: how many stocks take part in the market's moves ----------
 def breadth_load(region: str, symbol: str, days: int, max_wait: float | None = None) -> list[dict]:
     """A stock's daily candles for the breadth run, kept out of the price cache (a whole market would empty it). `max_wait`: a page's
@@ -6331,6 +6437,11 @@ def breadth_index(region: str, symbol: str, days: int) -> list[dict]:
 
 def breadth_alerts(region: str, groups: list[str], now):
     breadth.check_alerts(groups, now, lambda uid: db.get_profile(uid), lambda p: allows(access_plan(p), "breadth"))
+    try:                # feat108: the formula screens' daily new-match messages, from the indicator rows this run just stored
+        formula_screen.daily(region, now, lambda uid: db.get_profile(uid), lambda p: allows(access_plan(p), "formula_alerts"),
+                             lambda p: limit_of(p, "formula_screens"))
+    except Exception as e:
+        print("formula screen messages failed:", region, str(e)[:160])
 
 
 breadth_runner = breadth.Runner(lambda r, s, d: breadth_load(r, s, d), lambda r, s, d: breadth_index(r, s, d),

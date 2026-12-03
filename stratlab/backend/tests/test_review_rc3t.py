@@ -97,10 +97,11 @@ def test_the_long_term_exemption_is_for_each_financial_year():
     # (the estimate used to count the exemption once over the whole test: Rs15,625 on the second year's)
     trades = [{"entry_t": "2022-01-03" + IST, "exit_t": "2023-06-01" + IST, "pnl": 125000},
               {"entry_t": "2022-01-03" + IST, "exit_t": "2024-06-03" + IST, "pnl": 125000}]
-    assert C.tax_estimate("in_eq", trades)["amount"] == 0
+    # (changed on purpose, bt114 025: FY 2023-24's exemption was ₹1 lakh, so ₹25,000 of the first year's gain is taxed at 10%)
+    assert C.tax_estimate("in_eq", trades)["amount"] == pytest.approx(25000 * 0.10)
     # the same Rs2,50,000 in one year has one exemption
     one = [{**t, "exit_t": "2024-06-0%d" % (k + 3) + IST} for k, t in enumerate(trades)]
-    assert C.tax_estimate("in_eq", one)["amount"] == pytest.approx((250000 - 125000) * 0.125)
+    assert C.tax_estimate("in_eq", one)["amount"] == pytest.approx((250000 - 125000) * 0.10)  # (changed on purpose, bt114 025: sales before 23 Jul 2024 pay the 15% / 10% rates, as the Tax report does)
     assert "each financial year" in C.tax_estimate("in_eq", trades)["note"]
 
 
@@ -108,15 +109,15 @@ def test_a_loss_carries_to_the_next_year_and_the_year_ends_in_march():
     # a short-term loss in FY 2023-24 (to 31 Mar 2024) is set off against the next year's gains
     trades = [{"entry_t": "2024-01-01" + IST, "exit_t": "2024-03-28" + IST, "pnl": -20000},
               {"entry_t": "2024-04-01" + IST, "exit_t": "2024-05-02" + IST, "pnl": 50000}]
-    assert C.tax_estimate("in_eq", trades)["amount"] == pytest.approx(30000 * 0.20)
+    assert C.tax_estimate("in_eq", trades)["amount"] == pytest.approx(30000 * 0.15)  # (changed on purpose, bt114 025: sales before 23 Jul 2024 pay the 15% / 10% rates, as the Tax report does)
     # 31 March and 1 April are different years: a gain on each is taxed in its own year
     mar = {"entry_t": "2024-02-01" + IST, "exit_t": "2024-03-31" + IST, "pnl": 10000}
     apr = {"entry_t": "2024-02-01" + IST, "exit_t": "2024-04-01" + IST, "pnl": 10000}
-    assert C.tax_estimate("in_eq", [mar, apr])["amount"] == pytest.approx(20000 * 0.20)
+    assert C.tax_estimate("in_eq", [mar, apr])["amount"] == pytest.approx(20000 * 0.15)  # (changed on purpose, bt114 025: sales before 23 Jul 2024 pay the 15% / 10% rates, as the Tax report does)
     # a long-term loss sets off only long-term gains
     lt_loss = {"entry_t": "2022-01-01" + IST, "exit_t": "2024-06-01" + IST, "pnl": -50000}
     st_gain = {"entry_t": "2024-05-01" + IST, "exit_t": "2024-06-02" + IST, "pnl": 40000}
-    assert C.tax_estimate("in_eq", [lt_loss, st_gain])["amount"] == pytest.approx(40000 * 0.20)
+    assert C.tax_estimate("in_eq", [lt_loss, st_gain])["amount"] == pytest.approx(40000 * 0.15)  # (changed on purpose, bt114 025: sales before 23 Jul 2024 pay the 15% / 10% rates, as the Tax report does)
 
 
 # ---------- RC3T-002 in chart replay, and the page's running figure ----------

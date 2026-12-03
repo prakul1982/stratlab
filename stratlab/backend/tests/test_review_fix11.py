@@ -10,7 +10,7 @@ def test_tax_estimate_sets_a_years_loss_off_against_later_gains_and_says_so():
               t("2024-05-02", "2024-06-03", -2_000), t("2025-05-02", "2025-06-02", -1_500),
               t("2026-05-04", "2026-06-01", 2_900)]                         # FY27's +2,900 is absorbed by FY25/FY26's −3,500
     got = C.tax_estimate("in_eq", trades)
-    assert got["amount"] == round(0.2 * (23_300 + 18_200), 2)
+    assert got["amount"] == round(0.15 * (23_300 + 18_200), 2)  # (changed on purpose, bt114 025: sales before 23 Jul 2024 pay 15%, as the Tax report does)
     assert "net loss is set off against the next years' gains" in got["note"]
     assert "Losses and your other income can change it" not in got["note"]
 

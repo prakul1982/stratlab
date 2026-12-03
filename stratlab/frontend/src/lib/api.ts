@@ -31,7 +31,13 @@ export const supabase = {
 
 
 /** `file` sends a file as the request body itself (no JSON, no base64), for uploads too big to wrap. */
-type Opts = { method?: string; body?: unknown; raw?: boolean; file?: Blob; /** Stops the request (a live stream the page has left). */ signal?: AbortSignal };
+type Opts = { method?: string; body?: unknown; raw?: boolean; file?: Blob; /** feat111: one family member's id for this call alone (Settings → Family). */ member?: string; /** Stops the request (a live stream the page has left). */ signal?: AbortSignal };
+
+/** feat111: the family member a page is showing ("" or "me": the account's own), set by the page's member switcher while it is open and sent
+ * as X-Member on the calls that hold a person's own figures (holdings, funds, net worth, calendar, tax, the statement inbox). */
+let scope = "";
+export function setMemberScope(id: string) { scope = id === "me" ? "" : id; }
+const PER_PERSON = /^\/(holdings|tax|money\/(mutual-funds|net-worth|calendar|itr|dividends|advance-tax|ltcg|us-tax)|connect($|\?|\/inbox|\/statement))([/?]|$)/;
 
 let onUnauthorized: () => void = () => {};
 let onOffline: () => void = () => {};
@@ -73,7 +79,7 @@ export function api<T = any>(path: string, opts: Opts = {}): Promise<T> {
   return send<T>(path, opts).finally(callEnded);
 }
 
-async function send<T = any>(path: string, { method = "GET", body, raw = false, file, signal }: Opts = {}): Promise<T> {
+async function send<T = any>(path: string, { method = "GET", body, raw = false, file, signal, member }: Opts = {}): Promise<T> {
   if (!CFG.API_BASE) {
     const e = new ApiError(NO_BACKEND_MESSAGE);
     console.warn("StratLab: API_BASE is missing from config.js, so no request can be sent.");
@@ -96,7 +102,7 @@ async function send<T = any>(path: string, { method = "GET", body, raw = false, 
       // conv101 (T3): a browser left out of analytics (Do Not Track, a robot, StratLab's own device) says so, and the server then records no
       // event of its own for the call either (a sign-up, a checkout step)
       headers: { "Content-Type": file ? "application/octet-stream" : "application/json", ...(token ? { Authorization: `Bearer ${token}`, ...viewAsHeaders() } : {}),
-        ...(analyticsOff() ? { "X-Analytics": "off" } : {}) },
+        ...(analyticsOff() ? { "X-Analytics": "off" } : {}), ...(token && (member || (scope && PER_PERSON.test(path))) ? { "X-Member": member || scope } : {}) },
       body: file ?? (body === undefined ? undefined : JSON.stringify(body)),
       signal,
     });

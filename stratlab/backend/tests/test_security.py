@@ -9,6 +9,8 @@ from tests import world as W
 
 PUBLIC = {"/health", "/version", "/plans", "/pricing", "/markets", "/public/v/{token}", "/v/{token}.png", "/v/{token}", "/c/{card}.png", "/c/{card}", "/billing/webhook",
           "/admin/kite/callback", "/unsubscribe", "/email/confirm",
+          # (changed on purpose, rel106 merging lane-feat108: the public investor pages, their sort script and the holders' listings, like the company pages)
+          "/investors", "/investors/", "/investors/in", "/investors/in/", "/investors/{region}/{slug}", "/investors/sort.js",
           "/stocks/{region}/{symbol}", "/stocks/{region}/{symbol}/prices.json", "/stocks/chart.js",       # a company's chart: its script and its closes (PUB-1)
           "/robots.txt", "/sitemap.xml", "/sitemaps/{name}.xml",   # public company pages, for search engines
           "/stocks", "/stocks/", "/stocks/{region}", "/stocks/{region}/", "/stocks/{region}/{symbol}/",   # their search, and one address each

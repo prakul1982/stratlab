@@ -11,7 +11,8 @@ register("data:text/javascript," + encodeURIComponent(`export async function res
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
 test("/tour is the app's address for the tour: routed, sent to the app by the site and the offline worker, named for a visitor", async () => {
-  const { isAppPath, describePath } = await import("../src/lib/deepLinks.ts");
+  const { isAppPath } = await import("../src/lib/deepLinks.ts");
+  const { describePath } = await import("../src/lib/describePath.ts");  // (changed on purpose, rel106: describePath moved to lib/describePath.ts so the landing page does not carry lib/nav.ts)
   assert.ok(isAppPath("/tour"));
   assert.equal(describePath("/tour").what, "the tour");
   assert.match(read("src/main.tsx"), /<Route path="\/tour" element=\{<TourRoute \/>\} \/>/);
@@ -29,7 +30,7 @@ test("/tour is the app's address for the tour: routed, sent to the app by the si
 
 test("Instinct #11: a dialog is drawn at the end of the page and above Market Watch's panel and the cookie question", () => {
   const d = read("src/components/kit/Dialog.tsx");
-  assert.match(d, /return createPortal\(\s*<div className="modal-back"/);
+  assert.match(d, /return createPortal\(\s*<div className=\{`modal-back/);
   assert.match(d, /<\/div>,\s*document\.body,\s*\);/);
   const css = read("src/styles.css");
   const z = (sel) => Number(css.match(new RegExp(`\\n${sel.replace(".", "\\.")} \\{[^}]*z-index: (\\d+)`))[1]);
@@ -86,7 +87,7 @@ const SRC = walk("src");
 
 test("Instinct #11 as a class: every dialog is the kit's (drawn at the end of the page), and nothing that floats is above it but the toast and the tour", () => {
   // the dimmed page is drawn only by the kit's Dialog (portalled) and the search palette (the Shell's own, outside every container)
-  assert.deepEqual(SRC.filter((f) => /className="modal-back/.test(read(f))).sort(), ["src/components/SearchPalette.tsx", "src/components/kit/Dialog.tsx"]);
+  assert.deepEqual(SRC.filter((f) => /className=(?:"|\{`)modal-back/.test(read(f))).sort(), ["src/components/SearchPalette.tsx", "src/components/kit/Dialog.tsx"]);
   // a modal of its own (aria-modal true) is only one of the known full-window layers, never a page's own dialog box
   const own = SRC.filter((f) => /aria-modal"?[=:]\s*("true"|true|\{true\})/.test(read(f))).sort();
   assert.deepEqual(own, ["src/components/SearchPalette.tsx", "src/components/Shell.tsx", "src/components/kit/Coachmark.tsx", "src/components/kit/Dialog.tsx",

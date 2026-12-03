@@ -182,7 +182,7 @@ def test_a_company_whose_own_words_dont_show_the_work_is_listed_not_confirmed_an
     out = build({**CHECKED, "value_chain": layers}, {"EBIX": ins})
     mining = out["layers"][0]
     assert mining["unverified"] == ["EBIX"] and mining["n"] == 2 and mining["listed"] == 3 and mining["stats"]["ebitda"]["n"] == 2
-    assert out["status"]["EBIX"] == "unverified" and out["sections"]["size"]["companies"] == 5          # out of the totals
+    assert out["status"]["EBIX"] == "unverified" and out["sections"]["size"]["companies"] == 4          # out of the totals (changed on purpose, rel106 merging deck105: Reliance, a whole company with no theme segment, is listed apart, not counted: 5 → 4)
     assert "EBIX" not in [b["symbol"] for b in out["sections"]["size"]["biggest"]]
 
 

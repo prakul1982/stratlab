@@ -322,6 +322,12 @@ def users(q: str, month_start: str, limit: int = 200, plan: str | None = None, i
         print("admin users: invite rewards failed:", str(e)[:160])
         months = {}
     given = granted()
+    try:
+        from . import family
+        kept = family.counts()       # a number only: no member's name, relation or PAN is ever read here (feat111)
+    except Exception as e:
+        print("admin users: family counts failed:", str(e)[:160])
+        kept = {}
     return [{
         "id": r["id"], "email": r.get("email"), "created_at": r.get("created_at"),
         "plan": effective_plan(r), "plan_set": r.get("plan"), "plan_status": r.get("plan_status"),
@@ -331,7 +337,7 @@ def users(q: str, month_start: str, limit: int = 200, plan: str | None = None, i
         "last_active": _later((seen.get(r["id"]) or {}).get("last_sign_in_at"), last.get(r["id"])),
         "sign_ins_unread": bool(seen_error),
         "experiments": usage[r["id"]]["backtest"], "ai_builds": usage[r["id"]]["ai"], "referrals": invited.get(r["id"], 0),
-        "free_months": months.get(r["id"], 0),
+        "free_months": months.get(r["id"], 0), "family_members": kept.get(r["id"], 0),
         "pro_trial": _trial(r["id"]),              # auto105: the 7-day Pro trial ({until, state: running | paid | over}), or None
     } for r in rows]
 

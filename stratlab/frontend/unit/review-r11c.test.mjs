@@ -136,7 +136,7 @@ test("R11C-009: verdict badges and help say facts, not claims", () => {
   assert.match(names, /edge: "Passed the checks"/);
   const help = read("src/lib/help.ts");
   assert.doesNotMatch(help, /lucky fit|real edge or luck|gained nothing over holding/);
-  assert.match(help, /dividends are not added/);                                     // R11C-017: buy and hold is price only
+  assert.match(help, /cash dividends stored for the company added/);                 // R11C-017 (changed on purpose, bt114 026: buy and hold adds stored dividends and says where it is price only)
 });
 
 test("R11C-013, R11C-017, R11C-018: export keeps the group; the stepper counts a group; long runs say so", async () => {

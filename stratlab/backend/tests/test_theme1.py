@@ -94,7 +94,8 @@ def test_a_stale_year_or_a_lender_has_no_margin():
 def test_the_sections_come_from_the_stored_figures():
     out = D.build("IN", "Test theme", CHECKED, src())
     s = out["sections"]
-    assert s["size"]["companies"] == 5 and s["size"]["biggest"][0]["symbol"] == "RELIANCE"
+    # changed on purpose, rel106 merging deck105: Reliance (a whole company, no theme segment stored) is listed apart, in no total or share
+    assert s["size"]["companies"] == 4 and s["size"]["biggest"][0]["symbol"] != "RELIANCE" and [w["symbol"] for w in s["size"]["whole_listed"]] == ["RELIANCE"]
     assert s["valuation"]["pe"]["n"] == 5 and s["valuation"]["market_pe"]["median"] == 20.0
     assert s["balance"]["debt_equity"]["median"] == 0.5 and s["balance"]["cfo_to_profit"]["median"] == 1.2
     assert s["price"]["stage2"] == {"n": 5, "count": 5, "share": 100}

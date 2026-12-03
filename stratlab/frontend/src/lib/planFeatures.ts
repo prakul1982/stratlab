@@ -9,6 +9,9 @@ const L = LIMITS;
  * share_links_per_month; backend/tests/test_plan_copy.py fails when these drift from it. null: no limit. Kept here, not in plans.ts
  * LIMITS, because plans.ts is in the landing page's first load (its JavaScript budget); the comparison table reads it from here. */
 export const SHARE_LINKS: Record<PlanId, number | null> = { free: 1, basic: 30, pro: null };
+/** Saved formula screens (feat108): the server's plans.py formula_screens; backend/tests/test_feat108.py fails when these drift from it.
+ * null: no limit. Here beside SHARE_LINKS for the same reason (the landing page's budget). Writing and running a formula has no limit. */
+export const FORMULA_SCREENS: Record<PlanId, number | null> = { free: 1, basic: 10, pro: null };
 
 export const FEATURES: Record<PlanId, string[]> = {
   free: [`${L.free.backtests_per_month} backtests a month, each with a full verdict, and ${L.free.ai_builds_per_month} AI strategy builds`,
@@ -30,7 +33,7 @@ export const FEATURES: Record<PlanId, string[]> = {
     // f4: a theme's workbook counts as its deck of the month; the full change log ("What changed") is Basic (Free sees the latest refresh's summary)
     `${L.basic.deepdives_per_month} company deep dives, ${L.basic.decks_per_month} slide decks and ${L.basic.themes_per_month} new themes a month (a theme's workbook in Excel counts as its deck), ${SHARE_LINKS.basic} public share links, theme change logs and business group figures`,
     "Company pages: every peer and ten years of statements and shareholding, customers and suppliers named in filings, business updates in numbers, named-holder search, IPO offer document summaries and search inside filings and call transcripts",
-    "Scans and watchlist: the Stage 2 scan and every other trend scan, watchlist red flags (and each holding's filings and results date), Watchlist at a glance, portfolio X-ray, market breadth charts, margin funding history",
+    `Scans: ${FORMULA_SCREENS.basic} saved formula screens with formula screen alerts, the Stage 2 scan and every other trend scan, watchlist red flags, Watchlist at a glance, portfolio X-ray, market breadth charts, margin funding history`,
     "Money: tax report downloads, every mutual fund and net worth entry, fund capital gains, fund costs in rupees, fund behaviour, dividends with TDS, deposit rates after your own tax, a floating-rate loan check"],
   pro: ["Everything in Basic, plus:", `Unlimited backtests, deep dives and decks, with unlimited share links; up to ${AI_BUILDS_PER_DAY} AI builds a day; filings search over every year of a company's filings, with the results as a CSV`,
     `Paper trade ${L.pro.live_limit} strategies at a time; group tests of up to ${L.pro.group_size}, with faster entries and a spread limit`,
@@ -39,7 +42,7 @@ export const FEATURES: Record<PlanId, string[]> = {
     "Export a notebook's rules and trades, a company's statements to Excel, forward-test alert webhooks in paper trading, and StratLab in your AI assistant; links across a theme's companies, with CSV",
     "Advance tax amounts and the long-term exemption lot by lot",
     "US stocks in Indian tax sale by sale, and ITR-ready schedules with a PDF pack for your CA",
-    `${L.pro.stock_alerts} stock alerts, ${L.pro.screens} saved screens, ${L.pro.holdings} holdings, unlimited Market Watch lists and indicators`],
+    `${L.pro.stock_alerts} stock alerts, ${L.pro.screens} saved screens, unlimited saved formula screens, ${L.pro.holdings} holdings, unlimited Market Watch lists and indicators`],
 };
 
 /** The lists as they may be said now: with no sample deck on the server (`sample` false), Free's line doesn't promise one (LIVE15A-003). */
@@ -50,7 +53,7 @@ export const featuresNow = (sample: boolean): Record<PlanId, string[]> =>
 export const EVERYONE = ["Every market, and your own CSV",
   "Price charts: candles, Heikin-Ashi or bars, indicators, drawings kept on your account, and compare",
   "Market Watch on every page: lists across every market we cover, live prices, and charts from 1 minute to 1 month with drawings",
-  "Options builder: charges to open and close, breakevens and the most it can make or lose after them", "Screens (unlimited runs), sector rotation and the results calendar",
+  "Options builder: charges to open and close, breakevens and the most it can make or lose after them", "Screens (unlimited runs), formula screens with more than 50 ready-made scans, sector rotation and the results calendar",
   "Every theme already mapped", "Red flags on every company page",
   "Corporate actions, deals and surveillance lists", "Today's market breadth numbers", "Derivatives positioning today: participant OI, FII/DII flows, PCR and the option chain facts",
   "F&O contract changes: stocks entering and leaving F&O, lot sizes and expiry days",
@@ -62,7 +65,7 @@ export const EVERYONE = ["Every market, and your own CSV",
   "Each holding's dividends on My Holdings; the year's dividend total, and each year's US share gains in rupees, on Tax tools and US stocks tax",
   "Advance tax due dates and the exemption used", "A preview of the ITR-ready export: each schedule's totals and line counts",
   "Weekly Market Brief and My Stocks emails", "Public company pages, share cards and invite links", "ETF prices against their NAV, with 30 days of history",
-  "Named holders above 1% and the business-update filings on every company page",
+  "Named holders above 1% and the business-update filings on every company page, and the public investor pages",
   "Stock futures today: OI buildup, rollover, basis and MWPL use for every F&O stock", "Stock lending fees that traded for your holdings",
   "Margin-funded positions per stock today, and your own MTF cost worked out",
   "IPOs in India and the US: dates, price bands, lot sizes, the bids by category while an issue is open, the offer documents' key facts, and listings against the issue price",
@@ -75,6 +78,8 @@ export const EVERYONE = ["Every market, and your own CSV",
 export const MORE_FLAGS: [string, string, PlanId][] = [
   ["theme_changes", "A theme's full change log: companies added, removed and moved between layers, layers renamed, split or merged, figures restated (Free: the latest refresh's summary)", "basic"],
   ["theme_workbook", "A theme as an Excel workbook: every table of its page and deck, with sources and method (counts as the theme's deck of the month), and its companies as a CSV", "basic"],
+  // feat108: a saved formula screen's message after the close with the companies that newly match it, and a formula screen's results as a CSV
+  ["formula_alerts", "Formula screens: a daily message after the close with the companies that newly match a saved formula, and the results as a CSV", "basic"],
 ];
 
 const RANK: Record<PlanId, number> = { free: 0, basic: 1, pro: 2 };

@@ -13,6 +13,7 @@ import { usSharesNote } from "../../lib/usGains";
 import { b234Note, type PaidYear } from "../../lib/advanceTax";
 import { TaxesPaid, type Standing } from "../../components/TaxesPaid";
 import { FiledReturnLoader } from "../../components/FiledReturn";
+import { MemberScope, useActiveMember } from "../../components/MemberScope";
 
 /* /money/tax-tools: dividends and the TDS on them, advance tax by date, and the long-term exemption, built on the tax
  * report and My Holdings. Estimates and arithmetic on the user's own figures. Built from the kit (components/kit). */
@@ -85,7 +86,7 @@ const DISCLAIMER = "Estimates and arithmetic on your own figures, not tax advice
 const tone = (v: number | null | undefined) => { const t = signTone(v); return t ? `k-${t}` : undefined; };
 const Dated = ({ label, iso }: { label: string; iso: string | null | undefined }) => (asOfText(iso) ? <p className="k-note">{label} {asOfText(iso)}.</p> : null);
 
-export function TaxToolsPage() {
+function TaxToolsPageInner() {
   const [params, setParams] = useSearchParams();
   const tab: Tab = (TABS.find(([t]) => t === params.get("tab"))?.[0]) ?? "dividends";
   const go = (t: Tab) => setParams((p) => { const n = new URLSearchParams(p); n.set("tab", t); return n; }, { replace: true });
@@ -272,6 +273,7 @@ function DividendsTab() {
 // ---------- advance tax ----------
 
 function AdvanceTab() {
+  const acting = useActiveMember();
   const { fail, notify } = useApp();
   const [v, setV] = useState<Advance | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -322,13 +324,13 @@ function AdvanceTab() {
           <Select id={id} value={v.fy} onChange={(x) => setFy(Number(x))} options={[v.current_fy, v.current_fy - 1].map((x) => ({ value: x, label: `FY ${x}-${String(x + 1).slice(2)}${x === v.current_fy ? " (this year)" : ""}` }))} />
         )}</Field>
         {/* a short label that fits its column; how they come is behind the (i) (DP2-013: "Reminders by email and ph…") */}
-        <FieldGroup label="Reminders" infoLabel="About advance tax reminders" info="By email and phone, 7 days and 1 day before each due date: to your confirmed email address and any phone notifications you set up in Account. Dates only: no amounts are sent.">
+        {acting === "me" && <FieldGroup label="Reminders" infoLabel="About advance tax reminders" info="By email and phone, 7 days and 1 day before each due date: to your confirmed email address and any phone notifications you set up in Account. Dates only: no amounts are sent.">
           {v.remind_locked
             ? <p className="k-small k-muted" data-testid="advance-remind-locked"><Lock />On the {v.remind_plan ?? "Basic"} plan</p>
             : <Seg label="Advance tax reminders" options={[{ value: "on", label: "On" }, { value: "off", label: "Off" }]} value={v.remind ? "on" : "off"} onChange={(x) => remind(x === "on")} />}
-        </FieldGroup>
+        </FieldGroup>}
       </FormGrid>
-      {v.remind_locked && <PlanNote plan="basic">Advance tax reminders are on the {v.remind_plan ?? "Basic"} plan, with the money calendar's other reminders.</PlanNote>}
+      {acting === "me" && v.remind_locked && <PlanNote plan="basic">Advance tax reminders are on the {v.remind_plan ?? "Basic"} plan, with the money calendar's other reminders.</PlanNote>}
 
       {v.opened_on_owed && <p className="k-small k-muted" data-testid="advance-owed-year">Opened on {v.label}: its tax is still unpaid. Pick {`FY ${v.current_fy}-${String(v.current_fy + 1).slice(2)}`} above for this year's instalments.</p>}
       {s && v.payable && <PayableCard p={v.payable} />}
@@ -505,4 +507,9 @@ function LtcgTab() {
       </Card>
     </>
   );
+}
+
+/** feat111: the member switcher on top, the page below drawn again for the person picked. */
+export function TaxToolsPage() {
+  return <MemberScope><TaxToolsPageInner /></MemberScope>;
 }

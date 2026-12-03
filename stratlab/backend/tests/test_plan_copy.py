@@ -46,7 +46,7 @@ def test_limits_and_features_match():
             "stock_alerts", "screens", "holdings", "networth_items", "mf_schemes", "journal_trades",
             "watchlists", "watchlist_symbols", "chart_saves", "chart_indicators",
             # (updated on purpose, FREE-TIER: the new theme limit and the per-plan daily AI reads are in both copies too)
-            "themes_per_month", "ai_reads_per_day")
+            "themes_per_month", "ai_reads_per_day", "search_ai_per_day")   # (changed on purpose, site115 LIVE20B-017: the search box limit is in both copies)
     for plan, p in PLANS.items():
         text = _plan(limits, plan)
         for k in keys:
@@ -124,6 +124,8 @@ CARD_WORDS = {
     # (updated on purpose: lane b2's new features)
     "supply": "customers and suppliers named in filings",
     "supply_pro": "links across a theme's companies",
+    # (changed on purpose, feat108: a new Basic feature, the formula screens' daily new-match messages and CSV)
+    "formula_alerts": "formula screen alerts",
 }
 
 

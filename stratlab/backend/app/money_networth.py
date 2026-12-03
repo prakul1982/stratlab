@@ -21,6 +21,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Callable, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from . import family
 from pydantic import BaseModel, Field
 
 from . import db, leader, run_marks
@@ -508,6 +509,10 @@ def _parse(raw: str | None) -> dict:
 
 def load(uid: str) -> dict:
     """{"items": [...], "updated_at"}; empty when the user has none (or the row is damaged)."""
+    if family.is_all(uid):                       # Whole family (feat111): everyone's entries together, read-only
+        base, _ = family.split(uid)
+        items = [i for one in family.sum_ids(base) for i in _parse(db.get_setting(KEY + one))["items"]]
+        return {"items": items, "updated_at": None}
     return _parse(db.get_setting(KEY + uid))
 
 
@@ -1124,7 +1129,7 @@ class Job:
         # users with typed entries, and those whose net worth is only imported holdings or mutual funds
         # a user's own key only: "holdings:files:<uid>" (the imported files) is under "holdings:" too, and its tail "files:<uid>" read as a
         # user made a stray profile row for each on Railway, counted as a user in Admin (admin90; admin.is_stray). A user's id has no colon.
-        users = dict.fromkeys(u for p in (KEY, "holdings:", "mf:") for k, _ in db.all_settings_with_prefix(p) if (u := k[len(p):]) and ":" not in u)
+        users = dict.fromkeys(u for p in (KEY, "holdings:", "mf:") for k, _ in db.all_settings_with_prefix(p) if (u := k[len(p):]) and ":" not in u and not family.is_member(u))
         for uid in sorted(users):
             if run.seen(uid):
                 continue
@@ -1170,6 +1175,7 @@ def make_router(current_profile, stocks_of: Callable[[dict], dict | None], price
     """The /money/net-worth routes. stocks_of(profile) gives the My Holdings totals in rupees; item_limit(plan) the
     entries a plan keeps (None: no limit); has_history(plan) whether it shows the history chart."""
     r = APIRouter(prefix="/money/net-worth")
+    family_profile, person_profile = family.deps_for(current_profile)
 
     def bad(status: int, code: str, message: str):
         raise HTTPException(status, {"code": code, "message": message})
@@ -1203,7 +1209,9 @@ def make_router(current_profile, stocks_of: Callable[[dict], dict | None], price
         has_any = bool(v["assets"] or v["liabilities"])
         day = _date(v["as_of"])                              # a snapshot is dated by the prices in it: out of hours, the last close
         this_month = (day or today()).strftime("%Y-%m")      # so "this month" is the month of that day (the 1st on a weekend is the last close's)
-        if why and has_any:
+        if family.is_all(uid):                               # Whole family: a read-only sum, no snapshot of its own
+            pass
+        elif why and has_any:
             hist = record(uid, v["totals"], why, day, added)
         elif (has_any and not any(h["d"].startswith(this_month) and not h.get("partial") for h in hist)
               and (not v["totals"].get("partial") or not any(h["d"].startswith(this_month) for h in hist))
@@ -1228,7 +1236,7 @@ def make_router(current_profile, stocks_of: Callable[[dict], dict | None], price
         return build(items, f_stocks.result(), f_mf.result(), prices)
 
     @r.get("")
-    def networth(live: bool = Query(False), profile=Depends(current_profile)):
+    def networth(live: bool = Query(False), profile=Depends(family_profile)):
         """Net worth today: assets (My Holdings, mutual funds and typed-in entries) minus loans, with the allocation,
         the history (Basic and up) and the insurance register. `live`: only the price-dependent part (see `priced`)."""
         return priced(profile) if live else page(profile)
@@ -1239,7 +1247,7 @@ def make_router(current_profile, stocks_of: Callable[[dict], dict | None], price
             bad(402, "networth_limit", limit_message(cap))
 
     @r.post("/items")
-    def add_item(req: ItemReq, profile=Depends(current_profile)):
+    def add_item(req: ItemReq, profile=Depends(person_profile)):
         """Add an asset, loan or policy."""
         throttle(profile, "networth_edit", 200, 3600, "That's a lot of changes in an hour. Try again a little later.")
         try:
@@ -1256,7 +1264,7 @@ def make_router(current_profile, stocks_of: Callable[[dict], dict | None], price
         return page(profile, "change", entry_net(entry))
 
     @r.put("/items/{iid}")
-    def edit_item(iid: str, req: ItemReq, profile=Depends(current_profile)):
+    def edit_item(iid: str, req: ItemReq, profile=Depends(person_profile)):
         """Change an entry (its kind can change too)."""
         throttle(profile, "networth_edit", 200, 3600, "That's a lot of changes in an hour. Try again a little later.")
         def edit(items):
@@ -1276,7 +1284,7 @@ def make_router(current_profile, stocks_of: Callable[[dict], dict | None], price
         return page(profile, "change", entry_net(was.get("new")) - entry_net(was.get("old")))
 
     @r.delete("/items/{iid}")
-    def delete_item(iid: str, profile=Depends(current_profile)):
+    def delete_item(iid: str, profile=Depends(person_profile)):
         throttle(profile, "networth_edit", 200, 3600, "That's a lot of changes in an hour. Try again a little later.")
         def drop(items):
             if not any(i["id"] == iid for i in items):
@@ -1288,7 +1296,7 @@ def make_router(current_profile, stocks_of: Callable[[dict], dict | None], price
         return page(profile, "change", -entry_net(was.get("old")))
 
     @r.post("/prepay")
-    def prepay_loan(req: PrepayReq, profile=Depends(current_profile)):
+    def prepay_loan(req: PrepayReq, profile=Depends(person_profile)):
         """What prepaying an amount on one loan does to its tenure or EMI, and the interest it saves. Arithmetic only."""
         loan = next((i for i in load(profile["id"])["items"] if i["id"] == req.id and i["kind"] == "loan"), None)
         if not loan:
@@ -1308,12 +1316,12 @@ def make_router(current_profile, stocks_of: Callable[[dict], dict | None], price
                          "Worked out on the rate and dates you entered.") + " Your lender may charge for prepaying, or round differently."}
 
     @r.get("/upcoming")
-    def upcoming(days: int = Query(60, ge=1, le=366), profile=Depends(current_profile)):
+    def upcoming(days: int = Query(60, ge=1, le=366), profile=Depends(person_profile)):
         """Maturities, premium dues and EMI dates in the next `days` days."""
         return {"rows": upcoming_dates(profile["id"], days)}
 
     @r.get("/export")
-    def export(profile=Depends(current_profile)):
+    def export(profile=Depends(person_profile)):
         """Everything on the page as a CSV file."""
         p = page(profile)
         hist = history(profile["id"]) if has_history(profile["_plan"]) else None      # the history is Basic and up, as on the page
@@ -1321,7 +1329,7 @@ def make_router(current_profile, stocks_of: Callable[[dict], dict | None], price
                         headers={"Content-Disposition": f'attachment; filename="stratlab-net-worth-{today().isoformat()}.csv"'})
 
     @r.delete("/history/{day}")
-    def delete_snapshot(day: str, profile=Depends(current_profile)):
+    def delete_snapshot(day: str, profile=Depends(person_profile)):
         """Remove one day's snapshot from the history chart; the entries and the other days stay."""
         throttle(profile, "networth_edit", 200, 3600, "That's a lot of changes in an hour. Try again a little later.")
         if not has_history(profile["_plan"]):
@@ -1334,7 +1342,7 @@ def make_router(current_profile, stocks_of: Callable[[dict], dict | None], price
         return {"history": left, "history_count": len(left)}
 
     @r.delete("")
-    def delete_all(profile=Depends(current_profile)):
+    def delete_all(profile=Depends(person_profile)):
         """Delete my net worth data: every entry, policy and the history, at once. My Holdings isn't touched."""
         delete(profile["id"])
         return {"deleted": True}

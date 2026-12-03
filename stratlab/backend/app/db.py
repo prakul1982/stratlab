@@ -549,7 +549,14 @@ def prefetch_settings(keys) -> None:
             _remember(memo, k, got.get(k), mark)
 
 
+def whole_family_key(key: str) -> bool:
+    """feat111: a key under the read-only whole-family id (<account>~all): nothing is ever stored there."""
+    return "~all" in key and (key.endswith("~all") or "~all:" in key)
+
+
 def set_setting(key: str, value: str) -> None:
+    if whole_family_key(key):
+        return
     try:
         ms = _market(key)
         if ms is not None:
@@ -599,6 +606,8 @@ def update_setting(key: str, fn, tries: int = 10) -> str | None:
     a lock in, so this is a compare-and-set on the row's updated_at: if another writer changed the row since it was
     read, fn runs again on the new value (so keep it free of side effects). Keys in the second database use a
     transaction with the row locked instead."""
+    if whole_family_key(key):
+        return None
     try:
         ms = _market(key)
         if ms is not None:

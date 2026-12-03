@@ -22,8 +22,11 @@ export function PageHeader({ eyebrow, title, lede, asOf, asOfPending = false, as
   const when = asOfText(asOf, { tz: asOfTz });
   // an (i) with no as-of badge to sit beside ends the lede's line, instead of standing alone on a row of its own or in front of the
   // page's buttons (LIVE4-012: Net worth's (i) floated left of "Add an entry")
-  const inline = !!info && !!lede && !when && !asOfPending;
-  const inLede = inline && !infoRow;
+  // LIVE20B-013: also while the date is still coming or never comes (a journal with no trades, a screen that couldn't load): the (i) was
+  // alone on a row of its own under the lede; with no date to sit beside it ends the lede's last line, as when the page has none
+  const inline = !!info && !!lede && !when && !actions;
+  const inLede = inline;
+  void infoRow;
   const slot = useRef<HTMLDivElement | null>(null);
   return (
     <>

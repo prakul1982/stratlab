@@ -186,7 +186,8 @@ def test_layers_are_one_scheme_the_maps_own_with_the_rest_in_the_appendix():
     # "Smaller layers" (above)
     figs = [r for s in slides if s.title.startswith("Every company's figures") for b in s.blocks if b["kind"] == "table" for r in b["rows"]]
     assert {r[0] for r in figs} >= {f"Private Lender {i} Ltd" for i in range(6, 8)}
-    assert "No listed company is shown for Fee and distribution income:" in t and "shown for , " not in t      # never an empty name in a list
+    # changed on purpose, rel106 merging deck105 (LIVE20A-017): a layer of no company is no layer, so it is not named in a "No listed company" line
+    assert "No listed company is shown for Fee and distribution income:" not in t and "shown for , " not in t      # never an empty name in a list
 
 
 # ---------- 3. membership: the exchange's industry stands unless the company's own words describe other work ----------

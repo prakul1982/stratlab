@@ -175,7 +175,8 @@ def test_a_visitor_tries_one_idea_with_nothing_stored_and_a_few_tries_a_day(w):
     assert r.status_code == 200, r.text
     j = r.json()
     assert j["verdict"]["headline"] and j["verdict"]["total"] >= 3 and {x["id"] for x in j["verdict"]["checks"]} >= {"unseen", "sample"}
-    assert set(j["stats"]) == {"ret", "buy_hold", "mdd", "trades", "unseen"} and j["kept"] is False and j["left"] == guest_try.PER_ADDRESS_PER_DAY - 1
+    # (changed on purpose, bt114 026: matched hold line, exposure, dividends, unseen-years hold)
+    assert set(j["stats"]) == {"ret", "buy_hold", "buy_hold_matched", "exposure", "dividends", "mdd", "trades", "unseen", "unseen_hold"} and j["kept"] is False and j["left"] == guest_try.PER_ADDRESS_PER_DAY - 1
     assert "trades" not in j or isinstance(j.get("trades"), (int, type(None))), "no trade list"
     assert {k: len(v) for k, v in w["db"].tables.items()} == before, "nothing written to the database"
     # the same pick again today: the kept result, not counted
@@ -301,7 +302,7 @@ def test_the_sample_deck_has_a_page_with_a_preview_and_a_stable_pdf_address(w, m
 
 def test_a_theme_decks_footer_names_the_site_and_the_themes_public_page(monkeypatch):
     from app import deck
-    assert deck.THEME_DECK_VERSION == 99  # rel104 (changed on purpose, rel104 merging lane-deck101 and lane-data100 together: deck 99, above Release 103's 97); conv101: deck 97, the footer names the theme's public page
+    assert deck.THEME_DECK_VERSION == 100  # (changed on purpose, deck105: dive text 60, deck 100, 3 Dec); rel104 (changed on purpose, rel104 merging lane-deck101 and lane-data100 together: deck 99, above Release 103's 97); conv101: deck 97, the footer names the theme's public page
     monkeypatch.setattr(public_themes, "entries", lambda region=None: [{"region": "IN", "name": "defence", "label": "Defence", "slug": "defence", "aliases": []}])
     assert public_themes.public_address("IN", "Defence") == "stratlab.studio/themes/in/defence"
     assert public_themes.public_address("IN", "Unmapped thing") == "stratlab.studio/themes/in"

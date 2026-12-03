@@ -19,6 +19,7 @@ from datetime import date, timedelta
 
 import httpx
 from fastapi import APIRouter, Depends
+from . import family
 
 from . import db, money_mf as mf
 from .auth import current_profile
@@ -400,7 +401,7 @@ router = APIRouter(prefix="/money/mutual-funds", tags=["money"])
 
 
 @router.get("/behaviour")
-def mf_behaviour(profile=Depends(current_profile)):
+def mf_behaviour(profile=Depends(family.person_profile)):
     """Your return beside each fund's own NAV return over the same dates (everyone); the gap in rupees, the SIP record,
     redemptions after a fall and holding periods (Basic and up)."""
     return ok(behaviour(profile["id"], profile["_plan"]))

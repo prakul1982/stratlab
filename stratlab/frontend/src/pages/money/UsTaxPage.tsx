@@ -10,6 +10,7 @@ import { useAskedFy } from "../../lib/useFy";
 import { tradeProblems } from "../../lib/validate";
 import { Card, CardHead, type Column, ConfirmDialog, DataTable, DateField, Disclosure, EmptyState, ErrorState, Field, FormActions, FormGrid, Notice, PageHeader, PlanNote, Select, Skeleton, UploadButton, useUploadProblem, Notes, FigureTable } from "../../components/kit";
 import { download as saveFile } from "../../lib/share";
+import { MemberScope } from "../../components/MemberScope";
 
 /* /money/us-tax: US share sales in rupees the way the Income-tax Rules convert them, long or short term under the
  * 24-month rule, US dividends with the tax withheld and the foreign tax credit, and the calendar-year Schedule FA table.
@@ -46,7 +47,7 @@ const today = () => dayIn(new Date(), ET) ?? "";      // New York's day: the US 
 const blank = { d: "", side: "B" as "B" | "S", sym: "", qty: "", price: "", fees: "" };
 const tone = (v: number | null | undefined) => { const t = signTone(v); return t ? `k-${t}` : undefined; };
 
-export function UsTaxPage() {
+function UsTaxPageInner() {
   const { fail, notify } = useApp();
   const [v, setV] = useState<View | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -342,4 +343,9 @@ export function UsTaxPage() {
       {asking && <ConfirmDialog title="Delete all your US trades?" confirmLabel="Delete all US trades" busy={busy} onConfirm={() => void removeAll()} onClose={() => setAsking(false)}>Every US trade is removed from StratLab. Your broker account isn't touched.</ConfirmDialog>}
     </div>
   );
+}
+
+/** feat111: the member switcher on top, the page below drawn again for the person picked. */
+export function UsTaxPage() {
+  return <MemberScope><UsTaxPageInner /></MemberScope>;
 }

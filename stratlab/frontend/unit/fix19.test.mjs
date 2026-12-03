@@ -36,7 +36,7 @@ test("every tab title is 'Page · StratLab' with a one-part name, the landing pa
   // the pages LIVE13A-023 named: a renamed tab is titled like its neighbours
   assert.equal(title.titleFor("/invest/breadth"), "Breadth · StratLab");
   assert.equal(title.titleFor("/invest/movers"), "Movers · StratLab");
-  assert.equal(title.titleFor("/research/rotation"), "Sectors · StratLab");
+  assert.equal(title.titleFor("/research/rotation"), "Sector rotation · StratLab"); // (changed on purpose, site115 LIVE20B-008: one name per tool)
   // Plans: one name signed in and signed out, on each of its addresses
   for (const p of ["/plans", "/pricing", "/upgrade"]) assert.equal(title.signedOutTitle(p), "Plans · StratLab", p);
   assert.equal(title.titleFor("/plans"), "Plans · StratLab");

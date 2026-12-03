@@ -27,7 +27,7 @@ test("RC2B-030: an intent's page is not listed again as a feature; a topic word 
   const pal = read("src/components/SearchPalette.tsx");
   assert.match(pal, /\.filter\(\(f\) => !\(intent\?\.to && resolve\(f\.to, loc\.pathname, null\) === intent\.to\)\)/);
   assert.match(pal, /const topicWord = words === 1 && feats\.length >= 2 && \(companies\[0\]\?\.match \?\? 9\) > 2;/);
-  assert.match(pal, /!exactFeature && !intent && !topicWord\) first\("Companies"\)/);
+  assert.match(pal, /!exactFeature && !strong && !intent && !topicWord\) first\("Companies"\)/); // (changed on purpose, site115 LIVE20B-011: a strong page match ranks above the AI actions)
   // "tax report" names one page at one address; the intent and the page of that name both point at /tax-report
   assert.equal(match("tax report", 6).filter((f) => f.to === "/tax-report").length, 1);
 });

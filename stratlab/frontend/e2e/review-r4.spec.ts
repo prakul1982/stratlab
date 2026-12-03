@@ -44,7 +44,7 @@ test("R4-006: the menu locks only a page that is locked whole; a part-paid page 
   await expect(page.locator("main").getByRole("heading", { level: 1 })).toBeVisible({ timeout: 30_000 });
   // a whole-locked page still has its lock
   await page.goto("/research/scan");
-  await expect(page.getByRole("navigation", { name: "Find stocks" }).getByRole("link", { name: /Chart rules/ }).locator(".side-lock")).toHaveAttribute("data-plan", "Basic", { timeout: 30_000 });
+  await expect(page.getByRole("navigation", { name: "Find stocks" }).getByRole("link", { name: /Trend scan/ }).locator(".side-lock")).toHaveAttribute("data-plan", "Basic", { timeout: 30_000 });
   // IA-2 (item 36): the menu lists the page under Find stocks with the same lock as its tab
   await expect(side.locator('#side-sub-find-stocks a[href="/research/scan"] .side-lock')).toHaveAttribute("data-plan", "Basic");
   expect(errors).toEqual([]);

@@ -34,7 +34,7 @@ def own_question(q: str | None) -> str:
     return "" if _RULES_QUESTION.match(q) else q
 
 
-STATS = ("ret", "buy_hold_ret", "mdd", "n")              # what a public link shows: no amount that reveals the capital
+STATS = ("ret", "buy_hold_ret", "buy_hold_matched_ret", "exposure", "dividends", "mdd", "n")              # what a public link shows: no amount that reveals the capital
 MEMBER = ("symbol", "trades", "win", "buy_hold")
 
 

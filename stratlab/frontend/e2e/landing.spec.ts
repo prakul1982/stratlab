@@ -338,6 +338,9 @@ test("/library: a result line, the checks and the figures on each card; one summ
   // a market filter that offers only markets that have a strategy, each with how many (MO-5b)
   const byMarket = new Map<string, number>();
   for (const e of list) byMarket.set(e.market, (byMarket.get(e.market) ?? 0) + 1);
+  // (changed on purpose, rel106 merging lane-site115 LIVE20B-009: on a phone the verdict and market choices are in the Filters sheet; opened here to read them)
+  const sheetBtn = page.getByTestId("filters-button");
+  if (await sheetBtn.count()) await sheetBtn.click();
   const chips = (await page.getByRole("group", { name: "Market" }).getByRole("button").allInnerTexts()).filter((t) => t !== "All markets");
   expect(chips.length, chips.join(" | ")).toBe(byMarket.size);
   for (const n of byMarket.values()) expect(chips.some((t) => t.endsWith(` · ${n}`)), chips.join(" | ")).toBe(true);

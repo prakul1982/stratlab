@@ -7,6 +7,18 @@ export function namesFeature(title: string, q: string): boolean {
   return words.length > 0 && words.every((w) => have.includes(w));
 }
 
+/** LIVE20B-011: a page that is plainly what was typed ("tax on mutual funds" is the mutual funds tax page): two or more content words,
+ * every one of them a word (or the start of a word: "fund" in "funds") of the page's title or its own words. Such a page goes above the
+ * AI's "Do it" and the strategy ideas, which are for an idea with no page of its own. */
+export function strongPage(f: { title: string; words: string }, q: string): boolean {
+  const stop = new Set(["on", "in", "of", "the", "for", "my", "to", "a", "an", "and", "is", "me", "how", "do", "i"]);
+  const words = q.trim().toLowerCase().split(/[^a-z0-9&]+/).filter((w) => w && !stop.has(w));
+  if (words.length < 2) return false;
+  const have = `${f.title} ${f.words}`.toLowerCase().split(/[^a-z0-9&]+/).filter(Boolean);
+  const stem = (w: string) => w.length > 4 ? w.slice(0, 4) : w;
+  return words.every((w) => have.some((h) => h === w || (w.length > 3 && stem(h) === stem(w))));
+}
+
 /** A search for a contract (a future or an option), not a plain stock: "tcs fut", "nifty 22000 ce", "tcs26octfut". */
 export const asksContract = (q: string): boolean =>
   /fut\b|\bfutures?\b|\boptions?\b|\b(ce|pe)\b|\d{2}(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)|\bexpiry\b/i.test(q);

@@ -46,6 +46,15 @@ def _unseen(exp: dict) -> float | None:
     return None
 
 
+def _unseen_hold(exp: dict) -> float | None:
+    """Buying and holding's return over the unseen part, when the run's check was made against it (bt114): None for an older run."""
+    for c in (exp.get("verdict") or {}).get("checks") or []:
+        if c.get("id") == "unseen" and c.get("status") != "skip":
+            got = (c.get("data") or {}).get("hold")
+            return got if isinstance(got, (int, float)) else None
+    return None
+
+
 def _group_of(nb: dict, exp: dict) -> dict | None:
     """The group an experiment ran on, from the experiment itself. The notebook's group is used only when it is that
     same group; the notebook may have been switched since."""
@@ -79,7 +88,10 @@ def entry(nb: dict, exp: dict, owner: str, author: str, description: str, entry_
         "range": exp.get("range"), "strategy": exp.get("strategy"),
         "verdict": {**{k: v.get(k) for k in ("verdict", "headline", "summary", "passed", "total")},
                     "checks": [{"id": c.get("id"), "status": c.get("status")} for c in v.get("checks") or [] if isinstance(c, dict)]},
-        "stats": {"ret": st.get("ret"), "buy_hold": st.get("buy_hold_ret"), "mdd": st.get("mdd"), "trades": st.get("n"), "unseen": _unseen(exp)},
+        "stats": {"ret": st.get("ret"), "buy_hold": st.get("buy_hold_ret"), "mdd": st.get("mdd"), "trades": st.get("n"), "unseen": _unseen(exp),
+                  # bt114: the checks' yardstick and the matched line, said wherever the figures are shown
+                  "unseen_hold": _unseen_hold(exp), "buy_hold_matched": st.get("buy_hold_matched_ret"), "exposure": st.get("exposure"),
+                  "dividends": st.get("dividends")},
         "published_at": datetime.now(timezone.utc).isoformat(), "copies": 0,
         # when this version was tested: a StratLab entry keeps its first published_at through each weekly re-run, so the page
         # tells a test that ended long before it was run (a market whose prices stop) by this, not by published_at
@@ -251,9 +263,13 @@ def restated(e: dict) -> dict:
             s = c["status"]
             if c["id"] == "unseen":
                 w = unseen_word(e)
-                out.append({"pass": f"It kept making money on the {w} it wasn't tuned on"
-                                    + (f" ({_pc(unseen)})." if isinstance(unseen, (int, float)) else "."),
-                            "fail": f"It lost money on the {w} it wasn't tuned on.",
+                uh = st.get("unseen_hold")
+                vs = f" ({_pc(unseen)} against {_pc(uh)} for buying and holding)" if isinstance(unseen, (int, float)) and isinstance(uh, (int, float)) else ""
+                out.append({"pass": (f"It beat buying and holding on the {w} it wasn't tuned on{vs}." if uh is not None else
+                                     f"It kept making money on the {w} it wasn't tuned on"
+                                     + (f" ({_pc(unseen)})." if isinstance(unseen, (int, float)) else ".")),
+                            "fail": (f"It trailed buying and holding on the {w} it wasn't tuned on{vs}." if uh is not None
+                                     else f"It lost money on the {w} it wasn't tuned on."),
                             # a warning is either no trade at all there or too few closed to tell (verdict.unseen_check): the entry keeps
                             # the part's return only when something traded, so a figure beside "no trades happened" was a contradiction
                             # (RC3T-011)
@@ -262,8 +278,9 @@ def restated(e: dict) -> dict:
                                      else f"No trades happened in the {w} it wasn't tuned on, so it couldn't be tested there.")}
                            .get(s, f"The unseen-{w} check didn't pass."))
             elif c["id"] == "nearby":
-                out.append({"pass": "Settings near the chosen ones made money too.",
-                            "fail": "Most settings near the chosen ones lost money.",
+                excess = st.get("unseen_hold") is not None          # a run whose checks were made against buying and holding
+                out.append({"pass": "Settings near the chosen ones beat buying and holding too." if excess else "Settings near the chosen ones made money too.",
+                            "fail": "Most settings near the chosen ones trailed buying and holding." if excess else "Most settings near the chosen ones lost money.",
                             "skip": "The nearby-settings check wasn't run (it isn't run on a group of stocks), so this "
                                     "doesn't show whether the result depends on the exact settings."}
                            .get(s, "The nearby-settings check didn't pass."))

@@ -23,12 +23,12 @@ test("DA-022: the verdict's chart opens on the test's own candles and window, wh
   assert.match(chart, /useState<Tf>\(props\.tf && offered\.includes\(props\.tf\) \? props\.tf/);      // never a saved timeframe (DD-041)
 });
 
-test("DA-026: a heat cell keeps at least half its colour on the dark card, in both ways of choosing dark", () => {
+test("DA-026 (changed on purpose, bt114 026: the cell colour follows the return above buy and hold, `ex`): a heat cell keeps at least half its colour on the dark card, in both ways of choosing dark", () => {
   const css = read("src/styles.css");
   assert.match(css, /:root \{ --series-1: #1F4FB5;[^}]*--heat-floor: 25%; \}/);
   assert.match(css, /:root\[data-theme="dark"\] \{ --series-1: #6A8EE4;[^}]*--heat-floor: 50%; \}/);
   assert.match(css, /:root:not\(\[data-theme\]\) \{ --series-1: #6A8EE4;[^}]*--heat-floor: 50%; \}/);
-  assert.match(read("src/components/Charts.tsx"), /color-mix\(in srgb, var\(\$\{val > 0 \? "--series-1" : "--series-2"\}\) \$\{share\}, transparent\)/);
+  assert.match(read("src/components/Charts.tsx"), /color-mix\(in srgb, var\(\$\{ex > 0 \? "--series-1" : "--series-2"\}\) \$\{share\}, transparent\)/);
 });
 
 test("DA-027: on a phone the trades are short cards by default, every detail one tap away", () => {

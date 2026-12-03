@@ -4,6 +4,7 @@ import threading
 import time
 from datetime import datetime, timezone
 
+from .. import family
 from .. import alerts, leader
 from . import ibkr, kite_user, state, sync
 from .redact import mask
@@ -44,7 +45,7 @@ def run_reminders(now: datetime | None = None) -> int:
     sent = 0
     for uid, rec in state.everyone():
         box = rec.get("inbox") or {}
-        if not reminder_due(box, now):
+        if family.is_member(uid) or not reminder_due(box, now):      # a member's quiet inbox is the owner's own business (feat111)
             continue
         try:                                         # one user's failure never stops the rest
             profile = sync.profile_for(uid)

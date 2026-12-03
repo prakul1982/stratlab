@@ -149,6 +149,15 @@
       ]
     },
     {
+      "source": "/investors/:path*",
+      "headers": [
+        {
+          "key": "x-vercel-enable-rewrite-caching",
+          "value": "1"
+        }
+      ]
+    },
+    {
       "source": "/embed/:path*",
       "headers": [
         {
@@ -238,6 +247,14 @@
     {
       "source": "/themes/:path*",
       "destination": "https://stratlab-production-ca25.up.railway.app/themes/:path*"
+    },
+    {
+      "source": "/investors",
+      "destination": "https://stratlab-production-ca25.up.railway.app/investors"
+    },
+    {
+      "source": "/investors/:path*",
+      "destination": "https://stratlab-production-ca25.up.railway.app/investors/:path*"
     },
     {
       "source": "/embed/:path*",

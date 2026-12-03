@@ -94,7 +94,7 @@ export const TOURS: Record<TourId, IntroTour> = {
       { id: "themes", title: "Themes, company by company", go: "/research/themes", at: ["main form"], or: "main h1",
         body: "Type a sector or a trend. StratLab lists the listed companies in it, places each in a layer of the value chain with that layer's figures, and turns the whole theme into slides (PowerPoint or PDF) to download." },
       { id: "heatmap", title: "The whole market at a glance", go: "/invest/heatmap", at: ["main [data-testid=heatmap]"], or: "main h1",
-        body: "Each company of an index is a tile, sized by market value and coloured by its move over the period you pick; a click opens the company. Mood, Breadth, Sectors and Flows are the tabs beside it." },
+        body: "Each company of an index is a tile, sized by market value and coloured by its move over the period you pick; a click opens the company. Market mood, Breadth, Sector rotation and Flows are the tabs beside it." },
       { id: "dates", title: "Every date ahead", go: "/calendar", at: ["main [data-testid=cal-all]"], or: "main h1",
         body: "Results days, dividends and splits, IPO openings and listings, the RBI, the Fed and F&O expiries in one table, for every company or only yours. Results and IPOs have tabs of their own." },
     ],
