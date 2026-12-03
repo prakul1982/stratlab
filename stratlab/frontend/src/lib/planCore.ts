@@ -16,6 +16,8 @@ export type Limits = { backtests_per_month: number | null; ai_builds_per_month: 
   /** FREE-TIER: NEW themes mapped a month (every theme already in the library opens on every plan). null: no limit. */
   themes_per_month: number | null;
   networth_items: number | null; mf_schemes: number | null; journal_trades: number | null;
+  /** feat111: family members kept beside your own (Settings → Family); plans.py family_members. */
+  family_members: number;
   /** Market Watch (MW-1): lists, symbols in one list, charts whose drawings are kept, indicators on one chart. null: no limit. */
   watchlists: number | null; watchlist_symbols: number | null; chart_saves: number | null; chart_indicators: number | null;
   /** Fresh AI reads a day (plans.ai_reads_per_day): a company's read already written today and the market mood never count. */
@@ -25,10 +27,10 @@ export type Limits = { backtests_per_month: number | null; ai_builds_per_month: 
 
 export const LIMITS: Record<PlanId, Limits> = {
   free: { backtests_per_month: 5, ai_builds_per_month: 5, live_limit: 1, group_size: 5, deepdives_per_month: 1, decks_per_month: 1,
-    stock_alerts: 3, screens: 1, holdings: 30, networth_items: 5, mf_schemes: 5, journal_trades: 50, themes_per_month: 1,
+    stock_alerts: 3, screens: 1, holdings: 30, networth_items: 5, mf_schemes: 5, journal_trades: 50, family_members: 0, themes_per_month: 1,
     watchlists: 1, watchlist_symbols: 20, chart_saves: 3, chart_indicators: 3, ai_reads_per_day: 5, search_ai_per_day: 10, features: [] },
   basic: { backtests_per_month: 100, ai_builds_per_month: 100, live_limit: 2, group_size: 25, deepdives_per_month: 15, decks_per_month: 5,
-    stock_alerts: 25, screens: 10, holdings: 100, networth_items: null, mf_schemes: null, journal_trades: null, themes_per_month: 10,
+    stock_alerts: 25, screens: 10, holdings: 100, networth_items: null, mf_schemes: null, journal_trades: null, family_members: 1, themes_per_month: 10,
     watchlists: 10, watchlist_symbols: 100, chart_saves: null, chart_indicators: 10, ai_reads_per_day: 60, search_ai_per_day: 40,
     features: ["indicators", "group_live", "options", "alerts", "daily_report", "newsletter", "scans", "filings", "investor_home", "networth", "mf_gains", "dividends", "money_reminders", "breadth", "positioning", "journal", "mf_costs", "etf_gaps", "fo_alerts", "cas_history", "vix_filter",
       "chart_replay",
@@ -42,7 +44,7 @@ export const LIMITS: Record<PlanId, Limits> = {
       "tables",
       "watchlist_import", "tax_export", "supply"] },
   pro: { backtests_per_month: null, ai_builds_per_month: null, live_limit: 10, group_size: 50, deepdives_per_month: null, decks_per_month: null,
-    stock_alerts: 100, screens: 25, holdings: 300, networth_items: null, mf_schemes: null, journal_trades: null, themes_per_month: null,
+    stock_alerts: 100, screens: 25, holdings: 300, networth_items: null, mf_schemes: null, journal_trades: null, family_members: 4, themes_per_month: null,
     watchlists: null, watchlist_symbols: null, chart_saves: null, chart_indicators: null, ai_reads_per_day: null, search_ai_per_day: 40,
     features: ["indicators", "fno", "group_live", "options", "options_signal", "fast_entries", "alerts", "daily_report", "export", "newsletter",
       "scans", "filings", "investor_home", "networth", "mf_gains", "dividends", "tax_tools", "money_reminders", "breadth", "positioning", "journal", "itr_export", "us_tax", "mf_costs", "etf_gaps", "fo_alerts", "options_whatif", "cas_history",

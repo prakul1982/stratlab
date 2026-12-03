@@ -23,6 +23,7 @@ from typing import Literal
 from zoneinfo import ZoneInfo
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
+from . import family
 from fastapi.concurrency import run_in_threadpool
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
@@ -513,6 +514,7 @@ research_routes.corp_sources = corp_job.sources          # a US company page's d
 app.include_router(research_routes.router)
 from . import sample_deck  # noqa: E402  (FREE-TIER: the public sample deck, /pricing/sample-deck)
 app.include_router(sample_deck.router)
+app.include_router(family.router)            # /family: Settings -> Family (feat111)
 app.include_router(money_mf.router)          # /money/mutual-funds
 app.include_router(social.router)            # /admin/social: X and LinkedIn's daily theme post (social103)
 app.include_router(feedback.router)          # /feedback from anyone, /admin/feedback the inbox (owner, 4 Nov)
@@ -4163,7 +4165,7 @@ def zerodha_read(profile) -> dict | None:
 
 
 @app.get("/holdings")
-def my_holdings(profile=Depends(current_profile)):
+def my_holdings(profile=Depends(family.family_profile)):
     """The user's holdings at today's prices: value, gain or loss, the day's change and the mix by sector."""
     # `zerodha_open`: whether Zerodha login is open for this account, so the page doesn't offer a connection that isn't there (LIVE1B-042)
     # `brokers`: the other connected brokers' last reads; `brokers_open`: the brokers this account may connect, so the page
@@ -4179,7 +4181,7 @@ def brokers_open(profile) -> list[str]:
 
 
 @app.get("/holdings/facts")
-def holdings_facts(profile=Depends(current_profile)):
+def holdings_facts(profile=Depends(family.family_profile)):
     """For each held stock (the largest 40): its stage and Supertrend and, on plans with filings, red flags in the
     last 3 months, the latest filings and a scheduled results meeting. The same facts the other pages show."""
     items = sorted(holdings.indian(holdings.load(profile["id"])["items"]), key=lambda i: -(i["qty"] * (i.get("avg") or 1)))
@@ -4208,7 +4210,7 @@ def holdings_xray(profile=Depends(current_profile)):
 
 
 @app.post("/holdings/import")
-def holdings_import(req: HoldingsImportReq, profile=Depends(current_profile)):
+def holdings_import(req: HoldingsImportReq, profile=Depends(family.person_profile)):
     """Read a holdings export from the user's broker (or any CSV with symbol and quantity), match each line to a
     listed company and save the holdings. Lines that don't match are listed, never guessed."""
     throttle(profile, "holdings_import", 30, 3600, "That's a lot of uploads in an hour. Try again a little later.")
@@ -4315,7 +4317,7 @@ def _check_sizes(found: list[dict], before: list[dict]) -> None:
 
 
 @app.put("/holdings")
-def holdings_edit(req: HoldingsReq, profile=Depends(current_profile)):
+def holdings_edit(req: HoldingsReq, profile=Depends(family.person_profile)):
     """Change the holdings by hand: add a stock, change a quantity or average price, remove one. `changes` are applied
     to the holdings as saved now, so every other holding stays exactly as saved (a broker sync that landed while the
     page was open included). Symbols that match no listed company are sent back and left out."""
@@ -4460,14 +4462,14 @@ def holdings_corp_view(profile, fetch: bool = True) -> dict:
 
 
 @app.get("/holdings/corp-actions")
-def holdings_corp_actions(profile=Depends(current_profile)):
+def holdings_corp_actions(profile=Depends(family.person_profile)):
     """Dividends ahead and of the last twelve months for the user's holdings, and bonuses or splits since the
     holdings were saved, offered as a one-click adjustment (never made without the user)."""
     return ok(holdings_corp_view(profile))
 
 
 @app.post("/holdings/corp-actions")
-def holdings_corp_action(req: CorpActionReq, profile=Depends(current_profile)):
+def holdings_corp_action(req: CorpActionReq, profile=Depends(family.person_profile)):
     """Apply a bonus or split to one holding's quantity and average price, set it aside, or undo the last one."""
     throttle(profile, "holdings_edit", 120, 3600, "That's a lot of changes in an hour. Try again a little later.")
     sym = req.symbol.strip().upper()
@@ -4496,7 +4498,7 @@ def holdings_corp_action(req: CorpActionReq, profile=Depends(current_profile)):
 
 
 @app.delete("/holdings")
-def holdings_delete(profile=Depends(current_profile)):
+def holdings_delete(profile=Depends(family.person_profile)):
     """Delete my holdings: every saved position, at once."""
     holdings.delete(profile["id"])
     return {"deleted": True}
@@ -4759,7 +4761,7 @@ def tax_view(profile) -> dict:
 
 
 @app.get("/tax")
-def tax_report(profile=Depends(current_profile)):
+def tax_report(profile=Depends(family.person_profile)):
     """The tax report: realised capital gains per financial year with the estimated tax, the exemption used, the
     set-off, intraday kept apart, and open lots below cost at today's prices. An estimate, not tax advice."""
     return ok(tax_view(profile))
@@ -4772,7 +4774,7 @@ TAX_TOO_BIG = "Split the tradebook by year and upload each one."
     "application/json": {"schema": TaxImportReq.model_json_schema()},
     "application/octet-stream": {"schema": {"type": "string", "format": "binary"}}}}})
 async def tax_import(request: Request, filename: str = Query("", max_length=200), mode: Literal["replace", "add"] = Query("add"),
-                     profile=Depends(current_profile)):
+                     profile=Depends(family.person_profile)):
     """Read a tradebook, a tax P&L file or the ZIP of them from the user's broker (or a plain CSV of trades) and save
     its trades with the ones already uploaded, duplicates dropped. Lines that can't be read are listed with the reason.
 
@@ -4835,7 +4837,7 @@ def tax_import_file(profile, data: bytes, filename: str, mode: str) -> dict:
 
 
 @app.put("/tax/fmv")
-def tax_fmv(req: TaxFmvReq, profile=Depends(current_profile)):
+def tax_fmv(req: TaxFmvReq, profile=Depends(family.person_profile)):
     """Set (or clear) the 31 Jan 2018 price a share used to grandfather one company's lots bought before 1 Feb 2018."""
     throttle(profile, "tax_edit", 120, 3600, "That's a lot of changes in an hour. Try again a little later.")
     data = tax_lots.load(profile["id"])
@@ -4850,7 +4852,7 @@ def tax_fmv(req: TaxFmvReq, profile=Depends(current_profile)):
 
 
 @app.put("/tax/inputs")
-def tax_income(req: TaxInputsReq, profile=Depends(current_profile)):
+def tax_income(req: TaxInputsReq, profile=Depends(family.person_profile)):
     """Save what the total tax estimate needs for one financial year: the regime, other income (and how much of it
     is salary), deductions under the old regime, the age band and residency. Kept with the user's tax data and
     deleted with it."""
@@ -4860,7 +4862,7 @@ def tax_income(req: TaxInputsReq, profile=Depends(current_profile)):
 
 
 @app.delete("/tax")
-def tax_delete(profile=Depends(current_profile)):
+def tax_delete(profile=Depends(family.person_profile)):
     """Delete my tax data: every uploaded trade and file, the income entered for the estimate, and the dividends and
     advance tax figures of the tax tools, at once."""
     tax_lots.delete(profile["id"])
@@ -4872,7 +4874,7 @@ def tax_delete(profile=Depends(current_profile)):
 
 @app.get("/tax/export")
 def tax_export_file(fy: int = Query(..., ge=2000, le=2100), format: str = Query("csv", pattern="^(csv|pdf)$"),
-                    profile=Depends(current_profile)):
+                    profile=Depends(family.person_profile)):
     """One financial year's report as a CSV (every realised line) or a PDF summary. Basic and up (FREE-TIER: the report on screen is
     for everyone; a Free account in the grace still downloads, plans.allows_for)."""
     if not allows_for(profile, "tax_export"):

@@ -142,7 +142,7 @@ export interface PlanInfo {
   /** Market Watch (MW-1): lists, symbols in a list, charts that keep drawings, indicators on a chart. null: no limit. */
   watchlists?: number | null; watchlist_symbols?: number | null; chart_saves?: number | null; chart_indicators?: number | null;
   /** kept counts (None: no limit) */
-  mf_schemes?: number | null; networth_items?: number | null; journal_trades?: number | null;
+  mf_schemes?: number | null; networth_items?: number | null; journal_trades?: number | null; family_members?: number;
 }
 /** Experience: only changes defaults (what starts open, which tools are suggested), never what's allowed. */
 export type Level = "new" | "some" | "pro";

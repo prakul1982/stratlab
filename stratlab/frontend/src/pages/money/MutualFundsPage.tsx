@@ -17,6 +17,7 @@ import { importLine, mfLockLine } from "../../lib/mfImport";
 import { useAskedFy } from "../../lib/useFy";
 import { PlanInline } from "../../components/PlanInterest";
 import { InboxNote } from "../../components/InboxNote";
+import { MemberScope } from "../../components/MemberScope";
 
 /* /money/mutual-funds: the Consolidated Account Statement read into every scheme's value at the latest NAV, what went in,
  * the gain and XIRR, the mix by category, and capital gains for each financial year. Built from the kit (components/kit).
@@ -61,7 +62,7 @@ const xirrText = (x: number | null) => (x == null ? "–" : pct(x * 100));
 const KIND_SHORT: Record<Kind, string> = { equity: "Equity", debt: "Debt", hybrid: "35–65% equity", other: "Under 35% equity" };
 const tone = (v: number | null | undefined) => { const t = signTone(v); return t ? `k-${t}` : undefined; };
 
-export function MutualFundsPage() {
+function MutualFundsPageInner() {
   const { fail, notify } = useApp();
   const [view, setView] = useState<View | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -454,4 +455,9 @@ function SchemeSales({ sales, name }: { sales: SaleIn[]; name: string }) {
 
 function CardLock({ locks }: { locks: ({ what: string; plan: string } | null)[] }) {
   return <>{lockLines(locks).map((line) => <PlanNote key={line}>{line}</PlanNote>)}</>;
+}
+
+/** feat111: the member switcher on top, the page below drawn again for the person picked. */
+export function MutualFundsPage() {
+  return <MemberScope family><MutualFundsPageInner /></MemberScope>;
 }

@@ -25,6 +25,7 @@ export function UserDialog({ user, onClose, onChanged }: { user: UserRow; onClos
             { key: "exp", label: "Experiments this month", value: user.experiments },
             { key: "ai", label: "AI builds this month", value: user.ai_builds },
             { key: "inv", label: "Invited", value: user.referrals ?? 0 },
+            { key: "fam", label: "Family members", value: user.family_members ?? 0 },
           ]} />
           <div className="k-row">
             <button type="button" className="btn outline" onClick={() => setStep("plan")}>Change plan</button>

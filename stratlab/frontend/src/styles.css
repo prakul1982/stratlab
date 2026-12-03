@@ -3664,3 +3664,6 @@ html[data-app="android"] a[href="/plans"]:not([role="menuitem"]):not([data-keep]
 .deck-steps { list-style: none; margin: 0; padding: 0; text-align: center; width: 100%; }
 .deck-step-on { font-weight: 600; }
 .deck-step-todo { opacity: 0.55; }
+/* feat111: the member switcher on top of the pages that keep one person's figures; its page below is its own box-less wrapper */
+.k-member-switch { margin-bottom: var(--s4); }
+.k-member-body { display: contents; }

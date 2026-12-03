@@ -32,11 +32,14 @@ def setup(matcher, us_find, with_sectors) -> None:
 def profile_for(uid: str) -> dict | None:
     """A signed-out stand-in for current_profile: the stored profile with its plan (the daily jobs and the inbox have no
     request to read it from)."""
-    from .. import db
-    p = db.get_profile(uid)
+    from .. import db, family
+    acct, mid = family.split(uid)
+    p = db.get_profile(acct)                         # a family member's mail or upload is read under the account's plan (feat111)
     if not p:
         return None
-    p = dict(p)
+    if mid and not family.find(acct, mid):
+        return None                                   # a member deleted meanwhile: the mail is dropped
+    p = {**p, "id": uid}
     p["_plan"] = plans.access_plan(p)
     return p
 

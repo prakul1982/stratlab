@@ -39,7 +39,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field
 
 from . import db, tax_due
-from .auth import current_profile
+from .family import person_profile      # rel106: a member selected in the switcher keeps their own filed returns, never the owner's
 from .tax_lots import fy_label, money
 
 KEY = "taxfiled:"                 # taxfiled:<uid> = {"returns": {"2024": {fy, form, filed_on, due, late, losses: [...]}}}
@@ -782,7 +782,7 @@ async def _body(request: Request) -> bytes:
 
 
 @router.post("/tax/filed/read")
-async def filed_read(request: Request, profile=Depends(current_profile)):
+async def filed_read(request: Request, profile=Depends(person_profile)):
     """Read a filed return's JSON (the request body is the file) and say what it holds: nothing is saved until the
     user confirms (PUT /tax/filed)."""
     M = _m()
@@ -804,12 +804,12 @@ def _paid_ok(profile) -> bool:
 
 
 @router.get("/tax/filed")
-def filed_list(profile=Depends(current_profile)):
+def filed_list(profile=Depends(person_profile)):
     return _m().ok(view(profile["id"]))
 
 
 @router.put("/tax/filed")
-def filed_save(req: ReturnIn, profile=Depends(current_profile)):
+def filed_save(req: ReturnIn, profile=Depends(person_profile)):
     """Keep a return's losses carried forward, as the user confirmed or typed them: the tax report brings them into the
     years after the return's in place of what its files would carry from that year and before."""
     M = _m()
@@ -827,14 +827,14 @@ def filed_save(req: ReturnIn, profile=Depends(current_profile)):
 
 
 @router.delete("/tax/filed")
-def filed_delete(fy: int = Query(..., ge=2010, le=2100), profile=Depends(current_profile)):
+def filed_delete(fy: int = Query(..., ge=2010, le=2100), profile=Depends(person_profile)):
     _m().throttle(profile, "tax_edit", 120, 3600, "That's a lot of changes in an hour. Try again a little later.")
     delete_return(profile["id"], fy)
     return _m().ok(view(profile["id"]))
 
 
 @router.post("/money/tax-paid/read")
-async def paid_read(request: Request, filename: str = Query("", max_length=200), profile=Depends(current_profile)):
+async def paid_read(request: Request, filename: str = Query("", max_length=200), profile=Depends(person_profile)):
     """Read an AIS JSON or Form 26AS text (the request body is the file) for its TDS, TCS and tax payments: nothing is
     saved; the page shows what was read and saves what the user keeps (PUT /money/advance-tax)."""
     M = _m()

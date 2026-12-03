@@ -12,6 +12,7 @@ import { useAskedFy } from "../../lib/useFy";
 import { minus } from "../../lib/format";
 import { featureName } from "../../lib/gates";
 import { PLAN_NAME } from "../../lib/plans";
+import { MemberScope } from "../../components/MemberScope";
 
 /* /money/itr: the year's figures from the tax report, tax tools and US stocks, laid out as the ITR-2 and ITR-3 schedules,
  * to download as a workbook, CSV files or a PDF pack for a CA. Built from the kit (components/kit). */
@@ -47,7 +48,7 @@ function Schedule({ t }: { t: Sheet }) {
   return <DataTable label={t.title} columns={columns} rows={(t.rows ?? []).map((r, i) => ({ i, r }))} rowKey={(x) => String(x.i)} />;
 }
 
-export function ItrExportPage() {
+function ItrExportPageInner() {
   const { fail, me } = useApp();
   const yours = PLAN_NAME[(me?.plan ?? "free") as "free" | "basic" | "pro"] ?? "Free";
   const [v, setV] = useState<View | null>(null);
@@ -210,4 +211,9 @@ export function ItrExportPage() {
       )}
     </div>
   );
+}
+
+/** feat111: the member switcher on top, the page below drawn again for the person picked. */
+export function ItrExportPage() {
+  return <MemberScope><ItrExportPageInner /></MemberScope>;
 }

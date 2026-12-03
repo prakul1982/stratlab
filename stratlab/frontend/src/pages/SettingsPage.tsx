@@ -15,6 +15,7 @@ import { NewslettersCard } from "../components/NewslettersCard";
 import { TipsCard } from "../components/TipsCard";
 import { UsageTable } from "../components/StoredStamp";
 import { ConnectCards } from "../components/ConnectedAccounts";
+import { FamilyCard } from "../components/FamilyCard";
 import { Badge, Card, CardHead, FieldGroup, LinkCard, Notice, PageHeader, Seg } from "../components/kit";
 import { AccountWait } from "../components/AccountWait";
 import { TileGrid } from "../components/TileGrid";
@@ -26,11 +27,12 @@ const SECTIONS = [
   { value: "notifications", label: "Notifications" },
   { value: "experience", label: "Experience" },
   { value: "accounts", label: "Connected accounts" },
+  { value: "family", label: "Family" },
   { value: "check", label: "Connection check" },
   { value: "usage", label: "Your usage" },
 ];
 /** Older links and the ids of the cards inside a section. */
-const ALIAS: Record<string, string> = { quota: "usage", limits: "usage", theme: "experience", newsletters: "notifications", emails: "notifications", alerts: "notifications", connected: "accounts", inbox: "accounts", zerodha: "accounts", connection: "check" };
+const ALIAS: Record<string, string> = { quota: "usage", limits: "usage", theme: "experience", newsletters: "notifications", emails: "notifications", alerts: "notifications", connected: "accounts", inbox: "accounts", zerodha: "accounts", connection: "check", members: "family", portfolios: "family" };
 
 type Row = { t: string; s: "pass" | "fail" | "warn"; d: string };
 const TONE = { pass: "ok", warn: "warn", fail: "warn" } as const;
@@ -66,6 +68,7 @@ export function SettingsPage() {
         {section === "notifications" && <><AlertSettingsCard /><TipsCard /><NewslettersCard /></>}
         {section === "experience" && <ExperienceCards />}
         {section === "accounts" && <><ConnectedAccounts /><ConnectCards /></>}
+        {section === "family" && <FamilyCard />}
         {section === "check" && <ConnectionCheck />}
         {section === "usage" && (
           <Card id="usage" label="Your usage">

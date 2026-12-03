@@ -40,6 +40,7 @@ from collections import Counter
 from datetime import date, datetime, timezone
 
 from fastapi import APIRouter, Depends
+from . import family
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
@@ -229,6 +230,22 @@ def _txn_ok(t) -> bool:
 
 
 def load(uid: str) -> dict:
+    if family.is_all(uid):                          # Whole family (feat111): every covered person's schemes and transactions, read-only
+        base, _ = family.split(uid)
+        out = empty()
+        for one in family.sum_ids(base):
+            got = _load_one(one)
+            have = {x["k"] for x in out["schemes"]}
+            out["schemes"] += [x for x in got["schemes"] if x["k"] not in have]
+            out["txns"] += got["txns"]
+            out["kinds"].update({k: v for k, v in got["kinds"].items() if k not in out["kinds"]})
+            out["fmv"].update({k: v for k, v in got["fmv"].items() if k not in out["fmv"]})
+            out["updated_at"] = max([x for x in (out["updated_at"], got["updated_at"]) if x], default=None)
+        return out
+    return _load_one(uid)
+
+
+def _load_one(uid: str) -> dict:
     got = db.json_value(db.get_setting(_key(uid)), {})
     got = got if isinstance(got, dict) else {}
     out = empty()
@@ -991,14 +1008,14 @@ class FmvReq(BaseModel):
 
 
 @router.get("")
-def mf_view(profile=Depends(current_profile)):
+def mf_view(profile=Depends(family.family_profile)):
     """The user's mutual funds: holdings with value, gain and XIRR, allocation by category, and capital gains per
     financial year (Basic and up)."""
     return ok(view(profile["id"], profile["_plan"]))
 
 
 @router.post("/import")
-async def mf_import(req: ImportReq, profile=Depends(current_profile)):
+async def mf_import(req: ImportReq, profile=Depends(family.person_profile)):
     """Read a detailed CAS PDF (opened in memory with the password, neither ever stored) or a CSV of transactions,
     and save its schemes and transactions with the ones already saved, duplicates skipped."""
     _limit(profile, "mf_import", 30, "That's a lot of uploads in an hour. Try again a little later.")
@@ -1060,7 +1077,7 @@ def apply_import(profile, got: dict, filename: str, mode: str = "add") -> tuple[
 
 
 @router.put("/kind")
-def mf_kind(req: KindReq, profile=Depends(current_profile)):
+def mf_kind(req: KindReq, profile=Depends(family.person_profile)):
     """Set (or clear, back to the one read from the category) how a scheme is taxed."""
     _limit(profile, "mf_edit", 120, "That's a lot of changes in an hour. Try again a little later.")
     data = load(profile["id"])
@@ -1074,7 +1091,7 @@ def mf_kind(req: KindReq, profile=Depends(current_profile)):
 
 
 @router.put("/fmv")
-def mf_fmv(req: FmvReq, profile=Depends(current_profile)):
+def mf_fmv(req: FmvReq, profile=Depends(family.person_profile)):
     """Set (or clear) a scheme's NAV on 31 Jan 2018, used to grandfather units bought by then."""
     _limit(profile, "mf_edit", 120, "That's a lot of changes in an hour. Try again a little later.")
     data = load(profile["id"])
@@ -1088,7 +1105,7 @@ def mf_fmv(req: FmvReq, profile=Depends(current_profile)):
 
 
 @router.delete("")
-def mf_delete(profile=Depends(current_profile)):
+def mf_delete(profile=Depends(family.person_profile)):
     """Delete my mutual fund data: every scheme, transaction and setting, at once."""
     delete(profile["id"])
     return {"deleted": True}
