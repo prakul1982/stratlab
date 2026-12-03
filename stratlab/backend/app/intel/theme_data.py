@@ -3860,24 +3860,56 @@ def layer_stems(layer: str) -> set[str]:
     return {w for w in _stems(name) if w not in _LAYER_GENERIC and not any(w.startswith(g) for g in _LAYER_GENERIC if len(g) > 5)}
 
 
-def off_layer(layer: str, theme: str, about: str | None, line: str = "") -> dict | None:
-    """deck105: {"layer", "detail"} when the AI map's placement of a company in a layer is off: the company's own business words (its
-    stored description, read as a page may quote it, and its line) say none of what the layer's name says it is for, and read at least 80
-    characters. A layer whose name says nothing specific (only generic words) and a company with no words of its own are never judged
-    (missing words never remove a member). The company stays out of that layer's figures until the map is made again (Admin → Library)."""
+# acc123 (owner, 3 Dec: HAL and Mazagon Dock in defence, Jupiter Wagons in rolling stock, Netflix in streaming, Warner Music in rights, Edwards in
+# devices, Palo Alto in security software flagged for lacking the layer's exact words): the layer's meaning is its words, their stems and the words
+# that mean the same; stems are matched by their first letters, as above
+_LAYER_SYNONYMS = [
+    {"defence", "defense", "military", "naval", "warship", "armed", "missile", "ammunition", "weapon", "combat", "aerospace", "aircraft", "shipbuild", "shipyard", "armour", "armor"},
+    {"rail", "railway", "railroad", "wagon", "locomotive", "coach", "freight", "train", "rolling", "metro", "transit"},
+    {"stream", "video", "subscription", "entertainment", "film", "movie", "television", "broadcast", "media"},
+    {"rights", "music", "publishing", "recorded", "royalty", "royalties", "catalog", "catalogue", "copyright", "licens", "label", "artist"},
+    {"device", "medical", "surgical", "surgery", "instrument", "implant", "cardiac", "robotic", "healthcare", "diagnostic", "heart", "valve", "catheter"},
+    {"security", "cyber", "cybersecurity", "firewall", "threat", "identity", "encryption"},
+    {"fashion", "apparel", "clothing", "garment", "footwear", "lifestyle", "textile", "ethnic", "menswear", "womenswear"},
+]
+
+
+def _synonyms(stems: set[str]) -> set[str]:
+    out = set(stems)
+    for g in _LAYER_SYNONYMS:
+        if any(any(w.startswith(st[:max(4, len(st) - 2)]) or st.startswith(w[:max(4, len(w) - 2)]) for w in g) for st in stems):
+            out |= g
+    return out
+
+
+def _segment_words(segments) -> str:
+    out = []
+    for x in segments if isinstance(segments, list) else []:
+        out.append(str(x.get("name") or "") if isinstance(x, dict) else str(x or ""))
+    return " ".join(out)
+
+
+def off_layer(layer: str, theme: str, about: str | None, line: str = "", industry=None, segments=None) -> dict | None:
+    """deck105: {"layer", "detail"} when the AI map's placement of a company in a layer is off: nothing the company says of itself means what
+    the layer's name says it is for, and its words read at least 80 characters. acc123: support is judged by meaning, not by the layer's exact
+    words: the company's stored description and line, its official industry (`industry`, a list or text) and its reportable segments' names
+    (`segments`) are read for the layer's stems, for words that mean the same (_LAYER_SYNONYMS) and for the theme's own words. A layer whose
+    name says nothing specific (only generic words) and a company with no words of its own are never judged (missing words never remove a
+    member). The company stays out of that layer's figures until the map is made again (Admin → Library)."""
     stems = layer_stems(layer) - _stems(theme)
     text = " ".join(str(x or "") for x in (about, line)).strip()
     if not stems or len(text) < 80:
         return None
-    low = set(re.findall(r"[a-z]+", text.lower()))
-    mine = {w for w in low if len(w) >= 4}
-    for st in stems:
+    ind = " ".join(str(x) for x in industry) if isinstance(industry, (list, tuple, set)) else str(industry or "")
+    corpus = " ".join([text, ind, _segment_words(segments)])
+    mine = {w for w in re.findall(r"[a-z]+", corpus.lower()) if len(w) >= 4}
+    for st in _synonyms(stems):
         root = st[:max(4, len(st) - 2)]
         if any(w.startswith(root) for w in mine):
             return None
     # rel106 (changed on purpose, merged tree: Duke Energy, "an electric utility holding company", in "Regulated vertically integrated utilities"): a layer
     # named by modifiers of the theme's own kind ("regulated", "integrated") ("alloy suppliers" in Steel) is not off for a company whose words state a word of the theme's name
-    tw = {w for w in _stems(theme) if len(w) >= 4}
+    tw = {w for w in _synonyms(_stems(theme)) if len(w) >= 4}          # acc123: and the words that mean the same as the theme's
     if any(any(w.startswith(t[:max(4, len(t) - 2)]) for w in mine) for t in tw):
         return None
     return {"layer": str(layer), "detail": f"its own business words say none of what its map layer “{layer}” is named for ({', '.join(sorted(stems))}): "
@@ -4980,7 +5012,8 @@ def build(region: str, theme: str, checked: dict, src: Sources) -> dict:
                 rows[s]["other_work"] = other_kind[s]
                 rows[s]["theme"]["why"] = other_work_why(c, other_kind[s])
             if s not in layer_kind and s not in other_kind and first.get(s) in map_layer and every_status[s] != "unverified" and not c.get("base"):
-                offl = off_layer(first[s], theme, quoted[s][1] if s in quoted else src.about(s), lines_.get(s) or "")
+                offl = off_layer(first[s], theme, quoted[s][1] if s in quoted else src.about(s), lines_.get(s) or "",
+                                industry=rows[s].get("industry"), segments=seg_list(s))
                 if offl and c.get("basis") != "list":      # deck105: the placement's layer doesn't fit what the company's own words say
                     rows[s]["off_layer"] = offl
             if s in layer_kind:          # deck99: a member of the theme out of its map layer's figures, its sentence quoted
