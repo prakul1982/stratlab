@@ -84,7 +84,7 @@ test("item 6: the documents read, the business model, the measures, the plans an
   assert.match(dd, /function DocTable\(/);
   assert.match(dd, /<DocTable label="The documents the read used"/);                                  // not one long run-on line
   assert.match(dd, /<DocTable label="Documents" docs=\{v\.documents\}/);
-  assert.match(dd, /header: "Share of revenue"/);
+  assert.match(dd, /"Share of revenue"/);   // (changed on purpose, ai117 022: the header is chosen by whether the shares are of revenue or of listed segments)
   assert.match(dd, /label="The business, in the company's words"/);                                  // customers, drivers, strengths and risks on one grid
   assert.match(dd, /label="Capex plans, in management's words"/);
   assert.match(dd, /label="Outlook, in management's words"/);
