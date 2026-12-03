@@ -702,6 +702,39 @@ app.add_middleware(RequestWaits)      # innermost: a request's source calls don'
 app.add_middleware(db.SettingsMemo)   # each request reads a setting from the database once
 app.add_middleware(HeavyGate)   # inside the guard: heavy work takes turns, ordinary pages don't wait behind it
 app.add_middleware(HeavyGate, routes=UPLOADS, slots_env="UPLOAD_SLOTS")   # file imports take turns too, in their own gate
+
+
+class ErrorsAsJson:
+    """(acc113, LIVE20-028: the WBHC AI read's "CORS error" on a 5xx) an exception no handler took becomes a JSON 500 here, inside the CORS
+    middleware, so the browser reads the error (and the page shows "AI read unavailable") instead of a blocked cross-origin response.
+    Starlette's own last-resort 500 is sent outside CORS and carries no CORS headers. Plain ASGI."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        started = False
+
+        async def watch(message):
+            nonlocal started
+            started = started or message["type"] == "http.response.start"
+            await send(message)
+        try:
+            await self.app(scope, receive, watch)
+        except Exception as e:
+            if started:
+                raise
+            print("server error:", scope.get("method"), scope.get("path"), type(e).__name__, str(e)[:160])
+            report(e, path=scope.get("path"))
+            body = json.dumps({"detail": {"code": "server_error", "message": "Something went wrong on our side. Try again in a moment."}}).encode()
+            await send({"type": "http.response.start", "status": 500, "headers": [(b"content-type", b"application/json"),
+                                                                                (b"content-length", str(len(body)).encode())]})
+            await send({"type": "http.response.body", "body": body})
+
+
+app.add_middleware(ErrorsAsJson)   # inside CORS: a 500's reply carries the CORS headers too
 app.add_middleware(Guard)   # size cap, rate limit, security headers; inside CORS so its replies stay readable
 app.add_middleware(CORSMiddleware, allow_origins=settings.FRONTEND_ORIGINS,
                    allow_methods=["*"], allow_headers=["*"], max_age=7200)   # a browser asks before each call only every 2 h, not 10 min
@@ -5244,6 +5277,16 @@ def stock_page_facts(region: str, co: dict) -> dict | None:
                     checks["profit_usd"] = sec.basis_profit(p, basis["basis"])
             if pe and pe > 0:
                 checks["eps"] = round(close / pe, 4)
+    # (acc113, LIVE20-007) the latest demerger or spin-off the company's corporate actions record: no ratio is made across it
+    try:
+        from .corp_actions import actions_for
+        today_ = datetime.now(timezone.utc).date().isoformat()
+        cut = max((str(a.get("ex_date") or "")[:10] for a in actions_for(region, sym, None, fetch=False)
+                   if isinstance(a, dict) and a.get("kind") == "demerger" and str(a.get("ex_date") or "")[:10] <= today_), default="")
+        if cut:
+            checks["demerger_on"] = cut
+    except Exception:
+        pass
     nums = deepdive.numbers(p)
     # a share listed within the year: its balance sheet predates the issue, so the source's share count stands (LIVE2-025)
     snap = screener_summary(p, (prices or {}).get("range_since") if region == "IN" else None)

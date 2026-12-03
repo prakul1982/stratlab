@@ -336,7 +336,34 @@ def page_figures(region: str, c: dict) -> dict:
     # the public EPS first: the payout ratio is the dividends over the EPS TTM the page shows, not the source's (R29B-013: $8.72 vs $8.71)
     out = with_dividend_yield(with_filed_results(region, with_public_eps(region, c)), stored_dividends(region, c["symbol"]), datetime.now(IST).date().isoformat(),
                               listed=_list_read(region, c["symbol"]))
-    return with_today_range(per_share_checked(out))
+    return with_today_range(yoy_confirmed(region, per_share_checked(out)))
+
+
+LARGE_CAP_USD = 10e9          # acc113 (LIVE20-006): a company this large (in dollars) doesn't double its revenue in a year without an annual report saying so
+LARGE_CAP_INR = 80_000e7      # ...₹ 80,000 crore, the same size in rupees
+YOY_BIG = 50.0                # a last-twelve-months revenue growth beyond this (%) in a large company needs the annual figures to confirm it
+
+
+def yoy_confirmed(region: str, c: dict) -> dict:
+    """(acc113, LIVE20-006: JPM's "Revenue YoY +109%", the source's last twelve months' gross interest income against the twelve before's net
+    revenue) a large company's last-twelve-months revenue growth beyond YOY_BIG % is shown only when its latest full year's revenue growth, from
+    its stored filings, points the same way and is at least half as large; with no such confirmation it is left out of the page and the AI read."""
+    from .net import num
+    item = _metric(c, "Revenue YoY")
+    v = num((item or {}).get("value"))
+    cap = num(c.get("market_cap"))
+    if v is None or abs(v) <= YOY_BIG or not cap or cap < (LARGE_CAP_INR if region == "IN" else LARGE_CAP_USD):
+        return c
+    try:
+        f = public_facts(region, c["symbol"]) if callable(public_facts) else None
+    except Exception:
+        f = None
+    yrs = [y for y in (f or {}).get("years") or [] if isinstance(y, dict) and str(y.get("year") or "").upper() != "TTM"]
+    a, b = (num(yrs[-1].get("sales")), num(yrs[-2].get("sales"))) if len(yrs) >= 2 else (None, None)
+    annual = (a / b - 1) * 100 if a is not None and b and b > 0 else None
+    if annual is not None and annual * v > 0 and abs(annual) >= abs(v) / 2:
+        return c
+    return _drop_metric(c, "Revenue YoY")
 
 
 corp_sources = None      # the corporate actions job's sources (set by main), for a US company's dividends
