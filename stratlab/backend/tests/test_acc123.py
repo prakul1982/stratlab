@@ -104,3 +104,8 @@ def test_the_size_tile_names_members_with_no_market_value_N02():
     size = D.size_section(rows)
     assert size["no_value_n"] == 1 and size["no_value"][0]["name"] == "TSMC" and size["with_value"] == 2
     assert "TSMC" in deck.no_value_words(size) and deck.no_value_words({"total_cap": 1}) == ""
+
+
+def test_the_screens_roe_says_its_basis_N06():
+    from app import screens
+    assert "end of the last reported financial year" in screens.RANGES["roe"][2] and "last 12 months" in screens.FIELDS["roe"][2]
