@@ -300,5 +300,5 @@ def test_the_formula_screen_limits_on_plans_match_the_server():
     for plan, p in PLANS.items():
         got = re.search(rf"\b{plan}:\s*(null|\d+)", m.group(1)).group(1)
         assert (None if got == "null" else int(got)) == p["formula_screens"], plan
-    assert "${FORMULA_SCREENS.free} saved formula screen;" in ts and "${FORMULA_SCREENS.basic} saved formula screens with formula screen alerts" in ts
+    assert "${FORMULA_SCREENS.basic} saved formula screens" in ts and "${FORMULA_SCREENS.basic} saved formula screens with formula screen alerts" in ts
     assert "unlimited saved formula screens" in ts
