@@ -72,7 +72,12 @@ export function FormulaScreen({ region, toolbar }: { region: Region; toolbar: Re
     const n = ++seq.current;
     setBusy(true); setProblem(null);
     api<Result>("/research/formula/run", { method: "POST", body: { region, formula: text } })
-      .then((r) => { if (n !== seq.current) return; setOut(r); setFormula(r.formula); })
+      .then((r) => {
+        if (n !== seq.current) return;
+        // the box takes the tidied formula only while it still holds what was run: typing while the starting answer loads is kept
+        // (rel108 CI: the starting answer arrived after a typed formula and put the starting one back in the box)
+        setOut(r); setFormula((cur) => (cur === text ? r.formula : cur));
+      })
       .catch((e) => { if (n === seq.current) { setProblem((e as Error).message); setOut(null); } })
       .finally(() => { if (n === seq.current) setBusy(false); });
   };
