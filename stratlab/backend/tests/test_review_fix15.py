@@ -125,7 +125,7 @@ def test_every_card_behind_buy_and_hold_reads_in_one_format():
     from app import library
     from tests.test_review_r6v import SEED
     edge = library.restated(SEED)["card_headline"]
-    assert edge == "Trailed buy and hold by 117.1 points after costs. Checks of the result itself: 3 of 4 checks run · all 3 passed."
+    assert edge == "Trailed buy and hold by 117.1 points after costs. Checks of the result itself: 3 of 4 robustness checks run, all 3 passed."   # (changed on purpose, acc126: robustness wording beside a wide shortfall)
     lost = {**SEED, "verdict": {**SEED["verdict"], "verdict": "luck", "passed": 2, "total": 3, "checks": [{"id": "unseen", "status": "fail"}]},
             "stats": {**SEED["stats"], "unseen": -8.4}}
     card = library.restated(lost)["card_headline"]

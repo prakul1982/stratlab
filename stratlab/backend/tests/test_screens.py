@@ -237,10 +237,11 @@ def test_labels_and_help_are_plain_facts_without_provider_names(w):
 
 
 def test_conditions_in_words(w):
+    # (changed on purpose, acc126, LIVE22 A N-06: the screen's ROE names its basis, the last financial year)
     f = screens.clean("IN", {"sector": ["Energy"], "cap": ["large"], "stage": [2], "red_flags": "no",
                              "ranges": {"pe": {"min": 5, "max": 20}, "roe": {"min": 15}, "debt_equity": {"max": 1}}})
     assert screens.describe("IN", f) == ["Sector: Energy", "Size: Large", "P/E (price to earnings) between 5 and 20",
-                                         "Return on equity (ROE) at least 15%", "Debt to equity at most 1", "Stage 2",
+                                         "Return on equity (ROE), last financial year at least 15%", "Debt to equity at most 1", "Stage 2",
                                          "No red-flag filings in the last 3 months"]
 
 

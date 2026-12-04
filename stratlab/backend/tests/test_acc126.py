@@ -58,3 +58,12 @@ def test_a_thin_share_has_no_ratios_and_a_zero_stated_yield_is_not_shown_N15_N16
     d = {"region": "US", "quote": {"price": 550.0}, "metrics": [{"title": "V", "items": [{"label": "Div yield", "value": 0.0, "unit": "%"}]}]}
     out = company.with_dividend_yield(d, [], "2026-12-04")
     assert out["metrics"][0]["items"][0]["value"] is None
+
+
+def test_a_pass_of_the_checks_is_not_a_pass_beside_a_wide_shortfall_026():
+    from app.engine import verdict
+    checks = [{"id": "unseen", "status": "pass"}, {"id": "nearby", "status": "skip"}, {"id": "shuffle", "status": "pass"}, {"id": "sample", "status": "pass"}]
+    assert "robustness" in verdict.fact_label("edge", checks, 80, gap=-98.0)
+    assert "robustness" not in verdict.fact_label("edge", checks, 80, gap=-3.0)
+    assert "robustness" not in verdict.fact_label("edge", checks, 80)
+    assert "robustness checks run, all 3 passed" in verdict.fact_headline("edge", checks, 80, 20.0, 118.0)
