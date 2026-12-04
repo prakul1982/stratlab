@@ -1148,6 +1148,13 @@ SCOPE_PRODUCTS = (
     ("ship breaking and recycling",
      r"\bship[- ]?breaking\b|\bship recycling\b|\b(?:dismantling|breaking up|demolition) of (?:old |obsolete )?(?:ships|vessels)\b",
      r"\bship[- ]?breaking|\bship recycling|\bscrap\b|\brecycl|\bsteel\b|\bmetals? (?:and mining|trad\w*)|\bcommodit"),
+    # deck127 (LIVE22 A, Sainik Finance & Industries, 17 crore of revenue, 88% EBITDA, in the Cement deck: "is in the business of investment &
+    # finance activities"): a finance or investment business filed under an industry of a theme that is not about money is not a member
+    ("investment and finance activities",
+     r"\binvestment (?:and|&) finance\b|\bfinance (?:and|&) investments?\b|\b(?:investment|finance|financing|financial) (?:activit(?:y|ies)|compan(?:y|ies))\b|"
+     r"\bnon[- ]?banking financial\b",
+     r"\bfinanc|\bfintech|\bbank|\blend|\binsur|\bbrok|\bcredit|\bpayments?\b|\bwealth|\bloans?\b|\bnbfc|\bmutual fund|\bremit|\bmicrofin|"
+     r"\bmortgage|\breit\b|\bsecurities\b|\bpensions?\b|\bannuit|\bcapital markets\b|\basset manag|\binvestment (?:bank|manag|compan|trust)"),
     ("fertilisers and crop protection",
      r"\bfertili[sz]ers?\b|\bpesticides?\b|\bagrochemicals?\b|\binsecticides?\b|\bherbicides?\b|\bfungicides?\b|\bcrop protection\b",
      r"\bagri|\bfarm|\bcrop|\bfertili|\bchemical|\bcommodit|\bseeds?\b|\bplantation"),
@@ -1199,6 +1206,10 @@ def off_scope(about, theme_text: str, name: str = "") -> dict | None:
         if m and not for_ and not does_the_work(txt[:m.start()], own) and not _OF_ANOTHER.search(lead):
             # (r60: the quote says the company's own name where the reading put "another company" in its place)
             quote = shown.replace("another company", name, 1) if name and name.split()[0] in str(about or "") else shown
+            # deck127: a name whose first words stand before the substituted "another company" ("Sainik Finance & [Industries Ltd]") is put back whole
+            head, _, _t = shown.partition("another company")
+            if name and _t and head.strip() and name.lower().startswith(head.strip().lower()):
+                quote = name + _t
             return {"kind": kind, "said": m.group(0), "text": quote[:200], "quote": _kind_clause(txt, m)}
     return None
 
