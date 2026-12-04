@@ -3764,7 +3764,10 @@ def work_test(checked: dict, theme: str, force: bool = False):
         text = " ".join(x for x in (shown_words(c, about), business_sentence(about or ""), str(c.get("what") or "")) if x)
         mine = {_root(w) for w in re.findall(r"[a-z]+", text.lower()) if len(w) >= 3}
         mine = {m for m in mine if not any(m.startswith(f) for f in filler if len(f) >= 5) and m not in filler}    # "pre-engineered" too
-        if all(any(_near_root(r, m) if len(r) >= 5 else r == m for m in mine) for r in roots):
+        # deck119: a theme named as a joined pair ("Steel and metals") is named by either part when forced (the product gate): a steel
+        # maker's sentence names the theme's product without the word "metals"
+        join = all if not (force and re.search(r"\b(?:and|&)\b", str(theme or ""), re.I)) else any
+        if join(any(_near_root(r, m) if len(r) >= 5 else r == m for m in mine) for r in roots):
             return True
         if any(_near_root(w, m) if len(w) >= 5 else w == m for w in lw for m in mine):
             return True
