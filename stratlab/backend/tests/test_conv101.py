@@ -253,7 +253,7 @@ def test_the_stock_page_button_opens_the_no_sign_in_try_out_with_the_company_pic
     assert m, "the button is there"
     href, words = m.groups()
     assert "/new?market=IN&amp;symbol=RELIANCE" in href and "from=stock" in href
-    assert words == "Try it free, no sign-up: test an idea on RELIANCE" and not re.search(r"\b(buy|sell)\b", words, re.I)
+    assert words == "Try it free, no sign-in: test an idea on RELIANCE" and not re.search(r"\b(buy|sell)\b", words, re.I)
     assert page.index("<h1>") < page.index('data-stock-cta="try"') < page.index("data-price") + 4000, "right under the heading and the price"
     assert page.count("data-stock-cta") == 1
     assert "posthog-js" not in page and "stratlab-pv" not in page
@@ -266,8 +266,8 @@ def test_the_stock_pages_ways_in_are_under_the_price_and_the_footer_names_sebi_a
     top = page.index("data-cta-top")
     assert page.index("data-price") < top < page.index("data-chart") if "data-chart" in page else page.index("data-price") < top
     # (changed on purpose, grow130: the first button is the no-sign-in try-out and says so, "Free sign-in: backtest…" promised the opposite)
-    assert "Try it free, no sign-up: test an idea on RELIANCE</a>" in page and "Sign in for the full deep dive</a>" in page
-    assert "no sign-up: test an idea on RELIANCE (needs sign-in)" not in page
+    assert "Try it free, no sign-in: test an idea on RELIANCE</a>" in page and "Sign in for the full deep dive</a>" in page
+    assert "no sign-in: test an idea on RELIANCE (needs sign-in)" not in page
     assert "Go further with RELIANCE" in page, "the way in at the foot stays"
     assert "StratLab is not a SEBI-registered investment adviser or research analyst." in page
     assert "(NSE, BSE and the SEC)" in page
