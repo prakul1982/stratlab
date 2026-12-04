@@ -67,3 +67,11 @@ def test_a_pass_of_the_checks_is_not_a_pass_beside_a_wide_shortfall_026():
     assert "robustness" not in verdict.fact_label("edge", checks, 80, gap=-3.0)
     assert "robustness" not in verdict.fact_label("edge", checks, 80)
     assert "robustness checks run, all 3 passed" in verdict.fact_headline("edge", checks, 80, 20.0, 118.0)
+
+
+def test_the_price_row_is_dated_by_its_own_price_N17():
+    from app.intel import ai
+    c = {"region": "US", "range52": {"low": 124.5, "high": 243.37}, "metrics": []}
+    bars = [{"t": "2026-12-02T00:00:00Z", "c": 150.0}, {"t": "2026-12-03T00:00:00Z", "c": 151.0}]
+    got = ai.live_price_facts(c, bars)
+    assert got["as_of"] == "2026-12-03"

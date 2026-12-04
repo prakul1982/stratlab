@@ -477,7 +477,15 @@ def live_price_facts(c: dict | None, bars: list[dict] | None = None) -> dict | N
         out["one_year_change"] = year          # acc123 (N-09): never on a share that trades on under 10 days in 30
     if not out:
         return None
-    return {**out, "as_of": exchange_date(c.get("region")).isoformat()}
+    # acc126 (LIVE22 A N-17: "as of 4 Dec" beside a page whose prices are of the 3 Dec close): the date of the price the figures are of, the last
+    # candle's day, else the exchange's day
+    day = str((bars[-1] or {}).get("t") or "")[:10] if bars else ""
+    try:
+        import datetime as _dt
+        day = _dt.date.fromisoformat(day).isoformat()
+    except ValueError:
+        day = exchange_date(c.get("region")).isoformat()
+    return {**out, "as_of": day}
 
 
 def with_live_price(read: dict, c: dict | None, bars: list[dict] | None = None) -> dict:
