@@ -1836,7 +1836,7 @@ def facts(region: str, symbol: str, p: dict, nums: dict, snap: dict, trend: dict
         **({"pe_why": snap["pe_why"]} if snap.get("pe_why") else {}),
         **({"basis": p["basis"]} if region == "IN" and p.get("basis") in ("consolidated", "standalone") else {}), "roe": snap.get("roe"), "roce": snap.get("roce"),
         "div_yield": snap.get("div_yield"), "div_special": snap.get("div_special"), "profit_ttm": _ttm_profit(p),
-        "net_margin": snap.get("net_margin"), "opm": opm, "debt": snap.get("debt_cr"), "debt_equity": snap.get("debt_equity"),
+        "net_margin": snap.get("net_margin"), **({"gain_why": snap["gain_why"]} if snap.get("gain_why") else {}), "opm": opm, "debt": snap.get("debt_cr"), "debt_equity": snap.get("debt_equity"),
         "bank": financial, "years": years, **({"quarters": quarters} if quarters else {}), "currency_note": p.get("currency_note"), "basis": nums.get("basis"),
         # for a theme's deep dive (THEME-1), from the figures the company page shows: book value and P/B (the page's Valuation), interest cover (its Debt
         # and cash), cash on hand (the balance sheet's breakdown, for enterprise value) and the latest quarter against the year-ago quarter

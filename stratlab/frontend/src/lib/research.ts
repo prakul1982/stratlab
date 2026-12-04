@@ -460,21 +460,35 @@ const SCALE: Record<string, Record<string, number>> = {
   automobiles: { "Gross margin": 0.5, "Net margin": 0.5, "P/S": 0.5 },
 };
 
+/* acc131 (LIVE23A-005: JPM's ROA 1.4% against a 3-10% bar and its operating margin 41.2% against 8-22%, O's ROE 3.4% against 8-20%, NVDA's ROE 106.7%
+ * on a bar that ends at 60): a lender's or insurer's own bars (a return on assets of 0.8-1.8%), no operating or EBITDA margin bar for a lender or
+ * insurer (their "operating profit" is after interest and claims) and a property trust's lower return on equity; and a scale that never ends short
+ * of the figure: one beyond the scale's end widens it to hold the figure, and the bar says "beyond the usual scale". */
+const LENDER = /bank|insur|lender|credit|financ|mortgage/i;
+const LENDER_BANDS: Record<string, Band | null> = { "ROA": [-1, 0.8, 1.8, 3.5, true], "Operating margin": null, "OPM": null, "EBITDA margin": null, "Gross margin": null, "Net margin": [-10, 8, 30, 60, true] };
+const PROPERTY_BANDS: Record<string, Band> = { "ROE": [-10, 2, 10, 30, true], "ROA": [-5, 1, 5, 15, true], "Net margin": [-10, 10, 40, 90, true] };
+
 /** Where a figure sits on its measure's typical range: `pos`, `weak` and `strong` as 0-100 along the scale (the marker and the usual span's two
  *  edges), and the figures themselves (`min` and `max` the scale's ends, `from` and `to` the usual span's), so the bar can say what it is. */
 export function bandPosition(label: string, value: number | null, industry?: string | null): { pos: number; weak: number; strong: number; tone: "good" | "bad" | "mid";
-  min: number; max: number; from: number; to: number; scaled: boolean } | null {
-  const b = BANDS[label];
+  min: number; max: number; from: number; to: number; scaled: boolean; beyond: boolean } | null {
+  let b: Band | null | undefined = BANDS[label];
   if (!b || value == null) return null;
-  let f = 1;
+  let f = 1, own = false;
   const ind = (industry || "").toLowerCase();
-  for (const k in SCALE) if (ind.includes(k) && SCALE[k][label]) { f = SCALE[k][label]; break; }
-  const [lo, weak, strong, hi, higher] = f === 1 ? b : [b[0] * f, b[1] * f, b[2] * f, b[3] * f, b[4]] as Band;
+  if (LENDER.test(ind) && label in LENDER_BANDS) { b = LENDER_BANDS[label]; own = true; }
+  else if (/real estate|reit/.test(ind) && PROPERTY_BANDS[label]) { b = PROPERTY_BANDS[label]; own = true; }
+  if (!b) return null;
+  if (!own) for (const k in SCALE) if (ind.includes(k) && SCALE[k][label]) { f = SCALE[k][label]; break; }
+  let [lo, weak, strong, hi, higher] = f === 1 ? b : [b[0] * f, b[1] * f, b[2] * f, b[3] * f, b[4]] as Band;
+  const beyond = value > hi || value < lo;
+  if (value > hi) hi = Math.ceil(value * 1.1);
+  if (value < lo) lo = Math.floor(value * 1.1);
   const at = (v: number) => Math.max(0, Math.min(100, ((v - lo) / (hi - lo)) * 100));
   const good = higher ? value >= strong : value <= weak;
   const bad = higher ? value <= weak : value >= strong;
   return { pos: Math.max(2.5, Math.min(97.5, at(value))), weak: at(weak), strong: at(strong), tone: good ? "good" : bad ? "bad" : "mid",
-    min: lo, max: hi, from: weak, to: strong, scaled: f !== 1 };
+    min: lo, max: hi, from: weak, to: strong, scaled: f !== 1 || own, beyond };
 }
 
 export function ordinal(n: number): string {

@@ -214,7 +214,7 @@ function rangeFig(v: number, unit: string | null | undefined): string {
  *  differs) and this company's figure as the dark mark; the usual span's two figures under it, and all of it said in the tooltip. */
 function RangeBar({ b, m, currency, industry }: { b: NonNullable<ReturnType<typeof bandPosition>>; m: MetricItem; currency: string; industry?: string | null }) {
   const usual = `${rangeFig(b.from, m.unit)}–${rangeFig(b.to, m.unit)}`;
-  const says = `${m.label} ${metricText(m, currency)}. Usual for large listed companies${b.scaled && industry ? ` in ${industry.toLowerCase()}` : ""}: ${rangeFig(b.from, m.unit)} to ${rangeFig(b.to, m.unit)} (the shaded part). The bar runs from ${rangeFig(b.min, m.unit)} to ${rangeFig(b.max, m.unit)}; the dark mark is this company.`;
+  const says = `${m.label} ${metricText(m, currency)}. Usual for large listed companies${b.scaled && industry ? ` in ${industry.toLowerCase()}` : ""}: ${rangeFig(b.from, m.unit)} to ${rangeFig(b.to, m.unit)} (the shaded part). The bar runs from ${rangeFig(b.min, m.unit)} to ${rangeFig(b.max, m.unit)}; the dark mark is this company.${b.beyond ? " The figure is beyond the usual scale, so the bar is widened to hold it." : ""}`;
   return (
     <span className="inv-krange" title={says}>
       <svg className="inv-krail" viewBox="0 0 100 10" preserveAspectRatio="none" role="img" aria-label={says}>
