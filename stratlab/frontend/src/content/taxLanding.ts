@@ -22,6 +22,14 @@ export const TAX_SIGNUP_LINES = [
   "A free account keeps your tax report, with each instalment's date and share of the tax.",
   "Emails 7 days and 1 day before each due date are on Basic, and the ITR-ready schedules for your CA on Pro. Tick the box and we turn the reminders on when your plan has them.",
 ];
+export const TAX_NEXT_LINES = [
+  "Free: keep this report and its dates in an account.",
+  "Basic, from ₹699 a month: emails 7 days and 1 day before 15 March, so the last instalment isn't missed.",
+  "Pro, from ₹1,999 a month: Tax tools' full-year advance tax view with the long-term exemption, and the ITR-ready schedules for your CA.",
+];
+export const TAX_CAL_EVENT = "tax_calendar_add";
+export const TAX_CAL_BTN = "Add 15 Mar to my calendar";
+export const TAX_CAL_NOTE = "A small calendar file made in your browser: nothing is sent or stored.";
 export const TAX_REMIND_LABEL = "Remind me before each advance-tax date (if my plan has reminders)";
 
 export const TAX_FAQ: { q: string; a: string }[] = [
@@ -60,6 +68,12 @@ export const TAX_SAMPLE_LADDER: { date: string; pct: number; due: number }[] = [
 export const TAX_SAMPLE_NEXT = "15 Dec";
 export const TAX_SAMPLE_LABEL = "Sample · made-up numbers";
 export const TAX_SAMPLE_NOTE = "A sample, not yours: ₹16,900 of tax for the year, paid in four cumulative instalments. Yours will differ.";
+/** conv133 (LIVE23C-001/002): "do I need to pay" and the cost of missing 15 Dec, said in the first screen. Section 207 (₹10,000 after TDS) and 234C
+ * (1% a month, 3 months for the first three instalments): the same rules as the FAQ. The sample's own interest is worked out from the ladder above. */
+export const TAX_WHO_LINE = "Do I need to pay? Yes if your tax for the year, after TDS, is ₹10,000 or more. Salaried people with share or F&O income often are over it; with only salary, usually not.";
+const sampleDec = TAX_SAMPLE_LADDER.find((i) => i.date === "15 Dec")?.due ?? 0;
+export const TAX_SAMPLE_234C = Math.round(sampleDec * 0.01 * 3);
+export const TAX_MISS_LINE = `Miss 15 Dec and section 234C adds interest of 1% a month on the shortfall. On this sample, ₹${sampleDec.toLocaleString("en-IN")} unpaid until 15 Mar is ₹${TAX_SAMPLE_234C.toLocaleString("en-IN")} of interest (3 months).`;
 export const TAX_BTN_SAMPLE = "See how this is worked out";
 export const TAX_BTN_OWN = "Use my own file";
 export const TAX_BTN_TYPED = "Type my own numbers";

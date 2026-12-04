@@ -122,3 +122,21 @@ test("with analytics on: the main button sends tax_first_cta, then tax_tryout_ru
   expect(said.join("\n")).toMatch(/"campaign":"adv-tax-dec"/);
   await ctx.close();
 });
+
+// conv133: who must pay and the cost of missing 15 Dec are on the first screen; after the result the next step and the calendar file (made in the browser)
+test("conv133: the first screen answers 'do I need to pay' and the 234C cost; the result offers the plans and a 15 Mar calendar file", async ({ page }) => {
+  await open(page, "/tax/advance-tax" + AD);
+  await expect(page.getByTestId("tax-who")).toContainText("₹10,000");
+  await expect(page.getByTestId("tax-miss")).toContainText("234C");
+  await expect(page.getByTestId("tax-miss")).toContainText("₹380");
+  await expect(page.getByTestId("tax-who")).toBeInViewport();
+  await page.getByTestId("tax-first-cta").click();
+  await expect(page.getByTestId("tax-signup")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("tax-next")).toContainText("₹699");
+  await expect(page.getByTestId("tax-next")).toContainText("₹1,999");
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByTestId("tax-calendar").click()]);
+  expect(dl.suggestedFilename()).toBe("advance-tax-15-march.ics");
+  const text = await (await import("node:fs/promises")).readFile((await dl.path())!, "utf8");
+  expect(text).toContain("BEGIN:VCALENDAR");
+  expect(text).toContain("DTSTART;VALUE=DATE:2027");
+});

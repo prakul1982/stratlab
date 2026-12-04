@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { CANCEL_NOTE, DATA_LINE, TRUST_LINE } from "../content/trust";
 import { changeDay, graceLine } from "../lib/freeChange";
 import { AccountWait } from "../components/AccountWait";
-import { Badge, Card, ConfirmDialog, FieldGroup, FormGrid, Notice, PageHeader, Seg } from "../components/kit";
+import { Badge, Card, ConfirmDialog, Disclosure, FieldGroup, FormGrid, Notice, PageHeader, Seg } from "../components/kit";
 import { Link } from "react-router-dom";
 import { LegalLinks } from "../components/LegalLinks";
 import { api, loadRazorpay } from "../lib/api";
@@ -20,6 +20,7 @@ import { FOUNDING_YEARLY, foundingOf } from "../lib/founding";
 import { SeparateTools } from "../components/SeparateTools";
 import { track } from "../lib/analytics";
 import { inAndroidApp, MANAGE_LINE } from "../lib/androidApp";
+import { PRO_WHO } from "../lib/planCore";
 import { LIMITS, PRICE, WHO, type Limits, type PlanId } from "../lib/plans";
 import { KEY } from "../lib/planKeys";
 import { readViewAs } from "../lib/viewAs";
@@ -246,6 +247,7 @@ export function PlansPage() {
       <p className="k-small k-muted" data-testid="plans-trust">{TRUST_LINE} {DATA_LINE}</p>
       {/* price102 (GTM P2): Free makes one theme deck a month as a marked PDF; the sample deck shows what one holds */}
       <p className="k-small k-muted" data-testid="sample-deck-line">Free makes one theme deck a month as a PDF, marked "Made with StratLab"; Basic and Pro make more, of a company or a theme, as PDF or PowerPoint{deckGrace ? ` (your Free account keeps ${deckGrace})` : ""}. <SampleDeckLink label="Download a sample deck" /><SampleDeckPageLink /></p>
+      <p className="k-small k-muted" data-testid="pro-who"><strong>Who Pro is for:</strong> {PRO_WHO}</p>
       {billing && <StudentApply />}
       {me && paid !== "free" && me.billing.renews_or_ends && (
         <p className="k-small k-muted">{me.billing.cancel_at_period_end ? "Ends" : "Renews"} on {dateOnly(me.billing.renews_or_ends)}.</p>
@@ -254,6 +256,7 @@ export function PlansPage() {
       {/* auto105: what the same coverage costs from separate tools (public list prices with sources), beside Pro's yearly price */}
       {(founding?.prices.pro ?? rupees("pro", "year")) > 0 && <SeparateTools proYear={founding?.prices.pro ?? rupees("pro", "year")} founding={!!founding} />}
       {/* the small print, short and in one place (R11, owner 5 Nov: a wall of small print under the table) */}
+      <Disclosure summary="How pricing works: GST, renewal, refunds, India pricing" testId="pricing-notes">
       <ul className="k-fineprint" aria-label="The small print">
         {billing ? (
           <>
@@ -265,8 +268,9 @@ export function PlansPage() {
         ) : finePrint(offer, { currency: "INR", inRupees: false, inRupeesYear: false,
           charged: { basic: `₹${rupees("basic", "month").toLocaleString("en-IN")}`, pro: `₹${rupees("pro", "month").toLocaleString("en-IN")}` }, gst }).map((t) => <li key={t}>{t}</li>)}
         <li data-testid="usd-note">{cur === "USD" && usd ? usdPricesNote(usd, period, usdOn) : usdNote(rate, pricing?.usd_inr?.fallback, usd)}</li>
-        <li>StratLab is a research and paper trading tool: it places no real orders and gives no investment advice, and past results don't predict future returns.</li>
       </ul>
+      </Disclosure>
+      <p className="k-small k-muted" data-testid="sebi-line">StratLab is a research and paper trading tool: it places no real orders and gives no investment advice, and past results don't predict future returns.</p>
       <LegalLinks blog />
       {switching && (
         <ConfirmDialog title={paid !== "free" && me ? `Switch to ${planName(switching)}?` : `Subscribe to ${planName(switching)}?`}

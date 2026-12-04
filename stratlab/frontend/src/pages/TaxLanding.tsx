@@ -5,8 +5,9 @@ import { Google } from "../components/IconsLite";
 import { Logo } from "../components/Logo";
 import { absolute } from "../content/seo";
 import { chromeIntent, inAppBrowser, TAX_ASSUME, TAX_BTN_OWN, TAX_BTN_SAMPLE, TAX_BTN_TYPED, TAX_DESCRIPTION, TAX_FAQ, TAX_FILES_LINE, TAX_FIRST_EVENT, TAX_HEADLINE,
-  TAX_INAPP_WORDS, TAX_LEDE, TAX_PATH, TAX_REMIND_LABEL, TAX_SAMPLE_LABEL, TAX_SAMPLE_LADDER, TAX_SAMPLE_NEXT, TAX_SAMPLE_NOTE, TAX_SAMPLE_TAX, TAX_SIGNUP_LINES,
+  TAX_INAPP_WORDS, TAX_CAL_BTN, TAX_CAL_EVENT, TAX_CAL_NOTE, TAX_LEDE, TAX_MISS_LINE, TAX_NEXT_LINES, TAX_PATH, TAX_WHO_LINE, TAX_REMIND_LABEL, TAX_SAMPLE_LABEL, TAX_SAMPLE_LADDER, TAX_SAMPLE_NEXT, TAX_SAMPLE_NOTE, TAX_SAMPLE_TAX, TAX_SIGNUP_LINES,
   TAX_SIGNUP_TITLE, TAX_TITLE, TAX_TRUST, taxSource } from "../content/taxLanding";
+import { downloadCalendar } from "../lib/taxCalendar";
 import { inr } from "../lib/format";
 import { track } from "../lib/analytics";
 import { signIn, signInUnfinished } from "../lib/signin";
@@ -155,6 +156,8 @@ export function TaxLanding() {
         <section className="txl-hero" aria-labelledby="txl-h1">
           <span className="eyebrow">Tax tool · for people who sell shares</span>
           <h1 id="txl-h1" className="serif txl-h1">{TAX_HEADLINE}</h1>
+          <div className="txl-know"><p className="txl-who" data-testid="tax-who">{TAX_WHO_LINE}</p>
+          <p className="small txl-miss" data-testid="tax-miss">{TAX_MISS_LINE}</p></div>
           <section className="lp-card txl-sample" aria-labelledby="txl-sample-h" data-testid="tax-sample-ladder">
             <h2 id="txl-sample-h" className="sr-only">A sample: advance tax by due date</h2>
             <div className="txl-s-top"><span className="badge warn">{TAX_SAMPLE_LABEL}</span><span className="small muted">FY 2026-27</span></div>
@@ -211,6 +214,11 @@ export function TaxLanding() {
           <section className="lp-card txl-signup" aria-labelledby="txl-su-h" data-testid="tax-signup">
             <h2 id="txl-su-h" className="serif txl-su-h">{TAX_SIGNUP_TITLE}</h2>
             {TAX_SIGNUP_LINES.map((l) => <p key={l} className="txl-su-p">{l}</p>)}
+            <ul className="txl-next-list" data-testid="tax-next">{TAX_NEXT_LINES.map((l) => <li key={l}>{l}</li>)}</ul>
+            <div className="txl-cal">
+              <button type="button" className="btn outline" data-testid="tax-calendar" onClick={() => { track(TAX_CAL_EVENT, { kind: done.sample ? "sample" : "own", ...src }); downloadCalendar(done.advance.by_mar?.required ?? null, done.advance.by_mar?.date); }}>{TAX_CAL_BTN}</button>
+              <span className="small muted">{TAX_CAL_NOTE}</span>
+            </div>
             <label className="txl-remind"><input type="checkbox" checked={remind} onChange={(e) => setRemind(e.target.checked)} /> {TAX_REMIND_LABEL}</label>
             <div className="txl-go">
               <button type="button" className="btn lp-cta" onClick={() => void signup("google")}><Google />Continue with Google</button>

@@ -47,3 +47,18 @@ test("the page: sample ladder before the buttons, the sample button before the f
   assert.ok(t.includes("{done && (\n          <section className=\"lp-card txl-signup\""));
   for (const e of ["tax_landing_view", "tax_tryout_run", "tax_signup"]) assert.ok(t.includes(e));
 });
+
+test("conv133: the first screen says who must pay and what missing 15 Dec costs (the sample's own interest); the calendar file is made in the browser", async () => {
+  const t = read("src/pages/TaxLanding.tsx");
+  assert.ok(t.indexOf('data-testid="tax-who"') < t.indexOf('data-testid="tax-sample-ladder"'));
+  assert.match(W.TAX_WHO_LINE, /₹10,000/);
+  assert.match(W.TAX_MISS_LINE, /234C/); assert.match(W.TAX_MISS_LINE, /1% a month/);
+  assert.equal(W.TAX_SAMPLE_234C, Math.round(12675 * 0.01 * 3));      // 380: 3 months on the 15 Dec instalment
+  assert.equal(W.TAX_CAL_EVENT, "tax_calendar_add");
+  assert.ok(t.includes("tax_landing_view") && t.includes("tax_tryout_run") && t.includes("tax_signup") && t.includes("TAX_FIRST_EVENT"));
+  const { calendarText } = await import("../src/lib/taxCalendar.ts");
+  const ics = calendarText(16900, "2027-03-15", new Date("2026-12-04T00:00:00Z"));
+  assert.match(ics, /DTSTART;VALUE=DATE:20270315/); assert.match(ics, /DTEND;VALUE=DATE:20270316/); assert.match(ics, /BEGIN:VALARM/);
+  assert.match(ics, /Rs 16,900/);
+  assert.match(calendarText(null, null, new Date("2026-12-04T00:00:00Z")), /DTSTART;VALUE=DATE:20270315/);
+});

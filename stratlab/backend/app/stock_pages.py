@@ -4217,7 +4217,9 @@ def _table(f: dict) -> str:
                    for label, k, fmt in rows if any(_num(y.get(k)) is not None for y in ys))
     growth = [w for w in (growth_words("revenue", g.get("sales_cagr_3y"), _base_year(f, ys, "sales", digits)),
                           growth_words("net profit", g.get("profit_cagr_3y"), _base_year(f, ys, "profit", digits))) if w]
-    note = f'<p class="small muted">{e(f.get("unit") or "")}{". Over three years, compounded: " + ", ".join(growth) if growth else ""}.</p>'
+    # conv133 (LIVE23C-006): the key figures' net profit is the last 12 months; this table's columns are reported years: said, so two profit numbers read as two periods
+    periods = " Each column is a reported year (the year to that month); the key figures' net profit is the last 12 months, so it differs from the newest year here." if f.get("profit_ttm") is not None else ""
+    note = f'<p class="small muted">{e(f.get("unit") or "")}{". Over three years, compounded: " + ", ".join(growth) if growth else ""}.{e(periods)}</p>'
     cue = '<p class="scroll-cue" aria-hidden="true">Newest year on the right. Swipe for earlier years →</p>' if len(ys) > 2 else ""
     return (f'<h2>Revenue and profit</h2><div class="card">{bars_chart_html(f, digits)}{cue}<div class="tbl fin" tabindex="0" role="region" aria-label="Revenue and profit by year">'
             f'<table><tr><th scope="col">Year</th>{head}</tr>{body}</table></div>{note}</div>')
