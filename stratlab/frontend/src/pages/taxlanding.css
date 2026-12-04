@@ -2,9 +2,9 @@
    buttons are on the first screen, the result is one column under them. House classes (lp-card, btn, badge, banner) as the ad landing uses. */
 .txl { display: flex; flex-direction: column; }
 .txl-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 14px; padding-bottom: 14px; }
-.txl-main { flex: 1 0 auto; display: flex; flex-direction: column; gap: 36px; padding-top: clamp(12px, 4vh, 44px); padding-bottom: 40px; max-width: 860px; }
+.txl-main { flex: 1 0 auto; display: flex; flex-direction: column; gap: 36px; padding-top: clamp(12px, 4vh, 44px); padding-bottom: 40px; max-width: var(--w-read); }
 .txl-hero { display: flex; flex-direction: column; gap: 16px; }
-.txl-h1 { margin: 0; font-size: clamp(30px, 4.4vw, 50px); line-height: 1.08; font-weight: 400; letter-spacing: -.025em; color: var(--ink); }
+.txl-h1 { margin: 0; font-size: var(--h1-page); line-height: 1.1; font-weight: 600; letter-spacing: -.02em; color: var(--ink); }
 .txl-lede { margin: 0; font-size: clamp(17px, 2vw, 20px); line-height: 1.45; color: var(--ink-2); max-width: 720px; }
 .txl-drop { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 14px; border: 1px dashed var(--line); border-radius: 14px; }
 .txl-drop.over { border-color: var(--blue); background: color-mix(in srgb, var(--blue) 6%, transparent); }

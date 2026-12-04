@@ -34,7 +34,7 @@ export function verdictLead(e: Pick<LibEntry, "verdict" | "stats" | "ran">): str
   const ret = e.stats.ret, hold = e.stats.buy_hold;
   if (ret == null) return checks;
   // ux124 (R-001): "Held up" beside a return far under buy and hold read as spin: a pass that trailed says so in the same breath
-  const trailed = hold != null && ret < hold - 0.05 && checks.startsWith("Held up");
+  const trailed = hold != null && ret < hold - 0.05 && (checks.startsWith("Held up") || checks.endsWith("all passed"));
   return `${checks}${trailed ? ", but behind buy and hold" : ""} · ${pct(ret)} after costs` + (hold == null ? "" : ` (buy and hold ${pct(hold)})`);
 }
 

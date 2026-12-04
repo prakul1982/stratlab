@@ -312,8 +312,8 @@ test("PUB-1: the server-drawn public pages carry the app's own fonts, header hei
     assert.equal(srv?.toLowerCase(), app?.toLowerCase(), token);
   }
   // the app's public header: full width, 18px, its logo and button on the page's own 960px column's edges (LIVE1B-052), the same on both
-  assert.match(style, /\.nav\{display:flex;align-items:center;padding:18px max\(clamp\(16px,4vw,48px\),calc\(\(100% - 960px\)\/2 \+ clamp\(16px,4vw,32px\)\)\);border-bottom:1px solid var\(--line\)\}/);
+  assert.match(style, /\.nav\{display:flex;align-items:center;padding:18px max\(clamp\(16px,4vw,48px\),calc\(\(100% - var\(--w-wide\)\)\/2 \+ clamp\(16px,4vw,32px\)\)\);border-bottom:1px solid var\(--line\)\}/);
   assert.match(style, /\.brand svg\{height:40px/);                                                                // the logo at the app's size
   assert.match(css, /\.pub-nav \{[^}]*padding: 18px max\(clamp\(16px, 4vw, 48px\), calc\(\(100% - var\(--pub-w\)\) \/ 2 \+ clamp\(16px, 4vw, 32px\)\)\)/);
-  assert.match(css, /\.pub \{ --pub-w: 960px; \}/);
+  assert.match(css, /\.pub \{ --pub-w: var\(--w-wide\); \}/);
 });

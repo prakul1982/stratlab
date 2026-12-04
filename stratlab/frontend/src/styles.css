@@ -11,6 +11,9 @@
      a verdict); only the home page's hero is larger (.lp-h1, 80px). Content widths: 800 to read (policies, about, contact), 960 for a page
      of facts (company, theme, blog, investors), 1144 for a page of tables and cards (library, a verdict, plans, questions). */
   --h1-page: clamp(32px, 4vw, 46px);
+  /* ux132 (LIVE23B-002): two column widths on every template, server-drawn pages included (stock_pages.py has the same two numbers): --w-read (800, 736 of
+     content) for a page of prose, --w-wide (1144, 1080 of content) for a page of cards, tables and facts. No other page width. */
+  --w-read: 800px; --w-wide: 1144px; --pad-x: clamp(16px, 4vw, 32px);
 }
 /* Colours. The dark values are written twice below (an explicit choice, and "follow the system" with no choice made):
  * CSS cannot share one block between an attribute selector and a media query. unit/tokens.test.mjs fails if the two drift. */
@@ -706,7 +709,7 @@ td.num, .num { font-family: var(--sans); }
 /* ux128 (B-002): plans and the questions are pages of cards and tables: the library's and a verdict's 1144, not the landing page's 1180 */
 .lp-wide .lp-wrap { max-width: 1144px; }
 .lp-wide .lp-nav { padding-inline: max(clamp(16px, 4vw, 40px), calc((100% - 1144px) / 2 + clamp(16px, 4vw, 40px))); }
-.lp-wrap { width: 100%; max-width: 1180px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 40px); }
+.lp-wrap { width: 100%; max-width: var(--w-wide); margin: 0 auto; padding: 0 var(--pad-x); }   /* ux132: was 1180 / 40px: the landing sits in the house's wide column */
 .lp-nav { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 24px; padding: 12px max(clamp(16px, 4vw, 40px), calc((100% - 1180px) / 2 + clamp(16px, 4vw, 40px)));   /* LIVE1B-052: on the hero's edges */
   background: var(--paper); border-bottom: 1px solid var(--line); }
 .lp-nav nav { display: flex; gap: 22px; margin-left: auto; }
@@ -717,11 +720,11 @@ td.num, .num { font-family: var(--sans); }
 .lp-hero-solo { grid-template-columns: minmax(0, 1fr); }   /* an address of its own with no demo beside the heading (RC2B-032) */
 /* /login and /signup: the sign-in in one centred 640px column, as the gated pages show it (.gate), the heading at the app's size (LIVE9B-012) */
 .lp-hero-login { max-width: 640px; }
-.lp-hero-login .lp-own-h1 { font-size: var(--t-h1); max-width: none; line-height: 1.1; }
+.lp-hero-login .lp-own-h1 { font-size: var(--h1-page); max-width: none; line-height: 1.1; font-weight: 600; }   /* ux132: the page title size and weight, like every inner page */
 .lp-h1 { font-size: clamp(44px, 6.2vw, 80px); line-height: 1; font-weight: 400; letter-spacing: -.035em; max-width: 12ch; }
 .lp-h1 em { color: var(--orange); }
 .lp-lede { font-size: clamp(18px, 1.8vw, 22px); line-height: 1.45; color: var(--ink-2); max-width: 38ch; }
-.lp-h2.lp-page-h1 { font-size: var(--h1-page); line-height: 1.1; letter-spacing: -.02em; }   /* ux128 (B-002): a page's own H1 (Plans, Questions, Help) is the page title size */
+.lp-h2.lp-page-h1 { font-size: var(--h1-page); line-height: 1.1; letter-spacing: -.02em; font-weight: 600; }   /* ux128 (B-002): a page's own H1 (Plans, Questions, Help) is the page title size */
 .lp-h2 { font-size: clamp(32px, 4vw, 50px); line-height: 1.05; font-weight: 400; letter-spacing: -.03em; max-width: 20ch; }
 .lp-p { font-size: 17px; line-height: 1.6; color: var(--ink-2); max-width: 56ch; }
 .lp-cta { min-height: 54px; padding: 0 24px; font-size: 16px; gap: 10px; }
@@ -806,7 +809,7 @@ td.num, .num { font-family: var(--sans); }
 .lp-faq details p { margin-top: 10px; line-height: 1.6; max-width: 60ch; }
 .lp-final { padding: clamp(64px, 9vw, 120px) 0; border-top: 1px solid var(--line); }
 /* the policies (pages/LegalPage.tsx) sit in the public frame like every other public page: a readable column, a serif heading for each part, the other policies as tabs */
-.pub-main.legal { max-width: 800px; }
+.pub-main.legal { max-width: var(--w-read); }
 .legal-body { gap: 12px; line-height: 1.65; }
 /* the policy's text in the page's own flow (its gaps the article's); laid out but hidden until the seller's details are in (LIVE3-012) */
 .legal-text, .held-words { display: contents; }
@@ -823,8 +826,10 @@ td.num, .num { font-family: var(--sans); }
 .lp-h3 { font-size: clamp(24px, 2.6vw, 32px); line-height: 1.1; font-weight: 400; letter-spacing: -.02em; }
 .lp-anchor { scroll-margin-top: 80px; }
 .lp-split-top { align-items: start; }
+/* ux132 (LIVE23B-004): the questions' own page (/faq, /help) is one centred reading column, its heading over the answers, not a heading in a left column with nothing under it */
+.lp-split.lp-split-solo { grid-template-columns: minmax(0, 1fr); max-width: var(--w-read); gap: 28px; }
 /* the FAQ is long: its heading stays in view beside it instead of leaving a blank column under it (DK-009) */
-@media (min-width: 1001px) { .lp-faq-head { position: sticky; top: 96px; } }
+@media (min-width: 1001px) { .lp-faq-head { position: sticky; top: 96px; } .lp-split-solo .lp-faq-head { position: static; } }
 .lp-help-links { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .lp-help-links a { display: inline-flex; align-items: center; min-height: 40px; }
 .lp-tools-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -963,11 +968,11 @@ table.legs input[type=number] { width: 72px !important; }
 .pub { min-height: 100vh; background: var(--paper); }
 /* LIVE1B-052: the header's logo and button sit on the page's own edges (the body's column), not 40px from the window's while the text starts 300px in:
    the width is the page's (--pub-w), the same as its main's */
-.pub { --pub-w: 960px; }
-.pub:has(.pub-main.legal) { --pub-w: 800px; }
+.pub { --pub-w: var(--w-wide); }
+.pub:has(.pub-main.legal) { --pub-w: var(--w-read); }
 /* LIVE3-012: the library is wide from its first frame (its main carries .lib), not once the cards arrive: the whole page moved 92px
    sideways and its note dropped out of view when the list replaced the placeholder (CLS 0.75 at 1440) */
-.pub:has(.pub-main.lib) { --pub-w: 1144px; }
+
 .pub-nav { display: flex; justify-content: space-between; align-items: center; padding: 18px max(clamp(16px, 4vw, 48px), calc((100% - var(--pub-w)) / 2 + clamp(16px, 4vw, 32px))); border-bottom: 1px solid var(--line); }
 .pub:has(.pub-main.lib) .pub-main { max-width: 1144px; }   /* VR1-171: the signed-out library is as wide as the app pages (1080 of content), not 896 */
 .pub-main .k-h1 { font-size: clamp(32px, 4vw, 46px); }   /* ux124 (R-007): a public page's title is 46px here as on the company, theme and blog pages (it was 42) */

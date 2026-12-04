@@ -118,10 +118,14 @@ test("what the same coverage costs from separate tools: public list prices with 
 test("LIVE20B-001: a strategy's page leads with the verdict, then buy and hold; the hero picks one that matched buy and hold when there is one", async () => {
   const lib = await import("../src/lib/libraryList.ts");
   const ex = await import("../src/lib/landingExamples.ts");
-  const held = { verdict: { verdict: "edge", passed: 3, total: 3 }, stats: { ret: 34.94, buy_hold: 129.6, trades: 40 } };
-  assert.equal(lib.verdictLead(held), "Held up: all 3 checks passed, but behind buy and hold · +34.9% after costs (buy and hold +129.6%)");
-  assert.equal(lib.verdictLead({ ...held, stats: { ...held.stats, buy_hold: 20 } }), "Held up: all 3 checks passed · +34.9% after costs (buy and hold +20.0%)");
-  assert.equal(lib.verdictLead({ ...held, verdict: { verdict: "luck", passed: 1, total: 3 } }), "1 of 3 checks passed · +34.9% after costs (buy and hold +129.6%)");
+  // (changed on purpose, ux132 LIVE23B-006: "Held up" is for all four checks run; `total` is how many ran, so these are four)
+  const held = { verdict: { verdict: "edge", passed: 4, total: 4 }, stats: { ret: 34.94, buy_hold: 129.6, trades: 40 } };
+  assert.equal(lib.verdictLead(held), "Held up: all 4 checks passed, but behind buy and hold · +34.9% after costs (buy and hold +129.6%)");
+  assert.equal(lib.verdictLead({ ...held, stats: { ...held.stats, buy_hold: 20 } }), "Held up: all 4 checks passed · +34.9% after costs (buy and hold +20.0%)");
+  // ux132 LIVE23B-006: one check not run: the headline says 3 of 4 ran, never "Held up"
+  assert.equal(lib.verdictLead({ ...held, verdict: { verdict: "edge", passed: 3, total: 3 } }), "3 of 4 checks run, all passed, but behind buy and hold · +34.9% after costs (buy and hold +129.6%)");
+  assert.equal(lib.verdictLead({ ...held, verdict: { verdict: "luck", passed: 2, total: 3 }, stats: { ...held.stats, buy_hold: 20 } }), "2 of 3 checks run passed · +34.9% after costs (buy and hold +20.0%)");
+  assert.equal(lib.verdictLead({ ...held, verdict: { verdict: "luck", passed: 1, total: 4 } }), "1 of 4 checks passed · +34.9% after costs (buy and hold +129.6%)");
   assert.equal(lib.verdictLead({ ...held, ran: false }), null);
   assert.equal(lib.LIBRARY_FRAME, "Most rules don't beat buy and hold. StratLab shows you which, before you risk money.");
   const e = (id, market, gap, unseen) => ({ id, name: id, market, instrument: { symbol: id }, group: null, verdict: { verdict: "edge", passed: 3, total: 3 },

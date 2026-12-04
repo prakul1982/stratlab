@@ -195,12 +195,19 @@ export const whereShown = (name: string, where: string | null | undefined, group
 const lead = (factHeadline?: string | null, label?: string | null) =>
   ((factHeadline ?? "").split(";")[0].trim() || (label ?? "").trim()).replace(/\.\s*$/, "");
 
+/** Every verdict has four checks (lib/tradeUi CHECKS; this file takes no imports, the prerender script reads it). */
+const ALL_CHECKS = 4;
+
 /** LIVE20B-001 (auto105): the checks part of a strategy page's headline, "Held up: all 3 checks passed" or "1 of 3 checks passed"; null when
  * it didn't trade (the engine's own headline says so). The page's headline adds the return to it; the tab title keeps this part (rel105). */
 export function checksLead(e: { ran?: boolean | null; stats?: { trades?: number | null } | null; verdict?: { passed?: number | null; total?: number | null } | null }): string | null {
   const v = e.verdict;
   if (e.ran === false || (e.stats?.trades ?? 1) <= 0 || !v?.total) return null;
-  return v.passed === v.total ? `Held up: all ${v.total} checks passed` : `${v.passed ?? 0} of ${v.total} checks passed`;
+  // ux132 (LIVE23B-006): `total` counts the checks that ran. "Held up" is for all four run and passed; when one was not run the headline says
+  // so ("3 of 4 checks run, all passed"), never "Held up" as if every check had been done
+  const passed = v.passed ?? 0, ran = v.total, ofFour = ran < ALL_CHECKS;
+  if (ofFour) return passed >= ran ? `${ran} of ${ALL_CHECKS} checks run, all passed` : `${passed} of ${ran} checks run passed`;
+  return passed === ran ? `Held up: all ${ran} checks passed` : `${passed} of ${ran} checks passed`;
 }
 
 /** The longest title and description a search result shows whole: about 60 characters of title, 160 of description

@@ -186,7 +186,7 @@ test("LIVE20B-001/003: a strategy page leads with its verdict; Plans opens on Ye
   await page.goto("/library");
   await expect(page.getByTestId("lib-frame")).toHaveText("Most rules don't beat buy and hold. StratLab shows you which, before you risk money.", { timeout: 30_000 });
   await page.getByRole("link", { name: /^Open the verdict/ }).first().click();
-  await expect(page.getByTestId("lib-headline")).toHaveText(/^(Held up: all \d checks passed|\d of \d checks passed)( · [+−]?[\d,.]+% after costs \(buy and hold [+−]?[\d,.]+%\))?$/, { timeout: 30_000 });
+  await expect(page.getByTestId("lib-headline")).toHaveText(/^(Held up: all 4 checks passed|\d of 4 checks run, all passed|\d of \d checks (run )?passed)( · [+−]?[\d,.]+% after costs \(buy and hold [+−]?[\d,.]+%\))?$/, { timeout: 30_000 });
   // Plans with the founding offer running (the fake world has no Razorpay plans, so the offer is given in the answer, as the server sends it)
   const me = who(info, 6);
   await signedIn(page, me.session);
