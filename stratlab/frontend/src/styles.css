@@ -3659,6 +3659,8 @@ th > .k-report { position: absolute; right: 4px; top: 50%; margin: -12px 0 0; }
 .gt-stock { flex: 1 1 auto; min-width: 0; display: block; }
 .gt-stock select { width: 100%; min-height: 44px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--card); color: var(--ink); font: inherit; padding: 0 10px; }
 .gt-run .btn { min-width: 96px; }
+/* fix125 (rel108 note: the closed list read "RELIANCE · Re…" on a phone): on a phone the list takes the whole row and Run sits under it, so the symbol and the whole name fit */
+@media (max-width: 640px) { .gt-run { flex-direction: column; } .gt-stock select { font-size: 14px; text-overflow: ellipsis; } .gt-run .btn { width: 100%; } }
 .gt-stats-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .gt-try-first { max-width: 860px; }
 .gt-hold { min-height: 230px; }

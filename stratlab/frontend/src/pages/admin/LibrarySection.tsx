@@ -28,6 +28,8 @@ type Deck = { id: string; label: string; region: string; at: string | null; size
 type Flagged = { theme: string; region: string; theme_id: string | null; symbol: string; name: string; layer: string; why: string };
 /* deck119: a must-consider company (index/ETF list, a quarter of revenue in the theme) the theme's map doesn't hold; read on the theme's next run */
 type Missing = { theme: string; region: string; theme_id: string | null; symbol: string; name: string; source: string; why: string };
+/* fix125 (acc123): a company whose stored description opens on a differently named company (a read of every stored description, so it is asked for on a button) */
+type Stranger = { region: string; symbol: string; name: string; names: string; opening: string };
 type View = { stores: Store[]; themes: Theme[]; flagged?: Flagged[]; missing?: Missing[]; decks?: Deck[]; stored: Stored[]; saved: { kind: string; count: number }[] | null;
   /** how many kept decks match in all (the list is the newest 60), and how many of every kept deck nobody is served any more (admin90) */
   decks_total?: number; decks_old?: number };
@@ -47,6 +49,12 @@ export function LibrarySection() {
   const [busy, setBusy] = useState<string | null>(null);
   const [removing, setRemoving] = useState<Theme | null>(null);
   const [clearing, setClearing] = useState(false);
+  const [strangers, setStrangers] = useState<{ rows: Stranger[]; n: number } | null>(null);
+  const checkStrangers = async () => {
+    setBusy("strangers");
+    try { setStrangers(await api<{ rows: Stranger[]; n: number }>(`/admin/stored/description-strangers?${new URLSearchParams({ region })}`)); }
+    catch (e) { fail(e); } finally { setBusy(null); }
+  };
   const clearOld = async () => {
     setBusy("old-decks");
     try { const r = await api<{ removed: number }>("/admin/stored/remove-old-decks", { method: "POST" }); notify(`Removed ${r.removed} old deck${r.removed === 1 ? "" : "s"}.`); setAgain((n) => n + 1); }
@@ -77,6 +85,11 @@ export function LibrarySection() {
     { key: "t", header: "Theme", wrap: true, cell: (f) => `${f.theme} (${REGION_WORD[f.region] ?? f.region})` },
     { key: "w", header: "Why it must be considered", wrap: true, cell: (f) => f.why },
     { key: "s", header: "Source", wrap: true, cell: (f) => f.source },
+  ];
+  const strangerCols: Column<Stranger>[] = [
+    { key: "c", header: "Company", rowHeader: true, wrap: true, lead: true, cell: (f) => <span className="k-stack k-tight"><b>{f.name}</b><span className="k-note">{f.symbol} ({REGION_WORD[f.region] ?? f.region})</span></span> },
+    { key: "n", header: "Description names", wrap: true, cell: (f) => f.names },
+    { key: "o", header: "Opening of the stored description", wrap: true, cell: (f) => f.opening },
   ];
   const flagCols: Column<Flagged>[] = [
     { key: "c", header: "Company", rowHeader: true, wrap: true, lead: true, cell: (f) => <span className="k-stack k-tight"><b>{f.name}</b><span className="k-note">{f.symbol}</span></span> },
@@ -183,6 +196,12 @@ export function LibrarySection() {
           <DataTable label="Must-consider companies missing from a theme's map" rows={view.missing} rowKey={(f) => `${f.theme_id}-${f.symbol}`} columns={missCols} stack />
         </Card>
       )}
+      <Card label="Description strangers">
+        <CardHead title={`Descriptions of another company${strangers ? ` (${strangers.n})` : ""}`} info="Companies whose stored description opens on a differently named company, with no change of name said (Jupiter Wagons described as CEBBCO). It reads every stored description, so it runs when you press Check, for the market chosen above. A company listed here is read again on its theme's next refresh, and shows no description of its own until then." actions={<button type="button" className="btn quiet sm" disabled={busy === "strangers"} onClick={() => { void checkStrangers(); }} data-testid="check-strangers">{busy === "strangers" ? "Checking…" : strangers ? "Check again" : "Check now"}</button>} />
+        {!strangers ? <p className="k-small k-muted">Not checked yet in this visit.</p>
+          : !strangers.rows.length ? <EmptyState title="No stored description names another company">Every stored description opens on the company itself.</EmptyState>
+            : <DataTable label="Companies whose stored description names another company" rows={strangers.rows} rowKey={(f) => `${f.region}-${f.symbol}`} columns={strangerCols} stack />}
+      </Card>
       <Card label="Theme decks">
         <CardHead title={`Theme decks${view?.decks ? ` (${view.decks_total != null && view.decks_total > view.decks.length ? `newest ${view.decks.length} of ${view.decks_total}` : view.decks.length})` : ""}`}
           info="Every kept theme deck with its publication check: figures sourced, headlines that reproduce, counts that reconcile, comparable peers, headline samples, clear marks and plain facts. A sentence or figure that fails is dropped before the deck is kept; this shows what was. A deck is kept for the day it was made, so each day's stays behind once the next is made: those, and decks made by older code, are never downloaded again and can be removed."

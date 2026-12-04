@@ -77,6 +77,16 @@ def test_the_answer_is_kept_in_the_shared_store_with_the_map(monkeypatch):
     monkeypatch.setattr(computed, "get", lambda kind, key, count=True: {"value": store[(kind, json.dumps(key))]} if (kind, json.dumps(key)) in store else None)
     monkeypatch.setattr(computed, "put", lambda kind, key, value, **kw: store.__setitem__((kind, json.dumps(key)), value) or {"value": value})
     monkeypatch.setattr(T, "_about_reader", lambda region, names, limit=0: (lambda s: ABOUT.get(s)))
+    # fix125 (rel108: this test was flaky): placed(..., ask=...) is the background run, which first reads the descriptions of companies with none kept
+    # (describe_unplaced, reread_weak, read_chip_making) through the evidence reader and the annual-report read: real reads, on threads, that time out in
+    # a sandbox and so left "none_found" or "no_words" on a company by timing, and the second and third calls then differed from the first. This test is
+    # about the kept AI answer, not the reads (their own tests stub them the same way), so no source is reached: every read finds nothing, at once.
+    monkeypatch.setattr(T, "evidence_reader", lambda region, names, budget=None, again=(): (lambda syms: ({}, [])))
+    monkeypatch.setattr(T, "filed_business", lambda region, sym: ("", False))
+    # the stored facts and figures it also reads for each company come from the settings table, one request each in a sandbox with no database
+    monkeypatch.setattr(T, "_facts_reader", lambda region: (lambda sym: {}))
+    monkeypatch.setattr(T, "_figures_reader", lambda region: (lambda sym: {}))
+    monkeypatch.setattr(T, "_has_description", lambda region, sym: True)
     calls = []
 
     from app.intel import theme_check as C

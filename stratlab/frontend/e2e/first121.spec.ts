@@ -82,3 +82,21 @@ test("the ad landing's first way in is the try-out, and it keeps the ad's parame
   await expect(page).toHaveURL(/\/new\?fbclid=IwAR0test#try/);
   await firstScreen(page);
 });
+
+// fix125 (rel108 note): the closed stock list read "RELIANCE · Re…" on a phone. The list now takes the whole row (Run under it on a phone) and its
+// chosen text, measured in the list's own font, fits inside it, for every stock in the list.
+test("the closed stock list shows the whole symbol and name, on a phone and a desktop", async ({ page }) => {
+  await page.goto("/new");
+  const tool = await firstScreen(page);
+  const stock = tool.getByLabel("Stock");
+  const misfits = await stock.evaluate((el: HTMLSelectElement) => {
+    const cs = getComputedStyle(el), ctx = document.createElement("canvas").getContext("2d")!;
+    ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const room = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 24;   // 24: the arrow
+    return [...el.options].map((o) => ({ t: o.text, w: ctx.measureText(o.text).width })).filter((o) => o.w > room).map((o) => `${o.t} (${Math.round(o.w)} > ${Math.round(room)})`);
+  });
+  expect(misfits, "every option's words fit the closed list").toEqual([]);
+  const run = await tool.getByRole("button", { name: "Run", exact: true }).boundingBox(), list = await stock.boundingBox();
+  expect(run!.y + run!.height, "Run is still in the first screen").toBeLessThan(page.viewportSize()!.height);
+  expect(list!.width).toBeGreaterThan(200);
+});

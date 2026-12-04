@@ -23,7 +23,7 @@ import { publicGet } from "../lib/http";
 import { plainTerms } from "../content/seo";
 import { checksLine, LOST_CHECKS, lostMoney, underHeadline } from "../lib/tradeUi";
 import type { LibEntry } from "../components/LibraryBits";
-import { exampleEyebrow, heroExample, pickExamples } from "../lib/landingExamples";
+import { exampleEyebrow, heroExample, matchedHold, pickExamples } from "../lib/landingExamples";
 import { TRUST_LINE, DATA_LINE, CANCEL_NOTE } from "../content/trust";
 import { importWithRetry } from "../lib/lazyRetry";
 import { emailFormNow, emailFormSettled, loadEmailForm } from "../lib/emailForm";
@@ -891,17 +891,26 @@ function GuestTrySection() {
 let libList: Promise<{ entries: LibEntry[]; total: number }> | null = null;
 const libraryList = () => (libList ??= publicGet<{ entries: LibEntry[]; total: number }>("/public/library?sort=new&limit=60").catch((e) => { libList = null; throw e; }));
 
+/** fix125 (live21 B R-001): the button's words say where it goes. A verdict that held up and kept pace with buy and hold: "held up". One that
+ * passed its checks but trailed buy and hold: "a verdict beside buy and hold" (its own page leads with the gap). The library list (before the list is here, or when
+ * none qualifies): "real verdicts". The start-up frame (scripts/seoPages.mjs) says the list words, as it links to the library. */
+const HERO_PROOF_HELD = "See a verdict that held up, no sign-in", HERO_PROOF_BEHIND = "See a verdict beside buy and hold, no sign-in", HERO_PROOF_LIST = "See real verdicts, no sign-in";
+
 /** conv101 (P4): "See a verdict that held up, no sign-in": one real strategy whose checks all passed and that made money after costs, also on the
  * years it was never tuned on (lib/landingExamples heroExample, by rule), whose own page explains the checks and says how it did against buy
  * and hold. Until the list is here, or when none qualifies, the library itself. */
 function HeroProof() {
   const [to, setTo] = useState("/library");
+  const [words, setWords] = useState(HERO_PROOF_LIST);
   useEffect(() => {
     let live = true;
-    libraryList().then((r) => { const best = heroExample(r.entries); if (live && best) setTo(`/library/${encodeURIComponent(best.id)}`); }).catch(() => undefined);
+    libraryList().then((r) => {
+      const best = heroExample(r.entries);
+      if (live && best) { setTo(`/library/${encodeURIComponent(best.id)}`); setWords(matchedHold(best) ? HERO_PROOF_HELD : HERO_PROOF_BEHIND); }
+    }).catch(() => undefined);
     return () => { live = false; };
   }, []);
-  return <Link className="btn quiet lp-cta-2" to={to} data-testid="hero-proof">See a verdict that held up, no sign-in</Link>;
+  return <Link className="btn quiet lp-cta-2" to={to} data-testid="hero-proof">{words}</Link>;
 }
 
 /** A few of StratLab's own library strategies with the verdict each earned: real output anyone can open without signing in. One whose checks

@@ -208,3 +208,23 @@ def test_admin_lists_descriptions_that_name_another_company_acc123(monkeypatch):
     monkeypatch.setattr(theme_routes, "_index_name", lambda reg, sym: {"JWL": "Jupiter Wagons Limited", "TCS": "TCS Ltd"}.get(sym, ""))
     got = library_admin.description_strangers("IN")
     assert [r["symbol"] for r in got] == ["JWL"] and got[0]["names"].startswith("Commercial Engineers")
+
+
+def test_the_strangers_check_is_an_admin_route_fix125(monkeypatch):
+    """fix125: Admin → Library's "Check now" asks GET /admin/stored/description-strangers (admin only), for the market chosen."""
+    import json
+    from fastapi.testclient import TestClient
+    from app import admin, db, main
+    from app.intel import theme_routes
+    cebbco = "Commercial Engineers & Body Builders Company Ltd (CEBBCO) makes load bodies for commercial vehicles."
+    monkeypatch.setattr(db, "all_settings_with_prefix", lambda prefix, page=1000: [(f"{prefix}JWL", json.dumps({"about": cebbco}))] if prefix.startswith("theme:evidence:IN:") else [])
+    monkeypatch.setattr(theme_routes, "_index_name", lambda reg, sym: "Jupiter Wagons Limited")
+    c = TestClient(main.app)
+    assert c.get("/admin/stored/description-strangers").status_code in (401, 403)
+    main.app.dependency_overrides[admin.admin_profile] = lambda: {"id": "ad", "_plan": "pro", "plan": "pro", "email": "owner@example.com"}
+    try:
+        got = c.get("/admin/stored/description-strangers?region=IN").json()
+        assert got["n"] == 1 and got["rows"][0]["symbol"] == "JWL" and got["rows"][0]["names"].startswith("Commercial Engineers")
+        assert c.get("/admin/stored/description-strangers?region=US").json() == {"rows": [], "n": 0}
+    finally:
+        main.app.dependency_overrides.pop(admin.admin_profile, None)
