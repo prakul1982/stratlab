@@ -133,6 +133,9 @@ def fresh_kept_answers():
     swr = sys.modules.get("app.swr")
     if swr is not None:
         swr.clear()
+    sd = sys.modules.get("app.sample_deck")        # ux128: the sample deck's page kept five minutes (one test's chosen deck must not answer for the next)
+    if sd is not None:
+        sd._PAGE.clear()
     yield
 
 

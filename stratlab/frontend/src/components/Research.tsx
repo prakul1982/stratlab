@@ -561,6 +561,8 @@ export function AIRead({ region, symbol, onTest }: { region: Region; symbol: str
           : !r ? <Skeleton label="Reading the numbers" lines={3} /> : (
             <>
               {r.summary && <p className="inv-summary">{r.summary}</p>}
+              {/* acc126 (LIVE22 A N-17): the words carry their own writing date; the tables beside them are of the page's price date */}
+              {r.generated_at > 0 && <p className="k-note" data-read-written>The words of this read were written {fmtDate(r.generated_at * 1000, { tz: marketTz(region) })}; the figures in the tables below are the page's own, as of its price date.</p>}
               <ReadTable r={r} />
               {r.ideas.length > 0 && (
                 <div className="k-inset">

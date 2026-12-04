@@ -56,11 +56,11 @@ def test_a_markets_own_directory_page_names_its_market(w):
     # (changed on purpose, site89b honest coverage counts: "Every company listed" became the number of companies that have a page)
     from app import stock_pages
     n_in, n_us = len(stock_pages.companies("IN")), len(stock_pages.companies("US"))
-    assert "<h1>Company pages</h1>" in both and f"{n_in:,} companies listed in India (NSE and BSE) and {n_us:,} in the US, each with a page:" in both
+    assert "<h1>Companies</h1>" in both and f"{n_in:,} companies listed in India (NSE and BSE) and {n_us:,} in the US, each with a page:" in both  # (changed on purpose, ux128 B-010: the page and the menu are both "Companies")
     assert "<h1>Companies listed in India</h1>" in india and f"{n_in:,} companies listed in India (NSE and BSE), each with a page: its last close" in india
     assert "and the US" not in india.split("<h1>")[1].split("</p>")[0]
     assert "<h1>Companies listed in the US</h1>" in us and f"{n_us:,} companies listed in the US, each with a page:" in us
-    assert "<title>Company pages: India · StratLab</title>" in india and "<title>Company pages: US · StratLab</title>" in us
+    assert "<title>Companies: India · StratLab</title>" in india and "<title>Companies: US · StratLab</title>" in us
 
 
 def test_the_company_pages_figures_and_table_fit_a_phone():

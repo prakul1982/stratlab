@@ -246,7 +246,7 @@ def test_stocks_is_a_page_with_search_not_raw_json(w):
     for u in ("/stocks", "/stocks/", "/stocks/in", "/stocks/us/"):
         r = c.get(u)
         assert r.status_code == 200 and r.headers["content-type"].startswith("text/html"), u
-        assert "Company pages" in r.text and 'action="/stocks"' in r.text and '"detail"' not in r.text, u
+        assert "Companies" in r.text and 'action="/stocks"' in r.text and '"detail"' not in r.text, u  # (changed on purpose, ux128 B-010: "Companies")
     r = c.get("/stocks?q=reliance&m=in")
     assert r.status_code == 200 and 'href="/stocks/in/RELIANCE"' in r.text and "noindex" in r.text
     assert c.get("/stocks/xx").status_code == 404

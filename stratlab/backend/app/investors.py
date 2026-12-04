@@ -106,6 +106,10 @@ def merge_names(keys: list[str], companies: dict | None = None) -> list[list[str
         if companies and not fits:
             mine = companies.get(key) or set()
             fits = [i for i in by_first.get(words[0], []) for g in [groups[i]] if tail_of(words, g[0]) and mine & set().union(*(companies.get(" ".join(w)) or set() for w in g))]
+        if companies and not fits and len(words) >= 2 and len(words[1]) > 2 and words[1] not in GENERIC_SECOND:
+            # acc126 (LIVE22 C21-1/A N-08: "Mahendra Girdharilal" 11 and "Mahendra Girdharilal Wadhwani" 13, no company in common): a name
+            # that is the front of exactly one longer name, and not a common pair of words, is that person
+            fits = [i for i in by_first.get(words[0], []) if tail_of(words, groups[i][0])]
         if len(fits) == 1:
             groups[fits[0]].append(words)
             continue
@@ -113,6 +117,24 @@ def merge_names(keys: list[str], companies: dict | None = None) -> list[list[str
         by_ends.setdefault((words[0], words[-1]), []).append(len(groups) - 1)
         by_first.setdefault(words[0], []).append(len(groups) - 1)
     return [[" ".join(w) for w in g] for g in groups]
+
+
+# acc126 (LIVE22 C21-1: "Nksquared" listed under Individuals): a row a filing files as an individual whose name is one word, or carries a
+# firm's word, is a firm and not a person.
+FIRM_WORDS = {"capital", "capitals", "advisors", "advisers", "advisory", "investment", "investments", "investors", "ventures", "venture",
+              "holdings", "holding", "partners", "partner", "squared", "fund", "funds", "trust", "llp", "llc", "pvt", "ltd", "limited", "inc",
+              "corp", "corporation", "company", "co", "securities", "finance", "financial", "enterprises", "enterprise", "family", "office",
+              "opportunities", "associates", "management", "wealth", "asset", "assets", "equity", "equities", "group", "services", "bank",
+              "insurance", "fintech", "technologies", "industries", "trading", "traders", "consultants", "consultancy", "properties", "realty"}
+
+
+def looks_like_firm(name: str) -> bool:
+    words = re.sub(r"[^a-z0-9 ]+", " ", str(name or "").lower()).split()
+    return len(words) < 2 or any(w in FIRM_WORDS for w in words) or bool(re.search(r"(?:squared?|sq)$", words[0] if words else ""))
+
+
+# a middle word that many different people share: a name of two words ending in one is not enough to say two spellings are one person
+GENERIC_SECOND = {"kumar", "kumari", "singh", "devi", "lal", "chand", "chandra", "prasad", "ram", "rani", "bai", "mohan", "dev", "raj"}
 
 
 def _proper(name: str) -> str:
@@ -141,7 +163,7 @@ def _individuals() -> dict[str, dict]:
         latest = co["q"][qs[-1]] or {}
         filed = str(latest.get("filed") or qs[-1])[:10]
         for r in shareholders._rows(latest):
-            if r["group"] != "public" or r["kind"] not in INDIVIDUAL_KINDS or not r["key"]:
+            if r["group"] != "public" or r["kind"] not in INDIVIDUAL_KINDS or not r["key"] or looks_like_firm(r["name"]):
                 continue
             k = out.setdefault(r["key"], {"companies": set(), "spelt": {}, "filed": ""})
             k["companies"].add(sym)
@@ -216,6 +238,8 @@ def holdings_of(person: dict) -> dict:
     rows.sort(key=lambda r: (r.get("pct") is None, -(r.get("pct") or 0), r["company"].upper()))
     out = {"rows": rows, "held": sum(1 for r in rows if r.get("pct") is not None), "new": sum(1 for r in rows if r.get("change") == "new"),
            "exited": sum(1 for r in rows if r.get("change") == "dropped"),
+           # ux128 (C21-2): the rows behind the page's top summary, by what changed against the quarter before
+           "changes": {k: [r for r in rows if r.get("change") == c] for k, c in (("new", "new"), ("raised", "up"), ("cut", "down"), ("exited", "dropped"))},
            "filed": max((str(r.get("filed") or r.get("quarter") or "")[:10] for r in rows), default="") or None}
     with _lock:
         if len(_memo) > MAX_PAGES:
@@ -284,6 +308,27 @@ def _change_cell(r: dict) -> str:
     return f'<td data-v="{d}" class="{"chg-up" if up else "chg-down"}">{"▲" if up else "▼"} {abs(d):.2f} pts</td>'
 
 
+def _summary(got: dict) -> str:
+    """ux128 (C21-2): what changed this quarter in four lines (new, raised, cut, no longer above 1%), each with its companies linked and the
+    points of the change; a line with nobody is left out, and none at all when nothing changed (or there is no earlier quarter to compare)."""
+    e = html.escape
+    ch = got.get("changes") or {}
+    lines = ""
+    for key, label in (("new", "New above 1%"), ("raised", "Raised"), ("cut", "Cut"), ("exited", "No longer above 1%")):
+        rs = ch.get(key) or []
+        if not rs:
+            continue
+        def one(r):
+            d = r.get("pct_change")
+            tail = "" if d is None or key in ("new", "exited") else f' <span class="{"chg-up" if d > 0 else "chg-down"}">{"▲" if d > 0 else "▼"} {abs(d):.2f} pts</span>'
+            return f'<a href="{e(stock_pages.path("IN", r["symbol"]))}">{e(r["company"])}</a>{tail}'
+        lines += f'<li><strong>{label} ({len(rs)}):</strong> {", ".join(one(r) for r in rs)}</li>'
+    if not lines:
+        return ""
+    return (f'<section class="card" data-quarter-changes><h2>What changed this quarter</h2><ul>{lines}</ul>'
+            '<p class="muted small">Against each company\'s filing for the quarter before. StratLab keeps one earlier quarter per company, so there is no longer history here.</p></section>')
+
+
 def render(person: dict, got: dict) -> str:
     e = html.escape
     site = settings.PUBLIC_SITE_URL
@@ -321,6 +366,7 @@ def render(person: dict, got: dict) -> str:
     body = (crumbs_html + f"<h1>{e(name)} <span class=\"muted\">holdings above 1%</span></h1>"
             f'<p class="muted">{e(name)} {HOLDS} of these listed companies in India: {e(", ".join(bits))}'
             + (f" · newest filing {e(day_text(got['filed']))}" if got.get("filed") else "") + ".</p>")
+    body += _summary(got)
     if rows:
         body += (f'<section class="card" data-holdings><h2>Companies</h2><div class="cotbl inv"><table class="sortable" data-sortable '
                  f'aria-label="{e(name)}: companies above 1%"><thead>{thead}</thead><tbody>{rows}</tbody></table></div>'
@@ -353,7 +399,7 @@ def directory() -> str:
                                               for i, r in enumerate(rows)]}) + crumbs_ld
     head = stock_pages._head(title, desc, canonical, extra=ld + STYLE)
     body = (f"<h1>Investors <span class=\"muted\">named above 1% in India</span></h1>"
-            f'<p class="muted">Individuals named as holding above 1% in the latest shareholding filings of at least {MIN_COMPANIES} listed companies '
+            f'<p class="muted">People named as holding above 1% in the latest shareholding filings of at least {MIN_COMPANIES} listed companies '
             f"in India, those named in the most companies first" + (f" · newest filing {e(day_text(newest))}" if newest else "")
             + ". Facts as filed, not advice.</p>")
     if rows:

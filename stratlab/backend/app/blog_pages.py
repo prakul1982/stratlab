@@ -263,7 +263,7 @@ def post_page(slug: str) -> HTMLResponse:
     robots = "index,follow" if indexable else "noindex,follow"
     changed = _when(modified) != _when(published)
     where = blog.MARKET_NAME.get(post.get("market") or "")
-    more = [("/stocks", "Company pages"), ("/library", "Strategy library"), ("/new", "Test a trading idea on past prices")]
+    more = [("/stocks", "Companies"), ("/library", "Strategy library"), ("/new", "Test a trading idea on past prices")]
     if post["kind"] == "brief":
         more = [(blog.ROTATION_PATH.get(post["market"], "/research/rotation"), "Sector rotation chart"), ("/blog/briefs", "All market briefs")] + more
     else:

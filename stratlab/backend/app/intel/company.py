@@ -322,7 +322,34 @@ def _nm(item: dict, nm: dict | None, unit_word: str = "₹") -> dict:
     return {**item, "value": None, "text": "n/m", "note": f"Not meaningful: from a base of {amount} in {nm.get('year')}"}
 
 
-def bank_metrics(scr: dict | None) -> list[dict]:
+def _month_of(label) -> "datetime | None":
+    from datetime import datetime
+    for f in ("%b %Y", "%B %Y"):
+        try:
+            return datetime.strptime(str(label).strip(), f)
+        except ValueError:
+            continue
+    return None
+
+
+def filed_npa(symbol: str, region: str = "IN") -> dict:
+    """deck127 (LIVE22 A, SBIN: the page's "stale · Sep 2024" beside the deck's Sep 2026 filed 1.4% / 0.4%): a lender's gross and net NPA as
+    filed for the latest quarter (the stored sector figures, sector_metrics: the figure the theme decks print), {"gnpa": (value, period label),
+    "nnpa": ...}; {} with none stored. Stored reads only, nothing is fetched."""
+    try:
+        from . import sector_metrics
+        got = ((sector_metrics.stored(region, symbol) or {}).get("metrics")) or {}
+    except Exception:
+        return {}
+    out = {}
+    for k in ("gnpa", "nnpa"):
+        fig = got.get(f"{k}_f")
+        if isinstance(fig, dict) and isinstance(fig.get("v"), (int, float)) and fig.get("period"):
+            out[k] = (float(fig["v"]), str(fig["period"]))
+    return out
+
+
+def bank_metrics(scr: dict | None, filed: dict | None = None) -> list[dict]:
     """A bank's own measures, where its reported tables have them (DD-013: ROCE and "Sales" for HDFC Bank, and none of its
     asset quality): gross and net NPA from the latest quarter that gives them, net interest income (interest earned less
     interest paid) over average total assets for the latest year, and deposits. CASA and capital adequacy aren't in the
@@ -333,6 +360,15 @@ def bank_metrics(scr: dict | None) -> list[dict]:
     for label, key in (("Gross NPA", "Gross NPA"), ("Net NPA", "Net NPA")):
         vals = _row(qt, key)
         at = next((i for i in range(len(vals) - 1, -1, -1) if vals[i] is not None), None)
+        # deck127: the figure as filed for a later quarter than the page's table has is the one shown (one number per metric, the deck's)
+        fig = (filed or {}).get("gnpa" if key == "Gross NPA" else "nnpa")
+        if fig:
+            page_end = _month_of(qt["cols"][at]) if at is not None and at < len(qt.get("cols") or []) else None
+            fig_end = _month_of(fig[1])
+            if fig_end and (page_end is None or fig_end > page_end or (fig_end == page_end and stale_quarter(qt["cols"], at))):
+                out.append({**_item(label, fig[0], "%"), "period": f"Quarter to {fig[1]}",
+                            "note": f"Quarter to {fig[1]}, as filed by the bank (the figure its theme decks print)"})
+                continue
         if at is not None and at < len(qt.get("cols") or []):
             item = {**_item(label, vals[at], "%"), "period": f"Quarter to {qt['cols'][at]}", "note": f"Quarter to {qt['cols'][at]}"}
             if stale_quarter(qt["cols"], at):
@@ -509,6 +545,13 @@ def with_dividend_yield(c: dict, divs: list[dict], today: str, listed: bool = Fa
     if not rows or not price:
         what = "From the last reported year's dividends" if c.get("region", "IN") == "IN" else "From the company's stated yearly dividend"
         note = what if any(i["label"] == "Div yield" for g in c.get("metrics") or [] for i in g["items"]) else None
+        if note and c.get("region", "IN") != "IN":
+            # acc126 (LIVE22 A N-16: WBHC "0.00%, the company's stated yearly dividend" beside "$1.35 a share in the last 12 months" in its Corporate
+            # actions card): a stated 0 with no dividend list behind it is not a fact; a yield is only shown from the payments listed
+            zero = any(i["label"] == "Div yield" and i.get("value") in (0, 0.0) for g in c.get("metrics") or [] for i in g["items"])
+            if zero:
+                return {**c, "metrics": [{**g, "items": [{**i, "value": None, "note": "Not shown: the page's dividend list wasn't read, so a stated 0% isn't taken as the yield"}
+                                                         if i["label"] == "Div yield" else i for i in g["items"]]} for g in c.get("metrics") or []]}
         return _set_metric(c, "Div yield", None, note) if note else c
     cur = "₹" if c.get("region", "IN") == "IN" else "$"
     # India's amounts are as declared: per share after a later split or bonus (the US history is adjusted already)
@@ -533,6 +576,66 @@ def with_dividend_yield(c: dict, divs: list[dict], today: str, listed: bool = Fa
     if isinstance(out.get("summary"), dict):
         out["summary"] = {**out["summary"], "div_yield": y}
     return out
+
+
+def with_sector_panel(c: dict) -> dict:
+    """acc126 (LIVE22 A 014 / 008: a bank's page with no CET1 or NIM and a gross NPA of Sep 2024 beside the Banks deck's Sep 2026; a REIT's page with no
+    FFO or P/FFO): the page reads the company's filed sector figures (sector_metrics, the same stored piece the deck reads). A bank's gross and net NPA
+    are the filing's when it has them (one number per metric, as the deck says), with CET1 and the net interest margin as filed; a property owner
+    gets its price over FFO (market value over the FFO the company reports or the filing gives, said which). Nothing is worked out without a piece."""
+    try:
+        from . import sector_metrics as SM
+        piece = SM.stored(c.get("region") or "IN", c.get("symbol") or "")
+    except Exception:
+        return c
+    got = (piece or {}).get("metrics") or {}
+    if not got:
+        return c
+    groups = [dict(g, items=list(g["items"])) for g in c.get("metrics") or []]
+    fig = lambda k: got[k] if isinstance(got.get(k), dict) and got[k].get("v") is not None else None     # noqa: E731
+    if c.get("region", "IN") == "IN":
+        bank = next((g for g in groups if g.get("title") == "Banking"), None)
+        if bank is None:
+            if not any(fig(k) for k in ("gnpa_f", "nnpa_f", "cet1", "nim")):
+                return c
+            bank = {"title": "Banking", "items": []}
+            groups.append(bank)
+        def put(label, f):
+            item = {**_item(label, f["v"], "%"), "period": f["period"], "note": f"{f['period']}, as filed"}
+            for n, i in enumerate(bank["items"]):
+                if i["label"] == label:
+                    bank["items"][n] = item
+                    return
+            bank["items"].append(item)
+        for label, key in (("Gross NPA", "gnpa_f"), ("Net NPA", "nnpa_f"), ("CET1 ratio", "cet1"), ("NIM", "nim")):
+            if fig(key):
+                put(label, fig(key))
+    elif fig("ffo") and (cap := num(c.get("market_cap"))) and cap > 0:
+        ffo = fig("ffo")
+        basis = "the company's own reported FFO" if ffo.get("basis") == "reported" or (got.get("ffo") or {}).get("basis") == "reported" else "FFO derived from the filing (net income plus depreciation less property gains)"
+        pffo = round(cap / 1e6 / ffo["v"], 1) if ffo["v"] > 0 else None
+        items = [{**_item("P/FFO", pffo, "x"), "period": ffo.get("period"), "note": f"Market value over {basis}, {ffo.get('period')}: FFO ${ffo['v']:,.0f} million"}] if pffo else []
+        if fig("ffo_share"):
+            items.append({**_item("FFO / revenue", fig("ffo_share")["v"], "%"), "period": fig("ffo_share").get("period"), "note": fig("ffo_share").get("period")})
+        if items:
+            groups.append({"title": "Property owner", "items": items})
+    return {**c, "metrics": groups}
+
+
+THIN_BLANK = ("P/E", "P/B", "Beta", "1Y return", "Stock price CAGR", "Dividend yield", "Div yield")
+
+
+def without_thin_ratios(c: dict) -> dict:
+    """acc126 (LIVE22 A N-15/N-09: WBHC, one price of $550.00 with no trade in weeks: P/E 28.3 beside an EPS of $7.12, beta 5.32, +214% in a year):
+    a share that trades on under 10 days in 30 has no price a ratio can be made on. Its P/E, P/B, beta and year's return are left out, with the
+    reason, on the page and in the read's facts; the reported figures (EPS, book value, margins) stay."""
+    if not c.get("thin_trading"):
+        return c
+    note = "Not shown: this share has hardly traded in recent weeks, so its price says little"
+    groups = []
+    for g in c.get("metrics") or []:
+        groups.append({**g, "items": [{**i, "value": None, "note": note} if i.get("label") in THIN_BLANK and i.get("value") is not None else i for i in g["items"]]})
+    return {**c, "metrics": groups}
 
 
 def _set_metric(c: dict, label: str, value: float | None, note: str | None) -> dict:
@@ -1840,7 +1943,7 @@ class Research:
                                          _of(_item("Net margin", s.get("net_margin"), "%"), yr),
                                          _of(_item("EBITDA margin", None if lender else s.get("opm"), "%"), yr),
                                          _item("Debt", s.get("debt_cr"), "cr", f"as of {s['debt_as_of']}" if s.get("debt_as_of") else None), _item("Total debt / equity", None if lender else s.get("debt_equity"))]),
-                ("Banking", bank_metrics(scr) if lender else []),
+                ("Banking", bank_metrics(scr, filed_npa(sym)) if lender else []),
                 # a bank's top line is the interest it earns, not sales (DD-013)
                 ("Revenue growth" if lender else "Sales growth", [_latest_yoy(s, "sales"), grown("3Y CAGR", gs.get("3 Years"), "sales_cagr_3y", 3),
                                   grown("5Y CAGR", gs.get("5 Years"), "sales_cagr_5y", 5), grown("10Y CAGR", gs.get("10 Years"), "sales_cagr_10y", 10)]),

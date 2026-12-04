@@ -130,7 +130,7 @@ def classic_strategies(entries: list[dict], now: datetime | None = None) -> dict
                           p1(st["buy_hold"]) if isinstance(st.get("buy_hold"), (int, float)) else "–",
                           (f"{blog.MINUS if h['gap'] <= -0.05 else '+' if h['gap'] >= 0.05 else ''}{abs(h['gap']):.1f} pts") if h else "–",
                           f"{st['trades']:,}" if isinstance(st.get("trades"), int) else "–",
-                          library.label(e)])
+                          checks_words(library.label(e))])
             spans.append(f"{short((e.get('range') or {}).get('from'))} to {short((e.get('range') or {}).get('to'))}")
         # one period said once: every row repeated the same "11 Mar 2025 to 28 Oct 2026", which also pushed the table off a phone's
         # screen (VR4-006). The caption gives the usual period; a test that ran over another one says so in small type under its name,
@@ -499,6 +499,15 @@ def generate(now: datetime | None = None, builders=None) -> dict:
     except Exception as e:
         print("blog research: couldn't keep the run:", str(e)[:120])
     return out
+
+
+def checks_words(label: str) -> str:
+    """rel109 merging lane-acc126: the library's label for a rule set that trailed buy and hold by 10 points or more starts "Trailed buy and hold by
+    X points; ..."; the post's Difference column already says the gap, and its words may not hold "buy" or "hold" (the newsletters' banned list), so
+    the Checks cell keeps the part after the semicolon in the library's short form ("3 of 4 checks run · all 3 passed")."""
+    if label.startswith("Trailed buy and hold by") and "; " in label:
+        return label.split("; ", 1)[1].replace(" robustness checks run, ", " checks run · ")      # the library's own short form (R59-011), so the cell stays on its width
+    return label
 
 
 def advice_words(post: dict) -> str | None:

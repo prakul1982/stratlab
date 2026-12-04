@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { firstFocus } from "../../lib/focusTrap";
+import { isElement } from "../../lib/closestSafe";
 import { useDialogFocus } from "./Dialog";
 
 /** Shown on screen: has a size, is inside the window sideways (a phone's closed menu drawer sits off to the left), not hidden. */
@@ -97,7 +98,7 @@ export function Coachmark({ anchor, or, label, labelledBy, describedBy, announce
     // with the note below it, rather than the note covering it
     const roomForNote = (t: HTMLElement) => {
       const box = note.current;
-      if (!box || t.closest(".sidebar, .topbar") || getComputedStyle(t).position === "fixed") return;
+      if (!box || !isElement(t) || t.closest(".sidebar, .topbar") || getComputedStyle(t).position === "fixed") return;
       const h = box.offsetHeight, vh = window.innerHeight, r = t.getBoundingClientRect();
       const height = r.height > vh * TALL ? vh * CAP : r.height;
       if (r.top >= 0 && (r.top + height + GAP + h <= vh - EDGE || r.top - GAP - h >= EDGE)) return;

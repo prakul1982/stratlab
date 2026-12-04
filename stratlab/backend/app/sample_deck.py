@@ -9,6 +9,7 @@ versions, no kept PDF was current until someone made a deck again, so /info said
 only then a current deck whose gate failed an item; when none is kept, 404 (the pages then show no link and no promise:
 GET /pricing/sample-deck/info).
 """
+import time
 import base64
 from urllib.parse import quote
 
@@ -202,8 +203,21 @@ def page_html() -> tuple[str, int]:
     return stock_pages._page(head, None, body, src="sample-deck"), 200
 
 
+PAGE_FOR = 300
+_PAGE: dict = {}                 # the one page drawn last: (when, html, status); one entry, so it cannot grow
+
+
 @router.get("/sample-deck")
 def sample_deck_page():
     from fastapi.responses import HTMLResponse
-    page, status = page_html()
-    return HTMLResponse(page, status_code=status, headers={"Cache-Control": "public, max-age=300, s-maxage=3600, stale-while-revalidate=600"})
+    # ux128 (B-003, live: one load took 31 s, the rest 2.6 s): the page is drawn once in five minutes, not for every visitor, and the site's
+    # cache may serve a page up to a day old while it fetches a new one (as the themes' pages are), so no visitor waits on a cold draw
+    now = time.monotonic()
+    hit = _PAGE.get("p")
+    if hit and now - hit[0] < PAGE_FOR:
+        page, status = hit[1], hit[2]
+    else:
+        page, status = page_html()
+        if status == 200 and 'content="index,follow"' in page:       # a page with a deck to give; the "no deck right now" page is not kept
+            _PAGE["p"] = (now, page, status)
+    return HTMLResponse(page, status_code=status, headers={"Cache-Control": "public, max-age=300, s-maxage=21600, stale-while-revalidate=86400"})

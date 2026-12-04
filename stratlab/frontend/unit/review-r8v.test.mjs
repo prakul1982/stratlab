@@ -101,7 +101,8 @@ test("every landing address's raw h1 is the h1 the page draws there (R8V-008)", 
   const login = read("src/pages/Login.tsx");
   // the address's own heading is the hero's h1, the tagline above it (DI-033: it was drawn as the eyebrow)
   assert.match(login, /\? <h1 className="serif lp-h1 lp-own-h1">\{heading\}<\/h1>/);
-  assert.match(login, /<span className="eyebrow">\{heading \? <>Is your trading idea <em>skill<\/em> or luck\?<\/> :/);
+  // (changed on purpose, rel109 merging lane-ux128: the hero eyebrow carries the "lp-eyebrow-hero" class on the home page)
+  assert.match(login, /<span className=\{`eyebrow\$\{full \? " lp-eyebrow-hero" : ""\}`\}>\{heading \? <>Is your trading idea <em>skill<\/em> or luck\?<\/> :/);
   // (updated on purpose, LIVE7B-008: no sign-in dialog, so no panel prop)
   assert.match(read("src/visitor/VisitorApp.tsx"), /<Login section=\{view\.section\} heading=\{landingHeading\(pathname\)\} intro=\{landingIntro\(pathname\)\} plansOnly=\{isPlansPath\(pathname\)\} slim=\{slimOf\(pathname\) \?\? undefined\} \/>/);
   assert.match(read("src/styles.css"), /h1\.eyebrow \{ font-weight: 400; \}/);

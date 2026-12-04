@@ -7,6 +7,10 @@
   --ctl: 44px; --ctl-sm: 34px;
   --t-eyebrow: 12px; --t-note: 13px; --t-label: 13.5px; --t-body: 15px; --t-lede: 17px; --t-card: 20px; --t-stat: 28px; --t-result: 38px;
   --t-h1: clamp(30px, 4vw, 42px);
+  /* ux128 (B-002): the public pages' one H1 scale: a page's title is --h1-page everywhere (company, theme, blog, policy, plans, questions,
+     a verdict); only the home page's hero is larger (.lp-h1, 80px). Content widths: 800 to read (policies, about, contact), 960 for a page
+     of facts (company, theme, blog, investors), 1144 for a page of tables and cards (library, a verdict, plans, questions). */
+  --h1-page: clamp(32px, 4vw, 46px);
 }
 /* Colours. The dark values are written twice below (an explicit choice, and "follow the system" with no choice made):
  * CSS cannot share one block between an attribute selector and a media query. unit/tokens.test.mjs fails if the two drift. */
@@ -72,7 +76,7 @@ svg { display: block; }
 .small { font-size: 13.5px; }
 .eyebrow { font-family: var(--mono); font-size: 12.5px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); text-wrap: balance; }   /* LIVE13A-018: no last word alone on a phone's second line */
 h1.eyebrow { font-weight: 400; }
-.lp-own-h1 { font-size: clamp(40px, 6vw, 64px); }   /* an address's own heading in the hero (DI-033) */     /* a landing address's own heading (/pricing: "Plans and prices"), drawn as the eyebrow */
+.lp-own-h1 { font-size: var(--h1-page); max-width: none; line-height: 1.1; letter-spacing: -.02em; }   /* an address's own heading in the hero (DI-033) */     /* a landing address's own heading (/pricing: "Plans and prices"), drawn as the eyebrow */
 .ruled { background-image: linear-gradient(var(--rule) 1px, transparent 1px); background-size: 100% 34px; }
 .nowrap { white-space: nowrap; }   /* a short phrase like "on 16 Oct" wraps as one */
 /* VR7-014: a longer one ("3.5% below its 52-week high", 170px) is a line of its own on a phone, without the dot before it: in a 150px market tile it ran into the next tile's words */
@@ -486,7 +490,9 @@ a.link { margin-inline: -2px; }
 .verdict-head.edge { color: var(--blue); }
 .verdict-head.luck, .verdict-head.no_edge { color: var(--orange); }
 .verdict-head.mixed, .verdict-head.not_enough { color: var(--ink); }
-.verdict-head.not_enough { font-size: clamp(32px, 4.6vw, 52px); }   /* LIVE1A-006: "too few trades to judge" is a non-verdict: smaller type than a result, as the journal's is (DB-044) */
+.verdict-head.not_enough { font-size: clamp(32px, 4.6vw, 52px); }
+/* ux128 (B-002): on a public verdict the headline is a sentence with numbers in it, at the page title size (it was 76px and four lines) */
+.verdict-head.pub-head, .verdict-head.pub-head.not_enough { font-size: var(--h1-page); line-height: 1.12; letter-spacing: -.02em; font-weight: 600; text-wrap: balance; }   /* LIVE1A-006: "too few trades to judge" is a non-verdict: smaller type than a result, as the journal's is (DB-044) */
 .dots { display: flex; gap: 8px; }
 .dots span { width: 40px; height: 12px; border-radius: 6px; background: var(--line); }
 .dots span.on { background: var(--blue); }
@@ -697,6 +703,9 @@ td.num, .num { font-family: var(--sans); }
 
 /* ---------- landing page ---------- */
 .lp { min-height: 100vh; background: var(--paper); }
+/* ux128 (B-002): plans and the questions are pages of cards and tables: the library's and a verdict's 1144, not the landing page's 1180 */
+.lp-wide .lp-wrap { max-width: 1144px; }
+.lp-wide .lp-nav { padding-inline: max(clamp(16px, 4vw, 40px), calc((100% - 1144px) / 2 + clamp(16px, 4vw, 40px))); }
 .lp-wrap { width: 100%; max-width: 1180px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 40px); }
 .lp-nav { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 24px; padding: 12px max(clamp(16px, 4vw, 40px), calc((100% - 1180px) / 2 + clamp(16px, 4vw, 40px)));   /* LIVE1B-052: on the hero's edges */
   background: var(--paper); border-bottom: 1px solid var(--line); }
@@ -712,12 +721,22 @@ td.num, .num { font-family: var(--sans); }
 .lp-h1 { font-size: clamp(44px, 6.2vw, 80px); line-height: 1; font-weight: 400; letter-spacing: -.035em; max-width: 12ch; }
 .lp-h1 em { color: var(--orange); }
 .lp-lede { font-size: clamp(18px, 1.8vw, 22px); line-height: 1.45; color: var(--ink-2); max-width: 38ch; }
+.lp-h2.lp-page-h1 { font-size: var(--h1-page); line-height: 1.1; letter-spacing: -.02em; }   /* ux128 (B-002): a page's own H1 (Plans, Questions, Help) is the page title size */
 .lp-h2 { font-size: clamp(32px, 4vw, 50px); line-height: 1.05; font-weight: 400; letter-spacing: -.03em; max-width: 20ch; }
 .lp-p { font-size: 17px; line-height: 1.6; color: var(--ink-2); max-width: 56ch; }
 .lp-cta { min-height: 54px; padding: 0 24px; font-size: 16px; gap: 10px; }
 .lp-cta svg { background: #fff; border-radius: 50%; padding: 2px; width: 22px; height: 22px; }
 .lp-cta-2 { min-height: 54px; padding: 0 22px; font-size: 16px; }
 /* Release 107: the hero's main button, the no-sign-in try-out, is a row of its own; Google and email sit under it */
+/* ux128 (B-006): the sign-in pair under the try-out and the verdict link: smaller, in one row, after both */
+.lp-teaser { display: none; }
+@media (max-width: 640px) { .lp-hero-signin > span { display: none; } .lp-hero-signin .lp-cta-2 { flex: 1 1 auto; justify-content: center; padding: 0 10px; } }
+/* on a phone the sample verdict's headline takes the eyebrow's two lines: the first screen then has a result in it, at no extra height */
+@media (max-width: 640px) { .lp-teaser { display: block; margin: 0; } .lp-eyebrow-hero { display: none; } }
+.lp-hero-signin { order: 3; flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.lp-hero-signin .lp-cta-2 { min-height: 44px; padding: 0 16px; font-size: 14.5px; width: auto; }
+/* rel109: "Have an account?" is its own line over the pair: beside them the row had 11 px to spare at 1440, and CI's wider fonts put the email button on a second row */
+.lp-hero-signin > span { flex: 1 1 100%; }
 .lp-try-main { flex: 1 1 100%; max-width: 360px; justify-content: center; }
 /* hero demo */
 .lp-demo { display: flex; flex-direction: column; gap: 12px; }
@@ -2936,6 +2955,8 @@ svg.lock-ic { display: inline-block; vertical-align: -2px; flex: none; margin-ri
 .lp-hero-login .lp-hero-copy:has(.email-slot, .email-signin) .lp-cta { width: 100%; max-width: 460px; justify-content: center; }
 /* LIVE13A-018: beside the email form the Google button is the form button's height (54 px beside 44 px) */
 .lp-hero-login .lp-hero-copy:has(.email-slot, .email-signin) .lp-cta { min-height: 44px; }
+/* ux128 put the button in a wrapper that shrank to the button (239 px): the wrapper is the full column, so the button is the form's width */
+.lp-hero-login .lp-hero-copy:has(.email-slot, .email-signin) .lp-signin-wrap { flex: 1 1 100%; max-width: 460px; }
 .email-signin-code { letter-spacing: .2em; font-family: var(--mono); max-width: 220px; }
 .email-signin .banner { margin-bottom: 0; }
 /* the plans' currency switch (components/CurrencySwitch.tsx) */
@@ -3659,6 +3680,8 @@ th > .k-report { position: absolute; right: 4px; top: 50%; margin: -12px 0 0; }
 .gt-stock { flex: 1 1 auto; min-width: 0; display: block; }
 .gt-stock select { width: 100%; min-height: 44px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--card); color: var(--ink); font: inherit; padding: 0 10px; }
 .gt-run .btn { min-width: 96px; }
+/* fix125 (rel108 note: the closed list read "RELIANCE · Re…" on a phone): on a phone the list takes the whole row and Run sits under it, so the symbol and the whole name fit */
+@media (max-width: 640px) { .gt-run { flex-direction: column; } .gt-stock select { font-size: 14px; text-overflow: ellipsis; } .gt-run .btn { width: 100%; } }
 .gt-stats-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .gt-try-first { max-width: 860px; }
 .gt-hold { min-height: 230px; }
@@ -3684,3 +3707,8 @@ html[data-app="android"] a[href="/plans"]:not([role="menuitem"]):not([data-keep]
 /* feat111: the member switcher on top of the pages that keep one person's figures; its page below is its own box-less wrapper */
 .k-member-switch { margin-bottom: var(--s4); }
 .k-member-body { display: contents; }
+
+/* ux128 (C22-4) India pricing line: its place is held (start-up frame, loading, either currency) at its tallest, so the cards never move when it arrives or the currency switches */
+.lp-india { line-height: 21px; min-height: 42px; margin: 0; }   /* px, not lh: the start-up frame's line height is not the app's */
+@media (max-width: 760px) { .lp-india { min-height: 63px; } }
+@media (max-width: 420px) { .lp-india { min-height: 84px; } }

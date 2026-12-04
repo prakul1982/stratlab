@@ -313,6 +313,24 @@ def checked_pe(p: dict, price: float | None, cap_cr: float | None) -> tuple[floa
                   "and no third figure settles which is right")
 
 
+def gain_driven_why(p: dict, book: float | None) -> str | None:
+    """acc126 (LIVE22 A N-19: Vodafone Idea, P/E 3.4 beside a net loss of ₹5,975 crore and a book value of -₹4.09): a P/E that rests on the last
+    four quarters' earnings when one of them had a one-off other-income lift (the page's footnote) and the newest quarter is a net loss, or the
+    book value is negative, is not a P/E: the earnings it divides by were a gain. The reason is returned; None when the P/E stands."""
+    if p.get("region") == "US":
+        return None
+    qp = [v for v in _row(p.get("quarters"), "Net Profit") if isinstance(v, (int, float))]
+    losing = (bool(qp) and qp[-1] < 0) or (book is not None and book <= 0)
+    if not losing:
+        return None
+    from .company import base_effects, pe_one_off_note
+    lift = pe_one_off_note(base_effects(p), p)
+    if not lift:
+        return None
+    return (f"The last 12 months' profit rests on a one-off: {lift}, and " + ("the newest quarter is a net loss" if qp and qp[-1] < 0 else "the book value is negative")
+            + ", so a price over those earnings isn't a P/E (n/m, gain-driven)")
+
+
 MIN_PE = 1.0                   # a P/E under one means the EPS row and the price aren't in the same units (Coromandel Agro: 0.1)
 
 
@@ -484,6 +502,8 @@ def summary(p: dict, listed_on: str | None = None) -> dict:
     cap = market_cap(num(r.get("Market Cap")), price, equity[-1] if equity else None, face, balance_ends_before(p, listed_on),
                      eps_shares(p), tuple(p["std_eps_count"]) if p.get("std_eps_count") else None, quarter_shares(p))
     pe, pe_why = checked_pe(p, price, cap)
+    if pe is not None and (g := gain_driven_why(p, book)):
+        pe, pe_why = None, g
     src_cap = num(r.get("Market Cap"))
     if pe is not None and pe_basis(p) is None and src_cap and cap and price and equity and face and abs(cap / src_cap - 1) > SHARES_DRIFT:
         # no earnings per share filed to say which count of shares is right, and the share capital's differs from the source's: the

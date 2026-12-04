@@ -69,6 +69,8 @@ SETTLE_BY = {"IN": 3 * 3600}
 # which a theme reconciles a net margin above the EBITDA margin with: R46, the outside review of the live R45 decks, 17 Real estate net
 # margins above their EBITDA margins left out with nothing stored to explain them; pages stored before 8 Nov hold no other income either)
 FACTS_VERSION = 10
+QUARTER_KEYS = ("quarter", "sales", "profit", "sales_yoy")
+QUARTERS_SHOWN = 8
 YEAR_KEYS = ("year", "sales", "profit", "opm", "debt", "cfo", "other_income", "capex_pct_sales", "op", "interest", "dep", "pbt", "tax_pct")
 ADR_CHECKED = 3                # the version from which a depositary share's market value was checked (screens.row)
 PE_GAIN_SHARE = 0.5          # acc123: other income above this share of a year's profit before tax makes its P/E gain-driven (pe_problem)
@@ -1579,6 +1581,8 @@ def shown_pe(f: dict | None):
     """The P/E to show: None for a loss, a P/E above PE_MAX, a market value that fails a check, earnings from a year
     that ended more than about 15 months before the price (pe_stale), or an Indian P/E far off the profit (pe_off_profit)."""
     pe = _num((f or {}).get("pe"))
+    if (f or {}).get("thin_trading"):
+        return None                  # acc126 (LIVE22 A N-15): a price with no trade behind it is no price to divide earnings into
     if pe is None or pe <= 0 or pe > PE_MAX or cap_problem(f) or pe_stale(f) or pe_off_profit(f, pe) or pe_problem(f, pe):
         return None
     return pe
@@ -1782,6 +1786,9 @@ def facts(region: str, symbol: str, p: dict, nums: dict, snap: dict, trend: dict
     # R46: and the statement's lines between EBITDA and net profit (operating profit, interest, depreciation, profit before tax, tax rate), so
     # a theme reconciles a net margin above its EBITDA margin from the year's own lines and names the line that covers the gap
     years = [{k: y.get(k) for k in YEAR_KEYS} for y in (nums.get("years") or [])[-5:]]
+    # ux128 (C21-6): the last eight reported quarters (revenue, net profit, revenue against the same quarter a year before), for a table under
+    # the yearly one; a page stored before has none and shows none until its next build (a page is rebuilt within FRESH, a day)
+    quarters = [{k: q.get(k) for k in QUARTER_KEYS} for q in (nums.get("quarters") or [])[-QUARTERS_SHOWN:]]
     prices = dict(prices or {})
     checks = checks or {}
     if _num(prices.get("price")) is None and _num(snap.get("price")) is not None:
@@ -1830,7 +1837,7 @@ def facts(region: str, symbol: str, p: dict, nums: dict, snap: dict, trend: dict
         **({"basis": p["basis"]} if region == "IN" and p.get("basis") in ("consolidated", "standalone") else {}), "roe": snap.get("roe"), "roce": snap.get("roce"),
         "div_yield": snap.get("div_yield"), "div_special": snap.get("div_special"), "profit_ttm": _ttm_profit(p),
         "net_margin": snap.get("net_margin"), "opm": opm, "debt": snap.get("debt_cr"), "debt_equity": snap.get("debt_equity"),
-        "bank": financial, "years": years, "currency_note": p.get("currency_note"), "basis": nums.get("basis"),
+        "bank": financial, "years": years, **({"quarters": quarters} if quarters else {}), "currency_note": p.get("currency_note"), "basis": nums.get("basis"),
         # for a theme's deep dive (THEME-1), from the figures the company page shows: book value and P/B (the page's Valuation), interest cover (its Debt
         # and cash), cash on hand (the balance sheet's breakdown, for enterprise value) and the latest quarter against the year-ago quarter
         **_theme_figures(p, snap, financial),
@@ -3000,7 +3007,12 @@ th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:
 @media (max-width:640px){.tbl.fin{container-type:inline-size;scroll-padding-left:110px}.fin table{font-size:13px}.fin th,.fin td{padding:9px 4px}
 .fin th:first-child,.fin td:first-child{min-width:110px;width:110px}
 .fin th:not(:first-child),.fin td:not(:first-child){min-width:calc((100cqw - 110px) / 2);width:calc((100cqw - 110px) / 2)}
-@container (min-width:340px){.fin th:not(:first-child),.fin td:not(:first-child){min-width:calc((100cqw - 110px) / 3);width:calc((100cqw - 110px) / 3)}}}
+@container (min-width:340px){.fin th:not(:first-child),.fin td:not(:first-child){min-width:calc((100cqw - 110px) / 3);width:calc((100cqw - 110px) / 3)}}
+/* the quarters table (ux128) is laid out like the yearly one, but carries its own class so "the revenue table" (.tbl.fin) is the yearly one alone */
+.tbl.qtr{container-type:inline-size;scroll-padding-left:110px}.qtr table{font-size:13px}.qtr th,.qtr td{padding:9px 4px}
+.qtr th:first-child,.qtr td:first-child{min-width:110px;width:110px}
+.qtr th:not(:first-child),.qtr td:not(:first-child){min-width:calc((100cqw - 110px) / 2);width:calc((100cqw - 110px) / 2)}
+@container (min-width:340px){.qtr th:not(:first-child),.qtr td:not(:first-child){min-width:calc((100cqw - 110px) / 3);width:calc((100cqw - 110px) / 3)}}}
 .nav details.menu{display:none;position:relative;margin-left:auto;margin-right:12px}
 .nav details.menu summary{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--line-2);border-radius:10px;font-weight:600;color:var(--ink);cursor:pointer;list-style:none}
 .nav details.menu summary::-webkit-details-marker{display:none}
@@ -3228,7 +3240,7 @@ def _foot() -> str:
     policies += f'<a href="{INSTAGRAM}" rel="me noopener">Instagram</a>'
     # Help & feedback from the server's own pages too: the site's Help opens the dialog at #feedback (owner, 4 Nov)
     policies += f'<a href="{site}/help#feedback">Feedback</a>'
-    return (f'<footer class="site"><div class="in"><p>Research and paper trading only. No real orders are placed. StratLab shows '
+    return (f'<footer class="site"><div class="in"><p>Research and paper trading on simulated money. StratLab shows '
             "facts from reported data for research and education; nothing here is investment advice or a recommendation, and "
             # conv101 (P6): the Terms' own words on SEBI, on every page the server draws, with where the data comes from
             "past prices don't predict future returns. StratLab is not a SEBI-registered investment adviser or research analyst. Figures come "
@@ -3601,6 +3613,7 @@ def render(f: dict | None, region: str, symbol: str, name: str | None, extras: d
     parts += [n for n in notes if not _is_basis(n)]
     parts.append(_trend(f))
     parts.append(_table(f))
+    parts.append(_quarters(f))
     shown = [y for y in (filing_entry(x) for x in unique_filings(f.get("filings"))) if y]
     if shown:
         # each filing by what it is, with the document itself behind it when the exchange or the SEC has one (DK-018)
@@ -3612,8 +3625,9 @@ def render(f: dict | None, region: str, symbol: str, name: str | None, extras: d
     parts.append(_cta(symbol, test, deep))
     # LIVE2-018: no "About" section. It said again, in sentences, the last close, the year's range, the revenue and profit, the market value and the
     # P/E that the tiles, the table and the questions already give (a company's market value and P/E were on the page three times)
-    for sec in peer_sections(region, symbol, f.get("industry") or [], shown_cap(f)):
-        parts.append(f'<h2>{e(sec["title"])}</h2><p class="small muted" data-peers>{e(sec["caption"])}</p>' + _links(region, sec["rows"]))
+    for k, sec in enumerate(peer_sections(region, symbol, f.get("industry") or [], shown_cap(f))):
+        parts.append(f'<h2>{e(sec["title"])}</h2><p class="small muted" data-peers>{e(sec["caption"])}</p>'
+                     + (_peer_table(f, region, symbol, sec) if k == 0 and "by market value" in sec["caption"] else "") + _links(region, sec["rows"]))
     parts.append(themes_html((extras or {}).get("themes")))     # seo102: the theme pages that list it
     parts.append(browse_block(region, symbol))        # SEO-1: the companies before and after it A to Z, its letter's list and its indexes
     parts.append(_how(f, [n for n in notes if _is_basis(n)]))       # PUB-2: how each figure is worked out, last and folded
@@ -4209,6 +4223,57 @@ def _table(f: dict) -> str:
             f'<table><tr><th scope="col">Year</th>{head}</tr>{body}</table></div>{note}</div>')
 
 
+def _quarters(f: dict) -> str:
+    """ux128 (C21-6, the strategist: "a Screener user wants the last quarters and the peers on the page, not only five years"): the last
+    reported quarters, newest on the right like the yearly table: revenue, net profit and revenue against the same quarter a year before,
+    as stored. Nothing when fewer than two quarters have a figure, or when the newest quarter ended long before the price (an old one is
+    not "the last quarters")."""
+    qs = [q for q in (f.get("quarters") or []) if _num(q.get("sales")) is not None or _num(q.get("profit")) is not None]
+    if len(qs) < 2 or f.get("region") == "US" and not f.get("unit"):
+        return ""
+    digits = small_digits(*[q.get(k) for q in qs for k in ("sales", "profit")])
+    rows = [("Revenue", "sales", lambda v: _amount(f, v, digits)), ("Net profit", "profit", lambda v: _amount(f, v, digits)),
+            ("Revenue against the same quarter a year before", "sales_yoy", lambda v: "–" if _num(v) is None else _pct(v))]
+    head = "".join(f"<th>{e(str(q.get('quarter') or ''))}</th>" for q in qs)
+    body = "".join(f"<tr><td>{label}</td>" + "".join(f"<td>{fmt(q.get(k))}</td>" for q in qs) + "</tr>"
+                   for label, k, fmt in rows if any(_num(q.get(k)) is not None for q in qs))
+    return (f'<h2>Last quarters</h2><div class="card" data-quarters><div class="tbl qtr" tabindex="0" role="region" aria-label="Revenue and profit by quarter">'
+            f'<table><tr><th scope="col">Quarter</th>{head}</tr>{body}</table></div>'
+            f'<p class="small muted">{e(f.get("unit") or "")}, as the company reported each quarter. Newest on the right.</p></div>')
+
+
+def _peer_table(f: dict, region: str, symbol: str, sec: dict) -> str:
+    """ux128 (C21-6): the company and the first peers' list side by side, market value and P/E as each one's own page shows them (the screens'
+    index holds those figures), so a reader compares without opening six pages. Only peers the index has a value for; nothing under two."""
+    by = {r.get("symbol"): r for r in _sized(region)}
+    cur = "USD" if region == "US" else "INR"
+    tidy = proper_name if region == "US" else (lambda n: n)
+
+    def cells(cap, pe):
+        g = {"region": region, "currency": cur, "market_cap": cap}
+        return cap_text(g), ("–" if _num(pe) is None or _num(pe) <= 0 else _fmt(pe, 1))
+    own = cells(f.get("market_cap"), shown_pe(f)) if shown_cap(f) is not None else None
+    trs = ""
+    n = 0
+    for sym, nm in sec["rows"]:
+        r = by.get(sym)
+        if not r:
+            continue
+        cap, pe = cells(_row_cap(region, r), r.get("pe"))
+        if cap == "–":
+            continue
+        trs += f'<tr><td><a href="{e(path(region, sym))}">{e(tidy(nm))}</a> <span class="muted small">{e(sym)}</span></td><td>{cap}</td><td>{pe}</td></tr>'
+        n += 1
+        if n >= 6:
+            break
+    if n < 2:
+        return ""
+    mine = (f'<tr class="self"><td><strong>{e(str(f.get("name") or symbol))}</strong> <span class="muted small">{e(symbol)}</span></td>'
+            f'<td>{own[0]}</td><td>{own[1]}</td></tr>') if own else ""
+    return (f'<div class="tbl peers" tabindex="0" role="region" aria-label="This company beside its peers" data-peer-table><table><tr><th scope="col">Company</th>'
+            f'<th scope="col">Market value</th><th scope="col">P/E</th></tr>{mine}{trs}</table></div>')
+
+
 def surveillance_html(flags: list[dict]) -> str:
     """The stock's exchange surveillance flags as small badges, each opening to what the exchange's measure is and
     the date of the list. The badge's colours are the page's theme tokens, so it reads in dark mode too (R8V-009: a
@@ -4325,8 +4390,8 @@ def index_page(region: str | None, q: str = "") -> str:
     site = settings.PUBLIC_SITE_URL
     q = (q or "").strip()[:40]
     regions = [region] if region else ["IN", "US"]
-    # a market's own page says its market: "Company pages" with "India and the US" under it, above a list of India only, said two things (VR4-002)
-    heading = {"IN": "Companies listed in India", "US": "Companies listed in the US"}.get(region or "", "Company pages")
+    # a market's own page says its market: "Companies" with "India and the US" under it, above a list of India only, said two things (VR4-002)
+    heading = {"IN": "Companies listed in India", "US": "Companies listed in the US"}.get(region or "", "Companies")
     # site89b (honest coverage counts): "Every company listed in India (NSE and BSE)" while listed companies such as Bodhtree Consulting
     # and Starcom Information Technology, on the IT services theme's list, had no page (404): the number of companies that have a page
     n = {r: len(companies(r)) for r in regions}
@@ -4365,7 +4430,7 @@ def index_page(region: str | None, q: str = "") -> str:
                 body.append(f"<h2>{head}</h2>{cap}{_links(r.lower(), big)}")
             body.append(az_nav(r))                    # SEO-1: every company a click or two from here
     canonical = site + (f"/stocks/{region.lower()}" if region else "/stocks")
-    return _page(_head({"IN": page_title("Company pages: India"), "US": page_title("Company pages: US")}.get(region or "", page_title("Company pages: India and US")),
+    return _page(_head({"IN": page_title("Companies: India"), "US": page_title("Companies: US")}.get(region or "", page_title("Companies: India and US")),
                        f"Find a company among the {where.replace(' (NSE and BSE)', '')}: price, results, "
                        "margins, debt and filings, from reported data.", canonical, ld, robots="noindex,follow" if q else "index,follow"),
                  None, "".join(body))
