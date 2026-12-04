@@ -95,7 +95,8 @@ test("T3: a browser left out of analytics tells the server (X-Analytics: off), a
 test("T4: PostHog goes through the site's own /ingest on Vercel and on the Railway web server, and config.js uses it", () => {
   const vercel = JSON.parse(read("vercel.json"));
   const r = Object.fromEntries(vercel.rewrites.map((x) => [x.source, x.destination]));
-  assert.equal(r["/ingest/:path*"], "https://us.i.posthog.com/:path*");
+  // (changed on purpose, grow130) the API calls go through an edge function that tells PostHog the visitor's address (country); static files stay a plain rewrite
+  assert.equal(r["/ingest/:path*"], "/api/ingest?path=:path*");
   assert.equal(r["/ingest/static/:path*"], "https://us-assets.i.posthog.com/static/:path*");
   const order = vercel.rewrites.map((x) => x.source);
   assert.ok(order.indexOf("/ingest/static/:path*") < order.indexOf("/ingest/:path*"), "the static files' rule first");
