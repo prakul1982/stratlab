@@ -2,6 +2,7 @@ import { useEffect, useRef, useSyncExternalStore, type ReactNode, type RefObject
 import { createPortal } from "react-dom";
 import { Close } from "../IconsLite";
 import { firstFocus, tabbables, trapTab } from "../../lib/focusTrap";
+import { closestSafe } from "../../lib/closestSafe";
 
 /* One behaviour for everything that floats over the page.
  *
@@ -43,8 +44,9 @@ export function useDialogsOpen(): number {
 }
 if (typeof document !== "undefined") {
   document.addEventListener("focusin", (e) => {
-    const t = e.target as HTMLElement;
-    if (t && t !== document.body && !t.closest("[aria-modal=true]")) lastOutside = t;
+    const t = e.target;
+    // (rel109) the target can be the document or window, which have no closest
+    if (t instanceof HTMLElement && t !== document.body && !t.closest("[aria-modal=true]")) lastOutside = t;
   }, true);
 }
 
@@ -90,8 +92,7 @@ export function useDialogFocus(ref: RefObject<HTMLElement | null>, active: boole
     // focus that lands outside (a click on the page behind, a script) comes back in
     const into = (e: FocusEvent) => {
       if (!top() || box.contains(e.target as Node)) return;
-      const t = e.target as HTMLElement;
-      if (t.closest?.("[aria-modal=true]")) return;
+      if (closestSafe(e.target, "[aria-modal=true]")) return;
       first();
     };
     document.addEventListener("keydown", key);

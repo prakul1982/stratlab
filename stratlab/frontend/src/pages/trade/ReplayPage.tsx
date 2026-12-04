@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../../lib/api";
+import { closestSafe } from "../../lib/closestSafe";
 import { useApp } from "../../lib/app";
 import { money, price, qty as qtyText, TF_NAME, fmtDate, fmtDateTime } from "../../lib/format";
 import { upDown } from "../../lib/tradeUi";
@@ -149,8 +150,7 @@ function Player({ s, onDone, onDiscard }: { s: Session; onDone: (f: Finished) =>
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "ArrowRight" || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || playing) return;
-      const t = e.target as HTMLElement | null;
-      if (t?.closest("input, textarea, select, [contenteditable='true'], [role='dialog'], [role='menu'], [role='slider'], [role='radiogroup'], [role='tablist'], .k-chart, canvas")) return;
+      if (closestSafe(e.target, "input, textarea, select, [contenteditable='true'], [role='dialog'], [role='menu'], [role='slider'], [role='radiogroup'], [role='tablist'], .k-chart, canvas")) return;
       e.preventDefault();
       setCursor((c) => Math.min(c + 1, last));
     };
