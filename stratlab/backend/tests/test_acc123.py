@@ -47,8 +47,12 @@ def test_a_name_without_its_surname_tail_is_the_same_person_when_a_company_is_sh
     comps = {"mahendra girdharilal wadhwani": {"CYBERMEDIA", "A"}, "mahendra girdharilal": {"CYBERMEDIA", "B"}, "mahendra shah": {"Z"}}
     got = investors.merge_names(keys, comps)
     assert sorted(map(sorted, got)) == [["mahendra girdharilal", "mahendra girdharilal wadhwani"], ["mahendra shah"]]
-    # no shared holding: two people
-    assert len(investors.merge_names(keys[:2], {keys[0]: {"A"}, keys[1]: {"B"}})) == 2
+    # no shared holding: (changed on purpose, acc126, LIVE22 A N-08 / C C21-1: live they share none, 13 and 11 companies) one person when the
+    # shorter name is the front of exactly one longer name and is not a common pair of words
+    assert len(investors.merge_names(keys[:2], {keys[0]: {"A"}, keys[1]: {"B"}})) == 1
+    common = ["rakesh kumar jain", "rakesh kumar gupta", "rakesh kumar"]
+    assert len(investors.merge_names(common, {k: {k} for k in common})) == 3      # fits two people, or a common pair: left alone
+    assert len(investors.merge_names(["anil kumar", "anil kumar shah"], {"anil kumar": {"A"}, "anil kumar shah": {"B"}})) == 2
     # without the companies the earlier rule stands
     assert len(investors.merge_names(keys[:2])) == 2
 
@@ -109,3 +113,11 @@ def test_the_size_tile_names_members_with_no_market_value_N02():
 def test_the_screens_roe_says_its_basis_N06():
     from app import screens
     assert "end of the last reported financial year" in screens.RANGES["roe"][2] and "last 12 months" in screens.RANGES["roe"][2]
+
+
+def test_a_firm_filed_as_an_individual_is_not_a_person_acc126():
+    from app import investors
+    for n in ("Nksquared", "Abc Capital Advisors", "Xyz Family Office", "Raj Ventures Llp"):
+        assert investors.looks_like_firm(n), n
+    for n in ("Mahendra Girdharilal Wadhwani", "Radhakishan S Damani", "Vijay Kedia"):
+        assert not investors.looks_like_firm(n), n
