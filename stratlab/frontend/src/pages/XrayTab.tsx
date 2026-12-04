@@ -5,7 +5,7 @@ import { inrWithUsd, usdRate } from "../lib/usdAbout";
 import { Card, CardHead, DataTable, EmptyState, ErrorState, Notes, PlanNote, Skeleton, Stat, StatRow, type Column } from "../components/kit";
 
 // Portfolio X-ray (feat110): the tab on My Holdings. Facts about the user's own stored holdings, trades and funds: no scores and no
-// advice. Your XIRR beside the index's on the same cash flows is on every plan; the rest is on Basic and up. Loaded on its own (a chunk the
+// advice. Your XIRR beside the index's and the concentration of what you hold are on every plan; the look-through into funds is Basic's; fund overlap and the drawdown history are Pro's. Loaded on its own (a chunk the
 // holdings page fetches only when the tab opens), so nothing here is in the landing page's script.
 type Index = { key: string; name: string; symbol: string; xirr: number | null; label: string; gap_pp: number | null; available: boolean };
 type Block = { xirr: number | null; from: string; to: string; days: number; flows: number; index: Index[]; short: boolean; note?: string;
@@ -13,12 +13,14 @@ type Block = { xirr: number | null; from: string; to: string; days: number; flow
 type Line = { key: string; name: string; value: number; direct: number; via: { fund: string; value: number }[]; kind: string; pct: number | null; rank: number };
 type Share = { name: string; value: number; pct: number | null };
 type Pair = { a: string; b: string; overlap_pct: number | null; as_of: string | null };
-type Fall = { fall_pct: number; peak: string; trough: string; peak_value: number; trough_value: number; recovered: string | null; from: string; to: string; days: number };
+type Episode = { fall_pct: number; peak: string; trough: string; recovered: string | null; peak_value: number; trough_value: number };
+type FundLine = { name: string; value: number; equity: boolean; stored: boolean; as_of: string | null };
+type Fall = { episodes?: Episode[]; fall_pct: number; peak: string; trough: string; peak_value: number; trough_value: number; recovered: string | null; from: string; to: string; days: number };
 export type Xray = {
-  as_of: string; full: boolean; plan: string; method: string; usd_inr: number | null;
+  as_of: string; full: boolean; level: "free" | "basic" | "pro"; plan: string; plan_pro: string; method: string; usd_inr: number | null;
   xirr: { india: Block | null; us: Block | null; empty: boolean };
   concentration?: { total: number; top5: { n: number; pct: number | null; value: number }; top10: { n: number; pct: number | null; value: number }; holdings: Line[];
-    note: string | null; funds_single: number; funds_looked_through: number; us_left_out: string[] };
+    note: string | null; look_through: boolean; largest: { name: string; pct: number | null; value: number } | null; funds: FundLine[]; funds_single: number; funds_looked_through: number; us_left_out: string[] };
   mix?: { sector: Share[]; size: Share[]; size_known: boolean; size_basis: string; funds: Share[]; funds_basis: string };
   overlap?: { pairs: Pair[]; funds: number; note: string | null };
   fall?: { result: Fall | null; stocks: number; left_out: string[]; funds_left_out: string[]; since: string; note: string };
@@ -50,11 +52,11 @@ export function XrayTab() {
   return (
     <div className="k-stack" data-testid="xray">
       <XirrCard x={x} />
-      {!x.full && <Card label="More in the X-ray"><PlanNote>Concentration with your top 5 and top 10, your sector and size mix, how much your funds overlap and your portfolio's deepest fall are on the {x.plan} plan.</PlanNote></Card>}
-      {x.full && x.concentration && <ConcentrationCard x={x} rs={rs} />}
-      {x.full && x.mix && <MixCard x={x} />}
-      {x.full && x.overlap && <OverlapCard o={x.overlap} />}
-      {x.full && x.fall && <FallCard f={x.fall} rs={rs} />}
+      {x.concentration && <ConcentrationCard x={x} rs={rs} />}
+      {x.mix && <MixCard x={x} />}
+      {x.overlap && <OverlapCard o={x.overlap} />}
+      {x.fall && <FallCard f={x.fall} rs={rs} />}
+      {x.level !== "pro" && <Card label="More in the X-ray"><PlanNote>{x.level === "free" ? `The stocks inside your funds added to yours are on the ${x.plan} plan; ` : ""}how much your funds overlap and your drawdown history are on the {x.plan_pro} plan.</PlanNote></Card>}
     </div>
   );
 }
@@ -108,8 +110,10 @@ function ConcentrationCard({ x, rs }: { x: Xray; rs: (v: number) => string }) {
       <StatRow>
         <Stat label="Top 5 holdings" value={pct(c.top5.pct, 1)} note={`${c.top5.n} holding${c.top5.n === 1 ? "" : "s"}, ${rs(c.top5.value)}`} />
         <Stat label="Top 10 holdings" value={pct(c.top10.pct, 1)} note={`${c.top10.n} holding${c.top10.n === 1 ? "" : "s"}, ${rs(c.top10.value)}`} />
+        <Stat label="Largest stock" value={c.largest ? pct(c.largest.pct, 1) : "–"} note={c.largest ? `${c.largest.name}, ${rs(c.largest.value)}` : "No stocks held directly"} />
       </StatRow>
       <DataTable label="Your largest holdings" columns={cols} rows={c.holdings} rowKey={(r) => r.key} empty="No holdings with a value yet." />
+      {c.funds.length > 0 && <DataTable label="Your funds and their stored holdings" columns={fundCols(rs, c.look_through)} rows={c.funds} rowKey={(r) => r.name} />}
       <Notes items={[
         c.note ?? (c.funds_looked_through ? `The stocks inside ${c.funds_looked_through} equity fund${c.funds_looked_through === 1 ? "" : "s"} are added to the same company's line, from each fund's latest monthly portfolio disclosure.` : "No mutual funds in this portfolio."),
         ...(c.us_left_out.length ? [`US stocks (${c.us_left_out.join(", ")}) are left out: there is no dollar rate to convert them to rupees right now.`] : []),
@@ -117,6 +121,15 @@ function ConcentrationCard({ x, rs }: { x: Xray; rs: (v: number) => string }) {
       ]} />
     </Card>
   );
+}
+
+function fundCols(rs: (v: number) => string, through: boolean): Column<FundLine>[] {
+  return [
+    { key: "n", header: "Fund", rowHeader: true, wrap: true, cell: (r) => r.name, sortValue: (r) => r.name },
+    { key: "v", header: "Value", numeric: true, cell: (r) => rs(r.value), sortValue: (r) => r.value },
+    { key: "s", header: "Its holdings", wrap: true, sortValue: (r) => (r.stored ? 1 : 0),
+      cell: (r) => (!r.equity ? "Not an equity fund: kept as one line" : !through ? "Look-through is on Basic" : r.stored ? `Stored${r.as_of ? `, as of ${dateOnly(r.as_of)}` : ""}` : "Not stored: kept as one line") },
+  ];
 }
 
 function ShareTable({ label, head, rows }: { label: string; head: string; rows: Share[] }) {
@@ -163,6 +176,13 @@ function OverlapCard({ o }: { o: NonNullable<Xray["overlap"]> }) {
   );
 }
 
+const epCols: Column<Episode>[] = [
+  { key: "f", header: "Fall", numeric: true, cell: (e) => <Move v={e.fall_pct} text={`${Math.abs(e.fall_pct).toFixed(1)}%`} />, sortValue: (e) => e.fall_pct },
+  { key: "p", header: "Peak", cell: (e) => dateOnly(e.peak), sortValue: (e) => e.peak },
+  { key: "t", header: "Low", cell: (e) => dateOnly(e.trough), sortValue: (e) => e.trough },
+  { key: "r", header: "Back above the peak", cell: (e) => (e.recovered ? dateOnly(e.recovered) : "Not yet"), sortValue: (e) => e.recovered ?? "9999" },
+];
+
 function FallCard({ f, rs }: { f: NonNullable<Xray["fall"]>; rs: (v: number) => string }) {
   const r = f.result;
   return (
@@ -175,6 +195,7 @@ function FallCard({ f, rs }: { f: NonNullable<Xray["fall"]>; rs: (v: number) => 
           <Stat label="Low" value={dateOnly(r.trough)} note={r.recovered ? `Back above the peak on ${dateOnly(r.recovered)}` : "Not back above the peak yet"} />
         </StatRow>
       ) : <p className="k-note">Not enough price history for your holdings to work out a fall.</p>}
+      {r?.episodes && r.episodes.length > 0 && <DataTable label="Drawdown history" columns={epCols} rows={r.episodes} rowKey={(e) => e.peak} />}
       <Notes items={[f.note, `${f.stocks} stock${f.stocks === 1 ? "" : "s"} counted.${f.left_out.length ? ` No price history for ${f.left_out.join(", ")}.` : ""}${f.funds_left_out.length ? ` Funds left out: ${f.funds_left_out.join(", ")}.` : ""}`]} />
     </Card>
   );

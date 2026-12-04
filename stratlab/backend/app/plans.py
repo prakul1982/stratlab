@@ -66,7 +66,7 @@ PLANS = {
                      "event_reminders",
                      "biz_updates", "holders",
                      "stock_futures", "mtf",
-                     "mf_behaviour", "sip_luck", "rates_slab", "loan_check", "xray",
+                     "mf_behaviour", "sip_luck", "rates_slab", "loan_check", "xray_lookthrough",
                      "ipo_summary", "ipo_alerts", "movers",
                      "earnings_calls", "group_figures",
                      "doc_search",
@@ -111,7 +111,7 @@ PLANS = {
                      "biz_updates", "holders",
                      "assistant",
                      "stock_futures", "mtf",
-                     "mf_behaviour", "sip_luck", "rates_slab", "loan_check", "xray",
+                     "mf_behaviour", "sip_luck", "rates_slab", "loan_check", "xray_lookthrough", "xray_pro",
                      "ipo_summary", "ipo_alerts", "movers",
                      "earnings_calls", "group_figures",
                      "doc_search", "doc_search_all",
@@ -158,7 +158,7 @@ FEATURES = ("indicators", "fno", "group_live", "options", "options_signal", "fas
             "biz_updates", "holders",
             "assistant",
             "stock_futures", "mtf",
-            "mf_behaviour", "sip_luck", "rates_slab", "loan_check", "xray",
+            "mf_behaviour", "sip_luck", "rates_slab", "loan_check", "xray_lookthrough", "xray_pro",
             "ipo_summary", "ipo_alerts", "movers",
             "earnings_calls", "group_figures",
             "doc_search", "doc_search_all",
@@ -170,6 +170,8 @@ FEATURES = ("indicators", "fno", "group_live", "options", "options_signal", "fas
             "formula_alerts")
 # formula_alerts (feat108): a saved formula screen's daily message after the close with the companies that newly match it, and a formula
 # screen's results as a CSV (writing and running a formula, the ready-made scans and saving formula_screens of them are for everyone)
+# xray_lookthrough: the Portfolio X-ray's look-through (the stocks inside your funds added to yours; the XIRR against the index and the
+# concentration of what you hold directly are for everyone); xray_pro: the fund-pair overlap and the drawdown history (xray.py)
 # doc_search: search inside filings and call transcripts with every hit and every filter (sector, a stored theme's companies, kind
 # of document, dates), over the last year (Free: the first DOC_SEARCH["free"]["hits"] hits of a search, filtered by company only;
 # visitors: nothing, it needs sign-in); doc_search_all: every year stored (a company's documents across all its years, from its

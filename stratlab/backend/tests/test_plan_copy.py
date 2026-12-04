@@ -101,7 +101,8 @@ CARD_WORDS = {
     "stock_futures": "stock futures history",
     "mtf": "margin funding history",
     "mf_behaviour": "fund behaviour",
-    "xray": "portfolio X-ray",   # (changed on purpose, feat110: a new Basic feature)
+    "xray_lookthrough": "X-ray look-through",   # (changed on purpose, xray120: the X-ray's look-through is Basic)
+    "xray_pro": "fund overlap and drawdown history in the X-ray",   # (changed on purpose, xray120: the X-ray's overlap and drawdown history are Pro)
     "sip_luck": "SIP dip rules",
     "rates_slab": "after your own tax",
     "loan_check": "floating-rate loan check",
