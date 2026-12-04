@@ -322,7 +322,34 @@ def _nm(item: dict, nm: dict | None, unit_word: str = "₹") -> dict:
     return {**item, "value": None, "text": "n/m", "note": f"Not meaningful: from a base of {amount} in {nm.get('year')}"}
 
 
-def bank_metrics(scr: dict | None) -> list[dict]:
+def _month_of(label) -> "datetime | None":
+    from datetime import datetime
+    for f in ("%b %Y", "%B %Y"):
+        try:
+            return datetime.strptime(str(label).strip(), f)
+        except ValueError:
+            continue
+    return None
+
+
+def filed_npa(symbol: str, region: str = "IN") -> dict:
+    """deck127 (LIVE22 A, SBIN: the page's "stale · Sep 2024" beside the deck's Sep 2026 filed 1.4% / 0.4%): a lender's gross and net NPA as
+    filed for the latest quarter (the stored sector figures, sector_metrics: the figure the theme decks print), {"gnpa": (value, period label),
+    "nnpa": ...}; {} with none stored. Stored reads only, nothing is fetched."""
+    try:
+        from . import sector_metrics
+        got = ((sector_metrics.stored(region, symbol) or {}).get("metrics")) or {}
+    except Exception:
+        return {}
+    out = {}
+    for k in ("gnpa", "nnpa"):
+        fig = got.get(f"{k}_f")
+        if isinstance(fig, dict) and isinstance(fig.get("v"), (int, float)) and fig.get("period"):
+            out[k] = (float(fig["v"]), str(fig["period"]))
+    return out
+
+
+def bank_metrics(scr: dict | None, filed: dict | None = None) -> list[dict]:
     """A bank's own measures, where its reported tables have them (DD-013: ROCE and "Sales" for HDFC Bank, and none of its
     asset quality): gross and net NPA from the latest quarter that gives them, net interest income (interest earned less
     interest paid) over average total assets for the latest year, and deposits. CASA and capital adequacy aren't in the
@@ -333,6 +360,15 @@ def bank_metrics(scr: dict | None) -> list[dict]:
     for label, key in (("Gross NPA", "Gross NPA"), ("Net NPA", "Net NPA")):
         vals = _row(qt, key)
         at = next((i for i in range(len(vals) - 1, -1, -1) if vals[i] is not None), None)
+        # deck127: the figure as filed for a later quarter than the page's table has is the one shown (one number per metric, the deck's)
+        fig = (filed or {}).get("gnpa" if key == "Gross NPA" else "nnpa")
+        if fig:
+            page_end = _month_of(qt["cols"][at]) if at is not None and at < len(qt.get("cols") or []) else None
+            fig_end = _month_of(fig[1])
+            if fig_end and (page_end is None or fig_end > page_end or (fig_end == page_end and stale_quarter(qt["cols"], at))):
+                out.append({**_item(label, fig[0], "%"), "period": f"Quarter to {fig[1]}",
+                            "note": f"Quarter to {fig[1]}, as filed by the bank (the figure its theme decks print)"})
+                continue
         if at is not None and at < len(qt.get("cols") or []):
             item = {**_item(label, vals[at], "%"), "period": f"Quarter to {qt['cols'][at]}", "note": f"Quarter to {qt['cols'][at]}"}
             if stale_quarter(qt["cols"], at):
@@ -1907,7 +1943,7 @@ class Research:
                                          _of(_item("Net margin", s.get("net_margin"), "%"), yr),
                                          _of(_item("EBITDA margin", None if lender else s.get("opm"), "%"), yr),
                                          _item("Debt", s.get("debt_cr"), "cr", f"as of {s['debt_as_of']}" if s.get("debt_as_of") else None), _item("Total debt / equity", None if lender else s.get("debt_equity"))]),
-                ("Banking", bank_metrics(scr) if lender else []),
+                ("Banking", bank_metrics(scr, filed_npa(sym)) if lender else []),
                 # a bank's top line is the interest it earns, not sales (DD-013)
                 ("Revenue growth" if lender else "Sales growth", [_latest_yoy(s, "sales"), grown("3Y CAGR", gs.get("3 Years"), "sales_cagr_3y", 3),
                                   grown("5Y CAGR", gs.get("5 Years"), "sales_cagr_5y", 5), grown("10Y CAGR", gs.get("10 Years"), "sales_cagr_10y", 10)]),

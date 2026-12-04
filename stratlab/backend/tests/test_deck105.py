@@ -11,7 +11,7 @@ def test_a_narrowed_theme_name_makes_opposite_named_layers_adjacent():
     assert D.narrowed_adjacent("Regional banks", "Community lenders") is None
     assert D.narrowed_adjacent("Banks", "National banks") is None                              # an unnarrowed theme
     assert D.narrowed_adjacent("Regional banks", "Other companies") is None
-    assert D.POPULATION == 3 and 3 in D.POPULATION_RULE
+    assert D.POPULATION == 4 and 3 in D.POPULATION_RULE and 4 in D.POPULATION_RULE   # (changed on purpose, deck127: POPULATION 4)
 
 
 def test_a_supplier_layer_is_adjacent_in_a_farm_input_theme():

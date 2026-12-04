@@ -1334,7 +1334,7 @@ def population_change(snap: dict | None, dive: dict | None) -> dict | None:
     before (its snapshot's split, or the split before its last change when the read is the same as it), each with why: {"rule": [was, now]
     when the core-and-adjacent rules' version changed, "left": [{"symbol", "name", "kind", "why"}] (now adjacent participants), "joined":
     [{"symbol", "name", "was", "why"}] (now core members)}; None when nothing moved or the stored read keeps no split (an older engine's)."""
-    from .theme_data import ADJACENT_WHERE, FOREIGN_KIND, HOLDING_KIND, POPULATION_RULE
+    from .theme_data import ADJACENT_WHERE, FOREIGN_KIND, HOLDING_KIND, MINOR_KIND, POPULATION_RULE
     if not isinstance(snap, dict) or not isinstance(dive, dict) or not isinstance(snap.get("pop"), int) or not isinstance(dive.get("population_rule"), int):
         return None
     now_adj = {str(x["symbol"]): x for x in dive.get("adjacent") or [] if isinstance(x, dict) and x.get("symbol")}
@@ -1357,6 +1357,7 @@ def population_change(snap: dict | None, dive: dict | None) -> dict | None:
         # fix20 (the R75 decks: "is of listed in the US, based abroad"): a company based abroad, or a holding company of other members, said
         # as what it is, never as a principal business "of" it
         why_ = ("it is listed in the US but based abroad" + (f": it {x['text']}" if x.get("text") else "")) if x.get("kind") == FOREIGN_KIND else \
+            (f"it is a diversified company with a small share in the theme: {x.get('text') or ''}") if x.get("kind") == MINOR_KIND else \
             (f"it is a holding company of other members ({ADJACENT_WHERE['holding']}: “{x.get('text') or ''}”)") if x.get("kind") == HOLDING_KIND else \
             (f"its principal business ({ADJACENT_WHERE.get(x.get('where'), 'its official industry')}, “{x.get('text') or ''}”) is of {x.get('kind')}")
         left.append({"symbol": s_, "name": str(x.get("name") or s_), "kind": str(x.get("kind") or ""), "why": why_ + ruled})

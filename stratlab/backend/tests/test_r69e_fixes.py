@@ -278,7 +278,7 @@ def test_a_us_listed_company_based_abroad_is_shown_beside_the_core_and_counted_i
     adj = {a["symbol"]: a for a in v.get("adjacent") or []}
     assert "SEC0" in adj and adj["SEC0"]["kind"] == D.FOREIGN_KIND and "20-F" in adj["SEC0"]["text"], adj
     assert "SEC1" not in adj
-    assert v.get("population_rule") == D.POPULATION == 3     # changed on purpose, rel106 merging deck105 (POPULATION 2 → 3)
+    assert v.get("population_rule") == D.POPULATION == 4     # changed on purpose, rel106 merging deck105 (POPULATION 2 → 3); (changed on purpose, deck127: 4)
 
 
 # ---------- LIVE13B-009 / next-engine: the deck's own sentences ----------
