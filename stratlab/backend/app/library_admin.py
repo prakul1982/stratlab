@@ -4,6 +4,7 @@ Everything kept once for every user in one view: the shared store's kinds (compu
 which plans, oldest and newest, the work the hits saved), the theme library row by row (search, market, members, last read, times
 searched, size; Refresh now and Remove), the other shared data the app already keeps in the database (company pages, deep dives,
 results, ...: counts and sizes by prefix), and how many saved searches people keep, by kind (counts only, nobody's content)."""
+import re
 import threading
 from datetime import datetime
 
@@ -109,6 +110,33 @@ def flagged_placements(region: str = "") -> list[dict]:
     return out[:200]
 
 
+def description_strangers(region: str = "", limit: int = 200) -> list[dict]:
+    """acc123 (owner, 3 Dec: Jupiter Wagons' stored description was another company's, CEBBCO): the companies whose stored description opens on
+    another, fully named company (theme_base.names_stranger: no word of the company's own name, no change of name said). Read from the
+    stored descriptions (the theme:evidence store) with the names of the stored index; the description's own words are as stored, so this
+    lists what was kept before the rule too. One row per company: market, symbol, name, the company the words name."""
+    import json as _json
+    from .intel import theme_base, theme_routes
+    out = []
+    for reg in ([region] if region in ("IN", "US") else ["IN", "US"]):
+        for key, val in db.all_settings_with_prefix(f"theme:evidence:{reg}:"):
+            try:
+                rec = _json.loads(val)
+            except (TypeError, ValueError):
+                continue
+            about = " ".join(str((rec or {}).get("about") or "").split()) if isinstance(rec, dict) else ""
+            sym = key.rsplit(":", 1)[-1]
+            if not about or about.startswith("From its own filings:"):
+                continue
+            nm = theme_routes._index_name(reg, sym)
+            first = re.split(theme_base._NOT_END + r"(?<=[.;!?])\s+(?=[A-Z“\"(])", about, maxsplit=1)[0]
+            named = theme_base.names_stranger(first, nm) if nm else ""
+            if named:
+                out.append({"region": reg, "symbol": sym, "name": nm, "names": named, "opening": theme_routes.opening_of(about)})
+    out.sort(key=lambda r: (r["region"], r["symbol"]))
+    return out[:limit]
+
+
 DECKS_SHOWN = 60                 # the newest kept theme decks listed with their publication check
 
 
@@ -151,6 +179,14 @@ def library_view(q: str = "", region: str = "", _=Depends(admin.admin_profile)):
             "saved": saved_counts(),
             # admin90: the list shows the newest DECKS_SHOWN; how many match in all, and how many of every kept deck nobody gets any more
             "decks_total": len(decks), "decks_old": len(old_decks())}
+
+
+@router.get("/description-strangers")
+def library_description_strangers(region: str = "", _=Depends(admin.admin_profile)):
+    """acc123: the companies whose stored description names a different company (description_strangers); a read of every stored description,
+    so its own request, not part of the library's view."""
+    rows = description_strangers(region if region in ("IN", "US") else "")
+    return {"rows": rows, "n": len(rows)}
 
 
 @router.post("/remove-old-decks")

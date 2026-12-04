@@ -377,6 +377,11 @@ def own_got(region: str, sym: str, got: dict, name: str = "") -> tuple[dict, boo
         # r68e: a record a read emptied keeps the words it had: read again by today's reader, they are its words when it finds them its own
         was = theme_base.own_part(str((got or {}).get("was_about") or ""), nm)
         return ({**got, "about": was, "restored": True}, False) if was else (got, False)
+    # acc123: a description whose opening sentence is about another, fully named company (no word of this company's name, no change of name
+    # said) is not its words, however it was read (a profile page too): read again like the rest of another company's words
+    first = re.split(theme_base._NOT_END + r"(?<=[.;!?])\s+(?=[A-Z“\"(])", " ".join(about.split()), maxsplit=1)[0] if nm else ""
+    if first and theme_base.names_stranger(first, nm):
+        return {**got, "about": "", "other_cut": True, "other": opening_of(about), "stranger": theme_base.names_stranger(first, nm)}, True
     if region == "IN" and (got or {}).get("page"):
         return got, False                                  # e89: its own profile page under an earlier name (evidence_reader)
     own = theme_base.own_part(about, nm)

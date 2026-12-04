@@ -6920,6 +6920,39 @@ def names_other(sentence: str, name: str) -> bool:
     return False
 
 
+_LEGAL_END = r"(?:Ltd|Limited|Inc|Incorporated|Corporation|Corp|Company|Co|plc|PLC|LLC|Pvt|N\.V|S\.A|AG|SE)"
+_OPENING_NAME = re.compile(r"^(?:The\s+)?((?:[A-Z][\w'’.-]*|&|and|of)(?:[\s,]+(?:[A-Z][\w'’.-]*|&|and|of|\(\w+\))){0,9}?)[\s,]+" + _LEGAL_END + r"\b\.?")
+_RENAMED = re.compile(r"(?i)\b(?:formerly|erstwhile|earlier known|previously known|now known as|renamed|rebranded|changed its name|"
+                      r"known as|merged (?:with|into)|amalgamat|successor)\b")
+
+
+def names_stranger(sentence: str, name: str) -> str:
+    """acc123 (owner, 3 Dec: Jupiter Wagons' stored description opens "Commercial Engineers & Body Builders Company Ltd (CEBBCO) is primarily
+    involved in ...": names_other reads only a subject that shares the company's first word, and a profile page read by symbol was trusted
+    whole): the full company name a description's opening sentence is about when it is another company than `name`: a name that ends in a
+    legal form, no word of which is a word of the company's own name (nor its initials), the sentence saying none of the company's own words
+    and no change of name (formerly, renamed, merged with ...). "" when it names the company, an earlier name it states, or no company."""
+    t = " ".join(str(sentence or "").split()).lstrip(" “\"'(")
+    m = _OPENING_NAME.match(t)
+    own = _co_name_words(name)
+    if not m or not own or re.match(r"(?i)(?:we|our|us|the company|it)\b", t):
+        return ""
+    subj = [w.lower().replace(".", "") for w in re.findall(r"[A-Za-z][\w'’-]*", m.group(1)) if w.lower() not in _NAME_LEGAL and w.lower() not in _NAME_LINK]
+    if len(subj) < 2:
+        return ""                                       # one word: a brand, an acronym or a short name, never read as another company
+    first = t[:400]
+    if any(_co_same_word(w, o) for w in subj for o in own) or _RENAMED.search(first):
+        return ""
+    if any(len(o) >= 2 and o in ("".join(w[0] for w in subj), "".join(w[0] for w in subj[1:])) for o in own):
+        return ""                                       # the company's name is the subject's initials (TCS: Tata Consultancy Services)
+    initials = "".join(o[0] for o in own)
+    if len(initials) >= 2 and any(initials == w or initials in w for w in subj + re.findall(r"\(([A-Za-z]{2,8})\)", t[:200])):
+        return ""
+    if any(len(o) >= 4 and o in first.lower() for o in own):
+        return ""
+    return m.group(0).strip(" ,")
+
+
 def earlier_name(text: str, name: str) -> bool:
     """e89 (the live Capital goods, Oil and gas and IT services dives: Kalpataru Projects International, Gujarat Energy and Accelya Solutions
     India with no description of their own, their profile pages opening "Kalpataru Power Transmission Ltd is a global EPC player ...",

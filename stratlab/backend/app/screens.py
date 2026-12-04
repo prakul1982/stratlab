@@ -44,7 +44,7 @@ RANGES = {
     "opm": ("EBITDA margin", "%", "Operating profit before interest, tax and depreciation (EBITDA) as a share of revenue. "
                                       "Banks and lenders don't report one."),
     "debt_equity": ("Debt to equity", "x", "Borrowings divided by shareholders' equity. 0.5 means half as much debt as equity."),
-    "roe": ("Return on equity (ROE)", "%", "Net profit as a share of shareholders' equity in the last reported year."),
+    "roe": ("Return on equity (ROE)", "%", "Net profit as a share of shareholders' equity at the end of the last reported financial year. The company page may show the last 12 months, so the two can differ; the period is the screen's, not the page's."),
     "roce": ("Return on capital employed (ROCE)", "%",
              "Operating profit as a share of the capital the business uses: equity plus borrowings."),
     "div_yield": ("Dividend yield", "%", "Every dividend with an ex-date in the 12 months to the last close, special dividends included, as a share of that close."),

@@ -259,9 +259,11 @@ def page_shares(f: dict | None, row: dict | None) -> dict | None:
     if row_at != f_at:
         return f
     have = num(f.get("market_cap"))
+    # acc123 (LIVE21 N-01): the page's own P/E at the same close is kept beside, for validate_row's parity check (a deck P/E is the page's to 10%)
+    pe_page = {"page_pe": num(row.get("pe"))} if num(row.get("pe")) is not None and row_at == f_at else {}
     if have is not None and have > 0 and abs(rc - have) <= SHARES_APART * max(rc, have):
-        return {**f, "page_cap": round(rc / rp * p, 2)}
-    out = {**f, "market_cap": round(rc / rp * p, 2), "page_cap": round(rc / rp * p, 2)}
+        return {**f, "page_cap": round(rc / rp * p, 2), **pe_page}
+    out = {**f, "market_cap": round(rc / rp * p, 2), "page_cap": round(rc / rp * p, 2), **pe_page}
     if num(row.get("pe")) is not None:
         out["pe"] = num(row.get("pe"))          # the page's own P/E at the same close (a split's scaled one was 4x off too)
     return out
@@ -1049,6 +1051,11 @@ def validate_row(r: dict, f: dict, last: dict | None) -> dict:
         r["cap_excluded"] = "differs from the company page's market value by more than 10%"
         r["cap"] = None
     why_pe = stock_pages.pe_problem(f)
+    # acc123 (LIVE21 N-01: the A&D deck's HEICO P/E 23.2 beside its page's 60.6): a P/E more than PAGE_CAP_TOL apart from the page's own at the
+    # same close is held out of every median and ranking, with its reason, like a market value
+    if not why_pe and num(r.get("pe")) and num(f.get("page_pe")) and abs(r["pe"] / f["page_pe"] - 1) > PAGE_CAP_TOL:
+        why_pe = "differs from the company page's P/E by more than 10%"
+        r["pe"] = None
     if why_pe:
         r["pe_flag"] = why_pe
         if why_pe.startswith("earnings from before"):
@@ -2688,6 +2695,9 @@ def size_section(rows: list[dict], wide=(), segs=None, words_of=None) -> dict:
     segments; `words_of(symbol)`: the theme's and its layer's words), by that segment's share of revenue; with no such segment stored, its whole
     market value is left out of the total and shares and listed apart with that value ("whole_listed", deck105)."""
     caps, whole = [], []
+    # acc123 (LIVE21 N-02: TSMC, UMC, GlobalFoundries and Tower in "Contract chip foundries", "0 in the layer's calculations", the tile silent): the
+    # members with no market value are named beside the total, so it never reads as the theme's whole size
+    no_value = [{"symbol": r["symbol"], "name": r.get("name") or r["symbol"], **({"abroad": True} if r.get("abroad") else {})} for r in rows if not r.get("cap")]
     for r in rows:
         if not r.get("cap"):
             continue
@@ -2709,7 +2719,7 @@ def size_section(rows: list[dict], wide=(), segs=None, words_of=None) -> dict:
             "biggest": [{"symbol": r["symbol"], "name": r["name"], "cap": c, "share": round(c / total * 100, 1), **note} for c, r, note in caps[:5]] if total else [],
             "top3_share": round(sum(c for c, _, _ in caps[:3]) / total * 100, 1) if total and len(caps) >= 3 else None,
             **({"segment_counted": sum(1 for _, _, n in caps if n.get("segment"))} if any(n for _, _, n in caps) else {}),
-            **({"whole_listed": whole} if whole else {})}
+            **({"whole_listed": whole} if whole else {}), **({"no_value": no_value[:12], "no_value_n": len(no_value)} if no_value else {})}
 
 
 AGG_COVER = 70         # deck105 (LIVE20A-002): an aggregate growth over fewer than this share of the theme's revenue is not shown
@@ -3860,24 +3870,56 @@ def layer_stems(layer: str) -> set[str]:
     return {w for w in _stems(name) if w not in _LAYER_GENERIC and not any(w.startswith(g) for g in _LAYER_GENERIC if len(g) > 5)}
 
 
-def off_layer(layer: str, theme: str, about: str | None, line: str = "") -> dict | None:
-    """deck105: {"layer", "detail"} when the AI map's placement of a company in a layer is off: the company's own business words (its
-    stored description, read as a page may quote it, and its line) say none of what the layer's name says it is for, and read at least 80
-    characters. A layer whose name says nothing specific (only generic words) and a company with no words of its own are never judged
-    (missing words never remove a member). The company stays out of that layer's figures until the map is made again (Admin → Library)."""
+# acc123 (owner, 3 Dec: HAL and Mazagon Dock in defence, Jupiter Wagons in rolling stock, Netflix in streaming, Warner Music in rights, Edwards in
+# devices, Palo Alto in security software flagged for lacking the layer's exact words): the layer's meaning is its words, their stems and the words
+# that mean the same; stems are matched by their first letters, as above
+_LAYER_SYNONYMS = [
+    {"defence", "defense", "military", "naval", "warship", "armed", "missile", "ammunition", "weapon", "combat", "aerospace", "aircraft", "shipbuild", "shipyard", "armour", "armor"},
+    {"rail", "railway", "railroad", "wagon", "locomotive", "coach", "freight", "train", "rolling", "metro", "transit"},
+    {"stream", "video", "subscription", "entertainment", "film", "movie", "television", "broadcast", "media"},
+    {"rights", "music", "publishing", "recorded", "royalty", "royalties", "catalog", "catalogue", "copyright", "licens", "label", "artist"},
+    {"device", "medical", "surgical", "surgery", "instrument", "implant", "cardiac", "robotic", "healthcare", "diagnostic", "heart", "valve", "catheter"},
+    {"security", "cyber", "cybersecurity", "firewall", "threat", "identity", "encryption"},
+    {"fashion", "apparel", "clothing", "garment", "footwear", "lifestyle", "textile", "ethnic", "menswear", "womenswear"},
+]
+
+
+def _synonyms(stems: set[str]) -> set[str]:
+    out = set(stems)
+    for g in _LAYER_SYNONYMS:
+        if any(any(w.startswith(st[:max(4, len(st) - 2)]) or st.startswith(w[:max(4, len(w) - 2)]) for w in g) for st in stems):
+            out |= g
+    return out
+
+
+def _segment_words(segments) -> str:
+    out = []
+    for x in segments if isinstance(segments, list) else []:
+        out.append(str(x.get("name") or "") if isinstance(x, dict) else str(x or ""))
+    return " ".join(out)
+
+
+def off_layer(layer: str, theme: str, about: str | None, line: str = "", industry=None, segments=None) -> dict | None:
+    """deck105: {"layer", "detail"} when the AI map's placement of a company in a layer is off: nothing the company says of itself means what
+    the layer's name says it is for, and its words read at least 80 characters. acc123: support is judged by meaning, not by the layer's exact
+    words: the company's stored description and line, its official industry (`industry`, a list or text) and its reportable segments' names
+    (`segments`) are read for the layer's stems, for words that mean the same (_LAYER_SYNONYMS) and for the theme's own words. A layer whose
+    name says nothing specific (only generic words) and a company with no words of its own are never judged (missing words never remove a
+    member). The company stays out of that layer's figures until the map is made again (Admin → Library)."""
     stems = layer_stems(layer) - _stems(theme)
     text = " ".join(str(x or "") for x in (about, line)).strip()
     if not stems or len(text) < 80:
         return None
-    low = set(re.findall(r"[a-z]+", text.lower()))
-    mine = {w for w in low if len(w) >= 4}
-    for st in stems:
+    ind = " ".join(str(x) for x in industry) if isinstance(industry, (list, tuple, set)) else str(industry or "")
+    corpus = " ".join([text, ind, _segment_words(segments)])
+    mine = {w for w in re.findall(r"[a-z]+", corpus.lower()) if len(w) >= 4}
+    for st in _synonyms(stems):
         root = st[:max(4, len(st) - 2)]
         if any(w.startswith(root) for w in mine):
             return None
     # rel106 (changed on purpose, merged tree: Duke Energy, "an electric utility holding company", in "Regulated vertically integrated utilities"): a layer
     # named by modifiers of the theme's own kind ("regulated", "integrated") ("alloy suppliers" in Steel) is not off for a company whose words state a word of the theme's name
-    tw = {w for w in _stems(theme) if len(w) >= 4}
+    tw = {w for w in _synonyms(_stems(theme)) if len(w) >= 4}          # acc123: and the words that mean the same as the theme's
     if any(any(w.startswith(t[:max(4, len(t) - 2)]) for w in mine) for t in tw):
         return None
     return {"layer": str(layer), "detail": f"its own business words say none of what its map layer “{layer}” is named for ({', '.join(sorted(stems))}): "
@@ -4980,7 +5022,8 @@ def build(region: str, theme: str, checked: dict, src: Sources) -> dict:
                 rows[s]["other_work"] = other_kind[s]
                 rows[s]["theme"]["why"] = other_work_why(c, other_kind[s])
             if s not in layer_kind and s not in other_kind and first.get(s) in map_layer and every_status[s] != "unverified" and not c.get("base"):
-                offl = off_layer(first[s], theme, quoted[s][1] if s in quoted else src.about(s), lines_.get(s) or "")
+                offl = off_layer(first[s], theme, quoted[s][1] if s in quoted else src.about(s), lines_.get(s) or "",
+                                industry=rows[s].get("industry"), segments=seg_list(s))
                 if offl and c.get("basis") != "list":      # deck105: the placement's layer doesn't fit what the company's own words say
                     rows[s]["off_layer"] = offl
             if s in layer_kind:          # deck99: a member of the theme out of its map layer's figures, its sentence quoted

@@ -53,7 +53,10 @@ def test_a_company_has_at_least_five_peers_by_widening_sector_then_the_band():
     assert len(peers) == 6 and basis == "industry_wide" and basis in T.BASIS_WORDS
     rows3 = [_row("BIG", 10_000_000)] + [_row(f"Q{i}", 10_000_000 / (100 + i), industry="Oil") for i in range(1, 7)]
     own, peers, basis = T.peer_set(rows3, "BIG")
-    assert len(peers) == 6 and basis == "industry_any"
+    assert len(peers) == 6 and basis == "industry_wide"                 # acc123: 100x is inside the widest band, 200x
+    rows4 = [_row("BIG", 10_000_000)] + [_row(f"Z{i}", 10_000_000 / (1000 + i), industry="Oil") for i in range(1, 7)]
+    own, peers, basis = T.peer_set(rows4, "BIG")
+    assert peers == [] and basis == "none"                              # acc123: never unbounded, micro-caps are no peers of a large company
 
 
 def test_valuation_compares_the_theme_with_its_own_five_year_median_and_the_market():

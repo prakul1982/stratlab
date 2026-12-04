@@ -3015,6 +3015,15 @@ def premium_words(p: float) -> str:
     return "level with" if float(text) == 0 else f"{text}% {'above' if p > 0 else 'below'}"
 
 
+def no_value_words(size: dict) -> str:
+    """acc123 (LIVE21 N-02): "; 4 more have no market value stored (TSMC, UMC, ...)": what the total leaves out, said beside it."""
+    n = int((size or {}).get("no_value_n") or 0)
+    if not n:
+        return ""
+    names = [str(x.get("name") or x.get("symbol")) for x in (size.get("no_value") or [])[:4]]
+    return f"; {n} more {'has' if n == 1 else 'have'} no market value stored ({', '.join(names)}{', …' if n > len(names) else ''}), so the total leaves {'it' if n == 1 else 'them'} out"
+
+
 def peer_cover_words(val: dict) -> str:
     """How far comparable peers go (R29): "Comparable peer sets for 0 of the 24 companies with a P/E."."""
     pe_n = (val.get("pe") or {}).get("n") or 0
@@ -4692,7 +4701,7 @@ def findings_tiles(v: dict, cov: dict, ebm, cap, lender: bool = False) -> list[t
         note = f"{_n(nv, 'company', 'companies')} with figures and a market value"
         if size.get("top3_share") is not None and nv > 3:
             note += f"; the three largest are {_pc(size['top3_share'])} of it"
-        out.append(("The theme's market value", cap(size["total_cap"]), note + "."))
+        out.append(("The theme's market value", cap(size["total_cap"]), note + no_value_words(size) + "."))
     key, label, f = ("roe", "Median ROE", _pc) if lender else ("ebitda", "Median EBITDA margin", ebm)
     m = meds.get(key) or {}
     if m.get("median") is not None and (m.get("n") or 0) >= MIN_BASE:
@@ -7762,7 +7771,7 @@ def theme_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
          f"{cov['share']}% of the market value of the {cov['valued']:,} valued" if cov.get("share") is not None else ""),
         # R29: the total is of the confirmed companies with figures and a market value, said so (the live R27 Semiconductors cover had "58 of
         # 112 with one" beside "the 105 with one")
-        ("Their market value", cap(size.get("total_cap")) if size.get("total_cap") is not None else "–", f"{_n(size.get('with_value', 0), 'company', 'companies')} with figures and a market value"),
+        ("Their market value", cap(size.get("total_cap")) if size.get("total_cap") is not None else "–", f"{_n(size.get('with_value', 0), 'company', 'companies')} with figures and a market value" + no_value_words(size)),
         ("Median ROE", _med((sec.get("medians") or {}).get("roe"))) if lender else ("Median EBITDA margin", ebm(med)), ("Prices as of", asof_text, price_dates_note(v))])
     written = ""
     if v.get("generated_at"):
