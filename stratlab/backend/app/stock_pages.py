@@ -2207,9 +2207,18 @@ class Pages:
         self.inflight: dict = {}       # mem100: page key -> the Future of its build under way
         self.pool = None               # mem100: the builders' threads, made on the first build
         self.prices_done: dict[str, str] = {}          # {region: the close every stored page's price was read at}
+        self.tried_at: dict[str, tuple[str, dict[str, float]]] = {}      # {region: (close, {symbol: when it was last read with no newer close})}
         self.tries: dict[str, tuple[str, dict[str, int]]] = {}    # {region: (close, {symbol: reads with no newer close})}
 
     MAX_TRIES = 8              # reads of one page at one close that found no newer candle, before it waits for its next build
+    # acc131 (LIVE23A-001: the deck, the public theme page and the US screener at the 3 Dec close 76 minutes after the 4 Dec close, NVDA
+    # $3.63 tn against $3.35 tn on its own page, which reads its candles live): eight quick tries (3 minutes apart) ran out before the
+    # source's candle for the day was in, and the page then waited for the next close. A page out of quick tries is read once more every
+    # LATE_RETRY seconds for LATE_FOR seconds after the close settled: only the LATE_TOP largest such pages a pass, and none whose last close
+    # is weeks old (a suspended company), so a source is never asked for the long tail again and again.
+    LATE_RETRY = 20 * 60
+    LATE_FOR = 8 * 3600
+    LATE_TOP = 40
 
 
     def _may_build(self) -> bool:
@@ -2374,6 +2383,23 @@ class Pages:
         if self.tries.get(region, ("", {}))[0] != day.isoformat():
             self.tries[region] = (day.isoformat(), {})            # each close starts its own count of tries
         tries = self.tries[region][1]
+        if self.tried_at.get(region, ("", {}))[0] != day.isoformat():
+            self.tried_at[region] = (day.isoformat(), {})
+        tried_at = self.tried_at[region][1]
+        clock = now.timestamp()
+        in_window = clock - settled <= self.LATE_FOR
+        paused: list[str] = []
+
+        def spent(symbol: str, stale: int) -> bool:
+            """Out of tries for now: the quick tries are used and a late retry isn't due, or isn't allowed (window over, a stale page)."""
+            if tries.get(symbol, 0) < self.MAX_TRIES:
+                return False
+            if not in_window or stale > 0:
+                return True
+            if clock - tried_at.get(symbol, 0) < self.LATE_RETRY:
+                paused.append(symbol)                                 # its next late retry is still to come
+                return True
+            return False
 
         def long_stale(stored: dict) -> int:
             try:
@@ -2401,7 +2427,7 @@ class Pages:
                 at_close = str(f.get("price_at") or "") >= day.isoformat() and is_close(f)
                 if not f or at_close or (stored.get("price_ts") or 0) >= settled:
                     continue
-                if tries.get(symbol, 0) >= self.MAX_TRIES:           # the source has no newer close for it today
+                if spent(symbol, long_stale(stored)):                # the source has no newer close for it yet (late retries: see LATE_RETRY)
                     continue
                 # only the sort key and the stored text are kept: parsed, thousands of due pages were some 70 MB held for the few
                 # hundred a run reads (MEM-001); a page is parsed again when its turn comes
@@ -2411,6 +2437,15 @@ class Pages:
         # tries start again at every deploy, and such pages took every pass (R90-002: "0 updated" for 17 hours, the pages
         # read being 504375 and IDREAM at 29 Sep, WBD at 5 Oct, ICICIPRULI and QRVO with no candles at all)
         due.sort(key=lambda x: x[0])
+        spent_n = 0
+        kept_due = []
+        for x in due:
+            if x[0][0] >= self.MAX_TRIES:
+                spent_n += 1
+                if spent_n > self.LATE_TOP:
+                    continue                                          # a late retry is for the largest few only
+            kept_due.append(x)
+        due = kept_due
         done = failed = errors = 0     # errors: reads that raised, of the failed (the rest had no newer close yet)
         behind: list[str] = []         # a few pages read with no newer close: "SYMBOL (last candle 2026-10-21)", for Admin
         stopped = 0             # pages not tried because the source is down for every one of them
@@ -2448,6 +2483,7 @@ class Pages:
                 # again at the next runs, a few times, instead of being marked read and left a session behind until the
                 # next close (R7V-005: a long tail one or two sessions behind)
                 tries[symbol] = tries.get(symbol, 0) + 1
+                tried_at[symbol] = clock
                 failed += 1
                 if len(behind) < 5:
                     behind.append(f"{symbol} (last candle {str(bars[-1].get('t') or '')[:10] if bars else 'none'})")
@@ -2457,7 +2493,9 @@ class Pages:
             self.mem.pop(prefix + symbol)
             self.mem.pop(f"html:{region}:{symbol}")
         retry = sum(1 for _, s, _raw in due[:limit] if s not in ok and 0 < tries.get(s, 0) < self.MAX_TRIES)
-        if not stopped and len(due) <= limit and not retry and (official_ready is None or official_ready(day.isoformat())):
+        # a page out of quick tries inside the late window keeps the close open: the next pass reads it again once its pause is over
+        late = bool(paused) or any(s not in ok and tries.get(s, 0) >= self.MAX_TRIES for _, s, _raw in due[:limit])
+        if not stopped and len(due) <= limit and not retry and not late and (official_ready is None or official_ready(day.isoformat())):
             self.prices_done[region] = day.isoformat()            # a page still behind is tried again at its next build
         return {"refreshed": done, "left": max(0, len(due) - limit) + stopped, "failed": failed, "errors": errors,
                 **({"behind": behind} if behind else {}),
