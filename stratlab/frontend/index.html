@@ -50,7 +50,7 @@ html, body { margin: 0; background: var(--b-paper); }
   .boot-hero .boot-text, .boot-hero ul.boot-links.boot-text { display: none; }
   html:not([data-home]) .boot-hero .boot-js, html:not([data-home]) .boot-demo { display: none; }
   /* the example card beside the heading on a wide screen, its usual height held, so the heading sits where the card centres it */
-  @media (min-width: 1001px) { .boot-demo { display: block; min-height: 689px; } }
+  @media (min-width: 1001px) { .boot-demo { display: block; min-height: 739px; } } /* (changed on purpose, rel108 merging lane-ux124: the sample card now carries its example note and link, 50px taller: 689 to 739) */
 }
 /* LIVE14A-014 / LIVE14B-003: the landing's hero words (the start-up frame's and the app's, the same .lp-hero-copy) are not painted until
  * their own faces are here (public/boot.js sets data-faces): painted first in a stand-in serif (Georgia, DejaVu Serif: whatever the device

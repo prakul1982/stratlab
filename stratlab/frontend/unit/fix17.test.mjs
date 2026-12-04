@@ -44,7 +44,7 @@ test("LIVE13B-001: the home page's start-up frame is the landing's header and he
   assert.match(home, /<p class="small muted boot-js">Free to try · No sign-up needed · No card · No coding<\/p>/);
   // the example card's place on a wide screen, so the heading sits where the card centres it
   assert.match(home, /<\/div><div class="boot-demo" aria-hidden="true"><\/div><\/div>\n<\/div>/);
-  assert.match(home, /@media \(min-width: 1001px\) \{ \.boot-demo \{ display: block; min-height: 689px; \} \}/);
+  assert.match(home, /@media \(min-width: 1001px\) \{ \.boot-demo \{ display: block; min-height: 739px; \} \}/); // (changed on purpose, rel108 merging lane-ux124: the sample card is 50px taller, 689 to 739)
   // shown at once (no fade: it is the page itself) and only on the home address
   assert.doesNotMatch(home, /boot-wait boot-hero|class="lp-hero ruled boot-hero boot-wait"/);
   assert.match(home, /html:not\(\[data-home\]\) \.boot-hero \.boot-js, html:not\(\[data-home\]\) \.boot-demo \{ display: none; \}/);
