@@ -29,6 +29,13 @@ IDEAS: dict[str, tuple[str, str]] = {
     "golden": ("golden-cross", "Golden cross (50/200-day)"),
     "rsi2": ("rsi2-revert", "RSI(2) dip in an uptrend"),
 }
+# the same four in plain words, for the first-visit try-out's buttons (the rule's own text is shown under them)
+PLAIN: dict[str, str] = {
+    "ema": "Fast average crosses the slow one",
+    "supertrend": "Follow the Supertrend line",
+    "golden": "50-day average over the 200-day",
+    "rsi2": "Dip in an uptrend",
+}
 # instrument id (as the markets registry reads it): (market, the symbol shown, the name shown)
 INSTRUMENTS: dict[str, tuple[str, str, str]] = {
     "IN:RELIANCE": ("IN", "RELIANCE", "Reliance Industries"),
@@ -51,7 +58,7 @@ _kept: dict[tuple[str, str, str], dict] = {}
 
 def options() -> dict:
     """The rule sets and instruments a visitor can pick, with each rule set's own words (what it does)."""
-    return {"ideas": [{"id": k, "name": name, "text": library_seed.STRATEGIES[slug]["text"]} for k, (slug, name) in IDEAS.items()],
+    return {"ideas": [{"id": k, "name": name, "plain": PLAIN[k], "text": library_seed.STRATEGIES[slug]["text"]} for k, (slug, name) in IDEAS.items()],
             "instruments": [{"id": k, "market": m, "symbol": s, "name": n} for k, (m, s, n) in INSTRUMENTS.items()],
             "per_day": PER_ADDRESS_PER_DAY, "days": DAYS}
 

@@ -153,12 +153,13 @@ test.describe("P1: try one idea without an account", () => {
     await expect(res.getByTestId("guest-hold-note")).toContainText("same average capital in use");
   });
 
-  test("/new for a visitor: the sign-in, and one idea to try right there, with the stock a company page named picked", async ({ page }) => {
+  test("/new for a visitor: the try-out first, then the sign-in, with the stock a company page named picked", async ({ page }) => {
     await page.goto("/new?market=IN&symbol=TCS&from=stock");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Sign in to see the idea builder", { timeout: 30_000 });
+    // (changed on purpose, Release 107: the page leads with the no-sign-in try-out, not "Sign in to see the idea builder")
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Test a trading rule on a real stock", { timeout: 30_000 });
     const tool = page.getByTestId("gate-try").getByTestId("guest-try");
     await expect(tool).toBeVisible({ timeout: 30_000 });
-    await expect(tool.getByRole("radio", { name: "TCS" })).toHaveAttribute("aria-checked", "true");
+    await expect(tool.getByLabel("Stock")).toHaveValue("IN:TCS");
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem("stratlab.from") || "{}").v)).toBe("stock");
   });
 });

@@ -9,7 +9,7 @@ import { publicGet, type ApiError } from "../lib/http";
 import { describePath } from "../lib/describePath";
 import { emailSignInOn, signIn, signInEnded, signInUnfinished } from "../lib/signin";
 import { UNFINISHED_SIGNIN } from "../lib/signinError";
-import { hasSavedSession } from "../lib/entry";
+import { hasSavedSession, wantsTryOut } from "../lib/entry";
 import { LoadFailed } from "../components/LoadGuard";
 import { useDocTitle, withBrand } from "../lib/title";
 import { InstallSteps, onPhone } from "../components/InstallSteps";
@@ -83,6 +83,7 @@ export function SignInGate() {
   const email = emailSignInOn();
   const how = email ? "sign in with Google or your email" : "sign in with Google";
   const guestNew = !none && !ended && !unfinished && loc.pathname.replace(/\/$/, "") === "/new";
+  if (guestNew) return <GuestNewFirst email={email} search={loc.search} />;
   return (
     <SignInFrame>
       <span className="eyebrow">StratLab</span>
@@ -98,15 +99,6 @@ export function SignInGate() {
       </div>
       {/* sign-in by email under Google's, the same form as /login's, while /config.js switches it on (owner, 16 Nov) */}
       <EmailSignIn />
-      {guestNew && (
-        <section className="stack g12" aria-labelledby="gate-try" data-testid="gate-try">
-          <h2 id="gate-try" className="serif lp-h3">Or try one idea now, no sign-in</h2>
-          <p className="small muted">Pick one of StratLab's well-known rule sets and a stock: the real test on five years of prices after every charge, with the verdict. Nothing is saved.</p>
-          <Suspense fallback={<div className="lp-card gt-card" aria-busy="true"><span className="lp-skel lp-skel-p" /></div>}>
-            <GuestTry symbol={new URLSearchParams(loc.search).get("symbol")} market={new URLSearchParams(loc.search).get("market")} where="new" />
-          </Suspense>
-        </section>
-      )}
       {co && (
         <Card label="Public page">
           <CardHead title={`${co.name} without signing in`} level={2} />
@@ -116,6 +108,40 @@ export function SignInGate() {
       )}
       {/* LIVE12B-004: the same consent line as /login's: this block makes an account the same way */}
       <p className="small muted">Google sign-in reads only your name and email address{email ? "; email sign-in reads only your email address" : ""}. By continuing you agree to the <Link className="link" to="/terms">Terms</Link> and <Link className="link" to="/privacy">Privacy policy</Link>. No card needed. <Link className="link" to="/">What is StratLab?</Link></p>
+    </SignInFrame>
+  );
+}
+
+/** Release 107: /new for a signed-out visitor (a paid ad said "Free, no sign-up", and the page said "Sign in to see the idea builder", 20 s visits,
+ * no sign-ups). The no-sign-in try-out is first, in the first screen: a rule in plain words, an NSE stock, Run, then the result against buy and
+ * hold with the skill-or-luck verdict. The free account is the next step under it. The same try-out as the landing's (components/GuestTry). */
+function GuestNewFirst({ email, search }: { email: boolean; search: string }) {
+  const q = new URLSearchParams(search);
+  useEffect(() => { document.title = withBrand("Test a trading rule on a real stock, free: no sign-up"); }, []);
+  // an ad's address (or #try) goes straight to the try-out block
+  useEffect(() => {
+    if (!wantsTryOut(search) && location.hash !== "#try") return;
+    // already in the first screen (it is, at the top of this page): left where it is, with its heading above it
+    const at = document.getElementById("try")?.getBoundingClientRect();
+    if (at && (at.top > window.innerHeight * 0.6 || at.top < 0)) document.getElementById("try")?.scrollIntoView({ behavior: "instant" });
+  }, [search]);
+  return (
+    <SignInFrame>
+      <span className="eyebrow">StratLab · free, no sign-up</span>
+      <h1 className="serif lp-h1 lp-own-h1">Test a trading rule on a real stock</h1>
+      <p className="serif lp-lede">Pick a rule, pick a stock, press Run. StratLab tests it on five years of real prices after every charge, and says whether the result looks like skill or luck.</p>
+      <section id="try" className="stack g12 gt-try-first" aria-label="Try it now, no sign-in" data-testid="gate-try">
+        <Suspense fallback={<div className="lp-card gt-card gt-compact gt-hold" aria-busy="true"><span className="lp-skel lp-skel-p" /><span className="lp-skel lp-skel-p" /></div>}>
+          <GuestTry symbol={q.get("symbol")} market={q.get("market")} where="new" compact />
+        </Suspense>
+      </section>
+      <section className="stack g12" aria-labelledby="gate-next" data-testid="gate-next">
+        <h2 id="gate-next" className="serif lp-h3">Next: save it, try your own rule, get alerts</h2>
+        <p className="small muted">A free account keeps your tests, lets you write your own rule in plain words and sends alerts. No card.</p>
+        <div className="row wrap g12"><SignInButton label="Sign up free with Google" /></div>
+        <EmailSignIn />
+      </section>
+      <p className="small muted">Google sign-in reads only your name and email address{email ? "; email sign-in reads only your email address" : ""}. By continuing you agree to the <Link className="link" to="/terms">Terms</Link> and <Link className="link" to="/privacy">Privacy policy</Link>. <Link className="link" to="/">What is StratLab?</Link></p>
     </SignInFrame>
   );
 }

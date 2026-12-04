@@ -96,8 +96,8 @@ export const NOT_FOUND_LINKS = `\n<ul class="boot-links">\n<li><a href="/">Home<
 // to it by unit/fix17.test.mjs; they live here, not in the app's code, so the landing's own download is unchanged. A crawler, or a
 // browser with scripts off, reads the page's own paragraphs and links (the frame's lines are for scripts on only, index.html).
 export const HERO_EYEBROW = "For traders and investors in India and the US";
-export const HERO_LEDE = "Write it in plain words. StratLab tests it on years of real prices after every charge, then checks four ways whether the result could be luck. Company research, your holdings and your tax sit beside it.";
-export const HERO_SMALL = "Free to start · No card · No coding";
+export const HERO_LEDE = "StratLab tests a trading idea on years of real prices after every charge, then checks whether the result was skill or luck. Company research, your holdings and your tax sit beside it.";
+export const HERO_SMALL = "Free to try · No sign-up needed · No card · No coding";
 export const HERO_PROOF = "See a verdict that held up, no sign-in";     // conv101 (P4): Login.tsx HeroProof's words
 export const HERO_TRUST = `${TRUST_LINE} ${DATA_LINE}`;                  // conv101 (P6): Login.tsx's trust line (under the plans' cards in the frame)
 const MARK_SVG = '<svg width="19" height="46" viewBox="254 174 156 382" aria-hidden="true" class="logo-mark"><defs><linearGradient id="boot-g" gradientUnits="userSpaceOnUse" x1="392" y1="228" x2="300" y2="365"><stop offset="0" stop-color="#16CC8F"/><stop offset=".55" stop-color="#0C8A5C"/><stop offset="1" stop-color="#063B28"/></linearGradient><linearGradient id="boot-r" gradientUnits="userSpaceOnUse" x1="285" y1="525" x2="345" y2="395"><stop offset="0" stop-color="#FF585E"/><stop offset=".5" stop-color="#E6333C"/><stop offset="1" stop-color="#930C17"/></linearGradient></defs><path fill="#FFFFFF" d="M266,308C268,322 300,338 330,352C370,372 400,392 404,418C408,432 394,448 390,460C390,440 360,416 320,396C285,378 262,362 257,343C254,330 258,316 266,308Z"/><rect x="381" y="177" width="10" height="56" rx="1.5" fill="#12C48A"/><path fill="url(#boot-g)" d="M345,252C310,268 266,290 266,308C268,322 300,338 330,352C370,372 400,392 404,418V234Q404,230 400,230H361Q357,230 357,234V348L345,342Z"/><rect x="277" y="455" width="11" height="98" rx="1.5" fill="#FF444B"/><path fill="url(#boot-r)" d="M257,343C262,362 285,378 320,396C362,416 391,436 390,460C390,480 350,510 316,530V405L306,399V453Q306,457 302,457H261Q257,457 257,453Z"/></svg>';
@@ -131,7 +131,7 @@ export function heroFrame(template, { heading, summary, after = "", fonts = [] }
   const words = (summary ?? []).map((p) => `<p class="boot-text">${text(p)}</p>`).join("\n");
   const frame = `<div class="lp-hero ruled boot-hero" data-boot>\n<div class="lp-wrap lp-hero-grid"><div class="stack g22 lp-hero-copy">\n`
     + `<span class="eyebrow boot-js">${text(HERO_EYEBROW)}</span>\n<h1 class="serif lp-h1">${h1}</h1>\n<p class="serif lp-lede boot-js">${text(HERO_LEDE)}</p>\n`
-    + `<div class="row wrap g12 boot-js"><a class="btn lp-cta" href="/login">${GOOGLE_SVG}Continue with Google</a><a class="btn outline email-way lp-cta-2" href="/login#email">${MAIL_SVG}Sign in with email</a>`
+    + `<div class="row wrap g12 boot-js"><a class="btn lp-cta lp-try-main" href="#try">Try it free, no sign-up</a><a class="btn outline lp-cta-2" href="/login">${GOOGLE_SVG}Continue with Google</a><a class="btn outline email-way lp-cta-2" href="/login#email">${MAIL_SVG}Sign in with email</a>`
     + `<a class="btn quiet lp-cta-2" href="/library">${text(HERO_PROOF)}</a></div>\n<p class="small muted boot-js">${text(HERO_SMALL)}</p>\n`
 
     + `${words}${after.replace(/<ul class="boot-links">/, '<ul class="boot-links boot-text">')}\n${b[1].replace('class="boot-foot"', 'class="boot-foot boot-text"')}\n`
