@@ -13,6 +13,7 @@ import { signInProblem } from "../lib/signinError";
 import { FAQ } from "../content/faq";
 import { HOW_MONEY, HOW_STEPS, HOW_TITLE, INTRO_SPACES } from "../content/intro";
 import { Google } from "../components/IconsLite";
+import { wantsTryOut } from "../lib/entry";
 import { LegalLinks } from "../components/LegalLinks";
 import { Logo } from "../components/Logo";
 import { PUBLIC_MENU, SiteLinks } from "../components/PublicFrame";
@@ -353,8 +354,8 @@ export function Login({ section: asked = null, heading, intro, plansOnly = false
     const e = early();
     if (e.way === "google") { e.way = undefined; go(); }
   }, [login]);     // eslint-disable-line react-hooks/exhaustive-deps
-  const cta = (label = "Continue with Google") => (
-    <button type="button" className="btn lp-cta" onClick={go}><Google />{label}</button>
+  const cta = (label = "Continue with Google", closing = false) => (
+    <button type="button" className={full && !closing ? "btn outline lp-cta-2" : "btn lp-cta"} onClick={go}><Google />{label}</button>
   );
 
   return (
@@ -391,8 +392,10 @@ export function Login({ section: asked = null, heading, intro, plansOnly = false
             {heading
               ? <h1 className="serif lp-h1 lp-own-h1">{heading}</h1>
               : <h1 className="serif lp-h1">Is your trading idea <em>skill</em> or luck?</h1>}
-            <p className="serif lp-lede">{login ? `${signup ? "Sign up" : "Sign in"} with your Google account${emailSignInOn() ? " or your email address" : ""}: no password to set up.` : heading && intro ? intro : "Write it in plain words. StratLab tests it on years of real prices after every charge, then checks four ways whether the result could be luck. Company research, your holdings and your tax sit beside it."}</p>
+            <p className="serif lp-lede">{login ? `${signup ? "Sign up" : "Sign in"} with your Google account${emailSignInOn() ? " or your email address" : ""}: no password to set up.` : heading && intro ? intro : "StratLab tests a trading idea on years of real prices after every charge, then checks whether the result was skill or luck. Company research, your holdings and your tax sit beside it."}</p>
             <div className="row wrap g12">
+              {/* Release 107: on the landing the main button is the no-sign-in try-out (#try, opened by GuestTrySection); Google is the second */}
+              {full && <a className="btn lp-cta lp-try-main" href="#try" data-testid="hero-try">Try it free, no sign-up</a>}
               {cta()}
               {/* R61/R64: beside Continue with Google, the email way in as a button of its own, while email sign-in is on (the sign-in page has the form itself) */}
               {!login && <EmailWay className="lp-cta-2" />}
@@ -402,7 +405,7 @@ export function Login({ section: asked = null, heading, intro, plansOnly = false
             {/* its place held from the first frame (LIVE12B-008: the form arrived after it and pushed the small print 208 px down on a phone) */}
             {login && emailSignInOn() && (EmailNow ? <EmailNow signup={signup} /> : <Suspense fallback={<i className="email-slot" />}><EmailSignIn signup={signup} /></Suspense>)}
             {error && <p className="banner" role="alert">{error}</p>}
-            {login ? <p className="small muted">Google sign-in reads only your name and email address{emailSignInOn() ? "; email sign-in reads only your email address" : ""}. By continuing you agree to the <Link className="link" to="/terms">Terms</Link> and <Link className="link" to="/privacy">Privacy policy</Link>.</p> : <p className="small muted">Free to start · No card · No coding</p>}
+            {login ? <p className="small muted">Google sign-in reads only your name and email address{emailSignInOn() ? "; email sign-in reads only your email address" : ""}. By continuing you agree to the <Link className="link" to="/terms">Terms</Link> and <Link className="link" to="/privacy">Privacy policy</Link>.</p> : <p className="small muted">Free to try · No sign-up needed · No card · No coding</p>}
           </div>
           {full && <HeroDemo />}
         </div>
@@ -566,7 +569,7 @@ export function Login({ section: asked = null, heading, intro, plansOnly = false
           <p className="serif lp-h2 lp-final-h">Is your trading idea skill or luck?</p>
           <p className="lp-p">Sign in with Google{emailSignInOn() ? " or your email" : ""}, no card needed. Your home page shows the first steps.</p>
           <div className="row wrap g12 lp-final-ways">
-            {cta("Continue with Google")}
+            {cta("Continue with Google", true)}
             <EmailWay className="lp-cta-2" />
           </div>
         </div>
@@ -805,6 +808,8 @@ function HeroDemo() {
               <div className="stack small lp-checklist">
                 {d.checks.map(([t, s]) => <div key={t} className="spread"><span>{t}</span><span className={`badge ${s}`}>{STATUS[s]}</span></div>)}
               </div>
+              {/* ux124 (R-012): the card is an illustration; the real ones, by strategy and date, are one link away */}
+              <p className="small muted lp-sample-note">An example of how a verdict reads. <Link to="/library">Open a real one from the library, no sign-in</Link></p>
             </div>
           </div>
         ))}
@@ -849,13 +854,25 @@ function GuestTrySection() {
   // Release 102 (live5: the landing page on a phone stays under 9,000 px): on a phone the section is its heading and its button; the tool says
   // what it does once opened, and the facts-not-advice line is in the page's footer there
   const [phone] = useState(phoneNow);
+  // Release 107: the hero's main button (#try) and an ad's address (utm_source, fbclid, ?from=ad) open the try-out and bring it into view
+  useEffect(() => {
+    const ask = (scroll: boolean) => {
+      setOpen(true);
+      if (scroll) window.setTimeout(() => document.getElementById("try")?.scrollIntoView({ behavior: "instant" }), 60);
+    };
+    if (wantsTryOut(location.search) || location.hash === "#try") ask(true);
+    const onHash = () => { if (location.hash === "#try") ask(false); };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
   return (
     <section id="try" className={`lp-sec lp-try${phone ? " lp-try-phone" : ""}`} aria-labelledby="try-h">
       <div className={`lp-wrap stack ${phone ? "g12" : "g18"}`}>
+        {/* ux124 (R-015): one heading on every screen; the desktop's eyebrow no longer repeats "no sign-in" */}
         {phone ? <h2 id="try-h" className="serif lp-h3">Try one idea now, no sign-in</h2> : (
           <div className="lp-head">
-            <span className="eyebrow">No sign-in</span>
-            <h2 id="try-h" className="serif lp-h2">Try one idea now.</h2>
+            <span className="eyebrow">Free to try</span>
+            <h2 id="try-h" className="serif lp-h2">Try one idea now, no sign-in</h2>
             <p className="lp-p">Pick a well-known rule set and a stock. StratLab runs its real test on five years of prices after every charge and shows the verdict, good or bad.</p>
           </div>
         )}

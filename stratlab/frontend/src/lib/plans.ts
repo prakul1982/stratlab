@@ -62,7 +62,8 @@ export const FLAGS: [string, string][] = [["indicators", "All 20+ indicators in 
   ["stock_futures", "Stock futures: each F&O stock's OI, buildup, rollover, basis and MWPL history, with MWPL alerts"],
   ["mtf", "Margin funding: each stock's and the market's MTF history, with alerts on a funded level"],
   ["mf_behaviour", "Fund behaviour: your return against each fund's in rupees, your SIP record and redemptions after a fall"],
-  ["xray", "Portfolio X-ray on My Holdings: concentration with the stocks inside your funds, sector and size mix, fund overlap and your deepest fall"],
+  ["xray_lookthrough", "Portfolio X-ray: the stocks inside your funds added to yours (XIRR against the index and concentration are on every plan)"],
+  ["xray_pro", "Portfolio X-ray: the overlap of each pair of your funds and your drawdown history with dates"],
   ["sip_luck", "SIP test: dip rules, and the same SIP from every start month"],
   ["rates_slab", "Fixed-income rates after tax at the rate from your own tax estimate"],
   ["loan_check", "Floating-rate loans: is your rate following its benchmark, and what each change did"],
@@ -94,5 +95,5 @@ export const FLAG_GROUP: Record<string, "trade" | "research" | "money"> = {
   vix_filter: "trade", strike_rules: "trade", options_backtest: "trade", chart_replay: "trade", signal_webhooks: "trade", event_reminders: "trade", stock_futures: "trade",
   mtf: "trade", assistant: "trade",
   networth: "money", mf_gains: "money", dividends: "money", tax_tools: "money", money_reminders: "money", mf_costs: "money", itr_export: "money",
-  us_tax: "money", tax_export: "money", mf_behaviour: "money", xray: "money", sip_luck: "money", rates_slab: "money", loan_check: "money",
+  us_tax: "money", tax_export: "money", mf_behaviour: "money", xray_lookthrough: "money", xray_pro: "money", sip_luck: "money", rates_slab: "money", loan_check: "money",
 };

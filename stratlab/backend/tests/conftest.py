@@ -37,6 +37,15 @@ _PINNED = _pin_the_clock()
 
 
 @pytest.fixture(autouse=True)
+def no_kept_theme_pages():
+    """ux124: public theme pages are kept in memory for ten minutes; a test's own stored themes are never another test's page."""
+    mod = sys.modules.get("app.public_themes")
+    if mod is not None:
+        mod._pages._d.clear(); mod._pages.bytes = 0
+    yield
+
+
+@pytest.fixture(autouse=True)
 def no_clock_left_moved():
     """Every test leaves the clock as it found it (R2 integration: test_fix1b::test_live1b_008 failed only in a combined
     run). time_machine keeps ONE stack of travels and its stop() pops the top one, whoever started it: a travel started

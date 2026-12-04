@@ -4,7 +4,7 @@ import { Disclosure } from "./kit/Disclosure";
 import type { ReactNode } from "react";
 import { Info } from "./ui";
 import { ADS, FLAG_GROUP, FLAG_GROUPS, FLAGS, LIMITS, NUMBERS, unlimitedLabel, type Limits, type PlanId } from "../lib/plans";
-import { EVERYONE, FORMULA_SCREENS, hasMore, MORE_FLAGS, SHARE_LINKS } from "../lib/planFeatures";
+import { EVERYONE, FORMULA_SCREENS, SCREEN_BACKTESTS, hasMore, MORE_FLAGS, SHARE_LINKS } from "../lib/planFeatures";
 import { changeCount, changeDay } from "../lib/freeChange";
 import type { FreeChange } from "../lib/types";
 import { useSampleDeck } from "./SampleDeck";
@@ -57,6 +57,9 @@ export function PlanCompare({ plans, grace }: { plans?: Record<string, Partial<L
       { id: "share_links_per_month", label: "Public share links a month, of a deep dive or a theme", cell: (p: PlanId) => shareCell(p) },
       // feat108: saved formula screens (planFeatures.ts FORMULA_SCREENS, the server's formula_screens)
       { id: "formula_screens", label: "Saved formula screens", cell: (p: PlanId) => formulaCell(p) },
+      // feat118: screen backtests a day and how far back (planFeatures.ts SCREEN_BACKTESTS, the server's screen_backtests_per_day and screen_backtest_years)
+      { id: "screen_backtests", label: "Screen backtests a day, with the years they go back (Free: monthly only)",
+        cell: (p: PlanId) => `${SCREEN_BACKTESTS.per_day[p] == null ? "Unlimited" : SCREEN_BACKTESTS.per_day[p]} (${SCREEN_BACKTESTS.years[p] == null ? "full history" : `${SCREEN_BACKTESTS.years[p]} years`})` },
       { id: "ads", label: "Ads on StratLab (Google ads on public pages and under AI answers)", cell: (p: PlanId) => ADS[p] }] },
     ...FLAG_GROUPS.map((g) => ({ id: `paid-${g.id}`, title: g.title, sub: "What each plan adds", rows: flagRows(g.id) })),
   ];

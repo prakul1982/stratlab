@@ -155,3 +155,56 @@ def test_placeholder_and_theme_named_layers_are_no_layers():
 def test_a_weekly_median_over_a_membership_over_a_twentieth_off_is_another_population():
     keep, apart = D.same_population([{"d": "a", "pe": 1, "n": 40}, {"d": "b", "pe": 1, "n": 37}, {"d": "c", "pe": 1, "n": 39}, {"d": "d", "pe": 1}], 40)
     assert [p["d"] for p in apart] == ["b"] and len(keep) == 3
+
+
+def test_off_layer_judges_support_by_meaning_acc123():
+    """The owner's ten Admin placements are right; Garmin in Space launch and steel mills in Building materials stay flagged."""
+    pad = " The company operates globally and reports in several segments across many customers and countries."
+    cases = [
+        ("Prime contractors", "Aerospace and defense", "Hindustan Aeronautics designs and builds military aircraft and helicopters for the armed forces." + pad, None, None),
+        ("Warship builders", "Aerospace and defense", "A shipyard company that constructs vessels for the navy and commercial customers across India." + pad, ["Shipbuilding"], None),
+        ("Rolling stock makers", "Industrial machinery", "Manufactures freight wagons, castings and engineering goods for the railways of the country." + pad, None, None),
+        ("Rolling stock makers", "Industrial machinery", "A company in heavy engineering serving many industries and customers nationwide in the country." + pad, ["Railroads"], None),
+        ("Video streaming", "Media", "Provides entertainment services with a paid membership to watch TV series and films on internet devices." + pad, None, None),
+        ("Music rights owners", "Media", "A global music company with recorded music labels, artists and a publishing catalogue worldwide." + pad, None, None),
+        ("Cardiac devices", "Medtech", "Develops products for structural heart disease and critical care monitoring, serving hospitals in many countries." + pad, None, None),
+        ("Network security software", "Software", "A global cybersecurity provider offering firewalls and cloud-delivered threat prevention to enterprises." + pad, None, None),
+        ("Ethnic wear brands", "Apparel", "Operates a portfolio of lifestyle labels selling clothing and accessories through stores and online in India." + pad, None, None),
+        ("Surgical robotics", "Medtech", "A company in the healthcare sector selling products to hospitals and clinics in many countries worldwide." + pad, None, [{"name": "Robotic surgical systems"}]),
+    ]
+    for layer, theme, about, ind, segs in cases:
+        assert D.off_layer(layer, theme, about, "", industry=ind, segments=segs) is None, (layer, about[:40])
+    garmin = "Garmin Ltd. designs, develops, manufactures and distributes GPS-enabled products for fitness, outdoor, marine and aviation use." + pad
+    assert D.off_layer("Launch services", "Space", garmin, "", industry=["Scientific & Technical Instruments"], segments=[{"name": "Fitness"}, {"name": "Outdoor"}])
+    steel = "A steel producer making flat and long steel products, with blast furnaces and rolling mills serving many industries." + pad
+    assert D.off_layer("Building materials", "Construction", steel, "", industry=["Steel"], segments=[{"name": "Steel"}])
+
+
+def test_a_description_must_name_the_company_itself_acc123():
+    from app.intel import theme_base as B, theme_routes as TR
+    cebbco = "Commercial Engineers & Body Builders Company Ltd (CEBBCO) is primarily involved in the business of manufacturing metal fabrication comprising load bodies for commercial vehicles."
+    assert B.names_stranger(cebbco, "Jupiter Wagons Limited")
+    got, cut = TR.own_got("IN", "JWL", {"about": cebbco, "page": True, "at": "2026-11-01T00:00:00"}, "Jupiter Wagons Limited")
+    assert cut and got["about"] == "" and got["other"].startswith("Commercial Engineers")
+    # the company itself, its fuller or earlier names, and stated renames are its own
+    assert not B.names_stranger(cebbco, "Commercial Engineers & Body Builders Co Ltd")
+    assert not B.names_stranger("Jupiter Wagons Limited, formerly Commercial Engineers & Body Builders Company Ltd, makes rail wagons.", "Jupiter Wagons Limited")
+    assert not B.names_stranger("Jindal Steel & Power Limited is a steel maker.", "Jindal Steel Limited")
+    assert not B.names_stranger("Tata Consultancy Services Limited provides IT services.", "TCS Ltd")
+    assert not B.names_stranger("Alphabet Inc. offers search and cloud.", "Alphabet Inc.")
+    assert not B.names_stranger("Our company designs chips.", "Nvidia Corporation")
+    assert not B.names_stranger("Dummy makes things.", "Other Ltd")
+
+
+def test_admin_lists_descriptions_that_name_another_company_acc123(monkeypatch):
+    import json
+    from app import db, library_admin
+    from app.intel import theme_routes
+    cebbco = "Commercial Engineers & Body Builders Company Ltd (CEBBCO) is primarily involved in manufacturing load bodies for commercial vehicles."
+    rows = {"theme:evidence:IN:JWL": json.dumps({"about": cebbco}),
+            "theme:evidence:IN:TCS": json.dumps({"about": "Tata Consultancy Services Limited provides IT services."}),
+            "theme:evidence:IN:NONE": json.dumps({"about": ""})}
+    monkeypatch.setattr(db, "all_settings_with_prefix", lambda prefix, page=1000: sorted((k, v) for k, v in rows.items() if k.startswith(prefix)))
+    monkeypatch.setattr(theme_routes, "_index_name", lambda reg, sym: {"JWL": "Jupiter Wagons Limited", "TCS": "TCS Ltd"}.get(sym, ""))
+    got = library_admin.description_strangers("IN")
+    assert [r["symbol"] for r in got] == ["JWL"] and got[0]["names"].startswith("Commercial Engineers")

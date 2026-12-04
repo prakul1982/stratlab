@@ -717,6 +717,8 @@ td.num, .num { font-family: var(--sans); }
 .lp-cta { min-height: 54px; padding: 0 24px; font-size: 16px; gap: 10px; }
 .lp-cta svg { background: #fff; border-radius: 50%; padding: 2px; width: 22px; height: 22px; }
 .lp-cta-2 { min-height: 54px; padding: 0 22px; font-size: 16px; }
+/* Release 107: the hero's main button, the no-sign-in try-out, is a row of its own; Google and email sit under it */
+.lp-try-main { flex: 1 1 100%; max-width: 360px; justify-content: center; }
 /* hero demo */
 .lp-demo { display: flex; flex-direction: column; gap: 12px; }
 .lp-demo-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 16px; }
@@ -732,6 +734,9 @@ td.num, .num { font-family: var(--sans); }
 .lp-tok { display: inline-block; font-family: var(--mono); font-size: 13.5px; padding: 1px 9px; margin: 0 2px; border-radius: 7px; background: var(--blue-soft);
   color: var(--blue-ink); border-bottom: 1.5px dashed var(--blue); line-height: 1.7; }
 .lp-demo-verdict { display: flex; flex-direction: column; gap: 10px; box-shadow: var(--shadow); }
+/* rel108 (live5: the landing under 9,000 px on a phone): on a phone the hero's own "See a verdict that held up" button sits just above and
+   leads to the same real verdicts, and the card keeps its "Sample result" mark, so the card's example note and link are left to wider screens */
+@media (max-width: 640px) { .lp-sample-note { display: none; } }
 .lp-verdict { font-size: clamp(38px, 4.4vw, 54px); line-height: .95; letter-spacing: -.03em; }
 @keyframes lp-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
@@ -785,7 +790,7 @@ td.num, .num { font-family: var(--sans); }
 .pub-main.legal { max-width: 800px; }
 .legal-body { gap: 12px; line-height: 1.65; }
 /* the policy's text in the page's own flow (its gaps the article's); laid out but hidden until the seller's details are in (LIVE3-012) */
-.legal-text { display: contents; }
+.legal-text, .held-words { display: contents; }
 /* (site115: the words stay on screen while the seller's details come, as the page's HTML drew them: never a blank, so no rule hides .legal-wait) */
 .legal-body .h3 { margin-top: 22px; font: 600 21px/1.25 var(--serif); letter-spacing: -.01em; }
 .legal-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
@@ -946,6 +951,7 @@ table.legs input[type=number] { width: 72px !important; }
 .pub:has(.pub-main.lib) { --pub-w: 1144px; }
 .pub-nav { display: flex; justify-content: space-between; align-items: center; padding: 18px max(clamp(16px, 4vw, 48px), calc((100% - var(--pub-w)) / 2 + clamp(16px, 4vw, 32px))); border-bottom: 1px solid var(--line); }
 .pub:has(.pub-main.lib) .pub-main { max-width: 1144px; }   /* VR1-171: the signed-out library is as wide as the app pages (1080 of content), not 896 */
+.pub-main .k-h1 { font-size: clamp(32px, 4vw, 46px); }   /* ux124 (R-007): a public page's title is 46px here as on the company, theme and blog pages (it was 42) */
 .pub-main { max-width: 960px; margin: 0 auto; padding: 36px clamp(16px, 4vw, 32px) 64px; }
 /* while a public page is still a loading placeholder, its main fills the screen, so the footer waits below it instead of
    showing under the placeholder and jumping down when the page arrives (R75-002: /library's layout shift on a phone) */
@@ -3645,6 +3651,17 @@ th > .k-report { position: absolute; right: 4px; top: 50%; margin: -12px 0 0; }
 .gt-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; }
 .gt-stats dd { margin: 2px 0 0; font-weight: 600; }
 @media (max-width: 640px) { .gt-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Release 107: the first-visit try-out (compact): rules as chips, the stock in one list, Run beside it */
+.gt-compact { padding: 14px; }
+.gt-compact .gt-chip { min-height: 36px; padding: 0 12px; font-size: 14px; }
+.gt-compact .gt-rule { margin: 0; min-height: 2.8em; }
+.gt-run { display: flex; gap: 10px; align-items: stretch; }
+.gt-stock { flex: 1 1 auto; min-width: 0; display: block; }
+.gt-stock select { width: 100%; min-height: 44px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--card); color: var(--ink); font: inherit; padding: 0 10px; }
+.gt-run .btn { min-width: 96px; }
+.gt-stats-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.gt-try-first { max-width: 860px; }
+.gt-hold { min-height: 230px; }
 .gt-next { background: var(--chip); border-radius: 12px; padding: 14px; }
 
 /* tax106: taxes paid and the filed return's losses (components/TaxesPaid.tsx, FiledReturn.tsx) */

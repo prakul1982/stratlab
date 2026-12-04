@@ -53,11 +53,12 @@ def test_peers_are_of_a_like_size_and_the_rule_is_said():
     assert v["median"]["market_cap"] == 120000 and "between 1/20 of its own and 20 times it" in v["basis_words"]
     # a small company has too few of a like size: the band widens, nearest in value first, and the table says so
     _, small, sb = T.peer_set(rows, "MICRO1")
-    assert sb == "industry_any" and [p["symbol"] for p in small][0] == "MICRO2"
+    assert sb == "industry_wide" and [p["symbol"] for p in small][0] == "MICRO2"      # acc123: widened to 200x, not unbounded
     # three of a like size are too few (ai117 024): the band is widened and said
     few = [r for r in rows if r["symbol"] not in ("CPCL", "NRL")]
     _, wide, wb = T.peer_set(few, "BIG")
-    assert wb == "industry_any" and [p["symbol"] for p in wide][:3] == ["IOC", "BPCL", "HPCL"] and "any market value" in T.BASIS_WORDS[wb]
+    # acc123: widened to 200x at most (MRPL joins), never to any market value: the micro-caps stay out
+    assert wb == "industry_wide" and [p["symbol"] for p in wide] == ["IOC", "BPCL", "HPCL", "MRPL"] and "200 times" in T.BASIS_WORDS[wb]
 
 
 # ---------- LIVE9A-017: the sector chart from the copy kept at the close; a busy benchmark said once, in plain words ----------

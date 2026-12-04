@@ -26,6 +26,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from . import computed, stock_pages
 from .config import settings
 from .intel import theme_base, theme_library
+from .intel.net import TTLCache
 from .share import FACTS_LINE, checked, day_text, public_words, theme_layers
 from .titles import page_title
 
@@ -60,7 +61,6 @@ EVIDENCE_PUBLIC_MANY = (("description_verified", "description-verified"), ("indu
 EVIDENCE_PUBLIC_ALWAYS = ("description_verified", "industry_code_supported", "membership_unverified")
 
 
-MARK_NOTE = "A company with no Membership mark in a table is description-verified: its own words show the theme's work."
 OLDER_LINE = "This page shows the theme as it was checked under an earlier version of StratLab's checks."
 RECHECKING_LINE = "It is being checked again now, and this page shows the new check once it is done."
 
@@ -795,8 +795,6 @@ def render(v: dict) -> str:
     # on 31 of 39 rows): one set of columns on every layer table of the page, and a Membership cell only for a company that is not
     # description-verified (the page's line says so once)
     state_page = any(c.get("evidence") and c["evidence"] != "description_verified" for x in v["layers"] for c in x["companies"])
-    if state_page:
-        notes += f'<p class="muted small" data-membership-note>{e(MARK_NOTE)}</p>'
     for x in v["layers"]:
         state = state_page
         rows = ""
@@ -807,13 +805,12 @@ def render(v: dict) -> str:
             rev = ("<span>" + e(c["revenue"]) + (f' <span class="muted small">{e(c["year"])}</span>' if c.get("year") else "")
                    # e89: a revenue on a basis that can't be checked (excise duty) is said so beside it, never read as comparable
                    + (f' <span class="muted small">({e(c["revenue_note"])})</span>' if c.get("revenue_note") else "") + "</span>") if c["revenue"] else "–"
+            # ux124 (R-005: every cell of the Membership column read empty on a theme that has the column): each company says how its
+            # place was checked, a description-verified one too, so no cell is blank and the page needs no note about the missing mark
             ev = ""
             if state:                  # e54: never said confirmed by its own words when it isn't
-                ev = f'<td class="l">{e(EVIDENCE_PUBLIC[c["evidence"]]) if c.get("evidence") and c["evidence"] != "description_verified" else "" if c.get("evidence") else "–"}</td>'
-            if ev and ev != '<td class="l"></td>':
-                ev = ev.replace('<td class="l">', '<td class="l" data-label="Membership">', 1)
-            # e80 (LIVE16A-019 / LIVE15A-019: every phone card of a description-verified company carried an empty "Membership" label): an
-            # empty cell keeps the table's columns and carries no label, so a phone's stacked card shows no row for it
+                said = EVIDENCE_PUBLIC.get(c.get("evidence") or "", "") if c.get("evidence") else ""
+                ev = f'<td class="l" data-label="Membership">{e(said) if said else "–"}</td>'
             rows += (f'<tr><td>{name}</td><td class="l" data-label="Ticker">{e(c["symbol"])}</td><td data-label="Market value">{e(c["cap"]) if c["cap"] else "–"}</td>'
                      + (f'<td data-label="Revenue">{rev}</td>' if has_rev else "")
                      # e83 (LIVE19A-010: every phone card of a company with no FFO ended on a lone unlabelled "–", R78's fix undone): labelled
@@ -898,10 +895,27 @@ def _missing():
     return HTMLResponse(not_found(), status_code=404, headers={"Cache-Control": MISSING_CACHE, "X-Robots-Tag": "noindex"})
 
 
+# ux124 (R-004: /themes took 1.5 to 2.2 s to first byte and its LCP was 4.1 s; the edge's copy covers a repeat, the first ask of each page waited on
+# the whole render): a rendered page is kept in memory for ten minutes (a theme page is the same for everyone), so the origin builds each
+# page once per ten minutes, not once per ask that the edge doesn't answer. Bounded by count and size (TTLCache).
+PAGE_KEEP = 600
+_pages = TTLCache(max_items=400, max_bytes=24 * 1024 * 1024)
+
+
+def _kept(key: str, build):
+    """The page kept for `key`, else `build()` kept for PAGE_KEEP seconds. A page that failed to build is never kept."""
+    hit = _pages.get(key)
+    if hit is not None:
+        return hit
+    page = build()
+    _pages.set(key, page, PAGE_KEEP)
+    return page
+
+
 @router.get("/themes")
 @router.get("/themes/", include_in_schema=False)       # the site's host forwards /themes as /themes/: answered here, never a redirect to the API's own host (AS1)
 def themes_all():
-    return HTMLResponse(directory(None), headers={"Cache-Control": CACHE})
+    return HTMLResponse(_kept("dir:all", lambda: directory(None)), headers={"Cache-Control": CACHE})
 
 
 @router.get("/themes/{region}")
@@ -909,7 +923,7 @@ def themes_region(region: str):
     R = REGIONS.get(region)
     if not R:
         return _missing()
-    return HTMLResponse(directory(R), headers={"Cache-Control": CACHE})
+    return HTMLResponse(_kept(f"dir:{R}", lambda: directory(R)), headers={"Cache-Control": CACHE})
 
 
 @router.get("/themes/{region}/{s}")
@@ -917,6 +931,10 @@ def theme_page(region: str, s: str):
     R = REGIONS.get(region)
     if not R or not SLUG.match(s or "") or len(s) > 80:
         return _missing()
+    key = f"page:{R}:{s}"
+    hit = _pages.get(key)
+    if hit is not None:
+        return HTMLResponse(hit[0], headers=hit[1])
     entry, canonical = find(R, s)
     if canonical:
         return RedirectResponse(path(R, canonical), status_code=301, headers={"Cache-Control": CACHE})
@@ -927,7 +945,9 @@ def theme_page(region: str, s: str):
     headers = {"Cache-Control": CACHE}
     if not v["indexable"]:
         headers["X-Robots-Tag"] = "noindex, follow"
-    return HTMLResponse(render(v), headers=headers)
+    body = render(v)
+    _pages.set(key, (body, headers), PAGE_KEEP)
+    return HTMLResponse(body, headers=headers)
 
 
 __all__ = ["router", "slug", "path", "entries", "find", "view", "render", "sitemap_rows", "indexable", "checked"]

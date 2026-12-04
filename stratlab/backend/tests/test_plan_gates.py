@@ -57,10 +57,10 @@ def test_features_per_plan_once_payments_are_live(paid):
              "formula_alerts",   # (changed on purpose, rel106 merging lane-feat108: a saved formula screen's daily messages are Basic)
              "tax_export",             # (updated on purpose, FREE-TIER: the tax report's downloads are Basic's)
              "theme_changes", "theme_workbook",      # (updated on purpose, f4: a theme's full change log and its workbook are Basic)
-             "xray",        # (changed on purpose, feat110: the Portfolio X-ray tab on My Holdings is Basic)
+             "xray_lookthrough",        # (changed on purpose, xray120: the Portfolio X-ray's look-through is Basic; its overlap and drawdown history are Pro)
              "supply"}            # (updated on purpose: lane b2's customer and supplier links)
     assert {f for f, on in plan_info("basic")["features"].items() if on} == basic
-    assert all(plan_info("pro")["features"].values()) and set(FEATURES) == basic | {"fno", "options_signal", "fast_entries", "export", "tax_tools", "itr_export", "us_tax", "options_whatif", "strike_rules", "options_backtest", "signal_webhooks", "assistant", "doc_search_all", "supply_pro"}
+    assert all(plan_info("pro")["features"].values()) and set(FEATURES) == basic | {"fno", "options_signal", "fast_entries", "export", "tax_tools", "itr_export", "us_tax", "options_whatif", "strike_rules", "options_backtest", "signal_webhooks", "assistant", "doc_search_all", "supply_pro", "xray_pro"}   # (changed on purpose, xray120: xray_pro is Pro)
     assert {f: FEATURE_PLAN[f] for f in ("indicators", "alerts", "scans", "fno", "export")} == {
         "indicators": "basic", "alerts": "basic", "scans": "basic", "fno": "pro", "export": "pro"}
     assert group_size("free") == 5 and group_size("basic") == 25          # (updated on purpose, FREE-TIER)

@@ -187,7 +187,7 @@ test("a signed-in visitor of a shared library page sees 'Open StratLab', not a s
   const lib = read("src/pages/PublicLibrary.tsx");
   // (PUB-1: the header's button is the small one, like the landing page's, the card's the full-size one)
   // (updated on purpose, R61 owner 17 Nov: with email sign-in on, the small header button is "Sign in" to the page with both ways in)
-  assert.match(lib, /signedInHere\(\) \? <OpenApp className=\{small \? "btn sm" : "btn"\} \/>\n\s*: small && emailSignInOn\(\) \? <button type="button" className="btn sm" onClick=\{\(\) => void startSignIn\("\/library"\)\}>Sign in<\/button>\n\s*: <><button type="button" className=\{small \? "btn sm" : "btn"\} onClick=\{\(\) => void signIn\("\/library"\)\}/);
+  assert.match(lib, /signedInHere\(\) \? <OpenApp className=\{small \? "btn outline sm" : "btn"\} \/>\n\s*: small && emailSignInOn\(\) \? <button type="button" className="btn outline sm" onClick=\{\(\) => void startSignIn\("\/library"\)\}>Sign in<\/button>\n\s*: <><button type="button" className=\{small \? "btn outline sm" : "btn"\} onClick=\{\(\) => void signIn\("\/library"\)\}/);
   assert.equal([...lib.matchAll(/<GoogleCopy label="Continue with Google" small \/>/g)].length, 2);
   assert.equal([...lib.matchAll(/<GoogleCopy/g)].length, 3);                                   // the two headers and the "Test it yourself" card all go through it
 });

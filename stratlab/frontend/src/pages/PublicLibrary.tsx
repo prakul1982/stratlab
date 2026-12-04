@@ -58,10 +58,11 @@ const figure = (n: number | null, t?: "up" | "down") => (n == null ? "–" : <sp
 /** Signed in already (a saved sign-in in this browser): "Open StratLab" instead of a sign-in that is not needed. */
 /** R61: with email sign-in on, the header's button is "Sign in" to the sign-in page with both ways in, and the wide one has "or sign in
  * with email" beside it. */
+// ux124 (R-010): the header's small button is the outline one every other public page has, not a solid black one on the library pages only
 const GoogleCopy = ({ label = "Continue with Google to copy and re-test", small = false }: { label?: string; small?: boolean }) => (
-  signedInHere() ? <OpenApp className={small ? "btn sm" : "btn"} />
-    : small && emailSignInOn() ? <button type="button" className="btn sm" onClick={() => void startSignIn("/library")}>Sign in</button>
-    : <><button type="button" className={small ? "btn sm" : "btn"} onClick={() => void signIn("/library")}
+  signedInHere() ? <OpenApp className={small ? "btn outline sm" : "btn"} />
+    : small && emailSignInOn() ? <button type="button" className="btn outline sm" onClick={() => void startSignIn("/library")}>Sign in</button>
+    : <><button type="button" className={small ? "btn outline sm" : "btn"} onClick={() => void signIn("/library")}
     {...(small ? { "aria-label": label } : {})}>{small ? <><span className="pub-long">{label}</span><span className="pub-short" aria-hidden="true">Sign in</span></> : label}</button>
     {!small && <EmailWay next="/library" />}</>
 );
@@ -94,7 +95,8 @@ export function PublicLibrary() {
   return (
     <PublicFrame className="lib" action={<GoogleCopy label="Continue with Google" small />}>
       <PageHeader eyebrow="Strategy library" title="StratLab's own strategies"
-        lede="Well-known rule sets that StratLab ran through its own backtest and four checks, each shown with the verdict it earned, the ones that failed as plainly as the ones that held up. Open one to read its rules." />
+        lede={phone ? "Rule sets run through four checks, the failures shown as plainly as the passes."   // ux124 (R-011): two lines on a phone, so the results start on the first screen
+          : "Well-known rule sets that StratLab ran through its own backtest and four checks, each shown with the verdict it earned, the ones that failed as plainly as the ones that held up. Open one to read its rules."} />
       <Card label="Find a strategy">
         <div className="k-toolbar">
           <label className="k-search"><Search size={18} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search: RSI, breakout, NIFTY" aria-label="Search the library" /></label>
@@ -159,7 +161,7 @@ export function PublicLibraryEntry({ id }: { id: string }) {
   }, [e, id]);
   const sh = e ? shownStats(e) : null;
   return (
-    <PublicFrame action={<GoogleCopy label="Continue with Google" small />}>
+    <PublicFrame className="lib" action={<GoogleCopy label="Continue with Google" small />}>
       {!e && !gone && !failed && <><h1 className="sr-only">Opening the strategy</h1><Card><Skeleton label="Opening the strategy" /></Card></>}
       {/* the page's one heading, also when the strategy is gone (R7O-010, axe page-has-heading-one) */}
       {failed && <><h1 className="k-h1">StratLab couldn't load this page</h1><ErrorState title="The strategy couldn't be opened" action={{ label: "Retry", onClick: () => setAgain((x) => x + 1) }}>Check your connection and try again.</ErrorState></>}

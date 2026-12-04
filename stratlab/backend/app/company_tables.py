@@ -43,7 +43,7 @@ EXPORT = "export"                # Pro's export: the statements as a workbook or
 PEERS_MAX = 10                   # peers in the full table
 PEERS_FREE = 3                   # peers a Free account or a visitor sees, beside the company's own row
 PEERS_WIDEN = 5                  # an industry with fewer peers than this is widened to the company's sector (ai117, 024: was 3; RELIANCE had 2 peers)
-PEER_BANDS = (20, 60, None)   # the market-value band tried first, then wider while a company has fewer than PEERS_WIDEN peers, then none
+PEER_BANDS = (20, 60, 200)      # acc123 (LIVE21 N-07): the market-value band tried first, then wider only while a company has fewer than PEERS_WIDEN peers; never unbounded (RELIANCE had five peers under Rs 600 cr)
 PEER_BAND = 20                   # a peer's market value is within a twentieth of the company's own and twenty times it (rel1, CX1)
 YEARS_MAX = 12                   # years of statements kept on the page (as many as stored, up to this)
 YEARS_FREE = 3                   # the latest years of profit and loss a Free account sees
@@ -233,7 +233,7 @@ def median_row(rows: list[dict]) -> dict:
     return out
 
 
-BASIS_WORDS = {"industry_wide": "same industry, market value within 60 times of its own (the companies of a like size are too few), nearest first",
+BASIS_WORDS = {"industry_wide": "same industry, market value within 200 times of its own (the companies of a like size are too few), nearest first",
                "industry_any": "same industry, any market value (the companies of a like size are too few), nearest first",
                "sector_wide": "same sector, market value within 60 times of its own (its industry and the companies of a like size are too few), nearest first",
                "sector_any": "same sector, any market value (its industry and the companies of a like size are too few), nearest first",

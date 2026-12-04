@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
@@ -11,6 +11,9 @@ import {
   Card, CardHead, CheckField, ConfirmDialog, DataTable, Disclosure, EmptyState, ErrorState, Field, FieldGroup, Notice, PlanNote, Select, Skeleton,
   type Column,
 } from "../components/kit";
+
+// feat118: "Backtest this screen" is its own chunk, fetched when the button is pressed
+const ScreenBacktest = lazy(() => import("./ScreenBacktest"));
 
 /* feat108: a screen written as a formula ("ROCE > 20 AND Close > SMA(200)") over the stored fundamentals and the price indicators worked out
  * after each close; plain words turned into a formula by the AI builder; ready-made scans named for their rules; saved formula screens with a
@@ -58,6 +61,7 @@ export function FormulaScreen({ region, toolbar }: { region: Region; toolbar: Re
   const [daily, setDaily] = useState(false);
   const [saving, setSaving] = useState(false);
   const [dropping, setDropping] = useState<Saved | null>(null);
+  const [backtest, setBacktest] = useState(false);
   const seq = useRef(0);
 
   useEffect(() => {
@@ -68,7 +72,12 @@ export function FormulaScreen({ region, toolbar }: { region: Region; toolbar: Re
     const n = ++seq.current;
     setBusy(true); setProblem(null);
     api<Result>("/research/formula/run", { method: "POST", body: { region, formula: text } })
-      .then((r) => { if (n !== seq.current) return; setOut(r); setFormula(r.formula); })
+      .then((r) => {
+        if (n !== seq.current) return;
+        // the box takes the tidied formula only while it still holds what was run: typing while the starting answer loads is kept
+        // (rel108 CI: the starting answer arrived after a typed formula and put the starting one back in the box)
+        setOut(r); setFormula((cur) => (cur === text ? r.formula : cur));
+      })
       .catch((e) => { if (n === seq.current) { setProblem((e as Error).message); setOut(null); } })
       .finally(() => { if (n === seq.current) setBusy(false); });
   };
@@ -198,6 +207,24 @@ export function FormulaScreen({ region, toolbar }: { region: Region; toolbar: Re
         {out && out.total > out.rows.length && <p className="k-note">The first {out.rows.length} by market value; {out.total.toLocaleString("en-IN")} match in all. Add a condition to narrow it.</p>}
         {out && out.rows.length > 0 && !csvOn && <p className="k-small k-muted" data-testid="formula-csv-lock">The results as a CSV are on the {saved?.alerts_plan ?? "Basic"} plan.</p>}
       </Card>
+
+      {out && (
+        <Card label="Backtest this screen">
+          <CardHead title="Backtest this screen" info="Runs this formula through past years as a rebalanced equal-weight basket, after Indian costs, with a tax estimate and the skill-or-luck checks. Past results of a rule; not a recommendation." infoLabel="About backtesting a screen" />
+          {!backtest && (
+            <div className="k-row">
+              <button type="button" className="btn" data-testid="screen-bt-open" onClick={() => setBacktest(true)}>Backtest this screen</button>
+              <span className="k-note">Monthly or quarterly, equal weight, from what was known on each day. Past results of a rule, after costs; not a recommendation.</span>
+            </div>
+          )}
+          {backtest && (
+            <Suspense fallback={<Skeleton label="Opening the backtest" lines={4} />}>
+              <ScreenBacktest key={`${out.region}|${out.formula}`} region={out.region} formula={out.formula} fields={out.fields}
+                labels={Object.fromEntries(out.columns.map((c) => [c.id, c.label]))} name={open?.name} />
+            </Suspense>
+          )}
+        </Card>
+      )}
 
       <Card className="screens-save">
         <CardHead title={open ? `Formula screen: ${open.name}` : "Save this formula"} info="A saved formula screen keeps the formula. On Basic and Pro it can send you a message after each close naming the companies that newly match it. Your plan sets how many you keep." />

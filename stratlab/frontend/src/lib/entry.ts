@@ -66,6 +66,17 @@ export function hasSavedSession(supabaseUrl: string | undefined, storage: Pick<S
  * the ad landing (/start) without the ad being edited; the address keeps them, so analytics still sees where it came from. */
 export const isAdVisit = (search: string) => /[?&](fbclid=|utm_source=(facebook|fb|ig|instagram|meta)\b)/i.test(search);
 
+/** Release 107: a visit that came from a paid ad or a campaign link: any utm_source, Meta's click id, or ?from=ad. On "/" and "/new" it goes to the
+ * no-sign-in try-out (the ad promised "Free, no sign-up"). Wider than isAdVisit, which picks the one-screen ad landing for Meta's own visits. */
+export const wantsTryOut = (search: string) => /[?&](fbclid=|utm_source=[^&]|from=ad(&|$))/i.test(search);
+
+/** Where a try-out visit came from, as one word for analytics: the utm_source, "fbclid", "ad" (?from=ad) or "direct". */
+export function tryChannel(search: string): string {
+  const q = new URLSearchParams(search);
+  const s = (q.get("utm_source") ?? "").trim().toLowerCase();
+  return /^[a-z][a-z0-9_-]{0,23}$/.test(s) ? s : q.has("fbclid") ? "fbclid" : q.get("from") === "ad" ? "ad" : "direct";
+}
+
 /** The pages anyone sees the same way, signed in or not: the policies and a shared verdict or library entry. */
 export const PUBLIC_FOR_ALL = [/^\/(about|terms|privacy|refunds|contact)\/?$/, /^\/verdict\/[^/]+\/?$/, /^\/library\/[^/]+\/?$/];
 export const isPublicForAll = (path: string) => PUBLIC_FOR_ALL.some((re) => re.test(path.split(/[?#]/)[0]));

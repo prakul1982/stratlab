@@ -13,6 +13,10 @@ Never a score and never advice.
 4. Overlap of each pair of equity funds, where both have a stored disclosure.
 5. The deepest fall of what is held today's value over the last 3 years, with its dates.
 
+Plan levels (lane xray120): Free has the XIRR and the concentration of what is held directly (top 5 and 10, largest stock,
+sector and size mix, funds as single lines); Basic adds the look-through (a fund's stocks added to yours, per fund said when its
+holdings aren't stored); Pro adds the fund-pair overlap and the drawdown history (the deepest falls, each with its dates).
+
 Pure functions first (tested with hand-worked numbers), then `build`, which reads the user's stored data."""
 from __future__ import annotations
 
@@ -220,8 +224,34 @@ def deepest_fall(parts: list[tuple[float, list[tuple[str, float]]]], since: str,
             best = (dd, peak_i, i)
     dd, pi, ti = best
     rec = next((days[k] for k in range(ti, len(days)) if values[k] >= values[pi]), None)
-    return {"fall_pct": r(dd * 100, 1), "peak": days[pi], "trough": days[ti], "peak_value": r(values[pi]), "trough_value": r(values[ti]),
+    return {"episodes": drawdown_episodes(days, values), "fall_pct": r(dd * 100, 1), "peak": days[pi], "trough": days[ti], "peak_value": r(values[pi]), "trough_value": r(values[ti]),
             "recovered": rec, "from": days[0], "to": days[-1], "days": len(days)}
+
+
+EPISODES = 5                     # the Pro drawdown history: this many of the deepest falls
+EPISODE_MIN = 5.0                # a fall of under this many percent isn't an episode
+
+
+def drawdown_episodes(days: list[str], values: list[float], top: int = EPISODES, min_pct: float = EPISODE_MIN) -> list[dict]:
+    """Each peak-to-recovery fall of a value series, the deepest `top` of at least `min_pct` percent: the peak, the low, the
+    day it was back above the peak (None while it isn't) and how deep it went."""
+    out, peak_i, low_i = [], 0, 0
+
+    def close(end_i, rec):
+        pv, lv = values[peak_i], values[low_i]
+        if pv and lv < pv and (pv - lv) / pv * 100 >= min_pct:
+            out.append({"fall_pct": r((lv - pv) / pv * 100, 1), "peak": days[peak_i], "trough": days[low_i], "recovered": rec,
+                        "peak_value": r(pv), "trough_value": r(lv)})
+    for i, v in enumerate(values):
+        if v >= values[peak_i]:
+            if low_i > peak_i:
+                close(i, days[i])
+            peak_i = low_i = i
+        elif v < values[low_i] or low_i == peak_i:
+            low_i = i
+    if low_i > peak_i:
+        close(len(values) - 1, None)
+    return sorted(out, key=lambda e: e["fall_pct"])[:top]
 
 
 # ---------- the user's cash flows ----------
@@ -316,12 +346,13 @@ def range_for(first_day: str, now: str) -> str:
     return "3y" if days <= 1100 else "5y" if days <= 1830 else "max"
 
 
-def build(plan_full: bool, view: dict, items: list[dict], mf_data: dict, trades: list[dict], dividends: list[dict], chart, lists: dict[str, set[str]],
+def build(level, view: dict, items: list[dict], mf_data: dict, trades: list[dict], dividends: list[dict], chart, lists: dict[str, set[str]],
           disclosures: dict[str, dict] | None = None, now: str | None = None, pool_map=None) -> dict:
     """The whole tab. `view`: the holdings page's own view (rows with value in their currency, `usd_inr`); `items`: the stored holdings (their `since` days); `mf_data`: the user's
     stored fund statement (money_mf.load); `trades` and `dividends`: the stored tradebooks' rows and dividends; `chart(region, symbol,
-    range)`: candles; `lists`: {"Large": {...}, "Mid": {...}, "Small": {...}} index members; `plan_full`: whether the plan
-    has everything below the XIRR. Everything is facts about stored data; what is missing is said."""
+    range)`: candles; `lists`: {"Large": {...}, "Mid": {...}, "Small": {...}} index members; `level`: "free", "basic" or "pro" (what the plan
+    holds: XIRR and direct concentration; plus look-through; plus overlap and the drawdown history). Everything is facts about stored data; what is missing is said."""
+    level = "pro" if level is True else "free" if level is False else level
     now = now or today()
     disclosures = disclosures or {}
     rows = view.get("rows") or []
@@ -379,20 +410,25 @@ def build(plan_full: bool, view: dict, items: list[dict], mf_data: dict, trades:
         x_us = xirr_block(us["flows"], us_terms, {"sp500": get("US", "^GSPC", range_for(min(d for d, _ in us["flows"]), now))}, INDICES["US"], US_LABEL)
         x_us["note"] = ("US holdings keep no purchase dates, so each is counted as bought on the day you saved it, at your average price, "
                         "in dollars.")
-    out = {"as_of": now, "full": plan_full, "method": METHOD, "usd_inr": rate,
+    out = {"as_of": now, "level": level, "full": level != "free", "method": METHOD, "usd_inr": rate,
            "xirr": {"india": x_in, "us": x_us, "empty": x_in is None and x_us is None}}
-    if not plan_full:
-        return out
-    # 2 and 3: the lines
+    # 2 and 3: the lines (Free: what is held directly, funds as single lines; Basic and up: funds looked through)
     cur = lambda r_: 1.0 if r_["market"] == "IN" else rate      # noqa: E731
     stocks = [{"key": r_["symbol"].upper(), "name": r_["name"] or r_["symbol"], "value": (r_["value"] if r_["value"] is not None else r_["invested"] or 0) * cur(r_)}
               for r_ in rows if cur(r_) is not None and (r_["value"] or r_["invested"])]
     left_us = [r_["symbol"] for r_ in rows if r_["market"] == "US" and rate is None]
-    lines, counts = look_through(stocks, funds, disclosures)
+    through = level != "free"
+    lines, counts = look_through(stocks, funds, disclosures if through else {})
     conc = concentration(lines)
     conc.update(counts)
-    conc["note"] = ("Funds are shown as single lines: StratLab doesn't store a fund's monthly portfolio disclosure yet, so the stocks inside "
-                    "them aren't added to yours." if funds and counts["funds_single"] else None)
+    conc["look_through"] = through
+    conc["largest"] = next(({"name": h["name"], "pct": h["pct"], "value": h["value"]} for h in conc["holdings"] if h["kind"] == "stock"), None)
+    conc["funds"] = [{"name": f["name"], "value": r(f["value"]), "equity": f["equity"],
+                      "stored": bool(through and f["equity"] and (disclosures.get(f.get("isin") or "") or {}).get("holdings")),
+                      "as_of": (disclosures.get(f.get("isin") or "") or {}).get("as_of") if through else None} for f in funds]
+    conc["note"] = (("Funds are shown as single lines: StratLab doesn't store a fund's monthly portfolio disclosure yet, so the stocks inside "
+                     "them aren't added to yours." if funds and counts["funds_single"] else None) if through else
+                    ("Funds are single lines here; adding the stocks inside your funds to yours is on the Basic plan." if funds else None))
     conc["us_left_out"] = left_us
     out["concentration"] = conc
     # mix
@@ -406,6 +442,8 @@ def build(plan_full: bool, view: dict, items: list[dict], mf_data: dict, trades:
                   "(the last index lists StratLab stored; SEBI's own list of the top 100, next 150 and the rest by market value is not stored). "
                   "Indian stocks only.", "funds": fund_mix,
                   "funds_basis": "Each fund's SEBI category from the AMFI scheme list."}
+    if level != "pro":
+        return out
     out["overlap"] = {"pairs": overlaps(funds, disclosures), "funds": len([f for f in funds if f["equity"]]),
                       "note": "Overlap needs each fund's monthly portfolio disclosure, which StratLab doesn't store yet." if not disclosures else None}
     # 5. the deepest fall

@@ -351,6 +351,21 @@ class ScreenSaveReq(BaseModel):
     notify: bool = False
 
 
+class ScreenBacktestReq(BaseModel):
+    """feat118: a screen (a formula) to backtest as a rebalanced equal-weight basket; screen_backtest.clean reads the rest."""
+    region: Literal["IN", "US"] = "IN"
+    formula: str = Field(..., min_length=1, max_length=2000)
+    every: Literal["month", "quarter"] = "month"
+    cap: int = Field(30, ge=1, le=50)
+    years: Optional[int] = Field(None, ge=1, le=20)
+    rank_by: Optional[str] = Field(None, max_length=30)
+    rank_desc: bool = True
+    capital: Optional[float] = Field(None, ge=0, le=1e10)
+    brokerage: Optional[float] = Field(None, ge=0, le=1e6)
+    slip: Optional[float] = Field(None, ge=0, le=10)
+    name: Optional[str] = Field(None, max_length=60)
+
+
 class FormulaRunReq(BaseModel):
     """feat108: a formula screen to run; formula_screen.parse reads the formula itself."""
     region: Literal["IN", "US"] = "IN"

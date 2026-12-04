@@ -247,7 +247,7 @@ test("landing: the intro under the hero shows the three spaces and three steps, 
   await expect(intro.locator(".lp-tool")).toHaveCount(0);
   // right under the hero: the section starts within a screen and a half, and comes before every other section
   const top = (await intro.boundingBox())!.y;
-  expect(top, "the intro is close under the hero").toBeLessThan(info.project.name === "phone" ? 1700 : 1300);
+  expect(top, "the intro is close under the hero").toBeLessThan(info.project.name === "phone" ? 1700 : 1330);          // (changed on purpose, rel108 merging lane-first121 and lane-ux124: the hero's new first line and the sample card's example note make the hero 10px taller: 1300 to 1330)
   expect(top).toBeLessThan((await page.locator("section#trade").boundingBox())!.y);
   // three columns side by side on a desktop, stacked on a phone, and never a sideways scroll
   const xs = await page.locator(".lp-space").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().left)));
@@ -365,6 +365,7 @@ test("landing: 'ten markets', 'facts, not tips' and 'never real orders' are neve
   const hero = (await page.locator(".lp-hero").innerText()).toLowerCase();
   expect(hero).not.toMatch(/ten markets|never tips|facts|real orders|paper trading only/);
   // (updated on purpose, NAV3, CX-1: the hero's line is the one promise, not "one place for trading ideas, company research and your own money")
-  expect(hero).toContain("write it in plain words. stratlab tests it on years of real prices after every charge");
+  // (changed on purpose, Release 107: one plain line saying what StratLab is, then the try-out button)
+  expect(hero).toContain("stratlab tests a trading idea on years of real prices after every charge");
   expect(errors).toEqual([]);
 });

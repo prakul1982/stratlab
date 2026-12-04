@@ -103,7 +103,7 @@ def test_two_holder_classes_that_offset_are_named_as_a_class_move():
     ("P/B 6.31 is high relative to peers.", False),
     ("The P/E of 39.02 is higher than its multi-year average of roughly 30.", False),
     ("Valuation looks elevated relative to peers and well above historical levels.", False),
-    ("The price is 3.2% below its 50-day average.", True),
+    ("The price is 3.2% below its 50-day average.", False),      # acc123: a price-dependent figure moves with each close and is the page's table's, not frozen in the text
     ("The P/E is 14.6 and the dividend yield is 5.35%.", True),
 ])
 def test_a_comparison_needs_a_figure_on_the_page(sentence, kept):

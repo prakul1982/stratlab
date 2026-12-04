@@ -26,6 +26,9 @@
 	# LIVE8A-013: /sitemap answered 404 (the sitemap is /sitemap.xml), and /index.html was a second copy of the home page
 	redir /sitemap /sitemap.xml 301
 	redir /index.html / 301
+	# ux124 (live21 R-009): a shared "try" or "demo" address lands on the no-sign-in try-out and the library, not a 404
+	redir /try /#try 302
+	redir /demo /library 302
 
 	header -Server
 	# like Vercel: a header the API sets on its own pages (their own, stricter policy) is kept; these fill what it leaves out

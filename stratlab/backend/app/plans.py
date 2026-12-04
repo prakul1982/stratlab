@@ -14,6 +14,9 @@ PLANS = {
         "holdings": 30,               # stocks in My Holdings
         "stock_alerts": 3,            # active price and indicator alerts on stocks
         "screens": 1,                 # saved stock screens (running a screen has no limit on any plan)
+        "screen_backtests_per_day": 1,    # feat118: backtests of a screen a day (monthly rebalancing only, the last 5 years)
+        "screen_backtest_years": 5,       # feat118: how far back a screen backtest goes (None: the longest history kept)
+        "screen_backtest_quarterly": False,   # feat118: quarterly rebalancing (Free rebalances monthly)
         "formula_screens": 1,         # feat108: saved formula screens (running a formula has no limit; the daily messages are Basic's formula_alerts)
         "deepdives_per_month": 1,     # companies opened in the deep dive (each counted once a month)
         # price102 (owner, 28 Nov: "all ok to do", GTM P2): one THEME deck a month, PDF only, every page marked "Made with StratLab ·
@@ -44,6 +47,9 @@ PLANS = {
         "holdings": 100,
         "stock_alerts": 25,
         "screens": 10,
+        "screen_backtests_per_day": 10,
+        "screen_backtest_years": 10,
+        "screen_backtest_quarterly": True,
         "formula_screens": 10,
         "deepdives_per_month": 15,
         "decks_per_month": 5,
@@ -66,7 +72,7 @@ PLANS = {
                      "event_reminders",
                      "biz_updates", "holders",
                      "stock_futures", "mtf",
-                     "mf_behaviour", "sip_luck", "rates_slab", "loan_check", "xray",
+                     "mf_behaviour", "sip_luck", "rates_slab", "loan_check", "xray_lookthrough",
                      "ipo_summary", "ipo_alerts", "movers",
                      "earnings_calls", "group_figures",
                      "doc_search",
@@ -87,6 +93,9 @@ PLANS = {
         "holdings": 300,
         "stock_alerts": 100,
         "screens": 25,
+        "screen_backtests_per_day": None,   # unlimited (a bounded job each: one at a time a person)
+        "screen_backtest_years": None,      # the longest history kept (about ten years in India)
+        "screen_backtest_quarterly": True,
         "formula_screens": None,      # unlimited (formula_screen.MAX_SAVED_ANY keeps one person's row small)
         "deepdives_per_month": None,  # unlimited (and no daily cap on fresh AI reads: ai_reads_per_day)
         "decks_per_month": None,
@@ -111,7 +120,7 @@ PLANS = {
                      "biz_updates", "holders",
                      "assistant",
                      "stock_futures", "mtf",
-                     "mf_behaviour", "sip_luck", "rates_slab", "loan_check", "xray",
+                     "mf_behaviour", "sip_luck", "rates_slab", "loan_check", "xray_lookthrough", "xray_pro",
                      "ipo_summary", "ipo_alerts", "movers",
                      "earnings_calls", "group_figures",
                      "doc_search", "doc_search_all",
@@ -158,7 +167,7 @@ FEATURES = ("indicators", "fno", "group_live", "options", "options_signal", "fas
             "biz_updates", "holders",
             "assistant",
             "stock_futures", "mtf",
-            "mf_behaviour", "sip_luck", "rates_slab", "loan_check", "xray",
+            "mf_behaviour", "sip_luck", "rates_slab", "loan_check", "xray_lookthrough", "xray_pro",
             "ipo_summary", "ipo_alerts", "movers",
             "earnings_calls", "group_figures",
             "doc_search", "doc_search_all",
@@ -170,6 +179,8 @@ FEATURES = ("indicators", "fno", "group_live", "options", "options_signal", "fas
             "formula_alerts")
 # formula_alerts (feat108): a saved formula screen's daily message after the close with the companies that newly match it, and a formula
 # screen's results as a CSV (writing and running a formula, the ready-made scans and saving formula_screens of them are for everyone)
+# xray_lookthrough: the Portfolio X-ray's look-through (the stocks inside your funds added to yours; the XIRR against the index and the
+# concentration of what you hold directly are for everyone); xray_pro: the fund-pair overlap and the drawdown history (xray.py)
 # doc_search: search inside filings and call transcripts with every hit and every filter (sector, a stored theme's companies, kind
 # of document, dates), over the last year (Free: the first DOC_SEARCH["free"]["hits"] hits of a search, filtered by company only;
 # visitors: nothing, it needs sign-in); doc_search_all: every year stored (a company's documents across all its years, from its

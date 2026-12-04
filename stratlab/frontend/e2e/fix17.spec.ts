@@ -41,7 +41,7 @@ test("the landing's start-up frame is the hero as the app draws it: same heading
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(300);
   await expect(page.locator("[data-boot] .lp-lede")).toBeVisible();
-  await expect(page.locator("[data-boot] .row a")).toHaveCount(3);
+  await expect(page.locator("[data-boot] .row a")).toHaveCount(4);      // (changed on purpose, Release 107: the try-out button joins Google, email and the proof)
   await expect(page.locator("header.lp-nav .logo-word")).toHaveText("StratLab");
   const before = await boxes(page, "#root");
   const cls0 = await page.evaluate(() => (window as unknown as { __cls: number }).__cls);

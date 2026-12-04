@@ -53,7 +53,9 @@ export function exampleEyebrow(e: ExampleEntry, title: string): string | null {
 export function heroExample<T extends ExampleEntry & { stats?: { ret?: number | null; unseen?: number | null } | null }>(entries: T[]): T | null {
   const ok = entries.filter((e) => e.ran !== false && passedAll(e) && (e.stats?.ret ?? 0) > 0 && (e.stats?.unseen ?? 0) >= 1);
   // LIVE20B-001 (auto105): one that also matched or beat buy and hold comes first, when the library has one (by rule, never by name)
-  return [...ok].sort((a, b) => Number(!matchedHold(a)) - Number(!matchedHold(b)) || rank(a.market) - rank(b.market)
+  // ux124 (R-001, live21: the hero's proof trailed buy and hold by 98 points): none matched it, the one that trailed least comes first
+  const gap = (e: ExampleEntry) => (matchedHold(e) ? 0 : e.vs_hold?.gap ?? -Infinity);
+  return [...ok].sort((a, b) => Number(!matchedHold(a)) - Number(!matchedHold(b)) || gap(b) - gap(a) || rank(a.market) - rank(b.market)
     || (b.stats?.unseen ?? 0) - (a.stats?.unseen ?? 0))[0] ?? null;
 }
 

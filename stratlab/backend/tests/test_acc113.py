@@ -189,3 +189,12 @@ def test_a_company_worth_100_billion_or_more_may_trade_above_30_times_book():
     assert stock_pages.cap_problem(_page(market_cap=2_700_000.0, pb=36.7)) is None
     assert stock_pages.cap_problem(_page(market_cap=2_700_000.0, pb=36.7, bank=True)) == "price to book out of range"
     assert stock_pages.cap_problem(_page(market_cap=50_000.0, pb=36.7)) == "price to book out of range"
+
+
+def test_a_gain_driven_or_negative_book_p_e_is_flagged_acc123():      # LIVE21 N-05 (Vodafone Idea)
+    yr = {"year": "Mar 2026", "sales": 1000.0, "profit": 600.0, "other_income": 700.0, "pbt": 650.0}
+    f = _page(pe=3.5, market_cap=2100.0, years=[yr])
+    assert "gain-driven" in stock_pages.pe_problem(f) and stock_pages.shown_pe(f) is None
+    assert stock_pages.pe_problem(_page(pe=3.5, market_cap=2100.0, years=[{**yr, "other_income": 100.0}])) is None
+    assert stock_pages.pe_problem(_page(book_value=-4.09, years=[{"year": "Mar 2026", "sales": 100.0, "profit": 5.0}])) == "negative book value"
+    assert stock_pages.shown_pe(_page(pb=-2.0)) is None

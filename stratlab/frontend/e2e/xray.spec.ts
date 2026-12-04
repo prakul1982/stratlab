@@ -38,9 +38,11 @@ test("X-ray: a Basic account with holdings sees every card", async ({ page }, in
   await expect(main.getByText("Top 5 holdings")).toBeVisible();
   await expect(main.getByText("Top 10 holdings")).toBeVisible();
   await expect(main.getByRole("heading", { name: "Mix" })).toBeVisible();
-  await expect(main.getByRole("heading", { name: "Fund overlap" })).toBeVisible();
-  await expect(main.getByRole("heading", { name: /Deepest fall/ })).toBeVisible();
-  await expect(main.locator(".plan-note"), "Basic is not locked out of any card").toHaveCount(0);
+  await expect(main.getByText("Largest stock")).toBeVisible();
+  // (changed on purpose, xray120: overlap and the drawdown history are Pro's; Basic sees a plan note in their place)
+  await expect(main.getByRole("heading", { name: "Fund overlap" })).toHaveCount(0);
+  await expect(main.getByRole("heading", { name: /Deepest fall/ })).toHaveCount(0);
+  await expect(main.locator(".plan-note").first()).toContainText(/overlap[^.]*on the Pro plan/);
   // the holdings saved today have no month of cash flows: said, not a made-up rate
   await expect(main).toContainText(/isn't worked out/);
   // the table sorts on its headers
@@ -55,25 +57,30 @@ test("X-ray: a Free account sees its XIRR card and the plan lock", async ({ page
   const errors = await signIn(page, who("free", info.project.name === "phone"));
   const main = await openXray(page);
   await expect(main.getByRole("heading", { name: "Your XIRR against the index" })).toBeVisible();
-  const lock = main.locator(".plan-note").first();
-  await expect(lock).toContainText(/Concentration[^.]*on the Basic plan/, { timeout: 30_000 });
-  await expect(main.getByRole("heading", { name: "Concentration" })).toHaveCount(0);
+  // (changed on purpose, xray120: Free keeps the concentration; the look-through is Basic's, overlap and drawdown history Pro's)
+  await expect(main.getByRole("heading", { name: "Concentration" })).toBeVisible({ timeout: 30_000 });
+  await expect(main.getByText("Largest stock")).toBeVisible();
+  await expect(main.locator(".plan-note").first()).toContainText(/inside your funds[^.]*on the Basic plan/);
+  await expect(main.getByRole("heading", { name: "Fund overlap" })).toHaveCount(0);
   await expect(main.getByRole("heading", { name: /Deepest fall/ })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
-test("X-ray: the server gives Free only the XIRR block, Basic the rest, and the owner's trades a real XIRR", async ({ page }) => {
+test("X-ray: the server gives Free the XIRR and concentration, Basic the look-through, Pro the overlap and drawdown history, and the owner's trades a real XIRR", async ({ page }) => {
   const get = async (token: string) => (await (await page.request.get(`${API}/holdings/xray`, { headers: { Authorization: `Bearer ${token}` } })).json());
   const free = await get("load-246");
-  expect(free.full).toBe(false);
-  expect(free.concentration).toBeUndefined();
+  expect(free.level).toBe("free");
+  expect(free.concentration.look_through).toBe(false);
+  expect(free.overlap).toBeUndefined();
   expect(free.fall).toBeUndefined();
   expect(free.xirr).toBeDefined();
   const basic = await get("load-289");
-  expect(basic.full).toBe(true);
+  expect(basic.level).toBe("basic");
+  expect(basic.concentration.look_through).toBe(true);
+  expect(basic.overlap).toBeUndefined();
   expect(basic.concentration.top5.n).toBeGreaterThan(0);
   expect(basic.concentration.note, "funds are single lines until fund disclosures are stored").toBeNull();   // no funds in this account
   const owner = await get("admin-token");
-  expect(owner.full).toBe(true);
+  expect(owner.level).toBe("pro");
   expect(owner.overlap.pairs).toBeDefined();
 });

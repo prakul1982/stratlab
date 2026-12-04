@@ -73,6 +73,13 @@ def _initial_fits(a: str, b: str) -> bool:
     return a == b or (len(a) == 1 and b.startswith(a)) or (len(b) == 1 and a.startswith(b))
 
 
+def tail_of(short: list[str], long: list[str]) -> bool:
+    """acc123 (LIVE21 N-08: "Mahendra Girdharilal" and "Mahendra Girdharilal Wadhwani", both holding Cyber Media): the shorter name is the longer one
+    without its surname tail: the same first word, every other word of the shorter the next words of the longer, in order, and the
+    longer's extra words only at the end."""
+    return len(short) >= 2 and len(long) > len(short) and short == long[:len(short)]
+
+
 def compatible(short: list[str], long: list[str]) -> bool:
     """Whether two names (word lists, `short` no longer than `long`) can be one person: the same first and last word, and every middle
     word of the shorter fits a middle word of the longer, in order."""
@@ -82,22 +89,29 @@ def compatible(short: list[str], long: list[str]) -> bool:
     return all(any(_initial_fits(w, x) for x in rest) for w in short[1:-1])
 
 
-def merge_names(keys: list[str]) -> list[list[str]]:
+def merge_names(keys: list[str], companies: dict | None = None) -> list[list[str]]:
     """Name keys (shareholders.norm) put together as people: each key joins the one group whose longest spelling it is compatible with,
-    longest keys first; a key that fits none starts a group, and one that fits two groups (two different people it could be) stays alone."""
+    longest keys first; a key that fits none starts a group, and one that fits two groups (two different people it could be) stays alone.
+    `companies` ({key: {symbols}}, acc123): a name that is another's without its surname tail (tail_of) also joins it when both are named in a
+    company alike (a unique longer name sharing the first words and a holding)."""
     groups: list[list[list[str]]] = []
     by_ends: dict[tuple[str, str], list[int]] = {}
+    by_first: dict[str, list[int]] = {}
     for key in sorted(set(keys), key=lambda k: (-len(k.split()), -len(k), k)):
         words = key.split()
         if len(words) < 2:
             groups.append([words])
             continue
         fits = [i for i in by_ends.get((words[0], words[-1]), []) if compatible(words, groups[i][0])]
+        if companies and not fits:
+            mine = companies.get(key) or set()
+            fits = [i for i in by_first.get(words[0], []) for g in [groups[i]] if tail_of(words, g[0]) and mine & set().union(*(companies.get(" ".join(w)) or set() for w in g))]
         if len(fits) == 1:
             groups[fits[0]].append(words)
             continue
         groups.append([words])
         by_ends.setdefault((words[0], words[-1]), []).append(len(groups) - 1)
+        by_first.setdefault(words[0], []).append(len(groups) - 1)
     return [[" ".join(w) for w in g] for g in groups]
 
 
@@ -146,7 +160,7 @@ def people() -> list[dict]:
             return hit[1]
     ind = _individuals()
     rows = []
-    for keys in merge_names(list(ind)):
+    for keys in merge_names(list(ind), {k: v["companies"] for k, v in ind.items()}):
         cos = set().union(*(ind[k]["companies"] for k in keys))
         if len(cos) < MIN_COMPANIES:
             continue
@@ -158,6 +172,11 @@ def people() -> list[dict]:
         longest = max(keys, key=lambda k: (len(k.split()), len(k)))
         rows.append({"name": name, "keys": sorted(keys), "companies": len(cos), "filed": max(ind[k]["filed"] for k in keys),
                      "_short": slug_of(" ".join([longest.split()[0], longest.split()[-1]])), "_long": slug_of(longest)})
+    rows.sort(key=lambda r: (-r["companies"], r["name"].lower()))
+    # acc123 (LIVE21 N-08: Rekha Jhunjhunwala 22 on the index, 24 on her page): the count is the page's own, the companies where the person's
+    # spellings hold a stake (shareholders.holdings: any group of holder, not only the public individuals the first pass reads)
+    for r in rows[:TOP * 2]:
+        r["companies"] = max(r["companies"], shareholders.holdings(r["keys"])["count"])
     rows.sort(key=lambda r: (-r["companies"], r["name"].lower()))
     rows = rows[:TOP]
     shorts: dict[str, int] = {}
