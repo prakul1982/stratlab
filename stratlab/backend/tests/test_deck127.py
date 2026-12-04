@@ -28,7 +28,7 @@ def test_size_says_what_the_us_listed_abroad_are_worth():
     cap = lambda x: f"${x / 1e12:.2f} tn"      # noqa: E731
     said = deck.abroad_words(size, cap)
     assert "2 US-listed companies based abroad (TSMC, ASML)" in said and "$2.35 tn more and outside it" in said
-    assert "TSMC $1.95 tn" in deck.size_note(size, cap) and deck.abroad_words({}, cap) == ""
+    assert deck.abroad_words({}, cap) == ""
 
 
 def test_margin_tile_leads_with_the_margin_together_when_the_median_is_far():
@@ -101,3 +101,16 @@ def test_a_diversified_company_with_a_small_theme_segment_is_adjacent_not_core()
     assert "adjacent participant" in td.adjacent_label(adj["BFG"]) and "small share" in td.adjacent_said(adj["BFG"])
     assert dive["population_rule"] == td.POPULATION == 4
     assert "BFG" not in [x["symbol"] for x in dive["sections"]["size"]["biggest"]]
+
+
+def test_the_size_page_and_cover_say_the_us_listed_abroad_beside_the_total():
+    from datetime import datetime, timezone
+    from tests.test_m2_text import updates_view, texts
+    v = updates_view()
+    size = v["sections"]["size"]
+    size["abroad_listed"] = {"n": 5, "total_cap": 2.9e6, "names": [{"symbol": "TSM", "name": "TSMC", "cap": 1.95e6}, {"symbol": "ASML", "name": "ASML", "cap": 0.5e6}]}
+    slides = deck.theme_plan(v, now=datetime(2026, 11, 7, tzinfo=timezone.utc))[0]
+    everything = texts(slides)
+    assert "US-listed, based abroad" in everything and "TSMC" in everything and "and 3 more" in everything
+    assert "5 US-listed companies based abroad (TSMC, ASML, …) are worth" in everything
+    assert slides[0].gate["passed"] == slides[0].gate["of"], slides[0].gate["dropped"]

@@ -3030,7 +3030,7 @@ def cover_margin(sec: dict, med, ebm) -> tuple:
     mg = sec.get("margins") or {}
     tog = next(((y, x) for y, x in reversed(list(zip(mg.get("years") or [], mg.get("ebitda") or []))) if x is not None), None)
     if tog and med is not None and (mg.get("n") or 0) >= MIN_BASE and abs(tog[1] - med) > TILE_GAP:
-        return ("EBITDA margin, together", ebm(tog[1]), f"Revenue-weighted, {tog[0]}; the middle company {ebm(med)}")
+        return ("EBITDA margin, together", ebm(tog[1]), f"Revenue-weighted; median {ebm(med)}")
     return ("Median EBITDA margin", ebm(med))
 
 
@@ -4799,7 +4799,7 @@ def findings_tiles(v: dict, cov: dict, ebm, cap, lender: bool = False) -> list[t
         note = f"{_n(nv, 'company', 'companies')} with figures and a market value"
         if size.get("top3_share") is not None and nv > 3:
             note += f"; the three largest are {_pc(size['top3_share'])} of it"
-        out.append(("The theme's market value", cap(size["total_cap"]), note + no_value_words(size) + abroad_words(size, cap) + "."))
+        out.append(("The theme's market value", cap(size["total_cap"]), note + no_value_words(size) + "."))
     key, label, f = ("roe", "Median ROE", _pc) if lender else ("ebitda", "Median EBITDA margin", ebm)
     m = meds.get(key) or {}
     # deck127 (LIVE22 A: the semiconductors tile led with "median EBITDA margin 12.3%", the middle company of many small ones, while NVIDIA and its
@@ -4936,6 +4936,9 @@ def _findings(slides: list, v: dict, cov: dict, ebm, cap, eyebrow: str, today: d
     sl_ = sector_lines(sec)
     if sl_:                       # R23: the sector's own filed figures
         cards.append({"title": "Sector operating figures", "lines": sl_[:2], "note": f"⟦{SECTOR_TITLE}⟧" if sector_paged(v) else ""})
+    far_ = abroad_words(sec.get("size") or {}, cap)
+    if far_:                      # deck127 (LIVE22 A N-02): what the total leaves out, said with its value in the findings
+        cards.append({"title": "Left out of the market value", "lines": [f"{far_[2:3].upper()}{far_[3:]}."]})
     kind_ = lead_kind(v)
     if kind_:                     # deck119 (LIVE20A-014): the type's lead measures in the headline lines
         cards.append({"title": "Lead measures", "lines": lead_lines(v, kind_)})
@@ -7932,7 +7935,7 @@ def theme_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
          f"{cov['share']}% of the market value of the {cov['valued']:,} valued" if cov.get("share") is not None else ""),
         # R29: the total is of the confirmed companies with figures and a market value, said so (the live R27 Semiconductors cover had "58 of
         # 112 with one" beside "the 105 with one")
-        ("Their market value", cap(size.get("total_cap")) if size.get("total_cap") is not None else "–", f"{_n(size.get('with_value', 0), 'company', 'companies')} with figures and a market value" + no_value_words(size) + abroad_words(size, cap)),
+        ("Their market value", cap(size.get("total_cap")) if size.get("total_cap") is not None else "–", f"{_n(size.get('with_value', 0), 'company', 'companies')} with figures and a market value" + no_value_words(size)),
         ("Median ROE", _med((sec.get("medians") or {}).get("roe"))) if lender else cover_margin(sec, med, ebm), ("Prices as of", asof_text, price_dates_note(v))])
     written = ""
     if v.get("generated_at"):
@@ -10141,7 +10144,7 @@ def once_marked(name: str, mark: str) -> str:
     return name if mark and mark.strip() in name else name + mark
 
 
-def size_note(size: dict, capf=None) -> str:
+def size_note(size: dict) -> str:
     """gl52: how a company that runs other businesses too is counted in the theme's market value."""
     parts = []
     if size.get("segment_counted"):
@@ -10150,11 +10153,6 @@ def size_note(size: dict, capf=None) -> str:
     if size.get("whole_listed"):
         parts.append(f"{_n(len(size['whole_listed']), 'company that runs', 'companies that run')} other businesses too with no such segment stored "
                      "are in no total or share, and are listed under the table with their market value")
-    ab = size.get("abroad_listed") or {}
-    if ab.get("n") and capf:          # deck127: the US-listed companies based abroad, in no total (a foreign issuer's figures), said with what they are worth
-        parts.append(f"{_n(ab['n'], 'US-listed company', 'US-listed companies')} based abroad ("
-                     + ", ".join(f"{x.get('name') or x.get('symbol')} {capf(x.get('cap'))}" for x in (ab.get("names") or [])) + ") "
-                     f"{'is' if ab['n'] == 1 else 'are'} in no total or share")
     return (" " + "; ".join(parts)[:1].upper() + "; ".join(parts)[1:] + ".") if parts else ""
 
 
@@ -10173,18 +10171,26 @@ def _numbers(slides: list, v: dict, sec: dict, cap, eb, left_out: list, name_of)
         if size.get("top3_share") is not None:          # the headline's share is a row of the table (R25)
             rows.append(["The three largest together", cap(sum(x.get("cap") or 0 for x in big[:3])), _pc(size["top3_share"])])
         rows.append([f"All {size.get('with_value', 0):,} companies with figures and a market value", cap(size.get("total_cap")), "100.0%"])
+        ab_ = size.get("abroad_listed") or {}
+        if ab_.get("n"):         # deck127 (LIVE22 A N-02): what the total leaves out, a row of the table the findings' sentence reproduces from
+            rows.append([f"Not in the total: {_n(ab_['n'], 'US-listed company', 'US-listed companies')} based abroad", cap(ab_.get("total_cap")), "–"])
         lw = 6.2
         wl = size.get("whole_listed") or []       # deck105: whole-company members with no theme segment stored, under the table, in no total
         wl_note = (f"Not in the total or shares (whole companies, no theme segment stored): "
                    + "; ".join(f"{name_of(x['symbol'], x['name'])} {cap(x.get('cap'))}" for x in wl[:6]) + (f"; and {len(wl) - 6} more" if len(wl) > 6 else "")) if wl else ""
-        wh_ = 0.5 if wl_note else 0
+        ab = size.get("abroad_listed") or {}
+        if ab.get("n"):          # deck127 (LIVE22 A N-02): US-listed companies based abroad, in no total (a foreign issuer's figures), said with their value
+            ab_note = (f"Also not in the total or shares (US-listed, based abroad, {cap(ab.get('total_cap'))} together): "
+                       + "; ".join(f"{x.get('name') or x.get('symbol')} {cap(x.get('cap'))}" for x in (ab.get("names") or [])) + (f"; and {ab['n'] - len(ab['names'])} more" if ab["n"] > len(ab["names"]) else ""))
+            wl_note = f"{wl_note} {ab_note}." if wl_note else f"{ab_note}."
+        wh_ = (0.85 if wl and ab.get("n") else 0.5) if wl_note else 0
         s.add("table", (M, TOP, lw, BOT - TOP - 0.3 - wh_), head=["Company", "Market value", "Share of the theme"], rows=rows, widths=[3.2, 1.5, 1.5], strong=list(range(len(big), len(rows))))
         if wl_note:
             s.add("text", (M, BOT - 0.3 - wh_ + 0.05, lw, wh_ - 0.05), paras=[wl_note], size=BODY_MIN, floor=BODY_MIN, color=MUTED)
         top = big[:10]
         s.add("hbars", (M + lw + 0.4, TOP, CW - lw - 0.4, BOT - TOP - 0.3), title="Share of the theme's market value", cats=[x["name"] for x in top],
               vals=[x.get("share") or 0 for x in top], fmt="pct")
-        s.add("text", (M, BOT - 0.25, CW, 0.25), paras=["Market value: price times shares in issue, as each company's page shows it." + size_note(size, cap)],
+        s.add("text", (M, BOT - 0.25, CW, 0.25), paras=["Market value: price times shares in issue, as each company's page shows it." + size_note(size)],
               size=BODY_MIN, floor=BODY_MIN, color=MUTED)
         slides.append(s)
 

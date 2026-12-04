@@ -198,7 +198,7 @@ def test_e82_the_sector_table_marks_each_ffo_with_its_basis_under_headers_that_n
     rows = _ffo_rows()
     fmt_amt = lambda x: f"${x:,.0f} m"            # noqa: E731
     assert deck._state_cell(rows[0], "ffo", None, fmt_amt) == "$745 m (reported)"
-    assert deck._state_cell(rows[0], "p_ffo", None, deck.sector_fmt("p_ffo")) == "12.90x (reported)"
+    assert deck._state_cell(rows[0], "p_ffo", None, deck.sector_fmt("p_ffo")) == "12.9x (reported)"   # (changed on purpose, deck127: P/FFO to one decimal everywhere)
     assert deck._state_cell(rows[3], "ffo_share", None, deck.sector_fmt("ffo_share")) == "41.8% (derived)"
     assert deck._state_cell({"sbc_share": 1.6}, "sbc_share", None, deck.sector_fmt("sbc_share")) == "1.6%"          # guard
 
@@ -213,7 +213,7 @@ def test_e82_the_themes_ffo_medians_are_of_one_basis_and_say_it():
     assert got["medians"]["sbc_share"]["median"] == 99.0                       # guard: another figure untouched
     fam = {"n": 5, "of": 5, "headline": ["p_ffo", "ffo_share"], "keys": ["p_ffo", "ffo_share"], **got}
     line = " ".join(deck.sector_lines({"sector": {"families": {"us": fam}}}, waiting=False))
-    assert "P/FFO on reported FFO 15.00x (3 of 5)" in line and "FFO / revenue on reported FFO" in line
+    assert "P/FFO on reported FFO 15.0x (3 of 5)" in line and "FFO / revenue on reported FFO" in line   # (changed on purpose, deck127: P/FFO to one decimal everywhere)
     assert "FFO medians of reported FFO only, 2 on derived FFO apart" in line and "derived FFO / revenue" not in line
 
 
