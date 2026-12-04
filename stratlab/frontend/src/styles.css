@@ -735,6 +735,8 @@ td.num, .num { font-family: var(--sans); }
 @media (max-width: 640px) { .lp-teaser { display: block; margin: 0; } .lp-eyebrow-hero { display: none; } }
 .lp-hero-signin { order: 3; flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .lp-hero-signin .lp-cta-2 { min-height: 44px; padding: 0 16px; font-size: 14.5px; width: auto; }
+/* rel109: "Have an account?" is its own line over the pair: beside them the row had 11 px to spare at 1440, and CI's wider fonts put the email button on a second row */
+.lp-hero-signin > span { flex: 1 1 100%; }
 .lp-try-main { flex: 1 1 100%; max-width: 360px; justify-content: center; }
 /* hero demo */
 .lp-demo { display: flex; flex-direction: column; gap: 12px; }
