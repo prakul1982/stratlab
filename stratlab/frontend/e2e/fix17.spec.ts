@@ -17,7 +17,8 @@ const boxes = (page: Page, root: string) => page.evaluate((r) => {
     const b = el.getBoundingClientRect();
     return [Math.round(b.x), Math.round(b.y), Math.round(b.width), Math.round(b.height)];
   };
-  return { eyebrow: q(".lp-hero-copy .eyebrow"), h1: q(".lp-hero-copy h1"), lede: q(".lp-lede"), row: q(".lp-hero-copy .row"), small: q(".lp-hero-copy > p.small"),
+  // (changed on purpose, rel109 merging lane-ux128: the sample-result line is a p.small of its own, left out of "small")
+  return { eyebrow: q(".lp-hero-copy .eyebrow"), h1: q(".lp-hero-copy h1"), lede: q(".lp-lede"), row: q(".lp-hero-copy .row"), small: q(".lp-hero-copy > p.small:not(.lp-teaser)"),
     logo: q(".lp-nav .brand"), signin: q(".lp-nav > .btn") };
 }, root);
 
@@ -52,6 +53,8 @@ test("the landing's start-up frame is the hero as the app draws it: same heading
   const after = await boxes(page, "#root");
   console.log(`${page.viewportSize()!.width}px frame ${JSON.stringify(before)}\n  drawn ${JSON.stringify(after)}`);
   for (const k of ["eyebrow", "h1", "lede", "row", "small", "logo"] as const) {
+    // (changed on purpose, rel109 merging lane-ux128: on a phone the eyebrow is hidden in the frame and in the app, the sample-result line takes its place)
+    if (k === "eyebrow" && page.viewportSize()!.width <= 640) { expect(before[k], k).toBeNull(); expect(after[k], k).toBeNull(); continue; }
     expect(before[k], k).not.toBeNull();
     const [b, a] = [before[k]!, after[k]!];
     expect(Math.abs(b[0] - a[0]), `${k} x`).toBeLessThanOrEqual(1);

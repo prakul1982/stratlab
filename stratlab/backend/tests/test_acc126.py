@@ -75,3 +75,14 @@ def test_the_price_row_is_dated_by_its_own_price_N17():
     bars = [{"t": "2026-12-02T00:00:00Z", "c": 150.0}, {"t": "2026-12-03T00:00:00Z", "c": 151.0}]
     got = ai.live_price_facts(c, bars)
     assert got["as_of"] == "2026-12-03"
+
+
+def test_research_post_checks_cell_never_holds_the_banned_words():
+    """rel109 merging lane-acc126: a wide-shortfall label says "Trailed buy and hold by ..."; the blog's research post is left out if it holds "buy" or
+    "hold", so its Checks cell keeps only the robustness words and the post still passes advice_words."""
+    from app import blog_research
+    lab = "Trailed buy and hold by 98.0 points; 3 of 4 robustness checks run, all 3 passed"
+    assert blog_research.checks_words(lab) == "3 of 4 checks run · all 3 passed"
+    assert blog_research.checks_words("Held up on unseen years") == "Held up on unseen years"
+    assert blog_research.advice_words({"title": "t", "summary": "s", "blocks": [{"t": "p", "text": blog_research.checks_words(lab)}]}) is None
+    assert blog_research.advice_words({"title": "t", "summary": "s", "blocks": [{"t": "p", "text": lab}]}) is not None

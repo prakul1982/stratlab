@@ -130,8 +130,11 @@ export function heroFrame(template, { heading, summary, after = "", fonts = [] }
   const h1 = text(heading).replace(/\bskill\b/, "<em>skill</em>");
   const words = (summary ?? []).map((p) => `<p class="boot-text">${text(p)}</p>`).join("\n");
   const frame = `<div class="lp-hero ruled boot-hero" data-boot>\n<div class="lp-wrap lp-hero-grid"><div class="stack g22 lp-hero-copy">\n`
-    + `<span class="eyebrow boot-js">${text(HERO_EYEBROW)}</span>\n<h1 class="serif lp-h1">${h1}</h1>\n<p class="serif lp-lede boot-js">${text(HERO_LEDE)}</p>\n`
-    + `<div class="row wrap g12 boot-js"><a class="btn lp-cta lp-try-main" href="#try">Try it free, no sign-up</a><a class="btn outline lp-cta-2" href="/login">${GOOGLE_SVG}Continue with Google</a><a class="btn outline email-way lp-cta-2" href="/login#email">${MAIL_SVG}Sign in with email</a>`
+    + `<span class="eyebrow lp-eyebrow-hero boot-js">${text(HERO_EYEBROW)}</span>\n<h1 class="serif lp-h1">${h1}</h1>\n<p class="serif lp-lede boot-js">${text(HERO_LEDE)}</p>\n`
+    // (changed on purpose, rel109 merging lane-ux128: the frame is the hero as the app now draws it: the sample result line under the lede (shown on a phone in
+    // the eyebrow's place), the try-out first, then the sign-in pair in one quieter row, then the verdict link)
+    + `<p class="lp-teaser small boot-js"><span class="muted">Sample result:</span> <b class="serif">Held up on unseen years.</b></p>\n`
+    + `<div class="row wrap g12 boot-js"><a class="btn lp-cta lp-try-main" href="#try">Try it free, no sign-up</a><div class="lp-hero-signin"><span class="small muted">Have an account?</span><a class="btn outline lp-cta-2" href="/login">${GOOGLE_SVG}Continue with Google</a><a class="btn outline email-way lp-cta-2" href="/login#email">${MAIL_SVG}Sign in with email</a></div>`
     + `<a class="btn quiet lp-cta-2" href="/library">${text(HERO_PROOF)}</a></div>\n<p class="small muted boot-js">${text(HERO_SMALL)}</p>\n`
 
     + `${words}${after.replace(/<ul class="boot-links">/, '<ul class="boot-links boot-text">')}\n${b[1].replace('class="boot-foot"', 'class="boot-foot boot-text"')}\n`
