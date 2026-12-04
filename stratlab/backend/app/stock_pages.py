@@ -2967,7 +2967,7 @@ h1{font-family:var(--serif);font-weight:600;font-size:clamp(32px,4vw,46px);line-
 h2{font-family:var(--serif);font-weight:600;font-size:22px;line-height:1.25;letter-spacing:-.01em;margin:40px 0 12px;text-wrap:balance}h3{font-size:16px;font-weight:600;margin:14px 0 4px}
 main>p{max-width:72ch}.faq p{margin:0 0 6px;color:var(--ink-2)}.muted{color:var(--muted)}.small{font-size:14px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:12px 0}
-.sub{margin:0 0 14px;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}h1>.muted{font-size:.5em;font-weight:400;white-space:nowrap}
+.sub{margin:0 0 14px;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}h1>.muted{font-family:var(--sans);font-size:.5em;font-weight:400;white-space:nowrap}
 .px{margin:0 0 6px}.px p{margin:0}.px-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px}.px-line b{font-size:clamp(34px,5vw,44px);line-height:1.1;font-weight:600;letter-spacing:-.01em}
 .px-chg{font-size:18px;font-weight:600}.px-chg[data-dir=up]{color:var(--up)}.px-chg[data-dir=down]{color:var(--down)}.px-chg[hidden]{display:none}
 /* the key figures: even tiles, four across (three when that leaves fewer empty places, two on a phone); a tile is its label, its value and a small line for its unit or period, and the values of a row

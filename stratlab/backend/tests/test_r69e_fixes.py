@@ -235,7 +235,8 @@ def test_public_layer_tables_have_one_set_of_columns_and_marks_only_the_exceptio
                      "evidence": {"description_verified": 1, "industry_code_supported": 1}}]}
     html = P.render(v)
     assert html.count('<th scope="col" class="l">Membership</th>') == 2              # both tables, one set of columns
-    assert ">description-verified</td>" not in html and P.MARK_NOTE.split(":")[0] in html
+    # ux124 (R-005, updated on purpose): no blank Membership cell; a description-verified company says so in its cell
+    assert '<td class="l" data-label="Membership">description-verified</td>' in html and '<td class="l"></td>' not in html
 
 
 # ---------- next-engine: a quoted reason never cut on a joining word ----------

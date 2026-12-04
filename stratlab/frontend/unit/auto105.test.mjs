@@ -118,14 +118,16 @@ test("LIVE20B-001: a strategy's page leads with the verdict, then buy and hold; 
   const lib = await import("../src/lib/libraryList.ts");
   const ex = await import("../src/lib/landingExamples.ts");
   const held = { verdict: { verdict: "edge", passed: 3, total: 3 }, stats: { ret: 34.94, buy_hold: 129.6, trades: 40 } };
-  assert.equal(lib.verdictLead(held), "Held up: all 3 checks passed · +34.9% after costs (buy and hold +129.6%)");
+  assert.equal(lib.verdictLead(held), "Held up: all 3 checks passed, but behind buy and hold · +34.9% after costs (buy and hold +129.6%)");
+  assert.equal(lib.verdictLead({ ...held, stats: { ...held.stats, buy_hold: 20 } }), "Held up: all 3 checks passed · +34.9% after costs (buy and hold +20.0%)");
   assert.equal(lib.verdictLead({ ...held, verdict: { verdict: "luck", passed: 1, total: 3 } }), "1 of 3 checks passed · +34.9% after costs (buy and hold +129.6%)");
   assert.equal(lib.verdictLead({ ...held, ran: false }), null);
   assert.equal(lib.LIBRARY_FRAME, "Most rules don't beat buy and hold. StratLab shows you which, before you risk money.");
   const e = (id, market, gap, unseen) => ({ id, name: id, market, instrument: { symbol: id }, group: null, verdict: { verdict: "edge", passed: 3, total: 3 },
     stats: { ret: 10, unseen }, vs_hold: { gap } });
   assert.equal(ex.heroExample([e("in-behind", "IN", -90, 20), e("us-ahead", "US", 4, 2)]).id, "us-ahead", "matched or beat buy and hold comes first");
-  assert.equal(ex.heroExample([e("in-behind", "IN", -90, 20), e("us-behind", "US", -5, 30)]).id, "in-behind", "else the rule as before");
+  assert.equal(ex.heroExample([e("in-behind", "IN", -90, 20), e("us-behind", "US", -5, 30)]).id, "us-behind", "else the one that trailed least (ux124)");
+  assert.equal(ex.heroExample([e("in-a", "IN", -5, 20), e("us-b", "US", -5, 30)]).id, "in-a", "equal gaps: the rule as before");
   assert.equal(ex.pickExamples([e("in-behind", "IN", -90, 20), e("us-ahead", "US", 0, 2)], 1)[0].id, "us-ahead");
   assert.match(read("src/pages/PublicLibrary.tsx"), /verdictLead\(e\) \?\? e\.verdict\.fact_headline/);
 });

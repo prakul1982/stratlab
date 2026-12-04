@@ -5,6 +5,7 @@ import { publicGet } from "../lib/http";
 import { LEGAL_PAGES } from "../components/LegalLinks";
 import { PublicFrame } from "../components/PublicFrame";
 import { ChoiceControl } from "../components/Tracking";
+import { heldStartup } from "../lib/held";
 import { DEFAULT_BUSINESS, inline, LEGAL_BLOCKS, LEGAL_UPDATED, type Block, type Business } from "../content/legal";
 
 const MakerBlock = lazy(() => import("../components/MakerBlock"));
@@ -71,10 +72,14 @@ export function LegalPage() {
   }, [page.path, about]);
   const blocks = page.path === "/about" ? about : LEGAL_BLOCKS[page.path] ?? [];
   const ready = loaded && blocks != null;
+  // ux124 (R-002: /about showed its prerendered words, then a near-empty "Loading…" page while its text file came, then the words again):
+  // until the text is here the page keeps drawing the words the build wrote into its HTML, as the library and plans pages do
+  const held = blocks == null ? heldStartup() : "";
+  if (held) return <div className="held-words" data-held dangerouslySetInnerHTML={{ __html: held }} />;
   // the same frame as every other public page (header with the site's links and Sign in, the policies and the explore links at the
   // bottom), not a header of its own with four small links (PUB-1: the policies were the one public page with no way to the rest)
   return (
-    <PublicFrame className="legal" foot={ready}>
+    <PublicFrame className="legal" foot={blocks != null}>
       <article className="legal-body stack">
         {/* not "Policies": the footer's row of the same links has that name, and two landmarks with one name can't be told apart (A11Y-2) */}
         <nav className="legal-tabs" aria-label="Policy pages">
@@ -85,7 +90,6 @@ export function LegalPage() {
         <p className="small muted">Last updated {LEGAL_UPDATED[page.path]}</p>
         {/* laid out from the first frame and shown once the seller's details are in, so the page's height never changes when it
             appears (LIVE3-012: "Loading…" swapped for the whole policy moved the footer, CLS 0.14) */}
-        {!ready && <p className="sr-only" role="status">Loading…</p>}
         <div className={ready ? "legal-text" : "legal-text legal-wait"} aria-hidden={ready ? undefined : true}><Policy blocks={blocks ?? []} /></div>
         {ready && page.path === "/about" && <Suspense fallback={null}><MakerBlock /></Suspense>}{/* LIVE20B-010: who makes StratLab, once named in Admin */}
         {ready && page.path === "/privacy" && <ChoiceControl />}{/* ADS-1: the answer about ads and analytics, and a way to change it */}
