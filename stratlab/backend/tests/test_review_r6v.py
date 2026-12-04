@@ -303,9 +303,9 @@ SEED = {"id": "seed-supertrend-us", "name": "Supertrend flip · 20 of the larges
 def test_a_stored_seed_is_restated_from_its_own_checks():
     v = library.restated(SEED)
     assert [c["status"] for c in v["checks"]] == ["pass", "skip", "pass", "pass"]           # nearby: never run on a group
-    assert v["label"] == "3 of 4 checks run · all 3 passed"
+    assert v["label"] == "Trailed buy and hold by 117.1 points; 3 of 4 robustness checks run, all 3 passed"   # (changed on purpose, acc126)
     # round 7 (R6V-005 leftover): a strategy behind buy and hold leads with the shortfall, then the checks it passed
-    assert v["fact_headline"] == "117.1 points behind buy and hold after costs; 3 of 4 checks run · all 3 passed."
+    assert v["fact_headline"] == "117.1 points behind buy and hold after costs; 3 of 4 robustness checks run, all 3 passed."   # (changed on purpose, acc126)
     assert "doesn't depend on one exact" not in v["fact_summary"] and "nearby-settings check wasn't run" in v["fact_summary"]
     assert v["fact_summary"].startswith("It returned +55.8% in total over the test, after costs; buying and holding over the same period returned +172.9%, 117.1 points more.")
     assert not re.search(r"\b(buy now|should|recommend)\b", v["fact_summary"], re.I)
@@ -313,7 +313,7 @@ def test_a_stored_seed_is_restated_from_its_own_checks():
 
 def test_two_of_four_and_a_failed_seed_say_exactly_that():
     two = {**SEED, "verdict": {**SEED["verdict"], "passed": 2, "total": 3}, "stats": {**SEED["stats"], "unseen": 4.0, "trades": 138}}
-    assert library.label(two) == "3 of 4 checks run · 2 passed"
+    assert library.label(two) == "Trailed buy and hold by 117.1 points; 3 of 4 robustness checks run, 2 passed"   # (changed on purpose, acc126)
     assert [c["status"] for c in library.restated(two)["checks"]] == ["pass", "skip", "warn", "pass"]
     luck = {**SEED, "verdict": {**SEED["verdict"], "verdict": "luck", "passed": 1, "total": 3}, "stats": {**SEED["stats"], "unseen": -2.2}}
     assert library.label(luck) == "Lost money on the unseen years"
@@ -338,7 +338,7 @@ def test_the_public_library_gives_the_card_and_the_page_the_same_words(w):
     c = w["client"]
     card = next(x for x in c.get("/public/library").json()["entries"] if x["id"] == SEED["id"])
     page = c.get(f"/public/library/{SEED['id']}").json()
-    assert card["verdict"]["label"] == page["verdict"]["label"] == "3 of 4 checks run · all 3 passed"
+    assert card["verdict"]["label"] == page["verdict"]["label"] == "Trailed buy and hold by 117.1 points; 3 of 4 robustness checks run, all 3 passed"   # (changed on purpose, acc126: a pass of the robustness checks is not called a pass beside a wide shortfall)
     assert page["verdict"]["fact_headline"].startswith("117.1 points behind buy and hold") and len(page["verdict"]["checks"]) == 4
 
 

@@ -241,5 +241,5 @@ def test_a_card_line_leads_with_the_shortfall_then_what_the_checks_test():
     from app import library
     from tests.test_review_r6v import SEED
     v = library.restated(SEED)
-    assert v["card_headline"] == "Trailed buy and hold by 117.1 points after costs. Checks of the result itself: 3 of 4 checks run · all 3 passed."
+    assert v["card_headline"] == "Trailed buy and hold by 117.1 points after costs. Checks of the result itself: 3 of 4 robustness checks run, all 3 passed."   # (changed on purpose, acc126: robustness wording beside a wide shortfall)
     assert v["fact_headline"].startswith("117.1 points behind")                         # the library's own pages keep their words

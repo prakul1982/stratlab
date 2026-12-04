@@ -444,7 +444,7 @@ def versus_hold(ret: float, hold: float | None) -> str:
     return f" The strategy returned {_pc(ret)} after costs, {rel} buying and holding over the same period ({_pc(hold)})."
 
 
-def fact_label(verdict: str, checks: list[dict], n: int, none: bool = False, open_n: int = 0) -> str:
+def fact_label(verdict: str, checks: list[dict], n: int, none: bool = False, open_n: int = 0, gap: float | None = None) -> str:
     """The verdict as a fact about the checks, in the library card's words (library.label): no claim about the strategy,
     no instruction."""
     run = [c for c in checks if c.get("status") != "skip"]
@@ -465,6 +465,9 @@ def fact_label(verdict: str, checks: list[dict], n: int, none: bool = False, ope
             return "Failed the nearby-settings check"
     if not run:
         return "No checks could be run"
+    if gap is not None and gap <= -10 and verdict == "edge":
+        # acc126 (LIVE22 A 026): the checks test robustness, never the strategy against buy and hold: no "passed" beside a wide shortfall
+        return f"{len(run)} of 4 robustness checks run, {'all ' if passed == len(run) else ''}{passed} passed"
     if passed == 4:
         return "Passed all four checks"
     # one wording for every count, as the library card and the checks line say it (R59-011)
@@ -483,7 +486,7 @@ def fact_headline(verdict: str, checks: list[dict], n: int, ret: float, hold: fl
     """The headline of a verdict as facts (R11C-009: "Likely a real edge." over +55.8% against +173.6% for buy and hold):
     how the return after costs compares with buying and holding, then what the checks found, as the library card says it
     ("117.1 points behind buy and hold after costs; passed all 3 checks run.")."""
-    lab = fact_label(verdict, checks, n, none, open_n)
+    lab = fact_label(verdict, checks, n, none, open_n, None if hold is None else ret - hold)
     if hold is None or none:
         return lab + "."
     gap = ret - hold

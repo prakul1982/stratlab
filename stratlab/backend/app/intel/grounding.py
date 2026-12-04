@@ -1804,8 +1804,11 @@ def frozen_price_fact(s: str) -> bool:
         return False
     if PRICE_FACT.search(s) or MOVING_AVG.search(s):
         return True
-    return bool(_YEAR_PRICE.search(s) and re.search(_PRICE_WORDS, s, re.I) and re.search(r"[-+−–]?\d[\d,.]*\s?%", s)
-                and not re.search(r"\b(?:revenue|sales|profit|income|earnings|eps|margin|growth|cagr|dividend|assets|deposits|advances|loans)\b", s, re.I))
+    # acc126 (LIVE22 A N-18: HDFCBANK "profit growth was +5.8% ..., while the share price is down 19% over one year" kept because "growth" sat in the
+    # same sentence): each clause is judged on its own, split at ";" and at "while", "whereas", "but"
+    return any(_YEAR_PRICE.search(c) and re.search(_PRICE_WORDS, c, re.I) and re.search(r"[-+−–]?\d[\d,.]*\s?%", c)
+               and not re.search(r"\b(?:revenue|sales|profit|income|earnings|eps|margin|growth|cagr|dividend|assets|deposits|advances|loans)\b", c, re.I)
+               for c in re.split(r";|,?\s+\b(?:while|whereas|but)\b\s+", s, flags=re.I))
 
 
 # an event with a date (a merger, a demerger, an acquisition, a listing, a split) is told only on a date the facts or the company's filings
