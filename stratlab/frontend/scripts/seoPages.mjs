@@ -212,9 +212,10 @@ export function plansFrame(template, { heading, summary, after = "" }) {
   };
   const words = (summary ?? []).map((p) => `<p class="boot-text">${text(p)}</p>`).join("\n");
   const frame = `<section id="pricing" class="lp-sec lp-sec-first boot-plans" data-boot aria-busy="true">\n<div class="lp-wrap stack g32">\n`
-    + `<div class="lp-head"><h1 class="serif lp-h2">${text(heading)}</h1><span class="lp-skel lp-skel-p lp-skel-p-one" data-boot-js></span></div>\n`
+    + `<div class="lp-head"><h1 class="serif lp-h2 lp-page-h1">${text(heading)}</h1><span class="lp-skel lp-skel-p lp-skel-p-one" data-boot-js></span></div>\n`
     + `${words}${after.replace(/<ul class="boot-links">/, '<ul class="boot-links boot-text">')}\n`
     + `<div class="lp-period" data-boot-js><span class="lp-skel lp-skel-seg"></span><span class="lp-skel lp-skel-cur"></span></div>\n`
+    + `<p class="small muted lp-center lp-india" data-boot-js></p>\n`
     + `<div class="lp-prices" data-boot-js>${PLAN_IDS.map(card).join("")}</div>\n`
     + `<div class="lp-faq lp-all-features" data-boot-js><details><summary>Every feature, plan by plan</summary><p class="small muted">Opening the lists…</p></details></div>\n`
     + `<p class="small muted lp-center" data-boot-js>${text(HERO_TRUST)}</p>\n`

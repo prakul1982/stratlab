@@ -17,7 +17,7 @@ test("LIVE18B-003: /plans' start-up frame is the Plans page itself: the header, 
     const html = files[file];
     assert.match(html, /<header class="lp-nav" data-boot-head>/);
     assert.match(html, /<section id="pricing" class="lp-sec lp-sec-first boot-plans" data-boot aria-busy="true">/);
-    assert.match(html, /<div class="lp-head"><h1 class="serif lp-h2">Plans and prices<\/h1><span class="lp-skel lp-skel-p lp-skel-p-one" data-boot-js><\/span><\/div>/);
+    assert.match(html, /<div class="lp-head"><h1 class="serif lp-h2 lp-page-h1">Plans and prices<\/h1><span class="lp-skel lp-skel-p lp-skel-p-one" data-boot-js><\/span><\/div>/);   // (changed on purpose, rel109: the frame's H1 has the app's lp-page-h1 class, so its size is the loaded page's)
     assert.match(html, /<div class="lp-period" data-boot-js><span class="lp-skel lp-skel-seg"><\/span><span class="lp-skel lp-skel-cur"><\/span><\/div>/);
     assert.equal(html.match(/class="lp-card lp-price[^"]*" data-plan="(free|basic|pro)"/g).length, 3);
     assert.match(html, /data-plan="pro"><div class="stack g2"><h2 class="h2">Pro<\/h2><span class="small muted">For active traders and heavy research<\/span>/);

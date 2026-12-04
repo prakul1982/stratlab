@@ -2953,6 +2953,8 @@ svg.lock-ic { display: inline-block; vertical-align: -2px; flex: none; margin-ri
 .lp-hero-login .lp-hero-copy:has(.email-slot, .email-signin) .lp-cta { width: 100%; max-width: 460px; justify-content: center; }
 /* LIVE13A-018: beside the email form the Google button is the form button's height (54 px beside 44 px) */
 .lp-hero-login .lp-hero-copy:has(.email-slot, .email-signin) .lp-cta { min-height: 44px; }
+/* ux128 put the button in a wrapper that shrank to the button (239 px): the wrapper is the full column, so the button is the form's width */
+.lp-hero-login .lp-hero-copy:has(.email-slot, .email-signin) .lp-signin-wrap { flex: 1 1 100%; max-width: 460px; }
 .email-signin-code { letter-spacing: .2em; font-family: var(--mono); max-width: 220px; }
 .email-signin .banner { margin-bottom: 0; }
 /* the plans' currency switch (components/CurrencySwitch.tsx) */
@@ -3703,3 +3705,8 @@ html[data-app="android"] a[href="/plans"]:not([role="menuitem"]):not([data-keep]
 /* feat111: the member switcher on top of the pages that keep one person's figures; its page below is its own box-less wrapper */
 .k-member-switch { margin-bottom: var(--s4); }
 .k-member-body { display: contents; }
+
+/* ux128 (C22-4) India pricing line: its place is held (start-up frame, loading, either currency) at its tallest, so the cards never move when it arrives or the currency switches */
+.lp-india { line-height: 21px; min-height: 42px; margin: 0; }   /* px, not lh: the start-up frame's line height is not the app's */
+@media (max-width: 760px) { .lp-india { min-height: 63px; } }
+@media (max-width: 420px) { .lp-india { min-height: 84px; } }

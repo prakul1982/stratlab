@@ -415,7 +415,7 @@ export function Login({ section: asked = null, heading, intro, plansOnly = false
               {full && <a className="btn lp-cta lp-try-main" href="#try" data-testid="hero-try">Try it free, no sign-up</a>}
               {/* ux128 (B-006): on the landing the two sign-in buttons are one quieter row after the try-out and the verdict link (order in
                   the stylesheet), so the first block has one main button and one second */}
-              <div className={full ? "lp-hero-signin" : "row wrap g12"}>
+              <div className={full ? "lp-hero-signin" : "row wrap g12 lp-signin-wrap"}>
               {full && <span className="small muted">Have an account?</span>}
               {cta()}
               {/* R61/R64: beside Continue with Google, the email way in as a button of its own, while email sign-in is on (the sign-in page has the form itself) */}
@@ -682,7 +682,10 @@ function Pricing({ top }: { top?: { heading: string; error: string | null } } = 
         {/* LIVE20B-003/004 (auto105): the saving, the deadline and the places left in one line (the cards say the renewal); rupees only, said */}
         {founding && !loading && <p className="small lp-center lp-founding" data-testid="founding-banner">{founding.badge ? [founding.badge, founding.places].filter(Boolean).join(" · ") + "." : founding.line}{cur === "USD" && founding.inr_only ? ` ${founding.inr_only}` : ""}</p>}
         {/* ux128 (C22-4): the rupee and the dollar prices are two price lists on purpose: said once, so a different figure reads as intent */}
-        {top && !loading && usd && cur === "INR" && <p className="small muted lp-center" data-testid="india-pricing">India pricing: these rupee prices are set for India. Outside India StratLab is billed in US dollars: Basic {dollarText(usd.basic)} and Pro {dollarText(usd.pro)} a month.</p>}
+        {/* its place is held from the start-up frame, whichever currency shows (and while the prices come): the line arriving 94 px tall moved the cards on a phone */}
+        {top && <p className="small muted lp-center lp-india" data-testid="india-pricing">{!loading && usd ? (cur === "INR"
+          ? `India pricing: these rupee prices are set for India. Outside India StratLab is billed in US dollars: Basic ${dollarText(usd.basic)} and Pro ${dollarText(usd.pro)} a month.`
+          : `US dollar prices. In India StratLab is billed in rupees: Basic ${rupees("basic")} and Pro ${rupees("pro")} a month.`) : ""}</p>}
         <div className="lp-prices">
           {PLAN_IDS.map((p) => {
             const year = showYear && period === "year" && p !== "free";
