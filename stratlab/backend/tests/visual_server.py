@@ -149,6 +149,9 @@ def build():
     mp.setattr(main.screen_indexer, "loop", lambda: None)
     connect_once(mp)
     doc_search_world()
+    from tests import fake_screen_bt
+    fake = fake_screen_bt.deps()           # feat118: made-up prices for backtesting a screen in the browser
+    mp.setattr(main, "screen_bt_deps", lambda: fake)
     return w
 
 
