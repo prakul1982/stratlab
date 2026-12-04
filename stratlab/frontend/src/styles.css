@@ -734,6 +734,9 @@ td.num, .num { font-family: var(--sans); }
 .lp-tok { display: inline-block; font-family: var(--mono); font-size: 13.5px; padding: 1px 9px; margin: 0 2px; border-radius: 7px; background: var(--blue-soft);
   color: var(--blue-ink); border-bottom: 1.5px dashed var(--blue); line-height: 1.7; }
 .lp-demo-verdict { display: flex; flex-direction: column; gap: 10px; box-shadow: var(--shadow); }
+/* rel108 (live5: the landing under 9,000 px on a phone): on a phone the hero's own "See a verdict that held up" button sits just above and
+   leads to the same real verdicts, and the card keeps its "Sample result" mark, so the card's example note and link are left to wider screens */
+@media (max-width: 640px) { .lp-sample-note { display: none; } }
 .lp-verdict { font-size: clamp(38px, 4.4vw, 54px); line-height: .95; letter-spacing: -.03em; }
 @keyframes lp-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
