@@ -26,7 +26,9 @@ type Deck = { id: string; label: string; region: string; at: string | null; size
   stale?: string | null };
 /* deck105: a placement the AI map made that the company's own words don't fit; kept out of its layer's figures until the theme is re-mapped */
 type Flagged = { theme: string; region: string; theme_id: string | null; symbol: string; name: string; layer: string; why: string };
-type View = { stores: Store[]; themes: Theme[]; flagged?: Flagged[]; decks?: Deck[]; stored: Stored[]; saved: { kind: string; count: number }[] | null;
+/* deck119: a must-consider company (index/ETF list, a quarter of revenue in the theme) the theme's map doesn't hold; read on the theme's next run */
+type Missing = { theme: string; region: string; theme_id: string | null; symbol: string; name: string; source: string; why: string };
+type View = { stores: Store[]; themes: Theme[]; flagged?: Flagged[]; missing?: Missing[]; decks?: Deck[]; stored: Stored[]; saved: { kind: string; count: number }[] | null;
   /** how many kept decks match in all (the list is the newest 60), and how many of every kept deck nobody is served any more (admin90) */
   decks_total?: number; decks_old?: number };
 
@@ -70,6 +72,12 @@ export function LibrarySection() {
     catch (e) { fail(e); }
     finally { setBusy(null); }
   };
+  const missCols: Column<Missing>[] = [
+    { key: "c", header: "Company", rowHeader: true, wrap: true, lead: true, cell: (f) => <span className="k-stack k-tight"><b>{f.name}</b><span className="k-note">{f.symbol}</span></span> },
+    { key: "t", header: "Theme", wrap: true, cell: (f) => `${f.theme} (${REGION_WORD[f.region] ?? f.region})` },
+    { key: "w", header: "Why it must be considered", wrap: true, cell: (f) => f.why },
+    { key: "s", header: "Source", wrap: true, cell: (f) => f.source },
+  ];
   const flagCols: Column<Flagged>[] = [
     { key: "c", header: "Company", rowHeader: true, wrap: true, lead: true, cell: (f) => <span className="k-stack k-tight"><b>{f.name}</b><span className="k-note">{f.symbol}</span></span> },
     { key: "t", header: "Theme", wrap: true, cell: (f) => `${f.theme} (${REGION_WORD[f.region] ?? f.region})` },
@@ -167,6 +175,12 @@ export function LibrarySection() {
         <Card label="Flagged placements">
           <CardHead title={`Flagged placements (${view.flagged.length})`} info="Companies the AI map placed in a layer whose name the company's own business words don't match (a navigation-device maker as a space launch company). Each is kept out of its layer's figures until the theme is re-mapped. Re-map writes the theme's map again, the same as Refresh now on its row above." />
           <DataTable label="Placements flagged as not fitting their layer" rows={view.flagged} rowKey={(f) => `${f.theme_id}-${f.symbol}`} columns={flagCols} stack />
+        </Card>
+      )}
+      {!!view?.missing?.length && (
+        <Card label="Missing must-consider companies">
+          <CardHead title={`Missing must-consider companies (${view.missing.length})`} info="Companies an index or ETF list names for the theme, or that earn a quarter of their revenue in it, that the theme's map does not hold. The theme's next run adds each as a candidate and reads its own words like any other; a company leaves this list once it has been read." />
+          <DataTable label="Must-consider companies missing from a theme's map" rows={view.missing} rowKey={(f) => `${f.theme_id}-${f.symbol}`} columns={missCols} stack />
         </Card>
       )}
       <Card label="Theme decks">

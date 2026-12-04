@@ -62,7 +62,7 @@ def test_a_company_has_at_least_five_peers_by_widening_sector_then_the_band():
 def test_valuation_compares_the_theme_with_its_own_five_year_median_and_the_market():
     from datetime import date
     from app.intel import theme_data as D
-    assert D.PEER_MIN == 5 and D.DIVE_TEXT == 61  # (changed on purpose, rel106 merging lane-deck105 and lane-ai117, dive text 61)
+    assert D.PEER_MIN == 5 and D.DIVE_TEXT == 62  # (changed on purpose, rel106 merging lane-deck105 and lane-ai117, dive text 61)  # (changed on purpose, deck119: dive text 62, deck 101, 3 Dec)
     pts = [{"d": f"2025-{m:02d}-01", "pe": 10 + m} for m in range(1, 9)] + [{"d": "2019-01-01", "pe": 99}]    # one point older than five years
     got = D.own_pe_median(pts, date(2026, 12, 3))
     assert got == {"median": 14.5, "n": 8, "since": "2025-01-01"}

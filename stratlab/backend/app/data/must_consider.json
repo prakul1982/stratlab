@@ -1,0 +1,21 @@
+{
+ "note": "deck119 (LIVE20A-011): companies a theme's map must consider, named by an index, an ETF or the review that found them missing; stored as data, never a view on any of them. A company on a list that is not in the theme's map is reported in Admin -> Library and added to the map's candidates on the next run (app/intel/must_consider.py).",
+ "lists": [
+  {"id": "in-defence", "region": "IN", "theme": "defen[cs]e|aerospace|military|ordnance",
+   "source": "Indian defence index and ETF constituents named in the LIVE20A review (011)",
+   "companies": [
+    {"symbol": "PTCIL", "name": "PTC Industries"},
+    {"symbol": "AZAD", "name": "Azad Engineering"},
+    {"symbol": "MTARTECH", "name": "MTAR Technologies"},
+    {"symbol": "HBLENGINE", "name": "HBL Engineering"},
+    {"symbol": "DYNAMATECH", "name": "Dynamatic Technologies"}]},
+  {"id": "us-aerospace-defense", "region": "US", "theme": "aerospace|defen[cs]e|military",
+   "source": "US aerospace and defense index and ETF constituents named in the LIVE20A review (011)",
+   "companies": [
+    {"symbol": "TXT", "name": "Textron"},
+    {"symbol": "HXL", "name": "Hexcel"},
+    {"symbol": "WWD", "name": "Woodward"},
+    {"symbol": "MRCY", "name": "Mercury Systems"},
+    {"symbol": "AIR", "name": "AAR"}]}
+ ]
+}
