@@ -89,7 +89,7 @@ def _year_row(y: dict) -> dict:
             "gf_missing": y["gf_missing"]}
 
 
-def work_out(trades: list[dict], business: list[dict], acts: dict, today: date) -> dict:
+def work_out(trades: list[dict], business: list[dict], acts: dict, today: date, tds: float = 0.0) -> dict:
     """The summary for these trades and F&O totals: every year in them with its gains, the exemption and the estimated tax, and the
     current year's instalments (tax_lots and money_advance_tax, as Tax tools works them out with nothing entered)."""
     t = today.isoformat()
@@ -110,7 +110,7 @@ def work_out(trades: list[dict], business: list[dict], acts: dict, today: date) 
     full = tax_by(None)
     upto = [tax_by(d["date"]) for d in adv.due_dates(cur)]
     biz = any(b["fy"] == cur for b in business) or any(i["fy"] == cur for i in c["intraday"])
-    sched = adv.schedule(cur, full, upto, 0.0, [], today, biz, False)
+    sched = adv.schedule(cur, full, upto, tds, [], today, biz, False)
     inst = [{"n": r["n"], "date": r["date"], "label": r["label"], "pct": r["pct"], "required": r["required"], "status": r["status"]}
             for r in sched["instalments"]]
     years = [_year_row(got[fy]) for fy in fys if got[fy]["count"] or got[fy]["intraday"]["count"] or got[fy]["business"]["segments"] or fy == cur]
@@ -153,7 +153,9 @@ def read(data: bytes, filename: str, match, acts_for, today: date | None = None)
 
 def sample_trades(today: date) -> tuple[list[dict], list[dict]]:
     """The built-in sample: made-up round numbers for this financial year, no real company in it (the names say "Sample"). One long-term
-    sale above the exemption, one short-term, one same-day (intraday) and an F&O total."""
+    sale above the exemption, one short-term, one same-day (intraday) and an F&O total. conv129: every sale is made by 15 June, so the sample's
+    instalments are the plain 15%, 45%, 75% and 100% of the year's tax, the ladder the ad and the landing's first screen show (₹16,900:
+    ₹2,535, ₹7,605, ₹12,675, ₹16,900); the dates are held to today for a sample drawn early in the year."""
     cur = tax_lots.fy_of(today.isoformat())
 
     def d(y: int, m: int, day: int) -> str:
@@ -163,10 +165,10 @@ def sample_trades(today: date) -> tuple[list[dict], list[dict]]:
         return {"d": when, "side": side, "qty": float(qty), "price": float(price), "symbol": name, "name": name, "isin": "", "src": "tradebook", "t": ""}
     trades = [
         trade("Sample company A", d(cur - 2, 6, 10), "B", 500, 1000), trade("Sample company A", d(cur, 6, 12), "S", 500, 2000),
-        trade("Sample company B", d(cur, 7, 8), "B", 400, 500), trade("Sample company B", d(cur, 8, 20), "S", 400, 750),
-        trade("Sample company C", d(cur, 9, 4), "B", 100, 1000), trade("Sample company C", d(cur, 9, 4), "S", 100, 1100),
+        trade("Sample company B", d(cur, 4, 8), "B", 400, 500), trade("Sample company B", d(cur, 5, 20), "S", 400, 750),
+        trade("Sample company C", d(cur, 6, 4), "B", 100, 1000), trade("Sample company C", d(cur, 6, 4), "S", 100, 1100),
     ]
-    fno = {"seg": "fno", "fy": cur, "first": d(cur, 4, 10), "last": d(cur, 9, 25), "trades": 40, "pnl": 50000.0, "charges": 5000.0, "stt": 800.0,
+    fno = {"seg": "fno", "fy": cur, "first": d(cur, 4, 10), "last": d(cur, 6, 5), "trades": 40, "pnl": 50000.0, "charges": 5000.0, "stt": 800.0,
            "turnover": 900000.0, "turnover_contract": 900000.0, "options": {"pnl": 50000.0, "turnover": 900000.0, "trades": 40},
            "futures": {"pnl": 0.0, "turnover": 0.0, "trades": 0}, "by": [{"u": "Sample index", "pnl": 50000.0, "turnover": 900000.0, "trades": 40}],
            "src": "sample"}
@@ -178,6 +180,53 @@ def sample(today: date | None = None) -> dict:
     trades, business = sample_trades(today)
     return {**work_out(trades, business, {}, today), "sample": True, "broker": "Sample", "kind": "sample", "read": len(trades), "fno_lines": 40,
             "problem_count": 0, "problems": [], "not_listed": 0, "skipped": []}
+
+
+# ---------- typed numbers: the no-file route (an in-app browser can't always open a file picker) ----------
+TYPED_MAX = 1_000_000_000              # a typed amount is held to ±₹100 crore
+TYPED_NOTE = ("Worked out from the figures you typed, counted as if made by 15 June, so each instalment is its usual share of the year's tax. "
+              "New tax regime, no other income; the TDS you typed comes off the tax first.")
+
+
+def _amount(v, name: str, low: float = -TYPED_MAX) -> float:
+    try:
+        x = float(v or 0)
+    except (TypeError, ValueError):
+        err(400, "bad_number", f"{name} should be a number in rupees.")
+    if x != x or x in (float("inf"), float("-inf")) or x > TYPED_MAX or x < low:
+        err(400, "bad_number", f"{name} is out of range.")
+    return round(x, 2)
+
+
+def typed(stcg, ltcg, business, tds, today: date | None = None) -> dict:
+    """The summary for amounts a visitor typed (short-term and long-term gains on shares, F&O and intraday income, TDS already paid): the
+    same tax_lots and money_advance_tax code as a file, fed one made-up purchase and sale per amount, all dated as if made by the first due
+    date. Nothing is kept."""
+    today = today or _today()
+    st, lt, bz = _amount(stcg, "Short-term gains"), _amount(ltcg, "Long-term gains"), _amount(business, "F&O and intraday income")
+    tds = _amount(tds, "TDS already paid", low=0.0)
+    cur = tax_lots.fy_of(today.isoformat())
+    sold = min(date(cur, 4, 2), today).isoformat()
+
+    def trade(name: str, when: str, side: str, price: float) -> dict:
+        return {"d": when, "side": side, "qty": 1.0, "price": price, "symbol": name, "name": name, "isin": "", "src": "tradebook", "t": ""}
+
+    def pair(name: str, gain: float, bought: str) -> list[dict]:
+        return [trade(name, bought, "B", 1.0 if gain >= 0 else 1.0 - gain), trade(name, sold, "S", 1.0 + gain if gain >= 0 else 1.0)]
+    trades: list[dict] = []
+    if st:
+        trades += pair("Typed short-term", st, date.fromordinal(date.fromisoformat(sold).toordinal() - 30).isoformat())     # not the same day: that is intraday
+    if lt:
+        trades += pair("Typed long-term", lt, date(cur - 2, 4, 1).isoformat())
+    business_rows = []
+    if bz:
+        business_rows = [{"seg": "fno", "fy": cur, "first": sold, "last": sold, "trades": 1, "pnl": bz, "charges": 0.0, "stt": 0.0,
+                          "turnover": abs(bz), "turnover_contract": abs(bz), "options": {"pnl": bz, "turnover": abs(bz), "trades": 1},
+                          "futures": {"pnl": 0.0, "turnover": 0.0, "trades": 0}, "by": [{"u": "Typed", "pnl": bz, "turnover": abs(bz), "trades": 1}],
+                          "src": "typed"}]
+    out = work_out(trades, business_rows, {}, today, tds)
+    return {**out, "sample": False, "typed": True, "broker": "Typed figures", "kind": "typed", "read": len(trades), "fno_lines": 1 if bz else 0,
+            "tds": tds, "problem_count": 0, "problems": [], "not_listed": 0, "skipped": [], "notes": [TYPED_NOTE, NOTES[1]]}
 
 
 # ---------- limits ----------

@@ -5838,6 +5838,22 @@ async def tax_tryout_run(request: Request, filename: str = Query("", max_length=
     return ok(await run_in_threadpool(tax_tryout.run, body, filename, caller_address(request.scope), tax_match, tryout_actions))
 
 
+class TaxTypedReq(BaseModel):
+    stcg: float = 0.0
+    ltcg: float = 0.0
+    business: float = 0.0
+    tds: float = 0.0
+
+
+@app.post("/public/tax-tryout/typed")
+def tax_tryout_typed(req: TaxTypedReq, request: Request):
+    """conv129: the no-file route for the advance-tax landing (an in-app browser often can't open a file picker): amounts typed in (short-term and
+    long-term gains, F&O and intraday income, TDS already paid) worked out with the same code as a file. Nothing is stored; counted in the cheap
+    sample bucket per address (tax_tryout.check), as no file is read."""
+    tax_tryout.check(caller_address(request.scope), sample_only=True)
+    return ok(tax_tryout.typed(req.stcg, req.ltcg, req.business, req.tds))
+
+
 @app.post("/guest/save")
 def guest_save(req: GuestTryReq, profile=Depends(current_profile)):
     """auto105 (loop 1): the test a visitor ran before signing up, kept in their account as a notebook with its result, once per account.

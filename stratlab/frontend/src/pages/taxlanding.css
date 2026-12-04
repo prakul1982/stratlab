@@ -9,6 +9,22 @@
 .txl-drop { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 14px; border: 1px dashed var(--line); border-radius: 14px; }
 .txl-drop.over { border-color: var(--blue); background: color-mix(in srgb, var(--blue) 6%, transparent); }
 .txl-free { flex-basis: 100%; }
+/* conv129: the sample ladder the ad shows, on the first screen; the buttons right under it */
+.txl-sample { display: flex; flex-direction: column; gap: 6px; padding: 12px 16px; }
+.txl-s-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.txl-next { margin: 0; font-size: 18px; }
+.txl-ladder th, .txl-ladder td { padding: 6px 8px; }
+.txl-ladder tr[data-next] { background: color-mix(in srgb, var(--blue) 8%, transparent); font-weight: 600; }
+.txl-ladder tr[data-next] th { font-weight: 600; }
+.txl-s-note { margin: 0; }
+.txl-inapp { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.txl-inapp p { margin: 0 0 8px; }
+.txl-inapp-go { display: flex; flex-wrap: wrap; gap: 8px; }
+.txl-linkbtn { align-self: flex-start; background: none; border: 0; padding: 10px 0; min-height: 44px; color: var(--blue); text-decoration: underline; cursor: pointer; font: inherit; }
+.txl-typed { display: flex; flex-direction: column; gap: 10px; padding: 14px; }
+.txl-typed p { margin: 0; }
+.txl-fld { display: flex; flex-direction: column; gap: 4px; font-size: 14.5px; }
+.txl-fld input { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: 16px; background: var(--card); color: var(--ink); }
 .txl-files, .txl-trust { margin: 0; max-width: 720px; }
 .txl-trust { color: var(--ink); }
 .txl-status:empty { display: none; }
@@ -45,7 +61,8 @@
 @media (max-width: 760px) {
   .txl-main { gap: 24px; padding-bottom: 28px; }
   .txl-hero { gap: 12px; }
-  .txl-cta, .txl-drop .lp-cta-2 { width: 100%; justify-content: center; }
+  .txl-cta, .txl-drop .lp-cta-2, .txl-typed .txl-cta { width: 100%; justify-content: center; }
+  .txl-drop { border: 0; padding: 0 !important; }
   .txl-drop { padding: 12px; }
   .txl-result, .txl-signup { padding: 16px; }
   .txl-go .btn, .txl-go > span:has(.btn) { width: 100%; }
