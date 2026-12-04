@@ -1579,6 +1579,8 @@ def shown_pe(f: dict | None):
     """The P/E to show: None for a loss, a P/E above PE_MAX, a market value that fails a check, earnings from a year
     that ended more than about 15 months before the price (pe_stale), or an Indian P/E far off the profit (pe_off_profit)."""
     pe = _num((f or {}).get("pe"))
+    if (f or {}).get("thin_trading"):
+        return None                  # acc126 (LIVE22 A N-15): a price with no trade behind it is no price to divide earnings into
     if pe is None or pe <= 0 or pe > PE_MAX or cap_problem(f) or pe_stale(f) or pe_off_profit(f, pe) or pe_problem(f, pe):
         return None
     return pe

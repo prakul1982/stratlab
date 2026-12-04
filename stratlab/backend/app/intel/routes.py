@@ -336,7 +336,8 @@ def page_figures(region: str, c: dict) -> dict:
     # the public EPS first: the payout ratio is the dividends over the EPS TTM the page shows, not the source's (R29B-013: $8.72 vs $8.71)
     out = with_dividend_yield(with_filed_results(region, with_public_eps(region, c)), stored_dividends(region, c["symbol"]), datetime.now(IST).date().isoformat(),
                               listed=_list_read(region, c["symbol"]))
-    return with_today_range(yoy_confirmed(region, per_share_checked(out)))
+    from .company import with_sector_panel, without_thin_ratios
+    return without_thin_ratios(with_sector_panel(with_today_range(yoy_confirmed(region, per_share_checked(out)))))
 
 
 LARGE_CAP_USD = 10e9          # acc113 (LIVE20-006): a company this large (in dollars) doesn't double its revenue in a year without an annual report saying so

@@ -255,7 +255,7 @@ export function MetricsGrid({ groups, currency, industry }: { groups: MetricGrou
                 <DataTable label={`Key numbers: ${g.title}`} rows={g.items} rowKey={(m) => m.label} stack
                   columns={[
                     { key: "m", header: g.title, rowHeader: true, cell: (m) => <span className="k-small">{m.label}</span> },
-                    { key: "v", header: "Value", numeric: true, cell: (m) => <b className={`inv-metric-v ${m.unit === "%±" ? signCls(m.value) : ""}`}>{metricText(m, currency)}{m.stale && <span className="k-note k-down inv-stale" data-testid="stale-mark"> stale · {m.stale}</span>}{mark(m) && <sup className="cmp-foot-mark" aria-label={`see note ${mark(m)!.n}`}>{mark(m)!.n}</sup>}</b> },
+                    { key: "v", header: "Value", numeric: true, cell: (m) => <b className={`inv-metric-v ${m.unit === "%±" ? signCls(m.value) : ""}`}>{metricText(m, currency)}{mark(m) && <sup className="cmp-foot-mark" aria-label={`see note ${mark(m)!.n}`}>{mark(m)!.n}</sup>}</b> },
                     ...(g.items.some((m) => m.note && !mark(m)) ? [{ key: "b", header: "Basis", cell: (m: MetricGroup["items"][number]) => <span className="k-note">{m.note && !mark(m) ? m.note : ""}</span> }] : []),
                     ...(g.items.some((m) => bandPosition(m.label, m.value, industry)) ? [{ key: "r", header: "Usual range", cardLabel: "Usual range", cell: (m: MetricGroup["items"][number]) => { const b = bandPosition(m.label, m.value, industry); return b ? <RangeBar b={b} m={m} currency={currency} industry={industry} /> : null; } }] : []),
                   ]} />
@@ -365,12 +365,6 @@ export function EarningsBars({ rows: raw, basis }: { rows: Company["earnings"]; 
 type ReadRow = { id: string; area: string; body: ReactNode };
 function ReadTable({ r }: { r: CompanyAI }) {
   const rows: ReadRow[] = [
-    // the price facts as of now, from the page's own prices (never the read's text)
-    ...(r.price_facts && (r.price_facts.one_year_change || r.price_facts.range_52w) ? [{ id: "price-now", area: "Price now", body: <span className="k-small" data-testid="price-facts">
-      {r.price_facts.one_year_change ? `1-year price change ${r.price_facts.one_year_change}` : ""}
-      {r.price_facts.one_year_change && r.price_facts.range_52w ? "; " : ""}
-      {r.price_facts.range_52w ? `${r.price_facts.range_52w.since ? "range since listing" : "52-week range"} ${price(r.price_facts.range_52w.low, r.region === "US" ? "USD" : "INR")} to ${price(r.price_facts.range_52w.high, r.region === "US" ? "USD" : "INR")}` : ""}
-      {` (as of ${fmtDate(r.price_facts.as_of)})`}</span> }] : []),
     ...(r.valuation_note ? [{ id: "valuation", area: "Valuation", body: <span className="k-small">{r.valuation_note}</span> }] : []),
     // facts only: one list of figures that stand out, not "strengths" and "risks" (round 39)
     ...(r.bull.length > 0 || r.bear.length > 0 ? [{ id: "notable", area: "Notable figures", body: <ul className="k-list" data-testid="notable-figures">{[...r.bull, ...r.bear].map((b) => <li key={b}>{b}</li>)}</ul> }] : []),
@@ -553,7 +547,7 @@ export function AIRead({ region, symbol, onTest }: { region: Region; symbol: str
         {/* a missing AI read is not a fault with the company's numbers: one calm line and one way to ask again */}
         {error ? (
           <div className="k-row ai-read-off" role="status">
-            <span className="k-small k-muted" data-testid="ai-unavailable">AI read unavailable{aiReason(error)} The numbers on this page don't depend on it.</span>
+            <span className="k-small k-muted">No AI read right now{aiReason(error)} The numbers on this page don't depend on it.</span>
             {/* asking again can't help when the day's cap is the reason (R8O-002) */}
             {!aiLimited(error) && <button type="button" className="btn quiet sm" disabled={busy} onClick={() => load(true)}>{busy ? "Asking…" : "Ask again"}</button>}
           </div>
@@ -561,6 +555,8 @@ export function AIRead({ region, symbol, onTest }: { region: Region; symbol: str
           : !r ? <Skeleton label="Reading the numbers" lines={3} /> : (
             <>
               {r.summary && <p className="inv-summary">{r.summary}</p>}
+              {/* acc126 (LIVE22 A N-17): the words carry their own writing date; the tables beside them are of the page's day */}
+              {r.generated_at > 0 && <p className="k-note" data-read-written>The words of this read were written {fmtDate(r.generated_at * 1000, { tz: marketTz(region) })}; the figures in the tables below are the page's own as of its price date.</p>}
               <ReadTable r={r} />
               {r.ideas.length > 0 && (
                 <div className="k-inset">

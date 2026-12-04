@@ -132,7 +132,7 @@ export const marginText = (v: number | null | undefined): string =>
 
 /** The valuation multiples written to one decimal wherever they appear ("22.8", as the watchlist, the screens, the deep dive and the
  * public page write a P/E; the key numbers had "22.80"). */
-const ONE_DECIMAL = /^(Fwd P\/E|P\/E|P\/S|EV\/EBITDA)$/;
+const ONE_DECIMAL = /^(Fwd P\/E|P\/E|P\/S|P\/FFO|EV\/EBITDA)$/;
 
 export function metricText(m: MetricItem, currency: string): string {
   if (m.value == null) return m.text ?? "–";          // "n/m": a rate off a tiny base is no figure (DD-018)
