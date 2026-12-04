@@ -3640,8 +3640,9 @@ def render(f: dict | None, region: str, symbol: str, name: str | None, extras: d
 
 def _cta_top(symbol: str, test: str, deep: str) -> str:
     """conv101 (P3, funnel 27 Nov: the only way in was halfway down the page): the two ways into the app under the price, in the first screen
-    on a phone too. Their words say they sign up or sign in, so no "(needs sign-in)" is added to them."""
-    return (f'<div class="ctas" data-cta-top><a class="btn" href="{e(test)}">Free sign-in: backtest an idea on {e(symbol)}</a>'
+    on a phone too. Their words say they sign up or sign in, so no "(needs sign-in)" is added to them. grow130: the first one is the no-sign-in
+    try-out (/new with the company picked: the rule and the stock, one Run button) and says so; a click on it is counted (pv.js, stock_page_cta)."""
+    return (f'<div class="ctas" data-cta-top><a class="btn" href="{e(test)}" data-stock-cta="try">Try it free, no sign-in: test an idea on {e(symbol)}</a>'
             f'<a class="btn ghost" href="{e(deep)}">Sign in for the full deep dive</a></div>')
 
 

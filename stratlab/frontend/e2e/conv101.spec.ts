@@ -45,9 +45,24 @@ test.describe("T1, T2: a pageview from the pages the server draws", () => {
     expect(ev.properties.$session_id).toBe(stored.$sesid[1]);
     // the page's ways into the app sit under the price and carry where they came from
     const top = page.locator("[data-cta-top] a").first();
-    await expect(top).toHaveText("Free sign-in: backtest an idea on RELIANCE");
+    await expect(top).toHaveText("Try it free, no sign-in: test an idea on RELIANCE");    // (changed on purpose, grow130)
     await expect(top).toHaveAttribute("href", /from=stock/);
     await expect(top).toBeInViewport();
+  });
+
+  test("grow130: a click on the try-out button is one stock_page_cta, then the visitor lands on the no-sign-in try-out with the company picked", async ({ page }) => {
+    const sent: string[] = [];
+    await person(page);
+    await stockPageWithBeacon(page, sent);
+    await page.goto("/stocks/in/RELIANCE");
+    await expect.poll(() => sent.length, { timeout: 15_000 }).toBe(1);
+    await page.locator("[data-stock-cta]").click();
+    await expect.poll(() => sent.length, { timeout: 15_000 }).toBe(2);
+    const ev = JSON.parse(sent[1]);
+    expect(ev.event).toBe("stock_page_cta");
+    expect(ev.properties.cta).toBe("try");
+    expect(ev.properties.page_kind).toBe("stock");
+    await expect(page).toHaveURL(/\/new\?market=IN&symbol=RELIANCE/);
   });
 
   test("nothing from a robot, a Do Not Track browser, or a device marked with ?internal=1 (which says so and stays marked)", async ({ page }) => {
