@@ -400,7 +400,7 @@ test("R39: the 404 page and the start-up shell have the site's look inline: a lo
   assert.match(html, /\.boot-head \{/);
   const nf = Object.fromEntries(pageFiles(html))["404.html"];
   assert.match(nf, /<h1 class="page-title">Page not found<\/h1>/);
-  for (const [href, label] of [["/", "Home"], ["/stocks", "Company pages"], ["/library", "Strategy library"]]) assert.ok(nf.includes(`<li><a href="${href}">${label}</a></li>`), href);
+  for (const [href, label] of [["/", "Home"], ["/stocks", "Companies"], ["/library", "Strategy library"]]) assert.ok(nf.includes(`<li><a href="${href}">${label}</a></li>`), href); // (changed on purpose, ux128 B-010: one name, "Companies", on the landing page, /stocks, the menu and the blog)
   assert.match(nf, /<style>[\s\S]*\.boot-links a \{[^}]*padding/);        // inline CSS, not the bundle's
   assert.doesNotMatch(nf, /<link rel="stylesheet"/);
 });

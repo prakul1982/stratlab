@@ -91,7 +91,7 @@ test("blog: the list shows the briefs and the research as cards, and a post is a
   await expect(idx.locator("thead th").nth(2)).toContainText("Day");
   await expect(page.locator("article ul.kpis li")).toHaveCount(0);
   await expect(page.getByText("Facts, not advice.").first()).toBeVisible();
-  await expect(page.locator("article").getByRole("link", { name: "Company pages" })).toHaveAttribute("href", "/stocks");
+  await expect(page.locator("article").getByRole("link", { name: "Companies" })).toHaveAttribute("href", "/stocks"); // (changed on purpose, ux128 B-010: one name, "Companies", on the landing page, /stocks, the menu and the blog)
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /^https:\/\/stratlab\.studio\/blog\/india-market-brief-\d{4}-\d{2}-\d{2}$/);
   expect(await page.locator('script[type="application/ld+json"]').count()).toBe(1);
   await noSideways(page);

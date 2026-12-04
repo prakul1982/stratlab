@@ -170,7 +170,8 @@ test("VR1-160, VR1-161, VR1-162, VR1-163: Account, Settings and Plans", () => {
 test("VR1-170: /help starts at the questions, with the page's one h1 on its own heading", () => {
   const l = read("src/pages/Login.tsx");
   assert.match(l, /const helpOnly = !plansOnly && slim === "faq" && heading === "Help";/);
-  assert.match(l, /\{!helpOnly && <section id="top" className="lp-hero ruled">/);
+  // (changed on purpose, ux128 B-005: /faq has no hero over its questions either)
+  assert.match(l, /\{!helpOnly && !faqOnly && <section id="top" className="lp-hero ruled">/);
   assert.match(l, /<Head eyebrow="Questions and contact" title="Help" h1>/);
 });
 

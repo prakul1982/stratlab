@@ -191,7 +191,8 @@ def founding_words(was: dict, left: int | None = None, month: dict | None = None
     save = max((int((1 - p[k] / (month[k] * 12)) * 100) for k in p if month and month.get(k)), default=0)
     extra = {"short": short,
              "card": {k: f"Founding price until {short}, kept on renewal" for k in p},
-             "places": f"{left} of {seats} places left" if left is not None else "",
+             # (changed on purpose, ux128 C21-3) a count is shown only when it is a real one and some places are taken: "100 of 100 left" read as made-up scarcity
+             "places": f"{left} of {seats} places left" if left is not None and left < seats else "",
              "badge": (f"Save up to {save}% · founding price ends {short}" if save > 0 else f"Founding price ends {short}"),
              "regular": f"Regular yearly prices after {FOUNDING_UNTIL.day} {FOUNDING_UNTIL:%b %Y}: Basic {_rupees(was['basic'])}, Pro {_rupees(was['pro'])}.",
              "inr_only": "The founding-member prices are in rupees only; US dollar prices don't change."}

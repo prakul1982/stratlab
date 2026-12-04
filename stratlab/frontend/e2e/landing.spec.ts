@@ -47,7 +47,7 @@ test("landing: the three spaces with Trade first, alerts, plans, FAQ and markets
   expect(await more.count(), "the tool lists fold").toBeGreaterThanOrEqual(3);
   for (const s of await more.all()) await s.click();
   const research = page.locator("#invest");
-  for (const t of ["Company pages", "Deep dive", "Results calendar", "Corporate actions", "Deals and insider trades", "Surveillance lists",
+  for (const t of ["Companies", "Deep dive", "Results calendar", "Corporate actions", "Deals and insider trades", "Surveillance lists", // (changed on purpose, ux128 B-010: one name, "Companies", on the landing page, /stocks, the menu and the blog)
     "Filings and red flags", "Screens", "Stage 2 scan", "Sector rotation", "Market breadth", "Price charts", "ETF price vs NAV",
     "IPOs", "Business updates", "Named holders", "Stock lending fees", "Themes", "Company decks", "Market mood", "Research posts"]) await expect(research.getByText(t, { exact: true })).toBeVisible();
   const portfolio = page.locator("#money");

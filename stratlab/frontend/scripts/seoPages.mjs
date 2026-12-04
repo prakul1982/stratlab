@@ -86,7 +86,7 @@ export function legalBody(path, heading) {
 }
 
 /** The 404 page's way back: the home page, the company pages and the strategy library (plain links, no script needed). */
-export const NOT_FOUND_LINKS = `\n<ul class="boot-links">\n<li><a href="/">Home</a></li>\n<li><a href="/stocks">Company pages</a></li>\n<li><a href="/library">Strategy library</a></li>\n</ul>`;
+export const NOT_FOUND_LINKS = `\n<ul class="boot-links">\n<li><a href="/">Home</a></li>\n<li><a href="/stocks">Companies</a></li>\n<li><a href="/library">Strategy library</a></li>\n</ul>`;
 
 // ---------- the home page's start-up frame (LIVE13B-001) ----------
 // While the landing's code downloads, a visitor whose browser runs scripts sees the landing's own header and hero, drawn from the HTML

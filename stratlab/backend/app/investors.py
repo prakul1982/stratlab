@@ -238,6 +238,8 @@ def holdings_of(person: dict) -> dict:
     rows.sort(key=lambda r: (r.get("pct") is None, -(r.get("pct") or 0), r["company"].upper()))
     out = {"rows": rows, "held": sum(1 for r in rows if r.get("pct") is not None), "new": sum(1 for r in rows if r.get("change") == "new"),
            "exited": sum(1 for r in rows if r.get("change") == "dropped"),
+           # ux128 (C21-2): the rows behind the page's top summary, by what changed against the quarter before
+           "changes": {k: [r for r in rows if r.get("change") == c] for k, c in (("new", "new"), ("raised", "up"), ("cut", "down"), ("exited", "dropped"))},
            "filed": max((str(r.get("filed") or r.get("quarter") or "")[:10] for r in rows), default="") or None}
     with _lock:
         if len(_memo) > MAX_PAGES:
@@ -306,6 +308,27 @@ def _change_cell(r: dict) -> str:
     return f'<td data-v="{d}" class="{"chg-up" if up else "chg-down"}">{"▲" if up else "▼"} {abs(d):.2f} pts</td>'
 
 
+def _summary(got: dict) -> str:
+    """ux128 (C21-2): what changed this quarter in four lines (new, raised, cut, no longer above 1%), each with its companies linked and the
+    points of the change; a line with nobody is left out, and none at all when nothing changed (or there is no earlier quarter to compare)."""
+    e = html.escape
+    ch = got.get("changes") or {}
+    lines = ""
+    for key, label in (("new", "New above 1%"), ("raised", "Raised"), ("cut", "Cut"), ("exited", "No longer above 1%")):
+        rs = ch.get(key) or []
+        if not rs:
+            continue
+        def one(r):
+            d = r.get("pct_change")
+            tail = "" if d is None or key in ("new", "exited") else f' <span class="{"chg-up" if d > 0 else "chg-down"}">{"▲" if d > 0 else "▼"} {abs(d):.2f} pts</span>'
+            return f'<a href="{e(stock_pages.path("IN", r["symbol"]))}">{e(r["company"])}</a>{tail}'
+        lines += f'<li><strong>{label} ({len(rs)}):</strong> {", ".join(one(r) for r in rs)}</li>'
+    if not lines:
+        return ""
+    return (f'<section class="card" data-quarter-changes><h2>What changed this quarter</h2><ul>{lines}</ul>'
+            '<p class="muted small">Against each company\'s filing for the quarter before. StratLab keeps one earlier quarter per company, so there is no longer history here.</p></section>')
+
+
 def render(person: dict, got: dict) -> str:
     e = html.escape
     site = settings.PUBLIC_SITE_URL
@@ -343,6 +366,7 @@ def render(person: dict, got: dict) -> str:
     body = (crumbs_html + f"<h1>{e(name)} <span class=\"muted\">holdings above 1%</span></h1>"
             f'<p class="muted">{e(name)} {HOLDS} of these listed companies in India: {e(", ".join(bits))}'
             + (f" · newest filing {e(day_text(got['filed']))}" if got.get("filed") else "") + ".</p>")
+    body += _summary(got)
     if rows:
         body += (f'<section class="card" data-holdings><h2>Companies</h2><div class="cotbl inv"><table class="sortable" data-sortable '
                  f'aria-label="{e(name)}: companies above 1%"><thead>{thead}</thead><tbody>{rows}</tbody></table></div>'

@@ -43,7 +43,7 @@ test("a public company page wears the site's header, footer and type, and dates 
   // the newest year is in view on a phone, with a cue that earlier years are to the left
   // (scrolled to vertically only: scrolling the cell itself into view would also scroll the table sideways)
   await page.evaluate(() => window.scrollTo(0, document.querySelector(".tbl")!.getBoundingClientRect().top + window.scrollY - 100));
-  const [box, tbl] = [await page.locator(".tbl th").last().boundingBox(), await page.locator(".tbl").boundingBox()];
+  const [box, tbl] = [await page.locator(".tbl").first().locator("th").last().boundingBox(), await page.locator(".tbl").first().boundingBox()]  // (changed on purpose, ux128 C21-6: the page has a quarters table and a peers table too: the yearly one is the first);
   expect(box!.x, "the newest year starts inside the table's view").toBeGreaterThanOrEqual(tbl!.x - 1);
   expect(box!.x + box!.width, "the newest year ends inside the table's view").toBeLessThanOrEqual(tbl!.x + tbl!.width + 1);
   await expect(page.locator(".scroll-cue")).toBeVisible({ visible: info.project.name === "phone" });
@@ -54,7 +54,7 @@ test("a public company page wears the site's header, footer and type, and dates 
 
 test("/stocks finds a company, funds say what they are, and every company has one address", async ({ page }) => {
   const errors = await visit(page, "/stocks");
-  await expect(page.getByRole("heading", { level: 1, name: "Company pages" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Companies" })).toBeVisible(); // (changed on purpose, ux128 B-010: one name, "Companies", on the landing page, /stocks, the menu and the blog)
   await page.getByLabel("Company name or symbol").fill("reliance");
   await page.getByRole("button", { name: "Find" }).click();
   await page.getByRole("link", { name: /RELIANCE/ }).first().click();
