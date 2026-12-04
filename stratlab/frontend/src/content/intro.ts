@@ -12,7 +12,7 @@ export const INTRO_SPACES: IntroSpace[] = [
       ["Strategy library", "StratLab's own strategies, each checked."],
       ["Paper trading, options and the F&O desk", "Live prices, fake money."]] },
   { id: "invest", name: "Invest", sub: "Research", line: "Read any Indian or US company from its own numbers and filings.",
-    things: [["Company pages", "Prices, key numbers, results, owners."],
+    things: [["Companies", "Prices, key numbers, results, owners."],
       ["Screens and IPOs", "Filter by size, growth and debt; IPO dates."],
       ["Red flags", "Pledges and defaults, linked to the filing."]] },
   { id: "money", name: "Money", sub: "What you own", line: "See what you own, and what it means at tax time, from your own files.",

@@ -78,7 +78,7 @@ test("a signed-out app page is drawn in /login's frame and names both ways in wi
   await expect(page.locator("header.lp-nav")).toHaveCount(1);
   await expect(page.locator("header.pub-nav")).toHaveCount(0);
   await expect(page.locator("section.lp-hero.ruled")).toHaveCount(1);
-  await expect(page.locator("footer.lp-foot")).toContainText("Research and paper trading only: simulated money, so no real order can be placed by mistake."); // (changed on purpose, ux128: the footer says what paper trading is, not what is missing)
+  await expect(page.locator("footer.lp-foot")).toContainText("Research and paper trading on simulated money."); // (changed on purpose, ux128: the footer says what paper trading is, not what is missing)
   await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
   await expect(page.getByTestId("email-signin")).toBeVisible();
   // (updated on purpose, fix18 LIVE13A-018: one plain sentence for each way in)

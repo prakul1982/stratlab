@@ -63,7 +63,10 @@ test("the landing page has no teaser counts and one public header, the same list
   assert.match(login, /const \[to, setTo\] = useState\("\/library"\);/);
   assert.doesNotMatch(read("src/styles.css"), /\.lp-cta-2 \{ display: none; \}|, \.lp-cta-2 \{ display: none; \}/, "a phone keeps the way to a real result");
   // the hero's samples start with one that held up
-  assert.ok(login.indexOf('tab: "Bitcoin"') < login.indexOf('tab: "NIFTY 50"'));
+  // (changed on purpose, ux128 C22-3: an Indian visitor's first sample is an Indian stock that held up, Bitcoin first only for the Americas; the failed NIFTY 50 one stays after)
+  assert.ok(login.indexOf('tab: "RELIANCE"') < login.indexOf('tab: "NIFTY 50"') && login.indexOf('tab: "Bitcoin"') < login.indexOf('tab: "NIFTY 50"'));
+  assert.match(login, /tab: "RELIANCE"[\s\S]{0,500}verdict: "Held up on unseen years\."[\s\S]{0,40}home: "IN"|home: "IN"[\s\S]{0,200}verdict: "Held up/);
+  assert.match(login, /demosFor = \(region: "IN" \| "US"\) => DEMOS\.filter/);
 });
 
 test("the landing page's real verdicts: one that passed every check and one that failed, from different markets, stocks before currency pairs", () => {

@@ -236,7 +236,7 @@ def test_public_theme_layers_are_tables_sorted_by_value_with_clean_names(monkeyp
     assert [c["name"] for c in v["layers"][0]["companies"]][:2] == ["Bank of Montreal", "Small Ships Inc"]
     page = pt.render(v)
     assert "<table" in page and '<th scope="col">Market value</th>' in page
-    assert "<h1>Capital goods <span" in page and "Listed companies in India" in page and "(India) companies" not in page
+    assert "<h1>Capital goods<span" in page and ": listed companies in India" in page and "(India) companies" not in page
     assert "market values at the 16 Nov 2026 close" in page
     assert page.index("data-layer") < page.index("About the theme")               # companies before the paragraph
     assert pt.short_label("Utilities (Indian power, gas and water-linked infrastructure)") == "Utilities"

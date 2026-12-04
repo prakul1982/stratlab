@@ -750,7 +750,7 @@ def render(v: dict) -> str:
                           "creator": {"@type": "Organization", "name": "StratLab", "url": site}, "isAccessibleForFree": True}) + crumbs_ld
     head = stock_pages._head(title, desc, canonical, extra=ld, robots="index,follow" if v["indexable"] else "noindex,follow")
     app = _app(r, v["name"])
-    body = (crumbs_html + f"<h1>{e(label)} <span class=\"muted\">{e(_where(v))}</span></h1>"
+    body = (crumbs_html + f"<h1>{e(label)}<span class=\"muted\">: {e(_where(v)[:1].lower() + _where(v)[1:])}</span></h1>"     # ux128 (B-008): "Defence: listed companies in India", not "Defence Listed companies in India"
             f'<p class="muted">{v["members"]} {word}compan{"y" if v["members"] == 1 else "ies"} in {len(v["layers"])} layer{"" if len(v["layers"]) == 1 else "s"}'
             + (f" ({unlisted_said({**(v.get('counts') or {}), 'listed': v['members'], 'all': v.get('all') or 0})})"
                if (v.get("all") or 0) > v["members"] else "")

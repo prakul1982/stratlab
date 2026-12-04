@@ -1,4 +1,15 @@
 """ux128: the investor page's quarter summary, the investor pages' script that never fetches, the footer's wording."""
+import pytest
+
+from app import main  # noqa: F401, I001  (first: the app loads its jobs before the modules built on it)
+from tests import world
+
+
+@pytest.fixture
+def w(monkeypatch):
+    built = world.build(monkeypatch)
+    yield built
+    built["close"]()
 
 
 def _row(sym, change, pct, d=None, name=None):
@@ -30,7 +41,7 @@ def test_the_investor_pages_script_asks_for_nothing():
 def test_the_footer_says_what_paper_trading_is_not_what_is_missing():
     from app import stock_pages
     foot = stock_pages._foot()
-    assert "simulated money, so no real order can be placed by mistake" in foot
+    assert "on simulated money." in foot
     assert "No real orders are placed" not in foot
 
 
@@ -60,3 +71,16 @@ def test_the_peer_table_shows_market_value_and_pe_from_the_index(monkeypatch):
     assert "data-peer-table" in html and "Aaa Ltd" in html and "12.5" in html and "No row" not in html
     assert html.index("Me") < html.index("Aaa Ltd"), "its own row first"
     assert stock_pages._peer_table(f, "IN", "ME", {**sec, "rows": [("AAA", "Aaa Ltd")]}) == "", "one peer is not a comparison"
+
+
+def test_the_sample_deck_page_is_drawn_once_and_the_edge_may_serve_it_stale(w, monkeypatch):
+    from app import sample_deck
+    row = {"id": "deck-1", "label": "India defence (PDF, 2026-11-20)", "region": "IN", "meta": {}}
+    calls = []
+    monkeypatch.setattr(sample_deck, "chosen", lambda deck_id=None: calls.append(1) or row)
+    monkeypatch.setattr(sample_deck.computed, "get_hk", lambda kind, hk: {"value": "JVBERi0xLjQK"})
+    c = w["client"]
+    a, b = c.get("/sample-deck"), c.get("/sample-deck")
+    assert a.status_code == b.status_code == 200 and a.text == b.text
+    assert len(calls) == 1, "the second visitor is served the page drawn for the first"
+    assert "stale-while-revalidate=86400" in a.headers["cache-control"] and "s-maxage=21600" in a.headers["cache-control"]

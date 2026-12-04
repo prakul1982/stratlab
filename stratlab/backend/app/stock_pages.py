@@ -3233,7 +3233,7 @@ def _foot() -> str:
     policies += f'<a href="{INSTAGRAM}" rel="me noopener">Instagram</a>'
     # Help & feedback from the server's own pages too: the site's Help opens the dialog at #feedback (owner, 4 Nov)
     policies += f'<a href="{site}/help#feedback">Feedback</a>'
-    return (f'<footer class="site"><div class="in"><p>Research and paper trading only: simulated money, so no real order can be placed by mistake. StratLab shows '
+    return (f'<footer class="site"><div class="in"><p>Research and paper trading on simulated money. StratLab shows '
             "facts from reported data for research and education; nothing here is investment advice or a recommendation, and "
             # conv101 (P6): the Terms' own words on SEBI, on every page the server draws, with where the data comes from
             "past prices don't predict future returns. StratLab is not a SEBI-registered investment adviser or research analyst. Figures come "
@@ -4383,8 +4383,8 @@ def index_page(region: str | None, q: str = "") -> str:
     site = settings.PUBLIC_SITE_URL
     q = (q or "").strip()[:40]
     regions = [region] if region else ["IN", "US"]
-    # a market's own page says its market: "Company pages" with "India and the US" under it, above a list of India only, said two things (VR4-002)
-    heading = {"IN": "Companies listed in India", "US": "Companies listed in the US"}.get(region or "", "Company pages")
+    # a market's own page says its market: "Companies" with "India and the US" under it, above a list of India only, said two things (VR4-002)
+    heading = {"IN": "Companies listed in India", "US": "Companies listed in the US"}.get(region or "", "Companies")
     # site89b (honest coverage counts): "Every company listed in India (NSE and BSE)" while listed companies such as Bodhtree Consulting
     # and Starcom Information Technology, on the IT services theme's list, had no page (404): the number of companies that have a page
     n = {r: len(companies(r)) for r in regions}
@@ -4423,7 +4423,7 @@ def index_page(region: str | None, q: str = "") -> str:
                 body.append(f"<h2>{head}</h2>{cap}{_links(r.lower(), big)}")
             body.append(az_nav(r))                    # SEO-1: every company a click or two from here
     canonical = site + (f"/stocks/{region.lower()}" if region else "/stocks")
-    return _page(_head({"IN": page_title("Company pages: India"), "US": page_title("Company pages: US")}.get(region or "", page_title("Company pages: India and US")),
+    return _page(_head({"IN": page_title("Companies: India"), "US": page_title("Companies: US")}.get(region or "", page_title("Companies: India and US")),
                        f"Find a company among the {where.replace(' (NSE and BSE)', '')}: price, results, "
                        "margins, debt and filings, from reported data.", canonical, ld, robots="noindex,follow" if q else "index,follow"),
                  None, "".join(body))

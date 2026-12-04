@@ -35,7 +35,7 @@ test("LAND-2: three columns, Trade then Invest then Money, each with a one-line 
     assert.ok(home.summary.some((p) => p.startsWith(`${s.name}, `)), `${s.name} is in the home page's HTML`);
   }
   const all = INTRO_SPACES.flatMap((s) => s.things.map(([t]) => t)).join(" | ");
-  for (const t of ["Notebooks", "Strategy library", "Paper trading", "options", "F&O desk", "Company pages", "Screens", "IPOs", "Red flags", "Holdings", "mutual funds",
+  for (const t of ["Notebooks", "Strategy library", "Paper trading", "options", "F&O desk", "Companies", "Screens", "IPOs", "Red flags", "Holdings", "mutual funds", // (changed on purpose, ux128 B-010: one name, "Companies", on the landing page, /stocks, the menu and the blog)
     "Net worth", "Tax report", "US tax", "ITR export", "Money calendar"]) assert.ok(all.includes(t), t);
   const trade = INTRO_SPACES[0].things[0][1];
   assert.match(trade, /four checks for luck/);
