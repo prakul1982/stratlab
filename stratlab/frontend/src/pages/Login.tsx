@@ -580,7 +580,7 @@ export function Login({ section: asked = null, heading, intro, plansOnly = false
       <footer className="lp-foot">
         <div className="lp-wrap spread wrap g16">
           <Logo size={30} />
-          <p className="small muted k-measure">Research and paper trading only. No real orders are placed. Past results don't predict future returns. StratLab gives facts, not investment advice, and is not a SEBI-registered investment adviser or research analyst. {DATA_LINE} © {new Date().getFullYear()} StratLab.</p>
+          <p className="small muted k-measure">Research and paper trading only: simulated money, so no real order can be placed by mistake. Past results don't predict future returns. StratLab gives facts, not investment advice, and is not a SEBI-registered investment adviser or research analyst. {DATA_LINE} © {new Date().getFullYear()} StratLab.</p>
           <div className="stack g6">
             <SiteLinks />
             <LegalLinks />
@@ -655,6 +655,8 @@ function Pricing({ top }: { top?: { heading: string; error: string | null } } = 
         </div>
         {/* LIVE20B-003/004 (auto105): the saving, the deadline and the places left in one line (the cards say the renewal); rupees only, said */}
         {founding && !loading && <p className="small lp-center lp-founding" data-testid="founding-banner">{founding.badge ? [founding.badge, founding.places].filter(Boolean).join(" · ") + "." : founding.line}{cur === "USD" && founding.inr_only ? ` ${founding.inr_only}` : ""}</p>}
+        {/* ux128 (C22-4): the rupee and the dollar prices are two price lists on purpose: said once, so a different figure reads as intent */}
+        {!loading && usd && cur === "INR" && <p className="small muted lp-center" data-testid="india-pricing">India pricing: these rupee prices are set for India. Outside India StratLab is billed in US dollars: Basic {dollarText(usd.basic)} and Pro {dollarText(usd.pro)} a month.</p>}
         <div className="lp-prices">
           {PLAN_IDS.map((p) => {
             const year = showYear && period === "year" && p !== "free";

@@ -459,6 +459,8 @@ def test_the_founding_words_say_the_saving_the_places_left_and_the_regular_price
     assert words["regular"] == "Regular yearly prices after 31 Dec 2026: Basic ₹6,999, Pro ₹19,999."
     assert "rupees only" in words["inr_only"]
     assert offers.founding_words({"basic": 6999, "pro": 19999})["places"] == "", "no count, no places line"
+    # (changed on purpose, ux128 C21-3): nobody has paid yet, so "100 of 100 places left" is not shown
+    assert offers.founding_words({"basic": 6999, "pro": 19999}, 100)["places"] == ""
     # the places left come from the same count that closes the offer
     monkeypatch.setattr(offers, "founding_open", lambda now=None: True)
     monkeypatch.setattr(offers, "paying_customers", lambda: 3)

@@ -85,6 +85,9 @@ export function PlanCompare({ plans, grace }: { plans?: Record<string, Partial<L
     ...FLAG_GROUPS.map((g) => ({ id: `g-${g.id}`, label: `${g.title}: paid features (each one is a row in the full comparison below)`, cell: share(g.id) })),
     { id: "g-ads", label: "Ads", cell: (p: PlanId) => ADS[p] },
   ];
+  // ux128 (C22-5): what a plan lacks, said under the glance table (a buyer at Basic asked "which 4 money and tax tools do I miss?" and the answer was a click away)
+  const lacks = (p: PlanId) => FLAG_GROUPS.map((g) => ({ g: g.title, miss: paid(g.id).filter((r) => r.cell(p) !== "✓").map((r) => r.label.replace(/ \(.*\)$/, "")) })).filter((x) => x.miss.length > 0);
+  const lackLine = (p: PlanId) => { const l = lacks(p); return l.length === 0 ? "" : l.map((x) => `${x.g}: ${x.miss.join(", ")}`).join(". ") + "."; };
   const columns = (first: string): Column<Row>[] => [
     // the group's name is the heading just above the table: said again as the first column's header it was the same word twice, so it is named for assistive tools only (VR3-016)
     { key: "label", header: <span className="sr-only">{first}</span>, wrap: true, cell: (r) => nameOf(r.label) },
@@ -94,6 +97,8 @@ export function PlanCompare({ plans, grace }: { plans?: Record<string, Partial<L
   const body = (<>
       <div className="k-stack" data-plans-group="glance">
         <DataTable label="Plans side by side, at a glance" columns={columns("At a glance")} rows={glance} rowKey={(r) => r.id} pinHead />
+        {lackLine("basic") && <p className="small muted" data-testid="basic-lacks"><strong>Not in Basic (Pro has them):</strong> {lackLine("basic")}</p>}
+        {lackLine("free") && <Disclosure summary="Not in Free"><p className="small muted" data-testid="free-lacks">{lackLine("free")}</p></Disclosure>}
       </div>
       <div className="k-stack" data-plans-group="full">
       <Disclosure summary="The full comparison, row by row">
