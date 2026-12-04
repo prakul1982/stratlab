@@ -22,9 +22,11 @@ async function open(page: Page, path: string, config = "") {
 
 test("the page: the brief's headline and line, the way to try a file on the first screen, the trust line, nothing sideways", async ({ page }) => {
   const errors = await open(page, "/tax/advance-tax");
+  await page.getByText("Upload your broker's tax P&L or tradebook (Zerodha, Groww, Upstox, Angel One…)").scrollIntoViewIfNeeded();   // (changed on purpose, conv129: the line is under the buttons now)
   await expect(page.getByText("Upload your broker's tax P&L or tradebook (Zerodha, Groww, Upstox, Angel One…)")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Upload your file" })).toBeInViewport();
-  await expect(page.getByRole("button", { name: "See a sample" })).toBeInViewport();
+  // (changed on purpose, conv129: the buttons are now "See how this is worked out" first and "Use my own file" second, under the sample ladder)
+  await expect(page.getByRole("button", { name: "Use my own file" })).toBeInViewport();
+  await expect(page.getByRole("button", { name: "See how this is worked out" })).toBeInViewport();
   await expect(page.getByTestId("tax-trust")).toHaveText("Your file is read in memory and not kept unless you sign in and save it.");
   await expect(page.getByText("Estimates from the rules in the Income-tax Act as of FY 2026-27; check with your CA.")).toBeVisible();
   await expect(page.locator(".txl-q")).toHaveCount(5);
@@ -44,7 +46,7 @@ test("/tax is the same page, and says /tax/advance-tax is its address", async ({
 test("See a sample: the summary and the instalments with no sign-in, labelled as a sample, then the sign-up step with reminders unticked", async ({ page }) => {
   await open(page, "/tax/advance-tax");
   await expect(page.getByTestId("tax-signup")).toHaveCount(0);
-  await page.getByRole("button", { name: "See a sample" }).click();
+  await page.getByRole("button", { name: "See how this is worked out" }).click();
   const res = page.getByTestId("tax-result");
   await expect(res).toBeVisible({ timeout: 30_000 });
   await expect(res.getByText("Sample · made-up numbers")).toBeVisible();
@@ -98,7 +100,7 @@ test("a file over 5 MB is turned down before it is sent", async ({ page }) => {
 test("the sign-up step: a ticked reminder box sends the visitor to Tax tools' advance tax tab; unticked, to the tax report", async ({ page }) => {
   await page.route("https://demo.supabase.co/**", (r) => r.fulfill({ status: 204, body: "" }));
   await open(page, "/tax/advance-tax");
-  await page.getByRole("button", { name: "See a sample" }).click();
+  await page.getByRole("button", { name: "See how this is worked out" }).click();
   const su = page.getByTestId("tax-signup");
   await expect(su).toBeVisible({ timeout: 30_000 });
   await su.getByRole("button", { name: "Continue with Google" }).click();
@@ -140,7 +142,7 @@ test("with analytics on: tax_landing_view, tax_tryout_run and tax_signup, with t
   expect(said.join("\n")).toMatch(/"medium":"paid_social"/);
   expect(said.join("\n")).toMatch(/"campaign":"adv-tax-dec"/);
   expect(new URL(page.url()).searchParams.get("fbclid"), "the click id stays in the address").toBe("IwAR0test");
-  await page.getByRole("button", { name: "See a sample" }).click();
+  await page.getByRole("button", { name: "See how this is worked out" }).click();
   await expect.poll(() => said.join("\n"), { timeout: 20_000 }).toContain("tax_tryout_run");
   await expect(page.getByTestId("tax-signup")).toBeVisible({ timeout: 30_000 });
   await page.getByRole("button", { name: "Continue with Google" }).click();

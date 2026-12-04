@@ -153,7 +153,9 @@ def read(data: bytes, filename: str, match, acts_for, today: date | None = None)
 
 def sample_trades(today: date) -> tuple[list[dict], list[dict]]:
     """The built-in sample: made-up round numbers for this financial year, no real company in it (the names say "Sample"). One long-term
-    sale above the exemption, one short-term, one same-day (intraday) and an F&O total."""
+    sale above the exemption, one short-term, one same-day (intraday) and an F&O total. conv129: every sale is made by 15 June, so the sample's
+    instalments are the plain 15%, 45%, 75% and 100% of the year's tax, the ladder the ad and the landing's first screen show (₹16,900:
+    ₹2,535, ₹7,605, ₹12,675, ₹16,900); the dates are held to today for a sample drawn early in the year."""
     cur = tax_lots.fy_of(today.isoformat())
 
     def d(y: int, m: int, day: int) -> str:
@@ -163,10 +165,10 @@ def sample_trades(today: date) -> tuple[list[dict], list[dict]]:
         return {"d": when, "side": side, "qty": float(qty), "price": float(price), "symbol": name, "name": name, "isin": "", "src": "tradebook", "t": ""}
     trades = [
         trade("Sample company A", d(cur - 2, 6, 10), "B", 500, 1000), trade("Sample company A", d(cur, 6, 12), "S", 500, 2000),
-        trade("Sample company B", d(cur, 7, 8), "B", 400, 500), trade("Sample company B", d(cur, 8, 20), "S", 400, 750),
-        trade("Sample company C", d(cur, 9, 4), "B", 100, 1000), trade("Sample company C", d(cur, 9, 4), "S", 100, 1100),
+        trade("Sample company B", d(cur, 4, 8), "B", 400, 500), trade("Sample company B", d(cur, 5, 20), "S", 400, 750),
+        trade("Sample company C", d(cur, 6, 4), "B", 100, 1000), trade("Sample company C", d(cur, 6, 4), "S", 100, 1100),
     ]
-    fno = {"seg": "fno", "fy": cur, "first": d(cur, 4, 10), "last": d(cur, 9, 25), "trades": 40, "pnl": 50000.0, "charges": 5000.0, "stt": 800.0,
+    fno = {"seg": "fno", "fy": cur, "first": d(cur, 4, 10), "last": d(cur, 6, 5), "trades": 40, "pnl": 50000.0, "charges": 5000.0, "stt": 800.0,
            "turnover": 900000.0, "turnover_contract": 900000.0, "options": {"pnl": 50000.0, "turnover": 900000.0, "trades": 40},
            "futures": {"pnl": 0.0, "turnover": 0.0, "trades": 0}, "by": [{"u": "Sample index", "pnl": 50000.0, "turnover": 900000.0, "trades": 40}],
            "src": "sample"}

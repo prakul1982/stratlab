@@ -49,3 +49,30 @@ export function taxSource(search: string): { source: string; medium?: string; ca
   const q = new URLSearchParams(search);
   return { source: word(q.get("utm_source")) ?? (q.has("fbclid") ? "fbclid" : "direct"), medium: word(q.get("utm_medium")), campaign: word(q.get("utm_campaign")) };
 }
+
+/** conv129: the first screen's sample ladder, the one the ad shows: ₹16,900 of tax for the year in four cumulative instalments. Made-up numbers,
+ * labelled so on the page. The backend's built-in sample gives the same figures (tests/test_conv129_typed.py), and unit/conv129.test.mjs keeps
+ * these in step with it. Dates are for FY 2026-27 (the title says so). */
+export const TAX_SAMPLE_TAX = 16900;
+export const TAX_SAMPLE_LADDER: { date: string; pct: number; due: number }[] = [
+  { date: "15 Jun", pct: 15, due: 2535 }, { date: "15 Sep", pct: 45, due: 7605 }, { date: "15 Dec", pct: 75, due: 12675 }, { date: "15 Mar", pct: 100, due: 16900 },
+];
+export const TAX_SAMPLE_NEXT = "15 Dec";
+export const TAX_SAMPLE_LABEL = "Sample · made-up numbers";
+export const TAX_SAMPLE_NOTE = "A sample, not yours: ₹16,900 of tax for the year, paid in four cumulative instalments. Yours will differ.";
+export const TAX_BTN_SAMPLE = "See how this is worked out";
+export const TAX_BTN_OWN = "Use my own file";
+export const TAX_BTN_TYPED = "Type my own numbers";
+export const TAX_FIRST_EVENT = "tax_first_cta";
+export const TAX_INAPP_WORDS = "You're in an app's own browser (Instagram or Facebook). Picking a file often doesn't work here. Open this page in your browser to upload a file, or type your numbers: no file needed.";
+
+/** The app browsers an ad opens (Instagram, Facebook, Messenger, Line, Snapchat, Twitter, LinkedIn, Pinterest, TikTok), and an Android WebView
+ * ("; wv)"): where a file picker, a download or a new tab often does nothing. By the user-agent words they send. */
+export function inAppBrowser(ua: string): boolean {
+  return /\b(FBAN|FBAV|FB_IAB|FBIOS|FBSS|Instagram|Messenger|Line\/|Snapchat|Twitter|LinkedInApp|Pinterest|musical_ly|TikTok|BytedanceWebview)\b/i.test(ua) || /; wv\)/.test(ua);
+}
+/** Android only: a link that hands this address to Chrome from an app's browser (an intent). iOS has no such link: the page offers to copy the address. */
+export function chromeIntent(href: string): string {
+  const u = new URL(href);
+  return `intent://${u.host}${u.pathname}${u.search}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(href)};end`;
+}

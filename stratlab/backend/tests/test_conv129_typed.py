@@ -72,3 +72,12 @@ def test_the_typed_figures_equal_a_file_with_the_same_gains(w):
     trades = [{"d": "2024-04-01", "side": "B", "qty": 1.0, "price": 1.0, "symbol": "X", "name": "X", "isin": "", "src": "tradebook", "t": ""},
               {"d": "2026-04-02", "side": "S", "qty": 1.0, "price": 500001.0, "symbol": "X", "name": "X", "isin": "", "src": "tradebook", "t": ""}]
     assert got["advance"]["tax"] == tax_tryout.work_out(trades, [], {}, date(2026, 12, 3))["advance"]["tax"]
+
+
+def test_the_sample_is_the_ads_ladder_16900_in_four_plain_shares(w):
+    """(conv129) The landing's first screen and the ad show this ladder; the sample's own working must give the same figures."""
+    d = w["client"].get("/public/tax-tryout/sample").json()
+    a = d["advance"]
+    assert a["tax"] == 16900
+    assert [i["required"] for i in a["instalments"]] == [2535, 7605, 12675, 16900]
+    assert [i["label"][:6] for i in a["instalments"]] == ["15 Jun", "15 Sep", "15 Dec", "15 Mar"]
