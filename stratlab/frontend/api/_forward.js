@@ -23,13 +23,13 @@ export function visitorIp(headers) {
   return "";
 }
 
-/** The path PostHog is asked for: plain segments only (no "..", no empty ones, nothing that could change the host), ending in a slash
- *  as PostHog's own endpoints do (/i/v0/e/, /flags/). Null when it is not that. */
+/** The path PostHog is asked for: plain segments only (no "..", no empty ones, nothing that could change the host), with a trailing
+ *  slash only when the request had one (as the plain rewrite did: /array/<key>/config has none). Null when it is not that. */
 export function upstreamPath(raw) {
   if (String(raw || "").includes("//")) return null;
   const segs = String(raw || "").split("/").filter((s) => s !== "");
   if (!segs.length || segs.length > 6 || !segs.every((s) => /^[\w-]{1,40}(?:\.[\w-]{1,10})?$/.test(s) && s !== "." && s !== "..")) return null;
-  return segs.join("/") + (/\.\w+$/.test(segs[segs.length - 1]) ? "" : "/");
+  return segs.join("/") + (String(raw).endsWith("/") ? "/" : "");
 }
 
 const out = (status, text) => new Response(text, { status, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });

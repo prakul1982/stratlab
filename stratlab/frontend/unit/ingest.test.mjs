@@ -14,7 +14,7 @@ test("the visitor's address from Vercel's headers goes on as X-Forwarded-For; bo
   assert.equal(res.status, 200);
   assert.equal(calls.length, 1);
   const { url, init } = calls[0];
-  assert.equal(url, "https://us.i.posthog.com/i/v0/e/?ip=1&ver=1.2");
+  assert.equal(url, "https://us.i.posthog.com/i/v0/e?ip=1&ver=1.2");   // (changed on purpose, rel110: the path as asked, as the plain rewrite sent it)
   assert.equal(init.method, "POST");
   assert.equal(init.redirect, "manual");
   assert.equal(new TextDecoder().decode(init.body), '{"event":"$pageview"}');
@@ -38,8 +38,9 @@ test("no address at all: no X-Forwarded-For is invented", async () => {
   assert.equal(calls[0].init.headers.get("x-forwarded-for"), null);
 });
 
-test("paths: a plain one gets PostHog's trailing slash; dots, doubled slashes, hosts and odd characters are refused", async () => {
-  assert.equal(upstreamPath("i/v0/e"), "i/v0/e/");
+test("paths: passed as asked (a trailing slash only when there was one); dots, doubled slashes, hosts and odd characters are refused", async () => {
+  assert.equal(upstreamPath("i/v0/e"), "i/v0/e");
+  assert.equal(upstreamPath("array/phc_abc/config"), "array/phc_abc/config");
   assert.equal(upstreamPath("flags/"), "flags/");
   assert.equal(upstreamPath("array/phc_x/config.js"), "array/phc_x/config.js");
   for (const bad of ["", "..", "a/../b", "//evil.example/x", "a%2F..%2Fb", "a b", "x@evil.example", "a/b/c/d/e/f/g"]) assert.equal(upstreamPath(bad), null, bad);
