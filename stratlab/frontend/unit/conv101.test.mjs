@@ -137,10 +137,11 @@ test("P4: the hero's no-sign-in proof opens one verdict that held up, by rule: a
   assert.equal(heroExample(rows)?.id, "us-b", "India's passing one made under a point on unseen years; of the US ones, the most on unseen years");
   assert.equal(heroExample([entry("x", "IN", 1, 3, 5, 2, "luck")]), null, "none qualifies: the button opens the library");
   const login = read("src/pages/Login.tsx");
-  assert.match(login, /See a verdict that held up, no sign-in/);
+  // (changed on purpose, fix125 R-001: the button's words match where it goes: held up / a verdict beside buy and hold (it trailed buy and hold) / the library's real verdicts)
+  assert.match(login, /HERO_PROOF_HELD = "See a verdict that held up, no sign-in", HERO_PROOF_BEHIND = "See a verdict beside buy and hold, no sign-in", HERO_PROOF_LIST = "See real verdicts, no sign-in"/);
   assert.doesNotMatch(login, /See real results, no sign-in/);
   // the start-up frame says the same words, so nothing changes when the app draws
-  assert.match(read("scripts/seoPages.mjs"), /HERO_PROOF = "See a verdict that held up, no sign-in"/);
+  assert.match(read("scripts/seoPages.mjs"), /HERO_PROOF = "See real verdicts, no sign-in"/);
 });
 
 const nudge = await import("../src/lib/upgradeNudge.ts");

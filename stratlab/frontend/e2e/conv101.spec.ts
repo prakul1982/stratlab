@@ -173,8 +173,9 @@ test.describe("P4, P6, P7, P10: the landing page and the plans", () => {
     await expect(trust).toContainText("(NSE, BSE and the SEC)");
     expect(await page.locator(".lp-hero").innerText()).not.toMatch(/facts/i);      // the hero names no "facts" (VR5-owner-2)
     const proof = page.getByTestId("hero-proof");
-    await expect(proof).toHaveText("See a verdict that held up, no sign-in");
+    // (changed on purpose, fix125 R-001: the words match where the button goes: "held up" only for a verdict that kept pace with buy and hold, else "a verdict beside buy and hold")
     await expect(proof).toHaveAttribute("href", /^\/library\/seed-/, { timeout: 15_000 });
+    await expect(proof).toHaveText(/^See (a verdict that held up|a verdict beside buy and hold), no sign-in$/);
     await proof.click();
     await expect(page).toHaveURL(/\/library\/seed-/);
     await expect(page.getByText(/passed|held up/i).first()).toBeVisible({ timeout: 30_000 });
