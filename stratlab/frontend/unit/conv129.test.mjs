@@ -43,7 +43,8 @@ test("the page: sample ladder before the buttons, the sample button before the f
   // (changed on purpose, calc134: the calculator and its main button come first, the sample ladder right after it)
   assert.ok(t.indexOf('data-testid="tax-first-cta"') < t.indexOf('data-testid="tax-sample-ladder"'));
   assert.ok(t.indexOf('data-testid="tax-sample-ladder"') < t.indexOf('data-testid="tax-sample-btn"'));
-  assert.ok(t.indexOf("{TAX_BTN_SAMPLE}") < t.indexOf("{TAX_BTN_OWN}"));
+  // (changed on purpose, calc136: the broker-file button is its own row right under the calculator, for every visitor, before the sample)
+  assert.ok(t.indexOf('data-testid="tax-upload"') < t.indexOf('data-testid="tax-sample-ladder"'));
   assert.ok(t.indexOf('data-testid="tax-first-cta"') < t.indexOf('<p className="serif txl-lede">'));
   assert.equal(W.TAX_FIRST_EVENT, "tax_first_cta");
   assert.ok(t.includes("{done && (\n          <section className=\"lp-card txl-signup\""));

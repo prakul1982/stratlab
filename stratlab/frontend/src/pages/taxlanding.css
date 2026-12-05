@@ -83,3 +83,10 @@
 .txl-calc .txl-cta { align-self: flex-start; }
 @media (max-width: 760px) { .txl-calc .txl-cta { width: 100%; justify-content: center; align-self: stretch; } }
 @media (max-width: 340px) { .txl-calc-grid { grid-template-columns: minmax(0, 1fr); } }
+/* calc136: the profit's kind as three taps, then one amount; the broker-file row right under the card */
+.txl-kinds { display: flex; flex-wrap: wrap; gap: 8px; }
+.txl-kind { min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); font: inherit; font-size: 14.5px; cursor: pointer; }
+.txl-kind.on { border-color: var(--ink); background: var(--ink); color: var(--paper, #fff); }
+.txl-upload { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.txl-upload-q { font-size: 15px; color: var(--ink); }
+@media (max-width: 760px) { .txl-upload .lp-cta-2 { width: 100%; justify-content: center; } }

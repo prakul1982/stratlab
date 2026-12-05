@@ -25,7 +25,7 @@ test("the page: the brief's headline and line, the way to try a file on the firs
   await page.getByText("Upload your broker's tax P&L or tradebook (Zerodha, Groww, Upstox, Angel One…)").scrollIntoViewIfNeeded();   // (changed on purpose, conv129: the line is under the buttons now)
   await expect(page.getByText("Upload your broker's tax P&L or tradebook (Zerodha, Groww, Upstox, Angel One…)")).toBeVisible();
   // (changed on purpose, conv129: the buttons are now "See how this is worked out" first and "Use my own file" second, under the sample ladder)
-  await expect(page.getByRole("button", { name: "Use my own file" })).toBeInViewport();
+  await expect(page.getByTestId("tax-upload")).toHaveText("Upload Zerodha, Groww, Upstox or Angel One P&L");   // (changed on purpose, calc136: the broker-file button is its own row under the calculator)
   await expect(page.getByRole("button", { name: "See how this is worked out" })).toBeInViewport();
   await expect(page.getByTestId("tax-trust")).toHaveText("Your file is read in memory and not kept unless you sign in and save it.");
   await expect(page.getByText("Estimates from the rules in the Income-tax Act as of FY 2026-27; check with your CA.")).toBeVisible();

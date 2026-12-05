@@ -4,7 +4,7 @@ import { EmailWay } from "../components/EmailWay";
 import { Google } from "../components/IconsLite";
 import { Logo } from "../components/Logo";
 import { absolute } from "../content/seo";
-import { chromeIntent, inAppBrowser, TAX_ASSUME, TAX_BTN_OWN, TAX_BTN_SAMPLE, TAX_BTN_CALC, TAX_CALC_NOTE, TAX_CALC_TITLE, TAX_DESCRIPTION, TAX_FAQ, TAX_FILES_LINE, TAX_FIRST_EVENT, TAX_HEADLINE,
+import { chromeIntent, inAppBrowser, TAX_ASSUME, TAX_BTN_SAMPLE, TAX_BTN_CALC, TAX_BTN_UPLOAD, TAX_CALC_NOTE, TAX_CALC_TITLE, TAX_MORE_BTN, TAX_QUICK_LABEL, TAX_UPLOAD_Q, TAX_DESCRIPTION, TAX_FAQ, TAX_FILES_LINE, TAX_FIRST_EVENT, TAX_HEADLINE,
   TAX_INAPP_WORDS, TAX_CAL_BTN, TAX_CAL_EVENT, TAX_CAL_NOTE, TAX_LEDE, TAX_MISS_LINE, TAX_NEXT_LINES, TAX_PATH, TAX_WHO_LINE, TAX_REMIND_LABEL, TAX_SAMPLE_LABEL, TAX_SAMPLE_LADDER, TAX_SAMPLE_NEXT, TAX_SAMPLE_NOTE, TAX_SAMPLE_TAX, TAX_SIGNUP_LINES,
   TAX_SIGNUP_TITLE, TAX_TITLE, TAX_TRUST, taxSource } from "../content/taxLanding";
 import { downloadCalendar } from "../lib/taxCalendar";
@@ -94,6 +94,9 @@ export function TaxLanding() {
   const pick = useRef<HTMLInputElement>(null);
   const [inApp] = useState(() => typeof navigator !== "undefined" && inAppBrowser(navigator.userAgent));
   const [copied, setCopied] = useState(false);
+  // calc136: one number first (its kind picked by a tap), the other figures one tap away
+  const [qkind, setQkind] = useState<"stcg" | "ltcg" | "business">("stcg");
+  const [more, setMore] = useState(false);
   const kind = pathname.replace(/\/+$/, "") === "/tax" ? "tax" : "advance";
   // its own title, description and canonical address, set after the visitor half's own (as the ad landing does)
   useEffect(() => {
@@ -117,11 +120,13 @@ export function TaxLanding() {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const n = (k: string) => { const t = String(f.get(k) ?? "").replace(/[₹,\s]/g, ""); return t === "" ? 0 : Number(t); };
-    const v = { stcg: n("stcg"), ltcg: n("ltcg"), business: n("business"), tds: n("tds") };
+    // calc136: the one quick figure goes to the kind picked; "Add my other figures" shows all four (the quick one copied into its own)
+    const v = more ? { stcg: n("stcg"), ltcg: n("ltcg"), business: n("business"), tds: n("tds") }
+      : { stcg: 0, ltcg: 0, business: 0, tds: 0, [qkind]: n("quick") };
     if (Object.values(v).some((x) => !Number.isFinite(x))) { setPhase({ s: "error", message: "Type the amounts as plain numbers in rupees, like 250000. Use a minus sign for a loss." }); return; }
     if (v.tds < 0) { setPhase({ s: "error", message: "TDS already paid can't be below zero." }); return; }
-    if (!v.stcg && !v.ltcg && !v.business) { setPhase({ s: "error", message: "Type at least one of your gains or your F&O income, in rupees." }); return; }
-    track(TAX_FIRST_EVENT, { kind: "typed", inapp: inApp, ...src });            // the main button (calc134: the calculator's, before the sample's)
+    if (!v.stcg && !v.ltcg && !v.business) { setPhase({ s: "error", message: more ? "Type at least one of your gains or your F&O income, in rupees." : "Type this year's gains, in rupees, like 250000." }); return; }
+    track(TAX_FIRST_EVENT, { kind: "typed", quick: !more, inapp: inApp, ...src });            // the main button (calc134: the calculator's, before the sample's)
     void run("typed", () => tryTyped(v), "your numbers");
   };
   const copyLink = () => { void navigator.clipboard?.writeText(location.href).then(() => setCopied(true)).catch(() => setCopied(false)); };
@@ -161,16 +166,31 @@ export function TaxLanding() {
           <p className="small txl-miss" data-testid="tax-miss">{TAX_MISS_LINE}</p></div>
           {/* calc134 (5 Dec, the ad's visitors: 79 views, 1 tap on "See how this is worked out", 0 sign-ups): the visitor's own 15 Dec amount
               comes first, from four typed figures (the in-app browsers most of them arrive in can't pick a file); the sample is the worked example under it */}
+          {/* calc136 (5 Dec: 35 views, 0 uses of the four-figure form; the ad that brings most visitors asks for their broker's tax P&L): one
+              number first, its kind a tap; the other figures one tap away; the broker-file button right under it, for everyone */}
           <form className="lp-card txl-calc" onSubmit={typedGo} data-testid="tax-typed" aria-labelledby="txl-calc-h">
             <h2 id="txl-calc-h" className="txl-calc-h">{TAX_CALC_TITLE}</h2>
-            <div className="txl-calc-grid">
+            {!more && (<>
+              <div className="txl-kinds" role="radiogroup" aria-label="Where the gains are from: short-term or long-term shares, or F&O and intraday">
+                {([["stcg", "Short-term"], ["ltcg", "Long-term"], ["business", "F&O"]] as const).map(([k, l]) => (
+                  <button key={k} type="button" role="radio" aria-checked={qkind === k} className={`txl-kind${qkind === k ? " on" : ""}`} onClick={() => setQkind(k)} disabled={busy}>{l}</button>
+                ))}
+              </div>
+              <label className="txl-fld"><span>{TAX_QUICK_LABEL}</span><input name="quick" inputMode="decimal" autoComplete="off" placeholder="₹0" disabled={busy} data-testid="tax-quick" /></label>
+            </>)}
+            {more && <div className="txl-calc-grid">
               {([["stcg", "Short-term gains on shares"], ["ltcg", "Long-term gains on shares"], ["business", "F&O and intraday income"], ["tds", "TDS already paid"]] as const).map(([k, l]) => (
                 <label key={k} className="txl-fld"><span>{l}</span><input name={k} inputMode="decimal" autoComplete="off" placeholder="₹0" disabled={busy} /></label>
               ))}
-            </div>
+            </div>}
             <button type="submit" className="btn lp-cta txl-cta" disabled={busy} data-testid="tax-first-cta">{TAX_BTN_CALC}</button>
+            {!more && <button type="button" className="txl-linkbtn small" onClick={() => setMore(true)} data-testid="tax-more">{TAX_MORE_BTN}</button>}
             <span className="small muted">{TAX_CALC_NOTE}</span>
           </form>
+          <div className="txl-upload" data-testid="tax-upload-row">
+            <span className="txl-upload-q">{TAX_UPLOAD_Q}</span>
+            <button type="button" className="btn outline lp-cta-2" disabled={busy} onClick={() => { track("tax_upload_click", { inapp: inApp, ...src }); pick.current?.click(); }} data-testid="tax-upload">{TAX_BTN_UPLOAD}</button>
+          </div>
           <section className="lp-card txl-sample" aria-labelledby="txl-sample-h" data-testid="tax-sample-ladder">
             <h2 id="txl-sample-h" className="sr-only">A sample: advance tax by due date</h2>
             <div className="txl-s-top"><span className="badge warn">{TAX_SAMPLE_LABEL}</span><span className="small muted">FY 2026-27</span></div>
@@ -187,8 +207,7 @@ export function TaxLanding() {
             <input ref={pick} id="txl-file" className="sr-only" type="file" accept=".csv,.xlsx,.xls,.zip,.txt,.tsv" aria-label="Your broker's tax P&L or tradebook"
               onChange={(e) => { upload(e.target.files?.[0]); e.target.value = ""; }} disabled={busy} data-testid="tax-file" />
             <button type="button" className="btn outline lp-cta-2" disabled={busy} onClick={sampleGo} data-testid="tax-sample-btn">{TAX_BTN_SAMPLE}</button>
-            {!inApp && <button type="button" className="btn outline lp-cta-2" disabled={busy} onClick={() => pick.current?.click()}>{TAX_BTN_OWN}</button>}
-            <span className="small muted txl-free">{inApp ? "The sample's full working, free" : "Or your broker's tax P&L or tradebook: free, no sign-in · or drop the file here"}</span>
+            <span className="small muted txl-free">{inApp ? "The sample's full working, free" : "Free, no sign-in · or drop your broker's file here"}</span>
           </div>
           {inApp && (
             <div className="txl-inapp small" role="note" data-testid="tax-inapp">
