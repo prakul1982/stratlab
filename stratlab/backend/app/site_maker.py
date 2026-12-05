@@ -35,7 +35,10 @@ def maker() -> dict:
         v = db.json_value(db.get_setting(KEY), {})
     except Exception:
         v = {}
-    return {k: str(v.get(k) or "").strip() for k in ("name", "background", "photo")}
+    out = {k: str(v.get(k) or "").strip() for k in ("name", "background", "photo")}
+    if not out["name"] and settings.MAKER_NAME:                     # rel114: the owner's words from the service's settings, Admin unset
+        out["name"], out["background"] = settings.MAKER_NAME[:NAME_MAX], (settings.MAKER_BACKGROUND or "")[:BACKGROUND_MAX]
+    return out
 
 
 def save(name: str, background: str, photo: str = "") -> dict:

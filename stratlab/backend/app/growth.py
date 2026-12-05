@@ -66,7 +66,10 @@ def flags() -> dict:
         v = db.json_value(db.get_setting(FLAGS), {})
     except Exception:
         v = {}
-    return {k: v.get(k) is True for k in FLAG_NAMES}
+    # rel114: a switch named in GROWTH_ON is on unless Admin stored it off; one Admin set either way wins
+    from .config import settings
+    preset = {x.strip() for x in (settings.GROWTH_ON or "").split(",") if x.strip()}
+    return {k: v.get(k) is True or (k not in v and k in preset) for k in FLAG_NAMES}
 
 
 def on(name: str) -> bool:
