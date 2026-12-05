@@ -24,4 +24,7 @@ export function termMeanings(text: string | null | undefined): string[] {
 
 /** What the library table's "vs hold (pts)" column is, said once under the list (CX2 #7: shorthand; an (i) in its header pushed the
  * table's last column past a 1280 screen's edge, ui-lint R27). */
+/** carry137 (LIVE23A-014): what "buy and hold" is for a group of shares (engine/portfolio.py: an equal share in each member when its first
+ *  candle comes), and the survivor effect that flatters it: said once under the list, where any group is shown. */
+export const GROUP_HOLD_SAID = "For a group of shares, buy and hold puts an equal share into each of the group's members today; companies that left the group are missing, which flatters holding a little.";
 export const VS_HOLD_SAID = "vs hold (pts): the return after costs minus buying and holding's over the same dates, in percentage points (30% against 20% is +10).";
