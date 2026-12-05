@@ -20,17 +20,17 @@ export const TAX_ASSUME = "Worked out from this file alone: new tax regime, no s
 export const TAX_SIGNUP_TITLE = "Keep it, and be reminded before 15 March";
 export const TAX_SIGNUP_LINES = [
   "A free account keeps your tax report, with each instalment's date and share of the tax.",
-  "Emails 7 days and 1 day before each due date are on Basic, and the ITR-ready schedules for your CA on Pro. Tick the box and we turn the reminders on when your plan has them.",
+  "Emails 7 days and 1 day before each due date are free on every plan, and the ITR-ready schedules for your CA are on Pro. Tick the box and we turn the reminders on.",
 ];
 export const TAX_NEXT_LINES = [
-  "Free: keep this report and its dates in an account.",
-  "Basic, from ₹699 a month: emails 7 days and 1 day before 15 March, so the last instalment isn't missed.",
+  "Free: keep this report and its dates in an account, with an email 7 days and 1 day before each due date.",
+  "Basic, from ₹699 a month: 100 backtests a month, your mutual fund gains and dividends, and reminders for the rest of the money calendar.",
   "Pro, from ₹1,999 a month: Tax tools' full-year advance tax view with the long-term exemption, and the ITR-ready schedules for your CA.",
 ];
 export const TAX_CAL_EVENT = "tax_calendar_add";
 export const TAX_CAL_BTN = "Add 15 Mar to my calendar";
 export const TAX_CAL_NOTE = "A small calendar file made in your browser: nothing is sent or stored.";
-export const TAX_REMIND_LABEL = "Remind me before each advance-tax date (if my plan has reminders)";
+export const TAX_REMIND_LABEL = "Email me before each advance-tax date (free)";
 
 export const TAX_FAQ: { q: string; a: string }[] = [
   { q: "Who has to pay advance tax on share sales?",

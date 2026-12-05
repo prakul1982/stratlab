@@ -257,8 +257,9 @@ def _advance_year(profile, fy: int, i: dict | None, plain: dict | None = None) -
     the interest stay on Pro."""
     t = today()
     full = i is not None
-    # the reminders are the money calendar's (Basic), as Plans lists them: a plan without them never shows them on (DP2-004)
-    can_remind = allows(profile["_plan"], "money_reminders")
+    # remind135 (owner, 5 Dec: "free"): the advance-tax reminders (7 days and 1 day before each of the four dates) are on every plan;
+    # the money calendar's other reminders stay on Basic (money_reminders)
+    can_remind = True
     saved = adv.load(profile["id"])
     mine = saved["years"].get(fy) or adv.clean_year({})
     out = {"fy": fy, "label": tax_lots.fy_label(fy), "dates": adv.due_dates(fy), "remind": saved["remind"] and can_remind,
@@ -441,8 +442,7 @@ def advance_tax_reminders(req: RemindReq, profile=Depends(family.owner_profile))
     """Turn the reminders 7 days and 1 day before each due date on or off (email to a confirmed address, and phone
     notifications where set up). Dates only; no amounts are sent."""
     M = _m()
-    if req.on:                    # turning them off is always allowed (DP2-004: Free could turn them on)
-        M.need(profile, "money_reminders", "Advance tax reminders")
+    # remind135: on every plan (owner, 5 Dec), so no plan check; the hourly limit below still holds
     M.throttle(profile, "tax_edit", 120, 3600, "That's a lot of changes in an hour. Try again a little later.")
     adv.set_remind(profile["id"], req.on)
     return {"remind": req.on}

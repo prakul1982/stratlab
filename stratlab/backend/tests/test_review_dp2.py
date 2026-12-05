@@ -43,29 +43,29 @@ def test_locked_lot_counts_are_not_sent_as_zero(w, paid):
 
 
 # ---------- DP2-004: advance tax reminders are Basic, on the server too ----------
-def test_free_cant_turn_advance_tax_reminders_on(w, paid):
+def test_free_can_turn_advance_tax_reminders_on(w, paid):
+    # (changed on purpose, remind135, owner 5 Dec: the advance-tax reminders are free on every plan; were Basic, DP2-004)
     c = w["client"]
-    r = c.put("/money/advance-tax/reminders", headers=FREE, json={"on": True})
-    assert r.status_code == 402 and "Advance tax reminders are on the Basic plan." in r.json()["detail"]["message"]
-    assert r.json()["detail"]["plan"] == "basic"
-    assert c.put("/money/advance-tax/reminders", headers=FREE, json={"on": False}).status_code == 200      # off is always allowed
+    assert c.put("/money/advance-tax/reminders", headers=FREE, json={"on": True}).status_code == 200
     v = c.get("/money/advance-tax", headers=FREE).json()
-    assert v["remind"] is False and v["remind_locked"] is True and v["remind_plan"] == "Basic"
+    assert v["remind"] is True and v["remind_locked"] is False
+    assert c.put("/money/advance-tax/reminders", headers=FREE, json={"on": False}).status_code == 200
+    assert c.get("/money/advance-tax", headers=FREE).json()["remind"] is False
     assert c.put("/money/advance-tax/reminders", headers=BASIC, json={"on": True}).status_code == 200
     b = c.get("/money/advance-tax", headers=BASIC).json()
     assert b["remind"] is True and b["remind_locked"] is False
 
 
-def test_a_free_subscriber_saved_before_the_lock_gets_no_reminder(w, paid, monkeypatch):
+def test_a_free_subscriber_gets_the_reminder_too(w, paid, monkeypatch):
+    # (changed on purpose, remind135: every subscriber is sent it, whatever the plan)
     sent = []
     monkeypatch.setattr(A, "send", lambda p, subject, text: sent.append(p["id"]) or True)
     monkeypatch.setattr(A, "subscribers", lambda: ["u-free", "u-basic"])
-    monkeypatch.setattr(A, "plan_of", lambda p: p.get("plan") or "free")
     from app import db
     db.update_profile("u-free", plan="free")
     db.update_profile("u-basic", plan="basic")
     eve = datetime(2026, 12, 8, 4, 0, tzinfo=timezone.utc)          # 7 days before 15 Dec, after the send time
-    assert A.Job().tick(eve) == 1 and sent == ["u-basic"]
+    assert A.Job().tick(eve) == 2 and sorted(sent) == ["u-basic", "u-free"]
 
 
 # ---------- DP2-022, DP1-018: one lock wording ----------

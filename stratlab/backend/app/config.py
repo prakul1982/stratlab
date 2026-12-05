@@ -137,6 +137,12 @@ class Settings:
     ALERT_FROM_EMAIL = _env("ALERT_FROM_EMAIL")
     # where replies to any app email go (a real inbox; ALERT_FROM_EMAIL may be a send-only address)
     REPLY_TO_EMAIL = _env("REPLY_TO_EMAIL", "support@stratlab.studio")
+    # rel114 (owner, 5 Dec: "automate the switches"): the owner's choices kept in the service's settings, so no Admin click is needed.
+    # GROWTH_ON: growth switches on unless Admin turned one off ("emails,weekly_index"); MAKER_NAME / MAKER_BACKGROUND: "Who makes
+    # StratLab" when Admin holds no name. Unset: as before (switches off, the block hidden)
+    GROWTH_ON = _env("GROWTH_ON")
+    MAKER_NAME = _env("MAKER_NAME")
+    MAKER_BACKGROUND = _env("MAKER_BACKGROUND")
     RESEND_API_KEY = _env("RESEND_API_KEY")                       # email over HTTPS (hosts that block SMTP, like Railway)
     BREVO_API_KEY = _env("BREVO_API_KEY")                         # email over HTTPS; tried before Resend and SMTP
     # signs unsubscribe and email-confirmation links; when unset, one is derived from SUPABASE_SERVICE_KEY
