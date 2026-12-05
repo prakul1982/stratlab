@@ -400,7 +400,22 @@ def test_the_price_job_tries_again_when_the_new_close_isnt_out_yet(mem):
     pages.prices_done.clear()
     for _ in range(stock_pages.Pages.MAX_TRIES + 2):
         pages.refresh_prices("US", bars_of, gap=0, now=now)
-    assert pages.tries["US"][1]["NVDA"] == stock_pages.Pages.MAX_TRIES and pages.prices_done["US"] == day
+    assert pages.tries["US"][1]["NVDA"] == stock_pages.Pages.MAX_TRIES
+    # (changed on purpose, acc131 / LIVE23A-001: out of quick tries it is no longer given up for the day: the close stays open and the page
+    # is read again every LATE_RETRY, for LATE_FOR after the close settled; past that it is let go and the close is marked read)
+    assert pages.prices_done.get("US") != day
+    from datetime import timedelta
+    pages.refresh_prices("US", bars_of, gap=0, now=now + timedelta(minutes=5))
+    assert pages.tries["US"][1]["NVDA"] == stock_pages.Pages.MAX_TRIES              # its pause isn't over: not read
+    late["NVDA"] = False                                                 # the source's candle is in at last
+    got = pages.refresh_prices("US", bars_of, gap=0, now=now + timedelta(minutes=25))
+    nv = json.loads(mem["stocks:page:US:NVDA"])
+    assert got["refreshed"] == 1 and nv["facts"]["price_at"] == day and pages.prices_done["US"] == day
+    late["NVDA"] = True
+    mem["stocks:page:US:NVDA"] = json.dumps({"ts": built, "facts": us(symbol="NVDA", price=200.0, price_at="2026-10-06", market_cap=5_000_000.0)})
+    pages.prices_done.clear()
+    pages.refresh_prices("US", bars_of, gap=0, now=now + timedelta(hours=9))
+    assert pages.prices_done["US"] == day
 
 
 def test_a_pass_with_pages_left_over_runs_again_within_a_minute():

@@ -334,7 +334,7 @@ def page_figures(region: str, c: dict) -> dict:
     52-week range checked against the price and taking in today's high and low (R7T-001, R7T-007)."""
     from .company import with_today_range
     # the public EPS first: the payout ratio is the dividends over the EPS TTM the page shows, not the source's (R29B-013: $8.72 vs $8.71)
-    out = with_dividend_yield(with_filed_results(region, with_public_eps(region, c)), stored_dividends(region, c["symbol"]), datetime.now(IST).date().isoformat(),
+    out = with_dividend_yield(with_filed_results(region, with_public_pe_in(region, with_public_eps(region, c))), stored_dividends(region, c["symbol"]), datetime.now(IST).date().isoformat(),
                               listed=_list_read(region, c["symbol"]))
     from .company import with_sector_panel, without_thin_ratios
     return without_thin_ratios(with_sector_panel(with_today_range(yoy_confirmed(region, per_share_checked(out)))))
@@ -395,6 +395,29 @@ def _put_metric(c: dict, label: str, value, note: str | None, group: str = "Valu
             break
     else:
         groups.insert(0, {"title": group, "items": [item]})
+    return {**c, "metrics": groups}
+
+
+def with_public_pe_in(region: str, c: dict) -> dict:
+    """acc131 (LIVE23A-011: SBIN's page P/E 11.5 beside "–" in its peers row and in the deck, the peers' median one bank's): an Indian company's
+    page shows the P/E its public page's rules leave in (stock_pages.shown_pe: the same checks the peers table, the screener and the deck apply),
+    one basis for the figure everywhere. Where those rules refuse it, the page says so and why, as it does for a gain-driven P/E. Unchanged
+    without a stored public page, or one that holds no P/E."""
+    if region != "IN" or not callable(public_facts):
+        return c
+    try:
+        f = public_facts("IN", c["symbol"]) or {}
+    except Exception:
+        return c
+    from .net import num
+    from .. import stock_pages
+    pe = _metric(c, "P/E")
+    if not f or not pe or num(pe.get("value")) is None or num(f.get("pe")) is None or stock_pages.shown_pe(f) is not None:
+        return c
+    why = (stock_pages.cap_problem(f) or stock_pages.pe_problem(f, num(f.get("pe"))) or ("earnings too old" if stock_pages.pe_stale(f) else None)
+           or "the figures behind it do not settle")
+    groups = [{**g, "items": [{**i, "value": None, "text": "n/a", "note": f"Not shown: its public page leaves the P/E out ({why})"} if i["label"] == "P/E" else i
+                              for i in g["items"]]} for g in c.get("metrics") or []]
     return {**c, "metrics": groups}
 
 
@@ -495,8 +518,9 @@ def filed_results(rows: list[dict], eps_q: dict[str, float], fye_month: int | No
         fixed = []
         for r in out:
             if r.get("gaap") is not None and not same(r):
+                from .company import surprise_shown
                 a, est = r["gaap"], r.get("estimate")
-                r = {**r, "actual": a, "surprise_pct": (a - est) / abs(est) * 100 if est else None, "from_filing": True}
+                r = {**r, "actual": a, "surprise_pct": surprise_shown(a, est), "from_filing": True}
             fixed.append(r)
         return fixed, "gaap"
     return out, "adjusted"
@@ -540,6 +564,9 @@ def with_filed_results(region: str, c: dict) -> dict:
     return out
 
 
+PRICE_PE_APART = 2.0      # acc131: the page's price against P/E x EPS TTM: more than this many times apart, either way, is no price to show ratios on
+
+
 def per_share_checked(c: dict) -> dict:
     """Per-share figures that can't be this share's are left out (R7T-001: BRK-B's page showed Class A's EPS of $59,668
     and a P/E of 0.01 beside a $511 Class B price): an EPS above the price, a P/E under 1, and quarterly earnings per share
@@ -550,6 +577,14 @@ def per_share_checked(c: dict) -> dict:
         return c
     out = c
     eps, pe = _metric(c, "EPS TTM"), _metric(c, "P/E")
+    # acc131 (LIVE23A-003: WBHC, a flat $550.00 print beside P/E 28.3 and EPS $7.12, which fit a price near $200): a price more than
+    # PRICE_PE_APART times off the one the page's own P/E and EPS TTM imply is no price to show ratios on: the page treats the share as
+    # thinly traded (P/E, P/B, beta, year's return left out with the reason; the read says nothing of its price)
+    if c.get("region") == "US" and eps and pe and num(eps.get("value")) and num(pe.get("value")) and num(eps["value"]) > 0 and num(pe["value"]) > 0:
+        implied = num(eps["value"]) * num(pe["value"])
+        if not (1 / PRICE_PE_APART <= px / implied <= PRICE_PE_APART):
+            out = {**out, "thin_trading": True, "thin_why": (f"Not shown: the price (${px:,.2f}) is not the one this page's P/E and EPS fit "
+                                                             f"(about ${implied:,.0f}), so its price says little")}
     if eps and num(eps.get("value")) is not None and abs(num(eps["value"])) > px:
         out = _drop_metric(_drop_metric(out, "EPS TTM"), "P/E")
     elif pe and num(pe.get("value")) is not None and 0 < num(pe["value"]) < 1:
