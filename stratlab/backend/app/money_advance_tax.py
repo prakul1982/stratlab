@@ -26,7 +26,6 @@ from zoneinfo import ZoneInfo
 
 from . import alerts, db, leader, run_marks, tax_due
 from .config import settings
-from .plans import allows, plan_of
 from .tax_lots import fy_label, money
 from .tax_total import round10
 
@@ -620,7 +619,7 @@ class Job:
                 run.beat()
                 try:                               # one subscriber's failure never stops the rest
                     profile = db.get_profile(uid)
-                    if profile and allows(plan_of(profile), "money_reminders"):     # Basic, as Plans lists it (DP2-004)
+                    if profile:                    # remind135 (owner, 5 Dec): every plan; was Basic (DP2-004)
                         globals()["_current"] = (d, n)
                         run.record(uid)            # before the send: a kill in between drops one, never doubles
                         sent += send(profile, subject, text)

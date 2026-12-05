@@ -102,11 +102,10 @@ test("the sign-up step: reminders opt-in (unchecked), and it says only what a fr
   assert.match(page, /useState\(false\);\n.*\n|const \[remind, setRemind\] = useState\(false\)/);
   assert.match(page, /\/money\/tax-tools\?tab=advance&remind=1/);
   const text = [W.TAX_SIGNUP_TITLE, ...W.TAX_SIGNUP_LINES, W.TAX_REMIND_LABEL].join(" ");
-  // plans.py: money_reminders is Basic and itr_export is Pro, so "free account ... reminder ... ITR schedules" would be untrue
-  const plans = read("../backend/app/plans.py");
-  assert.match(plans, /"mf_gains", "dividends", "money_reminders"/);
-  assert.match(text, /Basic/); assert.match(text, /Pro/);
-  assert.doesNotMatch(text, /free account[^.]*(reminder|schedules)/i);
+  // (changed on purpose, remind135, owner 5 Dec: the advance-tax reminders are free on every plan; itr_export stays on Pro, so the ITR schedules are never called free)
+  assert.match(text, /free on every plan/); assert.match(text, /Pro/);
+  assert.doesNotMatch(text, /free account[^.]*schedules/i);
+  assert.match(read("../backend/app/money_routes.py"), /can_remind = True/);
   assert.match(read("src/pages/money/TaxToolsPage.tsx"), /search\.get\("remind"\) !== "1"/);
 });
 
