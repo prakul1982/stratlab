@@ -21,8 +21,13 @@ const early = new Map<string, Promise<unknown>>();
 /** Start a public read now, while the page's code is still downloading (R8V-013: /library showed "Opening StratLab…"
  * for about 3 s, its one question to the server asked only after some forty files). The page's own `publicGet` for the
  * same address then takes this answer instead of asking again. */
+// rel116 (site82: /public/data-online asked twice in CI): the prefetch's own code comes as a separate file, and when the app's start asked
+// first (publicGet with nothing ahead) the prefetch then asked again; a path the app asked in the last RECENT_MS is not prefetched
+const RECENT_MS = 30_000;
+const asked = new Map<string, number>();
+
 export function prefetchPublic(path: string): void {
-  if (!CFG.API_BASE || early.has(path)) return;
+  if (!CFG.API_BASE || early.has(path) || Date.now() - (asked.get(path) ?? -Infinity) < RECENT_MS) return;
   const got = readPublic(path);
   got.catch(() => undefined);             // a failure is the page's to report, when it asks
   early.set(path, got);
@@ -39,6 +44,7 @@ export async function publicGet<T = any>(path: string, signal?: AbortSignal): Pr
     early.delete(path);                    // once: asking again (a retry, a later visit) reads afresh
     return ahead as Promise<T>;
   }
+  asked.set(path, Date.now());
   return readPublic<T>(path, signal);
 }
 

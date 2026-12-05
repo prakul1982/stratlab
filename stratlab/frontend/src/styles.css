@@ -746,6 +746,9 @@ td.num, .num { font-family: var(--sans); }
 .lp-demo-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 16px; }
 .lp-demo-bar .lp-demo-tabs { align-self: center; }
 .lp-demo-pause { min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink-2); font-size: 13px; text-decoration: underline; cursor: pointer; }
+/* rel116: on a phone the pause button is a line of its own under the tabs, whatever their width: the examples switch to Indian ones once the
+   visitor's country is known (ux128), the tabs' width changed, the button moved from under them to beside them and the page moved 47px (land77) */
+@media (max-width: 640px) { .lp-demo-bar .lp-demo-pause { flex-basis: 100%; text-align: left; } }
 .lp-demo-tabs { align-self: flex-start; display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 10px; background: var(--chip); }
 .lp-demo-tabs button { border: 0; background: transparent; border-radius: 8px; padding: 0 12px; min-height: 36px; cursor: pointer; font-weight: 500; font-size: 14px; color: var(--ink-2); }
 .lp-demo-tabs button[aria-pressed="true"] { background: var(--card); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
