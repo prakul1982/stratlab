@@ -218,7 +218,7 @@
     },
     {
       "source": "/ingest/:path*",
-      "destination": "https://us.i.posthog.com/:path*"
+      "destination": "/api/ingest?path=:path*"
     },
     {
       "source": "/sample-deck",

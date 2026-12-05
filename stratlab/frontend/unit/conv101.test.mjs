@@ -95,13 +95,16 @@ test("T3: a browser left out of analytics tells the server (X-Analytics: off), a
 test("T4: PostHog goes through the site's own /ingest on Vercel and on the Railway web server, and config.js uses it", () => {
   const vercel = JSON.parse(read("vercel.json"));
   const r = Object.fromEntries(vercel.rewrites.map((x) => [x.source, x.destination]));
-  assert.equal(r["/ingest/:path*"], "https://us.i.posthog.com/:path*");
+  // (changed on purpose, grow130) the API calls go through an edge function that tells PostHog the visitor's address (country); static files stay a plain rewrite
+  assert.equal(r["/ingest/:path*"], "/api/ingest?path=:path*");
   assert.equal(r["/ingest/static/:path*"], "https://us-assets.i.posthog.com/static/:path*");
   const order = vercel.rewrites.map((x) => x.source);
   assert.ok(order.indexOf("/ingest/static/:path*") < order.indexOf("/ingest/:path*"), "the static files' rule first");
   const caddy = read("Caddyfile");
   assert.match(caddy, /handle_path \/ingest\/\* \{\n\t\treverse_proxy https:\/\/us\.i\.posthog\.com/);
   assert.match(caddy, /handle_path \/ingest\/static\/\* \{/);
+  // rel111: Railway's edge (100.64.0.0/10) is a trusted proxy, so the visitor's address reaches PostHog and the country lookup works
+  assert.match(caddy, /trusted_proxies static private_ranges 100\.64\.0\.0\/10\n/);
   // the site's trailing-slash redirect leaves PostHog's addresses alone (/ingest/e/ and /ingest/i/v0/e/ end in a slash; a 308 would move a POST)
   assert.match(caddy, /@slash \{\n\t\tpath_regexp slash \^\(\.\+\)\/\$\n\t\tnot path \/ingest\/\*\n\t\}/);
   // the API and PostHog blocks come before the site's own files
