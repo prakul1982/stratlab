@@ -5,7 +5,9 @@
 	admin off
 	auto_https off
 	servers {
-		trusted_proxies static private_ranges
+		# rel111: Railway's edge reaches this server from 100.64.0.0/10 (shared address space, not in private_ranges); trusting it keeps the visitor's
+		# address in X-Forwarded-For, so PostHog can look up the country (it saw only 100.64.0.x from 28 Nov, "geoip lookup failed")
+		trusted_proxies static private_ranges 100.64.0.0/10
 	}
 }
 

@@ -24,8 +24,8 @@ test("the forwarded paths are exactly vercel.json's rewrites to the API", () => 
   // (changed on purpose, feat108: /investors and /investors/<in>/<slug>, the public pages of individuals named above 1%, are the API's)
   assert.deepEqual(forwardedPaths().sort(), ["/.well-known/assetlinks.json", "/blog/:path*", "/c/:token", "/email/confirm", "/embed/:path*", "/investors", "/investors/:path*", "/money/calendar/feed/:token", "/news-link/:issue/:n", "/pricing/sample-deck", "/r/:token", "/sample-deck", "/sample-deck.pdf", "/sitemap.xml", "/sitemaps/:path*", "/status", "/stocks/:path*", "/themes", "/themes/:path*", "/unsubscribe", "/v/:token"]);
   assert.deepEqual(forwardedPaths(), vercel.rewrites.filter((r) => external(r) && !/posthog\.com/.test(r.destination)).map((r) => r.source));
-  // the only other rewrite is the app's own catch-all
-  assert.deepEqual(vercel.rewrites.filter((r) => !external(r)).map((r) => r.destination), ["/index.html"]);
+  // the only other rewrites are /ingest's edge function and the app's own catch-all (changed on purpose, grow130: /ingest/:path* goes to api/ingest.js)
+  assert.deepEqual(vercel.rewrites.filter((r) => !external(r)).map((r) => r.destination), ["/api/ingest?path=:path*", "/index.html"]);
 });
 
 test("the proxy sends each of them to the API, for the dev server and for preview", () => {
