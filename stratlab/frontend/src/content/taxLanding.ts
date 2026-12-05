@@ -78,9 +78,13 @@ export const TAX_BTN_SAMPLE = "See how this is worked out";
 export const TAX_BTN_OWN = "Use my own file";
 export const TAX_BTN_TYPED = "Type my own numbers";
 /** calc134: the calculator first: the visitor's own figures, typed, before the sample. */
-export const TAX_CALC_TITLE = "Your 15 Dec amount, from four numbers";
+export const TAX_CALC_TITLE = "Your 15 Dec amount, from one number";
 export const TAX_BTN_CALC = "Show my 15 Dec amount";
-export const TAX_CALC_NOTE = "This year's figures from your broker's statement, in rupees; leave blank what you don't have, a loss with a minus sign. Free, no sign-in, nothing kept.";
+export const TAX_QUICK_LABEL = "This year's gains from shares or F&O, in rupees";
+export const TAX_MORE_BTN = "Add my other figures (TDS, other gains)";
+export const TAX_CALC_NOTE = "Rough is fine. Free, no sign-in, nothing kept.";
+export const TAX_UPLOAD_Q = "Have your broker's tax P&L file?";
+export const TAX_BTN_UPLOAD = "Upload Zerodha, Groww, Upstox or Angel One P&L";
 export const TAX_FIRST_EVENT = "tax_first_cta";
 export const TAX_INAPP_WORDS = "You're in an app's own browser (Instagram or Facebook). Picking a file often doesn't work here. Open this page in your browser to upload a file, or type your numbers: no file needed.";
 

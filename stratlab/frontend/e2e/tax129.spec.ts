@@ -22,7 +22,13 @@ async function open(page: Page, path: string, config = "") {
 // visitor's own 15 Dec amount from four typed figures, its button the main one; the sample ladder is the worked example right under it)
 const fill = async (page: Page, v: Record<string, string>) => {
   const form = page.getByTestId("tax-typed");
+  await page.getByTestId("tax-more").click();               // (calc136: the four figures are one tap away)
   for (const [label, x] of Object.entries(v)) await form.getByLabel(label).fill(x);
+};
+// calc136 (changed on purpose, 5 Dec: 35 views and no use of the four-figure form): one number first, its kind a tap
+const quick = async (page: Page, kind: "Short-term" | "Long-term" | "F&O", amount: string) => {
+  await page.getByTestId("tax-typed").getByRole("radio", { name: kind, exact: true }).click();
+  await page.getByTestId("tax-quick").fill(amount);
 };
 
 test("first screen: the calculator with its four figures and the main button; the sample ladder right under it; nothing fetched until a tap", async ({ page }) => {
@@ -30,8 +36,11 @@ test("first screen: the calculator with its four figures and the main button; th
   page.on("request", (r) => { if (r.url().includes("/public/tax-tryout")) calls.push(r.url()); });
   await open(page, "/tax/advance-tax" + AD);
   const calc = page.getByTestId("tax-typed");
-  await expect(calc.getByRole("heading", { name: "Your 15 Dec amount, from four numbers" })).toBeVisible();
-  for (const l of ["Short-term gains on shares", "Long-term gains on shares", "F&O and intraday income", "TDS already paid"]) await expect(calc.getByLabel(l)).toBeInViewport();
+  await expect(calc.getByRole("heading", { name: "Your 15 Dec amount, from one number" })).toBeVisible();
+  await expect(calc.getByRole("radio")).toHaveCount(3);
+  await expect(calc.getByRole("radio", { name: "Short-term", exact: true })).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByTestId("tax-quick")).toBeInViewport();
+  await expect(page.getByTestId("tax-upload")).toBeInViewport({ ratio: 1 });      // the ad's promise (a broker's tax P&L) in the first screen
   const go = page.getByTestId("tax-first-cta");
   await expect(go).toHaveText("Show my 15 Dec amount");
   await expect(go).toBeInViewport({ ratio: 1 });
@@ -46,12 +55,12 @@ test("first screen: the calculator with its four figures and the main button; th
   await expect(page.getByTestId("tax-sample-next")).toHaveText("Next due 15 Dec: ₹12,675");
   const [c, l] = await Promise.all([calc.boundingBox(), ladder.boundingBox()]);
   expect(l!.y, "the sample is under the calculator").toBeGreaterThanOrEqual(c!.y + c!.height);
-  expect(l!.y - (c!.y + c!.height), "right under it").toBeLessThan(40);
+  const up = (await page.getByTestId("tax-upload-row").boundingBox())!;
+  expect(up.y, "the broker-file row is between them").toBeGreaterThanOrEqual(c!.y + c!.height);
+  expect(l!.y, "and the sample right after it").toBeGreaterThanOrEqual(up.y + up.height);
   const sample = page.getByRole("button", { name: "See how this is worked out" });
-  const own = page.getByRole("button", { name: "Use my own file" });
-  const [s, o] = await Promise.all([sample.boundingBox(), own.boundingBox()]);
-  expect(s!.y, "the sample's button is under the sample").toBeGreaterThanOrEqual(l!.y + l!.height);
-  expect(o!.y > s!.y || (o!.y === s!.y && o!.x > s!.x), "the file button after it").toBe(true);
+  const s = (await sample.boundingBox())!;
+  expect(s.y, "the sample's button is under the sample").toBeGreaterThanOrEqual(l!.y + l!.height);
   await expect(page.getByTestId("tax-signup"), "no sign-up ask before a result").toHaveCount(0);
   await expect(page.getByTestId("tax-inapp")).toHaveCount(0);
   expect(calls, "nothing is fetched until a tap").toEqual([]);
@@ -60,15 +69,23 @@ test("first screen: the calculator with its four figures and the main button; th
   expect(scroll).toBeLessThanOrEqual(width + 1);
 });
 
-test("the main button works out the visitor's own figures: their ladder in the result, then the sign-up ask, brought into view", async ({ page }) => {
+test("the main button works out the visitor's one number: their ladder in the result, then the sign-up ask, brought into view", async ({ page }) => {
   await open(page, "/tax/advance-tax" + AD);
-  await fill(page, { "Short-term gains on shares": "500000", "Long-term gains on shares": "15,00,000", "TDS already paid": "0" });
+  await quick(page, "Short-term", "5,00,000");
   await page.getByTestId("tax-first-cta").click();
   const res = page.getByTestId("tax-result");
   await expect(res.getByText("Your typed figures")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("tax-instalments").locator("tbody tr")).toHaveCount(4);
   await expect(page.getByTestId("tax-signup")).toBeVisible();
   await expect.poll(() => res.evaluate((e) => Math.round(e.getBoundingClientRect().top)), { timeout: 10_000 }).toBeLessThan(200);
+});
+
+test("all four figures are one tap away and are worked out together", async ({ page }) => {
+  await open(page, "/tax/advance-tax" + AD);
+  await fill(page, { "Short-term gains on shares": "500000", "Long-term gains on shares": "15,00,000", "TDS already paid": "0" });
+  await page.getByTestId("tax-first-cta").click();
+  await expect(page.getByTestId("tax-result").getByText("Your typed figures")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("tax-instalments").locator("tbody tr")).toHaveCount(4);
 });
 
 test("the sample's button still shows its full working: the same ladder in the result", async ({ page }) => {
@@ -88,12 +105,12 @@ test("in an app's browser: the calculator and its button in the first screen, th
   await expect(note).toContainText("app's own browser");
   await expect(note.getByTestId("tax-open-browser")).toHaveAttribute("href", /^intent:\/\/.*stratlab|^intent:\/\/127\.0\.0\.1.*com\.android\.chrome/);
   await expect(note.getByRole("button", { name: "Copy the link" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Use my own file" })).toHaveCount(0);
+  await expect(page.getByTestId("tax-upload")).toBeVisible();          // (changed on purpose, calc136: the broker-file button is for every visitor; the note says the app's browser may not pick files)
   const go = page.getByTestId("tax-first-cta");
   await expect(go).toBeInViewport({ ratio: 1 });
   expect((await go.boundingBox())!.y + 44, "with room to spare for wider fonts").toBeLessThan(844 - 60);
   await expect(page.getByTestId("tax-signup")).toHaveCount(0);
-  await fill(page, { "Short-term gains on shares": "500000", "Long-term gains on shares": "15,00,000", "TDS already paid": "0" });
+  await quick(page, "F&O", "300000");
   await go.click();
   const res = page.getByTestId("tax-result");
   await expect(res).toBeVisible({ timeout: 30_000 });
@@ -108,8 +125,8 @@ test("typed numbers that are not numbers, or none at all, get a plain message an
   let sent = 0;
   page.on("request", (r) => { if (r.url().includes("/public/tax-tryout/typed")) sent += 1; });
   await page.getByTestId("tax-first-cta").click();
-  await expect(page.getByRole("alert")).toContainText("at least one");
-  await fill(page, { "Short-term gains on shares": "lots" });
+  await expect(page.getByRole("alert")).toContainText("this year's gains");
+  await page.getByTestId("tax-quick").fill("lots");
   await page.getByTestId("tax-first-cta").click();
   await expect(page.getByRole("alert")).toContainText("plain numbers");
   expect(sent).toBe(0);
@@ -132,7 +149,7 @@ test("with analytics on: the main button sends tax_first_cta, then tax_tryout_ru
   await page.route("https://demo.supabase.co/**", (r) => r.fulfill({ status: 204, body: "" }));
   await open(page, "/tax/advance-tax" + AD, `window.STRATLAB_CONFIG = {API_BASE:"${API}",SUPABASE_URL:"https://demo.supabase.co",SUPABASE_ANON_KEY:"demo",POSTHOG_KEY:"phc_test"};`);
   await expect.poll(() => said.join("\n"), { timeout: 20_000 }).toContain("tax_landing_view");
-  await fill(page, { "Short-term gains on shares": "500000" });
+  await quick(page, "Short-term", "500000");
   await page.getByTestId("tax-first-cta").click();
   await expect.poll(() => said.join("\n"), { timeout: 20_000 }).toContain("tax_first_cta");
   await expect.poll(() => said.join("\n"), { timeout: 20_000 }).toMatch(/tax_tryout_run[\s\S]*"kind":"typed"|"kind":"typed"[\s\S]*tax_tryout_run/);
