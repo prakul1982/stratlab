@@ -709,7 +709,7 @@ td.num, .num { font-family: var(--sans); }
 /* ux128 (B-002): plans and the questions are pages of cards and tables: the library's and a verdict's 1144, not the landing page's 1180 */
 .lp-wide .lp-wrap { max-width: 1144px; }
 .lp-wide .lp-nav { padding-inline: max(clamp(16px, 4vw, 40px), calc((100% - 1144px) / 2 + clamp(16px, 4vw, 40px))); }
-.lp-wrap { width: 100%; max-width: var(--w-wide); margin: 0 auto; padding: 0 var(--pad-x); }   /* ux132: was 1180 / 40px: the landing sits in the house's wide column */
+.lp-wrap { width: 100%; max-width: 1180px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 40px); }   /* rel113: the landing keeps its own measured width: at 1144 its price cards wrapped a line more when the prices came and the page below moved 85px with CI's fonts (review-r5 R5V-006) */
 .lp-nav { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 24px; padding: 12px max(clamp(16px, 4vw, 40px), calc((100% - 1180px) / 2 + clamp(16px, 4vw, 40px)));   /* LIVE1B-052: on the hero's edges */
   background: var(--paper); border-bottom: 1px solid var(--line); }
 .lp-nav nav { display: flex; gap: 22px; margin-left: auto; }

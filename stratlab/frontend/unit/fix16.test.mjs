@@ -34,7 +34,7 @@ test("LIVE12B-001: the home page's start-up block wears the landing's hero frame
   // the landing's hero sizes are the app's own (styles.css .lp-h1, .lp-wrap), which the frame's classes take
   const app = read("src/styles.css");
   assert.match(app, /\.lp-h1 \{ font-size: clamp\(44px, 6\.2vw, 80px\); line-height: 1; font-weight: 400; letter-spacing: -\.035em; max-width: 12ch; \}/);
-  assert.match(app, /\.lp-wrap \{ width: 100%; max-width: var\(--w-wide\);/);   // (changed on purpose, ux132 LIVE23B-002: the house wide column, a token)
+  assert.match(app, /\.lp-wrap \{ width: 100%; max-width: 1180px;/);
   // every other page keeps its plain block
   for (const [f, html] of Object.entries(files)) if (f !== "index.html") assert.doesNotMatch(html, /boot-hero" data-boot/, f);
 });
