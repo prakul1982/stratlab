@@ -561,7 +561,7 @@ export function Login({ section: asked = null, heading, intro, plansOnly = false
       {full && <MakerWhenNear />}
       {!plansOnly && <>
       {(full || slim === "faq") && <section id="faq" className="lp-sec lp-alt">
-        <div className="lp-wrap lp-split lp-split-top">
+        <div className={`lp-wrap lp-split lp-split-top${slim === "faq" ? " lp-split-solo" : ""}`}>
           <div className="lp-faq-head stack g18">
             {/* /help: its own heading and the few places people ask for, above the same questions (DK-011: it was the FAQ under another name) */}
             {heading === "Help" ? (

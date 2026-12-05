@@ -79,7 +79,7 @@ test("Pulse's opening line is two short sentences, the same whatever the AI read
 test("loading placeholders hold the page still: the library is wide from its first frame, page lists hold the screen (LIVE3-012)", () => {
   const css = read("src/styles.css");
   assert.doesNotMatch(css, /:has\(\.lib-cards\)/, "the width doesn't wait for the cards");
-  assert.match(css, /\.pub:has\(\.pub-main\.lib\) \{ --pub-w: 1144px; \}/);
+  assert.match(css, /\.pub \{ --pub-w: var\(--w-wide\); \}/); assert.match(css, /--w-wide: 1144px;/);   // (changed on purpose, ux132 LIVE23B-002: every wide page, the library included, is the house wide column)
   assert.match(css, /\.k-skel-box\.k-skel-page \{ min-height: 100vh; \}/);
   assert.match(css, /transition: transform \.2s ease, width \.2s ease, height \.2s ease;/);
   assert.match(read("src/pages/PublicLibrary.tsx"), /<PublicFrame className="lib"/);

@@ -293,7 +293,7 @@ test("PUB-1: the policies use the public frame (header with the site's links, fo
   assert.match(page, /<PublicFrame className="legal" foot=\{blocks != null\}>/);
   assert.doesNotMatch(page, /legal-head|<Logo|SkipLink/);                                           // the frame brings the logo, the skip link and the header
   assert.match(page, /<nav className="legal-tabs" aria-label="Policy pages">/);                        // the other policies stay one tap away
-  assert.match(css, /\.pub-main\.legal \{ max-width: 800px; \}/);
+  assert.match(css, /\.pub-main\.legal \{ max-width: var\(--w-read\); \}/); assert.match(css, /--w-read: 800px;/);   // (changed on purpose, ux132 LIVE23B-002: the reading column, a token)
   assert.match(css, /\.legal-body \.h3 \{[^}]*font: 600 21px\/1\.25 var\(--serif\)/);               // a heading for each part, not a bold line of body text
   assert.match(css, /@media \(max-width: 640px\) \{ \.legal-tabs a \{ min-height: 44px; \} \}/);   // a tap target on a phone
   assert.doesNotMatch(css, /\.legal-head/);
@@ -312,8 +312,8 @@ test("PUB-1: the server-drawn public pages carry the app's own fonts, header hei
     assert.equal(srv?.toLowerCase(), app?.toLowerCase(), token);
   }
   // the app's public header: full width, 18px, its logo and button on the page's own 960px column's edges (LIVE1B-052), the same on both
-  assert.match(style, /\.nav\{display:flex;align-items:center;padding:18px max\(clamp\(16px,4vw,48px\),calc\(\(100% - 960px\)\/2 \+ clamp\(16px,4vw,32px\)\)\);border-bottom:1px solid var\(--line\)\}/);
+  assert.match(style, /\.nav\{display:flex;align-items:center;padding:18px max\(clamp\(16px,4vw,48px\),calc\(\(100% - var\(--w-wide\)\)\/2 \+ clamp\(16px,4vw,32px\)\)\);border-bottom:1px solid var\(--line\)\}/);
   assert.match(style, /\.brand svg\{height:40px/);                                                                // the logo at the app's size
   assert.match(css, /\.pub-nav \{[^}]*padding: 18px max\(clamp\(16px, 4vw, 48px\), calc\(\(100% - var\(--pub-w\)\) \/ 2 \+ clamp\(16px, 4vw, 32px\)\)\)/);
-  assert.match(css, /\.pub \{ --pub-w: 960px; \}/);
+  assert.match(css, /\.pub \{ --pub-w: var\(--w-wide\); \}/);
 });
