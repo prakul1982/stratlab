@@ -68,3 +68,11 @@
   .txl-go .btn, .txl-go > span:has(.btn) { width: 100%; }
   .txl-go .btn { justify-content: center; }
 }
+/* conv133: the "do I need to pay" line and the cost of missing 15 Dec on the first screen; the next-step list and the calendar button under the result */
+.txl-who { margin: 0; max-width: 720px; font-size: 16px; line-height: 1.45; color: var(--ink); }
+.txl-miss { margin: 0; max-width: 720px; color: var(--ink-2); }
+.txl-next-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.txl-cal { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.txl-know { display: flex; flex-direction: column; gap: 6px; }
+.txl-who { font-size: 15px; }
+.txl-miss { font-size: 14px; }

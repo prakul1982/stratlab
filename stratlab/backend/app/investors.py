@@ -198,7 +198,10 @@ def people() -> list[dict]:
     # acc123 (LIVE21 N-08: Rekha Jhunjhunwala 22 on the index, 24 on her page): the count is the page's own, the companies where the person's
     # spellings hold a stake (shareholders.holdings: any group of holder, not only the public individuals the first pass reads)
     for r in rows[:TOP * 2]:
-        r["companies"] = max(r["companies"], shareholders.holdings(r["keys"])["count"])
+        h = shareholders.holdings(r["keys"])
+        r["companies"] = max(r["companies"], h["count"])
+        # conv133 (LIVE23C-004): what changed this quarter, for the "Well-known investors" strip (the same counts as the person page's summary)
+        r["moves"] = {c: sum(1 for x in h["rows"] if x.get("change") == c) for c in ("new", "up", "down", "dropped")}
     rows.sort(key=lambda r: (-r["companies"], r["name"].lower()))
     rows = rows[:TOP]
     shorts: dict[str, int] = {}
@@ -280,6 +283,8 @@ STYLE = ("<style>.sortable th button{all:unset;cursor:pointer;display:inline-fle
          ".sortable th[aria-sort=descending] button::after{content:\"▼\";font-size:11px}.cotbl.inv{max-height:80vh;overflow:auto}"
          ".cotbl.inv thead th{position:sticky;top:0;background:var(--card);z-index:1}.cotbl.inv td{white-space:nowrap}"
          ".cotbl.inv td:first-child{white-space:normal;min-width:180px}.chg-up{color:var(--up)}.chg-down{color:var(--down)}"
+         ".wk{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}"
+         ".wk li{display:flex;flex-direction:column;gap:2px}"
          "@media (max-width:640px){.cotbl.inv table{font-size:14px}}</style>")
 
 
@@ -329,6 +334,24 @@ def _summary(got: dict) -> str:
             '<p class="muted small">Against each company\'s filing for the quarter before. StratLab keeps one earlier quarter per company, so there is no longer history here.</p></section>')
 
 
+WELL_KNOWN = 8                 # people in the "Well-known investors" strip: the first WELL_KNOWN of the list, named in the most companies
+
+
+def _strip(rows: list[dict]) -> str:
+    """conv133 (LIVE23C-004): the "Well-known investors" strip over the table. A rule, not a hand-typed list: the WELL_KNOWN people named above 1% in the
+    most companies' latest filings, each with the count of companies and what changed this quarter against the quarter before."""
+    e = html.escape
+    cards = ""
+    for r in rows[:WELL_KNOWN]:
+        m = r.get("moves") or {}
+        bits = [f"{m[k]} {w}" for k, w in (("new", "new"), ("up", "raised"), ("down", "cut"), ("dropped", "no longer above 1%")) if m.get(k)]
+        cards += (f'<li><a href="{e(path(r["slug"]))}"><strong>{e(r["name"])}</strong></a> '
+                  f'<span class="muted small">{r["companies"]} companies · {e(", ".join(bits) if bits else "no change this quarter")}</span></li>')
+    return ('<section class="card" data-well-known><h2>Well-known investors</h2>'
+            f'<p class="muted small">The {min(WELL_KNOWN, len(rows))} named above 1% in the most companies\' latest filings, with what changed this quarter. Picked by that rule from the filings, not by hand.</p>'
+            f'<ul class="wk">{cards}</ul></section>')
+
+
 def render(person: dict, got: dict) -> str:
     e = html.escape
     site = settings.PUBLIC_SITE_URL
@@ -363,7 +386,9 @@ def render(person: dict, got: dict) -> str:
         bits.append(f"{got['new']} new since the quarter before")
     if got["exited"]:
         bits.append(f"{got['exited']} no longer above 1%")
+    asof = (f"as of {e(day_text(got['filed']))}" if got.get("filed") else "in the latest filings")
     body = (crumbs_html + f"<h1>{e(name)} <span class=\"muted\">holdings above 1%</span></h1>"
+            f'<p data-asof>Holdings above 1% in each company\'s latest filing, {asof}; smaller holdings are not shown.</p>'
             f'<p class="muted">{e(name)} {HOLDS} of these listed companies in India: {e(", ".join(bits))}'
             + (f" · newest filing {e(day_text(got['filed']))}" if got.get("filed") else "") + ".</p>")
     body += _summary(got)
@@ -403,6 +428,7 @@ def directory() -> str:
             f"in India, those named in the most companies first" + (f" · newest filing {e(day_text(newest))}" if newest else "")
             + ". Facts as filed, not advice.</p>")
     if rows:
+        body += _strip(rows)
         trs = "".join(f'<tr><td data-v="{e(r["name"].lower())}"><a href="{e(path(r["slug"]))}">{e(r["name"])}</a></td>'
                       f'<td data-v="{r["companies"]}">{r["companies"]}</td><td data-v="{e(r["filed"] or "")}">{e(day_text(r["filed"])) or "–"}</td></tr>'
                       for r in rows)

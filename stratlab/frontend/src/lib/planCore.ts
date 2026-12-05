@@ -63,6 +63,8 @@ export const LIMITS: Record<PlanId, Limits> = {
 };
 
 // Free has every market and the core tools, not every tool: Replay, Forward test, the scans and the full journal are paid (DP1-021)
+/** conv133 (LIVE23C-005): who Pro is for, from what Pro adds in KEY.pro above and the tables (no other tool's price named). */
+export const PRO_WHO = "people who backtest and build with no monthly cap, test Indian F&O and options on their own rules' signals, or prepare their own share and F&O tax: Pro adds the advance tax and long-term exemption, ITR export and StratLab in your AI app.";
 export const WHO: Record<PlanId, string> = { free: "Every market and the core tools, free", basic: "For investors and part-time traders", pro: "For active traders and heavy research" };
 
 const L = LIMITS;
