@@ -73,10 +73,14 @@ export const TAX_SAMPLE_NOTE = "A sample, not yours: ₹16,900 of tax for the ye
 export const TAX_WHO_LINE = "Do I need to pay? Yes if your tax after TDS is ₹10,000 or more; share or F&O income often is.";
 const sampleDec = TAX_SAMPLE_LADDER.find((i) => i.date === "15 Dec")?.due ?? 0;
 export const TAX_SAMPLE_234C = Math.round(sampleDec * 0.01 * 3);
-export const TAX_MISS_LINE = `Miss 15 Dec and section 234C adds 1% a month on the shortfall: ₹${TAX_SAMPLE_234C.toLocaleString("en-IN")} on this sample.`;
+export const TAX_MISS_LINE = `Miss 15 Dec and section 234C adds 1% a month on the shortfall: ₹${TAX_SAMPLE_234C.toLocaleString("en-IN")} on the sample below.`;
 export const TAX_BTN_SAMPLE = "See how this is worked out";
 export const TAX_BTN_OWN = "Use my own file";
 export const TAX_BTN_TYPED = "Type my own numbers";
+/** calc134: the calculator first: the visitor's own figures, typed, before the sample. */
+export const TAX_CALC_TITLE = "Your 15 Dec amount, from four numbers";
+export const TAX_BTN_CALC = "Show my 15 Dec amount";
+export const TAX_CALC_NOTE = "This year's figures from your broker's statement, in rupees; leave blank what you don't have, a loss with a minus sign. Free, no sign-in, nothing kept.";
 export const TAX_FIRST_EVENT = "tax_first_cta";
 export const TAX_INAPP_WORDS = "You're in an app's own browser (Instagram or Facebook). Picking a file often doesn't work here. Open this page in your browser to upload a file, or type your numbers: no file needed.";
 

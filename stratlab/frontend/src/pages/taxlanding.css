@@ -76,3 +76,10 @@
 .txl-know { display: flex; flex-direction: column; gap: 6px; }
 .txl-who { font-size: 15px; }
 .txl-miss { font-size: 14px; }
+/* calc134: the calculator is the first card: its four figures in two columns (one on a narrow phone), its button the page's main one */
+.txl-calc { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; }
+.txl-calc-h { margin: 0; font-size: 18px; line-height: 1.25; font-weight: 600; color: var(--ink); }
+.txl-calc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; align-items: end; }
+.txl-calc .txl-cta { align-self: flex-start; }
+@media (max-width: 760px) { .txl-calc .txl-cta { width: 100%; justify-content: center; align-self: stretch; } }
+@media (max-width: 340px) { .txl-calc-grid { grid-template-columns: minmax(0, 1fr); } }
