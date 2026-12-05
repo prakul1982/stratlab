@@ -103,6 +103,8 @@ test("T4: PostHog goes through the site's own /ingest on Vercel and on the Railw
   const caddy = read("Caddyfile");
   assert.match(caddy, /handle_path \/ingest\/\* \{\n\t\treverse_proxy https:\/\/us\.i\.posthog\.com/);
   assert.match(caddy, /handle_path \/ingest\/static\/\* \{/);
+  // rel111: Railway's edge (100.64.0.0/10) is a trusted proxy, so the visitor's address reaches PostHog and the country lookup works
+  assert.match(caddy, /trusted_proxies static private_ranges 100\.64\.0\.0\/10\n/);
   // the site's trailing-slash redirect leaves PostHog's addresses alone (/ingest/e/ and /ingest/i/v0/e/ end in a slash; a 308 would move a POST)
   assert.match(caddy, /@slash \{\n\t\tpath_regexp slash \^\(\.\+\)\/\$\n\t\tnot path \/ingest\/\*\n\t\}/);
   // the API and PostHog blocks come before the site's own files
