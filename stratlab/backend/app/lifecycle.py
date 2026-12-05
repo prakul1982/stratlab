@@ -794,4 +794,9 @@ class Job:
                 db.set_setting(MARK, was)
             raise
         self.status.update(last_run=now.isoformat(), sent=sent_now, last_error=None)
+        try:                                         # outreach138: StratLab's approved outreach, on the same hourly pass
+            from . import outreach
+            outreach.run(now)
+        except Exception as e:
+            print("outreach:", str(e)[:200])
         return sent_now

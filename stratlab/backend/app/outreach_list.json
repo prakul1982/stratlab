@@ -1,0 +1,53 @@
+{
+  "_about": "Approved outreach only. Each campaign is a message the owner approved word for word; each address gets it once. Sent by app/outreach.py from outreach@stratlab.studio.",
+  "campaigns": [
+    {
+      "id": "ca-advance-tax-dec",
+      "approved": "2026-12-05, owner: \"ca ok\" (CA email in the StratLab outreach drafts doc)",
+      "until": "2026-12-12",
+      "subject": "A free advance-tax check for your trading clients, before 15 Dec",
+      "body": [
+        "Dear {greeting},",
+        "We're StratLab, a research tool for Indian investors and traders.",
+        "Many of your clients who trade shares or F&O will owe advance tax on 15 December. StratLab works it out from their broker's tax P&L or tradebook, or from four typed figures: short-term gains, long-term gains, F&O income and TDS. It shows each instalment, the 234C interest on a shortfall, and the long-term exemption. The file is read in memory and not kept unless they sign in.",
+        "The check is free and needs no sign-in: https://stratlab.studio/tax/advance-tax?utm_source=email&utm_medium=outreach&utm_campaign=ca-dec",
+        "If it would help your practice, we'd be glad to give you Pro free for a month to try the ITR-ready schedules on a client's file. Just reply to this email.",
+        "The StratLab team\nstratlab.studio"
+      ],
+      "to": [
+        {
+          "email": "sales@patronaccounting.com",
+          "greeting": "Patron Accounting team"
+        },
+        {
+          "email": "info@caindelhincr.in",
+          "greeting": "CA in Delhi NCR team"
+        },
+        {
+          "email": "office@legaladda.com",
+          "greeting": "Legal Adda team"
+        },
+        {
+          "email": "contact@balakrishnaandco.com",
+          "greeting": "Balakrishna & Co. team"
+        },
+        {
+          "email": "clientdesk@savlagroup.in",
+          "greeting": "Savla group team"
+        },
+        {
+          "email": "contact@shubhamanand.com",
+          "greeting": "Shubham Anand & Co. team"
+        },
+        {
+          "email": "client@cadhirajostwal.com",
+          "greeting": "CA Dhiraj Ostwal & Co. team"
+        },
+        {
+          "email": "ca.sahuja@gmail.com",
+          "greeting": "Sandeep Ahuja & Co. team"
+        }
+      ]
+    }
+  ]
+}
