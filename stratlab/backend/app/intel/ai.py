@@ -243,8 +243,9 @@ def company_facts(c: dict) -> dict:
         facts["status"] = (f"No longer listed: {'merged into ' + d['into'] if d.get('into') else d.get('how')}"
                            + (f", delisted on {d['on']}" if d.get("on") else "") + ". Write about it in the past tense; it has no live price and no trading ideas.")
     if c.get("thin_trading"):
-        facts["thin_trading"] = ("Thinly traded: fewer than 10 of the last 30 sessions had a trade, so its price and returns say little. "
-                                 "Say nothing about the share price, its change or its range.")
+        facts["thin_trading"] = (("The price is not reliable: it does not fit the P/E and EPS, so its price and returns say little. "
+                                  if c.get("thin_why") else "Thinly traded: fewer than 10 of the last 30 sessions had a trade, so its price and returns say little. ")
+                                 + "Say nothing about the share price, its change or its range.")
     facts["results"] = results_status(c, exchange_date(c.get("region")))
     if c["region"] == "IN":
         fq, fy = grounding.fiscal_quarter(ist_date(), "IN")

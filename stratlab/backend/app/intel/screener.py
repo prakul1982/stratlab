@@ -331,6 +331,28 @@ def gain_driven_why(p: dict, book: float | None) -> str | None:
             + ", so a price over those earnings isn't a P/E (n/m, gain-driven)")
 
 
+GAIN_SHARE = 0.5               # acc131: other income above this share of the year's profit before tax makes the year's profit a gain
+
+
+def gain_driven_profit(p: dict, latest: int | None) -> str | None:
+    """acc131 (LIVE23A-004: Vodafone Idea, a 77.0% net margin and a +6.0% profit CAGR on FY26 profit of Rs 34.6k crore that rests on Rs 57,595
+    crore of other income, while the last four quarters lost money): a net margin and a profit growth rate on a year whose profit is mostly other
+    income (over half the profit before tax), or when the latest four reported quarters together are a loss, are not measures of the business.
+    The reason is returned (the page shows "n/m (gain-driven)" with it); None when they stand. Indian pages only: a US filer's other income
+    isn't stored the same way."""
+    if p.get("region") == "US" or latest is None:
+        return None
+    pl = p.get("pl")
+    oi, pbt = _row(pl, "Other Income"), _row(pl, "Profit before tax")
+    o, b = (oi[latest] if latest < len(oi) else None), (pbt[latest] if latest < len(pbt) else None)
+    if isinstance(o, (int, float)) and isinstance(b, (int, float)) and o > 0 and b > 0 and o > GAIN_SHARE * b:
+        return "other income is over half the year's profit before tax"
+    q4 = [v for v in _row(p.get("quarters"), "Net Profit") if isinstance(v, (int, float))][-4:]
+    if len(q4) == 4 and sum(q4) < 0:
+        return "the last four reported quarters together are a loss"
+    return None
+
+
 MIN_PE = 1.0                   # a P/E under one means the EPS row and the price aren't in the same units (Coromandel Agro: 0.1)
 
 
@@ -471,6 +493,9 @@ def summary(p: dict, listed_on: str | None = None) -> dict:
     # a blank profit there is a blank margin, never the profit of an earlier year over this year's revenue (R10V-001:
     # Deutsche Bank's 20.1% was 2023's profit over 2025's revenue)
     net_margin = (p_now / s_now * 100) if p_now is not None and s_now else None
+    gain_why = gain_driven_profit(p, latest)
+    if gain_why:
+        net_margin = None
     face = num(r.get("Face Value"))
     # debt to equity: the balance sheet's latest column for both, never the debt of one year over the equity of another
     last = lambda label: (lambda row: row[-1] if row and row[-1] is not None else None)(_row(bal, label))      # noqa: E731
@@ -521,10 +546,10 @@ def summary(p: dict, listed_on: str | None = None) -> dict:
         "pe": pe, "pe_why": pe_why, "book_value": book, "pb": (price / book) if price and book and book > 0 else None,
         "div_yield": num(r.get("Dividend Yield")), "roce": num(r.get("ROCE")), "roe": num(r.get("ROE")),
         "face_value": num(r.get("Face Value")),
-        "net_margin": net_margin, "opm": cell(opm_all, latest),
+        "net_margin": net_margin, "gain_why": gain_why, "opm": cell(opm_all, latest),
         "sales_yoy": ((s_now / s_prev - 1) * 100) if s_now is not None and s_prev is not None and s_prev > 0 else None,
         # a change from a loss isn't a growth rate: none then
-        "profit_yoy": ((p_now / p_prev - 1) * 100) if p_now is not None and p_prev is not None and p_prev > 0 else None,
+        "profit_yoy": ((p_now / p_prev - 1) * 100) if p_now is not None and p_prev is not None and p_prev > 0 and not gain_why else None,
         "debt_cr": borrow_now,
         # the balance sheet column the debt is from (a half-year column can be newer than the last annual one)
         "debt_as_of": (str(bal["cols"][-1]).strip() or None) if borrow_now is not None and (bal or {}).get("cols") else None,

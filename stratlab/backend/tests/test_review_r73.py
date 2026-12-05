@@ -127,7 +127,8 @@ def test_stock_pages_ask_for_their_heading_and_text_fonts_first():
     from app import stock_pages
     import inspect
     src = inspect.getsource(stock_pages)
-    for f in ("fraunces-latin-400-normal", "ibm-plex-sans-latin-400-normal"):
+    # (changed on purpose, ux132 LIVE23B-001: the heading face is the 600 file, so that is the one asked for first; the 400 file nothing above the fold uses)
+    for f in ("fraunces-latin-600-normal", "ibm-plex-sans-latin-400-normal"):
         assert f'<link rel="preload" href="/fonts/{f}.woff2" as="font" type="font/woff2" crossorigin>' in src
 
 

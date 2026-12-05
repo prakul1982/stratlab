@@ -506,7 +506,9 @@ def checks_words(label: str) -> str:
     X points; ..."; the post's Difference column already says the gap, and its words may not hold "buy" or "hold" (the newsletters' banned list), so
     the Checks cell keeps the part after the semicolon in the library's short form ("3 of 4 checks run · all 3 passed")."""
     if label.startswith("Trailed buy and hold by") and "; " in label:
-        return label.split("; ", 1)[1].replace(" robustness checks run, ", " checks run · ")      # the library's own short form (R59-011), so the cell stays on its width
+        tail = label.split("; ", 1)[1]
+        tail = tail.split(": ", 1)[1] if tail.startswith("robust, but behind") and ": " in tail else tail    # acc131: that part says "holding"
+        return tail.replace(" robustness checks run, ", " checks run · ")      # the library's own short form (R59-011), so the cell stays on its width
     return label
 
 

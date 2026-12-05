@@ -202,6 +202,9 @@ def _pc(x: float) -> str:
     return ("" if float(s) == 0 else "+" if x > 0 else "−") + s + "%"
 
 
+ROBUST_NOT_AHEAD = "robust, but behind just holding: "     # acc131 (LIVE23A-014): the label's words when every check run passed yet the result trailed widely
+
+
 def label(e: dict) -> str:
     """The verdict as a fact about the checks, the same words on the library card and the strategy's own page (R6V-005):
     no claim for a check that wasn't run."""
@@ -215,7 +218,10 @@ def label(e: dict) -> str:
         hold = versus_hold(e)
         if hold and hold["gap"] <= -WIDE_TRAIL:
             # acc126 (LIVE22 A 026: "all 3 passed" at -98 points): the checks test robustness, never the strategy against buy and hold
-            return f"Trailed buy and hold by {-hold['gap']:.1f} points; {len(run)} of {len(CHECK_IDS)} robustness checks run, {'all ' if passed == len(run) else ''}{passed} passed"
+            # acc131 (LIVE23A-014: "all 3 passed" beside -81.7 points still read as a pass): when every check run passed, the count says first
+            # that robust is not ahead ("buy" stays out of the part after the semicolon: the blog's Checks cell takes it, BANNED_WORDS)
+            robust = ROBUST_NOT_AHEAD if passed == len(run) else ""
+            return f"Trailed buy and hold by {-hold['gap']:.1f} points; {robust}{len(run)} of {len(CHECK_IDS)} robustness checks run, {'all ' if passed == len(run) else ''}{passed} passed"
         if passed == len(CHECK_IDS):
             return "Passed all four checks"
         return f"{len(run)} of {len(CHECK_IDS)} checks run · {'all ' if passed == len(run) else ''}{passed} passed"   # one wording (R59-011)
@@ -249,7 +255,7 @@ def restated(e: dict) -> dict:
             # behind buy and hold: the shortfall leads, before any check it passed (R6V-005: "Passed all 3 checks run"
             # above "+55.8% vs +172.9%, 117.1 points behind")
             head = (f"Lost money after costs, {_gap_points(hold['gap'])} points behind buy and hold" if lab == "Lost money after costs"
-                    else f"{_gap_points(hold['gap'])} points behind buy and hold after costs; {(lab.split('; ', 1)[1] if lab.startswith('Trailed buy and hold by') else lab)[:1].lower() + (lab.split('; ', 1)[1] if lab.startswith('Trailed buy and hold by') else lab)[1:]}")
+                    else f"{_gap_points(hold['gap'])} points behind buy and hold after costs; {(lab.split('; ', 1)[1].removeprefix(ROBUST_NOT_AHEAD) if lab.startswith('Trailed buy and hold by') else lab)[:1].lower() + (lab.split('; ', 1)[1].removeprefix(ROBUST_NOT_AHEAD) if lab.startswith('Trailed buy and hold by') else lab)[1:]}")
     out: list[str] = []
     if hold:
         # from the unrounded figures, as the page's headline numbers are: rounded to 2 places and then to 1, −27.2549
@@ -306,7 +312,7 @@ def restated(e: dict) -> dict:
                            .get(s, f"{n} trades, too few to tell skill from luck."))
     # the engine's own headline and summary stay as they were stored; pages show these instead
     v.update(label=lab, fact_headline=head + ".", fact_summary=" ".join(out), checks=checks_of(e))
-    tail = lab.split("; ", 1)[1] if lab.startswith("Trailed buy and hold by") and "; " in lab else lab        # acc126: the wide-shortfall label says the gap already
+    tail = lab.split("; ", 1)[1].removeprefix(ROBUST_NOT_AHEAD) if lab.startswith("Trailed buy and hold by") and "; " in lab else lab        # acc126: the wide-shortfall label says the gap already (acc131: and the headline leads with it)
     if hold and hold["gap"] <= -1 and kind == "edge":
         # LIVE11A-022: a card's one line leads with the verdict, then what the checks test ("84.0 points behind … · all 3 passed" read as a pass)
         v["card_headline"] = (f"Trailed buy and hold by {abs(hold['gap']):.1f} points after costs. "

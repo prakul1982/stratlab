@@ -125,6 +125,7 @@ def is_lender(row: dict | None, facts: dict | None) -> bool:
     return row.get("opm") is None and row.get("roce") is None and row.get("roe") is not None
 
 
+MEDIAN_MIN = 2             # acc131: a column's median needs at least this many figures (one company's figure is not a median)
 PE_CHECK_TIMES = 2.0       # a company's P/E beyond this many times its peers' median is flagged for a manual check (LIVE20-004)
 
 
@@ -228,7 +229,8 @@ def median_row(rows: list[dict]) -> dict:
     out: dict = {}
     for k in PEER_KEYS:
         vals = [x[k] for x in rows if x.get(k) is not None]
-        out[k] = (round(statistics.median(vals), 1 if k != "market_cap" else 0) if vals else None)
+        # acc131 (LIVE23A-011: a median P/E of 9.6x that was one bank's): a median over fewer than MEDIAN_MIN figures is "–"
+        out[k] = (round(statistics.median(vals), 1 if k != "market_cap" else 0) if len(vals) >= MEDIAN_MIN else None)
         out[f"{k}_n"] = len(vals)
     return out
 

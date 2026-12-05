@@ -33,7 +33,7 @@ test("a library strategy states its checks, buy and hold, its dates and its univ
   await expect(h1(page)).toBeVisible({ timeout: 30_000 });
   const entry = await (await page.request.get(`${API}/public/library/seed-supertrend-us`)).json();
   const v = entry.verdict;
-  await expect(h1(page)).toHaveText(/checks passed · .+ after costs/);   // (changed on purpose, rel105: auto105 LIVE20B-001 leads the page with the checks and the return beside buy and hold; the old headline is the line under it)
+  await expect(h1(page)).toHaveText(/checks (run, (all|\d+) )?passed · .+ after costs/);   // (changed on purpose, ux132 LIVE23B-006: "3 of 4 checks run, 2 passed" when a check was not run; rel105: auto105 LIVE20B-001 leads the page with the checks and the return beside buy and hold; the old headline is the line under it)
   await expect(page.getByTestId("lib-fact")).toHaveText(v.fact_headline);
   await expect(h1(page)).not.toHaveText(/Likely a real edge|Probably luck/);
   if (entry.vs_hold) await expect(h1(page)).toContainText(/buy and hold/);

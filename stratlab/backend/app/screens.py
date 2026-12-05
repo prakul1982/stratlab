@@ -180,12 +180,13 @@ def row(region: str, symbol: str, f: dict) -> dict | None:
     old, wild = stock_pages.figures_stale(f), stock_pages.extreme(f)
     year = lambda v: None if old else _num(v)              # noqa: E731
     margin = lambda v: None if old or wild else _num(v)    # noqa: E731
+    gain = bool(f.get("gain_why"))                         # acc131 (LIVE23A-004): a net margin on a gain isn't screened on
     out = {"symbol": symbol, "name": str(f.get("name") or symbol)[:120], "sector": _sector(region, symbol, f),
            "industry": str((f.get("industry") or [None])[-1] or "")[:80] or None,
            # a market value (and P/E) that fails its checks is left out, so it never tops a list by size (R6V-001)
            "market_cap": None if stale_adr else stock_pages.shown_cap(f), "cap_checked": True, "price": price,
            "from_high": round((price / high - 1) * 100, 2) if price and high and high > 0 else None,
-           "sales_cagr_3y": _num(g.get("sales_cagr_3y")), "net_margin": margin(f.get("net_margin")),
+           "sales_cagr_3y": _num(g.get("sales_cagr_3y")), "net_margin": None if gain else margin(f.get("net_margin")),
            "opm": None if f.get("bank") else margin(f.get("opm")), "debt_equity": None if f.get("bank") else year(f.get("debt_equity")),
            "roe": year(f.get("roe")), "roce": year(f.get("roce")), "div_yield": None if stale_adr else stock_pages.shown_yield(f), "pe": None if stale_adr else stock_pages.shown_pe(f),
            "pb": None if stale_adr or old else _num(f.get("pb")),

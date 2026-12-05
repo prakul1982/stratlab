@@ -1836,7 +1836,7 @@ def facts(region: str, symbol: str, p: dict, nums: dict, snap: dict, trend: dict
         **({"pe_why": snap["pe_why"]} if snap.get("pe_why") else {}),
         **({"basis": p["basis"]} if region == "IN" and p.get("basis") in ("consolidated", "standalone") else {}), "roe": snap.get("roe"), "roce": snap.get("roce"),
         "div_yield": snap.get("div_yield"), "div_special": snap.get("div_special"), "profit_ttm": _ttm_profit(p),
-        "net_margin": snap.get("net_margin"), "opm": opm, "debt": snap.get("debt_cr"), "debt_equity": snap.get("debt_equity"),
+        "net_margin": snap.get("net_margin"), **({"gain_why": snap["gain_why"]} if snap.get("gain_why") else {}), "opm": opm, "debt": snap.get("debt_cr"), "debt_equity": snap.get("debt_equity"),
         "bank": financial, "years": years, **({"quarters": quarters} if quarters else {}), "currency_note": p.get("currency_note"), "basis": nums.get("basis"),
         # for a theme's deep dive (THEME-1), from the figures the company page shows: book value and P/B (the page's Valuation), interest cover (its Debt
         # and cash), cash on hand (the balance sheet's breakdown, for enterprise value) and the latest quarter against the year-ago quarter
@@ -2207,9 +2207,18 @@ class Pages:
         self.inflight: dict = {}       # mem100: page key -> the Future of its build under way
         self.pool = None               # mem100: the builders' threads, made on the first build
         self.prices_done: dict[str, str] = {}          # {region: the close every stored page's price was read at}
+        self.tried_at: dict[str, tuple[str, dict[str, float]]] = {}      # {region: (close, {symbol: when it was last read with no newer close})}
         self.tries: dict[str, tuple[str, dict[str, int]]] = {}    # {region: (close, {symbol: reads with no newer close})}
 
     MAX_TRIES = 8              # reads of one page at one close that found no newer candle, before it waits for its next build
+    # acc131 (LIVE23A-001: the deck, the public theme page and the US screener at the 3 Dec close 76 minutes after the 4 Dec close, NVDA
+    # $3.63 tn against $3.35 tn on its own page, which reads its candles live): eight quick tries (3 minutes apart) ran out before the
+    # source's candle for the day was in, and the page then waited for the next close. A page out of quick tries is read once more every
+    # LATE_RETRY seconds for LATE_FOR seconds after the close settled: only the LATE_TOP largest such pages a pass, and none whose last close
+    # is weeks old (a suspended company), so a source is never asked for the long tail again and again.
+    LATE_RETRY = 20 * 60
+    LATE_FOR = 8 * 3600
+    LATE_TOP = 40
 
 
     def _may_build(self) -> bool:
@@ -2374,6 +2383,23 @@ class Pages:
         if self.tries.get(region, ("", {}))[0] != day.isoformat():
             self.tries[region] = (day.isoformat(), {})            # each close starts its own count of tries
         tries = self.tries[region][1]
+        if self.tried_at.get(region, ("", {}))[0] != day.isoformat():
+            self.tried_at[region] = (day.isoformat(), {})
+        tried_at = self.tried_at[region][1]
+        clock = now.timestamp()
+        in_window = clock - settled <= self.LATE_FOR
+        paused: list[str] = []
+
+        def spent(symbol: str, stale: int) -> bool:
+            """Out of tries for now: the quick tries are used and a late retry isn't due, or isn't allowed (window over, a stale page)."""
+            if tries.get(symbol, 0) < self.MAX_TRIES:
+                return False
+            if not in_window or stale > 0:
+                return True
+            if clock - tried_at.get(symbol, 0) < self.LATE_RETRY:
+                paused.append(symbol)                                 # its next late retry is still to come
+                return True
+            return False
 
         def long_stale(stored: dict) -> int:
             try:
@@ -2401,7 +2427,7 @@ class Pages:
                 at_close = str(f.get("price_at") or "") >= day.isoformat() and is_close(f)
                 if not f or at_close or (stored.get("price_ts") or 0) >= settled:
                     continue
-                if tries.get(symbol, 0) >= self.MAX_TRIES:           # the source has no newer close for it today
+                if spent(symbol, long_stale(stored)):                # the source has no newer close for it yet (late retries: see LATE_RETRY)
                     continue
                 # only the sort key and the stored text are kept: parsed, thousands of due pages were some 70 MB held for the few
                 # hundred a run reads (MEM-001); a page is parsed again when its turn comes
@@ -2411,6 +2437,15 @@ class Pages:
         # tries start again at every deploy, and such pages took every pass (R90-002: "0 updated" for 17 hours, the pages
         # read being 504375 and IDREAM at 29 Sep, WBD at 5 Oct, ICICIPRULI and QRVO with no candles at all)
         due.sort(key=lambda x: x[0])
+        spent_n = 0
+        kept_due = []
+        for x in due:
+            if x[0][0] >= self.MAX_TRIES:
+                spent_n += 1
+                if spent_n > self.LATE_TOP:
+                    continue                                          # a late retry is for the largest few only
+            kept_due.append(x)
+        due = kept_due
         done = failed = errors = 0     # errors: reads that raised, of the failed (the rest had no newer close yet)
         behind: list[str] = []         # a few pages read with no newer close: "SYMBOL (last candle 2026-10-21)", for Admin
         stopped = 0             # pages not tried because the source is down for every one of them
@@ -2448,6 +2483,7 @@ class Pages:
                 # again at the next runs, a few times, instead of being marked read and left a session behind until the
                 # next close (R7V-005: a long tail one or two sessions behind)
                 tries[symbol] = tries.get(symbol, 0) + 1
+                tried_at[symbol] = clock
                 failed += 1
                 if len(behind) < 5:
                     behind.append(f"{symbol} (last candle {str(bars[-1].get('t') or '')[:10] if bars else 'none'})")
@@ -2457,7 +2493,9 @@ class Pages:
             self.mem.pop(prefix + symbol)
             self.mem.pop(f"html:{region}:{symbol}")
         retry = sum(1 for _, s, _raw in due[:limit] if s not in ok and 0 < tries.get(s, 0) < self.MAX_TRIES)
-        if not stopped and len(due) <= limit and not retry and (official_ready is None or official_ready(day.isoformat())):
+        # a page out of quick tries inside the late window keeps the close open: the next pass reads it again once its pause is over
+        late = bool(paused) or any(s not in ok and tries.get(s, 0) >= self.MAX_TRIES for _, s, _raw in due[:limit])
+        if not stopped and len(due) <= limit and not retry and not late and (official_ready is None or official_ready(day.isoformat())):
             self.prices_done[region] = day.isoformat()            # a page still behind is tried again at its next build
         return {"refreshed": done, "left": max(0, len(due) - limit) + stopped, "failed": failed, "errors": errors,
                 **({"behind": behind} if behind else {}),
@@ -2941,8 +2979,8 @@ def description(f: dict) -> str:
 # the site's own look (frontend/src/styles.css): paper and ink, one blue, Fraunces headings and IBM Plex text. The fonts
 # are the site's own files (the frontend build copies them to /fonts), so a slow or missing font only falls back
 STYLE = """
-@font-face{font-family:"Fraunces";font-style:normal;font-weight:400;font-display:optional;src:url(/fonts/fraunces-latin-400-normal.woff2) format("woff2")}
-@font-face{font-family:"Fraunces";font-style:normal;font-weight:600;font-display:optional;src:url(/fonts/fraunces-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Fraunces";font-style:normal;font-weight:400;font-display:fallback;src:url(/fonts/fraunces-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Fraunces";font-style:normal;font-weight:600;font-display:fallback;src:url(/fonts/fraunces-latin-600-normal.woff2) format("woff2")}
 @font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:400;font-display:optional;src:url(/fonts/ibm-plex-sans-latin-400-normal.woff2) format("woff2")}
 @font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:500;font-display:optional;src:url(/fonts/ibm-plex-sans-latin-500-normal.woff2) format("woff2")}
 @font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:600;font-display:optional;src:url(/fonts/ibm-plex-sans-latin-600-normal.woff2) format("woff2")}
@@ -2950,7 +2988,7 @@ STYLE = """
 @font-face{font-family:"Montserrat";font-style:normal;font-weight:800;font-display:optional;src:url(/fonts/montserrat-latin-800-normal.woff2) format("woff2")}
 :root{--paper:#F5F1E8;--card:#FFFDF8;--ink:#1D1B17;--ink-2:#2E2B25;--muted:#5C574D;--line:#E2DAC8;--line-2:#D8CFBA;--chip:#ECE6D8;
 --blue:#1F4FB5;--blue-ink:#163A87;--on-ink:#F5F1E8;--orange:#B4500F;--orange-ink:#8A3A0A;--orange-soft:#F8E7D9;--up:#0F7452;--down:#B23B3B;color-scheme:light;
---serif:"Fraunces",Georgia,serif;--sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace}
+--w-read:800px;--w-wide:1144px;--serif:"Fraunces",Georgia,serif;--sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace}
 @media (prefers-color-scheme:dark){:root{--paper:#141311;--card:#1F1D1A;--ink:#EFE9DC;--ink-2:#D8D1C2;--muted:#B3AC9C;--line:#34312A;
 --line-2:#413D34;--chip:#2A2823;--blue:#7EA0F0;--blue-ink:#A9C0F6;--on-ink:#141311;--orange:#E88A4C;--orange-ink:#F2A877;--orange-soft:#3A2416;--up:#3CC48F;--down:#EE7B70;color-scheme:dark}}
 *{box-sizing:border-box}html,body{margin:0}
@@ -2960,7 +2998,7 @@ a{color:var(--blue)}a:hover{color:var(--blue-ink)}b,strong{font-weight:600}
 a.link,main p a:not([class]),main li a:not([class]),.note a:not([class]){font-weight:600;text-decoration:none}a.link:hover,main p a:not([class]):hover,main li a:not([class]):hover,.note a:not([class]):hover{text-decoration:underline}:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 main:focus,[data-ads]:focus{outline:none}
 .skip{position:absolute;left:-9999px;padding:12px 16px}.skip:focus{left:16px;top:8px;z-index:2;background:var(--card);border-radius:10px}
-.nav{display:flex;align-items:center;padding:18px max(clamp(16px,4vw,48px),calc((100% - 960px)/2 + clamp(16px,4vw,32px)));border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;padding:18px max(clamp(16px,4vw,48px),calc((100% - var(--w-wide))/2 + clamp(16px,4vw,32px)));border-bottom:1px solid var(--line)}
 .brand{display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink);min-height:44px;font-size:16.8px}
 .brand svg{height:40px;width:auto}.word{font-family:"Montserrat",var(--sans);font-weight:300;letter-spacing:-.035em}.word b{font-weight:800;letter-spacing:-.045em}
 .nav nav{display:flex;gap:22px;margin-left:auto;margin-right:16px}.nav nav a{display:inline-flex;align-items:center;min-height:36px;color:var(--ink-2);text-decoration:none;font-weight:500;font-size:14.5px}
@@ -2969,12 +3007,13 @@ main:focus,[data-ads]:focus{outline:none}
 background:var(--ink);color:var(--on-ink);text-decoration:none;font-weight:600;font-size:15px}.btn:hover{color:var(--on-ink);filter:brightness(1.12)}
 .btn.ghost{background:transparent;color:var(--ink)}.btn.ghost:hover{background:var(--card);color:var(--ink);filter:none}
 .btn.sm{min-height:36px;padding:0 12px;font-size:14px}
-main{flex:1 0 auto;width:100%;max-width:960px;margin:0 auto;padding:36px clamp(16px,4vw,32px) 64px}
+main{flex:1 0 auto;width:100%;max-width:var(--w-wide);margin:0 auto;padding:36px clamp(16px,4vw,32px) 64px}
 h1{font-family:var(--serif);font-weight:600;font-size:clamp(32px,4vw,46px);line-height:1.1;letter-spacing:-.02em;margin:4px 0 8px;text-wrap:balance}
 h2{font-family:var(--serif);font-weight:600;font-size:22px;line-height:1.25;letter-spacing:-.01em;margin:40px 0 12px;text-wrap:balance}h3{font-size:16px;font-weight:600;margin:14px 0 4px}
 main>p{max-width:72ch}.faq p{margin:0 0 6px;color:var(--ink-2)}.muted{color:var(--muted)}.small{font-size:14px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:12px 0}
 .sub{margin:0 0 14px;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}h1>.muted{font-family:var(--sans);font-size:.5em;font-weight:400;white-space:nowrap}
+@media (max-width:600px){h1>.muted{white-space:normal}}   /* ux132 (LIVE23A-012): a long sub-title ("listed companies in the US") wraps onto the next line on a phone instead of pushing the page 16px wider than the screen */
 .px{margin:0 0 6px}.px p{margin:0}.px-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px}.px-line b{font-size:clamp(34px,5vw,44px);line-height:1.1;font-weight:600;letter-spacing:-.01em}
 .px-chg{font-size:18px;font-weight:600}.px-chg[data-dir=up]{color:var(--up)}.px-chg[data-dir=down]{color:var(--down)}.px-chg[hidden]{display:none}
 /* the key figures: even tiles, four across (three when that leaves fewer empty places, two on a phone); a tile is its label, its value and a small line for its unit or period, and the values of a row
@@ -3052,7 +3091,7 @@ nav.links[data-c6="1"]{--az6:1}nav.links[data-c6="2"]{--az6:2}nav.links[data-c6=
 [data-crumbs]{margin:0 0 6px}[data-crumbs] a{color:var(--muted)}h1+.muted{font-size:16px;max-width:64ch;margin:0 0 14px}
 form.find{display:flex;gap:8px;flex-wrap:nowrap;margin:16px 0}form.find select,form.find button{flex:none}form.find input,form.find select{min-height:44px;border:1px solid var(--line-2);border-radius:10px;padding:0 12px;background:var(--card);color:var(--ink);font:inherit}
 form.find input{flex:1;min-width:0}form.find button{cursor:pointer;font:inherit}
-footer.site{border-top:1px solid var(--line);margin-top:24px}footer.site .in{max-width:960px;margin:0 auto;padding:24px clamp(16px,4vw,32px) 40px;font-size:13.5px;color:var(--muted)}
+footer.site{border-top:1px solid var(--line);margin-top:24px}footer.site .in{max-width:var(--w-wide);margin:0 auto;padding:24px clamp(16px,4vw,32px) 40px;font-size:13.5px;color:var(--muted)}
 footer.site p{max-width:72ch;margin:0 0 8px}footer.site nav{display:flex;flex-wrap:wrap;gap:4px 18px}footer.site nav a{color:var(--muted);display:inline-block;padding:8px 0}footer.site nav a:hover{color:var(--ink)}
 /* VR6-027: the line under the name wraps on a phone. VR6-003: no forced full row for a long tile: the merge of PUB-2 kept the older rule here
    (.grid, .stat.long{grid-column:1/-1}), so a market cap took a row of its own beside tiles that are two to a row, and the last-child rule below
@@ -3133,7 +3172,7 @@ def _head(title: str, desc: str, canonical: str, extra: str = "", robots: str = 
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="google-adsense-account" content="ca-pub-8125241692814953">
-<link rel="preload" href="/fonts/fraunces-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/fraunces-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <title>{e(title)}</title>
 <meta name="description" content="{e(desc)}">

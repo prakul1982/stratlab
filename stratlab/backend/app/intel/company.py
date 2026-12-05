@@ -313,6 +313,22 @@ def _pe_item(item: dict, why: str | None) -> dict:
     return {**item, "note": f"Not shown: {why[:1].lower() + why[1:]}."} if why and item.get("value") is None else item
 
 
+def surprise_shown(actual, estimate) -> float | None:
+    """The earnings surprise in percent from the two figures to two decimals as printed (1.62 against 1.56 is +3.8%); None against an estimate of 0."""
+    a, e = num(actual), num(estimate)
+    if a is None or e is None:
+        return None
+    a, e = round(a, 2), round(e, 2)
+    return round((a - e) / abs(e) * 100, 1) if e else None
+
+
+def _gain(item: dict, why: str | None) -> dict:
+    """acc131 (LIVE23A-004): a margin or growth rate on profit that is mostly a one-off gain shows "n/m (gain-driven)" with the reason, as the P/E does."""
+    if not why:
+        return item
+    return {**item, "value": None, "text": "n/m (gain-driven)", "note": f"Not meaningful: {why}"}
+
+
 def _nm(item: dict, nm: dict | None, unit_word: str = "₹") -> dict:
     """A growth rate off a tiny base as "n/m", with the base it starts from (DD-018), else the item as it is."""
     if not nm:
@@ -631,7 +647,7 @@ def without_thin_ratios(c: dict) -> dict:
     reason, on the page and in the read's facts; the reported figures (EPS, book value, margins) stay."""
     if not c.get("thin_trading"):
         return c
-    note = "Not shown: this share has hardly traded in recent weeks, so its price says little"
+    note = c.get("thin_why") or "Not shown: this share has hardly traded in recent weeks, so its price says little"
     groups = []
     for g in c.get("metrics") or []:
         groups.append({**g, "items": [{**i, "value": None, "note": note} if i.get("label") in THIN_BLANK and i.get("value") is not None else i for i in g["items"]]})
@@ -1695,8 +1711,10 @@ class Research:
             "trend": trend,
             "earnings": [{"period": e.get("period"), "actual": e["actual"], "estimate": e["estimate"],
                           # against an estimate of 0 there's no percentage to give (R10C: it read 0%)
-                          "surprise_pct": None if not e["estimate"] else e.get("surprisePercent") if e.get("surprisePercent") is not None
-                          else (e["actual"] - e["estimate"]) / abs(e["estimate"]) * 100} for e in earn],
+                          # acc131 (LIVE23A-006: the NVDA read's "3.62%, 4.34% and 3.82%" beside the table's +3.8%, +4.5%, +3.7%): the percentage is
+                          # worked out from the two figures as they are printed (the page's table does the same: lib/surprise.ts), never the
+                          # source's own unrounded figure, so the page, the read's facts and the read say one number
+                          "surprise_pct": surprise_shown(e["actual"], e["estimate"])} for e in earn],
             "next_earnings": {"date": nxt[0]["date"], "eps_estimate": nxt[0].get("epsEstimate")} if nxt else None,
             "analysts": {k: rec.get(k, 0) for k in ("strongBuy", "buy", "hold", "sell", "strongSell")} | {"period": rec.get("period")} if rec else None,
             "insider": insider_view(ins),
@@ -1940,15 +1958,15 @@ class Research:
                 # and a debt-to-equity mean nothing for it: left out, as on its public page (R7O-001); nor does a return on
                 # capital employed, its deposits being its raw material (DD-013)
                 ("Returns and quality", [_of(_item("ROCE", None if lender else s.get("roce"), "%"), yr), _of(_item("ROE", s.get("roe"), "%"), yr),
-                                         _of(_item("Net margin", s.get("net_margin"), "%"), yr),
+                                         _gain(_of(_item("Net margin", s.get("net_margin"), "%"), yr), s.get("gain_why")),
                                          _of(_item("EBITDA margin", None if lender else s.get("opm"), "%"), yr),
                                          _item("Debt", s.get("debt_cr"), "cr", f"as of {s['debt_as_of']}" if s.get("debt_as_of") else None), _item("Total debt / equity", None if lender else s.get("debt_equity"))]),
                 ("Banking", bank_metrics(scr, filed_npa(sym)) if lender else []),
                 # a bank's top line is the interest it earns, not sales (DD-013)
                 ("Revenue growth" if lender else "Sales growth", [_latest_yoy(s, "sales"), grown("3Y CAGR", gs.get("3 Years"), "sales_cagr_3y", 3),
                                   grown("5Y CAGR", gs.get("5 Years"), "sales_cagr_5y", 5), grown("10Y CAGR", gs.get("10 Years"), "sales_cagr_10y", 10)]),
-                ("Profit growth", [profit_yoy, grown("3Y CAGR", gp.get("3 Years"), "profit_cagr_3y", 3),
-                                   grown("5Y CAGR", gp.get("5 Years"), "profit_cagr_5y", 5), grown("10Y CAGR", gp.get("10 Years"), "profit_cagr_10y", 10)]),
+                ("Profit growth", [profit_yoy, *(_gain(i, s.get("gain_why") if i["value"] is not None else None) for i in (grown("3Y CAGR", gp.get("3 Years"), "profit_cagr_3y", 3),
+                                   grown("5Y CAGR", gp.get("5 Years"), "profit_cagr_5y", 5), grown("10Y CAGR", gp.get("10 Years"), "profit_cagr_10y", 10)))]),
                 ("Stock price CAGR", [_item("1Y", gpr.get("1 Year"), "%±"), _item("3Y", gpr.get("3 Years"), "%±"),
                                       _item("5Y", gpr.get("5 Years"), "%±"), _item("10Y", gpr.get("10 Years"), "%±")]),
             ),
