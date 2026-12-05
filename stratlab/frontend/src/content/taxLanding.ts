@@ -70,10 +70,10 @@ export const TAX_SAMPLE_LABEL = "Sample · made-up numbers";
 export const TAX_SAMPLE_NOTE = "A sample, not yours: ₹16,900 of tax for the year, paid in four cumulative instalments. Yours will differ.";
 /** conv133 (LIVE23C-001/002): "do I need to pay" and the cost of missing 15 Dec, said in the first screen. Section 207 (₹10,000 after TDS) and 234C
  * (1% a month, 3 months for the first three instalments): the same rules as the FAQ. The sample's own interest is worked out from the ladder above. */
-export const TAX_WHO_LINE = "Do I need to pay? Yes if your tax for the year, after TDS, is ₹10,000 or more. Salaried people with share or F&O income often are over it; with only salary, usually not.";
+export const TAX_WHO_LINE = "Do I need to pay? Yes if your tax after TDS is ₹10,000 or more; share or F&O income often is.";
 const sampleDec = TAX_SAMPLE_LADDER.find((i) => i.date === "15 Dec")?.due ?? 0;
 export const TAX_SAMPLE_234C = Math.round(sampleDec * 0.01 * 3);
-export const TAX_MISS_LINE = `Miss 15 Dec and section 234C adds interest of 1% a month on the shortfall. On this sample, ₹${sampleDec.toLocaleString("en-IN")} unpaid until 15 Mar is ₹${TAX_SAMPLE_234C.toLocaleString("en-IN")} of interest (3 months).`;
+export const TAX_MISS_LINE = `Miss 15 Dec and section 234C adds 1% a month on the shortfall: ₹${TAX_SAMPLE_234C.toLocaleString("en-IN")} on this sample.`;
 export const TAX_BTN_SAMPLE = "See how this is worked out";
 export const TAX_BTN_OWN = "Use my own file";
 export const TAX_BTN_TYPED = "Type my own numbers";
