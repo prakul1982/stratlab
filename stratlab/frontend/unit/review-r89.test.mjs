@@ -293,7 +293,7 @@ test("PUB-1: the policies use the public frame (header with the site's links, fo
   assert.match(page, /<PublicFrame className="legal" foot=\{blocks != null\}>/);
   assert.doesNotMatch(page, /legal-head|<Logo|SkipLink/);                                           // the frame brings the logo, the skip link and the header
   assert.match(page, /<nav className="legal-tabs" aria-label="Policy pages">/);                        // the other policies stay one tap away
-  assert.match(css, /\.pub-main\.legal \{ max-width: 800px; \}/);
+  assert.match(css, /\.pub-main\.legal \{ max-width: var\(--w-read\); \}/); assert.match(css, /--w-read: 800px;/);   // (changed on purpose, ux132 LIVE23B-002: the reading column, a token)
   assert.match(css, /\.legal-body \.h3 \{[^}]*font: 600 21px\/1\.25 var\(--serif\)/);               // a heading for each part, not a bold line of body text
   assert.match(css, /@media \(max-width: 640px\) \{ \.legal-tabs a \{ min-height: 44px; \} \}/);   // a tap target on a phone
   assert.doesNotMatch(css, /\.legal-head/);

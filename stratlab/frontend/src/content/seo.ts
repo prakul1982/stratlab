@@ -206,7 +206,7 @@ export function checksLead(e: { ran?: boolean | null; stats?: { trades?: number 
   // ux132 (LIVE23B-006): `total` counts the checks that ran. "Held up" is for all four run and passed; when one was not run the headline says
   // so ("3 of 4 checks run, all passed"), never "Held up" as if every check had been done
   const passed = v.passed ?? 0, ran = v.total, ofFour = ran < ALL_CHECKS;
-  if (ofFour) return passed >= ran ? `${ran} of ${ALL_CHECKS} checks run, all passed` : `${passed} of ${ran} checks run passed`;
+  if (ofFour) return passed >= ran ? `${ran} of ${ALL_CHECKS} checks run, all passed` : `${ran} of ${ALL_CHECKS} checks run, ${passed} passed`;
   return passed === ran ? `Held up: all ${ran} checks passed` : `${passed} of ${ran} checks passed`;
 }
 
