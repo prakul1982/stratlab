@@ -87,9 +87,21 @@
     var v = q.get(k);
     if (v && /^[\w.+-]{1,60}$/.test(v) && v.indexOf("@") < 0) props[k] = v;
   });
-  var body = JSON.stringify({ api_key: key, event: "$pageview", distinct_id: ph.distinct_id, uuid: uuid7(), timestamp: new Date(now).toISOString(), properties: props });
-  try {
-    fetch("/ingest/i/v0/e/", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: body, credentials: "omit" })
-      .catch(function () { /* blocked or offline: nothing else to do */ });
-  } catch (e) { /* an old browser */ }
+  // one event to PostHog through the site's own /ingest; a pageview now, and (grow130) a click on a link marked data-stock-cta later
+  function send(event, more) {
+    var p = {}, k;
+    for (k in props) p[k] = props[k];
+    for (k in more || {}) p[k] = more[k];
+    var body = JSON.stringify({ api_key: key, event: event, distinct_id: ph.distinct_id, uuid: uuid7(), timestamp: new Date().toISOString(), properties: p });
+    try {
+      fetch("/ingest/i/v0/e/", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: body, credentials: "omit" })
+        .catch(function () { /* blocked or offline: nothing else to do */ });
+    } catch (e) { /* an old browser */ }
+  }
+  send("$pageview");
+  // grow130: the stock page's "try it" button counts its clicks as stock_page_cta (which button: data-stock-cta)
+  document.addEventListener("click", function (ev) {
+    var t = ev.target, a = t && t.closest ? t.closest("a[data-stock-cta]") : null;
+    if (a) send("stock_page_cta", { cta: a.getAttribute("data-stock-cta") || "try" });
+  }, true);
 })();
