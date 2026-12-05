@@ -45,7 +45,7 @@ def test_a_gain_driven_figure_reads_not_meaningful_with_the_reason_A004():
     assert company._gain({"label": "Net margin", "value": 12.0}, None)["value"] == 12.0
 
 
-def test_a_peers_median_needs_three_figures_A011():
+def test_a_peers_median_needs_two_figures_A011():
     rows = [{"pe": 9.6}, {"pe": None}, {"pe": None}]
     assert company_tables.median_row(rows)["pe"] is None                 # one bank's P/E is not a median
     assert company_tables.median_row([{"pe": 9.6}, {"pe": 11.0}, {"pe": 14.0}])["pe"] == 11.0

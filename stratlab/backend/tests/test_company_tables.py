@@ -69,7 +69,7 @@ def test_a_lender_is_compared_on_return_on_equity():
 def test_median_row_is_of_the_peers_shown():
     m = T.median_row([{"market_cap": 10, "sales_growth": 1.0, "ebitda": None, "net": 5.0, "ret": 3.0, "pe": 10.0},
                       {"market_cap": 30, "sales_growth": 3.0, "ebitda": None, "net": 7.0, "ret": 5.0, "pe": None}])
-    assert m["market_cap"] == 20 and m["sales_growth"] == 2.0 and m["ebitda"] is None and m["ebitda_n"] == 0 and m["pe"] == 10.0 and m["pe_n"] == 1
+    assert m["market_cap"] == 20 and m["sales_growth"] == 2.0 and m["ebitda"] is None and m["ebitda_n"] == 0 and m["pe"] is None and m["pe_n"] == 1   # (changed on purpose, acc131 LIVE23A-011: one figure is not a median)
 
 
 def test_peers_by_plan(w):

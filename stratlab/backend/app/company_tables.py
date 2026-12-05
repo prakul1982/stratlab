@@ -125,7 +125,7 @@ def is_lender(row: dict | None, facts: dict | None) -> bool:
     return row.get("opm") is None and row.get("roce") is None and row.get("roe") is not None
 
 
-MEDIAN_MIN = 3             # acc131: a column's median needs at least this many figures
+MEDIAN_MIN = 2             # acc131: a column's median needs at least this many figures (one company's figure is not a median)
 PE_CHECK_TIMES = 2.0       # a company's P/E beyond this many times its peers' median is flagged for a manual check (LIVE20-004)
 
 
