@@ -143,6 +143,13 @@ class Settings:
     GROWTH_ON = _env("GROWTH_ON")
     MAKER_NAME = _env("MAKER_NAME")
     MAKER_BACKGROUND = _env("MAKER_BACKGROUND")
+    # outreach138: StratLab's approved outreach email (app/outreach.py), from outreach@ through the Zoho Mail API. OUTREACH_ON is the
+    # switch (off unless "on"); the Zoho values come from a Self Client and are set in Railway, never anywhere else
+    OUTREACH_ON = _env("OUTREACH_ON")
+    OUTREACH_DAILY = _env("OUTREACH_DAILY", "10")
+    ZOHO_CLIENT_ID = _env("ZOHO_CLIENT_ID")
+    ZOHO_CLIENT_SECRET = _env("ZOHO_CLIENT_SECRET")
+    ZOHO_GRANT_CODE = _env("ZOHO_GRANT_CODE")
     RESEND_API_KEY = _env("RESEND_API_KEY")                       # email over HTTPS (hosts that block SMTP, like Railway)
     BREVO_API_KEY = _env("BREVO_API_KEY")                         # email over HTTPS; tried before Resend and SMTP
     # signs unsubscribe and email-confirmation links; when unset, one is derived from SUPABASE_SERVICE_KEY

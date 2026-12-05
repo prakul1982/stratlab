@@ -41,6 +41,7 @@ from . import holdings, holdings_file, instrument_kinds, money_calendar, quote_s
 from . import autofix
 from . import product_analytics  # noqa: E402  (conv101: sign-up and checkout events from the server)
 from . import guest_try  # noqa: E402  (conv101: try one idea without signing in)
+from . import outreach  # noqa: E402  (outreach138: StratLab's approved outreach email, from outreach@)
 from . import tax_tryout  # noqa: E402  (tax122: the advance-tax try-out, no sign-in)
 from . import social
 from . import money_mf
@@ -468,6 +469,7 @@ def start_jobs():
     _start("money_calendar_job", money_calendar_job.start)
     _start("surv_job", surv_job.start)
     _start("lifecycle_job", lifecycle_job.start)
+    _start("outreach_setup", outreach.start)                  # trades a new Zoho grant code once; ends within 15 minutes
     _start("advance_tax_job", advance_tax_job.start)
     _start("invite_job", invite_job.start)
     _start("rules_watch_job", rules_watch_job.start)
@@ -9083,11 +9085,18 @@ def lifecycle_kind(kind: str) -> str:
     return kind
 
 
+def _outreach_status() -> dict:
+    try:
+        return outreach.status()
+    except Exception as e:
+        return {"last_error": str(e)[:200]}
+
+
 @app.get("/admin/lifecycle")
 def admin_lifecycle(_=Depends(admin.admin_profile)):
     """The lifecycle emails, for Admin → Services, and how the hourly sweep last went."""
     return {"emails": [{"kind": k, "name": n, "transactional": t} for k, (n, t) in lifecycle.EMAILS.items()],
-            "job": lifecycle_job.status, "email_ready": alerts.email_ready()}
+            "job": lifecycle_job.status, "email_ready": alerts.email_ready(), "outreach": _outreach_status()}
 
 
 @app.post("/admin/lifecycle/{kind}/preview")
