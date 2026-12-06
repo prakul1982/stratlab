@@ -92,3 +92,7 @@ export const KEY: Record<PlanId, string[]> = {
     // LIVE7B-026: Basic has Tax tools' dividends; what Pro adds there is the advance tax and the long-term exemption
     "Advance tax, long-term exemption, ITR export, StratLab in your AI app"],
 };
+
+/** plans149: the line under the Plans page's switches in rupees, the same in the start-up frame (scripts/seoPages.mjs) and the app (pages/Login.tsx),
+ * so the app's line is never a larger paint than the frame's (the LCP on a phone). The dollar prices are a tap away on the currency switch. */
+export const INDIA_PRICING_LINE = "India pricing: these rupee prices are set for India. Outside India StratLab is billed in US dollars.";

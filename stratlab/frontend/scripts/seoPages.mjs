@@ -17,7 +17,7 @@ import { ABOUT_BLOCKS } from "../src/content/about.ts";
 import { CANCEL_NOTE, DATA_LINE, TRUST_LINE } from "../src/content/trust.ts";
 /** Every page drawn from the policy text: the policies and /about (kept apart in the app so a policy page doesn't download it). */
 const LEGAL_BLOCKS = { "/about": ABOUT_BLOCKS, ...POLICY_BLOCKS };
-import { KEY, PLAN_IDS, PLAN_NAME, PRICE, WHO } from "../src/lib/plans.ts";
+import { INDIA_PRICING_LINE, KEY, PLAN_IDS, PLAN_NAME, PRICE, WHO } from "../src/lib/plans.ts";
 
 const attr = (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 const text = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
@@ -215,7 +215,7 @@ export function plansFrame(template, { heading, summary, after = "" }) {
     + `<div class="lp-head"><h1 class="serif lp-h2 lp-page-h1">${text(heading)}</h1><span class="lp-skel lp-skel-p lp-skel-p-one" data-boot-js></span></div>\n`
     + `${words}${after.replace(/<ul class="boot-links">/, '<ul class="boot-links boot-text">')}\n`
     + `<div class="lp-period" data-boot-js><span class="lp-skel lp-skel-seg"></span><span class="lp-skel lp-skel-cur"></span></div>\n`
-    + `<p class="small muted lp-center lp-india" data-boot-js></p>\n`
+    + `<p class="small muted lp-center lp-india" data-boot-js>${text(INDIA_PRICING_LINE)}</p>\n`
     + `<div class="lp-prices" data-boot-js>${PLAN_IDS.map(card).join("")}</div>\n`
     + `<div class="lp-faq lp-all-features" data-boot-js><details><summary>Every feature, plan by plan</summary><p class="small muted">Opening the lists…</p></details></div>\n`
     + `<p class="small muted lp-center" data-boot-js>${text(HERO_TRUST)}</p>\n`

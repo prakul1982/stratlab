@@ -63,10 +63,18 @@ test("LIVE14A-014 / LIVE14B-003: the landing's hero words wait, hidden, for thei
   b = boot("/", null);
   assert.equal(b.faces(), true, "no font loading API: shown at once");
 
-  // another address: nothing asked, nothing held (its page has no landing hero)
-  b = boot("/pricing", () => Promise.resolve([{}]));
+  // another address: nothing asked, nothing held (its page has no landing hero) (updated on purpose, plans149: /pricing has the Plans frame's wait now)
+  b = boot("/about", () => Promise.resolve([{}]));
   await tick();
   assert.equal(b.asked.length, 0);
+  // plans149 (LIVE25 B: /plans' LCP on a phone): the Plans frame's heading and India line wait for their two faces, at most 3 s
+  for (const at of ["/plans", "/pricing", "/upgrade"]) {
+    b = boot(at, () => Promise.resolve([{}]));
+    await tick();
+    assert.deepEqual(b.asked, ["600 1em Fraunces", '400 1em "IBM Plex Sans"'], at);
+    assert.equal(b.faces(), true, at);
+  }
+  assert.match(css, /html\[data-plans\]:not\(\[data-faces\]\) \.boot-plans h1, html\[data-plans\]:not\(\[data-faces\]\) \.boot-plans \.lp-india \{ visibility: hidden; animation: boot-faces 0s 3s forwards; \}/);
 });
 
 test("LIVE14A-014 / LIVE14B-003: the app's hero drawn over the start-up frame on the home page waits for the same faces (at most 1.5 s more)", () => {

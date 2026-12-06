@@ -5,7 +5,7 @@ import { FOUNDING_YEARLY, foundingOf } from "../lib/founding";
 import { cardPrice, checkoutCur, dollarText, freePrice, usdPricesNote, usdRowOf } from "../lib/priceCurrency";
 import { CurrencySwitch } from "../components/CurrencySwitch";
 import { finePrint, landingAction, pricingIntro, YEARLY_LABEL, YEARLY_SHORT, yearlySaving } from "../lib/offerCore";
-import { KEY, LIMITS, PLAN_IDS, PLAN_NAME, PRICE, WHO, type PlanId } from "../lib/planCore";   // the cards only: the tables (plans.ts) stay off the landing download
+import { INDIA_PRICING_LINE, KEY, LIMITS, PLAN_IDS, PLAN_NAME, PRICE, WHO, type PlanId } from "../lib/planCore";   // the cards only: the tables (plans.ts) stay off the landing download
 import { early, emailSignInOn, signIn, signInUnfinished, startSignIn } from "../lib/signin";
 import { rememberNext } from "../lib/returnTo";
 import { useDetailsDismiss } from "../lib/useDetailsDismiss";
@@ -683,9 +683,10 @@ function Pricing({ top }: { top?: { heading: string; error: string | null } } = 
         {founding && !loading && <p className="small lp-center lp-founding" data-testid="founding-banner">{founding.badge ? [founding.badge, founding.places].filter(Boolean).join(" · ") + "." : founding.line}{cur === "USD" && founding.inr_only ? ` ${founding.inr_only}` : ""}</p>}
         {/* ux128 (C22-4): the rupee and the dollar prices are two price lists on purpose: said once, so a different figure reads as intent */}
         {/* its place is held from the start-up frame, whichever currency shows (and while the prices come): the line arriving 94 px tall moved the cards on a phone */}
-        {top && <p className="small muted lp-center lp-india" data-testid="india-pricing">{!loading && usd ? (cur === "INR"
-          ? `India pricing: these rupee prices are set for India. Outside India StratLab is billed in US dollars: Basic ${dollarText(usd.basic)} and Pro ${dollarText(usd.pro)} a month.`
-          : `US dollar prices. In India StratLab is billed in rupees: Basic ${rupees("basic")} and Pro ${rupees("pro")} a month.`) : ""}</p>}
+        {/* plans149: the rupee line is the start-up frame's own words, from the first draw (the LCP on a phone: a longer line drawn later was a larger paint) */}
+        {top && <p className="small muted lp-center lp-india" data-testid="india-pricing">{cur === "USD"
+          ? (!loading && usd ? `US dollar prices. In India StratLab is billed in rupees: Basic ${rupees("basic")} and Pro ${rupees("pro")} a month.` : "")
+          : loading || usd ? INDIA_PRICING_LINE : ""}</p>}
         <div className="lp-prices">
           {PLAN_IDS.map((p) => {
             const year = showYear && period === "year" && p !== "free";
