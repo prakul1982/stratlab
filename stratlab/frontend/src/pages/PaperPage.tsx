@@ -1,4 +1,5 @@
 import { RiskOverview } from "../components/RiskOverview";
+import { SendToZerodha } from "../components/SendToZerodha";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
@@ -130,6 +131,15 @@ function SessionView({ sid, onStopped, onDeleted }: { sid: string; onStopped: ()
   // orders: today's in view, the earlier ones open under them
   const orders: PaperOrder[] = snap.events.map((e) => ({ ...e, sym: snap.instrument.symbol }));
   const { today, earlier } = splitToday(orders, (e) => e.t, tz);
+  // broker148: the newest of today's orders, for an Indian share (NSE or BSE, delivery); the quantity whole. Futures and options aren't
+  // sent from here: a paper session's symbol is the share or index, not a Kite contract
+  const inst = snap.instrument;
+  const latest = today.length ? today[today.length - 1] : null;
+  const exch = inst.exchange === "BSE" ? "BSE" : "NSE";
+  const zerodhaOrder = latest && inst.market === "IN" && (inst.exchange === "NSE" || inst.exchange === "BSE") && inst.type !== "INDEX" && !inst.strike && !inst.expiry && Math.round(latest.qty) > 0
+    ? { exchange: exch as "NSE" | "BSE", tradingsymbol: inst.symbol, transaction_type: latest.side === "sell" ? "SELL" as const : "BUY" as const,
+        quantity: Math.round(latest.qty), order_type: "MARKET" as const, product: "CNC" as const }
+    : null;
   const closedPnl = earlier.reduce((n, e) => n + (e.pnl ?? 0), 0);
   // the market's own hours first: after the close it's "Market closed · opens …", not a lost connection (lib/marketHours)
   const feed = sessionFeed({ feedConnected: snap.feed_connected, lastTickAt: snap.last_tick_at, alwaysOpen,
@@ -233,6 +243,8 @@ function SessionView({ sid, onStopped, onDeleted }: { sid: string; onStopped: ()
             <CardHead level={3} title="Orders" />
             {today.length ? <OrderList events={today} cur={cur} tz={tz} newest tf={snap.strategy.tf} close={marketClose} />
               : <p className="k-small k-muted">{!snap.events.length ? "No orders yet. They appear when your rules fire on a closed candle." : "No orders today."}</p>}
+            {/* broker148: your own rules' latest order, as a Kite order you review and place yourself (Indian shares only) */}
+            {zerodhaOrder && <SendToZerodha source="paper_session" label="Place this order on Zerodha" orders={[zerodhaOrder]} />}
             <Earlier label="Earlier orders" count={earlier.length} className="in-card" open
               note={<><span className={upDown(closedPnl)}>{money(closedPnl, cur)}</span> on closed trades</>}>
               <OrderList events={earlier} cur={cur} tz={tz} newest tf={snap.strategy.tf} close={marketClose} />

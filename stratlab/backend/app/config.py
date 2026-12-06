@@ -57,6 +57,9 @@ class Settings:
     # "true", only admins can connect Zerodha (KITE_API_KEY and KITE_API_SECRET are used unless these two are set)
     KITE_MULTIUSER_APPROVED = _env("KITE_MULTIUSER_APPROVED", "false").lower() == "true"
     KITE_CONNECT_API_KEY = _env("KITE_CONNECT_API_KEY")
+    # broker148: a Kite Publisher app's key (free, public by design: Zerodha's pages put it in the page itself) for "Place on Zerodha" baskets
+    # the person reviews and places in Kite; StratLab never places an order. Unset: the button is hidden
+    KITE_PUBLISHER_KEY = _env("KITE_PUBLISHER_KEY")
     KITE_CONNECT_API_SECRET = _env("KITE_CONNECT_API_SECRET")
     # Upstox and Dhan: read-only holdings logins like Zerodha's (app/connect/brokers.py). Each is admin-only
     # until its *_FOR_ALL flag is "true"; without its keys its card says "Not set up yet"

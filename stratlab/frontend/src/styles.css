@@ -3724,3 +3724,7 @@ html[data-app="android"] a[href="/plans"]:not([role="menuitem"]):not([data-keep]
 /* pass146: the tax pass card (Plans, Tax tools) */
 .tax-pass-row { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; align-items: center; }
 .tax-pass-words { display: grid; gap: 4px; flex: 1 1 280px; }
+
+/* broker148: Place on Zerodha */
+.zerodha-send { display: flex; gap: 8px 12px; align-items: center; flex-wrap: wrap; }
+.zerodha-send .small { flex: 1 1 260px; }
