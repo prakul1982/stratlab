@@ -1168,12 +1168,20 @@ class Research:
             if got is not None:
                 if not closed:
                     return got, []
-                out = dict(kept)
+                # perf142 (LIVE24 B: the corporate actions page's 24 small companies took 6.9 s after the close, each one's daily candles read
+                # from the broker in turn): the last session's change is worked out within PAGE_BUDGET; the rest are said to be pending (the
+                # page asks for them again in a moment) and worked out behind the request, kept for every page as before
+                out, late, began = dict(kept), [], time.monotonic()
                 for s, q in got.items():
+                    if time.monotonic() - began > self.PAGE_BUDGET:
+                        late.append((s, q))
+                        continue
                     out[s] = self._last_session(s, q)
                     if out[s] and out[s].get("price") is not None:
                         _keep_closed_quote(region, s, out[s])
-                return out, []
+                if late:
+                    self._close_behind(region, late)
+                return out, [s for s, _ in late]
         out: dict[str, dict | None] = {}
         pending: list[str] = []
         closed = not market_open(region)
@@ -1312,6 +1320,31 @@ class Research:
         except Exception:
             return None
         return {"token": tok} if tok else None
+
+    PAGE_BUDGET = 1.5          # perf142: seconds a page's quotes call spends on last-session changes before the rest go behind it
+    _behind_closing: set = set()
+
+    def _close_behind(self, region: str, late: list) -> None:
+        """perf142: the last session's change of the quotes a page's call had no time for, worked out on one thread and kept for every
+        page (_keep_closed_quote); a symbol already being worked out is not asked twice."""
+        with _closed_lock:
+            todo = [(s, q) for s, q in late if (region, s) not in self._behind_closing]
+            self._behind_closing.update((region, s) for s, _ in todo)
+        if not todo:
+            return
+
+        def run():
+            for s, q in todo:
+                try:
+                    got = self._last_session(s, q)
+                    if got and got.get("price") is not None:
+                        _keep_closed_quote(region, s, got)
+                except Exception:
+                    pass
+                finally:
+                    with _closed_lock:
+                        self._behind_closing.discard((region, s))
+        threading.Thread(target=run, daemon=True, name="closed-quotes").start()
 
     def _last_session(self, sym: str, q: dict | None, bars: list[dict] | None = None) -> dict | None:
         """The quote with the last session's change while India's market hasn't traded today (see last_session_move)."""

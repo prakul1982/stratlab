@@ -4536,9 +4536,28 @@ _nw_prices: dict = {}                  # {"gold": (time read, (rupees a gram, as
 NW_PRICE_TTL = 60.0                    # one read of gold or a coin for everyone each minute: the pages show it as the markets trade (LIVE-1)
 
 
+NW_PRICE_KEEP = 6 * 3600              # perf142: how long a price past its minute is still served while it is read again behind
+_nw_reading: set = set()
+
+
 def _nw_cached(key: str, read):
+    """A price read once a minute for everyone. perf142 (LIVE24 B: /money/gold 3.2 s on the home page whenever its minute was over): a
+    price past its minute but within NW_PRICE_KEEP is served at once and read again behind (one read a key at a time); only a price never
+    read, or one older than that, is waited for."""
     hit = _nw_prices.get(key)
-    if hit and time.time() - hit[0] < NW_PRICE_TTL:
+    age = time.time() - hit[0] if hit else None
+    if hit and age < NW_PRICE_TTL:
+        return hit[1]
+    if hit and hit[1] is not None and age < NW_PRICE_KEEP:
+        if key not in _nw_reading:
+            _nw_reading.add(key)
+
+            def run():
+                try:
+                    _nw_prices[key] = (time.time(), _quiet(read))
+                finally:
+                    _nw_reading.discard(key)
+            threading.Thread(target=run, daemon=True, name="nw-price").start()
         return hit[1]
     got = _quiet(read)
     _nw_prices[key] = (time.time(), got)
