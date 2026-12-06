@@ -104,6 +104,57 @@ def _recheck(token: str) -> None:
     threading.Thread(target=run, daemon=True, name="auth-recheck").start()
 
 
+# auth141 (LIVE24 B, 6 Dec: the first page after signing in took up to 14 s, its dozen calls waiting on one round trip to the sign-in
+# service): a token is checked here first, against the sign-in service's published signing keys (its JWKS, read once an hour): signature,
+# expiry, audience and issuer. A token that passes is served at once and asked about again behind the request (_recheck), so a session
+# signed out everywhere is refused from the next request on, as before. Anything that can't be checked here (no keys, another algorithm,
+# a bad signature) goes to the sign-in service as before. "verified" (trusted for admin) needs Google as the sign-in, from the token's
+# app_metadata, which only the sign-in service can write.
+LOCAL_ALGS = ("ES256", "RS256")
+_jwks: list = [None]
+
+
+def _jwks_client():
+    from .config import settings
+    if _jwks[0] is None and settings.SUPABASE_URL:
+        import jwt
+        _jwks[0] = jwt.PyJWKClient(settings.SUPABASE_URL.rstrip("/") + "/auth/v1/.well-known/jwks.json", cache_keys=True,
+                                   lifespan=3600, timeout=5)
+    return _jwks[0]
+
+
+def _local(token: str):
+    """(user id, email, proven by Google, how they signed in) for a token whose signature checks against the published keys; None
+    when it can't be checked here."""
+    try:
+        import jwt
+        from .config import settings
+        client = _jwks_client()
+        if client is None or jwt.get_unverified_header(token).get("alg") not in LOCAL_ALGS:
+            return None
+        key = client.get_signing_key_from_jwt(token).key
+        c = jwt.decode(token, key, algorithms=list(LOCAL_ALGS), audience="authenticated",
+                       issuer=settings.SUPABASE_URL.rstrip("/") + "/auth/v1", options={"require": ["exp", "sub", "iss", "aud"]})
+    except Exception:
+        return None
+    if c.get("role") != "authenticated" or c.get("is_anonymous"):
+        return None
+    meta = c.get("app_metadata") or {}
+    providers = set(meta.get("providers") or []) | {meta.get("provider")}
+    method = meta.get("provider") or next((p for p in meta.get("providers") or [] if p), None)
+    return str(c["sub"]), c.get("email"), "google" in providers and bool(c.get("email")), method
+
+
+def warm_keys() -> None:
+    """Read the published signing keys once at start, so the first sign-in after a deploy doesn't wait for them."""
+    try:
+        client = _jwks_client()
+        if client is not None:
+            client.get_jwk_set()
+    except Exception as e:
+        print("auth: signing keys not read yet:", str(e)[:120])
+
+
 def forget_user(uid: str) -> None:
     """A closed account's sign-in tokens are refused from now on, not after the TOKEN_TTL a checked token is trusted (so a
     request already carrying one can't make the account's profile again)."""
@@ -139,8 +190,16 @@ def current_profile(authorization: str | None = Header(None), x_view_as: str | N
                 hit, bad = _cache.get(token), _rejected.get(token)
             if bad and bad > time.time():
                 raise HTTPException(401, {"code": "login_required", "message": "Your session expired. Sign in again."})
+            local = None if (hit and hit[0] > time.time()) else _local(token)
             if hit and hit[0] > time.time():
                 uid, email, verified, method = hit[1], hit[2], hit[3], hit[4]
+            elif local:
+                uid, email, verified, method = local
+                with _lock:
+                    if len(_cache) > 5000:
+                        _cache.clear()
+                    _cache[token] = (now + TOKEN_TTL, uid, email, verified, method)
+                _recheck(token)                     # the sign-in service is asked behind this request (a session signed out everywhere)
             else:
                 try:
                     uid, email, verified, method = _verify(token, now)
