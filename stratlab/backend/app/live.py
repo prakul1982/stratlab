@@ -440,7 +440,7 @@ class LiveSession:
             # the timetable of this kind of instrument (RC3T-006; data/sessions.py, by date: from 7 Dec 2026 stocks with derivatives
             # trade to 15:30 and futures and options to 15:45, except index contracts on their expiry day, which stop at 15:30, mkt147)
             kind = getattr(self, "session_kind", "cash")
-            if kind == "fo" and S.expiring_index(self.inst or {}, local.date()):
+            if kind == "fo" and S.expiring_index(getattr(self, "inst", None) or {}, local.date()):
                 kind = "fo_expiring_index"
             start, end = S.continuous(kind, local.date())
             open_, close = start.strftime("%H:%M"), end.strftime("%H:%M")

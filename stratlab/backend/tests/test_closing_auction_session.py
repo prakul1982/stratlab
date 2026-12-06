@@ -265,8 +265,9 @@ def test_session_kind_from_the_instrument_list():
 
 def test_rules_register_lists_the_closing_auction():
     row = next(r for r in rules.registry() if r["id"] == "closing_auction")
-    assert row["since"] == "2026-08-03" and "15:15-15:35" in row["value"] and "15:40" in row["value"]
-    assert "2765/2026" in row["source"] and "74466" in row["source"]
+    # (changed on purpose, mkt147: the register states the timetable in force from 7 Dec 2026, the earlier circulars kept in its source)
+    assert row["since"] == "2026-12-07" and "15:30-15:45" in row["value"] and "15:45" in row["value"] and "expiry day to 15:30" in row["value"]
+    assert "2765/2026" in row["source"] and "consultation" in row["source"]
 
 
 # ---------- a US half day: the session closes at 13:00 ----------

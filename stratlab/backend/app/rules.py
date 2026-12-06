@@ -196,7 +196,7 @@ def registry() -> list[dict]:
     hours = {m: BY_ID[m]["hours"] for m in ("IN", "MCX", "CDS", "US")}
     add("hours", "market_rules", "Market hours (local)", "; ".join(f"{m} {h['open']}-{h['close']}" for m, h in hours.items())
         + " (MCX to 23:55 when the US is off daylight saving)", "data/markets.py", "the exchanges' trading-hours pages")
-    cas = SS.timetable(SS.CAS_FROM)
+    cas = SS.CURRENT                 # mkt147: the timetable in force (or coming into force) on its day, with that day
     add("closing_auction", "market_rules", "Closing auction (CAS) and India's session times",
         f"stocks with derivatives: continuous trading {cas.open}-{cas.cas_end}, closing auction {cas.auction[0]}-{cas.auction[1]} "
         f"(order entry {cas.entry[0]}-{cas.entry[1]}, ending at random in its last 2 minutes; reference price the VWAP of 15:15-15:30), "
@@ -206,7 +206,7 @@ def registry() -> list[dict]:
         "15:50-16:00 at the closing price", "data/sessions.py TIMES (live.py, group_live.py, options/)",
         f"{cas.source}; earlier: {SS.SOURCES['sebi']} (SEBI HO/47/11/11(3)2025-MRD-POD2/I/2765/2026, 16 Jan 2026); "
         f"consultation: {SS.SOURCES['consultation']}",
-        SS.CAS_FROM)
+        SS.CURRENT.since)
 
     # ---- surveillance
     add("surv_lists", "surveillance", "Surveillance list addresses",

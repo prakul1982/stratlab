@@ -445,12 +445,11 @@ def evidence_reader(region: str, names: dict, budget: float | None = None, again
                     # e85: its annual report still owed (the minute's reads taken): the words it has stand, unchanged and not kept in
                     # memory, until a later batch reads the report
                     return {**got, "about": " ".join(x for x in (got.get("about"), own_filings(region, sym)) if x)}
-            # mkt147 (Admin, 6 Dec: Chevron "none found": its 10-K opens "Chevron Corporation, a Delaware corporation, manages its investments in
-            # subsidiaries", long enough but saying nothing of its work): an annual report's opening that doesn't say what the company does
-            # has its encyclopedia summary read too
+            # mkt147 (Admin, 6 Dec: big US names with "none found"): an annual report's opening of which nothing is the company's own words
+            # (own_part leaves nothing: another company's or a third party's sentences only) has its encyclopedia summary read too; an
+            # opening in the company's own words stands on its own (e57: the report first, the encyclopedia not needed)
             thin_filed = (region == "US" and filed_first and bool(about)
-                          and (not (says_work(about) and theme_base.has_own_line(about, names.get(sym) or ""))
-                               or not theme_base.own_part(about, names.get(sym) or _index_name(region, sym))))
+                          and not theme_base.own_part(about, names.get(sym) or _index_name(region, sym)))
             if len(about.split()) < ABOUT_WORDS or thin_filed:          # R34: none, or a line too thin to show the business: its encyclopedia summary too
                 try:
                     w = R.hub.wiki.company(plain_name(names.get(sym) or sym)) or {}

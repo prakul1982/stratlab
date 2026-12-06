@@ -63,7 +63,8 @@ TIMES = [
               "NSE circulars following SEBI's 12 Sep 2026 consultation (reported by Kotak Neo, 9 Nov 2026; Dainik Jagran, 6 Dec 2026)",
               expiring_index_end="15:30"),
 ]
-CAS_FROM = TIMES[-1].since if TIMES[-1].auction else None
+CAS_FROM = next((r.since for r in TIMES if r.auction), None)          # the first day of the closing auction
+CURRENT = TIMES[-1]                                                   # mkt147: the timetable in force from its own day (the rules register)
 SOURCES = {
     "sebi": "https://www.sebi.gov.in/legal/circulars/jan-2026/introduction-of-closing-auction-session-cas-in-the-equity-cash-segment-and-certain-modifications-in-the-pre-open-auction-session_99122.html",
     "nse_cash": "https://nsearchives.nseindia.com/content/circulars/CMTR74466.zip",
