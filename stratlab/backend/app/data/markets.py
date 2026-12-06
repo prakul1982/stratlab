@@ -7,15 +7,19 @@ for the closing auction, futures and options trade to 15:40) is data/sessions.py
 MARKETS = [
     {"id": "IN", "name": "India", "venues": "NSE and BSE", "currency": "INR", "symbol": "₹",
      "tz": "Asia/Kolkata", "hours": {"open": "09:15", "close": "15:30", "days": "Mon–Fri",
-                                    "note": "F&O stocks: continuous trading to 15:15, then the closing auction to 15:35; "
-                                            "futures and options to 15:40"},
+                                    "note": "From 7 Dec 2026: stocks with derivatives trade to 15:30, then the closing auction "
+                                            "to 15:40; futures and options to 15:45 (index contracts on their expiry day to 15:30)"},
      "what": "Stocks, indices, F&O", "costs": "STT, stamp duty, GST", "provider": "kite", "brokerage": 20},
     {"id": "CRYPTO", "name": "Crypto", "venues": "Spot pairs, priced in USD", "currency": "USD", "symbol": "₿",
      "tz": "UTC", "hours": {"open": None, "close": None, "days": "Every day, 24 hours"},
      "what": "BTC, ETH and hundreds of pairs", "costs": "0.1% exchange fee each way", "provider": "coinbase",
      "brokerage": 0},
     {"id": "US", "name": "United States", "venues": "NYSE and NASDAQ", "currency": "USD", "symbol": "$",
-     "tz": "America/New_York", "hours": {"open": "09:30", "close": "16:00", "days": "Mon–Fri"},
+     "tz": "America/New_York", "hours": {"open": "09:30", "close": "16:00", "days": "Mon–Fri",
+                                         # mkt147: 23/5 trading on Nasdaq and NYSE Arca from 6 Dec 2026; StratLab's prices,
+                                         # closes and paper fills stay on the regular session
+                                         "note": "Regular session. Since 7 Dec 2026 Nasdaq and NYSE Arca also trade overnight "
+                                                 "(Sun 21:00 to Fri 20:00 New York time); prices here are the regular session's"},
      "what": "Stocks, ETFs", "costs": "Commission, SEC and FINRA fees", "provider": "yahoo", "brokerage": 0},
     {"id": "UK", "name": "United Kingdom", "venues": "London Stock Exchange", "currency": "GBP", "symbol": "£",
      "tz": "Europe/London", "hours": {"open": "08:00", "close": "16:30", "days": "Mon–Fri"},

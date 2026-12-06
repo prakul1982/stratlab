@@ -37,10 +37,19 @@ READ_FROM, READ_TO = "15:14", "15:40"     # India time: the reads, around the 15
 SYMBOL = re.compile(r"^[A-Z0-9&\-]{1,20}$")
 INDEX = re.compile(r"^[A-Z0-9 &\-]{2,40}$")
 MAX_GAP = 25.0                     # a bigger gap is a broken number, not an auction (the band is +/-3%)
-NOTE = ("From the exchange's closing auction data. The reference price is the volume-weighted average price of "
-        "15:00-15:15; the auction's band is 3% either side of it. The indicative equilibrium price (IEP) is the price at "
-        "which most quantity would match on the orders in the book at that moment: indicative, it changes until the "
-        "auction ends at 15:35. The final price is the official close. Facts, not advice.")
+def note_for(day=None) -> str:
+    """mkt147: the page's note in the timetable of the day (the reference window and the auction's end moved on 7 Dec 2026)."""
+    from datetime import date as _date
+    tt = S.timetable(day or _date.today())
+    ref = "15:15-15:30" if tt.cas_end == "15:30" else "15:00-15:15"
+    end = tt.auction[1] if tt.auction else "the close"
+    return ("From the exchange's closing auction data. The reference price is the volume-weighted average price of "
+            f"{ref}; the auction's band is 3% either side of it. The indicative equilibrium price (IEP) is the price at "
+            "which most quantity would match on the orders in the book at that moment: indicative, it changes until the "
+            f"auction ends at {end}. The final price is the official close. Facts, not advice.")
+
+
+NOTE = note_for()
 IST = timezone(timedelta(hours=5, minutes=30))
 
 _cache = TTLCache(max_items=50)
@@ -397,7 +406,7 @@ def view(profile: dict, now: datetime | None = None) -> dict:
                        if expiring or fresh else []},
             "history": {"allowed": allows(profile["_plan"], "cas_history"), "plan": PLANS[FEATURE_PLAN["cas_history"]]["name"],
                         "days": len(days)},
-            "sources": S.SOURCES, "note": NOTE}
+            "sources": S.SOURCES, "note": note_for(today)}
 
 
 def history(symbol: str | None = None) -> dict:

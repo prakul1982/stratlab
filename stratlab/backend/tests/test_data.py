@@ -118,4 +118,6 @@ def test_markets_carry_the_days_mcx_close_and_the_futures_and_options_close():
         assert hours()["MCX"]["close"] == "23:55"
     with time_machine.travel(datetime(2026, 7, 1, 6, 0, tzinfo=timezone.utc), tick=False):
         assert hours()["IN"]["fo_close"] == "15:30"
-    assert hours()["US"] == {"open": "09:30", "close": "16:00", "days": "Mon–Fri"}
+    us = hours()["US"]          # (changed on purpose, mkt147: the regular session, with a note on the 23/5 overnight trading)
+    assert {k: us[k] for k in ("open", "close", "days")} == {"open": "09:30", "close": "16:00", "days": "Mon–Fri"}
+    assert "overnight" in us["note"] and "regular session" in us["note"]

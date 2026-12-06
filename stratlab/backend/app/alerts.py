@@ -137,7 +137,9 @@ def brevo_quota(fresh: bool = False) -> dict | None:
         out["limit_kind"] = email_plan.get("creditsType")
         if email_plan.get("creditsType") == "sendLimit" and isinstance(email_plan.get("credits"), (int, float)):
             out["left_today"] = int(email_plan["credits"])
-        day = _dt.now(ZoneInfo("Asia/Kolkata")).date().isoformat()     # the account's own zone is India's
+        # the account's own zone is India's; mkt147 (Admin, 6 Dec, 01:00 IST: "400 Bad Request" for startDate 2026-12-07): Brevo refuses a
+        # day that is still tomorrow on its own clock, so before UTC midnight the UTC day is asked
+        day = min(_dt.now(ZoneInfo("Asia/Kolkata")).date(), _dt.now(ZoneInfo("UTC")).date()).isoformat()
         rep = httpx.get("https://api.brevo.com/v3/smtp/statistics/aggregatedReport", headers=head, timeout=8,
                         params={"startDate": day, "endDate": day})
         rep.raise_for_status()

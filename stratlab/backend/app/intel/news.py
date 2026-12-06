@@ -161,6 +161,11 @@ def plain_headline(title: str | None) -> bool:
 
 
 _SUFFIX = re.compile(r"\s+(Inc|Corp|Corporation|Co|Company|Ltd|Limited|PLC|Group|Holdings?|SA|AG|NV|SE)\.?$", re.I)
+# mkt147 (Admin, 6 Dec: "American International Group" looked up as "American International", whose top hit is a film studio, so AIG had
+# "no description found"): the legal form alone, with "Group" and "Holdings" kept, is looked up first
+_LEGAL = re.compile(r"[,.]?\s+(Inc|Incorporated|Corp|Corporation|Co|Company|Ltd|Limited|PLC|SA|AG|NV|SE)\.?$", re.I)
+# words a company's name carries that its article's title often leaves out ("Honeywell International" is the article "Honeywell")
+_DESCRIPTORS = {"international", "global", "worldwide", "industries", "industrial", "technologies", "enterprises", "brands", "incorporated"}
 
 
 class Wikipedia(Source):
@@ -191,8 +196,17 @@ class Wikipedia(Source):
         checked again as it is read, so a wrong one stored earlier is never shown again."""
         if not name:
             return None
+        # mkt147: the name with only its legal form taken off ("American International Group") is looked up first, then the shorter one
+        # without "Group" or "Holdings" too, as before
+        legal = _LEGAL.sub("", name.strip()).strip(" ,") or name
         clean = _SUFFIX.sub("", name.strip()) or name
+        for term in dict.fromkeys((legal, clean)):
+            got = self._lookup(name, term, cached)
+            if got:
+                return got
+        return None
 
+    def _lookup(self, name: str, clean: str, cached: bool) -> dict | None:
         def own(r, title):
             return bool(r) and is_about(clean, r.get("title") or title) and fits_company(name, {**r, "title": r.get("title") or title})
         try:
@@ -228,7 +242,12 @@ def is_about(name: str, title: str) -> bool:
     if not want:
         return False
     have = set(_words(title))
-    return all(w in have for w in want)
+    if all(w in have for w in want):
+        return True
+    # mkt147: a title that leaves out only descriptor words ("Honeywell" for "Honeywell International"), keeping every other distinctive
+    # word and never only a group's name ("Tata" for "Tata Steel" stays no)
+    core = [w for w in want if w not in _DESCRIPTORS]
+    return bool(core) and core != want and all(w in have for w in core) and not all(w in _GROUPS for w in core)
 
 
 # words a text about a company has: what it is (a company, a maker, a bank) or does (provides, makes, sells)

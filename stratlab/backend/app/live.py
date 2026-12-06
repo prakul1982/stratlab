@@ -32,8 +32,8 @@ MANUAL_CLOSE_WHY = "Closed from your AI assistant"
 
 
 def _session_bounds(ts: datetime, kind: str = "cash"):
-    """When continuous trading starts and ends that day for this kind of instrument (data/sessions.py): a stock with
-    derivatives stops at 15:15 since the closing auction began, futures and options run to 15:40."""
+    """When continuous trading starts and ends that day for this kind of instrument (data/sessions.py, dated: the times
+    follow the timetable in force that day)."""
     start, end = S.continuous(kind, ts)
     open_ = ts.replace(hour=start.hour, minute=start.minute, second=0, microsecond=0)
     close = ts.replace(hour=end.hour, minute=end.minute, second=0, microsecond=0)
@@ -437,8 +437,12 @@ class LiveSession:
             from .options.data import expiry_time
             close = expiry_time("MCX", local.date())       # 23:55 while US daylight saving is off
         elif self.market == "IN":
-            # the timetable of this kind of instrument: futures and options trade to 15:40, a stock with derivatives to 15:15 (RC3T-006)
-            start, end = S.continuous(getattr(self, "session_kind", "cash"), local.date())
+            # the timetable of this kind of instrument (RC3T-006; data/sessions.py, by date: from 7 Dec 2026 stocks with derivatives
+            # trade to 15:30 and futures and options to 15:45, except index contracts on their expiry day, which stop at 15:30, mkt147)
+            kind = getattr(self, "session_kind", "cash")
+            if kind == "fo" and S.expiring_index(getattr(self, "inst", None) or {}, local.date()):
+                kind = "fo_expiring_index"
+            start, end = S.continuous(kind, local.date())
             open_, close = start.strftime("%H:%M"), end.strftime("%H:%M")
         if not is_trading_day(self.market, local.date()) or (
                 open_ and not open_ <= local.strftime("%H:%M") < close):
