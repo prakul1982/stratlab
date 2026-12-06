@@ -95,3 +95,15 @@ def test_an_expired_token_still_waits_for_the_service(monkeypatch):
         auth.current_profile("Bearer old.e30.s")
     auth._cache.clear()
     auth._rejected.clear()
+
+
+def test_a_read_says_a_big_move_since_it_was_written():
+    from datetime import datetime, timezone
+    from app.intel import ai
+    gen = datetime(2026, 12, 2, 12, tzinfo=timezone.utc).timestamp()
+    bars = [{"t": "2026-12-01", "c": 150.0}, {"t": "2026-12-02", "c": 150.57}, {"t": "2026-12-03", "c": 150.6}, {"t": "2026-12-04", "c": 138.81}]
+    assert ai.moved_since({"generated_at": gen}, bars) == {"pct": -7.8, "from": "2026-12-02", "to": "2026-12-04"}
+    small = bars[:3] + [{"t": "2026-12-04", "c": 148.0}]
+    assert ai.moved_since({"generated_at": gen}, small) is None                      # under 5%: nothing said
+    assert ai.moved_since({"generated_at": gen}, bars[:2]) is None                   # no close since it was written
+    assert ai.moved_since({}, bars) is None

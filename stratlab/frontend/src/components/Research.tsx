@@ -563,6 +563,7 @@ export function AIRead({ region, symbol, onTest }: { region: Region; symbol: str
               {r.summary && <p className="inv-summary">{r.summary}</p>}
               {/* acc126 (LIVE22 A N-17): the words carry their own writing date; the tables beside them are of the page's price date */}
               {r.generated_at > 0 && <p className="k-note" data-read-written>The words of this read were written {fmtDate(r.generated_at * 1000, { tz: marketTz(region) })}; the figures in the tables below are the page's own, as of its price date.</p>}
+              {r.moved_since && <p className="k-note" data-read-moved>Since it was written the price has {r.moved_since.pct < 0 ? "fallen" : "risen"} {Math.abs(r.moved_since.pct).toFixed(1)}% ({fmtDate(r.moved_since.from, { year: false })} to {fmtDate(r.moved_since.to, { year: false })} close); the words above don't cover that move.</p>}
               <ReadTable r={r} />
               {r.ideas.length > 0 && (
                 <div className="k-inset">

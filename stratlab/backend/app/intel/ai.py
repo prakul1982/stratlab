@@ -489,12 +489,40 @@ def live_price_facts(c: dict | None, bars: list[dict] | None = None) -> dict | N
     return {**out, "as_of": day}
 
 
+MOVED_SINCE = 5.0          # deck139 (LIVE23A-017): a move of this many percent since a read was written is said beside it
+
+
+def moved_since(read: dict, bars: list[dict] | None) -> dict | None:
+    """deck139 (LIVE23A-017: the NVDA read of 2 Dec said nothing of the 4 Dec -7.8% day shown beside it): the price's move from the close
+    on or before the day the read was written to the latest close, when it is MOVED_SINCE or more; None otherwise."""
+    from datetime import datetime, timezone
+    from .key_facts import num
+    try:
+        written = datetime.fromtimestamp(float(read.get("generated_at") or 0), timezone.utc).date().isoformat()
+    except (TypeError, ValueError, OverflowError):
+        return None
+    rows = [(str(b.get("t"))[:10], num(b.get("c"))) for b in bars or [] if isinstance(b, dict)]
+    rows = [(d, c_) for d, c_ in rows if c_ is not None and c_ > 0 and len(d) == 10]
+    if not rows or not read.get("generated_at"):
+        return None
+    base = [x for x in rows if x[0] <= written]
+    if not base or rows[-1][0] <= base[-1][0]:
+        return None
+    pct = (rows[-1][1] / base[-1][1] - 1) * 100
+    if abs(pct) < MOVED_SINCE:
+        return None
+    return {"pct": round(pct, 1), "from": base[-1][0], "to": rows[-1][0]}
+
+
 def with_live_price(read: dict, c: dict | None, bars: list[dict] | None = None) -> dict:
     """A served read with its price row and price facts of now; a stored row of an earlier day is replaced."""
     live = live_price_facts(c, bars)
     if not live or not isinstance(read, dict):
         return read
     out = {**read, "price_facts": live}
+    moved = moved_since(read, bars) if bars else None
+    if moved:
+        out["moved_since"] = moved
     from .key_facts import _metric, _first, price_trend
     page_1y = _first(_metric(c, "Per share and returns", "1Y return"), _metric(c, "Stock price CAGR", "1Y"))
     row = price_trend(bars or [], page_1y) if bars else None
