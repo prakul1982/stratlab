@@ -3446,7 +3446,7 @@ details.k-fold { display: block; }   /* the fold button's flex row (.k-fold, a s
 
 /* DataTable's row details (TABLES EVERYWHERE, owner 4 Nov): a quiet button after the row's name, and the details in a row of their
  * own across the table; on a phone card, joined to the card above it */
-.k-detail-btn { display: block; margin-top: 4px; padding: 0; border: 0; background: none; font: inherit; font-size: var(--t-small, 13px); font-weight: 500; color: var(--accent-ink, var(--ink-2)); cursor: pointer; text-align: left; }
+.k-detail-btn { display: block; margin-top: 2px; padding: 3px 0; min-height: 24px; border: 0; background: none; font: inherit; font-size: var(--t-small, 13px); font-weight: 500; color: var(--accent-ink, var(--ink-2)); cursor: pointer; text-align: left; }
 .k-table tr.k-detail-row > td { background: var(--paper-2); white-space: normal; padding: var(--s3) var(--s4); }
 @media (max-width: 640px) {
   .k-tbl-wrap.stack .k-table tr.k-open { border-bottom-left-radius: 0; border-bottom-right-radius: 0; margin-bottom: 0; }
