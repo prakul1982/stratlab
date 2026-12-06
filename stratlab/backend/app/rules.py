@@ -199,13 +199,13 @@ def registry() -> list[dict]:
     cas = SS.timetable(SS.CAS_FROM)
     add("closing_auction", "market_rules", "Closing auction (CAS) and India's session times",
         f"stocks with derivatives: continuous trading {cas.open}-{cas.cas_end}, closing auction {cas.auction[0]}-{cas.auction[1]} "
-        f"(order entry ends at random 15:28-15:30), its price is the official close; other stocks to {cas.cash_end} "
-        f"(close = VWAP of the last 30 minutes); futures and options to {cas.fo_end}; expiry settlement at the "
-        f"underlying's close (indices from their constituents' closes; stocks at the volume-weighted average of the "
-        f"exchanges' auction closes), fixed by {cas.settle_at}. SEBI's 12 Sep 2026 consultation proposes other "
-        "timings and settlement prices: not in force", "data/sessions.py TIMES (live.py, group_live.py, options/)",
-        f"{SS.SOURCES['sebi']} (SEBI HO/47/11/11(3)2025-MRD-POD2/I/2765/2026, 16 Jan 2026); NSE/CMTR/74466 and "
-        f"NSE/FAOP/74467 (29 May 2026); NCL/CMPT/73370 (19 Mar 2026); consultation: {SS.SOURCES['consultation']}",
+        f"(order entry {cas.entry[0]}-{cas.entry[1]}, ending at random in its last 2 minutes; reference price the VWAP of 15:15-15:30), "
+        f"its price is the official close; other stocks to {cas.cash_end}; futures and options to {cas.fo_end}"
+        + (f", index contracts on their expiry day to {cas.expiring_index_end}" if cas.expiring_index_end else "")
+        + f"; expiry settlement at the VWAP of 15:00-15:30 (indices from their constituents'), fixed by {cas.settle_at}; post-close "
+        "15:50-16:00 at the closing price", "data/sessions.py TIMES (live.py, group_live.py, options/)",
+        f"{cas.source}; earlier: {SS.SOURCES['sebi']} (SEBI HO/47/11/11(3)2025-MRD-POD2/I/2765/2026, 16 Jan 2026); "
+        f"consultation: {SS.SOURCES['consultation']}",
         SS.CAS_FROM)
 
     # ---- surveillance

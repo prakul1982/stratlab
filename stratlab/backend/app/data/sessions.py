@@ -21,8 +21,18 @@ What the rows say (checked against the sources on 5 Oct 2026):
   continuous prices and an indicative close on their indicative auction prices.
 - No auction on a day trading halts early on an index circuit breaker (closes then revert to the last-30-minute
   VWAP); this table does not model halts.
-- SEBI's consultation paper of 12 Sep 2026 (comments to 3 Oct 2026) proposes other timings and settlement prices.
-  Proposals only: nothing here changes until a circular sets a date.
+- From 7 Dec 2026 (mkt147; NSE circulars after SEBI's 12 Sep 2026 consultation, as reported by Kotak Neo on 9 Nov 2026
+  and Dainik Jagran on 6 Dec 2026; no circular number was quoted, so check NSE's circulars page):
+  - CAS stocks: continuous trading 09:15-15:30, then a 10-minute closing auction 15:30-15:40 (15:30-15:31 reference
+    price and transition; 15:31-15:36 market and limit orders; limit orders only after 15:36; entry closes at random
+    between 15:38 and 15:40), matching and confirmation 15:40-15:45. Reference price: VWAP of 15:15-15:30 (else the
+    last traded price); the equilibrium price is the official close, else the reference price. Post-close 15:50-16:00.
+  - other stocks: to 15:30, as before.
+  - derivatives: stock futures and options, and index contracts not expiring that day, trade to 15:45; index contracts
+    expiring that day stop at 15:30.
+  - expiry settlement: the VWAP of 15:00-15:30 (stocks across the exchanges; indices from their constituents' VWAPs),
+    no longer the auction close; fixed by 15:30.
+  - unexecuted limit orders carried into the auction: from 8 Feb 2027 (not modelled: the paper engines carry none).
 """
 from datetime import date, datetime, time
 from typing import NamedTuple
@@ -41,6 +51,7 @@ class Timetable(NamedTuple):
     fo_end: str                        # the derivatives segment closes
     settle_at: str                     # the price that settles expiring contracts is fixed by this time
     source: str
+    expiring_index_end: str | None = None    # mkt147: index futures and options expiring that day stop here (else fo_end)
 
 
 # one row per timetable, oldest first
@@ -48,6 +59,9 @@ TIMES = [
     Timetable("2000-01-01", "09:15", "15:30", "15:30", None, None, "15:30", "15:30", "Exchange market hours before the closing auction"),
     Timetable("2026-08-03", "09:15", "15:15", "15:30", ("15:15", "15:35"), ("15:20", "15:30"), "15:40", "15:30",
               "SEBI HO/47/11/11(3)2025-MRD-POD2/I/2765/2026 (16 Jan 2026); NSE/CMTR/74466, NSE/FAOP/74467 (29 May 2026)"),
+    Timetable("2026-12-07", "09:15", "15:30", "15:30", ("15:30", "15:45"), ("15:31", "15:40"), "15:45", "15:30",
+              "NSE circulars following SEBI's 12 Sep 2026 consultation (reported by Kotak Neo, 9 Nov 2026; Dainik Jagran, 6 Dec 2026)",
+              expiring_index_end="15:30"),
 ]
 CAS_FROM = TIMES[-1].since if TIMES[-1].auction else None
 SOURCES = {
@@ -57,7 +71,8 @@ SOURCES = {
     "settlement": "https://nsearchives.nseindia.com/content/circulars/CMPT73370.zip",
     "consultation": "https://www.sebi.gov.in/reports-and-statistics/reports/sep-2026/consultation-paper-on-review-of-certain-aspects-of-the-closing-auction-session-market-timings-and-settlement-methodologies-for-derivative-contracts-_104464.html",
 }
-KINDS = ("cas", "cash", "index", "fo")
+KINDS = ("cas", "cash", "index", "fo", "fo_expiring_index")
+INDEX_UNDERLYINGS = frozenset({"NIFTY", "BANKNIFTY", "FINNIFTY", "MIDCPNIFTY", "NIFTYNXT50", "SENSEX", "BANKEX", "SENSEX50"})
 
 
 def _t(hhmm: str) -> time:
@@ -77,12 +92,15 @@ def timetable(day) -> Timetable:
     return [r for r in TIMES if r.since <= iso][-1]
 
 
-def kind_of(inst: dict | None, derivative_names=()) -> str:
+def kind_of(inst: dict | None, derivative_names=(), day=None) -> str:
     """"fo" for a futures or options contract, "index" for an index, "cas" for a stock with derivatives on it (its
     close is set by the auction) and "cash" for anything else. `derivative_names` holds the underlyings the
-    derivatives segment lists (the stock's symbol, as the instrument list names them)."""
+    derivatives segment lists (the stock's symbol, as the instrument list names them). mkt147: with `day`, an index
+    contract expiring that day is "fo_expiring_index" (it stops trading earlier from 7 Dec 2026)."""
     inst = inst or {}
     if inst.get("fno") or inst.get("exchange") in ("NFO", "BFO"):
+        if day is not None and expiring_index(inst, day):
+            return "fo_expiring_index"
         return "fo"
     if inst.get("type") == "INDEX":
         return "index"
@@ -92,11 +110,21 @@ def kind_of(inst: dict | None, derivative_names=()) -> str:
     return "cash"
 
 
+def expiring_index(inst: dict, day) -> bool:
+    """mkt147: an index future or option whose expiry is that day."""
+    under = str(inst.get("name") or inst.get("underlying") or "").upper().replace(" ", "")
+    exp = str(inst.get("expiry") or "")[:10]
+    return bool(exp) and exp == _day(day).isoformat() and under in INDEX_UNDERLYINGS
+
+
 def continuous(kind: str, day) -> tuple[time, time]:
     """(start, end) of continuous trading for a kind of instrument on a day. Index values move until the cash
     market's end."""
     tt = timetable(day)
-    end = tt.fo_end if kind == "fo" else tt.cas_end if kind == "cas" else tt.cash_end
+    if kind == "fo_expiring_index":
+        end = tt.expiring_index_end or tt.fo_end
+    else:
+        end = tt.fo_end if kind == "fo" else tt.cas_end if kind == "cas" else tt.cash_end
     return _t(tt.open), _t(end)
 
 
@@ -151,5 +179,5 @@ def describe(day) -> dict:
     tt = timetable(day)
     return {"since": tt.since, "open": tt.open, "cas_stocks_continuous_end": tt.cas_end, "other_continuous_end": tt.cash_end,
             "auction": list(tt.auction) if tt.auction else None, "order_entry": list(tt.entry) if tt.entry else None,
-            "derivatives_close": tt.fo_end,
+            "derivatives_close": tt.fo_end, "expiring_index_close": tt.expiring_index_end or tt.fo_end,
             "settlement_fixed_by": tt.settle_at, "source": tt.source}

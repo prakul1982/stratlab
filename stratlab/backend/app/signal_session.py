@@ -69,7 +69,7 @@ def market_open(inst: dict, now: datetime, kind: str | None = None) -> bool:
     open_, close = hours["open"], day_close(mid, local.date()) or hours["close"]
     if mid == "IN":
         from .data import sessions as S
-        start, end = S.continuous(kind or S.kind_of(inst), local.date())
+        start, end = S.continuous(kind or S.kind_of(inst, day=local.date()), local.date())
         open_, close = start.strftime("%H:%M"), end.strftime("%H:%M")
     elif mid == "MCX":
         from .options.data import expiry_time
