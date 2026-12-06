@@ -3036,6 +3036,13 @@ def no_value_words(size: dict, short: bool = False) -> str:
     return f"; {n} more {'has' if n == 1 else 'have'} no market value stored ({', '.join(names)}{', …' if n > len(names) else ''}), so the total leaves {'it' if n == 1 else 'them'} out"
 
 
+def mid_case(label: str) -> str:
+    """deck143 (LIVE24 A: "Median Dividend yield"): a measure's name inside a phrase, its first word in lower case unless it is an
+    abbreviation ("dividend yield", "gross NPA", "CET1 ratio", "FFO / revenue")."""
+    t = str(label or "")
+    return t[0].lower() + t[1:] if len(t) > 1 and t[0].isupper() and t[1].islower() else t
+
+
 def theme_together(v: dict) -> tuple | None:
     """The theme's EBITDA margin together (revenue-weighted): (period, margin, companies). From "What changed" (the same companies each year)
     when the theme has it; deck143 (LIVE24 A: the US semiconductors cover led with a 12.5% median of many small names, and no margin together
@@ -3143,7 +3150,8 @@ def descriptive_line(val: dict) -> str:
         return f"{head}{priced}; the companies of similar size in their sector are mostly of other industries, so no relative figure"
     # m2 (live R32 Telecom: the one deck of 14 whose P/E line named no price date): the theme's own multiples are on prices too
     priced = f", prices at the {_day(val['price_at'])} close" if parts and val.get("price_at") else ""
-    return f"{head}{priced}; comparable peers for {k} of {pe_n}, so no relative figure"
+    # deck143 (LIVE24 A, the PSB deck: "comparable peers for 0 of 1"): what the count is of, said
+    return f"{head}{priced}; comparable peers for {k} of the {pe_n:,} with a P/E, so no relative figure"
 
 
 def layer_valuation_rows(val: dict):
@@ -4805,7 +4813,7 @@ def lead_tiles(v: dict, kind: str) -> list[tuple]:
     out = []
     for m in lead_values(v, kind):
         if m["stored"] and m["n"] >= MIN_BASE:
-            out.append((f"Median {m['label']}", lead_fmt(m["unit"])(m["median"]), f"The middle of {m['n']:,} of {m['of']:,} companies with figures."))
+            out.append((f"Median {mid_case(m['label'])}", lead_fmt(m["unit"])(m["median"]), f"The middle of {m['n']:,} of {m['of']:,} companies with figures."))
     return out
 
 
@@ -4836,7 +4844,7 @@ def findings_tiles(v: dict, cov: dict, ebm, cap, lender: bool = False) -> list[t
         note = f"{_n(nv, 'company', 'companies')} with figures and a market value"
         if size.get("top3_share") is not None and nv > 3:
             note += f"; the three largest are {_pc(size['top3_share'])} of it"
-        out.append(("The theme's market value", cap(size["total_cap"]), note + no_value_words(size) + "."))
+        out.append(("The theme's market value", cap(size["total_cap"]), note + no_value_words(size, short=True) + "."))     # deck143: never cut
     key, label, f = ("roe", "Median ROE", _pc) if lender else ("ebitda", "Median EBITDA margin", ebm)
     m = meds.get(key) or {}
     # deck127 (LIVE22 A: the semiconductors tile led with "median EBITDA margin 12.3%", the middle company of many small ones, while NVIDIA and its
@@ -4844,7 +4852,7 @@ def findings_tiles(v: dict, cov: dict, ebm, cap, lender: bool = False) -> list[t
     # when it is more than TILE_GAP points from the median, the middle company said in its note
     tog = None if lender else theme_together(v)
     if (tog and m.get("median") is not None and (m.get("n") or 0) >= MIN_BASE and abs(tog[1] - m["median"]) > TILE_GAP):
-        out.append(("EBITDA margin, together", f(tog[1]), f"Revenue-weighted over {tog[2]:,} companies, {tog[0]}; the middle company of {m['n']:,} {f(m['median'])}."))
+        out.append(("EBITDA margin, together", f(tog[1]), f"Revenue-weighted over {tog[2]:,} companies, {tog[0]}; the middle company of {m['n']:,}: {f(m['median'])}."))
     elif m.get("median") is not None and (m.get("n") or 0) >= MIN_BASE:
         bm = None if lender else (mk.get("opm") or {}).get("median")
         out.append((label, f(m["median"]), f"The middle company of {m['n']:,}" + (f"; {f(bm)} for all listed companies" if bm is not None else "") + "."))

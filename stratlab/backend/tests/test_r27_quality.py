@@ -253,7 +253,7 @@ def test_the_deck_labels_each_peer_figure_with_its_set_and_counts_the_companies_
     t = texts(slides)
     # R29 (updated on purpose): no company with a peer set makes the valuation descriptive: the theme's own medians, no relative claim
     pe_n = v["sections"]["valuation"]["pe"]["n"]
-    assert f"comparable peers for 0 of {pe_n}, so no relative figure" in t
+    assert f"comparable peers for 0 of the {pe_n} with a P/E, so no relative figure" in t          # (changed on purpose, deck143)
     assert table_of(slides, "Valuation")["head"] == ["Measure", "Theme median", "Range", "Companies"]
 
 

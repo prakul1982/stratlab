@@ -89,3 +89,8 @@ def test_layer_line_says_the_margin_together_beside_a_far_median():
                    "They are not ranked.")
     other = {"chain": {"line": "Median ROE by layer: Banks 12.0%.", "rows": [{"layer": "Banks", "ebitda": 1.0, "aggregate": 40.0}]}}
     assert deck.layer_line_together(other) is other
+
+
+def test_measure_names_inside_a_phrase():
+    assert deck.mid_case("Dividend yield") == "dividend yield" and deck.mid_case("Gross NPA") == "gross NPA"
+    assert deck.mid_case("CET1 ratio") == "CET1 ratio" and deck.mid_case("FFO / revenue") == "FFO / revenue"
