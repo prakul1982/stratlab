@@ -317,7 +317,10 @@ def limit_of(who, key: str):
 def allows_for(profile: dict, feature: str) -> bool:
     """allows() for a person: on Free in the grace, what Free had before the change (FREE_BEFORE_FEATURES) still works."""
     plan = plan_of(profile)
-    return allows(plan, feature) or (plan == "free" and feature in FREE_BEFORE_FEATURES and free_grace_until(profile) is not None)
+    if allows(plan, feature) or (plan == "free" and feature in FREE_BEFORE_FEATURES and free_grace_until(profile) is not None):
+        return True
+    from . import tax_pass                  # pass146: a tax pass unlocks the tax features
+    return feature in tax_pass.FEATURES and tax_pass.active_until(profile.get("id") or "") is not None
 
 
 def group_size(plan) -> int:

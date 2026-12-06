@@ -10,9 +10,9 @@ PAGES = [
     ("/plans", "2026-10-24"),
     ("/faq", "2026-10-08"),
     ("/library", "2026-10-24"),
-    ("/terms", "2026-10-16"),
-    ("/privacy", "2026-10-28"),
-    ("/refunds", "2026-10-25"),
+    ("/terms", "2026-12-06"),
+    ("/privacy", "2026-12-06"),
+    ("/refunds", "2026-12-06"),
     ("/contact", "2026-09-26"),
     ("/about", "2026-11-13"),
     ("/tax/advance-tax", "2026-12-03"),          # tax122: the advance-tax try-out landing (frontend/src/content/taxLanding.ts; /tax names it as canonical)

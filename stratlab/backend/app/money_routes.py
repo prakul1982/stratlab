@@ -7,6 +7,7 @@ from datetime import date, datetime
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query, Request
+from . import tax_pass  # noqa: E402  (pass146: the tax pass unlocks the tax features)
 from . import family
 from pydantic import BaseModel, Field
 
@@ -227,7 +228,7 @@ def advance_view(profile, fy: int | None = None, i: dict | None = None) -> dict:
     a year still owing beside the one shown is named in `owed`. `i`: the tax report's inputs, when already read."""
     t = today()
     cur = tax_lots.fy_of(t.isoformat())
-    full = allows(profile["_plan"], "tax_tools")
+    full = tax_pass.allows(profile, "tax_tools")
     i = i or _m().tax_inputs(profile)
     if not full:
         return _advance_year(profile, fy or cur, None, i)
@@ -379,7 +380,7 @@ def calendar_dates(uid: str, days: int = 90, frm: date | None = None) -> list[di
         return []
     profile = {**profile, "_plan": plan_of(profile)}
     data = tax_lots.load(uid)
-    if not allows(profile["_plan"], "tax_tools") or not (data["trades"] or data["business"]):
+    if not tax_pass.allows(profile, "tax_tools") or not (data["trades"] or data["business"]):
         return []
     t = today()
     cur = tax_lots.fy_of(t.isoformat())
@@ -408,7 +409,7 @@ def payable_for_report(profile, i: dict) -> dict | None:
     """The year being filed, for the tax report's headline (DH-003): the amount payable with the interest on Pro (it
     needs the TDS and payments entered in Tax tools), the plan that has it otherwise. Never stops the report."""
     fy = tax_lots.fy_of(today().isoformat()) - 1
-    if not allows(profile["_plan"], "tax_tools"):
+    if not tax_pass.allows(profile, "tax_tools"):
         return {"fy": fy, "locked": True, "plan": PLANS[FEATURE_PLAN["tax_tools"]]["name"]}
     try:
         p = _advance_year(profile, fy, i).get("payable")
@@ -456,7 +457,7 @@ def long_term(profile=Depends(family.person_profile)):
     M = _m()
     i = M.tax_inputs(profile)
     c, equity, units = tax_computed(profile, i)
-    full = allows(profile["_plan"], "tax_tools")
+    full = tax_pass.allows(profile, "tax_tools")
     out = ltcg.tracker({**c, "realised": equity, "open": c["equity_open"], "unit_rows": instrument_kinds.bucket_rows(units, c["names"]),
                         "filed": i.get("filed")},
                        i["quotes"], i["today"], full)

@@ -186,6 +186,8 @@ export interface Me {
   promo?: { until: string } | null; free_basic_until?: string | null;
   /** auto105: a new account's 7-day Pro trial while it runs (backend pro_trial.public), else null */
   pro_trial?: { until: string; days_left: number; days: number } | null;
+  /** pass146: the tax pass while it runs (the tax features are then on in plan_info.features too), else null */
+  tax_pass?: { until: string; features: string[] } | null;
   /** FREE-TIER: an account made before the smaller Free plan keeps the old counts until `on`; the notice lists each change (lib/freeChange.ts). */
   free_change?: FreeChange | null;
   prefs?: { level: Level | null; focus?: Focus | null; space?: "trade" | "invest" | "money" | "all" | null; mine?: { order: string[]; hidden: string[] } | null; broker?: string | null;

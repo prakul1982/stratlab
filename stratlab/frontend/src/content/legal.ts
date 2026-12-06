@@ -15,7 +15,7 @@ export const DEFAULT_BUSINESS: Business = { name: "StratLab", email: "support@st
   privacy: "privacy@stratlab.studio", address: "", gstin: "" };
 
 /** The day each page's words last changed (the sitemap's dates, backend/app/site_pages.py, say the same). */
-export const LEGAL_UPDATED: Record<string, string> = { "/about": "13 November 2026", "/terms": "16 October 2026", "/privacy": "28 October 2026", "/refunds": "25 October 2026", "/contact": "26 September 2026" };
+export const LEGAL_UPDATED: Record<string, string> = { "/about": "13 November 2026", "/terms": "6 December 2026", "/privacy": "6 December 2026", "/refunds": "6 December 2026", "/contact": "26 September 2026" };
 
 export type Tok = { t: "text" | "b" | "code"; s: string } | { t: "link"; s: string; to: string } | { t: "mail"; s: string; to: string };
 
@@ -57,6 +57,7 @@ export const LEGAL_BLOCKS: Record<string, Block[]> = {
       "The Free plan costs nothing. Basic and Pro are subscriptions billed monthly or yearly at the prices on the Plans page when you subscribe: in Indian rupees for now, and in another currency only where the Plans page says so. When a price is shown in another currency but charged in rupees, your card provider converts it and may add its own fee. {gstin?Rupee prices include 18% GST.}",
       "Payments are processed by Razorpay. {name} never sees or stores your card or bank details.",
       "A subscription renews automatically at the end of each period until you cancel it. You can cancel any time from the Account page; see [Cancellation and refunds](/refunds).",
+      "The **tax pass** is one payment, not a subscription: it opens the paid tax tools until the date shown when you buy it (the 31 July after the purchase) and never renews.",
       "If we change a price, it applies from your next renewal after we've told you, and you can cancel before then.",
     ] },
     { h: "Fair use" },
@@ -138,6 +139,7 @@ export const LEGAL_BLOCKS: Record<string, Block[]> = {
     { ul: [
       "Changed your mind? Ask within 7 days of any payment, monthly or yearly, and we refund it in full. The plan then ends and your account moves to the Free plan.",
       "After those 7 days, the period you've paid for isn't refunded; you can still cancel any time so it doesn't renew.",
+      "The tax pass: ask within 7 days of paying and we refund it in full, and the pass ends. After that it isn't refunded; it never renews, so there is nothing to cancel.",
       "Whenever it happens, we refund in full if you were charged twice, charged after cancelling, or charged but your plan didn't activate and we can't fix it.",
       "To ask for a refund, email [{billing}](mail:billing) from your account's email with the payment date. We reply within 2 working days. Approved refunds go back to the original payment method within 5–7 working days (your bank may take longer to show it).",
     ] },

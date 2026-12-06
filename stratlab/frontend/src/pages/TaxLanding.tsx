@@ -5,7 +5,7 @@ import { Google } from "../components/IconsLite";
 import { Logo } from "../components/Logo";
 import { absolute } from "../content/seo";
 import { chromeIntent, inAppBrowser, TAX_ASSUME, TAX_BTN_SAMPLE, TAX_BTN_CALC, TAX_BTN_UPLOAD, TAX_CALC_NOTE, TAX_CALC_TITLE, TAX_MORE_BTN, TAX_QUICK_LABEL, TAX_UPLOAD_Q, TAX_DESCRIPTION, TAX_FAQ, TAX_FILES_LINE, TAX_FIRST_EVENT, TAX_HEADLINE,
-  TAX_INAPP_WORDS, TAX_CAL_BTN, TAX_CAL_EVENT, TAX_CAL_NOTE, TAX_LEDE, TAX_MISS_LINE, TAX_NEXT_LINES, TAX_PATH, TAX_WHO_LINE, TAX_REMIND_LABEL, TAX_REMIND_ME_CONSENT, TAX_REMIND_ME_LINE, TAX_REMIND_ME_TITLE, TAX_SAMPLE_LABEL, TAX_SAMPLE_LADDER, TAX_SAMPLE_NEXT, TAX_SAMPLE_NOTE, TAX_SAMPLE_TAX, TAX_SIGNUP_LINES,
+  TAX_INAPP_WORDS, TAX_CAL_BTN, TAX_CAL_EVENT, TAX_CAL_NOTE, TAX_LEDE, TAX_MISS_LINE, TAX_NEXT_LINES, TAX_PASS_LINE, TAX_PATH, TAX_WHO_LINE, TAX_REMIND_LABEL, TAX_REMIND_ME_CONSENT, TAX_REMIND_ME_LINE, TAX_REMIND_ME_TITLE, TAX_SAMPLE_LABEL, TAX_SAMPLE_LADDER, TAX_SAMPLE_NEXT, TAX_SAMPLE_NOTE, TAX_SAMPLE_TAX, TAX_SIGNUP_LINES,
   TAX_SIGNUP_TITLE, TAX_TITLE, TAX_TRUST, taxSource } from "../content/taxLanding";
 import { downloadCalendar } from "../lib/taxCalendar";
 import { inr } from "../lib/format";
@@ -275,6 +275,7 @@ export function TaxLanding() {
             <h2 id="txl-su-h" className="serif txl-su-h">{TAX_SIGNUP_TITLE}</h2>
             {TAX_SIGNUP_LINES.map((l) => <p key={l} className="txl-su-p">{l}</p>)}
             <ul className="txl-next-list" data-testid="tax-next">{TAX_NEXT_LINES.map((l) => <li key={l}>{l}</li>)}</ul>
+            <p className="small txl-pass" data-testid="tax-pass-line">{TAX_PASS_LINE}</p>
             <div className="txl-cal">
               <button type="button" className="btn outline" data-testid="tax-calendar" onClick={() => { track(TAX_CAL_EVENT, { kind: done.sample ? "sample" : "own", ...src }); downloadCalendar(done.advance.by_mar?.required ?? null, done.advance.by_mar?.date); }}>{TAX_CAL_BTN}</button>
               <span className="small muted">{TAX_CAL_NOTE}</span>

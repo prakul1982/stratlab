@@ -19,7 +19,9 @@ export type Pricing = { currencies: Record<string, CurrencyRow>; countries: Reco
   /** whether invoices carry GST (the seller's GSTIN is set in Admin → Money); the pages say "incl. GST" only then (R7M-001) */
   invoice?: { gst: boolean };
   /** rupees per dollar for the "about $" beside every rupee price (item 34): the daily read, or the server's fixed rate (`fallback`) */
-  usd_inr?: { rate: number; fallback?: boolean } };
+  usd_inr?: { rate: number; fallback?: boolean };
+  /** pass146: the tax pass's price and the day one bought today runs to; null while payments are off */
+  tax_pass?: { price: number; currency: "INR"; until: string; features: string[] } | null };
 
 /** The currency picker's old choice on this device: no longer read (item 34: every price is in rupees, with the dollar beside it),
  * and cleared so a stale "USD" can't come back. */

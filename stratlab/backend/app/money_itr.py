@@ -39,6 +39,7 @@ from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Query
+from . import tax_pass  # noqa: E402  (pass146: the tax pass unlocks the tax features)
 from . import family
 from fastapi.responses import Response
 
@@ -922,7 +923,7 @@ def preview(profile, fy: int) -> dict:
     """What the page shows: every schedule's table on Pro; on other plans each schedule's name and how many lines it
     would have."""
     g = gather(profile, fy)
-    full = allows(profile["_plan"], "itr_export")
+    full = tax_pass.allows(profile, "itr_export")
     ts = tables(g)
     cur = tax_lots.fy_of(money_routes.today().isoformat())
     return {"fy": fy, "label": g["y"]["label"], "ay": f"{fy + 1}-{str(fy + 2)[2:]}", "label_text": LABEL, "check": CHECK,

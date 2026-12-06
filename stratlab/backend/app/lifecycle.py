@@ -293,6 +293,21 @@ def build(kind: str, profile: dict, ctx: dict | None = None) -> tuple[str, str, 
     if kind == "inactive":
         return _compose("What's new in StratLab", ["It's been a couple of weeks. Here is what's new:"],
                         ("Open StratLab", "/"), WHATS_NEW, label="What's new")
+    if kind == "receipt" and ctx.get("plan") == "tax_pass":       # pass146: a one-time payment, nothing renews
+        inv = ctx.get("invoice") or {}
+        total, cur = inv.get("total"), inv.get("currency") or "INR"
+        try:
+            end = datetime.fromisoformat(str(ctx.get("period"))).strftime("%-d %b %Y")
+        except ValueError:
+            end = str(ctx.get("period") or "")
+        return _compose("Receipt: StratLab tax pass", [
+            f"Thanks for your payment. Your tax pass runs until {end}: advance tax amounts, the tax report's downloads, the ITR-ready "
+            "schedules and US shares in Indian tax.",
+            "It was a one-time payment: nothing renews and there is nothing to cancel.",
+            f"Invoice number {inv.get('number') or ''}. It is saved in Account, where you can print it or save it as a PDF."], ("Open Tax tools", "/money/tax-tools"),
+            transactional=tx, label="Receipt", extra=receipt_blocks(inv),
+            tiles=[kit.Tile("Amount paid", kit.money(total, cur, 2) if isinstance(total, (int, float)) else "See the invoice"),
+                   kit.Tile("Runs until", end)])
     if kind == "receipt":
         inv = ctx.get("invoice") or {}
         plan = PLANS.get(ctx.get("plan") or "pro", PLANS["pro"])["name"]

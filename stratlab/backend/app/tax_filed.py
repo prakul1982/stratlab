@@ -38,6 +38,7 @@ from datetime import date, datetime, timezone
 from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field
 
+from . import tax_pass  # noqa: E402  (pass146: the tax pass unlocks the tax features)
 from . import db, tax_due
 from .family import person_profile      # rel106: a member selected in the switcher keeps their own filed returns, never the owner's
 from .tax_lots import fy_label, money
@@ -800,7 +801,7 @@ async def filed_read(request: Request, profile=Depends(person_profile)):
 
 def _paid_ok(profile) -> bool:
     from .plans import allows
-    return allows(profile["_plan"], "tax_tools")
+    return tax_pass.allows(profile, "tax_tools")
 
 
 @router.get("/tax/filed")

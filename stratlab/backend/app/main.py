@@ -25,6 +25,7 @@ from typing import Literal
 from zoneinfo import ZoneInfo
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
+from . import tax_pass  # noqa: E402  (pass146: the tax pass unlocks the tax features)
 from . import family
 from fastapi.concurrency import run_in_threadpool
 from fastapi.encoders import jsonable_encoder
@@ -864,8 +865,8 @@ def upgrade(message: str, code: str = "upgrade_required"):
 
 
 def need(profile, feature: str, what: str):
-    """Stop with an upgrade message when the plan doesn't include a feature."""
-    if not allows(profile["_plan"], feature):
+    """Stop with an upgrade message when the plan doesn't include a feature (pass146: nor a tax pass, for the tax features)."""
+    if not tax_pass.allows(profile, feature):
         upgrade(f"{what} {'is' if not what.endswith('s') else 'are'} on the {PLANS[FEATURE_PLAN[feature]]['name']} plan.")
 
 
@@ -1066,7 +1067,8 @@ def prices():
     """Prices in every currency StratLab shows, which currency each is charged in, country → currency, and the offer
     in force today (payments on or not, the launch offer), so the public pages say what the app does."""
     # `invoice.gst`: invoices carry GST (a GSTIN is set in Admin → Money), so the pages only promise a GST invoice then (R7M-001)
-    return {**pricing.public(), "offer": offer_state(), "invoice": {"gst": invoices.gst_registered()}}
+    return {**pricing.public(), "offer": offer_state(), "invoice": {"gst": invoices.gst_registered()},
+            "tax_pass": tax_pass.offer() if billing.enabled() else None}       # pass146: the price and the day a pass bought today runs to
 
 
 def fx_rate(code: str) -> float:
@@ -1251,7 +1253,8 @@ def me(profile=Depends(current_profile)):
     db.prefetch_settings([alerts.ALERT_OFF + uid, daily_report.PREFS + uid, holdings.KEY + uid, user_data.WATCHLIST + uid,
                           push.KEYS, feedback.NOTE_KEY + uid, admin.TEST_ACCOUNTS,       # (conv101: the test accounts, for `internal`)
                           offers.STUDENT_KEY + uid,                                      # (price102: the person's student request)
-                          growth.BONUS_KEY + uid])                                       # (auto105: extra backtests from invites)
+                          growth.BONUS_KEY + uid,                                        # (auto105: extra backtests from invites)
+                          tax_pass.KEY + uid])                                           # (pass146: the tax pass)
     try:
         lifecycle.seen(profile)       # remembers the visit; welcomes a brand-new account
     except Exception as e:
@@ -1283,6 +1286,7 @@ def me(profile=Depends(current_profile)):
                      # a paid plan the site owner gave by hand (Admin → Change plan): nothing renews and nothing to cancel
                      "given_by_owner": profile.get("_paid_plan", plan) != "free" and not profile.get("razorpay_subscription_id")}),
         "signed_in_with": profile.get("_signed_in_with"),
+        "tax_pass": tax_pass.status(uid),          # pass146: {"until", "features"} while a tax pass runs, else None
         "usage": {"backtests_used": used["backtest"], "backtests_limit": info["backtests_per_month"],
                   "ai_used": used["ai"], "ai_limit": info["ai_builds_per_month"],
                   "deepdive_used": used["deepdive"], "deepdive_limit": info["deepdives_per_month"],
@@ -4979,7 +4983,7 @@ def tax_export_file(fy: int = Query(..., ge=2000, le=2100), format: str = Query(
                                   i["business"], i["income"], money_routes.dividends_for_tax(profile), limit=None, filed=i.get("filed"))[fy]
     name = f"stratlab-tax-{y['label'].replace(' ', '-')}"
     paid = None                    # tax106: the taxes paid and what is still to pay, where the plan has them (Tax tools' amounts)
-    if allows(profile["_plan"], "tax_tools") and money_advance_tax.load(profile["id"])["years"].get(fy):
+    if tax_pass.allows(profile, "tax_tools") and money_advance_tax.load(profile["id"])["years"].get(fy):
         try:
             paid = money_routes._advance_year(profile, fy, i).get("standing")
         except Exception as e:
@@ -7544,6 +7548,43 @@ def verify(req: VerifyReq, profile=Depends(current_profile)):
         print("razorpay verify fetch failed:", e)
         err(502, "payment_pending", "Payment received. Your plan will switch on within a few minutes; refresh this page shortly.")
     return {"activated": True}
+
+
+# ---------- pass146: the tax pass, one payment (tax_pass) ----------
+class TaxPassVerifyReq(BaseModel):
+    razorpay_order_id: str = Field(..., max_length=64)
+    razorpay_payment_id: str = Field(..., max_length=64)
+    razorpay_signature: str = Field(..., max_length=256)
+
+
+@app.post("/billing/tax-pass/order")
+def tax_pass_order(profile=Depends(current_profile)):
+    """A one-time Razorpay order for the tax pass, and what Checkout needs to open it."""
+    not_viewing(profile)
+    if not billing.enabled():
+        err(503, "payments_off", "Payments aren't switched on yet.")
+    try:
+        return tax_pass.create_order(profile, billing.client(), settings.RAZORPAY_KEY_ID)
+    except tax_pass.PassError as e:
+        err(409, "tax_pass_held", str(e))
+    except (rz_errors.BadRequestError, rz_errors.ServerError, rz_errors.GatewayError) as e:
+        print("tax pass order failed:", e)
+        err(502, "payment_start_failed", "Razorpay couldn't start the payment. Try again in a minute.")
+
+
+@app.post("/billing/tax-pass/verify")
+def tax_pass_verify(req: TaxPassVerifyReq, profile=Depends(current_profile)):
+    """Checkout's answer for a tax pass: checked with Razorpay, then the pass (the webhook grants it too, if this never arrives)."""
+    not_viewing(profile)
+    try:
+        return {"tax_pass": tax_pass.verify(profile, req.razorpay_order_id, req.razorpay_payment_id, req.razorpay_signature, billing.client())}
+    except SignatureVerificationError:
+        err(400, "payment_not_verified", "Payment could not be verified. If money was taken, the pass turns on within a few minutes or Razorpay refunds it.")
+    except tax_pass.PassError as e:
+        err(409, "payment_pending", str(e))
+    except (rz_errors.BadRequestError, rz_errors.ServerError, rz_errors.GatewayError) as e:
+        print("tax pass verify fetch failed:", e)
+        err(502, "payment_pending", "Payment received. Your tax pass will switch on within a few minutes; refresh this page shortly.")
 
 
 @app.get("/billing/invoices")

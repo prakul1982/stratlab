@@ -30,6 +30,8 @@ export const TAX_NEXT_LINES = [
 export const TAX_CAL_EVENT = "tax_calendar_add";
 export const TAX_CAL_BTN = "Add 15 Mar to my calendar";
 export const TAX_CAL_NOTE = "A small calendar file made in your browser: nothing is sent or stored.";
+// pass146: the tax pass on the sign-up card (its price and end are backend/app/tax_pass.py's TAX_PASS_INR and until_for: changed together)
+export const TAX_PASS_LINE = "No plan needed: the tax pass is ₹499 once and opens every tax tool, ITR schedules included, until the ITR due date (31 Jul). Nothing renews.";
 export const TAX_REMIND_LABEL = "Email me before each advance-tax date (free)";
 // remind145 (owner, 6 Dec): a visitor not ready to sign up leaves an address; one confirmation email, reminders only once it is pressed
 export const TAX_REMIND_ME_TITLE = "Not ready? Get an email before each due date";
