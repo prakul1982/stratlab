@@ -8,7 +8,8 @@ MARKETS = [
     {"id": "IN", "name": "India", "venues": "NSE and BSE", "currency": "INR", "symbol": "₹",
      "tz": "Asia/Kolkata", "hours": {"open": "09:15", "close": "15:30", "days": "Mon–Fri",
                                     "note": "From 7 Dec 2026: stocks with derivatives trade to 15:30, then the closing auction "
-                                            "to 15:40; futures and options to 15:45 (index contracts on their expiry day to 15:30)"},
+                                            "to 15:45 (orders 15:31 to 15:40); futures and options to 15:45 (index contracts on their "
+                                            "expiry day to 15:30)"},          # the auction's end as data/sessions.py TIMES has it
      "what": "Stocks, indices, F&O", "costs": "STT, stamp duty, GST", "provider": "kite", "brokerage": 20},
     {"id": "CRYPTO", "name": "Crypto", "venues": "Spot pairs, priced in USD", "currency": "USD", "symbol": "₿",
      "tz": "UTC", "hours": {"open": None, "close": None, "days": "Every day, 24 hours"},

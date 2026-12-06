@@ -303,3 +303,11 @@ def test_an_mcx_paper_order_can_fill_until_its_winter_close():
     sess.last_tick_at = at(10, 1, 23, 28).isoformat()
     assert LiveSession.price_problem(sess, at(10, 1, 23, 29)) is None
     assert "closed" in LiveSession.price_problem(sess, at(10, 1, 23, 35))       # summer: closed at 23:30
+
+
+def test_the_india_hours_note_says_the_timetable_in_force():
+    # R127: the note said "the closing auction to 15:40", the end of order entry, while the auction runs to 15:45
+    from app.data import markets
+    note, t = markets.BY_ID["IN"]["hours"]["note"], S.CURRENT
+    assert f"closing auction to {t.auction[1]} (orders {t.entry[0]} to {t.entry[1]})" in note
+    assert f"futures and options to {t.fo_end}" in note and f"expiry day to {t.expiring_index_end}" in note
