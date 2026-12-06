@@ -907,13 +907,48 @@ PAGE_KEEP = 600
 _pages = TTLCache(max_items=400, max_bytes=24 * 1024 * 1024)
 
 
+# deck139 (the 6 Dec audit: /themes 2.3 s to first byte whenever its ten minutes were over): an expired page is served at once while it is
+# built again behind it (one build a page at a time); a page never built yet still waits for its build. The last copy of each page is kept
+# beside the cache, as many as it holds (STALE_MAX)
+STALE_MAX = 400
+_stale: dict[str, str] = {}
+_rebuilding: set[str] = set()
+_stale_lock = threading.Lock()
+
+
+def _keep(key: str, page: str) -> None:
+    _pages.set(key, page, PAGE_KEEP)
+    with _stale_lock:
+        if key not in _stale and len(_stale) >= STALE_MAX:
+            _stale.pop(next(iter(_stale)))
+        _stale[key] = page
+
+
 def _kept(key: str, build):
-    """The page kept for `key`, else `build()` kept for PAGE_KEEP seconds. A page that failed to build is never kept."""
+    """The page kept for `key`, else `build()` kept for PAGE_KEEP seconds; an expired page served while it is built again behind it.
+    A page that failed to build is never kept."""
     hit = _pages.get(key)
     if hit is not None:
         return hit
+    with _stale_lock:
+        old = _stale.get(key)
+        again = old is not None and key not in _rebuilding
+        if again:
+            _rebuilding.add(key)
+    if old is not None:
+        if again:
+            def run():
+                try:
+                    _keep(key, build())
+                except Exception as e:
+                    print("public themes: page not built again:", key, str(e)[:120])
+                finally:
+                    with _stale_lock:
+                        _rebuilding.discard(key)
+            threading.Thread(target=run, daemon=True, name="theme-page").start()
+        return old
     page = build()
-    _pages.set(key, page, PAGE_KEEP)
+    _keep(key, page)
     return page
 
 

@@ -107,3 +107,28 @@ def test_a_read_says_a_big_move_since_it_was_written():
     assert ai.moved_since({"generated_at": gen}, small) is None                      # under 5%: nothing said
     assert ai.moved_since({"generated_at": gen}, bars[:2]) is None                   # no close since it was written
     assert ai.moved_since({}, bars) is None
+
+
+def test_an_expired_theme_page_is_served_while_it_is_built_again(monkeypatch):
+    import threading
+    from app import public_themes as P
+    P._pages.clear() if hasattr(P._pages, "clear") else None
+    P._stale.clear()
+    built = []
+    done = threading.Event()
+
+    def build():
+        built.append(1)
+        if len(built) > 1:
+            done.set()
+        return f"page {len(built)}"
+    assert P._kept("t:x", build) == "page 1"               # first ask: waits for its build
+    P._pages.set("t:x", "page 1", -1)                       # its ten minutes over
+    assert P._kept("t:x", build) == "page 1"               # served at once
+    assert done.wait(5)
+    import time
+    for _ in range(50):
+        if P._pages.get("t:x") == "page 2":
+            break
+        time.sleep(0.05)
+    assert P._pages.get("t:x") == "page 2" and P._stale["t:x"] == "page 2"

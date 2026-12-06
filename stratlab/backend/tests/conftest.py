@@ -42,6 +42,8 @@ def no_kept_theme_pages():
     mod = sys.modules.get("app.public_themes")
     if mod is not None:
         mod._pages._d.clear(); mod._pages.bytes = 0
+        if hasattr(mod, "_stale"):          # deck139: the last copy served while a page is built again
+            mod._stale.clear()
     yield
 
 
