@@ -458,3 +458,18 @@ def stall_watch(clock=time.monotonic, sleep=time.sleep, runs: int | None = None)
         if late > STALL_S and armed:
             dumps += 1
             print(f"memguard: the process stood still {late:.1f}s (heavy job: {TURNS.name or 'none'}); the stacks above show what held it")
+
+
+# ---------- people on the site (rev140, LIVE24 B: signed-in pages 5-10 s while the market audits checked a company every 3 s) ----------
+# The time of the last request a person made (a signed-in call, or a page), so background work that can wait (the market audits) slows down
+# while people are using the site and runs at its own pace when nobody is.
+_last_person = [0.0]
+PEOPLE_FOR = 120.0              # seconds after a person's last request that the site counts as in use
+
+
+def note_person() -> None:
+    _last_person[0] = time.monotonic()
+
+
+def people_active(within: float = PEOPLE_FOR) -> bool:
+    return time.monotonic() - _last_person[0] < within

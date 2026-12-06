@@ -1468,7 +1468,16 @@ class MarketAudit:
             except Exception as e:
                 print("market audit step failed:", e)
                 did = None
-            time.sleep(self.pause + self.cool if did else 60)
+            time.sleep(self.wait_after(did))
+
+    BUSY_PAUSE = 30.0          # rev140: seconds between checks while people are using the site (memguard.people_active), else `pause`
+
+    def wait_after(self, did) -> float:
+        """Seconds before the next check: the pause (BUSY_PAUSE while people use the site) and any cool-down, or a minute when idle."""
+        if not did:
+            return 60.0
+        from . import memguard
+        return max(self.pause, self.BUSY_PAUSE if memguard.people_active() else 0.0) + self.cool
 
     def checked_since(self, since_iso: str) -> list[dict]:
         """Every company checked since a time, with or without problems."""
