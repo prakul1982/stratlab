@@ -261,11 +261,15 @@ def dive_days(dive: dict) -> dict:
     return out
 
 
-def _index_newer(region: str, day: str | None) -> dict:
+def _index_newer(region: str, day: str | None, own: dict | None = None) -> dict:
     """r69e (LIVE13A-004: the US theme pages "market values at the 13 Nov 2026 close", the dive's own, while the app and the heatmap showed
     the 17 Nov close): {symbol: (market value, price day)} of the screens' index rows priced at a later close than `day` (the stored dive's
-    own), so the page shows each company at the latest completed session as the app does; {} without a day to compare."""
-    if not day:
+    own), so the page shows each company at the latest completed session as the app does; {} without a day to compare.
+    deck139 (LIVE23A-001, still live 6 Dec: Semiconductors "market values at the 4 Dec close; 94 companies at an earlier close" with NVIDIA
+    at $3.63T, its 3 Dec value, beside $3.35T on its page): a company is compared with its own row's close in the dive (`own`, dive_days),
+    not with the dive's newest one, which one early-priced company sets for all of them."""
+    own = own or {}
+    if not day and not own:
         return {}
     try:
         from . import screens
@@ -273,7 +277,7 @@ def _index_newer(region: str, day: str | None) -> dict:
         for r in screens.load_index(region).get("rows") or []:
             d_ = str(r.get("price_at") or "")[:10]
             if r.get("symbol") and isinstance(r.get("market_cap"), (int, float)) and r["market_cap"] > 0 and re.match(r"^\d{4}-\d\d-\d\d$", d_) \
-                    and d_ > day:
+                    and d_ > (own.get(r["symbol"]) or day or ""):
                 out[r["symbol"]] = (r["market_cap"], d_)
         return out
     except Exception:
@@ -552,7 +556,8 @@ def view(entry: dict, p: dict) -> dict:
     # dive, the ones its app page and deck show, at the dive's own price date; the index's only for a company the dive doesn't hold
     dcaps = dive_caps(dive)
     dive_day = str(dive.get("as_of"))[:10] if dcaps and dive.get("as_of") else None
-    newer = _index_newer(region, dive_day)          # r69e: a company priced at a later close than the dive's: that close's value
+    ddays = dive_days(dive)
+    newer = _index_newer(region, dive_day, ddays)   # r69e: a company priced at a later close than its row in the dive: that close's value
     caps, revs, ev = ({**_index_caps(region), **dcaps, **{k: x[0] for k, x in newer.items()}},
                       restated_sales(_index_sales(region), _revenues(region, entry["name"], p, dive)), _evidence(dive))
     known = stock_pages.companies(region)
@@ -623,7 +628,7 @@ def view(entry: dict, p: dict) -> dict:
             # e84 (LIVE20A-020: India pages "market values at the 19 Nov 2026 close" over UltraTech's and TCS's 20 Nov values): each value's
             # own close (the dive row's, the index's later one, or the index's for a company the dive holds none of), and how many are at
             # another close
-            **_price_label(once, caps, dcaps, newer, dive_days(dive), _index_days(region), dive_day, region, layers),
+            **_price_label(once, caps, dcaps, newer, ddays, _index_days(region), dive_day, region, layers),
             "day": _map_day(region, p, entry),
             "indexable": len(layers) >= MIN_LAYERS and n >= MIN_MEMBERS}
 
@@ -902,13 +907,48 @@ PAGE_KEEP = 600
 _pages = TTLCache(max_items=400, max_bytes=24 * 1024 * 1024)
 
 
+# deck139 (the 6 Dec audit: /themes 2.3 s to first byte whenever its ten minutes were over): an expired page is served at once while it is
+# built again behind it (one build a page at a time); a page never built yet still waits for its build. The last copy of each page is kept
+# beside the cache, as many as it holds (STALE_MAX)
+STALE_MAX = 400
+_stale: dict[str, str] = {}
+_rebuilding: set[str] = set()
+_stale_lock = threading.Lock()
+
+
+def _keep(key: str, page: str) -> None:
+    _pages.set(key, page, PAGE_KEEP)
+    with _stale_lock:
+        if key not in _stale and len(_stale) >= STALE_MAX:
+            _stale.pop(next(iter(_stale)))
+        _stale[key] = page
+
+
 def _kept(key: str, build):
-    """The page kept for `key`, else `build()` kept for PAGE_KEEP seconds. A page that failed to build is never kept."""
+    """The page kept for `key`, else `build()` kept for PAGE_KEEP seconds; an expired page served while it is built again behind it.
+    A page that failed to build is never kept."""
     hit = _pages.get(key)
     if hit is not None:
         return hit
+    with _stale_lock:
+        old = _stale.get(key)
+        again = old is not None and key not in _rebuilding
+        if again:
+            _rebuilding.add(key)
+    if old is not None:
+        if again:
+            def run():
+                try:
+                    _keep(key, build())
+                except Exception as e:
+                    print("public themes: page not built again:", key, str(e)[:120])
+                finally:
+                    with _stale_lock:
+                        _rebuilding.discard(key)
+            threading.Thread(target=run, daemon=True, name="theme-page").start()
+        return old
     page = build()
-    _pages.set(key, page, PAGE_KEEP)
+    _keep(key, page)
     return page
 
 

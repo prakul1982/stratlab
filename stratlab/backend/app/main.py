@@ -499,6 +499,7 @@ def start_jobs():
     _start("ipo.job", ipo.job.start)                    # IPOs: the exchanges' and regulators' pages, the bids through the day, the alerts
     _start("ai_providers.job", ai_providers.job.start)          # measures the AI models every 6 hours
     _start("memory-janitor", lambda: threading.Thread(target=memguard.janitor, daemon=True, name="memory-janitor").start())   # expired cache entries out, the heap trimmed (MEM-001)
+    _start("stall-watch", lambda: threading.Thread(target=memguard.stall_watch, daemon=True, name="stall-watch").start())   # deck139: what freezes the process, in the logs
     _start("theme_recheck.job", _theme_recheck_start)     # r66e: every stored theme checked again after a version change, one at a time
     _start("social.job", social.job.start)           # social103: X and LinkedIn's daily theme post, once a day when switched on
     _start("autofix", lambda: threading.Thread(target=autofix.loop, daemon=True, name="autofix").start())   # self-healing: retries what failed, emails the owner only when that fails (owner, 4 Nov)
@@ -6168,8 +6169,12 @@ def sitemap_file(name: str):
 
 # ---------- stock screens: companies filtered by plain facts, from the stored company pages ----------
 def screen_warm(region: str, sym: str, co: dict):
-    """Build (or refresh) one stored company page for the screens' index, within the pages' per-minute ration."""
+    """Build (or refresh) one stored company page for the screens' index, within the pages' per-minute ration. A build whose source was
+    down (the stored copy served instead) is a busy answer to the indexer, so it rests after BUSY_STOP of them (deck139)."""
+    began = time.time()
     stock_page_store.get(region, sym, co)
+    if stock_page_store.failed_since(region, sym, began):
+        raise stock_pages.Busy()
 
 
 screen_indexer = screens.Indexer(lambda r, s, c: screen_warm(r, s, c), night_per_run=60)   # more pages a run in India's night and at the weekend (screens.Indexer.pace)

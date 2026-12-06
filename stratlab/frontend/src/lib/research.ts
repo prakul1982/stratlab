@@ -83,6 +83,8 @@ export interface CompanyAI {
   ideas: Idea[]; generated_at: number; refresh_state?: RefreshState;
   /** the year's price change and the 52-week range as of now (ai117, 020): filled when the read is served, never kept in its text */
   price_facts?: { one_year_change?: string; range_52w?: { low: number; high: number; since?: string }; as_of: string }; region?: string;
+  /** deck139 (LIVE23A-017): the price's move since the read was written, when it is 5% or more (from and to are close days) */
+  moved_since?: { pct: number; from: string; to: string };
 }
 /** `what`: the words from the company's own description that show it does the work of the layer or sub-theme it sits in (THEME-1) */
 /** A theme map's company. `base`: in one of the theme's official industries (the exchange's own classification), so it is in the theme

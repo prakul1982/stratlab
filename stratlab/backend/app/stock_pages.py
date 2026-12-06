@@ -2206,6 +2206,10 @@ class Pages:
         self.building: dict[str, threading.Lock] = {}
         self.inflight: dict = {}       # mem100: page key -> the Future of its build under way
         self.pool = None               # mem100: the builders' threads, made on the first build
+        # deck139 (the live logs of 6 Dec 04:55-07:49 UTC: "Screener.in isn't answering" every 5 s for hours): when a source is down the
+        # stored copy is served, so a job asking for the page saw no failure and kept asking at the night pace; the last failed build of
+        # each page, {"IN:SYM": time}, so the indexer can count it as the busy answer it is (failed_since). Bounded: one entry a page
+        self.failed_at: dict[str, float] = {}
         self.prices_done: dict[str, str] = {}          # {region: the close every stored page's price was read at}
         self.tried_at: dict[str, tuple[str, dict[str, float]]] = {}      # {region: (close, {symbol: when it was last read with no newer close})}
         self.tries: dict[str, tuple[str, dict[str, int]]] = {}    # {region: (close, {symbol: reads with no newer close})}
@@ -2308,6 +2312,10 @@ class Pages:
                 _served_behind.on = True
                 return self._as_served(region, symbol, stored.get("facts"))
 
+    def failed_since(self, region: str, symbol: str, since: float) -> bool:
+        """deck139: whether the page's build failed (a source down) at or after `since`, though a stored copy was served."""
+        return self.failed_at.get(f"{region}:{symbol}", 0) >= since
+
     def _submit(self, key: str, fn):
         """mem100: a page's build on the builders' threads (at most BUILDERS at once: a US build reads the SEC's company facts, megabytes of
         JSON, so builds that crawlers set off at the same moment no longer each hold their own), in the asker's context (its request's
@@ -2335,6 +2343,9 @@ class Pages:
             got = self.gather(region, co)
         except Exception as ex:      # a source down: the stored copy, however old, or busy
             print("stock page build failed:", region, symbol, str(ex)[:160])
+            if len(self.failed_at) > 20000:
+                self.failed_at.clear()
+            self.failed_at[f"{region}:{symbol}"] = time.time()
             if stored:
                 f = self._as_served(region, symbol, stored.get("facts"))
                 self.mem.set(key, f or {}, 600)
