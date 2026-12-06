@@ -603,6 +603,8 @@ SERVER_STARTED_AT = datetime.now(IST).isoformat()
 @app.middleware("http")
 async def unexpected_errors(request: Request, call_next):
     """Turn crashes into a normal JSON error. Registered before CORS, so the browser can still read it."""
+    if request.headers.get("authorization") or request.url.path.startswith(("/stocks/", "/themes", "/public/")):
+        memguard.note_person()            # rev140: a person is using the site: the market audits slow down (audit.MarketAudit.loop)
     try:
         return await call_next(request)
     except Exception as e:

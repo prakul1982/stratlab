@@ -437,8 +437,12 @@ def with_public_eps(region: str, c: dict) -> dict:
     from .net import num
     from .. import stock_pages
     p0, live = num(f.get("price")), num((c.get("quote") or {}).get("price"))
-    if not f or not p0 or p0 <= 0 or not live:
+    # rev140 (LIVE24 A, Sunday 6 Dec: WBHC's app page and AI read gave $2.48 bn, the source's value, while its public page left the market
+    # value out as failing its checks): with no live price (a weekend, a closed market) the public page's own close is the price, so the app
+    # shows its value, P/E and EPS, or leaves them out, exactly as the public page does
+    if not f or not p0 or p0 <= 0:
         return c
+    live = live or p0
     k = live / p0
     out = c
     cap0 = num(f.get("market_cap"))
