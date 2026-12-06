@@ -69,3 +69,22 @@ A change with a date gets a dated rule, so history stays right; never overwrite 
 - The public pages on a phone.
 
 Fix what is wrong by PR. Note the scores in `docs/audits/`.
+
+## Railway from a scheduled session (no connector needed)
+
+The cloud environment holds a Railway workspace token for `backboard.railway.com`. The network proxy adds it to every request, so send any placeholder bearer:
+
+```bash
+rq(){ curl -s https://backboard.railway.com/graphql/v2 -H "Authorization: Bearer x" -H "Content-Type: application/json" -d "$1"; }
+P=196855be-26b8-448f-bd41-7d38a1a738b7; S=3b0a21fe-d23e-4e52-9b87-c07914602261; E=ae44f1b8-5149-451f-be05-1046f9338491
+# recent deploys (each meta has commitHash, commitMessage, branch)
+rq "{\"query\":\"query { deployments(first: 5, input: {projectId: \\\"$P\\\", serviceId: \\\"$S\\\", environmentId: \\\"$E\\\"}) { edges { node { id status createdAt meta } } } }\"}"
+# memory over the last 6 hours (GB)
+rq "{\"query\":\"query { metrics(projectId: \\\"$P\\\", serviceId: \\\"$S\\\", environmentId: \\\"$E\\\", startDate: \\\"$(date -u -d '-6 hour' +%FT%TZ)\\\", measurements: [MEMORY_USAGE_GB]) { measurement values { ts value } } }\"}"
+# logs of a deployment (search for "Kite auto-login:", "Traceback", " 500 ")
+rq '{"query":"query { deploymentLogs(deploymentId: \"<id>\", limit: 500) { timestamp message } }"}'
+# restart the running deployment: only above 2.0 GB, and say so
+rq '{"query":"mutation { deploymentRestart(id: \"<id>\") }"}'
+```
+
+If a call answers "Not Authorized", the token was revoked. Tell the owner once that it needs replacing in the environment's Network secrets (RAILWAY_API), and carry on with the checks that don't need it.
