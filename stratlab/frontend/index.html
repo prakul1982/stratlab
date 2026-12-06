@@ -59,6 +59,8 @@ html, body { margin: 0; background: var(--b-paper); }
  * browser's own wait for a font (font-display: block), if the faces never come. */
 @media (scripting: enabled) { html[data-home]:not([data-faces]) .lp-hero-copy { visibility: hidden; animation: boot-faces 0s 3s forwards; } }
 @keyframes boot-faces { to { visibility: visible; } }
+/* plans149 (LIVE25 B: /plans' LCP 2.9 s on a phone): the Plans frame's heading and India line likewise, so the app's same words are no larger paint */
+@media (scripting: enabled) { html[data-plans]:not([data-faces]) .boot-plans h1, html[data-plans]:not([data-faces]) .boot-plans .lp-india { visibility: hidden; animation: boot-faces 0s 3s forwards; } }
 /* LIVE16B-001: the sign-in page while its code downloads is the sign-in page itself (scripts/seoPages.mjs loginFrame): Google and the email
  * form at once. Its words for a reader with no script (who can't sign in) show only then; with email sign-in off in /config.js,
  * public/signin-early.js marks the page and the email way goes. */

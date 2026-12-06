@@ -1,4 +1,5 @@
 import { download } from "../lib/share";
+import { SendToZerodha } from "../components/SendToZerodha";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
@@ -767,6 +768,14 @@ export function OptionsPage() {
       {/* no live quote at all (no bid, no ask, nothing traded): said, and nothing priced from a last trade weeks old (R13-002) */}
       {preview && !!preview.no_live && <Notice tone="warn" role="status" className="opt-no-live">{preview.no_live_text || "No live quote, so the structure isn't priced."}</Notice>}
       {preview && preview.units !== 0 && !preview.no_live && <Payoff p={preview} s={s} />}
+      {/* broker148: the structure's legs as a Kite basket the person reviews and places (limit at the fill shown; editable in Kite) */}
+      {preview && preview.units > 0 && !preview.no_live && !preview.recorded && (s.exchange === "NFO" || s.exchange === "BFO")
+        && preview.legs.length > 0 && preview.legs.every((l) => l.sym && l.fill != null) && (
+        <SendToZerodha source="options_builder" label="Place these legs on Zerodha" orders={preview.legs.map((l) => ({
+          exchange: s.exchange as "NFO" | "BFO", tradingsymbol: l.sym!, transaction_type: l.side === "sell" ? "SELL" as const : "BUY" as const,
+          quantity: l.lots * preview.lot * preview.units, order_type: "LIMIT" as const, product: "NRML" as const,
+          price: Math.round((l.fill as number) * 20) / 20 }))} />
+      )}
 
       <Chain key={`${s.exchange}${s.underlying}${s.expiry}`} s={s} offline={!!offline} />
 

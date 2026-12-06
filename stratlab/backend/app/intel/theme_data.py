@@ -1969,7 +1969,7 @@ def chain_table(blocks: list[dict]) -> dict:
                "their operating models differ by the layers' own names" if "operating models differ" in line else
                f"capital for each unit of revenue differs more than {INTENSITY_WORD}" if INTENSITY_WORD in line else
                "their medians are within a point of each other" if "no layer stands apart" in line or "of each other" in line or "is the same" in line else "")
-        out["basis"] = comparison_basis("chain", "return on equity" if key == "roe" else "EBITDA margin", groups, made=bool(out.get("highest")),
+        out["basis"] = comparison_basis("chain", MEASURE_WORDS.get(key, "EBITDA margin"), groups, made=bool(out.get("highest")),
                                         why=why, left=out.get("unranked") or [], high=out.get("highest"), low=out.get("lowest"))
     return out
 
@@ -2011,6 +2011,36 @@ def halves_rows(blocks: list[dict]) -> list[dict]:
             out.append({**chain_row({**both, "model": b.get("model"), "official": b.get("official"), "basis": b.get("basis"), "adjacent": b.get("adjacent")}),
                         "halves": True, "of": [b["layer"], sib["layer"]]})
     return out
+
+
+# reit149: what each measure a value chain can rank its layers on is called, in a sentence and on a chart or a column
+MEASURE_WORDS = {"ebitda": "EBITDA margin", "roe": "return on equity", "ffo_share": "FFO as a share of revenue"}
+MEASURE_LABEL = {"ebitda": "EBITDA margin", "roe": "ROE", "ffo_share": "FFO / revenue"}
+
+
+def _second_measure(rows: list[dict], ok, key: str) -> dict | None:
+    """reit149: the layers a chain with no EBITDA ranking sets side by side on `key` (FFO share or ROE): {"lend": [rows]} for two layers or
+    more of one basis, family and intensity; the "unread" chain (described, never ranked: gl50) when no layer's way of earning was read;
+    None when fewer than two layers have the figure."""
+    lend = [r for r in rows if ok(r, key) and not r["official"]]
+    if len(lend) < 2:
+        lend = [r for r in rows if ok(r, key) and not r["rest"]]
+    if key == "ffo_share" and lend:
+        # one FFO basis: a layer's reported (Nareit, the company's own) median is never ranked against another's derived one
+        bases = [r.get("ffo_basis") or "derived" for r in lend]
+        top = max(set(bases), key=bases.count)
+        lend = [] if bases.count(top) * 2 == len(bases) and len(set(bases)) > 1 else [r for r in lend if (r.get("ffo_basis") or "derived") == top]
+    if not same_basis([r["basis"] for r in lend]):
+        lend = []
+    if len(lend) >= 2 and not any(model_family_of(r["model"]) for r in lend):
+        # gl50 (R50): layers with no way of earning read are described, never ranked, as the margin's (UNREAD_SAID)
+        each = [f"{r['layer']} {pts(r[key], True)}" + (f" ({w[2:]})" if (w := few(r[f"{key}_n"], r["n"])) else "") for r in lend]
+        return {"rows": rows, "line": f"Median {MEASURE_WORDS[key]} by layer: " + "; ".join(each) + f". {UNREAD_SAID}", "highest": None,
+                "lowest": None, "measure": key, "compared": [], "gap": None, "not_ranked": [r["layer"] for r in lend], "unread": True}
+    lend = one_basis(lend, lambda r: r["model"])
+    if not comparable_intensity(lend, lambda r: r["intensity"]):
+        lend = []
+    return {"lend": lend} if len(lend) >= 2 else None
 
 
 def _chain_table(blocks: list[dict]) -> dict:
@@ -2121,35 +2151,32 @@ def _chain_table(blocks: list[dict]) -> dict:
     measure = "ebitda"
     if len(have) < 2:
         # lenders have no EBITDA margin: their layers are set side by side on return on equity (R18)
-        lend = [r for r in rows if ok(r, "roe") and not r["official"]]
-        if len(lend) < 2:
-            lend = [r for r in rows if ok(r, "roe") and not r["rest"]]
-        if not same_basis([r["basis"] for r in lend]):
-            lend = []
-        if len(lend) >= 2 and not any(model_family_of(r["model"]) for r in lend):
-            # gl50 (R50): lenders' layers with no way of earning read are described, never ranked, as the margin's (UNREAD_SAID)
-            each = [f"{r['layer']} {pts(r['roe'], True)}" + (f" ({w[2:]})" if (w := few(r["roe_n"], r["n"])) else "") for r in lend]
-            return {"rows": rows, "line": "Median return on equity by layer: " + "; ".join(each) + f". {UNREAD_SAID}", "highest": None,
-                    "lowest": None, "measure": "roe", "compared": [], "gap": None, "not_ranked": [r["layer"] for r in lend], "unread": True}
-        lend = one_basis(lend, lambda r: r["model"])
-        if not comparable_intensity(lend, lambda r: r["intensity"]):
-            lend = []
-        if len(lend) >= 2:
-            measure, have = "roe", lend
-            hi, lo = max(lend, key=lambda r: r["roe"]), min(lend, key=lambda r: r["roe"])
-            if hi["layer"] == lo["layer"] or hi["roe"] - lo["roe"] < ROUNDING:
+        # reit149 (LIVE25 A: the REITs deck ranked its layers on ROE, a figure depreciation of the buildings sets): property owners' layers are
+        # set side by side on FFO as a share of revenue first, of one FFO basis (reported or derived, never the two mixed), else on ROE
+        for key_ in ("ffo_share", "roe"):
+            got = _second_measure(rows, ok, key_)
+            if got is None:
+                continue
+            if got.get("unread"):
+                return got
+            lend = got["lend"]
+            words = MEASURE_WORDS[key_]
+            measure, have = key_, lend
+            hi, lo = max(lend, key=lambda r: r[key_]), min(lend, key=lambda r: r[key_])
+            if hi["layer"] == lo["layer"] or hi[key_] - lo[key_] < ROUNDING:
                 # d1 (the outside review of the live Release 41 Banks deck: "a gap of 0.2 points" as its headline): a gap under a point is
                 # no comparison
-                gap = gap_of(hi["roe"], lo["roe"])
+                gap = gap_of(hi[key_], lo[key_])
                 hi = lo = None
-                line = apart_line(lend, rows, "roe", "return on equity", gap, "is") if float(gap) > 0 else f"The median return on equity of the {len(lend)} layers with at least {HEADLINE_MIN} companies is the same."
+                line = apart_line(lend, rows, key_, words, gap, "is") if float(gap) > 0 else f"The median {words} of the {len(lend)} layers with at least {HEADLINE_MIN} companies is the same."
             else:
-                out = unranked_rows(rows, lend, "roe")
-                w_ = one_precision(True, hi["roe"], lo["roe"])          # gl52: one precision for both figures
-                line = finding_first((f"{rank_scope(len(lend), out)}, median return on equity is highest in {hi['layer']} ({HALVES_SAID if hi.get('halves') else ''}{pts(hi['roe'], w_)}{few(hi['roe_n'], hi['n'])}) "
-                                      f"and lowest in {lo['layer']} ({HALVES_SAID if lo.get('halves') else ''}{pts(lo['roe'], w_)}{few(lo['roe_n'], lo['n'])}), "
-                                      f"a gap of {gap_of(hi['roe'], lo['roe'])} points.").replace(".0 points", " points"))
-                beyond = beyond_words(out, "roe", hi["roe"], lo["roe"], lambda x: pts(x, True))
+                out = unranked_rows(rows, lend, key_)
+                w_ = one_precision(True, hi[key_], lo[key_])          # gl52: one precision for both figures
+                line = finding_first((f"{rank_scope(len(lend), out)}, median {words} is highest in {hi['layer']} ({HALVES_SAID if hi.get('halves') else ''}{pts(hi[key_], w_)}{few(hi[f'{key_}_n'], hi['n'])}) "
+                                      f"and lowest in {lo['layer']} ({HALVES_SAID if lo.get('halves') else ''}{pts(lo[key_], w_)}{few(lo[f'{key_}_n'], lo['n'])}), "
+                                      f"a gap of {gap_of(hi[key_], lo[key_])} points.").replace(".0 points", " points"))
+                beyond = beyond_words(out, key_, hi[key_], lo[key_], lambda x: pts(x, True))
+            break
         else:
             line = None             # nothing to set side by side: no line at all (R18: the deck said it couldn't be done)
     if line and hi and any(r["rest"] for r in rows):

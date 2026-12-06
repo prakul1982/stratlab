@@ -134,6 +134,9 @@
     var path = location.pathname;
     if ((path === "/" || path === "/index.html") && !/[?&](fbclid=|utm_source=(facebook|fb|ig|instagram|meta)\b)/i.test(location.search || ""))
       document.documentElement.setAttribute("data-home", "1");
+    // plans149 (LIVE25 B: /plans' LCP 2.9 s on a phone): the Plans page's start-up frame's heading and India line wait for their faces too
+    // (index.html), so the app's same words drawn over them later are no larger paint
+    if (/^\/(plans|pricing|upgrade)\/?$/.test(path)) document.documentElement.setAttribute("data-plans", "1");
   } catch (e) {}
 
   // LIVE14A-014 / LIVE14B-003: the landing's hero words wait, hidden, for the faces they are drawn in (index.html), then show: once, at their
@@ -142,12 +145,13 @@
   // a page without those faces (once it has loaded), shows the words at once; index.html shows them after 3 s whatever happens.
   try { (function () {
     var html = document.documentElement, fonts = document.fonts;
-    if (!html.hasAttribute("data-home")) return;
+    if (!html.hasAttribute("data-home") && !html.hasAttribute("data-plans")) return;
     function show() { html.setAttribute("data-faces", "1"); }
     if (!fonts || typeof fonts.load !== "function" || typeof Promise === "undefined") return show();
     // site78: and the eyebrow's mono face: on CI's phone the eyebrow showed on one line in the stand-in mono, then took two when IBM Plex Mono
     // came at 2.8 s, and the heading, lede, buttons and example card all moved down a line (CLS 0.018)
-    var FACES = ["400 1em Fraunces", "italic 400 1em Fraunces", '400 1em "IBM Plex Sans"', '600 1em "IBM Plex Sans"', '400 1em "IBM Plex Mono"'];
+    var FACES = html.hasAttribute("data-home") ? ["400 1em Fraunces", "italic 400 1em Fraunces", '400 1em "IBM Plex Sans"', '600 1em "IBM Plex Sans"', '400 1em "IBM Plex Mono"']
+      : ["600 1em Fraunces", '400 1em "IBM Plex Sans"'];          // plans149: the Plans heading's and India line's faces, both preloaded there
     var loaded = false;
     function look() {
       if (html.hasAttribute("data-faces")) return;

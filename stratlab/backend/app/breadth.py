@@ -438,8 +438,10 @@ def sector_map(region: str) -> dict[str, str]:
             out.setdefault(sym, GICS_NAMES.get(sector, sector))
     try:
         for r in screens.load_index(region)["rows"]:
-            if r.get("sector") and r["symbol"] not in out:
-                out[r["symbol"]] = str(r["sector"])[:60]
+            # us149: a US company's broad division here, as before (the screener's own industry groups are finer than a breadth sector)
+            sec = (r.get("division") or r.get("sector")) if region == "US" else r.get("sector")
+            if sec and r["symbol"] not in out:
+                out[r["symbol"]] = str(sec)[:60]
     except Exception:
         pass
     if region == "IN":

@@ -212,8 +212,8 @@ function FiguresScreen({ viewSwitch }: { viewSwitch: ReactNode }) {
     try { setSaved(await screensApi.remove(s.id)); if (open?.id === s.id) setOpen(null); notify(`Deleted “${s.name}”.`); } catch (e) { fail(e); } finally { setDropping(null); }
   };
 
-  // the US column is the SEC's industry division (Manufacturing, Services), not a market sector (R13S-015)
-  const sectorName = region === "US" ? "Industry (SEC division)" : "Sector";
+  // the US column is a kind of business read off the company's SEC industry (us149: Semiconductors, Software, Banks), not a market sector (R13S-015)
+  const sectorName = region === "US" ? "Industry" : "Sector";
   const cols = COLS.filter((c) => !c.india || region === "IN").map((c) => (c.id === "sector" ? { ...c, label: sectorName, short: region === "US" ? "Industry" : undefined } : c));
   const n = conditionCount(current);
   const full = !!saved && saved.count >= saved.limit;
@@ -274,7 +274,7 @@ function FiguresScreen({ viewSwitch }: { viewSwitch: ReactNode }) {
               <Group title={sectorName} help={help.sector}>
                 {meta.sectors.length === 0 ? <p className="k-small k-muted">No companies gathered yet.</p>
                   // site87 (owner: a column of four rows of chips beside one box made the form ragged): the sectors are one drop-down of tick boxes
-                  : <MultiPick label={sectorName} all="Every sector" noun="sectors" options={meta.sectors.map((s) => ({ value: s, label: s }))} on={filters.sector}
+                  : <MultiPick label={sectorName} all={region === "US" ? "Every industry" : "Every sector"} noun={region === "US" ? "industries" : "sectors"} options={meta.sectors.map((s) => ({ value: s, label: s }))} on={filters.sector}
                     onToggle={(v) => toggle("sector", v)} onClear={() => setFilters((f) => ({ ...f, sector: [] }))} />}
               </Group>
               <Group title="Company size (market value)" help={help.cap}>

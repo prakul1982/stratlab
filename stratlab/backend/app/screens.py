@@ -20,7 +20,7 @@ import threading
 import time
 from datetime import date, datetime, timedelta, timezone
 
-from . import db, deals, leader, memguard, sector_members, stock_pages, surveillance
+from . import db, deals, leader, memguard, sector_members, stock_pages, surveillance, us_industry
 from .newsletter import job as news_job
 
 INDEX_KEY = "screens:index:"          # screens:index:IN = {"at", "rows": [...]}
@@ -64,8 +64,10 @@ CAP_BANDS = {
 }
 STAGES = {1: "Stage 1 (basing)", 2: "Stage 2 (advancing)", 3: "Stage 3 (topping)", 4: "Stage 4 (declining)"}
 # the US column is the SEC's industry division, which reads like a sector but is not one (R13S-015)
-SECTOR_HELP_US = ("The division of the SEC's Standard Industrial Classification the company files under, such as Manufacturing "
-                  "or Services. It is a broad grouping of industries, not a market sector.")
+# us149 (LIVE25 A): now the industry group read off that classification's own description (us_industry), about ninety kinds of business
+SECTOR_HELP_US = ("The kind of business, read from the industry the company files under with the SEC (its Standard Industrial "
+                  "Classification), such as Semiconductors, Software, Banks or REITs. A company whose classification names none of "
+                  "these is under its broad SEC division, such as Manufacturing or Services. It is not a market sector.")
 HELP = {
     "market": "India (NSE and BSE) or the US.",
     "sector": "The company's sector, from its industry classification.",
@@ -128,8 +130,18 @@ def _red_count(f: dict) -> int | None:
     return sum(1 for x in f.get("filings") or [] if str(x.get("at") or "") >= cut and classify(str(x.get("title") or ""), "")[1] == "red")
 
 
+def _division(region: str, f: dict) -> str | None:
+    """us149: a US company's SIC division (Manufacturing, Services), kept beside its industry group so a screen saved on a division
+    still finds its companies."""
+    ind = [str(x) for x in f.get("industry") or [] if x]
+    return ind[0][:80] if region == "US" and ind else None
+
+
 def _sector(region: str, symbol: str, f: dict) -> str | None:
     ind = [str(x) for x in f.get("industry") or [] if x]
+    if ind and region == "US":
+        # us149 (LIVE25 A): a US company's industry group from its SEC industry description (us_industry), its division when none fits
+        return (us_industry.group(ind[-1] if len(ind) > 1 else None, ind[0]) or ind[0])[:80]
     if ind:
         return ind[0][:80]
     for name, members in sector_members.BY_MARKET.get(region, {}).items():
@@ -182,6 +194,7 @@ def row(region: str, symbol: str, f: dict) -> dict | None:
     margin = lambda v: None if old or wild else _num(v)    # noqa: E731
     gain = bool(f.get("gain_why"))                         # acc131 (LIVE23A-004): a net margin on a gain isn't screened on
     out = {"symbol": symbol, "name": str(f.get("name") or symbol)[:120], "sector": _sector(region, symbol, f),
+           **({"division": _division(region, f)} if region == "US" and _division(region, f) else {}),
            "industry": str((f.get("industry") or [None])[-1] or "")[:80] or None,
            # a market value (and P/E) that fails its checks is left out, so it never tops a list by size (R6V-001)
            "market_cap": None if stale_adr else stock_pages.shown_cap(f), "cap_checked": True, "price": price,
@@ -615,8 +628,8 @@ def matches(region: str, r: dict, f: dict, cover=_LIVE) -> bool:
     """The company meets every condition. A number the company doesn't report never meets a condition on it. `cover`: the
     first day of the stored promoter and insider purchases (insider_cover); with a window longer than that, nobody meets
     "no promoter or insider bought" (RC3M-009), as a purchase before the first stored day can't be ruled out."""
-    if f["sector"] and r.get("sector") not in f["sector"]:
-        return False
+    if f["sector"] and r.get("sector") not in f["sector"] and not (r.get("division") and r["division"] in f["sector"]):
+        return False         # us149: a US screen saved on an SIC division (before the industry groups) still finds its companies
     if f["cap"] and not _in_band(region, r, f["cap"]):
         return False
     if f["stage"] and r.get("stage") not in f["stage"]:
@@ -710,7 +723,7 @@ def describe(region: str, f: dict) -> list[str]:
     """The conditions in words: "Sector: Energy", "P/E between 5 and 20"."""
     out = []
     if f["sector"]:
-        out.append(("Industry (SEC division): " if region == "US" else "Sector: ") + ", ".join(f["sector"]))
+        out.append(("Industry: " if region == "US" else "Sector: ") + ", ".join(f["sector"]))
     if f["cap"]:
         out.append("Size: " + ", ".join(CAP_BANDS[region][c][0].split(" (")[0] for c in f["cap"]))
     for k, b in f["ranges"].items():

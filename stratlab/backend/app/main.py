@@ -7550,6 +7550,16 @@ def verify(req: VerifyReq, profile=Depends(current_profile)):
     return {"activated": True}
 
 
+# ---------- broker148: "Place on Zerodha", a basket the person places in Kite ----------
+@app.get("/broker/zerodha")
+def broker_zerodha(profile=Depends(current_profile)):
+    """What the page needs to open a Kite basket: the Publisher app's public key (none: the button is hidden). The basket is posted from the
+    person's own browser to Zerodha, who shows each order for them to review and place; nothing is sent to a broker from here."""
+    key = (settings.KITE_PUBLISHER_KEY or "").strip()
+    return {"api_key": key or None, "basket_url": "https://kite.zerodha.com/connect/basket", "max_orders": 10,
+            "exchanges": ["NSE", "BSE", "NFO", "BFO"]}
+
+
 # ---------- pass146: the tax pass, one payment (tax_pass) ----------
 class TaxPassVerifyReq(BaseModel):
     razorpay_order_id: str = Field(..., max_length=64)
