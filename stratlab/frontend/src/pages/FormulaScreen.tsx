@@ -21,7 +21,7 @@ const ScreenBacktest = lazy(() => import("./ScreenBacktest"));
  * opened, so neither the landing page nor the Screener's first load carries it. Facts only: the companies meet the person's own rules. */
 
 interface FieldInfo { id: string; label: string; unit: string; help: string; kind: "fundamental" | "price"; periods?: number[] }
-interface Scan { id: string; group: string; name: string; formula: string; region?: Region }
+interface Scan { id: string; group: string; name: string; formula: string; region?: Region; untested?: string[] }
 interface Saved { id: string; name: string; region: Region; formula: string; notify: boolean; matched_count: number; created_at: string }
 interface SavedPage { items: Saved[]; limit: number | null; count: number; alerts: boolean; alerts_plan: string }
 interface Meta extends SavedPage { fields: FieldInfo[]; scans: Scan[]; prices: Record<Region, { as_of: string | null; stocks: number }>; limits: { text: number } }
@@ -152,7 +152,7 @@ export function FormulaScreen({ region, toolbar }: { region: Region; toolbar: Re
             <button className="btn" type="submit" disabled={busy}>Run</button>
             {scans.length > 0 && (
               <Select label="Ready-made scans" small value="" onChange={(v) => { const s = scans.find((x) => x.id === v); if (s) { setFormula(s.formula); setOpen(null); run(s.formula); } }}
-                options={[{ value: "", label: `Pick one of ${scans.length}` }, ...scans.map((s) => ({ value: s.id, label: `${s.group}: ${s.name}` }))]} />
+                options={[{ value: "", label: `Pick one of ${scans.length}` }, ...scans.map((s) => ({ value: s.id, label: `${s.group}: ${s.name}${s.untested?.length ? ` (not backtestable yet: needs past ${s.untested.join(", ")})` : ""}` }))]} />
             )}
           </div>
         </form>

@@ -121,7 +121,7 @@ def test_reit_leads_with_ffo_pffo_yield():
     v = _reit()
     assert deck.lead_kind(v) == "reit"
     labels = [t[0] for t in deck.lead_tiles(v, "reit")]
-    assert "Median FFO / revenue" in labels and "Median P/FFO" in labels and "Median Dividend yield" in labels
+    assert "Median FFO / revenue" in labels and "Median P/FFO" in labels and "Median dividend yield" in labels          # (changed on purpose, deck143: a measure in lower case inside a phrase)
     tiles = deck.findings_tiles({**v, "sections": {}}, {}, str, str)
     assert tiles and tiles[0][0] == "Median FFO / revenue"
     assert any("P/FFO 16.5x" in ln for ln in deck.lead_lines(v, "reit"))

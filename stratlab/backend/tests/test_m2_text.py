@@ -356,7 +356,7 @@ def test_a_theme_with_no_comparable_peers_names_the_price_date_of_its_own_pe():
     bare = {"pe": {"median": 20.0, "n": 5, "min": 10.0, "max": 30.0}}
     assert "prices at" not in deck.descriptive_line(bare)                                          # no day held: none said
     assert deck.descriptive_line({**bare, "price_at": "2026-11-09"}).endswith(
-        "5 companies, 10.0x to 30.0x), prices at the 09 Nov 2026 close; comparable peers for 0 of 5, so no relative figure")
+        "5 companies, 10.0x to 30.0x), prices at the 09 Nov 2026 close; comparable peers for 0 of the 5 with a P/E, so no relative figure")          # (changed on purpose, deck143: what the count is of)
 
 
 def test_the_versions_are_bumped_so_kept_dives_and_decks_are_made_again():

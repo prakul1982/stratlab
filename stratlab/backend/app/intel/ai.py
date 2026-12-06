@@ -446,6 +446,37 @@ def known_dates_text(c: dict | None, facts: dict | None = None) -> str:
     return " ".join(parts)
 
 
+TREND_WORDS = re.compile(r"\b(stage \d|\d+-day (moving )?average|(share )?price (has )?(risen|rose|fallen|fell|gained|lost|climbed|dropped|is up|is down)"
+                         r"|(risen|rose|fallen|fell|gained|lost)\s+[−+-]?\d[\d.,]*%\s+(over|in) (one|a|the past|the last) year|1-year price|52-week"
+                         r"|(above|below) (its|the) \d+-day)", re.I)
+
+
+def without_price_trend(read: dict) -> dict:
+    """deck143 (LIVE24 A, WBHC: "the share price has risen 214.3% over one year" of a quote that traded on 1 day in 250): each clause about
+    the price's trend (its change over the year, its averages, its Stage) left out of a read of a share that hardly trades, the rest of the
+    sentence kept ("Net income was $75.7 m in FY25, and the share price has risen 214.3%" keeps its first half)."""
+    out = dict(read)
+
+    def keep(text):
+        sents = []
+        for x in grounding._SENT.split(" ".join(str(text).split())):
+            if not x or not TREND_WORDS.search(x):
+                sents.append(x)
+                continue
+            parts = [p for p in re.split(r",\s+and\s+|;\s+", x.rstrip(".")) if p and not TREND_WORDS.search(p)]
+            if parts:
+                kept = ", and ".join(parts) + "."
+                sents.append(kept[0].upper() + kept[1:])
+        return " ".join(x for x in sents if x)
+    for k in ("summary", "valuation_note", "position"):
+        if isinstance(out.get(k), str):
+            out[k] = keep(out[k])
+    for k in ("bull", "bear", "watch"):
+        if isinstance(out.get(k), list):
+            out[k] = [x for x in (keep(i) for i in out[k]) if x]
+    return out
+
+
 def without_unfiled_events(read: dict, known: str) -> dict:
     """A read with each sentence about a dated event (merger, demerger, acquisition, listing) dropped when its date is in none of `known`:
     the event's date is a filed fact or not told (ai117, 020)."""
@@ -528,10 +559,20 @@ def with_live_price(read: dict, c: dict | None, bars: list[dict] | None = None) 
     row = price_trend(bars or [], page_1y) if bars else None
     if row and isinstance(out.get("facts"), list):
         out["facts"] = [row if isinstance(r, dict) and r.get("id") == "price" else r for r in out["facts"]]
+    elif bars and thin_bars(bars) and isinstance(out.get("facts"), list):
+        out["facts"] = [r for r in out["facts"] if not (isinstance(r, dict) and r.get("id") == "price")]     # deck143: a stored trend of no trades
     return out
 
 
-def regrounded(read: dict, c: dict | None, today=None) -> dict:
+def thin_bars(bars: list[dict] | None) -> bool:
+    """deck143: a year of prices on which the share hardly traded (stock_pages.is_thin): no price trend is read from it."""
+    if not bars:
+        return False
+    from ..stock_pages import is_thin
+    return is_thin(bars)
+
+
+def regrounded(read: dict, c: dict | None, today=None, bars: list[dict] | None = None) -> dict:
     """A stored company read held to the page's figures as they are now (LIVE8B-009: a read written on 11 Nov said "P/E is 38.17" and
     "beat the estimate in three of the last four quarters, $2.05 against $2.03" on 14 Nov, beside the page's P/E 39.7 and its "4 of 4
     quarters beat" at $2.10): the same check a fresh read gets, against the page's facts of now and the read's own number rows, so a
@@ -541,7 +582,13 @@ def regrounded(read: dict, c: dict | None, today=None) -> dict:
         return read
     try:
         facts = company_facts(c)
-        rows = [r for r in read.get("facts") or [] if isinstance(r, dict) and isinstance(r.get("items"), list)]
+        # deck143 (LIVE24 A: WBHC's read kept "the share price has risen 214.3% over one year", grounded on its own stored price row, of a
+        # quote that traded on 1 day in 250): the read's price row grounds nothing when the year's prices are thin
+        thin = thin_bars(bars)
+        if thin:
+            read = without_price_trend(read)
+        rows = [r for r in read.get("facts") or [] if isinstance(r, dict) and isinstance(r.get("items"), list)
+                and not (thin and r.get("id") == "price")]
         if rows:
             facts["key_facts"] = {r.get("label"): {i.get("label"): i.get("text") for i in r["items"] if isinstance(i, dict)} for r in rows}
         got = grounding.ground_company({k: read.get(k) for k in READ_TEXT}, facts, c.get("region") or "IN", today or exchange_date(c.get("region")))

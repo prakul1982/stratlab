@@ -95,6 +95,19 @@ def unsupported(fields: list[str]) -> list[str]:
     return [f for f in fields if f not in FUND_PIT and f not in PRICE_FIELDS and f[:3] not in FS.FUNCS]
 
 
+def with_testable(scans: list[dict]) -> list[dict]:
+    """deck143 (LIVE24 A: a value screen could be picked and then refused): each ready-made scan with "untested", the names of its fields
+    whose past values aren't kept ([] when it can be backtested), so the list says it before anyone tries."""
+    out = []
+    for s in scans:
+        try:
+            bad = unsupported(FS.fields_of(FS.parse(s["formula"])))
+        except Exception:
+            bad = []
+        out.append({**s, "untested": [FS.label_of(f) for f in bad]})
+    return out
+
+
 def rank_fields(fields: list[str]) -> list[dict]:
     """The fields the basket can be cut to its top N by: the formula's own testable fields, and the 20-day traded value."""
     out = [{"id": "traded_value", "label": RANK_EXTRA["traded_value"]}]
