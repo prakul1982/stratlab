@@ -633,6 +633,15 @@ def with_sector_panel(c: dict) -> dict:
         items = [{**_item("P/FFO", pffo, "x"), "period": ffo.get("period"), "note": f"Market value over {basis}, {ffo.get('period')}: FFO ${ffo['v']:,.0f} million"}] if pffo else []
         if fig("ffo_share"):
             items.append({**_item("FFO / revenue", fig("ffo_share")["v"], "%"), "period": fig("ffo_share").get("period"), "note": fig("ffo_share").get("period")})
+        # rev144 (LIVE25 A, Realty Income: its AI read's risk was "the payout ratio is 222.9% of EPS", a REIT's dividends over earnings after
+        # depreciation): a property owner pays from its FFO, so the page gives its dividends over FFO (the yield times P/FFO) and says why
+        y = num(next((i.get("value") for g in groups for i in g["items"] if i["label"] == "Div yield"), None))
+        if pffo and y is not None and y > 0:
+            items.append({**_item("Dividends / FFO", round(y * pffo, 1), "%"), "period": ffo.get("period"),
+                          "note": f"The last 12 months' dividends over {basis}, {ffo.get('period')}: a REIT pays from FFO, not from earnings after depreciation"})
+            for g in groups:
+                g["items"] = [dict(i, note=(str(i.get("note") or "") + "; a REIT pays from FFO, so see Dividends / FFO").lstrip("; "))
+                              if i["label"] == "Payout ratio" else i for i in g["items"]]
         if items:
             groups.append({"title": "Property owner", "items": items})
     return {**c, "metrics": groups}

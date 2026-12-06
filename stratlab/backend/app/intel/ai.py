@@ -204,7 +204,7 @@ def company_facts(c: dict) -> dict:
         v = grounding.page_value(i["value"], i.get("unit") or "x", i.get("dp")) if i.get("value") is not None else i.get("text")
         note = str(i.get("note") or "")
         return f"{v} ({note})" if note and note != i.get("period") and ("special" in note or "n/m" in str(v) or "Not meaningful" in note
-                                                                       or "like-for-like" in note or "against a quarter" in note) else v
+                                                                       or "like-for-like" in note or "against a quarter" in note or "pays from FFO" in note) else v
     metrics = {f"{g['title']}: {i['label']}" + (f" ({i['period']})" if i.get("period") else ""): shown(i)
                for g in c.get("metrics") or [] for i in g["items"]}
     facts = {"name": c["name"], "symbol": c["symbol"], "market": "India (NSE)" if c["region"] == "IN" else "United States",
@@ -451,19 +451,33 @@ TREND_WORDS = re.compile(r"\b(stage \d|\d+-day (moving )?average|(share )?price 
                          r"|(above|below) (its|the) \d+-day)", re.I)
 
 
-def without_price_trend(read: dict) -> dict:
+EPS_PAYOUT = re.compile(r"\bpayout( ratio)?\b", re.I)
+
+
+def pays_from_ffo(c: dict | None) -> bool:
+    """rev144: a property owner whose page gives Dividends / FFO (company.with_sector_panel): its payout of earnings is not its cover."""
+    return any(i.get("label") == "Dividends / FFO" for g in (c or {}).get("metrics") or [] for i in g.get("items") or [])
+
+
+def without_clauses(read: dict, words) -> dict:
+    """A read with each clause that `words` matches left out, the rest of its sentence kept (see without_price_trend)."""
+    return without_price_trend(read, words)
+
+
+def without_price_trend(read: dict, words=None) -> dict:
     """deck143 (LIVE24 A, WBHC: "the share price has risen 214.3% over one year" of a quote that traded on 1 day in 250): each clause about
     the price's trend (its change over the year, its averages, its Stage) left out of a read of a share that hardly trades, the rest of the
     sentence kept ("Net income was $75.7 m in FY25, and the share price has risen 214.3%" keeps its first half)."""
     out = dict(read)
+    pat = words or TREND_WORDS
 
     def keep(text):
         sents = []
         for x in grounding._SENT.split(" ".join(str(text).split())):
-            if not x or not TREND_WORDS.search(x):
+            if not x or not pat.search(x):
                 sents.append(x)
                 continue
-            parts = [p for p in re.split(r",\s+and\s+|;\s+", x.rstrip(".")) if p and not TREND_WORDS.search(p)]
+            parts = [p for p in re.split(r",\s+and\s+|;\s+", x.rstrip(".")) if p and not pat.search(p)]
             if parts:
                 kept = ", and ".join(parts) + "."
                 sents.append(kept[0].upper() + kept[1:])
@@ -587,6 +601,8 @@ def regrounded(read: dict, c: dict | None, today=None, bars: list[dict] | None =
         thin = thin_bars(bars)
         if thin:
             read = without_price_trend(read)
+        if pays_from_ffo(c):
+            read = without_clauses(read, EPS_PAYOUT)
         rows = [r for r in read.get("facts") or [] if isinstance(r, dict) and isinstance(r.get("items"), list)
                 and not (thin and r.get("id") == "price")]
         if rows:
