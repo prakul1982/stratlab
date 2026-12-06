@@ -5,7 +5,7 @@ from app.intel import company, theme_base, theme_check, theme_data as td, theme_
 
 def test_rules_81_carries_80_so_the_must_lists_reach_stored_maps():
     assert theme_base.RULES == 81 and theme_routes.PLACE_CARRY[81] == 80 and theme_routes.EARLIER_MAX >= 36
-    assert td.DIVE_TEXT == 64 and deck.THEME_DECK_VERSION == 103
+    assert td.DIVE_TEXT == 64 and deck.THEME_DECK_VERSION == 104
 
 
 def test_finance_business_is_not_a_cement_member_but_is_a_lenders():

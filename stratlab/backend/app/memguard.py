@@ -422,3 +422,39 @@ def janitor(every: float = 300.0, sleep=time.sleep):
             compute.release_idle()           # the backtest workers (~130 MB each, outside this process) shut once idle (ops104)
         except Exception as e:
             print("memguard: janitor failed:", str(e)[:120])
+
+
+# ---------- stall watch (deck139, the owner 6 Dec: "the app looks very slow") ----------
+# The live logs of 6 Dec 08:19 UTC: /tax and /money/calendar took 20 s and their log lines came out together with "page-prices waited 16s
+# for screens-index", one CPU core full: the whole process stood still while one piece of work held the interpreter. A thread that can't
+# run can't say what held it, so faulthandler's own watchdog (a C thread that needs no interpreter lock) prints every thread's stack when
+# this thread hasn't woken within STALL_S; at most STALL_DUMPS such prints an hour, so the logs stay small.
+STALL_S = 4.0
+STALL_DUMPS = 4
+
+
+_stall_started = threading.Event()
+
+
+def stall_watch(clock=time.monotonic, sleep=time.sleep, runs: int | None = None):
+    import faulthandler
+    if runs is None:                       # one watch per process: faulthandler keeps one timer, a second loop would cancel the first's
+        if _stall_started.is_set():
+            return
+        _stall_started.set()
+    window, dumps, n = clock(), 0, 0
+    while runs is None or n < runs:
+        n += 1
+        if clock() - window > 3600:
+            window, dumps = clock(), 0
+        armed = dumps < STALL_DUMPS
+        if armed:
+            faulthandler.dump_traceback_later(STALL_S, repeat=False, file=sys.stderr, exit=False)
+        began = clock()
+        sleep(1.0)
+        if armed:
+            faulthandler.cancel_dump_traceback_later()
+        late = clock() - began - 1.0
+        if late > STALL_S and armed:
+            dumps += 1
+            print(f"memguard: the process stood still {late:.1f}s (heavy job: {TURNS.name or 'none'}); the stacks above show what held it")

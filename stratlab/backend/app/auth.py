@@ -11,6 +11,12 @@ _cache: dict[str, tuple[float, str, str, bool, str | None]] = {}     # token -> 
 _rejected: dict[str, float] = {}          # tokens the sign-in service just refused, until when
 _lock = threading.Lock()
 TOKEN_TTL = 15                            # seconds a checked token is trusted: "Sign out everywhere" takes effect this soon
+# deck139 (the owner, 6 Dec: "the app looks very slow"; the live logs: /me 4.8 s, every call of the page waiting on one sign-in check): once
+# the sign-in service has accepted a token, a request after its TOKEN_TTL is served at once with what that check said, and the check is asked
+# again behind it (one at a time per token, RECHECK_MAX in all); the token's own expiry still ends it. A token the service then refuses is
+# refused from the next request on, so "Sign out everywhere" still takes effect within seconds.
+RECHECK_MAX = 64
+_rechecking: set[str] = set()
 
 
 def _unreachable(e: Exception) -> bool:
@@ -64,6 +70,40 @@ def _verify(token: str, now: float) -> tuple[str, str | None, bool, str | None]:
     return uid, email, verified, method
 
 
+def _expires(token: str) -> float:
+    """The token's own expiry (its "exp" claim), 0 when it can't be read. Read only for a token the sign-in service has accepted."""
+    import base64
+    import json
+    try:
+        part = token.split(".")[1]
+        claims = json.loads(base64.urlsafe_b64decode(part + "=" * (-len(part) % 4)))
+        return float(claims.get("exp") or 0)
+    except Exception:
+        return 0.0
+
+
+def _recheck(token: str) -> None:
+    """Ask the sign-in service about an accepted token again, behind the request (see RECHECK_MAX)."""
+    with _lock:
+        if token in _rechecking or len(_rechecking) >= RECHECK_MAX:
+            return
+        _rechecking.add(token)
+
+    def run():
+        try:
+            _verify(token, time.time())
+        except HTTPException as e:
+            if e.status_code == 401:
+                with _lock:
+                    _cache.pop(token, None)
+        except Exception as e:
+            print("auth: token re-check failed:", type(e).__name__, str(e)[:120])
+        finally:
+            with _lock:
+                _rechecking.discard(token)
+    threading.Thread(target=run, daemon=True, name="auth-recheck").start()
+
+
 def forget_user(uid: str) -> None:
     """A closed account's sign-in tokens are refused from now on, not after the TOKEN_TTL a checked token is trusted (so a
     request already carrying one can't make the account's profile again)."""
@@ -86,6 +126,9 @@ def current_profile(authorization: str | None = Header(None), x_view_as: str | N
         raise HTTPException(401, {"code": "login_required", "message": "Your session expired. Sign in again."})
     if hit and hit[0] > now:
         uid, email, verified, method = hit[1], hit[2], hit[3], hit[4]
+    elif hit and now < _expires(token):
+        uid, email, verified, method = hit[1], hit[2], hit[3], hit[4]
+        _recheck(token)                             # served at once; the service is asked again behind this request
     else:
         # a page opens with a dozen calls at once, each carrying the same token: one of them asks the sign-in service and
         # the others wait for its answer, rather than every one asking (R9R-010: 17 calls, each with its own check)

@@ -1,5 +1,7 @@
 """deck139 (LIVE23A-001, still live 6 Dec): the public theme page shows each company at the newest close its page has, compared with the
 company's own close in the stored dive, not the dive's newest one (one early-priced company set it for all)."""
+import pytest
+
 from app import public_themes, screens
 
 
@@ -27,3 +29,69 @@ def test_index_newer_without_own_days_keeps_the_old_rule(monkeypatch):
     assert public_themes._index_newer("US", "2026-12-03") == {"A": (5.0, "2026-12-04")}
     assert public_themes._index_newer("US", "2026-12-04", {"A": "2026-12-03"}) == {"A": (5.0, "2026-12-04")}
     assert public_themes._index_newer("US", None) == {}
+
+
+def test_stall_watch_says_when_the_process_stood_still(monkeypatch, capsys):
+    import faulthandler
+    from app import memguard
+    armed = []
+    monkeypatch.setattr(faulthandler, "dump_traceback_later", lambda *a, **k: armed.append(a[0]))
+    monkeypatch.setattr(faulthandler, "cancel_dump_traceback_later", lambda: None)
+    t = {"now": 0.0}
+    waits = iter([1.0, 9.0, 1.0] + [9.0] * 10)
+    memguard.stall_watch(clock=lambda: t["now"], sleep=lambda s: t.__setitem__("now", t["now"] + next(waits)), runs=13)
+    out = capsys.readouterr().out
+    assert out.count("stood still") == memguard.STALL_DUMPS                 # at most four an hour
+    assert "stood still 8.0s" in out and armed[0] == memguard.STALL_S
+
+
+def test_an_accepted_token_is_served_at_once_and_checked_again_behind(monkeypatch):
+    """Before: every request after a token's 15 s waited on the sign-in service (the live /me 4.8 s)."""
+    import base64
+    import json as _json
+    import threading
+    import time as _time
+    from fastapi import HTTPException
+    from app import auth
+    exp = int(_time.time()) + 3600
+    tok = "h." + base64.urlsafe_b64encode(_json.dumps({"exp": exp}).encode()).decode().rstrip("=") + ".s"
+    assert auth._expires(tok) == exp and auth._expires("junk") == 0.0
+    auth._cache.clear()
+    auth._rejected.clear()
+    auth._cache[tok] = (_time.time() - 1, "u1", "a@b.c", True, "google")      # checked earlier, its 15 s over
+    calls, done = [], threading.Event()
+
+    def refuse(token, now):
+        calls.append(token)
+        auth._rejected[token] = now + 60
+        done.set()
+        raise HTTPException(401, {"code": "login_required"})
+    monkeypatch.setattr(auth, "_verify", refuse)
+    monkeypatch.setattr(auth.db, "cached_profile", lambda uid, email: {"id": uid, "email": email, "plan": "free"})
+    monkeypatch.setattr(auth, "effective_plan", lambda p: "free")
+    monkeypatch.setattr(auth, "access_plan", lambda p: "free")
+    from app import admin, pro_trial
+    monkeypatch.setattr(admin, "is_admin", lambda p: False)
+    monkeypatch.setattr(pro_trial, "safe_start", lambda p: None)
+    got = auth.current_profile(f"Bearer {tok}")
+    assert got["id"] == "u1"                                          # served from the earlier check, no wait
+    assert done.wait(5) and calls == [tok]                           # asked again behind the request
+    with pytest.raises(HTTPException) as e:                          # refused by the service: refused from the next request on
+        auth.current_profile(f"Bearer {tok}")
+    assert e.value.status_code == 401
+    auth._cache.clear()
+    auth._rejected.clear()
+
+
+def test_an_expired_token_still_waits_for_the_service(monkeypatch):
+    import time as _time
+    from fastapi import HTTPException
+    from app import auth
+    auth._cache.clear()
+    auth._rejected.clear()
+    auth._cache["old.e30.s"] = (_time.time() - 1, "u1", "a@b.c", True, "google")      # no exp claim: not served from the cache
+    monkeypatch.setattr(auth, "_verify", lambda token, now: (_ for _ in ()).throw(HTTPException(401, {"code": "login_required"})))
+    with pytest.raises(HTTPException):
+        auth.current_profile("Bearer old.e30.s")
+    auth._cache.clear()
+    auth._rejected.clear()
