@@ -547,7 +547,11 @@ def _paid_in_full(event: dict, payment_id: str) -> bool:
 
 
 def _end_plan(event: dict, payment_id: str):
-    """A full refund or a lost chargeback ends the plan, if the payment was for the current subscription."""
+    """A full refund or a lost chargeback ends the plan, if the payment was for the current subscription (pass146: or the tax pass, if it
+    paid for one)."""
+    from . import tax_pass
+    if tax_pass.reversed_payment(payment_id):
+        return
     sub_id, profile = _payment_owner(event, payment_id)
     if not sub_id or not profile or profile.get("razorpay_subscription_id") != sub_id or profile.get("plan_status") == "refunded":
         return
@@ -578,6 +582,10 @@ _confirmed = _confirmed_check          # what _act calls (tests, which have no R
 
 def _act(event: dict):
     name = event.get("event", "")
+    if name in ("order.paid", "payment.captured"):     # pass146: a tax pass paid by a one-time order (subscriptions' payments are no orders of ours)
+        from . import tax_pass
+        tax_pass.from_webhook(name, event, client())
+        return
     if name in REVERSALS:                      # these carry no subscription: invite rewards, and a full refund or lost dispute
         pid = _reversed_payment(event)
         full = bool(pid) and name == "refund.processed" and _paid_in_full(event, pid)

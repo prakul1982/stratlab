@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { TaxPassCard } from "../../components/TaxPass";
 import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../../lib/api";
 import { useApp } from "../../lib/app";
@@ -98,6 +99,7 @@ function TaxToolsPageInner() {
         lede={<>Built on your <Link className="link" to="/tax-report">tax report</Link> and <Link className="link" to="/holdings">holdings</Link>: the dividends you received, the advance tax due by each date, and how much of this year's long-term exemption is used.</>}
         info="The dividends you received and the TDS on them, the advance tax due by each date, and how much of this year's long-term gains exemption is used. Only you can see these figures." infoLabel="What these tools cover" />
       <Notice label="Estimate only"><b>Estimate only.</b> {DISCLAIMER}</Notice>
+      <TaxPassCard source="tax_tools" />
       <Seg label="Tax tools" options={TABS.map(([value, label, short]) => ({ value, label, short }))} value={tab} onChange={(t) => go(t as Tab)} />
       {tab === "dividends" && <DividendsTab />}
       {tab === "advance" && <AdvanceTab />}

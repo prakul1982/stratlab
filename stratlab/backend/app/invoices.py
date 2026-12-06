@@ -169,10 +169,19 @@ def _body(payment: dict, user: dict, plan: str, period: str) -> dict:
     tax = round(sum(x["amount"] for x in lines), 2)
     return {"fy": fy(at), "date": at.astimezone(IST).date().isoformat(), "payment_id": pid,
             "user_id": user["id"], "seller": s, "buyer": buyer, "supply": supply, "note": note, "currency": currency,
-            "item": {"description": f"StratLab {plan.title()} plan, {'yearly' if period == 'year' else 'monthly'} subscription",
+            "item": {"description": (f"StratLab tax pass, tax tools until {_day_words(period)}, one-time" if plan == "tax_pass" else
+                                     f"StratLab {plan.title()} plan, {'yearly' if period == 'year' else 'monthly'} subscription"),
                      "sac": SAC, "taxable": round(total - tax, 2)},
             "taxes": lines, "total": total,
             "place_of_supply": "Outside India" if country != "IN" else STATES.get(buyer["state"] or s.get("state"), "India")}
+
+
+def _day_words(iso: str) -> str:
+    """pass146: "31 Jul 2027" for a tax pass's end (its `period` is the day it runs to)."""
+    try:
+        return datetime.fromisoformat(str(iso)).strftime("%-d %b %Y")
+    except ValueError:
+        return str(iso)
 
 
 def _store(inv: dict) -> None:

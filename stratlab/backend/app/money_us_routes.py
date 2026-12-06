@@ -9,6 +9,7 @@ import uuid
 from datetime import date, datetime, timedelta
 
 from fastapi import APIRouter, Depends, Query, Request
+from . import tax_pass  # noqa: E402  (pass146: the tax pass unlocks the tax features)
 from . import family
 from fastapi.responses import Response
 from pydantic import BaseModel, Field, field_validator
@@ -128,7 +129,7 @@ def for_tax(profile, fetch: bool = True) -> dict:
     summary for the report's US section. Empty when the user has no US trades; rows only on plans with us_tax."""
     data = us.load(profile["id"])
     if not data["trades"]:
-        return {"rows": [], "names": {}, "years": {}, "allowed": allows(profile["_plan"], "us_tax"), "count": 0}
+        return {"rows": [], "names": {}, "years": {}, "allowed": tax_pass.allows(profile, "us_tax"), "count": 0}
     t = today()
     h = stock_history(data["trades"], t) if fetch else {"splits": {}, "dividends": {}, "closes": {}, "missing": []}
     hist = fx.ensure("USD", fetch)
@@ -151,7 +152,7 @@ def for_tax(profile, fetch: bool = True) -> dict:
     for x in m["short_sales"]:
         y = year(fy_of(x["d"]))
         y["short"][x["sym"]] = round(y["short"].get(x["sym"], 0.0) + x["qty"], 6)
-    allowed = allows(profile["_plan"], "us_tax")
+    allowed = tax_pass.allows(profile, "us_tax")
     return {"rows": us.tax_rows(rows) if allowed else [], "names": us.names(data["trades"], _known(profile["id"])),
             "years": {fy: {**y, "st": round(y["st"], 2), "lt": round(y["lt"], 2), "missing": sorted(y["missing"]),
                            "warning": us_warning(y["missing"], y["short"])} for fy, y in years.items()},
@@ -227,7 +228,7 @@ def view(profile, fy: int | None = None, cy: int | None = None) -> dict:
     on Pro), dividends and the credit (Pro), every open lot's term, and Schedule FA for a calendar year (Pro)."""
     uid = profile["id"]
     t = today()
-    full = allows(profile["_plan"], "us_tax")
+    full = tax_pass.allows(profile, "us_tax")
     data = us.load(uid)
     trades = data["trades"]
     cy = cy or t.year - 1

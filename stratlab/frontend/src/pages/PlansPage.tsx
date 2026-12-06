@@ -16,6 +16,7 @@ import { PlanCompare } from "../components/PlanCompare";
 import { SampleDeckLink, SampleDeckPageLink } from "../components/SampleDeck";
 import { PlanInterestButton } from "../components/PlanInterest";
 import { StudentApply } from "../components/StudentApply";
+import { TaxPassCard } from "../components/TaxPass";
 import { FOUNDING_YEARLY, foundingOf } from "../lib/founding";
 import { SeparateTools } from "../components/SeparateTools";
 import { track } from "../lib/analytics";
@@ -249,6 +250,8 @@ export function PlansPage() {
       <p className="k-small k-muted" data-testid="sample-deck-line">Free makes one theme deck a month as a PDF, marked "Made with StratLab"; Basic and Pro make more, of a company or a theme, as PDF or PowerPoint{deckGrace ? ` (your Free account keeps ${deckGrace})` : ""}. <SampleDeckLink label="Download a sample deck" /><SampleDeckPageLink /></p>
       <p className="k-small k-muted" data-testid="pro-who"><strong>Who Pro is for:</strong> {PRO_WHO}</p>
       {billing && <StudentApply />}
+      {/* pass146: the tax tools for one payment, for someone who doesn't want a plan */}
+      {billing && <TaxPassCard source="plans" />}
       {me && paid !== "free" && me.billing.renews_or_ends && (
         <p className="k-small k-muted">{me.billing.cancel_at_period_end ? "Ends" : "Renews"} on {dateOnly(me.billing.renews_or_ends)}.</p>
       )}
