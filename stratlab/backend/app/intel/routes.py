@@ -848,11 +848,11 @@ def company_ai(region: str, symbol: str, refresh: bool = False, background: bool
         except Exception:
             pass
         now = page_now(r, s)
-        read = A.regrounded(read, now)          # held to the page's figures of now (LIVE8B-009)
         try:
             bars = hub.chart(r, s, "1y").get("candles") if now else None
         except Exception:
             bars = None
+        read = A.regrounded(read, now, bars=bars)          # held to the page's figures of now (LIVE8B-009); deck143: and its trades
         read = A.with_live_price(read, now, bars)       # the year's change and the 52-week range of now, never frozen in text (ai117, 020)
     except HTTPException as e:
         # the read is a nice-to-have on a page that has loaded: no AI answer today is an answer ("unavailable", and why),

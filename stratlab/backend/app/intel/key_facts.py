@@ -143,12 +143,22 @@ def closes_of(bars: list[dict] | None) -> list[float]:
     return [x for x in (num(b.get("c")) for b in bars or []) if x is not None and x > 0]
 
 
+def untraded(bars: list[dict], n: int = 30, least: int = 10) -> bool:
+    """deck143: the latest `n` sessions carry volumes and fewer than `least` of them show any: a quote that stood still, not a price."""
+    last = [b for b in bars or [] if isinstance(b, dict)][-n:]
+    if len(last) < n or any(b.get("v") is None for b in last):
+        return False
+    return sum(1 for b in last if (b.get("v") or 0) > 0) < least
+
+
 def price_trend(bars: list[dict], page_1y: float | None = None, page_1y_dp: int | None = None) -> dict | None:
     """Where the price sits against its 50- and 200-day averages, its change over a year, and its Stage. The year's
     change is the page's own Key numbers figure when it has one, so the page shows one 1-year return (R6O-008:
     Eni's "1Y return +59.7%" beside "1-year price change +56.8%")."""
     closes = closes_of(bars)
     if len(closes) < 50:
+        return None
+    if untraded(bars):          # deck143 (LIVE24 A, WBHC: a quote with no volume on 250 days in 251 read "+214.3%" over a year): no trend of no trades
         return None
     last = closes[-1]
 

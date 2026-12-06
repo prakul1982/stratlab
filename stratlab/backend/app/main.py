@@ -6366,7 +6366,7 @@ def formula_page(profile) -> dict:
 def formula_meta(profile=Depends(current_profile)):
     """Every field the formula box offers, the ready-made formula screens, the person's saved ones and how fresh the numbers are."""
     snaps = {r: formula_screen.snapshot(r) for r in formula_screen.REGIONS}
-    return ok({"fields": formula_screen.field_list(), "scans": formula_screen.ready_made(), **formula_page(profile),
+    return ok({"fields": formula_screen.field_list(), "scans": screen_backtest.with_testable(formula_screen.ready_made()), **formula_page(profile),
                "prices": {r: {"as_of": v.get("as_of"), "stocks": len(v["rows"])} for r, v in snaps.items()},
                "limits": {"text": formula_screen.MAX_TEXT, "comparisons": formula_screen.MAX_COMPARISONS, "rows": formula_screen.MAX_ROWS}})
 
