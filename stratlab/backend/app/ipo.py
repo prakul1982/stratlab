@@ -152,8 +152,25 @@ def _now() -> datetime:
 
 
 # ---------- rows ----------
+_loaded: dict[str, tuple[str, dict]] = {}       # perf142: market -> (the stored text, what load made of it): parsed and joined once per change
+
+
 def load(market: str) -> dict:
-    got = db.json_value(db.get_setting(ROWS_KEY + market), {})
+    """The stored issues of a market. perf142 (LIVE24 B: /invest/ipos 4.8 s): the stored text is parsed and its rows joined (dedupe_india)
+    once per change of it, not on every page; a copy of the answer is handed out, so a caller changing it changes nothing kept."""
+    raw = db.get_setting(ROWS_KEY + market)
+    hit = _loaded.get(market)
+    if hit is not None and isinstance(raw, str) and hit[0] == raw:
+        got = hit[1]
+        return {"as_of": got["as_of"], "rows": [dict(r) for r in got["rows"]], "checked": dict(got["checked"])}
+    out = _load(market, raw)
+    if isinstance(raw, str):
+        _loaded[market] = (raw, out)
+    return {"as_of": out["as_of"], "rows": [dict(r) for r in out["rows"]], "checked": dict(out["checked"])}
+
+
+def _load(market: str, raw) -> dict:
+    got = db.json_value(raw, {})
     rows = [r for r in got.get("rows") or [] if isinstance(r, dict) and r.get("id")]
     if market == "IN":
         rows = dedupe_india(rows)             # the rows stored before the merge joined them (RC2A-001) show as one at once

@@ -1384,7 +1384,7 @@ def feed_items(feed, sym: str, days: int = LOOKBACK_DAYS) -> list[dict]:
     return both(sym, days) if both else feed.announcements(sym, days)
 
 
-FIRST_READ_WAIT = 6.0                # seconds a page waits for a company's first list read; then "pending" and it asks again (LIVE4-022)
+FIRST_READ_WAIT = 1.5                # seconds a page waits for a company's first list read; then "pending" and it asks again (LIVE4-022; perf142: 6 s held the company page 7.2 s)
 
 
 def _items(sym: str, wait: float | None = None) -> tuple[list[dict], list[str]]:
