@@ -6169,8 +6169,12 @@ def sitemap_file(name: str):
 
 # ---------- stock screens: companies filtered by plain facts, from the stored company pages ----------
 def screen_warm(region: str, sym: str, co: dict):
-    """Build (or refresh) one stored company page for the screens' index, within the pages' per-minute ration."""
+    """Build (or refresh) one stored company page for the screens' index, within the pages' per-minute ration. A build whose source was
+    down (the stored copy served instead) is a busy answer to the indexer, so it rests after BUSY_STOP of them (deck139)."""
+    began = time.time()
     stock_page_store.get(region, sym, co)
+    if stock_page_store.failed_since(region, sym, began):
+        raise stock_pages.Busy()
 
 
 screen_indexer = screens.Indexer(lambda r, s, c: screen_warm(r, s, c), night_per_run=60)   # more pages a run in India's night and at the weekend (screens.Indexer.pace)

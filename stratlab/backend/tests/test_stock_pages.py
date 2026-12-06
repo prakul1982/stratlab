@@ -181,3 +181,21 @@ def test_a_symbol_typed_without_its_market_goes_to_its_page(w):
     r = c.get("/stocks/AAPL", follow_redirects=False)
     assert r.status_code == 301 and r.headers["location"] == "/stocks/us/AAPL"
     assert c.get("/stocks/NOPEXYZ").status_code == 404
+
+
+def test_deck139_a_source_down_build_is_busy_to_the_indexer(w, monkeypatch):
+    """Before: the stored copy was served with no failure seen, so the indexer kept asking a source that refused it every 5 s for hours
+    (the live logs of 6 Dec 04:55-07:49 UTC); now the indexer gets Busy and rests after BUSY_STOP of them."""
+    c = w["client"]
+    assert c.get("/stocks/in/RELIANCE").status_code == 200
+    main.screen_warm("IN", "RELIANCE", stock_pages.companies("IN")["RELIANCE"])           # source up: no Busy
+    def down(region, co):
+        raise RuntimeError("Screener.in isn't answering right now. Try again in a minute.")
+    monkeypatch.setattr(main.stock_page_store, "gather", down)
+    main.stock_page_store.mem.clear()
+    key = "stocks:page:IN:RELIANCE"
+    old = json.loads(db.get_setting(key))
+    db.set_setting(key, json.dumps({**old, "ts": 0}))   # due a rebuild, which fails
+    with pytest.raises(stock_pages.Busy):
+        main.screen_warm("IN", "RELIANCE", stock_pages.companies("IN")["RELIANCE"])
+    assert main.stock_page_store.failed_since("IN", "RELIANCE", 1) and not main.stock_page_store.failed_since("IN", "NOSUCHCO", 1)
