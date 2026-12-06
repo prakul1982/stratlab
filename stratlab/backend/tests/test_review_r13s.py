@@ -250,7 +250,7 @@ def test_the_platform_check_writes_days_and_levels_for_people():
 def test_the_us_screen_calls_its_sector_what_it_is():
     from app import screens
     f = {"sector": ["Manufacturing"], "cap": [], "stage": [], "ranges": {}, "red_flags": None, "insider_buy": None, "surv_lists": None}
-    assert screens.describe("US", f)[0] == "Industry (SEC division): Manufacturing"
+    assert screens.describe("US", f)[0] == "Industry: Manufacturing"          # (changed on purpose, us149: US industry groups, a division among them)
     assert screens.describe("IN", f)[0] == "Sector: Manufacturing"
     assert "not a market sector" in screens.meta("US")["help"]["sector"]
     assert screens.meta("IN")["help"]["sector"] == screens.HELP["sector"] and "SEC" not in screens.HELP["sector"]

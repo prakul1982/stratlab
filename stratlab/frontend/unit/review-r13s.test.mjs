@@ -123,7 +123,7 @@ test("R13S-014: no key hints on a touch screen, and the selected drawing's bar s
 
 test("R13S-015: the US 'sector' column is called what it is", () => {
   const src = read("src/pages/Screens.tsx");
-  assert.match(src, /const sectorName = region === "US" \? "Industry \(SEC division\)" : "Sector";/);
+  assert.match(src, /const sectorName = region === "US" \? "Industry" : "Sector";/);          // (changed on purpose, us149: US industry groups)
   assert.match(src, /<Group title=\{sectorName\} help=\{help\.sector\}>/);
 });
 
