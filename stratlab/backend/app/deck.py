@@ -6272,6 +6272,27 @@ def contents_after(rows: list, gone: set) -> list:
 _LAYER_LIST = re.compile(r"^(Median [^:.]{3,60} by layer: (?:[^.]|(?<=\d)\.(?=\d))*)")
 
 
+def layer_line_together(v: dict) -> dict:
+    """deck143 (LIVE24 A: the semiconductors findings said "Fabless chip design 7.2%", a median of many small designers, while the layer's
+    companies together earn 46.9% on NVIDIA's and Broadcom's revenue): in the "Median EBITDA margin by layer:" list, each layer whose margin
+    together (its page's "Together (revenue-weighted)" row, shown when more than AGG_GAP points from the median) is said beside its median.
+    `v` with that line; unchanged when it has no such list."""
+    chain = v.get("chain") or {}
+    line = str(chain.get("line") or "")
+    m = _LAYER_LIST.match(line)
+    if not m or not line.startswith("Median EBITDA margin by layer: "):
+        return v
+    head = m.group(1)
+    whole_of = {b.get("layer"): b.get("ebitda_whole") for b in v.get("layers") or []}
+    for r in chain.get("rows") or []:
+        agg, med, name = r.get("aggregate"), r.get("ebitda"), r.get("layer")
+        if agg is None or med is None or not name or abs(agg - med) <= AGG_GAP:
+            continue
+        pat = re.compile(r"(?<=: |; )" + re.escape(str(name)) + r" −?\d[\d.,]*%(?: \([^)]*\))?(?=; |$)")
+        head = pat.sub(lambda x: f"{x.group(0)}, {_pcw(agg, whole_of.get(name))} revenue-weighted", head, count=1)
+    return {**v, "chain": {**chain, "line": head + line[len(m.group(1)):]}}
+
+
 def headline_parts(text: str) -> list[str]:
     """deck105 (LIVE20A-035, the live Airlines deck: "Median EBITDA margin by layer: Tour operators ... 5.5%; Hotels and resorts 27.9%. Capital
     for each ..." kept only its first layer): the "; " between the layers of a "by layer:" list is inside one clause, never a part of its own."""
@@ -7878,6 +7899,7 @@ def theme_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
     the tailwinds and risks with their checked sources and dates, the latest headlines, the new listings, the theme in numbers (size, growth,
     margins over time, valuation, the latest quarter, the balance sheet, price, ownership, events, management) and how to read it all.
     A part with nothing to show is said once on the last slide, never drawn empty. `v`: see theme_routes.deck_view."""
+    v = layer_line_together(v)
     us = v.get("region") == "US"
     unit = v.get("unit") or ("$ million" if us else "₹ crore")
     # r60b (LIVE9A-005, the live review of R59: a US deck made in the 16 Nov New York session said "17 Nov 2026", India's date, and its map

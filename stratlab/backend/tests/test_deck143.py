@@ -77,3 +77,15 @@ def test_ready_made_scans_say_when_they_cant_be_backtested():
     assert got["P/E under 12"] == ["P/E"]
     assert got["Sales growth 3Y above 20%"] == [] and got["RSI under 30"] == []
     assert all(isinstance(v, list) for v in got.values())
+
+
+def test_layer_line_says_the_margin_together_beside_a_far_median():
+    v = {"layers": [{"layer": "Fabless chip design", "ebitda_whole": False}, {"layer": "Equipment", "ebitda_whole": False}],
+         "chain": {"line": "Median EBITDA margin by layer: Fabless chip design 7.2% (22 of 27 companies); Equipment 21.8%. They are not ranked.",
+                   "rows": [{"layer": "Fabless chip design", "ebitda": 7.15, "aggregate": 46.9},
+                            {"layer": "Equipment", "ebitda": 21.8, "aggregate": 25.0}]}}
+    got = deck.layer_line_together(v)["chain"]["line"]
+    assert got == ("Median EBITDA margin by layer: Fabless chip design 7.2% (22 of 27 companies), 46.9% revenue-weighted; Equipment 21.8%. "
+                   "They are not ranked.")
+    other = {"chain": {"line": "Median ROE by layer: Banks 12.0%.", "rows": [{"layer": "Banks", "ebitda": 1.0, "aggregate": 40.0}]}}
+    assert deck.layer_line_together(other) is other
