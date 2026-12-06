@@ -90,3 +90,10 @@
 .txl-upload { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .txl-upload-q { font-size: 15px; color: var(--ink); }
 @media (max-width: 760px) { .txl-upload .lp-cta-2 { width: 100%; justify-content: center; } }
+
+/* remind145: "Email me before each due date" for a visitor */
+.txl-remindme { display: grid; gap: 8px; margin-top: 16px; }
+.txl-rm-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }
+.txl-rm-row .txl-fld { flex: 1 1 220px; }
+.txl-rm-consent { display: flex; gap: 8px; align-items: flex-start; min-height: 24px; }
+.txl-rm-consent input { margin-top: 3px; min-width: 18px; min-height: 18px; }

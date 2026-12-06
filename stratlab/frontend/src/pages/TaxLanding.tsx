@@ -5,11 +5,12 @@ import { Google } from "../components/IconsLite";
 import { Logo } from "../components/Logo";
 import { absolute } from "../content/seo";
 import { chromeIntent, inAppBrowser, TAX_ASSUME, TAX_BTN_SAMPLE, TAX_BTN_CALC, TAX_BTN_UPLOAD, TAX_CALC_NOTE, TAX_CALC_TITLE, TAX_MORE_BTN, TAX_QUICK_LABEL, TAX_UPLOAD_Q, TAX_DESCRIPTION, TAX_FAQ, TAX_FILES_LINE, TAX_FIRST_EVENT, TAX_HEADLINE,
-  TAX_INAPP_WORDS, TAX_CAL_BTN, TAX_CAL_EVENT, TAX_CAL_NOTE, TAX_LEDE, TAX_MISS_LINE, TAX_NEXT_LINES, TAX_PATH, TAX_WHO_LINE, TAX_REMIND_LABEL, TAX_SAMPLE_LABEL, TAX_SAMPLE_LADDER, TAX_SAMPLE_NEXT, TAX_SAMPLE_NOTE, TAX_SAMPLE_TAX, TAX_SIGNUP_LINES,
+  TAX_INAPP_WORDS, TAX_CAL_BTN, TAX_CAL_EVENT, TAX_CAL_NOTE, TAX_LEDE, TAX_MISS_LINE, TAX_NEXT_LINES, TAX_PATH, TAX_WHO_LINE, TAX_REMIND_LABEL, TAX_REMIND_ME_CONSENT, TAX_REMIND_ME_LINE, TAX_REMIND_ME_TITLE, TAX_SAMPLE_LABEL, TAX_SAMPLE_LADDER, TAX_SAMPLE_NEXT, TAX_SAMPLE_NOTE, TAX_SAMPLE_TAX, TAX_SIGNUP_LINES,
   TAX_SIGNUP_TITLE, TAX_TITLE, TAX_TRUST, taxSource } from "../content/taxLanding";
 import { downloadCalendar } from "../lib/taxCalendar";
 import { inr } from "../lib/format";
 import { track } from "../lib/analytics";
+import { publicPost } from "../lib/http";
 import { signIn, signInUnfinished } from "../lib/signin";
 import { signInProblem } from "../lib/signinError";
 import { applySeo } from "../lib/seo";
@@ -80,6 +81,43 @@ function Result({ r }: { r: TryOut }) {
         <li>{r.typed ? r.notes[0] : TAX_ASSUME}</li>
       </ul>
     </section>
+  );
+}
+
+/** remind145: "Email me before each due date" for a visitor, no sign-in. A box to tick (never ticked for them), then one confirmation email;
+ * the reminders start only once its button is pressed (backend tax_remind). */
+function RemindMe({ src }: { src: ReturnType<typeof taxSource> }) {
+  const [state, setState] = useState<{ s: "idle" | "busy" | "sent" } | { s: "error"; m: string }>({ s: "idle" });
+  const send = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const email = String(f.get("email") ?? "").trim();
+    const consent = f.get("consent") === "on";
+    if (!email) { setState({ s: "error", m: "Type your email address." }); return; }
+    if (!consent) { setState({ s: "error", m: "Tick the box to say you want these emails." }); return; }
+    setState({ s: "busy" });
+    track("tax_remind_ask", { ...src });
+    try {
+      await publicPost("/public/tax-reminder", { email, consent });
+      setState({ s: "sent" });
+    } catch (err) { setState({ s: "error", m: (err as Error).message || "That didn't work. Try again in a minute." }); }
+  };
+  if (state.s === "sent") {
+    return <div className="lp-card txl-remindme" role="status" data-testid="tax-remind-sent"><b>Check your inbox.</b> Press the button in the email
+      we just sent to start your reminders. Nothing else is sent until you do.</div>;
+  }
+  return (
+    <form className="lp-card txl-remindme" onSubmit={send} data-testid="tax-remind-form" aria-labelledby="txl-rm-h">
+      <h2 id="txl-rm-h" className="txl-calc-h">{TAX_REMIND_ME_TITLE}</h2>
+      <p className="small muted">{TAX_REMIND_ME_LINE}</p>
+      <div className="txl-rm-row">
+        <label className="txl-fld"><span className="sr-only">Your email address</span>
+          <input name="email" type="email" inputMode="email" autoComplete="email" placeholder="you@example.com" maxLength={254} disabled={state.s === "busy"} data-testid="tax-remind-email" /></label>
+        <button type="submit" className="btn outline" disabled={state.s === "busy"} data-testid="tax-remind-go">{state.s === "busy" ? "Sending…" : "Email me"}</button>
+      </div>
+      <label className="small txl-rm-consent"><input type="checkbox" name="consent" data-testid="tax-remind-consent" /> {TAX_REMIND_ME_CONSENT}</label>
+      {state.s === "error" && <p className="banner" role="alert">{state.m}</p>}
+    </form>
   );
 }
 
@@ -223,6 +261,8 @@ export function TaxLanding() {
             {busy && <p className="banner" role="status">Reading {phase.what}…</p>}
             {phase.s === "error" && <p className="banner" role="alert">{phase.message}</p>}
           </div>
+          {/* remind145 (owner, 6 Dec: 335 views in 14 days, 2 tries of the estimate): a visitor not ready to try or sign up can leave an address */}
+          <RemindMe src={src} />
           <p className="small txl-trust" data-testid="tax-trust"><b>{TAX_TRUST[0]}</b></p>
           <p className="serif txl-lede">{TAX_LEDE}</p>
           <p className="small muted txl-files">{TAX_FILES_LINE}</p>
