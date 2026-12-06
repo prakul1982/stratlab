@@ -297,8 +297,8 @@
       "destination": "https://stratlab-production-ca25.up.railway.app/email/confirm"
     },
     {
-      "source": "/tax-reminder/confirm",
-      "destination": "https://stratlab-production-ca25.up.railway.app/tax-reminder/confirm"
+      "source": "/reminders/tax/confirm",
+      "destination": "https://stratlab-production-ca25.up.railway.app/reminders/tax/confirm"
     },
     {
       "source": "/news-link/:issue/:n",

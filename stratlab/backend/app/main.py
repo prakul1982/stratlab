@@ -1785,18 +1785,18 @@ def tax_reminder_ask(req: TaxRemindReq, request: Request):
         err(502, "email_failed", "The confirmation email couldn't be sent. Try again in a few minutes.")
 
 
-@app.get("/tax-reminder/confirm", response_class=HTMLResponse)
+@app.get("/reminders/tax/confirm", response_class=HTMLResponse)
 def tax_reminder_confirm_page(t: str = ""):
     """Asks before starting the reminders: mail scanners open every link, and shouldn't sign anyone up."""
     to = tax_remind.address_of(t)
     if not to:
         return mail_page("This link doesn't work", "It may be incomplete or more than 7 days old. Ask again on stratlab.studio/tax/advance-tax.", 400)
-    return HTMLResponse(content=mail_pages.ask(f"Email advance tax reminders to {to}?", f"/tax-reminder/confirm?t={t}", "Start my reminders",
+    return HTMLResponse(content=mail_pages.ask(f"Email advance tax reminders to {to}?", f"/reminders/tax/confirm?t={t}", "Start my reminders",
                                                "A week before and the day before each due date. Every email has a one-click unsubscribe. "
                                                "If you didn't ask for this, close this page.", manage=False))
 
 
-@app.post("/tax-reminder/confirm", response_class=HTMLResponse)
+@app.post("/reminders/tax/confirm", response_class=HTMLResponse)
 def tax_reminder_confirm(t: str = ""):
     to = tax_remind.confirm(t)
     if not to:

@@ -27,7 +27,7 @@ PUBLIC = {"/health", "/version", "/plans", "/pricing", "/markets", "/public/v/{t
           "/public/tax-tryout", "/public/tax-tryout/sample",
           # (added on purpose, remind145) a visitor's advance tax reminders: the ask (a ticked box, a confirmation email first, limited per address),
           # and the emailed link's page that asks before confirming (the confirm and the unsubscribe are signed tokens)
-          "/public/tax-reminder", "/tax-reminder/confirm",
+          "/public/tax-reminder", "/reminders/tax/confirm",
           "/public/tax-tryout/typed",               # (added on purpose, conv129) the same try-out with typed amounts instead of a file: nothing stored, the sample's per-address limit
           # a Market Brief's headline from the plain-text email: forwards only to a link stored in that brief (R13-003)
           "/news-link/{iid}/{n}",

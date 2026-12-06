@@ -34,7 +34,7 @@ class Outbox:
 
 def _link(outbox) -> str:
     text = outbox.sent[-1][2]
-    return text[text.index("/tax-reminder/confirm?t="):].split()[0].split("t=", 1)[1]
+    return text[text.index("/reminders/tax/confirm?t="):].split()[0].split("t=", 1)[1]
 
 
 def test_consent_and_a_real_address_are_needed():
@@ -106,10 +106,10 @@ def test_the_routes_ask_confirm_with_a_button_and_unsubscribe(monkeypatch):
     r = c.post("/public/tax-reminder", json={"email": "r@s.in", "consent": True})
     assert r.status_code == 200 and len(sent) == 1
     t = sent[0][1][sent[0][1].index("t=") + 2:].split()[0]
-    page = c.get(f"/tax-reminder/confirm?t={t}")
+    page = c.get(f"/reminders/tax/confirm?t={t}")
     assert page.status_code == 200 and "Start my reminders" in page.text and R.confirmed() == []
-    assert "Reminders on" in c.post(f"/tax-reminder/confirm?t={t}").text and len(R.confirmed()) == 1
-    assert c.get("/tax-reminder/confirm?t=bad").status_code == 400
+    assert "Reminders on" in c.post(f"/reminders/tax/confirm?t={t}").text and len(R.confirmed()) == 1
+    assert c.get("/reminders/tax/confirm?t=bad").status_code == 400
     u = mail_tokens.make(R.visitor_id("r@s.in"), "unsubscribe", R.UNSUB)
     assert "advance tax reminders" in c.get(f"/unsubscribe?t={u}").text and len(R.confirmed()) == 1     # the page asks first
     assert c.post(f"/unsubscribe?t={u}").status_code == 200 and R.confirmed() == []

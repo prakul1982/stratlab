@@ -110,7 +110,7 @@ def ask(email: str, consent: bool, address: str, send, now: datetime | None = No
 def confirm_email(email: str, vid: str) -> tuple[str, str, str]:
     """(subject, text, html) of the one email sent before the address is confirmed."""
     from . import alerts, email_kit as kit, mail_tokens
-    link = f"{alerts.email_link_base()}/tax-reminder/confirm?t={mail_tokens.make(vid, CONFIRM, email)}"
+    link = f"{alerts.email_link_base()}/reminders/tax/confirm?t={mail_tokens.make(vid, CONFIRM, email)}"
     subject = "Confirm your advance tax reminders"
     html, text = kit.render(
         "Confirm your advance tax reminders", [
