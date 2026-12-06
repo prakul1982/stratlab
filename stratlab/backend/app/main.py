@@ -76,7 +76,7 @@ from . import ai_admin, ai_providers, library_admin
 from . import ai_writer
 from .ai_writer import AIBusy, AIError, _anthropic, _gemini, ask_json, write_strategy
 from . import alerts
-from .auth import current_profile
+from .auth import current_profile, warm_keys as auth_warm_keys
 from .config import api_docs_enabled, settings
 from .branding import public_text
 from .errors import report
@@ -499,6 +499,7 @@ def start_jobs():
     _start("ipo.job", ipo.job.start)                    # IPOs: the exchanges' and regulators' pages, the bids through the day, the alerts
     _start("ai_providers.job", ai_providers.job.start)          # measures the AI models every 6 hours
     _start("memory-janitor", lambda: threading.Thread(target=memguard.janitor, daemon=True, name="memory-janitor").start())   # expired cache entries out, the heap trimmed (MEM-001)
+    _start("auth-keys", lambda: threading.Thread(target=auth_warm_keys, daemon=True, name="auth-keys").start())   # auth141: sign-in keys read at start
     _start("stall-watch", lambda: threading.Thread(target=memguard.stall_watch, daemon=True, name="stall-watch").start())   # deck139: what freezes the process, in the logs
     _start("theme_recheck.job", _theme_recheck_start)     # r66e: every stored theme checked again after a version change, one at a time
     _start("social.job", social.job.start)           # social103: X and LinkedIn's daily theme post, once a day when switched on
