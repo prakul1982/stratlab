@@ -36,3 +36,22 @@ def test_auction_phases_follow_the_new_window():
 def test_the_us_session_stays_regular_and_says_so():
     us = markets.BY_ID["US"]["hours"]
     assert (us["open"], us["close"]) == ("09:30", "16:00") and "overnight" in us["note"]
+
+
+def test_encyclopedia_names_match_with_a_group_kept_and_descriptors_left_out():
+    from app.intel import news
+    assert news.is_about("Honeywell International", "Honeywell")                       # a descriptor left out of the title
+    assert not news.is_about("Tata Steel", "Tata") and not news.is_about("Tata Consultancy Services", "Tata")
+    assert not news.is_about("American International", "Honeywell")
+    w = news.Wikipedia.__new__(news.Wikipedia)
+    asked = []
+
+    def lookup(name, term, cached):
+        asked.append(term)
+        return {"title": "American International Group"} if term == "American International Group" else None
+    w._lookup = lookup
+    assert w.company("American International Group")["title"] == "American International Group"
+    assert asked == ["American International Group"]                                  # the name with "Group" kept, first
+    asked.clear()
+    w._lookup = lambda name, term, cached: asked.append(term) or None
+    assert w.company("Ichor Holdings Ltd") is None and asked == ["Ichor Holdings"]     # one term when both strips agree; no article, none
