@@ -42,6 +42,7 @@ FEE_234F, FEE_234F_SMALL = 5000.0, 1000.0      # a return after its due date; â‚
 MAX_AMOUNT = 1e11
 MAX_PAYMENTS = 40                 # advance and self-assessment tax payments a year (tax106: was 24, with no kinds)
 REMIND_DAYS = (7, 1)
+VISITORS_PER_DAY = 150            # remind145: visitors' reminders in one pass, half the email service's free 300 a day
 REMIND_AT = ("Asia/Kolkata", "09:00")
 ASSUMPTIONS = [
     "The tax is the total tax estimate for the year from your tax report: share gains, intraday, F&O and the other "
@@ -511,10 +512,12 @@ def reminder_text(d: dict, days: int) -> tuple[str, str]:
     return subject, text
 
 
-def reminder_email(d: dict, days: int) -> tuple[str, str, str]:
+def reminder_email(d: dict, days: int, visitor: bool = False) -> tuple[str, str, str]:
     """(subject, html, text) for one reminder in the shared email design: the instalment, its date and the share of the
-    year's tax due by then as tiles, and a button to the page with the person's own figures. No amounts here."""
+    year's tax due by then as tiles, and a button to the page with the person's own figures. No amounts here. `visitor`
+    (remind145): for an address left on the public advance tax page, its button and footer lead there, not into the app."""
     from . import email_kit as kit
+    page = "/tax/advance-tax" if visitor else "/money/tax-tools?tab=advance"
     subject, _ = reminder_text(d, days)
     when = "tomorrow" if days == 1 else f"in {days} days"
     due = date.fromisoformat(d["date"])
@@ -523,13 +526,14 @@ def reminder_email(d: dict, days: int) -> tuple[str, str, str]:
             kit.tiles([kit.Tile("Instalment", f"{d['n'] + 1} of 4"), kit.Tile("Due by", f"{due:%a} {due.day} {due:%b}", sub=str(due.year)),
                        kit.Tile("Share of the year's tax", f"{d['pct'] * 100:g}%", sub="paid by then, less TDS")]),
             kit.para(f"By {d['label']}, {d['pct'] * 100:g}% of the year's tax (less TDS) is due, counting what was paid before."),
-        ], kit.Footer(why="You get this because you turned on advance tax reminders.", unsubscribe="Stop advance tax reminders",
-                      manage="/money/tax-tools?tab=advance",       # where the reminders are turned on and off (R69-002)
+        ], kit.Footer(why=("You get this because you asked for advance tax reminders on stratlab.studio and confirmed it." if visitor
+                           else "You get this because you turned on advance tax reminders."), unsubscribe="Stop advance tax reminders",
+                      manage=page,       # where the reminders are turned on and off (R69-002)
                       legal="Dates as the Income-tax Act sets them. Facts, not tax advice; check with a chartered accountant."),
         # the header's date is the day the email goes out, as on every other email; the due date is in the tiles (R6V-016)
         label="Advance tax", date=kit.fmt_date(due - timedelta(days=days), year=False, weekday=True),
         summary=f"The {d['label']} instalment is due {when}.",
-        cta=("Open your advance tax figures", "/money/tax-tools?tab=advance"), subject=subject)
+        cta=(("Work out your amount" if visitor else "Open your advance tax figures"), page), subject=subject)
     return subject, html, text
 
 
@@ -602,7 +606,35 @@ class Job:
                 print("advance tax reminders:", e)
             time.sleep(600)
 
+    def visitors(self, run, d: dict, n: int) -> int:
+        """remind145: the same reminder to each confirmed address from the public advance tax page (tax_remind), at most VISITORS_PER_DAY
+        of them so the email service's daily limit keeps room for everything else (past that, the rest miss this one reminder)."""
+        from . import email_kit as kit, tax_remind
+        if not alerts.email_ready():
+            return 0
+        sent = 0
+        subject, html0, text0 = reminder_email(d, n, visitor=True)
+        for vid, to in tax_remind.confirmed():
+            if run.seen(vid):
+                continue
+            if sent >= VISITORS_PER_DAY:
+                break
+            run.beat()
+            run.record(vid)                    # before the send: a kill in between drops one, never doubles
+            try:
+                html, plain, headers = kit.finish(html0, text0, vid, tax_remind.UNSUB)
+                alerts.send_email(to, subject, plain, html=html, headers=headers)
+                sent += 1
+            except Exception as e:
+                print("advance tax visitor reminder failed:", type(e).__name__)
+        return sent
+
     def tick(self, now: datetime) -> int:
+        try:
+            from . import tax_remind
+            tax_remind.prune(now)                  # remind145: unconfirmed visitor addresses erased after 8 days, once a day
+        except Exception as e:
+            print("tax reminder prune:", type(e).__name__)
         tz, at = REMIND_AT
         local = now.astimezone(ZoneInfo(tz))
         if local.strftime("%H:%M") < at:
@@ -625,6 +657,7 @@ class Job:
                         sent += send(profile, subject, text)
                 except Exception as e:
                     print("advance tax reminder failed:", type(e).__name__)
+            sent += self.visitors(run, d, n)
             run.done()
         self.status.update(last_run=now.isoformat(), sent=sent, last_error=None)
         return sent

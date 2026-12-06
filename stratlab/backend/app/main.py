@@ -43,6 +43,7 @@ from . import product_analytics  # noqa: E402  (conv101: sign-up and checkout ev
 from . import guest_try  # noqa: E402  (conv101: try one idea without signing in)
 from . import outreach  # noqa: E402  (outreach138: StratLab's approved outreach email, from outreach@)
 from . import tax_tryout  # noqa: E402  (tax122: the advance-tax try-out, no sign-in)
+from . import tax_remind  # noqa: E402  (remind145: advance tax reminders for a visitor, no sign-in)
 from . import social
 from . import money_mf
 from . import offers  # noqa: E402  (price102: founding-member and student prices)
@@ -1714,6 +1715,10 @@ def mail_page(title: str, text: str, status: int = 200) -> HTMLResponse:
 def _unsubscribe(t: str, act: bool = True) -> str | None:
     """The newsletter a link names (turned off when `act`); None for a bad link."""
     got = mail_tokens.read(t, "unsubscribe")
+    if got and got[1] == tax_remind.UNSUB and got[0].startswith("v:"):         # remind145: a visitor's advance tax reminders
+        if act:
+            tax_remind.off(got[0])
+        return tax_remind.NAME
     if not got or got[1] not in alerts.NEWSLETTER_NAMES:
         return None
     uid, what = got
@@ -1757,6 +1762,47 @@ def unsubscribe_one_click(t: str = "", page: int = 0):
     if not name:
         return Response("This unsubscribe link isn't valid.", status_code=400, media_type="text/plain")
     return Response("Unsubscribed.", media_type="text/plain")
+
+
+# ---------- remind145: advance tax reminders for a visitor (tax_remind) ----------
+class TaxRemindReq(BaseModel):
+    email: str = Field("", max_length=254)
+    consent: bool = False
+
+
+@app.post("/public/tax-reminder")
+def tax_reminder_ask(req: TaxRemindReq, request: Request):
+    """The advance tax page's "email me before each due date": a confirmation email first (tax_remind), nothing else until it is pressed."""
+    if not alerts.email_ready():
+        err(503, "email_off", "Email reminders aren't available right now. Sign in free to see the due dates in the app.")
+    try:
+        return ok(tax_remind.ask(req.email, req.consent, caller_address(request.scope),
+                                 lambda to, subject, text, html, headers: alerts.send_email(to, subject, text, html=html, headers=headers)))
+    except tax_remind.Refused as e:
+        err(e.status, e.code, e.message)
+    except Exception as e:
+        print("tax reminder confirmation failed:", type(e).__name__, str(e)[:120])
+        err(502, "email_failed", "The confirmation email couldn't be sent. Try again in a few minutes.")
+
+
+@app.get("/reminders/tax/confirm", response_class=HTMLResponse)
+def tax_reminder_confirm_page(t: str = ""):
+    """Asks before starting the reminders: mail scanners open every link, and shouldn't sign anyone up."""
+    to = tax_remind.address_of(t)
+    if not to:
+        return mail_page("This link doesn't work", "It may be incomplete or more than 7 days old. Ask again on stratlab.studio/tax/advance-tax.", 400)
+    return HTMLResponse(content=mail_pages.ask(f"Email advance tax reminders to {to}?", f"/reminders/tax/confirm?t={t}", "Start my reminders",
+                                               "A week before and the day before each due date. Every email has a one-click unsubscribe. "
+                                               "If you didn't ask for this, close this page.", manage=False))
+
+
+@app.post("/reminders/tax/confirm", response_class=HTMLResponse)
+def tax_reminder_confirm(t: str = ""):
+    to = tax_remind.confirm(t)
+    if not to:
+        return mail_page("This link doesn't work", "It may be incomplete or more than 7 days old. Ask again on stratlab.studio/tax/advance-tax.", 400)
+    return mail_page("Reminders on", f"Advance tax reminders will go to {to} a week before and the day before each due date. "
+                     "Every email has a one-click unsubscribe.")
 
 
 @app.post("/me/email/confirm")
@@ -9123,7 +9169,15 @@ def _outreach_status() -> dict:
 def admin_lifecycle(_=Depends(admin.admin_profile)):
     """The lifecycle emails, for Admin → Services, and how the hourly sweep last went."""
     return {"emails": [{"kind": k, "name": n, "transactional": t} for k, (n, t) in lifecycle.EMAILS.items()],
-            "job": lifecycle_job.status, "email_ready": alerts.email_ready(), "outreach": _outreach_status()}
+            "job": lifecycle_job.status, "email_ready": alerts.email_ready(), "outreach": _outreach_status(), "tax_reminders": _tax_remind_counts()}
+
+
+def _tax_remind_counts() -> dict:
+    """remind145: visitors' advance tax reminders by state (asked and not confirmed, on, stopped)."""
+    try:
+        return tax_remind.counts()
+    except Exception as e:
+        return {"last_error": str(e)[:200]}
 
 
 @app.post("/admin/lifecycle/{kind}/preview")

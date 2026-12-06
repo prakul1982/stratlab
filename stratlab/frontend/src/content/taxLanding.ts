@@ -31,6 +31,10 @@ export const TAX_CAL_EVENT = "tax_calendar_add";
 export const TAX_CAL_BTN = "Add 15 Mar to my calendar";
 export const TAX_CAL_NOTE = "A small calendar file made in your browser: nothing is sent or stored.";
 export const TAX_REMIND_LABEL = "Email me before each advance-tax date (free)";
+// remind145 (owner, 6 Dec): a visitor not ready to sign up leaves an address; one confirmation email, reminders only once it is pressed
+export const TAX_REMIND_ME_TITLE = "Not ready? Get an email before each due date";
+export const TAX_REMIND_ME_LINE = "A week before and the day before 15 Dec, 15 Mar, 15 Jun and 15 Sep. Free, no account, one click to stop.";
+export const TAX_REMIND_ME_CONSENT = "Email me advance tax reminders. I can unsubscribe in one click from any email.";
 
 export const TAX_FAQ: { q: string; a: string }[] = [
   { q: "Who has to pay advance tax on share sales?",
