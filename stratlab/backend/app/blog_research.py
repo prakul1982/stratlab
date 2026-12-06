@@ -832,6 +832,9 @@ def _cells(src: dict):
     cols = [("n", "Companies"), ("revenue", "Revenue"), ("ebitda", "EBITDA margin"), ("net", "Net margin"), ("roce", "ROCE")]
     if lend:
         cols += [("roe", "ROE"), ("nii_assets", "NII / assets"), ("gnpa", "Gross NPA"), ("pb", "P/B")]
+    if theme_measure(src) == "ffo_share":         # reit149: the figure property owners' layers are ranked on, and P/FFO beside it
+        cols += [("ffo_share", "FFO / revenue"), ("p_ffo", "P/FFO")]
+        fmt["p_ffo"] = _times
 
     def cell(r, k):
         if k == "n":
@@ -860,7 +863,7 @@ def theme_post_from(src: dict, now: datetime | None = None) -> dict:
     rows = [r for r in src.get("rows") or [] if r.get("n") and (v2 or not r.get("official"))]      # a kept post of before: its layers only
     chain = src.get("chain") or {}
     key = theme_measure(src)
-    what = "return on equity" if key == "roe" else "EBITDA margin"
+    what = td.MEASURE_WORDS.get(key, "EBITDA margin")
     fmt, head, table = _cells(src)
     shown = [r for r in rows if r.get(key) is not None and (r.get(f"{key}_n") or 0) >= td.MIN_BASE]
     keep = decimal_units(*[fmt.get(key, half_up_pc)(r[key]) for r in shown])          # the post's medians at one precision, as a deck's chart is
