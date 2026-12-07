@@ -578,6 +578,11 @@ def per_share_checked(c: dict) -> dict:
     from .net import num
     px = num((c.get("quote") or {}).get("price"))
     if not px:
+        # wbhc152 (7 Dec, WBHC with the US market open: no quote at all, yet the source's P/B 4.1 and beta 5.3 shown, made on the prints of
+        # a share that hardly trades): a US page with no current price shows no ratio made on one (the reported figures stay)
+        if c.get("region") == "US" and any(_metric(c, k) and num(_metric(c, k).get("value")) is not None for k in ("P/E", "P/B", "Beta")):
+            return {**c, "thin_trading": True, "thin_kind": "no_price",
+                    "thin_why": "Not shown: there is no current price for this share, so no ratio is made on one"}
         return c
     out = c
     eps, pe = _metric(c, "EPS TTM"), _metric(c, "P/E")
