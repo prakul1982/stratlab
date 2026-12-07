@@ -79,7 +79,7 @@ def test_a_record_read_by_the_old_reader_with_no_line_to_quote_is_read_once_more
            "about": "Intel Corporation is an American multinational technology company headquartered in Santa Clara, California.", "industry": ""}
     assert TR.quote_due(old, "US", "Intel Corp") and TR.thin_about(old, "US", "Intel Corp")
     assert not TR.quote_due({**old, "qv": TR.QUOTE_V}, "US", "Intel Corp")          # guard: read once by this reader, not again
-    assert sec.BUSINESS_KEY[1] == 6 and TR.QUOTE_V == 2          # (changed on purpose, e89)
+    assert sec.BUSINESS_KEY[1] == 7 and TR.QUOTE_V == 2          # (changed on purpose, sec151: 7; e89)
 
 
 # ---------- 2. Shells and dust: one size and quality floor for every theme's layer tables and medians ----------
