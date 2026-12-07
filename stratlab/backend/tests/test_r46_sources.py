@@ -114,7 +114,7 @@ def test_the_stored_page_keeps_each_years_statement_lines_and_older_pages_are_re
     assert {k: y[k] for k in ("op", "other_income", "interest", "dep", "pbt", "tax_pct")} == ASSOC
     f = stock_pages.facts("IN", "DEV1", {"name": "Estate Bridge Ltd"}, deepdive.numbers(p), {}, None, None, [], "NSE")
     assert {k: f["years"][-1][k] for k in ASSOC} == ASSOC
-    assert stock_pages.FACTS_VERSION == 10 and f["v"] == 10          # a page kept before these lines is built again (the screens' sweep)
+    assert stock_pages.FACTS_VERSION == 11 and f["v"] == 11          # (changed on purpose, val154: 11, each year's ROE and equity kept); a page kept before these lines is built again (the screens' sweep)
 
 
 def test_a_us_record_names_the_annual_report_and_says_when_its_form_is_not_stored():

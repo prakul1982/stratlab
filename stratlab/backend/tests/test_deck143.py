@@ -74,7 +74,7 @@ def test_served_read_drops_a_stored_trend_row_when_thin():
 def test_ready_made_scans_say_when_they_cant_be_backtested():
     from app import formula_screen as FS, screen_backtest as SB
     got = {s["name"]: s["untested"] for s in SB.with_testable(FS.ready_made())}
-    assert got["P/E under 12"] == ["P/E"]
+    assert got["P/E under 12"] == []                     # (changed on purpose, val154: P/E as of each day is kept now)
     assert got["Sales growth 3Y above 20%"] == [] and got["RSI under 30"] == []
     assert all(isinstance(v, list) for v in got.values())
 

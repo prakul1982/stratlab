@@ -183,10 +183,13 @@ def test_us_uses_the_us_costs_and_no_tax_figure(deps):
 
 # ---------- refusals and plans ----------
 def test_a_field_with_no_past_value_is_refused_not_tested_on_todays(deps):
+    # (changed on purpose, val154: ROCE, ROE, P/E, P/B, debt to equity and market cap are kept as of each day now)
     with pytest.raises(SB.BacktestError) as e:
-        spec_of("ROCE > 20 AND Close > SMA(200)")
-    assert "ROCE" in str(e.value) and "looking ahead" in str(e.value)
-    for f in ("P/E < 20", "Market cap > 1000", "Dividend yield > 2", "Stage = 2", "Debt to equity < 1", "ROE > 10", "Quarter sales growth > 5", "Red flags 3M = 0"):
+        spec_of("Dividend yield > 2 AND Close > SMA(200)")
+    assert "Dividend yield" in str(e.value) and "looking ahead" in str(e.value)
+    for f in ("ROCE > 20", "P/E < 20", "Market cap > 1000", "Debt to equity < 1", "ROE > 10", "P/B < 3"):
+        spec_of(f)
+    for f in ("Dividend yield > 2", "Stage = 2", "Quarter sales growth > 5", "Red flags 3M = 0"):
         with pytest.raises(SB.BacktestError):
             spec_of(f)
     with pytest.raises(SB.BacktestError):
@@ -272,11 +275,11 @@ def _go(c, token, body, wait=60):
 def test_route_free_gets_one_a_day_monthly_five_years(w):
     c = w["client"]
     plan = c.get("/research/formula/backtest/plan", headers=headers("free-token")).json()
-    assert plan["limits"] == {"per_day": 1, "years": 5, "quarterly": False} and plan["left"] == 1 and "ROCE" not in plan["testable"] and "sma200" in plan["testable"]
+    assert plan["limits"] == {"per_day": 1, "years": 5, "quarterly": False} and plan["left"] == 1 and "roce" in plan["testable"] and "pe" in plan["testable"] and "div_yield" not in plan["testable"] and "sma200" in plan["testable"]
     body = {"region": "IN", "formula": "Close > SMA(100)", "years": 5}
     assert c.post("/research/formula/backtest", json={**body, "every": "quarter"}, headers=headers("free-token")).status_code == 402
     assert c.post("/research/formula/backtest", json={**body, "years": 8}, headers=headers("free-token")).status_code == 402
-    assert c.post("/research/formula/backtest", json={**body, "formula": "ROCE > 20"}, headers=headers("free-token")).status_code == 400
+    assert c.post("/research/formula/backtest", json={**body, "formula": "Dividend yield > 2"}, headers=headers("free-token")).status_code == 400   # (changed on purpose, val154)
     r = _go(c, "free-token", body)
     assert r.status_code == 200 and r.json()["state"] == "done", r.text
     out = r.json()["result"]

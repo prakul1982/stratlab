@@ -68,10 +68,11 @@ SETTLE_BY = {"IN": 3 * 3600}
 # (10: or before a page kept each year's operating profit, interest, depreciation, profit before tax and tax rate beside its other income,
 # which a theme reconciles a net margin above the EBITDA margin with: R46, the outside review of the live R45 decks, 17 Real estate net
 # margins above their EBITDA margins left out with nothing stored to explain them; pages stored before 8 Nov hold no other income either)
-FACTS_VERSION = 10
+FACTS_VERSION = 11        # val154: 11, each year's ROE and equity kept (every page built again, the largest first, through the ration)
 QUARTER_KEYS = ("quarter", "sales", "profit", "sales_yoy")
 QUARTERS_SHOWN = 8
-YEAR_KEYS = ("year", "sales", "profit", "opm", "debt", "cfo", "other_income", "capex_pct_sales", "op", "interest", "dep", "pbt", "tax_pct")
+YEAR_KEYS = ("year", "sales", "profit", "opm", "debt", "cfo", "other_income", "capex_pct_sales", "op", "interest", "dep", "pbt", "tax_pct",
+             "roe", "worth")      # val154: each year's return on equity and shareholders' equity, for the value screens' backtests
 ADR_CHECKED = 3                # the version from which a depositary share's market value was checked (screens.row)
 PE_GAIN_SHARE = 0.5          # acc123: other income above this share of a year's profit before tax makes its P/E gain-driven (pe_problem)
 PE_BASIS_KEPT = 4              # the version from which a page keeps what its P/E's earnings cover (pe_basis, pe_end)
