@@ -459,6 +459,15 @@ def pays_from_ffo(c: dict | None) -> bool:
     return any(i.get("label") == "Dividends / FFO" for g in (c or {}).get("metrics") or [] for i in g.get("items") or [])
 
 
+YIELD_WORDS = re.compile(r"\bdividend yield\b|\byield(s|ed)? (is|of|was|stands at) [−+-]?\d", re.I)
+
+
+def yield_shown(c: dict | None) -> bool:
+    """ai151: the page shows a dividend yield (a Div yield figure with a value). acc126 holds back a source's stated 0% that no dividend
+    list backs ("Not shown: ..."), so a read must not state one either."""
+    return any(i.get("label") == "Div yield" and i.get("value") is not None for g in (c or {}).get("metrics") or [] for i in g.get("items") or [])
+
+
 def without_clauses(read: dict, words) -> dict:
     """A read with each clause that `words` matches left out, the rest of its sentence kept (see without_price_trend)."""
     return without_price_trend(read, words)
@@ -603,6 +612,10 @@ def regrounded(read: dict, c: dict | None, today=None, bars: list[dict] | None =
             read = without_price_trend(read)
         if pays_from_ffo(c):
             read = without_clauses(read, EPS_PAYOUT)
+        # ai151 (7 Dec, WBHC: a read of 2 Dec kept "The dividend yield is 0.0%" beside its 25.9% payout ratio, the page showing no yield since
+        # acc126): a dividend yield the page doesn't show is left out of a kept read, as a fresh read never has one to copy
+        if not yield_shown(c):
+            read = without_clauses(read, YIELD_WORDS)
         rows = [r for r in read.get("facts") or [] if isinstance(r, dict) and isinstance(r.get("items"), list)
                 and not (thin and r.get("id") == "price")]
         if rows:
