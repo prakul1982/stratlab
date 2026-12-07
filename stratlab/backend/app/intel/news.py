@@ -165,7 +165,35 @@ _SUFFIX = re.compile(r"\s+(Inc|Corp|Corporation|Co|Company|Ltd|Limited|PLC|Group
 # "no description found"): the legal form alone, with "Group" and "Holdings" kept, is looked up first
 # sec151: and the forms of foreign issuers and partnerships ("Equinor ASA", "Enterprise Products Partners L.P.", "Novo Nordisk A/S")
 _LEGAL = re.compile(r"[,.]?\s+(Inc|Incorporated|Corp|Corporation|Co|Company|Ltd|Limited|PLC|SA|S\.A|AG|NV|N\.V|SE|ASA|AS|A/S|AB|Oyj|SpA|S\.p\.A"
-                    r"|LP|L\.P|LLC|L\.L\.C)\.?$", re.I)
+                    r"|LP|L\.P|LLC|L\.L\.C|Public)\.?$", re.I)
+
+
+def legal_stripped(name: str) -> str:
+    """desc153 (Vodafone Group Public Ltd Co, Admin 7 Dec): every legal ending taken off in turn ("Public Ltd Co" is three of them)."""
+    out = name.strip()
+    for _ in range(4):
+        got = _LEGAL.sub("", out).strip(" ,")
+        if not got or got == out:
+            break
+        out = got
+    return out or name
+
+
+def names_itself(name: str, article: dict | None) -> bool:
+    """desc153 (Bank of Nova Scotia, whose article is "Scotiabank": no word of the title in the name, so no title check could find it): an
+    article whose first sentence names the company in full ("The Bank of Nova Scotia, operating as Scotiabank, is a Canadian ... bank") and
+    speaks of a company is its own."""
+    if not article or not article.get("extract"):
+        return False
+    first = re.split(r"(?<=[.!?])\s+", " ".join(unescape(str(article["extract"])).split()), maxsplit=1)[0]
+    full = legal_stripped(name)
+    if len(_words(full)) < 2:          # one word ("Fortis") names many things: a title check decides those
+        return False
+    # the name opens the sentence (an article of a subsidiary names its parent later: "Tata Steel Europe ... is a subsidiary of Tata Steel")
+    legal = r"(?:\W+(?:inc|incorporated|corp|corporation|co|company|ltd|limited|plc|sa|ag|nv|se|asa|ab|llc|lp|group|holdings?))*"
+    pat = (r"^\W*(?:the\W+)?" + r"\W+".join(re.escape(w) for w in _words(full)) + legal
+           + r"\s*(?:[,(]|\b(?:is|was|operating|also|trading|commonly|formerly)\b)")
+    return bool(re.match(pat, first.lower().replace("&", " and "))) and company_text(f"{article.get('description') or ''} {article['extract']}")
 # words a company's name carries that its article's title often leaves out ("Honeywell International" is the article "Honeywell")
 _DESCRIPTORS = {"international", "global", "worldwide", "industries", "industrial", "technologies", "enterprises", "brands", "incorporated",
                 "partners"}          # sec151: "Enterprise Products Partners" is the article "Enterprise Products"
@@ -201,7 +229,7 @@ class Wikipedia(Source):
             return None
         # mkt147: the name with only its legal form taken off ("American International Group") is looked up first, then the shorter one
         # without "Group" or "Holdings" too, as before
-        legal = _LEGAL.sub("", name.strip()).strip(" ,") or name
+        legal = legal_stripped(name)
         clean = _SUFFIX.sub("", name.strip()) or name
         # sec151 (Fortis Inc.: "Fortis" is a page of many meanings, the company's article is "Fortis Inc."): the full name is tried last
         for term in dict.fromkeys((legal, clean, name.strip())):
@@ -217,9 +245,9 @@ class Wikipedia(Source):
             q = {"action": "query", "list": "search", "srsearch": f"{clean} company", "srlimit": 1, "format": "json"}
             s = self.peek("/w/api.php", q, ttl=7 * 86400) if cached else self.fetch("/w/api.php", q, ttl=7 * 86400)
             hit = ((s or {}).get("query") or {}).get("search") or []
-            if hit and is_about(clean, hit[0].get("title") or ""):
-                r = self._summary(hit[0]["title"], cached)
-                if own(r, hit[0]["title"]):
+            if hit:
+                r = self._summary(hit[0]["title"], cached) if is_about(clean, hit[0].get("title") or "") or len(_words(clean)) >= 2 else None
+                if own(r, hit[0]["title"]) or names_itself(name, r):       # desc153: or its first sentence names the company in full
                     return r
         except SourceError:
             pass
