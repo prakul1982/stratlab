@@ -50,9 +50,10 @@ test("Pro backtests a price screen quarterly: verdict, chart, numbers, costs, ta
   expect(await res.innerText()).not.toMatch(/\b(buy|best stocks|you will get)\b/i);
 });
 
-test("a screen using ROCE is refused plainly, not tested on today's value", async ({ page }, info) => {
+// (changed on purpose, val154: ROCE, ROE, P/E, P/B, debt to equity and market cap are kept as of each day now; dividend yield is not)
+test("a screen using dividend yield is refused plainly, not tested on today's value", async ({ page }, info) => {
   await signIn(page, who("pro", info.project.name === "phone"));
-  await openBacktest(page, "ROCE > 20 AND Close > SMA(200)");
+  await openBacktest(page, "Dividend yield > 2 AND Close > SMA(200)");
   await expect(page.getByTestId("screen-bt-refused")).toContainText("looking ahead");
   await expect(page.getByRole("button", { name: "Run the backtest" })).toHaveCount(0);
 });

@@ -60,8 +60,10 @@ MAX_YEARS = 20
 BENCH = {"IN": ("^NSEI", "NIFTY 50", "price index"), "US": ("^GSPC", "S&P 500", "price index")}
 KIND = {"IN": "in_eq", "US": "us"}
 
-# the fields whose value at a past day is known: every price indicator, and these three from the annual statements kept
-FUND_PIT = ("sales_cagr_3y", "net_margin", "opm")
+# the fields whose value at a past day is known: every price indicator, and these from the annual statements kept
+# val154 (LIVE25 A: 32 of 54 ready-made scans "not backtestable yet: needs past ROCE / P/E"): ROE, ROCE and debt to equity from the report
+# filed by the day; P/E, P/B and market value from the day's close times today's share count over that report's profit and equity
+FUND_PIT = ("sales_cagr_3y", "net_margin", "opm", "roe", "roce", "debt_equity", "pe", "pb", "market_cap")
 PRICE_FIELDS = tuple(FS.INDICATORS)
 RANK_EXTRA = {"traded_value": "Traded value (20-day average)"}
 
@@ -69,7 +71,8 @@ CAVEATS = [
     "Past results of a rule, after costs; not a recommendation. Nothing here is advice to trade.",
     f"Prices only: the basket and the benchmark are price returns. No total-return series is stored, so dividends are added to neither (an index's dividends are about 1% to 1.5% a year).",
     f"The universe is the {MAX_UNIVERSE} largest companies today. A company that was large then and is small now is missing, and companies delisted since are not in the list at all, so the result is flattered by survivors.",
-    f"Annual-statement fields (sales growth 3Y, net margin, EBITDA margin) are used on the day each report counts as filed: its stored filing date for the newest report, otherwise {LAG_DAYS} days after its year ended (later than the legal limit). Only the last five annual reports are kept, so a screen using them is tested on the years they cover.",
+    f"Annual-statement fields (sales growth 3Y, net margin, EBITDA margin, ROE, ROCE, debt to equity) are used on the day each report counts as filed: its stored filing date for the newest report, otherwise {LAG_DAYS} days after its year ended (later than the legal limit). Only the last five annual reports are kept, so a screen using them is tested on the years they cover.",
+    "P/E, P/B and market value on a past day are that day's close times today's share count, over the profit and equity of the report filed by then: a company that bought back or issued shares since is measured on today's count. P/E uses the latest full year's profit, not the last four quarters.",
     "Each rebalance reads the screen on the day before, from prices up to that close, and trades at the open of the rebalance day with slippage. Fractions of a share are allowed.",
     "Tax is the rough estimate of the experiment page (India shares, a financial year at a time); the shares still held at the end are not taxed.",
 ]
@@ -251,8 +254,9 @@ def align(px: dict, cal: np.ndarray, cols: dict[str, np.ndarray] | None = None) 
 
 # ---------- the statements known on a day ----------
 def annual_rows(facts: dict | None) -> tuple[list[dict], bool]:
-    """([{"end", "filed", "sales", "profit", "opm"}] oldest first, bank) from a stored company page's annual table. The newest report's
-    filing date is the stored one (annual_filed) when there is one; every other counts LAG_DAYS after its year ended."""
+    """([{"end", "filed", "sales", "profit", "opm", "roe", "worth", "debt", "ebit", "shares"}] oldest first, bank) from a stored company page's
+    annual table. The newest report's filing date is the stored one (annual_filed) when there is one; every other counts LAG_DAYS after its
+    year ended. `shares` (val154): today's share count, the page's market value over its price, in the table's units (₹ crore, $ million)."""
     from . import stock_pages as SP
     f = facts or {}
     rows = []
@@ -262,17 +266,25 @@ def annual_rows(facts: dict | None) -> tuple[list[dict], bool]:
         end = SP._month_end(re.sub(r"\s+\d+m$", "", str(y.get("year") or "")))
         if not end:
             continue
+        pbt, interest = SP._num(y.get("pbt")), SP._num(y.get("interest"))
         rows.append({"end": end, "filed": (date.fromisoformat(end) + timedelta(days=LAG_DAYS)).isoformat(),
-                     "sales": SP._num(y.get("sales")), "profit": SP._num(y.get("profit")), "opm": SP._num(y.get("opm"))})
+                     "sales": SP._num(y.get("sales")), "profit": SP._num(y.get("profit")), "opm": SP._num(y.get("opm")),
+                     "roe": SP._num(y.get("roe")), "worth": SP._num(y.get("worth")), "debt": SP._num(y.get("debt")),
+                     "ebit": pbt + (interest or 0.0) if pbt is not None else None})
     rows.sort(key=lambda r: r["end"])
     real = str(f.get("annual_filed") or "")[:10]
     if rows and re.fullmatch(r"\d{4}-\d{2}-\d{2}", real) and real >= rows[-1]["end"]:
         rows[-1]["filed"] = real
+    cap, px = SP.shown_cap(f) if f else None, SP._num(f.get("price"))
+    shares = cap / px if cap and px and cap > 0 and px > 0 else None
+    for r in rows:
+        r["shares"] = shares
     return rows, bool(f.get("bank"))
 
 
-def fund_at(rows: list[dict], bank: bool, day: str) -> dict:
-    """The annual-statement fields as known on `day`: from the newest report filed by then (none when it is older than STALE_DAYS)."""
+def fund_at(rows: list[dict], bank: bool, day: str, price: float | None = None) -> dict:
+    """The annual-statement fields as known on `day`: from the newest report filed by then (none when it is older than STALE_DAYS). With the
+    day's `price` (val154), P/E, P/B and market value on today's share count."""
     known = [r for r in rows if r["filed"] <= day]
     if not known:
         return {}
@@ -285,6 +297,23 @@ def fund_at(rows: list[dict], bank: bool, day: str) -> dict:
         out["net_margin"] = round(p / s * 100, 2)
     if not bank and last["opm"] is not None and abs(last["opm"]) <= 100:
         out["opm"] = last["opm"]
+    # val154: the ratios of the report itself, as the screens define them (banks report no debt to equity or ROCE)
+    w, debt = last.get("worth"), last.get("debt")
+    if last.get("roe") is not None and abs(last["roe"]) <= 200:
+        out["roe"] = last["roe"]
+    if not bank and w and w > 0:
+        if debt is not None and debt >= 0:
+            out["debt_equity"] = round(debt / w, 2)
+        if last.get("ebit") is not None and (w + (debt or 0)) > 0:
+            out["roce"] = round(last["ebit"] / (w + (debt or 0)) * 100, 2)
+    sh = last.get("shares")
+    if price and price > 0 and sh:
+        cap = price * sh
+        out["market_cap"] = round(cap, 2)
+        if p is not None and p > 0:
+            out["pe"] = round(cap / p, 2)
+        if w and w > 0:
+            out["pb"] = round(cap / w, 2)
     if len(known) >= 4 and s and s > 0:
         old = known[-4]
         gap = (date.fromisoformat(last["end"]) - date.fromisoformat(old["end"])).days
@@ -327,7 +356,8 @@ class World:
         """Every field's value for a company on calendar day `i`, from what was known then (formula_screen._values' own mapping)."""
         s = self.syms[sym]
         ind = {k: _num(a[i]) for k, a in s["cols"].items()}
-        fund = dict(fund_at(s["rows"], s["bank"], self.days[i]), price=_num(s["c"][i]))
+        px = _num(s["c"][i])
+        fund = dict(fund_at(s["rows"], s["bank"], self.days[i], px), price=px)
         return FS._values(fund, ind)
 
     def matches(self, tree: dict, i: int, rank_by: str | None) -> list[tuple[str, float | None]]:
