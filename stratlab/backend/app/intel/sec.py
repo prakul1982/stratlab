@@ -2372,7 +2372,9 @@ def html_text(html: str) -> str:
 
 
 SECTIONS = {   # 10-K parts worth reading: (start heading, where the part ends)
-    "business": (r"item\s*1\.?\s*(?:—|-|:)?\s*business\b", r"\n\s*item\s*1a\.?\s"),
+    # sec151 (7 Dec, Enterprise Products: "ITEMS 1 AND 2. BUSINESS AND PROPERTIES", as many partnerships and energy companies head it,
+    # read as no business part at all): Items 1 and 2 together are the business part too
+    "business": (r"items?\s*1(?:\s*(?:and|&)\s*2)?\.?\s*(?:—|-|:)?\s*business\b", r"\n\s*item\s*1a\.?\s"),
     "risks": (r"item\s*1a\.?\s*(?:—|-|:)?\s*risk\s+factors", r"\n\s*item\s*(?:1b|1c|2)\.?\s"),
     "mdna": (r"item\s*7\.?\s*(?:—|-|:)?\s*management.s\s+discussion", r"\n\s*item\s*(?:7a|8)\.?\s"),
 }
@@ -2393,7 +2395,7 @@ def section(text: str, start: str, end: str, cap: int = 60000) -> str:
 # ---------- what a company says it does, from its annual report (themes: a profile or encyclopedia line too thin to show the business) ----------
 BUSINESS_BYTES = 6 * 1024 * 1024       # of an annual report read for the start of its business part: the part sits near the front
 BUSINESS_FORMS = ("10-K", "10-KT", "20-F", "40-F")
-BUSINESS_KEY = ("business", 6)         # e89: 6, before a contents page's "ITEM 1A:" (Skyworks, MACOM), a report out of the form's order (Intel, McDonald's) and "The Company is ..." / "The Company franchises ..." (Arm, McDonald's) were read; e85: 5, before a sentence of an operating company held as an LLC ("managing member of the OP") was passed over (_OP_LLC); lane n2: the reads kept before a 20-F's Item 4 was read (TSMC's and UMC's: nothing) are read again; r67e: 3, the openings kept before a sentence of how the company is held was passed over and a list of what it owns read; e78: 4, before a sentence of a REIT's tax status was passed over (REIT_TAX)
+BUSINESS_KEY = ("business", 7)         # sec151: 7, before "Items 1 and 2. Business and Properties" was read (Enterprise Products); e89: 6, before a contents page's "ITEM 1A:" (Skyworks, MACOM), a report out of the form's order (Intel, McDonald's) and "The Company is ..." / "The Company franchises ..." (Arm, McDonald's) were read; e85: 5, before a sentence of an operating company held as an LLC ("managing member of the OP") was passed over (_OP_LLC); lane n2: the reads kept before a 20-F's Item 4 was read (TSMC's and UMC's: nothing) are read again; r67e: 3, the openings kept before a sentence of how the company is held was passed over and a list of what it owns read; e78: 4, before a sentence of a REIT's tax status was passed over (REIT_TAX)
 BUSINESS_PARTS = (     # (the part's heading at the start of a line, where it ends): a 10-K's Item 1 (SECTIONS), a 20-F's Item 4.B
     # e89 (Skyworks' and MACOM's 10-K contents pages print "ITEM 1A: RISK FACTORS.", a colon after the letter, so the contents page's Item 1
     # ran on past it and their cautionary notes were read as the opening): Item 1 ends at Item 1A however the number is followed

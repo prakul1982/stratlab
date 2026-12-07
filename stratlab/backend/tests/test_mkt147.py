@@ -54,4 +54,23 @@ def test_encyclopedia_names_match_with_a_group_kept_and_descriptors_left_out():
     assert asked == ["American International Group"]                                  # the name with "Group" kept, first
     asked.clear()
     w._lookup = lambda name, term, cached: asked.append(term) or None
-    assert w.company("Ichor Holdings Ltd") is None and asked == ["Ichor Holdings"]     # one term when both strips agree; no article, none
+    # (changed on purpose, sec151: the full name is tried last, "Fortis Inc." the article where "Fortis" is a page of many meanings)
+    assert w.company("Ichor Holdings Ltd") is None and asked == ["Ichor Holdings", "Ichor Holdings Ltd"]     # one term when both strips agree
+
+
+def test_sec151_foreign_and_partnership_names_and_items_1_and_2():
+    from app.intel import news, sec
+    w = news.Wikipedia.__new__(news.Wikipedia)
+    asked = []
+    w._lookup = lambda name, term, cached: asked.append(term) or None
+    for full, first in (("Equinor ASA", "Equinor"), ("Enterprise Products Partners L.P.", "Enterprise Products Partners"),
+                        ("Novo Nordisk A/S", "Novo Nordisk"), ("Fortis Inc.", "Fortis")):
+        asked.clear()
+        w.company(full)
+        assert asked[0] == first and asked[-1] == full, (full, asked)
+    assert news.is_about("Enterprise Products Partners", "Enterprise Products")
+    # a 10-K headed "ITEMS 1 AND 2. BUSINESS AND PROPERTIES" has a business part (Enterprise Products)
+    lines = ("ITEMS 1 AND 2. BUSINESS AND PROPERTIES\n" + "We are a leading North American provider of midstream energy services to producers and "
+             "consumers of natural gas, NGLs, crude oil and petrochemicals. " * 30 + "\nITEM 1A. RISK FACTORS\nRisks.\n")
+    assert sec.business_opening(lines).startswith("We are a leading North American provider of midstream energy services")
+    assert sec.BUSINESS_KEY == ("business", 7)

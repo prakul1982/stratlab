@@ -163,9 +163,12 @@ def plain_headline(title: str | None) -> bool:
 _SUFFIX = re.compile(r"\s+(Inc|Corp|Corporation|Co|Company|Ltd|Limited|PLC|Group|Holdings?|SA|AG|NV|SE)\.?$", re.I)
 # mkt147 (Admin, 6 Dec: "American International Group" looked up as "American International", whose top hit is a film studio, so AIG had
 # "no description found"): the legal form alone, with "Group" and "Holdings" kept, is looked up first
-_LEGAL = re.compile(r"[,.]?\s+(Inc|Incorporated|Corp|Corporation|Co|Company|Ltd|Limited|PLC|SA|AG|NV|SE)\.?$", re.I)
+# sec151: and the forms of foreign issuers and partnerships ("Equinor ASA", "Enterprise Products Partners L.P.", "Novo Nordisk A/S")
+_LEGAL = re.compile(r"[,.]?\s+(Inc|Incorporated|Corp|Corporation|Co|Company|Ltd|Limited|PLC|SA|S\.A|AG|NV|N\.V|SE|ASA|AS|A/S|AB|Oyj|SpA|S\.p\.A"
+                    r"|LP|L\.P|LLC|L\.L\.C)\.?$", re.I)
 # words a company's name carries that its article's title often leaves out ("Honeywell International" is the article "Honeywell")
-_DESCRIPTORS = {"international", "global", "worldwide", "industries", "industrial", "technologies", "enterprises", "brands", "incorporated"}
+_DESCRIPTORS = {"international", "global", "worldwide", "industries", "industrial", "technologies", "enterprises", "brands", "incorporated",
+                "partners"}          # sec151: "Enterprise Products Partners" is the article "Enterprise Products"
 
 
 class Wikipedia(Source):
@@ -200,7 +203,8 @@ class Wikipedia(Source):
         # without "Group" or "Holdings" too, as before
         legal = _LEGAL.sub("", name.strip()).strip(" ,") or name
         clean = _SUFFIX.sub("", name.strip()) or name
-        for term in dict.fromkeys((legal, clean)):
+        # sec151 (Fortis Inc.: "Fortis" is a page of many meanings, the company's article is "Fortis Inc."): the full name is tried last
+        for term in dict.fromkeys((legal, clean, name.strip())):
             got = self._lookup(name, term, cached)
             if got:
                 return got
