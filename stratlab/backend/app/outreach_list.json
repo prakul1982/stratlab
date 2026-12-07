@@ -46,6 +46,18 @@
         {
           "email": "ca.sahuja@gmail.com",
           "greeting": "Sandeep Ahuja & Co. team"
+        },
+        {
+          "email": "info@pardeepjha.com",
+          "greeting": "Pardeep Jha & Associates team"
+        },
+        {
+          "email": "services@kmgcollp.com",
+          "greeting": "K M Gatecha & Co team"
+        },
+        {
+          "email": "singh@carajput.com",
+          "greeting": "Rajput Jain & Associates team"
         }
       ]
     }
