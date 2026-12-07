@@ -63,7 +63,7 @@ def test_each_description_reads_as_the_business_it_names(desc, want):
 def test_a_description_no_rule_names_keeps_its_division():
     assert group("Something Nobody Files Under", "Manufacturing") == "Manufacturing"
     assert group(None, None) is None
-    assert 60 <= len(GROUPS) <= 100
+    assert 60 <= len(GROUPS) <= 110
 
 
 def test_the_screener_row_carries_the_group_and_its_division():
@@ -78,3 +78,30 @@ def test_a_saved_screen_of_a_division_still_finds_its_companies():
     assert screens.matches("US", row, f)
     assert not screens.matches("US", {**row, "division": "Services", "sector": "Software"}, f)
     assert screens.matches("US", row, {**f, "sector": ["Semiconductors"]})
+
+
+# us151: the SEC's own list of titles read whole: those that fell to their division now name their business
+US151 = {
+    "Cookies & Crackers": "Food products", "Knit Outerwear Mills": "Textiles and apparel", "Carpets & Rugs": "Textiles and apparel",
+    "Partitions, Shelvg, Lockers, & Office & Store Fixtures": "Furniture", "Pulp Mills": "Paper and packaging",
+    "Manifold Business Forms": "Publishing and printing", "Pottery & Related Products": "Building materials",
+    "Miscellaneous Primary Metal Products": "Metals and steel", "Metal Shipping Barrels, Drums, Kegs & Pails": "Paper and packaging",
+    "Metal Doors, Sash, Frames, Moldings & Trim": "Fabricated metal products", "Sheet Metal Work": "Fabricated metal products",
+    "Bolts, Nuts, Screws, Rivets & Washers": "Fabricated metal products", "Coating, Engraving & Allied Services": "Fabricated metal products",
+    "Lawn & Garden Tractors & Home Lawn & Gardens Equip": "Industrial machinery", "Industrial Process Furnaces & Ovens": "Industrial machinery",
+    "Computer & Office Equipment": "Computer hardware",
+    "Air-Cond & Warm Air Heatg Equip & Comm & Indl Refrig Equip": "Industrial machinery",
+    "Auto Controls For Regulating Residential & Comml Environments": "Instruments and measurement",
+    "Totalizing Fluid Meters & Counting Devices": "Instruments and measurement", "Miscellaneous Manufacturing Industries": "Consumer products",
+    "Railroad Switching & Terminal Establishments": "Railroads", "Railroad Equipment": "Transport equipment",
+    "Local & Suburban Transit & Interurban Hwy Passenger Trans": "Transit and transport services",
+    "Transportation Services": "Transit and transport services", "Natural Gas Transmisison & Distribution": "Pipelines",
+    "Gas & Other Services Combined": "Gas utilities", "Steam & Air-Conditioning Supply": "Other utilities",
+    "Asset-Backed Securities": "Asset-backed securities", "American Depositary Receipts": "Foreign issuers (ADRs)",
+    "Foreign Governments": "Foreign governments", "Non-Operating Establishments": "Non-operating companies",
+}
+
+
+@pytest.mark.parametrize("desc,want", sorted(US151.items()))
+def test_us151_the_rest_of_the_secs_titles_name_their_business(desc, want):
+    assert group(desc, "Manufacturing") == want
