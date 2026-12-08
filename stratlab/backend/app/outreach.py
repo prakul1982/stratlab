@@ -154,8 +154,19 @@ def campaigns() -> list[dict]:
         return []
 
 
+FIELDS = ("topic",)      # cr157: per-person words a campaign's approved text leaves open, besides the greeting
+
+
+def fillable(c: dict, person: dict) -> bool:
+    """Every per-person field the campaign's text uses has a value for this person (no letter goes out with "{topic}" in it)."""
+    text = "\n".join(c.get("body") or [])
+    return all(f"{{{f}}}" not in text or str(person.get(f) or "").strip() for f in FIELDS)
+
+
 def letter(c: dict, person: dict) -> str:
     body = "\n\n".join(c["body"]).replace("{greeting}", person.get("greeting") or "there")
+    for f in FIELDS:
+        body = body.replace(f"{{{f}}}", str(person.get(f) or "").strip())
     return f"{body}\n\n{OPT_OUT}\n"
 
 
@@ -168,7 +179,7 @@ def queue(today: date, sent: dict) -> list[tuple[dict, dict]]:
         for p in c.get("to") or []:
             addr = (p.get("email") or "").strip().lower()
             row = sent.get(addr)
-            if addr and (row is None or (row.get("state") == "refused" and row.get("tries", 0) < MAX_TRIES)):
+            if addr and fillable(c, p) and (row is None or (row.get("state") == "refused" and row.get("tries", 0) < MAX_TRIES)):
                 out.append((c, {**p, "email": addr}))
     return out
 
