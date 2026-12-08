@@ -81,6 +81,56 @@
           "email": "rajandran@marketcalls.in",
           "greeting": "Rajandran",
           "topic": "systematic and algo trading"
+        },
+        {
+          "email": "4p0012v@gmail.com",
+          "greeting": "Apoorv",
+          "topic": "swing trading and testing popular EMA strategies"
+        },
+        {
+          "email": "marketgurukul@yahoo.com",
+          "greeting": "Market Gurukul team",
+          "topic": "technical analysis in Hindi"
+        },
+        {
+          "email": "tradbuilder92@gmail.com",
+          "greeting": "TradBuilder team",
+          "topic": "backtested BTST, scalping and option-buying setups"
+        },
+        {
+          "email": "ritishgupta54@gmail.com",
+          "greeting": "Ritish",
+          "topic": "algo trading and strategy testing"
+        },
+        {
+          "email": "investorswaybz@gmail.com",
+          "greeting": "Investors Way team",
+          "topic": "swing trading strategies"
+        },
+        {
+          "email": "testedtraderlab@gmail.com",
+          "greeting": "Tested Trader Lab team",
+          "topic": "Supertrend strategy tests"
+        },
+        {
+          "email": "chartengineer2026@gmail.com",
+          "greeting": "Chart Engineer team",
+          "topic": "testing trading strategies and risk-reward"
+        },
+        {
+          "email": "infocashparency@gmail.com",
+          "greeting": "Cashparency team",
+          "topic": "AI and algo trading for Indian markets"
+        },
+        {
+          "email": "navrajsg@gmail.com",
+          "greeting": "AlgoTrade Pro team",
+          "topic": "testing indicators over thousands of trades"
+        },
+        {
+          "email": "workwithtradenvest@gmail.com",
+          "greeting": "TradeNvest team",
+          "topic": "Python backtesting and algo trading bots"
         }
       ]
     }
