@@ -263,11 +263,12 @@ export function TaxLanding() {
           </div>
           {/* remind145 (owner, 6 Dec: 335 views in 14 days, 2 tries of the estimate): a visitor not ready to try or sign up can leave an address */}
           <RemindMe src={src} />
-          {/* conv158: the 7-day Pro trial, said before the result (the sign-up card only shows after a try) */}
-          <p className="small txl-trial" data-testid="tax-trial">{TAX_TRIAL_LINE}</p>
           <p className="small txl-trust" data-testid="tax-trust"><b>{TAX_TRUST[0]}</b></p>
           <p className="serif txl-lede">{TAX_LEDE}</p>
           <p className="small muted txl-files">{TAX_FILES_LINE}</p>
+          {/* conv158: the 7-day Pro trial, said before the result (the sign-up card only shows after a try); under the files line so the
+              first screen keeps the calculator's button and the lede together on a phone (e2e/tax122) */}
+          <p className="small txl-trial" data-testid="tax-trial">{TAX_TRIAL_LINE}</p>
         </section>
 
         {done && <Result r={done} />}
