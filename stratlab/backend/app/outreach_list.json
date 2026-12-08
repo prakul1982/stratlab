@@ -64,6 +64,25 @@
           "greeting": "TAXAJ team"
         }
       ]
+    },
+    {
+      "id": "creators-pro-year",
+      "approved": "2026-12-08, owner: \"creators ok\" (creator message in the StratLab outreach drafts doc, subject as put to him in chat)",
+      "until": "2027-01-31",
+      "subject": "A free StratLab Pro year for your strategy videos",
+      "body": [
+        "Hi {greeting}, we're StratLab. We follow your videos on {topic}. StratLab tests a trading idea on years of real Indian prices after brokerage, STT and slippage, then runs four checks for luck: unseen years, nearby settings, 1,000 reshuffles and the number of trades.",
+        "Would you like a free Pro year to test the strategies you cover? No script and no obligation to post. If you do show it, an honest verdict, good or bad, is exactly what it is for.",
+        "A public example, no sign-in: https://stratlab.studio/library?utm_source=email&utm_medium=outreach&utm_campaign=creators",
+        "The StratLab team\nstratlab.studio"
+      ],
+      "to": [
+        {
+          "email": "rajandran@marketcalls.in",
+          "greeting": "Rajandran",
+          "topic": "systematic and algo trading"
+        }
+      ]
     }
   ]
 }
