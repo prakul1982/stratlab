@@ -24,7 +24,7 @@ test("the tax page says the trial before the result and under the sign-up button
 
 test("the other sign-up points name the trial", () => {
   assert.match(read("src/pages/Login.tsx"), /new account has Pro free for 7 days/);
-  assert.match(read("src/pages/Login.tsx"), /new accounts get 7 days of Pro/);
+  assert.match(read("src/pages/Login.tsx"), /7 days of Pro free · No card/);
   assert.match(read("src/pages/AdLanding.tsx"), /7 days of Pro included/);
   assert.match(read("src/pages/Gate.tsx"), /Pro free for 7 days/);
 });

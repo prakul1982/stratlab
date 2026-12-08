@@ -593,7 +593,7 @@ export function Login({ section: asked = null, heading, intro, plansOnly = false
       {!login && <section className="lp-final ruled">
         <div className="lp-wrap stack g20 lp-center">
           <p className="serif lp-h2 lp-final-h">Is your trading idea skill or luck?</p>
-          <p className="lp-p">Sign in with Google{emailSignInOn() ? " or your email" : ""}, no card needed: a new account has Pro free for 7 days. Your home page shows the first steps.</p>
+          <p className="lp-p">Sign in with Google{emailSignInOn() ? " or your email" : ""}: a new account has Pro free for 7 days, no card.</p>
           <div className="row wrap g12 lp-final-ways">
             {cta("Continue with Google", true)}
             <EmailWay className="lp-cta-2" />
@@ -732,7 +732,7 @@ function Pricing({ top }: { top?: { heading: string; error: string | null } } = 
                   : <div className="lp-plan-ways"><button type="button" className={`btn ${p === "pro" ? "" : "outline"}`} disabled={loading} onClick={() => void signIn(act.buy ? `/plans?plan=${p}` : null)}>{act.label}</button>
                     <EmailWay next={act.buy ? `/plans?plan=${p}` : null} className="lp-plan-email" label={act.label.replace("Continue with Google", "Sign in with email")} />
                     {/* conv101 (P7): what lowers the risk of paying, beside the button, not only in the fine print */}
-                    <span className="small muted lp-plan-cancel" data-testid={`cancel-note-${p}`}>{p === "free" ? "No card needed · new accounts get 7 days of Pro" : CANCEL_NOTE}</span></div>}
+                    <span className="small muted lp-plan-cancel" data-testid={`cancel-note-${p}`}>{p === "free" ? "7 days of Pro free · No card" : CANCEL_NOTE}</span></div>}
                 {/* on a phone the five lines are one fold under the button (LIVE5 partial: three cards of five lines were 2,100 px) */}
                 <PhoneFold label={`What ${PLAN_NAME[p]} includes`}>
                 <ul className="lp-plan-list">
