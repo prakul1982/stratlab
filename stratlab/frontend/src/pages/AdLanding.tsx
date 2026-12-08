@@ -80,7 +80,7 @@ export function AdLanding() {
             <Link className="btn lp-cta adl-cta" to={`/new${search}#try`} data-testid="ad-try" onClick={() => track("ad_try_click", { kind, source })}>Try it now: free, no sign-up</Link>
             <button type="button" className="btn outline adl-cta" onClick={() => void go()}><Google />Try free with Google</button>
             <EmailWay next={null} className="lp-cta-2" />
-            <span className="small muted">Free to start · No card · No coding</span>
+            <span className="small muted">Free to start · 7 days of Pro included · No card · No coding</span>
           </div>
           {error && <p className="banner" role="alert">{error}</p>}
           <Link className="small adl-more" to="/">See everything StratLab does →</Link>

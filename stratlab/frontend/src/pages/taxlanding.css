@@ -27,6 +27,7 @@
 .txl-fld input { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: 16px; background: var(--card); color: var(--ink); }
 .txl-files, .txl-trust { margin: 0; max-width: 720px; }
 .txl-trust { color: var(--ink); }
+.txl-trial { margin: 0; max-width: 720px; color: var(--ink); font-weight: 600; }
 .txl-status:empty { display: none; }
 .txl-result, .txl-signup { padding: 22px 24px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .txl-res-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }

@@ -137,7 +137,7 @@ function GuestNewFirst({ email, search }: { email: boolean; search: string }) {
       </section>
       <section className="stack g12" aria-labelledby="gate-next" data-testid="gate-next">
         <h2 id="gate-next" className="serif lp-h3">Next: save it, try your own rule, get alerts</h2>
-        <p className="small muted">A free account keeps your tests, lets you write your own rule in plain words and sends alerts. No card.</p>
+        <p className="small muted">A free account keeps your tests, lets you write your own rule in plain words and sends alerts, and a new one has Pro free for 7 days. No card.</p>
         <div className="row wrap g12"><SignInButton label="Sign up free with Google" /></div>
         <EmailSignIn />
       </section>

@@ -6,7 +6,7 @@ import { Logo } from "../components/Logo";
 import { absolute } from "../content/seo";
 import { chromeIntent, inAppBrowser, TAX_ASSUME, TAX_BTN_SAMPLE, TAX_BTN_CALC, TAX_BTN_UPLOAD, TAX_CALC_NOTE, TAX_CALC_TITLE, TAX_MORE_BTN, TAX_QUICK_LABEL, TAX_UPLOAD_Q, TAX_DESCRIPTION, TAX_FAQ, TAX_FILES_LINE, TAX_FIRST_EVENT, TAX_HEADLINE,
   TAX_INAPP_WORDS, TAX_CAL_BTN, TAX_CAL_EVENT, TAX_CAL_NOTE, TAX_LEDE, TAX_MISS_LINE, TAX_NEXT_LINES, TAX_PASS_LINE, TAX_PATH, TAX_WHO_LINE, TAX_REMIND_LABEL, TAX_REMIND_ME_CONSENT, TAX_REMIND_ME_LINE, TAX_REMIND_ME_TITLE, TAX_SAMPLE_LABEL, TAX_SAMPLE_LADDER, TAX_SAMPLE_NEXT, TAX_SAMPLE_NOTE, TAX_SAMPLE_TAX, TAX_SIGNUP_LINES,
-  TAX_SIGNUP_TITLE, TAX_TITLE, TAX_TRUST, taxSource } from "../content/taxLanding";
+  TAX_SIGNUP_NOTE, TAX_SIGNUP_TITLE, TAX_TITLE, TAX_TRIAL_LINE, TAX_TRUST, taxSource } from "../content/taxLanding";
 import { downloadCalendar } from "../lib/taxCalendar";
 import { inr } from "../lib/format";
 import { track } from "../lib/analytics";
@@ -263,6 +263,8 @@ export function TaxLanding() {
           </div>
           {/* remind145 (owner, 6 Dec: 335 views in 14 days, 2 tries of the estimate): a visitor not ready to try or sign up can leave an address */}
           <RemindMe src={src} />
+          {/* conv158: the 7-day Pro trial, said before the result (the sign-up card only shows after a try) */}
+          <p className="small txl-trial" data-testid="tax-trial">{TAX_TRIAL_LINE}</p>
           <p className="small txl-trust" data-testid="tax-trust"><b>{TAX_TRUST[0]}</b></p>
           <p className="serif txl-lede">{TAX_LEDE}</p>
           <p className="small muted txl-files">{TAX_FILES_LINE}</p>
@@ -284,7 +286,7 @@ export function TaxLanding() {
             <div className="txl-go">
               <button type="button" className="btn lp-cta" onClick={() => void signup("google")}><Google />Continue with Google</button>
               <span onClickCapture={() => void signup("email")}><EmailWay next={next} className="lp-cta-2" /></span>
-              <span className="small muted">Free account · No card</span>
+              <span className="small muted" data-testid="tax-signup-note">{TAX_SIGNUP_NOTE}</span>
             </div>
             {error && <p className="banner" role="alert">{error}</p>}
           </section>

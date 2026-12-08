@@ -17,11 +17,17 @@ export const TAX_ASSUME = "Worked out from this file alone: new tax regime, no s
 
 /** The sign-up step under the result. A free account keeps the report and its dates; reminders and the ITR-ready schedules are on the plans
  * that have them (backend/app/plans.py: money_reminders is Basic, itr_export is Pro), so the page says so, not "free". */
-export const TAX_SIGNUP_TITLE = "Keep it, and be reminded before 15 March";
+// conv158 (owner, 8 Dec: "1 and 5"): every new account has Pro for 7 days with no card (backend/app/pro_trial.py TRIAL_DAYS), so the
+// ITR-ready schedules are the thing to offer here, then the ₹499 tax pass (tax_pass.py) to keep them; the page said neither before.
+export const TAX_SIGNUP_TITLE = "Get your ITR-ready schedules, free for 7 days";
 export const TAX_SIGNUP_LINES = [
-  "A free account keeps your tax report, with each instalment's date and share of the tax.",
-  "Emails 7 days and 1 day before each due date are free on every plan, and the ITR-ready schedules for your CA are on Pro. Tick the box and we turn the reminders on.",
+  "Every new account gets Pro free for 7 days, no card: this report kept with its dates, Tax tools' full-year advance tax view with the long-term exemption, and the ITR-ready schedules for your CA, made from this same file.",
+  "The reminder emails before each due date are free on every plan, so after 7 days the account keeps the report and the reminders. To keep the tax tools until the ITR due date (31 Jul), the tax pass is ₹499 once. Nothing renews.",
 ];
+/** conv158: the trial in the first screen, under the try-out (a visitor learns it before reaching the result). */
+export const TAX_TRIAL_LINE = "Sign up free and get every tax tool, ITR-ready schedules included, for 7 days. No card. Then ₹499 once for the season, or stay free.";
+/** conv158: under the sign-up buttons. */
+export const TAX_SIGNUP_NOTE = "Free account · 7 days of Pro included · No card";
 export const TAX_NEXT_LINES = [
   "Free: keep this report and its dates in an account, with an email 7 days and 1 day before each due date.",
   "Basic, from ₹699 a month: 100 backtests a month, your mutual fund gains and dividends, and reminders for the rest of the money calendar.",
