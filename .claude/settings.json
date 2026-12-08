@@ -1,7 +1,25 @@
 {
   "permissions": {
     "allow": [
-      "Bash"
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "NotebookEdit",
+      "WebFetch",
+      "WebSearch",
+      "mcp__Claude_Code_Remote",
+      "mcp__github",
+      "mcp__Railway",
+      "mcp__PostHog",
+      "mcp__Supabase",
+      "mcp__Vercel",
+      "mcp__Adspirer_Social_Ads",
+      "mcp__Brevo",
+      "mcp__Claude_Docs",
+      "mcp__Gmail",
+      "mcp__Google_Calendar",
+      "mcp__Razorpay"
     ]
   },
   "hooks": {
