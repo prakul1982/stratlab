@@ -8208,6 +8208,15 @@ def admin_billing_activity(_=Depends(admin.admin_profile)):
     return out
 
 
+@app.post("/admin/autofix/retry")
+def admin_autofix_retry(id: str | None = None, _=Depends(admin.admin_profile)):
+    """fix155: the escalated issues (all, or one by its id) tried again now, each through its own fix, in the background."""
+    n = autofix.retry([id] if id else None)
+    if n:
+        threading.Thread(target=autofix.tick, daemon=True).start()
+    return {"retried": n}
+
+
 @app.post("/admin/billing/check")
 def admin_billing_check(_=Depends(admin.admin_profile)):
     """Whether Razorpay accepts the keys and knows each plan, straight from Razorpay."""

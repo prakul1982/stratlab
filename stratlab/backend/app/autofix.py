@@ -147,12 +147,12 @@ def _send(subject: str, text: str) -> bool:
 
 def escalate(st: dict, now: datetime, check: Check, issue: dict, send: Callable[[str, str], bool] = _send) -> bool:
     """Mail the admins once for this issue (none when already mailed for it), within today's cap. Returns whether a mail went."""
+    issue["escalated"] = issue.get("escalated") or _at(now)      # fix155: listed again after a retry, mailed or not
     if issue.get("mailed"):
         return False
     day = now.astimezone(IST).date().isoformat()
     mail = st["mail"] if st["mail"].get("day") == day else {"day": day, "sent": 0}
     st["mail"] = mail
-    issue["escalated"] = issue.get("escalated") or _at(now)
     if not check.mail:                      # listed under Needs your attention only: no mail (the owner's choice for this kind of check)
         return False
     if mail["sent"] >= MAILS_PER_DAY:
@@ -317,6 +317,24 @@ def tick(now: datetime | None = None) -> dict:
         st = sweep(gather(), now)
         save(st)
         return st
+
+
+def retry(ids: list[str] | None = None, now: datetime | None = None) -> int:
+    """fix155 (owner, 8 Dec: "you trigger the admin re-check"): escalated issues (all, or `ids`) tried again from the start at the next
+    sweep, as if just opened: their tries cleared, due now. A mail already sent for one is not sent again. Returns how many."""
+    now = now or datetime.now(timezone.utc)
+    with _lock:
+        st = load()
+        n = 0
+        for k, issue in st["open"].items():
+            if issue.get("escalated") and (not ids or k in ids):
+                issue["tried"], issue["next"] = [], _at(now)
+                issue.pop("escalated", None)
+                issue.pop("held", None)
+                _note(st, now, issue, "tried", "asked to try again from Admin")
+                n += 1
+        save(st)
+        return n
 
 
 def report(check: Check, send: Callable[[str, str], bool] = _send, now: datetime | None = None) -> dict:

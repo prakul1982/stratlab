@@ -25,6 +25,14 @@ export function QualitySection() {
     } catch (e) { fail(e); } finally { setBusy(null); }
   };
   const entries = reported?.entries ?? [];
+  const retryAll = async () => {
+    setBusy("retry");
+    try {
+      const got = await api<{ retried: number }>("/admin/autofix/retry", { method: "POST" });
+      notify(got.retried ? `Trying ${got.retried} again now; they clear here as their fixes land.` : "Nothing to try again.");
+      await reload();
+    } catch (e) { fail(e); } finally { setBusy(null); }
+  };
 
   return (
     <>
@@ -36,7 +44,11 @@ export function QualitySection() {
       <Card testId="theme-engine-notes" label="Theme engine notes">
         <CardHead title={`Theme engine notes (${notes.length})`} info="What the theme engine noticed about a theme's coverage or its companies' missing data. The engine works on these itself; nothing here needs a manual fix." />
         {!notes.length ? <p className="k-small k-muted">None right now.</p> : (
-          <ul className="k-small adm-list">{notes.map((n) => <li key={n.id}><b>{n.name}</b>: {n.problem ?? "noted"}</li>)}</ul>
+          <>
+            <ul className="k-small adm-list">{notes.map((n) => <li key={n.id}><b>{n.name}</b>: {n.problem ?? "noted"}</li>)}</ul>
+            {/* fix155 (owner, 8 Dec): the engine's fixes tried again from the start, now (each one's own retries, in the background) */}
+            <div className="k-row"><button type="button" className="btn quiet sm" disabled={busy === "retry"} onClick={() => void retryAll()} data-testid="engine-notes-retry">Try all again</button></div>
+          </>
         )}
       </Card>
       <MarketAuditPanel region={region} />
