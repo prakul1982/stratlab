@@ -17,9 +17,9 @@ type Value = string | number | boolean | null | undefined;
 export type Props = Record<string, Value>;
 
 /** The only properties an event may carry: short words (a region, a plan, where it came from) ... */
-const WORDS = new Set(["region", "plan", "period", "focus", "level", "kind", "source", "channel", "method", "tf", "medium", "campaign", "remind"]);
+const WORDS = new Set(["region", "plan", "period", "focus", "level", "kind", "source", "channel", "method", "tf", "medium", "campaign", "remind", "tried"]);
 /** ... and counts. Never money, prices or quantities. */
-const COUNTS = new Set(["count", "filters", "rows", "matched", "results", "stocks"]);
+const COUNTS = new Set(["count", "filters", "rows", "matched", "results", "stocks", "secs", "scroll_pct"]);   // perf159: time on the tax page, how far down
 const WORD = /^[a-z][a-z0-9_-]{0,23}$/i;
 
 /** Drop every property that isn't on the allowlist or doesn't look like what it should be. */
@@ -146,6 +146,23 @@ function withClient(f: (p: PostHog) => void) {
 export function track(event: string, props?: Props | null) {
   const clean = cleanProps(props);
   withClient((p) => p.capture(event, clean));
+}
+
+/** perf159 (owner, 9 Dec: "do the ad's visitors leave because the page is slow?"): one event as the visitor leaves the page (it is hidden or
+ * closed), with what `props` says then (seconds on the page, how far down they read), sent by the browser's beacon so it survives the page
+ * closing. Only once the analytics library has loaded (it waits for the browser to be idle, up to 3 s): an earlier leave is not counted,
+ * as no other event is. Returns the clean-up for the listeners. */
+export function trackLeave(event: string, props: () => Props): () => void {
+  let sent = false;
+  const fire = () => {
+    if (sent || document.visibilityState !== "hidden" || !ph) return;
+    sent = true;
+    try { ph.capture(event, cleanProps(props()), { send_instantly: true, transport: "sendBeacon" }); } catch { /* analytics never breaks the app */ }
+  };
+  const hide = () => { if (document.visibilityState === "hidden") fire(); };
+  document.addEventListener("visibilitychange", hide);
+  window.addEventListener("pagehide", fire);
+  return () => { document.removeEventListener("visibilitychange", hide); window.removeEventListener("pagehide", fire); };
 }
 
 /** A page was opened (called on every route change). */
