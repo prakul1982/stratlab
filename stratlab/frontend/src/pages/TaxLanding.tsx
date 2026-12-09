@@ -5,11 +5,11 @@ import { Google } from "../components/IconsLite";
 import { Logo } from "../components/Logo";
 import { absolute } from "../content/seo";
 import { chromeIntent, inAppBrowser, TAX_ASSUME, TAX_BTN_SAMPLE, TAX_BTN_CALC, TAX_BTN_UPLOAD, TAX_CALC_NOTE, TAX_CALC_TITLE, TAX_MORE_BTN, TAX_QUICK_LABEL, TAX_UPLOAD_Q, TAX_DESCRIPTION, TAX_FAQ, TAX_FILES_LINE, TAX_FIRST_EVENT, TAX_HEADLINE,
-  TAX_INAPP_WORDS, TAX_CAL_BTN, TAX_CAL_EVENT, TAX_CAL_NOTE, TAX_LEDE, TAX_MISS_LINE, TAX_NEXT_LINES, TAX_PASS_LINE, TAX_PATH, TAX_WHO_LINE, TAX_REMIND_LABEL, TAX_REMIND_ME_CONSENT, TAX_REMIND_ME_LINE, TAX_REMIND_ME_TITLE, TAX_SAMPLE_LABEL, TAX_SAMPLE_LADDER, TAX_SAMPLE_NEXT, TAX_SAMPLE_NOTE, TAX_SAMPLE_TAX, TAX_SIGNUP_LINES,
+  TAX_INAPP_WORDS, TAX_CAL_BTN, TAX_CAL_EVENT, TAX_LEAVE_EVENT, TAX_CAL_NOTE, TAX_LEDE, TAX_MISS_LINE, TAX_NEXT_LINES, TAX_PASS_LINE, TAX_PATH, TAX_WHO_LINE, TAX_REMIND_LABEL, TAX_REMIND_ME_CONSENT, TAX_REMIND_ME_LINE, TAX_REMIND_ME_TITLE, TAX_SAMPLE_LABEL, TAX_SAMPLE_LADDER, TAX_SAMPLE_NEXT, TAX_SAMPLE_NOTE, TAX_SAMPLE_TAX, TAX_SIGNUP_LINES,
   TAX_SIGNUP_NOTE, TAX_SIGNUP_TITLE, TAX_TITLE, TAX_TRIAL_LINE, TAX_TRUST, taxSource } from "../content/taxLanding";
 import { downloadCalendar } from "../lib/taxCalendar";
 import { inr } from "../lib/format";
-import { track } from "../lib/analytics";
+import { track, trackLeave } from "../lib/analytics";
 import { publicPost } from "../lib/http";
 import { signIn, signInUnfinished } from "../lib/signin";
 import { signInProblem } from "../lib/signinError";
@@ -146,8 +146,21 @@ export function TaxLanding() {
     seen.current = true;
     track("tax_landing_view", { kind, ...src });
   }, [kind, src.source, src.medium, src.campaign]);          // eslint-disable-line react-hooks/exhaustive-deps
+  // perf159: how long a visitor stayed and how far down they read, as they leave (the ad's visitors: time on the page was not measured)
+  const opened = useRef(performance.now()), deepest = useRef(0), acted = useRef(false);
+  useEffect(() => {
+    const onScroll = () => {
+      const h = document.documentElement.scrollHeight - window.innerHeight;
+      deepest.current = Math.max(deepest.current, h > 0 ? Math.round((window.scrollY / h) * 100) : 100);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    const stop = trackLeave(TAX_LEAVE_EVENT, () => ({ kind, secs: Math.round((performance.now() - opened.current) / 1000), scroll_pct: deepest.current,
+      tried: acted.current, ...src }));
+    return () => { window.removeEventListener("scroll", onScroll); stop(); };
+  }, [kind, src.source, src.medium, src.campaign]);          // eslint-disable-line react-hooks/exhaustive-deps
 
   const run = async (what: "sample" | "file" | "typed", go: () => Promise<TryOut>, label: string) => {
+    acted.current = true;
     track("tax_tryout_run", { kind: what, ...src });
     setPhase({ s: "busy", what: label });
     try { setPhase({ s: "done", r: await go() }); }

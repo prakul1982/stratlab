@@ -34,6 +34,8 @@ export const TAX_NEXT_LINES = [
   "Pro, from ₹1,999 a month: Tax tools' full-year advance tax view with the long-term exemption, and the ITR-ready schedules for your CA.",
 ];
 export const TAX_CAL_EVENT = "tax_calendar_add";
+/** perf159: sent as a visitor leaves the page, with seconds on it, how far down they read and whether they tried the estimate. */
+export const TAX_LEAVE_EVENT = "tax_landing_leave";
 export const TAX_CAL_BTN = "Add 15 Mar to my calendar";
 export const TAX_CAL_NOTE = "A small calendar file made in your browser: nothing is sent or stored.";
 // pass146: the tax pass on the sign-up card (its price and end are backend/app/tax_pass.py's TAX_PASS_INR and until_for: changed together)
