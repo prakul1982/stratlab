@@ -94,6 +94,8 @@ export const TAX_BTN_TYPED = "Type my own numbers";
 /** calc134: the calculator first: the visitor's own figures, typed, before the sample. */
 export const TAX_CALC_TITLE = "Your 15 Dec amount, from one number";
 export const TAX_BTN_CALC = "Show my 15 Dec amount";
+/** one160: the same button once the live answer shows under the box: the full working (every instalment, the exemption, the next step). */
+export const TAX_BTN_FULL = "See the full working";
 export const TAX_QUICK_LABEL = "This year's gains from shares or F&O, in rupees";
 export const TAX_MORE_BTN = "Add my other figures (TDS, other gains)";
 export const TAX_CALC_NOTE = "Rough is fine. Free, no sign-in, nothing kept.";

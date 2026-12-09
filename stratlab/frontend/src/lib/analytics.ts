@@ -17,7 +17,7 @@ type Value = string | number | boolean | null | undefined;
 export type Props = Record<string, Value>;
 
 /** The only properties an event may carry: short words (a region, a plan, where it came from) ... */
-const WORDS = new Set(["region", "plan", "period", "focus", "level", "kind", "source", "channel", "method", "tf", "medium", "campaign", "remind", "tried"]);
+const WORDS = new Set(["region", "plan", "period", "focus", "level", "kind", "source", "channel", "method", "tf", "medium", "campaign", "remind", "tried", "due"]);
 /** ... and counts. Never money, prices or quantities. */
 const COUNTS = new Set(["count", "filters", "rows", "matched", "results", "stocks", "secs", "scroll_pct"]);   // perf159: time on the tax page, how far down
 const WORD = /^[a-z][a-z0-9_-]{0,23}$/i;

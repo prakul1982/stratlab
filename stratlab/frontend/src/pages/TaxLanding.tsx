@@ -4,7 +4,7 @@ import { EmailWay } from "../components/EmailWay";
 import { Google } from "../components/IconsLite";
 import { Logo } from "../components/Logo";
 import { absolute } from "../content/seo";
-import { chromeIntent, inAppBrowser, TAX_ASSUME, TAX_BTN_SAMPLE, TAX_BTN_CALC, TAX_BTN_UPLOAD, TAX_CALC_NOTE, TAX_CALC_TITLE, TAX_MORE_BTN, TAX_QUICK_LABEL, TAX_UPLOAD_Q, TAX_DESCRIPTION, TAX_FAQ, TAX_FILES_LINE, TAX_FIRST_EVENT, TAX_HEADLINE,
+import { chromeIntent, inAppBrowser, TAX_ASSUME, TAX_BTN_SAMPLE, TAX_BTN_CALC, TAX_BTN_FULL, TAX_BTN_UPLOAD, TAX_CALC_NOTE, TAX_CALC_TITLE, TAX_MORE_BTN, TAX_QUICK_LABEL, TAX_UPLOAD_Q, TAX_DESCRIPTION, TAX_FAQ, TAX_FILES_LINE, TAX_FIRST_EVENT, TAX_HEADLINE,
   TAX_INAPP_WORDS, TAX_CAL_BTN, TAX_CAL_EVENT, TAX_LEAVE_EVENT, TAX_CAL_NOTE, TAX_LEDE, TAX_MISS_LINE, TAX_NEXT_LINES, TAX_PASS_LINE, TAX_PATH, TAX_WHO_LINE, TAX_REMIND_LABEL, TAX_REMIND_ME_CONSENT, TAX_REMIND_ME_LINE, TAX_REMIND_ME_TITLE, TAX_SAMPLE_LABEL, TAX_SAMPLE_LADDER, TAX_SAMPLE_NEXT, TAX_SAMPLE_NOTE, TAX_SAMPLE_TAX, TAX_SIGNUP_LINES,
   TAX_SIGNUP_NOTE, TAX_SIGNUP_TITLE, TAX_TITLE, TAX_TRIAL_LINE, TAX_TRUST, taxSource } from "../content/taxLanding";
 import { downloadCalendar } from "../lib/taxCalendar";
@@ -32,6 +32,23 @@ const headlineOf = (rows: Instalment[]) => rows.find((r) => r.status === "next")
 function Row({ k, v, note }: { k: string; v: string; note?: string }) {
   return <div className="txl-row"><dt>{k}{note && <span className="txl-note small muted">{note}</span>}</dt><dd className="txl-num">{v}</dd></div>;
 }
+
+/** one160 (owner, 9 Dec: the ad's visitors read the first screen but never pressed the calculator's button): the answer under the one box, as
+ * the visitor types, from the same server sum as the full result (tryTyped), so the page never has two sets of tax rules. */
+function Instant({ s }: { s: Quick }) {
+  if (s.s === "idle") return null;
+  if (s.s === "busy") return <p className="txl-instant small muted" data-testid="tax-instant">Working it out…</p>;
+  if (s.s === "err") return <p className="txl-instant small" data-testid="tax-instant">Couldn't work it out just now. Press the button for the full working.</p>;
+  const a = s.r.advance, head = headlineOf(a.instalments);
+  return (
+    <p className="txl-instant" data-testid="tax-instant">
+      {!a.due ? <>No advance tax due: the year's estimated tax, {rs(a.tax)}, is under {rs(a.threshold)}.</>
+        : head.status === "passed" ? <>{rs(head.required)} was due by {head.label}; {rs(a.by_mar?.required)} by {a.by_mar?.label}.</>
+        : <>Due by {head.label}: <b className="txl-big">{rs(head.required)}</b> <span className="small muted">of {rs(a.tax)} for the year</span></>}
+    </p>
+  );
+}
+type Quick = { s: "idle" } | { s: "busy" } | { s: "err" } | { s: "ok"; r: TryOut };
 
 function Result({ r }: { r: TryOut }) {
   const y = r.year, a = r.advance;
@@ -135,6 +152,24 @@ export function TaxLanding() {
   // calc136: one number first (its kind picked by a tap), the other figures one tap away
   const [qkind, setQkind] = useState<"stcg" | "ltcg" | "business">("stcg");
   const [more, setMore] = useState(false);
+  // one160: the one box's live answer (asked for 600 ms after the last key, the latest answer only; once per page an event says it was seen)
+  const [quick, setQuick] = useState("");
+  const [instant, setInstant] = useState<Quick>({ s: "idle" });
+  const asked = useRef(0), shown = useRef(false);
+  useEffect(() => {
+    const t = quick.replace(/[₹,\s]/g, ""), v = Number(t);
+    if (more || t === "" || !Number.isFinite(v) || Math.abs(v) < 1000) { setInstant({ s: "idle" }); return; }
+    const id = ++asked.current;
+    const wait = window.setTimeout(() => {
+      setInstant({ s: "busy" });
+      tryTyped({ stcg: 0, ltcg: 0, business: 0, tds: 0, [qkind]: v }).then((r) => {
+        if (id !== asked.current) return;
+        setInstant({ s: "ok", r });
+        if (!shown.current) { shown.current = true; track("tax_instant", { kind: qkind, due: r.advance.due, ...src }); }
+      }).catch(() => { if (id === asked.current) setInstant({ s: "err" }); });
+    }, 600);
+    return () => window.clearTimeout(wait);
+  }, [quick, qkind, more]);          // eslint-disable-line react-hooks/exhaustive-deps
   const kind = pathname.replace(/\/+$/, "") === "/tax" ? "tax" : "advance";
   // its own title, description and canonical address, set after the visitor half's own (as the ad landing does)
   useEffect(() => {
@@ -227,14 +262,15 @@ export function TaxLanding() {
                   <button key={k} type="button" role="radio" aria-checked={qkind === k} className={`txl-kind${qkind === k ? " on" : ""}`} onClick={() => setQkind(k)} disabled={busy}>{l}</button>
                 ))}
               </div>
-              <label className="txl-fld"><span>{TAX_QUICK_LABEL}</span><input name="quick" inputMode="decimal" autoComplete="off" placeholder="₹0" disabled={busy} data-testid="tax-quick" /></label>
+              <label className="txl-fld"><span>{TAX_QUICK_LABEL}</span><input name="quick" inputMode="decimal" autoComplete="off" placeholder="₹0" disabled={busy} data-testid="tax-quick" value={quick} onChange={(e) => setQuick(e.target.value)} /></label>
+              <div aria-live="polite"><Instant s={instant} /></div>
             </>)}
             {more && <div className="txl-calc-grid">
               {([["stcg", "Short-term gains on shares"], ["ltcg", "Long-term gains on shares"], ["business", "F&O and intraday income"], ["tds", "TDS already paid"]] as const).map(([k, l]) => (
                 <label key={k} className="txl-fld"><span>{l}</span><input name={k} inputMode="decimal" autoComplete="off" placeholder="₹0" disabled={busy} /></label>
               ))}
             </div>}
-            <button type="submit" className="btn lp-cta txl-cta" disabled={busy} data-testid="tax-first-cta">{TAX_BTN_CALC}</button>
+            <button type="submit" className="btn lp-cta txl-cta" disabled={busy} data-testid="tax-first-cta">{instant.s === "ok" && !more ? TAX_BTN_FULL : TAX_BTN_CALC}</button>
             {!more && <button type="button" className="txl-linkbtn small" onClick={() => setMore(true)} data-testid="tax-more">{TAX_MORE_BTN}</button>}
             <span className="small muted">{TAX_CALC_NOTE}</span>
           </form>
