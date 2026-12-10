@@ -1,5 +1,7 @@
 """seo161 (owner, 10 Dec): the sitemaps as last built (app/sitemap_cache.py), so a crawler never waits on a rebuild (/sitemap.xml timed
 out at 60 s on 10 Dec; /sitemaps/themes.xml took up to 23 s)."""
+import time
+
 import pytest
 
 from app import main, sitemap_cache
@@ -107,3 +109,29 @@ def test_a_page_served_noindex_is_marked_so_the_sitemap_drops_it(monkeypatch):
     monkeypatch.setattr(sp, "indexable", lambda f, newest=None: True)
     sp.render({"symbol": "NEWCO", "name": "New Co", "price": 10.0}, "IN", "NEWCO", "New Co")
     assert not marked                           # an indexable page costs no write
+
+
+def test_a_slow_first_build_gives_the_stand_in_then_the_real_file(cache):
+    import threading
+    go = threading.Event()
+    def slow():
+        go.wait(5)
+        return "<dated/>"
+    assert cache.get("index", slow, fallback=lambda: "<plain/>", wait=0.05) == "<plain/>"
+    assert cache.get("index", slow, fallback=lambda: "<plain/>", wait=0.05) == "<plain/>"   # one build, not two
+    go.set()
+    deadline = time.time() + 5
+    while "index" not in cache._kept and time.time() < deadline:
+        time.sleep(0.01)
+    assert cache.get("index", slow, fallback=lambda: "<plain/>") == "<dated/>"
+
+
+def test_a_quick_first_build_is_served_at_once(cache):
+    assert cache.get("index", lambda: "<dated/>", fallback=lambda: "<plain/>") == "<dated/>"
+
+
+def test_the_stand_in_index_lists_the_same_files_without_dates(monkeypatch):
+    from app import stock_pages as sp
+    monkeypatch.setattr(sp, "companies", lambda R: [{"symbol": "A"}])
+    plain = sp.sitemap_index(dated=False)
+    assert "<lastmod>" not in plain and "/sitemaps/themes.xml" in plain and "/sitemaps/stocks-in-1.xml" in plain

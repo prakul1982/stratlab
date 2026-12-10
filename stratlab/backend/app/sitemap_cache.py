@@ -13,12 +13,14 @@ import threading
 import time
 from typing import Callable
 
+COLD_WAIT = 15                     # seconds the first ask after a restart waits for a build that has a quick stand-in (the index)
 FRESH = 3600                       # seconds a built copy is served without a rebuild (the files' lastmod is a day)
 ENABLED = True                     # the test suite turns it off (tests/conftest.py), so a test reads what it just stored
 
 _lock = threading.Lock()
 _kept: dict[str, tuple[float, str]] = {}
 _building: set[str] = set()
+_first: dict[str, threading.Event] = {}     # a first build under way, set when it ends
 
 
 def _spawn(f: Callable[[], None]) -> None:
@@ -26,8 +28,10 @@ def _spawn(f: Callable[[], None]) -> None:
 
 
 def get(name: str, build: Callable[[], str | None], now: Callable[[], float] = time.time,
-        spawn: Callable[[Callable[[], None]], None] = _spawn) -> str | None:
-    """The sitemap file `name`, as last built by `build` (None: no such file)."""
+        spawn: Callable[[Callable[[], None]], None] = _spawn, fallback: Callable[[], str] | None = None,
+        wait: float = COLD_WAIT) -> str | None:
+    """The sitemap file `name`, as last built by `build` (None: no such file). With `fallback`, the first build after a restart
+    runs in the background and an ask that would wait longer than `wait` seconds for it gets `fallback()` instead."""
     if not ENABLED:
         return build()
     t = now()
@@ -42,6 +46,32 @@ def get(name: str, build: Callable[[], str | None], now: Callable[[], float] = t
         if rebuild:
             spawn(lambda: _refresh(name, build, now))
         return hit[1]
+    if fallback is not None:
+        # seo161 (live, 10 Dec): the index's first build after a deploy took over two minutes, and a crawler gave up at 60 s. It is
+        # built in the background; whoever asks waits up to `wait` seconds for it and is otherwise given the quick stand-in (not kept)
+        with _lock:
+            ready = _first.get(name)
+            if ready is None:
+                ready = _first[name] = threading.Event()
+                _building.add(name)
+                start = True
+            else:
+                start = False
+        if start:
+            def first():
+                try:
+                    _refresh(name, build, now)
+                finally:
+                    with _lock:
+                        _first.pop(name, None)
+                    ready.set()
+            spawn(first)
+        if ready.wait(wait):
+            with _lock:
+                hit = _kept.get(name)
+            if hit:
+                return hit[1]
+        return fallback()
     xml = build()
     if xml is not None:
         with _lock:
@@ -69,3 +99,4 @@ def forget() -> None:
     with _lock:
         _kept.clear()
         _building.clear()
+        _first.clear()

@@ -4824,9 +4824,10 @@ def _newest(rows) -> str:
     return max((d for r in rows if not isinstance(r, str) and (d := r[1])), default="")
 
 
-def sitemap_index() -> str:
+def sitemap_index(dated: bool = True) -> str:
     """The sitemap index. Each file's lastmod is the newest of its own addresses' (seo102: the company files said the companies list's
-    refresh day, today, every day, whether or not any page in them changed)."""
+    refresh day, today, every day, whether or not any page in them changed). seo161: `dated=False` leaves the lastmods out, the quick
+    stand-in served while the dated one is first built after a restart (working them out reads every company file's pages)."""
     site = settings.PUBLIC_SITE_URL
     names = ["pages", "blog", "directory", "themes", "investors"] + [f"stocks-{r}-{i + 1}" for r, R in REGIONS.items() for i in range(max(1, -(-len(companies(R)) // CHUNK)))]
     known: dict = {}
@@ -4857,7 +4858,7 @@ def sitemap_index() -> str:
             return _newest(directory_urls())
         bits = n.split("-")
         return _newest(_stock_rows(site, bits[1], int(bits[2]) - 1, known) or [])
-    items = "".join(f"<sitemap><loc>{site}/sitemaps/{n}.xml</loc>" + (f"<lastmod>{d}</lastmod>" if (d := day(n)) else "") + "</sitemap>" for n in names)
+    items = "".join(f"<sitemap><loc>{site}/sitemaps/{n}.xml</loc>" + (f"<lastmod>{d}</lastmod>" if dated and (d := day(n)) else "") + "</sitemap>" for n in names)
     return f'<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{items}</sitemapindex>\n'
 
 

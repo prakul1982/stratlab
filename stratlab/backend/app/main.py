@@ -6230,7 +6230,7 @@ def robots_txt():
 @app.get("/sitemap.xml")
 def sitemap_index():
     # seo161: as last built (sitemap_cache): a crawler never waits on a rebuild (it timed out at 60 s on 10 Dec)
-    return Response(sitemap_cache.get("index", stock_pages.sitemap_index), media_type="application/xml", headers=SEO_HEADERS)
+    return Response(sitemap_cache.get("index", stock_pages.sitemap_index, fallback=lambda: stock_pages.sitemap_index(dated=False)), media_type="application/xml", headers=SEO_HEADERS)
 
 
 @app.get("/sitemaps/{name}.xml")
