@@ -364,12 +364,19 @@ def _concept_stems(theme: str) -> set[str]:
     return out
 
 
+NOT_NARROWING = ("non", "not", "excluding", "except", "without", "ex", "company", "companies", "firms", "players", "stocks", "shares", "india",
+                 "indian", "listed", "sector", "theme", "segment", "space", "makers", "maker")
+
+
 def subset_pick(theme: str, industries: list[str]) -> tuple[list[str], list[str]]:
     """(the industries kept, the industries left out) when the theme's name narrows its curated industries: a word of the theme that is not
     the entry's own trigger ("private" in "Private banks", "components" in "Auto components") and that some of the industries' names carry
     keeps only those. A theme that names no such word keeps them all."""
     t = " ".join(_ALIAS.get(w, w) for w in re.findall(r"[a-z0-9]+", str(theme or "").lower()))
-    want = _stems(t) - _concept_stems(theme) - {_stem(w) for w in SIZE_WORDS}
+    # deck162 (the owner, 10 Dec: the "Non-bank lenders (NBFCs and housing finance companies)" deck held only the NBFC industry, so PFC, REC,
+    # LIC Housing and Bajaj Housing were missing and BHEL was its 4th largest "lender"): a word that negates ("non", "ex", "excluding") or
+    # names no part of anything ("companies", "stocks", "india") never narrows the industries
+    want = _stems(t) - _concept_stems(theme) - {_stem(w) for w in SIZE_WORDS} - {_stem(w) for w in NOT_NARROWING}
     if not want or len(industries) < 2:
         return list(industries), []
     keep = [i for i in industries if want & _stems(i)]
