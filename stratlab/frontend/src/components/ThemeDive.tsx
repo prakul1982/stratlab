@@ -229,20 +229,37 @@ export function ThemeDownloads({ r, dive, region, theme }: { r: SectorAI; dive: 
       else fail(e);
     } finally { setMaking(null); setPreparing(null); }
   };
+  // guide164 (owner, 10-11 Dec): the second deck, "How the industry works", beside the analysis deck; the same month's deck, never counted twice
+  const [guiding, setGuiding] = useState<"pptx" | "pdf" | null>(null);
+  const guide = async (format: "pptx" | "pdf") => {
+    setGuiding(format);
+    setSpent(null); setLock(null);
+    try {
+      const blob = await deckWhenReady(() => themeApi.guide(region, theme, format), { onWait: (t) => setPreparing(t.replace("deck", "guide")) });
+      download(blob, deckFileName(`${theme} industry guide (${REGION_NAME[region]})`, format, new Date(), region === "US" ? "America/New_York" : undefined));
+      void refreshMe();
+    } catch (e) {
+      if ((e as { status?: number })?.status === 402) { setSpent((e as Error).message || "This month's decks are used."); setLock("deck"); }
+      else fail(e);
+    } finally { setGuiding(null); setPreparing(null); }
+  };
+  const busy = !!making || !!guiding;
   return (
     <div className="k-row" role="group" aria-label="Download this theme" data-testid="theme-downloads">
       <span className="k-small k-muted">Download</span>
       {locked ? <><Link className="btn quiet sm" to="/plans" title={deckLock()} data-testid="deck-locked">🔒 Slides: on Basic</Link>
         <SampleDeckLink className="btn quiet sm" label="Sample deck" /></> : <>
-      <DeckButton format="pdf" making={making === "pdf"} disabled={!!making || !dive} onClick={() => deck("pdf")} title="The whole theme as slides in a PDF: the chain and each layer, every company with its figures, the tailwinds and risks with their sources, the news and the theme in numbers" />
+      <DeckButton format="pdf" making={making === "pdf"} disabled={busy || !dive} onClick={() => deck("pdf")} title="The whole theme as slides in a PDF: the chain and each layer, every company with its figures, the tailwinds and risks with their sources, the news and the theme in numbers" />
       {pptxOff ? <Link className="btn quiet sm" to="/plans" title={pptxLock()} data-testid="pptx-locked">🔒 PowerPoint: on Basic</Link>
-        : <DeckButton format="pptx" making={making === "pptx"} disabled={!!making || !dive} onClick={() => deck("pptx")} title="The same slides as PowerPoint" />}</>}
+        : <DeckButton format="pptx" making={making === "pptx"} disabled={busy || !dive} onClick={() => deck("pptx")} title="The same slides as PowerPoint" />}
+      <DeckButton what="Industry guide" format="pdf" making={guiding === "pdf"} disabled={busy || !dive} onClick={() => guide("pdf")} title="How the industry works, in pictures: what it is, how its companies make money, its parts and largest companies, the numbers that matter and what moves it. Counted with this theme's slides as one deck" />
+      {!pptxOff && <DeckButton what="Industry guide" format="pptx" making={guiding === "pptx"} disabled={busy || !dive} onClick={() => guide("pptx")} title="The industry guide as PowerPoint" />}</>}
       <WorkbookButton region={region} theme={theme} dive={dive} locked={lock === "workbook"} onLock={() => setLock("workbook")} />
       {rows.length > 0 && <ThemeCsvButton region={region} theme={theme} dive={dive} locked={lock === "csv"} onLock={() => setLock("csv")} />}
       {/* the month's count after the buttons, not between two of them (LIVE11A-014) */}
       {decksNote && <span className="k-note" data-testid="decks-left">{decksNote}{marked ? `; each page of a Free deck says "Made with StratLab · stratlab.studio" with this theme's link` : ""}</span>}
       {preparing && <Working small label={preparing} />}
-      {making && !preparing && <DeckSteps />}
+      {busy && !preparing && <DeckSteps />}
       {spent && lock === "deck" && <div className="theme-wb-lock" role="status" data-testid="deck-spent"><PlanNote plan="basic">{spent}</PlanNote> <SampleDeckLink className="link" label="Sample deck" /></div>}
     </div>
   );

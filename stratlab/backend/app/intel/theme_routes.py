@@ -2833,6 +2833,61 @@ def deck_file(R, r: str, theme: str, m: dict, profile: dict, format: str, biz: b
     return body
 
 
+# guide164 (the owner, 10-11 Dec: "make 2 separate decks, one of the analysis and one of how the industry works"): the theme's industry guide
+# (guide_deck.py), PDF or PowerPoint, beside the analysis deck. The same plan rules and the same month's mark as the theme's deck, so a theme's
+# guide and its analysis deck in one month are one deck, never counted twice.
+def guide_file_name(theme: str, r: str, fmt: str, day: date) -> str:
+    """The guide's file name, as the page saves it: "StratLab - NBFCs industry guide (India) - 11 Dec 2026.pdf"."""
+    return deck_file_name(theme, r, fmt, day).replace(" theme (", " industry guide (", 1)
+
+
+@router.get("/theme-dive/guide")
+def theme_dive_guide(q: str, region: str = "IN", format: str = "pdf", profile=Depends(current_profile)):
+    """The theme's "How the industry works" guide as slides (guide_deck.build_guide_gated): counted as the theme's deck of the month (the
+    analysis deck's own mark), a file made today for the same read of the theme kept in DECK_CACHE and sent again at once."""
+    from .. import main
+    if format not in ("pptx", "pdf"):
+        err(400, "bad_format", "Pick PowerPoint or PDF.")
+    if why := plans.deck_refusal(profile, "theme", format):
+        main.upgrade(why, "deck_limit")
+    R = _routes()
+    pending: list = []
+    r, theme, m = map_for_deck(R, profile, region, q, pending=pending)
+    mark = main.check_deep(profile, "deck", "", r, mark=f"deck:theme:{r}:{theme_data.slug(theme)}")
+    if pending and pending[0]:
+        from fastapi.responses import JSONResponse
+        return JSONResponse({"preparing": True, "retry_after": DECK_RETRY,
+                             "message": "Preparing the guide: the theme is being checked again under the current rules." if m.get("_older")
+                             else "Preparing the guide: the AI map is being written."}, status_code=202)
+    body = guide_file(R, r, theme, m, profile, format, marked=plans.deck_rules(profile)["mark"])
+    if mark:                                   # counted once the file is made, under the analysis deck's mark (one deck a theme a month)
+        db.add_usage(profile["id"], "deck")
+        db.add_usage(profile["id"], mark)
+    from fastapi.responses import Response
+    return Response(body, media_type="application/pdf" if format == "pdf" else "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+                    headers={"Content-Disposition": f'attachment; filename="{guide_file_name(theme, r, format, market_day(r))}"'})
+
+
+def guide_file(R, r: str, theme: str, m: dict, profile: dict, format: str, marked: bool = False) -> bytes:
+    """The guide's file for the checked map: the one kept today for the same read (DECK_CACHE, under the analysis deck's key and the guide's
+    version), else made from the same view as the analysis deck."""
+    from .. import guide_deck
+    today = datetime.now(R.IST).date()
+    stamp = int(float(m.get("generated_at") or 0))
+    replaced_n = (m.get("placements") or {}).get("replaced")
+    seen = (NEWS_CACHE.get((r, theme.lower(), int(float(theme_base.for_figures(m)[0].get("generated_at") or 0)))) is not None,
+            bool((IPO_CACHE.get((r, theme.lower(), stamp)) or {}).get("checked")))
+    dive = dive_of(r, theme, m)
+    key = deck_key(r, theme, format, today, f"{stamp}.{replaced_n}" if replaced_n else stamp, False, seen, figures_waiting(dive),
+                   str(dive.get("as_of") or "")[:10]) + ("guide", guide_deck.GUIDE_VERSION) + (("made-with",) if marked else ())
+    body = DECK_CACHE.get(key)
+    if body is None:
+        view = deck_view(r, m, dive, deck_extras(r, theme, m, profile, apart=apart_symbols(dive)))
+        body, _gate = guide_deck.build_guide_gated(view, pdf=format == "pdf", marked=marked)
+        DECK_CACHE.set(key, body, DECK_TTL, size=len(body))
+    return body
+
+
 # e85 (LIVE21A-018: the /plans sample deck "Prices as of 19 Nov 2026" at 18:44 UTC, made 13:00 UTC, 5 h after the 20 Nov India closes
 # landed): the sample is a deck someone made (sample_deck.pick prefers the newest close among those kept), and nothing made one at the new
 # close until a user did. The offered sample's theme gets its PDF made again once its dive is at a newer close than the deck's prices
