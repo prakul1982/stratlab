@@ -26,7 +26,7 @@ export const TAX_SIGNUP_LINES = [
 ];
 /** conv158: the trial in the first screen, under the try-out (a visitor learns it before reaching the result). tax165: under the calculator's
  * button, so one short line on a phone (the sign-up card says the rest: every tax tool, the ITR-ready schedules, staying free). */
-export const TAX_TRIAL_LINE = "7 days of Pro free, no card. Then ₹499 once.";
+export const TAX_TRIAL_LINE = "7 days free, no card; ₹499 once or stay free.";
 /** conv158: under the sign-up buttons. */
 export const TAX_SIGNUP_NOTE = "Free account · 7 days of Pro included · No card";
 export const TAX_NEXT_LINES = [
