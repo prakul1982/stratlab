@@ -1715,7 +1715,9 @@ ul.leg-picks { margin: 0; padding-left: 18px; }
 .k-page-head { display: flex; flex-direction: column; gap: var(--s2); padding-bottom: var(--s1); min-width: 0; }
 .k-page-head:not(:has(> .k-eyebrow)) { padding-top: 26px; }   /* VR1-160: a page with no kicker line (Account, Settings, Plans) keeps its title where the others have it, one line down */
 .k-h1 { font-family: var(--serif); font-size: var(--t-h1); font-weight: 600; letter-spacing: -.02em; line-height: 1.1; text-wrap: balance; }
-.k-lede { font-size: var(--t-lede); color: var(--ink-2); max-width: 64ch; }
+/* deck162 (the owner, 10 Dec, the theme overview: "fix this text ui ... a major issue in a lot of places"): a summary paragraph at the lede size
+   in a 64ch column read oversized and left the card's right side empty; body size with a wider measure fills the card and still reads */
+.k-lede { font-size: var(--t-body); line-height: 1.6; color: var(--ink-2); max-width: 92ch; text-wrap: pretty; }
 /* a long intro's "More" (owner, 18 Nov): a quiet text button on the intro's line, its tap area 32px tall without making the line taller */
 .k-lede-more { display: inline-block; font: inherit; font-size: var(--t-label); font-weight: 600; line-height: 18px; border: 0; background: none; padding: 7px 4px; margin: -7px -2px; color: var(--blue-ink); cursor: pointer; white-space: nowrap; }
 .k-lede-more:hover { text-decoration: underline; }

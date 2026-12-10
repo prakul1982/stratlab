@@ -242,7 +242,8 @@ def ground_sector(out: dict, region: str, lookup) -> dict:
         got = res.resolve(e.get("name"), e.get("ticker"))
         if got and got["symbol"] not in {x["ticker"] for x in funds}:
             funds.append({"ticker": got["symbol"], "name": got["name"] or e.get("name") or ""})
-    out["etfs"] = funds
+    from ..deck import theme_funds        # deck162: only funds whose own name says the theme's work, from the first read on
+    out["etfs"] = theme_funds(funds, str(out.get("sector") or ""))
     for k in ("summary", "core", "market_size"):
         out[k] = tidy_text(out.get(k))
     out["sub_themes"] = [{**x, "detail": tidy_text(x.get("detail"))} for x in out.get("sub_themes") or []]

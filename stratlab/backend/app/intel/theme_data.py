@@ -409,7 +409,8 @@ def company_row(region: str, symbol: str, f: dict | None) -> dict | None:
         "roe": None if old else r1(num(f.get("roe"))),
         **{k: (None if old else num((f.get("lender") or {}).get(k))) for k in ("nii_assets", "roa", "gnpa", "nnpa", "nii_growth", "deposit_growth")},
         "interest_cover": None if lender or old else r1(num(f.get("interest_cover"))), "ev_ebitda": r1(ev),
-        "quarter": {"of": yoy.get("of"), "sales": r1(num(yoy.get("sales"))), "profit": r1(num(yoy.get("profit")))} if yoy else None,
+        "quarter": {"of": yoy.get("of"), "sales": r1(num(yoy.get("sales"))), "profit": r1(num(yoy.get("profit"))),
+                    **{k: num(yoy.get(k)) for k in ("sales_now", "sales_base") if num(yoy.get(k)) is not None}} if yoy else None,
         "debt_equity": None if lender else base.get("debt_equity"),
         "cfo_to_profit": round(cfo / profit, 2) if cfo is not None and profit and profit > 0 else None,
         # m57 (R57: generators and other asset-heavy layers summarised on their own measures): the year's borrowings over the same year's EBITDA,
@@ -1240,7 +1241,8 @@ def figures_basis(rows: list[dict], region: str) -> dict:
 
 def has_figures(r: dict) -> bool:
     """Whether a company's key figures exist: its latest year's revenue or profit (R20)."""
-    return r.get("revenue") is not None or r.get("profit") is not None
+    # deck162: a company with no revenue and a profit of nil (a shell: the NBFC deck's distillery with "–" in every column) has none
+    return (r.get("revenue") is not None and r["revenue"] != 0) or (r.get("profit") is not None and r["profit"] != 0)
 
 
 def one_off(ebitda, net) -> bool:
@@ -3156,7 +3158,8 @@ def quarter_section(rows: list[dict], filed: list[dict] | None = None) -> dict:
         newer = late.get(r["symbol"])
         earlier.append({"symbol": r["symbol"], "name": r["name"], "of": r["quarter"]["of"], "sales": r["quarter"]["sales"], "profit": r["quarter"]["profit"],
                         "filed_unread": newer if newer and end and str(newer) > end.isoformat() else None})
-    return {"companies": [{"symbol": r["symbol"], "name": r["name"], "of": r["quarter"]["of"], "sales": r["quarter"]["sales"], "profit": r["quarter"]["profit"]} for r in cur],
+    return {"companies": [{"symbol": r["symbol"], "name": r["name"], "of": r["quarter"]["of"], "sales": r["quarter"]["sales"], "profit": r["quarter"]["profit"],
+                           "sales_now": r["quarter"].get("sales_now"), "sales_base": r["quarter"].get("sales_base")} for r in cur],
             "quarter": usual.strftime("%b %Y") if usual else None, "earlier": earlier, "fiscal": fiscal,
             "sales_up": sum(1 for r in cur if (r["quarter"]["sales"] or 0) > 0), "sales_down": sum(1 for r in cur if (r["quarter"]["sales"] or 0) < 0),
             "profit_up": sum(1 for r in cur if (r["quarter"]["profit"] or 0) > 0), "profit_down": sum(1 for r in cur if (r["quarter"]["profit"] or 0) < 0),
@@ -5547,7 +5550,10 @@ def build(region: str, theme: str, checked: dict, src: Sources) -> dict:
     listed = one_row_each(sorted(rows.values(), key=lambda r: -(r.get("cap") or 0)))     # R36: one company under two symbols, once
     syms = [r["symbol"] for r in listed]
     # every total and median: the confirmed companies with their key figures (R22: one population, so no count is larger than the one stated)
-    members = [r for r in listed if r.get("status") != "unverified" and has_figures(r) and not r.get("adjacent") and not r.get("dust")]
+    # deck162 (the owner, 10 Dec: BHEL, an engineering company its layer had left out as "different model", was the NBFC theme's 4th largest
+    # by market value in its size, concentration and appendix): a company its layer leaves out for earning another way is in no total either
+    members = [r for r in listed if r.get("status") != "unverified" and has_figures(r) and not r.get("adjacent") and not r.get("dust")
+               and not r.get("model_out")]
     adjacent = [r for r in listed if r.get("status") != "unverified" and r.get("adjacent")]
     own = [r for r in members if r["symbol"] not in wide] or members
     val = valuation_section(members, market)

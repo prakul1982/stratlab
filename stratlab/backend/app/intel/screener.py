@@ -519,7 +519,9 @@ def summary(p: dict, listed_on: str | None = None) -> dict:
     cols = (pl or {}).get("cols") or []
     year_name = lambda k: str(cols[k]).strip() if k is not None and k < len(cols) else None       # noqa: E731
     if q_sales is not None or q_profit is not None:
-        latest_yoy = {"sales": q_sales, "profit": q_profit, "basis": "quarter", "of": f"{qcols[-1]} vs {ago}"}
+        latest_yoy = {"sales": q_sales, "profit": q_profit, "basis": "quarter", "of": f"{qcols[-1]} vs {ago}",
+                      # deck162: the two quarters' revenue, so a change from a near-zero base is said with its base, never ranked as a move
+                      "sales_now": cell(qs, i), "sales_base": cell(qs, j) if j is not None else None}
     else:
         y_now, y_prev = year_name(latest), year_name(before)
         latest_yoy = {"sales": grow(s_now, s_prev), "profit": grow(p_now, p_prev), "basis": "year",

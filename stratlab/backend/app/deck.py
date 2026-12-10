@@ -381,7 +381,11 @@ def _pts(v) -> str:
 
 
 def _med(s, f=lambda v: _pc(v)) -> str:
-    return f(s["median"]) if s else "–"
+    # deck162 (the owner, 10 Dec: the NBFC deck's "EBITDA margin 7.6% (1)", "ROCE 9.1% (1)" and "EV/EBITDA 56.5x, 1 company" said as the theme's
+    # medians): a median of fewer than MIN_BASE companies is never said, in every table and chart that prints one
+    if not s or (isinstance(s.get("n"), int) and s["n"] < MIN_BASE):
+        return "–"
+    return f(s["median"])
 
 
 def _span(s, f=lambda v: _pc(v)) -> str:            # LIVE7A-014: the real minus ("-14.1% to 23.6%" beside "−11% to 25%")
@@ -9038,6 +9042,23 @@ def theme_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
     return slides, footer
 
 
+def small_base_split(rows: list[dict]) -> tuple[list[dict], list[dict]]:
+    """deck162: (the companies whose quarter revenue change is unusual by the appendix's own rule, metric_registry.is_extreme: above
+    GROWTH_EXTREME either way, or from a year-ago quarter under SMALL_BASE of the median company's; the rest). The first are said with their
+    base, never charted as moves."""
+    from .intel.metric_registry import is_extreme
+    bases = sorted(x["sales_base"] for x in rows if isinstance(x.get("sales_base"), (int, float)) and x["sales_base"] > 0)
+    mid = bases[len(bases) // 2] if len(bases) >= 3 else None
+    odd = lambda x: is_extreme(x["sales"], x.get("sales_base") if isinstance(x.get("sales_base"), (int, float)) else None, mid)   # noqa: E731
+    return [x for x in rows if odd(x)], [x for x in rows if not odd(x)]
+
+
+def small_base_words(x: dict, amt=None) -> str:
+    """"Grand Oak Canyons Distillery Ltd +349,585.7%, from ₹0.01 cr to ₹35 cr" (its base when known and an amount formatter is given)."""
+    b, n = x.get("sales_base"), x.get("sales_now")
+    return f"{x['name']} {_chg(x['sales'])}" + (f", from {amt(b)} to {amt(n)}" if amt and isinstance(b, (int, float)) and isinstance(n, (int, float)) else "")
+
+
 def base_quarter(label: str | None) -> str | None:
     """The quarter a year before one named like "Sep 2026": "Sep 2025"."""
     m = re.match(r"\s*([A-Za-z]{3})\w*\s+(\d{4})", str(label or ""))
@@ -10288,7 +10309,7 @@ def _numbers(slides: list, v: dict, sec: dict, cap, eb, left_out: list, name_of)
         cov = f", {a1['cover']}% of the theme's revenue" if a1.get("cover") is not None else ""       # deck105 (LIVE20A-002): the tile says its coverage
         msg = (f"Revenue together grew {_chg(r1)} in the latest year ({_n(a1.get('n') or 0, 'company', 'companies')}{cov}, each on its own latest financial year)" if r1 is not None
                else "Growth and margins of the theme's companies")
-        if meds.get("ebitda") and mk.get("opm"):
+        if meds.get("ebitda") and mk.get("opm") and (meds["ebitda"].get("n") or 0) >= MIN_BASE:
             msg += (f"; the median company's EBITDA margin is {_pcw(meds['ebitda']['median'], bool(whole))} ({meds['ebitda']['n']}) against {_pcw(mk['opm']['median'], bool(whole))} "
                     "for all listed companies")
         if pooled_ways(v):          # m57 (R57 audit REN-2): figures over layers that earn differently say they are pooled, and where each is apart
@@ -10309,7 +10330,7 @@ def _numbers(slides: list, v: dict, sec: dict, cap, eb, left_out: list, name_of)
         cats, th, al = [], [], []
         for label, a, bm in (("EBITDA margin", meds.get("ebitda"), mk.get("opm")), ("Net margin", meds.get("net"), mk.get("net_margin")),
                              ("ROCE", meds.get("roce"), mk.get("roce")), ("Revenue growth, 3y", gmed.get("revenue_3y"), mk.get("sales_cagr_3y"))):
-            if a and bm:
+            if a and bm and (a.get("n") or 0) >= MIN_BASE:        # deck162: no bar of a "median" of one or two companies
                 cats.append(label)
                 th.append(a["median"])
                 al.append(bm["median"])
@@ -10465,10 +10486,18 @@ def _numbers(slides: list, v: dict, sec: dict, cap, eb, left_out: list, name_of)
             lines.append(f"{_n(len(later), 'company', 'companies')} still on an earlier quarter, left out of the median: {names5(later)}.")
             if late:
                 lines.append(f"Newer results filed but not yet in the figures: {names5(late)}.")
+        # deck162 (the owner, 10 Dec: the NBFC deck's chart led with a distillery at +349,585.7%): a change from a small base (above
+        # SMALL_BASE_CHG either way, or a year-ago quarter under SMALL_BASE_SHARE of the median company's) is said with its base in the notes,
+        # never ranked as one of the largest moves, as the appendix does for the full year; the moves shown are the largest either way
+        apart, bars = small_base_split(bars)
+        if apart:
+            lines.append("Unusual changes, left out of the chart and kept in the median (above 100% either way, or from a small year-ago quarter): "
+                         + "; ".join(small_base_words(x, cap) for x in apart[:5])
+                         + (f" and {len(apart) - 5} more" if len(apart) > 5 else "") + ".")
         s.add("cards", (M, TOP + 1.75, lw, BOT - TOP - 1.75), cols=1, fill=True, size=13, items=[{"title": "What the median is of", "lines": lines}])
         if len(bars) >= 2:
-            srt = sorted(bars, key=lambda x: -x["sales"])[:14]
-            s.add("hbars", (M + lw + 0.4, TOP, CW - lw - 0.4, BOT - TOP), title="Revenue against the same quarter a year before" + (", the 14 largest moves" if len(bars) > 14 else ""),
+            srt = sorted(sorted(bars, key=lambda x: -abs(x["sales"]))[:14], key=lambda x: -x["sales"])
+            s.add("hbars", (M + lw + 0.4, TOP, CW - lw - 0.4, BOT - TOP), title="Revenue against the same quarter a year before" + (", the 14 largest moves either way" if len(bars) > 14 else ""),
                   cats=[x["name"] for x in srt], vals=[x["sales"] for x in srt], fmt="chg", colors=[UP if x["sales"] >= 0 else DOWN for x in srt])
         slides.append(s)
     else:
@@ -10518,7 +10547,7 @@ def _numbers(slides: list, v: dict, sec: dict, cap, eb, left_out: list, name_of)
     if finding and (breadth or ret):
         st2 = pr.get("stage2") or {}
         nh = pr.get("near_high") or {}
-        msg = (f"{st2.get('count', 0)} of {st2.get('n', 0)} companies trade above a rising 150-day average; {nh.get('count', 0)} are within 5% of their 52-week high"
+        msg = (f"{st2.get('count', 0)} of {st2.get('n', 0)} companies trade above a rising 150-day average; {nh.get('count', 0)} {'is' if nh.get('count', 0) == 1 else 'are'} within 5% of their 52-week high"
                if st2.get("n") else "Price change and breadth inside the theme")
         s = Slide("Price", msg, eyebrow=E())
         if ret:
