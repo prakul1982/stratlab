@@ -4994,8 +4994,9 @@ def _glance(slides: list, v: dict, rows_c: list, cap, eyebrow: str) -> None:
     market value the largest companies hold, and a plain note on how to read it (facts, no view). Not drawn when neither picture has two parts."""
     sec = v.get("sections") or {}
     size = sec.get("size") or {}
+    cap = (lambda f: (lambda x: whole_figures(f(x))))(cap)         # amounts print whole where they are whole, as every table does (R18)
     by_layer = glance_parts(rows_c, lambda r: r.get("revenue"), lambda r: r["layer"], cap, "Other layers")
-    big = [(x["name"], x["cap"], cap(x["cap"])) for x in size.get("biggest") or [] if x.get("cap")]
+    big = [(clean_name(x["name"]), x["cap"], cap(x["cap"])) for x in size.get("biggest") or [] if x.get("cap")]      # a filed name's /DE/ never printed
     total = size.get("total_cap") or 0
     rest = total - sum(c for _, c, _ in big)
     if big and rest > 0:
@@ -5005,7 +5006,7 @@ def _glance(slides: list, v: dict, rows_c: list, cap, eyebrow: str) -> None:
     rev = sum(x[1] for x in by_layer)
     tiles = [("Companies with figures", f"{size.get('companies') or 0:,}", "Every total and median is of these")]
     if rev:
-        tiles.append(("Revenue together", cap(rev), "Latest full year, the layers' companies added up"))
+        tiles.append(("Revenue, latest year", cap(rev), "The layers' companies added up"))      # "Revenue together" is the notes' growth figure
     if total:
         tiles.append(("Market value together", cap(total), f"Prices as of {_day(v.get('as_of'))}" if v.get("as_of") else "Price times shares"))
     if size.get("top3_share") is not None:
@@ -10441,11 +10442,13 @@ def _numbers(slides: list, v: dict, sec: dict, cap, eb, left_out: list, name_of)
         grow = [[label, _chg((agg.get(f"{k}_1y") or {}).get("value")), _chg((agg.get(f"{k}_3y") or {}).get("value")),
                  _chg((gmed.get(f"{k}_1y") or {}).get("median")), _chg((gmed.get(f"{k}_3y") or {}).get("median"))] for k, label in (("revenue", "Revenue"), ("profit", "Net profit"))]
         whole = mostly_whole((v.get("checks") or {}).get("whole_points"), (v.get("checks") or {}).get("with_ebitda"))
-        vs = [["EBITDA margin", _pcw((meds.get("ebitda") or {}).get("median"), bool(whole)), str((meds.get("ebitda") or {}).get("n", "–")), _pcw((mk.get("opm") or {}).get("median"), bool(whole))],
-              ["Net margin", _med(meds.get("net")), str((meds.get("net") or {}).get("n", "–")), _med(mk.get("net_margin"))],
-              ["ROCE", _med(meds.get("roce")), str((meds.get("roce") or {}).get("n", "–")), _med(mk.get("roce"))],
-              ["ROE", _med(meds.get("roe")) if (v.get("checks") or {}).get("lenders") else "–", str((meds.get("roe") or {}).get("n", "–")), "–"],
-              ["Revenue growth, 3 years a year", _med(gmed.get("revenue_3y"), _chg), str((gmed.get("revenue_3y") or {}).get("n", "–")), _med(mk.get("sales_cagr_3y"), _chg)]]
+        # deck162: a theme figure of fewer than MIN_BASE companies shows their count, never a median ("– (2)", R20)
+        vs = [["EBITDA margin", _medn(meds.get("ebitda"), None, lambda x: _pcw(x, bool(whole))), str((meds.get("ebitda") or {}).get("n", "–")), _pcw((mk.get("opm") or {}).get("median"), bool(whole))],
+              ["Net margin", _medn(meds.get("net")), str((meds.get("net") or {}).get("n", "–")), _med(mk.get("net_margin"))],
+              ["ROCE", _medn(meds.get("roce")), str((meds.get("roce") or {}).get("n", "–")), _med(mk.get("roce"))],
+              ["ROE", _medn(meds.get("roe")) if (v.get("checks") or {}).get("lenders") else "–", str((meds.get("roe") or {}).get("n", "–")), "–"],
+              # deck162: fewer than MIN_BASE companies: their count, never a median ("– (2)", R20)
+              ["Revenue growth, 3 years a year", _medn(gmed.get("revenue_3y"), None, _chg), str((gmed.get("revenue_3y") or {}).get("n", "–")), _med(mk.get("sales_cagr_3y"), _chg)]]
         vs = [r_ for r_ in vs if r_[1] != "–"]          # a median no company has (lenders' EBITDA margin) is no row (R18)
         vs += aggregate_margin_rows(sec.get("margins") or {})
         vh_, vs, vw_, _ = drop_empty(["Median", "Theme", "Companies", "All listed"], vs, [2.8, 1.3, 1.3, 1.3], keep=(0, 1))
@@ -10641,9 +10644,10 @@ def _numbers(slides: list, v: dict, sec: dict, cap, eb, left_out: list, name_of)
                          + (f" and {len(apart) - 5} more" if len(apart) > 5 else "") + ".")
         up_, dn_ = qt.get("sales_up", 0), qt.get("sales_down", 0)
         flat_ = max(0, sum(1 for x in qc if x.get("sales") is not None) - up_ - dn_)
-        if up_ + dn_ >= 3:
-            # deck163: the count at a glance, one dot a company
-            ch_ = min(2.3, (BOT - TOP - 1.75) * 0.55)
+        # deck163: the count at a glance, one dot a company, only where the notes still fit whole above it
+        need_ = 0.75 + note_h(" ".join(lines), lw - 0.5) * 1.25
+        if up_ + dn_ >= 3 and len(lines) == 1 and BOT - TOP - 1.75 - need_ - 0.15 >= 1.5:      # a page with more notes keeps them whole
+            ch_ = min(2.3, BOT - TOP - 1.75 - need_ - 0.15)
             s.add("cards", (M, TOP + 1.75, lw, BOT - TOP - 1.75 - ch_ - 0.15), cols=1, fill=True, size=12, items=[{"title": "What the median is of", "lines": lines}])
             s.add("waffle", (M, BOT - ch_, lw, ch_), title="Revenue against a year before, one dot a company",
                   items=[("Up", up_, UP), ("Down", dn_, DOWN), ("Flat", flat_, LINE2)])
