@@ -3686,7 +3686,12 @@ def render(f: dict | None, region: str, symbol: str, name: str | None, extras: d
     # for a visitor who looks it up, kept out of search results and the sitemap (see has_content)
     # AS1: a company page is one template filled in with the company's figures, so all of its words are template wording (data-shared
     # on its main): it carries no ad (ads.enough_content); one without a recent price is thin and kept out of search results too
-    return _page(_head(title, desc, canonical, ld, robots="index,follow" if indexable(f, market_newest(region)) else "noindex,follow"), app, "".join(parts), template=True, src="stock")
+    ok = indexable(f, market_newest(region))
+    if not ok:
+        # seo161 (Search Console, "Submitted URL marked noindex"): a page served noindex from a copy stored before its price went
+        # stale is marked here too, not only when it is next built, so the sitemap stops listing it (once a process; see _mark_thin)
+        _mark_thin(region, symbol, True)
+    return _page(_head(title, desc, canonical, ld, robots="index,follow" if ok else "noindex,follow"), app, "".join(parts), template=True, src="stock")
 
 
 def _cta_top(symbol: str, test: str, deep: str) -> str:

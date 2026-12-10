@@ -1,4 +1,5 @@
 import { CFG } from "./config";
+import { isOurs } from "./sentryFilter";
 
 type Sentry = typeof import("@sentry/browser");
 let loading: Promise<Sentry | null> | null = null;
@@ -9,7 +10,9 @@ function load(): Promise<Sentry | null> {
     S.init({ dsn: CFG.SENTRY_DSN, environment: location.hostname,
       // nothing personal: no user fields, cookies, headers, bodies or query strings
       dataCollection: { userInfo: false, cookies: false, httpHeaders: false, httpBodies: [], urlQueryParams: false },
-      ignoreErrors: ["ResizeObserver loop", "AbortError", "Failed to fetch", "Load failed", "NetworkError"] });
+      ignoreErrors: ["ResizeObserver loop", "AbortError", "Failed to fetch", "Load failed", "NetworkError"],
+      // seo161: an error from a browser extension's script, not the site's own (STRATLAB-WEB-6), isn't reported
+      beforeSend: (event) => (isOurs(event) ? event : null) });
     return S;
   }).catch(() => null);
   return loading;
