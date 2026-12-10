@@ -1650,7 +1650,19 @@ class Canvas:
                 self.text(cx, y + bh / 2 - 0.11, sw - 0.03, 0.24, [share], 12, color=WHITE, bold=True, align="center")
             cx += sw
         rows = len(items)
-        cols = 2 if rows > 3 else 1
+        # deck163: every name whole (the gate cuts none): the most columns where each name fits beside its amount and share, else beside its
+        # share alone, else fewer columns
+        def fit_(c_, amounts):
+            cw_ = w / c_
+            return all(_width(l_, BODY_MIN) + _width((f"{a_} · " if amounts and a_ else "") + "00.0%", BODY_MIN) + 0.55 <= cw_ for l_, _v, a_ in items)
+        cols, amounts = 1, True
+        for c_ in ((3, 2, 1) if rows > 4 else (2, 1) if rows > 2 else (1,)):
+            if fit_(c_, True):
+                cols, amounts = c_, True
+                break
+            if fit_(c_, False):
+                cols, amounts = c_, False
+                break
         per = -(-rows // cols)
         ly, lh = y + bh + 0.16, min(0.3, max(0.22, (h - bh - 0.2) / max(1, per)))
         colw = w / cols
@@ -1658,7 +1670,7 @@ class Canvas:
             c, r = divmod(i, per)
             lx, yy = x + c * colw, ly + r * lh
             self.rect(lx, yy + 0.05, 0.16, 0.16, CAT[i % len(CAT)] if i < len(CAT) else LINE2, radius=0.03)
-            right = f"{a + ' · ' if a else ''}{v / tot * 100:.1f}%"
+            right = f"{a + ' · ' if a and amounts else ''}{v / tot * 100:.1f}%"
             rw = _width(right, 11) + 0.1
             self.text(lx + 0.24, yy, colw - 0.3 - rw, 0.26, [self.label(label, BODY_MIN, colw - 0.34 - rw, 1)], BODY_MIN, color=INK2)
             self.text(lx + colw - 0.12 - rw, yy, rw, 0.26, [right], 11, color=MUTED, align="right")
@@ -4975,7 +4987,7 @@ def findings_tiles(v: dict, cov: dict, ebm, cap, lender: bool = False) -> list[t
 
 
 GLANCE_TITLE = "The industry at a glance"
-GLANCE_PARTS = 7              # deck163: the largest parts named on a split bar; the rest one part
+GLANCE_PARTS = 5              # deck163: the largest parts named on a split bar; the rest one part (3 legend columns fit two rows)
 
 
 def glance_parts(rows: list, value, label, cap, rest: str) -> list:
@@ -5016,8 +5028,8 @@ def _glance(slides: list, v: dict, rows_c: list, cap, eyebrow: str) -> None:
     msg = (f"Revenue of {cap(rev)} across {_n(len(rows_c), 'layer')}; the 3 largest companies make up {_pc(size['top3_share'])} of the market value of {cap(total)}"
            if rev and total and size.get("top3_share") is not None else "How the industry's revenue and market value are split")
     s = Slide(GLANCE_TITLE, msg, eyebrow=eyebrow)
-    s.add("stats", (M, TOP, CW, 1.35), items=tiles)
-    y = TOP + 1.6
+    s.add("stats", (M, TOP, CW, 1.2), items=tiles)
+    y = TOP + 1.4
     note = ("How to read this page: each bar is the whole industry, 100%. The top bar splits the companies' revenue, added together, by the "
             "kind of business (layer); the bottom bar shows the largest companies' share of the industry's market value. A long first "
             "part means one layer or a few companies make up most of it. Figures only, not a view.")
@@ -8608,6 +8620,14 @@ def theme_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
             # deck96 (the live decks: "What the marks on its rows mean, and who is in its figures: p. 28", a page with the key to the marks
             # and no layer's list): the pointer says what the page it names shows, and where each company's own reason is
             fparts = [f"{MARKS_POINTER}: ⟦{METHOD_TITLE}⟧; {REASON_WHERE}."]
+            # deck163 (the owner, 11 Dec: "what is this weird symbol we have"): the marks on this page's rows said in plain words on the page
+            cells_ = " ".join(str(c.get("text") if isinstance(c, dict) else c) for r_ in body for c in r_)
+            said_marks = [w for m_, w in ((ONE_OFF, f"{ONE_OFF} a net margin above its operating margin that its filed figures "
+                                                   "don't explain: read it with care"),
+                                          (GAIN, f"{GAIN} a net margin lifted by a gain outside the business that its filings show"),
+                                          (VERIFIED_MARK + " ", f"{VERIFIED_MARK} checked against its filed statement lines")) if m_ in cells_ + " "]
+            if said_marks:
+                fparts = ["; ".join(said_marks) + "."] + fparts
         chh = 0.0
         intro = list(intro_lead)
         below = TOP + (len(wrap(intro[0], 12, CW)) * _lh(12) + 0.15 if intro else 0)
