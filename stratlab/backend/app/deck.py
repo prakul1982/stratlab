@@ -1639,7 +1639,7 @@ class Canvas:
         tot = sum(v for _, v, _ in items)
         if not tot:
             return
-        bh = min(0.62, h * 0.32)
+        bh = min(0.5, h * 0.28)
         cx = x
         for i, (label, v, _a) in enumerate(items):
             sw = w * v / tot
@@ -1650,9 +1650,9 @@ class Canvas:
                 self.text(cx, y + bh / 2 - 0.11, sw - 0.03, 0.24, [share], 12, color=WHITE, bold=True, align="center")
             cx += sw
         rows = len(items)
-        cols = 2 if rows > 4 else 1
+        cols = 2 if rows > 3 else 1
         per = -(-rows // cols)
-        ly, lh = y + bh + 0.22, min(0.34, max(0.24, (h - bh - 0.25) / max(1, per)))
+        ly, lh = y + bh + 0.16, min(0.3, max(0.22, (h - bh - 0.2) / max(1, per)))
         colw = w / cols
         for i, (label, v, a) in enumerate(items):
             c, r = divmod(i, per)
@@ -1660,7 +1660,7 @@ class Canvas:
             self.rect(lx, yy + 0.05, 0.16, 0.16, CAT[i % len(CAT)] if i < len(CAT) else LINE2, radius=0.03)
             right = f"{a + ' · ' if a else ''}{v / tot * 100:.1f}%"
             rw = _width(right, 11) + 0.1
-            self.text(lx + 0.24, yy, colw - 0.3 - rw, 0.26, [self.label(label, 11, colw - 0.34 - rw, 1)], 11, color=INK2)
+            self.text(lx + 0.24, yy, colw - 0.3 - rw, 0.26, [self.label(label, BODY_MIN, colw - 0.34 - rw, 1)], BODY_MIN, color=INK2)
             self.text(lx + colw - 0.12 - rw, yy, rw, 0.26, [right], 11, color=MUTED, align="right")
 
     def b_waffle(self, b):
@@ -5011,22 +5011,22 @@ def _glance(slides: list, v: dict, rows_c: list, cap, eyebrow: str) -> None:
     if size.get("top3_share") is not None:
         tiles.append(("The 3 largest companies", _pc(size["top3_share"]), f"of the market value of {cap(total)}" if total else "of the market value"))
     lead = by_layer[0] if by_layer else None
-    msg = (f"{lead[0]} brings in {_pc(round(lead[1] / rev * 100, 1))} of the revenue of {cap(rev)}; the 3 largest companies make up {_pc(size['top3_share'])} of the "
-           f"market value of {cap(total)}" if lead and rev and total and size.get("top3_share") is not None else "How the industry's revenue and market value are split")
+    # the headline says only figures its tiles show (the gate's reproduce rule)
+    msg = (f"Revenue of {cap(rev)} across {_n(len(rows_c), 'layer')}; the 3 largest companies make up {_pc(size['top3_share'])} of the market value of {cap(total)}"
+           if rev and total and size.get("top3_share") is not None else "How the industry's revenue and market value are split")
     s = Slide(GLANCE_TITLE, msg, eyebrow=eyebrow)
     s.add("stats", (M, TOP, CW, 1.35), items=tiles)
     y = TOP + 1.6
-    note = ("How to read this page: each bar is the whole industry, 100%. The left bar splits the companies' revenue, added together, by the "
-            "kind of business (layer); the right bar shows the largest companies' share of the industry's market value. A long first "
+    note = ("How to read this page: each bar is the whole industry, 100%. The top bar splits the companies' revenue, added together, by the "
+            "kind of business (layer); the bottom bar shows the largest companies' share of the industry's market value. A long first "
             "part means one layer or a few companies make up most of it. Figures only, not a view.")
     nh = note_h(note)
-    hh = BOT - y - nh - 0.15
-    half = (CW - 0.5) / 2
-    if len(by_layer) >= 2:
-        s.add("split", (M, y, half if len(big) >= 2 else CW, hh), title="Revenue by layer, latest year", items=by_layer)
-    if len(big) >= 2:
-        s.add("split", (M + half + 0.5 if len(by_layer) >= 2 else M, y, half if len(by_layer) >= 2 else CW, hh),
-              title="Market value: the largest companies and the rest, as shares of the total", items=big)
+    # each bar the page's full width, one above the other, so every name fits its legend whole (the gate cuts none with an ellipsis)
+    bars = [x for x in (("Revenue by layer, latest year", by_layer), ("Market value: the largest companies and the rest, as shares of the total", big))
+            if len(x[1]) >= 2]
+    hh = (BOT - y - nh - 0.3 - 0.2 * (len(bars) - 1)) / len(bars)
+    for i, (title, items) in enumerate(bars):
+        s.add("split", (M, y + i * (hh + 0.2), CW, hh), title=title, items=items)
     s.add("text", (M, BOT - nh, CW, nh), paras=[note], size=BODY_MIN, floor=BODY_MIN, color=MUTED)
     slides.append(s)
 
@@ -7438,7 +7438,7 @@ FOOT_LINES = 2                    # a body page's footnote is at most this many 
 FOOT_H = FOOT_LINES * _lh(BODY_MIN) + 0.05
 MORE_NOTES = f"More {THEME_PAGE}."
 # the body's parts in the story's order, each with the titles it holds (a title that starts with one of them); the appendix after them
-STORY = (("Findings", ("Key findings",)),
+STORY = (("Findings", ("Key findings", "The industry at a glance")),
          ("The value chain", ("The value chain by layer", "Layer ", "Layers of two companies or fewer",
                               "Operating figures", "Sector operating figures")),
          ("Industry economics", ("Layers side by side", "Median EBITDA margin and ROCE", "Median ROE and Net margin", "Growth and profitability",
