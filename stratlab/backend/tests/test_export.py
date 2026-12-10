@@ -85,13 +85,17 @@ def test_the_theme_deck_has_the_cover_chain_layers_members_claims_and_notes():
     assert deck.NOTES_TITLE in [s.title for s in deck.held(slides)]
     # (no "Layers side by side": no layer of this fixture has a median of 3 companies, so the page would hold only names; the questions the
     # figures raise have a page of their own)
-    assert titles == ["Test theme", "Contents", "Key findings", "The industry at a glance", "The value chain by layer", "Layers of two companies or fewer", "Growth and profitability",
+    # (deck163b: changed on purpose, the owner 11 Dec: "someone who doesn't know anything about NBFC can get a brief": "How to read this deck"
+    # right after the contents, every figure and mark the deck shows in plain words)
+    assert titles == ["Test theme", "Contents", deck.GLOSSARY_TITLE, "Key findings", "The industry at a glance", "The value chain by layer", "Layers of two companies or fewer", "Growth and profitability",
                       "What moved the aggregate margin", "Questions the figures raise", "Size and shape", "Valuation", "Price", "Tailwinds and risks",
                       "Every company's figures", *method] and method == [deck.METHOD_TITLE]
     assert slides[0].kind == "cover" and slides[0].subtitle == "India (NSE and BSE) · Theme deep dive" and "Theme deep dive" in footer
     assert not [s for s in slides if s.kind == "section"]
     contents = table_of(slides, "Contents")["rows"]
-    assert [(r[0], r[2]) for r in contents[:2]] == [("Findings", "3"), ("The value chain", "5")]          # each part with its first page (deck163: the glance page joins Findings)
+    # each part with its first page (deck163: the glance page joins Findings; deck163b: changed on purpose, "Before you start" holds the
+    # plain-words page before the findings)
+    assert [(r[0], r[2]) for r in contents[:3]] == [(deck.GLOSSARY_PART, "3"), ("Findings", "4"), ("The value chain", "6")]
     assert contents[-1][0] == "Appendix" and contents[-1][2] == str(titles.index("Every company's figures") + 1)            # deck89 (changed on purpose): the appendix after the story
     cover = dict((t[0], t[1]) for t in next(b for b in slides[0].blocks if b["kind"] == "stats")["items"])
     # R28: changed on purpose, "with figures" is of the confirmed companies (CELLB, not confirmed, has figures but is never in them)

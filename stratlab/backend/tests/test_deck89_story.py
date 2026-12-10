@@ -68,15 +68,18 @@ def test_the_story_runs_in_order_and_the_appendix_comes_last():
     _, slides = built("alco")
     titles = [s.title for s in slides]
     at = lambda t: next(i for i, x in enumerate(titles) if x.startswith(t))      # noqa: E731
-    assert slides[0].kind == "cover" and titles[1] == "Contents" and titles[2] == "Key findings"
+    # (deck163b: changed on purpose, the owner 11 Dec: "How to read this deck", every figure and mark in plain words, right after the contents)
+    assert slides[0].kind == "cover" and titles[1] == "Contents" and titles[2] == deck.GLOSSARY_TITLE and titles[3] == "Key findings"
     assert at("Key findings") < at("The value chain by layer") < at("Layer 1 ·") < at(deck.SMALL_TITLE) < at("Growth and profitability") \
         < at("Valuation") < at("Price") < at("Tailwinds and risks") < at("Every company's figures") < at(deck.METHOD_TITLE)
     first_apx = next(i for i, s in enumerate(slides) if deck.is_appendix(s))
     assert all(deck.is_appendix(s) for s in slides[first_apx:])
-    assert not any(t in titles for t in ("Data confidence", "Coverage", "How to read this deck", "Sub-themes", "Questions the figures raise"))
+    # (deck163b: changed on purpose: "How to read this deck" is back as the plain-words glossary of the figures and marks, deck89's notes
+    # on reading the deck stay in the method page)
+    assert not any(t in titles for t in ("Data confidence", "Coverage", "Sub-themes", "Questions the figures raise"))
     # the contents name each part at its first page, the appendix last
     rows = next(b for b in slides[1].blocks if b["kind"] == "table")["rows"]
-    assert [r[0] for r in rows][:2] == ["Findings", "The value chain"] and rows[-1][0] == "Appendix" and rows[-1][2] == str(first_apx + 1)
+    assert [r[0] for r in rows][:3] == [deck.GLOSSARY_PART, "Findings", "The value chain"] and rows[-1][0] == "Appendix" and rows[-1][2] == str(first_apx + 1)       # (deck163b: changed on purpose)
 
 
 def test_key_findings_are_big_numbers_with_one_plain_sentence_and_no_page_reference():
