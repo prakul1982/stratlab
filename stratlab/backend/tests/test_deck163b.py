@@ -177,6 +177,8 @@ def test_the_new_pictures_draw_in_both_files_from_the_shared_primitives():
           xfmt="pct1", yfmt="x1", items=[(f"Lender {i} Ltd", 10.0 + i * 1.5, 1.0 + i * 0.3) for i in range(8)])
     s.add("split", (deck.M + 6.4, deck.TOP, 5.7, 2.0), title="Shares", how="Each part is one company's share.",
           items=[("A", 50.0, "₹50 cr"), ("B", 30.0, "₹30 cr"), ("C", 20.0, "₹20 cr")])
+    s.add("strip", (deck.M + 6.4, deck.TOP + 2.4, 5.7, 1.6), title="Gross NPA", how="Each dot is one company's figure.",
+          items=[(f"Lender {i} Ltd", 1.0 + i * 0.2) for i in range(6)], fmt="pct1")
     assert not [f for f in deck.probe(s) if f["kind"] in ("cut", "broken")]
     pdf = deck._render([s], "footer", "t", pdf=True)
     pptx = deck._render([s], "footer", "t", pdf=False)

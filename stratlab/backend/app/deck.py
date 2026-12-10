@@ -3448,7 +3448,8 @@ def valuation_visual(v: dict, sec: dict, val: dict, name_of, dots: bool = True) 
                     "xname": "ROE, latest year", "yname": "P/B, market value over equity", "xfmt": "pct1", "yfmt": "x1"}
     lays = [x for x in val.get("by_layer") or [] if ((x.get("pe") or {}).get("n") or 0) >= MIN_BASE and (x["pe"].get("median") or 0) > 0]
     if 2 <= len(lays) <= 12:
-        return {"kind": "hbars", "title": "Median P/E by layer", "how": HOW["pe_layers"], "cats": [x["layer"] for x in lays],
+        return {"kind": "hbars", "title": "Median P/E by layer", "how": HOW["pe_layers"],
+                "cats": [f"{x['layer']} ({_of_n(x['pe']['n'], x.get('n'))})" for x in lays],          # each median's count, "N of M" (R25)
                 "vals": [x["pe"]["median"] for x in lays], "fmt": "x1"}
     top = sorted((x for x in leaders if (x.get("pe") or 0) > 0 and x.get("cap")), key=lambda x: -x["cap"])[:8]
     if len(top) >= 3:
@@ -5197,7 +5198,7 @@ HOW = {
     "layer_lines": "Each line follows the same companies year by year, so a change is theirs, not a change in who is counted.",
     "layer_strip": "The bar is the layer's revenue together; each coloured part is one company's share of it.",
     "small": "Each bar is one company's market value (share price times shares); its layer is on its row of the table.",
-    "side": "Each pair of columns is one layer's median company: {a} beside {b}, so the layers can be read side by side.",
+    "side": "Each pair of columns is one layer's median company: {a} beside {b}.",
     "growth": "Each pair compares the theme's median company (blue) with the median of all listed companies (grey) on one figure.",
     "moved": "Each bar is one company's part of the change in the margin, in points: green added to it, red took from it.",
     "moved_layers": "Each bar is one layer's part of the change, in points: green added to it, red took from it.",
@@ -5229,7 +5230,7 @@ GLOSSARY_PLAIN = {
     "sales_1y": "how far a company's revenue rose or fell from the year before, in percent.",
     "ebitda": "out of each 100 of sales, what is left after the costs of running the business, before depreciation, interest and tax.",
     "net": "out of each 100 of sales, what is left as profit after every cost, interest and tax.",
-    "roce": "the operating profit a year as a share of all the money in the business, the owners' and the lenders'.",
+    "roce": "the operating profit a year as a share of all the money in the business: the owners' and what it borrowed.",
     "roe": "the year's profit as a share of the owners' money in the business.",
     "nii_assets": "a lender's spread: interest earned less interest paid, as a share of everything it owns.",
     "gnpa": "loans that are not being repaid, as a share of all loans.",
@@ -5262,7 +5263,7 @@ def glossary_marks(slides: list) -> list[tuple[str, str]]:
                     cells += [str(x) for x in it]
     text = " ".join(cells)
     out = [("–", "No figure here: the company didn't file it, or it isn't stored yet.")]
-    for mark, words in (("n/a", "The measure doesn't apply to that kind of business (a bank has no EBITDA margin)."),
+    for mark, words in (("n/a", "The measure doesn't apply to that kind of business."),
                         ("n.m.", "Not meaningful: a margin beyond plus or minus 100% of revenue; on its row, out of the median."),
                         ("n.c.", "Not comparable: on another basis than the rest of its column, so out of the median."),
                         ("not comparable", "No set of comparable companies outside the theme to set it against."),
@@ -9133,7 +9134,7 @@ def theme_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
         # no room for its chart under it keeps a strip of each company's share of the layer's revenue under the table. Where the strip needs
         # the room of a few rows, the last plain rows (no mark, nobody left out of the figures unsaid) go to the appendix's table, as every
         # row past the page does; never below the page's minimum of rows
-        strip_l, need_l, strip_moved = None, 0.0, False
+        strip_l, need_l = None, 0.0
         n_bars = len(chart0.get("cats") or chart0.get("series") or []) if chart0 else 0
         bars_h = max(1.6, 0.26 * n_bars + 0.45) + (how_h(chart0.get("how"), CW) if chart0 else 0.0)
         if not chart and not carry and k_fit >= want:
@@ -9154,7 +9155,6 @@ def theme_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
                         and cos[k2 - 1]["symbol"] not in unsure | unmodelled | nofig:
                     k2 -= 1
                 if free(k2) >= need_l:
-                    strip_moved = k2 < k_fit          # the rows the strip took the room of go on to the layer's next page, never only the appendix
                     k_fit = k2
                 else:
                     strip_l = None
@@ -9208,7 +9208,7 @@ def theme_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
         # of 20", five layer pages under min(5, N) rows after every step above, their long names wrapping over three lines): the next of its
         # companies go on a page of their own right after it, "<layer> (continued)", until min(5, N) of them are shown
         ch2 = sum(note_h(x) for x in cont) + 0.06 * (len(cont) - 1) + 0.12 if cont else 0.0
-        if k_fit < want or carry or strip_moved:
+        if k_fit < want or carry:
             more = body[k_fit:]
             room_c = BOT - TOP - REST_H - (ch2 if carry else 0.0)
             k_c = len(more)
