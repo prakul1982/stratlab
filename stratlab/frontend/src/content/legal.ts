@@ -15,7 +15,7 @@ export const DEFAULT_BUSINESS: Business = { name: "StratLab", email: "support@st
   privacy: "privacy@stratlab.studio", address: "", gstin: "" };
 
 /** The day each page's words last changed (the sitemap's dates, backend/app/site_pages.py, say the same). */
-export const LEGAL_UPDATED: Record<string, string> = { "/about": "13 November 2026", "/terms": "6 December 2026", "/privacy": "6 December 2026", "/refunds": "6 December 2026", "/contact": "26 September 2026" };
+export const LEGAL_UPDATED: Record<string, string> = { "/about": "13 November 2026", "/terms": "6 December 2026", "/privacy": "10 December 2026", "/refunds": "6 December 2026", "/contact": "26 September 2026" };
 
 export type Tok = { t: "text" | "b" | "code"; s: string } | { t: "link"; s: string; to: string } | { t: "mail"; s: string; to: string };
 
@@ -92,7 +92,7 @@ export const LEGAL_BLOCKS: Record<string, Block[]> = {
     { p: "StratLab asks once, with an \"Allow\" and a \"No thanks\" button, before it loads any of the following. Say no and none of them is downloaded or sets anything. Basic and Pro have no ads." },
     { ul: [
       "**Google ads (AdSense):** public pages (the landing page, company pages, the strategy library and shared verdicts) and Free accounts may show ads. Google may set cookies and similar storage in your browser, and may read your IP address and device details, to choose, limit and measure ads and to prevent fraud.",
-      "**Meta Pixel (Facebook and Instagram):** when it is switched on, it tells Meta which StratLab pages you opened and when you finished creating an account, so StratLab can measure its own advertising on Meta. It sends no email, holdings, notebooks or typed text, and its automatic button and page-detail tracking is off.",
+      "**Meta Pixel (Facebook and Instagram):** when it is switched on, it tells Meta which StratLab pages you opened, when you first got an estimate on the advance-tax page (not the amounts) and when you finished creating an account, so StratLab can measure its own advertising on Meta. It sends no email, holdings, notebooks or typed text, and its automatic button and page-detail tracking is off.",
       "**Microsoft Clarity:** when it is on, it records how pages are used (scrolls, taps and where people get stuck) as a replayable session with all text and form fields hidden. Microsoft may set cookies and process the recording.",
       "**Where none of them run:** no ad, pixel or recording is on Money, tax, holdings, net worth, Account, Settings, Admin, sign-in or payment pages, or in emails. A recording that was running stops when you open one of them.",
       "**Your browser can say no for you:** if it sends Do Not Track or Global Privacy Control, Google ads, the Meta Pixel and Clarity do not load, and nothing is asked. StratLab gives none of these your email, holdings, notebooks or anything you type.",

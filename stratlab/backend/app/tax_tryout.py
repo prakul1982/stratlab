@@ -89,23 +89,25 @@ def _year_row(y: dict) -> dict:
             "gf_missing": y["gf_missing"]}
 
 
-def work_out(trades: list[dict], business: list[dict], acts: dict, today: date, tds: float = 0.0) -> dict:
+def work_out(trades: list[dict], business: list[dict], acts: dict, today: date, tds: float = 0.0, inputs: dict | None = None) -> dict:
     """The summary for these trades and F&O totals: every year in them with its gains, the exemption and the estimated tax, and the
-    current year's instalments (tax_lots and money_advance_tax, as Tax tools works them out with nothing entered)."""
+    current year's instalments (tax_lots and money_advance_tax, as Tax tools works them out with nothing entered). `inputs` (tax165): the
+    tax engine's per-year inputs ({fy: the fields tax_total.clean reads}), such as the salary a visitor typed; none by default."""
+    inputs = inputs or {}
     t = today.isoformat()
     cur = tax_lots.fy_of(t)
     c = tax_lots.compute(trades, acts, {}, t)
     equity, units = tax_lots.split_units(c)
     unit_rows = instrument_kinds.bucket_rows(units, c["names"])
     fys = sorted({r["fy"] for r in c["realised"]} | {i["fy"] for i in c["intraday"]} | {b["fy"] for b in business} | {cur}, reverse=True)
-    got = tax_lots.years_with_total(fys, equity, c["intraday"], unit_rows, units, c["names"], business, {}, {}, limit=0)
+    got = tax_lots.years_with_total(fys, equity, c["intraday"], unit_rows, units, c["names"], business, inputs, {}, limit=0)
 
     def tax_by(cut: str | None) -> float:
         """The current year's tax on the sales up to `cut` (a due date): gains that arise later fall in the later instalments (section 234C)."""
         rows = [r for r in equity if cut is None or r["sold"] <= cut]
         other = [r for r in units if cut is None or r["sold"] <= cut]
         y = tax_lots.years_with_total([cur], rows, c["intraday"], instrument_kinds.bucket_rows(other, c["names"]), other, c["names"],
-                                      business, {}, {}, limit=0)[cur]
+                                      business, inputs, {}, limit=0)[cur]
         return _tax_of(y)
     full = tax_by(None)
     upto = [tax_by(d["date"]) for d in adv.due_dates(cur)]
@@ -117,7 +119,7 @@ def work_out(trades: list[dict], business: list[dict], acts: dict, today: date, 
     unmatched = {u["key"] for u in c["unmatched"]}
     return {"as_of": t, "fy": cur, "label": tax_lots.fy_label(cur),
             "year": next(y for y in years if y["fy"] == cur), "other_years": [y for y in years if y["fy"] != cur],
-            "advance": {"tax": sched["tax"], "due": sched["due"], "threshold": sched["threshold"], "instalments": inst,
+            "advance": {"tax": sched["tax"], "net": sched["net"], "due": sched["due"], "threshold": sched["threshold"], "instalments": inst,
                         "by_dec": next((r for r in inst if r["n"] == 2), None), "by_mar": next((r for r in inst if r["n"] == 3), None),
                         "business": biz},
             "unmatched": {"companies": len(unmatched), "lines": len(c["unmatched"])},
@@ -186,6 +188,10 @@ def sample(today: date | None = None) -> dict:
 TYPED_MAX = 1_000_000_000              # a typed amount is held to ±₹100 crore
 TYPED_NOTE = ("Worked out from the figures you typed, counted as if made by 15 June, so each instalment is its usual share of the year's tax. "
               "New tax regime, no other income; the TDS you typed comes off the tax first.")
+# tax165: with a salary typed (most of the ad's visitors have one) the gains are taxed on top of it, and the tax on the salary alone is taken as
+# already cut by the employer, so the instalments are what the gains add
+TYPED_NOTE_OTHER = ("Worked out from the figures you typed, counted as if made by 15 June. New tax regime; the tax on your salary and other "
+                    "income is taken as already cut as TDS by your employer, so this is what your gains add; the TDS you typed comes off too.")
 
 
 def _amount(v, name: str, low: float = -TYPED_MAX) -> float:
@@ -198,13 +204,19 @@ def _amount(v, name: str, low: float = -TYPED_MAX) -> float:
     return round(x, 2)
 
 
-def typed(stcg, ltcg, business, tds, today: date | None = None) -> dict:
+def typed(stcg, ltcg, business, tds, today: date | None = None, other=0.0) -> dict:
     """The summary for amounts a visitor typed (short-term and long-term gains on shares, F&O and intraday income, TDS already paid): the
     same tax_lots and money_advance_tax code as a file, fed one made-up purchase and sale per amount, all dated as if made by the first due
-    date. Nothing is kept."""
+    date. Nothing is kept.
+
+    tax165: `other` is the year's salary and other income (taken as salary). Without it the gains alone meet the basic exemption and the 87A
+    rebate, which someone with a salary has already used, so the answer was ₹0 for most visitors. With it the year is worked out on that
+    income too (the tax engine's inputs), and the tax on the salary alone (the same engine, no trades) counts as TDS the employer cuts: the
+    instalments are what the gains add."""
     today = today or _today()
     st, lt, bz = _amount(stcg, "Short-term gains"), _amount(ltcg, "Long-term gains"), _amount(business, "F&O and intraday income")
     tds = _amount(tds, "TDS already paid", low=0.0)
+    oth = _amount(other, "Salary and other income", low=0.0)
     cur = tax_lots.fy_of(today.isoformat())
     sold = min(date(cur, 4, 2), today).isoformat()
 
@@ -224,9 +236,12 @@ def typed(stcg, ltcg, business, tds, today: date | None = None) -> dict:
                           "turnover": abs(bz), "turnover_contract": abs(bz), "options": {"pnl": bz, "turnover": abs(bz), "trades": 1},
                           "futures": {"pnl": 0.0, "turnover": 0.0, "trades": 0}, "by": [{"u": "Typed", "pnl": bz, "turnover": abs(bz), "trades": 1}],
                           "src": "typed"}]
-    out = work_out(trades, business_rows, {}, today, tds)
+    inputs = {cur: {"other": oth, "salary": oth}} if oth else None
+    salary_tax = work_out([], [], {}, today, 0.0, inputs)["advance"]["tax"] if oth else 0.0
+    out = work_out(trades, business_rows, {}, today, tds + salary_tax, inputs)
     return {**out, "sample": False, "typed": True, "broker": "Typed figures", "kind": "typed", "read": len(trades), "fno_lines": 1 if bz else 0,
-            "tds": tds, "problem_count": 0, "problems": [], "not_listed": 0, "skipped": [], "notes": [TYPED_NOTE, NOTES[1]]}
+            "tds": tds, "other": oth, "salary_tax": round(salary_tax, 2), "problem_count": 0, "problems": [], "not_listed": 0, "skipped": [],
+            "notes": [TYPED_NOTE_OTHER if oth else TYPED_NOTE, NOTES[1]]}
 
 
 # ---------- limits ----------

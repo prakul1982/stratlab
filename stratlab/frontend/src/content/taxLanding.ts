@@ -99,6 +99,17 @@ export const TAX_BTN_FULL = "See the full working";
 export const TAX_QUICK_LABEL = "This year's gains from shares or F&O, in rupees";
 export const TAX_MORE_BTN = "Add my other figures (TDS, other gains)";
 export const TAX_CALC_NOTE = "Rough is fine. Free, no sign-in, nothing kept.";
+/** tax165 (771 ad visitors, 0 sign-ups): the one box assumed no other income, so ₹2,00,000 of short-term gains came out as ₹0 (the basic
+ * exemption and the 87A rebate took it), wrong for anyone with a salary. A second, optional box: with it the server works the gains out on top
+ * of the salary and takes the tax on the salary as already cut as TDS (backend/app/tax_tryout.py typed `other`). */
+export const TAX_OTHER_LABEL = "Salary and other income this year (optional)";
+export const TAX_SALARY_HINT = "Have a salary too? Add it above: the tax on these gains can change.";
+/** tax165: under a live answer, before the full result (the full result has its own sign-up card). */
+export const TAX_INSTANT_SIGNUP_LINE = "Free account: the full-year schedule, reminders and ITR-ready sheets. 7 days of Pro free, no card.";
+export const TAX_FOCUS_EVENT = "tax_input_focus";
+export const TAX_ALIVE_EVENT = "tax_landing_alive";
+/** Seconds the page has been visible before TAX_ALIVE_EVENT is sent (once): a visit that stayed, told apart from one that bounced. */
+export const TAX_ALIVE_SECS = 10;
 export const TAX_UPLOAD_Q = "Have your broker's tax P&L file?";
 export const TAX_BTN_UPLOAD = "Upload Zerodha, Groww, Upstox or Angel One P&L";
 export const TAX_FIRST_EVENT = "tax_first_cta";

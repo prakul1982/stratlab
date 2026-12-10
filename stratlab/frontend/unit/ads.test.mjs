@@ -201,7 +201,7 @@ test("the privacy page and the FAQ say plainly: Google ads after consent, what G
   for (const part of ["only if you allow them", "Google ads (AdSense)", "Meta Pixel", "Microsoft Clarity", "Basic and Pro have no ads", "IP address", "Do Not Track", "No thanks",
     "Money, tax, holdings, net worth, Account, Settings, Admin, sign-in or payment pages", "Change my choice", "stratlab.ads", "adssettings.google.com"]) assert.ok(privacy.includes(part), part);
   assert.doesNotMatch(privacy, /no advertising trackers|Nothing is used for advertising/, "the old claims are gone");
-  assert.equal(LEGAL_UPDATED["/privacy"], "6 December 2026");          // (changed on purpose, remind145/pass146)
+  assert.equal(LEGAL_UPDATED["/privacy"], "10 December 2026");          // (changed on purpose, remind145/pass146; tax165: the pixel's Lead on the advance-tax page)
   const q = FAQ.find((f) => f.q === "Does StratLab show ads or track me?");
   assert.ok(q);
   const a = faqText(q);

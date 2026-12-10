@@ -31,7 +31,7 @@ const quick = async (page: Page, kind: "Short-term" | "Long-term" | "F&O", amoun
   await page.getByTestId("tax-quick").fill(amount);
 };
 
-test("first screen: the calculator with its four figures and the main button; the sample ladder right under it; nothing fetched until a tap", async ({ page }) => {
+test("first screen: the calculator with its four figures and the main button; the sample ladder right under it; nothing fetched until a tap", async ({ page }, info) => {
   const calls: string[] = [];
   page.on("request", (r) => { if (r.url().includes("/public/tax-tryout")) calls.push(r.url()); });
   await open(page, "/tax/advance-tax" + AD);
@@ -40,7 +40,10 @@ test("first screen: the calculator with its four figures and the main button; th
   await expect(calc.getByRole("radio")).toHaveCount(3);
   await expect(calc.getByRole("radio", { name: "Short-term", exact: true })).toHaveAttribute("aria-checked", "true");
   await expect(page.getByTestId("tax-quick")).toBeInViewport();
-  await expect(page.getByTestId("tax-upload")).toBeInViewport({ ratio: 1 });      // the ad's promise (a broker's tax P&L) in the first screen
+  // (changed on purpose, tax165: the owner asked for the salary box and the 7-day trial line inside the calculator card, under its button; on a
+  // phone that puts the broker-file row just below the first screen, still right under the calculator (checked below). On desktop it is in it.)
+  if (info.project.name === "phone") await expect(page.getByTestId("tax-upload")).toBeVisible();
+  else await expect(page.getByTestId("tax-upload")).toBeInViewport({ ratio: 1 });      // the ad's promise (a broker's tax P&L) in the first screen
   const go = page.getByTestId("tax-first-cta");
   await expect(go).toHaveText("Show my 15 Dec amount");
   await expect(go).toBeInViewport({ ratio: 1 });

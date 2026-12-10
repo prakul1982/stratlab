@@ -6,10 +6,14 @@ import { Logo } from "../components/Logo";
 import { absolute } from "../content/seo";
 import { chromeIntent, inAppBrowser, TAX_ASSUME, TAX_BTN_SAMPLE, TAX_BTN_CALC, TAX_BTN_FULL, TAX_BTN_UPLOAD, TAX_CALC_NOTE, TAX_CALC_TITLE, TAX_MORE_BTN, TAX_QUICK_LABEL, TAX_UPLOAD_Q, TAX_DESCRIPTION, TAX_FAQ, TAX_FILES_LINE, TAX_FIRST_EVENT, TAX_HEADLINE,
   TAX_INAPP_WORDS, TAX_CAL_BTN, TAX_CAL_EVENT, TAX_LEAVE_EVENT, TAX_CAL_NOTE, TAX_LEDE, TAX_MISS_LINE, TAX_NEXT_LINES, TAX_PASS_LINE, TAX_PATH, TAX_WHO_LINE, TAX_REMIND_LABEL, TAX_REMIND_ME_CONSENT, TAX_REMIND_ME_LINE, TAX_REMIND_ME_TITLE, TAX_SAMPLE_LABEL, TAX_SAMPLE_LADDER, TAX_SAMPLE_NEXT, TAX_SAMPLE_NOTE, TAX_SAMPLE_TAX, TAX_SIGNUP_LINES,
-  TAX_SIGNUP_NOTE, TAX_SIGNUP_TITLE, TAX_TITLE, TAX_TRIAL_LINE, TAX_TRUST, taxSource } from "../content/taxLanding";
+  TAX_SIGNUP_NOTE, TAX_SIGNUP_TITLE, TAX_TITLE, TAX_TRIAL_LINE, TAX_TRUST, taxSource, TAX_OTHER_LABEL, TAX_SALARY_HINT, TAX_INSTANT_SIGNUP_LINE, TAX_FOCUS_EVENT,
+  TAX_ALIVE_EVENT, TAX_ALIVE_SECS } from "../content/taxLanding";
 import { downloadCalendar } from "../lib/taxCalendar";
 import { inr } from "../lib/format";
-import { track, trackLeave } from "../lib/analytics";
+import { doNotTrack, track, trackLeave } from "../lib/analytics";
+import { readAdsOnly, readChoice, trackersFor } from "../lib/ads";
+import { CONFIG } from "../lib/adsConfig";
+import { pixelLead } from "../lib/track";
 import { publicPost } from "../lib/http";
 import { signIn, signInUnfinished } from "../lib/signin";
 import { signInProblem } from "../lib/signinError";
@@ -35,24 +39,32 @@ function Row({ k, v, note }: { k: string; v: string; note?: string }) {
 
 /** one160 (owner, 9 Dec: the ad's visitors read the first screen but never pressed the calculator's button): the answer under the one box, as
  * the visitor types, from the same server sum as the full result (tryTyped), so the page never has two sets of tax rules. */
-function Instant({ s }: { s: Quick }) {
+/* tax165: with a salary typed in the second box the server works the gains out on top of it and takes the tax on the salary as already cut as
+ * TDS, so the answer is what the gains add (`net`); with none, as before (net is then the year's tax). A ₹0 answer with no salary typed says
+ * that a salary can change it (the basic exemption and the 87A rebate are what made it ₹0). */
+function Instant({ s, salary }: { s: Quick; salary: boolean }) {
   if (s.s === "idle") return null;
   if (s.s === "busy") return <p className="txl-instant small muted" data-testid="tax-instant">Working it out…</p>;
   if (s.s === "err") return <p className="txl-instant small" data-testid="tax-instant">Couldn't work it out just now. Press the button for the full working.</p>;
-  const a = s.r.advance, head = headlineOf(a.instalments);
-  return (
+  const a = s.r.advance, head = headlineOf(a.instalments), net = a.net ?? a.tax, onSalary = (s.r.other ?? 0) > 0;
+  return (<>
     <p className="txl-instant" data-testid="tax-instant">
-      {!a.due ? <>No advance tax due: the year's estimated tax, {rs(a.tax)}, is under {rs(a.threshold)}.</>
+      {!a.due ? (onSalary ? <>No advance tax due: these gains add {rs(net)} to the year's tax, under {rs(a.threshold)}.</>
+          : <>No advance tax due: the year's estimated tax, {rs(a.tax)}, is under {rs(a.threshold)}.</>)
         : head.status === "passed" ? <>{rs(head.required)} was due by {head.label}; {rs(a.by_mar?.required)} by {a.by_mar?.label}.</>
-        : <>Due by {head.label}: <b className="txl-big">{rs(head.required)}</b> <span className="small muted">of {rs(a.tax)} for the year</span></>}
+        : <>Due by {head.label}: <b className="txl-big">{rs(head.required)}</b> <span className="small muted">of {rs(net)} for the year{onSalary ? ", on top of the TDS on your salary" : ""}</span></>}
+      {" "}<span className="small muted">Estimate, not tax advice.</span>
     </p>
-  );
+    {!a.due && !salary && <p className="small txl-hint" data-testid="tax-salary-hint">{TAX_SALARY_HINT}</p>}
+  </>);
 }
 type Quick = { s: "idle" } | { s: "busy" } | { s: "err" } | { s: "ok"; r: TryOut };
 
 function Result({ r }: { r: TryOut }) {
   const y = r.year, a = r.advance;
   const head = headlineOf(a.instalments);
+  // tax165: the instalments are worked out on the tax after TDS (and, with a salary typed, after the tax on the salary, taken as cut as TDS)
+  const net = a.net ?? a.tax, onSalary = (r.other ?? 0) > 0;
   const year = (t: TaxYear) => `${t.label}: short-term ${rs(t.stcg.net)}, long-term ${rs(t.ltcg.net)}, estimated tax ${rs(t.tax)}`;
   return (
     <section className="lp-card txl-result" id="txl-result" tabIndex={-1} aria-labelledby="txl-res-h" data-testid="tax-result">
@@ -66,8 +78,9 @@ function Result({ r }: { r: TryOut }) {
           : <>Advance tax by {head.label}: <b className="txl-big">{rs(head.required)}</b></>}
       </h2>
       <p className="txl-res-sub">
-        {!a.due ? <>The estimated tax for {r.label} is {rs(a.tax)}, under the {rs(a.threshold)} at which advance tax starts (section 208).</>
-          : <>That is {Math.round(head.pct * 100)}% of the {rs(a.tax)} estimated for {r.label}, cumulative. The rest, up to {rs(a.by_mar?.required)}, is due by {a.by_mar?.label}.</>}
+        {!a.due ? (onSalary ? <>These gains add {rs(net)} to your tax for {r.label} once the TDS on your salary is counted, under the {rs(a.threshold)} at which advance tax starts (section 208).</>
+            : <>The estimated tax for {r.label} is {rs(a.tax)}, under the {rs(a.threshold)} at which advance tax starts (section 208).</>)
+          : <>That is {Math.round(head.pct * 100)}% of the {rs(net)} {onSalary ? "these gains add to your tax" : r.tds ? "estimated after TDS" : "estimated"} for {r.label}, cumulative. The rest, up to {rs(a.by_mar?.required)}, is due by {a.by_mar?.label}.</>}
       </p>
       <h3 className="h3">Instalments, {r.label}</h3>
       <table className="txl-table" data-testid="tax-instalments">
@@ -85,6 +98,8 @@ function Result({ r }: { r: TryOut }) {
         <Row k="Long-term gains after the exemption" v={rs(y.ltcg_taxable)} />
         <Row k="Intraday income" v={rs(y.intraday.pnl)} note={y.intraday.count ? `${y.intraday.count} day${y.intraday.count === 1 ? "" : "s"} with same-day trades` : undefined} />
         <Row k="F&O income, after charges" v={y.fno ? rs(y.fno.net) : "none in this file"} />
+        {onSalary && <Row k="Salary and other income" v={rs(r.other)} />}
+        {onSalary && <Row k="Tax on it alone, taken as cut as TDS" v={rs(r.salary_tax)} />}
         <Row k={`Estimated tax for ${r.label}`} v={rs(y.tax)} />
       </dl>
       {r.other_years.length > 0 && (
@@ -154,6 +169,9 @@ export function TaxLanding() {
   const [more, setMore] = useState(false);
   // one160: the one box's live answer (asked for 600 ms after the last key, the latest answer only; once per page an event says it was seen)
   const [quick, setQuick] = useState("");
+  // tax165: the salary and other income box under it (optional); the live answer and the button use both
+  const [other, setOther] = useState("");
+  const otherAmount = (() => { const o = Number(other.replace(/[₹,\s]/g, "")); return Number.isFinite(o) && o > 0 ? o : 0; })();
   const [instant, setInstant] = useState<Quick>({ s: "idle" });
   const asked = useRef(0), shown = useRef(false);
   useEffect(() => {
@@ -162,14 +180,34 @@ export function TaxLanding() {
     const id = ++asked.current;
     const wait = window.setTimeout(() => {
       setInstant({ s: "busy" });
-      tryTyped({ stcg: 0, ltcg: 0, business: 0, tds: 0, [qkind]: v }).then((r) => {
+      tryTyped({ stcg: 0, ltcg: 0, business: 0, tds: 0, other: otherAmount, [qkind]: v }).then((r) => {
         if (id !== asked.current) return;
         setInstant({ s: "ok", r });
-        if (!shown.current) { shown.current = true; track("tax_instant", { kind: qkind, due: r.advance.due, ...src }); }
+        if (!shown.current) {
+          shown.current = true;
+          track("tax_instant", { kind: qkind, due: r.advance.due, salary: otherAmount > 0, ...src });
+          // tax165: Meta's standard Lead, once, with nothing in it, only for a visitor whose choice allows the pixel here (lib/track.ts)
+          pixelLead(trackersFor({ cfg: CONFIG, choice: readChoice(), path: location.pathname, dnt: doNotTrack(), adsOnly: readAdsOnly() }).pixel);
+        }
       }).catch(() => { if (id === asked.current) setInstant({ s: "err" }); });
     }, 600);
     return () => window.clearTimeout(wait);
-  }, [quick, qkind, more]);          // eslint-disable-line react-hooks/exhaustive-deps
+  }, [quick, otherAmount, qkind, more]);          // eslint-disable-line react-hooks/exhaustive-deps
+  // tax165: the first focus of either quick box, once per page (do visitors start typing at all?)
+  const focused = useRef(false);
+  const onBoxFocus = () => { if (focused.current) return; focused.current = true; track(TAX_FOCUS_EVENT, { ...src }); };
+  // tax165: the page has been visible for 10 s, once (a visit that stayed, told apart from one that bounced); time hidden doesn't count
+  const alive = useRef(false);
+  useEffect(() => {
+    let spent = 0, from = 0, timer = 0;
+    const fire = () => { timer = 0; if (alive.current) return; alive.current = true; track(TAX_ALIVE_EVENT, { secs: TAX_ALIVE_SECS, ...src }); };
+    const arm = () => { if (alive.current || timer || document.visibilityState !== "visible") return; from = performance.now(); timer = window.setTimeout(fire, Math.max(0, TAX_ALIVE_SECS * 1000 - spent)); };
+    const pause = () => { if (!timer) return; window.clearTimeout(timer); timer = 0; spent += performance.now() - from; };
+    const onVis = () => (document.visibilityState === "visible" ? arm() : pause());
+    document.addEventListener("visibilitychange", onVis);
+    arm();
+    return () => { pause(); document.removeEventListener("visibilitychange", onVis); };
+  }, []);          // eslint-disable-line react-hooks/exhaustive-deps
   const kind = pathname.replace(/\/+$/, "") === "/tax" ? "tax" : "advance";
   // its own title, description and canonical address, set after the visitor half's own (as the ad landing does)
   useEffect(() => {
@@ -207,10 +245,12 @@ export function TaxLanding() {
     const f = new FormData(e.currentTarget);
     const n = (k: string) => { const t = String(f.get(k) ?? "").replace(/[₹,\s]/g, ""); return t === "" ? 0 : Number(t); };
     // calc136: the one quick figure goes to the kind picked; "Add my other figures" shows all four (the quick one copied into its own)
-    const v = more ? { stcg: n("stcg"), ltcg: n("ltcg"), business: n("business"), tds: n("tds") }
-      : { stcg: 0, ltcg: 0, business: 0, tds: 0, [qkind]: n("quick") };
+    // tax165: the salary and other income box goes with either (its own box in each)
+    const v = more ? { stcg: n("stcg"), ltcg: n("ltcg"), business: n("business"), tds: n("tds"), other: n("other") }
+      : { stcg: 0, ltcg: 0, business: 0, tds: 0, other: n("other"), [qkind]: n("quick") };
     if (Object.values(v).some((x) => !Number.isFinite(x))) { setPhase({ s: "error", message: "Type the amounts as plain numbers in rupees, like 250000. Use a minus sign for a loss." }); return; }
     if (v.tds < 0) { setPhase({ s: "error", message: "TDS already paid can't be below zero." }); return; }
+    if (v.other < 0) { setPhase({ s: "error", message: "Salary and other income can't be below zero." }); return; }
     if (!v.stcg && !v.ltcg && !v.business) { setPhase({ s: "error", message: more ? "Type at least one of your gains or your F&O income, in rupees." : "Type this year's gains, in rupees, like 250000." }); return; }
     track(TAX_FIRST_EVENT, { kind: "typed", quick: !more, inapp: inApp, ...src });            // the main button (calc134: the calculator's, before the sample's)
     void run("typed", () => tryTyped(v), "your numbers");
@@ -226,8 +266,8 @@ export function TaxLanding() {
   // the next page after sign-in: the tax report, where the file is saved; with the reminder box ticked, Tax tools' advance tax tab, which turns the
   // reminders on once where the plan has them (pages/money/TaxToolsPage.tsx)
   const next = remind ? "/money/tax-tools?tab=advance&remind=1" : "/tax-report";
-  const signup = async (method: "google" | "email") => {
-    const props = { method, remind, ...src };
+  const signup = async (method: "google" | "email", where: "result" | "instant" = "result") => {
+    const props = { method, remind, where, ...src };
     void import("../lib/analyticsExtras").then((m) => m.rememberFrom("?from=tax")).catch(() => undefined);      // the server's "signed up" says it came from here
     if (method === "email") { track("tax_signup", props); return; }
     if (!(await sendNow("tax_signup", props))) track("tax_signup", props);
@@ -262,15 +302,27 @@ export function TaxLanding() {
                   <button key={k} type="button" role="radio" aria-checked={qkind === k} className={`txl-kind${qkind === k ? " on" : ""}`} onClick={() => setQkind(k)} disabled={busy}>{l}</button>
                 ))}
               </div>
-              <label className="txl-fld"><span>{TAX_QUICK_LABEL}</span><input name="quick" inputMode="decimal" autoComplete="off" placeholder="₹0" disabled={busy} data-testid="tax-quick" value={quick} onChange={(e) => setQuick(e.target.value)} /></label>
-              <div aria-live="polite"><Instant s={instant} /></div>
+              <label className="txl-fld"><span>{TAX_QUICK_LABEL}</span><input name="quick" inputMode="decimal" autoComplete="off" placeholder="₹0" disabled={busy} data-testid="tax-quick" value={quick} onChange={(e) => setQuick(e.target.value)} onFocus={onBoxFocus} /></label>
+              <label className="txl-fld txl-fld-other"><span>{TAX_OTHER_LABEL}</span><input name="other" inputMode="decimal" autoComplete="off" placeholder="₹0" disabled={busy} data-testid="tax-other" value={other} onChange={(e) => setOther(e.target.value)} onFocus={onBoxFocus} /></label>
+              <div aria-live="polite"><Instant s={instant} salary={otherAmount > 0} /></div>
+              {/* tax165: the way in, right under a live answer (the full result has its own sign-up card, so not once it shows) */}
+              {instant.s === "ok" && !done && (
+                <div className="txl-isu">
+                  <p className="small txl-isu-p">{TAX_INSTANT_SIGNUP_LINE}</p>
+                  <button type="button" className="btn outline sm" onClick={() => void signup("google", "instant")} data-testid="tax-instant-signup"><Google />Continue with Google</button>
+                  {error && <p className="banner" role="alert">{error}</p>}
+                </div>
+              )}
             </>)}
             {more && <div className="txl-calc-grid">
               {([["stcg", "Short-term gains on shares"], ["ltcg", "Long-term gains on shares"], ["business", "F&O and intraday income"], ["tds", "TDS already paid"]] as const).map(([k, l]) => (
                 <label key={k} className="txl-fld"><span>{l}</span><input name={k} inputMode="decimal" autoComplete="off" placeholder="₹0" disabled={busy} /></label>
               ))}
+              <label className="txl-fld"><span>{TAX_OTHER_LABEL}</span><input name="other" inputMode="decimal" autoComplete="off" placeholder="₹0" disabled={busy} data-testid="tax-other" value={other} onChange={(e) => setOther(e.target.value)} /></label>
             </div>}
             <button type="submit" className="btn lp-cta txl-cta" disabled={busy} data-testid="tax-first-cta">{instant.s === "ok" && !more ? TAX_BTN_FULL : TAX_BTN_CALC}</button>
+            {/* conv158, moved by tax165 (owner: the offer in the first screen): the 7-day Pro trial right under the calculator's button */}
+            <p className="small txl-trial" data-testid="tax-trial">{TAX_TRIAL_LINE}</p>
             {!more && <button type="button" className="txl-linkbtn small" onClick={() => setMore(true)} data-testid="tax-more">{TAX_MORE_BTN}</button>}
             <span className="small muted">{TAX_CALC_NOTE}</span>
           </form>
@@ -315,9 +367,6 @@ export function TaxLanding() {
           <p className="small txl-trust" data-testid="tax-trust"><b>{TAX_TRUST[0]}</b></p>
           <p className="serif txl-lede">{TAX_LEDE}</p>
           <p className="small muted txl-files">{TAX_FILES_LINE}</p>
-          {/* conv158: the 7-day Pro trial, said before the result (the sign-up card only shows after a try); under the files line so the
-              first screen keeps the calculator's button and the lede together on a phone (e2e/tax122) */}
-          <p className="small txl-trial" data-testid="tax-trial">{TAX_TRIAL_LINE}</p>
         </section>
 
         {done && <Result r={done} />}

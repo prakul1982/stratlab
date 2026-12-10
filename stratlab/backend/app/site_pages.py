@@ -11,7 +11,7 @@ PAGES = [
     ("/faq", "2026-10-08"),
     ("/library", "2026-10-24"),
     ("/terms", "2026-12-06"),
-    ("/privacy", "2026-12-06"),
+    ("/privacy", "2026-12-10"),          # tax165: the Meta Pixel's Lead on the advance-tax page
     ("/refunds", "2026-12-06"),
     ("/contact", "2026-09-26"),
     ("/about", "2026-11-13"),
