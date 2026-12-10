@@ -161,6 +161,8 @@ export const themeApi = {
   business: (r: Region, theme: string) => api<Business>(`/research/theme-dive/business?${q(r, theme)}`),
   /** EXPORT: the theme's deck, PowerPoint or PDF (counted against the plan's monthly decks, as a company's deck is) */
   deck: (r: Region, theme: string, format: "pptx" | "pdf") => api<Response>(`/research/theme-dive/deck?${q(r, theme)}&format=${format}`, { raw: true }),
+  /** guide164: the theme's "How the industry works" guide, PowerPoint or PDF (the same month's deck as the analysis deck: never counted twice) */
+  guide: (r: Region, theme: string, format: "pptx" | "pdf") => api<Response>(`/research/theme-dive/guide?${q(r, theme)}&format=${format}`, { raw: true }),
   /** Themes StratLab has mapped and kept once for everyone that match what's typed (R19; the search box's shared "Ready to open" list). */
   suggest: (r: Region, typed: string) => api<{ items: LibraryTheme[] }>(`/research/theme-library/suggest?${q(r, typed)}`),
   draft: (r: Region, theme: string) => api<{ result: string; slug: string | null; problem?: string }>("/admin/blog/theme", { method: "POST", body: { q: theme, region: r } }),
