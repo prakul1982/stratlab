@@ -37,6 +37,17 @@ _PINNED = _pin_the_clock()
 
 
 @pytest.fixture(autouse=True)
+def no_kept_sitemaps():
+    """seo161: production serves the sitemaps as last built (app/sitemap_cache.py); a test reads what it just stored, so it is off here
+    (tests/test_seo161.py turns it on for its own checks)."""
+    from app import sitemap_cache
+    sitemap_cache.ENABLED = False
+    sitemap_cache.forget()
+    yield
+    sitemap_cache.ENABLED = False
+
+
+@pytest.fixture(autouse=True)
 def no_kept_theme_pages():
     """ux124: public theme pages are kept in memory for ten minutes; a test's own stored themes are never another test's page."""
     mod = sys.modules.get("app.public_themes")

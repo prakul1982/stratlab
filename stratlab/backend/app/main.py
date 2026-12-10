@@ -41,6 +41,7 @@ from razorpay.errors import SignatureVerificationError
 from . import holdings, holdings_file, instrument_kinds, money_calendar, quote_share, tax_export, tax_lots, tax_total
 from . import autofix
 from . import product_analytics  # noqa: E402  (conv101: sign-up and checkout events from the server)
+from . import sitemap_cache  # noqa: E402  (seo161: the sitemaps as last built)
 from . import guest_try  # noqa: E402  (conv101: try one idea without signing in)
 from . import outreach  # noqa: E402  (outreach138: StratLab's approved outreach email, from outreach@)
 from . import tax_tryout  # noqa: E402  (tax122: the advance-tax try-out, no sign-in)
@@ -6228,12 +6229,13 @@ def robots_txt():
 
 @app.get("/sitemap.xml")
 def sitemap_index():
-    return Response(stock_pages.sitemap_index(), media_type="application/xml", headers=SEO_HEADERS)
+    # seo161: as last built (sitemap_cache): a crawler never waits on a rebuild (it timed out at 60 s on 10 Dec)
+    return Response(sitemap_cache.get("index", stock_pages.sitemap_index), media_type="application/xml", headers=SEO_HEADERS)
 
 
 @app.get("/sitemaps/{name}.xml")
 def sitemap_file(name: str):
-    xml = stock_pages.sitemap(name)
+    xml = sitemap_cache.get(name, lambda: stock_pages.sitemap(name))
     if xml is None:
         err(404, "not_found", "No such sitemap.")
     return Response(xml, media_type="application/xml", headers=SEO_HEADERS)

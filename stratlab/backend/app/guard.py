@@ -21,6 +21,12 @@ PER_MINUTE_USER = 600
 PER_MINUTE_ANON = 240
 PER_MINUTE_ADDRESS = 1200           # every request from one address, signed in or not: made-up tokens can't dodge the limit
 BAD_TOKENS_PER_MINUTE = 120         # refused bearer tokens from one address (generous: mobile carriers share one address), then 429
+# seo161: the public pages (company pages, directories, themes, investors, the blog, the sitemaps) read by people and search
+# engines without signing in. They reach the API through the site's host (vercel.json rewrites), so every visitor arriving
+# through one of its edge addresses shares one allowance: 240 a minute turned a search crawler away with 429 (10 Dec). Stored
+# copies are cheap to send and fresh builds are rationed on their own (stock_pages), so these get the per-address allowance.
+PUBLIC_PAGE = re.compile(r"^/(?:stocks|themes|investors|blog)(?:/.*)?$|^/sitemap\.xml$|^/sitemaps/[^/]+$|^/robots\.txt$", re.I)
+PER_MINUTE_PAGES = PER_MINUTE_ADDRESS
 EXEMPT = ("/health",)               # the host's health check
 HOOKS = "/hooks/signal/"            # signal webhooks (signals_routes.py): limited per secret URL, not per address
 
@@ -140,6 +146,8 @@ def caller(scope) -> tuple[str, int]:
     auth = dict(scope.get("headers") or []).get(b"authorization", b"")
     if auth[:7].lower() == b"bearer ":
         return "u:" + hashlib.sha256(auth[7:].strip()).hexdigest()[:32], PER_MINUTE_USER
+    if scope.get("method") in ("GET", "HEAD") and PUBLIC_PAGE.match(scope.get("path", "")):
+        return "pg:" + address(scope), PER_MINUTE_PAGES
     return "a:" + address(scope), PER_MINUTE_ANON
 
 
