@@ -1650,7 +1650,7 @@ class Canvas:
                 self.text(cx, y + bh / 2 - 0.11, sw - 0.03, 0.24, [share], 12, color=WHITE, bold=True, align="center")
             cx += sw
         rows = len(items)
-        cols = 2 if rows > 3 else 1
+        cols = 3 if rows > 4 else 2 if rows > 2 else 1
         per = -(-rows // cols)
         ly, lh = y + bh + 0.16, min(0.3, max(0.22, (h - bh - 0.2) / max(1, per)))
         colw = w / cols
@@ -4975,7 +4975,7 @@ def findings_tiles(v: dict, cov: dict, ebm, cap, lender: bool = False) -> list[t
 
 
 GLANCE_TITLE = "The industry at a glance"
-GLANCE_PARTS = 7              # deck163: the largest parts named on a split bar; the rest one part
+GLANCE_PARTS = 5              # deck163: the largest parts named on a split bar; the rest one part (3 legend columns fit two rows)
 
 
 def glance_parts(rows: list, value, label, cap, rest: str) -> list:
@@ -5016,8 +5016,8 @@ def _glance(slides: list, v: dict, rows_c: list, cap, eyebrow: str) -> None:
     msg = (f"Revenue of {cap(rev)} across {_n(len(rows_c), 'layer')}; the 3 largest companies make up {_pc(size['top3_share'])} of the market value of {cap(total)}"
            if rev and total and size.get("top3_share") is not None else "How the industry's revenue and market value are split")
     s = Slide(GLANCE_TITLE, msg, eyebrow=eyebrow)
-    s.add("stats", (M, TOP, CW, 1.35), items=tiles)
-    y = TOP + 1.6
+    s.add("stats", (M, TOP, CW, 1.2), items=tiles)
+    y = TOP + 1.4
     note = ("How to read this page: each bar is the whole industry, 100%. The top bar splits the companies' revenue, added together, by the "
             "kind of business (layer); the bottom bar shows the largest companies' share of the industry's market value. A long first "
             "part means one layer or a few companies make up most of it. Figures only, not a view.")
