@@ -23,6 +23,9 @@ PAPER, PAPER2, CARD, INK, INK2, MUTED = "F5F1E8", "EFE9DC", "FFFDF8", "1D1B17", 
 LINE, LINE2, CHIP = "E2DAC8", "D8CFBA", "ECE6D8"
 BLUE, ORANGE, UP, DOWN = "1F4FB5", "B4500F", "0F7452", "B23B3B"
 BLUE_SOFT, UP_SOFT, DOWN_SOFT = "E4EAF7", "DDF1E8", "F6E0DE"
+# deck163: the infographics' parts in a fixed order (a layer keeps its colour on every page): blue, teal, orange, purple, ochre, green, berry,
+# slate; a ninth part and beyond in the line colour
+CAT = ["1F4FB5", "1E8A80", "B4500F", "6E4FA8", "A67C12", "3B7A2F", "A33D5E", "5E6B7F"]
 DARK, DARK2, DARK_LINE, ON_DARK, DARK_MUTED = "141311", "1F1D1A", "34312A", "EFE9DC", "B3AC9C"
 WHITE = "FFFFFF"
 # the mark (lib/brand.ts MARK and MARK_COLORS; unit/export.test.mjs keeps the two in step): the gradients' middle stops as flat fills
@@ -1625,6 +1628,90 @@ class Canvas:
             if it.get("sub"):
                 sh = len(wrap(it["sub"], FLOW_SUB, pw)) * _lh(FLOW_SUB)
                 self.text(px, yy + 0.07, pw, sh, [it["sub"]], FLOW_SUB, color=BLUE if it.get("url") else MUTED, url=it.get("url"))
+
+    # ---------- infographics (deck163, the owner, 10 Dec: "proper graphical representation of everything ... infographics"): drawn with the
+    # shared primitives, so the PDF and the PowerPoint carry the same picture ----------
+    def b_split(self, b):
+        """A 100% bar split by share (each layer's revenue, the largest companies' market value), the share printed in each part wide
+        enough to hold it, and a legend under it: swatch, name, amount, share. items: [(label, value, amount text)]."""
+        x, y, w, h = self._title_box(b)
+        items = [(str(l), float(v), a) for l, v, a in b["items"] if v and v > 0]
+        tot = sum(v for _, v, _ in items)
+        if not tot:
+            return
+        bh = min(0.62, h * 0.32)
+        cx = x
+        for i, (label, v, _a) in enumerate(items):
+            sw = w * v / tot
+            col = CAT[i % len(CAT)] if i < len(CAT) else LINE2
+            self.rect(cx, y, max(0.01, sw - 0.03), bh, col, radius=0.03)
+            share = f"{v / tot * 100:.0f}%"
+            if sw > _width(share, 12, True) + 0.16:
+                self.text(cx, y + bh / 2 - 0.11, sw - 0.03, 0.24, [share], 12, color=WHITE, bold=True, align="center")
+            cx += sw
+        rows = len(items)
+        cols = 2 if rows > 4 else 1
+        per = -(-rows // cols)
+        ly, lh = y + bh + 0.22, min(0.34, max(0.24, (h - bh - 0.25) / max(1, per)))
+        colw = w / cols
+        for i, (label, v, a) in enumerate(items):
+            c, r = divmod(i, per)
+            lx, yy = x + c * colw, ly + r * lh
+            self.rect(lx, yy + 0.05, 0.16, 0.16, CAT[i % len(CAT)] if i < len(CAT) else LINE2, radius=0.03)
+            right = f"{a + ' · ' if a else ''}{v / tot * 100:.1f}%"
+            rw = _width(right, 11) + 0.1
+            self.text(lx + 0.24, yy, colw - 0.3 - rw, 0.26, [self.label(label, 11, colw - 0.34 - rw, 1)], 11, color=INK2)
+            self.text(lx + colw - 0.12 - rw, yy, rw, 0.26, [right], 11, color=MUTED, align="right")
+
+    def b_waffle(self, b):
+        """A grid of dots, one a company, coloured by group ("70 up, 12 down, 1 flat"): a count seen at a glance. items: [(label, count, color)]."""
+        x, y, w, h = self._title_box(b)
+        items = [(l, int(n), c) for l, n, c in b["items"] if n]
+        total = sum(n for _, n, _ in items)
+        if not total:
+            return
+        leg = 0.32
+        per_row = max(10, min(25, int((w * (h - leg)) ** 0.5 * 2.2)))
+        rows_n = -(-total // per_row)
+        cell = min(w / per_row, (h - leg - 0.05) / max(1, rows_n))
+        d = cell * 0.78
+        k = 0
+        for label, n, col in items:
+            for _ in range(n):
+                r, c = divmod(k, per_row)
+                self.rect(x + c * cell, y + r * cell, d, d, col, radius=d / 2)
+                k += 1
+        ly, lx = y + rows_n * cell + 0.1, x
+        for label, n, col in items:
+            t = f"{label}: {n:,}"
+            self.rect(lx, ly + 0.05, 0.16, 0.16, col, radius=0.08)
+            tw = _width(t, 11) + 0.1
+            self.text(lx + 0.22, ly, tw, 0.26, [t], 11, color=INK2)
+            lx += 0.22 + tw + 0.3
+
+    def b_steps(self, b):
+        """Steps left to right as arrows ("Borrow" > "Lend" > "Earn the spread" > "Lose some loans"), each with a line under it: how the
+        work flows. items: [{"title", "text"}]."""
+        x, y, w, h = self._title_box(b)
+        items = b["items"]
+        n = len(items)
+        if not n:
+            return
+        gap, ah = 0.06, 0.62
+        sw = (w - gap * (n - 1)) / n
+        tip = 0.22
+        for i, it in enumerate(items):
+            sx = x + i * (sw + gap)
+            col = CAT[i % len(CAT)]
+            pts = [(sx, y), (sx + sw - tip, y), (sx + sw, y + ah / 2), (sx + sw - tip, y + ah), (sx, y + ah)]
+            if i:
+                pts.append((sx + tip, y + ah / 2))
+            self.poly(pts, col)
+            self.text(sx + (tip if i else 0.12), y + ah / 2 - 0.13, sw - tip - 0.2, 0.28, [self.label(it["title"], 12, sw - tip - 0.24, 1, bold=True)], 12,
+                      color=WHITE, bold=True)
+            if it.get("text"):
+                ts = fit([it["text"]], sw - 0.1, h - ah - 0.15, 12, BODY_MIN)
+                self.text(sx + 0.05, y + ah + 0.12, sw - 0.1, h - ah - 0.15, [it["text"]], ts, color=INK2)
 
 
 def _fmt(kind: str):
@@ -4887,6 +4974,63 @@ def findings_tiles(v: dict, cov: dict, ebm, cap, lender: bool = False) -> list[t
     return out[:4]
 
 
+GLANCE_TITLE = "The industry at a glance"
+GLANCE_PARTS = 7              # deck163: the largest parts named on a split bar; the rest one part
+
+
+def glance_parts(rows: list, value, label, cap, rest: str) -> list:
+    """deck163: [(label, value, amount)] for a split bar, the largest GLANCE_PARTS first and the rest as one part named `rest`."""
+    rows = sorted([r for r in rows if (value(r) or 0) > 0], key=lambda r: -value(r))
+    out = [(label(r), value(r), cap(value(r))) for r in rows[:GLANCE_PARTS]]
+    more = sum(value(r) for r in rows[GLANCE_PARTS:])
+    if more > 0:
+        out.append((f"{rest} ({len(rows) - GLANCE_PARTS})", more, cap(more)))
+    return out
+
+
+def _glance(slides: list, v: dict, rows_c: list, cap, eyebrow: str) -> None:
+    """deck163 (the owner, 10 Dec: "the deck still feels not a full industry view and a major lack of graphical representation ... infographics"):
+    one page of the whole industry in pictures, from the computed figures only: how its revenue splits across the layers, how much of its
+    market value the largest companies hold, and a plain note on how to read it (facts, no view). Not drawn when neither picture has two parts."""
+    sec = v.get("sections") or {}
+    size = sec.get("size") or {}
+    by_layer = glance_parts(rows_c, lambda r: r.get("revenue"), lambda r: r["layer"], cap, "Other layers")
+    big = [(x["name"], x["cap"], cap(x["cap"])) for x in size.get("biggest") or [] if x.get("cap")]
+    total = size.get("total_cap") or 0
+    rest = total - sum(c for _, c, _ in big)
+    if big and rest > 0:
+        big.append((f"The other {max(0, (size.get('with_value') or 0) - len(big)):,} companies", rest, cap(rest)))
+    if len(by_layer) < 2 and len(big) < 2:
+        return
+    rev = sum(x[1] for x in by_layer)
+    tiles = [("Companies with figures", f"{size.get('companies') or 0:,}", "Every total and median is of these")]
+    if rev:
+        tiles.append(("Revenue together", cap(rev), "Latest full year, the layers' companies added up"))
+    if total:
+        tiles.append(("Market value together", cap(total), f"Prices as of {_day(v.get('as_of'))}" if v.get("as_of") else "Price times shares"))
+    if size.get("top3_share") is not None:
+        tiles.append(("The 3 largest companies", _pc(size["top3_share"]), f"of the market value of {cap(total)}" if total else "of the market value"))
+    lead = by_layer[0] if by_layer else None
+    msg = (f"{lead[0]} brings in {_pc(round(lead[1] / rev * 100, 1))} of the revenue of {cap(rev)}; the 3 largest companies make up {_pc(size['top3_share'])} of the "
+           f"market value of {cap(total)}" if lead and rev and total and size.get("top3_share") is not None else "How the industry's revenue and market value are split")
+    s = Slide(GLANCE_TITLE, msg, eyebrow=eyebrow)
+    s.add("stats", (M, TOP, CW, 1.35), items=tiles)
+    y = TOP + 1.6
+    note = ("How to read this page: each bar is the whole industry, 100%. The left bar splits the companies' revenue, added together, by the "
+            "kind of business (layer); the right bar shows the largest companies' share of the industry's market value. A long first "
+            "part means one layer or a few companies make up most of it. Figures only, not a view.")
+    nh = note_h(note)
+    hh = BOT - y - nh - 0.15
+    half = (CW - 0.5) / 2
+    if len(by_layer) >= 2:
+        s.add("split", (M, y, half if len(big) >= 2 else CW, hh), title="Revenue by layer, latest year", items=by_layer)
+    if len(big) >= 2:
+        s.add("split", (M + half + 0.5 if len(by_layer) >= 2 else M, y, half if len(by_layer) >= 2 else CW, hh),
+              title="Market value: the largest companies and the rest, as shares of the total", items=big)
+    s.add("text", (M, BOT - nh, CW, nh), paras=[note], size=BODY_MIN, floor=BODY_MIN, color=MUTED)
+    slides.append(s)
+
+
 def _findings(slides: list, v: dict, cov: dict, ebm, cap, eyebrow: str, today: date, chained: bool = True, lender: bool = False) -> None:
     """The findings up front: what the figures show (with page references), the data-confidence page and "Dated company updates". Every sentence is a
     computed fact from the view; no AI writes a figure here, and nothing says what to buy or what is cheap."""
@@ -8087,6 +8231,7 @@ def theme_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
     rows_c = [r for r in chain.get("rows") or [] if r.get("n") and r["layer"] in names_shown]
     section("", "Findings", "What the figures show, how far they can be trusted, and the companies' dated updates.")
     _findings(slides, v, cov, ebm, cap, eb("Findings"), now_d := (now or datetime.now(timezone.utc)).astimezone(IST).date(), chained=chained, lender=lender)
+    _glance(slides, v, rows_c, cap, eb("Findings"))
 
     # 4. the value chain: where the margin sits, a chart and the table (only with two layers or more to set side by side)
     vc_part = "The value chain" if chained else "The companies"
@@ -10494,7 +10639,16 @@ def _numbers(slides: list, v: dict, sec: dict, cap, eb, left_out: list, name_of)
             lines.append("Unusual changes, left out of the chart and kept in the median (above 100% either way, or from a small year-ago quarter): "
                          + "; ".join(small_base_words(x, cap) for x in apart[:5])
                          + (f" and {len(apart) - 5} more" if len(apart) > 5 else "") + ".")
-        s.add("cards", (M, TOP + 1.75, lw, BOT - TOP - 1.75), cols=1, fill=True, size=13, items=[{"title": "What the median is of", "lines": lines}])
+        up_, dn_ = qt.get("sales_up", 0), qt.get("sales_down", 0)
+        flat_ = max(0, sum(1 for x in qc if x.get("sales") is not None) - up_ - dn_)
+        if up_ + dn_ >= 3:
+            # deck163: the count at a glance, one dot a company
+            ch_ = min(2.3, (BOT - TOP - 1.75) * 0.55)
+            s.add("cards", (M, TOP + 1.75, lw, BOT - TOP - 1.75 - ch_ - 0.15), cols=1, fill=True, size=12, items=[{"title": "What the median is of", "lines": lines}])
+            s.add("waffle", (M, BOT - ch_, lw, ch_), title="Revenue against a year before, one dot a company",
+                  items=[("Up", up_, UP), ("Down", dn_, DOWN), ("Flat", flat_, LINE2)])
+        else:
+            s.add("cards", (M, TOP + 1.75, lw, BOT - TOP - 1.75), cols=1, fill=True, size=13, items=[{"title": "What the median is of", "lines": lines}])
         if len(bars) >= 2:
             srt = sorted(sorted(bars, key=lambda x: -abs(x["sales"]))[:14], key=lambda x: -x["sales"])
             s.add("hbars", (M + lw + 0.4, TOP, CW - lw - 0.4, BOT - TOP), title="Revenue against the same quarter a year before" + (", the 14 largest moves either way" if len(bars) > 14 else ""),
