@@ -27,6 +27,26 @@ test("the salary box: its words, right under the main box, a decimal field the l
   assert.match(page, /Salary and other income can't be below zero\./);
 });
 
+test("in quick mode the salary box is one tap away, right under the gains box; opened it stays and takes the focus; the grid always shows it", () => {
+  assert.equal(W.TAX_OTHER_ADD, "+ Add salary and other income (optional)");
+  assert.match(page, /\{otherOpen\n\s+\? <label className="txl-fld txl-fld-other">[^\n]*data-testid="tax-other"[^\n]*<\/label>\n\s+: <button type="button" className="txl-linkbtn small txl-other-add" onClick=\{openOther\} disabled=\{busy\} data-testid="tax-other-add">\{TAX_OTHER_ADD\}<\/button>\}/);
+  const quick = page.indexOf('data-testid="tax-quick"'), add = page.indexOf('data-testid="tax-other-add"');
+  assert.ok(add > quick && add < page.indexOf("<Instant s={instant}"), "right under the gains box");
+  assert.match(page, /const \[otherOpen, setOtherOpen\] = useState\(false\);/);
+  assert.match(page, /const openOther = \(\) => \{ setOtherOpen\(true\); setFocusOther\(\(n\) => n \+ 1\); \};/);
+  assert.ok(!/setOtherOpen\(false\)/.test(page), "never closed again once opened");
+  assert.match(page, /useEffect\(\(\) => \{ if \(focusOther\) otherRef\.current\?\.focus\(\); \}, \[focusOther\]\);/);
+  assert.match(page, /<input ref=\{otherRef\} name="other"/);
+  // the four-figure grid: always there, no button in front of it
+  const grid = page.slice(page.indexOf('{more && <div className="txl-calc-grid">'), page.indexOf("</div>}", page.indexOf('{more && <div className="txl-calc-grid">')));
+  assert.ok(grid.includes('data-testid="tax-other"') && !grid.includes("otherOpen"));
+});
+
+test("the trial line under the button is one short line on a phone", () => {
+  assert.ok(W.TAX_TRIAL_LINE.length <= 48, `short: ${W.TAX_TRIAL_LINE.length} characters`);
+  assert.match(read("src/pages/taxlanding.css"), /\.txl-calc \.txl-trial \{ font-size: 13px;/);
+});
+
 test("tryTyped sends the salary, 0 when none is given", () => {
   const lib = read("src/lib/taxTryout.ts");
   assert.match(lib, /tryTyped = \(v: \{ stcg: number; ltcg: number; business: number; tds: number; other\?: number \}\)/);
@@ -35,10 +55,10 @@ test("tryTyped sends the salary, 0 when none is given", () => {
   assert.match(read("../backend/app/main.py"), /tax_tryout\.typed\(req\.stcg, req\.ltcg, req\.business, req\.tds, other=req\.other\)/);
 });
 
-test("a ₹0 answer with the salary box empty says a salary can change it; with a salary the answer is what the gains add", () => {
+test("a ₹0 answer with the salary box empty says a salary can change it (a button that opens the box); with a salary the answer is what the gains add", () => {
   assert.equal(W.TAX_SALARY_HINT, "Have a salary too? Add it above: the tax on these gains can change.");
-  assert.match(page, /\{!a\.due && !salary && <p className="small txl-hint" data-testid="tax-salary-hint">\{TAX_SALARY_HINT\}<\/p>\}/);
-  assert.match(page, /<Instant s=\{instant\} salary=\{otherAmount > 0\} \/>/);
+  assert.match(page, /\{!a\.due && !salary && <p className="small txl-hint"><button type="button" className="txl-hintbtn" onClick=\{onAddSalary\} data-testid="tax-salary-hint">\{TAX_SALARY_HINT\}<\/button><\/p>\}/);
+  assert.match(page, /<Instant s=\{instant\} salary=\{otherAmount > 0\} onAddSalary=\{openOther\} \/>/);
   assert.match(page, /net = a\.net \?\? a\.tax/);
   assert.match(page, /Estimate, not tax advice\./);
   // the no-salary words are the ones the page had (e2e/one160 reads them)

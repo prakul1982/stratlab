@@ -6,7 +6,7 @@ import { Logo } from "../components/Logo";
 import { absolute } from "../content/seo";
 import { chromeIntent, inAppBrowser, TAX_ASSUME, TAX_BTN_SAMPLE, TAX_BTN_CALC, TAX_BTN_FULL, TAX_BTN_UPLOAD, TAX_CALC_NOTE, TAX_CALC_TITLE, TAX_MORE_BTN, TAX_QUICK_LABEL, TAX_UPLOAD_Q, TAX_DESCRIPTION, TAX_FAQ, TAX_FILES_LINE, TAX_FIRST_EVENT, TAX_HEADLINE,
   TAX_INAPP_WORDS, TAX_CAL_BTN, TAX_CAL_EVENT, TAX_LEAVE_EVENT, TAX_CAL_NOTE, TAX_LEDE, TAX_MISS_LINE, TAX_NEXT_LINES, TAX_PASS_LINE, TAX_PATH, TAX_WHO_LINE, TAX_REMIND_LABEL, TAX_REMIND_ME_CONSENT, TAX_REMIND_ME_LINE, TAX_REMIND_ME_TITLE, TAX_SAMPLE_LABEL, TAX_SAMPLE_LADDER, TAX_SAMPLE_NEXT, TAX_SAMPLE_NOTE, TAX_SAMPLE_TAX, TAX_SIGNUP_LINES,
-  TAX_SIGNUP_NOTE, TAX_SIGNUP_TITLE, TAX_TITLE, TAX_TRIAL_LINE, TAX_TRUST, taxSource, TAX_OTHER_LABEL, TAX_SALARY_HINT, TAX_INSTANT_SIGNUP_LINE, TAX_FOCUS_EVENT,
+  TAX_SIGNUP_NOTE, TAX_SIGNUP_TITLE, TAX_TITLE, TAX_TRIAL_LINE, TAX_TRUST, taxSource, TAX_OTHER_ADD, TAX_OTHER_LABEL, TAX_SALARY_HINT, TAX_INSTANT_SIGNUP_LINE, TAX_FOCUS_EVENT,
   TAX_ALIVE_EVENT, TAX_ALIVE_SECS } from "../content/taxLanding";
 import { downloadCalendar } from "../lib/taxCalendar";
 import { inr } from "../lib/format";
@@ -42,7 +42,7 @@ function Row({ k, v, note }: { k: string; v: string; note?: string }) {
 /* tax165: with a salary typed in the second box the server works the gains out on top of it and takes the tax on the salary as already cut as
  * TDS, so the answer is what the gains add (`net`); with none, as before (net is then the year's tax). A ₹0 answer with no salary typed says
  * that a salary can change it (the basic exemption and the 87A rebate are what made it ₹0). */
-function Instant({ s, salary }: { s: Quick; salary: boolean }) {
+function Instant({ s, salary, onAddSalary }: { s: Quick; salary: boolean; onAddSalary: () => void }) {
   if (s.s === "idle") return null;
   if (s.s === "busy") return <p className="txl-instant small muted" data-testid="tax-instant">Working it out…</p>;
   if (s.s === "err") return <p className="txl-instant small" data-testid="tax-instant">Couldn't work it out just now. Press the button for the full working.</p>;
@@ -55,7 +55,7 @@ function Instant({ s, salary }: { s: Quick; salary: boolean }) {
         : <>Due by {head.label}: <b className="txl-big">{rs(head.required)}</b> <span className="small muted">of {rs(net)} for the year{onSalary ? ", on top of the TDS on your salary" : ""}</span></>}
       {" "}<span className="small muted">Estimate, not tax advice.</span>
     </p>
-    {!a.due && !salary && <p className="small txl-hint" data-testid="tax-salary-hint">{TAX_SALARY_HINT}</p>}
+    {!a.due && !salary && <p className="small txl-hint"><button type="button" className="txl-hintbtn" onClick={onAddSalary} data-testid="tax-salary-hint">{TAX_SALARY_HINT}</button></p>}
   </>);
 }
 type Quick = { s: "idle" } | { s: "busy" } | { s: "err" } | { s: "ok"; r: TryOut };
@@ -172,6 +172,12 @@ export function TaxLanding() {
   // tax165: the salary and other income box under it (optional); the live answer and the button use both
   const [other, setOther] = useState("");
   const otherAmount = (() => { const o = Number(other.replace(/[₹,\s]/g, "")); return Number.isFinite(o) && o > 0 ? o : 0; })();
+  // in quick mode the box is behind a one-line button (and the ₹0 answer's hint); opened, it stays and takes the focus
+  const [otherOpen, setOtherOpen] = useState(false);
+  const [focusOther, setFocusOther] = useState(0);
+  const otherRef = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (focusOther) otherRef.current?.focus(); }, [focusOther]);
+  const openOther = () => { setOtherOpen(true); setFocusOther((n) => n + 1); };
   const [instant, setInstant] = useState<Quick>({ s: "idle" });
   const asked = useRef(0), shown = useRef(false);
   useEffect(() => {
@@ -303,8 +309,11 @@ export function TaxLanding() {
                 ))}
               </div>
               <label className="txl-fld"><span>{TAX_QUICK_LABEL}</span><input name="quick" inputMode="decimal" autoComplete="off" placeholder="₹0" disabled={busy} data-testid="tax-quick" value={quick} onChange={(e) => setQuick(e.target.value)} onFocus={onBoxFocus} /></label>
-              <label className="txl-fld txl-fld-other"><span>{TAX_OTHER_LABEL}</span><input name="other" inputMode="decimal" autoComplete="off" placeholder="₹0" disabled={busy} data-testid="tax-other" value={other} onChange={(e) => setOther(e.target.value)} onFocus={onBoxFocus} /></label>
-              <div aria-live="polite"><Instant s={instant} salary={otherAmount > 0} /></div>
+              {/* tax165: the salary box one tap away (a phone's first screen keeps the broker-file button: e2e/tax129); once opened it stays */}
+              {otherOpen
+                ? <label className="txl-fld txl-fld-other"><span>{TAX_OTHER_LABEL}</span><input ref={otherRef} name="other" inputMode="decimal" autoComplete="off" placeholder="₹0" disabled={busy} data-testid="tax-other" value={other} onChange={(e) => setOther(e.target.value)} onFocus={onBoxFocus} /></label>
+                : <button type="button" className="txl-linkbtn small txl-other-add" onClick={openOther} disabled={busy} data-testid="tax-other-add">{TAX_OTHER_ADD}</button>}
+              <div aria-live="polite"><Instant s={instant} salary={otherAmount > 0} onAddSalary={openOther} /></div>
               {/* tax165: the way in, right under a live answer (the full result has its own sign-up card, so not once it shows) */}
               {instant.s === "ok" && !done && (
                 <div className="txl-isu">

@@ -104,6 +104,11 @@
 /* tax165: the optional salary box (a quieter label than the main box), the ₹0 hint, the sign-up line under a live answer */
 .txl-fld-other span { font-size: 13.5px; color: var(--muted); }
 .txl-hint { margin: 0; color: var(--ink); }
+.txl-hintbtn { background: none; border: 0; padding: 4px 0; min-height: 24px; color: var(--blue); text-decoration: underline; cursor: pointer; font: inherit; text-align: left; }
+.txl-calc .txl-other-add { padding: 0; min-height: 28px; margin: -6px 0 -4px; }
+.txl-calc .txl-trial { font-size: 13px; line-height: 1.3; margin-top: -6px; }
+.txl-calc .txl-trial + .txl-linkbtn { margin-top: -10px; }          /* its own 44px tap height, closer to the line above */
+@media (max-width: 760px) { .txl-calc { gap: 8px; } }          /* a phone's first screen keeps the broker-file button (e2e/tax129) */
 .txl-isu { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
 .txl-isu-p { margin: 0; flex: 1 1 240px; color: var(--ink); }
 .txl-isu .banner { flex-basis: 100%; margin: 0; }
