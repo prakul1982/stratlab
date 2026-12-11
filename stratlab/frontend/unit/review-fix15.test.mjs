@@ -86,7 +86,9 @@ test("LIVE12A-007: a layer whose companies are all in the theme the same way say
 test("LIVE12A-013: a visitor's page code and the visitor half are asked for beside the two start-up helpers, not after them", () => {
   const e = read("src/entry.tsx");
   // (changed on purpose, rel105: the invite helper is asked for only when the address has ?ref=)
-  const helpers = e.indexOf('await Promise.all([/[?&]ref=/.test(location.search) ? import("./lib/share") : null, import("./lib/sentry")])');
+  // (changed on purpose, boot178: the error reporter is asked for at the same point but never waited for: a blocked file must not stop the page)
+  const helpers = e.indexOf('import("./lib/sentry").then((m) => m.startErrorReports({ lazy: !account })).catch(() => undefined);');
+  assert.ok(e.indexOf('const share = await (/[?&]ref=/.test(location.search) ? import("./lib/share") : null);') > helpers);
   assert.ok(helpers > 0);
   assert.ok(e.indexOf("const early = account ? null : publicPage(path)") < helpers, "the page's code first");
   assert.ok(e.indexOf('const visitorCode = account ? null : import("./visitor/visitorMain")') < helpers, "the visitor half first");

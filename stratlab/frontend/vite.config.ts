@@ -21,6 +21,9 @@ export default defineConfig({
     sourcemap: false,
     rolldownOptions: {
       output: {
+        // boot178: no file's name says "sentry": ad blockers and Brave stop any address with it in, and the error reporter's file was
+        // stopped that way (the page never drew). Its files are named "monitor" below; this catches a name that would say it anyway
+        chunkFileNames: (c) => `assets/${c.name.replace(/sentry/gi, "monitor")}-[hash].js`,
         // the libraries every page needs get their own files: they rarely change, so browsers keep them across releases
         codeSplitting: {
           groups: [
@@ -54,6 +57,10 @@ export default defineConfig({
             // Market Watch's launcher: the signed-in app has it in its first download, a visitor only when they press the button
             { name: "markets", includeDependenciesRecursively: false, test: /src[\\/](components[\\/]watch[\\/]Launcher\.tsx|lib[\\/]watchLayout\.ts)$/ },
             { name: "kit-account", includeDependenciesRecursively: false, test: /src[\\/]components[\\/]kit[\\/](Notice|StockPicker)\.tsx$/ },
+            // boot178: the error reporter (lib/sentry, its filter) and the SDK it downloads: optional files, each its own lazy chunk; public/boot.js
+            // knows them by this name and never reloads or says "Couldn't load StratLab" when one of them doesn't download
+            { name: "monitor", includeDependenciesRecursively: false, test: /src[\\/]lib[\\/]sentry(Filter)?\.ts$/ },
+            { name: "monitor-sdk", test: /node_modules[\\/]@sentry(-internal)?[\\/]/ },
             { name: "account", includeDependenciesRecursively: false, test: /src[\\/](lib[\\/](api|app)|components[\\/]CompanySearch)\.tsx?$/ },
           ],
         },
