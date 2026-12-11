@@ -224,3 +224,13 @@ def test_the_guide_route_sends_a_pdf_counted_with_the_analysis_deck_as_one(api):
         theme_routes.DECK_CACHE._d.clear()          # the files this test made stay in this test (the deck route's own tests start from none)
 
 
+
+
+def test_the_cover_counts_the_companies_the_guide_shows_first_and_no_single_way_of_earning(built):
+    """guide166 (the live NBFC guide, 11 Dec: "Companies in the theme 305 · 86 of them in the parts this guide shows", "Ways of earning 1"):
+    the first tile counts the companies the pages show; a tile of ways of earning only when there are two or more."""
+    name, v, slides, _ = built
+    tiles = next(b for b in slides[0].blocks if b["kind"] == "stats")["items"]
+    assert tiles[0][0] == "Companies in this guide", (name, tiles[0])
+    for label, value, _note in tiles:
+        assert not (label == "Ways of earning" and value == "1"), (name, tiles)

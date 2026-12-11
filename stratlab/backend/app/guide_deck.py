@@ -19,7 +19,7 @@ from .deck import (BLUE, BLUE_SOFT, BODY_MIN, BOT, CAT, CHIP, CW, DOWN, DOWN_SOF
                    UP, UP_SOFT, WHITE, Slide, _lh, _n, _pc, _chg, _times, wrap, fit)
 from .deepdive import money
 
-GUIDE_VERSION = 1                     # bumped when the guide's pages change, so a kept file is made again (theme_routes.guide_key)
+GUIDE_VERSION = 2                     # bumped when the guide's pages change, so a kept file is made again (theme_routes.guide_key)
 TITLE_TAIL = "how the industry works"
 EYEBROW = "Industry guide"
 GUIDE_DISCLAIMER = "An educational guide to how the industry works: facts and plain words, not investment advice."
@@ -463,12 +463,15 @@ def guide_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
     line = clean(v.get("summary") or "", 260) or (f"A plain-words guide to the listed companies StratLab's map places in {sector}: what they do and how they earn.")
     s.add("text", (M, 2.75, 9.6, 2.0), paras=[line, "Inside: what the industry is, how its companies make money, its parts, its largest companies, the numbers "
                                                    "that matter, how it has grown and what moves it."], size=17, floor=12, color=ON_DARK)
-    tiles = [("Companies in the theme", f"{total:,}", f"{in_parts:,} of them in the parts this guide shows" if in_parts != total else "Listed companies on StratLab's map")]
+    # guide166 (the live NBFC guide, 11 Dec: "Companies in the theme 305 · 86 of them in the parts this guide shows" read as two counts of one
+    # thing): the companies the guide's pages show first, the map's wider list beside them
+    tiles = [("Companies in this guide", f"{in_parts:,}", f"Of {total:,} listed on the theme's map: those confirmed in a part" if in_parts != total
+              else "Listed companies on StratLab's map")]
     if parts:
         tiles.append(("Parts of the industry", str(len(parts)), "Each a step of the value chain"))
     if size.get("total_cap") is not None:
         tiles.append(("Market value together", cap(size["total_cap"]), f"{_n(size.get('with_value') or 0, 'company', 'companies')} with figures and a market value"))
-    if kinds:
+    if len(kinds) > 1:              # guide166: one way of earning says nothing a tile should ("Ways of earning 1 · Non-bank lenders")
         tiles.append(("Ways of earning", str(len(kinds)), "; ".join(kind_name(k, region) for k, _ in kinds[:3])))
     s.add("stats", (M, 4.98, CW, 1.45), dark=True, items=tiles)
     s.add("text", (M, 6.55, CW, 0.4), paras=[f"Prepared {today} with StratLab. The overview and the parts' descriptions are written by AI from general "
