@@ -29,7 +29,7 @@ from .deck import (BLUE, BLUE_SOFT, BODY_MIN, BOT, CAT, CHIP, CW, DOWN, DOWN_SOF
                    UP, UP_SOFT, WHITE, Slide, _lh, _n, _pc, _chg, _times, wrap, fit)
 from .deepdive import money
 
-GUIDE_VERSION = 3                     # bumped when the guide's pages change, so a kept file is made again (theme_routes.guide_file's key)
+GUIDE_VERSION = 4                     # bumped when the guide's pages change, so a kept file is made again (theme_routes.guide_file's key)
 TITLE_TAIL = "how the industry works"
 EYEBROW = "Industry guide"
 GUIDE_DISCLAIMER = "An educational guide to how the industry works: facts and plain words, not investment advice."
@@ -98,6 +98,32 @@ KINDS = {
                   ("Bill for the work", "Fees by the hour, by the project or per use."),
                   ("Keep the margin", "Fees less wages and running costs.")],
                  ("ebitda", "net", "roce", "sales_1y", "pe", "roe")),
+    # guide172 (the live Airlines guide: "Hotels and resorts" under "Service providers", "Clients sign up for projects ... Fees by the hour"):
+    # the kinds of business people pay for a stay, a trip or a seat, and those running airports, ports or toll roads, each its own steps
+    "hospitality": ("Hotels and resorts", "A hotel company earns from rooms, food and events at hotels it owns, leases or manages, and keeps what is left after staff, upkeep and rent.",
+                    [("Own or manage", "Builds, leases or runs hotels, some for other owners for a fee."),
+                     ("Fill rooms", "Guests book directly, through travel websites or through agents."),
+                     ("Add food and events", "Restaurants, banquets and weddings add revenue beyond rooms."),
+                     ("Keep the margin", "Revenue less staff, energy, upkeep and rent.")],
+                    ("ebitda", "net", "roce", "sales_1y", "pe", "roe")),
+    "transport": ("Transport operators", "A transport company is paid for carrying people or goods, and keeps what is left after fuel, crews, vehicles and charges.",
+                  [("Run a fleet", "Aircraft, ships, trucks or trains, owned or leased."),
+                   ("Fill capacity", "Seats, cabins or cargo space are offered on each trip."),
+                   ("Charge per trip", "Fares or freight rates for each passenger or load."),
+                   ("Keep the margin", "Revenue less fuel, crews, leases and charges.")],
+                  ("ebitda", "net", "roce", "sales_1y", "pe", "roe")),
+    "infra": ("Infrastructure operators", "An infrastructure operator builds or runs assets such as airports, ports or toll roads, and charges their users fees set by contract or a regulator.",
+              [("Win the rights", "Concessions or licences to build and run the asset."),
+               ("Build and run it", "Pays for construction, upkeep and staff."),
+               ("Charge users", "Fees for each use, often set or approved by a regulator."),
+               ("Add other income", "Shops, parking and property on the site add revenue.")],
+              ("ebitda", "roce", "net", "sales_1y", "pe", "pb")),
+    "consumer": ("Consumer services", "A consumer services company is paid by people for stays, trips, meals or courses, and keeps what is left after staff, places and running costs.",
+                 [("Draw customers", "People book through its own outlets, websites or agents."),
+                  ("Deliver the service", "Staff and places provide the stay, trip, meal or course."),
+                  ("Get paid per use", "Customers pay for each stay, trip, meal or course."),
+                  ("Keep the margin", "Revenue less staff, rent and running costs.")],
+                 ("ebitda", "net", "roce", "sales_1y", "pe", "roe")),
     "contractor": ("Engineering and construction contractors", "A contractor wins orders to design and build projects, bills as the work progresses and keeps the margin over its costs.",
                    [("Win orders", "Bids for projects; won contracts make up its order book."),
                     ("Design and build", "Engineers, crews and suppliers carry out the work."),
@@ -157,7 +183,7 @@ KINDS = {
 FAMILY_KIND = {"lending": "lender", "underwriting": "insurer", "life_insurance": "insurer", "general_insurance": "insurer", "reinsurance": "insurer",
                "making": "maker", "components": "maker", "contract_making": "maker", "metal_processing": "maker", "resale": "resale",
                "software": "software", "royalties": "software", "platform": "platform", "payments": "platform", "services": "services",
-               "bpo": "services", "care": "services", "consumer_services": "services", "transport": "services", "media": "services",
+               "bpo": "services", "care": "services", "consumer_services": "consumer", "transport": "transport", "media": "services",
                "franchising": "services", "construction": "contractor", "utility": "utility", "regulated_utility": "utility",
                "generation": "utility", "power_trading": "utility", "telecom_services": "network", "capacity": "network",
                "property": "property", "development": "developer", "resources": "miner", "mining": "miner", "financial_fees": "fees",
@@ -175,8 +201,16 @@ NAME_KIND = ((re.compile(r"\bnbfc|non[- ]bank|housing financ|microfinanc|gold lo
              (re.compile(r"mining|miner|metal|coal|oil|gas\b|steel|alumin|copper", re.I), "miner"),
              (re.compile(r"exchange|broker|asset manag|wealth|mutual fund", re.I), "fees"),
              (re.compile(r"construct|infrastructure|epc|engineering", re.I), "contractor"),
-             (re.compile(r"hospital|clinic|diagnost|logistic|transport|airline|hotel|media|it services|outsourc", re.I), "services"),
+             (re.compile(r"hotel|resort|hospitality|lodging", re.I), "hospitality"),
+             (re.compile(r"airport|seaport|\bports?\b|toll road|terminal", re.I), "infra"),
+             (re.compile(r"airline|aviation|air charter|shipping|logistic|freight|transport|railway|trucking|bus operat", re.I), "transport"),
+             (re.compile(r"\btravel|\btour|holiday|restaurant|quick service|education|coaching", re.I), "consumer"),
+             (re.compile(r"hospital|clinic|diagnost|media|it services|outsourc", re.I), "services"),
              (re.compile(r"chemical|pharma|auto|cement|textile|food|beverage|defence|machin|semiconductor|electronic|fertili", re.I), "maker"))
+
+# guide172: a broad kind -> the closer kinds a part's own name may say it is (kind_of)
+REFINED = {"services": ("hospitality", "infra", "transport", "consumer", "resale"), "consumer": ("hospitality", "transport", "resale"),
+           "transport": ("infra", "hospitality")}
 
 # the ratios, in plain words (the "how it is worked out" line is the registry's own definition, metric_registry.METRICS)
 RATIOS = {
@@ -296,7 +330,12 @@ def kind_of(layer: dict, sector: str = "") -> str:
     if fam in FAMILY_KIND and FAMILY_KIND[fam] != "generic":
         if fam == "property" and NAME_KIND[4][0].search(str(layer.get("layer") or "")):
             return "developer"          # a property family named for developers (the map's family is "property" for both)
-        return FAMILY_KIND[fam]
+        k = FAMILY_KIND[fam]
+        if k in REFINED:                # guide172: a broad way of earning ("fees for moving goods or people", "paid by consumers") said
+            for rx, k_ in NAME_KIND:    # more closely by the part's own name: hotels, airports, airlines, retail
+                if k_ in REFINED.get(k, ()) and rx.search(str(layer.get("layer") or "")):
+                    return k_
+        return k
     for text in (str(layer.get("layer") or ""), sector):
         for rx, k in NAME_KIND:
             if rx.search(text):
@@ -645,6 +684,24 @@ def _note(s: Slide, text: str) -> float:
     return nh
 
 
+def lanes_note(srcs: set) -> str:
+    """The note under "How each part earns", by where its lanes' words are from: "primer" (a part's own steps, AI), "short" (a part's own
+    "In short" line, AI: guide172) and "template" (a kind of business's steps, StratLab's general background)."""
+    ai = srcs & {"primer", "short"}
+    if not ai:
+        return STEPS_LABEL
+    said = ("Steps of a part named in its lane" if "primer" in srcs else "") + (" and " if srcs >= {"primer", "short"} else "") + \
+           ("a part's \"In short\" line, where no steps of its own are given" if "short" in srcs else "")
+    said = said[:1].upper() + said[1:]
+    if "template" in srcs:
+        return (f"{said}: written by AI from general knowledge. Steps of a kind of business (its lane named by the kind): StratLab's general "
+                "background, the same for every industry of the kind. No figures, and not a description of any one company.")
+    if srcs == {"primer"}:
+        return ("Steps for each part: written by AI from general knowledge, with no figures; how such a business generally works, not a "
+                "description of any one company.")
+    return f"{said}: written by AI from general knowledge, with no figures; how such a business generally works, not a description of any one company."
+
+
 def guide_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
     """The guide's pages for a theme's view (theme_routes.deck_view, with the industry primer as v["primer"] when it is kept): (slides,
     footer). See the module's docstring."""
@@ -774,9 +831,15 @@ def guide_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
     rest: dict = {}
     for x in parts[:PARTS_MAX]:
         steps = (pp.get(GP.norm(x["layer"])) or {}).get("steps") or []
+        desc, dsrc = part_desc(x, primer, kind_by.get(x["layer"], main_kind))
         if steps:
             lanes.append({"title": x["layer"], "sub": _n(len(confirmed(x)), "company", "companies"), "color": color_of[x["layer"]],
                           "steps": [dict(st) for st in steps], "_src": "primer"})
+        elif pp and dsrc in ("primer", "map"):
+            # guide172: a part the primer gave no steps for (asked twice: guide_primer.ask_missing) while it covered others: what the part
+            # does, in one lane, "In short", never a kind of business's general steps made to stand for it
+            lanes.append({"title": x["layer"], "sub": _n(len(confirmed(x)), "company", "companies"), "color": color_of[x["layer"]],
+                          "steps": [{"title": "In short", "text": desc}], "_src": "short"})
         else:
             rest.setdefault(kind_by.get(x["layer"], main_kind), []).append(x)
     first_at = {x["layer"]: i for i, x in enumerate(parts)}
@@ -794,7 +857,7 @@ def guide_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
         template_kinds.append(k)
         used_terms += list(KIND_TERMS.get(k, ()))
     for ln in lanes:              # the lanes in the parts' order (a kind's lane where its first part is)
-        if ln["_src"] == "primer":
+        if ln["_src"] in ("primer", "short"):
             ln["_at"] = next(i for i, x in enumerate(parts) if x["layer"] == ln["title"])
     lanes.sort(key=lambda ln: ln.get("_at", 0))
     if not lanes:
@@ -802,11 +865,7 @@ def guide_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
                       "_src": "template"})
         template_kinds.append(main_kind)
     srcs = {ln["_src"] for ln in lanes}
-    lnote = ("Steps of a part named in its lane: written by AI from general knowledge. Steps of a kind of business (its lane named by the kind): "
-             "StratLab's general background, the same for every industry of the kind. No figures, and not a description of any one company."
-             if srcs == {"primer", "template"} else
-             "Steps for each part: written by AI from general knowledge, with no figures; how such a business generally works, not a description of "
-             "any one company." if "primer" in srcs else STEPS_LABEL)
+    lnote = lanes_note(srcs)
     lnh = D.note_h(lnote)
     lbox = (M, Y0, CW, BOT - Y0 - lnh - 0.1)
     pages_, i = [], 0
@@ -846,7 +905,7 @@ def guide_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
                     k = ln["_kind"]
                     cards.append({"title": f"{ln['title']}, in short", "lines": [KINDS[k][1], f"The numbers that go with it: "
                                   f"{', '.join(RATIOS[r][0] for r in KINDS[k][3][:4])}, on the page of numbers that matter."]})
-                else:
+                elif ln["_src"] == "primer":          # (an "In short" lane says what its part does already)
                     what = (pp.get(GP.norm(ln["title"])) or {}).get("what")
                     if what:
                         cards.append({"title": f"{ln['title']}, in short", "lines": [what]})
@@ -855,7 +914,7 @@ def guide_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
                 s.add("cards", cbox, cols=len(cards), items=D.whole_lines(cards, cbox, len(cards)), size=14)
         _note(s, lnote)
         slides.append(s)
-    if "primer" in srcs:
+    if srcs & {"primer", "short"}:
         ai_bits.append("each part's steps")
 
     # 5. the parts and their size: each part's share of the revenue, its companies and its median net margin
@@ -901,29 +960,34 @@ def guide_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
         s.add("text", (M, BOT - anh, CW, anh), paras=[an], size=BODY_MIN, floor=BODY_MIN, color=MUTED)
         slides.append(s)
 
-        # 6. each part in brief: what it does, its revenue, its companies and its largest names, every part
-        cards, srcs = [], set()
+        # 6. each part in brief: what it does, its revenue, its companies and its largest names, every part; guide172 (the live Airlines
+        # guide: "Largest:" missing on three of five cards, the NBFC guide's on all seven, and IndiGo not among the airlines'): every card
+        # names its largest companies, the part's own placed companies by market value (a company whose market value StratLab doesn't show
+        # placed by its revenue), on as many pages as show every card whole
+        cards, srcs, by_rev = [], set(), False
         for x in parts[:PARTS_MAX]:
-            cos = sorted(confirmed(x), key=lambda c: -(c.get("cap") or 0))
             r_ = x.get("_rev")
             desc, src = part_desc(x, primer, kind_by.get(x["layer"], main_kind))
             srcs.add(src)
-            size_line = _n(len(cos), "company", "companies") + (f"; revenue {amt(r_)}, {_pc(r_ / tot * 100)} of the parts' total" if r_ and tot else "") + "."
-            names = [D.clean_name(c.get("name") or c.get("symbol") or "") for c in cos[:3]]
-            cards.append({"title": x["layer"], "lines": [desc, size_line], "_names": names})
+            size_line = _n(len(confirmed(x)), "company", "companies") + (f"; revenue {amt(r_)}, {_pc(r_ / tot * 100)} of the parts' total" if r_ and tot else "") + "."
+            big3, placed = largest(x, 3)
+            by_rev = by_rev or placed
+            cards.append({"title": x["layer"], "lines": [desc, size_line], "_names": [brief_name(c) for c in big3]})
         an = ("What each part does: " + ("written by AI from general knowledge, with no figures" if srcs & {"primer", "map"} else "") +
               ("; " if srcs & {"primer", "map"} and "kind" in srcs else "") + ("StratLab's general background of the kind of business" if "kind" in srcs else "") +
-              ". Revenue: each part's companies added together, latest year. Largest: by market value.")
+              ". Revenue: each part's companies added together, latest year. Largest: by market value" +
+              ("; a company with no market value shown, by its revenue" if by_rev else "") + ".")
         anh = D.note_h(an)
         box = (M, Y0, CW, BOT - Y0 - anh - 0.1)
-        cols = 1 if len(cards) == 1 else 2 if len(cards) in (2, 4) else 3 if len(cards) in (3, 5, 6) else 4
-        fitted = brief_cards(cards, box, cols)
-        s = Slide("Each part in brief", f"{_n(len(cards), 'part')}: what each does, its companies and its largest names" if len(cards) > 1
-                  else "One part: what it does, its companies and its largest names", eyebrow=eb("The industry"))
-        _shows(s, "each part's listed companies, its revenue, its largest companies and what it does.")
-        s.add("cards", box, cols=cols, items=fitted, size=14, fill=True)
-        s.add("text", (M, BOT - anh, CW, anh), paras=[an], size=BODY_MIN, floor=BODY_MIN, color=MUTED)
-        slides.append(s)
+        pages_ = brief_pages(cards, box)
+        for pg, (cols, fitted) in enumerate(pages_):
+            s = Slide("Each part in brief" + (f" ({pg + 1} of {len(pages_)})" if len(pages_) > 1 else ""),
+                      f"{_n(len(cards), 'part')}: what each does, its companies and its largest names" if len(cards) > 1
+                      else "One part: what it does, its companies and its largest names", eyebrow=eb("The industry"))
+            _shows(s, "each part's listed companies, its revenue, its largest companies and what it does.")
+            s.add("cards", box, cols=cols, items=fitted, size=14, fill=True)
+            s.add("text", (M, BOT - anh, CW, anh), paras=[an], size=BODY_MIN, floor=BODY_MIN, color=MUTED)
+            slides.append(s)
 
     # 7. who the big players are
     big = [x for x in size.get("biggest") or [] if x.get("cap")]
@@ -1279,29 +1343,94 @@ def guide_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
     return slides, footer
 
 
-def brief_cards(cards: list, box: tuple, cols: int) -> list:
-    """guide168 (the live guide's "Each part in brief": no description shown, "Largest:" on some cards only): every card keeps what its part
-    does, its size and its largest names, tried in turn until the card shows whole at 11 pt: three names and the whole description, two
-    names, then the description a whole part shorter at a time, then one name."""
-    x, y, w, h = box
-    n = max(1, len(cards))
-    cols = max(1, min(cols, n))
-    rows = -(-n // cols)
-    cw, room = (w - 0.25 * (cols - 1)) / cols, (h - 0.25 * (rows - 1)) / rows
-    out = []
-    for c in cards:
-        desc, size_line, names = c["lines"][0], c["lines"][1], [x_ for x_ in c["_names"] if x_]
-        descs, d = [desc], desc
-        while (d := D._shorter(d)):
-            descs.append(d)
-        tries = [(3, descs[0]), (2, descs[0])] + [(2, d) for d in descs[1:]] + [(1, d) for d in descs]
-        it = None
-        for k, d in tries:
-            it = {"title": c["title"], "lines": [d, size_line] + ([f"Largest: {', '.join(names[:k])}."] if names else [])}
+def largest(x: dict, k: int = 3) -> tuple[list, bool]:
+    """guide172: (a part's `k` largest companies, whether one is placed by its revenue): every company the map places in the part, its words
+    checked or not (the cards say nothing of that), by market value; a company whose market value StratLab doesn't show (left out of the
+    totals, as InterGlobe Aviation's on the live Airlines guide) placed by its revenue, ahead of the first company with a market value whose
+    revenue is smaller; one with neither last."""
+    seen, cos = set(), []
+    for c in x.get("companies") or []:
+        if isinstance(c, dict) and (c.get("name") or c.get("symbol")) and c.get("symbol") not in seen:
+            seen.add(c.get("symbol"))
+            cos.append(c)
+    num = lambda z: z if isinstance(z, (int, float)) and z > 0 else None      # noqa: E731
+    ranked = sorted((c for c in cos if num(c.get("cap"))), key=lambda c: -c["cap"])
+    placed = False
+    for c in sorted((c for c in cos if not num(c.get("cap")) and num(c.get("revenue"))), key=lambda c: -c["revenue"]):
+        at = next((i for i, o in enumerate(ranked) if (num(o.get("revenue")) or 0) < c["revenue"] and not o.get("_by_rev")), len(ranked))
+        ranked.insert(at, {**c, "_by_rev": True})
+    ranked += [c for c in cos if not num(c.get("cap")) and not num(c.get("revenue"))]
+    top = ranked[:k]
+    placed = any(c.get("_by_rev") for c in top)
+    return top, placed
+
+
+def brief_name(c: dict) -> str:
+    """A company's name on a part's card: its legal ending left off ("InterGlobe Aviation", "TAAL Tech"), the name as filed otherwise."""
+    name = D.clean_name(c.get("name") or c.get("symbol") or "")
+    t = name
+    while D._LEGAL_TAIL.search(t) and len(t.split()) > 1:
+        t = D._LEGAL_TAIL.sub("", t)
+    t = t.strip(" ,;:-–&")
+    return t if re.search(r"[^\W\d_]{2}", t) else name
+
+
+def brief_card(c: dict, cw: float, room: float) -> dict | None:
+    """One part's card that shows whole at 11 pt in a card `cw` wide and `room` tall: its three largest names, then two, with what the part
+    does whole, then a whole part shorter at a time; None when no form with two names (or all it has) shows whole."""
+    desc, size_line, names = c["lines"][0], c["lines"][1], [x_ for x_ in c["_names"] if x_]
+    descs, d = [desc], desc
+    while (d := D._shorter(d)):
+        descs.append(d)
+    ks = sorted({min(3, len(names)), min(2, len(names))}, reverse=True)
+    for d in descs:
+        for k in ks:
+            it = {"title": c["title"], "lines": [d, size_line] + ([f"Largest: {', '.join(names[:k])}."] if k else [])}
             if D.card_height(it, cw, False, BODY_MIN) <= room:
-                break
-        out.append(it)
-    return out
+                return it
+    return None
+
+
+def brief_cols(n: int) -> int:
+    return 1 if n == 1 else 2 if n in (2, 4) else 3 if n in (3, 5, 6) else 4
+
+
+def brief_pages(cards: list, box: tuple, most: int = 3) -> list[tuple[int, list]]:
+    """[(columns, cards)] a page: the fewest pages (at most `most`) on which every card shows whole with what its part does and its largest
+    names (brief_card); else `most` pages, a card that still can't show whole keeping its size and largest names and leaving off what the
+    part does (never its names: the layout gate would drop the last line)."""
+    x, y, w, h = box
+    n = len(cards)
+
+    def page(chunk, strict):
+        cols = brief_cols(len(chunk))
+        rows = -(-len(chunk) // cols)
+        cw, room = (w - 0.25 * (cols - 1)) / cols, (h - 0.25 * (rows - 1)) / rows
+        out = []
+        for c in chunk:
+            it = brief_card(c, cw, room)
+            if it is None:
+                if strict:
+                    return None
+                names = [x_ for x_ in c["_names"] if x_]
+                it = {"title": c["title"], "lines": [c["lines"][1]] + ([f"Largest: {', '.join(names[:2])}."] if names else [])}
+            out.append(it)
+        return cols, out
+
+    def chunks(k):
+        per, extra = divmod(n, k)
+        out, i = [], 0
+        for j in range(k):
+            m_ = per + (1 if j < extra else 0)
+            out.append(cards[i:i + m_])
+            i += m_
+        return [c_ for c_ in out if c_]
+
+    for k in range(1, min(most, n) + 1):
+        got = [page(ch, True) for ch in chunks(k)]
+        if all(got):
+            return got
+    return [page(ch, False) for ch in chunks(min(most, n))]
 
 
 # ---------- the gates: the analysis deck's own rules, on the guide's pages ----------

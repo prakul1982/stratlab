@@ -4,10 +4,11 @@ value chain earns, the industry's own measures, its main costs, what moves it, t
 when reading a company of it, and its own words.
 
 Education only, from general knowledge, written by AI once a theme map and kept for everyone in the shared store (app/computed.py, kind
-KIND), keyed by the market, the theme, the map's time and PRIMER_VERSION: one AI call a map, asked by the guide's route in the theme AI
-parts' background thread (theme_routes.later), never in a loop. Nothing in it is a figure: every sentence with a digit in it (but a year or
-a rule's own number, "Section 234C") is dropped, and so is every sentence the decks' prose gate (deck.prose_flag) or the guide's advice
-words would fault. The figures the guide prints are the companies' reported ones only."""
+KIND), keyed by the market, the theme, the map's time and PRIMER_VERSION: one AI call a map, and one more for the parts it gave no usable
+steps for (ask_missing), asked by the guide's route in the theme AI parts' background thread (theme_routes.later), never in a loop. Nothing
+in it is a figure: every sentence with a digit in it (but a year or a rule's own number, "Section 234C") is dropped, and so is every
+sentence the decks' prose gate (deck.prose_flag) or the guide's advice words would fault. The figures the guide prints are the companies'
+reported ones only."""
 import hashlib
 import json
 import re
@@ -15,10 +16,13 @@ import time
 
 from . import deck as D
 
-PRIMER_VERSION = 1                    # part of the stored primer's key: a change of prompt or rules writes it again
+PRIMER_VERSION = 2                    # part of the stored primer's key: a change of prompt or rules writes it again
+# guide172: 2 (the live Airlines guide's "Hotels and resorts" and the NBFC guide's "Vehicle finance" parts given no steps, the generic
+# "Service providers" template in their place): a part keeps two steps or more that pass, a step's name may be four words and its line a
+# longer sentence, and the parts the answer gave no usable steps for are asked about once more, alone (ask_missing)
 KIND = "theme:primer"
 RETRY_AFTER = 24 * 3600               # an answer that gave nothing usable is asked again after a day, not on every guide
-LIMITS = {"actors": (4, 7), "flows": (3, 9), "steps": (3, 4), "kpis": (4, 8), "costs": (3, 6), "drivers": (4, 8), "rules": (2, 6),
+LIMITS = {"actors": (4, 7), "flows": (3, 9), "steps": (2, 4), "kpis": (4, 8), "costs": (3, 6), "drivers": (4, 8), "rules": (2, 6),
           "questions": (4, 6), "glossary": (0, 8)}
 DRIVER_KINDS = ("demand", "prices", "input costs", "regulation", "cycle", "seasonality", "competition", "technology", "funding")
 # words that make a fact advice, a forecast or a judgement of a share (the guide's tests' list, beside deck.prose_flag's)
@@ -96,7 +100,11 @@ def plain(text, limit: int, dropped: list | None = None) -> str:
     if not keep:
         return ""
     got = D.sentences(" ".join(keep), limit)
-    return "" if "…" in got else got
+    if "…" in got:              # guide172: a sentence longer than the page holds was left out without a word; now it is said
+        if dropped is not None:
+            dropped.append({"text": text[:200], "why": "too long"})
+        return ""
+    return got
 
 
 def label(text, chars: int, words: int, dropped: list | None = None) -> str:
@@ -119,11 +127,15 @@ def norm(name) -> str:
 
 
 def part_names(m: dict) -> list[str]:
-    """The map's parts as the guide shows them: each layer once, the halves of a layer split by market value as one."""
+    """The map's parts as the guide shows them: each layer once, the halves of a layer split by market value as one; guide172: as the guide
+    (guide_deck.parts_of), the official industries' leftover companies ("Other airlines and travel companies") not a part of their own
+    when the map has two or more parts of its own, so the primer is never asked how a leftover group earns."""
+    layers = [x for x in m.get("value_chain") or [] if isinstance(x, dict) and x.get("layer")]
+    own = [x for x in layers if not x.get("official") and x.get("basis") != "rest"]
+    if len({norm(x["layer"]) for x in own}) >= 2:
+        layers = own
     out, seen = [], set()
-    for x in m.get("value_chain") or []:
-        if not isinstance(x, dict) or not x.get("layer"):
-            continue
+    for x in layers:
         name = _HALF_NAME.sub("", str(x["layer"])).strip()
         if norm(name) and norm(name) not in seen:
             seen.add(norm(name))
@@ -132,6 +144,46 @@ def part_names(m: dict) -> list[str]:
 
 
 # ---------- the answer, checked ----------
+STEP_CHARS, STEP_WORDS, LINE_CHARS = 28, 4, 120          # guide172: a step's name ("Host weddings and events") and its line
+
+
+def parts_of_answer(items, parts: list[str], dropped: list | None = None, why: dict | None = None) -> dict:
+    """{norm name: {"part", "what", "steps"}} of the parts asked about (`parts`, by name) from the answer's "parts" list: each step whose
+    name and line both pass (label, plain), the part's steps only when at least LIMITS["steps"][0] pass (else []). `why`, when given, is
+    filled with {norm name: [why each step was left out]} for the parts left with no steps (ask_missing tells the AI)."""
+    want = {norm(p): p for p in parts}
+    out: dict = {}
+    for p in items if isinstance(items, list) else []:
+        if not isinstance(p, dict) or norm(p.get("part")) not in want:
+            continue
+        key = norm(p["part"])
+        if key in out and out[key]["steps"]:
+            continue              # the part named twice: the first with steps stands
+        steps, lost = [], []
+        for st in p.get("steps") or []:
+            if isinstance(st, dict):
+                d_: list = []
+                t, x = label(st.get("step"), STEP_CHARS, STEP_WORDS, d_), plain(st.get("line"), LINE_CHARS, d_)
+                if t and x and not any(t.lower() == y["title"].lower() for y in steps):
+                    steps.append({"title": t, "text": x})
+                else:
+                    lost += [f"{d['why']}: {d['text'][:80]}" for d in d_] or ["a step with no name, no line or a repeated name"]
+                if dropped is not None:
+                    dropped += d_
+        lo, hi = LIMITS["steps"]
+        what = plain(p.get("what"), 130, dropped) or (out.get(key) or {}).get("what", "")
+        out[key] = {"part": want[key], "what": what, "steps": steps[:hi] if len(steps) >= lo else []}
+        if why is not None and not out[key]["steps"]:
+            why[key] = lost[:6]
+    return out
+
+
+def missing_parts(primer: dict | None, parts: list[str]) -> list[str]:
+    """The parts asked about that a primer gives no steps for."""
+    pp = (primer or {}).get("parts") or {}
+    return [p for p in parts if not (pp.get(norm(p)) or {}).get("steps")]
+
+
 def validate(raw: dict, parts: list[str], figure_ids=()) -> dict | None:
     """The AI's answer as the guide may use it, every field checked (see the module's docstring); None when nothing usable is left.
     {"money_flow": {"actors": [{"name", "role"}], "flows": [{"from": i, "to": j, "for"}]} | None, "parts": {norm name: {"part", "what",
@@ -173,20 +225,9 @@ def validate(raw: dict, parts: list[str], figure_ids=()) -> dict | None:
         if len(actors) >= LIMITS["actors"][0] and len(flows) >= LIMITS["flows"][0] and sum(1 for f in flows if 0 in (f["from"], f["to"])) >= 3:
             out["money_flow"] = {"actors": actors, "flows": flows}
 
-    # how each part earns: the parts asked about, by name; each with 3-4 steps that all pass, else none (the guide's template stands in)
+    # how each part earns: the parts asked about, by name; each with the steps that pass (two or more), else none (asked again: ask_missing)
+    out["parts"] = parts_of_answer(raw.get("parts"), parts, dropped)
     want = {norm(p): p for p in parts}
-    for p in lists("parts"):
-        if not isinstance(p, dict) or norm(p.get("part")) not in want or norm(p.get("part")) in out["parts"]:
-            continue
-        steps = []
-        for st in p.get("steps") or []:
-            if isinstance(st, dict):
-                t, x = label(st.get("step"), 22, 3, dropped), plain(st.get("line"), 100, dropped)
-                if t and x:
-                    steps.append({"title": t, "text": x})
-        lo, hi = LIMITS["steps"]
-        out["parts"][norm(p["part"])] = {"part": want[norm(p["part"])], "what": plain(p.get("what"), 130, dropped),
-                                         "steps": steps[:hi] if len(steps) >= lo else []}
 
     # the industry's own measures: never a figure; "figure" only an id StratLab stores
     ids = set(figure_ids or ())
@@ -311,16 +352,67 @@ def stored(region: str | None, theme: str, m: dict) -> dict | None:
 
 def write(region: str | None, theme: str, m: dict, ask) -> dict:
     """Ask the AI for the primer once (`ask`: theme_routes._ask, the theme AI parts' JSON answer), check it and keep it; an answer with
-    nothing usable is kept as such (asked again after RETRY_AFTER) and raises, so the job says it failed."""
+    nothing usable is kept as such (asked again after RETRY_AFTER) and raises, so the job says it failed. guide172: when the answer is usable
+    but gave no usable steps for some parts, those parts alone are asked about once more (ask_missing): at most two AI calls a map, kept."""
     from . import computed
     sector = str(m.get("sector") or theme)
     figs = figure_ids(region)
+    names = part_names(m)
     raw = ask(system_prompt(region), ask_text(region, sector, m, figs))
-    got = validate(raw, part_names(m), figs)
+    got = validate(raw, names, figs)
+    if got and (miss := missing_parts(got, names)):
+        got = ask_missing(region, sector, m, got, miss, ask, raw)
     computed.put(KIND, primer_key(region, theme, m), {"primer": got, "at": time.time()}, label=f"{sector} (industry primer)", region=region or "")
     if not got:
         raise ValueError("the industry primer's answer had nothing usable")
     return got
+
+
+def parts_prompt(region: str | None) -> str:
+    """guide172: the system prompt for the parts the first answer gave no usable steps for: the same rules, the parts' list alone."""
+    base = system_prompt(region)
+    rules = base[base.index("Rules: "):]
+    return (base[:base.index("Return ONLY")] +
+            "Return ONLY this JSON:\n"
+            '{"parts": [{"part": "a PART\'s name exactly as given", "what": "one sentence, at most 18 words: what companies of this part do", '
+            '"steps": [{"step": "1-3 words", "line": "one sentence, at most 14 words"}]}]}\n'
+            "One entry for every PART given, 3-4 steps each, specific to how that part earns (never generic steps that would fit any business). "
+            "Each step's line is checked word by word: a line with any word or figure the rules forbid is left out, so keep each line plain.\n" + rules)
+
+
+def ask_missing(region: str | None, sector: str, m: dict, got: dict, miss: list[str], ask, raw=None) -> dict:
+    """guide172: the parts `miss` asked about once more, alone, with why the first answer's steps were left out; the steps that pass join
+    the primer (got), the first answer's "what" kept where the second gives none. The primer as it was when the call fails."""
+    why: dict = {}
+    parts_of_answer((raw or {}).get("parts") if isinstance(raw, dict) else None, miss, None, why)
+    by = {}
+    for x in m.get("value_chain") or []:
+        if isinstance(x, dict) and x.get("layer"):
+            g = by.setdefault(norm(x["layer"]), {"desc": "", "cos": []})
+            g["desc"] = g["desc"] or str(x.get("description") or "")[:300]
+            g["cos"] += [str(c.get("name") or c.get("ticker") or "") for c in x.get("companies") or [] if isinstance(c, dict)][:4]
+    lines = [f"INDUSTRY: {sector}", f"MARKET: {'United States' if region == 'US' else 'India'}", "PARTS:"]
+    for p in miss:
+        g = by.get(norm(p)) or {}
+        lines.append(f"- {p}: {g.get('desc') or ''} (for example {', '.join(g.get('cos', [])[:4])})".rstrip())
+        if why.get(norm(p)):
+            lines.append("  Left out of the last answer: " + "; ".join(why[norm(p)]))
+    try:
+        again = ask(parts_prompt(region), "\n".join(lines))
+    except Exception as e:                      # the primer stands as it was; the guide's own fallback covers the part
+        print("industry primer: parts not asked again:", sector, type(e).__name__, str(e)[:120])
+        return got
+    more = parts_of_answer((again or {}).get("parts") if isinstance(again, dict) else None, miss, [])
+    out = {**got, "parts": dict(got.get("parts") or {})}
+    for key, p in more.items():
+        had = out["parts"].get(key) or {}
+        if p["steps"] or not had:
+            out["parts"][key] = {**p, "what": had.get("what") or p["what"]}
+    out["asked_again"] = list(miss)
+    left = missing_parts(out, miss)
+    if left:
+        print("industry primer: still no steps for:", sector, "; ".join(left)[:200])
+    return out
 
 
 def digest(primer: dict | None) -> str:

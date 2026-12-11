@@ -5,7 +5,7 @@ from app.intel import company, theme_base, theme_check, theme_data as td, theme_
 
 def test_rules_81_carries_80_so_the_must_lists_reach_stored_maps():
     assert theme_base.RULES == 83 and theme_routes.PLACE_CARRY[81] == 80 and theme_routes.EARLIER_MAX >= 36
-    assert td.DIVE_TEXT == 65 and deck.THEME_DECK_VERSION == 108
+    assert td.DIVE_TEXT == 65 and deck.THEME_DECK_VERSION == 109  # (changed on purpose, deck171: deck 109, 11 Dec)
 
 
 def test_finance_business_is_not_a_cement_member_but_is_a_lenders():
@@ -112,5 +112,5 @@ def test_the_size_page_and_cover_say_the_us_listed_abroad_beside_the_total():
     slides = deck.theme_plan(v, now=datetime(2026, 11, 7, tzinfo=timezone.utc))[0]
     everything = texts(slides)
     assert "US-listed, based abroad" in everything and "TSMC" in everything and "and 3 more" in everything
-    assert "5 US-listed companies based abroad (TSMC, ASML, …) are worth" in everything
+    assert "5 US-listed companies based abroad (TSMC, ASML and 3 more) are worth" in everything          # (changed on purpose, deck171: no ellipsis on a page)
     assert slides[0].gate["passed"] == slides[0].gate["of"], slides[0].gate["dropped"]
