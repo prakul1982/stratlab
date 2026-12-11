@@ -2859,7 +2859,14 @@ def theme_dive_guide(q: str, region: str = "IN", format: str = "pdf", profile=De
         return JSONResponse({"preparing": True, "retry_after": DECK_RETRY,
                              "message": "Preparing the guide: the theme is being checked again under the current rules." if m.get("_older")
                              else "Preparing the guide: the AI map is being written."}, status_code=202)
-    body = guide_file(R, r, theme, m, profile, format, marked=plans.deck_rules(profile)["mark"])
+    # guide168: the guide is built around the theme's industry primer (guide_primer.py), written once a map in the background; while it is
+    # being written the page asks again, as it does for the map; a primer that failed is not waited for (the guide's fallbacks stand in)
+    primer, writing = primer_for(r, theme, m)
+    if writing:
+        from fastapi.responses import JSONResponse
+        return JSONResponse({"preparing": True, "retry_after": DECK_RETRY,
+                             "message": "Preparing the guide: the industry primer is being written."}, status_code=202)
+    body = guide_file(R, r, theme, m, profile, format, marked=plans.deck_rules(profile)["mark"], primer=primer)
     if mark:                                   # counted once the file is made, under the analysis deck's mark (one deck a theme a month)
         db.add_usage(profile["id"], "deck")
         db.add_usage(profile["id"], mark)
@@ -2868,10 +2875,32 @@ def theme_dive_guide(q: str, region: str = "IN", format: str = "pdf", profile=De
                     headers={"Content-Disposition": f'attachment; filename="{guide_file_name(theme, r, format, market_day(r))}"'})
 
 
-def guide_file(R, r: str, theme: str, m: dict, profile: dict, format: str, marked: bool = False) -> bytes:
-    """The guide's file for the checked map: the one kept today for the same read (DECK_CACHE, under the analysis deck's key and the guide's
-    version), else made from the same view as the analysis deck."""
-    from .. import guide_deck
+PRIMER_WAIT = 8.0            # guide168: seconds a guide request waits for the industry primer being written before answering "preparing"
+
+
+def primer_for(r: str, theme: str, m: dict, wait: float | None = None) -> tuple[dict | None, bool]:
+    """guide168: (the theme map's industry primer, whether it is being written). The kept primer when there is one (the shared store, one
+    a map: guide_primer.stored); else it is asked for once, in the theme AI parts' background thread (later: a second request joins the one
+    running, a failed one is asked again only FAIL_WAIT after), and waited for at most PRIMER_WAIT. ({} or None, False) when it gave nothing
+    usable or failed: the guide is made without it."""
+    from .. import guide_primer
+    got = guide_primer.stored(r, theme, m)
+    if got is not None:
+        return got, False
+    if not float(m.get("generated_at") or 0):
+        return None, False
+    key = ("primer",) + tuple(guide_primer.primer_key(r, theme, m))
+    j = later(key, lambda: guide_primer.write(r, theme, m, _ask), wait=PRIMER_WAIT if wait is None else wait)
+    got = guide_primer.stored(r, theme, m)
+    if got is not None:
+        return got, False
+    return None, j["state"] == "running"
+
+
+def guide_file(R, r: str, theme: str, m: dict, profile: dict, format: str, marked: bool = False, primer: dict | None = None) -> bytes:
+    """The guide's file for the checked map: the one kept today for the same read (DECK_CACHE, under the analysis deck's key, the guide's
+    version and the primer it is built on), else made from the same view as the analysis deck, with the industry primer (guide168)."""
+    from .. import guide_deck, guide_primer
     today = datetime.now(R.IST).date()
     stamp = int(float(m.get("generated_at") or 0))
     replaced_n = (m.get("placements") or {}).get("replaced")
@@ -2879,10 +2908,12 @@ def guide_file(R, r: str, theme: str, m: dict, profile: dict, format: str, marke
             bool((IPO_CACHE.get((r, theme.lower(), stamp)) or {}).get("checked")))
     dive = dive_of(r, theme, m)
     key = deck_key(r, theme, format, today, f"{stamp}.{replaced_n}" if replaced_n else stamp, False, seen, figures_waiting(dive),
-                   str(dive.get("as_of") or "")[:10]) + ("guide", guide_deck.GUIDE_VERSION) + (("made-with",) if marked else ())
+                   str(dive.get("as_of") or "")[:10]) + ("guide", guide_deck.GUIDE_VERSION, f"pr{guide_primer.PRIMER_VERSION}",
+                                                         guide_primer.digest(primer)) + (("made-with",) if marked else ())
     body = DECK_CACHE.get(key)
     if body is None:
         view = deck_view(r, m, dive, deck_extras(r, theme, m, profile, apart=apart_symbols(dive)))
+        view["primer"] = primer or {}
         body, _gate = guide_deck.build_guide_gated(view, pdf=format == "pdf", marked=marked)
         DECK_CACHE.set(key, body, DECK_TTL, size=len(body))
     return body

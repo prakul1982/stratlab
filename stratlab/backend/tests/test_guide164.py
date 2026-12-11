@@ -122,7 +122,7 @@ def test_no_median_of_fewer_than_three_companies(built):
 def test_every_page_has_a_picture_and_says_what_it_shows(built):
     name, v, slides, _ = built
     assert slides[0].kind == "cover" and slides[0].title.endswith(": how the industry works")
-    pictures = {"steps", "split", "dots", "nodes", "stats", "cards", "columns", "lines", "hbars", "flow"}
+    pictures = {"steps", "split", "dots", "nodes", "stats", "cards", "columns", "lines", "hbars", "flow", "moneymap", "icons", "lanes"}
     for s in slides[1:]:
         assert any(b["kind"] in pictures | ({"table"} if s.title == "Glossary" else set()) for b in s.blocks), (name, s.title)
         assert any(str(p).startswith(G.SHOWS) for b in s.blocks for p in b.get("paras") or []), (name, s.title)
@@ -131,16 +131,17 @@ def test_every_page_has_a_picture_and_says_what_it_shows(built):
             assert x >= deck.M - 0.01 and x + w <= deck.W_IN - deck.M + 0.01 and y >= 1.6 and y + h <= deck.BOT + 0.01, (name, s.title, b["kind"])
             if b["kind"] == "text":
                 assert b.get("floor", deck.BODY_MIN) >= deck.BODY_MIN
-    assert 8 <= len(slides) <= 14, (name, len(slides))
+    assert 8 <= len(slides) <= 16, (name, len(slides))          # guide168: up to 16 with the industry primer's pages
     titles = [s.title for s in slides]
     assert "Glossary" in titles and titles[-1] == "Read next"
     assert "analysis deck" in texts([slides[-1]])
 
 
 def test_the_step_flow_is_the_kind_of_business_own():
-    def steps(v):
+    def steps(v):          # guide168: a lane of steps a part (or a kind of business, with no primer), on "How each part earns"
         slides, _ = G.guide_plan(v)
-        return [it["title"] for s in slides if s.title.startswith("How a company here makes money") for b in s.blocks if b["kind"] == "steps" for it in b["items"]]
+        return [st["title"] for s in slides if s.title.startswith("How each part earns") for b in s.blocks if b["kind"] == "lanes"
+                for ln in b["items"] for st in ln["steps"]]
     assert steps(nbfc_in())[:3] == ["Raise money", "Lend it out", "Earn the spread"]
     assert steps(chemicals())[:2] == ["Source inputs", "Make"]
     assert steps(us_retail())[:2] == ["Source goods", "Keep stock"]

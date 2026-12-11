@@ -1914,6 +1914,287 @@ def _fmt(kind: str):
             "usd": (lambda v: money(v, "$ million"), '"$"#,##0" m"'), "pts": (lambda v: _pts(v), '+0.0" pts";-0.0" pts";0.0" pts"')}.get(kind, (lambda v: f"{v:,.0f}", "#,##0"))
 
 
+# ---------- guide168: a money-flow diagram and an icon grid, drawn from the shared primitives (both files and the layout check draw them) ----
+MAP_NAME = 12                   # an actor's name in its box
+MAP_HUB = 14                    # the centre's name
+
+
+def _map_box(b: dict) -> tuple:
+    x, y, w, h = b["box"]
+    top = chart_top(b)
+    return x, y + top, w, h - top
+
+
+def moneymap_layout(b: dict) -> dict:
+    """Where a money-flow diagram's parts go (b_moneymap): the industry's own companies (items[0]) as a tall box in the middle, those who
+    pay them on the left and those they pay on the right (an actor paid and paying goes where its flows mostly go), one arrow a flow from
+    payer to payee with what it is for written beside it, and any flow between two outer actors (or past two of one actor's) written as a
+    line under the picture. items: [{"title", "text"}]; flows: [{"a", "b", "text"}] (indices into items, money from a to b)."""
+    x, y, w, h = _map_box(b)
+    items, flows = b.get("items") or [], [f for f in b.get("flows") or [] if f.get("a") != f.get("b")]
+    n = len(items)
+    hub_fl: dict = {}
+    also = []
+    for f in flows:
+        a, c = f["a"], f["b"]
+        if 0 in (a, c) and len(hub_fl.setdefault(c if a == 0 else a, [])) < 2:
+            hub_fl[c if a == 0 else a].append(f)
+        else:
+            also.append(f)
+    side = {}
+    for i in range(1, n):
+        fl = hub_fl.get(i, [])
+        pays = sum(1 for f in fl if f["a"] == i)
+        side[i] = "L" if pays * 2 > len(fl) else "R" if pays * 2 < len(fl) else None
+    for i in range(1, n):                     # undecided (paid and paying, or only flows with other actors): the side with fewer
+        if side[i] is None:
+            side[i] = "L" if sum(1 for s in side.values() if s == "L") <= sum(1 for s in side.values() if s == "R") else "R"
+    for _ in range(n):                        # no side more than one actor fuller than the other while an actor paid and paying can move
+        ls, rs = [i for i in side if side[i] == "L"], [i for i in side if side[i] == "R"]
+        big, small = (ls, "R") if len(ls) > len(rs) + 2 else (rs, "L") if len(rs) > len(ls) + 2 else (None, None)
+        if not big:
+            break
+        mover = next((i for i in reversed(big) if len({f["a"] == i for f in hub_fl.get(i, [])}) != 1), big[-1])
+        side[mover] = small
+    low = lambda t: t if t[1:2].isupper() else t[:1].lower() + t[1:]      # noqa: E731  ("Room nights" as "room nights", "GST" kept)
+    also_lines = [f"Also, from {items[f['a']]['title']} to {items[f['b']]['title']}: {low(f['text'])}." for f in also]
+    also_h = (sum(len(wrap(t, BODY_MIN, w)) for t in also_lines) * _lh(BODY_MIN) + 0.12) if also_lines else 0.0
+    H = h - also_h
+    nw = min(2.2, w * 0.21)
+    hw = min(2.4, w * 0.22)
+    g = (w - 2 * nw - hw) / 2
+    hx = x + nw + g
+    out = {"hub": (hx, y, hw, H), "nodes": {}, "roles": {}, "arrows": [], "also": also_lines, "also_box": (x, y + H + 0.12, w, also_h - 0.12)}
+    for s_, nx in (("L", x), ("R", hx + hw + g)):
+        mine = [i for i in range(1, n) if side[i] == s_]
+        if not mine:
+            continue
+        slot = H / len(mine)
+        for k, i in enumerate(mine):
+            name = items[i]["title"]
+            nl = len(wrap(name, MAP_NAME, nw - 0.2, True))
+            bh = max(0.5, nl * _lh(MAP_NAME) + 0.22)
+            role = str(items[i].get("text") or "")
+            room = slot - bh - 0.2
+            while role and len(wrap(role, BODY_MIN, nw)) * _lh(BODY_MIN) > room:
+                role = _shorter(role) or ""
+            rh = len(wrap(role, BODY_MIN, nw)) * _lh(BODY_MIN) if role else 0.0
+            top = y + k * slot + (slot - bh - (rh + 0.08 if role else 0)) / 2
+            out["nodes"][i] = (nx, top, nw, bh, s_)
+            if role:
+                out["roles"][i] = (role, (nx, top + bh + 0.08, nw, rh))
+            fl = hub_fl.get(i, [])
+            cy = top + bh / 2
+            offs = [0.0] if len(fl) == 1 else [-0.12, 0.12]
+            lw = g - 0.2
+            for j, f in enumerate(fl):
+                ay = cy + offs[j]
+                x1, x2 = (nx + nw + 0.05, hx - 0.05) if s_ == "L" else (hx + hw + 0.05, nx - 0.05)
+                start, end = (x1, x2) if (f["a"] == i) == (s_ == "L") else (x2, x1)
+                lines = len(wrap(f["text"], BODY_MIN, lw))
+                lh = lines * _lh(BODY_MIN)
+                ly = ay - 0.05 - lh if j == 0 else ay + 0.06
+                out["arrows"].append({"from": (start, ay), "to": (end, ay), "label": f["text"], "box": (min(x1, x2) + 0.1, ly, lw, lh)})
+    return out
+
+
+def moneymap_fits(b: dict) -> bool:
+    """Whether every actor's name and every flow's words show whole in the diagram (the guide shortens or leaves out what doesn't)."""
+    lay = moneymap_layout(b)
+    x, y, w, h = _map_box(b)
+    if not lay["nodes"] and len(b.get("items") or []) > 1:
+        return False
+    hx, hy, hw, hh = lay["hub"]
+    if len(wrap(b["items"][0]["title"], MAP_HUB, hw - 0.24, True)) > 3:
+        return False
+    for i, (nx, ny, nw, nh, _s) in lay["nodes"].items():
+        if len(wrap(b["items"][i]["title"], MAP_NAME, nw - 0.2, True)) > 2 or ny < y - 0.01 or ny + nh > y + lay["hub"][3] + 0.01:
+            return False
+    for a in lay["arrows"]:
+        lx, ly, lw, lh = a["box"]
+        if lw < 0.9 or len(wrap(a["label"], BODY_MIN, lw)) > 2 or any(_width(t, BODY_MIN) > lw for t in a["label"].split()):
+            return False
+    return lay["also_box"][1] + lay["also_box"][3] <= y + h + 0.02
+
+
+def icons_layout(b: dict, size: float | None = None) -> tuple[list[tuple], bool]:
+    """An icon grid's cells (b_icons): (x, y, w, h) of each item, rows as tall as their fullest item, and whether every item shows whole in
+    the box at `size`. items: [{"badge", "title", "text", "sub"}]; cols."""
+    x, y, w, h = _map_box(b)
+    items = b.get("items") or []
+    if not items:
+        return [], True
+    size = size or b.get("size", 12)
+    cols = max(1, min(b.get("cols", 2), len(items)))
+    rows = -(-len(items) // cols)
+    gx = 0.35
+    cw = (w - gx * (cols - 1)) / cols
+    tw = cw - ICON_D - 0.18
+    heights = []
+    for it in items:
+        hh = len(wrap(it.get("title") or "", size, tw, True)) * _lh(size) if it.get("title") else 0
+        hh += (0.04 + len(wrap(it["text"], size, tw)) * _lh(size)) if it.get("text") else 0
+        hh += (0.06 + len(wrap(it["sub"], BODY_MIN, tw)) * _lh(BODY_MIN)) if it.get("sub") else 0
+        heights.append(max(ICON_D, hh))
+    rh = [max(heights[r * cols:(r + 1) * cols]) for r in range(rows)]
+    gap = 0.22 if rows < 2 else min(0.6, max(0.22, (h - sum(rh)) / (rows - 1)))
+    cells, yy = [], y
+    for r in range(rows):
+        for c in range(cols):
+            if r * cols + c < len(items):
+                cells.append((x + c * (cw + gx), yy, cw, rh[r]))
+        yy += rh[r] + gap
+    return cells, sum(rh) + 0.22 * (rows - 1) <= h + 0.01
+
+
+ICON_D = 0.44                   # an icon grid's badge
+
+
+def _arrow(self, x1, y1, x2, y2, color, width=1.5):
+    """A straight arrow from (x1, y1) to (x2, y2), its head a filled triangle (the shared primitives only)."""
+    import math
+    ang = math.atan2(y2 - y1, x2 - x1)
+    hl, hw_ = 0.13, 0.075
+    bx, by = x2 - hl * math.cos(ang), y2 - hl * math.sin(ang)
+    self.line(x1, y1, bx, by, color, width)
+    px, py = -math.sin(ang) * hw_, math.cos(ang) * hw_
+    self.poly([(x2, y2), (bx + px, by + py), (bx - px, by - py)], color)
+
+
+def _b_moneymap(self, b):
+    """guide168: how the money flows between an industry's actors (moneymap_layout): boxes, arrows from payer to payee, what each payment
+    is for beside its arrow."""
+    if b.get("title") or b.get("how"):
+        self._title_box(b)
+    lay = moneymap_layout(b)
+    items = b["items"]
+    hx, hy, hw, hh = lay["hub"]
+    for a in lay["arrows"]:
+        _arrow(self, *a["from"], *a["to"], INK2)
+        lx, ly, lw, lh = a["box"]
+        self.text(lx, ly, lw, lh, [a["label"]], BODY_MIN, color=INK2, align="center")
+    self.rect(hx, hy, hw, hh, BLUE, radius=0.1)
+    name, role = items[0]["title"], str(items[0].get("text") or "")
+    nh = len(wrap(name, MAP_HUB, hw - 0.24, True)) * _lh(MAP_HUB)
+    while role and len(wrap(role, BODY_MIN, hw - 0.3)) * _lh(BODY_MIN) > max(0.0, hh / 2 - nh / 2 - 0.25):
+        role = _shorter(role) or ""
+    rh = len(wrap(role, BODY_MIN, hw - 0.3)) * _lh(BODY_MIN) if role else 0
+    ty = hy + hh / 2 - (nh + (rh + 0.1 if role else 0)) / 2
+    self.text(hx + 0.12, ty, hw - 0.24, nh, [name], MAP_HUB, color=WHITE, bold=True, align="center")
+    if role:
+        self.text(hx + 0.15, ty + nh + 0.1, hw - 0.3, rh, [role], BODY_MIN, color=BLUE_SOFT, align="center")
+    for k, (i, (nx, ny, nw, nh_, _s)) in enumerate(sorted(lay["nodes"].items())):
+        col = CAT[(k + 1) % len(CAT)]
+        self.rect(nx, ny, nw, nh_, col, radius=0.08)
+        th = len(wrap(items[i]["title"], MAP_NAME, nw - 0.2, True)) * _lh(MAP_NAME)
+        self.text(nx + 0.1, ny + (nh_ - th) / 2, nw - 0.2, th, [items[i]["title"]], MAP_NAME, color=WHITE, bold=True, align="center")
+    for i, (role, (rx, ry, rw, rh_)) in lay["roles"].items():
+        self.text(rx, ry, rw, rh_, [role], BODY_MIN, color=MUTED, align="center")
+    if lay["also"]:
+        ax, ay, aw, ah = lay["also_box"]
+        self.text(ax, ay, aw, ah, lay["also"], BODY_MIN, color=INK2, gap=0)
+
+
+def _b_icons(self, b):
+    """guide168: items in a grid, each with a round badge (a number or a short mark), its name in bold and its plain line (icons_layout)."""
+    if b.get("title") or b.get("how"):
+        self._title_box(b)
+    size = b.get("size", 12)
+    cells, _ok = icons_layout(b, size)
+    for i, (it, (cx, cy, cw, ch)) in enumerate(zip(b["items"], cells)):
+        col = it.get("color") or CAT[i % len(CAT)]
+        self.rect(cx, cy, ICON_D, ICON_D, col, radius=ICON_D / 2)
+        badge = str(it.get("badge") or i + 1)
+        bs = 13 if len(badge) <= 2 else BODY_MIN
+        self.text(cx, cy + ICON_D / 2 - _lh(bs) / 2 - 0.01, ICON_D, _lh(bs) + 0.02, [badge], bs, color=WHITE, bold=True, align="center")
+        tx, tw = cx + ICON_D + 0.18, cw - ICON_D - 0.18
+        yy = cy
+        if it.get("title"):
+            th = len(wrap(it["title"], size, tw, True)) * _lh(size)
+            self.text(tx, yy, tw, th, [it["title"]], size, color=INK, bold=True)
+            yy += th + 0.04
+        if it.get("text"):
+            th = len(wrap(it["text"], size, tw)) * _lh(size)
+            self.text(tx, yy, tw, th, [it["text"]], size, color=INK2)
+            yy += th + 0.06
+        if it.get("sub"):
+            sh = len(wrap(it["sub"], BODY_MIN, tw)) * _lh(BODY_MIN)
+            self.text(tx, yy, tw, sh, [it["sub"]], BODY_MIN, color=MUTED)
+
+
+Canvas.b_moneymap = _b_moneymap
+Canvas.b_icons = _b_icons
+
+
+LANE_TIP = 0.15                 # a lane's step arrow's point
+
+
+def lanes_layout(b: dict, size: float | None = None) -> tuple[list[dict], bool]:
+    """Where each lane of a step-flow table goes (b_lanes): a lane a row, its name in a coloured box on the left and its steps as arrows to
+    its right, each with its name and its plain line inside; rows as tall as their fullest step. ([{"y", "h", "label": (x, w), "steps":
+    [(x, w, text x, text w)]}], whether all of it shows whole in the box). items: [{"title", "sub", "color", "steps": [{"title", "text"}]}]."""
+    x, y, w, h = _map_box(b)
+    size = size or b.get("size", 12)
+    lw = min(2.0, w * 0.17)
+    out, yy, total = [], y, 0.0
+    for ln in b.get("items") or []:
+        steps = ln.get("steps") or []
+        n = max(1, len(steps))
+        sx0 = x + lw + 0.12
+        cw = (x + w - sx0 - 0.06 * (n - 1)) / n
+        need = len(wrap(ln["title"], 12, lw - 0.24, True)) * _lh(12) + 0.26
+        if ln.get("sub"):
+            need += len(wrap(ln["sub"], BODY_MIN, lw - 0.24)) * _lh(BODY_MIN) + 0.06
+        cells = []
+        for k, st in enumerate(steps):
+            sx = sx0 + k * (cw + 0.06)
+            tx = sx + (LANE_TIP if k else 0) + 0.1
+            tw = cw - LANE_TIP - (LANE_TIP if k else 0) - 0.16
+            hh = 0.2 + len(wrap(st["title"], size, tw, True)) * _lh(size)
+            if st.get("text"):
+                hh += 0.04 + len(wrap(st["text"], size, tw)) * _lh(size)
+            need = max(need, hh)
+            cells.append((sx, cw, tx, tw))
+        lh_ = max(0.72, need)
+        out.append({"y": yy, "h": lh_, "label": (x, lw), "steps": cells})
+        yy += lh_ + 0.12
+        total += lh_ + 0.12
+    return out, (total - 0.12 if out else 0) <= h + 0.01
+
+
+def _b_lanes(self, b):
+    """guide168: how each part of an industry earns, a lane a part (lanes_layout)."""
+    if b.get("title") or b.get("how"):
+        self._title_box(b)
+    size = b.get("size", 12)
+    lay, _ok = lanes_layout(b, size)
+    for i, (ln, g) in enumerate(zip(b["items"], lay)):
+        lx, lw = g["label"]
+        col = ln.get("color") or CAT[i % len(CAT)]
+        self.rect(lx, g["y"], lw, g["h"], col, radius=0.08)
+        th = len(wrap(ln["title"], 12, lw - 0.24, True)) * _lh(12)
+        sh = len(wrap(ln["sub"], BODY_MIN, lw - 0.24)) * _lh(BODY_MIN) if ln.get("sub") else 0
+        ty = g["y"] + (g["h"] - th - (sh + 0.06 if sh else 0)) / 2
+        self.text(lx + 0.12, ty, lw - 0.24, th, [ln["title"]], 12, color=WHITE, bold=True)
+        if sh:
+            self.text(lx + 0.12, ty + th + 0.06, lw - 0.24, sh, [ln["sub"]], BODY_MIN, color=WHITE)
+        for k, (st, (sx, cw, tx, tw)) in enumerate(zip(ln.get("steps") or [], g["steps"])):
+            y0, y1 = g["y"], g["y"] + g["h"]
+            pts = [(sx, y0), (sx + cw - LANE_TIP, y0), (sx + cw, (y0 + y1) / 2), (sx + cw - LANE_TIP, y1), (sx, y1)]
+            if k:
+                pts.append((sx + LANE_TIP, (y0 + y1) / 2))
+            self.poly(pts, CHIP)
+            yy = y0 + 0.1
+            t1 = len(wrap(st["title"], size, tw, True)) * _lh(size)
+            self.text(tx, yy, tw, t1, [st["title"]], size, color=col, bold=True)
+            if st.get("text"):
+                t2 = len(wrap(st["text"], size, tw)) * _lh(size)
+                self.text(tx, yy + t1 + 0.04, tw, t2, [st["text"]], size, color=INK2)
+
+
+Canvas.b_lanes = _b_lanes
+
+
 # ---------- PowerPoint ----------
 class PptxRenderer(Canvas):
     def __init__(self):

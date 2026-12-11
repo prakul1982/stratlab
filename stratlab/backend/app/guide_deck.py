@@ -1,36 +1,45 @@
 """guide164 (the owner, 10-11 Dec: "if someone who doesn't know anything about NBFC can get a brief about what it is and side by side learn
 what the industry is and how it works ... make 2 separate decks, one of the analysis and one of how the industry works ... proper graphical
 representation of everything ... infographics / pictorial representation"): a theme's second deck, "How the industry works", beside the
-analysis deck (deck.theme_plan). An educational guide, infographic first: what the industry is, how a company of each kind here earns (a
-step flow per business family), the parts of the industry with their size, the largest companies, the ratios that matter and what they
-mean, how the industry has grown, what moves it, the rules the map names, a glossary and where to read next.
+analysis deck (deck.theme_plan).
+
+guide168 (the owner's verdict on the live Airlines and travel guide, 11 Dec: "you need to work on them so much": generic step flows
+"Clients sign up for projects", nothing on how the industry works, size halves as two parts, part cards with no description, two years of
+revenue): the guide is built around the theme's industry primer (guide_primer.py: written by AI once a map from general knowledge, with no
+figures, checked and kept for everyone). Its pages: the cover; what the industry is, its parts as a numbered chain with what each does; how
+the money flows between the industry's actors (a diagram, deck.b_moneymap) and where a typical company's money goes; how each part earns
+(a lane of steps a part, the primer's own, the kind of business's general steps only where the primer has none); the parts and their size
+(revenue split, companies, each part's median net margin); each part in brief (what it does, its revenue, companies and largest names, every
+part); the largest companies; the industry's own measures (load factor, occupancy...: definitions, with StratLab's figure where the
+companies state one); the ratios that matter; how the industry has grown (every year StratLab stores, the margins, each part's growth);
+what moves it (the primer's drivers and the map's tailwinds and risks, each marked by its source); rules and regulators; questions to ask
+when reading a company here; the glossary; and where to read next. Every page has a picture and says what it shows; a page with AI words
+says "written by AI from general knowledge".
 
 Education and facts only (SEBI): never advice, a recommendation, a target, "buy / sell / hold", a judgement of a company or share, or a
-forecast. Every figure is from the theme's own view (theme_routes.deck_view); the overview and the parts' descriptions are the AI map's, said
-so; the step flows are StratLab's own general background of how such a business works, the same for every theme of the kind and never a
-description of one company. The analysis deck's gates are reused (deck.prose_flag, the headline figures found again on the page, whole
-figures, nothing cut, no median of fewer than MIN_BASE companies). Drawn by deck's renderers, so the PDF and the PowerPoint carry the same
-pages; the one new picture (a numbered chain of parts, b_nodes) is drawn from the shared primitives and attached to deck.Canvas here."""
+forecast. Every figure is from the theme's own view (theme_routes.deck_view); the analysis deck's gates are reused (deck.prose_flag, the
+headline figures found again on the page, whole figures, nothing cut, no median of fewer than MIN_BASE companies). Drawn by deck's
+renderers, so the PDF and the PowerPoint carry the same pages."""
 import re
 from datetime import datetime, timezone
 
 from . import deck as D
+from . import guide_primer as GP
 from .deck import (BLUE, BLUE_SOFT, BODY_MIN, BOT, CAT, CHIP, CW, DOWN, DOWN_SOFT, INK, INK2, MUTED, M, ON_DARK, DARK_MUTED, TOP,
                    UP, UP_SOFT, WHITE, Slide, _lh, _n, _pc, _chg, _times, wrap, fit)
 from .deepdive import money
 
-GUIDE_VERSION = 2                     # bumped when the guide's pages change, so a kept file is made again (theme_routes.guide_key)
+GUIDE_VERSION = 3                     # bumped when the guide's pages change, so a kept file is made again (theme_routes.guide_file's key)
 TITLE_TAIL = "how the industry works"
 EYEBROW = "Industry guide"
 GUIDE_DISCLAIMER = "An educational guide to how the industry works: facts and plain words, not investment advice."
 AI_LABEL = "Written by AI from general knowledge, with no figures."
-STEPS_LABEL = ("How this kind of business generally works: StratLab's general background, the same for every industry of the kind; "
-               "not from the figures and not a description of any one company.")
+STEPS_LABEL = ("Steps of a kind of business: StratLab's general background, the same for every industry of the kind; not from the figures and "
+               "not a description of any one company.")
 SHOWS = "What this page shows: "
 Y0 = TOP + 0.42                       # where a page's picture starts, under its "What this page shows" line
 PARTS_MAX = 8                         # parts drawn one by one (CAT's colours); beyond, "All other parts"
 CLAIMS_EACH = 4                       # tailwinds and risks shown at most, each (as the analysis deck)
-KINDS_MAX = 4                         # kinds of business given a step flow (two a page)
 
 
 # ---------- the kinds of business, and how each earns: deterministic templates (never AI) ----------
@@ -207,6 +216,7 @@ TERMS = {
     "Risk": "Something that can hurt the industry's companies.",
     "Dated source": "A dated headline or filing that mentions a tailwind or risk; it is not a check of the claim.",
     "General background": "Written by AI from general knowledge, with no dated source and no figures.",
+    "Cost line": "One of the main kinds of spending a company has, such as materials, wages, fuel or rent.",
 }
 KIND_TERMS = {"lender": ("Interest spread", "NPA", "Provision"), "bank": ("Deposits", "Interest spread", "NPA", "Provision"),
               "insurer": ("Premium", "Claim"), "utility": ("Tariff",), "software": ("Subscription",), "network": ("Subscription",),
@@ -219,12 +229,50 @@ def confirmed(layer: dict) -> list:
     return [c for c in layer.get("companies") or [] if isinstance(c, dict) and c.get("status") != "unverified"]
 
 
+_HALF = re.compile(r"\s*\((?:larger|smaller)\)\s*$", re.I)
+
+
+def merge_halves(layers: list, v: dict | None = None) -> list:
+    """guide168 (the live Airlines and travel guide: "Hotels and resorts (larger)" and "(smaller)" shown as two parts): the halves of a
+    layer the analysis deck splits by market value are one part in the guide: their companies together, their revenue added, the layer's
+    own name. Each part carries "_rev", its revenue (the chain's row, else the layer's own figure), and "_halves", the names it joins."""
+    rows = {r.get("layer"): r for r in ((v or {}).get("chain") or {}).get("rows") or [] if isinstance(r, dict)}
+
+    def rev(x):
+        r_ = (rows.get(x["layer"]) or {}).get("revenue")
+        return r_ if r_ is not None else x.get("revenue")
+    out, at = [], {}
+    for x in layers:
+        half = bool(x.get("scale")) or bool(_HALF.search(str(x["layer"])))
+        name = _HALF.sub("", str(x["layer"])).strip() if half else str(x["layer"])
+        key = name.lower()
+        if key in at and (half or out[at[key]]["_halves"]):
+            p = out[at[key]]
+            seen = {c.get("symbol") for c in p["companies"]}
+            p["companies"] = p["companies"] + [c for c in x.get("companies") or [] if c.get("symbol") not in seen]
+            r0, r1 = p.get("_rev"), rev(x)
+            p["_rev"] = None if r0 is None and r1 is None else (r0 or 0) + (r1 or 0)
+            stats = dict(p.get("in_stats") or {})
+            for k_, names in (x.get("in_stats") or {}).items():
+                stats[k_] = list(stats.get(k_) or []) + [n_ for n_ in names or [] if n_ not in (stats.get(k_) or [])]
+            p["in_stats"] = stats
+            p["description"] = p.get("description") or x.get("description")
+            p["policy"] = p.get("policy") or x.get("policy")
+            p["_halves"].append(x["layer"])
+            continue
+        at[key] = len(out)
+        out.append({**x, "layer": name, "companies": list(x.get("companies") or []), "_rev": rev(x), "_halves": [x["layer"]] if half else []})
+    return out
+
+
 def parts_of(v: dict) -> list:
     """The parts the guide shows, as the analysis deck's layers: those with a confirmed company; when the map has two or more parts of its
-    own, the official industries' leftover companies and the theme's "Other" group are not parts of their own."""
+    own, the official industries' leftover companies and the theme's "Other" group are not parts of their own; a layer split by market value
+    is one part (merge_halves)."""
     shown = [x for x in v.get("layers") or [] if isinstance(x, dict) and x.get("layer") and confirmed(x)]
     own = [x for x in shown if not x.get("official") and x.get("basis") != "rest"]
-    return own if len(own) >= 2 else shown
+    base = own if len({_HALF.sub("", str(x["layer"])).lower() for x in own}) >= 2 else shown
+    return merge_halves(base, v)
 
 
 def kind_of(layer: dict, sector: str = "") -> str:
@@ -302,9 +350,10 @@ def ratio_value(v: dict, key: str, parts: list, every: bool) -> dict | None:
     return stat(vals)
 
 
-def revenue_years(v: dict, parts: list) -> tuple[list, list, int]:
-    """(years, revenue added together, companies): the parts' confirmed companies that report every one of the latest four years in the
-    theme's own unit, added together year by year; ([], [], 0) when fewer than MIN_BASE companies do."""
+YEARS_MAX = 6                         # guide168: every year StratLab stores, up to this many (five where it has them)
+
+
+def _unit_cos(v: dict, parts: list) -> list:
     unit = v.get("unit") or ("$ million" if v.get("region") == "US" else "₹ crore")
     cos, seen = [], set()
     for x in parts:
@@ -312,21 +361,113 @@ def revenue_years(v: dict, parts: list) -> tuple[list, list, int]:
             if c.get("symbol") not in seen and (c.get("unit") or unit) == unit and c.get("years"):
                 seen.add(c.get("symbol"))
                 cos.append(c)
-    labels: dict = {}
-    for c in cos:
-        for y in c["years"]:
-            if y.get("sales") is not None:
-                labels[y["year"]] = labels.get(y["year"], 0) + 1
-    if not labels:
+    return cos
+
+
+def _sales(c: dict, yr: str):
+    return next((y.get("sales") for y in c.get("years") or [] if y.get("year") == yr), None)
+
+
+def revenue_years(v: dict, parts: list) -> tuple[list, list, int]:
+    """(years, revenue added together, companies): the parts' confirmed companies that report every year of the longest run of recent years
+    (at most YEARS_MAX) that at least MIN_BASE companies and half of those reporting the latest year all report, in the theme's own unit,
+    added together year by year; ([], [], 0) when no run of two years has that many. guide168 (the live Airlines guide: a revenue chart of
+    two years): the longest run, never only the years every company reports."""
+    cos = _unit_cos(v, parts)
+    labels = sorted({y["year"] for c in cos for y in c["years"] if y.get("sales") is not None}, key=lambda y: (y[-4:], y))
+    if len(labels) < 2:
         return [], [], 0
-    common = max(labels.values())
-    years = [y for y, k in labels.items() if k == common]
-    years = sorted(years, key=lambda y: (y[-4:], y))[-4:]
-    keep = [c for c in cos if all(any(y.get("year") == yr and y.get("sales") is not None for y in c["years"]) for yr in years)]
-    if len(keep) < D.MIN_BASE or len(years) < 2:
+    latest = sum(1 for c in cos if _sales(c, labels[-1]) is not None)
+    floor = max(D.MIN_BASE, -(-latest // 2))
+    best = ([], [])
+    for start in range(max(0, len(labels) - YEARS_MAX), len(labels) - 1):
+        span = labels[start:]
+        keep = [c for c in cos if all(_sales(c, yr) is not None for yr in span)]
+        if len(keep) >= floor and len(span) > len(best[0]):
+            best = (span, keep)
+    years, keep = best
+    if len(years) < 2:
         return [], [], 0
-    tot = [sum(next(y["sales"] for y in c["years"] if y.get("year") == yr) for c in keep) for yr in years]
-    return years, tot, len(keep)
+    return years, [sum(_sales(c, yr) for c in keep) for yr in years], len(keep)
+
+
+def part_growth(v: dict, parts: list, years: list) -> list[tuple[str, float, int]]:
+    """[(part, revenue growth a year over the run of years, companies)] for each part with at least MIN_BASE companies reporting the first
+    and the last year of `years`, their revenue added together (a compound rate between the two years)."""
+    if len(years) < 2:
+        return []
+    out = []
+    for x in parts:
+        keep = [c for c in _unit_cos(v, [x]) if _sales(c, years[0]) and _sales(c, years[-1]) is not None]
+        if len(keep) < D.MIN_BASE:
+            continue
+        a, b = sum(_sales(c, years[0]) for c in keep), sum(_sales(c, years[-1]) for c in keep)
+        if a > 0 and b > 0:
+            out.append((x["layer"], round(((b / a) ** (1 / (len(years) - 1)) - 1) * 100, 1), len(keep)))
+    return out
+
+
+def part_desc(x: dict, primer: dict, kind: str) -> tuple[str, str]:
+    """(what a part does, where the words are from: "primer" | "map" | "kind"): the primer's line, else the map's description (when it says
+    more than the part's name), else the kind of business's own line (StratLab's general background)."""
+    p = (primer.get("parts") or {}).get(GP.norm(x["layer"])) or {}
+    if p.get("what"):
+        return p["what"], "primer"
+    desc = clean(x.get("description") or "", 150)
+    if desc and GP.norm(desc) not in (GP.norm(x["layer"]), *(GP.norm(h_) for h_ in x.get("_halves") or [])):
+        return desc, "map"          # a description that only repeats the part's name (or a half's) says nothing more
+    return KINDS[kind][1], "kind"
+
+
+def fit_icons(items: list, box: tuple, cols: int, title: str | None = None, sizes=(13, 12, BODY_MIN), keep_min: int = 1) -> tuple[list, float]:
+    """An icon grid's items and the size at which all of them show whole in the box: the largest size that holds them; else each item's
+    last line ("sub", then "text") a whole part shorter at a time, the longest first; else the last items left off (at least keep_min)."""
+    items = [dict(it) for it in items]
+    b = {"box": box, "cols": cols, "items": items, **({"title": title} if title else {})}
+    for s_ in sizes:
+        if D.icons_layout(b, s_)[1]:
+            return items, s_
+    s_ = sizes[-1]
+    for _ in range(80):
+        if D.icons_layout(b, s_)[1]:
+            return items, s_
+        cands = [(len(it.get(k) or ""), i, k) for i, it in enumerate(items) for k in ("sub", "text") if it.get(k)]
+        cut = False
+        for _n_, i, k in sorted(cands, reverse=True):
+            got = D._shorter(items[i][k])
+            if got:
+                items[i][k] = got
+                cut = True
+                break
+        if not cut:
+            break
+    while len(items) > keep_min and not D.icons_layout(b, s_)[1]:
+        items.pop()
+        b["items"] = items
+    return items, s_
+
+
+def fit_lanes(lanes: list, box: tuple, sizes=(12, BODY_MIN)) -> tuple[list, float] | None:
+    """The size at which these lanes show whole in the box (each step's line a whole part shorter where needed), or None."""
+    lanes = [{**ln, "steps": [dict(s_) for s_ in ln.get("steps") or []]} for ln in lanes]
+    b = {"box": box, "items": lanes}
+    for s_ in sizes:
+        if D.lanes_layout(b, s_)[1]:
+            return lanes, s_
+    for _ in range(60):
+        cands = [(len(st.get("text") or ""), i, j) for i, ln in enumerate(lanes) for j, st in enumerate(ln["steps"]) if st.get("text")]
+        done = False
+        for _n_, i, j in sorted(cands, reverse=True):
+            got = D._shorter(lanes[i]["steps"][j]["text"])
+            if got:
+                lanes[i]["steps"][j]["text"] = got
+                done = True
+                break
+        if not done:
+            break
+        if D.lanes_layout(b, sizes[-1])[1]:
+            return lanes, sizes[-1]
+    return None
 
 
 # ---------- the one new picture: a numbered chain of parts ----------
@@ -356,7 +497,7 @@ def _b_nodes(self, b):
         if it.get("text"):
             ty = y + d + 0.14 + th
             room = y + h - ty
-            ts = fit([it["text"]], iw, room, 12, BODY_MIN)
+            ts = fit([it["text"]], iw, room, 14, BODY_MIN)
             self.text(x + i * cw + 0.08, ty, iw, room, [it["text"]], ts, color=INK2, align="center")
 
 
@@ -429,13 +570,84 @@ for _kind, _draw in (("b_nodes", _b_nodes), ("b_dots", _b_dots)):
         setattr(D.Canvas, _kind, _draw)
 
 
+# ---------- the industry's own measures: StratLab's stored figures for them ----------
+RATE_IDS = {"yield_km", "yield_mile", "arpob", "cem_realisation", "cem_ebitda_t", "arr", "adr", "revpar_in", "revpar_us", "book_to_bill", "take_rate"}
+
+
+def kpi_figure(v: dict, fid: str, parts: list) -> str:
+    """What StratLab stores for one of the industry's measures (a metric_registry id), in words: the median of the companies that state
+    it where three or more do and it is a share or a rate (never a size: companies differ in size), else up to three companies' own
+    figures, else "" when none is stored. Figures only from the companies' own documents and filings (sector_ops, sector_metrics)."""
+    from .intel import metric_registry as registry
+    from .intel import sector_ops
+    from .intel.theme_data import stat
+    if not fid or fid not in registry.BY_ID:
+        return ""
+    reg = registry.BY_ID[fid]
+    unit = v.get("unit") or ("$ million" if v.get("region") == "US" else "₹ crore")
+    syms = {c.get("symbol"): D.clean_name(c.get("name") or c.get("symbol") or "") for x in parts for c in confirmed(x)}
+    got: dict = {}
+    for pid, prof in (((v.get("sections") or {}).get("ops") or {}).get("profiles") or {}).items():
+        if pid not in sector_ops.BY_PROFILE:
+            continue
+        for sym, f in sector_ops.merged_figs(pid, prof, v.get("region") or "IN", v.get("business")).items():
+            if sym in syms and isinstance(f.get(fid), dict) and isinstance(f[fid].get("v"), (int, float)):
+                got[sym] = f[fid]["v"]
+    for x in parts:
+        for c in confirmed(x):
+            if c.get("symbol") not in got and isinstance(c.get(fid), (int, float)):
+                got[c["symbol"]] = c[fid]
+    if not got:
+        return ""
+    fmt = {"pct": lambda z: D.whole_figures(_pc(z)), "chg": lambda z: D.whole_figures(_chg(z)), "x": lambda z: D.whole_figures(_times(z)),
+           "amt": lambda z: money(z, unit), "days": lambda z: f"{z:,.0f} days"}.get(reg.unit, lambda z: D.whole_figures(f"{z:,.1f}"))
+    unit_word = re.search(r"\(([^()]*)\)\s*$", reg.label)          # "Yield (₹ per RPK)": the figure's unit, said with it
+    per = f" ({unit_word.group(1)})" if unit_word and reg.unit not in ("pct", "chg", "x", "amt", "days") else ""
+    st = stat(list(got.values()))
+    if (st or {}).get("n", 0) >= D.MIN_BASE and (reg.unit in ("pct", "chg", "x") or fid in RATE_IDS):
+        return f"StratLab: median {fmt(st['median'])}{per} of the {st['n']} companies that state it, latest stated."
+    top = sorted(got.items(), key=lambda kv: list(syms).index(kv[0]) if kv[0] in syms else 99)[:3]
+    return "StratLab: " + "; ".join(f"{syms.get(s_, s_)} {fmt(val)}" for s_, val in top) + f"{per}, as each states it, latest."
+
+
+def stored_kpis(v: dict) -> list[dict]:
+    """With no primer: the sector operating measures some company of the theme states (metric_registry's names and definitions)."""
+    from .intel import metric_registry as registry
+    seen, out = set(), []
+    for prof in (((v.get("sections") or {}).get("ops") or {}).get("profiles") or {}).values():
+        for f in (prof.get("figs") or {}).values():
+            for k_ in f:
+                if k_ in registry.BY_ID and k_ not in seen:
+                    seen.add(k_)
+                    reg = registry.BY_ID[k_]
+                    out.append({"name": reg.label, "means": reg.definition.split(";")[0].rstrip(".") + ".", "how": "", "part": "", "figure": k_})
+    return out[:8]
+
+
+# general questions for reading a company of any industry (StratLab's own, when the primer has none): education, never a judgement
+QUESTIONS = ["How does the company earn its revenue, and who pays it?",
+             "Which of its costs are largest, and how much of them can it pass on in its prices?",
+             "Which part of the value chain is it in, and whom does it depend on before and after it?",
+             "How have its revenue and margins moved over the years StratLab shows?",
+             "How much does it borrow, and what does it spend on new capacity?",
+             "Which regulators and rules apply to its business?"]
+
+
 # ---------- the pages ----------
 def _shows(s: Slide, line: str) -> None:
     s.add("text", (M, TOP, CW, 0.32), paras=[SHOWS + line], size=12, floor=BODY_MIN, color=MUTED)
 
 
+def _note(s: Slide, text: str) -> float:
+    """A muted note at the foot of the page; the height it takes."""
+    nh = D.note_h(text)
+    s.add("text", (M, BOT - nh, CW, nh), paras=[text], size=BODY_MIN, floor=BODY_MIN, color=MUTED)
+    return nh
+
+
 def guide_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
-    """The guide's pages for a theme's view (theme_routes.deck_view): (slides, footer). See the module's docstring."""
+    """The guide's pages for a theme's view (theme_routes.deck_view, with the industry primer as v["primer"] when it is kept): (slides,
+    footer). See the module's docstring."""
     us = v.get("region") == "US"
     region = v.get("region")
     unit = v.get("unit") or ("$ million" if us else "₹ crore")
@@ -445,178 +657,275 @@ def guide_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
     footer = f"{D.theme_address(region, sector)} · {sector} · Industry guide · {today}"
     amt = lambda x: "–" if x is None else money(x, unit)      # noqa: E731
     cap = lambda x: "–" if x is None else (money(x, "$ million") if us else D.cap_inr(x))      # noqa: E731
+    primer = v.get("primer") if isinstance(v.get("primer"), dict) else {}
     sec = v.get("sections") or {}
     size = sec.get("size") or {}
     parts = parts_of(v)
     kinds = kinds_of(v, parts)
     main_kind = kinds[0][0] if kinds else kind_of({"layer": sector}, sector)
+    kind_by = {x["layer"]: k for k, xs in kinds for x in xs}
+    color_of = {x["layer"]: (CAT[i % len(CAT)] if i < len(CAT) else D.LINE2) for i, x in enumerate(parts)}
     counts = [(x["layer"], len(confirmed(x))) for x in parts]
     in_parts = len({c.get("symbol") for x in parts for c in confirmed(x)})
     total = max(D.member_total(v), in_parts)
     eb = lambda part: f"{sector} · {EYEBROW} · {part}"      # noqa: E731
     layer_of = {c.get("symbol"): x["layer"] for x in parts for c in confirmed(x)}
+    rev = [(x["layer"], x.get("_rev")) for x in parts]
+    valued = [(n_, r_) for n_, r_ in rev if r_ and r_ > 0]
+    tot = sum(r_ for _, r_ in valued)
     slides: list[Slide] = []
     used_terms = ["Value chain", "Part", "Listed company", "Market value", "Median"]
+    ai_bits: list[str] = []
 
     # 1. the cover
     s = Slide(f"{sector}: {TITLE_TAIL}", f"{'US' if us else 'India'} · Industry guide", dark=True)
     line = clean(v.get("summary") or "", 260) or (f"A plain-words guide to the listed companies StratLab's map places in {sector}: what they do and how they earn.")
-    s.add("text", (M, 2.75, 9.6, 2.0), paras=[line, "Inside: what the industry is, how its companies make money, its parts, its largest companies, the numbers "
-                                                   "that matter, how it has grown and what moves it."], size=17, floor=12, color=ON_DARK)
-    # guide166 (the live NBFC guide, 11 Dec: "Companies in the theme 305 · 86 of them in the parts this guide shows" read as two counts of one
-    # thing): the companies the guide's pages show first, the map's wider list beside them
+    s.add("text", (M, 2.75, 9.6, 2.0), paras=[line, "Inside: how the money flows, how each part earns, the parts and their size, the largest companies, the "
+                                                   "industry's own measures, how it has grown, what moves it and the rules that apply."], size=17, floor=12, color=ON_DARK)
     tiles = [("Companies in this guide", f"{in_parts:,}", f"Of {total:,} listed on the theme's map: those confirmed in a part" if in_parts != total
               else "Listed companies on StratLab's map")]
     if parts:
         tiles.append(("Parts of the industry", str(len(parts)), "Each a step of the value chain"))
     if size.get("total_cap") is not None:
         tiles.append(("Market value together", cap(size["total_cap"]), f"{_n(size.get('with_value') or 0, 'company', 'companies')} with figures and a market value"))
-    if len(kinds) > 1:              # guide166: one way of earning says nothing a tile should ("Ways of earning 1 · Non-bank lenders")
+    if len(valued) >= 2:              # guide168: the largest part's share of the parts' revenue, a tile beside the counts
+        big_p = max(valued, key=lambda t: t[1])
+        tiles.append(("Largest part's share", _pc(big_p[1] / tot * 100), f"{big_p[0]}, of the parts' revenue"))
+    elif len(kinds) > 1:
         tiles.append(("Ways of earning", str(len(kinds)), "; ".join(kind_name(k, region) for k, _ in kinds[:3])))
     s.add("stats", (M, 4.98, CW, 1.45), dark=True, items=tiles)
-    s.add("text", (M, 6.55, CW, 0.4), paras=[f"Prepared {today} with StratLab. The overview and the parts' descriptions are written by AI from general "
-                                             f"knowledge; every figure is from the companies' reported numbers. {GUIDE_DISCLAIMER}"], size=10, floor=10, color=DARK_MUTED)
+    s.add("text", (M, 6.55, CW, 0.4), paras=[f"Prepared {today} with StratLab. The overview, the industry primer and the parts' descriptions are written by AI "
+                                             f"from general knowledge; every figure is from the companies' reported numbers. {GUIDE_DISCLAIMER}"], size=10, floor=10, color=DARK_MUTED)
     slides.append(s)
 
-    # 2. what this industry is: the AI's overview, one dot a company by part, and the parts as a numbered chain
+    # 2. what this industry is: the AI's overview and the parts as a numbered chain, each with what it does
     over = clean(v.get("summary") or "", 520)
     core = clean(f"Everything converges on {v['core']}.", 160) if v.get("core") else ""
     if over or parts:
         head = (f"{sector} has {_n(in_parts, 'listed company', 'listed companies')} in {_n(len(parts), 'part')} of its value chain"
                 if parts else f"What {sector} is, in plain words")
         s = Slide("What this industry is", head, eyebrow=eb("The basics"))
-        _shows(s, "what the industry does, in plain words, and its parts from first to last.")
-        chain_h = 1.85 if len(parts) >= 2 else 0
-        top_h = BOT - Y0 - chain_h - (0.2 if chain_h else 0)
-        lw = 7.3 if parts else CW
+        _shows(s, "what the industry does, in plain words, and its parts from first to last with what each does.")
         paras = [p for p in (over or f"{sector}: the listed companies StratLab's map places in this industry.", core) if p]
-        ai_note = f"The overview: {AI_LABEL[0].lower()}{AI_LABEL[1:]} The counts are StratLab's."
-        th = top_h - 0.62
-        size_ = fit(paras, lw, th, 17, 12)
-        used = sum(len(wrap(p, size_, lw)) * _lh(size_) for p in paras) + 0.35 * size_ / 72 * (len(paras) - 1)
-        if chain_h:            # a short overview leaves the chain of parts more room (its lines in full, larger)
-            chain_h = min(2.7, max(chain_h, BOT - Y0 - 0.2 - max(2.0, min(th, used + 0.12) + 0.75)))
-            top_h = BOT - Y0 - chain_h - 0.2
-            th = top_h - 0.62
-        s.add("text", (M, Y0, lw, min(th, used + 0.12)), paras=paras, size=size_, floor=12, color=INK)
-        s.add("text", (M, Y0 + min(th, used + 0.12) + 0.1, lw, 0.5), paras=[ai_note], size=BODY_MIN, floor=BODY_MIN, color=MUTED)
+        srcs = {part_desc(x, primer, kind_by.get(x["layer"], main_kind))[1] for x in parts[:PARTS_MAX]}
+        ai_note = ("The overview and what each part does: written by AI from general knowledge, with no figures" +
+                   ("; where the AI gave none, StratLab's general background of the kind of business" if "kind" in srcs else "") + ". The counts are StratLab's.")
+        anh = D.note_h(ai_note)
+        chain_min = 2.3 if parts else 0
+        th = BOT - Y0 - anh - 0.1 - (chain_min + 0.25 if parts else 0)
+        size_ = fit(paras, CW, min(th, 1.6), 17, 12)
+        used = sum(len(wrap(p, size_, CW)) * _lh(size_) for p in paras) + 0.35 * size_ / 72 * (len(paras) - 1)
+        used = min(used + 0.08, th)
+        s.add("text", (M, Y0, CW, used), paras=paras, size=size_, floor=12, color=INK)
         if parts:
-            items = [(name, k, CAT[i % len(CAT)] if i < len(CAT) else D.LINE2) for i, (name, k) in enumerate(counts[:PARTS_MAX])]
-            rest = sum(k for _, k in counts[PARTS_MAX:])
-            if rest:
-                items.append(("All other parts", rest, D.LINE2))
-            title = f"Companies in each part, one dot each ({in_parts:,} in all)"
-            if chain_h:              # the chain below is the key: each part's number and colour, with its count
-                s.add("dots", (M + lw + 0.4, Y0, CW - lw - 0.4, top_h), title=title + ", coloured as the parts below", items=items, legend=False)
-            else:
-                s.add("dots", (M + lw + 0.4, Y0, CW - lw - 0.4, top_h), title=title, items=items)
-        if chain_h:
+            cy = Y0 + used + 0.25
+            ch = BOT - anh - 0.15 - cy
             nodes = []
             for x, (_name, k) in zip(parts[:PARTS_MAX], counts[:PARTS_MAX]):
-                desc = clean(x.get("description") or "", 140)
-                if desc.rstrip(".").strip().lower() == str(x["layer"]).strip().lower():
-                    desc = ""            # a description that only repeats the part's name says nothing more
+                desc = part_desc(x, primer, kind_by.get(x["layer"], main_kind))[0]
                 nodes.append({"title": x["layer"], "text": f"{_n(k, 'company', 'companies')}. {desc}".strip()})
-            s.add("nodes", (M, BOT - chain_h, CW, chain_h), title="The parts, from first to last (descriptions written by AI)",
-                  items=nodes_fit(nodes, CW, chain_h - 0.36))
+            s.add("nodes", (M, cy, CW, ch), title="The parts, from first to last", items=nodes_fit(nodes, CW, ch - 0.36))
+        _note(s, ai_note)
         slides.append(s)
 
-    # 3. how a company here makes money: a step flow for each kind of business
-    shown_kinds = kinds[:KINDS_MAX] or [(main_kind, [])]
-    names = [kind_name(k, region) if k != "generic" or len(shown_kinds) == 1 else "other companies" for k, _ in shown_kinds]
-    pages = [shown_kinds[i:i + 2] for i in range(0, len(shown_kinds), 2)]
-    for pg, page_kinds in enumerate(pages):
-        head = (f"Companies here earn in {len(shown_kinds)} ways: {', '.join(names[:-1])} and {names[-1]}" if len(shown_kinds) > 1
-                else f"How {names[0].lower()} earn: {KINDS[shown_kinds[0][0]][1][0].lower()}{KINDS[shown_kinds[0][0]][1][1:].rstrip('.')}")
-        title = "How a company here makes money" + (f" ({pg + 1} of {len(pages)})" if len(pages) > 1 else "")
-        s = Slide(title, head, eyebrow=eb("The basics"))
-        _shows(s, "the usual way a company of each kind here earns, step by step.")
-        note_h = D.note_h(STEPS_LABEL)
-        room = BOT - Y0 - note_h - 0.1
-        if len(page_kinds) == 1:          # one kind on the page (the theme's only one, or the last of an odd number): its flow and in short
-            k, its = page_kinds[0]
-            s.add("steps", (M, Y0, CW, room * 0.52), title=f"{kind_name(k, region)}: how the money comes in", items=[{"title": t, "text": x} for t, x in KINDS[k][2]])
-            ws = [KINDS[k][1]]
-            if its:
-                ws.append(f"In this industry: {', '.join(x['layer'] for x in its[:6])}.")
-            s.add("cards", (M, Y0 + room * 0.52 + 0.25, CW, room * 0.48 - 0.25), cols=2, fill=True, size=14,
-                  items=[{"title": "In short", "lines": ws},
-                         {"title": "The numbers that go with it", "lines": [f"{', '.join(RATIOS[r][0] for r in KINDS[k][3][:4])}: what each means is on the page "
-                                                                             "of numbers that matter."]}])
-            used_terms += list(KIND_TERMS.get(k, ()))
+    # 3. how the money flows: the primer's actors and who pays whom, the costs of a typical company beside it
+    mf = primer.get("money_flow") or {}
+    if mf.get("actors") and len(mf["actors"]) >= 4:
+        items = [{"title": a["name"], "text": a.get("role") or ""} for a in mf["actors"]]
+        flows = [{"a": f["from"], "b": f["to"], "text": f["for"]} for f in mf["flows"]]
+        note = ("Arrows show money moving from the one who pays to the one paid, and what it pays for. Written by AI from general knowledge, with no "
+                "figures: how such an industry generally works, not a description of any one company.")
+        nh = D.note_h(note)
+        room = BOT - Y0 - nh - 0.1
+        costs = primer.get("costs") or []
+        how = "Read it left to right: who pays the companies in the middle, and whom they pay."
+        diagram = None
+        for dw, with_costs in ((CW - 3.75, True), (CW, False)) if costs else ((CW, False),):
+            for drop_roles in (False, True):
+                for keep in range(len(flows), 2, -1):
+                    b = {"box": (M, Y0, dw, room), "how": how, "items": [{**it, "text": "" if drop_roles else it["text"]} for it in items],
+                         "flows": flows[:keep]}
+                    if D.moneymap_fits(b):
+                        diagram = (b, with_costs)
+                        break
+                if diagram:
+                    break
+            if diagram:
+                break
+        if diagram:
+            b, with_costs = diagram
+            s = Slide("How the money flows", f"Who pays whom in this industry, and for what, with {items[0]['title'].lower()} in the middle",
+                      eyebrow=eb("The basics"))
+            _shows(s, "the industry's main actors and the money between them: who pays whom, and for what.")
+            s.add("moneymap", b["box"], how=b["how"], items=b["items"], flows=b["flows"])
+            if with_costs:
+                box = (M + CW - 3.5, Y0, 3.5, room)
+                title = "Where a typical company's money goes, largest first"
+                cost_items, cs = fit_icons([{"title": c["title"], "text": c["text"]} for c in costs], box, 1, title, sizes=(12, BODY_MIN), keep_min=2)
+                s.add("icons", box, title=title, items=cost_items, cols=1, size=cs)
+                used_terms.append("Cost line")
+            _note(s, note)
+            slides.append(s)
+            ai_bits.append("money flows")
+
+    # 4. how each part earns: a lane a part, the primer's own steps where it gave them, else the kind of business's general steps
+    lanes, template_kinds = [], []
+    pp = primer.get("parts") or {}
+    rest: dict = {}
+    for x in parts[:PARTS_MAX]:
+        steps = (pp.get(GP.norm(x["layer"])) or {}).get("steps") or []
+        if steps:
+            lanes.append({"title": x["layer"], "sub": _n(len(confirmed(x)), "company", "companies"), "color": color_of[x["layer"]],
+                          "steps": [dict(st) for st in steps], "_src": "primer"})
         else:
-            each = room / 2
-            for i, (k, ls) in enumerate(page_kinds):
-                y = Y0 + i * each
-                title = f"{kind_name(k, region)}: {', '.join(x['layer'] for x in ls[:4])}"
-                title = D.short_label(title, 12, CW, 1, True) if not D._holds(title, 12, CW, 1, True) else title
-                if title.endswith("…"):
-                    title = kind_name(k, region)
-                s.add("steps", (M, y, CW, each - 0.15), title=title, items=[{"title": t, "text": x} for t, x in KINDS[k][2]])
-                used_terms += list(KIND_TERMS.get(k, ()))
-        s.add("text", (M, BOT - note_h, CW, note_h), paras=[STEPS_LABEL], size=BODY_MIN, floor=BODY_MIN, color=MUTED)
+            rest.setdefault(kind_by.get(x["layer"], main_kind), []).append(x)
+    first_at = {x["layer"]: i for i, x in enumerate(parts)}
+    for k, xs in sorted(rest.items(), key=lambda kv: -sum(len(confirmed(x)) for x in kv[1])):
+        names = [x["layer"] for x in xs]
+        sub = ""
+        for j in range(len(names), 0, -1):          # the parts of this kind, as many as the lane's box holds in three lines
+            cand = ", ".join(names[:j]) + (f" and {_n(len(names) - j, 'more')}" if j < len(names) else "")
+            if len(wrap(cand, BODY_MIN, 2.06)) <= 3:
+                sub = cand
+                break
+        lanes.append({"title": kind_name(k, region) if k != "generic" or len(rest) == 1 else "Other companies", "sub": sub,
+                      "color": color_of[xs[0]["layer"]], "steps": [{"title": t, "text": x_} for t, x_ in KINDS[k][2]], "_src": "template",
+                      "_at": first_at[xs[0]["layer"]], "_kind": k})
+        template_kinds.append(k)
+        used_terms += list(KIND_TERMS.get(k, ()))
+    for ln in lanes:              # the lanes in the parts' order (a kind's lane where its first part is)
+        if ln["_src"] == "primer":
+            ln["_at"] = next(i for i, x in enumerate(parts) if x["layer"] == ln["title"])
+    lanes.sort(key=lambda ln: ln.get("_at", 0))
+    if not lanes:
+        lanes.append({"title": kind_name(main_kind, region), "sub": "", "color": CAT[0], "steps": [{"title": t, "text": x_} for t, x_ in KINDS[main_kind][2]],
+                      "_src": "template"})
+        template_kinds.append(main_kind)
+    srcs = {ln["_src"] for ln in lanes}
+    lnote = ("Steps of a part named in its lane: written by AI from general knowledge. Steps of a kind of business (its lane named by the kind): "
+             "StratLab's general background, the same for every industry of the kind. No figures, and not a description of any one company."
+             if srcs == {"primer", "template"} else
+             "Steps for each part: written by AI from general knowledge, with no figures; how such a business generally works, not a description of "
+             "any one company." if "primer" in srcs else STEPS_LABEL)
+    lnh = D.note_h(lnote)
+    lbox = (M, Y0, CW, BOT - Y0 - lnh - 0.1)
+    pages_, i = [], 0
+    while i < len(lanes):              # as many lanes a page as show whole (at most four), the pages balanced
+        best = None
+        for k in range(min(4, len(lanes) - i), 0, -1):
+            got = fit_lanes(lanes[i:i + k], lbox)
+            if got:
+                best = (k, got)
+                break
+        if not best:
+            best = (1, (lanes[i:i + 1], BODY_MIN))
+        pages_.append(best[1])
+        i += best[0]
+    if len(pages_) > 1:
+        per = -(-len(lanes) // len(pages_))
+        again = [fit_lanes(lanes[j:j + per], lbox) for j in range(0, len(lanes), per)]
+        if all(again) and len(again) == len(pages_):
+            pages_ = again
+    for pg, (page_lanes, ls) in enumerate(pages_):
+        title = "How each part earns" + (f" ({pg + 1} of {len(pages_)})" if len(pages_) > 1 else "")
+        if len(lanes) == 1 and lanes[0]["_src"] == "template":
+            k = template_kinds[0]
+            head = f"How {kind_name(k, region).lower()} earn: {KINDS[k][1][0].lower()}{KINDS[k][1][1:].rstrip('.')}"
+        else:
+            head = f"How the money comes in, step by step, for each part of {sector}"
+        s = Slide(title, head, eyebrow=eb("The basics"))
+        _shows(s, "how a company of each part earns, step by step, from left to right.")
+        s.add("lanes", lbox, items=[{k_: v_ for k_, v_ in ln.items() if not k_.startswith("_")} for ln in page_lanes], size=ls)
+        lay, _ok = D.lanes_layout({"box": lbox, "items": page_lanes}, ls)
+        below = lay[-1]["y"] + lay[-1]["h"] + 0.3 if lay else Y0
+        if len(page_lanes) <= 2 and lbox[1] + lbox[3] - below >= 1.5:
+            # room under one or two lanes: each one in short, and the numbers that go with a kind of business
+            cards = []
+            for ln in page_lanes:
+                if ln.get("_kind"):
+                    k = ln["_kind"]
+                    cards.append({"title": f"{ln['title']}, in short", "lines": [KINDS[k][1], f"The numbers that go with it: "
+                                  f"{', '.join(RATIOS[r][0] for r in KINDS[k][3][:4])}, on the page of numbers that matter."]})
+                else:
+                    what = (pp.get(GP.norm(ln["title"])) or {}).get("what")
+                    if what:
+                        cards.append({"title": f"{ln['title']}, in short", "lines": [what]})
+            if cards:
+                cbox = (M, below, CW, lbox[1] + lbox[3] - below)
+                s.add("cards", cbox, cols=len(cards), items=D.whole_lines(cards, cbox, len(cards)), size=14)
+        _note(s, lnote)
         slides.append(s)
+    if "primer" in srcs:
+        ai_bits.append("each part's steps")
 
-    # 4. the parts of the industry: each part's share of the revenue, and a tile for each
-    rows = {r.get("layer"): r for r in (v.get("chain") or {}).get("rows") or [] if isinstance(r, dict)}
-    rev = [(x["layer"], (rows.get(x["layer"]) or {}).get("revenue") if (rows.get(x["layer"]) or {}).get("revenue") is not None else x.get("revenue")) for x in parts]
+    # 5. the parts and their size: each part's share of the revenue, its companies and its median net margin
     if parts:
-        s = Slide("The parts of the industry", "", eyebrow=eb("The industry"))
-        _shows(s, "each part of the industry: how many listed companies it has and its share of their revenue.")
-        valued = [(n_, r_) for n_, r_ in rev if r_ and r_ > 0]
-        tot = sum(r_ for _, r_ in valued)
+        s = Slide("The parts and their size", "", eyebrow=eb("The industry"))
+        _shows(s, "each part's share of the parts' revenue, how many listed companies it has, and the middle net margin of its companies.")
         y = Y0
+        an = "Revenue: each part's companies added together, latest year. Median: the middle company's figure, shown for a part with at least 3 companies with it."
+        anh = D.note_h(an)
         if len(valued) >= 2:
             items = [(n_, r_, amt(r_)) for n_, r_ in valued[:PARTS_MAX]]
-            rest = sum(r_ for _, r_ in valued[PARTS_MAX:])
-            if rest:
-                items.append(("All other parts", rest, amt(rest)))
+            rest_r = sum(r_ for _, r_ in valued[PARTS_MAX:])
+            if rest_r:
+                items.append(("All other parts", rest_r, amt(rest_r)))
             per = -(-len(items) // (3 if len(items) > 4 else 2 if len(items) > 2 else 1))
             sh = 0.36 + 0.5 + 0.2 + per * 0.3
             s.add("split", (M, y, CW, sh), title=f"Share of the parts' revenue, latest year ({amt(tot)} added together)", items=items)
-            y += sh + 0.2
-            big = max(valued, key=lambda t: t[1])
-            s.subtitle = f"{big[0]} has the largest share of the parts' revenue, {_pc(big[1] / tot * 100)} of {amt(tot)}"
+            y += sh + 0.25
+            big_p = max(valued, key=lambda t: t[1])
+            s.subtitle = f"{big_p[0]} has the largest share of the parts' revenue, {_pc(big_p[1] / tot * 100)} of {amt(tot)}"
         else:
             s.subtitle = (f"One part, {parts[0]['layer']}, with {_n(len(confirmed(parts[0])), 'listed company', 'listed companies')}" if len(parts) == 1
                           else f"{_n(len(parts), 'part')}, each with its listed companies")
-        cards = []
-        for i, x in enumerate(parts[:PARTS_MAX]):
-            cos = sorted(confirmed(x), key=lambda c: -(c.get("cap") or 0))
-            r_ = dict(rev).get(x["layer"])
-            lines = [f"Revenue {amt(r_)}, {_pc(r_ / tot * 100)} of the parts' total."] if r_ and tot else []
-            desc = clean(x.get("description") or "", 160)
-            if desc and desc.rstrip(".").strip().lower() != str(x["layer"]).strip().lower():
-                lines.append(f"What it does: {desc}")
-            lines.append(f"Largest: {', '.join(D.clean_name(c.get('name') or c.get('symbol') or '') for c in cos[:3])}.")      # the first to give way
-            cards.append({"title": x["layer"], "value": _n(len(confirmed(x)), "company", "companies"), "lines": lines})
-        an = "What it does: written by AI from general knowledge, with no figures. Revenue: each part's companies added together, latest year."
-        anh = D.note_h(an)
-        many = len(cards) > 4
-        if many:              # five parts or more: their companies counted on a chart here, a tile each on a page of their own
-            s.add("hbars", (M, y, CW, BOT - y - anh - 0.1), title="Listed companies in each part", cats=[x["layer"] for x in parts[:PARTS_MAX]],
-                  vals=[len(confirmed(x)) for x in parts[:PARTS_MAX]], fmt="num", colors=[CAT[i % len(CAT)] for i in range(min(len(parts), PARTS_MAX))])
-            s.add("text", (M, BOT - anh, CW, anh), paras=["Revenue: each part's companies added together, latest year. Each part in brief is on the next page."],
-                  size=BODY_MIN, floor=BODY_MIN, color=MUTED)
-            slides.append(s)
-            # two rows of tiles: each part's count joins its first line, so its largest names and what it does keep their room
-            cards = [{"title": c["title"], "lines": [f"{c['value']}; {c['lines'][0][:1].lower()}{c['lines'][0][1:]}" if c["lines"][0].startswith("Revenue")
-                                                     else f"{c['value']}.", *c["lines"][(1 if c["lines"][0].startswith("Revenue") else 0):]]} for c in cards]
-            s = Slide("Each part in brief", f"{_n(len(cards), 'part')}: what each does, its companies and its largest names", eyebrow=eb("The industry"))
-            _shows(s, "each part's listed companies, its revenue, its largest companies and what it does.")
-            y = Y0
-        box = (M, y, CW, BOT - y - anh - 0.1)
-        cols = max(1, min(4, len(cards)))
-        if len(cards) == 1:          # one part: its tile beside its companies, one dot each
-            box = (M, y, 7.0, BOT - y - anh - 0.1)
+        hb = BOT - y - anh - 0.1
+        nets = []
+        for x in parts[:PARTS_MAX]:
+            st = ratio_value(v, "net", [x], False)
+            if (st or {}).get("n", 0) >= D.MIN_BASE:
+                nets.append((x["layer"], st["median"]))
+        if len(parts) == 1:
             cos = sorted(confirmed(parts[0]), key=lambda c: -(c.get("cap") or 0))
-            s.add("dots", (M + 7.4, y, CW - 7.4, BOT - y - anh - 0.1), title=f"Its {_n(len(cos), 'company', 'companies')}, one dot each",
+            s.add("dots", (M, y, CW, hb), title=f"Its {_n(len(cos), 'company', 'companies')}, one dot each",
                   items=[(D.clean_name(c.get("name") or c.get("symbol") or ""), 1, CAT[i % len(CAT)]) for i, c in enumerate(cos[:8])])
-        s.add("cards", box, cols=cols, items=D.whole_lines(cards, box, cols), size=12, fill=many)
+        else:
+            cw_ = (CW - 0.4) / 2 if len(nets) >= 2 else CW
+            sp = parts[:PARTS_MAX]
+            s.add("hbars", (M, y, cw_, hb), title="Listed companies in each part", cats=[x["layer"] for x in sp],
+                  vals=[len(confirmed(x)) for x in sp], fmt="num", colors=[color_of[x["layer"]] for x in sp])
+            if len(nets) >= 2:
+                s.add("hbars", (M + cw_ + 0.4, y, cw_, hb), title="Median net margin of each part's companies, latest year", cats=[n_ for n_, _ in nets],
+                      vals=[m_ for _, m_ in nets], fmt="pct", colors=[color_of[n_] for n_, _ in nets])
+                used_terms.append("Margin")
         s.add("text", (M, BOT - anh, CW, anh), paras=[an], size=BODY_MIN, floor=BODY_MIN, color=MUTED)
         slides.append(s)
 
-    # 5. who the big players are
+        # 6. each part in brief: what it does, its revenue, its companies and its largest names, every part
+        cards, srcs = [], set()
+        for x in parts[:PARTS_MAX]:
+            cos = sorted(confirmed(x), key=lambda c: -(c.get("cap") or 0))
+            r_ = x.get("_rev")
+            desc, src = part_desc(x, primer, kind_by.get(x["layer"], main_kind))
+            srcs.add(src)
+            size_line = _n(len(cos), "company", "companies") + (f"; revenue {amt(r_)}, {_pc(r_ / tot * 100)} of the parts' total" if r_ and tot else "") + "."
+            names = [D.clean_name(c.get("name") or c.get("symbol") or "") for c in cos[:3]]
+            cards.append({"title": x["layer"], "lines": [desc, size_line], "_names": names})
+        an = ("What each part does: " + ("written by AI from general knowledge, with no figures" if srcs & {"primer", "map"} else "") +
+              ("; " if srcs & {"primer", "map"} and "kind" in srcs else "") + ("StratLab's general background of the kind of business" if "kind" in srcs else "") +
+              ". Revenue: each part's companies added together, latest year. Largest: by market value.")
+        anh = D.note_h(an)
+        box = (M, Y0, CW, BOT - Y0 - anh - 0.1)
+        cols = 1 if len(cards) == 1 else 2 if len(cards) in (2, 4) else 3 if len(cards) in (3, 5, 6) else 4
+        fitted = brief_cards(cards, box, cols)
+        s = Slide("Each part in brief", f"{_n(len(cards), 'part')}: what each does, its companies and its largest names" if len(cards) > 1
+                  else "One part: what it does, its companies and its largest names", eyebrow=eb("The industry"))
+        _shows(s, "each part's listed companies, its revenue, its largest companies and what it does.")
+        s.add("cards", box, cols=cols, items=fitted, size=14, fill=True)
+        s.add("text", (M, BOT - anh, CW, anh), paras=[an], size=BODY_MIN, floor=BODY_MIN, color=MUTED)
+        slides.append(s)
+
+    # 7. who the big players are
     big = [x for x in size.get("biggest") or [] if x.get("cap")]
     if big and size.get("total_cap"):
         totc = size["total_cap"]
@@ -642,7 +951,37 @@ def guide_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
         s.add("stats", (M, ty, CW, min(2.3, BOT - ty)), items=tiles, big=True)
         slides.append(s)
 
-    # 6. the numbers that matter here, and what they mean
+    # 8. the industry's own measures: what each means and how it is worked out, with StratLab's figure where it stores one
+    kp = primer.get("kpis") or []
+    from_primer = bool(kp)
+    kp = kp or stored_kpis(v)
+    if kp:
+        items = []
+        for i, k in enumerate(kp):
+            fig = kpi_figure(v, k.get("figure") or "", [x for x in parts if x["layer"] == k.get("part")] or parts)
+            sub = " ".join(t for t in (fig, f"Worked out as: {k['how'][:1].lower()}{k['how'][1:]}" if k.get("how") else "",
+                                       f"Applies to: {k['part']}." if k.get("part") else "") if t)
+            items.append({"badge": str(i + 1), "title": k["name"], "text": k["means"], "sub": sub})
+        knote = (("The measures: written by AI from general knowledge, with no figures. " if from_primer else
+                  "The measures: StratLab's definitions of the operating figures companies here state. ") +
+                 "A figure is StratLab's only where the companies' own documents or filings state it; a median needs at least 3 companies.")
+        knh = D.note_h(knote)
+        box = (M, Y0, CW, BOT - Y0 - knh - 0.1)
+        cols = 2 if len(items) > 3 else max(1, len(items))
+        items, ks = fit_icons(items, box, cols, keep_min=min(4, len(items)))
+        with_fig = sum(1 for it in items if str(it.get("sub") or "").startswith("StratLab:"))
+        s = Slide("The industry's own measures",
+                  f"The measures people use to read {sector}, in plain words" + (", with StratLab's figures where the companies state them" if with_fig else ""),
+                  eyebrow=eb("The numbers"))
+        _shows(s, "the measures specific to this industry: what each means, how it is worked out and which part it applies to.")
+        s.add("icons", box, items=items, cols=cols, size=ks)
+        _note(s, knote)
+        slides.append(s)
+        used_terms += [it["title"] for it in items]
+        if from_primer:
+            ai_bits.append("the measures")
+
+    # 9. the ratios that matter here, and what they mean
     from .intel.metric_registry import METRICS
     reg = {x.id: x for x in METRICS}
     k_parts = kinds[0][1] if kinds else parts
@@ -650,24 +989,24 @@ def guide_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
     tiles, shown_keys = [], []
     for key in KINDS[main_kind][3]:
         st = ratio_value(v, key, k_parts or parts, every)
-        label, plain, fmt = RATIOS[key]
+        label, plain_, fmt = RATIOS[key]
         f = {"pct": _pc, "chg": _chg, "x": _times}[fmt]
         how = reg[key].definition.split(";")[0] if key in reg else ""
         n_ = (st or {}).get("n") or 0
         if n_ >= D.MIN_BASE:
-            value, note = f(st["median"]), f"Median of {_n(n_, 'company', 'companies')}"
+            value, note_ = f(st["median"]), f"Median of {_n(n_, 'company', 'companies')}"
         elif n_:
-            value, note = "–", f"Only {n_} {'has' if n_ == 1 else 'have'} it"
+            value, note_ = "–", f"Only {n_} {'has' if n_ == 1 else 'have'} it"
         else:
             continue
         shown_keys.append(key)
-        tiles.append(((label, value, note), [plain, f"Worked out as: {how[:1].lower()}{how[1:]}." if how else ""]))
+        tiles.append(((label, value, note_), [plain_, f"Worked out as: {how[:1].lower()}{how[1:]}." if how else ""]))
     if tiles:
         tiles = tiles[:6]
         who = kind_name(main_kind, region).lower()
-        valued = any(t[0][1] != "–" for t in tiles)
+        valued_t = any(t[0][1] != "–" for t in tiles)
         s = Slide("The numbers that matter here", f"The ratios used to read {who}" + (", the main kind of business here," if not every else "") +
-                  (" with the middle value of each" if valued else "; fewer than three companies here have each, so no middle value is shown"),
+                  (" with the middle value of each" if valued_t else "; fewer than three companies here have each, so no middle value is shown"),
                   eyebrow=eb("The numbers"))
         _shows(s, "the ratios used to read this kind of business: what each means, how it is worked out, and the middle value here.")
         nh = D.note_h(D.FEW_NOTE)
@@ -686,7 +1025,7 @@ def guide_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
         slides.append(s)
         used_terms.append("Margin" if any(k_ in ("ebitda", "net") for k_ in shown_keys) else "Revenue")
 
-    # 7. how the industry has grown
+    # 10. how the industry has grown: every year StratLab stores, the margins, and each part's growth beside the others
     years, tot_rev, rev_n = revenue_years(v, parts)
     mg = sec.get("margins") or {}
     gm = sec.get("growth") or {}
@@ -700,6 +1039,7 @@ def guide_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
             tiles.append((f"{label}, together", _chg(a["value"]), f"{_n(a['n'], 'company', 'companies')} added together"))
     if len(tiles) < 4 and (gmed.get("revenue_1y") or {}).get("n", 0) >= D.MIN_BASE:
         tiles.append(("Median company's revenue growth, 1 year", _chg(gmed["revenue_1y"]["median"]), f"Of {_n(gmed['revenue_1y']['n'], 'company', 'companies')}"))
+    pg_ = part_growth(v, parts[:PARTS_MAX], years) if years else []
     if years or mg_ok or tiles:
         a1 = agg.get("revenue_1y") or {}
         head = (f"Revenue together grew {_chg(a1['value'])} in the latest year ({_n(a1['n'], 'company', 'companies')})"
@@ -707,14 +1047,15 @@ def guide_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
                 f"Revenue together changed by {_chg(a1['value'])} in the latest year ({_n(a1['n'], 'company', 'companies')})"
                 if a1.get("value") is not None and (a1.get("n") or 0) >= D.MIN_BASE else "Revenue and margins over the years, from the reported figures")
         s = Slide("How the industry has grown", head, eyebrow=eb("The numbers"))
-        _shows(s, "the industry's revenue and margins over the years, from the companies' reported figures.")
-        th = 1.4 if tiles else 0
-        ch_h = BOT - Y0 - th - (0.25 if tiles else 0)
+        _shows(s, "the industry's revenue and margins over every year StratLab stores, and how fast each part's revenue grew.")
+        lower = len(pg_) >= 2 or bool(tiles)
+        lh_ = 1.75 if lower else 0
+        ch_h = BOT - Y0 - lh_ - (0.3 if lower else 0)
         charts = [c for c in (bool(years), bool(mg_ok)) if c]
         cw_ = (CW - 0.4 * (len(charts) - 1)) / max(1, len(charts))
         xx = M
         if years:
-            s.add("columns", (xx, Y0, cw_, ch_h), title=f"Revenue of the {rev_n} companies with every year, added together", cats=years,
+            s.add("columns", (xx, Y0, cw_, ch_h), title=f"Revenue of the {rev_n} companies with every year shown, added together", cats=years,
                   series=[("Revenue", tot_rev, BLUE)], fmt=D.money_fmt(us), inr=not us)
             xx += cw_ + 0.4
         if mg_ok:
@@ -723,12 +1064,22 @@ def guide_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
             s.add("lines", (xx, Y0, cw_, ch_h), title=f"Margins of the {mg.get('n') or 0} companies together, by year", cats=list(mg["years"]),
                   series=series, fmt="pct", labels=True)
             used_terms.append("Margin")
-        if tiles:
-            s.add("stats", (M, BOT - th, CW, th) if charts else (M, Y0, CW, min(2.2, BOT - Y0)), items=tiles[:4])
+        if not charts:
+            ch_h, lower = 0, True
+            lh_ = min(2.4, BOT - Y0)
+        ly = BOT - lh_
+        if len(pg_) >= 2:
+            gw = CW - 4.6 if tiles else CW
+            s.add("hbars", (M, ly, gw, lh_), title=f"Revenue growth a year, {years[0]} to {years[-1]}, each part's companies added together",
+                  cats=[n_ for n_, _, _ in pg_], vals=[g_ for _, g_, _ in pg_], fmt="chg", colors=[color_of[n_] for n_, _, _ in pg_])
+            if tiles:
+                s.add("stats", (M + CW - 4.3, ly, 4.3, lh_), items=tiles[:2])
+        elif tiles:
+            s.add("stats", (M, ly, CW, lh_), items=tiles[:4])
         used_terms.append("Revenue")
         slides.append(s)
 
-    # 8. what moves this industry: tailwinds and risks, each marked by its source as the analysis deck marks it
+    # 11. what moves this industry: the primer's drivers, and the tailwinds and risks the map names, each marked by its source
     tw_, rk_ = [c for c in v.get("tailwinds") or [] if isinstance(c, dict)], [c for c in v.get("risks") or [] if isinstance(c, dict)]
     dated = lambda c: c.get("status") == "current" and bool(c.get("source"))      # noqa: E731
 
@@ -743,29 +1094,75 @@ def guide_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
         return {"tags": tags, "text": text, "url": (src or {}).get("url") or None, "sub": sub or None}
     tws = [x for x in (claim_item("Tailwind", c) for c in sorted(tw_, key=lambda c: not dated(c))) if x][:CLAIMS_EACH]
     rks = [x for x in (claim_item("Risk", c) for c in sorted(rk_, key=lambda c: not dated(c))) if x][:CLAIMS_EACH]
-    if tws or rks:
-        order = [x for pair in zip(tws + [None] * len(rks), rks + [None] * len(tws)) for x in pair if x]
-        moves_head = "{} and {} the AI's map names, each marked by whether a dated source mentions it"
-        s = Slide("What moves this industry", moves_head.format(_n(len(tws), 'tailwind'), _n(len(rks), 'risk')), eyebrow=eb("What moves it"))
-        _shows(s, "what can help or hurt this industry, each marked by whether a dated source mentions it.")
-        cnote = ("Dated source: a dated headline or filing mentions it; it is not a check of the claim. General background: written by AI from general "
-                 "knowledge, with no dated source.")
-        cnh = D.note_h(cnote)
-        box = (M, Y0, CW, BOT - Y0 - cnh - 0.1)
-        cols, items = 2, order
-        fsize = next((z for z in (16, 15, 14, 13, 12) if len(D.flow_layout({"box": box, "cols": cols, "items": items, "size": z, "spread": True})) == len(items)), 12)
-        placed = len(D.flow_layout({"box": box, "cols": cols, "items": items, "size": fsize, "spread": True}))
-        items = items[:placed]
-        s.add("flow", box, cols=cols, items=items, size=fsize, fill=True, spread=True)
-        s.add("text", (M, BOT - cnh, CW, cnh), paras=[cnote], size=BODY_MIN, floor=BODY_MIN, color=MUTED)
+    drivers = primer.get("drivers") or []
+    order = [x for pair in zip(tws + [None] * len(rks), rks + [None] * len(tws)) for x in pair if x]
+    moves_head = "{} and {} the AI's map names, each marked by whether a dated source mentions it"
+    dnote = "What moves it: written by AI from general knowledge, with no figures."
+    cnote_ = ("Dated source: a dated headline or filing mentions it; it is not a check of the claim. General background: written by AI from general "
+              "knowledge, with no dated source.")
+
+    def add_drivers(s, y, room, compact):
+        """The primer's drivers as an icon grid from `y`: four across and only as tall as they need (`compact`, claims below), else two
+        across over the whole room. The height used."""
+        dcols = 4 if compact and len(drivers) >= 4 else 2
+        ditems = [{"badge": (d.get("kind") or "·")[:1].upper(), "title": d["title"], "text": d["text"], "sub": d.get("kind", "").capitalize() or None}
+                  for d in drivers]
+        title = "What moves the industry, in general"
+        dh = room * (0.42 if compact else 1.0)
+        ditems, dsz = fit_icons(ditems, (M, y, CW, dh), dcols, title, sizes=(13, 12, BODY_MIN) if not compact else (12, BODY_MIN),
+                                keep_min=min(4, len(ditems)))
+        cells, _ok = D.icons_layout({"box": (M, y, CW, dh), "cols": dcols, "items": ditems, "title": title}, dsz)
+        used_h = (max(cy + ch for cx, cy, cw, ch in cells) - y) if cells and compact else dh
+        s.add("icons", (M, y, CW, used_h + (0.02 if compact else 0)), title=title, items=ditems, cols=dcols, size=dsz)
+        return used_h
+
+    def claims_fit(box):
+        fsize = next((z for z in (16, 15, 14, 13, 12) if len(D.flow_layout({"box": box, "cols": 2, "items": order, "size": z, "spread": True})) == len(order)), 12)
+        return fsize, len(D.flow_layout({"box": box, "cols": 2, "items": order, "size": fsize, "spread": True}))
+
+    def add_claims(s, box):
+        fsize, placed = claims_fit(box)
+        items = order[:placed]
+        if items:
+            s.add("flow", box, cols=2, items=items, size=fsize, fill=True, spread=True)
         if len(items) < len(order):
             tn, rn = sum(1 for x in items if x["tags"][0][0] == "Tailwind"), sum(1 for x in items if x["tags"][0][0] == "Risk")
-            s.subtitle = moves_head.format(_n(tn, 'tailwind'), _n(rn, 'risk'))
+            s.subtitle = moves_head.format(_n(tn, 'tailwind'), _n(rn, 'risk')) if items else "What moves the industry, in plain words"
+    both = bool(drivers and order)
+    if both:              # the drivers and the claims on one page when every claim still shows under the drivers, else a page each
+        cnote = f"{dnote} {cnote_}"
+        cnh = D.note_h(cnote)
+        probe_s = Slide("x")
+        dh = add_drivers(probe_s, Y0, BOT - Y0 - cnh - 0.1, True)
+        both = claims_fit((M, Y0 + dh + 0.3, CW, BOT - Y0 - dh - 0.3 - cnh - 0.1))[1] == len(order)
+    if drivers:
+        cnote = f"{dnote} {cnote_}" if both else dnote
+        cnh = D.note_h(cnote)
+        s = Slide("What moves this industry", moves_head.format(_n(len(tws), 'tailwind'), _n(len(rks), 'risk')) if both
+                  else "What moves the industry: demand, prices, costs, rules and the cycle, in plain words", eyebrow=eb("What moves it"))
+        _shows(s, "what moves the industry in general" + (", and what can help or hurt it now, each marked by whether a dated source mentions it." if both else "."))
+        dh = add_drivers(s, Y0, BOT - Y0 - cnh - 0.1, both)
+        if both:
+            add_claims(s, (M, Y0 + dh + 0.3, CW, BOT - Y0 - dh - 0.3 - cnh - 0.1))
+            used_terms += ["Tailwind", "Risk", "Dated source", "General background"]
+        s.add("text", (M, BOT - cnh, CW, cnh), paras=[cnote], size=BODY_MIN, floor=BODY_MIN, color=MUTED)
+        slides.append(s)
+        ai_bits.append("what moves it")
+    if order and not both:
+        cnh = D.note_h(cnote_)
+        s = Slide("Tailwinds and risks now" if drivers else "What moves this industry", moves_head.format(_n(len(tws), 'tailwind'), _n(len(rks), 'risk')),
+                  eyebrow=eb("What moves it"))
+        _shows(s, "what can help or hurt this industry, each marked by whether a dated source mentions it.")
+        add_claims(s, (M, Y0, CW, BOT - Y0 - cnh - 0.1))
+        s.add("text", (M, BOT - cnh, CW, cnh), paras=[cnote_], size=BODY_MIN, floor=BODY_MIN, color=MUTED)
         slides.append(s)
         used_terms += ["Tailwind", "Risk", "Dated source", "General background"]
 
-    # 9. rules and regulators: only those the map names (a tailwind's or risk's programme or rule, a part's policy), never added here
+    # 12. rules and regulators: the primer's (general background) and those the map names with the claim they rest on
     rules = []
+    for r_ in primer.get("rules") or []:
+        rules.append({"tags": [("Regulator or rule", BLUE, BLUE_SOFT), ("General background (AI)", MUTED, CHIP)], "text": f"{r_['title']}: {r_['text']}",
+                      "sub": None, "url": None})
     for kind, cs in (("Tailwind", tw_), ("Risk", rk_)):
         for c in cs:
             pol = clean(c.get("policy") or "", 90)
@@ -781,31 +1178,58 @@ def guide_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
         if pol:
             rules.append({"tags": [("Rule or programme", BLUE, BLUE_SOFT), ("General background (AI)", MUTED, CHIP)], "text": f"{x['layer']}: {pol}", "sub": None, "url": None})
     if rules:
-        s = Slide("Rules and regulators", f"{_n(len(rules), 'rule or programme', 'rules and programmes')} the AI's map names for this industry", eyebrow=eb("What moves it"))
-        _shows(s, "the rules and programmes the AI's map names, each with the claim it rests on.")
-        rnote = ("Named by the AI's map with the tailwind or risk it rests on; nothing here is added by StratLab. A dated source is a headline that "
-                 "mentions it, not a check of the rule; read the rule itself before relying on it.")
+        n_pr = len(primer.get("rules") or [])
+        s = Slide("Rules and regulators", (f"The regulators and rules that matter for this industry in {'the US' if us else 'India'}" if n_pr else
+                                           f"{_n(len(rules), 'rule or programme', 'rules and programmes')} the AI's map names for this industry"), eyebrow=eb("What moves it"))
+        _shows(s, "the regulators and rules that apply to this industry, and the rules and programmes the AI's map names with the claim each rests on.")
+        rnote = (("Regulators and rules: written by AI from general knowledge, with no figures. " if n_pr else "") +
+                 "A rule or programme the AI's map names comes with the tailwind or risk it rests on; nothing here is added by StratLab. A dated source "
+                 "is a headline that mentions it, not a check of the rule; read the rule itself before relying on it.")
         rnh = D.note_h(rnote)
         box = (M, Y0, CW, BOT - Y0 - rnh - 0.1)
         rsize = next((z for z in (16, 15, 14, 13, 12) if len(D.flow_layout({"box": box, "cols": 2, "items": rules, "size": z, "spread": True})) == len(rules)), 12)
         placed = len(D.flow_layout({"box": box, "cols": 2, "items": rules, "size": rsize, "spread": True}))
         s.add("flow", box, cols=2, items=rules[:placed], size=rsize, fill=True, spread=True)
-        if placed < len(rules):
+        if placed < len(rules) and not n_pr:
             s.subtitle = f"{_n(placed, 'rule or programme', 'rules and programmes')} the AI's map names for this industry"
         s.add("text", (M, BOT - rnh, CW, rnh), paras=[rnote], size=BODY_MIN, floor=BODY_MIN, color=MUTED)
         slides.append(s)
+        if n_pr:
+            ai_bits.append("the regulators")
 
-    # 10. the glossary: the words this guide's pages use
+    # 13. questions to ask when reading a company here
+    qs = primer.get("questions") or []
+    q_ai = bool(qs)
+    qs = qs or QUESTIONS
+    qnote = ("The questions: written by AI from general knowledge. " if q_ai else "The questions: StratLab's general ones, the same for every industry. ") + \
+        "They help explain a company; none of them says whether its shares are worth owning."
+    qnh = D.note_h(qnote)
+    box = (M, Y0, CW, BOT - Y0 - qnh - 0.1)
+    qitems, qs_ = fit_icons([{"badge": str(i + 1), "title": "", "text": q} for i, q in enumerate(qs)], box, 2, sizes=(16, 15, 14, 13, 12), keep_min=4)
+    s = Slide("Questions to ask when reading a company here", f"{_n(len(qitems), 'question')} that help explain how a company of {sector} earns and what it depends on",
+              eyebrow=eb("Reading a company"))
+    _shows(s, "questions a reader can ask of a company of this industry, to understand it.")
+    s.add("icons", box, items=qitems, cols=2, size=qs_)
+    _note(s, qnote)
+    slides.append(s)
+
+    # 14. the glossary: the industry's own words first, then the words this guide's pages use
     ratio_terms = [RATIOS[k_][0] for k_ in shown_keys]
     later = ("Listed company", "Tailwind", "Risk", "Dated source", "General background")
-    # the industry's own words first (its kind's terms and ratios), then the general ones, the source labels last
+    own_words = [(g["term"], g["means"]) for g in primer.get("glossary") or []]
+    kpi_words = [(k["name"], k["means"]) for k in (primer.get("kpis") or [])]
     used_terms = [t for t in used_terms if t not in later and t not in KIND_TERMS.get(main_kind, ())][:4] + list(KIND_TERMS.get(main_kind, ())) + ratio_terms + \
         [t for t in used_terms if t not in later][4:] + [t for t in later if t in used_terms]
     seen, gloss = set(), []
+    for t, means in own_words + kpi_words:
+        if t.lower() not in seen:
+            seen.add(t.lower())
+            gloss.append({"title": t, "lines": [means]})
+    gloss = gloss[:8]
     for t in used_terms:
-        if t in seen:
+        if t.lower() in seen:
             continue
-        seen.add(t)
+        seen.add(t.lower())
         if t in TERMS:
             gloss.append({"title": t, "lines": [TERMS[t]]})
         else:
@@ -813,32 +1237,39 @@ def guide_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
             if key:
                 gloss.append({"title": t, "lines": [RATIOS[key][1]]})
     gw = (CW - 0.4) / 2
-    gloss = gloss[:18]
+    gloss = gloss[:20]
+    gnote = "The industry's own words: written by AI from general knowledge. The other words: StratLab's plain meanings." if own_words or kpi_words else ""
+    gnh = D.note_h(gnote) if gnote else 0
+    groom = BOT - Y0 - (gnh + 0.1 if gnote else 0)
     rows_of = lambda xs: [[g["title"], g["lines"][0]] for g in xs]      # noqa: E731
     while len(gloss) > 2 and max(D.table_height(["Word", "In plain words"], rows_of(c_), [1.6, gw - 1.6], gw)
-                                 for c_ in (gloss[:-(-len(gloss) // 2)], gloss[-(-len(gloss) // 2):])) > BOT - Y0:
-        gloss = gloss[:-1]           # the list two columns hold whole on the page; the general words come first
+                                 for c_ in (gloss[:-(-len(gloss) // 2)], gloss[-(-len(gloss) // 2):])) > groom:
+        gloss = gloss[:-1]           # the list two columns hold whole on the page; the industry's own words come first
     s = Slide("Glossary", f"{_n(len(gloss), 'word')} this guide uses, in plain words", eyebrow=eb("Reference"))
-    _shows(s, "the words this guide uses, in plain words.")
+    _shows(s, "the industry's own words and the words this guide uses, in plain words.")
     half = -(-len(gloss) // 2)
     for i, chunk in enumerate((gloss[:half], gloss[half:])):          # two lists side by side: the word, then what it means
         if chunk:
             rows_ = [[g["title"], g["lines"][0]] for g in chunk]
-            s.add("table", (M + i * (gw + 0.4), Y0, gw, min(BOT - Y0, D.table_height(["Word", "In plain words"], rows_, [1.6, gw - 1.6], gw))),
+            s.add("table", (M + i * (gw + 0.4), Y0, gw, min(groom, D.table_height(["Word", "In plain words"], rows_, [1.6, gw - 1.6], gw))),
                   head=["Word", "In plain words"], rows=rows_, widths=[1.6, gw - 1.6], strong=[])
+    if gnote:
+        _note(s, gnote)
     slides.append(s)
 
-    # 11. read next
+    # 15. read next
     s = Slide("Read next", "StratLab's analysis deck for this theme has every company's figures", eyebrow=eb("Reference"))
     _shows(s, "where to go from here.")
     s.add("steps", (M, Y0, CW, 1.75), title="From this guide to the figures", items=[
         {"title": "This guide", "text": "What the industry is and how its companies earn."},
         {"title": "The analysis deck", "text": "Every company's figures, part by part, with how each figure is built."},
         {"title": "The theme's page", "text": "Live figures, news and each company in its own words, in StratLab."}])
+    wrote = ("The overview, each part's description, the tailwinds and risks" + (", and the industry primer: " + ", ".join(dict.fromkeys(ai_bits)) if ai_bits else "")
+             + ", from general knowledge with no figures.")
     s.add("cards", (M, Y0 + 2.0, CW, BOT - Y0 - 2.0), cols=3, fill=True, size=13, items=[
         {"title": "Where the figures come from", "lines": ["Every figure is from the companies' own reported numbers, as StratLab stores them, latest year.",
                                                            "Medians need at least 3 companies."]},
-        {"title": "What the AI wrote", "lines": ["The overview, each part's description and the tailwinds and risks, from general knowledge with no figures."]},
+        {"title": "What the AI wrote", "lines": [wrote]},
         {"title": "What this guide is not", "lines": ["Not investment advice: it explains how the industry works, never whether any company or share is worth owning."]}])
     slides.append(s)
     for x in slides:
@@ -846,6 +1277,31 @@ def guide_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
     gate = guide_gate(slides)
     slides[0].gate = gate
     return slides, footer
+
+
+def brief_cards(cards: list, box: tuple, cols: int) -> list:
+    """guide168 (the live guide's "Each part in brief": no description shown, "Largest:" on some cards only): every card keeps what its part
+    does, its size and its largest names, tried in turn until the card shows whole at 11 pt: three names and the whole description, two
+    names, then the description a whole part shorter at a time, then one name."""
+    x, y, w, h = box
+    n = max(1, len(cards))
+    cols = max(1, min(cols, n))
+    rows = -(-n // cols)
+    cw, room = (w - 0.25 * (cols - 1)) / cols, (h - 0.25 * (rows - 1)) / rows
+    out = []
+    for c in cards:
+        desc, size_line, names = c["lines"][0], c["lines"][1], [x_ for x_ in c["_names"] if x_]
+        descs, d = [desc], desc
+        while (d := D._shorter(d)):
+            descs.append(d)
+        tries = [(3, descs[0]), (2, descs[0])] + [(2, d) for d in descs[1:]] + [(1, d) for d in descs]
+        it = None
+        for k, d in tries:
+            it = {"title": c["title"], "lines": [d, size_line] + ([f"Largest: {', '.join(names[:k])}."] if names else [])}
+            if D.card_height(it, cw, False, BODY_MIN) <= room:
+                break
+        out.append(it)
+    return out
 
 
 # ---------- the gates: the analysis deck's own rules, on the guide's pages ----------
@@ -885,9 +1341,14 @@ def texts_of(s) -> list[tuple[str, str]]:
             if isinstance(it, (tuple, list)):
                 out += [("label", str(x)) for x in it if isinstance(x, str)]
             elif isinstance(it, dict):
-                kind = {"cards": "card", "steps": "step", "flow": "flow", "nodes": "node"}.get(b["kind"], "label")
+                kind = {"cards": "card", "steps": "step", "flow": "flow", "nodes": "node", "icons": "card", "lanes": "step",
+                        "moneymap": "step"}.get(b["kind"], "label")
                 out += [(kind, str(it[k_])) for k_ in ("title", "value", "note", "text", "sub") if it.get(k_)]
                 out += [(kind, str(x)) for x in it.get("lines") or [] if x]
+                out += [(kind, str(st[k_])) for st in it.get("steps") or [] for k_ in ("title", "text") if st.get(k_)]
+        out += [("step", str(f.get("text"))) for f in b.get("flows") or [] if f.get("text")]
+        if isinstance(b.get("how"), str):
+            out.append(("label", b["how"]))
     return [(w, t) for w, t in out if t]
 
 
