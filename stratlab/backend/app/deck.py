@@ -810,6 +810,10 @@ def label_forms(text: str, deep: bool = True) -> list[str]:
         add(_KIND_TAIL.sub("", out[-1]))
     if deep:
         add(_PAREN.sub("", out[-1]))
+        # deck177: a name's part before a spaced dash ("Property Share Investment Trust - PropShare Platina"), its whole first part
+        head_ = re.split(r"\s[-–—]\s", out[-1])[0]
+        if len(head_.split()) >= 3:
+            add(head_)
         add(re.sub(r"^The\s+", "", out[-1]))
         t = _CORP_TAIL.sub("", out[-1])
         if len(t.split()) > 1 and t == _no_joiner(t):          # "Northfield Motherson International": the name without the last general word
@@ -868,6 +872,43 @@ def short_label(text: str, size: float, width: float, lines: int = 1, bold: bool
         while len(kept) > 1 and _width(kept + "…", size, bold) > width:
             kept = kept[:-1]
     return kept + "…"
+
+
+def whole_headline(text) -> str:
+    """deck177 (the live Alcoholic beverages deck: "... higher duties and licence fees planned from April... · 08 Dec 2026"): a source's
+    headline that its outlet cut with an ellipsis, printed without it (and without a joining word left at its end): no ellipsis on any page."""
+    t = re.sub(r"\s*(?:\.{3,}|…)+\s*$", "", str(text or "")).strip()
+    t = re.sub(r"\s*(?:\.{3,}|…)\s*", " ", t)
+    return _no_joiner(t) or t
+
+
+def tile_note(note: str, size: float, width: float, room: float) -> str:
+    """deck177: a tile's note in `room` inches of lines `width` wide, whole: as given where it fits, else a count's noun left off ("44
+    companies with figures" -> "44 with figures"), else its last clauses left off (_shorter), else its shortest form, which its tile prints
+    whole on the lines it takes."""
+    def holds(t):
+        return len(wrap(t, size, width)) * _lh(size) <= room + 1e-6
+    forms = [str(note)]
+    plain = re.sub(r"(?<![\w,])(\d[\d,]*) (?:compan(?:y|ies)|banks?|insurers?|lenders?) ", r"\1 ", forms[0])
+    if plain != forms[0]:
+        forms.append(plain)
+    t = forms[-1]
+    while True:
+        t = _shorter(t)
+        if not t:
+            break
+        forms.append(t)
+    return next((f for f in forms if holds(f)), forms[-1])
+
+
+def whole_label(text: str, size: float, width: float, lines: int = 1, bold: bool = False) -> str:
+    """deck177 (the live Defence guide's "Precision aerospace components…", the Real estate deck's "Property Share Investment Trust…"): a
+    label never cut: short_label's form where one fits its lines, else its shortest whole form (label_forms), on as many lines as it takes.
+    Whoever draws it gives it the lines it wraps to."""
+    got = short_label(text, size, width, lines, bold)
+    if not got.endswith("…") or str(text).endswith("…"):
+        return got
+    return label_forms(str(text))[-1]
 
 
 def _fit_columns(b: dict, widths: list[float], size: float = BODY_MIN) -> list[float]:
@@ -1460,7 +1501,9 @@ def hbar_labels(cats: list, w: float, h: float) -> tuple[float, list[list[str]],
     and set at 10 pt when that is what shows it whole (R35: "Life Insurance Corporation Of…")."""
     slot = max(h - 0.1, 0.2) / max(1, len(cats))
     size = BODY_MIN                 # deck89 (owner: text never under 11 pt): a name said shorter, on one more line or in a wider column, never smaller
-    for extra, share in ((0, 0.45), (1, 0.45), (0, 0.55), (1, 0.55)):
+    # deck177 (the live Real estate deck's "Property Share Investment Trust…" beside 14 bars): a wider column (65% of the chart) before any
+    # name is cut, and none ever is: a name no form of which fits its bar's lines prints its shortest whole form (whole_label) on a second line
+    for extra, share in ((0, 0.45), (1, 0.45), (0, 0.55), (1, 0.55), (0, 0.65), (1, 0.65)):
         lines = (3 if slot >= 3 * _lh(size) else 2 if slot >= 0.3 else 1) + extra
         if extra and lines * _lh(size) > slot + 0.02:          # one more line only where the bar's share of the height holds it
             continue
@@ -1468,8 +1511,10 @@ def hbar_labels(cats: list, w: float, h: float) -> tuple[float, list[list[str]],
         short = _distinct([str(c) for c in cats], [short_label(str(c), size, lw - 0.12, lines) for c in cats])
         got = [wrap(t, size, lw - 0.12) for t in short]
         if not any(ls[-1].endswith("…") and not str(c).endswith("…") for ls, c in zip(got, cats)):
-            break
-    return lw, got, size
+            return lw, got, size
+    lines = max(2, lines)
+    short = _distinct([str(c) for c in cats], [whole_label(str(c), size, lw - 0.12, lines) for c in cats])
+    return lw, [wrap(t, size, lw - 0.12) for t in short], size
 
 
 def drawn_lines(b: dict) -> dict:
@@ -1634,6 +1679,15 @@ def column_plot(b: dict, w: float, h: float) -> dict:
 COL_PLOT_MIN = 1.0               # deck171: inches of plot a column chart keeps (its names or their key, its legend and axis apart)
 
 
+SIDE_PLOT_MIN = 1.5              # deck177: inches of plot the layers' medians chart keeps under a "Layers side by side" table
+
+
+def plot_height(b: dict) -> float:
+    """deck177: the plot a column chart block keeps in its own box, under its title, explanation, legend and names (column_plot)."""
+    x, y, w, h = Probe()._title_box(b)
+    return column_plot(b, w, h)["plot"][3]
+
+
 def chart_readable(b: dict, box: tuple) -> bool:
     """deck171: whether a chart block moved into this box keeps a readable plot: a column chart COL_PLOT_MIN of plot under its title, legend
     and names (or their key), or at least the plot it has in its own box when that is less; any other chart, as before."""
@@ -1656,13 +1710,17 @@ class Canvas:
 
     # primitives: rect(x, y, w, h, fill, line=None, radius=0.08), text(...), line(x1, y1, x2, y2, color, width), poly(points, fill)
 
+    def _saw(self, *texts):
+        """deck177: every text a file prints, kept as it prints (`drawn`), for the gate's last look for an ellipsis (printed_ellipsis)."""
+        self.__dict__.setdefault("drawn", []).extend(str(t) for t in texts if t)
+
     def clip(self, text, size, width, lines, bold=False, head=False):
         """Text cut to its lines (the module's clip); a method so the layout check hears of every cut (Probe)."""
         return clip(text, size, width, lines, bold, head)
 
     def label(self, text, size, width, lines=1, bold=False):
-        """A label in its lines: said shorter before any of it is cut (short_label)."""
-        return short_label(text, size, width, lines, bold)
+        """A label in its lines: said shorter where that fits (short_label), else whole on more lines (deck177: whole_label, never cut)."""
+        return whole_label(text, size, width, lines, bold)
 
     def _title_box(self, b):
         """A chart's title above it, and the box left for the chart. R35: a title too long for one line is set smaller, then on two
@@ -1804,10 +1862,13 @@ class Canvas:
             lh = len(wrap(lab, BODY_MIN, iw)) * _lh(BODY_MIN)
             self.text(cx + 0.18, y + 0.13, iw, lh, [lab], BODY_MIN, color=DARK_MUTED if dark else MUTED)
             ns = 13 if b.get("big") else BODY_MIN            # deck89: a big number's one plain sentence, readable
-            nh = min(0.6 if not b.get("big") else 0.95, len(wrap(note, ns, iw)) * _lh(ns)) if note else 0
             vy = y + 0.13 + lh + 0.06
             # R35 (every live cover: "Their market value" with its note and no figure): the figure always has its line; a long note gives way
-            nh = min(nh, max(0.0, y + h - vy - 0.14 - _lh(15)))
+            # deck177 (the live Defence cover: "44 companies with figures and a market value; 2 more have…"): a note gives way by a shorter
+            # whole form (tile_note), never cut
+            if note:
+                note = tile_note(note, ns, iw, min(0.6 if not b.get("big") else 0.95, max(0.0, y + h - vy - 0.14 - _lh(15))))
+            nh = len(wrap(note, ns, iw)) * _lh(ns) if note else 0
             vh = y + h - vy - nh - (0.14 if note else 0.08)
             top = 34 if b.get("big") else 26            # deck89: the findings' big numbers
             vs = fit([value], iw, min(vh, top * 1.3 / 72), top, 15, head=True)       # one line where a size from 26 down to 15 allows
@@ -1823,7 +1884,8 @@ class Canvas:
         for i, (label, value) in enumerate(b["items"]):
             yy = y + i * step
             self.line(x, yy, x + w, yy, LINE2, 0.75)
-            self.text(x, yy + 0.1, w, 0.3, [self.label(label, 12, w, 1)], 12, color=MUTED)
+            lab = self.label(label, 12, w, 1)
+            self.text(x, yy + 0.1, w, max(0.3, len(wrap(lab, 12, w)) * _lh(12)), [lab], 12, color=MUTED)
             self.text(x, yy + 0.42, w, 0.6, [value], 28, color=DOWN if value[:1] in "-−" else INK, head=True)
 
     def b_cards(self, b):
@@ -1832,7 +1894,7 @@ class Canvas:
             iw, yy = cw - 0.5, cy + 0.22
             tw = iw - (1.3 if it.get("pill") else 0)
             title = self.label(it["title"], 13, tw, 2, bold=True)
-            self.text(cx + 0.25, yy, tw, 0.6, [title], 13, color=INK, bold=True)
+            self.text(cx + 0.25, yy, tw, max(0.6, len(wrap(title, 13, tw, True)) * _lh(13)), [title], 13, color=INK, bold=True)
             if it.get("pill"):
                 label, color = it["pill"]
                 self.rect(cx + cw - 1.45, yy - 0.02, 1.2, 0.3, color, radius=0.15)
@@ -1918,7 +1980,8 @@ class Canvas:
             self.rect(lx, yy + 0.05, 0.16, 0.16, CAT[i % len(CAT)] if i < len(CAT) else LINE2, radius=0.03)
             right = f"{a + ' · ' if a and amounts else ''}{v / tot * 100:.1f}%"
             rw = _width(right, 11) + 0.1
-            self.text(lx + 0.24, yy, colw - 0.3 - rw, 0.26, [self.label(label, BODY_MIN, colw - 0.34 - rw, 1)], BODY_MIN, color=INK2)
+            lab = self.label(label, BODY_MIN, colw - 0.34 - rw, 1)
+            self.text(lx + 0.24, yy, colw - 0.3 - rw, max(0.26, len(wrap(lab, BODY_MIN, colw - 0.34 - rw)) * _lh(BODY_MIN)), [lab], BODY_MIN, color=INK2)
             self.text(lx + colw - 0.12 - rw, yy, rw, 0.26, [right], 11, color=MUTED, align="right")
 
     def b_waffle(self, b):
@@ -1965,7 +2028,9 @@ class Canvas:
             if i:
                 pts.append((sx + tip, y + ah / 2))
             self.poly(pts, col)
-            self.text(sx + (tip if i else 0.12), y + ah / 2 - 0.13, sw - tip - 0.2, 0.28, [self.label(it["title"], 12, sw - tip - 0.24, 1, bold=True)], 12,
+            lab = self.label(it["title"], 12, sw - tip - 0.24, 1, bold=True)
+            n_ = len(wrap(lab, 12, sw - tip - 0.24, True))
+            self.text(sx + (tip if i else 0.12), y + ah / 2 - 0.13 * n_, sw - tip - 0.2, max(0.28, n_ * _lh(12)), [lab], 12,
                       color=WHITE, bold=True)
             if it.get("text"):
                 ts = fit([it["text"]], sw - 0.1, h - ah - 0.15, 12, BODY_MIN)
@@ -2406,6 +2471,7 @@ class PptxRenderer(Canvas):
             p.space_after = Pt(size * gap)
             r = p.add_run()
             r.text = str(para)
+            self._saw(para)
             f = r.font
             f.size, f.bold = Pt(size), bold
             f.name = "Georgia" if head else "Calibri"
@@ -2545,6 +2611,7 @@ class PptxRenderer(Canvas):
             h -= cp["key_h"]
         cd = CategoryChartData()
         cd.categories = [" ".join(ls) for ls in cp["labels"]]
+        self._saw(*cd.categories, *(name for name, _, _ in b["series"]))
         for name, vals, _ in b["series"]:
             cd.add_series(name, vals)
         ch = self.s.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, Inches(x), Inches(y), Inches(w), Inches(h), cd).chart
@@ -2586,6 +2653,7 @@ class PptxRenderer(Canvas):
         cd = CategoryChartData()
         _, labels, fs = hbar_labels(b["cats"], w, h)
         cd.categories = [" ".join(ls) for ls in labels]
+        self._saw(*cd.categories)
         cd.add_series(b.get("title") or "", b["vals"])
         ch = self.s.shapes.add_chart(XL_CHART_TYPE.BAR_CLUSTERED, Inches(x), Inches(y), Inches(w), Inches(h), cd).chart
         self._chart_base(ch, False)
@@ -2623,6 +2691,7 @@ class PptxRenderer(Canvas):
         cd = CategoryChartData()
         short = axis_labels(b["cats"], w - 0.9, 11)              # y57: the slide's chart says the same labels as the PDF's, never run together
         cd.categories = [c or " " * (i + 1) for i, c in enumerate(short)]
+        self._saw(*short, *(x[0] for x in b["series"]))
         for name, vals, *_ in b["series"]:
             cd.add_series(name, vals)
         ch = self.s.shapes.add_chart(XL_CHART_TYPE.LINE_MARKERS if b.get("labels") else XL_CHART_TYPE.LINE, Inches(x), Inches(y), Inches(w), Inches(h), cd).chart
@@ -2716,6 +2785,7 @@ class PdfRenderer(Canvas):
                 face = _face(ln, bold, head)
                 lw = _width(ln, size, bold) if not head else self.c.stringWidth(ln, face, size) / 72
                 self.c.setFont(face, size)
+                self._saw(ln)
                 tx = x * 72 if align == "left" else (x + w - lw) * 72 if align == "right" else (x + (w - lw) / 2) * 72
                 self.c.drawString(tx, self._y(yy - size * 0.28 / 72), ln)
                 if url:
@@ -2737,6 +2807,7 @@ class PdfRenderer(Canvas):
         from reportlab.graphics.shapes import Rect, String
         tx = x
         for name, _, color, *_ in series:
+            self._saw(name)
             d.add(Rect(tx, top - 9, 10, 10, fillColor=self.col(color), strokeColor=None))
             d.add(String(tx + 15, top - 8, name, fontName=_face(name), fontSize=size, fillColor=self.col(INK2)))
             tx += 15 + _width(name, size) * 72 + 22
@@ -2758,6 +2829,7 @@ class PdfRenderer(Canvas):
         deep = max(len(ls) for ls in labels) - 1                # a name on two lines: the plot gives up a line's height to it
         ch.y, ch.height = ch.y + deep * fs * 1.2, ch.height - deep * fs * 1.2
         self._axes(ch, ["\n".join(ls) for ls in labels], fs)
+        self._saw(*(ln for ls in labels for ln in ls))
         ch.categoryAxis.labels.textAnchor = "middle"
         f = column_fmt(b)
         ch.valueAxis.labelTextFormat = f
@@ -2786,6 +2858,7 @@ class PdfRenderer(Canvas):
         ch = HorizontalBarChart()
         lw, labels, fs = hbar_labels(b["cats"], w, h)
         cats = ["\n".join(ls) for ls in labels]
+        self._saw(*(ln for ls in labels for ln in ls))
         f = _fmt(b.get("fmt", "pct"))[0]
         vals = [v for v in b["vals"] if v is not None]
         rw = max((_width(f(v), BODY_MIN) for v in vals), default=0.4) + 0.12
@@ -2829,6 +2902,7 @@ class PdfRenderer(Canvas):
         ch.data = [list(vs) for _, vs, *_ in b["series"]]
         cats = list(b["cats"])
         self._axes(ch, axis_labels(cats, ch.width / 72, 11), 11)          # y57: labels that never run into each other
+        self._saw(*axis_labels(cats, ch.width / 72, 11))
         ch.valueAxis.labelTextFormat = f
         vals = [v for _, vs, *_ in b["series"] for v in vs if v is not None]
         if vals:
@@ -2893,7 +2967,7 @@ class Probe(Canvas):
         return got
 
     def label(self, text, size, width, lines=1, bold=False):
-        got = short_label(text, size, width, lines, bold)
+        got = whole_label(text, size, width, lines, bold)
         if got.endswith("…") and not str(text).endswith("…"):
             self.note("cut", text, got)
         return got
@@ -2915,6 +2989,22 @@ class Probe(Canvas):
                 self.note("ellipsis", para, para)
             elif not url and any(_width(x_, size, bold, head) > w + 0.01 for x_ in para.split()):
                 self.note("broken", para, para)
+
+    def draw(self, sl, n, total, footer):
+        super().draw(sl, n, total, footer)
+        if sl.kind != "content":
+            return
+        # deck177 (the live Real estate deck's "Valuation": its measures table ran past its card and the page's foot, its last row under the
+        # notes' card): a table whose rows, as laid out, run past the page's content area or into a block under it is listed
+        for b in sl.blocks:
+            if b["kind"] != "table":
+                continue
+            x, y, w, h = b["box"]
+            bottom = y + sum(table_layout(b, w, h)["heights"])
+            under = [o for o in sl.blocks if o is not b and o["box"][1] > y + 0.01 and o["box"][0] < x + w - 0.01 and x < o["box"][0] + o["box"][2] - 0.01
+                     and _block_shows(o)]
+            if bottom > BOT + 0.03 or any(bottom > o["box"][1] + 0.03 for o in under):
+                self.note("overflow", f"a table's rows run past its box ({bottom:.2f} in)", "")
 
     def b_table(self, b, lay=None):
         x, y, w, h = b["box"]
@@ -2962,7 +3052,7 @@ def probe(sl: Slide) -> list[dict]:
 MADE_WITH = "Made with StratLab · stratlab.studio"
 
 
-def _render(slides: list[Slide], footer: str, title: str, pdf: bool, mark_line: str | None = None) -> bytes:
+def _render(slides: list[Slide], footer: str, title: str, pdf: bool, mark_line: str | None = None, seen: list | None = None) -> bytes:
     """Slides as PowerPoint or as a PDF: the one renderer each deck goes through (a company's, a theme's). `mark_line` (a Free plan's
     deck): MADE_WITH and the theme's public link, on the cover's foot and first in every other page's footer."""
     r = PdfRenderer(title) if pdf else PptxRenderer()
@@ -2972,7 +3062,21 @@ def _render(slides: list[Slide], footer: str, title: str, pdf: bool, mark_line: 
     if not pdf:
         r.prs.core_properties.title = title
         r.prs.core_properties.author = "StratLab"
+    if seen is not None:          # deck177: every text the file prints, as it prints (Canvas._saw)
+        seen.extend(getattr(r, "drawn", None) or [])
     return r.bytes()
+
+
+def printed_ellipsis(gate: dict, seen: list) -> dict:
+    """deck177 (the owner, 11 Dec: three "…" printed on live pages the layout check had listed while the file was stored all the same): the
+    gate's last look, at every text the file itself printed (titles, cells, labels, tiles, a chart's names and legend, the footer): any
+    ellipsis fails its layout item, each listed ("printed"), whatever drew it. The gate as it was when none is printed."""
+    hits = list(dict.fromkeys(t for t in seen if ELLIPSIS.search(t)))
+    if not hits or not gate or not gate.get("items"):
+        return {**(gate or {}), "printed": hits} if hits else gate
+    items = [{**x, "ok": False, "dropped": (x.get("dropped") or 0) + len(hits)} if x.get("id") == "layout" else x for x in gate["items"]]
+    return {**gate, "items": items, "passed": sum(1 for x in items if x.get("ok")), "printed": hits[:GATE_KEEP],
+            "failed": list(gate.get("failed") or []) + [{"rule": "layout", "slide": "", "text": t[:200], "why": "an ellipsis in the printed file"} for t in hits][:GATE_KEEP]}
 
 
 def build(v: dict) -> bytes:
@@ -3866,6 +3970,8 @@ def peer_cover_words(val: dict) -> str:
     if k * 2 >= pe_n > 0 and pp.get("like") is False:          # d1
         return (f"Peer sets of similar size in their sector for {k} of the {pe_n} companies with a P/E, mostly of other industries than the "
                 "companies' own: not like for like.")
+    if 0 < pe_n < MIN_BASE:         # deck177: "of the 1 companies": too few P/Es for a median say so, one company as one
+        return f"{_n(pe_n, 'company has', 'companies have')} a P/E: too few for a median of the theme's own or a peer comparison."
     return f"Comparable peer sets for {k} of the {pe_n} companies with a P/E."
 
 
@@ -6418,7 +6524,7 @@ def who_companies(total: int, base_n: int, named: int, added: int, twice: int, w
                if rest > 0 else "") + (f", less {twice:,} listed twice under another symbol, counted once" if twice else "") + ".")
 
 
-THEME_DECK_VERSION = 110                 # fix175 (changed on purpose, 11 Dec: deck 110): a layer table gives no row to a company with no figure in any of its columns (Grand Oak Canyons Distillery's row of "–" in the NBFC deck), named once in the page's note line ("No figures stored yet: ..."), kept in the appendix; deck171 (changed on purpose, 11 Dec: deck 109): no ellipsis on any page (names wrap, the layer's line in whole sentences, a column chart's names numbered with a key, the footer whole), no two value labels over each other, a missing figure never 0.0%, "Other companies", the appendix's no-figures note once; reit149 (changed on purpose, 6 Dec: deck 108): property owners' layers ranked on FFO / revenue, not ROE (LIVE25 A, the REITs deck); rev144 (changed on purpose, 6 Dec: deck 107): too few P/Es for a median say nothing of peers (LIVE25 A, the PSB deck); deck143 (changed on purpose, 6 Dec: deck 106): the cover and findings margin tile lead with the theme's margin together from each company's latest year when no same-companies history is kept (US semiconductors, LIVE24 A); rev140 (changed on purpose, 6 Dec: deck 105): the cover's market-value tile says how many have no value in a few words (LIVE24 A); deck139 (changed on purpose, 6 Dec: deck 104): the cover's company count never below the members or those with figures (LIVE23A-002); deck127 (changed on purpose, deck127, 4 Dec: dive text 64, deck 103): see DIVE_TEXT; rel108 (changed on purpose, rel108 merging lane-acc123 and lane-deck119, 4 Dec: dive text 63, deck 102): acc123 rules (deck P/E held against the page, members with no market value named); deck119 (3 Dec, LIVE20A 010-014: dive text 62, deck 101): description-verified only on a quote naming the theme's product, must-consider recall, Figures pending and Basis of the figures pages, lead measures by theme type (REIT, bank); deck105 (3 Dec, the live R103 review: dive text 60, deck 100): whole-company members with no theme segment out of totals and listed, layers named for the opposite of a narrowed theme and layers of another business model adjacent, off-layer placements flagged and out of layer figures, growth on each company's own latest year with its coverage, ranking headlines naming the layers compared, a by-layer list kept whole, no empty or placeholder layer, past-only descriptions no members, columns mostly n/a dropped, the page of two companies or fewer renamed; rel104 (lane-deck101 and lane-data100 together, 2 Dec: dive text 59, deck 99, each above Release 103's 57/97); deck101 (every live R99 deck read again, 27 Nov; deck 98, Release 102's conv101 taking 97): a layer split into halves has a row of both halves in the value chain table, contents that follow their page's headline, the most revenue ranked without whole-company figures and its halves as one layer, funds said to track a theme only by their names, no price row without a theme figure, no-figure rows after every row with figures, no company's name cut to keep the industry column, one company said as one, thousands set apart in percentages, cells never cut after a word that needs what follows; data100 (27 Nov, changed on purpose): one SEC registrant under two symbols said so in "Same company twice"; a subsidiary in its parent's combined report said in the parents row; conv101: every page's footer names the site and the theme's public page (stratlab.studio/themes/in/defence), so a forwarded PDF leads back; deck99 (the deck96 audit's open items): another listing of one issuer said as that in "Same company twice"; fix98: members no longer listed (off their market's current list of companies) on a page of the appendix and in the method notes, in no figure; deck96 (every live theme deck checked, 26 Nov): a mark said once, pointers that say what the page they name shows, no median row without a median, findings and the largest company of the core members, companies with no figures after those with; deck89 (owner, 25 Nov: "it looks absolutely trash"): the story first (big-number findings, a chart on most pages, plain words, short footnotes), the audit in the appendix's "Method and coverage", no placeholder cells, no sub-themes page; e85 (LIVE21A-002, the R84 decks): the companies described in their own words read again; insurers' ratios never a margin; e84 (LIVE20A-003/004, the R82 decks): a row's own FFO before its layer's family; change-log reasons re-said from a line of the layer's work; e83 (LIVE19B-005, LIVE19A-009, the R81 decks): a layer's figures, counts and top/bottom by the rule every median keeps (n.m. apart), its growth of the rows the appendix prints; a move's quote a line of its work that says its layer, never its legal form, size or history; dives of e83 (DIVE_TEXT 49); e82 (LIVE18A-007, the R80 REITs deck): FFO columns that name no basis, each figure marked (reported) or (derived), every FFO median of one basis and said; a reason quoting a business sentence, never boilerplate; dives of e82 (DIVE_TEXT 48); e81 (the R79 decks): each layer stating none of a profile's measures named, briefly after the first; one "Not available" line for the layers of one profile; a check that doesn't fit the confidence page goes on to the next; a move's quote of a line that says its layer's words, cut at a clause; dives of e81 (DIVE_TEXT 47); e80 (the R78 decks): a layer of companies all based abroad said plainly; the layers stating none of a profile's measures said once; a move's reason of the layer it moved to; dives of e80 (DIVE_TEXT 46); e79 (the live R77 decks): the chain table's units read off its revenue column; dives of e79 (DIVE_TEXT 45); e78 (the live R76 decks): a mortgage REIT's FFO never shown; derived FFO said as an approximation of Nareit FFO with what it leaves out; a way of earning's terminology only on membership evidence; the moves into "Other" over the kept log with their reasons and effect; a short list of dated updates under the page before it; e77 (the live R76 decks): the notes' companies line less those listed twice; the reporting registrant's name; the change log's net move a day; fix20 (the live R75 decks, LIVE14): a layer of companies based abroad, or of holding companies, and the core-and-adjacent row said as what they are; a filer's lone trailing "/" out of every name; a reason of several companies in the plural; the operating profiles' note once a table; plain cover notes and low-confidence note; a growth count beside its median; r69e (R69): one rounding (a half up) for every figure; a table's unit note read off its cells; r68e (R68): the core-and-adjacent row names each company that joined or left the core members, with why; r67e (R67): a screened-out company's own words quoted, every move into "Other" with its reason, how many property owners have FFO and P/FFO and why not the rest, map members and companies with figures said apart under the layer tables, a bank's revenue basis beside its figure, a column empty for every row or of another sector dropped, classification reasons one short clause and said once for companies moved alike; r66e (R66): a removed layer with the one reason its companies' moves give, a stored reason never ended on a joining word, a move's quote without its founding-history opening and never cut before what the company makes, trillions from a thousand billion up; r65e (R65): the growth question asks what each layer's companies offer, a coverage fall's why counting the members past the figures' window; r64e (R64): a universe line whose sources say the companies listed twice, a layer rename with its reason, a stored reason ended on a whole word; r63e (R63): one name for a layer's two halves, one money unit in the operating figures' table, a cell's words keeping the item that says its layer, a sentence never ended at a legal form, the P/E history's other memberships said; r62 (R62, the owner's review of the live R60 decks): members not checked yet said provisional in the layers' counts, NII / assets beyond half of assets n.m., the revenue basis under the tables it is of, FFO / AFFO / P/FFO and loss / expense ratios in their families' columns, the sources of the companies adding up, core / adjacent / outside the core business; r60 (R60): layers of one company whose own words say what they are kept and named as one company on the "Layers of two companies or fewer" page, with no median, range or ranking; the placement's concepts, format and kind rules; r59 (R59): the placement's listed_out (a layer never mostly left out of its figures, a company moved in on no line of its words back where it was) and the figures' window; r582 (R58.2): a description-verified company whose words hold no line a table shows said apart from one with no description, layers of one company gone, names their companies' lines say; r581 (R58.1): layer names reverted where a rename only added words its companies don't say, the quoted words of a company kept in the theme; r58 (R58, the owner's review of the live R57.2 decks): a row taller than a page carried on in pieces, a coverage fall said in companies new to the theme and core vs adjacent, a removal's quoted words with no bracket of their own, a kept company's reason in words; r572 (R57.2, the live R57.1 decks): a company in its layer's figures as the map placed it marked so, a removal the map no longer names said with its own words; p57 (R56, the owner's review of the live R56 decks): a published member kept through a re-check said so, a company leaving the figures never said to leave the theme, a layer named by what its companies say; t56 (R55, the owner's review of the live R55 decks): a removal for a listing reason under its own heading in the change log, every removal with its business-membership or listing reason, a fall in the informative share said with why and a lost layer with where its companies went; v55 (R55, the owner's review of the live R54 decks): a company not checked yet (no words of its own stored, or a listing line whose issuer was not looked up) said apart from one whose own words describe other work, with what is missing; companies outside the theme's definition screened out with their principal business; the membership check's progress said apart from the companies with figures; c54 (R53 review): scope boundaries (lenders, contractors, laboratories and primary producers as adjacent participants outside a theme whose name states them; a layer of such a business an adjacent layer), a member with no stored figures listed as "figures not available", one company under two symbols merged when its stored description names the other, the change log saying a merged symbol and a restored layer, moves judged on what a layer sells (updated on purpose); d53 (R53): the honest membership row, a partial map said in the headline and on the data-confidence page, the same company twice, core and adjacent, spending ahead of revenue, an adjacent layer said on its page, the figure-sources head counting arithmetic-only figures apart, every addition with its reason, moves between layers and layer changes in the cohort row, exclusions held from an earlier version (updated on purpose); gl52 (R52): exclusion reasons say what happened ("no description found in any source"), no low-confidence model printed, a layer line names a way of earning only for 3 or more, acronyms keep their case, a conglomerate's theme segment or "(whole company)" in Size and shape, halves of a split layer ranked as one, stock pay apart not ranked, the cohort row against the versions stored since (updated on purpose); rv51 (R51): business-model reasons from the layer's own records; principal business keeps a company in the theme; financial companies' other income; gl50 (R50): no layer ranked with no way of earning read, the gate failing a deck that does, "N not checked yet", the coverage's "Moved by what its layer is" row, a parent and listed subsidiary (updated on purpose); ex49 (R49): dive text 19, every exclusion's precise reason on layer pages and rolls, the capital-intensity proxy labelled, the business-model rule in each comparison, one condensed comparison per page (updated on purpose); vr48 (R48): figures reconciled with the year's lines before any is held, the comparison basis (updated on purpose); cl48 (R47): dive text 18, the coverage page's "Coverage flag" row (under 60% in informative layers, or 8 points or more fewer than the previous live placement), layers' lines say who earns another way (updated on purpose); vf46 (R46): dive text 17, each checked figure's source record, net above EBITDA reconciled line by line (updated on purpose); tx2 (R46, the outside review of the live R45 decks): the coverage's "Screening" row (considered = screened out as another business + members, confirmed, with figures, in informative layers, eligible for each metric), the screened-out companies said to be candidates, never members, "Considered" counting them apart from the members, a coverage table taller than a page continued on the next; c1 (R44, the outside review of the live R43 decks): the coverage's "From other industries" row (each company the map names from another industry, why it is in the theme and, apart from that, whether it is in its layer's figures), a layer named by how its companies earn says on its page why it is never ranked, layers of one official industry made from "Other"; R44 (lane v1, the outside review of the live R43 decks): each unusual figure verified against its own filed figures, not reconciled or invalid, one record each, and the data-confidence page's "Verified figures" with the count; the coverage's "In informative layers: N of M (P%)" said once; d1 (the outside review of the live Release 41 decks): the "Other" count split into fit none and not checked yet, one count on every page; every company in a layer or "Other"; no half of a split layer ranked, no comparison on a gap under a point, the peer P/E gap only against named like-for-like peers; layers of two companies or fewer on the "Smaller layers" page, a layer page of at least 5 companies; the coverage on a page of its own when the checks need the room; a company in its layer's figures on its industry said so; LIVE7A (lane t1): the real minus in every range and median, one precision a column, text or chart, layer parts that add up to the change shown, a row's mark its kept reason and a mark's note only with a row that carries it, the tailwinds' contents line in the page's own counts, medians of whole-point margins printed whole; R41: a coloured table cell (the highest and lowest layer, drawn bold) measured bold, so its row holds it whole; a cut paragraph never ends on a joining word; R40: the peer set said as "this theme" (no "the the" on a wrap), a repeated word said once on the finished pages and counted, a layer named only by how its companies earn shown and never ranked, a market-value half with fewer than 3 companies in its figures undone, the coverage table's "In no layer" and "Another business" rows; R38: foreign legal endings left off a label before any of it is cut, no word of a table cell broken inside; LIVE6: calendar price periods, own words only, one market value per company, short charts and empty tables dropped; q1: the appendix counts "with figures" by the dive's rule, a layer's cohort that fell against the run before on the data-confidence page; n1: the appendix roll names every company over continued rows, the completeness gate (no empty table page, declared counts made by the rows), names without filing tokens, unfilled tokens checked, a card line ends on a whole clause, the capital-per-revenue figures behind "not ranked", buy/sell as advice only as a recommendation; R36: ranking headlines say which layers they rank and why a shown layer is not ranked, "Dated company updates" with day, status, source and context, text repaired before the gate; lane m1: a layer's counts from one record of who is in its calculations ("14 of 17" in every table, head and roll), each left-out company's reason before its name, materials suppliers out of equipment layers; R35: a company line never cut at "Inc.", sub-theme members by their whole description, labels said shorter and never cut, the layout gate, a wide table's chart on its own page, the peer P/E's price date on every line, who is in a layer's calculations and why not, the appendix's layer names in full; R34: ranking scope line, shown-companies label; R32: chip designers as fabless, one layer a model-named primary model, an empty market-value half undone; R31: headline floor of 5, commodity sub-basis, metrics not in the sources, partial reads; part of a kept deck's key (theme_routes.DECK_CACHE): a file made before a deploy is made again
+THEME_DECK_VERSION = 111                 # deck177 (changed on purpose, 11 Dec: deck 111): no ellipsis printed anywhere (a label whole on more lines or its shortest whole form, a tile's note in a shorter whole form, a source's cut headline without its dots), the gate's last look at every text the file prints, a table running past its box fails the gate (the valuation table said shortly, or over two pages), a lone half of a size split by its plain name, no P/E median, range, headline or weekly line from fewer than 3 companies ("the 1 company"), a bank's other income never makes its P/E gain-driven, the layers' medians chart only with a readable plot; fix175 (changed on purpose, 11 Dec: deck 110): a layer table gives no row to a company with no figure in any of its columns (Grand Oak Canyons Distillery's row of "–" in the NBFC deck), named once in the page's note line ("No figures stored yet: ..."), kept in the appendix; deck171 (changed on purpose, 11 Dec: deck 109): no ellipsis on any page (names wrap, the layer's line in whole sentences, a column chart's names numbered with a key, the footer whole), no two value labels over each other, a missing figure never 0.0%, "Other companies", the appendix's no-figures note once; reit149 (changed on purpose, 6 Dec: deck 108): property owners' layers ranked on FFO / revenue, not ROE (LIVE25 A, the REITs deck); rev144 (changed on purpose, 6 Dec: deck 107): too few P/Es for a median say nothing of peers (LIVE25 A, the PSB deck); deck143 (changed on purpose, 6 Dec: deck 106): the cover and findings margin tile lead with the theme's margin together from each company's latest year when no same-companies history is kept (US semiconductors, LIVE24 A); rev140 (changed on purpose, 6 Dec: deck 105): the cover's market-value tile says how many have no value in a few words (LIVE24 A); deck139 (changed on purpose, 6 Dec: deck 104): the cover's company count never below the members or those with figures (LIVE23A-002); deck127 (changed on purpose, deck127, 4 Dec: dive text 64, deck 103): see DIVE_TEXT; rel108 (changed on purpose, rel108 merging lane-acc123 and lane-deck119, 4 Dec: dive text 63, deck 102): acc123 rules (deck P/E held against the page, members with no market value named); deck119 (3 Dec, LIVE20A 010-014: dive text 62, deck 101): description-verified only on a quote naming the theme's product, must-consider recall, Figures pending and Basis of the figures pages, lead measures by theme type (REIT, bank); deck105 (3 Dec, the live R103 review: dive text 60, deck 100): whole-company members with no theme segment out of totals and listed, layers named for the opposite of a narrowed theme and layers of another business model adjacent, off-layer placements flagged and out of layer figures, growth on each company's own latest year with its coverage, ranking headlines naming the layers compared, a by-layer list kept whole, no empty or placeholder layer, past-only descriptions no members, columns mostly n/a dropped, the page of two companies or fewer renamed; rel104 (lane-deck101 and lane-data100 together, 2 Dec: dive text 59, deck 99, each above Release 103's 57/97); deck101 (every live R99 deck read again, 27 Nov; deck 98, Release 102's conv101 taking 97): a layer split into halves has a row of both halves in the value chain table, contents that follow their page's headline, the most revenue ranked without whole-company figures and its halves as one layer, funds said to track a theme only by their names, no price row without a theme figure, no-figure rows after every row with figures, no company's name cut to keep the industry column, one company said as one, thousands set apart in percentages, cells never cut after a word that needs what follows; data100 (27 Nov, changed on purpose): one SEC registrant under two symbols said so in "Same company twice"; a subsidiary in its parent's combined report said in the parents row; conv101: every page's footer names the site and the theme's public page (stratlab.studio/themes/in/defence), so a forwarded PDF leads back; deck99 (the deck96 audit's open items): another listing of one issuer said as that in "Same company twice"; fix98: members no longer listed (off their market's current list of companies) on a page of the appendix and in the method notes, in no figure; deck96 (every live theme deck checked, 26 Nov): a mark said once, pointers that say what the page they name shows, no median row without a median, findings and the largest company of the core members, companies with no figures after those with; deck89 (owner, 25 Nov: "it looks absolutely trash"): the story first (big-number findings, a chart on most pages, plain words, short footnotes), the audit in the appendix's "Method and coverage", no placeholder cells, no sub-themes page; e85 (LIVE21A-002, the R84 decks): the companies described in their own words read again; insurers' ratios never a margin; e84 (LIVE20A-003/004, the R82 decks): a row's own FFO before its layer's family; change-log reasons re-said from a line of the layer's work; e83 (LIVE19B-005, LIVE19A-009, the R81 decks): a layer's figures, counts and top/bottom by the rule every median keeps (n.m. apart), its growth of the rows the appendix prints; a move's quote a line of its work that says its layer, never its legal form, size or history; dives of e83 (DIVE_TEXT 49); e82 (LIVE18A-007, the R80 REITs deck): FFO columns that name no basis, each figure marked (reported) or (derived), every FFO median of one basis and said; a reason quoting a business sentence, never boilerplate; dives of e82 (DIVE_TEXT 48); e81 (the R79 decks): each layer stating none of a profile's measures named, briefly after the first; one "Not available" line for the layers of one profile; a check that doesn't fit the confidence page goes on to the next; a move's quote of a line that says its layer's words, cut at a clause; dives of e81 (DIVE_TEXT 47); e80 (the R78 decks): a layer of companies all based abroad said plainly; the layers stating none of a profile's measures said once; a move's reason of the layer it moved to; dives of e80 (DIVE_TEXT 46); e79 (the live R77 decks): the chain table's units read off its revenue column; dives of e79 (DIVE_TEXT 45); e78 (the live R76 decks): a mortgage REIT's FFO never shown; derived FFO said as an approximation of Nareit FFO with what it leaves out; a way of earning's terminology only on membership evidence; the moves into "Other" over the kept log with their reasons and effect; a short list of dated updates under the page before it; e77 (the live R76 decks): the notes' companies line less those listed twice; the reporting registrant's name; the change log's net move a day; fix20 (the live R75 decks, LIVE14): a layer of companies based abroad, or of holding companies, and the core-and-adjacent row said as what they are; a filer's lone trailing "/" out of every name; a reason of several companies in the plural; the operating profiles' note once a table; plain cover notes and low-confidence note; a growth count beside its median; r69e (R69): one rounding (a half up) for every figure; a table's unit note read off its cells; r68e (R68): the core-and-adjacent row names each company that joined or left the core members, with why; r67e (R67): a screened-out company's own words quoted, every move into "Other" with its reason, how many property owners have FFO and P/FFO and why not the rest, map members and companies with figures said apart under the layer tables, a bank's revenue basis beside its figure, a column empty for every row or of another sector dropped, classification reasons one short clause and said once for companies moved alike; r66e (R66): a removed layer with the one reason its companies' moves give, a stored reason never ended on a joining word, a move's quote without its founding-history opening and never cut before what the company makes, trillions from a thousand billion up; r65e (R65): the growth question asks what each layer's companies offer, a coverage fall's why counting the members past the figures' window; r64e (R64): a universe line whose sources say the companies listed twice, a layer rename with its reason, a stored reason ended on a whole word; r63e (R63): one name for a layer's two halves, one money unit in the operating figures' table, a cell's words keeping the item that says its layer, a sentence never ended at a legal form, the P/E history's other memberships said; r62 (R62, the owner's review of the live R60 decks): members not checked yet said provisional in the layers' counts, NII / assets beyond half of assets n.m., the revenue basis under the tables it is of, FFO / AFFO / P/FFO and loss / expense ratios in their families' columns, the sources of the companies adding up, core / adjacent / outside the core business; r60 (R60): layers of one company whose own words say what they are kept and named as one company on the "Layers of two companies or fewer" page, with no median, range or ranking; the placement's concepts, format and kind rules; r59 (R59): the placement's listed_out (a layer never mostly left out of its figures, a company moved in on no line of its words back where it was) and the figures' window; r582 (R58.2): a description-verified company whose words hold no line a table shows said apart from one with no description, layers of one company gone, names their companies' lines say; r581 (R58.1): layer names reverted where a rename only added words its companies don't say, the quoted words of a company kept in the theme; r58 (R58, the owner's review of the live R57.2 decks): a row taller than a page carried on in pieces, a coverage fall said in companies new to the theme and core vs adjacent, a removal's quoted words with no bracket of their own, a kept company's reason in words; r572 (R57.2, the live R57.1 decks): a company in its layer's figures as the map placed it marked so, a removal the map no longer names said with its own words; p57 (R56, the owner's review of the live R56 decks): a published member kept through a re-check said so, a company leaving the figures never said to leave the theme, a layer named by what its companies say; t56 (R55, the owner's review of the live R55 decks): a removal for a listing reason under its own heading in the change log, every removal with its business-membership or listing reason, a fall in the informative share said with why and a lost layer with where its companies went; v55 (R55, the owner's review of the live R54 decks): a company not checked yet (no words of its own stored, or a listing line whose issuer was not looked up) said apart from one whose own words describe other work, with what is missing; companies outside the theme's definition screened out with their principal business; the membership check's progress said apart from the companies with figures; c54 (R53 review): scope boundaries (lenders, contractors, laboratories and primary producers as adjacent participants outside a theme whose name states them; a layer of such a business an adjacent layer), a member with no stored figures listed as "figures not available", one company under two symbols merged when its stored description names the other, the change log saying a merged symbol and a restored layer, moves judged on what a layer sells (updated on purpose); d53 (R53): the honest membership row, a partial map said in the headline and on the data-confidence page, the same company twice, core and adjacent, spending ahead of revenue, an adjacent layer said on its page, the figure-sources head counting arithmetic-only figures apart, every addition with its reason, moves between layers and layer changes in the cohort row, exclusions held from an earlier version (updated on purpose); gl52 (R52): exclusion reasons say what happened ("no description found in any source"), no low-confidence model printed, a layer line names a way of earning only for 3 or more, acronyms keep their case, a conglomerate's theme segment or "(whole company)" in Size and shape, halves of a split layer ranked as one, stock pay apart not ranked, the cohort row against the versions stored since (updated on purpose); rv51 (R51): business-model reasons from the layer's own records; principal business keeps a company in the theme; financial companies' other income; gl50 (R50): no layer ranked with no way of earning read, the gate failing a deck that does, "N not checked yet", the coverage's "Moved by what its layer is" row, a parent and listed subsidiary (updated on purpose); ex49 (R49): dive text 19, every exclusion's precise reason on layer pages and rolls, the capital-intensity proxy labelled, the business-model rule in each comparison, one condensed comparison per page (updated on purpose); vr48 (R48): figures reconciled with the year's lines before any is held, the comparison basis (updated on purpose); cl48 (R47): dive text 18, the coverage page's "Coverage flag" row (under 60% in informative layers, or 8 points or more fewer than the previous live placement), layers' lines say who earns another way (updated on purpose); vf46 (R46): dive text 17, each checked figure's source record, net above EBITDA reconciled line by line (updated on purpose); tx2 (R46, the outside review of the live R45 decks): the coverage's "Screening" row (considered = screened out as another business + members, confirmed, with figures, in informative layers, eligible for each metric), the screened-out companies said to be candidates, never members, "Considered" counting them apart from the members, a coverage table taller than a page continued on the next; c1 (R44, the outside review of the live R43 decks): the coverage's "From other industries" row (each company the map names from another industry, why it is in the theme and, apart from that, whether it is in its layer's figures), a layer named by how its companies earn says on its page why it is never ranked, layers of one official industry made from "Other"; R44 (lane v1, the outside review of the live R43 decks): each unusual figure verified against its own filed figures, not reconciled or invalid, one record each, and the data-confidence page's "Verified figures" with the count; the coverage's "In informative layers: N of M (P%)" said once; d1 (the outside review of the live Release 41 decks): the "Other" count split into fit none and not checked yet, one count on every page; every company in a layer or "Other"; no half of a split layer ranked, no comparison on a gap under a point, the peer P/E gap only against named like-for-like peers; layers of two companies or fewer on the "Smaller layers" page, a layer page of at least 5 companies; the coverage on a page of its own when the checks need the room; a company in its layer's figures on its industry said so; LIVE7A (lane t1): the real minus in every range and median, one precision a column, text or chart, layer parts that add up to the change shown, a row's mark its kept reason and a mark's note only with a row that carries it, the tailwinds' contents line in the page's own counts, medians of whole-point margins printed whole; R41: a coloured table cell (the highest and lowest layer, drawn bold) measured bold, so its row holds it whole; a cut paragraph never ends on a joining word; R40: the peer set said as "this theme" (no "the the" on a wrap), a repeated word said once on the finished pages and counted, a layer named only by how its companies earn shown and never ranked, a market-value half with fewer than 3 companies in its figures undone, the coverage table's "In no layer" and "Another business" rows; R38: foreign legal endings left off a label before any of it is cut, no word of a table cell broken inside; LIVE6: calendar price periods, own words only, one market value per company, short charts and empty tables dropped; q1: the appendix counts "with figures" by the dive's rule, a layer's cohort that fell against the run before on the data-confidence page; n1: the appendix roll names every company over continued rows, the completeness gate (no empty table page, declared counts made by the rows), names without filing tokens, unfilled tokens checked, a card line ends on a whole clause, the capital-per-revenue figures behind "not ranked", buy/sell as advice only as a recommendation; R36: ranking headlines say which layers they rank and why a shown layer is not ranked, "Dated company updates" with day, status, source and context, text repaired before the gate; lane m1: a layer's counts from one record of who is in its calculations ("14 of 17" in every table, head and roll), each left-out company's reason before its name, materials suppliers out of equipment layers; R35: a company line never cut at "Inc.", sub-theme members by their whole description, labels said shorter and never cut, the layout gate, a wide table's chart on its own page, the peer P/E's price date on every line, who is in a layer's calculations and why not, the appendix's layer names in full; R34: ranking scope line, shown-companies label; R32: chip designers as fabless, one layer a model-named primary model, an empty market-value half undone; R31: headline floor of 5, commodity sub-basis, metrics not in the sources, partial reads; part of a kept deck's key (theme_routes.DECK_CACHE): a file made before a deploy is made again
 # a figure that is a whole number prints whole: "15.0%" is 15%, "43.0x" is 43x, "0.0 pts" is 0 pts; any other keeps its one decimal. Only a
 # figure followed by its unit, a separator or the end, so a name like "Web 3.0 Ltd" is left as written
 _WHOLE = re.compile(r"(?<![\w.,])(\d[\d,]*)\.0(?![\d.])(?=%|x\b| ?(?:pts|points|tn|bn|m|cr|lakh|crore|trillion|billion|million|units)\b|\s*$|[,;:)\]](?!\d)|\s(?![A-Za-z]))")
@@ -6552,6 +6658,7 @@ def precision_problems(slides: list) -> list[str]:
 
 
 STATS_SHOWN = ("ebitda", "roce", "net", "roe", "nii_assets", "gnpa", "pb")
+VAL_NOTES_MIN = 1.0              # deck177: inches the valuation page keeps under its measures table for the card of what its figures are of
 MIN_BASE = 3                     # companies a median needs to be shown as one (R20: "median of 2" is two values, shown as they are)
 
 
@@ -7966,6 +8073,8 @@ def fit_slide(sl) -> tuple[list[dict], list[dict]]:
         o = _origin(sl, text)
         if kind == "rows":
             said("rows left off the slide", text, failed)
+        elif kind == "overflow":
+            said("a table's rows run past its box", text, failed)
         elif kind == "broken":
             said("a word broken across two lines", text, failed)
         elif kind == "source":                       # cut before it reached the page (a long description): only a joining word at its end is put right
@@ -8978,6 +9087,52 @@ def theme_funds(etfs: list, sector: str) -> list:
     return out
 
 
+_HALF_MARK = re.compile(r"^(.*\S) \((larger|smaller)\)$")
+
+
+def lone_halves(v: dict) -> dict:
+    """deck177 (the live Real estate deck: "Residential developers (larger)", 72 companies, on its page's title, the value chain and every
+    appendix row, with no "(smaller)" layer in the deck): a layer split by market value whose other half the deck doesn't show (empty, every
+    company unconfirmed, or gone) is said by its plain name everywhere in the view ("Residential developers"); both halves shown keep their
+    marks. A plain name another layer already has is left as it is."""
+    layers = [x for x in v.get("layers") or [] if isinstance(x, dict) and x.get("layer")]
+    shown = {str(x["layer"]) for x in layers if any(isinstance(c, dict) and c.get("status") != "unverified" for c in x.get("companies") or [])}
+    names = {str(x["layer"]) for x in layers}
+    swap = {}
+    for name in sorted(shown):
+        m = _HALF_MARK.match(name)
+        if not m:
+            continue
+        base, other = m.group(1), f"{m.group(1)} ({'smaller' if m.group(2) == 'larger' else 'larger'})"
+        if other not in shown and base not in names:
+            swap[name] = base
+    if not swap:
+        return v
+    rx = re.compile("|".join(re.escape(k) for k in sorted(swap, key=len, reverse=True)))
+    others = [f"{b_} ({'smaller' if k.endswith('(larger)') else 'larger'})" for k, b_ in swap.items()]
+    said = re.compile(r" ?The (?:larger|smaller) half of one group by market value; the other half is “(?:"
+                      + "|".join(re.escape(o) for o in others) + r")”\.?")
+
+    def walk(o):
+        if isinstance(o, str):
+            return rx.sub(lambda m_: swap[m_.group(0)], said.sub("", o)) if "(" in o else o
+        if isinstance(o, dict):
+            return {walk(k) if isinstance(k, str) else k: walk(x) for k, x in o.items()}
+        if isinstance(o, list):
+            return [walk(x) for x in o]
+        if isinstance(o, tuple):
+            return tuple(walk(x) for x in o)
+        if isinstance(o, (set, frozenset)):
+            return type(o)(walk(x) for x in o)
+        return o
+    out = walk(v)
+    for x in out.get("layers") or []:              # no longer a half: no sibling to name, no scale to rank by
+        if isinstance(x, dict) and x.get("layer") in swap.values():
+            x.pop("scale", None)
+            x.pop("sibling", None)
+    return out
+
+
 def theme_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
     """A theme deep dive's slides, one for each part of the page and in its order (DECK, 5 Nov: "it doesn't contain everything there is on
     the page about the theme"): the cover (the overview and the core), the theme at a glance (how its companies got in, the funds that track
@@ -8986,7 +9141,7 @@ def theme_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
     the tailwinds and risks with their checked sources and dates, the latest headlines, the new listings, the theme in numbers (size, growth,
     margins over time, valuation, the latest quarter, the balance sheet, price, ownership, events, management) and how to read it all.
     A part with nothing to show is said once on the last slide, never drawn empty. `v`: see theme_routes.deck_view."""
-    v = layer_line_together(other_display(v))
+    v = layer_line_together(other_display(lone_halves(v)))
     us = v.get("region") == "US"
     unit = v.get("unit") or ("$ million" if us else "₹ crore")
     # r60b (LIVE9A-005, the live review of R59: a US deck made in the 16 Nov New York session said "17 Nov 2026", India's date, and its map
@@ -10043,7 +10198,7 @@ def theme_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
             tags = [(kind, UP if kind == "Tailwind" else DOWN, UP_SOFT if kind == "Tailwind" else DOWN_SOFT),
                     ("Dated source", INK2, CHIP) if src else ("General background (AI, no dated source)", MUTED, CHIP)]
             tied = claim_layers(c.get("text") or "", [x["layer"] for x in shown], v.get("members") or [])
-            sub = f"{src['headline']} · {_day(src.get('at'))} · {src.get('outlet') or ''}".rstrip(" ·") if src else None
+            sub = f"{whole_headline(src['headline'])} · {_day(src.get('at'))} · {src.get('outlet') or ''}".rstrip(" ·") if src else None
             if tied:
                 sub = (sub + " · " if sub else "") + "Layer: " + ", ".join(tied)
             items.append({"tags": tags, "text": c.get("text") or "", "url": (src or {}).get("url") or None, "sub": sub})
@@ -10519,11 +10674,23 @@ def _economics(slides: list, v: dict, shown: list, sec: dict, ebm, eyebrow: str,
                 + (f" {prof_}" if prof_ else "")
                 + (f" Each ranking's layers, companies and rule: ⟦{COMPARE_TITLE}⟧." if bits else ""))
         nh = min(FOOT_H, note_h(note))          # deck89: two lines on the page, the rest in the appendix (short_footnotes)
+        side_done = False
         for k, chunk in enumerate(pages := table_pages(head, rows, widths, tw, BOT - TOP - nh - 0.07)):
             s = Slide("Layers side by side" + (f" ({k + 1} of {len(pages)})" if len(pages) > 1 else ""), msg, eyebrow=eyebrow)
             th = min(BOT - TOP - nh - 0.07, table_height(head, chunk, widths, tw))
             thc = tab_h(head, chunk, widths, tw)
             small = chart and k == 0 and not beside and BOT - nh - 0.15 - (TOP + th + 0.3) < CHART_MIN <= BOT - nh - 0.15 - (TOP + thc + 0.3)
+            if chart and k in (0, len(pages) - 1) and not beside and not small and thc < th:
+                # deck177 (CI: a "Layers side by side" page left with its table and no picture once the chart needs a readable plot): the
+                # table set close where that gives the chart its readable plot under it
+                n1_, n2_ = ("ROE", "Net margin") if lender else ("EBITDA margin", "ROCE")
+                ser_ = [(n1_, [x["ebitda"] for x in both], BLUE), (n2_, [x["roce"] for x in both], ORANGE)]
+                def plot_at(h_):
+                    sp_ = BOT - nh - 0.15 - (TOP + h_ + 0.3)
+                    return sp_ >= CHART_MIN and plot_height({"kind": "columns", "box": (M, TOP + h_ + 0.3, CW, sp_), "title": f"Median {n1_} and {n2_} by layer",
+                                                             "fmt": "pct", "cats": [x["layer"] for x in both], "series": ser_,
+                                                             "how": HOW["side"].format(a=n1_, b=n2_)}) >= SIDE_PLOT_MIN
+                small = not plot_at(th) and plot_at(thc)
             if small:                  # deck89: the table set close so the layers' chart fits under it
                 th = thc
             s.add("table", (M, TOP, tw, th), head=head, rows=chunk, widths=widths, tight=True, compact=small)
@@ -10534,12 +10701,16 @@ def _economics(slides: list, v: dict, shown: list, sec: dict, ebm, eyebrow: str,
                 room.append((s, M, TOP + th + 0.25, tw, BOT - nh - 0.15 - (TOP + th + 0.25)))
                 s.add("columns", (M + tw + 0.4, TOP, CW - tw - 0.4, BOT - TOP - nh - 0.07), title=f"Median {n1} and {n2}", fmt="pct",
                       cats=[x["layer"] for x in both], series=series, how=HOW["side"].format(a=n1, b=n2))
-            elif chart and k == 0 and space >= CHART_MIN:
+            elif chart and not side_done and (k == 0 or k == len(pages) - 1) and space >= CHART_MIN and \
+                    plot_height({"kind": "columns", "box": (M, TOP + th + 0.3, CW, space), "title": f"Median {n1} and {n2} by layer", "fmt": "pct",
+                                 "cats": [x["layer"] for x in both], "series": series, "how": HOW["side"].format(a=n1, b=n2)}) >= SIDE_PLOT_MIN:
                 # deck89 (owner, 25 Nov: no page with a box at the top and nothing under it): the layers' medians charted under the table
+                # deck177 (the live NBFC deck: the chart squashed to a plot of 0.6 in under the first page's table while the second page was
+                # half empty): only where its plot keeps SIDE_PLOT_MIN, under the first page's table or else the run's last page's
                 s.add("columns", (M, TOP + th + 0.3, CW, space), title=f"Median {n1} and {n2} by layer", fmt="pct", cats=[x["layer"] for x in both], series=series,
                       how=HOW["side"].format(a=n1, b=n2))
                 shrink.append((s, s.blocks[-1]))
-                charted_ = True
+                charted_ = side_done = True
             else:
                 room.append((s, M, TOP + th + 0.25, tw, BOT - nh - 0.15 - (TOP + th + 0.25)))
             s.add("text", (M, BOT - nh, CW, nh), paras=[note], size=BODY_MIN, floor=BODY_MIN, color=MUTED)
@@ -11595,9 +11766,14 @@ def _numbers(slides: list, v: dict, sec: dict, cap, eb, left_out: list, name_of)
         pop = val.get("n") or (pe_n + losses + other)
         apart = "; ".join(x for x in (f"{_n(losses, 'loss-maker')} with none" if losses else "",
                                       f"{other:,} with a profit in the latest year and no P/E stored" if other else "") if x)
-        pe_label = (f"P/E, the {pe_n} companies with one ({round(pe_n / pop * 100)}% of {pop}; {apart})"
+        # deck177 (the live PSB deck: "P/E, the 1 companies with one", a range of one company, "The theme's median P/E is 10.2x now" and a
+        # weekly median line through medians of one bank): no median, range, headline or median line of the theme's P/E from fewer than
+        # MIN_BASE companies, and one company said as one
+        pe_ok = pe_n >= MIN_BASE
+        pe_label = (f"P/E, the {_n(pe_n, 'company', 'companies')} with one ({round(pe_n / pop * 100)}% of {pop}; {apart})"
                     if apart and pe_n else "P/E (last four quarters)")
-        rows = [[pe_label, _medn(val.get("pe"), None, _times), span_mid(val.get("pe"), _times), str((val.get("pe") or {}).get("n", "–")),
+        pe_span = span_mid(val.get("pe"), _times) if pe_ok else "–"
+        rows = [[pe_label, _medn(val.get("pe"), None, _times), pe_span, str((val.get("pe") or {}).get("n", "–")),
                  "–", _med(val.get("market_pe"), _times)]]
         if pp.get("n"):     # the same basis as the headline: the companies with comparable peers, against their peers' median (R17-010)
             rows.append([f"P/E, companies with comparable peers {peer_set_words(pp)}", _times(pp.get("theme")), f"{premium_words(pp['premium'])} peers"
@@ -11618,7 +11794,7 @@ def _numbers(slides: list, v: dict, sec: dict, cap, eb, left_out: list, name_of)
             # R29 (P1): comparable peers for under half of the companies with a P/E: the theme's own medians and spread, by layer and over
             # time, each with its count; no column or sentence sets them against peers or the whole market
             rows = [r_ for r_ in (
-                [pe_label, _medn(val.get("pe"), None, _times), span_mid(val.get("pe"), _times), str((val.get("pe") or {}).get("n", "–"))],
+                [pe_label, _medn(val.get("pe"), None, _times), pe_span, str((val.get("pe") or {}).get("n", "–"))],
                 ["P/B", _med(val.get("pb"), _times), span_mid(val.get("pb"), _times), str((val.get("pb") or {}).get("n", "–"))],
                 ["EV/EBITDA (latest year)", _med(val.get("ev_ebitda"), _times), span_mid(val.get("ev_ebitda"), _times), str((val.get("ev_ebitda") or {}).get("n", "–"))])
                 if r_[1] != "–"]
@@ -11626,7 +11802,7 @@ def _numbers(slides: list, v: dict, sec: dict, cap, eb, left_out: list, name_of)
             msg = descriptive_line(val)
         elif pp.get("premium") is not None:
             msg = pe_peer_line(pp)
-        elif val.get("pe") and val.get("market_pe"):
+        elif val.get("pe") and val.get("market_pe") and pe_ok:
             msg = f"The theme's median P/E is {_times(val['pe']['median'])} against {_times(val['market_pe']['median'])} for all {val.get('market_n', 0):,} listed companies with one"
         else:
             msg = "Price against earnings, book value and EBITDA, the theme against companies of similar market value"
@@ -11635,7 +11811,9 @@ def _numbers(slides: list, v: dict, sec: dict, cap, eb, left_out: list, name_of)
         s = Slide("Valuation", msg, eyebrow=E())
         rng_head = ("Range (10th to 90th percentile)" if any((val.get(k) or {}).get("p10") is not None for k in ("pe", "pb", "ev_ebitda"))
                     else "Range")
-        hist = val.get("history") or []
+        # deck177: the weekly line only of medians of MIN_BASE companies or more (a point that keeps its count), and none while the theme's
+        # own P/E now is of fewer
+        hist = [x for x in val.get("history") or [] if (x.get("pe_n") is None or x["pe_n"] >= MIN_BASE)] if pe_ok else []
         # deck89 (owner, 25 Nov: a chart on most pages): with no P/E history to draw, the P/E of the largest companies that have one
         pe_top = sorted((x for x in sec.get("leaders") or [] if (x.get("pe") or 0) > 0 and x.get("cap") and (v.get("status") or {}).get(x.get("symbol")) != "unverified"),
                         key=lambda x: -x["cap"])[:10] if len(hist) < MIN_POINTS else []
@@ -11655,7 +11833,7 @@ def _numbers(slides: list, v: dict, sec: dict, cap, eb, left_out: list, name_of)
             notes.append(f"{_n(ha['points'], 'earlier weekly median', 'earlier weekly medians')} of another membership "
                          f"({', '.join(f'{k:,}' for k in ha['n'])} companies, against its {ha['now']:,} now) left out of the theme's P/E history.")
         own5 = val.get("own_5y")
-        if own5 and val.get("pe") and val.get("market_pe"):         # ai117 (024): the theme's median P/E against its own history and the market's
+        if own5 and val.get("pe") and val.get("market_pe") and pe_ok:         # ai117 (024): the theme's median P/E against its own history and the market's
             notes.insert(0, f"The theme's median P/E is {_times(val['pe']['median'])} now; its own median over {_n(own5['n'], 'week')} kept since "
                             f"{own5['since']} is {_times(own5['median'])}; the median of all {val.get('market_n', 0):,} listed companies with one is "
                             f"{_times(val['market_pe']['median'])}.")
@@ -11673,6 +11851,18 @@ def _numbers(slides: list, v: dict, sec: dict, cap, eb, left_out: list, name_of)
             vhead, rows, vw, _ = drop_empty(["Measure", "Theme median", rng_head, "Companies", "Comparable peers", "All listed"], rows,
                                             [2.3, 1.2, 1.7, 1.1, 1.4, 1.1], keep=(0, 1))
         lay = layer_valuation_rows(val) if descriptive else None
+        # deck177 (the live Real estate deck: the measures table ran past its card, its last row "ROCE, companies with comparable peers (own
+        # sector, similar market value: outside this theme for 20, with this theme's other ..." under the notes): where the table and a card
+        # of notes don't both fit, each row names its measure shortly and its peer set and counts are said once in the notes
+        if TOP + table_height(vhead, rows, vw, lw) + 0.25 + VAL_NOTES_MIN > BOT:
+            short_ = {r_[0]: r_[0][:r_[0].find(" (")] for r_ in rows if " (" in r_[0] and r_[0].endswith(")") and len(r_[0]) - r_[0].find(" (") > 24}
+            if short_:
+                rows = [[short_.get(r_[0], r_[0])] + list(r_[1:]) for r_ in rows]
+                own_ = "own sector, similar market value"
+                peer_ = [f"{lab.removesuffix(', companies with comparable peers')} {long_[len(lab) + 2:-1].removeprefix(own_).lstrip(':, ')}"
+                         for long_, lab in short_.items() if lab.endswith(", companies with comparable peers") and long_[len(lab) + 2:-1].startswith(own_)]
+                if peer_:
+                    notes.insert(0, f"Comparable peers ({own_}): " + "; ".join(peer_) + ".")
         if pe_top and len(hist) < MIN_POINTS:
             # deck89: the P/E chart only where the page's table and every note still fit beside it at full size (else the full width)
             need_ = table_height(vhead, rows, vw, lw) + 0.25 + card_height({"title": "What the figures are of", "lines": notes}, lw, False, 12)
@@ -11695,6 +11885,20 @@ def _numbers(slides: list, v: dict, sec: dict, cap, eb, left_out: list, name_of)
             if TOP + need_ <= BOT - 0.05:
                 lw, vis_beside = 7.0, True
         vh = table_height(vhead, rows, vw, lw)
+        if TOP + vh + 0.25 + VAL_NOTES_MIN > BOT:
+            # deck177: a table that leaves its notes no room even said shortly takes the page's width, then goes on over two pages ("Valuation
+            # (1 of 2)", the notes under its last rows), never cut and never under the notes
+            lw, pe_top, hist, vis, vis_beside = CW, [], [], None, False
+            vh = table_height(vhead, rows, vw, lw)
+        if TOP + vh + 0.25 + VAL_NOTES_MIN > BOT:
+            parts_ = table_pages(vhead, rows, vw, lw, BOT - TOP)
+            parts_ = parts_ if len(parts_) > 1 else [rows[:-1], rows[-1:]]
+            s.title = "Valuation (1 of 2)"
+            s.add("table", (M, TOP, lw, table_height(vhead, parts_[0], vw, lw)), head=vhead, rows=parts_[0], widths=vw, tight=True)
+            slides.append(s)
+            rows = [r_ for p_ in parts_[1:] for r_ in p_]
+            vh = table_height(vhead, rows, vw, lw)
+            s = Slide("Valuation (2 of 2)", msg, eyebrow=E())
         s.add("table", (M, TOP, lw, vh), head=vhead, rows=rows, widths=vw, tight=True)
         y_ = TOP + vh + 0.25
         if lay:
@@ -11902,5 +12106,6 @@ def build_theme_gated(v: dict, pdf: bool = False, marked: bool = False) -> tuple
     with _one_deck():
         slides, footer = theme_plan(v)
         line = f"{MADE_WITH} · {theme_address(v.get('region'), v.get('sector') or 'Theme')}" if marked else None
-        return (_render(slides, footer, f"{v.get('sector') or 'Theme'}: theme deep dive", pdf=pdf, mark_line=line),
-                getattr(slides[0], "gate", None) or {})
+        seen: list = []
+        body = _render(slides, footer, f"{v.get('sector') or 'Theme'}: theme deep dive", pdf=pdf, mark_line=line, seen=seen)
+        return body, printed_ellipsis(getattr(slides[0], "gate", None) or {}, seen)

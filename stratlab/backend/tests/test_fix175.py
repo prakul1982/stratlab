@@ -134,4 +134,4 @@ def test_blank_rows_reads_the_table_columns_only():
     assert deck.blank_rows(cos, [("official_industry", "Industry", 1.7)], amt) == set()
     assert deck.no_figures_line([{"name": "Grand Oak Canyons Distillery Ltd."}, {"name": "Grand Oak Canyons Distillery Ltd."},
                                  {"symbol": "ZED"}]) == "No figures stored yet: Grand Oak Canyons Distillery Ltd, ZED."
-    assert deck.THEME_DECK_VERSION == 110          # (changed on purpose, fix175)
+    assert deck.THEME_DECK_VERSION == 111          # (changed on purpose, deck177: deck 111); (changed on purpose, fix175)

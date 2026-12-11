@@ -29,7 +29,7 @@ from .deck import (BLUE, BLUE_SOFT, BODY_MIN, BOT, CAT, CHIP, CW, DOWN, DOWN_SOF
                    UP, UP_SOFT, WHITE, Slide, _lh, _n, _pc, _chg, _times, wrap, fit)
 from .deepdive import money
 
-GUIDE_VERSION = 5                     # bumped when the guide's pages change, so a kept file is made again (theme_routes.guide_file's key)
+GUIDE_VERSION = 6                     # deck177 (changed on purpose, 11 Dec: guide 6): a part's name whole under its stop (more lines), no ellipsis printed, a lone half of a split by its plain name; bumped when the guide's pages change, so a kept file is made again (theme_routes.guide_file's key)
 TITLE_TAIL = "how the industry works"
 EYEBROW = "Industry guide"
 GUIDE_DISCLAIMER = "An educational guide to how the industry works: facts and plain words, not investment advice."
@@ -570,21 +570,24 @@ def _b_dots(self, b):
         self.rect(x, yy + 0.05, 0.16, 0.16, col, radius=0.08)
         right = f"{n_:,}"
         rw = D._width(right, BODY_MIN, True) + 0.1
-        self.text(x + 0.24, yy, w - 0.3 - rw, 0.26, [self.label(label, BODY_MIN, w - 0.34 - rw, 1)], BODY_MIN, color=INK2)
+        lab = self.label(label, BODY_MIN, w - 0.34 - rw, 1)
+        self.text(x + 0.24, yy, w - 0.3 - rw, max(0.26, len(wrap(lab, BODY_MIN, w - 0.34 - rw)) * _lh(BODY_MIN)), [lab], BODY_MIN, color=INK2)
         self.text(x + w - rw, yy, rw, 0.26, [right], BODY_MIN, color=INK, bold=True, align="right")
 
 
 def node_title(title: str, iw: float) -> tuple[float, int]:
     """(size, lines) a part's name takes under its stop: whole on two lines at 12 pt, else at 11 pt on up to three (eight parts leave each
     an inch and a half)."""
-    sizes = ((12, 2), (BODY_MIN, 2), (BODY_MIN, 3))
+    # deck177 (the live Defence guide: "Precision aerospace components…" under its stop, an empty half-page below): a fourth and fifth line
+    # before a shorter form, and the name whole on as many lines as it takes before any of it is cut
+    sizes = ((12, 2), (BODY_MIN, 2), (BODY_MIN, 3), (BODY_MIN, 4), (BODY_MIN, 5))
     for ts, tl in sizes:              # the whole name first ("(larger)" and "(smaller)" tell two parts apart), then a shorter form
         if D._holds(title, ts, iw, tl, True):
             return ts, tl
     for ts, tl in sizes:
         if not D.short_label(title, ts, iw, tl, True).endswith("…"):
             return ts, tl
-    return BODY_MIN, 3
+    return BODY_MIN, max(1, len(wrap(D.whole_label(title, BODY_MIN, iw, 5, True), BODY_MIN, iw, True)))
 
 
 def nodes_fit(items: list, w: float, h: float) -> list:
@@ -594,7 +597,7 @@ def nodes_fit(items: list, w: float, h: float) -> list:
     out = []
     for it in items:
         ts, tl = node_title(it["title"], iw)
-        th = len(wrap(D.short_label(it["title"], ts, iw, tl, True), ts, iw, True)) * _lh(ts)
+        th = len(wrap(D.whole_label(it["title"], ts, iw, tl, True), ts, iw, True)) * _lh(ts)
         room = h - 0.46 - 0.14 - th
         text = it.get("text") or ""
         while text and len(wrap(text, BODY_MIN, iw)) * _lh(BODY_MIN) > room:
@@ -705,6 +708,7 @@ def lanes_note(srcs: set) -> str:
 def guide_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
     """The guide's pages for a theme's view (theme_routes.deck_view, with the industry primer as v["primer"] when it is kept): (slides,
     footer). See the module's docstring."""
+    v = D.lone_halves(v)          # deck177: a half of a split whose other half isn't shown, by its plain name
     us = v.get("region") == "US"
     region = v.get("region")
     unit = v.get("unit") or ("$ million" if us else "₹ crore")
@@ -1155,7 +1159,7 @@ def guide_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
         src = c.get("source") if c.get("status") == "current" else None
         tags = [(kind, UP if kind == "Tailwind" else DOWN, UP_SOFT if kind == "Tailwind" else DOWN_SOFT),
                 ("Dated source", INK2, CHIP) if src else ("General background (AI, no dated source)", MUTED, CHIP)]
-        sub = f"{src.get('headline') or ''} · {D._day(src.get('at'))} · {src.get('outlet') or ''}".strip(" ·") if src else None
+        sub = f"{D.whole_headline(src.get('headline'))} · {D._day(src.get('at'))} · {src.get('outlet') or ''}".strip(" ·") if src else None
         return {"tags": tags, "text": text, "url": (src or {}).get("url") or None, "sub": sub or None}
     tws = [x for x in (claim_item("Tailwind", c) for c in sorted(tw_, key=lambda c: not dated(c))) if x][:CLAIMS_EACH]
     rks = [x for x in (claim_item("Risk", c) for c in sorted(rk_, key=lambda c: not dated(c))) if x][:CLAIMS_EACH]
@@ -1236,7 +1240,7 @@ def guide_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
                 src = c.get("source") if c.get("status") == "current" else None
                 rules.append({"tags": [("Rule or programme", BLUE, BLUE_SOFT), (kind, UP if kind == "Tailwind" else DOWN, UP_SOFT if kind == "Tailwind" else DOWN_SOFT),
                                        ("Dated source", INK2, CHIP) if src else ("General background (AI)", MUTED, CHIP)],
-                              "text": f"{pol.rstrip('.')}: {text}", "sub": (f"{src.get('headline') or ''} · {D._day(src.get('at'))}".strip(" ·") if src else None),
+                              "text": f"{pol.rstrip('.')}: {text}", "sub": (f"{D.whole_headline(src.get('headline'))} · {D._day(src.get('at'))}".strip(" ·") if src else None),
                               "url": (src or {}).get("url") or None})
     for x in parts:
         pol = clean(x.get("policy") or "", 160) if isinstance(x.get("policy"), str) else ""
@@ -1573,7 +1577,9 @@ def build_guide_gated(v: dict, pdf: bool = False, marked: bool = False) -> tuple
         slides, footer = guide_plan(v)
         sector = v.get("sector") or "Theme"
         line = f"{D.MADE_WITH} · {D.theme_address(v.get('region'), sector)}" if marked else None
-        return D._render(slides, footer, f"{sector}: {TITLE_TAIL}", pdf=pdf, mark_line=line), getattr(slides[0], "gate", None) or {}
+        seen: list = []
+        body = D._render(slides, footer, f"{sector}: {TITLE_TAIL}", pdf=pdf, mark_line=line, seen=seen)
+        return body, D.printed_ellipsis(getattr(slides[0], "gate", None) or {}, seen)       # deck177: and none printed in the file
 
 
 def build_guide(v: dict, pdf: bool = False, marked: bool = False) -> bytes:

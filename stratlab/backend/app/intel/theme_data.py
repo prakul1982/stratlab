@@ -3045,12 +3045,16 @@ OWN_MEDIAN_YEARS = 5
 OWN_MEDIAN_POINTS = 4          # kept weekly medians needed before a theme's own median is stated
 
 
+PE_MEDIAN_MIN = 3             # deck177: companies a P/E median (a week's, the theme's own history's) needs; the deck's MIN_BASE
+
+
 def own_pe_median(points: list[dict], today) -> dict | None:
     """The theme's own median P/E over its kept weekly medians of the last OWN_MEDIAN_YEARS years (ai117, 024: the valuation page sets the
     theme's P/E against its own history and the market's): {"median", "n", "since"}; None with fewer than OWN_MEDIAN_POINTS points."""
     from datetime import date as _d
     cut = _d(today.year - OWN_MEDIAN_YEARS, today.month, min(today.day, 28)).isoformat()
-    pts = [p for p in points or [] if isinstance(p, dict) and num(p.get("pe")) and 0 < num(p["pe"]) <= stock_pages.PE_MAX and str(p.get("d") or "")[:10] >= cut]
+    pts = [p for p in points or [] if isinstance(p, dict) and num(p.get("pe")) and 0 < num(p["pe"]) <= stock_pages.PE_MAX and str(p.get("d") or "")[:10] >= cut
+           and (p.get("pe_n") is None or p["pe_n"] >= PE_MEDIAN_MIN)]          # deck177: a week's median of too few companies is none
     if len(pts) < OWN_MEDIAN_POINTS:
         return None
     return {"median": round(median(num(p["pe"]) for p in pts), 1), "n": len(pts), "since": min(str(p["d"])[:10] for p in pts)}
@@ -5570,7 +5574,10 @@ def build(region: str, theme: str, checked: dict, src: Sources) -> dict:
     own = [r for r in members if r["symbol"] not in wide] or members
     val = valuation_section(members, market)
     val["by_layer"] = layer_valuation(blocks, {r["symbol"] for r in members})
-    point = {"d": src.today.isoformat(), "pe": val["pe"]["median"] if val["pe"] else None, "n": len(members)}
+    # deck177 (the live PSB deck's weekly line through medians of one bank): a week's point keeps how many companies its median is of
+    # ("pe_n"), and is no median below PE_MEDIAN_MIN
+    pe_n_ = (val["pe"] or {}).get("n") or 0
+    point = {"d": src.today.isoformat(), "pe": val["pe"]["median"] if val["pe"] and pe_n_ >= PE_MEDIAN_MIN else None, "n": len(members), "pe_n": pe_n_}
     try:
         val["history"], apart_ = same_population([p for p in src.history(slug(theme_q), point) if p.get("pe") is not None], len(members))
         if apart_:

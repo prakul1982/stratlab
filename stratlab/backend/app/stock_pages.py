@@ -1617,6 +1617,11 @@ def pe_problem(f: dict | None, pe: float | None = None) -> str | None:
     # profit that is mostly other income (a one-off gain) or earned on negative book value is not earnings a P/E can price
     last = years[-1]
     oi, pbt = _num(last.get("other_income")), _num(last.get("pbt"))
+    # deck177 (the live Public sector banks deck: a P/E for 1 of 12 banks): a bank's, lender's or insurer's other income is its fees,
+    # commissions, treasury and investment income, part of its business and often more than half its profit before tax (SBI, Canara, PNB),
+    # never a one-off gain; the gain-driven test is for other companies only
+    if f.get("bank"):
+        oi = None
     if oi and oi > 0 and ((pbt and pbt > 0 and oi > PE_GAIN_SHARE * pbt) or (not pbt and fy > 0 and oi > PE_GAIN_SHARE * fy)):
         return "gain-driven: other income is over half the year's profit before tax"
     bv, pbv = _num(f.get("book_value")), _num(f.get("pb"))
