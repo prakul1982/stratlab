@@ -29,7 +29,7 @@ from .deck import (BLUE, BLUE_SOFT, BODY_MIN, BOT, CAT, CHIP, CW, DOWN, DOWN_SOF
                    UP, UP_SOFT, WHITE, Slide, _lh, _n, _pc, _chg, _times, wrap, fit)
 from .deepdive import money
 
-GUIDE_VERSION = 6                     # deck177 (changed on purpose, 11 Dec: guide 6): a part's name whole under its stop (more lines), no ellipsis printed, a lone half of a split by its plain name; bumped when the guide's pages change, so a kept file is made again (theme_routes.guide_file's key)
+GUIDE_VERSION = 7                     # deck180 (changed on purpose, 11 Dec: guide 7): a source headline its outlet cut ends on its last whole word, the cut and its fragment left off ("export cost pre…"); deck177 (changed on purpose, 11 Dec: guide 6): a part's name whole under its stop (more lines), no ellipsis printed, a lone half of a split by its plain name; bumped when the guide's pages change, so a kept file is made again (theme_routes.guide_file's key)
 TITLE_TAIL = "how the industry works"
 EYEBROW = "Industry guide"
 GUIDE_DISCLAIMER = "An educational guide to how the industry works: facts and plain words, not investment advice."
