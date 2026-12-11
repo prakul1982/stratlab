@@ -16,7 +16,7 @@ import time
 
 from . import deck as D
 
-PRIMER_VERSION = 2                    # part of the stored primer's key: a change of prompt or rules writes it again
+PRIMER_VERSION = 3                    # part of the stored primer's key: a change of prompt or rules writes it again (guide183, rel158, 11 Dec: 3, the prompt asks for rules, regulators and schemes in force on today's date, with an "in_force" field and as_of)
 # guide172: 2 (the live Airlines guide's "Hotels and resorts" and the NBFC guide's "Vehicle finance" parts given no steps, the generic
 # "Service providers" template in their place): a part keeps two steps or more that pass, a step's name may be four words and its line a
 # longer sentence, and the parts the answer gave no usable steps for are asked about once more, alone (ask_missing)
