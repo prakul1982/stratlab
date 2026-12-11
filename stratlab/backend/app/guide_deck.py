@@ -606,8 +606,564 @@ def nodes_fit(items: list, w: float, h: float) -> list:
     return out
 
 
+# ---------- guide183: how the money flows, every flow drawn ----------
+# (the live Pharma, Automotive and FMCG guides, 11 Dec: deck.b_moneymap draws only the arrows that touch the centre box, so Patients, Vehicle
+# buyers and Consumers stood with no arrow and their payments went to a footnote): the actors in columns, each payer to the left of whom it
+# pays (Patients, then Chemists, then Distributors, then the companies in the middle, then their suppliers), one arrow a payment, every one
+# of the primer's flows drawn and nothing drawn over anything else (flowmap_problems), the columns' orders the best that are clear.
+FM_NAME, FM_HUB = 12, 14            # an actor's name, the centre's name
+FM_GAP = 1.1                        # the least room between two columns: an arrow and the words of what it pays for
+FM_NODE_MIN = 1.15                  # the narrowest an actor's box may be
+FM_LABEL_LINES = 3                  # what a payment is for, at most this many lines beside its arrow
+FM_COMBOS = 1500                    # column orders tried at most
+
+
+def _low(t: str) -> str:
+    """A name in the middle of a sentence: its first letter small, an acronym ("IT services firms", "FMCG companies") kept as it is."""
+    t = str(t or "")
+    first = t.split(" ")[0] if t else ""
+    return t if (len(first) > 1 and first[1:2].isupper()) or first.isupper() else t[:1].lower() + t[1:]
+
+
+def flow_groups(flows: list) -> list[dict]:
+    """The flows as arrows: flows between the same two actors the same way are one arrow, what each pays for said in turn ("Interest on
+    loans; fees and card charges"). [{"a", "b", "text", "n"}], a paying b."""
+    out, at = [], {}
+    for f in flows or []:
+        a, b = f.get("a"), f.get("b")
+        if a is None or b is None or a == b:
+            continue
+        if (a, b) in at:
+            g = out[at[(a, b)]]
+            g["text"], g["n"] = f"{g['text']}; {_low(f['text'])}", g["n"] + 1
+        else:
+            at[(a, b)] = len(out)
+            out.append({"a": a, "b": b, "text": str(f.get("text") or ""), "n": 1})
+    return out
+
+
+def flow_ranks(n: int, groups: list) -> dict[int, int]:
+    """Each actor's column, the centre (0) at 0: who pays the centre on its left (-1), whom it pays on its right (+1), an actor paid and
+    paying in turn on the side with fewer; then each other actor beside those it deals with (Patients left of the Chemists they pay), each
+    payer further out than whom it pays on the left and each payee further out than who pays it on the right."""
+    rank = {0: 0}
+    both = []
+    for i in range(1, n):
+        pin = sum(1 for g in groups if g["a"] == i and g["b"] == 0)
+        pout = sum(1 for g in groups if g["a"] == 0 and g["b"] == i)
+        if pin or pout:
+            if pin == pout:
+                both.append(i)
+            else:
+                rank[i] = -1 if pin > pout else 1
+    for i in both:
+        left, right = sum(1 for r in rank.values() if r < 0), sum(1 for r in rank.values() if r > 0)
+        rank[i] = -1 if left <= right else 1
+    for _ in range(n):
+        new = {}
+        for i in range(1, n):
+            if i in rank:
+                continue
+            props = [rank[g["b"]] - 1 for g in groups if g["a"] == i and g["b"] in rank] + \
+                    [rank[g["a"]] + 1 for g in groups if g["b"] == i and g["a"] in rank]
+            if props:
+                new[i] = min(props, key=lambda r: (abs(r), r))
+        if not new:
+            break
+        rank.update(new)
+    for i in range(1, n):
+        rank.setdefault(i, 0)
+    pairs = {(g["a"], g["b"]) for g in groups}
+    for _ in range(2 * n):                       # payers further out on the left, payees further out on the right
+        moved = False
+        for g in groups:
+            a, b = g["a"], g["b"]
+            if 0 in (a, b):
+                continue
+            ra, rb = rank[a], rank[b]
+            two_way = (b, a) in pairs
+            if ra < 0 and rb <= 0 and (ra == rb if two_way else ra >= rb):
+                rank[a], moved = rb - 1, True
+            elif rb > 0 and ra >= 0 and (ra == rb if two_way else rb <= ra):
+                rank[b], moved = ra + 1, True
+        if not moved:
+            break
+    cols = sorted(set(rank.values()))           # no empty column between two drawn ones
+    lefts, rights = [r for r in cols if r < 0], [r for r in cols if r > 0]
+    at = {r: -(len(lefts) - k) for k, r in enumerate(lefts)} | {r: k + 1 for k, r in enumerate(rights)} | {0: 0}
+    return {i: at[r] for i, r in rank.items()}
+
+
+_WRAPS: dict = {}
+
+
+def _wrap(text, size, width, bold=False) -> list:
+    key = (text, size, round(width, 3), bold)
+    if key not in _WRAPS:
+        if len(_WRAPS) > 4000:
+            _WRAPS.clear()
+        _WRAPS[key] = wrap(text, size, width, bold)
+    return _WRAPS[key]
+
+
+def _rects_meet(a, b, pad=0.0) -> bool:
+    return a[0] < b[0] + b[2] + pad and b[0] < a[0] + a[2] + pad and a[1] < b[1] + b[3] + pad and b[1] < a[1] + a[3] + pad
+
+
+def _seg_meets(p, q, r) -> bool:
+    """Whether the segment p-q passes through the rectangle r (x, y, w, h) (Liang-Barsky clipping)."""
+    x0, y0 = p
+    dx, dy = q[0] - p[0], q[1] - p[1]
+    t0, t1 = 0.0, 1.0
+    for pp, qq in ((-dx, x0 - r[0]), (dx, r[0] + r[2] - x0), (-dy, y0 - r[1]), (dy, r[1] + r[3] - y0)):
+        if abs(pp) < 1e-12:
+            if qq < 0:
+                return False
+            continue
+        t = qq / pp
+        if pp < 0:
+            t0 = max(t0, t)
+        else:
+            t1 = min(t1, t)
+        if t0 > t1:
+            return False
+    return True
+
+
+def _segs_cross(a, b) -> bool:
+    (p1, p2), (p3, p4) = a, b
+
+    def o(p, q, r):
+        v = (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
+        return 0 if abs(v) < 1e-9 else (1 if v > 0 else -1)
+    return o(p1, p2, p3) * o(p1, p2, p4) < 0 and o(p3, p4, p1) * o(p3, p4, p2) < 0
+
+
+def flowmap_frame(b: dict) -> dict | None:
+    """What the money-flow picture's rows are laid out in, whatever the rows: each actor's column (flow_ranks), the columns' places and
+    widths, each actor's name and role as they wrap, and the arrows ({"lft", "rgt", "flows": [one group, or a pair of opposite ones],
+    "gaps": the gaps between columns it crosses, "between": the columns it passes, "lines": each flow's words as they wrap}); None when the
+    columns or a name can't be drawn whole in the box."""
+    x, y, w, h = D._map_box(b)
+    items = b.get("items") or []
+    n = len(items)
+    groups = flow_groups(b.get("flows"))
+    if n < 2 or not groups:
+        return None
+    also = [str(t) for t in b.get("also") or []]
+    also_h = (sum(len(_wrap(t, BODY_MIN, w)) for t in also) * _lh(BODY_MIN) + 0.12) if also else 0.0
+    rank = flow_ranks(n, groups)
+    cols = sorted(set(rank.values()))
+    C = len(cols)
+    if C < 2:
+        return None
+    hw = min(2.3, max(1.5, w * 0.19))
+    nw = min(2.1, (w - hw - (C - 1) * FM_GAP) / (C - 1))
+    if nw < FM_NODE_MIN:
+        return None
+    gap = (w - hw - (C - 1) * nw) / (C - 1)
+    colx, xx = {}, x
+    for r in cols:
+        colx[r] = xx
+        xx += (hw if r == 0 else nw) + gap
+    wd = {0: hw} | {i: min(nw, hw) if rank[i] == 0 else nw for i in range(1, n)}      # an actor in the middle column no wider than the centre
+    name_h, role_of = {}, {}
+    for i in range(1, n):
+        lines = _wrap(items[i]["title"], FM_NAME, wd[i] - 0.2, True)
+        if len(lines) > 3 or any(D._width(t, FM_NAME, True) > wd[i] - 0.2 + 0.01 for t in items[i]["title"].split()):
+            return None
+        name_h[i] = max(0.5, len(lines) * _lh(FM_NAME) + 0.22)
+        role = str(items[i].get("text") or "") if b.get("roles", True) else ""
+        while role and len(_wrap(role, BODY_MIN, wd[i])) > 3:
+            role = D._shorter(role) or ""
+        role_of[i] = role
+    hub_lines = _wrap(items[0]["title"], FM_HUB, hw - 0.24, True)
+    if len(hub_lines) > 3:
+        return None
+    name_h[0], role_of[0] = len(hub_lines) * _lh(FM_HUB) + 0.4, ""
+    rh = {i: (len(_wrap(role_of[i], BODY_MIN, wd[i])) * _lh(BODY_MIN) if role_of[i] else 0.0) for i in range(n)}
+    lw = gap - 0.16
+    arrows, done = [], set()
+    for g in groups:
+        a, c = g["a"], g["b"]
+        if (a, c) in done:
+            continue
+        done |= {(a, c), (c, a)}
+        if rank[a] == rank[c]:
+            return None
+        back = next((g2 for g2 in groups if g2["a"] == c and g2["b"] == a), None)
+        lft, rgt = (a, c) if rank[a] < rank[c] else (c, a)
+        fl = [g] + ([back] if back else [])
+        lines = [_wrap(f["text"], BODY_MIN, lw) for f in fl]
+        if any(len(ls) > FM_LABEL_LINES for ls in lines) or any(D._width(t, BODY_MIN) > lw + 0.01 for f in fl for t in f["text"].split()):
+            return None
+        arrows.append({"lft": lft, "rgt": rgt, "flows": fl, "lines": lines,
+                       "gaps": [r for r in cols if rank[lft] <= r < rank[rgt]], "between": [r for r in cols if rank[lft] < r < rank[rgt]]})
+    return {"area": (x, y, w, h - also_h), "items": items, "n": n, "rank": rank, "cols": cols, "colx": colx, "wd": wd, "gap": gap,
+            "name_h": name_h, "role_of": role_of, "rh": rh, "arrows": arrows, "also": also, "also_box": (x, y + h - also_h + 0.12, w, also_h - 0.12)}
+
+
+def _fm_spans(fr: dict, rows: list) -> dict:
+    """{actor: (first row, last row)} of the arrows given rows so far (rows[k] None: not yet)."""
+    sp: dict = {}
+    for a, r in zip(fr["arrows"], rows):
+        if r is None:
+            continue
+        for i in (a["lft"], a["rgt"]):
+            lo, hi = sp.get(i, (r, r))
+            sp[i] = (min(lo, r), max(hi, r))
+    return sp
+
+
+def _fm_clear(fr: dict, rows: list) -> bool:
+    """Whether these rows (some None) keep the picture clear: one arrow a row in each gap between two columns, the actors of a column apart,
+    and no arrow through an actor of a column it passes."""
+    used: dict = {}
+    for a, r in zip(fr["arrows"], rows):
+        if r is None:
+            continue
+        for gp in a["gaps"]:
+            if (gp, r) in used:
+                return False
+            used[(gp, r)] = True
+    sp = _fm_spans(fr, rows)
+    rank = fr["rank"]
+    by: dict = {}
+    for i, s_ in sp.items():
+        by.setdefault(rank[i], []).append(s_)
+    for spans in by.values():
+        spans.sort()
+        if any(spans[k][1] >= spans[k + 1][0] for k in range(len(spans) - 1)):
+            return False
+    for a, r in zip(fr["arrows"], rows):
+        if r is not None and any(lo <= r <= hi for c in a["between"] for lo, hi in by.get(c, ())):
+            return False
+    return True
+
+
+def flowmap_bands(fr: dict, rows: list) -> list | None:
+    """Each row's room above and under its arrows: the words over the first arrow of a row, under a pair's second, half of each actor's box
+    that starts or ends on the row, and an actor's role under its box. [(above, below)]."""
+    R = max(rows) + 1
+    above, below = [0.3] * R, [0.3] * R
+    lab = _lh(BODY_MIN)
+    for a, r in zip(fr["arrows"], rows):
+        pair = len(a["flows"]) > 1
+        above[r] = max(above[r], len(a["lines"][0]) * lab + 0.05 + (0.12 if pair else 0))
+        if pair:
+            below[r] = max(below[r], len(a["lines"][1]) * lab + 0.06 + 0.12)
+    for i, (lo, hi) in _fm_spans(fr, rows).items():
+        if i == 0:
+            continue
+        above[lo] = max(above[lo], fr["name_h"][i] / 2)
+        below[hi] = max(below[hi], fr["name_h"][i] / 2 + (0.06 + fr["rh"][i] if fr["role_of"][i] else 0))
+    return list(zip(above, below))
+
+
+FM_BAND_GAP = 0.14
+
+
+def flowmap_rows(fr: dict) -> list | None:
+    """The row each arrow is drawn on: the picture clear (_fm_clear), its rows fitting the box's height (flowmap_bands), the fewest rows,
+    then the shortest boxes, then the actors kept in the primer's order; None when no rows do."""
+    import itertools
+    A = len(fr["arrows"])
+    x, y, w, H = fr["area"]
+    lb = max([sum(1 for a in fr["arrows"] if gp in a["gaps"]) for gp in fr["cols"]] +
+             [sum(1 for i in range(fr["n"]) if fr["rank"][i] == c) for c in fr["cols"]] + [1])
+    budget = [40000]
+    for R in range(lb, A + 1):
+        best = [None]
+
+        def cost(rows):
+            sp = _fm_spans(fr, rows)
+            bands = flowmap_bands(fr, rows)
+            tall = sum(a_ + b_ for a_, b_ in bands) + FM_BAND_GAP * (len(bands) - 1)
+            if tall > H + 1e-6:
+                return None
+            order = sum(1 for c in fr["cols"] for i, j in itertools.combinations(sorted(k for k in sp if fr["rank"][k] == c), 2) if sp[i][0] > sp[j][0])
+            return (sum(hi - lo for lo, hi in sp.values()), order, tall)
+
+        def dfs(k, rows):
+            if budget[0] <= 0:
+                return
+            budget[0] -= 1
+            if k == A:
+                c_ = cost(rows)
+                if c_ is not None and (best[0] is None or c_ < best[0][0]):
+                    best[0] = (c_, list(rows))
+                return
+            for r in range(R):
+                rows[k] = r
+                if _fm_clear(fr, rows):
+                    dfs(k + 1, rows)
+                rows[k] = None
+        dfs(0, [None] * A)
+        if best[0]:
+            return best[0][1]
+    return None
+
+
+def flowmap_geometry(b: dict, rows: list | None = None) -> dict | None:
+    """Where every part of the money-flow picture goes, every arrow level on its row (flowmap_rows when `rows` is None): {"boxes": {i: (x,
+    y, w, h)}, "roles": {i: (text, box)}, "hub_role", "arrows": [{"from", "to", "label", "box", "on_line", "of"}], "also", "also_box",
+    "rows", "area"}; None when it can't be drawn whole."""
+    fr = flowmap_frame(b)
+    if fr is None:
+        return None
+    if rows is None or len(rows) != len(fr["arrows"]) or not all(isinstance(r, int) and r >= 0 for r in rows) or not _fm_clear(fr, rows):
+        rows = flowmap_rows(fr)
+        if rows is None:
+            return None
+    x, y, w, H = fr["area"]
+    bands = flowmap_bands(fr, rows)
+    R = len(bands)
+    tall = sum(a_ + b_ for a_, b_ in bands) + FM_BAND_GAP * (R - 1)
+    if tall > H + 1e-6:
+        return None
+    spare = H - tall
+    step = min(0.6, spare / (R + 1))                # the rows spread a little over the box, the rest kept above and under
+    top = y + (spare - step * (R - 1)) / 2
+    ys, yy = [], top
+    for a_, b_ in bands:
+        ys.append(yy + a_)
+        yy += a_ + b_ + FM_BAND_GAP + step
+    sp = _fm_spans(fr, rows)
+    items, colx, wd, rank = fr["items"], fr["colx"], fr["wd"], fr["rank"]
+    boxes = {}
+    for i, (lo, hi) in sp.items():
+        if i == 0:
+            continue
+        hh = fr["name_h"][i]
+        boxes[i] = (colx[rank[i]] + ((wd[0] - wd[i]) / 2 if rank[i] == 0 else 0), ys[lo] - hh / 2, wd[i], ys[hi] - ys[lo] + hh)
+    lo, hi = sp.get(0, (0, R - 1))
+    mids = [boxes[i] for i in boxes if rank[i] == 0]
+    h_top = max([y] + [m[1] + m[3] + (0.06 + fr["rh"][i] if fr["role_of"][i] else 0) + 0.2 for i, m in ((i, boxes[i]) for i in boxes if rank[i] == 0)
+                       if m[1] < ys[lo]])
+    h_bot = min([y + H] + [m[1] - 0.2 for m in mids if m[1] > ys[hi]])
+    if h_bot - h_top < fr["name_h"][0] or h_top > ys[lo] - 0.15 or h_bot < ys[hi] + 0.15:
+        return None
+    boxes[0] = (colx[0], h_top, wd[0], h_bot - h_top)
+    roles = {i: (fr["role_of"][i], (boxes[i][0], boxes[i][1] + boxes[i][3] + 0.06, wd[i], fr["rh"][i])) for i in boxes if i and fr["role_of"][i]}
+    out_arrows = []
+    lab = _lh(BODY_MIN)
+    for a, r in zip(fr["arrows"], rows):
+        L, Rb = boxes[a["lft"]], boxes[a["rgt"]]
+        x1, x2 = L[0] + L[2] + 0.05, Rb[0] - 0.05
+        pair = len(a["flows"]) > 1
+        first = a["gaps"][0] if a["flows"][0]["a"] == a["lft"] else a["gaps"][-1]        # the words in the gap nearest the payer
+        gx0 = colx[first] + (wd[0] if first == 0 else fr["wd"].get(next((i for i in range(1, fr["n"]) if rank[i] == first), 0), wd[0]))
+        gx1 = gx0 + fr["gap"]
+        cx = (gx0 + gx1) / 2
+        for k, (f, lines) in enumerate(zip(a["flows"], a["lines"])):
+            ya = ys[r] + ((-0.12 if k == 0 else 0.12) if pair else 0.0)
+            p, q = (x1, ya), (x2, ya)
+            tw = max(D._width(t, BODY_MIN) for t in lines) + 0.08
+            th = len(lines) * lab
+            box = (cx - tw / 2, ya - 0.05 - th if k == 0 else ya + 0.06, tw, th)
+            out_arrows.append({"from": p if f["a"] == a["lft"] else q, "to": q if f["a"] == a["lft"] else p, "label": f["text"], "box": box,
+                               "on_line": False, "of": (f["a"], f["b"])})
+    return {"boxes": boxes, "roles": roles, "arrows": out_arrows, "also": fr["also"], "also_box": fr["also_box"], "rows": rows,
+            "area": (x, y, w, H), "hub_role": str(items[0].get("text") or "")}
+
+
+def flowmap_problems(lay: dict) -> list[str]:
+    """What is drawn over something else on the money-flow picture: two arrows' words over each other, words over a box, a role or another
+    arrow, an arrow through a box it doesn't join, two arrows along one line, a box outside the picture. [] when nothing is."""
+    out = []
+    x, y, w, H = lay["area"]
+    boxes, arrows = lay["boxes"], lay["arrows"]
+    solid = [(i, bx) for i, bx in boxes.items()] + [(i, rb) for i, (_t, rb) in lay["roles"].items()]
+    for i, bx in boxes.items():
+        if bx[1] < y - 0.01 or bx[1] + bx[3] > y + H + 0.01 or bx[0] < x - 0.01 or bx[0] + bx[2] > x + w + 0.01:
+            out.append(f"box {i} outside the picture")
+    for k, (i, a) in enumerate(solid):
+        for j, b_ in solid[k + 1:]:
+            if i != j and _rects_meet(a, b_, -0.02):
+                out.append(f"boxes {i} and {j} meet")
+    for k, a in enumerate(arrows):
+        seg = (a["from"], a["to"])
+        for i, bx in solid:
+            inner = (bx[0] + 0.02, bx[1] + 0.02, bx[2] - 0.04, bx[3] - 0.04)
+            if i not in a["of"] and _seg_meets(*seg, inner):
+                out.append(f"arrow {a['label']!r} through box {i}")
+            if _rects_meet(a["box"], bx, -0.01):
+                out.append(f"words {a['label']!r} over box {i}")
+        for b_ in arrows[k + 1:]:
+            if _rects_meet(a["box"], b_["box"], 0.02):
+                out.append(f"words {a['label']!r} and {b_['label']!r} meet")
+            seg2 = (b_["from"], b_["to"])
+            pad = (b_["box"][0] - 0.02, b_["box"][1] - 0.02, b_["box"][2] + 0.04, b_["box"][3] + 0.04)
+            if _seg_meets(*seg, pad):
+                out.append(f"arrow {a['label']!r} through the words {b_['label']!r}")
+            pad = (a["box"][0] - 0.02, a["box"][1] - 0.02, a["box"][2] + 0.04, a["box"][3] + 0.04)
+            if _seg_meets(*seg2, pad):
+                out.append(f"arrow {b_['label']!r} through the words {a['label']!r}")
+            (p1, p2), (p3, p4) = seg, seg2
+            flat = abs(p1[1] - p2[1]) < 1e-6 and abs(p3[1] - p4[1]) < 1e-6
+            if flat and abs(p1[1] - p3[1]) < 0.18 and min(max(p1[0], p2[0]), max(p3[0], p4[0])) - max(min(p1[0], p2[0]), min(p3[0], p4[0])) > 0.05 \
+                    and set(a["of"]) != set(b_["of"]):
+                out.append(f"arrows {a['label']!r} and {b_['label']!r} along one line")
+            for e1 in (a["to"], a["from"]):
+                for e2 in (b_["to"], b_["from"]):
+                    if abs(e1[0] - e2[0]) < 0.06 and abs(e1[1] - e2[1]) < 0.14 and set(a["of"]) != set(b_["of"]):
+                        out.append(f"arrows {a['label']!r} and {b_['label']!r} meet at one point")
+    return out
+
+
+def flowmap_search(b: dict) -> list | None:
+    """The rows of a money-flow picture with nothing drawn over anything else (flowmap_geometry, then flowmap_problems); None when there
+    are none."""
+    lay = flowmap_geometry(b)
+    return lay["rows"] if lay is not None and not flowmap_problems(lay) else None
+
+
+def _b_flowmap(self, b):
+    """guide183: how the money flows (flowmap_geometry): the actors in columns, payers to the left of whom they pay, an arrow a payment with
+    what it is for beside it, every flow drawn. The layout check (Probe) lists anything drawn over anything else."""
+    if b.get("title") or b.get("how"):
+        self._title_box(b)
+    lay = flowmap_geometry(b, b.get("arrow_rows"))
+    if lay is None:
+        if hasattr(self, "note"):
+            self.note("overlap", "the money-flow picture can't be drawn whole", "")
+        return
+    if hasattr(self, "note"):
+        for p in flowmap_problems(lay)[:3]:
+            self.note("overlap", f"the money-flow picture: {p}", "")
+    items = b["items"]
+    for a in lay["arrows"]:
+        D._arrow(self, *a["from"], *a["to"], INK2)
+    for a in lay["arrows"]:
+        bx = a["box"]
+        if a["on_line"]:                            # words on a slanted arrow: on a patch of the page's colour, so the line doesn't run through them
+            self.rect(bx[0] - 0.03, bx[1] - 0.02, bx[2] + 0.06, bx[3] + 0.04, D.PAPER, radius=0.04)
+        self.text(bx[0], bx[1], bx[2], bx[3], [a["label"]], BODY_MIN, color=INK2, align="center")
+    hx, hy, hw, hh = lay["boxes"][0]
+    self.rect(hx, hy, hw, hh, BLUE, radius=0.1)
+    name, role = items[0]["title"], lay["hub_role"]
+    nh = len(wrap(name, FM_HUB, hw - 0.24, True)) * _lh(FM_HUB)
+    while role and len(wrap(role, BODY_MIN, hw - 0.3)) * _lh(BODY_MIN) > max(0.0, hh - nh - 0.45):
+        role = D._shorter(role) or ""
+    rh = len(wrap(role, BODY_MIN, hw - 0.3)) * _lh(BODY_MIN) if role else 0
+    ty = hy + hh / 2 - (nh + (rh + 0.1 if role else 0)) / 2
+    self.text(hx + 0.12, ty, hw - 0.24, nh, [name], FM_HUB, color=WHITE, bold=True, align="center")
+    if role:
+        self.text(hx + 0.15, ty + nh + 0.1, hw - 0.3, rh, [role], BODY_MIN, color=BLUE_SOFT, align="center")
+    for k, i in enumerate(sorted(i for i in lay["boxes"] if i)):
+        nx, ny, nw, nh_ = lay["boxes"][i]
+        th = len(wrap(items[i]["title"], FM_NAME, nw - 0.2, True)) * _lh(FM_NAME)
+        self.rect(nx, ny, nw, nh_, CAT[(k + 1) % len(CAT)], radius=0.08)
+        self.text(nx + 0.1, ny + (nh_ - th) / 2, nw - 0.2, th, [items[i]["title"]], FM_NAME, color=WHITE, bold=True, align="center")
+    for i, (role, (rx, ry, rw, rh_)) in lay["roles"].items():
+        self.text(rx, ry, rw, rh_, [role], BODY_MIN, color=MUTED, align="center")
+    if lay["also"]:
+        ax, ay, aw, ah = lay["also_box"]
+        self.text(ax, ay, aw, ah, lay["also"], BODY_MIN, color=INK2, gap=0)
+
+
+# ---------- guide183: a line chart whose value labels never run into its axis ----------
+# (the live Telecom guide's margins chart, 11 Dec: the net-margin labels "−14.5%", "−14.1%" and "−12.2%" printed over the years, the chart's
+# axis drawn at zero): the years in a row of their own under the plot, each value's label above its point (the lower series' below), the
+# plot's top and foot kept clear for them, the axis ticks at the left.
+def trend_layout(b: dict) -> dict | None:
+    """Where the line chart's parts go: {"plot", "ticks": [(value, label, y)], "cats": [(label, x)], "cat_y", "points": [[(x, y) | None]],
+    "labels": [(text, box, color)], "legend": [(name, color, x)], "Y"}; None with no series of two points or more."""
+    x, y, w, h = D._map_box(b)
+    series = [s_ for s_ in b.get("series") or [] if sum(1 for v_ in s_[1] if v_ is not None) >= 2]
+    cats = [str(c) for c in b.get("cats") or []]
+    if not series or len(cats) < 2:
+        return None
+    f = D._fmt(b.get("fmt", "pct"))[0]
+    vals = [v_ for s_ in series for v_ in s_[1] if v_ is not None]
+    lo, hi = min(vals), max(vals)
+    pad = (hi - lo) * 0.08 or abs(hi) * 0.1 or 1.0
+    ts = D.nice_ticks(lo - pad, hi + pad, 4)
+    tf = D.tick_fmt(b.get("fmt", "pct"), ts)
+    tick_w = max(D._width(tf(t), BODY_MIN) for t in ts) + 0.12
+    leg_h, cat_h, lab = 0.34, 0.3, _lh(BODY_MIN)
+    px, py, pw, ph = x + tick_w, y + leg_h, w - tick_w - 0.05, h - leg_h - cat_h
+    if pw < 1.5 or ph < 1.0:
+        return None
+    m = lab + 0.12                                  # the plot's top and foot kept for the labels above and below its points
+    t0, t1 = ts[0], ts[-1]
+    Y = lambda v: py + m + (t1 - v) / ((t1 - t0) or 1) * (ph - 2 * m)      # noqa: E731
+    n = len(cats)
+    X = lambda i: px + (i + 0.5) * pw / n      # noqa: E731
+    shown = D.axis_labels(cats, pw, BODY_MIN)
+    points = [[(X(i), Y(v_)) if v_ is not None else None for i, v_ in enumerate(s_[1])] for s_ in series]
+    labels = []
+    for i in range(n):
+        here = sorted([(s_[1][i], k) for k, s_ in enumerate(series) if i < len(s_[1]) and s_[1][i] is not None], reverse=True)
+        for rank_, (v_, k) in enumerate(here):
+            text = f(v_)
+            tw = D._width(text, BODY_MIN) + 0.06
+            below = rank_ == len(here) - 1 and len(here) > 1
+            ly = Y(v_) + 0.07 if below else Y(v_) - 0.07 - lab
+            labels.append((text, (X(i) - tw / 2, ly, tw, lab), series[k][2]))
+    legend, lx = [], px
+    for name, _vals, col, *_ in series:
+        legend.append((name, col, lx))
+        lx += 0.24 + D._width(name, BODY_MIN) + 0.3
+    return {"plot": (px, py, pw, ph), "ticks": [(t, tf(t), Y(t)) for t in ts], "cats": [(c, X(i)) for i, c in enumerate(shown)],
+            "cat_y": py + ph + 0.05, "points": points, "labels": labels, "legend": legend, "series": series, "box": (x, y, w, h)}
+
+
+def trend_problems(lay: dict) -> list[str]:
+    """Two value labels over each other, a label out of its plot (onto the years or the legend), the legend past the chart's width."""
+    out = []
+    px, py, pw, ph = lay["plot"]
+    boxes = [bx for _t, bx, _c in lay["labels"]]
+    for k, a in enumerate(boxes):
+        if a[1] < py - 0.01 or a[1] + a[3] > py + ph + 0.01 or a[0] < px - 0.3 or a[0] + a[2] > px + pw + 0.3:
+            out.append(f"a value label out of the plot: {lay['labels'][k][0]}")
+        for b_ in boxes[k + 1:]:
+            if _rects_meet(a, b_, 0.0):
+                out.append("two value labels meet")
+    x, y, w, h = lay["box"]
+    if lay["legend"] and lay["legend"][-1][2] + 0.24 + D._width(lay["legend"][-1][0], BODY_MIN) > x + w + 0.01:
+        out.append("the legend runs past the chart")
+    return out
+
+
+def _b_trend(self, b):
+    """guide183: a line chart drawn from the shared primitives (trend_layout), the years under the plot and every value's label clear of
+    them and of each other. The layout check (Probe) lists any label over another."""
+    if b.get("title") or b.get("how"):
+        self._title_box(b)
+    lay = trend_layout(b)
+    if lay is None:
+        return
+    if hasattr(self, "note"):
+        for p in trend_problems(lay)[:2]:
+            self.note("overlap", f"{b.get('title') or 'a line chart'}: {p}", "")
+    px, py, pw, ph = lay["plot"]
+    for name, col, lx in lay["legend"]:
+        self.rect(lx, py - 0.3, 0.16, 0.16, col, radius=0.02)
+        self.text(lx + 0.22, py - 0.34, D._width(name, BODY_MIN) + 0.1, 0.24, [name], BODY_MIN, color=INK2)
+    for t, s_, ty in lay["ticks"]:
+        self.line(px, ty, px + pw, ty, D.LINE2 if abs(t) < 1e-9 else D.LINE, 1.0 if abs(t) < 1e-9 else 0.5)
+        self.text(px - (D._width(s_, BODY_MIN) + 0.12), ty - _lh(BODY_MIN) / 2, D._width(s_, BODY_MIN) + 0.06, _lh(BODY_MIN), [s_], BODY_MIN,
+                  color=MUTED, align="right")
+    for c, cx in lay["cats"]:
+        if c:
+            cw = D._width(c, BODY_MIN) + 0.08
+            self.text(cx - cw / 2, lay["cat_y"], cw, 0.24, [c], BODY_MIN, color=INK2, align="center")
+    for (name, _vals, col, *_), pts in zip(lay["series"], lay["points"]):
+        prev = None
+        for pt in pts:
+            if pt and prev:
+                self.line(prev[0], prev[1], pt[0], pt[1], col, 2.25)
+            prev = pt or prev
+        for pt in pts:
+            if pt:
+                self.rect(pt[0] - 0.045, pt[1] - 0.045, 0.09, 0.09, col, radius=0.045)
+    for text, (lx, ly, lw, lh), col in lay["labels"]:
+        self.text(lx, ly, lw, lh, [text], BODY_MIN, color=INK2, align="center")
+
+
 # the guide's own pictures on the shared canvas (both files and the layout check draw them); deck.py's own blocks are left as they are
-for _kind, _draw in (("b_nodes", _b_nodes), ("b_dots", _b_dots)):
+for _kind, _draw in (("b_nodes", _b_nodes), ("b_dots", _b_dots), ("b_flowmap", _b_flowmap), ("b_trend", _b_trend)):
     if not hasattr(D.Canvas, _kind):
         setattr(D.Canvas, _kind, _draw)
 
@@ -800,26 +1356,37 @@ def guide_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
         nh = D.note_h(note)
         room = BOT - Y0 - nh - 0.1
         costs = primer.get("costs") or []
-        how = "Read it left to right: who pays the companies in the middle, and whom they pay."
+        how = "Read it left to right: each arrow runs from the one who pays to the one paid, with what the money is for."
+        # guide183: every flow drawn (flowmap_search): beside the costs, then without the actors' roles, then across the page; only a picture
+        # no order of which is clear says its last flows in a line under it, the fewest that way
         diagram = None
-        for dw, with_costs in ((CW - 3.75, True), (CW, False)) if costs else ((CW, False),):
-            for drop_roles in (False, True):
-                for keep in range(len(flows), 2, -1):
-                    b = {"box": (M, Y0, dw, room), "how": how, "items": [{**it, "text": "" if drop_roles else it["text"]} for it in items],
-                         "flows": flows[:keep]}
-                    if D.moneymap_fits(b):
-                        diagram = (b, with_costs)
-                        break
-                if diagram:
-                    break
-            if diagram:
+        configs = [(dw, wc, roles) for dw, wc in (((CW - 3.75, True), (CW, False)) if costs else ((CW, False),)) for roles in (True, False)]
+        for dw, with_costs, roles in configs:
+            b = {"box": (M, Y0, dw, room), "how": how, "items": items, "flows": flows, "roles": roles}
+            rows = flowmap_search(b)
+            if rows:
+                diagram = ({**b, "arrow_rows": rows}, with_costs)
                 break
+        if not diagram:
+            drawn = list(flows)
+            later = sorted(range(len(flows)), key=lambda k: (0 in (flows[k]["a"], flows[k]["b"]), -k))
+            for k in later:
+                if sum(1 for f in drawn if 0 in (f["a"], f["b"])) <= 3 and 0 in (flows[k]["a"], flows[k]["b"]):
+                    break
+                drawn = [f for f in drawn if f is not flows[k]]
+                also = [f"Also, from {items[f['a']]['title']} to {items[f['b']]['title']}: {_low(f['text'])}." for f in flows if f not in drawn]
+                b = {"box": (M, Y0, CW, room), "how": how, "items": items, "flows": drawn, "roles": False, "also": also}
+                rows = flowmap_search(b)
+                if rows:
+                    diagram = ({**b, "arrow_rows": rows}, False)
+                    break
         if diagram:
             b, with_costs = diagram
-            s = Slide("How the money flows", f"Who pays whom in this industry, and for what, with {items[0]['title'].lower()} in the middle",
+            s = Slide("How the money flows", f"Who pays whom in this industry, and for what, with {_low(items[0]['title'])} in the middle",
                       eyebrow=eb("The basics"))
             _shows(s, "the industry's main actors and the money between them: who pays whom, and for what.")
-            s.add("moneymap", b["box"], how=b["how"], items=b["items"], flows=b["flows"])
+            s.add("flowmap", b["box"], how=b["how"], items=b["items"], flows=b["flows"], roles=b["roles"], arrow_rows=b["arrow_rows"],
+                  also=b.get("also") or [])
             if with_costs:
                 box = (M + CW - 3.5, Y0, 3.5, room)
                 title = "Where a typical company's money goes, largest first"
@@ -1476,11 +2043,12 @@ def texts_of(s) -> list[tuple[str, str]]:
                 out += [("label", str(x)) for x in it if isinstance(x, str)]
             elif isinstance(it, dict):
                 kind = {"cards": "card", "steps": "step", "flow": "flow", "nodes": "node", "icons": "card", "lanes": "step",
-                        "moneymap": "step"}.get(b["kind"], "label")
+                        "moneymap": "step", "flowmap": "step"}.get(b["kind"], "label")
                 out += [(kind, str(it[k_])) for k_ in ("title", "value", "note", "text", "sub") if it.get(k_)]
                 out += [(kind, str(x)) for x in it.get("lines") or [] if x]
                 out += [(kind, str(st[k_])) for st in it.get("steps") or [] for k_ in ("title", "text") if st.get(k_)]
         out += [("step", str(f.get("text"))) for f in b.get("flows") or [] if f.get("text")]
+        out += [("step", str(t)) for t in b.get("also") or [] if t]          # guide183: a flow said under the money-flow picture
         if isinstance(b.get("how"), str):
             out.append(("label", b["how"]))
     return [(w, t) for w, t in out if t]

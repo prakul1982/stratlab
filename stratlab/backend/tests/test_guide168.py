@@ -195,7 +195,8 @@ def test_every_page_passes_the_gates_and_shows_what_the_ai_wrote(air):
         s = page(slides, title)
         assert s is not None, title
         assert "written by ai from general knowledge" in " ".join(all_texts([s])).lower(), title          # labelled on every page it is on
-    pictures = {"steps", "split", "dots", "nodes", "stats", "cards", "columns", "lines", "hbars", "flow", "moneymap", "icons", "lanes"}
+    pictures = {"steps", "split", "dots", "nodes", "stats", "cards", "columns", "lines", "hbars", "flow", "moneymap", "icons", "lanes",
+                "flowmap", "trend"}          # (changed on purpose, guide183: the guide's own money-flow picture and line chart)
     for s in slides[1:]:
         assert any(b["kind"] in pictures | ({"table"} if s.title == "Glossary" else set()) for b in s.blocks), s.title
         assert any(str(p_).startswith(G.SHOWS) for b in s.blocks for p_ in b.get("paras") or []), s.title
@@ -205,14 +206,17 @@ def test_every_page_passes_the_gates_and_shows_what_the_ai_wrote(air):
 def test_the_money_flow_page_is_a_diagram_of_the_actors(air):
     v, slides = air
     s = page(slides, "How the money flows")
-    mm = next(b for b in s.blocks if b["kind"] == "moneymap")
+    # guide183 (changed on purpose, guide183): the guide's own money-flow picture ("flowmap"), every flow an arrow, none in a footnote
+    mm = next(b for b in s.blocks if b["kind"] == "flowmap")
     assert len(mm["items"]) >= 4 and mm["items"][0]["title"] == "Airlines"
     labels = {(mm["items"][f["a"]]["title"], mm["items"][f["b"]]["title"], f["text"]) for f in mm["flows"]}
     assert ("Passengers", "Airlines", "Ticket fares") in labels and ("Airlines", "Aircraft lessors", "Lease rent in dollars") in labels
-    lay = deck.moneymap_layout(mm)
-    assert lay["nodes"] and all(side in ("L", "R") for *_, side in lay["nodes"].values())
-    assert lay["nodes"][1][4] == "L" and lay["nodes"][4][4] == "R"          # who pays the airlines on the left, whom they pay on the right
-    assert any("from Passengers to Hotels: room nights" in t for t in lay["also"])            # a payment between two outer actors, written under the picture
+    lay = G.flowmap_geometry(mm, mm["arrow_rows"])
+    hub_x = lay["boxes"][0][0]
+    assert lay["boxes"][1][0] < hub_x < lay["boxes"][4][0]          # who pays the airlines on the left, whom they pay on the right
+    drawn = {(mm["items"][a["of"][0]]["title"], mm["items"][a["of"][1]]["title"], a["label"]) for a in lay["arrows"]}
+    assert ("Passengers", "Hotels", "Room nights") in drawn and not lay["also"]          # a payment between two outer actors, drawn too
+    assert G.flowmap_problems(lay) == []
     costs = next(b for b in s.blocks if b["kind"] == "icons")
     assert [it["title"] for it in costs["items"]][:2] == ["Fuel", "Aircraft leases"]
 
