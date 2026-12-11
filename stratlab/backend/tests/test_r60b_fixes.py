@@ -280,7 +280,9 @@ def test_5_a_company_spending_ahead_of_its_revenue_is_not_charted_beside_the_lay
 def test_live9a_012_a_margin_beyond_100_percent_of_revenue_is_printed_nm_and_out_of_every_median():
     assert deck.co_cell({"ebitda": -32423.1}, "ebitda", str) == "n.m."           # Atomera: $70,000 of revenue
     assert deck.co_cell({"net": 151.3, "one_off": True}, "net", str) == "n.m.†"  # a net profit above revenue the lines don't give
-    assert deck.co_cell({"net": 151.3, "gain": True}, "net", str) == "151.3%‡"   # one the filed lines cover: a gain, marked, out of the median
+    # (changed on purpose, deck181: n.m. beyond ±100% on every page, its gain mark kept: the live FMCG and Telecom decks printed "116.0%‡" on a
+    # layer page and "n.m." in the appendix for the same company)
+    assert deck.co_cell({"net": 151.3, "gain": True}, "net", str) == "n.m.‡"     # one the filed lines cover: a gain, marked, out of the median
     assert deck.co_cell({"net": 99.0}, "net", str) == "99.0%"                    # within ±100%: as before (guard)
     assert D.in_median({"net": 151.3}, "net") is None and D.in_median({"ebitda": -1811.0}, "ebitda") is None
     assert D.in_median({"net": 24.0}, "net") == 24.0                              # guard

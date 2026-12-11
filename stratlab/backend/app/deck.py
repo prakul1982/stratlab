@@ -3950,27 +3950,32 @@ def claim_turns(tws: list, rks: list) -> list:
 
 
 def claim_pages(items: list, box: tuple, room_last: float = 0.0) -> list[tuple]:
-    """deck181 (RC13): the claims' pages, each claim whole: all on one page in the largest type that holds them (two columns, else three),
-    keeping `room_last` under them for a short list of dated updates where it can; else as many as a page holds at the smallest type, in
-    pairs, the rest on the next. [(items, cols, size)]."""
-    def fit(its, h):
+    """deck181 (RC13): the claims' pages, each claim whole: all on one page in the largest type that holds them, a tailwind's column beside a
+    risk's (spread; two columns, else three), else the tailwinds then the risks down the columns; keeping `room_last` under them for a short
+    list of dated updates where it can. Else as many as a page holds at the smallest type, in pairs, the rest on the next.
+    [(items, cols, size, spread)]."""
+    plain = [x for x in items if x["tags"][0][0] == "Tailwind"] + [x for x in items if x["tags"][0][0] != "Tailwind"]
+
+    def fit(its, h, spreads=(True, False)):
         bx = (box[0], box[1], box[2], h)
-        for cols in (2, 3):
-            for z in (17, 16, 15, 14, 13, FLOW_TEXT):
-                if len(flow_layout({"box": bx, "cols": cols, "items": its, "size": z, "spread": True})) == len(its):
-                    return cols, z
+        for spread in spreads:
+            seq = its if spread else [x for x in plain if any(x is y for y in its)]
+            for cols in (2, 3):
+                for z in (17, 16, 15, 14, 13, FLOW_TEXT):
+                    if len(flow_layout({"box": bx, "cols": cols, "items": seq, "size": z, "spread": spread})) == len(seq):
+                        return seq, cols, z, spread
         return None
     for h in ((box[3] - room_last, box[3]) if room_last else (box[3],)):
         got = fit(items, h)
         if got:
-            return [(items, *got)]
+            return [got]
     pages, i = [], 0
     while i < len(items):
         n = max(1, len(flow_layout({"box": box, "cols": 2, "items": items[i:], "size": FLOW_TEXT, "spread": True})))
         if i + n < len(items) and n > 2 and n % 2:
             n -= 1                    # a page ends on a pair, so the next starts with a tailwind in its first column
         chunk = items[i:i + n]
-        pages.append((chunk, *(fit(chunk, box[3]) or (2, FLOW_TEXT))))
+        pages.append(fit(chunk, box[3], (True,)) or (chunk, 2, FLOW_TEXT, True))
         i += n
     return pages
 
@@ -10539,9 +10544,9 @@ def theme_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
         # said "4 tailwinds and 4 risks; 5 with a dated headline ... that shows it is still current" over a page of 2 and 2, "not a check")
         section("", "Tailwinds and risks", f"{_n(nt, 'tailwind')} and {_n(nr, 'risk')} shown, {dated_n} with a dated source"
                 + ("; the rest are on the theme's page." if len(items) < len(claims) else "."))
-        for k_, (page_, cols, fsize) in enumerate(pages):
+        for k_, (page_, cols, fsize, spread_) in enumerate(pages):
             s = Slide("Tailwinds and risks" + (f" ({k_ + 1} of {len(pages)})" if len(pages) > 1 else ""), sub_line, eyebrow=eb("Tailwinds and risks"))
-            s.add("flow", box, cols=cols, items=page_, size=fsize, fill=True, spread=True)
+            s.add("flow", box, cols=cols, items=page_, size=fsize, fill=True, spread=spread_)
             s.add("text", (M, BOT - cnh, CW, cnh), paras=[cnote], size=BODY_MIN, floor=BODY_MIN, color=MUTED)
             slides.append(s)
     _updates(slides, watch_list(v, now_d), eb("Tailwinds and risks"))      # deck89: the dated updates after the tailwinds and risks

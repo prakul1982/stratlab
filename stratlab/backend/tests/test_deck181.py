@@ -58,10 +58,10 @@ def test_who_is_not_drawn_is_said():
 
 def test_a_layer_page_charts_a_company_read_at_low_confidence_in_its_figures():
     v = copy.deepcopy(base_view())
-    lay = next(x for x in v["layers"] if x["layer"] == "Housing finance")
+    lay = next(x for x in v["layers"] if x["layer"] == "Microfinance lenders")
     top = max(lay["companies"], key=lambda c: c.get("cap") or 0)
     top["model_confidence"] = "low"
-    s = next(x for x in plan(v) if x.title.endswith("· Housing finance"))
+    s = next(x for x in plan(v) if x.title.endswith("· Microfinance lenders"))
     bars = [b for b in s.blocks if b["kind"] == "hbars" and str(b.get("title")).startswith("Market value")]
     assert bars and top["name"] in bars[0]["cats"]
 
@@ -239,16 +239,14 @@ def test_a_lines_low_point_has_its_label_under_it():
 
 def test_the_balance_sheet_headline_keeps_its_counts_on_the_tiles():
     """Fails before (Chemicals p.21 with no headline: "19 of 93 cover their interest less than twice", 19 on no tile, dropped by the check)."""
-    v = copy.deepcopy(base_view())
-    v["sections"]["balance"] = {"with_debt_equity": 98, "above_1": 6, "cover_under_2": 19, "cfo_n": 80,
+    from tests.test_deck_look import full_view
+    v = copy.deepcopy(full_view())
+    v["sections"]["balance"] = {"with_debt_equity": 98, "above_1": 26, "cover_under_2": 19, "cfo_n": 80,
                                 "debt_equity": {"n": 98, "median": 0.3, "min": 0.0, "max": 3.1},
                                 "interest_cover": {"n": 93, "median": 8.2, "min": -3.0, "max": 90.0},
                                 "cfo_to_profit": {"n": 80, "median": 0.9, "min": -2.0, "max": 4.0}}
-    slides = plan(v)
-    s = next((x for x in slides if x.title == "Balance sheet and cash"), None)
-    if s is None:                     # a lender theme shows no balance sheet page: the tiles' words are checked on their own
-        pytest.skip("no balance sheet page in a lender theme")
-    assert "19 of 93" in s.subtitle
+    s = next(x for x in plan(v) if x.title == "Balance sheet and cash")
+    assert "26 of 98 companies have borrowings above their equity" in s.subtitle and "19 of 93" in s.subtitle, s.subtitle
 
 
 # ---------- RC11: no near-empty page ----------
@@ -272,8 +270,9 @@ def test_a_short_list_of_dated_updates_keeps_its_room_under_the_tailwinds():
                                                               "promoter": 27.6, "promoter_change": -1.4}]
     slides = plan(v)
     assert not [s for s in slides if s.title == deck.UPDATES_TITLE]
-    tw = next(s for s in slides if s.title == "Tailwinds and risks")
+    tw = [s for s in slides if s.title.startswith("Tailwinds and risks")][-1]          # under the claims' last page
     assert deck.UPDATES_TITLE in (getattr(tw, "also", None) or [])
+    assert not [f for f in deck.probe(tw) if f["kind"] in ("overflow", "rows", "cut")]
 
 
 def test_a_near_empty_page_of_one_table_joins_the_page_before():
