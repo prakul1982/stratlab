@@ -9643,11 +9643,12 @@ def theme_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
                 and not (c.get("developer") and mkey in DEVELOPER_KEYS) and not (c.get("distress") and mkey in DISTRESS_KEYS)]
         chart = None
         # deck89 (owner, 25 Nov): a layer's chart is its companies' market value, the largest first (each one's margins are on its row)
-        capped = [c for c in cos if c["symbol"] not in unsure | unmodelled and cap_charted(c)]          # a company left out of its figures isn't charted with them
-        if len(capped) >= 2:
-            top = sorted(capped, key=lambda c: -c["cap"])[:8]
-            chart = {"kind": "hbars", "title": "Market value by company", "cats": [c["name"] for c in top], "vals": [c["cap"] for c in top], "fmt": money_fmt(us),
-                     "how": HOW["layer_cap"]}
+        # deck181 (RC4, the live IT services deck p.12: the chart drew ACS and Tera only, leaving out Black Box and Netweb, the layer's
+        # largest; p.13 left out BLS beside Inventurus, both "(on its words)"): every company the page lists with a market value is drawn,
+        # those left out of the layer's figures in grey, and who isn't drawn (no market value, beyond the largest) said with the chart
+        chart = cap_chart(cos, unsure | unmodelled | {c["symbol"] for c in cos if not calc_of(c)["in"]}, money_fmt(us), HOW["layer_cap"])
+        if chart:
+            pass                     # the market value chart first; else the margins by year, else each company's margin
         elif len(hist.get("years") or []) >= 2 and not lend and (hist.get("n") or 0) >= MIN_BASE:       # an aggregate of 3 or more (R21)
             chart = {"kind": "lines", "title": f"Margins by year, the same {_n(hist.get('n') or 0, 'company', 'companies')}",
                      "cats": hist["years"], "series": [("EBITDA margin", hist["ebitda"], BLUE), ("Net margin", hist["net"], ORANGE)], "fmt": "pct", "labels": True,
@@ -10422,13 +10423,27 @@ LAYER_ROWS_MIN = 5              # d1: a layer's page shows at least this many of
 SPARSE_LINES = 2                # r60b: notes of this many lines or fewer never make a page of their own (they go with the layer's next rows)
 
 
-def cap_charted(c: dict) -> bool:
-    """deck89: a company on a layer's "Market value by company" chart: one with a market value, in the layer's figures (calc_of), not
-    unverified and not read with low confidence (R27: a company whose way of earning is read only weakly, even one counted on its industry,
-    is listed on its row but never charted beside the layer's others)."""
-    from .intel.theme_data import calc_of
-    return bool(c.get("cap")) and c.get("status") != "unverified" and not c.get("model_out") and c.get("model_confidence") != "low" \
-        and calc_of(c)["in"]
+CAP_BARS = 8                     # deck181: the most companies a layer's "Market value by company" chart draws, the largest first
+
+
+def cap_chart(cos: list, apart: set, fmt: str, how: str, most: int = CAP_BARS) -> dict | None:
+    """deck181 (RC4, the review of 22 live decks: the "Market value by company" panels drew only the companies that passed a filter, the
+    layer's largest left out with no note): every listed company with a market value is a bar, the largest `most` first; one left out of the
+    layer's figures (`apart`) is drawn in grey, and who isn't drawn is said with the chart: the smaller ones beyond the largest (in the
+    title), and those with no market value stored, by name. None with fewer than 2 to draw."""
+    valued = sorted((c for c in cos if (c.get("cap") or 0) > 0), key=lambda c: -c["cap"])
+    if len(valued) < 2:
+        return None
+    top = valued[:most]
+    how_ = [how]
+    if any(c["symbol"] in apart for c in top):
+        how_.append("A grey bar: listed, but left out of the layer's figures (its row says why).")
+    none_ = [clean_name(c.get("name") or c.get("symbol") or "").rstrip(".") for c in cos if not (c.get("cap") or 0) > 0]
+    if none_:
+        how_.append(f"Not drawn, no market value stored: {', '.join(none_[:4])}" + (f" and {len(none_) - 4} more" if len(none_) > 4 else "") + ".")
+    title = "Market value by company" if len(valued) <= most else f"Market value, the {most} largest of {len(valued)} companies"
+    return {"kind": "hbars", "title": title, "cats": [c["name"] for c in top], "vals": [c["cap"] for c in top], "fmt": fmt,
+            "colors": [MUTED if c["symbol"] in apart else BLUE for c in top], "how": " ".join(how_)}
 
 
 def _smaller_layers(slides: list, small: list, amt, eyebrow: str, mfmt: str = "inr") -> None:
@@ -10502,12 +10517,15 @@ def _smaller_layers(slides: list, small: list, amt, eyebrow: str, mfmt: str = "i
                   eyebrow=eyebrow)
         # deck89 (owner, 25 Nov: no page with a box at the top and nothing under it): their companies' market value under a short table
         tall = table_height(head, chunk, widths, CW)
-        capped = sorted((c for c in cos if cap_charted(c)), key=lambda c: -c["cap"])[:8] if k == 0 else []
-        below = len(capped) >= 2 and th - tall - 0.3 >= max(1.7, 0.24 * len(capped) + 0.45 + how_h(HOW["small"], CW))
+        # deck181 (RC4): every company with a market value, those left out of their layer's figures in grey, who isn't drawn said
+        from .intel.theme_data import calc_of
+        cc_ = cap_chart(cos, {c["symbol"] for c in cos if not calc_of(c)["in"]}, mfmt, HOW["small"]) if k == 0 else None
+        nb_ = len(cc_["cats"]) if cc_ else 0
+        below = nb_ >= 2 and th - tall - 0.3 >= max(1.7, 0.24 * nb_ + 0.45 + how_h(cc_["how"], CW))
         s.add("table", (M, TOP, CW, tall if below else th), head=head, rows=chunk, widths=widths, numeric=numeric, tight=below)
         if below:
-            s.add("hbars", (M, TOP + tall + 0.3, CW, min(th - tall - 0.3, 0.55 * len(capped) + 0.7 + how_h(HOW["small"], CW))), title="Market value by company",
-                  cats=[c["name"] for c in capped], vals=[c["cap"] for c in capped], fmt=mfmt, how=HOW["small"])
+            cc_.pop("kind")
+            s.add("hbars", (M, TOP + tall + 0.3, CW, min(th - tall - 0.3, 0.55 * nb_ + 0.7 + how_h(cc_["how"], CW))), **cc_)
         s.add("text", (M, BOT - nh, CW, nh), paras=[note], size=BODY_MIN, floor=BODY_MIN, color=MUTED)
         slides.append(s)
 
