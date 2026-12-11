@@ -105,9 +105,13 @@ def test_a_company_with_no_figures_is_listed_after_every_company_with_figures():
     page = next(s for s in slides if s.title.startswith("Layer ") and s.title.endswith(lay["layer"]))
     names = [deck._cell_text(r[0]) for b in page.blocks if b["kind"] == "table" for r in b.get("rows") or [] if not isinstance(r, dict)]
     names = [n for n in names if not n.startswith(("Median", "Range", "Together"))]
-    at = next(i for i, n in enumerate(names) if n.startswith(deck.clean_name(bare["name"])))
-    assert "(no figures)" in names[at], names
-    assert all("(no figures)" in n or "(not confirmed)" in n or "(not checked yet)" in n for n in names[at:]), names
+    # changed on purpose, fix175: a company with no figure takes no row at all (never a row of "–" among companies with figures);
+    # the page's note line names it once instead
+    bare_name = deck.clean_name(bare["name"]).rstrip(" .")
+    assert not [n for n in names if n.startswith(bare_name)], names
+    assert names, names
+    paras = [str(p) for b in page.blocks for p in b.get("paras") or []]
+    assert sum(p.count(bare_name) for p in paras if "No figures stored yet:" in p) == 1, paras
 
 
 def test_a_recreational_boat_maker_is_not_confirmed_in_aerospace_and_defense_on_the_warship_builders_industry():

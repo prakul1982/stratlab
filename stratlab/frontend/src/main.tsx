@@ -16,6 +16,7 @@ import { openTour } from "./components/Onboarding";
 import { PageLock } from "./components/PageLock";
 import { ViewAsBanner } from "./components/ViewAs";
 import { Toast } from "./components/Toast";
+import { UpdateBanner } from "./components/UpdateBanner";
 import { Tracking } from "./components/Tracking";
 import { VisitorApp } from "./visitor/VisitorApp";
 import { LoadFailed, LoadGuard, Opening as OpeningSpinner, PageBoundary } from "./components/LoadGuard";
@@ -421,6 +422,8 @@ function App() {
       {/* "Report an error in this figure" and the note when one is fixed (owner, 12 Nov) */}
       <FigureReports />
       <Toast />
+      {/* upd174: an open tab offers a Reload once StratLab has been released again */}
+      <UpdateBanner />
     </AppProvider>
   );
 }

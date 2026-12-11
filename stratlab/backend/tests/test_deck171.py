@@ -186,8 +186,10 @@ def test_the_footer_always_prints_whole_with_its_date():
 def test_a_company_with_no_figures_prints_dashes_never_zero():
     _, slides, *_ = built()
     t = next(b for b in page(slides, "Layer 4 · Gold loan").blocks if b["kind"] == "table")
-    row = next(r for r in t["rows"] if not isinstance(r, dict) and "Grand Canyon" in deck._cell_text(r[0]))
-    assert all(deck._cell_text(c) in ("–", "") for c in row[1:-1]), row          # every figure "–" (its year aside)
+    # (changed on purpose, fix175: a company with no figure in any column takes no row; it is named in the page's note line)
+    assert not [r for r in t["rows"] if not isinstance(r, dict) and "Grand Canyon" in deck._cell_text(r[0])]
+    assert "No figures stored yet: Grand Canyon Spirits Distillery Ltd." in " ".join(str(p) for b in page(slides, "Layer 4 · Gold loan").blocks
+                                                                                   for p in b.get("paras") or [])
     assert not any(deck._cell_text(c).startswith("0.0%") for r in t["rows"] if not isinstance(r, dict) for c in r)
     rng = next(r for r in t["rows"] if not isinstance(r, dict) and deck._cell_text(r[0]) == "Range")
     assert not any(deck._cell_text(c).startswith("0.0%") for c in rng), rng            # nor in the layer's range
@@ -232,7 +234,7 @@ def test_the_catch_all_group_is_other_companies_and_its_key_is_kept():
 
 
 def test_the_deck_version_is_bumped_once():
-    assert deck.THEME_DECK_VERSION == 109          # (changed on purpose, deck171)
+    assert deck.THEME_DECK_VERSION == 110          # (changed on purpose, fix175: rules 84, EARLIER_MAX 39, deck 110); (changed on purpose, deck171)
 
 
 @pytest.mark.parametrize("theme", ["Microfinance and small-ticket lenders to rural households and self-help groups (India)"])

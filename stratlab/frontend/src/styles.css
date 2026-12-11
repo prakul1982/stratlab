@@ -3734,3 +3734,7 @@ html[data-app="android"] a[href="/plans"]:not([role="menuitem"]):not([data-keep]
 /* broker148: Place on Zerodha */
 .zerodha-send { display: flex; gap: 8px 12px; align-items: center; flex-wrap: wrap; }
 .zerodha-send .small { flex: 1 1 260px; }
+/* upd174: an open tab told once StratLab has been released again (fixed, so nothing on the page moves) */
+.update-banner { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 12px;
+  padding: 10px 12px 10px 16px; background: var(--ink); color: var(--paper); border-radius: 12px; box-shadow: 0 8px 28px rgba(0,0,0,.25); font-size: var(--t-label); }
+.update-banner .btn { background: var(--paper); color: var(--ink); }
