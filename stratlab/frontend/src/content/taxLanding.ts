@@ -128,3 +128,38 @@ export function chromeIntent(href: string): string {
   const u = new URL(href);
   return `intent://${u.host}${u.pathname}${u.search}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(href)};end`;
 }
+
+/** calc179 (owner, 11 Dec: ~900 ad visitors a week, median stay 2 s, none typed a figure into the one box): the box starts filled with a typical
+ * example and its instant answer already under it, so the first screen shows a worked answer with no typing. The answer is the server's own sum
+ * (lib/taxTryout tryTyped, the same call as the live answer), never a figure written here. The coordinator's pick (11 Dec, "a"): ₹2 lakh of
+ * short-term gains on a ₹10 lakh salary, as the ad's visitors are mostly salaried (₹2 lakh alone is ₹0: the ₹4 lakh basic exemption covers it).
+ * The salary is the example's only: it is shown in the example's words, not put in the salary box, and is dropped once the visitor types. */
+export const TAX_EXAMPLE: { kind: "stcg" | "ltcg" | "business"; amount: number; other: number } = { kind: "stcg", amount: 200000, other: 1000000 };
+/** What tryTyped is sent for the example: the live answer's own shape (TaxLanding's instant effect). */
+export const taxExampleBody = (e = TAX_EXAMPLE) => ({ stcg: 0, ltcg: 0, business: 0, tds: 0, other: e.other, [e.kind]: e.amount });
+/** The example's figure as it shows in the box, Indian grouping: "2,00,000". */
+export const taxExampleBox = (e = TAX_EXAMPLE) => e.amount.toLocaleString("en-IN");
+/** ₹ in lakh for the example's words: 200000 → "₹2 lakh", 250000 → "₹2.5 lakh"; under a lakh, in rupees. */
+export function lakh(n: number): string {
+  if (Math.abs(n) < 100000) return `₹${n.toLocaleString("en-IN")}`;
+  return `₹${Number((n / 100000).toFixed(2)).toLocaleString("en-IN")} lakh`;
+}
+const EXAMPLE_KIND = { stcg: "short-term gains", ltcg: "long-term gains", business: "F&O income" } as const;
+/** "Example: ₹2 lakh short-term gains, ₹10 lakh salary" (both inputs, from TAX_EXAMPLE). */
+export const taxExampleLead = (e = TAX_EXAMPLE) => `Example: ${lakh(e.amount)} ${EXAMPLE_KIND[e.kind]}${e.other > 0 ? `, ${lakh(e.other)} salary` : ""}`;
+/** The example's answer in words, from the server's answer for it (its advance part): the amount due by the next date, or none due. */
+export function taxExampleAnswer(a: { due: boolean; instalments: { label: string; required: number; status: string }[]; by_mar?: { label: string; required: number } | null },
+  rupees: (n: number) => string): string {
+  const head = a.instalments.find((i) => i.status === "next") ?? a.instalments[a.instalments.length - 1];
+  if (!a.due || !head) return "no advance tax due";
+  if (head.status === "passed") return `${rupees(a.by_mar?.required ?? head.required)} due by ${a.by_mar?.label ?? head.label}`;
+  return `${rupees(head.required)} due by ${head.label.replace(/ \d{4}$/, "")}`;
+}
+export const TAX_EXAMPLE_TAG = "Example";
+export const TAX_EXAMPLE_CHANGE = "Change the number to yours.";
+/** With a salary in the example: what the server does with it (tax_tryout.typed: the tax on the salary alone is taken as cut as TDS). */
+export const TAX_EXAMPLE_SALARY_NOTE = "Salary's tax taken as TDS.";
+/** The main button pressed with the example still in the box: the example is never worked out as the visitor's own figure. */
+export const TAX_EXAMPLE_ASK = "That's the example. Type this year's gains, in rupees, like 250000.";
+/** Sent once, the first time a visitor changes the example (the box, the salary box, a kind or the other figures). */
+export const TAX_EXAMPLE_EVENT = "tax_example_edit";

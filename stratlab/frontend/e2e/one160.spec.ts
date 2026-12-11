@@ -23,7 +23,10 @@ test("typing one number shows the 15 Dec amount under the box, without a tap, on
   await expect(answer).toContainText(/Due by .+: ₹[\d,]+/, { timeout: 15_000 });
   await expect(answer).toContainText(/of ₹[\d,]+ for the year/);
   await expect(answer).toBeInViewport();
-  expect(calls.length, "asked once the typing paused, not on every key").toBeLessThanOrEqual(2);
+  // (changed on purpose, calc179: the box starts with the example, whose answer is asked for once on load; the typing replaces it and is asked
+  // for on its own, still once the typing paused)
+  expect(JSON.parse(calls[0])).toEqual({ stcg: 200000, ltcg: 0, business: 0, tds: 0, other: 1000000 });
+  expect(calls.length - 1, "asked once the typing paused, not on every key").toBeLessThanOrEqual(2);
   expect(JSON.parse(calls[calls.length - 1])).toMatchObject({ stcg: 500000, ltcg: 0, business: 0 });
   await expect(page.getByTestId("tax-first-cta")).toHaveText("See the full working");
   await expect(page.getByTestId("tax-result")).toHaveCount(0);           // the full result still waits for the button

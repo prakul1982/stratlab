@@ -19,7 +19,8 @@ test("the salary box: its words, right under the main box, a decimal field the l
   assert.match(page, /tryTyped\(\{ stcg: 0, ltcg: 0, business: 0, tds: 0, other: otherAmount, \[qkind\]: v \}\)/);
   assert.match(page, /Math\.abs\(v\) < 1000\) \{ setInstant\(\{ s: "idle" \}\); return; \}/);
   assert.match(page, /\}, 600\);/);
-  assert.match(page, /\[quick, otherAmount, qkind, more\]/);
+  // (changed on purpose, calc179: the example's state is one more thing the live answer follows)
+  assert.match(page, /\[quick, otherAmount, qkind, more, example\]/);
   // the button: in quick mode and in "Add my other figures" (its own box in the grid), a negative salary refused in plain words
   assert.match(page, /tds: 0, other: n\("other"\), \[qkind\]: n\("quick"\)/);
   assert.match(page, /tds: n\("tds"\), other: n\("other"\) \}/);
@@ -77,7 +78,8 @@ test("the 7-day trial line is in the calculator card, right under its button, on
 
 test("a sign-up line under a live answer, quick mode only, never with the full result's sign-up card", () => {
   assert.equal(W.TAX_INSTANT_SIGNUP_LINE, "Free account: the full-year schedule, reminders and ITR-ready sheets. 7 days of Pro free, no card.");
-  assert.match(page, /\{instant\.s === "ok" && !done && \(/);
+  // (changed on purpose, calc179: not under the example's answer, which is not the visitor's)
+  assert.match(page, /\{instant\.s === "ok" && !instant\.ex && !done && \(/);
   assert.match(page, /onClick=\{\(\) => void signup\("google", "instant"\)\} data-testid="tax-instant-signup"><Google \/>Continue with Google<\/button>/);
   const quickBlock = page.slice(page.indexOf("{!more && (<>"), page.indexOf("</>)}", page.indexOf("{!more && (<>")));
   assert.ok(quickBlock.includes('data-testid="tax-instant-signup"'), "inside the quick-mode block");
@@ -90,7 +92,9 @@ test("events: tax_input_focus once on the first focus of either box, tax_landing
   assert.equal(W.TAX_ALIVE_EVENT, "tax_landing_alive");
   assert.equal(W.TAX_ALIVE_SECS, 10);
   assert.match(page, /if \(focused\.current\) return; focused\.current = true; track\(TAX_FOCUS_EVENT, \{ \.\.\.src \}\);/);
-  assert.equal((page.match(/onFocus=\{onBoxFocus\}/g) ?? []).length, 2, "both quick boxes");
+  // (changed on purpose, calc179: the gains box's focus also selects the example; both quick boxes still send the event)
+  assert.equal((page.match(/onFocus=\{onBoxFocus\}/g) ?? []).length, 1, "the salary box");
+  assert.match(page, /data-testid="tax-quick"[^\n]*\n[^\n]*onFocus=\{\(\) => \{ onBoxFocus\(\); selectExample\(\); window\.setTimeout\(selectExample, 0\); \}\}/);
   assert.match(page, /track\(TAX_ALIVE_EVENT, \{ secs: TAX_ALIVE_SECS, \.\.\.src \}\)/);
   assert.match(page, /document\.visibilityState !== "visible"/);
   assert.match(page, /if \(alive\.current\) return; alive\.current = true;/);
