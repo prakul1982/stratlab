@@ -3148,7 +3148,9 @@ def note_h(text: str, w: float = CW) -> float:
     return len(wrap(text, BODY_MIN, w)) * _lh(BODY_MIN) + 0.04
 
 
-READ_NO_LINE = "Description read; no sentence on its work a table can show"          # r60 (LIVE9A-004): description-verified, no line
+# r60 (LIVE9A-004): description-verified, no line. place182 (RC6: the live IT services deck printed this sentence as KS Smart Technologies'
+# "What it does"): a cell with no sentence on the company's work shows a dash, never words of ours
+READ_NO_LINE = "–"
 NO_WORDS = "No description in its own words yet"          # LIVE6-007: the page's words for a company with none (theme_base.NO_WORDS)
 
 
@@ -3165,11 +3167,21 @@ def layer_cell(text: str, layer: str, limit: int) -> str:
         return got
     flat = re.sub(r"\[\d+\]", "", re.sub(r"\s+", " ", text or "")).strip()
     items = [x.strip(" .") for x in re.split(r"[,;:()]|\s(?:and|or|including|such as)\s", flat[len(got):], flags=re.I)]
-    item = next((x for x in items if x and len(x) <= limit // 2 and says_name(layer, [x])), "")
+    # place182 (RC6: HFCL's "...; among its work: manufacture"): an item of one word of an act any trade does says nothing of its work
+    item = next((x for x in items if x and len(x) <= limit // 2 and says_name(layer, [x]) and not _ACT_ONLY.match(x)), "")
     if not item:
         return got
     head = whole_clause(text, max(24, limit - len(item) - len(AMONG) - 2))
+    # place182 (RC6: Bombay Dyeing "is currently engaged in the business of Real; among its work: Textiles"): the head before an item is a
+    # whole clause, never one cut inside a phrase ("Real" of "Real Estate Development")
+    rest = flat[len(head):] if flat.startswith(head) else ""
+    if head and rest and not re.match(r"\s*(?:[,;:.)(–—-]|(?:and|or|which|that|including|such as|as well as|with|for|in|to)\b)", rest, re.I):
+        return got
     return f"{head}; {AMONG} {item}" if says_name(layer, [head]) is False else head
+
+
+_ACT_ONLY = re.compile(r"^(?:manufactur\w*|making|design\w*|services?|production|products?|trading|distribution|supply|sales?|solutions?|"
+                       r"systems?|development|engineering|marketing|export\w*|import\w*)$", re.I)
 
 
 AMONG = "among its work:"          # deck171: what joins a company's cut line to the item of its words that says its layer (layer_cell)
@@ -3179,8 +3191,8 @@ def _what(text: str, name: str = "") -> str:
     """What a company does, as the page shows it, cleaned as a new read would be (theme_base.one_line): a "**Company Overview **" heading,
     "Incorporatedin1994" or a month's sales line never reaches a slide; nor a line that isn't its own words about its work (LIVE6-007:
     theme_base.own_words: "Fortinet, Inc. | What it does: Fortinet, Inc.", a filing's title)."""
-    from .intel.theme_base import one_line, own_words
-    return own_words(one_line(text), name) if text else ""
+    from .intel.theme_base import one_line, own_words, shown_line
+    return shown_line(own_words(one_line(text), name), name) if text else ""       # place182 (RC6): under its own name, no founding clause
 
 
 def shown_label(cos: list, k: int) -> str:
@@ -5618,7 +5630,10 @@ def growth_base_line(rows: list, amt, limit: int = 5) -> str:
 
 
 def _wide_revenue(x: dict) -> tuple[float, int]:
-    """deck101: the revenue of a layer's whole-company figures (companies that run other businesses too, no segment stored), and how many."""
+    """deck101: the revenue of a layer's whole-company figures (companies that run other businesses too, no segment stored), and how many.
+    place182: none in a layer whose revenue total already leaves them out (theme_data.layer_block's "whole_out")."""
+    if "whole_out" in x:
+        return 0.0, 0
     cw = set(x.get("company_wide") or [])
     got = [c.get("revenue") or 0 for c in x.get("companies") or [] if c.get("status") != "unverified" and (c.get("symbol") in cw or c.get("company_wide"))]
     return sum(got), len(got)
@@ -5954,11 +5969,13 @@ def _glance(slides: list, v: dict, rows_c: list, cap, eyebrow: str) -> None:
     if total:
         tiles.append(("Market value together", cap(total), f"Prices as of {_day(v.get('as_of'))}" if v.get("as_of") else "Price times shares"))
     if size.get("top3_share") is not None:
-        tiles.append(("The 3 largest companies", _pc(size["top3_share"]), f"of the market value of {cap(total)}" if total else "of the market value"))
+        # place182 (RC3: "3 largest 48.5%" with Nestle India's value missing, unsaid): a share of the total says how many have no value
+        tiles.append(("The 3 largest companies", _pc(size["top3_share"]), (f"of the market value of {cap(total)}" if total else "of the market value")
+                      + no_value_words(size, short=True)))
     lead = by_layer[0] if by_layer else None
     # the headline says only figures its tiles show (the gate's reproduce rule)
     msg = (f"Revenue of {cap(rev)} across {_n(len(rows_c), 'layer')}; the 3 largest companies make up {_pc(size['top3_share'])} of the market value of {cap(total)}"
-           if rev and total and size.get("top3_share") is not None else "How the industry's revenue and market value are split")
+           + no_value_words(size, short=True) if rev and total and size.get("top3_share") is not None else "How the industry's revenue and market value are split")
     s = Slide(GLANCE_TITLE, msg, eyebrow=eyebrow)
     s.add("stats", (M, TOP, CW, 1.2), items=tiles)
     y = TOP + 1.4
@@ -11651,8 +11668,10 @@ def _numbers(slides: list, v: dict, sec: dict, cap, eb, left_out: list, name_of)
     big = size.get("biggest") or []
     if big:
         nv = size.get("with_value", 0)
-        msg = (f"The three largest make up {_pc(size['top3_share'])} of the theme's market value of {cap(size.get('total_cap'))} ({_n(nv, 'company', 'companies')} with figures and a market value)"
-               if size.get("top3_share") is not None else f"The theme's {_n(nv, 'company', 'companies')} with figures and a market value are worth {cap(size.get('total_cap'))} together")
+        msg = (f"The three largest make up {_pc(size['top3_share'])} of the theme's market value of {cap(size.get('total_cap'))} ({_n(nv, 'company', 'companies')} with figures and a market value"
+               f"{no_value_words(size, short=True)})"
+               if size.get("top3_share") is not None else f"The theme's {_n(nv, 'company', 'companies')} with figures and a market value are worth {cap(size.get('total_cap'))} together"
+               + no_value_words(size, short=True))
         s = Slide("Size and shape", msg, eyebrow=E())
         # deck96 (the live Capital goods deck: "Larsen & Toubro Limited (whole company) (whole company)"): a mark is said once on a name
         rows = [[once_marked(name_of(x["symbol"], x["name"]), size_mark(x)), cap(x.get("cap")), _pc(x.get("share"))] for x in big]

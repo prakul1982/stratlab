@@ -7317,6 +7317,70 @@ def own_words(text, name: str = "") -> str:
     return t if _WORK.search(t) else ""
 
 
+# place182 (the review of 22 live decks, 11 Dec, RC6: "What it does" copied raw from exchange profiles: IGL's "Incorporated in the year 1998,
+# Indraprastha Gas Limited (IGL) ...", Medi Assist's "Incorporated in June 2000; ...", Hindustan Foods' "is an India-based company", STL's "In
+# July 2006, STL acquired the transmission line business of SIL", Avio Smart Market Stack's "Bartronics India Ltd provides ...", Shriram
+# Finance's "STFC is engaged ...", Health X Platform's "Sastasundar Ventures Ltd is ..."): the line a page, a table or a slide shows for a
+# company says what it does, under its own name: a founding clause before it left off, an "India-based company" with nothing of its work
+# left off, and none when it tells its history (a dated opening, a demerger) or speaks of the company under another name
+_FOUNDED_LEAD = re.compile(r"^(?:(?:originally\s+)?(?:incorporated|established|founded|set up|formed|incorporatd)\s+(?:in|on)\s+(?:the\s+year\s+)?"
+                           r"(?:[A-Z][a-z]+\.?\s+)?(?:\d{1,2}(?:st|nd|rd|th)?,?\s+)?(?:19|20)\d\d)\s*[,;:]\s*", re.I)
+_FOUNDED_MID = re.compile(r"\s+(?:was\s+)?(?:incorporated|established|founded|incorporatd)\s+in\s+(?:the\s+year\s+)?(?:19|20)\d\d\s*,\s*(?:and\s+)?", re.I)
+_BASED_FILLER = re.compile(r"\b(is|are)\s+an?\s+(?:[A-Z][\w.&-]*[- ])?based\s+(?:company|firm|entity|group)\s*,?\s*(?:which\s+|that\s+)?(?:is\s+|are\s+)?"
+                           r"(?=engaged|primarily|principally|mainly|in the business|involved)", re.I)
+_DATED_OPEN = re.compile(r"^(?:(?:later|then|subsequently|thereafter|since|during|by|in|on|from)\s+){1,2}(?:the\s+year\s+)?(?:[A-Z][a-z]+\.?\s+)?"
+                         r"(?:\d{1,2}(?:st|nd|rd|th)?,?\s+)?(?:19|20)\d\d\b", re.I)
+_EVENT = re.compile(r"\bwas\s+(?:demerged|merged|amalgamated|acquired|sold|transferred|hived off)\b|\bw\.?\s?e\.?\s?f\.?\b", re.I)
+_ACRONYM_SUBJECT = re.compile(r"^(?:The\s+)?([A-Z][A-Z&]{1,7})(?:'s|’s)?\s+(?=is\b|are\b|has\b|provides\b|manufactures\b|offers\b|operates\b|"
+                              r"was\b|deals\b|engages\b|makes\b|produces\b|sells\b|trades\b|turned\b|acquired\b)")
+
+
+def other_name_subject(text: str, name: str) -> str:
+    """place182: the name a line speaks of the company by when it is not the company's own (Avio Smart Market Stack's "Bartronics India Ltd",
+    Health X Platform's "Sastasundar Ventures Ltd", Shriram Finance's "STFC"): a full company name ending in a legal form that shares no word
+    and no initials with its own name, or an acronym that is neither a word of its name nor its initials (with or without its legal form).
+    "" when the line names the company, speaks as it ("It", "The company"), or states the change of name ("formerly ...")."""
+    t = " ".join(str(text or "").split()).lstrip(" “\"'(")
+    own = _co_name_words(name)
+    if not t or not own or _RENAMED.search(t[:200]):
+        return ""
+    full = [w.lower().strip(",.") for w in re.findall(r"[A-Za-z0-9&][\w&.'’-]*", str(name or ""))]
+    initials = {"".join(o[0] for o in own), "".join(w[0] for w in full if w not in _NAME_LINK),
+                "".join(w[0] for w in full if w not in _NAME_LINK and w not in _NAME_LEGAL)}
+    m = _ACRONYM_SUBJECT.match(t)
+    if m:
+        a = m.group(1).replace("&", "").lower()
+        if a in initials or any(_co_same_word(a, o) for o in own) or any(i.startswith(a) or a.startswith(i) for i in initials if len(i) >= 2):
+            return ""
+        return m.group(1)
+    m = _OPENING_NAME.match(t)
+    if not m:
+        return ""
+    subj = [w.lower().replace(".", "") for w in re.findall(r"[A-Za-z][\w'’-]*", m.group(1)) if w.lower() not in _NAME_LEGAL and w.lower() not in _NAME_LINK]
+    if len(subj) < 2 or any(_co_same_word(w, o) for w in subj for o in own):
+        return ""
+    if "".join(w[0] for w in subj) in initials or any(o in ("".join(w[0] for w in subj),) for o in own):
+        return ""
+    return m.group(0).strip(" ,")
+
+
+def shown_line(text, name: str = "") -> str:
+    """place182: a company's line as a page shows it (its own words: own_words), cleaned of what says nothing of its work: a founding clause
+    before or after its name, an "India-based company" filler; "" when it tells its history (a dated opening, a demerger or other event) or
+    speaks of the company under another name (other_name_subject)."""
+    t = " ".join(str(text or "").split())
+    if not t:
+        return ""
+    t = _FOUNDED_LEAD.sub("", t)
+    t = _FOUNDED_MID.sub(" ", t, count=1)
+    t = _BASED_FILLER.sub(lambda m_: m_.group(1) + " ", t)
+    t = " ".join(t.split()).strip(" ,;:")
+    t = t[:1].upper() + t[1:] if t[:1].islower() else t
+    if not t or _DATED_OPEN.match(t) or _EVENT.search(t) or other_name_subject(t, name):
+        return ""
+    return t
+
+
 # v55 (R55, the owner's review of the live R54 Payments deck: "Adyen Nv-Unspon ADR" listed as a company whose own description identifies another
 # business, though no description of it was ever read: the encyclopedia was asked for "Adyen Nv-Unspon ADR", which names no company, so the
 # issuer's own description, an end-to-end payments platform's, never reached the check): a listing line names its issuer only once the words
