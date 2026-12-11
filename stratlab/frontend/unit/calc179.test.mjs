@@ -45,7 +45,8 @@ test("the example's answer is worded from the server's answer, whatever its figu
     assert.doesNotMatch(text, /31,?200|41,?600/, `${name}: no example figure written in`);
   }
   // the page asks for it with the live answer's call and words the server's answer
-  assert.match(page, /tryTyped\(taxExampleBody\(\)\)\.then\(\(r\) => \{ if \(id === asked\.current\) setInstant\(\{ s: "ok", r, ex: true \}\); \}\)/);
+  // a late answer for the example never comes back once the visitor has started typing
+  assert.match(page, /tryTyped\(taxExampleBody\(\)\)\.then\(\(r\) => \{ if \(id === asked\.current && exampleRef\.current\) setInstant\(\{ s: "ok", r, ex: true \}\); \}\)/);
   assert.match(page, /\{taxExampleLead\(\)\} → <b className="txl-big">\{taxExampleAnswer\(s\.r\.advance, rs\)\}<\/b>\./);
   assert.match(page, /<b>\{TAX_EXAMPLE_CHANGE\}<\/b>/);
   assert.match(page, /TAX_EXAMPLE\.other > 0 \? `\$\{TAX_EXAMPLE_SALARY_NOTE\} ` : ""\}Estimate, not tax advice\./);
@@ -61,8 +62,10 @@ test("the example state: on at first, the box filled and tagged, ended once by a
   assert.match(page, /data-example=\{example \? "1" : undefined\}/);
   assert.match(page, /\{example && <span className="badge warn txl-ex-tag" data-testid="tax-example-tag">\{TAX_EXAMPLE_TAG\}<\/span>\}/);
   // ended once, with the event; the box keeps only what was typed in it
-  assert.match(page, /if \(!exampleRef\.current\) return;\n\s+exampleRef\.current = false;\n\s+setExample\(false\);\n\s+if \(how !== "box"\) setQuick\(""\);\n\s+track\(TAX_EXAMPLE_EVENT, \{ kind: how, \.\.\.src \}\);/);
-  assert.match(page, /onChange=\{\(e\) => \{ endExample\("box"\); setQuick\(e\.target\.value\); \}\}/);
+  assert.match(page, /if \(!exampleRef\.current\) return;\n\s+exampleRef\.current = false;\n\s+setExample\(false\);\n\s+setInstant\(\{ s: "idle" \}\);[^\n]*\n\s+if \(how !== "box"\) setQuick\(""\);\n\s+track\(TAX_EXAMPLE_EVENT, \{ kind: how, \.\.\.src \}\);/);
+  assert.match(page, /value=\{quick\} onChange=\{onQuick\}/);
+  // the first key replaces the example even when the selection didn't hold: a key beside it keeps only the key, a deletion empties the box
+  assert.match(page, /v = how\.startsWith\("delete"\) \? "" : v\.includes\(ex\) \? v\.replace\(ex, ""\) : v;\n\s+endExample\("box"\);\n\s+\}\n\s+setQuick\(v\);/);
   assert.match(page, /onChange=\{\(e\) => \{ endExample\("salary"\); setOther\(e\.target\.value\); \}\}/);
   assert.match(page, /onClick=\{\(\) => \{ if \(example\) \{ endExample\("kind"\); quickRef\.current\?\.focus\(\); \} setQkind\(k\); \}\}/);
   assert.match(page, /onClick=\{\(\) => \{ endExample\("more"\); setMore\(true\); \}\} data-testid="tax-more"/);
@@ -83,7 +86,7 @@ test("never the visitor's: no tax_instant or Lead, no sign-up line and no 'full 
   const guard = go.indexOf("if (example && !more) { setPhase({ s: \"error\", message: TAX_EXAMPLE_ASK }); selectExample(); quickRef.current?.focus(); return; }");
   assert.ok(guard > 0 && guard < go.indexOf("track(TAX_FIRST_EVENT") && guard < go.indexOf("tryTyped(v)"));
   // an error asking for the example shows nothing (the visitor didn't ask)
-  assert.match(page, /\.catch\(\(\) => \{ if \(id === asked\.current\) setInstant\(\{ s: "idle" \}\); \}\);\n\s+return;/);
+  assert.match(page, /\.catch\(\(\) => \{ if \(id === asked\.current && exampleRef\.current\) setInstant\(\{ s: "idle" \}\); \}\);\n\s+return;/);
 });
 
 test("phone first: the example's answer keeps two lines while it is asked for; the first screen's gaps give it room", () => {

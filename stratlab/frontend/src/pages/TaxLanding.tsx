@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type DragEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { EmailWay } from "../components/EmailWay";
 import { Google } from "../components/IconsLite";
@@ -205,8 +205,8 @@ export function TaxLanding() {
     // calc179: the example's answer is asked for at once (no typing to wait for), with the live answer's own call; an error shows nothing
     if (example) {
       setInstant({ s: "busy", ex: true });
-      tryTyped(taxExampleBody()).then((r) => { if (id === asked.current) setInstant({ s: "ok", r, ex: true }); })
-        .catch(() => { if (id === asked.current) setInstant({ s: "idle" }); });
+      tryTyped(taxExampleBody()).then((r) => { if (id === asked.current && exampleRef.current) setInstant({ s: "ok", r, ex: true }); })
+        .catch(() => { if (id === asked.current && exampleRef.current) setInstant({ s: "idle" }); });
       return;
     }
     const wait = window.setTimeout(() => {
@@ -233,6 +233,7 @@ export function TaxLanding() {
     if (!exampleRef.current) return;
     exampleRef.current = false;
     setExample(false);
+    setInstant({ s: "idle" });          // the example's answer goes at once; the visitor's own comes as before
     if (how !== "box") setQuick("");
     track(TAX_EXAMPLE_EVENT, { kind: how, ...src });
   };
@@ -240,6 +241,17 @@ export function TaxLanding() {
   // a phone's browser may place the caret after the focus event)
   const quickRef = useRef<HTMLInputElement>(null);
   const selectExample = () => { const el = quickRef.current; if (!exampleRef.current || !el) return; el.select(); el.setSelectionRange(0, el.value.length); };
+  // ...and should the selection not hold (a browser that drops it, a window without focus), the first key still replaces the example: a key
+  // typed beside it keeps only the key, a deletion empties the box (the example, cut short, is not the visitor's figure)
+  const onQuick = (e: ChangeEvent<HTMLInputElement>) => {
+    let v = e.target.value;
+    if (exampleRef.current) {
+      const ex = taxExampleBox(), how = (e.nativeEvent as InputEvent).inputType ?? "";
+      v = how.startsWith("delete") ? "" : v.includes(ex) ? v.replace(ex, "") : v;
+      endExample("box");
+    }
+    setQuick(v);
+  };
   // tax165: the page has been visible for 10 s, once (a visit that stayed, told apart from one that bounced); time hidden doesn't count
   const alive = useRef(false);
   useEffect(() => {
@@ -349,7 +361,7 @@ export function TaxLanding() {
               </div>
               <label className="txl-fld"><span>{TAX_QUICK_LABEL}</span><span className="txl-exwrap">
                 <input ref={quickRef} name="quick" inputMode="decimal" autoComplete="off" placeholder="₹0" disabled={busy} data-testid="tax-quick" data-example={example ? "1" : undefined}
-                  value={quick} onChange={(e) => { endExample("box"); setQuick(e.target.value); }} onFocus={() => { onBoxFocus(); selectExample(); window.setTimeout(selectExample, 0); }} onClick={selectExample} />
+                  value={quick} onChange={onQuick} onFocus={() => { onBoxFocus(); selectExample(); window.setTimeout(selectExample, 0); }} onClick={selectExample} />
                 {example && <span className="badge warn txl-ex-tag" data-testid="tax-example-tag">{TAX_EXAMPLE_TAG}</span>}</span></label>
               {/* tax165: the salary box one tap away (a phone's first screen keeps the broker-file button: e2e/tax129); once opened it stays */}
               {otherOpen

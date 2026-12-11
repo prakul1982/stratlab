@@ -97,6 +97,31 @@ test("the button pressed with the example still in the box asks for the visitor'
   expect(calls).toEqual([EXAMPLE_BODY]);
 });
 
+test("with the selection lost, a key typed beside the example still replaces it, and a deletion empties the box", async ({ page }) => {
+  const calls = typedCalls(page);
+  await open(page);
+  await expect(page.getByTestId("tax-example-answer")).toContainText("₹31,200", { timeout: 15_000 });
+  const box = page.getByTestId("tax-quick");
+  const caretAtEnd = async () => {
+    await box.focus();
+    await page.waitForTimeout(100);              // after the focus's own selection
+    await box.evaluate((e: HTMLInputElement) => e.setSelectionRange(e.value.length, e.value.length));
+  };
+  await caretAtEnd();
+  await page.keyboard.type("7");
+  await expect(box).toHaveValue("7");
+  await page.keyboard.type("00000", { delay: 30 });
+  await expect(page.getByTestId("tax-instant")).toContainText(/Due by 15 Dec 2026: ₹[\d,]+/, { timeout: 15_000 });
+  expect(calls[calls.length - 1]).toEqual({ stcg: 700000, ltcg: 0, business: 0, tds: 0, other: 0 });
+  await page.reload();
+  await expect(page.getByTestId("tax-example-answer")).toContainText("₹31,200", { timeout: 15_000 });
+  await caretAtEnd();
+  await page.keyboard.press("Backspace");
+  await expect(box).toHaveValue("");
+  await expect(page.getByTestId("tax-example-answer")).toHaveCount(0);
+  await expect(page.getByTestId("tax-instant")).toHaveCount(0);
+});
+
 test("a kind picked ends the example: the box is emptied for the visitor's own figure", async ({ page }) => {
   await open(page);
   await expect(page.getByTestId("tax-example-answer")).toContainText("₹31,200", { timeout: 15_000 });
