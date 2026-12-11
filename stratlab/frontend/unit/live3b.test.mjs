@@ -143,6 +143,8 @@ test("LIVE3-012 (R71): a visitor's page draws once its fonts are here (asked for
   assert.match(e, /\.map\(\(f\) => document\.fonts\.load\(f\)\)/);
   // asked for before the start-up helpers (beside the page's code), awaited just before the visitor half draws
   // (changed on purpose, rel105: the invite helper is asked for only when the address has ?ref=, so the helpers' line reads differently)
-  assert.ok(e.indexOf("const fonts = ") < e.indexOf('await Promise.all([/[?&]ref=/.test(location.search) ? import("./lib/share") : null'));
+  // (changed on purpose, boot178: the error reporter is no longer waited for, so the invite helper's line stands alone)
+  assert.ok(e.indexOf("const fonts = ") < e.indexOf('const share = await (/[?&]ref=/.test(location.search) ? import("./lib/share") : null);'));
+  assert.ok(e.indexOf('const share = await (') > 0);
   assert.match(e, /const visitor = await visitorCode!;\s*await fonts;\s*visitor\.startVisitor\(root\);/);
 });

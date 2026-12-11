@@ -95,9 +95,11 @@ async function start() {
   const visitorCode = account ? null : import("./visitor/visitorMain");
   visitorCode?.catch(() => undefined);
   // rel105: the invite helper is downloaded only when the address carries a friend's ?ref= code (the landing's first download stays under budget)
-  const [share, { startErrorReports }] = await Promise.all([/[?&]ref=/.test(location.search) ? import("./lib/share") : null, import("./lib/sentry")]);
+  // boot178: the error reporter is asked for now but never waited for: an ad blocker (or Brave) that stops its file left every page on
+  // "Couldn't load StratLab" (11 Dec). Without it there is only no error reporting; the page draws all the same
+  import("./lib/sentry").then((m) => m.startErrorReports({ lazy: !account })).catch(() => undefined);   // a visitor's page downloads the SDK only if something breaks
+  const share = await (/[?&]ref=/.test(location.search) ? import("./lib/share") : null);
   share?.captureRef();                // a friend's invite link: kept until sign-in
-  startErrorReports({ lazy: !account });   // a visitor's page downloads the error reporter only if something breaks
   if (account) {
     const app = await appCode!;
     app.startApp(root);

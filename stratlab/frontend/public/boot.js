@@ -210,6 +210,14 @@
     try { return fetch(url, { cache: "reload", credentials: "same-origin" }).then(function () {}, function () {}); }
     catch (x) { return null; }
   }
+  // boot178: files the page draws without: the error reporter and the SDK it downloads (vite.config.ts names them "monitor"). An ad
+  // blocker or Brave stops them (their old name said "sentry"), and that left every page on "Couldn't load StratLab" (11 Dec). One that
+  // doesn't download means no error reporting, nothing more: no reload, no card. The app's own files still get both.
+  var OPTIONAL = /\/assets\/monitor[\w-]*\.js(\?|#|$)/;
+  var optionalAt = 0;
+  function optional(s) { return OPTIONAL.test(String(s || "")); }
+  // a failure that names no file (Safari's "Importing a module script failed.", "Load failed") just after an optional file failed is that file's
+  function optionalMiss(s) { return optional(s) || (!/\/assets\//.test(String(s || "")) && Date.now() - optionalAt < 5000); }
   window.__stratlabRefetch = refetch;
   window.__stratlabRecover = recover;
   window.__stratlabShowLoadError = show;
@@ -220,6 +228,8 @@
   // start-up catch calls recover.
   window.addEventListener("vite:preloadError", function (e) {
     if (e && e.preventDefault) e.preventDefault();
+    var p = e && e.payload, m = String((p && (p.message || p.name)) || p || "");
+    if (optionalMiss(m)) return;          // boot178: the error reporter's file: its own import's catch handles it
     window.__stratlabLoadFailed = true;
   });
   // the app's own file failed to download as a rejected import(): Safari's "Importing a module script failed" / "Load failed"
@@ -228,6 +238,7 @@
   window.addEventListener("unhandledrejection", function (e) {
     var r = e && e.reason, m = String((r && (r.message || r.name)) || r || "");
     if (!/dynamically imported module|importing a module script|loading chunk|chunkloaderror|load failed|failed to fetch/i.test(m)) return;
+    if (optionalMiss(m)) return;          // boot178: an optional file (the error reporter), or a bare failure right after one
     var root = document.getElementById("root");
     if (root && root.querySelector("[data-boot]")) { window.__stratlabLoadFailed = true; recover(); }
   });
@@ -236,6 +247,8 @@
     var t = e && e.target;
     if (!t || t === window || !t.tagName) return;
     var url = String(t.src || t.href || "");
+    // boot178: the error reporter's file stopped by an ad blocker: the page draws without it
+    if (optional(url)) { optionalAt = Date.now(); return; }
     // config.js too: without it the app can send no request (R68-004: its 502 showed "StratLab ran into a problem")
     if ((/\/assets\//.test(url) || /\/config\.js(\?|$)/.test(url)) && (t.tagName === "SCRIPT" || t.tagName === "LINK")) {
       // LIVE21A-003: once the app has drawn, a later file is its own (lib/lazyRetry.ts)
