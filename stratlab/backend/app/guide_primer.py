@@ -184,7 +184,31 @@ def missing_parts(primer: dict | None, parts: list[str]) -> list[str]:
     return [p for p in parts if not (pp.get(norm(p)) or {}).get("steps")]
 
 
-def validate(raw: dict, parts: list[str], figure_ids=()) -> dict | None:
+# guide183 (the live Automotive guide, p16: "FAME scheme: Supports the purchase and making of electric vehicles", a scheme that ended in March
+# 2024): a rule the answer says has ended, or whose own words say so, is left out (rule_ended)
+_ENDED = re.compile(r"\b(?:has ended|had ended|ended in|ended on|expired|lapsed|discontinued|scrapped|withdrawn|wound up|phased out|was replaced|"
+                    r"been replaced|replaced by|superseded|no longer in force|no longer applies|ceased|former scheme|earlier scheme)\b", re.I)
+_UNTIL = re.compile(r"\b(?:until|till|up to|ran to|ran until|ran till|ending|ended|expired|valid to|valid till|through)\s+(?:[A-Z][a-z]+\s+)?((?:19|20)\d{2})\b")
+_SPAN = re.compile(r"\b((?:19|20)\d{2})\s*[-–]\s*((?:19|20)?\d{2})\b")
+IN_FORCE = ("", "yes", "in force", "current", "true")
+
+
+def rule_ended(text: str, today=None) -> bool:
+    """Whether a rule's words say it has ended: a word for its end ("expired", "was replaced"), or a year it ran to before this one
+    ("until 2024", "FAME II (2019-2024)")."""
+    import datetime as _dt
+    t = str(text or "")
+    if _ENDED.search(t):
+        return True
+    year = (today or _dt.date.today()).year
+    ends = [int(m.group(1)) for m in _UNTIL.finditer(t)]
+    for m in _SPAN.finditer(t):
+        a, b = m.group(1), m.group(2)
+        ends.append(int(b) if len(b) == 4 else int(a[:2] + b) if int(b) >= int(a[2:]) else int(a[:2]) * 100 + 100 + int(b))
+    return any(e < year for e in ends)
+
+
+def validate(raw: dict, parts: list[str], figure_ids=(), today=None) -> dict | None:
     """The AI's answer as the guide may use it, every field checked (see the module's docstring); None when nothing usable is left.
     {"money_flow": {"actors": [{"name", "role"}], "flows": [{"from": i, "to": j, "for"}]} | None, "parts": {norm name: {"part", "what",
     "steps": [{"title", "text"}]}}, "kpis": [{"name", "means", "how", "part", "figure"}], "costs": [{"title", "text"}], "drivers": [{"kind",
@@ -244,6 +268,10 @@ def validate(raw: dict, parts: list[str], figure_ids=()) -> dict | None:
 
     for key, name_key, text_key, chars in (("costs", "cost", "line", 110), ("rules", "name", "line", 140)):
         for c in lists(key):
+            if isinstance(c, dict) and key == "rules" and (str(c.get("in_force", "")).strip().lower() not in IN_FORCE
+                                                           or rule_ended(f"{c.get(name_key) or ''}. {c.get(text_key) or ''}", today)):
+                dropped.append({"text": str(c.get(name_key) or "")[:200], "why": "a rule that has ended"})
+                continue
             if isinstance(c, dict):
                 t, x = label(c.get(name_key), 48 if key == "rules" else 30, 7 if key == "rules" else 5, dropped), plain(c.get(text_key), chars, dropped)
                 if t and x and not any(t.lower() == y["title"].lower() for y in out[key]):
@@ -271,18 +299,22 @@ def validate(raw: dict, parts: list[str], figure_ids=()) -> dict | None:
         if len(out[key]) < 2:
             out[key] = []
     out["dropped"] = len(dropped)
+    out["as_of"] = (today or __import__("datetime").date.today()).isoformat()          # guide183: the day the rules were asked for
     usable = out["money_flow"] or any(p["steps"] for p in out["parts"].values()) or out["kpis"]
     return out if usable else None
 
 
 # ---------- asking ----------
-def system_prompt(region: str | None) -> str:
+def system_prompt(region: str | None, today=None) -> str:
     where = ("MARKET: India. Name Indian regulators, laws and rules (for example the RBI, SEBI, IRDAI, DGCA, AERA, CERC, TRAI, the Companies "
              "Act), and Indian business practice." if region != "US" else
              "MARKET: the United States. Name US regulators, laws and rules (for example the SEC, the FAA, the FDA, FERC, the FCC, the Federal "
              "Reserve), and US business practice.")
+    import datetime as _dt
+    day = (today or _dt.date.today()).strftime("%d %B %Y")
     return f"""You are an educator writing a plain-words primer on how one industry works, for a reader who knows nothing about it.
 {where}
+TODAY: {day}.
 Return ONLY this JSON:
 {{"money_flow": {{"actors": [{{"name": "1-3 words", "role": "one short sentence on what it does"}}],
                  "flows": [{{"from": "an actor's name (who pays)", "to": "an actor's name (who is paid)", "for": "what the money is for, 1-4 words"}}]}},
@@ -292,14 +324,16 @@ Return ONLY this JSON:
             "part": "the PART's exact name it applies to, or empty for every part", "figure": "the id from FIGURES that is exactly this measure, or empty"}}],
  "costs": [{{"cost": "1-4 words", "line": "one sentence"}}],
  "drivers": [{{"kind": "one of {', '.join(DRIVER_KINDS)}", "driver": "1-4 words", "line": "one sentence"}}],
- "rules": [{{"name": "the regulator, law or rule", "line": "one sentence on what it governs for this industry"}}],
+ "rules": [{{"name": "the regulator, law or rule", "line": "one sentence on what it governs for this industry",
+             "in_force": "yes if it is in force on TODAY, else ended"}}],
  "questions": ["a question"],
  "glossary": [{{"term": "an industry word", "means": "one sentence"}}]}}
 Sizes: money_flow 4-7 actors, the first one the industry's own companies (the centre), and 4-9 flows, most of them to or from the centre;
 parts: one entry for every PART given, 3-4 steps each, specific to how that part earns (never generic steps that would fit any business);
 kpis 4-8 measures specific to this industry (such as load factor, yield, occupancy, average room rate, take rate, gross NPA), never generic
 ratios like EBITDA margin, ROCE or P/E; costs 3-6 main cost lines of a typical company, the largest first; drivers 4-8 (what moves the
-industry: demand, prices, input costs, regulation, the cycle, seasonality); rules 3-6; questions 5-6 a reader can ask to understand a company
+industry: demand, prices, input costs, regulation, the cycle, seasonality); rules 3-6, only regulators, laws, rules and schemes in force on
+TODAY (a scheme that has ended, lapsed or been replaced is never named; name what replaced it, if anything did); questions 5-6 a reader can ask to understand a company
 of this industry; glossary 4-8 of the industry's own words.
 Rules: general knowledge only. No figures at all: no numbers, percentages, amounts, counts, growth rates, shares, sizes, rankings by size or
 years of targets (a law's or rule's own name or number, such as "Section 234C", may stay). No company names. Never advice, a recommendation,
@@ -359,7 +393,7 @@ def write(region: str | None, theme: str, m: dict, ask) -> dict:
     figs = figure_ids(region)
     names = part_names(m)
     raw = ask(system_prompt(region), ask_text(region, sector, m, figs))
-    got = validate(raw, names, figs)
+    got = validate(raw, names, figs, today=__import__("datetime").date.today())
     if got and (miss := missing_parts(got, names)):
         got = ask_missing(region, sector, m, got, miss, ask, raw)
     computed.put(KIND, primer_key(region, theme, m), {"primer": got, "at": time.time()}, label=f"{sector} (industry primer)", region=region or "")
