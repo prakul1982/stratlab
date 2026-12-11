@@ -189,6 +189,9 @@ MANAGE_NEWSLETTERS = "/settings#newsletters"   # Settings → Notifications → 
 MANAGE_TIPS = "/settings#emails"               # Settings → Notifications → Emails from StratLab: tips and account emails
 
 
+LOGO_PATH = "/icon-192.png"          # logo180: the site's own mark, 192 px drawn at 28 px
+
+
 def site(path: str = "/") -> str:
     """A page on the site: the path appended to the public address (an absolute web address is kept as it is)."""
     if path.lower().startswith(("https://", "http://")):
@@ -572,7 +575,11 @@ def render(title: str, blocks: list[Block], footer: Footer, *, label: str = "", 
         # header
         f'<tr><td class="bg-soft bd px" bgcolor="{L["soft"]}" style="background:{L["soft"]};padding:16px 24px;border:1px solid {L["line"]};'
         f'border-bottom:0;border-radius:16px 16px 0 0"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>'
-        f'<td class="c-ink" style="font:600 21px/1.2 {SERIF};letter-spacing:-.01em;color:{L["ink"]}">StratLab</td>'
+        # logo180 (the owner, 11 Dec: "our mail doesn't show our logo"): the mark beside the wordmark, a PNG on the site (mail apps
+        # don't show SVG), with its own size and alt text so a blocked image leaves the wordmark alone
+        f'<td class="c-ink" style="font:600 21px/1.2 {SERIF};letter-spacing:-.01em;color:{L["ink"]}">'
+        f'<img src="{escape(site(LOGO_PATH))}" width="28" height="28" alt="" style="display:inline-block;width:28px;height:28px;border:0;'
+        f'vertical-align:middle;margin:0 8px 0 -4px"><span style="vertical-align:middle">StratLab</span></td>'
         f'<td class="meta c-muted" align="right" style="font:13px/1.4 {SANS};color:{L["muted"]};text-align:right">{escape(meta)}</td>'
         '</tr></table></td></tr>'
         # body
