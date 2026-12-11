@@ -547,6 +547,13 @@ def capital_per_revenue(cap, pb, debt, de, sales) -> float | None:
 # (sign_reconcile, page_reconcile; a unit gap, a year's revenue jump and an EBITDA margin above 100% the same way), and its record says which
 # explanation the lines give, or that they don't reconcile.
 VERIFIED, UNVERIFIED, INVALID = "verified_extreme", "unverified_extreme", "invalid"
+# place182 (the review of 22 live decks, 11 Dec, RC12: Sun Pharma Advanced Research, a loss-making R&D company for every earlier stored year,
+# printed an 85.1% EBITDA margin, 82.7% net and 164% ROCE on revenue 26 times the year before's, unmarked, and lifted its layer's median): a
+# year whose revenue is ONE_OFF_JUMP times the year before's or more and whose EBITDA margin is ONE_OFF_SWING points or more above every
+# earlier stored year's is a one-off year: its margins and returns are not the business's, not reconciled (out of every median and range,
+# the net margin marked †, the others "–" with the reason on the data-confidence page)
+ONE_OFF_JUMP = 5.0
+ONE_OFF_SWING = 40.0
 GAIN_GAP = 25.0               # y57: points a covered net margin sits above the EBITDA margin from which it is a gain outside the business (‡)
 NET_UNUSUAL = 60.0            # a net margin beyond ±60% of revenue is reconciled before it is used (R44: never left out for that alone)
 EBITDA_UNUSUAL = 90.0         # an EBITDA margin above 90%, outside the models that earn fees or royalties with few costs (EBITDA_FREE)
@@ -567,7 +574,10 @@ CHECKS = {"sign": "net profit positive, return on capital negative", "sign_page"
           "ebitda_under_max": f"EBITDA margin below −{MARGIN_MAX:.0f}%", "no_revenue": "a margin on no positive revenue",
           "unit_gap": f"net profit {UNIT_GAP:.0f} times its revenue or more (the two out of scale: a unit gap)",
           "year_gap": f"revenue {YEAR_GAP:.0f} times the year before's, or a {YEAR_GAP:.0f}th of it (a unit gap between years)",
-          "demerger": "earnings from before a demerger or spin-off set against the value after it", "neg_capital": "return on capital with negative capital employed", "ebitda_lines": "EBITDA margin that the year's operating profit over revenue doesn't give"}
+          "demerger": "earnings from before a demerger or spin-off set against the value after it", "neg_capital": "return on capital with negative capital employed", "ebitda_lines": "EBITDA margin that the year's operating profit over revenue doesn't give",
+          # place182 (RC12)
+          "one_off_year": f"revenue {ONE_OFF_JUMP:.0f} times the year before's or more, with an EBITDA margin {ONE_OFF_SWING:.0f} points or more above "
+                          "every earlier stored year's: a one-off year, not the business's run rate"}
 STATE_WORDS = {VERIFIED: "verified against its own filed figures", UNVERIFIED: "not reconciled", INVALID: "invalid"}
 PAGE_CAP_TOL = 0.10          # acc113 (LIVE20-005): a deck's market value for a company and its page's within this share of each other, else out of the totals
 REVENUE_CAP_MAX = 200         # lane n2: a revenue above this many times the market value...
@@ -1000,8 +1010,11 @@ def verify_net(r: dict) -> None:
     # net margin far above the EBITDA margin (GAIN_GAP points or more, or beyond ±NET_UNUSUAL%) that the year's lines cover is a gain outside
     # the business: verified, marked (‡) and left out of the net margin's median and range as the † cases are, in every region; a smaller
     # covered gap (recurring income outside operations, R44) stays in the median
+    # place182 (RC12: Tata Motors Passenger Vehicles' 24.6% net on a 5.6% EBITDA margin, 19 points apart, unmarked: its income outside
+    # operations, ₹86,291 crore, 104% of its net profit, a demerger gain): a covered net margin above the EBITDA margin whose whole net profit
+    # is income outside operations is a gain outside the business too, however few points apart
     r["gain"] = bool(ok and "net_above_ebitda" in flags and bits.get("bridge", {}).get("gap") is not None and bits["bridge"]["gap"] > 0
-                     and (net - (e or 0) >= GAIN_GAP or abs(net) > NET_UNUSUAL))
+                     and (net - (e or 0) >= GAIN_GAP or abs(net) > NET_UNUSUAL or (o is not None and p is not None and p > 0 and o >= p)))
 
 
 def verify_ebitda(r: dict) -> None:
@@ -1107,7 +1120,31 @@ def validate_row(r: dict, f: dict, last: dict | None) -> dict:
         hold(r, "pb", "neg_book")
     verify_ebitda(r)
     verify_net(r)
+    one_off_year(r)
     return r
+
+
+def one_off_year(r: dict) -> None:
+    """place182 (RC12): a one-off year's margins and returns (ONE_OFF_JUMP, ONE_OFF_SWING) held as not reconciled: the EBITDA margin, ROCE
+    and ROE out of the row ("–", their values and the reason on the data-confidence page), the net margin kept on its row marked † and out of
+    every median; the reason says the year's revenue and the best earlier margin."""
+    ys = [y for y in r.get("years") or [] if isinstance(y, dict) and str(y.get("year") or "").strip().upper() != "TTM"]
+    if len(ys) < 2 or r.get("ebitda") is None:
+        return
+    s1, s0 = num(ys[-1].get("sales")), num(ys[-2].get("sales"))
+    prev = [m for m in (num(y.get("opm")) for y in ys[:-1]) if m is not None]
+    if not (s1 and s0 and s0 > 0 and s1 >= ONE_OFF_JUMP * s0 and prev and r["ebitda"] - max(prev) >= ONE_OFF_SWING):
+        return
+    u = (r.get("filed") or {}).get("unit")
+    why = (f"{CHECKS['one_off_year']}: revenue {amount(s1, u)} in {ys[-1].get('year')} against {amount(s0, u)} the year before, an EBITDA margin of "
+           f"{gpts(r['ebitda'])} against at most {gpts(max(prev))} in the {len(prev)} earlier stored year{'s' if len(prev) > 1 else ''}")
+    for k in ("ebitda", "roce", "roe"):
+        hold(r, k, "one_off_year", state=UNVERIFIED, why=why)
+    if r.get("net") is not None and "net" not in (r.get("held") or {}):
+        rec = (r.get("verify") or {}).get("net") or {}
+        r.setdefault("verify", {})["net"] = {"state": UNVERIFIED, "value": r["net"], "checks": list(rec.get("checks") or []) + [CHECKS["one_off_year"]],
+                                             "why": why}
+        r["one_off"], r["gain"] = True, False
 
 
 def revenue_out_of_scale(r: dict) -> bool:
@@ -1830,6 +1867,9 @@ def consolidated_in(r: dict, rows: list[dict]) -> bool:
     return bool(p) and any(x.get("symbol") == p.get("parent") for x in rows)
 
 
+HOLDING_MOSTLY = 0.8           # place182: the share of a parent's revenue its held members bring in from which it is a holding company of them
+
+
 def holding_across(rows: dict, parents: dict, layer_of: dict, wide: set, theme: str) -> None:
     """x57 (R57, the audit of the 24 live R56 decks, RC10: Grasim, whole company, holding 56% of UltraTech, in "Regional integrated
     producers (larger)" with its consolidated revenue, UltraTech's and India Cements' inside it, while UltraTech and India Cements are counted
@@ -1845,21 +1885,27 @@ def holding_across(rows: dict, parents: dict, layer_of: dict, wide: set, theme: 
         if r_sub.get("status") == "unverified" or not r_sub.get("revenue"):
             continue
         rows[par].setdefault("holds_elsewhere", []).append({"symbol": sub, "name": r_sub.get("name") or sub, "pct": p.get("pct"),
-                                                            "revenue": r_sub["revenue"], "layer": layer_of.get(sub) or ""})
+                                                            "revenue": r_sub["revenue"], "layer": layer_of.get(sub) or "",
+                                                            **({"by": "group"} if p.get("by") == "group" else {})})
     # r60 (LIVE9A-006, the live R59 Automotive page: Mahindra & Mahindra left out of its layer as a "holding company of other members"
     # because it holds 52.5% of M&M Financial, whose revenue is a small part of its own): a parent is a holding company of members only when
     # the members it holds make half of its whole-company revenue or more; an operating company whose own business is most of its revenue
     # stays a core member of its layer (its subsidiary's revenue still taken out of every total, holds_elsewhere)
     for par, r_par in rows.items():
         held = r_par.get("holds_elsewhere") or []
-        if not held or par not in wide or r_par.get("adjacent"):
-            continue
         whole_ = r_par.get("revenue") or 0
+        # place182 (RC2: Bombay Burmah, its revenue Britannia's): a parent whose held members make HOLDING_MOSTLY of its revenue or more is
+        # a holding company of members whether or not its own segments make it a whole-company figure
+        mostly = bool(whole_) and sum(h.get("revenue") or 0 for h in held) >= HOLDING_MOSTLY * whole_
+        if not held or (par not in wide and not mostly) or r_par.get("adjacent"):
+            continue
         if whole_ and sum(h.get("revenue") or 0 for h in held) * 2 < whole_:
             continue
         h0 = held[0]
         r_par["adjacent"] = {"kind": HOLDING_KIND, "theme": f"own business ({theme})", "where": "holding",
-                             "text": f"holds {h0.get('pct'):g}% of {h0.get('name')}, a member of the theme, and its figures are the whole company's"}
+                             "text": (f"its promoter group holds {h0.get('pct'):g}% of {h0.get('name')}, a member of the theme whose revenue its own "
+                                      "consolidates" if h0.get("by") == "group" else
+                                      f"holds {h0.get('pct'):g}% of {h0.get('name')}, a member of the theme, and its figures are the whole company's")}
 
 
 def layer_block(name: str, rows: list[dict], wide: set[str]) -> dict:
@@ -1896,8 +1942,17 @@ def layer_block(name: str, rows: list[dict], wide: set[str]) -> dict:
             # gl50: a listed subsidiary whose parent is in the layer's calculations too is left out of its revenue total (the parent's
             # figures consolidate it), and named ("double")
             # x57 (RC10 a): a parent's subsidiary counted in another layer is taken out of the parent's consolidated revenue here
-            "revenue": max(0.0, sum(r["revenue"] - sum(x.get("revenue") or 0 for x in r.get("holds_elsewhere") or [])
+            # place182 (the review of 22 live decks, RC2: Grasim's ₹1.75 lakh cr, cement and financial services in it, 92% of "Man-made fibre
+            # and yarn producers"; M&M, ITC, Siemens and DCM Shriram the same way): a whole-company figure (a company that runs other businesses
+            # too) counts in the layer's revenue total at its segment of the layer's work (theme_seg: that segment's share of its revenue),
+            # and with no such segment stored is in no revenue total at all: listed, marked, and named apart ("whole_out")
+            "revenue": max(0.0, sum(layer_revenue(r, wide) - sum(x.get("revenue") or 0 for x in r.get("holds_elsewhere") or [])
                                     for r in sure if r.get("revenue") and not consolidated_in(r, sure))) or None,
+            "whole_out": [{"symbol": r["symbol"], "name": r["name"], "revenue": r["revenue"]} for r in sure
+                          if r.get("revenue") and r["symbol"] in wide and not r.get("theme_seg") and not consolidated_in(r, sure)],
+            "segment_counted": [{"symbol": r["symbol"], "name": r["name"], "segment": r["theme_seg"]["name"], "pct": r["theme_seg"]["pct"],
+                                 "revenue": layer_revenue(r, wide)} for r in sure
+                                if r.get("revenue") and r["symbol"] in wide and r.get("theme_seg") and not consolidated_in(r, sure)],
             "double": [{"symbol": r["symbol"], "name": r["name"], "parent": r["parent"]["parent_name"], "pct": r["parent"]["pct"], "revenue": r["revenue"]}
                        for r in sure if r.get("revenue") and consolidated_in(r, sure)],
             "double_elsewhere": [{**x, "parent": r["name"]} for r in sure if r.get("revenue") and not consolidated_in(r, sure)
@@ -1920,6 +1975,16 @@ def layer_block(name: str, rows: list[dict], wide: set[str]) -> dict:
             # d53 (LIVE8A-010: Fabless "1.4%" as its median, from its micro-caps, beside NVIDIA's 61.7% on most of its revenue): the EBITDA
             # margin of its companies in the median together (EBITDA over revenue, so each counts by its size)
             "aggregate": together(pool)}
+
+
+def layer_revenue(r: dict, wide) -> float:
+    """place182: a company's revenue as its layer's revenue total adds it: its own, or for a whole-company figure (a company that runs other
+    businesses too, `wide`) the share of it of its segment of the layer's work (r["theme_seg"]: {"name", "pct"}), and none without one."""
+    rev = r.get("revenue") or 0.0
+    if r.get("symbol") not in set(wide or ()):
+        return rev
+    seg = r.get("theme_seg") if isinstance(r.get("theme_seg"), dict) else None
+    return rev * float(seg["pct"]) / 100 if seg and seg.get("pct") else 0.0
 
 
 def together(pool: list[dict]) -> float | None:
@@ -1960,6 +2025,14 @@ def margin_line(block: dict, chain_median: float | None, several: bool = True, w
                      "and left out of the medians.")
     elif block["stats_over"] == "all" and block["companies"]:
         parts.append("Every figure here is the whole company's, since each runs other businesses too.")
+    # place182 (RC2): what the layer's revenue total leaves out of a whole-company figure, said where the total is
+    out_ = block.get("whole_out") or []
+    if out_:
+        names = ", ".join(x["name"] for x in out_[:3]) + (f" and {len(out_) - 3} more" if len(out_) > 3 else "")
+        parts.append(f"{names}{' is' if len(out_) == 1 else ' are'} left out of the layer's revenue total: "
+                     f"{'its revenue is' if len(out_) == 1 else 'their revenue is'} the whole company's, with no segment of this layer's work stored.")
+    for x in (block.get("segment_counted") or [])[:3]:
+        parts.append(f"{x['name']} is counted in the revenue total at its “{x['segment']}” segment, {x['pct']:g}% of its revenue.")
     return " ".join(parts) or None
 
 
@@ -2775,6 +2848,22 @@ def theme_segment(segments, words: set) -> dict | None:
     return {"name": str(hits[0]["name"]), "pct": round(num(hits[0]["share_pct"]), 1)} if len(hits) == 1 else None
 
 
+def layer_segment(segments, theme: str, layer: str) -> dict | None:
+    """place182: a whole-company member's one reported segment of a layer's work (theme_segment): the one its layer's own name's words say
+    ("FMCG - Cigarettes" of "Cigarette and tobacco manufacturers", where "FMCG" says two of ITC's segments), else the one the theme's and the
+    layer's words say together, as the theme's size reads them (size_words); None when no one segment does."""
+    from .theme_base import _HALF_RX, kind_stems
+    own = _stems(_HALF_RX.sub("", str(layer or ""))) - _stems(theme) - _LAYER_GENERIC
+    said = lambda a, b: a == b or (min(len(a), len(b)) >= 5 and (a.startswith(b) or b.startswith(a)))      # noqa: E731  (whole words: "packaged" never "packaging")
+    hits = [x for x in segments or [] if isinstance(x, dict) and x.get("name") and num(x.get("share_pct")) and 0 < num(x.get("share_pct")) <= 100
+            and any(said(a, b) for a in _stems(x["name"]) for b in own)]
+    if len(hits) == 1:
+        return {"name": str(hits[0]["name"]), "pct": round(num(hits[0]["share_pct"]), 1)}
+    if hits:
+        return None
+    return theme_segment(segments, kind_stems(theme) | kind_stems(layer))
+
+
 def size_section(rows: list[dict], wide=(), segs=None, words_of=None, foreign=None) -> dict:
     """The theme's size: its companies' market value together and the largest. gl52 (R52, the rotating review of Release 51: Adani
     Enterprises, its whole market value, 35.1% of Airlines and travel; L&T 29.8% of Renewable energy; Grasim 21.9% of Cement): a company that
@@ -3255,7 +3344,7 @@ def parents_of(symbols: list[str], names: dict, src) -> dict:
         qs = sorted((co or {}).get("q") or {})
         if not qs:
             continue
-        best = None
+        best, group_pct, named_ = None, 0.0, set()
         for r in (co["q"].get(qs[-1]) or {}).get("rows") or []:
             try:
                 name, _, group, _, pct = r[:5]
@@ -3263,11 +3352,34 @@ def parents_of(symbols: list[str], names: dict, src) -> dict:
             except (TypeError, ValueError):
                 continue
             p = by_key.get(entity_key(name))
+            if group == "promoter":
+                group_pct += pct
+                if p and p != sym:
+                    named_.add(p)
             if group == "promoter" and p and p != sym and pct > CONTROL_PCT and (best is None or pct > best[1]):
                 best = (p, pct)
         if best:
             out[sym] = {"parent": best[0], "parent_name": names.get(best[0]) or best[0], "pct": round(best[1], 1), "quarter": qs[-1]}
+        elif len(named_) == 1 and group_pct > CONTROL_PCT:
+            # place182 (the review of 22 live decks, RC2: Bombay Burmah's ₹19,539 crore of revenue is Britannia's, consolidated through the
+            # holding companies of its promoter group, none of them a member, so no one holder held more than half): a promoter group holding
+            # more than CONTROL_PCT that names one other member among its holders: that member's subsidiary when its own revenue shows it
+            # consolidates it (group_parent)
+            p = next(iter(named_))
+            out[sym] = {"parent": p, "parent_name": names.get(p) or p, "pct": round(group_pct, 1), "quarter": qs[-1], "by": "group"}
     return out
+
+
+GROUP_PARENT_MAX = 1.5         # place182: a promoter group's member is the parent of its subsidiary only when its revenue is at most this many times...
+GROUP_PARENT_MIN = 0.9         # ...and at least this share of the subsidiary's (it consolidates it, and is mostly it: a holding company)
+
+
+def group_parent(parent: dict | None, sub: dict | None) -> bool:
+    """place182: whether a member named in another member's promoter group (parents_of "by": "group") consolidates it: its revenue is at least
+    GROUP_PARENT_MIN and at most GROUP_PARENT_MAX times the subsidiary's (a holding company whose revenue is mostly that subsidiary's). A
+    sibling of the promoter group with a small stake, or a far larger group company, is no parent by this alone."""
+    pr, sr = num((parent or {}).get("revenue")), num((sub or {}).get("revenue"))
+    return bool(pr and sr and sr > 0 and GROUP_PARENT_MIN <= pr / sr <= GROUP_PARENT_MAX)
 
 
 def filed_in(rows: dict, facts: dict, lst: dict | None, now_as: dict | None = None) -> dict:
@@ -3940,6 +4052,20 @@ PRINCIPAL_KINDS = (
      r"\banimal|\bveterinar|\bpets?\b|\blivestock"),
     ("healthcare products", r"\bhealth ?care products\b", r"\bhealth|\bmedical|\bdevices?\b|\bhospital|\bconsumer|\bpharma",
      r"\bhealth|\bmedical|\bdevices?\b|\bconsumer"),
+    # place182 (the review of 22 live decks, 11 Dec, RC1: Hospitals' "Distribution and trading" layer held one company, Bandaram Pharma
+    # Packtech, "engaged in the business of trading of paper board and recycled wastepaper"; Fabtech's turnkey pharma plants and Bilcare's
+    # pharmaceutical packaging in "Contract research and life-science services"; Deccan Health Care, "a manufacturer of Fast moving consumer
+    # health products", in "Other hospital companies")
+    ("paper and paperboard", r"\bpaper ?boards?\b|\bwaste ?paper\b|\brecycled paper\b|\bkraft paper\b|\bcoated papers?\b|\bnewsprint\b|"
+     r"\b(?:writing|printing|tissue|specialty) papers?\b|\bpulp and paper\b|\bpaper and pulp\b",
+     r"\bpaper|\bpulp|\bpackag|\bforest|\bprint|\bstationer|\bwood", r"\bpaper|\bpulp|\bpackag"),
+    ("process plant engineering", r"\bturnkey\b[^.;]{0,60}\bplants?\b|\bplant (?:engineering|solutions)\b|\bclean ?room (?:solutions|projects|systems)\b",
+     r"\bengineer|\bconstruct|\binfra|\bcapital goods|\bprojects?\b|\bindustrial|\bmachinery|\bepc\b",
+     r"\bengineer|\bconstruct|\bcontract|\bprojects?\b|\bplants?\b"),
+    ("packaging", r"\b(?:pharmaceutical|pharma|flexible|rigid|plastic|paper|glass|metal|corrugated|blister) packaging\b|\bpackaging (?:materials?|films?)\b",
+     r"\bpackag|\bpaper|\bplastic|\bglass|\bfmcg|\bconsumer|\bchemical", r"\bpackag"),
+    ("fast-moving consumer products", r"\bfast[- ]moving consumer\b",
+     r"\bfmcg|\bconsumer|\bfast[- ]moving|\bpersonal care|\bfoods?\b|\bhousehold|\bretail", r"\bfmcg|\bconsumer|\bpersonal care|\bhousehold"),
 )
 _KIND_PLAIN = {"and", "companies", "company", "other", "the", "india", "indian", "fast", "moving", "consumer", "goods", "power", "gas", "water"}
 
@@ -5145,8 +5271,21 @@ def build(region: str, theme: str, checked: dict, src: Sources) -> dict:
         k_ = principal_kind(lines_[s])
         if k_:
             said_kinds.setdefault(first[s], Counter())[k_[0]] += 1
+    rest_layer = {v["layer"] for v in checked.get("value_chain") or [] if v.get("layer") and v.get("official") and v.get("basis") == "rest"}
     for s, c in placed.items():
         v = map_layer.get(first.get(s) or "")
+        if v is None and first.get(s) in rest_layer and every_status[s] != "unverified" and c.get("basis") != "list":
+            # place182 (RC1: Deccan Health Care's "Fast moving consumer health products" in "Other hospital companies"): a company of the
+            # theme's "Other" group whose own first business sentence states a principal business of another kind than the theme's is
+            # listed there as describing other work too (its layer: none, so only the theme's kind is judged)
+            if s not in lines_:
+                qc, qa = quoted[s]
+                lines_[s] = shown_words(qc if c.get("base") else {**qc, "what": ""}, qa)
+            o = other_principal(theme, "", lines_[s])
+            if o and o.get("of") == "theme":
+                every_status[s], every_evidence[s] = "unverified", "not_confirmed"
+                other_kind[s] = {**o, "line": lines_[s], "layer": first[s]}
+            continue
         if v is None or every_status[s] == "unverified" or c.get("basis") == "list":
             continue
         line = lines_.get(s) or ""
@@ -5388,6 +5527,7 @@ def build(region: str, theme: str, checked: dict, src: Sources) -> dict:
     market = [m for m in (src.index_rows() or []) if isinstance(m, dict)]
     # gl50: each listed subsidiary of another company of the theme, from the stored shareholding filings (parents_of)
     parents = parents_of(sorted(s for s, r in rows.items() if r.get("status") != "unverified"), names, src)
+    parents = {s: p for s, p in parents.items() if p.get("by") != "group" or group_parent(rows.get(p["parent"]), rows.get(s))}
     # data100: a US member that files its annual report in another member's combined report (sec.SEC.filed_with: Connecticut Light & Power
     # in Eversource's) is that member's subsidiary: its own figures are in the parent's consolidated ones, so a total adding both leaves it
     # out (gl50, consolidated_in; holding_across), as a stored shareholding filing does in India
@@ -5441,8 +5581,9 @@ def build(region: str, theme: str, checked: dict, src: Sources) -> dict:
 
     blocks, histories = [], {}
     # R32: a split by market value one of whose halves shows no company is undone (theme_base.unsplit_unshown)
-    from .theme_base import layer_line, own_words as _own, quotable, unsplit_unshown, whole_words
-    own_words = lambda t, n, sym=None: _own(whole_words(t, src.about(sym)) if sym and t else t, n)     # noqa: E731  (LIVE7A-004: no word cut)
+    from .theme_base import layer_line, own_words as _own, quotable, shown_line, unsplit_unshown, whole_words
+    # (place182, RC6: the line shown says what the company does, under its own name: shown_line)
+    own_words = lambda t, n, sym=None: shown_line(_own(whole_words(t, src.about(sym)) if sym and t else t, n), n)     # noqa: E731  (LIVE7A-004: no word cut)
     # e81 (LIVE17A-002: Qualcomm, Astera Labs, Cadence and Microsoft quoted in the dive by an encyclopedia's sentences the members table never
     # showed, Qualcomm's cut mid-word): every line the dive quotes is read from the words a page may quote (theme_base.quotable), the map's
     # line too (kept only while those words hold it, carried_line)
@@ -5508,7 +5649,11 @@ def build(region: str, theme: str, checked: dict, src: Sources) -> dict:
             except Exception:
                 about = ""
             r["distress"] = distress_of({**r, "what": f"{what.get(r['symbol']) or ''} {about}".strip()})
-        b = layer_block(v.get("layer") or "", [{**r, "what": line_for(own_words(said(r), r.get("name") or "", r["symbol"]), r, v) or None, "company_wide": r["symbol"] in wide, "official_industry": ind.get(r["symbol"]) or "",
+        # place182 (RC2): a whole-company member's segment of this layer's work, the share of its revenue the layer's total counts
+        seg_of = {r["symbol"]: layer_segment(segs(r["symbol"]), checked.get("sector") or theme, v.get("layer") or "")
+                  for r in mine if r["symbol"] in wide}
+        b = layer_block(v.get("layer") or "", [{**r, "what": shown_line(line_for(own_words(said(r), r.get("name") or "", r["symbol"]), r, v), r.get("name") or "") or None, "company_wide": r["symbol"] in wide, "official_industry": ind.get(r["symbol"]) or "",
+                                                **({"theme_seg": seg_of[r["symbol"]]} if seg_of.get(r["symbol"]) else {}),
                                                 **model_fields(v, r["symbol"]), **refit_of(v, r["symbol"]), **layer_other_out(r, v)} for r in mine], wide)
         b["description"] = v.get("description") or ""
         # e79 (LIVE15A-009: Fertilizers "No listed company is shown for the layers Distribution and trading and Property developers: none

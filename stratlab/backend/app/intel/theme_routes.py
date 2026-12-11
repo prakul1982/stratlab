@@ -1362,7 +1362,8 @@ def with_caps(m: dict, rows: list[dict]) -> dict:
     # LIVE6-007: a line that isn't the company's own words about its work (a filing's title, its name alone) is never served as them;
     # LIVE7A-025: the name with its apostrophe where the index's spelling keeps it
     named_c = lambda c: {**c, "name": theme_data.shown_name(c.get("name"), named.get(c.get("ticker")))} if c.get("name") else c      # noqa: E731
-    own = lambda c: named_c({**c, "what": theme_base.own_words(c.get("what"), c.get("name") or "")} if c.get("what") else c)      # noqa: E731
+    own = lambda c: named_c({**c, "what": theme_base.shown_line(theme_base.own_words(c.get("what"), c.get("name") or ""), c.get("name") or "")}      # noqa: E731
+                            if c.get("what") else c)          # (place182, RC6: shown_line)
     fix = lambda cos: [own({**c, "cap": caps[c["ticker"]]} if c.get("ticker") in caps else c) for c in cos or []]      # noqa: E731
     m = theme_check.claims_fit(m)                  # LIVE7A-013: a dated headline that isn't about the claim isn't shown beside it
     return {**m, "value_chain": [{**v, "companies": fix(v.get("companies"))} for v in m.get("value_chain") or []],
@@ -2412,7 +2413,7 @@ def members_of(m: dict, dive: dict) -> list[dict]:
             f = figs.get(c["ticker"]) or {}
             out.append({"symbol": c["ticker"], "name": c.get("name") or f.get("name") or c["ticker"], "layer": layer, "official": official.get(layer, False),
                         **({"rest": True} if layer in rest else {}), **({"unread": True} if c.get("unread") else {}),
-                        "industry": c.get("industry") or None, "what": theme_base.own_words(f.get("what") if f.get("what") else c.get("what"), c.get("name") or f.get("name") or "") or None,
+                        "industry": c.get("industry") or None, "what": theme_base.shown_line(theme_base.own_words(f.get("what") if f.get("what") else c.get("what"), c.get("name") or f.get("name") or ""), c.get("name") or f.get("name") or "") or None,
                         # LIVE6-006: the dive's market value, on its one price date
                         "cap": f.get("cap") if f.get("cap") is not None else c.get("cap"), "revenue": f.get("revenue"), "ebitda": f.get("ebitda"),
                         "net": f.get("net"), "roce": f.get("roce"), "year": f.get("year"), "by": by_of(c),
