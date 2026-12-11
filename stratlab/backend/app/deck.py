@@ -1338,8 +1338,30 @@ FLOW_TEXT, FLOW_SUB, FLOW_PAD, FLOW_SEP = 12, BODY_MIN, 0.24, 0.28
 CONTENTS_MAX = 20                 # a section slide lists up to this many slides of its part (at 11 pt when it is that many)
 
 
+def chip_rows(tags: list, w: float) -> list[list[tuple]]:
+    """deck181 (the owner's live Air conditioners deck p.16, 11 Dec: "General background (AI, no dated source)" run past its card's right
+    edge beside "Tailwind" in a column of three): an item's tag chips laid in rows that each fit its width `w`, a chip that doesn't fit after
+    another starting the next row. [[(label, fg, bg, x offset, chip width)]] (a chip wider than `w` alone keeps its width: chip_overflow)."""
+    rows, row, x = [], [], 0.0
+    for label, fg, bg in tags or []:
+        cw = _width(label, BODY_MIN, True) + 0.24
+        if row and x + cw > w + 1e-6:
+            rows.append(row)
+            row, x = [], 0.0
+        row.append((label, fg, bg, x, cw))
+        x += cw + 0.1
+    if row:
+        rows.append(row)
+    return rows
+
+
+def chip_overflow(tags: list, w: float) -> list[str]:
+    """deck181: the labels of the chips that run past an item's width `w` however they are laid (one wider than the width alone)."""
+    return [lab for row in chip_rows(tags, w) for lab, _, _, x, cw in row if x + cw > w + 1e-6]
+
+
 def _flow_item_h(it: dict, w: float, size: float = FLOW_TEXT) -> float:
-    hh = 0.32 if it.get("tags") else 0
+    hh = 0.32 * len(chip_rows(it["tags"], w)) if it.get("tags") else 0
     hh += len(wrap(it["text"], size, w)) * _lh(size)
     if it.get("sub"):
         hh += 0.07 + len(wrap(it["sub"], FLOW_SUB, w)) * _lh(FLOW_SUB)
@@ -1978,13 +2000,11 @@ class Canvas:
             last[c] = True
             yy = py
             if it.get("tags"):
-                tx = px
-                for label, fg, bg in it["tags"]:
-                    tw = _width(label, BODY_MIN, True) + 0.24
-                    self.rect(tx, yy, tw, 0.25, bg, radius=0.12)
-                    self.text(tx, yy + 0.015, tw, 0.24, [label], BODY_MIN, color=fg, bold=True, align="center")
-                    tx += tw + 0.1
-                yy += 0.32
+                for row in chip_rows(it["tags"], pw):          # deck181: chips that don't fit beside each other take the next row
+                    for label, fg, bg, ox, tw in row:
+                        self.rect(px + ox, yy, tw, 0.25, bg, radius=0.12)
+                        self.text(px + ox, yy + 0.015, tw, 0.24, [label], BODY_MIN, color=fg, bold=True, align="center")
+                    yy += 0.32
             th = len(wrap(it["text"], ts, pw)) * _lh(ts)
             self.text(px, yy, pw, th, [it["text"]], ts, color=INK)
             yy += th
@@ -8500,7 +8520,7 @@ def prose_note(tidied: list[dict]) -> str:
 LAYER_TABLES = ("The value chain by layer", "Layers side by side")
 
 
-def empty_flags(slides: list) -> list[dict]:
+def empty_flags(slides: list, near_empty: bool = True) -> list[dict]:
     """deck181 (RC8, RC11, the review of 22 live decks): a layer's row of the value chain's or the layers' table with a dash in every figure
     cell ("Makers of their own products  2  –  –  –"), and a body page whose blocks fill less than SHORT_FILL of it (a page of one dated
     update, one company's operating figure, an appendix page of one row), each a layout failure."""
@@ -8514,12 +8534,17 @@ def empty_flags(slides: list) -> list[dict]:
                     for r in b.get("rows") or []:
                         if isinstance(r, list) and all_dash(r):
                             out.append({"rule": "layout", "slide": s.title, "text": str(r[0]), "why": "a layer's row of dashes"})
-        if s.blocks and body_fill(s) < SHORT_FILL:
+        for b in s.blocks:              # deck181: no tag chip past its card's edge
+            if b["kind"] == "flow":
+                for it, _px, _py, pw, _ph in flow_layout(b):
+                    for lab in chip_overflow(it.get("tags") or [], pw):
+                        out.append({"rule": "layout", "slide": s.title, "text": lab, "why": "a tag chip past its card's edge"})
+        if near_empty and s.blocks and body_fill(s) < SHORT_FILL:
             out.append({"rule": "layout", "slide": s.title, "text": s.subtitle or s.title, "why": f"a near-empty page ({body_fill(s):.0%} of it filled)"})
     return out
 
 
-def layout_gate(slides: list) -> dict:
+def layout_gate(slides: list, near_empty: bool = False) -> dict:
     """The publication gate's layout item (R35), run on the finished pages (after the page references and whole figures are set, so each
     text is as long as it will print): every slide is re-fitted (fit_slide), each change logged, and what could not be put right fails
     the item. {"refit": [...], "failed": [...]}."""
@@ -8535,7 +8560,7 @@ def layout_gate(slides: list) -> dict:
     if twins:
         slides[0].tidied = list(getattr(slides[0], "tidied", None) or []) + twins
     failed += complete_flags(slides)          # n1: and nothing the pages declare is missing from them
-    failed += empty_flags(slides)             # deck181: no layer's row of dashes, no near-empty body page
+    failed += empty_flags(slides, near_empty)  # deck181: no layer's row of dashes or chip past its card; a deck's: no near-empty page
     failed += complete_flags(held(slides))    # deck89 round 2: nor from the records kept with the deck, as when they were printed
     for d in refit:
         log.info("deck layout: re-fitted on %r (%s): %s", d["slide"], d["why"], d["text"][:200])
@@ -10695,7 +10720,7 @@ def theme_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
     settle_tables(slides)             # deck89: and every row of a table above a chart on its page
     for x in slides:                  # deck171: the layout check reads each page's footer as it will print (a cut footer fails the gate)
         x.footer = footer
-    lay = layout_gate(slides)
+    lay = layout_gate(slides, near_empty=True)
     # R48: a page reference that found no page (a provenance or comparison reference that would print as nothing) fails the source item
     lay["failed"] += [{"slide": t, "text": f"⟦{ref}⟧", "why": "a page reference that finds no page", "rule": "sourced"}
                       for t, ref in getattr(slides[0], "unresolved", None) or []]

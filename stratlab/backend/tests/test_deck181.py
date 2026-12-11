@@ -374,3 +374,21 @@ def test_the_layers_side_by_side_of_eight_lender_layers_with_counts_is_one_page(
     pages = [s for s in plan(v) if s.title.startswith("Layers side by side")]
     assert len(pages) == 1, [s.title for s in pages]
     assert not [f for f in deck.probe(pages[0]) if f["kind"] in ("overflow", "rows", "cut")]
+
+
+def test_a_tag_chip_never_crosses_its_card():
+    """Fails before (the owner's live Air conditioners deck p.16: "General background (AI, no dated source)" past its card's right edge
+    beside "Tailwind", three columns): a chip that doesn't fit beside another takes the next row, and the gate fails one wider than its card."""
+    iw = (deck.CW - 0.6) / 3 - 2 * deck.FLOW_PAD
+    tags = [("Tailwind", deck.UP, deck.UP_SOFT), ("General background (AI, no dated source)", deck.MUTED, deck.CHIP)]
+    rows = deck.chip_rows(tags, iw)
+    assert len(rows) == 2 and all(x + w <= iw + 1e-6 for row in rows for _l, _f, _b, x, w in row)
+    assert deck.chip_rows(tags, deck.CW / 2)[0][1][0] == tags[1][0]            # room for both: one row, as before
+    item = {"tags": tags, "text": "A claim.", "sub": None}
+    assert deck._flow_item_h(item, iw) == pytest.approx(deck._flow_item_h(item, deck.CW / 2) + 0.32)
+    s = deck.Slide("Tailwinds and risks", "x")
+    s.add("flow", (deck.M, deck.TOP, deck.CW, 4.0), cols=3, items=[item] * 3, size=12, fill=True, spread=True)
+    assert not [f for f in deck.empty_flags([s], False) if f["why"].startswith("a tag chip")]
+    narrow = deck.Slide("Tailwinds and risks", "x")
+    narrow.add("flow", (deck.M, deck.TOP, 4.0, 4.0), cols=2, items=[item] * 2, size=12, fill=True, spread=True)
+    assert [f for f in deck.empty_flags([narrow], False) if f["why"] == "a tag chip past its card's edge"]
