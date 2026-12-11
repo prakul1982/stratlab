@@ -10680,6 +10680,17 @@ def _economics(slides: list, v: dict, shown: list, sec: dict, ebm, eyebrow: str,
             th = min(BOT - TOP - nh - 0.07, table_height(head, chunk, widths, tw))
             thc = tab_h(head, chunk, widths, tw)
             small = chart and k == 0 and not beside and BOT - nh - 0.15 - (TOP + th + 0.3) < CHART_MIN <= BOT - nh - 0.15 - (TOP + thc + 0.3)
+            if chart and k in (0, len(pages) - 1) and not beside and not small and thc < th:
+                # deck177 (CI: a "Layers side by side" page left with its table and no picture once the chart needs a readable plot): the
+                # table set close where that gives the chart its readable plot under it
+                n1_, n2_ = ("ROE", "Net margin") if lender else ("EBITDA margin", "ROCE")
+                ser_ = [(n1_, [x["ebitda"] for x in both], BLUE), (n2_, [x["roce"] for x in both], ORANGE)]
+                def plot_at(h_):
+                    sp_ = BOT - nh - 0.15 - (TOP + h_ + 0.3)
+                    return sp_ >= CHART_MIN and plot_height({"kind": "columns", "box": (M, TOP + h_ + 0.3, CW, sp_), "title": f"Median {n1_} and {n2_} by layer",
+                                                             "fmt": "pct", "cats": [x["layer"] for x in both], "series": ser_,
+                                                             "how": HOW["side"].format(a=n1_, b=n2_)}) >= SIDE_PLOT_MIN
+                small = not plot_at(th) and plot_at(thc)
             if small:                  # deck89: the table set close so the layers' chart fits under it
                 th = thc
             s.add("table", (M, TOP, tw, th), head=head, rows=chunk, widths=widths, tight=True, compact=small)
