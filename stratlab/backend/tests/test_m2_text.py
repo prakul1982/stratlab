@@ -207,7 +207,8 @@ def test_the_filings_own_words_reach_the_update():
     ("each layer's companies companies added", "each layer's companies added", "doubled word"),
     ("figures yet: Holding, Inc.. Revenue growth above 100%", "figures yet: Holding, Inc. Revenue growth above 100%", "doubled full stop"),
     ("Newer results filed: Qualco, Inc..", "Newer results filed: Qualco, Inc.", "doubled full stop"),
-    ("among low-income segments, say.. · 01 Jul 2026", "among low-income segments, say… · 01 Jul 2026", "two dots for an ellipsis"),
+    # (changed on purpose, deck181: a source's cut loses its two dots, never printed as an ellipsis, which no page may show since deck177)
+    ("among low-income segments, say.. · 01 Jul 2026", "among low-income segments, say · 01 Jul 2026", "two dots of a cut"),
     ("margins,, returns;; growth", "margins, returns; growth", "doubled punctuation"),
     ("net margin 5.6% , ROE 4.9% .", "net margin 5.6%, ROE 4.9%.", "space before punctuation"),
     ("helicopters, aero -engines, avionics", "helicopters, aero-engines, avionics", "hyphen broken off its word"),

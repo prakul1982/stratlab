@@ -908,7 +908,9 @@ def whole_headline(text) -> str:
     return _no_joiner(t) or t
 
 
-HEADLINE_CUT = re.compile(r"\s*(?:(?:\.\s?){2,}\.|[…⋯])+[\s.]*$")
+# deck181 (the live Chemicals deck after deck180: the outlet's headline stored as "... export cost pre.." with two dots, which no rule
+# took for a cut and the text repair then printed as "pre…"): two dots or more at its end are a cut too
+HEADLINE_CUT = re.compile(r"\s*(?:(?:\.\s?)+\.|[…⋯])+[\s.]*$")
 
 
 def tile_note(note: str, size: float, width: float, room: float) -> str:
@@ -1025,7 +1027,7 @@ def _cell_text(v) -> str:
     return v["text"] if isinstance(v, dict) and "text" in v else ("" if v is None else str(v))
 
 
-_COUNTED = re.compile(r"\S \(\d[\d,]*(?: of \d[\d,]*)?\)$")
+_COUNTED = re.compile(r"\S \(\d[\d,]*(?:(?: of |/)\d[\d,]*)?\)$")       # deck181: "(12/13)" too
 
 
 def counted_cell(text: str) -> bool:
@@ -2984,7 +2986,7 @@ class PdfRenderer(Canvas):
 
 
 # ---------- the layout check (R35) ----------
-ELLIPSIS = re.compile(r"…|\.\.\.")           # deck171: what no drawn text may hold (Probe.text, fit_slide)
+ELLIPSIS = re.compile(r"…|⋯|\.\.\.|(?<=[a-z])\.\.(?![.\w])")      # deck171: what no drawn text may hold (Probe.text, fit_slide); deck181: "pre.."
 
 
 def label_below(vs: list, j: int) -> bool:
@@ -7098,6 +7100,9 @@ def few_said(st: dict | None, n: int, fmt) -> str:
     return ", ".join(fmt(x) for x in vals)
 
 
+_SHORT_COUNT = re.compile(r" \((\d[\d,]*) of (\d[\d,]*)\)$")
+
+
 def few_stats(vals: list) -> dict:
     """deck181: the stats few_said reads, of a list of figures: their count, and the one figure or the lowest and highest."""
     vals = sorted(x for x in vals if x is not None)
@@ -7463,7 +7468,8 @@ _DOUBLED = re.compile(r"\b([A-Za-z]{2,})(\s+)\1\b", re.I)
 _TEXT_FIXES = (
     (re.compile(r"\b([A-Z][A-Za-z]{0,5})\.\.(?=\s|$)"), r"\1.", "doubled full stop"),            # "Qualys, Inc..": an abbreviation's stop and the sentence's
     (re.compile(r"(?<=[A-Za-z)])\.\.(?=\s+[A-Z(])"), ".", "doubled full stop"),                 # "Inc.. Revenue": the sentence's own stop
-    (re.compile(r"(?<![.])\.\.(?![.])(?=\s|$)"), "…", "two dots for an ellipsis"),             # a headline cut by its source: "say.."
+    # deck181: a text cut by its source ("say..") loses its two dots; never an ellipsis printed in their place (deck177)
+    (re.compile(r"(?<![.])\.\.(?![.])(?=\s|$)"), "", "two dots of a cut"),
     (re.compile(r"([,;:!?])(?:\s*\1)+"), r"\1", "doubled punctuation"),                         # ",,", "; ;"
     (re.compile(r"[,;:](?=\.(?:\s|$))"), "", "punctuation before a full stop"),                 # ",." and ";."
     (re.compile(r"(?<=[A-Za-z)%’'\"]) +(?=[,;:!?](?:\s|$))|(?<=[0-9]) +(?=[,;!?](?:\s|$))"), "", "space before punctuation"),   # "1 : 2" stays
@@ -11037,7 +11043,7 @@ def _economics(slides: list, v: dict, shown: list, sec: dict, ebm, eyebrow: str,
         nh = min(FOOT_H, note_h(note))          # deck89: two lines on the page, the rest in the appendix (short_footnotes)
         side_done = False
         avail_ = BOT - TOP - nh - 0.07
-        pages, dense_ = table_pages(head, rows, widths, tw, avail_), False
+        pages, dense_, compact_ = table_pages(head, rows, widths, tw, avail_), False, False
         # deck180 (the live NBFC deck, 11 Dec: seven layers' rows over two half-empty pages, 4 and 3, the chart on a third; and a run kept on
         # one page that drew a row too few, measured without the figures' columns it is drawn with): each row set at its natural size is two
         # or three lines tall (a median with its count, "1.6x (7 of 8)", takes two lines). A table whose rows fit one page set close
@@ -11046,6 +11052,18 @@ def _economics(slides: list, v: dict, shown: list, sec: dict, ebm, eyebrow: str,
         whole_ = lambda **kw: len(table_layout({"head": head, "rows": rows, "widths": widths, "tight": True, **kw}, tw, avail_)["rows"]) == len(rows)  # noqa: E731
         if not (len(pages) == 1 and whole_()) and whole_(dense=True):
             pages, dense_ = [rows], True
+        elif len(pages) > 1:
+            # deck181 (the live NBFC deck after deck180: "Layers side by side (1 of 2)" of 4 rows and "(2 of 2)" of 3, both half empty, the
+            # chart on a third page; its counts "26.1% (12 of 13)" kept every figure column wide and its layer names wrapped to four lines):
+            # the counts said shortly ("26.1% (12/13)", the note says so), then the table set dense, then close (one line a cell)
+            short_ = [[_SHORT_COUNT.sub(r" (\1/\2)", c) if isinstance(c, str) and not c.startswith("–") else c for c in r_]
+                      if isinstance(r_, list) else r_ for r_ in rows]
+            for kw_ in ({"dense": True}, {"compact": True}):
+                if len(table_layout({"head": head, "rows": short_, "widths": widths, "tight": True, **kw_}, tw, avail_)["rows"]) == len(short_):
+                    rows, pages, dense_ = short_, [short_], "dense" in kw_
+                    note = note.replace("shows its count, as N of M", "shows its count, as N/M (N of M)")
+                    compact_ = "compact" in kw_
+                    break
         for k, chunk in enumerate(pages):
             s = Slide("Layers side by side" + (f" ({k + 1} of {len(pages)})" if len(pages) > 1 else ""), msg, eyebrow=eyebrow)
             th = min(avail_, sum(table_layout({"head": head, "rows": chunk, "widths": widths, "tight": True, "dense": True}, tw, avail_)["heights"])
@@ -11065,6 +11083,8 @@ def _economics(slides: list, v: dict, shown: list, sec: dict, ebm, eyebrow: str,
                 small = not plot_at(th) and plot_at(thc)
             if small:                  # deck89: the table set close so the layers' chart fits under it
                 th = thc
+            if compact_:             # deck181: set close, one line a cell, to keep every row on one page
+                small, th = True, min(avail_, thc)
             s.add("table", (M, TOP, tw, th), head=head, rows=chunk, widths=widths, tight=True, compact=small, **({"dense": True} if dense_ and not small else {}))
             n1, n2 = ("ROE", "Net margin") if lender else ("EBITDA margin", "ROCE")
             series = [(n1, [x["ebitda"] for x in both], BLUE), (n2, [x["roce"] for x in both], ORANGE)]

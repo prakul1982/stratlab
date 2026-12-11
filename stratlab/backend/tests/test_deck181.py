@@ -341,3 +341,36 @@ def test_the_built_deck_keeps_the_gate():
     v = copy.deepcopy(base_view())
     _pdf, gate = deck.build_theme_gated(v, pdf=True)
     assert gate["passed"] == gate["of"], [x for x in gate["items"] if not x["ok"]] + list(gate.get("dropped") or [])[:5]
+
+
+# ---------- the coordinator's follow-ups after Release 157 (deck180 live) ----------
+def test_a_headline_cut_with_two_dots_prints_whole_and_the_gate_catches_one_that_isnt():
+    """Fails before (the live Chemicals deck p.23 and guide p.14: the stored headline "... export cost pre..", printed "pre…" by the text
+    repair)."""
+    got = deck.whole_headline("Hormuz disruption emerges as key risk for India; chemical sector faces feedstock, energy and export cost pre..")
+    assert got == "Hormuz disruption emerges as key risk for India; chemical sector faces feedstock, energy and export cost"
+    assert deck.tidy_text("export cost pre.. · 09 Dec 2026")[0] == "export cost pre · 09 Dec 2026"
+    gate = {"passed": 1, "of": 1, "items": [{"id": "layout", "ok": True, "dropped": 0}]}
+    assert not deck.printed_ellipsis(gate, ["export cost pre.. · 09 Dec 2026"])["items"][0]["ok"]
+    assert deck.printed_ellipsis(gate, ["U.S. sales rise 1.2x to 384.5x", "Inc."])["items"][0]["ok"]
+    v = copy.deepcopy(base_view())
+    v["risks"] = [{"text": "Crude oil, natural gas and coal price swings change feedstock and power costs faster than lenders' borrowers pass them on.",
+                   "status": "current", "source": {"headline": "Hormuz disruption emerges as key risk for India; chemical sector faces feedstock, "
+                                                               "energy and export cost pre..", "at": "2026-12-09", "outlet": "ET Chemicals", "url": ""}}]
+    s = next(x for x in plan(v) if x.title.startswith("Tailwinds and risks"))
+    subs = [it.get("sub") or "" for b in s.blocks if b["kind"] == "flow" for it in b["items"]]
+    assert any("export cost · 09 Dec 2026 · ET Chemicals" in x for x in subs), subs
+    assert not [x for x in subs if deck.ELLIPSIS.search(x)]
+
+
+def test_the_layers_side_by_side_of_eight_lender_layers_with_counts_is_one_page():
+    """Fails before (the live NBFC deck after deck180: "Layers side by side (1 of 2)" of 4 rows and "(2 of 2)" of 3, half empty, its
+    medians "26.1% (12 of 13)")."""
+    v = copy.deepcopy(base_view())
+    for x in v["layers"]:
+        for k, st in (x.get("stats") or {}).items():
+            if isinstance(st, dict) and (st.get("n") or 0) >= 4:
+                st["n"] = st["n"] - 1                 # a median of one company fewer than the layer: "(5 of 6)" in each cell
+    pages = [s for s in plan(v) if s.title.startswith("Layers side by side")]
+    assert len(pages) == 1, [s.title for s in pages]
+    assert not [f for f in deck.probe(pages[0]) if f["kind"] in ("overflow", "rows", "cut")]
