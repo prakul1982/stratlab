@@ -165,7 +165,8 @@ def test_the_primer_is_checked_figures_and_advice_left_out():
     assert all(f["for"] != "350 parking slots" for f in p["money_flow"]["flows"]) and len(p["money_flow"]["flows"]) == 7
     assert p["parts"]["airlines"]["steps"][0] == {"title": "Offer seats", "text": "Fares rise and fall with demand as the flight date nears."}
     assert p["parts"]["hotels and resorts"]["what"] == "Hotels rent rooms by the night and offer food, drink and events."     # a trade said plainly
-    assert p["parts"]["online travel agents"]["steps"] == []          # one step had a figure: two left, under three, none used
+    # one step had a figure: the two left stand (guide172: two steps or more that pass are the part's own, never the generic template)
+    assert [st["title"] for st in p["parts"]["online travel agents"]["steps"]] == ["Draw travellers", "Take bookings"]
     assert "space tourism" not in p["parts"]                          # a part the map doesn't have
     assert [k["name"] for k in p["kpis"]] == ["Load factor", "Yield", "RASK and CASK", "Occupancy", "RevPAR", "Take rate"]
     assert p["kpis"][0]["figure"] == "plf" and p["kpis"][4]["figure"] == ""           # an id StratLab doesn't store is dropped
@@ -223,8 +224,8 @@ def test_each_part_earns_by_its_own_steps_and_the_template_only_where_the_primer
     assert by["Airlines"] == ["Offer seats", "Fill the plane", "Add extras", "Pay the costs"]
     assert by["Airports"] == ["Charge airlines", "Serve passengers", "Lease space"]
     assert by["Hotels and resorts"][:2] == ["Fill rooms", "Set room rates"]
-    # the agents' steps had a figure: their lane is the kind of business's template (a platform), named by its kind
-    assert any(steps == [t for t, _ in G.KINDS["platform"][2]] for steps in by.values())
+    # the agents' steps had a figure: guide172, the two left are their lane (two steps or more that pass stand)
+    assert by["Online travel agents"] == ["Draw travellers", "Take bookings"]
     texts = " ".join(all_texts(slides))
     assert "Clients sign up for projects" not in texts and "Fees by the hour" not in texts       # no generic service template for an airline
     # with no primer, every lane is the template of its kind
