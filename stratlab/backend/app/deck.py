@@ -1525,13 +1525,13 @@ class Footer(str):
     forms: tuple = ()
 
 
-def footer_forms(address: str, sector: str, today: str) -> Footer:
+def footer_forms(address: str, sector: str, today: str, label: str = "Theme deep dive") -> Footer:
     """deck171: a theme deck's footer, its longest form first: the theme's name whole, then without its bracket ("Non-bank lenders"), then its
     first three words, then no name (the address names the theme); each form keeps the address, "Theme deep dive" and the date whole."""
     names = [sector, re.sub(r"\s*\([^)]*\)", "", sector).strip(), " ".join(re.sub(r"\s*\([^)]*\)", "", sector).split()[:3])]
-    forms = [f"{address} · {n} · Theme deep dive · {today}" for n in dict.fromkeys(x for x in names if x)]
-    out = Footer(forms[0] if forms else f"{address} · Theme deep dive · {today}")
-    out.forms = tuple(forms + [f"{address} · Theme deep dive · {today}", f"{address} · {today}"])
+    forms = [f"{address} · {n} · {label} · {today}" for n in dict.fromkeys(x for x in names if x)]
+    out = Footer(forms[0] if forms else f"{address} · {label} · {today}")
+    out.forms = tuple(forms + [f"{address} · {label} · {today}", f"{address} · {today}"])
     return out
 
 
