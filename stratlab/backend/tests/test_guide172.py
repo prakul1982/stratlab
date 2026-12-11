@@ -244,3 +244,14 @@ def test_largest_ranks_by_market_value_and_places_a_company_without_one_by_its_r
 
 def test_the_versions_are_bumped():
     assert G.GUIDE_VERSION >= 4 and GP.PRIMER_VERSION >= 2 and GP.LIMITS["steps"][0] == 2
+
+
+def test_the_guide_footer_prints_whole_for_a_long_theme_name():
+    """foot173 (the live NBFC guide, 11 Dec: every page's footer ended "Industry guide · 11…"): the guide takes the analysis deck's footer
+    forms, so the line that prints keeps the date and says no "…"."""
+    from app import deck as D
+    f = D.footer_forms(D.theme_address("IN", "Non-bank lenders (NBFCs and housing finance companies)"),
+                       "Non-bank lenders (NBFCs and housing finance companies)", "11 Dec 2026", label="Industry guide")
+    line = D.footer_fit("StratLab", f)
+    assert line.endswith("11 Dec 2026") and "…" not in line and "Industry guide" in line
+    assert D._width(line, 9.5) <= D.FOOT_W

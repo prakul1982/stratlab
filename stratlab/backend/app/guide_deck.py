@@ -29,7 +29,7 @@ from .deck import (BLUE, BLUE_SOFT, BODY_MIN, BOT, CAT, CHIP, CW, DOWN, DOWN_SOF
                    UP, UP_SOFT, WHITE, Slide, _lh, _n, _pc, _chg, _times, wrap, fit)
 from .deepdive import money
 
-GUIDE_VERSION = 4                     # bumped when the guide's pages change, so a kept file is made again (theme_routes.guide_file's key)
+GUIDE_VERSION = 5                     # bumped when the guide's pages change, so a kept file is made again (theme_routes.guide_file's key)
 TITLE_TAIL = "how the industry works"
 EYEBROW = "Industry guide"
 GUIDE_DISCLAIMER = "An educational guide to how the industry works: facts and plain words, not investment advice."
@@ -711,7 +711,8 @@ def guide_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
     tz = D.market_tz(region)
     today = (now or datetime.now(timezone.utc)).astimezone(tz).strftime("%d %b %Y")
     sector = str(v.get("sector") or "Theme")
-    footer = f"{D.theme_address(region, sector)} · {sector} · Industry guide · {today}"
+    # foot173 (the live NBFC guide, 11 Dec: every footer ended "Industry guide · 11…"): the analysis deck's footer forms, so it prints whole
+    footer = D.footer_forms(D.theme_address(region, sector), sector, today, label="Industry guide")
     amt = lambda x: "–" if x is None else money(x, unit)      # noqa: E731
     cap = lambda x: "–" if x is None else (money(x, "$ million") if us else D.cap_inr(x))      # noqa: E731
     primer = v.get("primer") if isinstance(v.get("primer"), dict) else {}
