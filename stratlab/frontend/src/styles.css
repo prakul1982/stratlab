@@ -1717,7 +1717,8 @@ ul.leg-picks { margin: 0; padding-left: 18px; }
 .k-h1 { font-family: var(--serif); font-size: var(--t-h1); font-weight: 600; letter-spacing: -.02em; line-height: 1.1; text-wrap: balance; }
 /* deck162 (the owner, 10 Dec, the theme overview: "fix this text ui ... a major issue in a lot of places"): a summary paragraph at the lede size
    in a 64ch column read oversized and left the card's right side empty; body size with a wider measure fills the card and still reads */
-.k-lede { font-size: var(--t-body); line-height: 1.6; color: var(--ink-2); max-width: 92ch; text-wrap: pretty; }
+/* lede170 (the owner, 11 Dec, the Airlines theme summary ending two-thirds across its card: "the text is still not distributed evenly"): a card's summary fills the card's width, its lines balanced */
+.k-lede { font-size: var(--t-body); line-height: 1.6; color: var(--ink-2); max-width: none; text-wrap: pretty; }
 /* a page's own heading keeps its lede as it was (a heading's line, sized for it; its height is held while late answers arrive: LIVE7B-012) */
 .k-page-head > .k-lede { font-size: var(--t-lede); line-height: inherit; max-width: 64ch; text-wrap: wrap; }
 /* a long intro's "More" (owner, 18 Nov): a quiet text button on the intro's line, its tap area 32px tall without making the line taller */
