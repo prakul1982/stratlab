@@ -2853,8 +2853,15 @@ def layer_segment(segments, theme: str, layer: str) -> dict | None:
     ("FMCG - Cigarettes" of "Cigarette and tobacco manufacturers", where "FMCG" says two of ITC's segments), else the one the theme's and the
     layer's words say together, as the theme's size reads them (size_words); None when no one segment does."""
     from .theme_base import _HALF_RX, kind_stems
-    own = kind_stems(_HALF_RX.sub("", str(layer or ""))) - kind_stems(theme)
-    return (theme_segment(segments, own) if own else None) or theme_segment(segments, kind_stems(theme) | kind_stems(layer))
+    own = _stems(_HALF_RX.sub("", str(layer or ""))) - _stems(theme) - _LAYER_GENERIC
+    said = lambda a, b: a == b or (min(len(a), len(b)) >= 5 and (a.startswith(b) or b.startswith(a)))      # noqa: E731  (whole words: "packaged" never "packaging")
+    hits = [x for x in segments or [] if isinstance(x, dict) and x.get("name") and num(x.get("share_pct")) and 0 < num(x.get("share_pct")) <= 100
+            and any(said(a, b) for a in _stems(x["name"]) for b in own)]
+    if len(hits) == 1:
+        return {"name": str(hits[0]["name"]), "pct": round(num(hits[0]["share_pct"]), 1)}
+    if hits:
+        return None
+    return theme_segment(segments, kind_stems(theme) | kind_stems(layer))
 
 
 def size_section(rows: list[dict], wide=(), segs=None, words_of=None, foreign=None) -> dict:
