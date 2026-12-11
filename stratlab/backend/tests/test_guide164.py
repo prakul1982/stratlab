@@ -221,5 +221,6 @@ def test_the_guide_route_sends_a_pdf_counted_with_the_analysis_deck_as_one(api):
         assert len(theme_routes.DECK_CACHE._d) >= 1
     finally:
         routes.public_facts = routes_pf
+        theme_routes.DECK_CACHE._d.clear()          # the files this test made stay in this test (the deck route's own tests start from none)
 
 

@@ -1057,7 +1057,7 @@ def table_layout(b: dict, w: float, h: float) -> dict:
             for i, t in zip(col, _distinct([_cell_text(given[i][c]) for i in col], [rows[i][c] for i in col])):
                 rows[i][c] = t
         b = {**b, "rows": rows}
-    pad, floor_h = (0.022, 0.22) if compact else (0.12, 0.32)
+    pad, floor_h = (0.022, 0.22) if compact else (0.07, 0.27) if b.get("dense") else (0.12, 0.32)     # deck163b: "dense", words wrapped, rows close
 
     def heights_at(size):
         line = size * 1.3 / 72
@@ -1336,6 +1336,81 @@ def chart_title(title: str, w: float) -> tuple[float, int]:
     return BODY_MIN, 2
 
 
+def how_h(text: str, w: float) -> float:
+    """deck163b: the height a picture's plain how-to-read line takes under its title, every line of it at 11 pt (none cut)."""
+    return len(wrap(str(text or ""), BODY_MIN, w)) * _lh(BODY_MIN) + 0.04 if text else 0.0
+
+
+def chart_top(b: dict) -> float:
+    """deck163b: the height a chart block's title and how-to-read line take above its picture (as _title_box draws them)."""
+    w = b["box"][2]
+    t = (0.36 + (chart_title(b["title"], w)[1] - 1) * _lh(chart_title(b["title"], w)[0])) if b.get("title") else 0.0
+    return t + (how_h(b["how"], w) if b.get("how") else 0.0)
+
+
+def nice_ticks(lo: float, hi: float, n: int = 4) -> list[float]:
+    """deck163b: round axis ticks from lo to hi (about n of them) for a chart drawn from the shared primitives."""
+    import math
+    if hi <= lo:
+        hi = lo + 1
+    raw = (hi - lo) / max(1, n)
+    mag = 10 ** math.floor(math.log10(raw))
+    step = next(s * mag for s in (1, 2, 2.5, 5, 10) if s * mag >= raw)
+    start = math.floor(lo / step + 1e-9) * step
+    out, t = [], start
+    while len(out) < 12:
+        out.append(round(t, 10))
+        if t >= hi - 1e-9:
+            break
+        t += step
+    return out
+
+
+def tick_fmt(kind: str, ts: list):
+    """deck163b: every tick of an axis with one precision ("1.8x", "2.0x", never "2x" beside "2.2x")."""
+    whole = all(abs(t - round(t)) < 1e-9 for t in ts)
+    if kind in ("x1", "x"):
+        return (lambda t: f"{t:.0f}x") if whole else (lambda t: f"{t:.1f}x")
+    if kind in ("pct1", "pct", "chg1", "chg"):
+        sign = kind.startswith("chg")
+        return lambda t: (("+" if sign and t > 0 else "") + (f"{t:.0f}%" if whole else f"{t:.1f}%")).replace("-", MINUS)
+    return _fmt(kind)[0]
+
+
+def short_name(text: str, size: float, width: float) -> str | None:
+    """deck163b: a company's name in its shortest whole form that fits one line of `width` (label_forms), else None: a picture's label is
+    left off rather than cut."""
+    for t in label_forms(clean_name(text)):
+        if _width(t, size) <= width:
+            return t
+    return None
+
+
+def split_cols(items: list, w: float) -> tuple[int, bool]:
+    """deck163: a split bar's legend, every name whole (the gate cuts none): the most columns where each name fits beside its amount and
+    share, else beside its share alone, else fewer columns. (columns, whether the amounts are said)."""
+    items = [(str(l), v, a) for l, v, a in items if v and v > 0]
+    rows = len(items)
+
+    def fit_(c_, amounts):
+        cw_ = w / c_
+        return all(_width(l_, BODY_MIN) + _width((f"{a_} · " if amounts and a_ else "") + "00.0%", BODY_MIN) + 0.55 <= cw_ for l_, _v, a_ in items)
+    for c_ in ((3, 2, 1) if rows > 4 else (2, 1) if rows > 2 else (1,)):
+        if fit_(c_, True):
+            return c_, True
+        if fit_(c_, False):
+            return c_, False
+    return 1, True
+
+
+def split_h(items: list, w: float, title: str | None = None, how: str | None = None) -> float:
+    """deck163b: the height a split bar needs to draw its bar and every legend row whole, with its title and how-to-read line."""
+    n = len([x for x in items if x[1] and x[1] > 0])
+    per = -(-n // split_cols(items, w)[0]) if n else 0
+    top = (0.36 + (chart_title(title, w)[1] - 1) * _lh(chart_title(title, w)[0])) if title else 0.0
+    return top + how_h(how, w) + 0.34 + 0.16 + per * 0.25 + 0.06
+
+
 def hbar_labels(cats: list, w: float, h: float) -> tuple[float, list[list[str]], float]:
     """A bar chart's label column, each bar's name in lines, and their size: the column as wide as the longest name up to 45% of the
     chart, a name on as many lines as a bar's share of the height holds (two, three for tall bars), said shorter before any of it is cut
@@ -1416,12 +1491,18 @@ class Canvas:
         """A chart's title above it, and the box left for the chart. R35: a title too long for one line is set smaller, then on two
         lines ("Revenue against the same quarter a year before, the 14 largest…")."""
         x, y, w, h = b["box"]
-        if not b.get("title"):
-            return x, y, w, h
-        size, lines = chart_title(b["title"], w)
-        self.text(x, y, w, 0.3 + (lines - 1) * _lh(size), [self.clip(b["title"], size, w, lines, bold=True)], size, color=INK2, bold=True)
-        drop = 0.36 + (lines - 1) * _lh(size)
-        return x, y + drop, w, h - drop
+        if b.get("title"):
+            size, lines = chart_title(b["title"], w)
+            self.text(x, y, w, 0.3 + (lines - 1) * _lh(size), [self.clip(b["title"], size, w, lines, bold=True)], size, color=INK2, bold=True)
+            drop = 0.36 + (lines - 1) * _lh(size)
+            x, y, w, h = x, y + drop, w, h - drop
+        if b.get("how"):
+            # deck163b (the owner, 11 Dec: "can we give more explanation points like what does the slide mean"): what the picture measures and
+            # how to read it, in plain words, one slim muted line (or two) under its title, every word drawn (how_h gives it the room)
+            hh = how_h(b["how"], w)
+            self.text(x, y - 0.06, w, hh, [b["how"]], BODY_MIN, color=MUTED)
+            x, y, w, h = x, y - 0.06 + hh + 0.06, w, h - hh
+        return x, y, w, h
 
     def b_table(self, b, lay=None):
         x, y, w, h = b["box"]
@@ -1650,19 +1731,7 @@ class Canvas:
                 self.text(cx, y + bh / 2 - 0.11, sw - 0.03, 0.24, [share], 12, color=WHITE, bold=True, align="center")
             cx += sw
         rows = len(items)
-        # deck163: every name whole (the gate cuts none): the most columns where each name fits beside its amount and share, else beside its
-        # share alone, else fewer columns
-        def fit_(c_, amounts):
-            cw_ = w / c_
-            return all(_width(l_, BODY_MIN) + _width((f"{a_} · " if amounts and a_ else "") + "00.0%", BODY_MIN) + 0.55 <= cw_ for l_, _v, a_ in items)
-        cols, amounts = 1, True
-        for c_ in ((3, 2, 1) if rows > 4 else (2, 1) if rows > 2 else (1,)):
-            if fit_(c_, True):
-                cols, amounts = c_, True
-                break
-            if fit_(c_, False):
-                cols, amounts = c_, False
-                break
+        cols, amounts = split_cols(items, w)
         per = -(-rows // cols)
         ly, lh = y + bh + 0.16, min(0.3, max(0.22, (h - bh - 0.2) / max(1, per)))
         colw = w / cols
@@ -1724,6 +1793,108 @@ class Canvas:
             if it.get("text"):
                 ts = fit([it["text"]], sw - 0.1, h - ah - 0.15, 12, BODY_MIN)
                 self.text(sx + 0.05, y + ah + 0.12, sw - 0.1, h - ah - 0.15, [it["text"]], ts, color=INK2)
+
+    def b_strip(self, b):
+        """deck163b: one figure's spread on a single line, one dot a company, the median company marked, the two companies at the ends named
+        where their names fit whole: how far apart the companies are, at a glance, in little height. items: [(label, value)]; fmt (_fmt kind)."""
+        x0, y0, w, h = self._title_box(b)
+        pts = sorted([(str(l), float(v)) for l, v in b["items"] if v is not None], key=lambda p: p[1])
+        if len(pts) < 2:
+            return
+        vs = [v for _, v in pts]
+        pad = (vs[-1] - vs[0] or abs(vs[-1]) or 1) * 0.06
+        ts = nice_ticks(vs[0] - pad, vs[-1] + pad, 5)
+        f = tick_fmt(b.get("fmt", "num1t"), ts)
+        X = lambda v: x0 + 0.1 + (v - ts[0]) / ((ts[-1] - ts[0]) or 1) * (w - 0.2)      # noqa: E731
+        ay = y0 + 0.42
+        self.line(x0 + 0.1, ay, x0 + w - 0.1, ay, LINE2, 1.0)
+        last = -9.0
+        for t in ts:
+            s_ = f(t)
+            tw = _width(s_, BODY_MIN) + 0.1
+            self.line(X(t), ay - 0.04, X(t), ay + 0.04, LINE2, 0.75)
+            if X(t) - tw / 2 >= last + 0.08 and X(t) + tw / 2 <= x0 + w + 0.05 and X(t) - tw / 2 >= x0 - 0.05:
+                self.text(X(t) - tw / 2, ay + 0.07, tw, 0.22, [s_], BODY_MIN, color=MUTED, align="center")
+                last = X(t) + tw / 2
+        d = 0.15
+        for _, v in pts:
+            self.rect(X(v) - d / 2, ay - 0.1 - d / 2, d, d, BLUE, radius=d / 2)
+        if len(pts) >= MIN_BASE:
+            from statistics import median as _m
+            mv = _m(vs)
+            self.rect(X(mv) - 0.015, ay - 0.3, 0.03, 0.38, DOWN, radius=0)
+        for (label, v), side in ((pts[0], "left"), (pts[-1], "right")):
+            name = short_name(label, BODY_MIN, w * 0.42)
+            if not name:
+                continue
+            tw = _width(name, BODY_MIN) + 0.06
+            lx = max(x0, min(X(v) - tw / 2, x0 + w - tw))
+            self.text(lx, y0, tw, 0.22, [name], BODY_MIN, color=INK2, align="center")
+
+    def b_scatter(self, b):
+        """deck163b: a dot chart, one dot a company, across by one figure and up by another (P/B against ROE), the median company's two
+        figures as thin lines, each dot named beside it where the name fits whole and clear of the others (else the dot stands unnamed; every
+        company is on the page's table). items: [(label, x, y)]; xname, yname; xfmt, yfmt (_fmt kinds)."""
+        x0, y0, w, h = self._title_box(b)
+        pts = [(str(l), float(a), float(c)) for l, a, c in b["items"] if a is not None and c is not None]
+        if len(pts) < 2:
+            return
+        xs, ys = [p[1] for p in pts], [p[2] for p in pts]
+
+        def ticks(vs):                  # a little room past the outer dots, so none sits on the frame
+            lo, hi = min(vs), max(vs)
+            pad = (hi - lo or abs(hi) or 1) * 0.06
+            return nice_ticks(0.0 if 0 <= lo < 0.25 * hi else lo - pad, hi + pad)
+        xt, yt = ticks(xs), ticks(ys)
+
+        fx, fy = tick_fmt(b.get("xfmt", "num1t"), xt), tick_fmt(b.get("yfmt", "num1t"), yt)
+        ylab = [fy(t) for t in yt]
+        lw = max(_width(t, BODY_MIN) for t in ylab) + 0.12
+        self.text(x0, y0, w, 0.24, [f"Up: {b.get('yname', '')}"], BODY_MIN, color=MUTED)
+        px, py, pw, ph = x0 + lw, y0 + 0.34, w - lw - 0.15, h - 0.34 - 0.62
+        if ph < 0.6 or pw < 1.5:
+            return
+        X = lambda v: px + (v - xt[0]) / ((xt[-1] - xt[0]) or 1) * pw      # noqa: E731
+        Y = lambda v: py + ph - (v - yt[0]) / ((yt[-1] - yt[0]) or 1) * ph      # noqa: E731
+        self.rect(px, py, pw, ph, CARD, line=LINE, radius=0)
+        for t, s_ in zip(yt, ylab):
+            self.line(px, Y(t), px + pw, Y(t), LINE, 0.5)
+            self.text(x0, Y(t) - 0.1, lw - 0.08, 0.22, [s_], BODY_MIN, color=MUTED, align="right")
+        last = -9.0
+        for t in xt:
+            s_ = fx(t)
+            tw = _width(s_, BODY_MIN) + 0.1
+            self.line(X(t), py, X(t), py + ph, LINE, 0.5)
+            if X(t) - tw / 2 >= last + 0.05 and X(t) + tw / 2 <= x0 + w + 0.05:          # no tick label over another
+                self.text(X(t) - tw / 2, py + ph + 0.05, tw, 0.22, [s_], BODY_MIN, color=MUTED, align="center")
+                last = X(t) + tw / 2
+        self.text(px, py + ph + 0.32, pw, 0.24, [f"Across: {b.get('xname', '')}"], BODY_MIN, color=MUTED, align="center")
+        if len(pts) >= MIN_BASE and b.get("median", True):          # the median company's figures, a median of 3 or more only
+            from statistics import median as _m
+            mx, my = _m(xs), _m(ys)
+            self.line(X(mx), py, X(mx), py + ph, MUTED, 1.0)
+            self.line(px, Y(my), px + pw, Y(my), MUTED, 1.0)
+        d = 0.14
+        taken = [(X(a) - d / 2, Y(c) - d / 2, d, d) for _, a, c in pts]
+        for i, (label, a, c) in enumerate(pts):
+            cx, cy = X(a), Y(c)
+            self.rect(cx - d / 2, cy - d / 2, d, d, (b.get("colors") or [BLUE] * len(pts))[i], radius=d / 2)
+        def clear(r):
+            rx, ry, rw, rh = r
+            return rx >= px and rx + rw <= px + pw and ry >= py and ry + rh <= py + ph and \
+                not any(rx < ox + ow and ox < rx + rw and ry < oy + oh and oy < ry + rh for ox, oy, ow, oh in taken)
+        for label, a, c in pts:
+            cx, cy = X(a), Y(c)
+            name = short_name(label, BODY_MIN, min(1.8, pw * 0.45))
+            if not name:
+                continue
+            tw = _width(name, BODY_MIN) + 0.06
+            for r in ((cx + d / 2 + 0.04, cy - 0.11, tw, 0.22), (cx - d / 2 - 0.04 - tw, cy - 0.11, tw, 0.22),
+                      (cx - tw / 2, cy - d / 2 - 0.24, tw, 0.22), (cx - tw / 2, cy + d / 2 + 0.02, tw, 0.22)):
+                if clear(r):
+                    self.text(r[0], r[1], r[2], r[3], [name], BODY_MIN, color=INK2)
+                    taken.append(r)
+                    break
 
 
 def _fmt(kind: str):
@@ -3258,6 +3429,33 @@ def descriptive_line(val: dict) -> str:
     if pe_n < MIN_BASE:
         return f"{head}{priced}"
     return f"{head}{priced}; comparable peers for {k} of the {pe_n:,} with a P/E, so no relative figure"
+
+
+SCATTER_MAX = 14              # deck163b: the companies a dot chart names at most (the largest by market value), so its labels stay readable
+
+
+def valuation_visual(v: dict, sec: dict, val: dict, name_of, dots: bool = True) -> dict | None:
+    """deck163b: the valuation page's picture where its table takes the full width, as a block's options with its kind: for a lender theme P/B
+    against ROE (one dot a company, the largest SCATTER_MAX by market value, of 4 or more with both); else each layer's median P/E (a median
+    of MIN_BASE companies or more, two layers or more); else the P/E of the largest companies with one (3 or more). None when there is none."""
+    status = v.get("status") or {}
+    leaders = [x for x in sec.get("leaders") or [] if status.get(x.get("symbol")) != "unverified"]
+    if dots and is_lender_set(leaders):
+        both = sorted((x for x in leaders if x.get("roe") is not None and (x.get("pb") or 0) > 0 and x.get("cap")), key=lambda x: -x["cap"])[:SCATTER_MAX]
+        if len(both) >= 4:
+            return {"kind": "scatter", "title": f"P/B against ROE, the {_n(len(both), 'largest company', 'largest companies')} with both",
+                    "how": HOW["pb_roe"], "items": [(name_of(x["symbol"], x["name"]), x["roe"], x["pb"]) for x in both],
+                    "xname": "ROE, latest year", "yname": "P/B, market value over equity", "xfmt": "pct1", "yfmt": "x1"}
+    lays = [x for x in val.get("by_layer") or [] if ((x.get("pe") or {}).get("n") or 0) >= MIN_BASE and (x["pe"].get("median") or 0) > 0]
+    if 2 <= len(lays) <= 12:
+        return {"kind": "hbars", "title": "Median P/E by layer", "how": HOW["pe_layers"],
+                "cats": [f"{x['layer']} ({_of_n(x['pe']['n'], x.get('n'))})" for x in lays],          # each median's count, "N of M" (R25)
+                "vals": [x["pe"]["median"] for x in lays], "fmt": "x1"}
+    top = sorted((x for x in leaders if (x.get("pe") or 0) > 0 and x.get("cap")), key=lambda x: -x["cap"])[:8]
+    if len(top) >= 3:
+        return {"kind": "hbars", "title": f"P/E of the {_n(len(top), 'largest company', 'largest companies')} with one", "how": HOW["pe_top"],
+                "cats": [name_of(x["symbol"], x["name"]) for x in top], "vals": [x["pe"] for x in top], "fmt": "x1"}
+    return None
 
 
 def layer_valuation_rows(val: dict):
@@ -4988,15 +5186,149 @@ def findings_tiles(v: dict, cov: dict, ebm, cap, lender: bool = False) -> list[t
 
 GLANCE_TITLE = "The industry at a glance"
 GLANCE_PARTS = 5              # deck163: the largest parts named on a split bar; the rest one part (3 legend columns fit two rows)
+# deck163b (the owner, 11 Dec: "can we give more explanation points like what does the slide mean ... someone who doesn't know anything about
+# NBFC can get a brief"): each picture's one plain line on what it measures and how to read it, under its title. Facts about the picture only:
+# no view, no advice, no forecast, no figure (the figures are the picture's own)
+HOW = {
+    "chain_revenue": "Each bar is one layer's revenue: its companies added together.",
+    "chain_median": "Each bar is the layer's median company: half above it, half below.",
+    "chain_strip": "The bar is all the layers' revenue together; each coloured part is one layer's share of it.",
+    "layer_cap": "Each bar is one company's market value: its share price times its shares.",
+    "layer_bars": "Each bar is one company's {what}; a bar to the left of zero is a loss.",
+    "layer_lines": "Each line follows the same companies year by year, so a change is theirs, not a change in who is counted.",
+    "layer_strip": "The bar is the layer's revenue together; each coloured part is one company's share of it.",
+    "small": "Each bar is one company's market value (share price times shares); its layer is on its row of the table.",
+    "side": "Each pair of columns is one layer's median company: {a} beside {b}.",
+    "growth": "Each pair compares the theme's median company (blue) with the median of all listed companies (grey) on one figure.",
+    "moved": "Each bar is one company's part of the change in the margin, in points: green added to it, red took from it.",
+    "moved_layers": "Each bar is one layer's part of the change, in points: green added to it, red took from it.",
+    "size": "Each bar is one company's share of the theme's market value; the rest of the companies make up the remainder.",
+    "pe_top": "Each bar is one company's P/E: its share price over a year's earnings per share. A loss-maker has none.",
+    "growth_1y": "Each pair of columns is one figure's growth in the latest year: the companies added together (blue) beside the median company (orange).",
+    "pe_layers": "Each bar is a layer's median P/E: the share price over a year's earnings per share of its median company.",
+    "pb_roe": ("Each dot is one company: further right is a larger ROE (profit over equity), higher up a larger P/B (market value over "
+               "equity). The grey lines mark the median company."),
+    "pe_ev": "Each dot is one company: further right is a larger EV/EBITDA, higher up a larger P/E. The grey lines mark the median company.",
+    "pe_history": "The line is the theme's median P/E, once a week: the middle company's share price over a year's earnings per share.",
+    "quarter_bars": "Each bar is one company's revenue against the same quarter a year before: green is higher, red is lower.",
+    "quarter_dots": "Each dot is one company: green reported higher revenue than a year before, red lower, grey the same.",
+    "price_lines": "Both lines start level, so the gap between them is how far the theme moved against the index over the weeks shown.",
+    "price_bars": "Each bar is the share of the theme's companies that meet the test named beside it.",
+    "price_cols": "Each pair of columns is one period: the median company's price change (blue) beside the index's (grey).",
+    "sector": "Each column is one company's figure as it filed it; the table above gives every company and figure.",
+    "sector_strip": "Each dot is one company's figure as it filed it, on one line from smaller to larger; the red mark is the median company.",
+    "glossary":"Read this page first: each card says what a figure on the pages after it measures, in plain words.",
+}
 
 
-def glance_parts(rows: list, value, label, cap, rest: str) -> list:
+GLOSSARY_TITLE = "How to read this deck"
+GLOSSARY_PART = "Before you start"
+# deck163b (the owner, 11 Dec: "someone who doesn't know anything about NBFC can get a brief"): each figure in plain words after its definition
+# (metric_registry's, the one source of truth for what a figure is); facts about the figure only, nothing on what a level of it means
+GLOSSARY_PLAIN = {
+    "revenue": "what the companies sold in their latest full year.",
+    "sales_1y": "how far a company's revenue rose or fell from the year before, in percent.",
+    "ebitda": "out of each 100 of sales, what is left after the costs of running the business, before depreciation, interest and tax.",
+    "net": "out of each 100 of sales, what is left as profit after every cost, interest and tax.",
+    "roce": "the operating profit a year as a share of all the money in the business: the owners' and what it borrowed.",
+    "roe": "the year's profit as a share of the owners' money in the business.",
+    "nii_assets": "a lender's spread: interest earned less interest paid, as a share of everything it owns.",
+    "gnpa": "loans that are not being repaid, as a share of all loans.",
+    "nnpa": "the same loans after the money already set aside for them, as a share of loans.",
+    "pe": "how many years of today's profit the share price adds up to. A loss-maker has none.",
+    "pb": "the market value against the owners' money in the books.",
+    "ev_ebitda": "the market value with debt added and cash taken away, against a year's operating profit.",
+    "cap": "what the stock market puts on the whole company on the day of the prices.",
+}
+GLOSSARY_DEF = {"net": "Net profit over revenue", "nii_assets": "Interest earned less interest paid, over average total assets",
+                "pe": "Price over earnings per share of the last four quarters"}           # the registry's definition, its first clause
+LENDER_TERMS = ("nii_assets", "gnpa", "nnpa")
+GLOSSARY_ORDER = ("revenue", "sales_1y", "ebitda", "net", "roce", "roe", "nii_assets", "gnpa", "nnpa", "cap", "pe", "pb", "ev_ebitda")
+MEDIAN_PLAIN = ("Line the companies up by a figure: the one in the middle is the median, half above it and half below. Shown only when {n} or "
+                "more companies have the figure; with fewer, a dash and how many have it.")
+GLOSSARY_HEAD = ["Term", "What it is", "In plain words"]
+MARKS_HEAD = ["Mark", "What it means", "Mark", "What it means"]
+
+
+def glossary_marks(slides: list) -> list[tuple[str, str]]:
+    """deck163b: (mark, plain words) for the marks the deck's own pages print (a mark said only where a page carries it)."""
+    cells = []
+    for s in slides:
+        for b in s.blocks:
+            for r in b.get("rows") or []:
+                if not isinstance(r, dict):
+                    cells += [_cell_text(c) for c in r]
+            for it in b.get("items") or []:
+                if isinstance(it, tuple):
+                    cells += [str(x) for x in it]
+    text = " ".join(cells)
+    out = [("–", "No figure here: the company didn't file it, or it isn't stored yet.")]
+    for mark, words in (("n/a", "The measure doesn't apply to that kind of business."),
+                        ("n.m.", "Not meaningful: a margin beyond plus or minus 100% of revenue; on its row, out of the median."),
+                        ("n.c.", "Not comparable: on another basis than the rest of its column, so out of the median."),
+                        ("not comparable", "No set of comparable companies outside the theme to set it against."),
+                        (ONE_OFF, "A net margin above the operating margin that the company's filed figures don't explain; out of the median."),
+                        (GAIN, "A net margin lifted by a gain outside the business that its filings show."),
+                        (VERIFIED_MARK, "The figure was checked against the company's filed statement lines.")):
+        if (mark == VERIFIED_MARK and re.search(r"\d\*", text)) or (mark != VERIFIED_MARK and mark in text):
+            out.append((mark, words))
+    if re.search(r"\(\d[\d,]* of \d[\d,]*\)", text):
+        out.append(("N of M", "A median of N of the group's M companies, where not every one has the figure."))
+    out.append(("(a word)", "In brackets after a name, such as (whole company): why it is outside its layer's figures, or in them in part."))
+    return out
+
+
+def glossary_slide(slides: list, lender: bool, eyebrow: str) -> Slide | None:
+    """deck163b: "How to read this deck", right after the contents: each figure the deck shows, its definition (metric_registry, the one
+    source of truth) and the same in plain words; what a median is; and the marks its pages print. A lender's own terms only on a lender theme.
+    None when the deck shows no figure, or the page can't hold it whole."""
+    from .intel.metric_registry import METRICS
+    defs = {m.id: m.definition for m in METRICS if not m.group}
+    shown = set(shown_metrics(slides))
+    shown |= {k[:-2] for k in shown if k.endswith("_f")}           # a sector page's filed figure (gross NPA as filed) is the same term
+    keys = [k for k in GLOSSARY_ORDER if k in shown and (lender or k not in LENDER_TERMS)]
+    if not keys:
+        return None
+    npa = "gnpa" in keys and "nnpa" in keys
+    rows = [["Median", "The middle company's figure.", MEDIAN_PLAIN.format(n=MIN_BASE)]]
+    for k in keys:
+        if k == "nnpa" and npa:
+            continue                    # gross and net NPA, one row
+        what = (GLOSSARY_DEF.get(k) or defs[k].split(";")[0]).rstrip(".") + "."
+        plain = GLOSSARY_PLAIN[k][:1].upper() + GLOSSARY_PLAIN[k][1:]
+        if k == "gnpa" and npa:
+            rows.append(["Gross and net NPA", f"{what} Net: {defs['nnpa'].split(';')[0].rstrip('.').lower()}.", f"{plain} Net NPA: {GLOSSARY_PLAIN['nnpa']}"])
+        else:
+            rows.append([METRIC_NOTES[k][0], what, plain])
+    marks = glossary_marks(slides)
+    mrows = [[*marks[i], *(marks[i + 1] if i + 1 < len(marks) else ("", ""))] for i in range(0, len(marks), 2)]
+    s = Slide(GLOSSARY_TITLE, "What each figure and mark in this deck means, in plain words; under each chart, a grey line says how to read it",
+              eyebrow=eyebrow)
+
+    def tall(head, rows_, widths_):
+        return sum(table_layout({"head": head, "rows": rows_, "widths": widths_, "tight": True, "dense": True, "small": True,
+                                 "numeric": [False] * len(head)}, CW, 99)["heights"])
+    mwidths = [1.1, 4.97, 1.1, 4.97]
+    mh = tall(MARKS_HEAD, mrows, mwidths)
+    for head, widths, rows_ in ((GLOSSARY_HEAD, [1.7, 4.3, 6.13], rows), (["Term", "In plain words"], [1.7, 10.43], [[r[0], r[2]] for r in rows])):
+        th = tall(head, rows_, widths)
+        if th + 0.3 + mh <= BOT - TOP:
+            gap = min(0.45, BOT - TOP - th - mh)
+            s.add("table", (M, TOP, CW, th), head=head, rows=rows_, widths=widths, numeric=[False] * len(head), tight=True, dense=True, small=True)
+            s.add("table", (M, TOP + th + gap, CW, mh), head=MARKS_HEAD, rows=mrows, widths=mwidths, numeric=[False] * 4, tight=True, dense=True, small=True)
+            return s
+    return None
+
+
+def glance_parts(rows: list, value, label, cap, rest: str, most: int = GLANCE_PARTS) -> list:
     """deck163: [(label, value, amount)] for a split bar, the largest GLANCE_PARTS first and the rest as one part named `rest`."""
     rows = sorted([r for r in rows if (value(r) or 0) > 0], key=lambda r: -value(r))
-    out = [(label(r), value(r), cap(value(r))) for r in rows[:GLANCE_PARTS]]
-    more = sum(value(r) for r in rows[GLANCE_PARTS:])
+    if len(rows) == most + 1:              # deck163b: one more is named itself, never "the rest (1)"
+        most += 1
+    out = [(label(r), value(r), cap(value(r))) for r in rows[:most]]
+    more = sum(value(r) for r in rows[most:])
     if more > 0:
-        out.append((f"{rest} ({len(rows) - GLANCE_PARTS})", more, cap(more)))
+        out.append((f"{rest} ({len(rows) - most})", more, cap(more)))
     return out
 
 
@@ -6370,6 +6702,8 @@ def slide_texts(s) -> list[str]:
         out += [r["group"] if isinstance(r, dict) else _cell_text(c) for r in b.get("rows") or [] for c in ([r] if isinstance(r, dict) else r)]
         if isinstance(b.get("title"), str):
             out.append(b["title"])
+        if isinstance(b.get("how"), str):          # deck163b: a picture's plain how-to-read line, through every check of the prose
+            out.append(b["how"])
         for it in b.get("items") or []:
             if isinstance(it, (tuple, list)):
                 out += [str(x) for x in it]
@@ -6409,6 +6743,8 @@ def tidy_deck(slides: list, repair=None) -> list[dict]:
                 b["cats"] = [fix(x, t) for x in b["cats"]]
             if isinstance(b.get("title"), str):
                 b["title"] = fix(b["title"], t)
+            if isinstance(b.get("how"), str):
+                b["how"] = fix(b["how"], t)
             if b["kind"] == "stats":
                 b["items"] = [tuple(fix(x, t) for x in it) if isinstance(it, tuple) else it for it in b.get("items") or []]
             elif b.get("items") and isinstance(b["items"][0], dict):
@@ -7451,7 +7787,8 @@ FOOT_LINES = 2                    # a body page's footnote is at most this many 
 FOOT_H = FOOT_LINES * _lh(BODY_MIN) + 0.05
 MORE_NOTES = f"More {THEME_PAGE}."
 # the body's parts in the story's order, each with the titles it holds (a title that starts with one of them); the appendix after them
-STORY = (("Findings", ("Key findings", "The industry at a glance")),
+STORY = (("Before you start", ("How to read this deck",)),          # deck163b: the plain-words page first, right after the contents
+         ("Findings", ("Key findings", "The industry at a glance")),
          ("The value chain", ("The value chain by layer", "Layer ", "Layers of two companies or fewer",
                               "Operating figures", "Sector operating figures")),
          ("Industry economics", ("Layers side by side", "Median EBITDA margin and ROCE", "Median ROE and Net margin", "Growth and profitability",
@@ -7969,10 +8306,12 @@ def _method_page(printed: list, cards: list, built: list, v: dict, asof: str, ey
     return pages
 
 
-def bars_fit(cats: list, w: float, h: float) -> bool:
-    """deck89: whether a bar chart of these names in a w x h box shows each name whole, in the lines its bar's share of the height holds."""
+def bars_fit(cats: list, w: float, h: float, how: str | None = None) -> bool:
+    """deck89: whether a bar chart of these names in a w x h box shows each name whole, in the lines its bar's share of the height holds
+    (deck163b: under its title and its how-to-read line)."""
     if not cats:
         return False
+    h -= how_h(how, w)
     lw, got, size = hbar_labels(cats, w, h - 0.36)
     slot = max(h - 0.46, 0.2) / len(cats)
     return not any(ls and ls[-1].endswith("…") and not str(c).endswith("…") for ls, c in zip(got, cats)) and max(len(ls) for ls in got) * _lh(size) <= slot + 0.02
@@ -7981,7 +8320,7 @@ def bars_fit(cats: list, w: float, h: float) -> bool:
 def settle_tables(slides: list) -> None:
     """deck89: a table that, as it will print, needs more height than its box (its words changed after it was laid out) takes it from the
     chart under it, which moves down and gets shorter (and goes when too little of it would be left), so no row is ever left off."""
-    charts = ("hbars", "columns", "lines")
+    charts = ("hbars", "columns", "lines", "split", "scatter", "waffle", "strip")
     for s in slides:
         for t in [b for b in s.blocks if b["kind"] == "table"]:
             x, y, w, h = t["box"]
@@ -8345,12 +8684,25 @@ def theme_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
         fh = min(FOOT_H, len(wrap(" ".join(foot), BODY_MIN, CW)) * _lh(BODY_MIN) + 0.05)      # deck89: two lines on the page, the rest in the appendix
         th = BOT - TOP - fh - 0.2
         pages = table_pages(head, rows, widths, tw, th)
+        # deck163b (the owner, 10-11 Dec: "a major lack of graphical representation ... graph explains everything better"): the page always
+        # carries a picture of the layers. A table too wide for the bars beside it and too long for them under it keeps a strip of each layer's
+        # share of the revenue under it instead, its rows going on to the next page where the strip needs their room
+        capw = lambda x: whole_figures(amt(x))      # noqa: E731
+        strip_items = glance_parts(charted, lambda r: r.get("revenue"), lambda r: adjacent_label(r["layer"], r.get("adjacent")), capw, "Other layers")
+        strip_t, strip_how = "Each layer's share of the revenue, latest year", HOW["chain_strip"]
+        sh_ = split_h(strip_items, CW, strip_t, strip_how) if len(strip_items) >= 2 else 0.0
+        if not chart and sh_ and pages:
+            tall0 = sum(table_layout({"head": head, "rows": pages[0], "widths": widths, "tight": True, "compact": True}, tw, 99)["heights"])
+            bars0 = 2 <= len(charted) <= 14 and th - tall0 - 0.3 >= max(1.7, 0.22 * len(charted) + 0.45 - 0.22 * len(whole_rows)
+                                                                     + how_h(HOW["chain_revenue"], (CW - 0.4) / 2))
+            if not bars0 and th - tall0 - 0.3 < sh_ and th - sh_ - 0.3 >= 1.2:
+                pages = table_pages(head, rows, widths, tw, th, first=(tw, th - sh_ - 0.3))
         for k, chunk in enumerate(pages):
             s = Slide("The value chain by layer" + (f" ({k + 1} of {len(pages)})" if len(pages) > 1 else ""),
                       chain.get("line") or f"Each layer's companies, their revenue added together ({unit}), and the layer's median margins",
                       eyebrow=eb("The value chain"))
             # deck101: a layer's both-halves row takes no more than its share of a bar's room from the charts under the table
-            need_ = max(1.7, 0.24 * len(charted) + 0.45 - 0.24 * len(whole_rows))
+            need_ = max(1.7, 0.22 * len(charted) + 0.45 - 0.22 * len(whole_rows) + how_h(HOW["chain_revenue"], (CW - 0.4) / 2))
             tall, close_ = table_height(head, chunk, widths, tw), False
             if th - tall - 0.3 < need_:          # set close (11 pt) only when the chart needs the room
                 tall, close_ = sum(table_layout({"head": head, "rows": chunk, "widths": widths, "tight": True, "compact": True}, tw, 99)["heights"]), True
@@ -8358,7 +8710,7 @@ def theme_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
             s.add("table", (M, TOP, tw, tall if below else th), head=head, rows=chunk, widths=widths, tight=below, compact=below and close_,
                   colors={(i, 0): mark[r[0]] for i, r in enumerate(chunk) if r[0] in mark and r[0]})
             rv = dict(title=f"Revenue by layer ({unit}, its companies added together)", cats=[adjacent_label(r["layer"], r.get("adjacent")) for r in charted],
-                      vals=[r["revenue"] for r in charted], fmt=money_fmt(us))
+                      vals=[r["revenue"] for r in charted], fmt=money_fmt(us), how=HOW["chain_revenue"])
             # beside it, the layers' median margin (a lender's ROE) where two layers or more have one of MIN_BASE companies (R21), the highest
             # and lowest the headline names marked (bar_marks)
             ranked = [r for r in rows_c if r.get(key) is not None and (r.get(f"{key}_n") or 0) >= MIN_BASE]
@@ -8367,9 +8719,10 @@ def theme_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
                 bcats, bcols = bar_marks(chain, ranked, key)
                 from .intel.theme_data import MEASURE_LABEL
                 mv = dict(title=f"Median {MEASURE_LABEL.get(key, 'EBITDA margin')} by layer", cats=bcats, vals=[r[key] for r in ranked], colors=bcols,
-                          fmt="pctw" if whole and key == "ebitda" else "pct")
+                          fmt="pctw" if whole and key == "ebitda" else "pct", how=HOW["chain_median"])
             if chart and k == 0:
-                if mv and th >= 2 * 1.9 + 0.3 and bars_fit(rv["cats"], CW - tw - 0.35, (th - 0.3) / 2) and bars_fit(mv["cats"], CW - tw - 0.35, (th - 0.3) / 2):
+                if mv and th >= 2 * 1.9 + 0.3 and bars_fit(rv["cats"], CW - tw - 0.35, (th - 0.3) / 2, rv["how"]) and \
+                        bars_fit(mv["cats"], CW - tw - 0.35, (th - 0.3) / 2, mv["how"]):
                     s.add("hbars", (M + tw + 0.35, TOP, CW - tw - 0.35, (th - 0.3) / 2), **rv)
                     s.add("hbars", (M + tw + 0.35, TOP + (th - 0.3) / 2 + 0.3, CW - tw - 0.35, (th - 0.3) / 2), **mv)
                 else:
@@ -8377,11 +8730,15 @@ def theme_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
             elif below:              # bars no fatter than they need; the margins beside the revenue when both have room
                 hh_ = min(th - tall - 0.3, 0.6 * len(charted) + 0.7)
                 half = (CW - 0.4) / 2
-                if mv and bars_fit(rv["cats"], half, hh_) and bars_fit(mv["cats"], half, hh_):
+                if mv and bars_fit(rv["cats"], half, hh_, rv["how"]) and bars_fit(mv["cats"], half, hh_, mv["how"]):
                     s.add("hbars", (M, TOP + tall + 0.3, (CW - 0.4) / 2, hh_), **rv)
                     s.add("hbars", (M + (CW - 0.4) / 2 + 0.4, TOP + tall + 0.3, (CW - 0.4) / 2, hh_), **mv)
                 else:
                     s.add("hbars", (M, TOP + tall + 0.3, CW, hh_), **rv)
+            elif k == 0 and sh_ and th - tall - 0.3 >= sh_:
+                s.blocks[-1]["box"] = (M, TOP, tw, tall)              # the table at its height, the layers' strip under it
+                s.blocks[-1]["tight"], s.blocks[-1]["compact"] = True, close_
+                s.add("split", (M, TOP + tall + 0.3, CW, min(th - tall - 0.3, sh_ + 0.3)), title=strip_t, how=strip_how, items=strip_items)
             s.add("text", (M, BOT - fh, CW, fh), paras=[" ".join(foot)], size=BODY_MIN, floor=BODY_MIN, color=MUTED)
             slides.append(s)
         # deck89: no page of one chart after the table; "Layers side by side" charts the layers' medians
@@ -8545,14 +8902,17 @@ def theme_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
         capped = [c for c in cos if c["symbol"] not in unsure | unmodelled and cap_charted(c)]          # a company left out of its figures isn't charted with them
         if len(capped) >= 2:
             top = sorted(capped, key=lambda c: -c["cap"])[:8]
-            chart = {"kind": "hbars", "title": "Market value by company", "cats": [c["name"] for c in top], "vals": [c["cap"] for c in top], "fmt": money_fmt(us)}
+            chart = {"kind": "hbars", "title": "Market value by company", "cats": [c["name"] for c in top], "vals": [c["cap"] for c in top], "fmt": money_fmt(us),
+                     "how": HOW["layer_cap"]}
         elif len(hist.get("years") or []) >= 2 and not lend and (hist.get("n") or 0) >= MIN_BASE:       # an aggregate of 3 or more (R21)
             chart = {"kind": "lines", "title": f"Margins by year, the same {_n(hist.get('n') or 0, 'company', 'companies')}",
-                     "cats": hist["years"], "series": [("EBITDA margin", hist["ebitda"], BLUE), ("Net margin", hist["net"], ORANGE)], "fmt": "pct", "labels": True}
+                     "cats": hist["years"], "series": [("EBITDA margin", hist["ebitda"], BLUE), ("Net margin", hist["net"], ORANGE)], "fmt": "pct", "labels": True,
+                     "how": HOW["layer_lines"]}
         elif len(bars) >= 2:
             top = sorted(bars, key=lambda c: -(c[mkey] or 0))[:8]
             chart = {"kind": "hbars", "title": f"{mname} by company", "cats": [c["name"] for c in top], "vals": [c[mkey] for c in top],
-                     "fmt": "pctw" if whole and mkey == "ebitda" else "pct", "colors": [DOWN if c[mkey] < 0 else BLUE for c in top]}
+                     "fmt": "pctw" if whole and mkey == "ebitda" else "pct", "colors": [DOWN if c[mkey] < 0 else BLUE for c in top],
+                     "how": HOW["layer_bars"].format(what=mname)}
         fparts = []
         # l55 (R55): what its companies' places rest on, by state, the page's first note (a headline's figures are a table's: check_deck)
         lev = layer_evidence(v, layer, cos)
@@ -8770,6 +9130,36 @@ def theme_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
                 k_fit -= 1
         elif carry and k_fit >= len(body):
             carry = False
+        # deck163b (the owner, 10-11 Dec: "a major lack of graphical representation"): a layer page whose table takes the full width and has
+        # no room for its chart under it keeps a strip of each company's share of the layer's revenue under the table. Where the strip needs
+        # the room of a few rows, the last plain rows (no mark, nobody left out of the figures unsaid) go to the appendix's table, as every
+        # row past the page does; never below the page's minimum of rows
+        strip_l, need_l = None, 0.0
+        n_bars = len(chart0.get("cats") or chart0.get("series") or []) if chart0 else 0
+        bars_h = max(1.6, 0.26 * n_bars + 0.45) + (how_h(chart0.get("how"), CW) if chart0 else 0.0)
+        if not chart and not carry and k_fit >= want:
+            in_ = [c for c in cos if c["symbol"] not in unsure | unmodelled and calc_of(c)["in"] and (c.get("revenue") or 0) > 0]
+            capw = lambda x: whole_figures(amt(x))      # noqa: E731
+            # each name without its legal ending ("Limited"), so the legend keeps three columns
+            items_l = glance_parts(in_, lambda c: c.get("revenue"), lambda c: label_forms(clean_name(c.get("name") or c.get("symbol") or ""), deep=False)[-1],
+                                   capw, "The other companies", 3)
+            if len(items_l) >= 2:
+                strip_l = dict(title="Each company's share of the layer's revenue, latest year", how=HOW["layer_strip"], items=items_l)
+                need_l = split_h(items_l, CW, strip_l["title"], strip_l["how"])
+            full_under = chart0 and k_fit == len(body) and tw == CW and room - tab_h(head, body + tail, widths, CW) - 0.3 >= bars_h
+            if strip_l and not full_under:
+                def free(k_):
+                    return room - tab_h(head, body[:k_] + tail, widths, tw) - (REST_H if k_ < len(body) else 0) - 0.3
+                k2 = k_fit
+                while free(k2) < need_l and k2 > want and (k2 < len(body) or not r_out) and not tags.get(cos[k2 - 1]["symbol"]) \
+                        and cos[k2 - 1]["symbol"] not in unsure | unmodelled | nofig:
+                    k2 -= 1
+                if free(k2) >= need_l:
+                    k_fit = k2
+                else:
+                    strip_l = None
+            else:
+                strip_l = None
         s = Slide(title, msg, eyebrow=eb("The value chain"))
         if card:
             s.add("cards", (M, TOP, CW, chh), cols=1, fill=True, items=[card])
@@ -8778,12 +9168,15 @@ def theme_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
         th = room - (REST_H if k_fit < len(body) else 0)
         # deck89: a chart that has no room beside the table goes under it, where every row shows and room is left for its bars
         tall_ = tab_h(head, body[:k_fit] + tail, widths, CW)
-        n_bars = len(chart0.get("cats") or chart0.get("series") or []) if chart0 else 0
-        under = not chart and chart0 and k_fit == len(body) and tw == CW and room - tall_ - 0.3 >= max(1.6, 0.26 * n_bars + 0.45)
+        under = not chart and chart0 and k_fit == len(body) and tw == CW and room - tall_ - 0.3 >= bars_h
+        if under or chart:
+            strip_l = None
         # deck89 round 2 (coordinator: the table and chart fill the page): a table that shows every company beside its chart, or alone, takes
         # the page's height, its rows a little taller
+        if strip_l:
+            th = tall_
         s.add("table", (M, below, tw, tall_ if under else th), head=head, rows=body[:k_fit] + tail, widths=widths, strong=list(range(k_fit, k_fit + len(tail))),
-              tight=bool(under or k_fit < len(body)), compact=True)
+              tight=bool(under or strip_l or k_fit < len(body)), compact=True)
         if "Industry" in head and not names_whole(s.blocks[-1]):
             # deck101 (the live R99 Fertilizers deck: "Chambal Fertilizers…", "Rashtriya Chemicals…", "Fertilizers & Chemicals…", the names
             # cut beside the chart to keep an industry column that says "Fertilizers" on most rows): a company's name is never cut to keep the
@@ -8805,6 +9198,9 @@ def theme_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
         if k_fit < len(body):
             s.add("text", (M, below + th + 0.04, CW, REST_H - 0.04), paras=[f"{shown_label(cos, k_fit)}; every one: appendix, ⟦Every company's figures⟧."],
                   size=BODY_MIN, floor=BODY_MIN, color=MUTED)
+        if strip_l:
+            y_l = below + th + (REST_H if k_fit < len(body) else 0) + 0.3
+            s.add("split", (M, y_l, CW, min(below + room - y_l, need_l + 0.4)), **strip_l)
         if fnote:
             s.add("text", (M, BOT - fh + 0.08, CW, fh - 0.08), paras=fnote, size=BODY_MIN, floor=BODY_MIN, color=MUTED)
         slides.append(s)
@@ -9138,6 +9534,10 @@ def theme_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
     # a reference page made among the body's (each layer on its own measures) goes to the appendix with the others
     moved = [x for x in slides if x not in audit and x.kind == "content" and x is not contents and _story_rank(x.title)[0] == len(STORY)]
     body = [x for x in slides if x not in audit and x not in moved]
+    # deck163b: "How to read this deck" right after the contents, of the figures and marks this deck's own pages print
+    gl_ = glossary_slide([x for x in body if x is not contents and x.kind == "content"] + later_slides, lender or fin, eb(GLOSSARY_PART))
+    if gl_:
+        body.append(gl_)
     apx_ = later_slides + built + moved
     for x in apx_:
         x.eyebrow = eb("Appendix")
@@ -9168,6 +9568,7 @@ def theme_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
     # the contents: each part of the story with its first page, then the appendix
     lines_ = {t: line for t, line, _ in parts}
     lines_["Findings"] = "The theme's big numbers, and what the reported figures show, in plain sentences."
+    lines_[GLOSSARY_PART] = "What each figure and mark in this deck means, in plain words."
     lines_.setdefault("Industry economics", "Each layer's margins, returns, growth and valuation side by side, and what moved the aggregate margin.")
     lines_["The theme in numbers"] = lines_.get("The theme in numbers") or "Valuation, the latest quarter and price."
     crow = []
@@ -9347,11 +9748,11 @@ def _smaller_layers(slides: list, small: list, amt, eyebrow: str, mfmt: str = "i
         # deck89 (owner, 25 Nov: no page with a box at the top and nothing under it): their companies' market value under a short table
         tall = table_height(head, chunk, widths, CW)
         capped = sorted((c for c in cos if cap_charted(c)), key=lambda c: -c["cap"])[:8] if k == 0 else []
-        below = len(capped) >= 2 and th - tall - 0.3 >= max(1.7, 0.3 * len(capped) + 0.45)
+        below = len(capped) >= 2 and th - tall - 0.3 >= max(1.7, 0.24 * len(capped) + 0.45 + how_h(HOW["small"], CW))
         s.add("table", (M, TOP, CW, tall if below else th), head=head, rows=chunk, widths=widths, numeric=numeric, tight=below)
         if below:
-            s.add("hbars", (M, TOP + tall + 0.3, CW, min(th - tall - 0.3, 0.55 * len(capped) + 0.7)), title="Market value by company", cats=[c["name"] for c in capped],
-                  vals=[c["cap"] for c in capped], fmt=mfmt)
+            s.add("hbars", (M, TOP + tall + 0.3, CW, min(th - tall - 0.3, 0.55 * len(capped) + 0.7 + how_h(HOW["small"], CW))), title="Market value by company",
+                  cats=[c["name"] for c in capped], vals=[c["cap"] for c in capped], fmt=mfmt, how=HOW["small"])
         s.add("text", (M, BOT - nh, CW, nh), paras=[note], size=BODY_MIN, floor=BODY_MIN, color=MUTED)
         slides.append(s)
 
@@ -9532,10 +9933,11 @@ def _economics(slides: list, v: dict, shown: list, sec: dict, ebm, eyebrow: str,
             if beside and k == 0:
                 room.append((s, M, TOP + th + 0.25, tw, BOT - nh - 0.15 - (TOP + th + 0.25)))
                 s.add("columns", (M + tw + 0.4, TOP, CW - tw - 0.4, BOT - TOP - nh - 0.07), title=f"Median {n1} and {n2}", fmt="pct",
-                      cats=[x["layer"] for x in both], series=series)
+                      cats=[x["layer"] for x in both], series=series, how=HOW["side"].format(a=n1, b=n2))
             elif chart and k == 0 and space >= CHART_MIN:
                 # deck89 (owner, 25 Nov: no page with a box at the top and nothing under it): the layers' medians charted under the table
-                s.add("columns", (M, TOP + th + 0.3, CW, space), title=f"Median {n1} and {n2} by layer", fmt="pct", cats=[x["layer"] for x in both], series=series)
+                s.add("columns", (M, TOP + th + 0.3, CW, space), title=f"Median {n1} and {n2} by layer", fmt="pct", cats=[x["layer"] for x in both], series=series,
+                      how=HOW["side"].format(a=n1, b=n2))
                 shrink.append((s, s.blocks[-1]))
                 charted_ = True
             else:
@@ -9547,7 +9949,7 @@ def _economics(slides: list, v: dict, shown: list, sec: dict, ebm, eyebrow: str,
                      f"companies or more; every layer is in the table before this page. Periods: ⟦{NOTES_TITLE}⟧.")
             ch_ = note_h(cnote)
             s = Slide(f"Median {n1} and {n2} by layer", f"Each layer's median company: {n1} beside {n2}, the layers side by side", eyebrow=eyebrow)
-            s.add("columns", (M, TOP, CW, BOT - TOP - ch_ - 0.2), fmt="pct", cats=[x["layer"] for x in both], series=series)
+            s.add("columns", (M, TOP, CW, BOT - TOP - ch_ - 0.2), fmt="pct", cats=[x["layer"] for x in both], series=series, how=HOW["side"].format(a=n1, b=n2))
             s.add("text", (M, BOT - ch_, CW, ch_), paras=[cnote], size=BODY_MIN, floor=BODY_MIN, color=MUTED)
             slides.append(s)
             shrink.append((s, s.blocks[0]))
@@ -9563,12 +9965,19 @@ def _economics(slides: list, v: dict, shown: list, sec: dict, ebm, eyebrow: str,
         note = (f"Each company's part: its EBITDA as a share of all {md['n']} companies' revenue in {md['to']}, less the same in {md['from']}; the parts "
                 "add up to the change. A part moves with the company's own margin and with its weight in the group's revenue. The companies that moved it most.")
         nh = min(FOOT_H, note_h(note))
+        if lw < CW:
+            # deck163b: where the layers' names don't fit bars beside a table of 8.6 inches, the table a little narrower so they do, when it keeps
+            # every row there (the layers' parts are then drawn, not only listed)
+            lcats, avail_ = [x["layer"] for x in md["layers"]], BOT - TOP - nh - 0.07
+            if not bars_fit(lcats, CW - lw - 0.3, avail_, HOW["moved_layers"]):
+                lw = next((w_ for w_ in (8.3, 8.0, 7.7, 7.4) if bars_fit(lcats, CW - w_ - 0.3, avail_, HOW["moved_layers"])
+                           and table_height(head, rows, widths, w_) <= avail_), lw)
         while len(rows) > 2 and table_height(head, rows, widths, lw) > BOT - TOP - nh - 0.07:
             rows.pop(-2)          # R35: long names made the table taller than its page and the total's row was left off; a company's row gives way
         s = Slide("What moved the aggregate margin", msg, eyebrow=eyebrow)
         th = min(BOT - TOP - nh - 0.07, table_height(head, rows, widths, lw))
         cos_ = md["companies"][:6]
-        need_ = max(1.7, 0.24 * len(cos_) + 0.45)
+        need_ = max(1.7, 0.24 * len(cos_) + 0.45) + how_h(HOW["moved"], lw)
         thc = tab_h(head, rows, widths, lw)
         small = len(cos_) >= 2 and BOT - nh - 0.15 - (TOP + th + 0.3) < need_ <= BOT - nh - 0.15 - (TOP + thc + 0.3)
         if small:                       # deck89: the table set close so each company's part can be charted under it
@@ -9578,13 +9987,29 @@ def _economics(slides: list, v: dict, shown: list, sec: dict, ebm, eyebrow: str,
         if len(cos_) >= 2 and space >= need_:
             # deck89: each company's part of the move charted under the table, a rise green and a fall red
             s.add("hbars", (M, TOP + th + 0.3, lw, space), title="Each company's part of the move, in points", cats=[x["name"] for x in cos_],
-                  vals=[x["part"] for x in cos_], fmt="pts", colors=[UP if (x["part"] or 0) >= 0 else DOWN for x in cos_])
+                  vals=[x["part"] for x in cos_], fmt="pts", colors=[UP if (x["part"] or 0) >= 0 else DOWN for x in cos_], how=HOW["moved"])
             shrink.append((s, s.blocks[-1]))
         else:
             room.append((s, M, TOP + th + 0.25, lw, BOT - nh - 0.15 - (TOP + th + 0.25)))
         if lw < CW:
-            s.add("table", (M + lw + 0.3, TOP, CW - lw - 0.3, BOT - TOP - nh - 0.07), head=["Layer", "Part"],
-                  rows=[[x["layer"], _pts(x["part"])] for x in md["layers"]], widths=[2.0, 1.0])
+            lrows = [[x["layer"], _pts(x["part"])] for x in md["layers"]]
+            charted_m = any(b["kind"] == "hbars" for b in s.blocks)
+            lt_ = table_height(["Layer", "Part"], lrows, [2.0, 1.0], CW - lw - 0.3)
+            rw_, how_ = CW - lw - 0.3, HOW["moved_layers"]
+            lneed = max(1.6, 0.3 * len(lrows) + 0.45 + how_h(how_, rw_))
+            room_l = BOT - nh - 0.15 - (TOP + lt_ + 0.3)
+            if not charted_m and len(lrows) >= 2 and room_l >= lneed and bars_fit([r[0] for r in lrows], rw_, room_l, how_):
+                # deck163b (the owner: "graph explains everything better"): with no room for the companies' parts under the table, each
+                # layer's part drawn under its own table
+                s.add("table", (M + lw + 0.3, TOP, rw_, lt_), head=["Layer", "Part"], rows=lrows, widths=[2.0, 1.0], tight=True)
+                s.add("hbars", (M + lw + 0.3, TOP + lt_ + 0.3, rw_, room_l), title="Each layer's part, in points", how=how_, cats=[r[0] for r in lrows],
+                      vals=[x["part"] for x in md["layers"]], fmt="pts", colors=[UP if (x["part"] or 0) >= 0 else DOWN for x in md["layers"]])
+            elif not charted_m and len(lrows) >= 2 and bars_fit([r[0] for r in lrows], rw_, BOT - TOP - nh - 0.07, how_):
+                # no room for both: the layers' parts drawn in the table's place, each layer's part printed at its bar
+                s.add("hbars", (M + lw + 0.3, TOP, rw_, BOT - TOP - nh - 0.07), title="Each layer's part, in points", how=how_, cats=[r[0] for r in lrows],
+                      vals=[x["part"] for x in md["layers"]], fmt="pts", colors=[UP if (x["part"] or 0) >= 0 else DOWN for x in md["layers"]])
+            else:
+                s.add("table", (M + lw + 0.3, TOP, rw_, BOT - TOP - nh - 0.07), head=["Layer", "Part"], rows=lrows, widths=[2.0, 1.0])
         s.add("text", (M, BOT - nh, CW, nh), paras=[note], size=BODY_MIN, floor=BODY_MIN, color=MUTED)
         slides.append(s)
     if qs:
@@ -10187,11 +10612,38 @@ def _sector_slides(slides: list, v: dict, amt, eyebrow: str) -> None:
             else:                   # the fewest rows carried over with the medians, so the page before stays full
                 m_ = next((m_ for m_ in range(1, len(last)) if fits(last[-m_:] + tail)), max(1, len(last) - 1))
                 pages[-1:] = [last[:-m_], last[-m_:] + tail]
+        # deck163b (the owner, 10-11 Dec: "graph explains everything better"): the family's lead figure drawn, one bar a company as it filed
+        # it, under the table where the page has room (a percentage or a multiple; amounts of different sizes are never set side by side)
+        from .intel.metric_registry import VALUE
+        bar_k, bar_rows = None, []
+        for k in ([] if fam == "orders" else _lead_keys(fam, f) + keys):
+            if k not in keys or (BY_ID[k].unit or "") not in ("pct", "chg", "x"):
+                continue
+            got_ = [f["rows"][i] for i in order if isinstance(f["rows"][i].get(k), (int, float))
+                    and (sts.get(k) or [None] * len(f["rows"]))[i] in (None, VALUE)]
+            if len(got_) >= MIN_BASE:
+                bar_k, bar_rows = k, got_[:12]
+                break
         for k_, chunk in enumerate(pages):
             s = Slide(f"{SECTOR_TITLE}: {SECTOR_PAGE[fam]}" + (f" ({k_ + 1} of {len(pages)})" if len(pages) > 1 else ""), msg, eyebrow=eyebrow)
+            close_ = compact
             th = min(room, sum(table_layout({"head": head, "rows": chunk, "widths": widths, "tight": True, "compact": compact}, CW, 99)["heights"]))
-            s.add("table", (M, TOP, CW, th), head=head, rows=chunk, widths=widths, tight=True, compact=compact,
+            how_ = HOW["sector"]
+            need_ = 1.75 + how_h(how_, CW)            # a column a company: the chart's height doesn't grow with their number
+            if bar_k and k_ == len(pages) - 1 and room - th - 0.3 < need_ and not compact:
+                th_c = sum(table_layout({"head": head, "rows": chunk, "widths": widths, "tight": True, "compact": True}, CW, 99)["heights"])
+                if room - th_c - 0.3 >= 0.36 + how_h(HOW["sector_strip"], CW) + 0.75 and tab_whole(head, chunk, widths, CW):
+                    th, close_ = th_c, True           # the rows set close, one line each, so the chart has its room
+            s.add("table", (M, TOP, CW, th), head=head, rows=chunk, widths=widths, tight=True, compact=close_,
                   strong=[i for i, r in enumerate(chunk) if any(r is t for t in tail)])
+            if bar_k and k_ == len(pages) - 1 and room - th - 0.3 >= need_:
+                s.add("columns", (M, TOP + th + 0.3, CW, min(room - th - 0.3, need_ + 0.8)), title=f"As filed: {BY_ID[bar_k].label}, one column a company", how=how_,
+                      cats=[label_forms(clean_name(r_["name"]), deep=False)[-1] for r_ in bar_rows],
+                      series=[(BY_ID[bar_k].label, [r_[bar_k] for r_ in bar_rows], BLUE)], fmt={"pct": "pct1", "chg": "chg1"}.get(BY_ID[bar_k].unit, "x1"))
+            elif bar_k and k_ == len(pages) - 1 and room - th - 0.3 >= 0.36 + how_h(HOW["sector_strip"], CW) + 0.75:
+                # too little height for a column a company: the spread on one line, one dot a company, the median company marked
+                s.add("strip", (M, TOP + th + 0.3, CW, min(room - th - 0.3, 0.36 + how_h(HOW["sector_strip"], CW) + 0.95)), title=f"As filed: {BY_ID[bar_k].label}, one dot a company", how=HOW["sector_strip"],
+                      items=[(r_["name"], r_[bar_k]) for r_ in bar_rows], fmt={"pct": "pct1", "chg": "chg1"}.get(BY_ID[bar_k].unit, "x1"))
             s.add("text", (M, BOT - nh, CW, nh), paras=[note], size=BODY_MIN, floor=BODY_MIN, color=MUTED)
             slides.append(s)
 
@@ -10449,7 +10901,7 @@ def _numbers(slides: list, v: dict, sec: dict, cap, eb, left_out: list, name_of)
             s.add("text", (M, BOT - 0.3 - wh_ + 0.05, lw, wh_ - 0.05), paras=[wl_note], size=BODY_MIN, floor=BODY_MIN, color=MUTED)
         top = big[:10]
         s.add("hbars", (M + lw + 0.4, TOP, CW - lw - 0.4, BOT - TOP - 0.3), title="Share of the theme's market value", cats=[x["name"] for x in top],
-              vals=[x.get("share") or 0 for x in top], fmt="pct")
+              vals=[x.get("share") or 0 for x in top], fmt="pct", how=HOW["size"])
         s.add("text", (M, BOT - 0.25, CW, 0.25), paras=["Market value: price times shares in issue, as each company's page shows it." + size_note(size)],
               size=BODY_MIN, floor=BODY_MIN, color=MUTED)
         slides.append(s)
@@ -10505,10 +10957,25 @@ def _numbers(slides: list, v: dict, sec: dict, cap, eb, left_out: list, name_of)
         # R25: the note sits under the chart, so the margins table has room for the aggregate margin the findings state
         rw = CW - lw - 0.4
         nh = note_h(note, rw)
+        gtitle = "Median company: the theme against all listed"
+        ghow = HOW["growth"]
+        gseries = [("Theme", th, BLUE), ("All listed", al, LINE2)]
+        if not cats:
+            # deck163b (the owner: "graph explains everything better"): with no all-listed figure to set beside (a lender theme), the page's
+            # growth drawn: each figure's growth in the latest year, the companies added together beside the median company (a median of
+            # MIN_BASE or more)
+            for k_, label_ in (("revenue", "Revenue"), ("profit", "Net profit")):
+                t_, m_ = (agg.get(f"{k_}_1y") or {}).get("value"), gmed.get(f"{k_}_1y") or {}
+                if t_ is not None and m_.get("median") is not None and (m_.get("n") or 0) >= MIN_BASE:
+                    cats.append(label_)
+                    th.append(round(t_, 1))
+                    al.append(round(m_["median"], 1))
+            gtitle, ghow = "Growth in the latest year", HOW["growth_1y"]
+            gseries = [("Together", th, BLUE), ("Median company", al, ORANGE)]
         s.add("table", (M, y2 + 0.36, lw, BOT - y2 - 0.36 - 0.1), head=vh_, rows=vs, widths=vw_)
         if cats:
-            s.add("columns", (M + lw + 0.4, TOP, rw, BOT - TOP - nh - 0.15), title="Median company: the theme against all listed", cats=cats, fmt="pct",
-                  series=[("Theme", th, BLUE), ("All listed", al, LINE2)])
+            s.add("columns", (M + lw + 0.4, TOP, rw, BOT - TOP - nh - 0.15), title=gtitle, cats=cats, fmt="pct" if gtitle != "Growth in the latest year" else "chg",
+                  series=gseries, how=ghow)
         s.add("text", (M + lw + 0.4, BOT - nh, rw, nh) if cats else (M + lw + 0.4, TOP + 0.36, rw, nh), paras=[note], size=BODY_MIN, floor=BODY_MIN, color=MUTED)
         slides.append(s)
 
@@ -10609,23 +11076,68 @@ def _numbers(slides: list, v: dict, sec: dict, cap, eb, left_out: list, name_of)
                 need_ += table_height(lh0, lr0, lw0, lw) + 0.25
             if TOP + need_ > BOT:
                 pe_top, lw = [], CW
+        # deck163b (the owner, 10-11 Dec: "graph explains everything better"): a valuation page with no chart draws one: P/B against ROE, one
+        # dot a company, for lenders; else each layer's median P/E; else the largest companies' P/E. Beside the page's tables and notes where
+        # they fit narrower at the notes' size, else beside the notes under the tables
+        vis = valuation_visual(v, sec, val, name_of) if lw == CW and len(hist) < MIN_POINTS else None
+        said_v = {"title": "What the figures are of", "lines": [re.sub(r"⟦[^⟧]*⟧", "p. 00", x) for x in notes]}      # a page reference prints as its page
+        vis_beside = False
+        if vis:
+            need_ = table_height(vhead, rows, vw, 7.0) + 0.25 + card_height(said_v, 7.0, False, BODY_MIN)
+            if lay:
+                lh0, lr0, lw0, _ = drop_empty(*lay, keep=(0,))
+                need_ += table_height(lh0, lr0, lw0, 7.0) + 0.25
+            if TOP + need_ <= BOT - 0.05:
+                lw, vis_beside = 7.0, True
         vh = table_height(vhead, rows, vw, lw)
         s.add("table", (M, TOP, lw, vh), head=vhead, rows=rows, widths=vw, tight=True)
         y_ = TOP + vh + 0.25
         if lay:
             lh_, lr_, lwd, _ = drop_empty(*lay, keep=(0,))
             lt = table_height(lh_, lr_, lwd, lw)
-            if BOT - y_ - lt - 0.25 >= 1.0:          # the notes keep room for their lines
+            bars_v = valuation_visual(v, sec, val, name_of, dots=False) if vis and not vis_beside else None
+            if bars_v and bars_v["kind"] == "hbars":
+                # deck163b: the layers' own medians and the bars side by side, the notes under both, where the dots or bars have no room
+                # beside the notes
+                ltw = round(CW * 0.5, 2)
+                lt_n = table_height(lh_, lr_, lwd, ltw)
+                rowh = max(lt_n, 0.26 * len(bars_v["cats"]) + 0.45 + how_h(bars_v["how"], CW - ltw - 0.4))
+                if BOT - y_ - rowh - 0.25 >= card_height(said_v, CW, False, BODY_MIN) + 0.05 and \
+                        BOT - y_ < (2.4 if vis["kind"] == "scatter" else 0.26 * len(vis.get("cats") or []) + 0.45 + how_h(vis["how"], CW * 0.4)) + lt + 0.25:
+                    s.add("table", (M, y_, ltw, lt_n), head=lh_, rows=lr_, widths=lwd, tight=True)
+                    k_ = bars_v.pop("kind")
+                    s.add(k_, (M + ltw + 0.4, y_, CW - ltw - 0.4, rowh), **bars_v)
+                    y_ += rowh + 0.25
+                    lt, vis = None, None
+            if lt is not None and BOT - y_ - lt - 0.25 >= 1.0:          # the notes keep room for their lines
                 s.add("table", (M, y_, lw, lt), head=lh_, rows=lr_, widths=lwd, tight=True)
                 y_ += lt + 0.25
-        s.add("cards", (M, y_, lw, BOT - y_), cols=1, fill=True, size=12, items=[{"title": "What the figures are of", "lines": notes}])
+        card_v = {"title": "What the figures are of", "lines": notes}
+        if vis and not vis_beside and vis["kind"] == "scatter" and BOT - y_ < 2.4:
+            vis = valuation_visual(v, sec, val, name_of, dots=False)          # too short for the dots: the bars, which need less height
+        if vis and not vis_beside and vis["kind"] == "hbars":
+            vneed = 0.26 * len(vis["cats"]) + 0.45 + how_h(vis["how"], CW * 0.4)
+        else:
+            vneed = 2.4
+        cw_v = next((round(CW * f_, 2) for f_ in (0.5, 0.56, 0.62) if card_height(said_v, round(CW * f_, 2), False, BODY_MIN) <= BOT - y_ - 0.05), None) \
+            if vis and not vis_beside and BOT - y_ >= max(1.5, vneed) else None
+        if vis and vis_beside:
+            s.add("cards", (M, y_, lw, BOT - y_), cols=1, fill=True, size=12, items=[card_v])
+            k_ = vis.pop("kind")
+            s.add(k_, (M + lw + 0.4, TOP, CW - lw - 0.4, BOT - TOP), **vis)
+        elif vis and cw_v:
+            s.add("cards", (M, y_, cw_v, BOT - y_), cols=1, fill=True, size=12, items=[card_v])
+            k_ = vis.pop("kind")
+            s.add(k_, (M + cw_v + 0.4, y_, CW - cw_v - 0.4, BOT - y_), **vis)
+        else:
+            s.add("cards", (M, y_, lw, BOT - y_), cols=1, fill=True, size=12, items=[card_v])
         if len(pe_top) >= 3:
             s.add("hbars", (M + lw + 0.4, TOP, CW - lw - 0.4, BOT - TOP), title=f"P/E of the {_n(len(pe_top), 'largest company', 'largest companies')} with one",
-                  cats=[name_of(x["symbol"], x["name"]) for x in pe_top], vals=[x["pe"] for x in pe_top], fmt="x")
+                  cats=[name_of(x["symbol"], x["name"]) for x in pe_top], vals=[x["pe"] for x in pe_top], fmt="x", how=HOW["pe_top"])
         if len(hist) >= MIN_POINTS:
             h = hist[-26:]
             s.add("lines", (M + lw + 0.4, TOP, CW - lw - 0.4, BOT - TOP), title=f"The theme's median P/E, weekly ({_day(h[0]['d'])} to {_day(h[-1]['d'])})",
-                  cats=[_day(x["d"])[:6] for x in h], series=[("Median P/E", [x["pe"] for x in h], BLUE)], fmt="x", labels=len(h) <= 8)
+                  cats=[_day(x["d"])[:6] for x in h], series=[("Median P/E", [x["pe"] for x in h], BLUE)], fmt="x", labels=len(h) <= 8, how=HOW["pe_history"])
         slides.append(s)
 
     # the latest quarter against a year earlier: the summary only, the median and how many rose or fell, with each company's change in a chart
@@ -10669,14 +11181,15 @@ def _numbers(slides: list, v: dict, sec: dict, cap, eb, left_out: list, name_of)
         if up_ + dn_ >= 3 and len(lines) == 1 and BOT - TOP - 1.75 - need_ - 0.15 >= 1.5:      # a page with more notes keeps them whole
             ch_ = min(2.3, BOT - TOP - 1.75 - need_ - 0.15)
             s.add("cards", (M, TOP + 1.75, lw, BOT - TOP - 1.75 - ch_ - 0.15), cols=1, fill=True, size=12, items=[{"title": "What the median is of", "lines": lines}])
-            s.add("waffle", (M, BOT - ch_, lw, ch_), title="Revenue against a year before, one dot a company",
+            s.add("waffle", (M, BOT - ch_, lw, ch_), title="Revenue against a year before, one dot a company", how=HOW["quarter_dots"],
                   items=[("Up", up_, UP), ("Down", dn_, DOWN), ("Flat", flat_, LINE2)])
         else:
             s.add("cards", (M, TOP + 1.75, lw, BOT - TOP - 1.75), cols=1, fill=True, size=13, items=[{"title": "What the median is of", "lines": lines}])
         if len(bars) >= 2:
             srt = sorted(sorted(bars, key=lambda x: -abs(x["sales"]))[:14], key=lambda x: -x["sales"])
             s.add("hbars", (M + lw + 0.4, TOP, CW - lw - 0.4, BOT - TOP), title="Revenue against the same quarter a year before" + (", the 14 largest moves either way" if len(bars) > 14 else ""),
-                  cats=[x["name"] for x in srt], vals=[x["sales"] for x in srt], fmt="chg", colors=[UP if x["sales"] >= 0 else DOWN for x in srt])
+                  cats=[x["name"] for x in srt], vals=[x["sales"] for x in srt], fmt="chg", colors=[UP if x["sales"] >= 0 else DOWN for x in srt],
+                  how=HOW["quarter_bars"])
         slides.append(s)
     else:
         left_out.append(("none", "a latest quarter against a year before"))
@@ -10743,16 +11256,29 @@ def _numbers(slides: list, v: dict, sec: dict, cap, eb, left_out: list, name_of)
                 s.add("table", (M, TOP + 2.55, lw, BOT - TOP - 2.55), head=["Companies that are", "Count", "Share"],
                       rows=[[lbl, f"{x['count']} of {x['n']}", f"{x['share']}%" if x.get("share") is not None else "–"] for lbl, x in breadth], widths=[3.6, 1.3, 1.0])
             line = prices.get("line")
+            if line and len([x for x in line.get("theme") or [] if x is not None]) < MIN_POINTS:
+                line = None             # (LIVE6-008: no "weekly" line through fewer points; tidy_tables would drop it)
+            if not line and breadth:
+                # deck163b (the owner: "graph explains everything better"): with no weekly line to draw, the breadth rows drawn beside
+                s.add("hbars", (M + lw + 0.4, TOP, CW - lw - 0.4, BOT - TOP), title="Share of the theme's companies", cats=[lbl for lbl, _ in breadth],
+                      vals=[x.get("share") or 0 for _, x in breadth], fmt="pct0", how=HOW["price_bars"])
+            elif not line and len([r for r in rows if r[1] != "–" and r[3] != "–"]) >= 2:
+                got_ = [r for r in rows if r[1] != "–" and r[3] != "–"]
+                pk_ = {"1 month": "1M", "3 months": "3M", "1 year": "1Y", "3 years": "3Y"}
+                s.add("columns", (M + lw + 0.4, TOP, CW - lw - 0.4, BOT - TOP), title=f"Price change: the median company against {bench}",
+                      cats=[r[0] for r in got_], fmt="chg", how=HOW["price_cols"],
+                      series=[("Median company", [((prices.get("median") or {}).get(pk_[r[0]]) or {}).get("median") for r in got_], BLUE),
+                              (bench, [(ret.get(pk_[r[0]]) or {}).get("bench") for r in got_], LINE2)])
             if line:
                 s.add("lines", (M + lw + 0.4, TOP, CW - lw - 0.4, BOT - TOP), title=f"The theme against {bench}, weekly, rebased to 100",
                       cats=[_day(w)[3:] for w in line["weeks"]], fmt="num1",        # "Nov 2026": the axis says the year (LIVE6-002)
-                      series=[("Theme", line["theme"], BLUE), (bench, line["bench"], MUTED), ("Relative strength", line["rs"], ORANGE, True)])
+                      series=[("Theme", line["theme"], BLUE), (bench, line["bench"], MUTED), ("Relative strength", line["rs"], ORANGE, True)], how=HOW["price_lines"])
         else:
             lw = 6.6
             s.add("table", (M, TOP, lw, BOT - TOP - 0.5), head=["Companies that are", "Count", "Share"],
                   rows=[[lbl, f"{x['count']} of {x['n']}", f"{x['share']}%" if x.get("share") is not None else "–"] for lbl, x in breadth], widths=[3.6, 1.3, 1.0])
             s.add("hbars", (M + lw + 0.4, TOP, CW - lw - 0.4, BOT - TOP - 0.5), title="Share of the theme's companies", cats=[lbl for lbl, _ in breadth],
-                  vals=[x.get("share") or 0 for _, x in breadth], fmt="pct0")
+                  vals=[x.get("share") or 0 for _, x in breadth], fmt="pct0", how=HOW["price_bars"])
             s.add("text", (M, BOT - 0.36, CW, 0.36), paras=["Price changes against the index, from daily closes, are on the theme's page."],
                   size=BODY_MIN, floor=BODY_MIN, color=MUTED)
         slides.append(s)
