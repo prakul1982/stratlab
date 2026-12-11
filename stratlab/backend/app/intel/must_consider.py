@@ -83,6 +83,15 @@ def wanted(region: str, theme: str, words: set, pool=None) -> list[dict]:
     return list(got.values())
 
 
+def recall_words(theme: str, sector: str = "") -> set[str]:
+    """deck167 (the owner's NBFC deck, 11 Dec: BHEL, a maker of power plant equipment, added to "Non-bank lenders" on its "Power" segment,
+    which shared "power" with the layer "Infrastructure and power financing"): the words a segment must say to be recalled are the theme's
+    own name's (and its sector's), never a layer's, whose other words ("power" of "power financing") name what the layer serves; a word the
+    name negates ("bank" of "Non-bank") is none of them."""
+    from .theme_base import NEGATORS, _stems, negated_words
+    return _stems(f"{theme} {sector}") - _stems(" ".join(negated_words(theme))) - _stems(" ".join(NEGATORS))
+
+
 def missing_report(region: str, theme: str, members, words: set | None = None, pool=None) -> list[dict]:
     """The must-consider companies of the theme that are in none of its map's layers (`members`: the map's symbols)."""
     have = {str(s).upper() for s in members}
