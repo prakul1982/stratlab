@@ -65,7 +65,7 @@ def test_every_theme_is_worked_out_again():
     """The kept figures are under the dive key, which carries the dive text: a bump misses every kept dive (worked out again, no AI)."""
     from app.intel import theme_routes as TR
     assert D.DIVE_TEXT == 67             # (changed on purpose, rel158 merging place182 and guide183, 11 Dec: dive text 67); (changed on purpose, deck180: dive text 66)
-    assert TR.dive_key("IN", "Public sector banks", {"generated_at": 1})[7] == "td66"
+    assert TR.dive_key("IN", "Public sector banks", {"generated_at": 1})[7] == "td67"          # (changed on purpose, rel158 merging place182 and guide183, 11 Dec: dive text 67)
 
 
 # ---------- 2. "Layers side by side" on one page ----------
