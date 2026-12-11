@@ -24,8 +24,9 @@ export const TAX_SIGNUP_LINES = [
   "Every new account gets Pro free for 7 days, no card: this report kept with its dates, Tax tools' full-year advance tax view with the long-term exemption, and the ITR-ready schedules for your CA, made from this same file.",
   "The reminder emails before each due date are free on every plan, so after 7 days the account keeps the report and the reminders. To keep the tax tools until the ITR due date (31 Jul), the tax pass is ₹499 once. Nothing renews.",
 ];
-/** conv158: the trial in the first screen, under the try-out (a visitor learns it before reaching the result). */
-export const TAX_TRIAL_LINE = "Sign up free and get every tax tool, ITR-ready schedules included, for 7 days. No card. Then ₹499 once for the season, or stay free.";
+/** conv158: the trial in the first screen, under the try-out (a visitor learns it before reaching the result). tax165: under the calculator's
+ * button, so one short line on a phone (the sign-up card says the rest: every tax tool, the ITR-ready schedules, staying free). */
+export const TAX_TRIAL_LINE = "7 days free, no card; ₹499 once or stay free.";
 /** conv158: under the sign-up buttons. */
 export const TAX_SIGNUP_NOTE = "Free account · 7 days of Pro included · No card";
 export const TAX_NEXT_LINES = [
@@ -99,6 +100,19 @@ export const TAX_BTN_FULL = "See the full working";
 export const TAX_QUICK_LABEL = "This year's gains from shares or F&O, in rupees";
 export const TAX_MORE_BTN = "Add my other figures (TDS, other gains)";
 export const TAX_CALC_NOTE = "Rough is fine. Free, no sign-in, nothing kept.";
+/** tax165 (771 ad visitors, 0 sign-ups): the one box assumed no other income, so ₹2,00,000 of short-term gains came out as ₹0 (the basic
+ * exemption and the 87A rebate took it), wrong for anyone with a salary. A second, optional box: with it the server works the gains out on top
+ * of the salary and takes the tax on the salary as already cut as TDS (backend/app/tax_tryout.py typed `other`). */
+export const TAX_OTHER_LABEL = "Salary and other income this year (optional)";
+/** The one-line button that opens that box in quick mode (the four-figure grid always shows it). */
+export const TAX_OTHER_ADD = "+ Add salary and other income (optional)";
+export const TAX_SALARY_HINT = "Have a salary too? Add it above: the tax on these gains can change.";
+/** tax165: under a live answer, before the full result (the full result has its own sign-up card). */
+export const TAX_INSTANT_SIGNUP_LINE = "Free account: the full-year schedule, reminders and ITR-ready sheets. 7 days of Pro free, no card.";
+export const TAX_FOCUS_EVENT = "tax_input_focus";
+export const TAX_ALIVE_EVENT = "tax_landing_alive";
+/** Seconds the page has been visible before TAX_ALIVE_EVENT is sent (once): a visit that stayed, told apart from one that bounced. */
+export const TAX_ALIVE_SECS = 10;
 export const TAX_UPLOAD_Q = "Have your broker's tax P&L file?";
 export const TAX_BTN_UPLOAD = "Upload Zerodha, Groww, Upstox or Angel One P&L";
 export const TAX_FIRST_EVENT = "tax_first_cta";

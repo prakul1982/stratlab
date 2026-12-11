@@ -2,9 +2,10 @@
  * visitor who chose "Allow", on a page lib/ads.ts's trackersFor allows, and with the ID set. The scripts are fetched here and nowhere
  * else (index.html names neither). Facts about what is sent are in the Privacy page.
  *
- * Meta Pixel: PageView on each page the visitor opens, and CompleteRegistration once when a sign-up completes. Nothing else:
- * the pixel's automatic extras (button clicks, page metadata, history changes) are switched off, so no event but those two
- * is sent, and none from the private pages. Clarity: recorded with every word masked (data-clarity-mask on the page's root, the
+ * Meta Pixel: PageView on each page the visitor opens, CompleteRegistration once when a sign-up completes, and (tax165) Lead once
+ * when a visitor first gets an estimate on the advance-tax landing, with no amount or other detail. Nothing else: the pixel's
+ * automatic extras (button clicks, page metadata, history changes) are switched off, so no event but those three is sent, and
+ * none from the private pages. Clarity: recorded with every word masked (data-clarity-mask on the page's root, the
  * same as the project's "Strict" masking); stopped on a private page. */
 
 type Fbq = ((...a: unknown[]) => void) & { callMethod?: (...a: unknown[]) => void; queue: unknown[][]; loaded: boolean; version: string; push: unknown; disablePushState?: boolean };
@@ -52,6 +53,17 @@ export function flushSignup(): void {
   if (!pendingSignup || !pixelId || !w.fbq) return;
   pendingSignup = false;
   w.fbq("track", "CompleteRegistration");
+}
+
+let leadSent = false;
+/** tax165: Meta's standard "Lead", once per visit, when a visitor first gets an estimate on the advance-tax landing (pages/TaxLanding.tsx).
+ * Nothing in it: no amount, no figure, no detail. Sent only when the pixel is loaded (components/Tracking.tsx loads it only after "Allow",
+ * on an allowed page, with the ID set) and `allowed` says the visitor's choice still allows it on this page now (ads.ts trackersFor). */
+export function pixelLead(allowed: boolean): void {
+  const w = window as W;
+  if (!allowed || leadSent || !pixelId || !w.fbq) return;
+  leadSent = true;
+  w.fbq("track", "Lead");
 }
 
 /** Clarity, with every word masked. Started again if it was stopped on a private page. */

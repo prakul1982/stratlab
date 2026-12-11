@@ -107,7 +107,7 @@ test("RC2B-031: Account has Delete my account, typed-email confirmed, and nothin
   // the privacy page names the button the same way, with a new updated date
   const legal = read("src/content/legal.ts");
   assert.match(legal, /\\"Delete my account\\" to erase it and delete your sign-in account too/);
-  assert.match(legal, /"\/privacy": "6 December 2026"/);          // (changed on purpose, remind145/pass146: reminders without an account)
-  assert.match(read("src/content/seo.ts"), /delete your data\.", index: true, updated: "2026-12-06"/);          // (changed on purpose, remind145/pass146)
-  assert.match(read("../backend/app/site_pages.py"), /\("\/privacy", "2026-12-06"\)/);          // (changed on purpose, remind145/pass146)
+  assert.match(legal, /"\/privacy": "10 December 2026"/);          // (changed on purpose, remind145/pass146: reminders without an account; tax165: the pixel's Lead)
+  assert.match(read("src/content/seo.ts"), /delete your data\.", index: true, updated: "2026-12-10"/);          // (changed on purpose, remind145/pass146; tax165: the pixel's Lead)
+  assert.match(read("../backend/app/site_pages.py"), /\("\/privacy", "2026-12-10"\)/);          // (changed on purpose, remind145/pass146; tax165: the pixel's Lead)
 });

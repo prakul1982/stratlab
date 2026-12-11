@@ -5919,6 +5919,7 @@ class TaxTypedReq(BaseModel):
     ltcg: float = 0.0
     business: float = 0.0
     tds: float = 0.0
+    other: float = 0.0          # tax165: salary and other income this year (0 or more; tax_tryout.typed checks it)
 
 
 @app.post("/public/tax-tryout/typed")
@@ -5927,7 +5928,7 @@ def tax_tryout_typed(req: TaxTypedReq, request: Request):
     long-term gains, F&O and intraday income, TDS already paid) worked out with the same code as a file. Nothing is stored; counted in the cheap
     sample bucket per address (tax_tryout.check), as no file is read."""
     tax_tryout.check(caller_address(request.scope), sample_only=True)
-    return ok(tax_tryout.typed(req.stcg, req.ltcg, req.business, req.tds))
+    return ok(tax_tryout.typed(req.stcg, req.ltcg, req.business, req.tds, other=req.other))
 
 
 @app.post("/guest/save")

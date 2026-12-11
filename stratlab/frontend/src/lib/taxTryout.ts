@@ -12,9 +12,9 @@ export type TaxYear = {
   carry_forward: { st: number; lt: number };
 };
 export type TryOut = {
-  sample: boolean; typed?: boolean; tds?: number; broker: string; kind: string; read: number; fno_lines: number; fy: number; label: string; as_of: string;
+  sample: boolean; typed?: boolean; tds?: number; other?: number; salary_tax?: number; broker: string; kind: string; read: number; fno_lines: number; fy: number; label: string; as_of: string;
   year: TaxYear; other_years: TaxYear[];
-  advance: { tax: number; due: boolean; threshold: number; instalments: Instalment[]; by_dec: Instalment | null; by_mar: Instalment | null; business: boolean };
+  advance: { tax: number; net?: number; due: boolean; threshold: number; instalments: Instalment[]; by_dec: Instalment | null; by_mar: Instalment | null; business: boolean };
   unmatched: { companies: number; lines: number }; problem_count: number; problems: unknown[]; skipped: unknown[]; notes: string[]; disclaimer: string;
 };
 
@@ -45,9 +45,12 @@ async function call(path: string, init: RequestInit): Promise<TryOut> {
 /** The built-in sample: made-up round numbers for this financial year. */
 export const trySample = (): Promise<TryOut> => call("/public/tax-tryout/sample", { headers: { Accept: "application/json" } });
 
-/** No file: the amounts a visitor typed (gains, F&O and intraday income, TDS paid), worked out by the server with the file's own code. */
-export const tryTyped = (v: { stcg: number; ltcg: number; business: number; tds: number }): Promise<TryOut> =>
-  call("/public/tax-tryout/typed", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(v) });
+/** No file: the amounts a visitor typed (gains, F&O and intraday income, TDS paid), worked out by the server with the file's own code.
+ * tax165: `other`, the year's salary and other income (0 when not typed): the gains are then taxed on top of it, and the tax on it is taken
+ * as already cut as TDS, so the instalments are what the gains add. */
+export const tryTyped = (v: { stcg: number; ltcg: number; business: number; tds: number; other?: number }): Promise<TryOut> =>
+  call("/public/tax-tryout/typed", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ ...v, other: v.other ?? 0 }) });
 
 /** A file from the broker, sent as the body itself; the name only picks the reader (the server never stores either). */
 export const tryFile = (file: File): Promise<TryOut> =>
