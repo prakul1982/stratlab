@@ -700,13 +700,12 @@ def nodes_fit(items: list, w: float, h: float) -> list:
 # ---------- guide183: how the money flows, every flow drawn ----------
 # (the live Pharma, Automotive and FMCG guides, 11 Dec: deck.b_moneymap draws only the arrows that touch the centre box, so Patients, Vehicle
 # buyers and Consumers stood with no arrow and their payments went to a footnote): the actors in columns, each payer to the left of whom it
-# pays (Patients, then Chemists, then Distributors, then the companies in the middle, then their suppliers), one arrow a payment, every one
-# of the primer's flows drawn and nothing drawn over anything else (flowmap_problems), the columns' orders the best that are clear.
+# pays (Patients, then Chemists, then Distributors, then the companies in the middle, then their suppliers), one level arrow a payment on a
+# row of its own in each gap it crosses, every one of the primer's flows drawn and nothing drawn over anything else (flowmap_problems).
 FM_NAME, FM_HUB = 12, 14            # an actor's name, the centre's name
 FM_GAP = 1.1                        # the least room between two columns: an arrow and the words of what it pays for
 FM_NODE_MIN = 1.15                  # the narrowest an actor's box may be
 FM_LABEL_LINES = 3                  # what a payment is for, at most this many lines beside its arrow
-FM_COMBOS = 1500                    # column orders tried at most
 
 
 def _low(t: str) -> str:
@@ -819,15 +818,6 @@ def _seg_meets(p, q, r) -> bool:
         if t0 > t1:
             return False
     return True
-
-
-def _segs_cross(a, b) -> bool:
-    (p1, p2), (p3, p4) = a, b
-
-    def o(p, q, r):
-        v = (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
-        return 0 if abs(v) < 1e-9 else (1 if v > 0 else -1)
-    return o(p1, p2, p3) * o(p1, p2, p4) < 0 and o(p3, p4, p1) * o(p3, p4, p2) < 0
 
 
 def flowmap_frame(b: dict) -> dict | None:
@@ -1748,12 +1738,13 @@ def guide_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
         who = kind_name(main_kind, region).lower()
         valued_t = any(t[0][1] != "–" for t in tiles)
         mixed = len(kinds) > 1
-        s = Slide("The numbers that matter here", f"The ratios used to read {who}" + (", the main kind of business here by revenue," if mixed else "") +
-                  ((" with the middle value of the theme's companies, as in the analysis deck" if every else
-                    (f" with the middle value of the companies of {k_parts[0]['layer']}" if len(k_parts) == 1 else
-                     f" with the middle value of the companies of its {_n(len(k_parts), 'part')}")) if valued_t else
-                   "; fewer than three companies here have each, so no middle value is shown"),
-                  eyebrow=eb("The numbers"))
+        of_ = (" with the middle value of the theme's companies, as in the analysis deck" if every else
+               f" with the middle value of the companies of {k_parts[0]['layer']}" if len(k_parts) == 1 else
+               " with the middle value of its parts' companies")
+        head = (f"The ratios used to read {who}" + (", the main kind of business here by revenue," if mixed else ",") + of_ if valued_t else
+                f"The ratios used to read {who}" + (", the main kind of business here by revenue" if mixed else "") +
+                "; fewer than three companies here have each, so no middle value is shown")
+        s = Slide("The numbers that matter here", head, eyebrow=eb("The numbers"))
         _shows(s, "the ratios used to read this kind of business: what each means, how it is worked out, and "
                   + ("the analysis deck's middle value." if every else "its parts' middle value."))
         nh = D.note_h(D.FEW_NOTE)
