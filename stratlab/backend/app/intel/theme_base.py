@@ -1188,7 +1188,10 @@ def place_rest(m: dict, theme: str, about_of, ask=None, kept: dict | None = None
         # fix175: a lender in a layer named for the asset or borrower it finances whose own words say none of it (a card issuer among
         # vehicle financiers) to the broad lending layer, else "Other": after the hold, a move on words the held placement never read
         out_vc, lend_rows = lend_kind_moves(out_vc, words_of)
-        single_rows = single_rows + listed_rows + bar_rows + hold_rows + lend_rows
+        # place182: a company whose own words name another layer's kind better than its own layer's (Natural Capsules' APIs in "Biosimilar
+        # developers", UPL's agrochemicals in "Specialty and performance chemicals", Jyothy Labs in "Other") to that layer, its words quoted
+        out_vc, word_rows = kind_word_moves(out_vc, words_of, theme)
+        single_rows = single_rows + listed_rows + bar_rows + hold_rows + lend_rows + word_rows
         single_rows = other_rows + single_rows
         held_rows = held_rows + compute_rows + single_rows
     back = [{"ticker": s_, "name": (by_sym.get(s_) or {}).get("name") or (off_before or {})[s_][0],
@@ -5464,6 +5467,165 @@ def lend_kind_moves(vc: list[dict], words_of) -> tuple[list[dict], list[dict]]:
     return vc, rows
 
 
+# place182 (the review of 22 live decks, 11 Dec, RC1: Natural Capsules, a capsule and steroid API maker, in Pharma's "Biosimilar developers";
+# UPL, Bayer CropScience and Dhanuka in Chemicals' "Specialty and performance chemicals" beside a "Custom synthesis and agrochemicals" layer;
+# GAIL, a gas transmission and marketing company, 78% of Utilities' "Integrated power distribution"; AWL Agri, an edible-oil company, in
+# FMCG's "Branded packaged foods"; Jyothy Labs, Bondada Engineering and Crystal Crop in "Other" beside the layers their words name; a
+# paper-board trader in Hospitals): each company's layer is checked against what it does, in its own stored words and its official
+# industry, after every other rule. Scored on the content words of the layers' names (kind_stems, the theme's own words aside, the layers'
+# concepts too: said_count), read in the company's own words (its name aside, a hyphenated word read whole too: "agro-chemicals") and in its
+# official industry. A company with no words of its own stays where it is.
+KIND_SAID_MIN = 2              # place182: words of another layer's name a company's own words say to move it there on its words alone
+
+
+# whom or what a company's work is for ("braking systems for two-wheelers", "seat frames for passenger cars and utility vehicles"): its
+# customers' kind, never its own
+_FOR_PHRASE = re.compile(r"\b(?:for|serving|used (?:in|by))\s+(?:the\s+|its\s+|their\s+)?[\w-]+(?:\s+(?:and|&|or)\s+[\w-]+|\s+[\w-]+){0,3}", re.I)
+
+
+def _kind_read(text: str) -> str:
+    """place182: a company's words as a layer's name is read in them: asides in brackets and whom its work is for left out (_FOR_PHRASE), as they are and with a
+    hyphenated compound read as one word ("agro-chemicals" says "agrochemicals")."""
+    t = _FOR_PHRASE.sub(" ", re.sub(r"\([^()]*\)", " ", str(text or "")))      # (an aside in brackets qualifies, never names its work)
+    return f"{t} {re.sub(r'(?<=[A-Za-z])-(?=[A-Za-z])', '', t)}"
+
+
+def says_phrase(layer: str, text: str) -> bool:
+    """place182: whether a company's words say two words of a layer's name as one phrase: two consecutive ones ("power distribution" of
+    "Integrated power distribution", "edible oil" of "Oilseed crushing, edible oil and staples") or a modifier with the name's last word
+    ("speciality chemicals" of "Specialty and performance chemicals"), a word read by its first letters."""
+    ws = [w for w in re.findall(r"[a-z0-9]+", _HALF_RX.sub("", str(layer or "")).lower().replace("-", " ")) if w not in ("and", "of", "the", "or")]
+    low = " ".join(re.findall(r"[a-z0-9]+", str(text or "").lower().replace("-", " ")))
+    pairs = list(zip(ws, ws[1:])) + [(w, ws[-1]) for w in ws[:-2]]
+    root = lambda w: re.escape(w[:max(4, len(w) - 3)] if len(w) > 4 else w)      # noqa: E731  ("specialty" and "speciality" meet on "spec")
+    for a, b in pairs:
+        if len(a) >= 3 and len(b) >= 3 and not {a, b} <= NAME_GENERIC and re.search(rf"\b{root(a)}\w*\s+{root(b)}", low):
+            return True
+    return False
+
+
+def kind_score(v: dict, text: str, theme_words: set, aside: set | None = None) -> tuple[int, bool]:
+    """place182: (how many of a layer's name's content words a company's words say, a concept of the layer said counted once with the words
+    its match holds (said_count would count "renewable" twice), whether a concept of it is said). A concept whose match holds a word of
+    `aside` (the company's own layer's name) is no word of this layer's."""
+    near = lambda a, b: a == b or (min(len(a), len(b)) >= 5 and (a.startswith(b) or b.startswith(a)))      # noqa: E731
+    name = _HALF_RX.sub("", v.get("layer") or "")
+    names = kind_stems(" ".join(str(x) for x in (v.get("was"), name) if x).lower().replace("-", " ")) - theme_words
+    mine = kind_stems(str(text or "").lower())
+    said = {b for b in names if any(near(a, b) for a in mine)}
+    n, cx = len(said), False
+    for rx in layer_concepts(name, v.get("description") or ""):
+        m = re.search(rx, str(text or ""), re.I)
+        if not m or aside and any(near(a, b) for a in kind_stems(m.group(0).lower()) for b in aside):
+            continue
+        cx = True
+        if not any(near(a, b) for a in kind_stems(m.group(0).lower()) for b in said):
+            n += 1
+    return n, cx
+
+
+def kind_home(c: dict, v: dict, named: list[dict], text: str, theme_words: set) -> tuple[dict | None, str]:
+    """place182: the layer a company's own words name the kind of better than its own layer's, with the line that says it, or (None, ""):
+    the named layer (of `named`, the halves of a layer split by market value one layer) whose name's content words and concepts its words say
+    the most of (kind_score), one only. Never where its official industry says its own layer more than that one. Where its words say
+    nothing of its own layer (`v`; none for the "Other" group), it moves on two words of that layer's name said as one phrase (says_phrase),
+    or on a concept of it (LAYER_CONCEPTS: a kind's own phrase, "APIs", "celebration wear", "agro-chemicals", "tea estates") where its
+    official industry says nothing of its own layer, or, for a company of "Other" or of a layer named by a word of the theme's name its words
+    don't say, on one word its official industry says too. Where its words say its own layer too (a word of its name, or two as one phrase), only when they say
+    the other as much and its official industry says the other more."""
+    own_base = "" if v.get("official") else _HALF_RX.sub("", v.get("layer") or "")
+    name = c.get("name") or ""
+    bare = name_aside(text, name)                 # (its name says nothing of what it does: "Bondada Engineering Limited provides engineering")
+    t = _kind_read(bare)
+    ind = str(c.get("industry") or "")
+    # a word of the theme's own name says nothing of a layer, except where the company's own layer is named by another word of the theme's
+    # name that its own words don't say ("gas" of a Utilities theme of power, gas and water tells GAIL's "natural gas" from its layer's
+    # "Integrated power distribution"; its industry, "Gas Transmission/Marketing", read the same way)
+    own_tw = theme_words & kind_stems(" ".join(str(x) for x in (v.get("was"), own_base) if x)) if own_base else set()
+    stray = bool(own_tw) and not own_tw & kind_stems(t)
+    if stray:
+        theme_words = own_tw
+    own = kind_score(v, t, theme_words)[0] if own_base else 0
+    if own_base and not own and not stray and (says_phrase(own_base, name_aside(text, name))
+                                               or any(_line_says(_kind_read(bare), w) for w in layer_words(own_base) - theme_words)):
+        own = 1                                # its words say its own layer's name ("Power Distribution", "distribution")
+    own_i = kind_score(v, ind, theme_words)[0] if own_base and ind else 0
+    aside = kind_stems(own_base) - theme_words
+    by_base: dict[str, list[dict]] = {}
+    for w in named:
+        by_base.setdefault(_HALF_RX.sub("", w.get("layer") or ""), []).append(w)
+    got = []
+    for base, halves in by_base.items():
+        if base == own_base or not base:
+            continue
+        sc = [kind_score(h, t, theme_words, aside) for h in halves]
+        s_ = max(x[0] for x in sc)
+        if s_ >= 1:
+            # (a concept its name names, before one only its description does: "Branded apparel companies" over a garment makers' layer
+            # whose description says apparel)
+            by_name = any(kind_score({"layer": h.get("layer")}, t, theme_words, aside)[1] for h in halves)
+            got.append((s_, max(kind_score(h, ind, theme_words, aside)[0] for h in halves) if ind else 0, base, halves, any(x[1] for x in sc), by_name))
+    if not got:
+        return None, ""
+    got.sort(key=lambda g: (-g[0], -g[1], -g[5]))
+    best = got[0]
+    if len(got) > 1 and (got[1][:2], got[1][5]) == (best[:2], best[5]) or own_i > best[1]:
+        return None, ""                       # two layers said alike, or its official industry says its own layer more
+    if own:
+        # more of the other layer's words said, or as many with a concept of it said (a kind's own phrase: "agrochemicals" against UPL's
+        # "speciality chemicals") where its own layer's is not, its official industry saying the other layer more either way
+        own_cx = kind_score(v, t, theme_words)[1]
+        ok = best[1] > own_i and (best[0] > own or (best[0] == own and best[4] and not own_cx))
+    else:
+        ok = (best[0] >= KIND_SAID_MIN and says_phrase(best[2], bare)) or (not own_i and best[4]) \
+            or (not own_i and best[1] >= 1 and (not own_base or stray))
+    if not ok:
+        return None, ""
+    halves = best[3]
+    to = halves[0]
+    if len(halves) > 1:                       # a layer split by market value: the half of its size
+        big = next((h for h in halves if h.get("scale") == "larger"), None)
+        low = min(((x.get("cap") or 0) for x in (big or {}).get("companies") or []), default=None)
+        to = big if big is not None and low is not None and (c.get("cap") or 0) >= low else next((h for h in halves if h is not big), halves[0])
+    shown = _HALF_RX.sub("", to.get("layer") or "")
+    line = layer_line("", text, name, shown, to.get("description") or "") or first_line(own_part(text, name) or text)
+    return to, line
+
+
+def kind_word_moves(vc: list[dict], words_of, theme: str) -> tuple[list[dict], list[dict]]:
+    """place182: the last step of the placement: each company in a named layer, or in the theme's "Other" group, whose own stored words name
+    another named layer's kind better than its own layer's (kind_home) moves there, its words quoted ("refit"); one with no words of its own
+    stays. A company moved here by an earlier rule of this placement with a reason stays where that rule put it. (the layers, a row for each
+    company moved)."""
+    tw = kind_stems(theme)
+    named = [v for v in vc if not v.get("official") and v.get("layer") and v.get("companies") and not v.get("folded")]
+    rest_v = next((v for v in vc if v.get("official") and v.get("basis") == "rest"), None)
+    if len(named) < 2 and rest_v is None:
+        return vc, []
+    rows, moves = [], []
+    for v in named + ([rest_v] if rest_v is not None else []):
+        keep = []
+        for c in v.get("companies") or []:
+            text = own_text((words_of(c.get("ticker")) if words_of else None) or c.get("what") or "")
+            to = None
+            if text.strip() and not no_words(text) and not isinstance(c.get("refit"), dict):
+                to, line = kind_home(c, v, named, text, tw)
+            if to is None:
+                keep.append(c)
+                continue
+            frm, shown = ("" if v is rest_v else _HALF_RX.sub("", v["layer"])), _HALF_RX.sub("", to["layer"])
+            why = (f"its own words (“{line}”) say what “{shown}” is" + (f", not what “{frm}” is" if frm else ""))
+            moves.append((to, {**{k: x for k, x in c.items() if k not in ("held_published", "fit", "sold_by", "placed_by")},
+                               "moved": True, "placed_by": "by_words", "refit": {"from": frm, "to": shown, "why": why}}))
+            rows.append({"ticker": c.get("ticker"), "name": c.get("name") or c.get("ticker"), "from": frm, "to": shown, "why": why})
+        v["companies"] = keep
+    for to, c in moves:                      # (after every layer is read: a company moved in is never read again here)
+        to["companies"] = list(to.get("companies") or []) + [c]
+    if rows:
+        vc = [v for v in vc if v.get("companies") or v.get("official") or v.get("folded")]
+    return vc, rows
+
+
 def property_moves(vc: list[dict], words_of) -> tuple[list[dict], list[dict]]:
     """r68e (R68, the owner's review of the live R66 REITs deck, P0 "source-backed classes": Camden, multifamily apartments, in a layer of
     manufactured housing; the live map's catch-all "Towers, data centres and niche property" holding office, retail, hotel and apartment
@@ -7393,6 +7555,37 @@ LAYER_CONCEPTS = (
      r"\bmatch\w* shippers\b|\bfreight brok\w*",
      r"\bfreight brok\w*|\b(?:transportation|truckload|logistics) brok\w*|\b(?:third[- ]party )?logistics providers?\b|\bthird[- ]party logistics\b|"
      r"\b3pl\b|\barrang\w* (?:for )?(?:individual |the )?(?:shipments?|transportation|freight)\b|\bnon-?asset\b|\basset[- ]light\b"),
+    # place182 (the live Utilities deck: K.P. Energy, "utility scale wind power generation", read as no word of "Renewable power producers"):
+    # renewable power is solar, wind and the like
+    (r"\brenewables?\b", r"\brenewables?\b", r"\brenewables?\b|\bsolar\b|\bwind (?:power|energy|turbines?|farms?|projects?)\b|\bgreen (?:energy|power|hydrogen)\b"),
+    # place182 (the live Automotive deck: Eicher Motors, whose Royal Enfield motorcycles are its two-wheeler business): two-wheelers are
+    # motorcycles and scooters
+    (r"\btwo[- ]?wheelers?\b", r"\btwo[- ]?wheelers?\b", r"\btwo[- ]?wheelers?\b|\bmotor ?cycles?\b|\bscooters?\b|\bmopeds?\b"),
+    # place182 (the live Pharma deck: Natural Capsules' "Steroidal APIs" read as no word of "Active ingredient and intermediate makers"):
+    # active pharmaceutical ingredients are APIs and bulk drugs
+    (r"\bactive (?:pharmaceutical )?ingredients?\b|\bapis?\b|\bbulk drugs?\b", r"\bactive (?:pharmaceutical )?ingredients?\b",
+     r"\bactive (?:pharmaceutical )?ingredients?\b|\bAPIs?\b|\bbulk drugs?\b"),
+    # place182 (the live Textiles deck: Vedant Fashions, "the Indian celebration wear market", in "Resale and distribution"): apparel is
+    # clothing and wear (garments are a garment maker's own word)
+    (r"\bapparel\b|\bclothing\b", r"\bapparel\b|\bclothing\b",
+     r"\bapparel\b|(?<!machine )\bclothing\b|\b(?:celebration|ethnic|wedding|men'?s|women'?s|kids'?|inner|outer|casual|formal|sports|active|night) ?wear\b|"
+     r"\bmenswear\b|\bwomenswear\b|\bkidswear\b"),
+    # place182 (the live Chemicals deck: Innovassynth, "a Contract Research, Development and Manufacturing Organization (CRDMO)"): custom
+    # synthesis is contract research and manufacturing of molecules for others
+    (r"\bcustom (?:synthesis|manufactur\w*)\b|\bcontract (?:research|manufactur\w*)\b", r"\bcustom synthesis\b",
+     r"\bcustom (?:synthesis|manufactur\w*)\b|\bcontract research\b|\bcrams\b|\bc(?:r)?d?mo\b|\bcrdmo\b"),
+    # place182 (the live Chemicals deck: Bayer CropScience's "insecticides, fungicides, herbicide", Dhanuka's "agro-chemicals" beside
+    # "Custom synthesis and agrochemicals"): agrochemicals are crop protection chemicals
+    (r"\bagro-?chemicals?\b|\bcrop protection\b|\bpesticides?\b", r"\bagro-?chemicals?\b|\bcrop protection\b",
+     r"\bagro-?chemicals?\b|\bcrop protection\b|\bpesticides?\b|\binsecticides?\b|\bfungicides?\b|\bherbicides?\b"),
+    # place182 (the live FMCG deck: eight tea estates in "Other FMCG companies" beside "Farming and plantations"): a plantation grows tea,
+    # coffee, rubber or spices on its estates
+    (r"\bplantations?\b", r"\bplantations?\b",
+     r"\bplantations?\b|\b(?:tea|coffee|rubber|cardamom) (?:estates?|gardens?|cultivation)\b|\bcultivation\b[^.;]{0,40}\b(?:tea|coffee|rubber)\b"),
+    # place182 (the live Telecom and Utilities decks: Bondada Engineering's and Jyoti Structures' EPC work beside a layer of EPC contracts):
+    # engineering, procurement and construction
+    (r"\bepc\b|\bconstruction contracts?\b", r"\bepc\b",
+     r"\bepc\b|\bengineering,? procurement,? and construction\b|\bturnkey (?:projects?|contracts?|execution)\b"),
     # r65e (the R65 replay of the US Aerospace and defense input: "Ordnance and accessories", a layer of that official industry, over Sturm
     # Ruger, "the design, manufacture, and sale of firearms", and Smith & Wesson, "manufacturers and designers of firearms", read as no word of
     # it): ordnance is firearms and their ammunition
