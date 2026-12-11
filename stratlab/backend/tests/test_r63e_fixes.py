@@ -111,7 +111,8 @@ def test_4_a_line_cut_before_the_words_that_say_its_layer_keeps_the_item_that_do
     adani = ("Adani Enterprises Ltd has business interests in various economic areas such as mining, integrated resources management, mining "
              "services, commercial mining, new energy ecosystem, data center, airports, roads, copper and petrochemicals.")
     cell = deck.layer_cell(adani, "Airport operators", 110)
-    assert len(cell) <= 110 and cell.endswith("… airports") and cell.startswith("Adani Enterprises Ltd has business interests")
+    # deck171 (changed on purpose): the item after "; among its work:", never after an ellipsis
+    assert len(cell) <= 110 and cell.endswith("; among its work: airports") and cell.startswith("Adani Enterprises Ltd has business interests")
     assert deck.layer_cell("GMR Airports runs airports in Delhi and Hyderabad.", "Airport operators", 110) == \
         "GMR Airports runs airports in Delhi and Hyderabad."
     assert deck.layer_cell(adani, "Steel makers", 110) == deck.whole_clause(adani, 110)        # nothing of the layer in its words: as cut

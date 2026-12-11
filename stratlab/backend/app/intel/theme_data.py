@@ -1043,6 +1043,13 @@ def validate_row(r: dict, f: dict, last: dict | None) -> dict:
     reconciled; invalid when the stored years show the slip), an EBITDA margin beyond ±MARGIN_MAX% (verify_ebitda), and an unusual net margin
     reconciled with its own filed figures (verify_net). (An EBITDA margin above EBITDA_UNUSUAL% is checked with the company's model:
     validate_model.)"""
+    # deck171 (the live NBFC deck, 11 Dec: a distillery with no revenue and nil profit printed ROE 0.0% and NII / assets 0.0% on its layer's
+    # page and in the layer's range): a company with no figures (has_figures) has no ratio either; a stored 0 beside no revenue and a nil
+    # profit is an empty line of its page, never a figure, so it is no figure ("–") and in no median or range
+    if not has_figures(r):
+        for k in BARE_RATIOS:
+            if r.get(k) == 0:
+                r[k] = None
     prof, net = r.get("profit"), r.get("net")
     # acc113 (LIVE20-005, LIVE20-019): a market value or P/E the page's own checks refuse is named on the row (the deck's footnote reads it:
     # "left out of the totals: ..."), and a value more than PAGE_CAP_TOL apart from the page's own is held out of every total
@@ -1237,6 +1244,11 @@ def figures_basis(rows: list[dict], region: str) -> dict:
                     "built": src_.get("built")})
     built = [x["built"] for x in out if x.get("built")]
     return {"stored_on": max(built) if built else None, "rows": out}
+
+
+# deck171: the ratios a company's own statements make; a 0 among them beside no revenue and a nil profit is no figure (validate_row)
+BARE_RATIOS = ("ebitda", "net", "roce", "roe", "roa", "nii_assets", "nii_growth", "gnpa", "nnpa", "deposit_growth", "pb", "pe", "ev_ebitda",
+               "div_yield", "debt_equity", "cfo_to_profit")
 
 
 def has_figures(r: dict) -> bool:
