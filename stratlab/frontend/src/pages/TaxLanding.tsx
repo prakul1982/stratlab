@@ -7,7 +7,8 @@ import { absolute } from "../content/seo";
 import { chromeIntent, inAppBrowser, TAX_ASSUME, TAX_BTN_SAMPLE, TAX_BTN_CALC, TAX_BTN_FULL, TAX_BTN_UPLOAD, TAX_CALC_NOTE, TAX_CALC_TITLE, TAX_MORE_BTN, TAX_QUICK_LABEL, TAX_UPLOAD_Q, TAX_DESCRIPTION, TAX_FAQ, TAX_FILES_LINE, TAX_FIRST_EVENT, TAX_HEADLINE,
   TAX_INAPP_WORDS, TAX_CAL_BTN, TAX_CAL_EVENT, TAX_LEAVE_EVENT, TAX_CAL_NOTE, TAX_LEDE, TAX_MISS_LINE, TAX_NEXT_LINES, TAX_PASS_LINE, TAX_PATH, TAX_WHO_LINE, TAX_REMIND_LABEL, TAX_REMIND_ME_CONSENT, TAX_REMIND_ME_LINE, TAX_REMIND_ME_TITLE, TAX_SAMPLE_LABEL, TAX_SAMPLE_LADDER, TAX_SAMPLE_NEXT, TAX_SAMPLE_NOTE, TAX_SAMPLE_TAX, TAX_SIGNUP_LINES,
   TAX_SIGNUP_NOTE, TAX_SIGNUP_TITLE, TAX_TITLE, TAX_TRIAL_LINE, TAX_TRUST, taxSource, TAX_OTHER_ADD, TAX_OTHER_LABEL, TAX_SALARY_HINT, TAX_INSTANT_SIGNUP_LINE, TAX_FOCUS_EVENT,
-  TAX_ALIVE_EVENT, TAX_ALIVE_SECS } from "../content/taxLanding";
+  TAX_ALIVE_EVENT, TAX_ALIVE_SECS, TAX_EXAMPLE, TAX_EXAMPLE_ASK, TAX_EXAMPLE_CHANGE, TAX_EXAMPLE_EVENT, TAX_EXAMPLE_SALARY_NOTE, TAX_EXAMPLE_TAG,
+  taxExampleAnswer, taxExampleBody, taxExampleBox, taxExampleLead } from "../content/taxLanding";
 import { downloadCalendar } from "../lib/taxCalendar";
 import { inr } from "../lib/format";
 import { doNotTrack, track, trackLeave } from "../lib/analytics";
@@ -42,8 +43,21 @@ function Row({ k, v, note }: { k: string; v: string; note?: string }) {
 /* tax165: with a salary typed in the second box the server works the gains out on top of it and takes the tax on the salary as already cut as
  * TDS, so the answer is what the gains add (`net`); with none, as before (net is then the year's tax). A ₹0 answer with no salary typed says
  * that a salary can change it (the basic exemption and the 87A rebate are what made it ₹0). */
+/* calc179: with the example in the box its answer says so, both inputs and the amount (the server's answer for them, as for a typed figure),
+ * and how to make it yours; while it is asked for, a line of the same height keeps the page still. */
+function Example({ s }: { s: Quick }) {
+  if (s.s === "busy") return <p className="txl-instant txl-example small muted" data-testid="tax-example-answer">{taxExampleLead()} → working it out…</p>;
+  if (s.s !== "ok") return null;
+  return (
+    <p className="txl-instant txl-example" data-testid="tax-example-answer">
+      <span>{taxExampleLead()} → <b className="txl-big">{taxExampleAnswer(s.r.advance, rs)}</b>.</span>
+      {" "}<span className="small txl-ex-more"><b>{TAX_EXAMPLE_CHANGE}</b> <span className="muted">{TAX_EXAMPLE.other > 0 ? `${TAX_EXAMPLE_SALARY_NOTE} ` : ""}Estimate, not tax advice.</span></span>
+    </p>
+  );
+}
 function Instant({ s, salary, onAddSalary }: { s: Quick; salary: boolean; onAddSalary: () => void }) {
   if (s.s === "idle") return null;
+  if (s.ex) return <Example s={s} />;
   if (s.s === "busy") return <p className="txl-instant small muted" data-testid="tax-instant">Working it out…</p>;
   if (s.s === "err") return <p className="txl-instant small" data-testid="tax-instant">Couldn't work it out just now. Press the button for the full working.</p>;
   const a = s.r.advance, head = headlineOf(a.instalments), net = a.net ?? a.tax, onSalary = (s.r.other ?? 0) > 0;
@@ -58,7 +72,7 @@ function Instant({ s, salary, onAddSalary }: { s: Quick; salary: boolean; onAddS
     {!a.due && !salary && <p className="small txl-hint"><button type="button" className="txl-hintbtn" onClick={onAddSalary} data-testid="tax-salary-hint">{TAX_SALARY_HINT}</button></p>}
   </>);
 }
-type Quick = { s: "idle" } | { s: "busy" } | { s: "err" } | { s: "ok"; r: TryOut };
+type Quick = ({ s: "idle" } | { s: "busy" } | { s: "err" } | { s: "ok"; r: TryOut }) & { ex?: boolean };
 
 function Result({ r }: { r: TryOut }) {
   const y = r.year, a = r.advance;
@@ -168,7 +182,11 @@ export function TaxLanding() {
   const [qkind, setQkind] = useState<"stcg" | "ltcg" | "business">("stcg");
   const [more, setMore] = useState(false);
   // one160: the one box's live answer (asked for 600 ms after the last key, the latest answer only; once per page an event says it was seen)
-  const [quick, setQuick] = useState("");
+  // calc179: the box starts with the example (TAX_EXAMPLE) and its answer under it; `example` is true until the visitor changes anything, and
+  // while it is, nothing the page sends or keeps takes the example as theirs (no tax_instant, no Lead, the button asks for their own figure)
+  const [quick, setQuick] = useState(() => taxExampleBox());
+  const [example, setExample] = useState(true);
+  const exampleRef = useRef(true);
   // tax165: the salary and other income box under it (optional); the live answer and the button use both
   const [other, setOther] = useState("");
   const otherAmount = (() => { const o = Number(other.replace(/[₹,\s]/g, "")); return Number.isFinite(o) && o > 0 ? o : 0; })();
@@ -178,12 +196,19 @@ export function TaxLanding() {
   const otherRef = useRef<HTMLInputElement>(null);
   useEffect(() => { if (focusOther) otherRef.current?.focus(); }, [focusOther]);
   const openOther = () => { setOtherOpen(true); setFocusOther((n) => n + 1); };
-  const [instant, setInstant] = useState<Quick>({ s: "idle" });
+  const [instant, setInstant] = useState<Quick>(() => ({ s: "busy", ex: true }));
   const asked = useRef(0), shown = useRef(false);
   useEffect(() => {
     const t = quick.replace(/[₹,\s]/g, ""), v = Number(t);
     if (more || t === "" || !Number.isFinite(v) || Math.abs(v) < 1000) { setInstant({ s: "idle" }); return; }
     const id = ++asked.current;
+    // calc179: the example's answer is asked for at once (no typing to wait for), with the live answer's own call; an error shows nothing
+    if (example) {
+      setInstant({ s: "busy", ex: true });
+      tryTyped(taxExampleBody()).then((r) => { if (id === asked.current) setInstant({ s: "ok", r, ex: true }); })
+        .catch(() => { if (id === asked.current) setInstant({ s: "idle" }); });
+      return;
+    }
     const wait = window.setTimeout(() => {
       setInstant({ s: "busy" });
       tryTyped({ stcg: 0, ltcg: 0, business: 0, tds: 0, other: otherAmount, [qkind]: v }).then((r) => {
@@ -198,10 +223,23 @@ export function TaxLanding() {
       }).catch(() => { if (id === asked.current) setInstant({ s: "err" }); });
     }, 600);
     return () => window.clearTimeout(wait);
-  }, [quick, otherAmount, qkind, more]);          // eslint-disable-line react-hooks/exhaustive-deps
+  }, [quick, otherAmount, qkind, more, example]);          // eslint-disable-line react-hooks/exhaustive-deps
   // tax165: the first focus of either quick box, once per page (do visitors start typing at all?)
   const focused = useRef(false);
   const onBoxFocus = () => { if (focused.current) return; focused.current = true; track(TAX_FOCUS_EVENT, { ...src }); };
+  // calc179: the first change of anything in the calculator ends the example, once: the example's figure leaves both boxes (what stays is only
+  // what the visitor typed) and an event says so
+  const endExample = (how: "box" | "salary" | "kind" | "more") => {
+    if (!exampleRef.current) return;
+    exampleRef.current = false;
+    setExample(false);
+    if (how !== "box") setQuick("");
+    track(TAX_EXAMPLE_EVENT, { kind: how, ...src });
+  };
+  // calc179: a tap or focus on the box while it holds the example selects it all, so the first key replaces it (again just after the focus:
+  // a phone's browser may place the caret after the focus event)
+  const quickRef = useRef<HTMLInputElement>(null);
+  const selectExample = () => { const el = quickRef.current; if (!exampleRef.current || !el) return; el.select(); el.setSelectionRange(0, el.value.length); };
   // tax165: the page has been visible for 10 s, once (a visit that stayed, told apart from one that bounced); time hidden doesn't count
   const alive = useRef(false);
   useEffect(() => {
@@ -257,6 +295,7 @@ export function TaxLanding() {
     if (Object.values(v).some((x) => !Number.isFinite(x))) { setPhase({ s: "error", message: "Type the amounts as plain numbers in rupees, like 250000. Use a minus sign for a loss." }); return; }
     if (v.tds < 0) { setPhase({ s: "error", message: "TDS already paid can't be below zero." }); return; }
     if (v.other < 0) { setPhase({ s: "error", message: "Salary and other income can't be below zero." }); return; }
+    if (example && !more) { setPhase({ s: "error", message: TAX_EXAMPLE_ASK }); selectExample(); quickRef.current?.focus(); return; }
     if (!v.stcg && !v.ltcg && !v.business) { setPhase({ s: "error", message: more ? "Type at least one of your gains or your F&O income, in rupees." : "Type this year's gains, in rupees, like 250000." }); return; }
     track(TAX_FIRST_EVENT, { kind: "typed", quick: !more, inapp: inApp, ...src });            // the main button (calc134: the calculator's, before the sample's)
     void run("typed", () => tryTyped(v), "your numbers");
@@ -305,17 +344,20 @@ export function TaxLanding() {
             {!more && (<>
               <div className="txl-kinds" role="radiogroup" aria-label="Where the gains are from: short-term or long-term shares, or F&O and intraday">
                 {([["stcg", "Short-term"], ["ltcg", "Long-term"], ["business", "F&O"]] as const).map(([k, l]) => (
-                  <button key={k} type="button" role="radio" aria-checked={qkind === k} className={`txl-kind${qkind === k ? " on" : ""}`} onClick={() => setQkind(k)} disabled={busy}>{l}</button>
+                  <button key={k} type="button" role="radio" aria-checked={qkind === k} className={`txl-kind${qkind === k ? " on" : ""}`} onClick={() => { if (example) { endExample("kind"); quickRef.current?.focus(); } setQkind(k); }} disabled={busy}>{l}</button>
                 ))}
               </div>
-              <label className="txl-fld"><span>{TAX_QUICK_LABEL}</span><input name="quick" inputMode="decimal" autoComplete="off" placeholder="₹0" disabled={busy} data-testid="tax-quick" value={quick} onChange={(e) => setQuick(e.target.value)} onFocus={onBoxFocus} /></label>
+              <label className="txl-fld"><span>{TAX_QUICK_LABEL}</span><span className="txl-exwrap">
+                <input ref={quickRef} name="quick" inputMode="decimal" autoComplete="off" placeholder="₹0" disabled={busy} data-testid="tax-quick" data-example={example ? "1" : undefined}
+                  value={quick} onChange={(e) => { endExample("box"); setQuick(e.target.value); }} onFocus={() => { onBoxFocus(); selectExample(); window.setTimeout(selectExample, 0); }} onClick={selectExample} />
+                {example && <span className="badge warn txl-ex-tag" data-testid="tax-example-tag">{TAX_EXAMPLE_TAG}</span>}</span></label>
               {/* tax165: the salary box one tap away (a phone's first screen keeps the broker-file button: e2e/tax129); once opened it stays */}
               {otherOpen
-                ? <label className="txl-fld txl-fld-other"><span>{TAX_OTHER_LABEL}</span><input ref={otherRef} name="other" inputMode="decimal" autoComplete="off" placeholder="₹0" disabled={busy} data-testid="tax-other" value={other} onChange={(e) => setOther(e.target.value)} onFocus={onBoxFocus} /></label>
+                ? <label className="txl-fld txl-fld-other"><span>{TAX_OTHER_LABEL}</span><input ref={otherRef} name="other" inputMode="decimal" autoComplete="off" placeholder="₹0" disabled={busy} data-testid="tax-other" value={other} onChange={(e) => { endExample("salary"); setOther(e.target.value); }} onFocus={onBoxFocus} /></label>
                 : <button type="button" className="txl-linkbtn small txl-other-add" onClick={openOther} disabled={busy} data-testid="tax-other-add">{TAX_OTHER_ADD}</button>}
               <div aria-live="polite"><Instant s={instant} salary={otherAmount > 0} onAddSalary={openOther} /></div>
               {/* tax165: the way in, right under a live answer (the full result has its own sign-up card, so not once it shows) */}
-              {instant.s === "ok" && !done && (
+              {instant.s === "ok" && !instant.ex && !done && (
                 <div className="txl-isu">
                   <p className="small txl-isu-p">{TAX_INSTANT_SIGNUP_LINE}</p>
                   <button type="button" className="btn outline sm" onClick={() => void signup("google", "instant")} data-testid="tax-instant-signup"><Google />Continue with Google</button>
@@ -329,10 +371,10 @@ export function TaxLanding() {
               ))}
               <label className="txl-fld"><span>{TAX_OTHER_LABEL}</span><input name="other" inputMode="decimal" autoComplete="off" placeholder="₹0" disabled={busy} data-testid="tax-other" value={other} onChange={(e) => setOther(e.target.value)} /></label>
             </div>}
-            <button type="submit" className="btn lp-cta txl-cta" disabled={busy} data-testid="tax-first-cta">{instant.s === "ok" && !more ? TAX_BTN_FULL : TAX_BTN_CALC}</button>
+            <button type="submit" className="btn lp-cta txl-cta" disabled={busy} data-testid="tax-first-cta">{instant.s === "ok" && !instant.ex && !more ? TAX_BTN_FULL : TAX_BTN_CALC}</button>
             {/* conv158, moved by tax165 (owner: the offer in the first screen): the 7-day Pro trial right under the calculator's button */}
             <p className="small txl-trial" data-testid="tax-trial">{TAX_TRIAL_LINE}</p>
-            {!more && <button type="button" className="txl-linkbtn small" onClick={() => setMore(true)} data-testid="tax-more">{TAX_MORE_BTN}</button>}
+            {!more && <button type="button" className="txl-linkbtn small" onClick={() => { endExample("more"); setMore(true); }} data-testid="tax-more">{TAX_MORE_BTN}</button>}
             <span className="small muted">{TAX_CALC_NOTE}</span>
           </form>
           <div className="txl-upload" data-testid="tax-upload-row">

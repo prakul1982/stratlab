@@ -31,7 +31,8 @@ const quick = async (page: Page, kind: "Short-term" | "Long-term" | "F&O", amoun
   await page.getByTestId("tax-quick").fill(amount);
 };
 
-test("first screen: the calculator with its four figures and the main button; the sample ladder right under it; nothing fetched until a tap", async ({ page }) => {
+// (changed on purpose, calc179: the box starts with the example and its answer, so exactly one call, the example's, is made before a tap)
+test("first screen: the calculator with its four figures and the main button; the sample ladder right under it; only the example fetched until a tap", async ({ page }) => {
   const calls: string[] = [];
   page.on("request", (r) => { if (r.url().includes("/public/tax-tryout")) calls.push(r.url()); });
   await open(page, "/tax/advance-tax" + AD);
@@ -63,7 +64,8 @@ test("first screen: the calculator with its four figures and the main button; th
   expect(s.y, "the sample's button is under the sample").toBeGreaterThanOrEqual(l!.y + l!.height);
   await expect(page.getByTestId("tax-signup"), "no sign-up ask before a result").toHaveCount(0);
   await expect(page.getByTestId("tax-inapp")).toHaveCount(0);
-  expect(calls, "nothing is fetched until a tap").toEqual([]);
+  await expect(page.getByTestId("tax-example-answer")).toContainText("₹31,200", { timeout: 15_000 });
+  expect(calls, "only the example's answer is fetched until a tap (changed on purpose, calc179)").toEqual([`${API}/public/tax-tryout/typed`]);
   expect(await page.locator("main").innerText()).not.toMatch(/\b(you should|buy now|accumulate|recommend\w*|tips?|invest\w*|returns|profits?)\b/i);
   const { scroll, width } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, width: window.innerWidth }));
   expect(scroll).toBeLessThanOrEqual(width + 1);
@@ -123,7 +125,9 @@ test("in an app's browser: the calculator and its button in the first screen, th
 test("typed numbers that are not numbers, or none at all, get a plain message and send nothing", async ({ page }) => {
   await open(page, "/tax/advance-tax");
   let sent = 0;
-  page.on("request", (r) => { if (r.url().includes("/public/tax-tryout/typed")) sent += 1; });
+  // (changed on purpose, calc179: the example's own answer, asked for on load, is not a send of what was typed; anything else still counts)
+  const example = JSON.stringify({ stcg: 200000, ltcg: 0, business: 0, tds: 0, other: 1000000 });
+  page.on("request", (r) => { if (r.url().includes("/public/tax-tryout/typed") && r.postData() !== example) sent += 1; });
   await page.getByTestId("tax-first-cta").click();
   await expect(page.getByRole("alert")).toContainText("this year's gains");
   await page.getByTestId("tax-quick").fill("lots");

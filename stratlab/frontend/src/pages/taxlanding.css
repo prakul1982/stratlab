@@ -112,3 +112,19 @@
 .txl-isu { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
 .txl-isu-p { margin: 0; flex: 1 1 240px; color: var(--ink); }
 .txl-isu .banner { flex-basis: 100%; margin: 0; }
+/* calc179: the example's tag beside the box's label, and its answer, two lines kept for it while it is asked for (the page keeps still) */
+.txl-exwrap { position: relative; display: flex; flex-direction: column; }
+.txl-exwrap input[data-example] { padding-right: 92px; color: var(--muted); }
+.txl-ex-tag { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 11.5px; pointer-events: none; }
+.txl-example { min-height: 2.7em; font-size: 15px; line-height: 1.35; }
+.txl-example .txl-big { font-size: 1.15em; }
+/* calc179: on a phone the example's answer joins the first screen, and the broker-file button stays in it (e2e/tax129, e2e/calc179): the space
+   comes from the gaps above the calculator, nothing is left out */
+@media (max-width: 760px) {
+  .txl-top { padding-top: 10px; padding-bottom: 10px; }
+  .txl-main { padding-top: 8px; }
+  .txl-hero { gap: 8px; }
+  .txl-calc { padding-top: 12px; gap: 6px; }
+  .txl-calc .txl-trial { margin-top: -4px; }          /* still 2px under the button (e2e/tax165) */
+}
+@media (max-width: 480px) { .txl-hero > .eyebrow { display: none; } }          /* the headline and the line under it say who it is for */
