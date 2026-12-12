@@ -112,7 +112,7 @@ def theme_id_of(name: str) -> str:
 
 
 def build_model(membership: Membership, companies: dict[str, Company], figures: dict[str, CompanyFigures], built_at: str,
-                claims: Claims | None = None, unit: str = "", theme_words: str = "") -> ThemeModel:
+                claims: Claims | None = None, unit: str = "", theme_words: str = "", segment_maps: dict | None = None) -> ThemeModel:
     decisions: dict[str, MembershipDecision] = {}
     for d in sorted(membership.decisions, key=lambda d: d.symbol):
         decisions.setdefault(d.symbol, d)
@@ -195,7 +195,11 @@ def build_model(membership: Membership, companies: dict[str, Company], figures: 
                     built_at=built_at, prices_as_of=prices[-1] if prices else None, figures_as_of=years[-1] if years else None,
                     input_hashes={"membership": hashing.content_hash(membership.model_copy(update={"hash": ""})),
                                   **{f"figures:{s}": figs[s].piece_hash for s in sorted(figs)}})
-    return ThemeModel(header=header, layers=model_layers,
+    model = ThemeModel(header=header, layers=model_layers,
                       companies={s: ModelCompany(company=comps[s], decision=decisions[s], figures=figs.get(s)) for s in sorted(decisions)},
                       aggregates=dict(sorted(aggs.items())), series=dict(sorted(series.items())), lens=lens, claims=claims or Claims(),
                       events={s: [e.model_dump(mode="json") for e in figs[s].events] for s in sorted(figs) if figs[s].events})
+    # stage D: the model read through the lens library (each layer's family, the family KPIs, the segment mix and who sells what;
+    # `segment_maps` are the AI fallback's validated mappings, lens/mapping.maps_for: the build itself never asks)
+    from ..lens import library
+    return library.apply(model, segment_maps)
