@@ -8,7 +8,7 @@ import math
 from ..layout import measure as ms
 from ..layout import tokens as tk
 from ..layout.scene import Scene
-from .base import drop, frame
+from .base import drop, frame, names_note, narrow, note
 
 TIP = 0.15
 
@@ -24,8 +24,11 @@ def value_chain(stages: list[dict], *, w: float, h: float, title: str = "",
             drop(sc, str(s.get("text") or "?"), "a stage with no name")
         else:
             shown.append(s)
+    box = note(sc, box, names_note("A step with no name, not drawn", [d.member for d in sc.dropped]))
     if not shown:
         return sc
+    if narrow(w):
+        return _value_chain_down(sc, box, shown, vid)
     n = len(shown)
     gap = 0.06
     cw = (box.w - gap * (n - 1)) / n
@@ -50,6 +53,41 @@ def value_chain(stages: list[dict], *, w: float, h: float, title: str = "",
     return sc
 
 
+def _value_chain_down(sc: Scene, box, shown: list[dict], vid: str) -> Scene:
+    """The narrow class: the stages top to bottom, each a coloured box pointing down to the next with its lines beside it."""
+    size = tk.SMALL
+    bw = min(1.8, box.w * 0.4)
+    tw = box.w - bw - tk.S2
+    rows = []
+    for s in shown:
+        nh = len(ms.wrap(s["name"], tk.BODY, bw - 2 * tk.S2, True)) * ms.lh(tk.BODY) + 2 * tk.S2
+        th = sum(len(ms.wrap(s[k], size, tw)) * ms.lh(size) + tk.S1 for k in ("text", "sub") if s.get(k))
+        rows.append(max(nh, th) + TIP)
+    need = sum(rows) + tk.S1 * (len(rows) - 1)
+    if need > box.h + 0.01:
+        sc.overflow.append(f"{vid}: needs {need:.2f} in, has {box.h:.2f}")
+    gap = max(tk.S1, min(tk.S4, (box.h - sum(rows)) / max(1, len(rows) - 1)))
+    y = box.y
+    for k, (s, rh) in enumerate(zip(shown, rows)):
+        y1 = y + rh - TIP
+        last = k == len(shown) - 1
+        pts = [(box.x, y), (box.x + bw, y), (box.x + bw, y1)] + ([] if last else [(box.x + bw / 2, y1 + TIP)]) + [(box.x, y1)]
+        if last:
+            pts = [(box.x, y), (box.x + bw, y), (box.x + bw, y1 + TIP), (box.x, y1 + TIP)]
+        sc.poly(pts, tk.category(k), role=f"cat:{k}")
+        nh = len(ms.wrap(s["name"], tk.BODY, bw - 2 * tk.S2, True)) * ms.lh(tk.BODY)
+        sc.text(box.x + tk.S2, y + (y1 - y - nh) / 2, bw - 2 * tk.S2, s["name"], tk.BODY, h=nh, max_lines=2, bold=True,
+                color=tk.C["white"], role="name")
+        yy = y
+        for key, col in (("text", tk.C["ink2"]), ("sub", tk.C["muted"])):
+            if s.get(key):
+                t = sc.text(box.x + bw + tk.S2, yy, tw, s[key], size, color=col, role="label")
+                yy += t.need_h() + tk.S1
+        y += rh + gap
+    sc.meta["orientation"] = "down"
+    return sc
+
+
 def _arrow(sc: Scene, x1, y1, x2, y2, color, width=1.5):
     ang = math.atan2(y2 - y1, x2 - x1)
     hl, hw = 0.13, 0.075
@@ -59,6 +97,36 @@ def _arrow(sc: Scene, x1, y1, x2, y2, color, width=1.5):
     sc.poly([(x2, y2), (bx + px, by + py), (bx - px, by - py)], color, role="arrow")
 
 
+def _money_list(sc: Scene, box, items: list[dict], flows: list[dict], vid: str) -> Scene:
+    """The narrow class: every flow as a row, payer and payee side by side with an arrow between them and what the money is for
+    under them (a map of boxes and arrows does not fit 5 in; every flow is drawn, none goes to a footnote)."""
+    size = tk.SMALL
+    aw = 0.45
+    cw = (box.w - aw - 2 * tk.S1) / 2
+    plan = []
+    for f in flows:
+        a, b = items[f["a"]]["title"], items[f["b"]]["title"]
+        ch = max(len(ms.wrap(a, size, cw - 2 * tk.S1, True)), len(ms.wrap(b, size, cw - 2 * tk.S1, True))) * ms.lh(size) + 2 * tk.S1
+        th = len(ms.wrap(f["text"], size, box.w)) * ms.lh(size)
+        plan.append((f, ch, th))
+    need = sum(ch + th + tk.S1 for _f, ch, th in plan) + tk.S2 * (len(plan) - 1)
+    if need > box.h + 0.01:
+        sc.overflow.append(f"{vid}: needs {need:.2f} in, has {box.h:.2f}")
+    gap = tk.S2 if len(plan) < 2 else max(tk.S2, min(tk.S4, (box.h - need + tk.S2 * (len(plan) - 1)) / (len(plan) - 1)))
+    y = box.y
+    for f, ch, th in plan:
+        for k, (i, x) in enumerate(((f["a"], box.x), (f["b"], box.x + cw + aw + 2 * tk.S1))):
+            col = tk.category(i)
+            sc.rect(x, y, cw, ch, col, radius=0.06, role=f"cat:{i}")
+            sc.text(x + tk.S1, y + tk.S1, cw - 2 * tk.S1, items[i]["title"], size, h=ch - 2 * tk.S1, max_lines=2, bold=True,
+                    color=tk.C["white"], align="center", role="name")
+        _arrow(sc, box.x + cw + tk.S1, y + ch / 2, box.x + cw + tk.S1 + aw, y + ch / 2, tk.C["ink2"])
+        sc.text(box.x, y + ch + tk.S1, box.w, f["text"], size, h=th, color=tk.C["ink2"], role="label")
+        y += ch + tk.S1 + th + gap
+    sc.meta["orientation"] = "list"
+    return sc
+
+
 def money_flow(items: list[dict], flows: list[dict], *, w: float, h: float, title: str = "",
                how: str = "Arrows run from who pays to who is paid; the words on an arrow say what the money is for.",
                vid: str = "money_flow") -> Scene:
@@ -66,7 +134,13 @@ def money_flow(items: list[dict], flows: list[dict], *, w: float, h: float, titl
     Flows touching the industry are arrows (two per actor at most); the rest are written as lines under the picture."""
     sc, box = frame("money_flow", w, h, title, how, vid)
     n = len(items)
+    for f in flows:
+        if f.get("a") == f.get("b") or not (0 <= f.get("a", -1) < n and 0 <= f.get("b", -1) < n):
+            drop(sc, str(f.get("text") or "a flow"), "its payer or payee is not on the map")
     flows = [f for f in flows if f.get("a") != f.get("b") and 0 <= f.get("a", -1) < n and 0 <= f.get("b", -1) < n]
+    box = note(sc, box, names_note("Not on the map (payer or payee missing)", [d.member for d in sc.dropped]))
+    if narrow(w):
+        return _money_list(sc, box, items, flows, vid)
     hub_fl: dict[int, list] = {}
     also = []
     for f in flows:

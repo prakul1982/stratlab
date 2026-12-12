@@ -1,0 +1,97 @@
+"""Time lines: one or more series over the same periods (a P/E over five years, revenue and EBITDA over eight quarters).
+
+The headline is the first series' last point, always (C3: a series headline equals the series' last point): the visual takes no
+headline from outside, it reads it off the data and returns it in `meta["headline"]` for the section to print. Each line keeps a
+minimum span (a flat series is not stretched into a slope); a period with no figure breaks the line there and is named; a series with
+fewer than two points is dropped and named. Each line ends in its name and last value, placed clear of the others."""
+from __future__ import annotations
+
+from ..layout import measure as ms
+from ..layout import tokens as tk
+from ..layout.grid import Box
+from ..layout.scene import Scene
+from .base import (Label, axis_labels, draw_axis_labels, drop, frame, names_note, note, place_labels, show, span_domain,
+                   y_axis)
+
+MIN_SPAN = 0.1
+
+
+def time_lines(series: list[dict], *, w: float, h: float, unit: str = "", dp: int = 1, title: str = "", zero: bool = False,
+               short: dict[str, str] | None = None,
+               how: str = "Each line is one measure over time, oldest on the left; the bold dot and figure is the latest.",
+               vid: str = "time_lines") -> Scene:
+    """series: [{"name", "points": [{"label", "value", "display"}]}], every series over the same labels in time order; zero=True keeps
+    zero on the scale (a level, not a ratio)."""
+    sc, box = frame("time_lines", w, h, title, how, vid)
+    shown = []
+    gaps = []
+    for s in series:
+        pts = s.get("points") or []
+        have = [p for p in pts if p.get("value") is not None]
+        if len(have) < 2:
+            drop(sc, s["name"], "fewer than two periods with a figure")
+            continue
+        for p in pts:
+            if p.get("value") is None:
+                drop(sc, f"{s['name']} {p['label']}", "no figure for the period")
+                gaps.append(f"{s['name']} {p['label']}")
+        shown.append(s)
+    box = note(sc, box, names_note("Not drawn (no figure)", [d.member for d in sc.dropped]))
+    if not shown:
+        return sc
+    labels_x: list[str] = []
+    for s in shown:
+        for p in s["points"]:
+            if p["label"] not in labels_x:
+                labels_x.append(p["label"])
+    first = shown[0]
+    last = [p for p in first["points"] if p.get("value") is not None][-1]
+    sc.meta["headline"] = {"series": first["name"], "label": last["label"], "value": last["value"],
+                           "display": show(last["value"], last.get("display"), unit, dp)}
+    size = tk.SMALL
+    lab_h = ms.lh(size)
+    vals = [p["value"] for s in shown for p in s["points"] if p.get("value") is not None]
+    lo, hi = span_domain(vals, MIN_SPAN, zero=zero)
+    end_w = max(ms.width(f"{s['name']} {show(p['value'], p.get('display'), unit, dp)}", size)
+                for s in shown for p in [[q for q in s["points"] if q.get("value") is not None][-1]]) + tk.S2
+    end_w = min(end_w, box.w * 0.35)
+    # the category axis decides its rows first (they set the plot's height)
+    guess_slot = (box.w - end_w - 0.5) / max(1, len(labels_x))
+    ax = axis_labels(labels_x, guess_slot, size, short)
+    ax_h = ax["rows"] * lab_h + (0.04 if ax["groups"] else 0.0) + tk.S1
+    px0, Y, (lo, hi) = y_axis(sc, Box(box.x, box.y, box.w - end_w, box.h - ax_h), lo, hi, unit, vid)
+    slot = (box.right - end_w - px0) / max(1, len(labels_x))
+    if abs(slot - guess_slot) > 1e-6:
+        ax = axis_labels(labels_x, slot, size, short)
+    X = lambda i: px0 + slot * (i + 0.5)                     # noqa: E731
+    draw_axis_labels(sc, ax, px0, slot, box.bottom - ax_h + tk.S1, size, vid)
+    sc.meta["axis"] = ax["mode"]
+    ends = []
+    obstacles = []
+    for si, s in enumerate(shown):
+        col = tk.category(si)
+        pos = {p["label"]: p for p in s["points"]}
+        prev = None
+        for i, lb in enumerate(labels_x):
+            p = pos.get(lb)
+            if p is None or p.get("value") is None:
+                prev = None
+                continue
+            x, y = X(i), Y(p["value"])
+            if prev:
+                sc.line(prev[0], prev[1], x, y, col, 2.0 if si == 0 else 1.5, role="series")
+            prev = (x, y)
+            sc.circle(x, y, 0.035, col, role=f"cat:{si}", tip=f"{s['name']}, {lb}: {show(p['value'], p.get('display'), unit, dp)}")
+            obstacles.append(Box(x - 0.035, y - 0.035, 0.07, 0.07))
+        lp = [p for p in s["points"] if p.get("value") is not None][-1]
+        li = labels_x.index(lp["label"])
+        x, y = X(li), Y(lp["value"])
+        if si == 0:
+            sc.circle(x, y, 0.07, col, stroke=tk.C["card"], role=f"cat:{si}")
+        text = f"{s['name']} {show(lp['value'], lp.get('display'), unit, dp)}"
+        ends.append(Label(text, size, (x, y), [(x + 0.1, y - lab_h / 2, "left"), (x + 0.1, y - lab_h * 1.4, "left"),
+                                               (x + 0.1, y + lab_h * 0.4, "left"), (x + 0.1, y - lab_h * 2.4, "left"),
+                                               (x + 0.1, y + lab_h * 1.4, "left"), (x, y - 0.1 - lab_h, "center")],
+                          color=col if si else tk.C["ink"], bold=si == 0, role="value", group=f"{vid}:ends"))
+    place_labels(sc, ends, obstacles=obstacles, area=Box(px0, box.y, box.right - px0, box.h - ax_h))
+    return sc

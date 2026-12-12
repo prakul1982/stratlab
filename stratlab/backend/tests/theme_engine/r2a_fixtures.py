@@ -3,7 +3,7 @@ from functools import partial
 
 from app.theme_engine.layout.paginate import LayoutBlock, SectionSpec
 from app.theme_engine.layout.table import TableSpec
-from app.theme_engine.viz import bars, flow, tiles
+from app.theme_engine.viz import bars, diagram, flow, lines, matrix, mix, points, tiles, waterfall
 
 SHARES = [{"name": f"Company {i}", "value": round(30 - i * 1.3, 1)} for i in range(14)] + [{"name": "Quiet Ltd", "value": None}]
 LAYERS = [{"name": "Makers", "median": 12.3, "lo": 4.1, "hi": 20.2, "n": 9}, {"name": "Parts", "median": 8.0, "lo": -2.5, "hi": 11.0, "n": 5},
@@ -19,6 +19,42 @@ ACTORS = [{"title": "AC makers"}, {"title": "Households"}, {"title": "Dealers"},
 FLOWS = [{"a": 1, "b": 0, "text": "Buy units"}, {"a": 0, "b": 3, "text": "Buy parts"}, {"a": 0, "b": 2, "text": "Dealer margin"},
          {"a": 4, "b": 1, "text": "Consumer loans"}]
 
+MIX = [{"name": "Voltas", "parts": [{"name": "Room ACs", "value": 60}, {"name": "Projects", "value": 25}, {"name": "Products", "value": 12},
+                                    {"name": "Exports", "value": 3}, {"name": "Services", "value": None}]},
+       {"name": "Blue Star", "parts": [{"name": "Room ACs", "value": 35}, {"name": "Projects", "value": 50}, {"name": "Products", "value": 15}]},
+       {"name": "Quiet Ltd", "parts": [{"name": "Room ACs", "value": None}]}]
+TREE = [{"name": "Theme", "parts": [{"name": f"Layer {c}", "value": v} for c, v in zip("ABCDEFGHIJ", [40, 20, 12, 9, 7, 5, 3, 2, 1.2, 0.8])]}]
+HOLDERS = [{"name": "Amber Enterprises", "rows": [{"label": "Promoters", "value": 38.09, "change": -0.13}, {"label": "FIIs", "value": 20.61, "change": -10.0},
+                                                  {"label": "DIIs", "value": 29.76, "change": 9.56}, {"label": "Public", "value": 11.53, "change": 0.55}]},
+           {"name": "Voltas", "rows": [{"label": "Promoters", "value": 30.3}, {"label": "FIIs", "value": 25.0, "change": 1.2},
+                                       {"label": "DIIs", "value": 30.0}, {"label": "Public", "value": 14.7}]},
+           {"name": "Unfiled Ltd", "rows": []}]
+SCATTER = [{"name": f"Company {chr(65 + i)} Ltd", "x": round(-5 + (i * 7.3) % 35, 1), "y": round(2 + (i * 5.1) % 23, 1),
+            "group": ["Makers", "Parts", "Retail"][i % 3], "size": 100 + (i * 977) % 5000} for i in range(24)] + \
+          [{"name": "No Growth Ltd", "x": None, "y": 4.0}]
+DOTS = [{"name": "Branded makers", "members": [{"name": f"M{i}", "value": v} for i, v in enumerate([45, 62, 38, 80, 55])] +
+         [{"name": "Lossy Ltd", "value": -3.0}]},
+        {"name": "Contract makers", "members": [{"name": f"C{i}", "value": v} for i, v in enumerate([90, 120, 75])] + [{"name": "Unlisted", "value": None}]}]
+PE = [{"name": "P/E", "points": [{"label": f"FY{y}", "value": v} for y, v in zip(range(19, 27), [30, 35, 52, 60, 48, 40, None, 45.2])]},
+      {"name": "Peer median", "points": [{"label": f"FY{y}", "value": v} for y, v in zip(range(19, 27), [25, 28, 40, 45, 38, 35, 33, 36])]},
+      {"name": "Stub", "points": [{"label": "FY19", "value": 3.0}]}]
+STEPS = [{"name": "Revenue", "value": 100.0, "kind": "total"}, {"name": "Operating costs", "value": -90.2}, {"name": "EBITDA", "value": 9.8, "kind": "total"},
+         {"name": "Other income", "value": 1.3}, {"name": "Depreciation", "value": -1.6}, {"name": "Interest", "value": -0.2},
+         {"name": "Profit before tax", "value": 9.3, "kind": "total"}, {"name": "Exceptional items", "value": None}, {"name": "Tax", "value": -2.5},
+         {"name": "Net profit", "value": 6.8, "kind": "total"}]
+PRODUCTS = ["Room ACs", "Commercial HVAC and projects", "Components and EMS", "Compressors", "Water heaters"]
+SELLS = [{"name": "Voltas", "cells": {"Room ACs": 55, "Commercial HVAC and projects": 30}},
+         {"name": "Blue Star", "cells": {"Room ACs": True, "Commercial HVAC and projects": True}},
+         {"name": "Amber Enterprises India", "cells": {"Components and EMS": {"value": 80, "display": "80%"}, "Room ACs": 20}},
+         {"name": "Compressor Co", "cells": {"Compressors": True}}, {"name": "Nothing Ltd", "cells": {}}]
+ITEMS = [{"title": "Branded room AC makers", "text": "Design, assemble and sell room ACs under consumer brands through dealers."},
+         {"title": "Contract manufacturers", "text": "Build units and parts for the brands."}, {"title": "Component makers", "text": "Compressors, tubes, fans."},
+         {"title": "Retailers", "text": "Sell to households, often with financing."}, {"title": "", "text": ""}]
+LANES = [{"title": "Brands", "sub": "Voltas, Blue Star", "steps": [{"title": "Buy parts", "text": "Compressors and coils"}, {"title": "Assemble", "text": "Own plants or contract"},
+                                                                  {"title": "Sell", "text": "Through dealers in summer"}]},
+         {"title": "Contract makers", "steps": [{"title": "Win orders", "text": "From brands"}, {"title": "Build", "text": "At scale, thin margin"}]},
+         {"title": "Retail", "steps": [{"title": "Stock", "text": "Before summer"}, {"title": "Sell", "text": "With EMI offers"}]}]
+
 VISUALS = {
     "share_bars": partial(bars.share_bars, SHARES),
     "layer_bars": partial(bars.layer_bars, LAYERS),
@@ -26,9 +62,23 @@ VISUALS = {
     "kpi_tiles": partial(tiles.kpi_tiles, TILES),
     "value_chain": partial(flow.value_chain, CHAIN),
     "money_flow": partial(flow.money_flow, ACTORS, FLOWS),
+    "segment_mix": partial(mix.segment_mix, MIX),
+    "treemap": partial(mix.segment_mix, TREE),
+    "ownership": partial(mix.ownership_bars, HOLDERS),
+    "margin_growth": partial(points.margin_growth, SCATTER),
+    "valuation": partial(points.valuation_dots, DOTS, theme_median=55.0),
+    "time_lines": partial(lines.time_lines, PE, unit="x"),
+    "waterfall": partial(waterfall.margin_waterfall, STEPS),
+    "who_sells_what": partial(matrix.who_sells_what, SELLS, PRODUCTS),
+    "icons": partial(diagram.icons, ITEMS),
+    "lanes": partial(diagram.lanes, LANES),
+    "nodes": partial(diagram.nodes, ITEMS),
 }
 DROPS = {"share_bars": ["Quiet Ltd"], "layer_bars": ["Empty"], "seasonality": ["Q4 FY25"], "kpi_tiles": ["Net cash"], "value_chain": ["nameless"],
-         "money_flow": []}
+         "money_flow": [], "segment_mix": ["Voltas: Services", "Quiet Ltd"], "treemap": [], "ownership": ["Unfiled Ltd"],
+         "margin_growth": ["No Growth Ltd"], "valuation": ["Lossy Ltd", "Unlisted"], "time_lines": ["P/E FY25", "Stub"],
+         "waterfall": ["Exceptional items"], "who_sells_what": ["Nothing Ltd", "Water heaters"], "icons": ["item 5"], "lanes": [],
+         "nodes": ["item 5"]}
 
 
 def table(n: int, short: bool = False, name: str = "Company number {i} Limited") -> TableSpec:
@@ -41,7 +91,7 @@ def stress_sections(rows: int = 40) -> list[SectionSpec]:
     v = VISUALS
     return [
         SectionSpec("cover", "Air conditioners", "Twenty-three listed makers; margins steady.", [
-            LayoutBlock("tiles", kind="tiles", priority=1, min_h=1.4, build=v["kpi_tiles"]),
+            LayoutBlock("tiles", kind="tiles", priority=1, min_h=1.7, build=v["kpi_tiles"]),     # round 2: room for its "No value" line
             LayoutBlock("chain", min_h=2.2, ideal_h=3, build=v["value_chain"])]),
         SectionSpec("share", "Who sells most", "The top eight hold most sales.", [
             LayoutBlock("share", priority=1, span="wide", min_h=3, ideal_h=4, build=v["share_bars"]),

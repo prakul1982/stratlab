@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from ..layout import measure as ms
 from ..layout import tokens as tk
 from ..layout.grid import Box
-from ..layout.scene import Dropped, Scene
+from ..layout.scene import Dropped, Scene, Text
 
 HOW = tk.SMALL
 
@@ -47,9 +47,22 @@ def fmt(v: float | None, unit: str = "", dp: int = 1) -> str:
     return f"{s}{unit}" if unit in ("%", "x") else f"{s} {unit}".strip()
 
 
+NARROW = 6.0             # a visual narrower than this is laid out for the narrow width class (tokens.json `width_classes`)
+
+
+def narrow(w: float) -> bool:
+    return w < NARROW
+
+
+def how_lines(w: float) -> int:
+    """The "how to read" sentence is one line at the wide class; at a narrow width the same sentence wraps (never cut, never dropped)."""
+    return 1 if not narrow(w) else 3
+
+
 def frame(kind: str, w: float, h: float, title: str = "", how: str = "", vid: str = "") -> tuple[Scene, Box]:
     """A visual's scene with its title on top and its "how to read" line at the bottom; the plot box between them."""
     sc = Scene(w, h, kind=kind, id=vid or kind, title=title, how_to_read=how)
+    sc.meta["width_class"] = "narrow" if narrow(w) else "wide"
     top, bottom = 0.0, h
     if title:
         t = sc.text(0, 0, w, title, tk.BODY, bold=True, max_lines=2, color=tk.C["ink2"], role="title")
@@ -57,7 +70,7 @@ def frame(kind: str, w: float, h: float, title: str = "", how: str = "", vid: st
     if how:
         lines = ms.wrap(how, HOW, w)
         hh = len(lines) * ms.lh(HOW)
-        sc.text(0, h - hh, w, how, HOW, max_lines=1, color=tk.C["muted"], role="how")
+        sc.text(0, h - hh, w, how, HOW, max_lines=how_lines(w), color=tk.C["muted"], role="how")
         bottom = h - hh - tk.S2
     else:
         sc.overflow.append(f"{sc.id}: no 'how to read' line")
@@ -66,6 +79,124 @@ def frame(kind: str, w: float, h: float, title: str = "", how: str = "", vid: st
 
 def drop(sc: Scene, member: str, why: str) -> None:
     sc.dropped.append(Dropped(member, why))
+
+
+def show(v: float | None, display: str | None = None, unit: str = "", dp: int = 1) -> str:
+    """What a value prints: the display string it came with (builder B's formatter, the same string everywhere: C2), else `fmt`."""
+    return str(display) if display not in (None, "") else fmt(v, unit, dp)
+
+
+def note(sc: Scene, box: Box, text: str, at: str = "bottom") -> Box:
+    """A muted note line (members with no figure, what "Other" holds) at the bottom (or top) of `box`; the box that is left."""
+    if not text:
+        return box
+    nh = ms.text_height([text], tk.SMALL, box.w)
+    y = box.bottom - nh if at == "bottom" else box.y
+    sc.text(box.x, y, box.w, text, tk.SMALL, color=tk.C["muted"], role="note")
+    return box.top(box.h - nh - tk.S2) if at == "bottom" else box.below(nh, tk.S2)
+
+
+def names_note(prefix: str, names: list[str], most: int = 6) -> str:
+    """'No figure: A, B and 3 more' style lines, so a dropped member is named on the visual itself, not only in the scene."""
+    if not names:
+        return ""
+    head = ", ".join(names[:most])
+    return f"{prefix}: {head}" + (f" and {len(names) - most} more" if len(names) > most else "")
+
+
+# ---------- legends ----------
+
+SW = 0.14                 # a legend swatch
+
+
+def _legend_rows(entries: list[tuple[str, str]], w: float, size: float) -> list[list[tuple[str, str, float]]]:
+    rows: list[list[tuple[str, str, float]]] = [[]]
+    x = 0.0
+    for label, color in entries:
+        ew = SW + tk.S1 + min(ms.width(label, size), w - SW - tk.S1)
+        if rows[-1] and x + ew > w + 1e-6:
+            rows.append([])
+            x = 0.0
+        rows[-1].append((label, color, ew))
+        x += ew + tk.S3
+    return rows
+
+
+def legend_height(entries: list[tuple[str, str]], w: float, size: float = tk.SMALL) -> float:
+    if not entries:
+        return 0.0
+    rows = _legend_rows(entries, w, size)
+    return sum(max(len(ms.wrap(lb, size, ew - SW - tk.S1)) for lb, _c, ew in r) * ms.lh(size) for r in rows) + (len(rows) - 1) * tk.S1
+
+
+def legend(sc: Scene, box: Box, entries: list[tuple[str, str]], size: float = tk.SMALL) -> Box:
+    """Swatches with their labels in rows across the top of `box` (a label wider than the box wraps; nothing is cut). The box left."""
+    if not entries:
+        return box
+    y = box.y
+    for r in _legend_rows(entries, box.w, size):
+        x = box.x
+        rh = 0.0
+        for k, (label, color, ew) in enumerate(r):
+            sc.rect(x, y + (ms.lh(size) - SW) / 2, SW, SW, color, role=f"legend:{color}")
+            t = sc.text(x + SW + tk.S1, y, ew - SW - tk.S1 + 0.002, label, size, color=tk.C["ink2"], role="legend")
+            rh = max(rh, t.need_h())
+            x += ew + tk.S3
+        y += rh + tk.S1
+    used = y - tk.S1 - box.y
+    return box.below(used, tk.S2)
+
+
+# ---------- category axis labels (the narrow class shortens them without hiding any) ----------
+
+def axis_labels(labels: list[str], slot: float, size: float = tk.SMALL, short: dict[str, str] | None = None) -> dict:
+    """How a category axis prints `labels` under slots `slot` wide, the first way that shows every label whole:
+      1. "full": each label on one line;
+      2. "grouped": a label "<head> <tail>" (Q1 FY24, Dec 2024) prints its head under its slot and each run of a shared tail once,
+         centred under the run (Q1 Q2 Q3 Q4 over one FY24): every label is still read whole;
+      3. "short": the short-label dictionary's forms on one line (the dictionary only: never a cut word);
+      4. "stacked": each label on up to two lines, words whole;
+      5. "overflow": none of these fit; labels drawn whole and the miss reported (L1), never cut.
+    Returns {"mode", "lines": [[str]] per label, "groups": [(first, last, tail)], "rows": lines the axis takes}."""
+    room = slot - 0.02
+    one = [ms.width(lb, size) <= room for lb in labels]
+    if all(one):
+        return {"mode": "full", "lines": [[lb] for lb in labels], "groups": [], "rows": 1}
+    parts = [lb.rsplit(" ", 1) if " " in lb else [lb, ""] for lb in labels]
+    if all(t for _h, t in parts) and all(ms.width(h, size) <= room for h, _t in parts):
+        groups, start = [], 0
+        for i in range(1, len(parts) + 1):
+            if i == len(parts) or parts[i][1] != parts[start][1]:
+                groups.append((start, i - 1, parts[start][1]))
+                start = i
+        if any(b > a for a, b, _t in groups) and all(ms.width(t, size) <= slot * (b - a + 1) - 0.02 for a, b, t in groups):
+            return {"mode": "grouped", "lines": [[h] for h, _t in parts], "groups": groups, "rows": 2}
+    if short:
+        sl = [short.get(lb, lb) for lb in labels]
+        if all(ms.width(x, size) <= room for x in sl):
+            return {"mode": "short", "lines": [[x] for x in sl], "groups": [], "rows": 1}
+    st = [ms.wrap(lb, size, room) for lb in labels]
+    if all(len(x) <= 2 and not ms.breaks_words(lb, size, room) for x, lb in zip(st, labels)):
+        return {"mode": "stacked", "lines": st, "groups": [], "rows": max(len(x) for x in st)}
+    return {"mode": "overflow", "lines": [[lb] for lb in labels], "groups": [], "rows": 1}
+
+
+def draw_axis_labels(sc: Scene, ax: dict, x0: float, slot: float, y: float, size: float = tk.SMALL, vid: str = "") -> float:
+    """Draw `axis_labels`' result under slots starting at x0; returns the height used."""
+    lh = ms.lh(size)
+    for i, lines in enumerate(ax["lines"]):
+        cx = x0 + slot * i
+        sc.add(Text(cx, y, slot, len(lines) * lh, lines, size, tk.C["ink2"], align="center", role="name"))
+    used = ax["rows"] * lh if ax["mode"] != "grouped" else lh
+    for a, b, tail in ax["groups"]:
+        gx, gw = x0 + slot * a, slot * (b - a + 1)
+        sc.line(gx + 0.03, y + lh + 0.02, gx + gw - 0.03, y + lh + 0.02, tk.C["line2"], 0.6, role="bracket")
+        sc.add(Text(gx, y + lh + 0.04, gw, lh, [tail], size, tk.C["muted"], align="center", role="name"))
+    if ax["groups"]:
+        used = 2 * lh + 0.04
+    if ax["mode"] == "overflow":
+        sc.overflow.append(f"{vid or sc.id}: category labels do not fit {slot:.2f} in slots ({', '.join(lb for (lb,) in ax['lines'])[:60]})")
+    return used
 
 
 @dataclass
@@ -78,15 +209,18 @@ class Label:
     bold: bool = False
     role: str = "label"
     group: str = ""
+    optional: bool = False                      # a label the visual chose to add (not one asked for): left off when no place is free
 
 
-def place_labels(sc: Scene, labels: list[Label], obstacles: list[Box] | None = None, area: Box | None = None) -> None:
+def place_labels(sc: Scene, labels: list[Label], obstacles: list[Box] | None = None, area: Box | None = None) -> list[str]:
     """Each label at its first candidate position free of the labels already placed (in this call, and the scene's value labels), the
     obstacles and the area's edges; a leader line
-    from its mark when it is not at its first position; a collision reported when none is free (drawn at its first position)."""
+    from its mark when it is not at its first position; a collision reported when none is free (drawn at its first position, kept
+    inside the area). An optional label with no free place is left off (its mark keeps its hover text); returns those left off."""
     from ..layout.scene import Text
     placed: list[Box] = list(obstacles or []) + [it.ink() for it in sc.items if isinstance(it, Text) and it.role in ("value", "label")]
     area = area or Box(0, 0, sc.w, sc.h)
+    skipped: list[str] = []
     for lb in labels:
         w = ms.width(lb.text, lb.size, lb.bold)
         h = ms.lh(lb.size)
@@ -103,8 +237,13 @@ def place_labels(sc: Scene, labels: list[Label], obstacles: list[Box] | None = N
                 choice = (k, c, b)
                 break
         if choice is None:
+            if lb.optional:
+                skipped.append(lb.text)
+                continue
             c = lb.candidates[0]
-            choice = (0, c, box(c))
+            b = box(c)
+            b = Box(min(max(b.x, area.x), area.right - b.w), min(max(b.y, area.y), area.bottom - b.h), b.w, b.h)
+            choice = (0, c, b)
             sc.collisions.append(f"'{lb.text}' has no free place")
         k, c, b = choice
         placed.append(b)
@@ -114,3 +253,83 @@ def place_labels(sc: Scene, labels: list[Label], obstacles: list[Box] | None = N
             ty = b.y if ay < b.y else b.bottom if ay > b.bottom else ay
             sc.line(ax, ay, tx, ty, tk.C["muted"], 0.5, role="leader")
         sc.text(b.x, b.y, w + 0.002, lb.text, lb.size, h=h, color=lb.color, bold=lb.bold, role=lb.role, group=lb.group)
+    return skipped
+
+
+# ---------- value axes ----------
+
+def tick_text(ticks: list[float], unit: str = "") -> list[str]:
+    """Tick labels with one shared precision (L7): the fewest decimals that tell every tick apart."""
+    dp = 0
+    while dp < 3 and any(abs(t * 10 ** dp - round(t * 10 ** dp)) > 1e-6 for t in ticks):
+        dp += 1
+    return [fmt(t, unit, dp) for t in ticks]
+
+
+def span_domain(values: list[float], min_span: float = 0.1, zero: bool = False) -> tuple[float, float]:
+    """A line or dot scale's domain: the values' range, kept at least `min_span` x their largest magnitude wide (a flat series is not
+    stretched into a slope), with zero in it when `zero` (bars and multiples) or when the values straddle it."""
+    lo, hi = min(values), max(values)
+    if zero or (lo < 0 < hi):
+        lo, hi = min(lo, 0.0), max(hi, 0.0)
+    need = min_span * max(abs(lo), abs(hi), 1e-9)
+    if hi - lo < need:
+        mid = (hi + lo) / 2
+        lo, hi = mid - need / 2, mid + need / 2
+        if zero and lo < 0 <= min(values):
+            lo, hi = 0.0, need
+    return lo, hi
+
+
+def y_axis(sc: Scene, box: Box, lo: float, hi: float, unit: str = "", vid: str = "", n: int = 4, size: float = tk.SMALL):
+    """Ticks and grid lines on the left of `box`; returns (x where the plot starts, Y(value) -> y, (lo, hi) as ticked)."""
+    ticks = nice_ticks(lo, hi, n)
+    lo, hi = min(lo, ticks[0]), max(hi, ticks[-1])
+    labels = tick_text(ticks, unit)
+    tw = max(ms.width(t, size) for t in labels) + tk.S1
+    lab_h = ms.lh(size)
+    px0 = box.x + tw + tk.S1
+    py0, py1 = box.y + lab_h / 2, box.bottom - lab_h / 2
+
+    def Y(v):
+        return py1 - (v - lo) / (hi - lo) * (py1 - py0)
+
+    for t, s in zip(ticks, labels):
+        sc.line(px0, Y(t), box.right, Y(t), tk.C["line"], 0.5, role="grid")
+        sc.text(box.x, Y(t) - lab_h / 2, tw, s, size, h=lab_h, align="right", color=tk.C["muted"], role="tick", group=f"{vid}:yticks")
+    if lo < 0 < hi:
+        sc.line(px0, Y(0), box.right, Y(0), tk.C["ink2"], 0.75, role="zero")
+    return px0, Y, (lo, hi)
+
+
+def x_axis(sc: Scene, box: Box, lo: float, hi: float, unit: str = "", vid: str = "", n: int = 4, size: float = tk.SMALL):
+    """Ticks and grid lines along the bottom of `box`; returns (y where the plot ends, X(value) -> x, (lo, hi) as ticked)."""
+    ticks = nice_ticks(lo, hi, n)
+    lo, hi = min(lo, ticks[0]), max(hi, ticks[-1])
+    labels = tick_text(ticks, unit)
+    lab_h = ms.lh(size)
+    half = max(ms.width(t, size) for t in labels) / 2 + 0.01
+    px0, px1 = box.x + half, box.right - half
+    py1 = box.bottom - lab_h - tk.S1
+
+    def X(v):
+        return px0 + (v - lo) / (hi - lo) * (px1 - px0)
+
+    for t, s in zip(ticks, labels):
+        sc.line(X(t), box.y, X(t), py1, tk.C["line"], 0.5, role="grid")
+        sc.text(X(t) - half, py1 + tk.S1, 2 * half, s, size, h=lab_h, align="center", color=tk.C["muted"], role="tick", group=f"{vid}:xticks")
+    if lo < 0 < hi:
+        sc.line(X(0), box.y, X(0), py1, tk.C["ink2"], 0.75, role="zero")
+    return py1, X, (lo, hi)
+
+
+def around(x: float, y: float, r: float, w: float, h: float) -> list[tuple[float, float, str]]:
+    """Candidate label positions around a dot at (x, y) of radius r: right, left, above, below, the diagonals, then the same eight
+    further out (a leader line then ties the label to its dot). (x, y-top, align) for place_labels."""
+    out = []
+    for k in (1.0, 2.5, 4.5, 7.0):
+        g = r + 0.03 * k + (0.06 * (k - 1))
+        out += [(x + g, y - h / 2, "left"), (x - g, y - h / 2, "right"), (x, y - g - h, "center"), (x, y + g, "center"),
+                (x + g * 0.8, y - g * 0.8 - h, "left"), (x - g * 0.8, y - g * 0.8 - h, "right"), (x + g * 0.8, y + g * 0.8, "left"),
+                (x - g * 0.8, y + g * 0.8, "right")]
+    return out
