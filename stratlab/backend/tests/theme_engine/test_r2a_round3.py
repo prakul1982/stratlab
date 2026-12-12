@@ -165,3 +165,16 @@ def test_placed_heights_are_ones_the_visual_draws_whole_at():
     for w in (tk.CONTENT_W, 7.93):
         assert lb.draws(w, lb.ideal(w)) and lb.draws(w, lb.need(w))
     assert isinstance(lb.build(w=7.93, h=lb.ideal(7.93)), Scene)
+
+
+def test_the_matrix_reads_bs_lens_shape():
+    # B's lens matrix (release 3): columns in meta["cols"] as {"id", "name"}, rows in meta["rows"] with "marks" of "●" cells
+    b = Block(kind="matrix", id="lens_who_sells_what", visual=True, title="Who sells what", meta={
+        "cols": [{"id": "life", "name": "Life insurance"}, {"id": "health", "name": "Health"}, {"id": "re", "name": "Reinsurance"}],
+        "rows": [{"key": "LICI", "name": {"text": "Life Insurance Corporation Of India", "name": "LICI"}, "marks": {"life": {"text": "●"}}},
+                 {"key": "STAR", "name": {"text": "Star Health"}, "marks": {"health": {"text": "●", "basis": "layer"}}}]})
+    for cls in tk.WIDTH_CLASSES:
+        sc = bl.scene_for(b, cls)
+        assert checks.check_scene(sc) == []
+        assert [d.member for d in sc.dropped] == ["Reinsurance"]
+        assert sum(1 for x, *_ in sc.walk() if getattr(x, "role", "") == "cat:0") == 2

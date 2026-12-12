@@ -153,10 +153,20 @@ def _fall(rows, meta, b):
 
 
 def _matrix(rows, meta, b):
-    cols = [c.get("label") or c.get("id") for c in field(b, "columns", [])] or list(meta.get("cols") or [])
-    ids = [c.get("id") or c.get("label") for c in field(b, "columns", [])] or cols
+    """Columns from the block's columns, else meta["cols"] (names, or {"id", "name" | "label"}); rows {"name", "cells"} from the block,
+    else B's lens shape in meta["rows"]: {"name", "marks": {column id: cell}} (a mark cell with text, "●", is a dot)."""
+    specs = field(b, "columns", []) or [c if isinstance(c, dict) else {"id": c, "label": c} for c in meta.get("cols") or []]
+    cols = [str(c.get("label") or c.get("name") or c.get("id")) for c in specs]
+    ids = [c.get("id") or c.get("label") or c.get("name") for c in specs]
     by_id = dict(zip(ids, cols))
-    rs = [{"name": text_of(r.get("name")), "cells": {by_id.get(k, k): v for k, v in (r.get("cells") or {}).items()}} for r in rows]
+    src = rows or meta.get("rows") or []
+
+    def mark(v):
+        if isinstance(v, dict) and "value" not in v:
+            return bool(str(v.get("text") or "").strip())
+        return v
+    rs = [{"name": text_of(r.get("name")),
+           "cells": {by_id.get(k, k): mark(v) for k, v in (r.get("cells") or r.get("marks") or {}).items()}} for r in src]
     return matrix.who_sells_what, (rs, cols), _opts(meta, "unit", "dp", "short")
 
 

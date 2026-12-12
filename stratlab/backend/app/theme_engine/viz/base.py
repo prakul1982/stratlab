@@ -55,8 +55,9 @@ def narrow(w: float) -> bool:
 
 
 def how_lines(w: float) -> int:
-    """The "how to read" sentence is one line at the wide class; at a narrow width the same sentence wraps (never cut, never dropped)."""
-    return 1 if not narrow(w) else 3
+    """The "how to read" is one sentence: a line at the wide class for the library's own; a longer one a document brings (a lens note)
+    wraps to two, and to three at a narrow width (never cut, never dropped)."""
+    return 2 if not narrow(w) else 3
 
 
 def frame(kind: str, w: float, h: float, title: str = "", how: str = "", vid: str = "") -> tuple[Scene, Box]:
