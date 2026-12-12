@@ -1,36 +1,52 @@
 {
  "aggregates": {
   "Battery, tractor and engine-part makers": {
-   "ebitda": 13.0,
-   "listed": 5,
-   "n": 5,
-   "net": 8.5,
-   "revenue": 49048.0,
-   "roce": 13.7
-  },
-  "Commercial vehicle makers": {
-   "ebitda": 12.25,
-   "listed": 6,
-   "n": 6,
-   "net": 6.1,
-   "revenue": 155248.0,
-   "roce": 25.95
-  },
-  "Component and systems suppliers": {
-   "ebitda": 13.2,
-   "listed": 69,
-   "n": 69,
-   "net": 7.5,
-   "revenue": 427439.0,
-   "roce": 18.4
-  },
-  "Passenger and utility vehicle makers": {
-   "ebitda": 11.7,
+   "ebitda": 11.95,
    "listed": 4,
    "n": 4,
+   "net": 7.5,
+   "revenue": 44589.0,
+   "roce": 12.95
+  },
+  "Commercial vehicle makers": {
+   "ebitda": 12.05,
+   "listed": 4,
+   "n": 4,
+   "net": 6.1,
+   "revenue": 145367.0,
+   "roce": 25.95
+  },
+  "Component and systems suppliers (larger)": {
+   "ebitda": 14.1,
+   "listed": 63,
+   "n": 63,
+   "net": 7.7,
+   "revenue": 417823.0,
+   "roce": 18.5
+  },
+  "Engineering and IT services providers": {
+   "ebitda": 15.9,
+   "listed": 4,
+   "n": 4,
+   "net": 9.95,
+   "revenue": 69704.0,
+   "roce": 22.0
+  },
+  "Other automotive companies": {
+   "ebitda": 15.55,
+   "listed": 4,
+   "n": 4,
+   "net": 8.25,
+   "revenue": 83643.0,
+   "roce": 19.3
+  },
+  "Passenger and utility vehicle makers": {
+   "ebitda": 11.9,
+   "listed": 5,
+   "n": 5,
    "net": 8.0,
-   "revenue": 764421.0,
-   "roce": 18.9
+   "revenue": 574839.0,
+   "roce": 27.45
   },
   "Two-wheeler makers": {
    "ebitda": 14.9,
@@ -57,12 +73,12 @@
    "roce": null
   }
  },
- "captured_at": "2026-12-12T00:52:10Z",
+ "captured_at": "2026-12-12T05:17:14Z",
  "decisions": {
   "AAIL": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Component and systems suppliers (smaller)",
+   "medium"
   ],
   "ACGL": [
    "core",
@@ -75,9 +91,9 @@
    "medium"
   ],
   "AFLTD": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Component and systems suppliers (smaller)",
+   "high"
   ],
   "ALICON": [
    "core",
@@ -85,9 +101,9 @@
    "medium"
   ],
   "AMFORG": [
-   "unconfirmed",
-   null,
-   "low"
+   "adjacent",
+   "Component and systems suppliers (larger)",
+   "medium"
   ],
   "APOLLOTYRE": [
    "core",
@@ -140,14 +156,14 @@
    "high"
   ],
   "AUTOPINS": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Component and systems suppliers (smaller)",
+   "medium"
   ],
   "AUTOPRD": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Component and systems suppliers (smaller)",
+   "medium"
   ],
   "BAJAJ-AUTO": [
    "core",
@@ -169,10 +185,15 @@
    "Component and systems suppliers (larger)",
    "high"
   ],
+  "BERGEPAINT": [
+   "adjacent",
+   "Component and systems suppliers (larger)",
+   "medium"
+  ],
   "BGWTATO": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Component and systems suppliers (smaller)",
+   "high"
   ],
   "BHARATFORG": [
    "core",
@@ -180,9 +201,9 @@
    "medium"
   ],
   "BHARATGEAR": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Component and systems suppliers (smaller)",
+   "high"
   ],
   "BHARATSE": [
    "core",
@@ -192,7 +213,7 @@
   "BIMETAL": [
    "core",
    "Component and systems suppliers (smaller)",
-   "medium"
+   "high"
   ],
   "BOSCHLTD": [
    "core",
@@ -204,6 +225,11 @@
    "Component and systems suppliers (larger)",
    "medium"
   ],
+  "CASTROLIND": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "high"
+  ],
   "CEATLTD": [
    "core",
    "Tyre manufacturers",
@@ -212,7 +238,7 @@
   "CIEINDIA": [
    "core",
    "Component and systems suppliers (larger)",
-   "medium"
+   "high"
   ],
   "CLN": [
    "core",
@@ -220,18 +246,23 @@
    "medium"
   ],
   "COCHMAL": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Tyre manufacturers",
+   "medium"
   ],
   "CRAFTROOT": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Component and systems suppliers (smaller)",
+   "medium"
   ],
   "CRAFTSMAN": [
    "core",
    "Component and systems suppliers (larger)",
+   "medium"
+  ],
+  "DEEPAKNTR": [
+   "supplier",
+   null,
    "medium"
   ],
   "DHOOTTRANS": [
@@ -245,19 +276,19 @@
    "medium"
   ],
   "DOLFIN": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Tyre manufacturers",
+   "medium"
   ],
   "DUNCANENG": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Component and systems suppliers (smaller)",
+   "medium"
   ],
   "EASTRED": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Tyre manufacturers",
+   "medium"
   ],
   "EBIX": [
    "core",
@@ -270,9 +301,9 @@
    "medium"
   ],
   "ELFORGE": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Component and systems suppliers (smaller)",
+   "medium"
   ],
   "EMMFORCE": [
    "core",
@@ -311,7 +342,7 @@
   ],
   "FORCEMOT": [
    "core",
-   "Commercial vehicle makers",
+   "Passenger and utility vehicle makers",
    "medium"
   ],
   "FRONTSP": [
@@ -325,9 +356,9 @@
    "high"
   ],
   "GALLARD": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Component and systems suppliers (smaller)",
+   "medium"
   ],
   "GGAUTO": [
    "core",
@@ -345,9 +376,9 @@
    "medium"
   ],
   "GSAUTO": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Component and systems suppliers (smaller)",
+   "high"
   ],
   "HEROMOTOCO": [
    "core",
@@ -370,9 +401,9 @@
    "medium"
   ],
   "HINDHARD": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Component and systems suppliers (smaller)",
+   "medium"
   ],
   "HINDMOTORS": [
    "core",
@@ -405,9 +436,9 @@
    "medium"
   ],
   "IPRINGLTD": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Component and systems suppliers (smaller)",
+   "medium"
   ],
   "ISTLTD": [
    "core",
@@ -415,14 +446,14 @@
    "medium"
   ],
   "JAGANLAM": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Component and systems suppliers (smaller)",
+   "high"
   ],
   "JAINEX": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Component and systems suppliers (smaller)",
+   "medium"
   ],
   "JAMNAAUTO": [
    "core",
@@ -454,10 +485,15 @@
    "Component and systems suppliers (larger)",
    "medium"
   ],
-  "KETOMOTORS": [
+  "KAYNES": [
    "unconfirmed",
    null,
    "low"
+  ],
+  "KETOMOTORS": [
+   "core",
+   "Commercial vehicle makers",
+   "medium"
   ],
   "KINETICENG": [
    "core",
@@ -465,9 +501,9 @@
    "high"
   ],
   "KRANTI": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Component and systems suppliers (smaller)",
+   "medium"
   ],
   "KROSS": [
    "core",
@@ -475,14 +511,14 @@
    "medium"
   ],
   "LAKPRE": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Component and systems suppliers (smaller)",
+   "high"
   ],
   "LAPL": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Component and systems suppliers (smaller)",
+   "high"
   ],
   "LGBBROSLTD": [
    "core",
@@ -490,9 +526,9 @@
    "high"
   ],
   "LGBFORGE": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Component and systems suppliers (smaller)",
+   "medium"
   ],
   "LUMAXIND": [
    "core",
@@ -515,9 +551,9 @@
    "medium"
   ],
   "MACPLASQ": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Component and systems suppliers (smaller)",
+   "medium"
   ],
   "MARUTI": [
    "core",
@@ -555,9 +591,9 @@
    "high"
   ],
   "MKPMOB": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Component and systems suppliers (smaller)",
+   "medium"
   ],
   "MMFL": [
    "core",
@@ -565,9 +601,9 @@
    "medium"
   ],
   "MMRUBBR-B": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Tyre manufacturers",
+   "medium"
   ],
   "MODIRUBBER": [
    "core",
@@ -625,14 +661,14 @@
    "medium"
   ],
   "PAVNAIND": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Component and systems suppliers (smaller)",
+   "high"
   ],
   "PORWAL": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Component and systems suppliers (smaller)",
+   "high"
   ],
   "PPAP": [
    "core",
@@ -675,9 +711,9 @@
    "medium"
   ],
   "RASANDIK": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Component and systems suppliers (smaller)",
+   "medium"
   ],
   "REMSONSIND": [
    "core",
@@ -710,14 +746,14 @@
    "medium"
   ],
   "SALAUTO": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Component and systems suppliers (smaller)",
+   "high"
   ],
   "SAMKRG": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Battery, tractor and engine-part makers",
+   "medium"
   ],
   "SANDHAR": [
    "core",
@@ -730,9 +766,9 @@
    "high"
   ],
   "SAPL": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Component and systems suppliers (smaller)",
+   "medium"
   ],
   "SCHAEFFLER": [
    "core",
@@ -750,14 +786,14 @@
    "high"
   ],
   "SETCO": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Component and systems suppliers (smaller)",
+   "high"
   ],
   "SEVL": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Two-wheeler makers",
+   "medium"
   ],
   "SHARDAMOTR": [
    "core",
@@ -771,7 +807,7 @@
   ],
   "SHRIPISTON": [
    "core",
-   "Battery, tractor and engine-part makers",
+   "Component and systems suppliers (larger)",
    "medium"
   ],
   "SHRIRAMFIN": [
@@ -780,9 +816,9 @@
    "medium"
   ],
   "SIBARAUT": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Component and systems suppliers (smaller)",
+   "medium"
   ],
   "SIMMOND": [
    "core",
@@ -790,9 +826,9 @@
    "high"
   ],
   "SINTERCOM": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Component and systems suppliers (smaller)",
+   "high"
   ],
   "SJS": [
    "core",
@@ -805,9 +841,9 @@
    "medium"
   ],
   "SNL": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Component and systems suppliers (smaller)",
+   "medium"
   ],
   "SONACOMS": [
    "core",
@@ -815,9 +851,9 @@
    "high"
   ],
   "SPECTRA": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Component and systems suppliers (smaller)",
+   "medium"
   ],
   "SSWL": [
    "core",
@@ -855,9 +891,9 @@
    "high"
   ],
   "SWANAGRO": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Component and systems suppliers (smaller)",
+   "medium"
   ],
   "TALBROAUTO": [
    "core",
@@ -868,6 +904,21 @@
    "core",
    "Component and systems suppliers (smaller)",
    "medium"
+  ],
+  "TATAELXSI": [
+   "core",
+   "Engineering and IT services providers",
+   "high"
+  ],
+  "TATATECH": [
+   "core",
+   "Engineering and IT services providers",
+   "medium"
+  ],
+  "TECHM": [
+   "core",
+   "Engineering and IT services providers",
+   "high"
   ],
   "TENNIND": [
    "core",
@@ -880,9 +931,9 @@
    "high"
   ],
   "TIRUPATIIN": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Tyre manufacturers",
+   "medium"
   ],
   "TMCV": [
    "core",
@@ -904,6 +955,11 @@
    "Component and systems suppliers (larger)",
    "medium"
   ],
+  "TVSHLTD": [
+   "excluded",
+   null,
+   "medium"
+  ],
   "TVSMOTOR": [
    "core",
    "Two-wheeler makers",
@@ -920,9 +976,9 @@
    "high"
   ],
   "UNIAUTO": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Component and systems suppliers (smaller)",
+   "medium"
   ],
   "UNIPARTS": [
    "core",
@@ -935,14 +991,14 @@
    "high"
   ],
   "URAVIDEF": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Component and systems suppliers (smaller)",
+   "high"
   ],
   "VAMSHIRU": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Tyre manufacturers",
+   "medium"
   ],
   "VARROC": [
    "core",
@@ -955,14 +1011,14 @@
    "medium"
   ],
   "VISHALBL": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Component and systems suppliers (smaller)",
+   "medium"
   ],
   "VOLKAI": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Software products and subscriptions",
+   "medium"
   ],
   "VSTTILLERS": [
    "core",
@@ -970,9 +1026,9 @@
    "medium"
   ],
   "WARDINMOBI": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Two-wheeler makers",
+   "medium"
   ],
   "WHEELS": [
    "core",
@@ -998,31 +1054,31 @@
  "layers": [
   {
    "id": "component-and-systems-suppliers-larger",
-   "members": 68,
+   "members": 70,
    "name": "Component and systems suppliers (larger)",
    "role": "core"
   },
   {
    "id": "component-and-systems-suppliers-smaller",
-   "members": 32,
+   "members": 67,
    "name": "Component and systems suppliers (smaller)",
    "role": "core"
   },
   {
    "id": "tyre-manufacturers",
-   "members": 12,
+   "members": 18,
    "name": "Tyre manufacturers",
    "role": "core"
   },
   {
    "id": "passenger-and-utility-vehicle-makers",
-   "members": 5,
+   "members": 6,
    "name": "Passenger and utility vehicle makers",
    "role": "core"
   },
   {
    "id": "two-wheeler-makers",
-   "members": 8,
+   "members": 10,
    "name": "Two-wheeler makers",
    "role": "core"
   },
@@ -1045,8 +1101,14 @@
    "role": "core"
   },
   {
+   "id": "engineering-and-it-services-providers",
+   "members": 3,
+   "name": "Engineering and IT services providers",
+   "role": "core"
+  },
+  {
    "id": "software-products-and-subscriptions",
-   "members": 1,
+   "members": 2,
    "name": "Software products and subscriptions",
    "role": "core"
   }
@@ -1055,8 +1117,8 @@
   "rule"
  ],
  "slug": "automotive",
- "source": "public",
- "theme": "Automotive",
+ "source": "admin",
+ "theme": "automotive",
  "truth": {
   "layer": 0.879,
   "n": 33,
