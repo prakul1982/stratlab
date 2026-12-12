@@ -101,7 +101,7 @@ def test_layers_of_other_kinds_and_untouched_maps():
 def test_the_rule_runs_in_every_placement_and_the_rules_version_is_bumped():
     src = inspect.getsource(B.place_rest)
     assert "lend_kind_moves(out_vc, words_of)" in src and src.index("hold_reversals(out_vc, recent)") < src.index("lend_kind_moves(out_vc")
-    assert B.RULES == 85 and TR.PLACE_CARRY[85] == 84 and TR.PLACE_CARRY[84] == 83 and TR.PLACE_CARRY[83] == 82 and TR.EARLIER_MAX == 40     # (changed on purpose, rel158 merging place182 and guide183, 11 Dec: rules 85, EARLIER_MAX 40); (changed on purpose, fix175)
+    assert B.RULES == 86 and TR.PLACE_CARRY[86] == 85 and TR.PLACE_CARRY[85] == 84 and TR.PLACE_CARRY[84] == 83 and TR.PLACE_CARRY[83] == 82 and TR.EARLIER_MAX == 41     # (changed on purpose, depth184, 11 Dec: rules 86, EARLIER_MAX 41); (changed on purpose, rel158 merging place182 and guide183, 11 Dec: rules 85, EARLIER_MAX 40); (changed on purpose, fix175)
 
 
 # ---------- 2. a company with no figure takes no row on its layer's page ----------
