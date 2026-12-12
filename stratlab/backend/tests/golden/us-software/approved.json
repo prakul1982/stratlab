@@ -1,0 +1,3210 @@
+{
+ "aggregates": {
+  "Ad-funded consumer platforms and games": {
+   "ebitda": 36.7,
+   "listed": 7,
+   "n": 6,
+   "net": 32.8,
+   "revenue": 620673.587744,
+   "roce": 20.05
+  },
+  "Broad software platforms and cloud applications": {
+   "ebitda": 13.0,
+   "listed": 9,
+   "n": 8,
+   "net": 10.7,
+   "revenue": 430765.59,
+   "roce": 12.85
+  },
+  "Data and developer infrastructure software": {
+   "ebitda": -0.85,
+   "listed": 10,
+   "n": 10,
+   "net": -2.9,
+   "revenue": 237889.74,
+   "roce": -1.8
+  },
+  "Data centres, hosting and networks": {
+   "ebitda": 32.7,
+   "listed": 3,
+   "n": 3,
+   "net": -22.7,
+   "revenue": 6643.74,
+   "roce": 6.1
+  },
+  "Design and engineering software licences": {
+   "ebitda": 28.8,
+   "listed": 8,
+   "n": 8,
+   "net": 18.7,
+   "revenue": 53568.04,
+   "roce": 18.8
+  },
+  "Education and courses": {
+   "ebitda": 4.05,
+   "listed": 2,
+   "n": 2,
+   "net": -6.7,
+   "revenue": 1795.09,
+   "roce": -1.05
+  },
+  "Enterprise application subscriptions": {
+   "ebitda": 19.3,
+   "listed": 23,
+   "n": 18,
+   "net": 12.95,
+   "revenue": 122779.49,
+   "roce": 10.65
+  },
+  "IT services and government contractors": {
+   "ebitda": 12.9,
+   "listed": 6,
+   "n": 4,
+   "net": 7.65,
+   "revenue": 53306.84,
+   "roce": 17.85
+  },
+  "Makers of their own products": {
+   "ebitda": 35.0,
+   "listed": 7,
+   "n": 7,
+   "net": 25.75,
+   "revenue": 159840.83,
+   "roce": 17.4
+  },
+  "Media and content": {
+   "ebitda": null,
+   "listed": 3,
+   "n": 0,
+   "net": null,
+   "revenue": null,
+   "roce": null
+  },
+  "Other software companies": {
+   "ebitda": 21.1,
+   "listed": 12,
+   "n": 8,
+   "net": 17.6,
+   "revenue": 30910.32,
+   "roce": 13.9
+  },
+  "Payment networks and processors": {
+   "ebitda": 8.6,
+   "listed": 3,
+   "n": 3,
+   "net": 5.4,
+   "revenue": 25218.99,
+   "roce": 5.8
+  },
+  "Security software subscriptions": {
+   "ebitda": 0.5,
+   "listed": 12,
+   "n": 10,
+   "net": -3.4,
+   "revenue": 33789.48,
+   "roce": 7.55
+  }
+ },
+ "captured_at": "2026-12-12T13:17:24Z",
+ "decisions": {
+  "ABXXF": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "ACIW": [
+   "core",
+   "Enterprise application subscriptions",
+   "high"
+  ],
+  "ADBE": [
+   "core",
+   "Design and engineering software licences",
+   "medium"
+  ],
+  "ADBT": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "ADI": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ADP": [
+   "core",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "ADSK": [
+   "core",
+   "Design and engineering software licences",
+   "medium"
+  ],
+  "ADVI": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "AEYE": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "AGMH": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "AGYS": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "AI": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "AIAI": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "AIFF": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "AIJTY": [
+   "adjacent",
+   "Ad-funded consumer platforms and games",
+   "medium"
+  ],
+  "AIOS": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "AISP": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "AITX": [
+   "core",
+   "Makers of their own products",
+   "medium"
+  ],
+  "AIXI": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "ALAB": [
+   "excluded",
+   null,
+   "medium"
+  ],
+  "ALAR": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "ALKT": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "ALRM": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "ALYAF": [
+   "adjacent",
+   "Ad-funded consumer platforms and games",
+   "medium"
+  ],
+  "AMPL": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "AMST": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "ANKM": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "ANT": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "APCX": [
+   "adjacent",
+   "Payment networks and processors",
+   "medium"
+  ],
+  "API": [
+   "adjacent",
+   "Media and content",
+   "medium"
+  ],
+  "APLD": [
+   "core",
+   "Data centres, hosting and networks",
+   "medium"
+  ],
+  "APLR": [
+   "core",
+   "Enterprise application subscriptions",
+   "medium"
+  ],
+  "APP": [
+   "core",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "APPF": [
+   "core",
+   "Enterprise application subscriptions",
+   "medium"
+  ],
+  "APPN": [
+   "core",
+   "Enterprise application subscriptions",
+   "high"
+  ],
+  "ARBB": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "ARBE": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "ARM": [
+   "adjacent",
+   "Makers of their own products",
+   "medium"
+  ],
+  "ARQQ": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "ASAN": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "ASFT": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "ASUR": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "ATDS": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "ATGL": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "ATHM": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "ATHR": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "AUID": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "AUR": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "AUUD": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "AVAI": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "AVGO": [
+   "core",
+   "Makers of their own products",
+   "high"
+  ],
+  "AVPT": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "AWRE": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "AXON": [
+   "core",
+   "Makers of their own products",
+   "high"
+  ],
+  "BAND": [
+   "core",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "BB": [
+   "core",
+   "Security software subscriptions",
+   "medium"
+  ],
+  "BBAI": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "BBLR": [
+   "core",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "BFLR": [
+   "adjacent",
+   "Telecom and broadband operators",
+   "medium"
+  ],
+  "BHIC": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "BIDU": [
+   "adjacent",
+   "Ad-funded consumer platforms and games",
+   "medium"
+  ],
+  "BILI": [
+   "adjacent",
+   "Media and content",
+   "medium"
+  ],
+  "BILL": [
+   "core",
+   "Enterprise application subscriptions",
+   "medium"
+  ],
+  "BIRD": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "BKYI": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "BL": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "BLIN": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "BLIV": [
+   "adjacent",
+   "Media and content",
+   "medium"
+  ],
+  "BLKB": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "BLND": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "BLZE": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "BMBL": [
+   "core",
+   "Security software subscriptions",
+   "medium"
+  ],
+  "BMR": [
+   "adjacent",
+   "Media and content",
+   "medium"
+  ],
+  "BMTM": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "BNAI": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "BOX": [
+   "core",
+   "Enterprise application subscriptions",
+   "medium"
+  ],
+  "BRAI": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "BRGX": [
+   "adjacent",
+   "Ad-funded consumer platforms and games",
+   "medium"
+  ],
+  "BRQSF": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "BRUN": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "BRZE": [
+   "core",
+   "Enterprise application subscriptions",
+   "high"
+  ],
+  "BSP": [
+   "core",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "BSY": [
+   "core",
+   "Design and engineering software licences",
+   "high"
+  ],
+  "BTLN": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "BTQ": [
+   "adjacent",
+   "Ad-funded consumer platforms and games",
+   "medium"
+  ],
+  "BTTC": [
+   "adjacent",
+   "Design and engineering software licences",
+   "medium"
+  ],
+  "BZ": [
+   "adjacent",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "CACI": [
+   "core",
+   "IT services and government contractors",
+   "medium"
+  ],
+  "CARG": [
+   "core",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "CARS": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "CAST": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "CBDW": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "CCC": [
+   "core",
+   "Enterprise application subscriptions",
+   "high"
+  ],
+  "CCLD": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "CCSI": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "CDLX": [
+   "core",
+   "Data centres, hosting and networks",
+   "medium"
+  ],
+  "CDNS": [
+   "core",
+   "Design and engineering software licences",
+   "medium"
+  ],
+  "CERT": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "CEVA": [
+   "core",
+   "Ad-funded consumer platforms and games",
+   "high"
+  ],
+  "CGNT": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "CHGA": [
+   "core",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "CHKP": [
+   "adjacent",
+   "Security software subscriptions",
+   "medium"
+  ],
+  "CHOW": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "CHR": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "CIEN": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "CINT": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "CLBT": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "CLOQ": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "CLPS": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "CLVT": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "CMCM": [
+   "adjacent",
+   "Ad-funded consumer platforms and games",
+   "high"
+  ],
+  "CMRC": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "CNET": [
+   "core",
+   "Ad-funded consumer platforms and games",
+   "high"
+  ],
+  "COUR": [
+   "core",
+   "Education and courses",
+   "medium"
+  ],
+  "CRCW": [
+   "core",
+   "Education and courses",
+   "medium"
+  ],
+  "CREX": [
+   "core",
+   "Media and content",
+   "medium"
+  ],
+  "CRM": [
+   "core",
+   "Enterprise application subscriptions",
+   "medium"
+  ],
+  "CRNC": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "CRWD": [
+   "core",
+   "Security software subscriptions",
+   "medium"
+  ],
+  "CRWV": [
+   "core",
+   "Data centres, hosting and networks",
+   "medium"
+  ],
+  "CSAI": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "CSCO": [
+   "core",
+   "Makers of their own products",
+   "high"
+  ],
+  "CSPI": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "CSQR": [
+   "adjacent",
+   "Ad-funded consumer platforms and games",
+   "medium"
+  ],
+  "CTSH": [
+   "core",
+   "IT services and government contractors",
+   "medium"
+  ],
+  "CTW": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "CVLT": [
+   "core",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "CXAI": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "CXM": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "CYAB": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "CYCU": [
+   "core",
+   "Security software subscriptions",
+   "medium"
+  ],
+  "CYN": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "DAIC": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "DAVA": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "DBX": [
+   "core",
+   "Enterprise application subscriptions",
+   "medium"
+  ],
+  "DCBO": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "DDD": [
+   "core",
+   "Makers of their own products",
+   "medium"
+  ],
+  "DDI": [
+   "adjacent",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "DDOG": [
+   "core",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "DFSC": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "DGNX": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "DH": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "DJT": [
+   "adjacent",
+   "Ad-funded consumer platforms and games",
+   "medium"
+  ],
+  "DKI": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "DMRC": [
+   "core",
+   "Design and engineering software licences",
+   "high"
+  ],
+  "DOCN": [
+   "core",
+   "Data centres, hosting and networks",
+   "medium"
+  ],
+  "DOCS": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "DOCU": [
+   "core",
+   "Enterprise application subscriptions",
+   "medium"
+  ],
+  "DOX": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "DOYU": [
+   "adjacent",
+   "Ad-funded consumer platforms and games",
+   "medium"
+  ],
+  "DPLS": [
+   "core",
+   "Makers of their own products",
+   "medium"
+  ],
+  "DRTTF": [
+   "core",
+   "Makers of their own products",
+   "high"
+  ],
+  "DSC": [
+   "adjacent",
+   "Ad-funded consumer platforms and games",
+   "medium"
+  ],
+  "DSGX": [
+   "adjacent",
+   "Enterprise application subscriptions",
+   "high"
+  ],
+  "DSNY": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "DSP": [
+   "core",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "DT": [
+   "core",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "DTCX": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "DTGI": [
+   "core",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "DTSS": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "DTST": [
+   "core",
+   "Data centres, hosting and networks",
+   "medium"
+  ],
+  "DUOL": [
+   "core",
+   "Education and courses",
+   "medium"
+  ],
+  "DUOT": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "DV": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "DXC": [
+   "core",
+   "Enterprise application subscriptions",
+   "high"
+  ],
+  "EAXR": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "EBZT": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "ECX": [
+   "adjacent",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "EGAN": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "EGHT": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "EHVVF": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "ELRY": [
+   "core",
+   "Financial fees and commissions",
+   "medium"
+  ],
+  "ENRD": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "EPAM": [
+   "core",
+   "IT services and government contractors",
+   "high"
+  ],
+  "ESTC": [
+   "core",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "EVCM": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "EVER": [
+   "core",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "EVTC": [
+   "adjacent",
+   "Payment networks and processors",
+   "medium"
+  ],
+  "EXFY": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "EXYN": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "FA": [
+   "core",
+   "Data and developer infrastructure software",
+   "high"
+  ],
+  "FATN": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "FCCN": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "FDCT": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "FDS": [
+   "adjacent",
+   "Ad-funded consumer platforms and games",
+   "medium"
+  ],
+  "FIEE": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "FIG": [
+   "core",
+   "Design and engineering software licences",
+   "medium"
+  ],
+  "FIRY": [
+   "core",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "FIVN": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "FLUT": [
+   "adjacent",
+   "Ad-funded consumer platforms and games",
+   "medium"
+  ],
+  "FMHS": [
+   "core",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "FMTOF": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "FNGR": [
+   "adjacent",
+   "Telecom and broadband operators",
+   "medium"
+  ],
+  "FORTY": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "FROG": [
+   "core",
+   "Data and developer infrastructure software",
+   "high"
+  ],
+  "FRSH": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "FRSX": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "FSLY": [
+   "core",
+   "Data centres, hosting and networks",
+   "medium"
+  ],
+  "FTNT": [
+   "core",
+   "Security software subscriptions",
+   "medium"
+  ],
+  "FUSE": [
+   "core",
+   "Design and engineering software licences",
+   "medium"
+  ],
+  "GAFC": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "GCGJ": [
+   "core",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "GCL": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "GDDY": [
+   "core",
+   "Design and engineering software licences",
+   "medium"
+  ],
+  "GDEV": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "GDLG": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "GDRX": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "GDS": [
+   "adjacent",
+   "Ad-funded consumer platforms and games",
+   "high"
+  ],
+  "GDYN": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "GEG": [
+   "core",
+   "Financial fees and commissions",
+   "medium"
+  ],
+  "GEN": [
+   "core",
+   "Security software subscriptions",
+   "medium"
+  ],
+  "GHST": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "GIBO": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "GIGM": [
+   "adjacent",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "GITS": [
+   "adjacent",
+   "Ad-funded consumer platforms and games",
+   "medium"
+  ],
+  "GIXI": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "GLBE": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "GLE": [
+   "adjacent",
+   "Design and engineering software licences",
+   "medium"
+  ],
+  "GLOB": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "GLOH": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "GLOO": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "GMER": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "GMHS": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "GMM": [
+   "adjacent",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "GNS": [
+   "adjacent",
+   "Education and courses",
+   "medium"
+  ],
+  "GOAI": [
+   "adjacent",
+   "Ad-funded consumer platforms and games",
+   "medium"
+  ],
+  "GOOGL": [
+   "core",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "GRHI": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "GRND": [
+   "adjacent",
+   "Ad-funded consumer platforms and games",
+   "medium"
+  ],
+  "GRRR": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "GRVY": [
+   "adjacent",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "GTIC": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "GTLB": [
+   "core",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "GTM": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "GWRE": [
+   "core",
+   "Enterprise application subscriptions",
+   "medium"
+  ],
+  "GXAI": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "GYGY": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "HAWK": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "HCAT": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "HCTI": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "HFUS": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "HKIT": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "HLSQ": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "HMELF": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "HNGE": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "HNIT": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "HOLO": [
+   "adjacent",
+   "Ad-funded consumer platforms and games",
+   "medium"
+  ],
+  "HPAI": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "HQ": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "HSCT": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "HSTM": [
+   "adjacent",
+   "Ad-funded consumer platforms and games",
+   "medium"
+  ],
+  "HTCR": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "HUBS": [
+   "core",
+   "Enterprise application subscriptions",
+   "medium"
+  ],
+  "HUCK": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "HUYA": [
+   "adjacent",
+   "Ad-funded consumer platforms and games",
+   "medium"
+  ],
+  "IA": [
+   "core",
+   "Makers of their own products",
+   "medium"
+  ],
+  "IBEX": [
+   "core",
+   "Business process outsourcing",
+   "medium"
+  ],
+  "IDAI": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "IDN": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "IDXX": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "IFBD": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "IIIV": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "INFQ": [
+   "core",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "INFY": [
+   "adjacent",
+   "IT services and government contractors",
+   "medium"
+  ],
+  "INLX": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "INOD": [
+   "core",
+   "Business process outsourcing",
+   "medium"
+  ],
+  "INSE": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "INTA": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "INTU": [
+   "core",
+   "Enterprise application subscriptions",
+   "medium"
+  ],
+  "IONQ": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "IOT": [
+   "core",
+   "Enterprise application subscriptions",
+   "medium"
+  ],
+  "IPDN": [
+   "adjacent",
+   "Ad-funded consumer platforms and games",
+   "medium"
+  ],
+  "IPM": [
+   "core",
+   "Media and content",
+   "high"
+  ],
+  "IQMX": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "ITMSF": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "ITOX": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "IVDA": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "JF": [
+   "adjacent",
+   "Payment networks and processors",
+   "medium"
+  ],
+  "JFIL": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "JG": [
+   "adjacent",
+   "Ad-funded consumer platforms and games",
+   "medium"
+  ],
+  "JKHY": [
+   "core",
+   "Enterprise application subscriptions",
+   "medium"
+  ],
+  "JOYY": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "JPOTF": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "KARO": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "KC": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "KD": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "KDK": [
+   "core",
+   "Design and engineering software licences",
+   "medium"
+  ],
+  "KHOBF": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "KLTR": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "KNRX": [
+   "core",
+   "Ad-funded consumer platforms and games",
+   "high"
+  ],
+  "KOAN": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "KVYO": [
+   "core",
+   "Enterprise application subscriptions",
+   "medium"
+  ],
+  "KWIK": [
+   "core",
+   "IT services and government contractors",
+   "medium"
+  ],
+  "LAW": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "LAWR": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "LCFY": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "LDOS": [
+   "core",
+   "IT services and government contractors",
+   "medium"
+  ],
+  "LDSN": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "LFTO": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "LGCL": [
+   "adjacent",
+   "Ad-funded consumer platforms and games",
+   "medium"
+  ],
+  "LHSW": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "LIF": [
+   "core",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "LIME": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "LIVG": [
+   "adjacent",
+   "Resale and distribution",
+   "medium"
+  ],
+  "LMED": [
+   "adjacent",
+   "Ad-funded consumer platforms and games",
+   "medium"
+  ],
+  "LNWO": [
+   "core",
+   "Design and engineering software licences",
+   "medium"
+  ],
+  "LOTT": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "LSPD": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "LTESF": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "LZ": [
+   "core",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "LZMH": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "MANH": [
+   "core",
+   "Enterprise application subscriptions",
+   "medium"
+  ],
+  "MAPS": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "MASK": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "MBAI": [
+   "adjacent",
+   "Design and engineering software licences",
+   "medium"
+  ],
+  "MBLY": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "MCHP": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "MCHX": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "MDB": [
+   "core",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "META": [
+   "core",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "MF": [
+   "adjacent",
+   "Ad-funded consumer platforms and games",
+   "medium"
+  ],
+  "MFI": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "MGNI": [
+   "core",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "MGRT": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "MITI": [
+   "core",
+   "Data centres, hosting and networks",
+   "medium"
+  ],
+  "MKTW": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "MLGO": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "MMTIF": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "MNDO": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "MNDR": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "MNDY": [
+   "adjacent",
+   "Enterprise application subscriptions",
+   "high"
+  ],
+  "MOMO": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "MOVE": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "MQ": [
+   "adjacent",
+   "Payment networks and processors",
+   "medium"
+  ],
+  "MRDN": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "MRLN": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "MSFT": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "MSGM": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "MSPR": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "MSTR": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "MTCH": [
+   "adjacent",
+   "Ad-funded consumer platforms and games",
+   "medium"
+  ],
+  "MTLS": [
+   "adjacent",
+   "Makers of their own products",
+   "medium"
+  ],
+  "MWC": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "MYPS": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "MYSZ": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "NABL": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "NAVN": [
+   "core",
+   "Enterprise application subscriptions",
+   "medium"
+  ],
+  "NBIS": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "NCNO": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "NET": [
+   "core",
+   "Security software subscriptions",
+   "medium"
+  ],
+  "NEXCF": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "NEXN": [
+   "adjacent",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "NGCG": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "NICE": [
+   "adjacent",
+   "Enterprise application subscriptions",
+   "medium"
+  ],
+  "NIQ": [
+   "adjacent",
+   "Ad-funded consumer platforms and games",
+   "medium"
+  ],
+  "NIXX": [
+   "adjacent",
+   "Telecom and broadband operators",
+   "medium"
+  ],
+  "NOW": [
+   "core",
+   "Enterprise application subscriptions",
+   "medium"
+  ],
+  "NRDS": [
+   "core",
+   "Makers of their own products",
+   "medium"
+  ],
+  "NTCL": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "NTCT": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "NTES": [
+   "adjacent",
+   "Media and content",
+   "medium"
+  ],
+  "NTNX": [
+   "core",
+   "Data and developer infrastructure software",
+   "high"
+  ],
+  "NTRA": [
+   "excluded",
+   null,
+   "medium"
+  ],
+  "NTSK": [
+   "core",
+   "Security software subscriptions",
+   "medium"
+  ],
+  "NTWK": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "NVDA": [
+   "core",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "NVNI": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "NXDR": [
+   "adjacent",
+   "Ad-funded consumer platforms and games",
+   "medium"
+  ],
+  "NXNT": [
+   "core",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "NXTT": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "NYAX": [
+   "adjacent",
+   "Payment networks and processors",
+   "medium"
+  ],
+  "OCTV": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "ODYS": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "OKTA": [
+   "core",
+   "Security software subscriptions",
+   "medium"
+  ],
+  "OMQS": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "ONEI": [
+   "core",
+   "Business process outsourcing",
+   "medium"
+  ],
+  "ONFO": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "OOMA": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "OPRA": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "ORCL": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "ORKT": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "OSPN": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "OTEX": [
+   "core",
+   "Enterprise application subscriptions",
+   "medium"
+  ],
+  "OWLS": [
+   "adjacent",
+   "Payment networks and processors",
+   "medium"
+  ],
+  "PAGS": [
+   "adjacent",
+   "Payment networks and processors",
+   "medium"
+  ],
+  "PANW": [
+   "core",
+   "Security software subscriptions",
+   "medium"
+  ],
+  "PARA": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "PATH": [
+   "core",
+   "Enterprise application subscriptions",
+   "medium"
+  ],
+  "PAVS": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "PAYC": [
+   "core",
+   "Enterprise application subscriptions",
+   "high"
+  ],
+  "PCOR": [
+   "core",
+   "Enterprise application subscriptions",
+   "high"
+  ],
+  "PCTY": [
+   "core",
+   "Enterprise application subscriptions",
+   "medium"
+  ],
+  "PD": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "PDC": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "PDFS": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "PDYN": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "PEGA": [
+   "core",
+   "Enterprise application subscriptions",
+   "high"
+  ],
+  "PERF": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "PERI": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "PHUN": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "PINS": [
+   "core",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "PLTK": [
+   "core",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "PLTR": [
+   "core",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "PNXP": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "PODC": [
+   "core",
+   "Media and content",
+   "medium"
+  ],
+  "PONY": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "PPLI": [
+   "core",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "PRGS": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "PSN": [
+   "core",
+   "IT services and government contractors",
+   "medium"
+  ],
+  "PSQL": [
+   "core",
+   "Security software subscriptions",
+   "medium"
+  ],
+  "PTC": [
+   "core",
+   "Design and engineering software licences",
+   "high"
+  ],
+  "PUBM": [
+   "core",
+   "Ad-funded consumer platforms and games",
+   "high"
+  ],
+  "PVIT": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "PWDY": [
+   "core",
+   "Makers of their own products",
+   "medium"
+  ],
+  "QBTS": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "QLYS": [
+   "core",
+   "Security software subscriptions",
+   "high"
+  ],
+  "QMLS": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "QNC": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "QNT": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "QSJC": [
+   "adjacent",
+   "Ad-funded consumer platforms and games",
+   "medium"
+  ],
+  "QTWO": [
+   "core",
+   "Enterprise application subscriptions",
+   "medium"
+  ],
+  "QUBT": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "QXL": [
+   "adjacent",
+   "Ad-funded consumer platforms and games",
+   "high"
+  ],
+  "RAASY": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "RAMP": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "RBBN": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "RBLX": [
+   "adjacent",
+   "Ad-funded consumer platforms and games",
+   "medium"
+  ],
+  "RBRK": [
+   "core",
+   "Security software subscriptions",
+   "medium"
+  ],
+  "RCAT": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "RDAR": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "RDDT": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "RDNW": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "RDVT": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "RGTI": [
+   "core",
+   "Makers of their own products",
+   "medium"
+  ],
+  "RIME": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "RLNDF": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "RMD": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "RMSG": [
+   "adjacent",
+   "Ad-funded consumer platforms and games",
+   "medium"
+  ],
+  "RMTHF": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "RMXI": [
+   "adjacent",
+   "Ad-funded consumer platforms and games",
+   "medium"
+  ],
+  "RNG": [
+   "core",
+   "Enterprise application subscriptions",
+   "medium"
+  ],
+  "ROC": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "RPD": [
+   "core",
+   "Security software subscriptions",
+   "high"
+  ],
+  "RPGL": [
+   "adjacent",
+   "IT services and government contractors",
+   "high"
+  ],
+  "RPMT": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "RTCJF": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "RUM": [
+   "adjacent",
+   "Ad-funded consumer platforms and games",
+   "medium"
+  ],
+  "RXT": [
+   "core",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "RYET": [
+   "adjacent",
+   "Telecom and broadband operators",
+   "medium"
+  ],
+  "RZAI": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "RZLV": [
+   "adjacent",
+   "Makers of their own products",
+   "medium"
+  ],
+  "S": [
+   "core",
+   "Security software subscriptions",
+   "medium"
+  ],
+  "SABR": [
+   "adjacent",
+   "Ad-funded consumer platforms and games",
+   "medium"
+  ],
+  "SAGT": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "SAIC": [
+   "core",
+   "IT services and government contractors",
+   "high"
+  ],
+  "SAIL": [
+   "core",
+   "Security software subscriptions",
+   "medium"
+  ],
+  "SANG": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "SAP": [
+   "adjacent",
+   "Enterprise application subscriptions",
+   "high"
+  ],
+  "SBIG": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "SCDA": [
+   "core",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "SDCH": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "SEGG": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "SEII": [
+   "core",
+   "Design and engineering software licences",
+   "medium"
+  ],
+  "SFWJ": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "SHAZ": [
+   "core",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "SHOP": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "SIFY": [
+   "adjacent",
+   "Data centres, hosting and networks",
+   "medium"
+  ],
+  "SITS": [
+   "core",
+   "Makers of their own products",
+   "high"
+  ],
+  "SJ": [
+   "adjacent",
+   "Media and content",
+   "medium"
+  ],
+  "SKIL": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "SKKY": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "SKTG": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "SLE": [
+   "core",
+   "Media and content",
+   "medium"
+  ],
+  "SLP": [
+   "core",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "SMRT": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "SMSI": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "SMWB": [
+   "adjacent",
+   "Data and developer infrastructure software",
+   "high"
+  ],
+  "SNAL": [
+   "core",
+   "Media and content",
+   "medium"
+  ],
+  "SNAP": [
+   "core",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "SNOW": [
+   "core",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "SNPS": [
+   "core",
+   "Design and engineering software licences",
+   "medium"
+  ],
+  "SOGP": [
+   "adjacent",
+   "Ad-funded consumer platforms and games",
+   "medium"
+  ],
+  "SOHU": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "SOPH": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "SOUN": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "SPAI": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "SPCX": [
+   "adjacent",
+   "Ad-funded consumer platforms and games",
+   "medium"
+  ],
+  "SPSC": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "SPT": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "SRAD": [
+   "adjacent",
+   "Ad-funded consumer platforms and games",
+   "medium"
+  ],
+  "SSNC": [
+   "core",
+   "Enterprise application subscriptions",
+   "high"
+  ],
+  "SST": [
+   "core",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "SSTI": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "SSTK": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "STEM": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "STNE": [
+   "adjacent",
+   "Payment networks and processors",
+   "medium"
+  ],
+  "STWI": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "SVCO": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "SVMB": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "SVRE": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "SWMR": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "SY": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "SYIN": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "TAOP": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "TASK": [
+   "core",
+   "Business process outsourcing",
+   "medium"
+  ],
+  "TBLA": [
+   "core",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "TCGLF": [
+   "adjacent",
+   "Payment networks and processors",
+   "medium"
+  ],
+  "TCX": [
+   "core",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "TDC": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "TEAD": [
+   "core",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "TEAM": [
+   "core",
+   "Enterprise application subscriptions",
+   "medium"
+  ],
+  "TEGO": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "TEM": [
+   "adjacent",
+   "Ad-funded consumer platforms and games",
+   "medium"
+  ],
+  "TENB": [
+   "core",
+   "Security software subscriptions",
+   "medium"
+  ],
+  "TGCB": [
+   "core",
+   "Security software subscriptions",
+   "medium"
+  ],
+  "TGHL": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "TLS": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "TOST": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "TPTI": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "TRAK": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "TRIP": [
+   "core",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "TRSO": [
+   "adjacent",
+   "Ad-funded consumer platforms and games",
+   "medium"
+  ],
+  "TRVG": [
+   "adjacent",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "TSPH": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "TTAN": [
+   "core",
+   "Enterprise application subscriptions",
+   "medium"
+  ],
+  "TTD": [
+   "core",
+   "Makers of their own products",
+   "medium"
+  ],
+  "TTWO": [
+   "adjacent",
+   "Ad-funded consumer platforms and games",
+   "medium"
+  ],
+  "TUYA": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "TWAV": [
+   "adjacent",
+   "Ad-funded consumer platforms and games",
+   "medium"
+  ],
+  "TWLO": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "TYL": [
+   "core",
+   "Enterprise application subscriptions",
+   "high"
+  ],
+  "U": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "UIS": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "UMEW": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "UPLD": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "UPWK": [
+   "core",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "UPYY": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "USDW": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "VEEA": [
+   "core",
+   "Data centres, hosting and networks",
+   "medium"
+  ],
+  "VEEV": [
+   "core",
+   "Enterprise application subscriptions",
+   "medium"
+  ],
+  "VERI": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "VERX": [
+   "core",
+   "Enterprise application subscriptions",
+   "high"
+  ],
+  "VIA": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "VIDA": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "VIIQ": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "VISM": [
+   "core",
+   "Security software subscriptions",
+   "medium"
+  ],
+  "VNET": [
+   "adjacent",
+   "Data centres, hosting and networks",
+   "medium"
+  ],
+  "VPRB": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "VQSSF": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "VRHI": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "VRNS": [
+   "core",
+   "Security software subscriptions",
+   "medium"
+  ],
+  "VRSK": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "VRSN": [
+   "core",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "VS": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "VTEX": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "VWAV": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "WAY": [
+   "core",
+   "Enterprise application subscriptions",
+   "high"
+  ],
+  "WB": [
+   "adjacent",
+   "Ad-funded consumer platforms and games",
+   "medium"
+  ],
+  "WCT": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "WDAY": [
+   "core",
+   "Enterprise application subscriptions",
+   "medium"
+  ],
+  "WEAV": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "WEWA": [
+   "adjacent",
+   "Ad-funded consumer platforms and games",
+   "medium"
+  ],
+  "WFCF": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "WIMI": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "WIT": [
+   "adjacent",
+   "IT services and government contractors",
+   "medium"
+  ],
+  "WIX": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "WK": [
+   "core",
+   "Enterprise application subscriptions",
+   "high"
+  ],
+  "WNFT": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "WORX": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "WRD": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "WSKEF": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "WYY": [
+   "core",
+   "Security software subscriptions",
+   "medium"
+  ],
+  "XESP": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "XLAB": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "XMAX": [
+   "core",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "XNET": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "XPER": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "XTIA": [
+   "core",
+   "Data and developer infrastructure software",
+   "medium"
+  ],
+  "XTKGF": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "XYZ": [
+   "adjacent",
+   "Payment networks and processors",
+   "medium"
+  ],
+  "XZO": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "YAAS": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "YALA": [
+   "adjacent",
+   "Ad-funded consumer platforms and games",
+   "medium"
+  ],
+  "YEXT": [
+   "core",
+   "Data centres, hosting and networks",
+   "medium"
+  ],
+  "YMM": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "YMT": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "YOU": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "YQAI": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "YXT": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "medium"
+  ],
+  "YYAI": [
+   "adjacent",
+   "Ad-funded consumer platforms and games",
+   "medium"
+  ],
+  "ZDGE": [
+   "adjacent",
+   "Ad-funded consumer platforms and games",
+   "medium"
+  ],
+  "ZENA": [
+   "adjacent",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "ZETA": [
+   "core",
+   "Enterprise application subscriptions",
+   "high"
+  ],
+  "ZIP": [
+   "core",
+   "Makers of their own products",
+   "medium"
+  ],
+  "ZM": [
+   "core",
+   "Enterprise application subscriptions",
+   "medium"
+  ],
+  "ZPTA": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ],
+  "ZS": [
+   "core",
+   "Security software subscriptions",
+   "medium"
+  ],
+  "ZSPC": [
+   "core",
+   "Broad software platforms and cloud applications",
+   "high"
+  ]
+ },
+ "layers": [
+  {
+   "id": "broad-software-platforms-and-cloud-applications",
+   "members": 227,
+   "name": "Broad software platforms and cloud applications",
+   "role": "core"
+  },
+  {
+   "id": "data-and-developer-infrastructure-software",
+   "members": 49,
+   "name": "Data and developer infrastructure software",
+   "role": "core"
+  },
+  {
+   "id": "enterprise-application-subscriptions",
+   "members": 40,
+   "name": "Enterprise application subscriptions",
+   "role": "core"
+  },
+  {
+   "id": "security-software-subscriptions",
+   "members": 22,
+   "name": "Security software subscriptions",
+   "role": "core"
+  },
+  {
+   "id": "design-and-engineering-software-licences",
+   "members": 13,
+   "name": "Design and engineering software licences",
+   "role": "core"
+  },
+  {
+   "id": "it-services-and-government-contractors",
+   "members": 7,
+   "name": "IT services and government contractors",
+   "role": "core"
+  },
+  {
+   "id": "ad-funded-consumer-platforms-and-games",
+   "members": 4,
+   "name": "Ad-funded consumer platforms and games",
+   "role": "adjacent"
+  },
+  {
+   "id": "data-centres-hosting-and-networks",
+   "members": 9,
+   "name": "Data centres, hosting and networks",
+   "role": "core"
+  },
+  {
+   "id": "business-process-outsourcing",
+   "members": 4,
+   "name": "Business process outsourcing",
+   "role": "core"
+  },
+  {
+   "id": "payment-networks-and-processors",
+   "members": 0,
+   "name": "Payment networks and processors",
+   "role": "adjacent"
+  },
+  {
+   "id": "education-and-courses",
+   "members": 3,
+   "name": "Education and courses",
+   "role": "core"
+  },
+  {
+   "id": "makers-of-their-own-products",
+   "members": 14,
+   "name": "Makers of their own products",
+   "role": "core"
+  },
+  {
+   "id": "media-and-content",
+   "members": 5,
+   "name": "Media and content",
+   "role": "core"
+  },
+  {
+   "id": "financial-fees-and-commissions",
+   "members": 2,
+   "name": "Financial fees and commissions",
+   "role": "core"
+  },
+  {
+   "id": "telecom-and-broadband-operators",
+   "members": 0,
+   "name": "Telecom and broadband operators",
+   "role": "adjacent"
+  },
+  {
+   "id": "resale-and-distribution",
+   "members": 0,
+   "name": "Resale and distribution",
+   "role": "adjacent"
+  }
+ ],
+ "membership_by": [
+  "rule"
+ ],
+ "slug": "us-software",
+ "source": "admin",
+ "theme": "software",
+ "truth": {
+  "layer": 0.719,
+  "n": 44,
+  "role": 0.523
+ }
+}

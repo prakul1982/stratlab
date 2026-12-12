@@ -1,0 +1,485 @@
+{
+ "aggregates": {
+  "Aluminium": {
+   "ebitda": 7.4,
+   "listed": 13,
+   "n": 13,
+   "net": 2.0,
+   "revenue": 3951.72,
+   "roce": 14.3
+  },
+  "Aluminium and copper mining and smelting": {
+   "ebitda": 37.6,
+   "listed": 6,
+   "n": 5,
+   "net": 21.2,
+   "revenue": 90264.0,
+   "roce": 29.9
+  },
+  "Ferro alloy producers": {
+   "ebitda": 9.9,
+   "listed": 7,
+   "n": 7,
+   "net": 7.7,
+   "revenue": 6017.52,
+   "roce": 7.7
+  },
+  "Lead and metal scrap recyclers": {
+   "ebitda": 8.9,
+   "listed": 5,
+   "n": 4,
+   "net": 6.3,
+   "revenue": 9432.0,
+   "roce": 24.2
+  },
+  "Mining of coal and iron ore": {
+   "ebitda": 15.8,
+   "listed": 14,
+   "n": 14,
+   "net": 16.75,
+   "revenue": 230251.79,
+   "roce": 19.1
+  },
+  "Other metals and mining companies": {
+   "ebitda": 18.25,
+   "listed": 6,
+   "n": 6,
+   "net": 13.0,
+   "revenue": 60374.99,
+   "roce": 9.35
+  },
+  "Primary steel and stainless producers": {
+   "ebitda": 13.8,
+   "listed": 4,
+   "n": 4,
+   "net": 5.5,
+   "revenue": 439131.0,
+   "roce": 11.1
+  },
+  "Steel and alloy pipe and tube makers": {
+   "ebitda": 14.6,
+   "listed": 4,
+   "n": 4,
+   "net": 10.8,
+   "revenue": 229813.0,
+   "roce": 20.4
+  },
+  "Zinc, lead and silver mining and smelting": {
+   "ebitda": 54.1,
+   "listed": 2,
+   "n": 2,
+   "net": 33.9,
+   "revenue": null,
+   "roce": 69.5
+  }
+ },
+ "captured_at": "2026-12-12T13:17:00Z",
+ "decisions": {
+  "20MICRONS": [
+   "core",
+   "Mining of coal and iron ore",
+   "medium"
+  ],
+  "ADANIGREEN": [
+   "excluded",
+   null,
+   "medium"
+  ],
+  "AMBUJACEM": [
+   "supplier",
+   null,
+   "medium"
+  ],
+  "APLAPOLLO": [
+   "core",
+   "Steel and alloy pipe and tube",
+   "medium"
+  ],
+  "ARDEE": [
+   "core",
+   "Lead and metal scrap recyclers",
+   "medium"
+  ],
+  "ARFIN": [
+   "core",
+   "Aluminium",
+   "medium"
+  ],
+  "ASHAPURMIN": [
+   "core",
+   "Mining of coal and iron ore",
+   "medium"
+  ],
+  "ASIIL": [
+   "core",
+   "Mining of coal and iron ore",
+   "medium"
+  ],
+  "ATGL": [
+   "adjacent",
+   "Primary steel and stainless producers",
+   "medium"
+  ],
+  "BHAGYANGR": [
+   "core",
+   "Aluminium and copper mining and smelting",
+   "medium"
+  ],
+  "BHARATCOAL": [
+   "core",
+   "Mining of coal and iron ore",
+   "medium"
+  ],
+  "BMAL": [
+   "core",
+   "Aluminium",
+   "medium"
+  ],
+  "CHROME": [
+   "core",
+   "Ferro alloy producers",
+   "medium"
+  ],
+  "CMLL": [
+   "core",
+   "Mining of coal and iron ore",
+   "medium"
+  ],
+  "COALINDIA": [
+   "core",
+   "Mining of coal and iron ore",
+   "medium"
+  ],
+  "FACORALL": [
+   "core",
+   "Ferro alloy producers",
+   "medium"
+  ],
+  "FFPL": [
+   "core",
+   "Mining of coal and iron ore",
+   "medium"
+  ],
+  "GMDCLTD": [
+   "core",
+   "Mining of coal and iron ore",
+   "medium"
+  ],
+  "GOACARBON": [
+   "core",
+   "Mining of coal and iron ore",
+   "medium"
+  ],
+  "GRAVITA": [
+   "core",
+   "Lead and metal scrap recyclers",
+   "medium"
+  ],
+  "HINDALCO": [
+   "core",
+   "Aluminium and copper mining and smelting",
+   "medium"
+  ],
+  "HINDALUMI": [
+   "core",
+   "Aluminium",
+   "medium"
+  ],
+  "HINDCOPPER": [
+   "core",
+   "Aluminium and copper mining and smelting",
+   "high"
+  ],
+  "HINDZINC": [
+   "core",
+   "Zinc, lead and silver mining and",
+   "medium"
+  ],
+  "IMFA": [
+   "core",
+   "Ferro alloy producers",
+   "medium"
+  ],
+  "IMPEXFERRO": [
+   "core",
+   "Ferro alloy producers",
+   "medium"
+  ],
+  "INDSILHYD": [
+   "core",
+   "Ferro alloy producers",
+   "medium"
+  ],
+  "JAINREC": [
+   "core",
+   "Lead and metal scrap recyclers",
+   "medium"
+  ],
+  "JINDALSTEL": [
+   "core",
+   "Primary steel and stainless producers",
+   "medium"
+  ],
+  "JIVIAL": [
+   "core",
+   "Aluminium",
+   "medium"
+  ],
+  "JSL": [
+   "core",
+   "Primary steel and stainless producers",
+   "medium"
+  ],
+  "JSWSTEEL": [
+   "core",
+   "Steel and alloy pipe and tube",
+   "medium"
+  ],
+  "KACHCHH": [
+   "core",
+   "Mining of coal and iron ore",
+   "medium"
+  ],
+  "KANISHK": [
+   "core",
+   "Aluminium",
+   "medium"
+  ],
+  "LLOYDSME": [
+   "core",
+   "Mining of coal and iron ore",
+   "medium"
+  ],
+  "MAANALU": [
+   "core",
+   "Aluminium",
+   "medium"
+  ],
+  "MAHACOAL": [
+   "core",
+   "Mining of coal and iron ore",
+   "medium"
+  ],
+  "MAITHANALL": [
+   "core",
+   "Ferro alloy producers",
+   "medium"
+  ],
+  "MAITRI": [
+   "core",
+   "Aluminium",
+   "medium"
+  ],
+  "MANAKALUCO": [
+   "core",
+   "Aluminium",
+   "medium"
+  ],
+  "MMP": [
+   "core",
+   "Aluminium",
+   "medium"
+  ],
+  "MOIL": [
+   "core",
+   "Mining of coal and iron ore",
+   "medium"
+  ],
+  "MSAFE": [
+   "core",
+   "Aluminium",
+   "medium"
+  ],
+  "MSCTC": [
+   "core",
+   "Aluminium and copper mining and smelting",
+   "medium"
+  ],
+  "NAGPI": [
+   "core",
+   "Ferro alloy producers",
+   "medium"
+  ],
+  "NATIONALUM": [
+   "core",
+   "Aluminium and copper mining and smelting",
+   "medium"
+  ],
+  "NCML": [
+   "core",
+   "Ferro alloy producers",
+   "medium"
+  ],
+  "NDMETAL": [
+   "core",
+   "Ferro alloy producers",
+   "medium"
+  ],
+  "NILE": [
+   "core",
+   "Lead and metal scrap recyclers",
+   "medium"
+  ],
+  "NMDC": [
+   "core",
+   "Mining of coal and iron ore",
+   "medium"
+  ],
+  "ONIXSOLAR": [
+   "core",
+   "Aluminium and copper mining and smelting",
+   "medium"
+  ],
+  "ORISSAMINE": [
+   "core",
+   "Mining of coal and iron ore",
+   "medium"
+  ],
+  "PALCO": [
+   "core",
+   "Aluminium",
+   "medium"
+  ],
+  "PGFOILQ": [
+   "core",
+   "Aluminium",
+   "medium"
+  ],
+  "POCL": [
+   "core",
+   "Lead and metal scrap recyclers",
+   "medium"
+  ],
+  "RATNAMANI": [
+   "core",
+   "Steel and alloy pipe and tube",
+   "medium"
+  ],
+  "RAWEDGE": [
+   "core",
+   "Mining of coal and iron ore",
+   "medium"
+  ],
+  "SACHEMT": [
+   "core",
+   "Aluminium",
+   "medium"
+  ],
+  "SAIL": [
+   "core",
+   "Primary steel and stainless producers",
+   "medium"
+  ],
+  "SHYAMCENT": [
+   "core",
+   "Ferro alloy producers",
+   "medium"
+  ],
+  "SINDHUTRAD": [
+   "core",
+   "Mining of coal and iron ore",
+   "medium"
+  ],
+  "SIZEMASTER": [
+   "core",
+   "Zinc, lead and silver mining and",
+   "medium"
+  ],
+  "SOUTHMG": [
+   "core",
+   "Mining of coal and iron ore",
+   "medium"
+  ],
+  "SUDAI": [
+   "core",
+   "Aluminium",
+   "medium"
+  ],
+  "TATASTEEL": [
+   "core",
+   "Primary steel and stainless producers",
+   "medium"
+  ],
+  "VAML": [
+   "core",
+   "Aluminium and copper mining and smelting",
+   "medium"
+  ],
+  "VEDL": [
+   "core",
+   "Zinc, lead and silver mining and",
+   "medium"
+  ],
+  "VISACHROME": [
+   "core",
+   "Ferro alloy producers",
+   "medium"
+  ],
+  "WELCORP": [
+   "core",
+   "Steel and alloy pipe and tube",
+   "medium"
+  ]
+ },
+ "layers": [
+  {
+   "id": "mining-of-coal-and-iron-ore",
+   "members": 18,
+   "name": "Mining of coal and iron ore",
+   "role": "core"
+  },
+  {
+   "id": "primary-steel-and-stainless-producers",
+   "members": 4,
+   "name": "Primary steel and stainless producers",
+   "role": "core"
+  },
+  {
+   "id": "steel-and-alloy-pipe-and-tube-makers",
+   "members": 4,
+   "name": "Steel and alloy pipe and tube",
+   "role": "core"
+  },
+  {
+   "id": "aluminium-and-copper-mining-and-smelting",
+   "members": 7,
+   "name": "Aluminium and copper mining and smelting",
+   "role": "core"
+  },
+  {
+   "id": "zinc-lead-and-silver-mining-and-smelting",
+   "members": 3,
+   "name": "Zinc, lead and silver mining and",
+   "role": "core"
+  },
+  {
+   "id": "ferro-alloy-producers",
+   "members": 11,
+   "name": "Ferro alloy producers",
+   "role": "core"
+  },
+  {
+   "id": "lead-and-metal-scrap-recyclers",
+   "members": 5,
+   "name": "Lead and metal scrap recyclers",
+   "role": "core"
+  },
+  {
+   "id": "aluminium",
+   "members": 14,
+   "name": "Aluminium",
+   "role": "core"
+  }
+ ],
+ "membership_by": [
+  "rule"
+ ],
+ "slug": "metals-mining",
+ "source": "admin",
+ "theme": "metal and mining",
+ "truth": {
+  "layer": 0.929,
+  "n": 39,
+  "role": 0.769
+ }
+}

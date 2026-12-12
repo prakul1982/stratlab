@@ -1,0 +1,401 @@
+# gold6 truth: the adjudicated role and layer of the 30 largest by revenue in the captured dive (source: top30) and of
+# companies at the theme's edge (source: boundary), each reviewed by hand from its stored description, official
+# industry and segments (tools/golden_truth.py REVIEWED); low confidence where the stored data cannot tell.
+# The owner overrides an entry by editing it and setting decided_by: owner (kept when it is drafted again).
+theme: metal and mining
+region: IN
+slug: metals-mining
+captured_at: "2026-12-12T13:17:00Z"
+companies:
+- symbol: HINDALCO
+  name: Hindalco Industries Limited
+  match: Hindalco Industries Limited
+  role: core
+  layer: Aluminium and copper mining and smelting
+  confidence: high
+  source: top30
+  why: aluminium and copper with its subsidiaries (its own words)
+  v1_layer: Aluminium and copper mining and smelting
+  decided_by: r1c
+- symbol: TATASTEEL
+  name: Tata Steel Limited
+  match: Tata Steel Limited
+  role: core
+  layer: Primary steel and stainless producers
+  confidence: high
+  source: top30
+  why: integrated steel company (its own words)
+  v1_layer: Primary steel and stainless producers
+  decided_by: r1c
+- symbol: JSWSTEEL
+  name: JSW Steel Limited
+  match: JSW Steel Limited
+  role: core
+  layer: Primary steel and stainless producers
+  confidence: high
+  source: top30
+  why: "iron and steel products (its own words): an integrated steelmaker, not a pipe maker"
+  v1_layer: Steel and alloy pipe and tube makers
+  decided_by: r1c
+- symbol: COALINDIA
+  name: Coal India Limited
+  match: Coal India Limited
+  role: core
+  layer: Mining of coal and iron ore
+  confidence: high
+  source: top30
+  why: coal mining and washeries (its own words)
+  v1_layer: Mining of coal and iron ore
+  decided_by: r1c
+- symbol: SAIL
+  name: Steel Authority of India Limited
+  match: Steel Authority of India Limited
+  role: core
+  layer: Primary steel and stainless producers
+  confidence: high
+  source: top30
+  why: one of the largest steelmakers in India (its own words)
+  v1_layer: Primary steel and stainless producers
+  decided_by: r1c
+- symbol: VEDL
+  name: Vedanta Limited
+  match: Vedanta Limited
+  role: core
+  layer: Zinc, lead and silver mining and smelting
+  also: ["Aluminium and copper mining and smelting"]
+  confidence: medium
+  source: top30
+  why: "zinc, lead, silver, copper, aluminium, iron ore and oil and gas (its own words); consolidates Hindustan Zinc, also a member"
+  v1_layer: Zinc, lead and silver mining and smelting
+  decided_by: r1c
+- symbol: VAML
+  name: Vedanta Aluminium Metal Ltd
+  match: Vedanta Aluminium Metal Ltd
+  role: core
+  layer: Aluminium and copper mining and smelting
+  confidence: high
+  source: top30
+  why: the demerged aluminium undertaking of Vedanta (its own words)
+  v1_layer: Aluminium and copper mining and smelting
+  decided_by: r1c
+- symbol: JINDALSTEL
+  name: Jindal Steel Limited
+  match: Jindal Steel Limited
+  role: core
+  layer: Primary steel and stainless producers
+  confidence: high
+  source: top30
+  why: steel producer with mining (its own words)
+  v1_layer: Primary steel and stainless producers
+  decided_by: r1c
+- symbol: JSL
+  name: Jindal Stainless Limited
+  match: Jindal Stainless Limited
+  role: core
+  layer: Primary steel and stainless producers
+  confidence: high
+  source: top30
+  why: stainless steel flat products (its own words)
+  v1_layer: Primary steel and stainless producers
+  decided_by: r1c
+- symbol: HINDZINC
+  name: Hindustan Zinc Limited
+  match: Hindustan Zinc Limited
+  role: core
+  layer: Zinc, lead and silver mining and smelting
+  confidence: high
+  source: top30
+  why: integrated zinc-lead and silver producer (its own words)
+  v1_layer: Zinc, lead and silver mining and smelting
+  decided_by: r1c
+- symbol: AMBUJACEM
+  name: Ambuja Cements Ltd
+  match: Ambuja Cements Ltd
+  role: excluded
+  layer: null
+  confidence: high
+  source: top30
+  why: cement maker (its own words)
+  v1_layer: Other metals and mining companies
+  decided_by: r1c
+- symbol: NMDC
+  name: NMDC Limited
+  match: NMDC Limited
+  role: core
+  layer: Mining of coal and iron ore
+  confidence: high
+  source: top30
+  why: iron ore with diamonds, sponge iron and wind power (its own words)
+  v1_layer: Mining of coal and iron ore
+  decided_by: r1c
+- symbol: MAHACOAL
+  name: Mahanadi Coalfields Ltd
+  match: Mahanadi Coalfields Ltd
+  role: core
+  layer: Mining of coal and iron ore
+  confidence: high
+  source: top30
+  why: "non-coking coal, India's largest producer (its own words); a Coal India subsidiary, so netted"
+  v1_layer: Mining of coal and iron ore
+  decided_by: r1c
+- symbol: APLAPOLLO
+  name: APL Apollo Tubes Limited
+  match: APL Apollo Tubes Limited
+  role: core
+  layer: Steel and alloy pipe and tube makers
+  confidence: high
+  source: top30
+  why: "branded steel products (its own words): structural steel tubes"
+  v1_layer: Steel and alloy pipe and tube makers
+  decided_by: r1c
+- symbol: NATIONALUM
+  name: National Aluminium Company Limited
+  match: National Aluminium Company Limited
+  role: core
+  layer: Aluminium and copper mining and smelting
+  confidence: high
+  source: top30
+  why: alumina and aluminium (its own words)
+  v1_layer: Aluminium and copper mining and smelting
+  decided_by: r1c
+- symbol: LLOYDSME
+  name: Lloyds Metals & Energy Ltd
+  match: Lloyds Metals & Energy Ltd
+  role: core
+  layer: Mining of coal and iron ore
+  confidence: medium
+  source: top30
+  why: sponge iron, power and mining (its own words)
+  v1_layer: Mining of coal and iron ore
+  decided_by: r1c
+- symbol: WELCORP
+  name: Welspun Corp Limited
+  match: Welspun Corp Limited
+  role: core
+  layer: Steel and alloy pipe and tube makers
+  confidence: high
+  source: top30
+  why: large-diameter pipes (its own words)
+  v1_layer: Steel and alloy pipe and tube makers
+  decided_by: r1c
+- symbol: BHARATCOAL
+  name: Bharat Coking Coal Ltd
+  match: Bharat Coking Coal Ltd
+  role: core
+  layer: Mining of coal and iron ore
+  confidence: high
+  source: top30
+  why: coking, non-coking and washed coal (its own words)
+  v1_layer: Mining of coal and iron ore
+  decided_by: r1c
+- symbol: ADANIGREEN
+  name: Adani Green Energy Ltd
+  match: Adani Green Energy Ltd
+  role: excluded
+  layer: null
+  confidence: high
+  source: top30
+  why: renewable power generation (its own words)
+  v1_layer: Other metals and mining companies
+  decided_by: r1c
+- symbol: JAINREC
+  name: Jain Resource Recycling Ltd
+  match: Jain Resource Recycling Ltd
+  role: core
+  layer: Lead and metal scrap recyclers
+  confidence: high
+  source: top30
+  why: recycles non-ferrous scrap into lead, copper and aluminium (its own words)
+  v1_layer: Lead and metal scrap recyclers
+  decided_by: r1c
+- symbol: ATGL
+  name: Adani Total Gas Ltd
+  match: Adani Total Gas Ltd
+  role: excluded
+  layer: null
+  confidence: high
+  source: top30
+  why: city gas distribution (its own words)
+  v1_layer: Other metals and mining companies
+  decided_by: r1c
+- symbol: ASHAPURMIN
+  name: Ashapura Minechem Ltd
+  match: Ashapura Minechem Ltd
+  role: core
+  layer: Industrial minerals mining
+  confidence: medium
+  source: top30
+  why: "mining, making and trading of minerals and derivatives (its own words): not coal or iron ore"
+  v1_layer: Mining of coal and iron ore
+  decided_by: r1c
+- symbol: RATNAMANI
+  name: Ratnamani Metals & Tubes Limited
+  match: Ratnamani Metals & Tubes Limited
+  role: core
+  layer: Steel and alloy pipe and tube makers
+  confidence: high
+  source: top30
+  why: stainless and carbon steel pipes and tubes (its own words)
+  v1_layer: Steel and alloy pipe and tube makers
+  decided_by: r1c
+- symbol: GRAVITA
+  name: Gravita India Ltd
+  match: Gravita India Ltd
+  role: core
+  layer: Lead and metal scrap recyclers
+  confidence: high
+  source: top30
+  why: one of the largest lead producers in India (its own words)
+  v1_layer: Lead and metal scrap recyclers
+  decided_by: r1c
+- symbol: HINDCOPPER
+  name: Hindustan Copper Limited
+  match: Hindustan Copper Limited
+  role: core
+  layer: Aluminium and copper mining and smelting
+  confidence: high
+  source: top30
+  why: vertically integrated copper producer (its own words)
+  v1_layer: Aluminium and copper mining and smelting
+  decided_by: r1c
+- symbol: POCL
+  name: Pondy Oxides & Chemicals Ltd
+  match: Pondy Oxides & Chemicals Ltd
+  role: core
+  layer: Lead and metal scrap recyclers
+  confidence: medium
+  source: top30
+  why: lead metal, alloys and other non-ferrous metals (its own words)
+  v1_layer: Lead and metal scrap recyclers
+  decided_by: r1c
+- symbol: IMFA
+  name: Indian Metals & Ferro Alloys Ltd
+  match: Indian Metals & Ferro Alloys Ltd
+  role: core
+  layer: Ferro alloy producers
+  confidence: high
+  source: top30
+  why: integrated ferro chrome producer (its own words)
+  v1_layer: Ferro alloy producers
+  decided_by: r1c
+- symbol: GMDCLTD
+  name: Gujarat Mineral Development Corporation Limited
+  match: Gujarat Mineral Development Corporation Limited
+  role: core
+  layer: Mining of coal and iron ore
+  also: ["Industrial minerals mining"]
+  confidence: medium
+  source: top30
+  why: lignite and industrial minerals with a lignite power plant (its own words)
+  v1_layer: Mining of coal and iron ore
+  decided_by: r1c
+- symbol: BHAGYANGR
+  name: Bhagyanagar India Ltd
+  match: Bhagyanagar India Ltd
+  role: core
+  layer: Aluminium and copper mining and smelting
+  confidence: low
+  source: top30
+  why: "copper and copper products and alloys (its own words): downstream of smelting; no copper-products layer"
+  v1_layer: Aluminium and copper mining and smelting
+  decided_by: r1c
+- symbol: MAITHANALL
+  name: Maithan Alloys Ltd
+  match: Maithan Alloys Ltd
+  role: core
+  layer: Ferro alloy producers
+  confidence: high
+  source: top30
+  why: ferro manganese, silico manganese and ferro silicon (its own words)
+  v1_layer: Ferro alloy producers
+  decided_by: r1c
+- symbol: GOACARBON
+  name: Goa Carbon Ltd
+  match: Goa Carbon Ltd
+  role: supplier
+  layer: null
+  confidence: high
+  source: boundary
+  why: "calcined petroleum coke (its own words): an input to aluminium smelters"
+  v1_layer: Other metals and mining companies
+  decided_by: r1c
+- symbol: MANAKALUCO
+  name: Manaksia Aluminium Company Ltd
+  match: Manaksia Aluminium Company Ltd
+  role: core
+  layer: Aluminium
+  confidence: high
+  source: boundary
+  why: secondary aluminium rolled sheets and coils (its own words)
+  v1_layer: Aluminium
+  decided_by: r1c
+- symbol: SINDHUTRAD
+  name: Sindhu Trade Links Ltd
+  match: Sindhu Trade Links Ltd
+  role: excluded
+  layer: null
+  confidence: medium
+  source: boundary
+  why: transportation logistics and support services (its own words)
+  v1_layer: Mining of coal and iron ore
+  decided_by: r1c
+- symbol: NCML
+  name: Nilachal Carbo Metalicks Ltd
+  match: Nilachal Carbo Metalicks Ltd
+  role: supplier
+  layer: null
+  confidence: medium
+  source: boundary
+  why: "low-sulphur metallurgical coke (its own words): an input to metal makers"
+  v1_layer: Ferro alloy producers
+  decided_by: r1c
+- symbol: ONIXSOLAR
+  name: Onix Solar Energy Ltd
+  match: Onix Solar Energy Ltd
+  role: excluded
+  layer: null
+  confidence: high
+  source: boundary
+  why: renewable energy solutions (its own words)
+  v1_layer: Other metals and mining companies
+  decided_by: r1c
+- symbol: MSAFE
+  name: Msafe Equipments Ltd
+  match: Msafe Equipments Ltd
+  role: excluded
+  layer: null
+  confidence: high
+  source: boundary
+  why: access and height-safety equipment (its own words)
+  v1_layer: Aluminium
+  decided_by: r1c
+- symbol: SACHEMT
+  name: Sacheta Metals Ltd
+  match: Sacheta Metals Ltd
+  role: excluded
+  layer: null
+  confidence: medium
+  source: boundary
+  why: houseware, kitchenware and utensils (its own words)
+  v1_layer: Aluminium
+  decided_by: r1c
+- symbol: SIZEMASTER
+  name: Sizemasters Technology Ltd
+  match: Sizemasters Technology Ltd
+  role: excluded
+  layer: null
+  confidence: high
+  source: boundary
+  why: gauges and tools (its own words)
+  v1_layer: Other metals and mining companies
+  decided_by: r1c
+- symbol: MAITRI
+  name: Maitri Enterprises Ltd
+  match: Maitri Enterprises Ltd
+  role: excluded
+  layer: null
+  confidence: high
+  source: boundary
+  why: trading of pharmaceutical and medical goods (its own words)
+  v1_layer: Aluminium
+  decided_by: r1c
