@@ -1,0 +1,247 @@
+{
+ "family": "software",
+ "precedence": 5,
+ "name": "Software",
+ "names": "software|\\bSaaS\\b|subscription|platforms?\\b|applications?\\b|cybersecurity|security software",
+ "theme": "software|\\bSaaS\\b",
+ "vetoes": [
+  {
+   "says": "software services|\\bIT services",
+   "why": "IT services has its own lens"
+  }
+ ],
+ "kpis": [
+  {
+   "id": "rpo_cover",
+   "name": "RPO / revenue",
+   "definition": "Remaining performance obligations (contracted, not yet billed) over a year's revenue",
+   "unit": "x",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "sec_filing",
+   "figure": [
+    {
+     "bucket": "us",
+     "key": "rpo_cover"
+    }
+   ]
+  },
+  {
+   "id": "rpo_growth",
+   "name": "RPO growth",
+   "definition": "Remaining performance obligations against a year before",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "sec_filing",
+   "figure": [
+    {
+     "bucket": "us",
+     "key": "rpo_growth"
+    }
+   ]
+  },
+  {
+   "id": "nrr",
+   "name": "Net revenue retention",
+   "definition": "Revenue from last year's customers this year over their revenue last year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "nrr"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    50,
+    200
+   ]
+  },
+  {
+   "id": "fcf_margin",
+   "name": "FCF margin",
+   "definition": "Cash from operations less capital spending, over revenue",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "sec_filing",
+   "figure": [
+    {
+     "bucket": "us",
+     "key": "fcf_margin"
+    }
+   ]
+  },
+  {
+   "id": "sbc_share",
+   "name": "SBC / revenue",
+   "definition": "Stock-based pay over revenue",
+   "unit": "%",
+   "direction": "lower",
+   "period": "year",
+   "source_kind": "sec_filing",
+   "figure": [
+    {
+     "bucket": "us",
+     "key": "sbc_share"
+    }
+   ]
+  },
+  {
+   "id": "rd_share",
+   "name": "R&D / revenue",
+   "definition": "Research and development spend over revenue",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "sec_filing",
+   "figure": [
+    {
+     "bucket": "us",
+     "key": "rd_share"
+    },
+    {
+     "bucket": "ops",
+     "key": "rd_share"
+    }
+   ]
+  },
+  {
+   "id": "sales_1y",
+   "name": "Revenue growth",
+   "definition": "Revenue of the latest year against the year before",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "sales_1y"
+    }
+   ]
+  },
+  {
+   "id": "ebitda",
+   "name": "EBITDA margin",
+   "definition": "Earnings before interest, tax, depreciation and amortisation over revenue, the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "ebitda"
+    }
+   ],
+   "range": [
+    -100,
+    100
+   ]
+  },
+  {
+   "id": "ev_ebitda",
+   "name": "EV/EBITDA",
+   "definition": "Enterprise value over EBITDA (the valuation basis for capital-heavy businesses)",
+   "unit": "x",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "ev_ebitda"
+    }
+   ]
+  }
+ ],
+ "segments": [
+  {
+   "id": "subscription",
+   "name": "Subscription and cloud",
+   "means": "Software rented by the month or year, run in the cloud",
+   "words": [
+    "subscription",
+    "\\bSaaS\\b",
+    "cloud",
+    "recurring"
+   ]
+  },
+  {
+   "id": "licence",
+   "name": "Licences",
+   "means": "Software sold outright for a fee",
+   "words": [
+    "licen[cs]e",
+    "perpetual"
+   ]
+  },
+  {
+   "id": "maintenance",
+   "name": "Maintenance and support",
+   "means": "Updates and help for software already sold",
+   "words": [
+    "maintenance",
+    "support"
+   ]
+  },
+  {
+   "id": "services",
+   "name": "Professional services",
+   "means": "Setting up and training on the software",
+   "words": [
+    "professional services",
+    "services",
+    "consult"
+   ]
+  },
+  {
+   "id": "security",
+   "name": "Security",
+   "means": "Software that protects networks and data",
+   "words": [
+    "secur",
+    "identity"
+   ]
+  },
+  {
+   "id": "data_analytics",
+   "name": "Data and analytics",
+   "means": "Databases and analytics software",
+   "words": [
+    "data",
+    "analytic",
+    "database"
+   ]
+  },
+  {
+   "id": "applications",
+   "name": "Business applications",
+   "means": "Software for finance, sales, staff and design work",
+   "words": [
+    "application",
+    "\\bERP\\b",
+    "\\bCRM\\b",
+    "design",
+    "vertical"
+   ]
+  },
+  {
+   "id": "infrastructure_software",
+   "name": "Infrastructure software",
+   "means": "Operating systems, developer and IT management tools",
+   "words": [
+    "infrastructure",
+    "developer",
+    "operating system",
+    "observability",
+    "devops"
+   ]
+  }
+ ]
+}

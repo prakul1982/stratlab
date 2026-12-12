@@ -1,0 +1,248 @@
+{
+ "family": "capital_goods",
+ "precedence": 23,
+ "name": "Capital goods",
+ "names": "\\bEPC\\b|contractor|capital goods|defen[cs]e|engineering and construction|construction|heavy engineering|industrial machinery|switchgear|railway|shipbuild|infrastructure services",
+ "theme": "capital goods|defen[cs]e|engineering|infrastructure|construction",
+ "vetoes": [
+  {
+   "says": "digital|software|\\bIT\\b|cloud|\\bR&D\\b",
+   "why": "engineering services firms are the IT services lens"
+  }
+ ],
+ "kpis": [
+  {
+   "id": "orders_held",
+   "name": "Order book",
+   "definition": "Orders in hand, not yet billed, at the quarter's end",
+   "unit": "₹ crore",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "sector_ops",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "orders_held"
+    }
+   ]
+  },
+  {
+   "id": "orders_won",
+   "name": "Orders won",
+   "definition": "Orders received in the quarter",
+   "unit": "₹ crore",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "sector_ops",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "orders_won"
+    }
+   ]
+  },
+  {
+   "id": "book_to_bill",
+   "name": "Book-to-bill",
+   "definition": "Orders won over revenue billed in the quarter",
+   "unit": "x",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "sector_ops",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "book_to_bill"
+    }
+   ],
+   "range": [
+    0,
+    10
+   ]
+  },
+  {
+   "id": "ebitda",
+   "name": "EBITDA margin",
+   "definition": "Earnings before interest, tax, depreciation and amortisation over revenue, the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "ebitda"
+    }
+   ],
+   "range": [
+    -100,
+    100
+   ]
+  },
+  {
+   "id": "sales_1y",
+   "name": "Revenue growth",
+   "definition": "Revenue of the latest year against the year before",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "sales_1y"
+    }
+   ]
+  },
+  {
+   "id": "receivable_days",
+   "name": "Receivable days",
+   "definition": "Trade receivables over revenue, in days of a year",
+   "unit": "days",
+   "direction": "lower",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "working_capital",
+     "key": "receivable_days"
+    }
+   ],
+   "reader": "ratios_table",
+   "range": [
+    0,
+    720
+   ]
+  },
+  {
+   "id": "roce",
+   "name": "ROCE",
+   "definition": "Operating profit over capital employed (equity plus debt), the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "roce"
+    }
+   ]
+  },
+  {
+   "id": "pe",
+   "name": "P/E",
+   "definition": "Market value over net profit of the latest year (the valuation basis)",
+   "unit": "x",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "pe"
+    }
+   ]
+  }
+ ],
+ "segments": [
+  {
+   "id": "power_td",
+   "name": "Power transmission and distribution",
+   "means": "Transformers, lines and substations",
+   "words": [
+    "transmission",
+    "\\bT&D\\b",
+    "transformer",
+    "substation",
+    "\\bpower\\b"
+   ]
+  },
+  {
+   "id": "infrastructure",
+   "name": "Roads, bridges and buildings",
+   "means": "Civil construction",
+   "words": [
+    "infrastructure",
+    "\\broads?\\b",
+    "bridge",
+    "building",
+    "construction",
+    "civil",
+    "\\bEPC\\b"
+   ]
+  },
+  {
+   "id": "defence",
+   "name": "Defence and aerospace",
+   "means": "Weapons, ships, aircraft and electronics for the armed forces",
+   "words": [
+    "defen[cs]e",
+    "aerospace",
+    "shipbuild",
+    "military"
+   ]
+  },
+  {
+   "id": "electricals",
+   "name": "Electrical equipment",
+   "means": "Switchgear, motors and automation",
+   "words": [
+    "electrical",
+    "switchgear",
+    "motor",
+    "automation"
+   ]
+  },
+  {
+   "id": "machinery",
+   "name": "Industrial machinery",
+   "means": "Machines for factories",
+   "words": [
+    "machiner",
+    "industrial",
+    "compressor",
+    "pump",
+    "valve"
+   ]
+  },
+  {
+   "id": "railways",
+   "name": "Railways and metro",
+   "means": "Coaches, signalling and track",
+   "words": [
+    "rail",
+    "metro",
+    "wagon",
+    "signal"
+   ]
+  },
+  {
+   "id": "water",
+   "name": "Water",
+   "means": "Water and waste-water projects",
+   "words": [
+    "water"
+   ]
+  },
+  {
+   "id": "hydrocarbons",
+   "name": "Oil and gas projects",
+   "means": "Plants and pipelines for oil and gas",
+   "words": [
+    "hydrocarbon",
+    "oil",
+    "\\bgas\\b",
+    "pipeline"
+   ]
+  },
+  {
+   "id": "telecom_projects",
+   "name": "Telecom projects",
+   "means": "Network rollout for operators",
+   "words": [
+    "telecom"
+   ]
+  }
+ ]
+}

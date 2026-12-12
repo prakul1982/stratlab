@@ -1,0 +1,250 @@
+{
+ "family": "hospitals",
+ "precedence": 7,
+ "name": "Hospitals",
+ "names": "hospital|health ?care services|clinic|diagnostic|\\blabs?\\b|patholog|medical",
+ "theme": "hospital|health ?care",
+ "vetoes": [],
+ "kpis": [
+  {
+   "id": "arpob",
+   "name": "ARPOB",
+   "definition": "Average revenue per occupied bed a day",
+   "unit": "₹ a day",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "sector_ops",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "arpob"
+    }
+   ],
+   "range": [
+    5000,
+    200000
+   ]
+  },
+  {
+   "id": "occupancy",
+   "name": "Bed occupancy",
+   "definition": "Occupied bed-days over available bed-days",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "sector_ops",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "occupancy"
+    }
+   ],
+   "range": [
+    10,
+    100
+   ]
+  },
+  {
+   "id": "beds_op",
+   "name": "Operational beds",
+   "definition": "Beds in use at the quarter's end",
+   "unit": "beds",
+   "direction": "neutral",
+   "period": "quarter",
+   "source_kind": "sector_ops",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "beds_op"
+    }
+   ]
+  },
+  {
+   "id": "alos",
+   "name": "Average length of stay",
+   "definition": "Days an inpatient stays, on average",
+   "unit": "days",
+   "direction": "lower",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "alos"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    1,
+    15
+   ]
+  },
+  {
+   "id": "ebitda",
+   "name": "EBITDA margin",
+   "definition": "Earnings before interest, tax, depreciation and amortisation over revenue, the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "ebitda"
+    }
+   ],
+   "range": [
+    -100,
+    100
+   ]
+  },
+  {
+   "id": "sales_1y",
+   "name": "Revenue growth",
+   "definition": "Revenue of the latest year against the year before",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "sales_1y"
+    }
+   ]
+  },
+  {
+   "id": "roce",
+   "name": "ROCE",
+   "definition": "Operating profit over capital employed (equity plus debt), the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "roce"
+    }
+   ]
+  },
+  {
+   "id": "ev_ebitda",
+   "name": "EV/EBITDA",
+   "definition": "Enterprise value over EBITDA (the valuation basis for capital-heavy businesses)",
+   "unit": "x",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "ev_ebitda"
+    }
+   ]
+  }
+ ],
+ "segments": [
+  {
+   "id": "inpatient",
+   "name": "Hospitals (inpatient)",
+   "means": "Treatment of patients admitted to hospital",
+   "words": [
+    "hospital",
+    "inpatient",
+    "healthcare services",
+    "multi-?specialty",
+    "tertiary"
+   ]
+  },
+  {
+   "id": "speciality_care",
+   "name": "Speciality care",
+   "means": "Single-speciality hospitals: eyes, mothers and children, cancer, fertility",
+   "words": [
+    "speciality",
+    "specialty",
+    "\\beye\\b",
+    "fertility",
+    "oncology",
+    "cancer",
+    "maternity"
+   ]
+  },
+  {
+   "id": "outpatient",
+   "name": "Clinics and outpatient",
+   "means": "Outpatient clinics and day care",
+   "words": [
+    "clinic",
+    "outpatient",
+    "day ?care",
+    "primary"
+   ]
+  },
+  {
+   "id": "diagnostics",
+   "name": "Diagnostics",
+   "means": "Laboratory tests and imaging",
+   "words": [
+    "diagnostic",
+    "\\blabs?\\b",
+    "patholog",
+    "imaging",
+    "radiology"
+   ]
+  },
+  {
+   "id": "pharmacy",
+   "name": "Pharmacy",
+   "means": "Medicines sold through the group's pharmacies",
+   "words": [
+    "pharmac"
+   ]
+  },
+  {
+   "id": "devices",
+   "name": "Medical devices and consumables",
+   "means": "Equipment, implants and disposables sold to hospitals",
+   "words": [
+    "device",
+    "consumable",
+    "implant",
+    "equipment",
+    "surgical",
+    "disposable"
+   ]
+  },
+  {
+   "id": "life_science_services",
+   "name": "Research and life-science services",
+   "means": "Research and testing for drug and life-science firms",
+   "words": [
+    "research",
+    "life-?science",
+    "\\bCRO\\b",
+    "testing"
+   ]
+  },
+  {
+   "id": "distribution",
+   "name": "Distribution and trading",
+   "means": "Buying and reselling medical goods",
+   "words": [
+    "distribut",
+    "trading"
+   ]
+  },
+  {
+   "id": "digital_other",
+   "name": "Digital health and other",
+   "means": "Online consultations, insurance administration and education",
+   "words": [
+    "digital",
+    "online",
+    "education",
+    "\\bTPA\\b"
+   ]
+  }
+ ]
+}

@@ -2320,6 +2320,18 @@
     "title": "Family Ratios",
     "type": "object"
    },
+   "kpi_status": {
+    "additionalProperties": {
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "type": "array"
+    },
+    "default": {},
+    "title": "Kpi Status",
+    "type": "object"
+   },
    "kpis": {
     "default": [],
     "items": {
@@ -2327,6 +2339,12 @@
     },
     "title": "Kpis",
     "type": "array"
+   },
+   "layer_families": {
+    "additionalProperties": true,
+    "default": {},
+    "title": "Layer Families",
+    "type": "object"
    },
    "operating_leverage": {
     "anyOf": [
@@ -5636,6 +5654,18 @@
       "title": "Family Ratios",
       "type": "object"
      },
+     "kpi_status": {
+      "additionalProperties": {
+       "items": {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       "type": "array"
+      },
+      "default": {},
+      "title": "Kpi Status",
+      "type": "object"
+     },
      "kpis": {
       "default": [],
       "items": {
@@ -5643,6 +5673,12 @@
       },
       "title": "Kpis",
       "type": "array"
+     },
+     "layer_families": {
+      "additionalProperties": true,
+      "default": {},
+      "title": "Layer Families",
+      "type": "object"
      },
      "operating_leverage": {
       "anyOf": [
@@ -6358,7 +6394,9 @@
      "capex_intensity": null,
      "family": "",
      "family_ratios": {},
+     "kpi_status": {},
      "kpis": [],
+     "layer_families": {},
      "operating_leverage": null,
      "peer_shares": {},
      "seasonality": {},

@@ -37,10 +37,16 @@ def _co_value(model: ThemeModel, sym: str, key: str):
 METRIC_WORDS = {"ebitda": "EBITDA margin", "roa": "return on assets"}
 
 
+def family_of(model: ThemeModel, x) -> str:
+    """The family a layer is read through: the lens library's placement (model.lens.layer_families, with its evidence), else builder A's
+    LayerDef.family, so a ranking and the sector lens agree on which parts are alike."""
+    return ((model.lens.layer_families or {}).get(x.def_.id) or {}).get("family") or x.def_.family or ""
+
+
 def _layer_rankings(model: ThemeModel) -> list[Insight]:
     out = []
     for x in model.layers:
-        lid, fam = x.def_.id, x.def_.family
+        lid, fam = x.def_.id, family_of(model, x)
         agg = model.aggregates.get(f"layer:{lid}:members:count")
         if not x.members or (agg is not None and agg.extra.get("list_only")):
             continue
@@ -73,7 +79,7 @@ def _family_rankings(model: ThemeModel) -> list[Insight]:
     out = []
     fams: dict[str, list[str]] = {}
     for x in model.layers:
-        fams.setdefault(x.def_.family or "", []).append(x.def_.id)
+        fams.setdefault(family_of(model, x), []).append(x.def_.id)
     for fam, ids in sorted(fams.items()):
         by_metric: dict[str, dict[str, float]] = {}
         for lid in ids:
@@ -98,7 +104,7 @@ def _largest_part(model: ThemeModel) -> list[Insight]:
     for x in model.layers:
         v = refs.value(model, f"layer:{x.def_.id}:revenue:sum")
         if isinstance(v, (int, float)) and (best is None or v > best[0]):
-            best = (v, x.def_.id, x.def_.family)
+            best = (v, x.def_.id, family_of(model, x))
     if not best or not refs.usable(model, "theme:revenue:sum"):
         return []
     lid = best[1]
@@ -130,7 +136,7 @@ def _questions(model: ThemeModel) -> list[Insight]:
                                 "{agg:theme:sales_1y:median}: are the largest growing faster or slower than the rest?"))
     fams: dict[str, list[str]] = {}
     for x in model.layers:
-        fams.setdefault(x.def_.family or "", []).append(x.def_.id)
+        fams.setdefault(family_of(model, x), []).append(x.def_.id)
     for fam, ids in sorted(fams.items()):
         pes = {lid: refs.value(model, f"layer:{lid}:pe:median") for lid in ids}
         pes = {k: v for k, v in pes.items() if isinstance(v, (int, float)) and v > 0}
@@ -164,7 +170,7 @@ def insights(model: ThemeModel) -> list[Insight]:
 
 def families_of(model: ThemeModel, ins: Insight) -> set[str]:
     """The families of the layers an insight's refs name (a ranking's must be one)."""
-    fam = {x.def_.id: x.def_.family or "" for x in model.layers}
+    fam = {x.def_.id: family_of(model, x) for x in model.layers}
     member_layer = {s: x.def_.id for x in model.layers for s in x.members}
     out = set()
     for r in ins.data_refs:

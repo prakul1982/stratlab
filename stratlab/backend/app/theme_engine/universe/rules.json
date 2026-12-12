@@ -7,7 +7,7 @@
  "customer_says": "\\b(?:retail(?:er|s)? of|dealers? (?:in|of)|distribut(?:or|es|ion) of)\\b",
  "families": [
   ["hospitals", "hospital"], ["airlines", "airline|aviation"], ["cement", "\\bcement"], ["hotels", "\\bhotel|hospitality"],
-  ["power", "\\bpower\\b|generation|renewable|utilit"], ["payments", "payment"], ["it_services", "\\bIT services|software services"],
+  ["power", "(?<!pricing )(?<!bargaining )(?<!purchasing )(?<!negotiating )(?<!market )\\bpower\\b(?! (?:of|over) )|generation|renewable|utilit(?!y vehicle)"], ["payments", "payment"], ["it_services", "\\bIT services|software services"],
   ["real_estate", "real estate|realty|developer"], ["capital_goods", "\\bEPC\\b|contractor|capital goods|defen[cs]e|engineering"],
   ["banks", "\\bbanks?\\b"], ["nbfc", "non-?bank|NBFC|lender|housing finance"], ["insurance", "insur"],
   ["durables", "air condition|\\bAC\\b|HVAC|appliance|durable|white goods|electronics manufactur|\\bEMS\\b"],

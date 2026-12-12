@@ -1,0 +1,318 @@
+{
+ "family": "semiconductors",
+ "precedence": 8,
+ "name": "Semiconductors",
+ "names": "semiconductor|chips?\\b|fabless|foundr|wafer|integrated device|analog|\\bOSAT\\b|packaging and test|lithograph|\\bEDA\\b|design software|\\bIP licensing|royalt",
+ "theme": "semiconductor|chips?\\b",
+ "vetoes": [],
+ "kpis": [
+  {
+   "id": "gross_margin",
+   "name": "Gross margin",
+   "definition": "Revenue less the cost of materials and goods bought, over revenue",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "results",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "gross_margin"
+    }
+   ],
+   "reader": "results_lines",
+   "range": [
+    -50,
+    100
+   ]
+  },
+  {
+   "id": "inventory_days",
+   "name": "Inventory days",
+   "definition": "Inventory over cost of goods sold, in days of a year",
+   "unit": "days",
+   "direction": "lower",
+   "period": "year",
+   "source_kind": "sec_filing",
+   "figure": [
+    {
+     "bucket": "us",
+     "key": "inventory_days"
+    },
+    {
+     "bucket": "working_capital",
+     "key": "inventory_days"
+    }
+   ],
+   "reader": "ratios_table",
+   "range": [
+    0,
+    720
+   ]
+  },
+  {
+   "id": "rd_share",
+   "name": "R&D / revenue",
+   "definition": "Research and development spend over revenue",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "sec_filing",
+   "figure": [
+    {
+     "bucket": "us",
+     "key": "rd_share"
+    },
+    {
+     "bucket": "ops",
+     "key": "rd_share"
+    }
+   ]
+  },
+  {
+   "id": "capex_share",
+   "name": "Capex / revenue",
+   "definition": "Capital spending over revenue",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "sec_filing",
+   "figure": [
+    {
+     "bucket": "us",
+     "key": "capex_share"
+    },
+    {
+     "bucket": "ops",
+     "key": "capex_share"
+    }
+   ]
+  },
+  {
+   "id": "fcf_margin",
+   "name": "FCF margin",
+   "definition": "Cash from operations less capital spending, over revenue",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "sec_filing",
+   "figure": [
+    {
+     "bucket": "us",
+     "key": "fcf_margin"
+    }
+   ]
+  },
+  {
+   "id": "book_to_bill",
+   "name": "Book-to-bill",
+   "definition": "Orders received over revenue billed, the latest quarter",
+   "unit": "x",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "book_to_bill"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    5
+   ]
+  },
+  {
+   "id": "sales_1y",
+   "name": "Revenue growth",
+   "definition": "Revenue of the latest year against the year before",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "sales_1y"
+    }
+   ]
+  },
+  {
+   "id": "ebitda",
+   "name": "EBITDA margin",
+   "definition": "Earnings before interest, tax, depreciation and amortisation over revenue, the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "ebitda"
+    }
+   ],
+   "range": [
+    -100,
+    100
+   ]
+  },
+  {
+   "id": "pe",
+   "name": "P/E",
+   "definition": "Market value over net profit of the latest year (the valuation basis)",
+   "unit": "x",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "pe"
+    }
+   ]
+  }
+ ],
+ "segments": [
+  {
+   "id": "logic_processors",
+   "name": "Processors and logic",
+   "means": "CPUs, GPUs, accelerators and other logic chips",
+   "words": [
+    "processor",
+    "\\bCPUs?\\b",
+    "\\bGPUs?\\b",
+    "logic",
+    "accelerat",
+    "compute",
+    "fabless"
+   ]
+  },
+  {
+   "id": "memory",
+   "name": "Memory",
+   "means": "DRAM and flash",
+   "words": [
+    "memory",
+    "\\bDRAM\\b",
+    "\\bNAND\\b",
+    "flash",
+    "storage"
+   ]
+  },
+  {
+   "id": "analog_power",
+   "name": "Analog, power and microcontrollers",
+   "means": "Chips that manage power and signals",
+   "words": [
+    "analog",
+    "power",
+    "microcontroller",
+    "\\bMCUs?\\b",
+    "mixed-?signal",
+    "integrated device"
+   ]
+  },
+  {
+   "id": "rf_connectivity",
+   "name": "RF and connectivity",
+   "means": "Radio and wireless chips",
+   "words": [
+    "\\bRF\\b",
+    "radio",
+    "connectivity",
+    "wireless"
+   ]
+  },
+  {
+   "id": "foundry",
+   "name": "Foundry",
+   "means": "Making chips to others' designs",
+   "words": [
+    "foundr",
+    "\\bfabs?\\b",
+    "wafer"
+   ]
+  },
+  {
+   "id": "equipment",
+   "name": "Chip-making equipment",
+   "means": "Machines that make and test chips",
+   "words": [
+    "equipment",
+    "lithograph",
+    "etch",
+    "deposition",
+    "inspection",
+    "subsystem",
+    "tools?\\b"
+   ]
+  },
+  {
+   "id": "eda_ip",
+   "name": "Design software and IP",
+   "means": "Chip design software and licensed designs",
+   "words": [
+    "\\bEDA\\b",
+    "design software",
+    "\\bIP\\b",
+    "licen[cs]",
+    "royalt"
+   ]
+  },
+  {
+   "id": "osat",
+   "name": "Packaging and test",
+   "means": "Assembling and testing finished chips",
+   "words": [
+    "packag",
+    "\\bOSAT\\b",
+    "assembly",
+    "test"
+   ]
+  },
+  {
+   "id": "materials_parts",
+   "name": "Materials and parts",
+   "means": "Wafers, chemicals and parts for fabs",
+   "words": [
+    "material",
+    "\\bparts?\\b",
+    "component",
+    "ingredient",
+    "substrate"
+   ]
+  },
+  {
+   "id": "data_centre",
+   "name": "Data centre end market",
+   "means": "Chips sold for servers",
+   "words": [
+    "data cent",
+    "server",
+    "cloud"
+   ]
+  },
+  {
+   "id": "auto_industrial",
+   "name": "Automotive and industrial end markets",
+   "means": "Chips sold for cars and factories",
+   "words": [
+    "automotive",
+    "industrial"
+   ]
+  },
+  {
+   "id": "consumer_mobile",
+   "name": "Consumer and mobile end markets",
+   "means": "Chips sold for phones, PCs and devices",
+   "words": [
+    "consumer",
+    "mobile",
+    "\\bPCs?\\b",
+    "handset",
+    "gaming"
+   ]
+  }
+ ]
+}
