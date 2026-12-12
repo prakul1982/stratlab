@@ -1,0 +1,18 @@
+{"note": "r1c: the release-1 golden set (engine plan section 5). slug: the folder under tests/golden; q: what is asked of the theme library's suggest (or, for a user-made theme, the theme itself); name: the library's name once resolved; deck: the latest live v1 PDFs reviewed for BASELINE.md (scratchpad paths, not committed).",
+ "themes": [
+  {"slug": "private-banks", "region": "IN", "q": "private bank", "deck": "rand3/private_bank"},
+  {"slug": "insurance", "region": "IN", "q": "insurance", "deck": "rand3/insurance"},
+  {"slug": "it-services", "region": "IN", "q": "it service", "deck": "rand3/it_service"},
+  {"slug": "indian-pharma", "region": "IN", "q": "pharmaceutical", "deck": "rand3/pharmaceutical"},
+  {"slug": "hospitals", "region": "IN", "q": "hospital", "deck": "rand3/hospital"},
+  {"slug": "fmcg", "region": "IN", "q": "fmcg", "deck": "rand3/fmcg"},
+  {"slug": "automotive", "region": "IN", "q": "automobile", "deck": "rand3/automobile"},
+  {"slug": "chemicals-india", "region": "IN", "q": "chemical", "deck": "rand3/chemical"},
+  {"slug": "utilities", "region": "IN", "q": "power", "deck": "rand3/power"},
+  {"slug": "telecom", "region": "IN", "q": "telecom", "deck": "rand3/telecom"},
+  {"slug": "textiles", "region": "IN", "q": "textile", "deck": "rand3/textile"},
+  {"slug": "nbfcs", "region": "IN", "q": "non bank lender", "deck": "rand5/nbfc"},
+  {"slug": "air-conditioners", "region": "IN", "q": "Air conditioners (room ACs and cooling components) in India", "user_made": true, "deck": "ac/"},
+  {"slug": "us-semiconductors", "region": "US", "q": "semiconductor"},
+  {"slug": "us-reits", "region": "US", "q": "real estate investment trust"}
+ ]}
