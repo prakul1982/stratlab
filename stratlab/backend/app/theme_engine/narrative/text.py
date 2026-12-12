@@ -1,0 +1,241 @@
+"""E: words for the documents (plan 3.3: deck sentences, whole_clause, clip, short_label move here), the {slot} filling that puts the
+model's numbers into rule-written text, and the narrative checks N1-N4 every surface and the gate run.
+
+A template is text with slots; nothing else in it may be a figure:
+- {agg:<id>}: any model id docs/refs.py resolves ("theme:ebitda:median", "theme:ebitda:series@Mar 2026", "co:TCS:roce", "header:prices_as_of");
+  {agg:<id>|one|many}: a count and the noun it takes ("{agg:theme:members:count|company|companies}");
+- {name:<SYM>}: a company's current name, from the model (never a former one: N2);
+- {layer:<id>}: a layer's name; {theme}: the theme's name; {has} / {is} / {its}: the verb or pronoun the theme's name takes (N4).
+`fill` returns the text as spans ([{"text"}, {"text", "ref", "value", "kind"}, {"text", "name"}]), or None when a slot's id has no plain value,
+so a headline is always whole and never prints a dash for a number it was built around (N3).
+
+Release 2 calls v1's sentence and prose rules (deck.sentences, whole_clause, prose_flag; guide_primer.numberless) rather than copying them,
+so v1 and v2 read a sentence the same way while both run; release 3 moves their bodies here."""
+from __future__ import annotations
+
+import re
+
+from ..contracts import ThemeModel
+
+SLOT = re.compile(r"\{(agg|name|layer):([^{}|]+)(?:\|([^{}|]*)\|([^{}|]*))?\}|\{(theme|has|is|its|Its)\}")
+NUMBER_WORDS = ("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve")
+
+
+def number_word(n: int) -> str:
+    """A small count in words (rule text never prints a digit of its own: N1)."""
+    return NUMBER_WORDS[n] if 0 <= n < len(NUMBER_WORDS) else "many"
+_PLACEHOLDER = re.compile(r"\{[^}]*\}|\[[^\]]*\]|\bTBD\b|\bTODO\b|\bXXX+\b|lorem ipsum|…|\.\.\.|<[^>]+>|\?\?|\bplaceholder\b", re.I)
+# a program's empty value printed: matched in its own case only ("none of its plants" is English, "None" alone is not)
+_EMPTY_VALUE = re.compile(r"(?<![\w-])(?:None(?! of\b)|null|NaN|nan|undefined|N/A|INSERT)(?![\w-])")
+_PERIOD = re.compile(r"\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? (?:19|20)\d{2}\b")
+_DATE = re.compile(r"\b\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (?:19|20)\d{2}\b")
+_DOUBLED = re.compile(r"\b([A-Za-z]{2,})\s+\1\b", re.I)
+_DOUBLE_OK = {"had", "that", "very", "so", "no", "more", "many", "much", "far", "long"}
+_A_AN = re.compile(r"\b(a|an)\s+([A-Za-z][\w-]*)", re.I)
+_AN_CONSONANT = re.compile(r"^(?:eu|ewe|uni(?!n)|use|usu|uti|one|once|ure)", re.I)
+_A_VOWEL = re.compile(r"^(?:hour|honest|honou?r|heir|[aeio]|u(?!ni|s|ti|re))", re.I)       # an acronym is read by its letters' names
+_END_WORD = re.compile(r"\b(?:and|or|of|the|a|an|for|in|to|with|by|on|at|from|its|their|which|that|is|are|was|were|such as|including)$", re.I)
+
+
+# ---------- words ----------
+def sentences(text: str, limit: int) -> str:
+    """Whole sentences up to `limit` characters (deck.sentences): never stops mid-sentence; "" when the first sentence alone is longer."""
+    from ... import deck
+    got = deck.sentences(text, limit)
+    return "" if got.endswith("…") else got
+
+
+def whole_clause(text: str, limit: int) -> str:
+    from ... import deck
+    return deck.whole_clause(text, limit)
+
+
+def split_sentences(text: str) -> list[str]:
+    from ... import deck
+    return [s.strip() for s in deck._SENT.split(re.sub(r"\s+", " ", str(text or "")).strip()) if s.strip()]
+
+
+def plural(name: str) -> bool:
+    from ... import guide_deck
+    return guide_deck.plural_name(name)
+
+
+# ---------- the checks (N1-N4) ----------
+def figures_in(text: str) -> list[str]:
+    """The figures a text states (N1): every digit run once years, periods ("Sep 2026"), dates and a rule's own number ("Section 234C") are
+    set aside, and every share said in words ("two-thirds", "per cent")."""
+    from ... import guide_primer as P
+    t = _DATE.sub(" ", _PERIOD.sub(" ", str(text or "")))
+    t = P._YEAR.sub(" ", P._RULE_NO.sub(" ", t))
+    got = re.findall(r"\d[\d,.]*", t)
+    got += [m.group(0) for m in P._SHARE_WORDS.finditer(t)]
+    return got
+
+
+def figure_free(text: str) -> bool:
+    return not figures_in(text)
+
+
+def placeholder(text: str) -> str | None:
+    """N3: a placeholder, markup, an ellipsis or text cut short; None when the text is whole."""
+    t = str(text or "").strip()
+    if not t:
+        return None
+    m = _PLACEHOLDER.search(t) or _EMPTY_VALUE.search(t)
+    if m:
+        return f"placeholder or cut text: {m.group(0)[:40]}"
+    # a sentence closed by its full stop is whole ("... cannot pass them on."); a text that stops on a joining word without one was cut
+    if t[-1:] not in ".!?" and _END_WORD.search(t.rstrip(" ,;:")) and len(t.split()) > 2:
+        return f"ends on a joining word: {t.split()[-1]}"
+    if t.count("(") != t.count(")"):
+        return "a bracket left open"
+    return None
+
+
+def grammar(text: str, theme: str = "") -> str | None:
+    """N4 (P1): a doubled word, "a" / "an" against the next word's sound, a sentence that starts in lower case, or the theme's name with the
+    wrong verb ("Private banks has")."""
+    t = str(text or "").strip()
+    if not t:
+        return None
+    m = _DOUBLED.search(t)
+    if m and m.group(1).lower() not in _DOUBLE_OK:
+        return f"doubled word: {m.group(0)}"
+    for m in _A_AN.finditer(t):
+        art, word = m.group(1).lower(), m.group(2)
+        if word.isupper() and len(word) > 1:              # an acronym: by its first letter's name
+            vowel = word[0] in "AEFHILMNORSX"
+        else:
+            vowel = bool(_A_VOWEL.match(word)) and not _AN_CONSONANT.match(word)
+        if art == "a" and vowel:
+            return f"\"a\" before a vowel sound: {m.group(0)}"
+        if art == "an" and not vowel:
+            return f"\"an\" before a consonant sound: {m.group(0)}"
+    for s in split_sentences(t):
+        if s[:1].islower():
+            return f"a sentence starts in lower case: {s[:30]}"
+    if theme:
+        head = re.escape(re.sub(r"\s*\([^)]*\)\s*$", "", theme).strip())
+        bad = r"(?:has|is|was)" if plural(theme) else r"(?:have|are|were)"
+        for m in re.finditer(rf"\b{head}\s+{bad}\b", t):
+            before = t[:m.start()].rstrip().split(" ")[-1] if t[:m.start()].strip() else ""
+            if before[:1].isupper() and not re.search(r"[.!?:]$", before):
+                continue                      # part of a longer proper name ("Apollo Hospitals is"), not the theme as subject
+            return f"a {'plural' if plural(theme) else 'singular'} name with a {'singular' if plural(theme) else 'plural'} verb: {theme}"
+    return None
+
+
+def former_name(text: str, model: ThemeModel) -> str | None:
+    """N2: a company's former name in the text (a name it no longer trades under), unless it is part of a current name also there."""
+    t = str(text or "")
+    for s, mc in model.companies.items():
+        cur = mc.company.name or ""
+        for old in mc.company.former_names or []:
+            old = str(old or "").strip()
+            if len(old) < 3 or old.lower() in cur.lower():
+                continue
+            if re.search(rf"(?<![\w&]){re.escape(old)}(?![\w&])", t):
+                return f"former name of {s}: {old}"
+    return None
+
+
+def problems(text: str, model: ThemeModel | None = None, theme: str = "", ai: bool = True) -> list[str]:
+    """Every narrative problem of one text: N1 (AI text only), N2, N3, N4."""
+    out = []
+    if ai and figures_in(text):
+        out.append("N1 figures: " + ", ".join(figures_in(text)[:3]))
+    if model is not None and (w := former_name(text, model)):
+        out.append("N2 " + w)
+    if w := placeholder(text):
+        out.append("N3 " + w)
+    if w := grammar(text, theme):
+        out.append("N4 " + w)
+    return out
+
+
+def clean_ai(text, limit: int) -> str:
+    """AI prose for a page: its sentences that state no figure and pass the prose and advice rules (guide_primer.plain), whole, up to
+    `limit` characters; "" when none do."""
+    from ... import guide_primer as P
+    got = P.plain(text, limit)
+    return got if got and not problems(got) else ""
+
+
+# ---------- slots ----------
+def short_name(name: str) -> str:
+    """A company's name with its legal ending left off ("Voltas", "Blue Star"), as filed otherwise."""
+    from ... import guide_deck
+    return guide_deck.brief_name({"name": name})
+
+
+def fill(template: str, model: ThemeModel) -> list[dict] | None:
+    """The template's text as spans, every number a span naming its model id; None when a slot has no plain value or names nothing."""
+    from ..docs import fmt, refs
+    spans: list[dict] = []
+    at = 0
+    name = model.header.name
+    layers = {x.def_.id: x.def_.name for x in model.layers}
+    for m in SLOT.finditer(template):
+        if m.start() > at:
+            spans.append({"text": template[at:m.start()]})
+        at = m.end()
+        kind, arg, one, many, word = m.group(1), m.group(2), m.group(3), m.group(4), m.group(5)
+        if word:
+            pl = plural(name)
+            spans.append({"text": {"theme": name, "has": "have" if pl else "has", "is": "are" if pl else "is", "its": "their" if pl else "its",
+                                   "Its": "Their" if pl else "Its"}[word]})
+        elif kind == "name":
+            mc = model.companies.get(arg)
+            if mc is None:
+                return None
+            spans.append({"text": short_name(mc.company.name), "name": arg})
+        elif kind == "layer":
+            if arg not in layers:
+                return None
+            spans.append({"text": layers[arg], "layer": arg})
+        else:
+            if not refs.usable(model, arg):
+                return None
+            r = refs.resolve(model, arg)
+            spans.append({"text": refs.display(model, arg), "ref": arg, "value": r.value, "kind": r.kind})
+            if one is not None:                       # {agg:<id>|company|companies}: the noun its count takes
+                spans.append({"text": " " + (one if r.value == 1 else many)})
+    if at < len(template):
+        spans.append({"text": template[at:]})
+    return _merge(spans)
+
+
+def _merge(spans: list[dict]) -> list[dict]:
+    out: list[dict] = []
+    for s in spans:
+        if set(s) == {"text"} and out and set(out[-1]) == {"text"}:
+            out[-1] = {"text": out[-1]["text"] + s["text"]}
+        elif s["text"]:
+            out.append(s)
+    if out:
+        out[0] = {**out[0], "text": out[0]["text"][:1].upper() + out[0]["text"][1:]} if set(out[0]) == {"text"} else out[0]
+    return out
+
+
+def joined(spans: list[dict] | None) -> str:
+    return "".join(s["text"] for s in spans or [])
+
+
+def first_fill(templates, model: ThemeModel) -> list[dict] | None:
+    """The first template whose every slot resolves."""
+    for t in templates:
+        got = fill(t, model)
+        if got:
+            return got
+    return None
+
+
+def slots(template: str) -> list[str]:
+    return [m.group(2) for m in SLOT.finditer(template) if m.group(1) == "agg"]
+
+
+def params(template: str, **kw) -> str:
+    """A template with its <NAME> tokens replaced (a layer id, a series label) before its slots are filled."""
+    for k, v in kw.items():
+        template = template.replace(f"<{k}>", str(v))
+    return template

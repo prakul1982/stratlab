@@ -1,0 +1,137 @@
+"""E: each section's headline: rule-written words with {slot}s the model fills (plan 3.1 stage E: figure-free text, numbers from {agg:id}
+slots). A headline is the first of its section's templates whose every slot has a plain value, so it is always whole, never prints a dash
+for the number it was built around, and every number in it is a span naming its model id (C1). A series headline names the series' last
+point (C3). The last template of every section has no slot at all, so a section always has a headline.
+
+Templates take <NAME> tokens (a layer id <L>, a series label <LAST>, a quarter <Q>) filled before the slots (text.params). The words are
+the same for every theme: a change here is global, never per theme or company."""
+from __future__ import annotations
+
+from ..contracts import ThemeModel
+from ..docs import refs
+from . import text as T
+
+N = "{agg:theme:members:count|company|companies}"
+P = "{agg:model:layers|part|parts}"
+
+TEMPLATES: dict[str, list[str]] = {
+    "cover": [f"{{theme}}: {N} counted in {P}, with revenue of {{agg:theme:revenue:sum}} and a market value of {{agg:theme:cap:sum}}",
+              f"{{theme}}: {N} counted in {P}, with revenue of {{agg:theme:revenue:sum}}",
+              f"{{theme}}: {N} counted in {P}",
+              "{theme}: the companies, the parts they make up and their figures"],
+    "how_to_read": ["How to read this document: what is counted, what each mark means and the source of each figure"],
+    "findings": ["What the figures show: the largest part, the margins, the valuation and the questions they raise"],
+    "value_chain": [f"{P} make up {{theme}}; the largest by revenue is {{layer:<L>}}, with {{agg:layer:<L>:revenue:sum}}",
+                    f"{P} make up {{theme}}, {N} counted",
+                    "The parts that make up the theme, in the order goods and services move"],
+    "layer": ["{layer:<L>}: {agg:layer:<L>:members:count|company|companies}, revenue {agg:layer:<L>:revenue:sum}, median EBITDA margin "
+              "{agg:layer:<L>:ebitda:median}",
+              "{layer:<L>}: {agg:layer:<L>:members:count|company|companies}, revenue {agg:layer:<L>:revenue:sum}, median return on assets "
+              "{agg:layer:<L>:roa:median}",
+              "{layer:<L>}: {agg:layer:<L>:members:count|company|companies}, revenue {agg:layer:<L>:revenue:sum}",
+              "{layer:<L>}: {agg:layer:<L>:members:count|company|companies}",
+              "{layer:<L>}: its companies"],
+    "economics": ["The same companies' EBITDA margin together was {agg:theme:ebitda:series@<LAST>} in <LAST>; the median company's is "
+                  "{agg:theme:ebitda:median}",
+                  "Median EBITDA margin {agg:theme:ebitda:median}; the companies together earn {agg:theme:ebitda:weighted} of revenue",
+                  "Median EBITDA margin {agg:theme:ebitda:median}",
+                  "Median net margin {agg:theme:net:median}",
+                  "How the parts earn: margins and returns, part by part"],
+    "size_valuation": ["Market value {agg:theme:cap:sum}; the three largest hold {agg:theme:cap:top3} of it; median P/E {agg:theme:pe:median}",
+                       "Market value {agg:theme:cap:sum}; median P/E {agg:theme:pe:median}",
+                       "Median P/E {agg:theme:pe:median}",
+                       "Size and valuation, part by part"],
+    "quarter": ["Revenue of the same companies was {agg:theme:quarter_sales:series@<LAST>} in the quarter to <LAST>",
+                "The latest quarters of the same companies"],
+    "sector_lens": ["The busiest quarter is <Q>, with {agg:lens:seasonality:<Q>} of a year's revenue for the median of "
+                    "{agg:lens:seasonality:n|company|companies}",
+                    "Capital spending takes {agg:lens:capex_intensity} of revenue for the median company",
+                    "The measures of this business: seasonality, capital spending and who leads each part"],
+    "balance": ["{agg:theme:debt_equity_above_1:count|company owes|companies owe} more than their equity, of "
+                "{agg:theme:debt_equity_above_1:count#of} with the figure; median debt to equity {agg:theme:debt_equity:median}",
+                "Median debt to equity {agg:theme:debt_equity:median}",
+                "Balance sheets: debt, interest cover and cash from operations"],
+    "balance_none": ["Of the {agg:theme:debt_equity_above_1:count#of|company|companies} with the figure, none owes more than its equity; median "
+                     "debt to equity {agg:theme:debt_equity:median}",
+                     "Median debt to equity {agg:theme:debt_equity:median}",
+                     "Balance sheets: debt, interest cover and cash from operations"],
+    "price": ["Prices at the close of {agg:header:prices_as_of}", "Prices"],
+    "ownership": ["Who owns the companies: promoters, foreign and domestic institutions", "Ownership"],
+    "claims": ["{agg:claims:tailwinds|tailwind|tailwinds} and {agg:claims:risks|risk|risks}, {agg:claims:dated} of them with a dated source",
+               "Tailwinds and risks"],
+    "events": ["Results due and filed, and other dated events of the companies counted", "Events"],
+    "appendix": ["Every company's figures, as filed, with the state of each", "Appendix"],
+    # the guide
+    "money_flow": ["How money moves between the actors of {theme}", "How the money moves"],
+    "lanes": [f"{P} and the largest companies of each", "The parts and their largest companies"],
+    "earns": ["How each part earns, step by step", "How each part earns"],
+    # the lens sections lead with how many of the family's measures the model holds (lens/library: C4, every surface prints these counts)
+    "lens_some": ["The lens reads {agg:lens:kpis_populated:count#of|measure|measures}: {agg:lens:kpis_populated:count} disclosed, "
+                  "{agg:lens:kpis_not_disclosed:count} not disclosed"],
+    "lens_all": ["The lens reads {agg:lens:kpis_populated:count#of|measure|measures}, every one disclosed"],
+    "lens_none": ["The lens reads {agg:lens:kpis_populated:count#of|measure|measures}, none of them disclosed yet"],
+    "numbers": ["The measures that matter for this business, and where the companies stand", "The numbers that matter"],
+    "costs": ["Where the money goes: the main costs of a typical company", "Costs"],
+    "drivers": ["What moves the industry, in general", "Drivers"],
+    "rules": ["Regulators and rules in force on {agg:header:built_at}", "Regulators and rules"],
+    "industry_figures": [f"The industry in figures: {N}, revenue {{agg:theme:revenue:sum}}, median EBITDA margin {{agg:theme:ebitda:median}}",
+                         f"The industry in figures: {N}, revenue {{agg:theme:revenue:sum}}",
+                         f"The industry in figures: {N}",
+                         "The industry in figures"],
+    "questions": ["Questions to ask when reading a company of this industry", "Questions"],
+    "glossary": ["The industry's own words", "Glossary"],
+}
+
+
+def headline(kind: str, model: ThemeModel, **params) -> list[dict]:
+    """The section's headline as spans (text.fill): the first template whose every slot resolves; the slot-free last one otherwise."""
+    for t in TEMPLATES.get(kind, [kind.replace("_", " ").capitalize()]):
+        got = T.fill(T.params(t, **params), model)
+        if got and "<" not in T.joined(got):
+            return got
+    return [{"text": kind.replace("_", " ").capitalize()}]
+
+
+def last_label(model: ThemeModel, series_id: str) -> str | None:
+    """The label of a series' last point with a value (C3: the headline names it)."""
+    s = model.series.get(series_id)
+    pts = [p for p in (s.points if s else []) if p.value is not None]
+    return pts[-1].label if pts else None
+
+
+def busiest_quarter(model: ThemeModel) -> str | None:
+    q = {k: v for k, v in model.lens.seasonality.items() if k.startswith("Q") and isinstance(v, (int, float))}
+    return max(sorted(q), key=lambda k: q[k]) if q else None
+
+
+def largest_layer(model: ThemeModel) -> str | None:
+    best = None
+    for x in model.layers:
+        v = refs.value(model, f"layer:{x.def_.id}:revenue:sum")
+        if isinstance(v, (int, float)) and (best is None or v > best[0]):
+            best = (v, x.def_.id)
+    return best[1] if best else None
+
+
+def for_section(kind: str, model: ThemeModel, layer_id: str | None = None) -> list[dict]:
+    """The headline of one section kind, its <NAME> tokens worked out from the model."""
+    p: dict = {}
+    if kind == "layer" and layer_id:
+        p["L"] = layer_id
+    elif kind == "value_chain":
+        p["L"] = largest_layer(model) or "-"
+    elif kind == "economics":
+        p["LAST"] = last_label(model, "theme:ebitda:series") or "-"
+    elif kind == "quarter":
+        p["LAST"] = last_label(model, "theme:quarter_sales:series") or "-"
+    elif kind == "sector_lens":
+        p["Q"] = busiest_quarter(model) or "-"
+    if kind in ("sector_lens", "numbers"):
+        pop, nd = refs.value(model, "lens:kpis_populated:count"), refs.value(model, "lens:kpis_not_disclosed:count")
+        if pop is not None and nd is not None:
+            got = headline("lens_all" if not nd else "lens_none" if not pop else "lens_some", model)
+            if any(s.get("ref") for s in got):
+                return got
+    if kind == "balance" and refs.value(model, "theme:debt_equity_above_1:count") == 0:
+        kind = "balance_none"
+    return headline(kind, model, **p)

@@ -98,9 +98,9 @@
    "medium"
   ],
   "BONDADA": [
-   "adjacent",
-   "Tower infrastructure",
-   "medium"
+   "core",
+   "Telecom infrastructure services and EPC",
+   "high"
   ],
   "CITYONLINE": [
    "core",
@@ -301,7 +301,7 @@
   },
   {
    "id": "telecom-infrastructure-services-and-epc",
-   "members": 6,
+   "members": 7,
    "name": "Telecom infrastructure services and EPC",
    "role": "core"
   },
@@ -319,8 +319,8 @@
  "source": "public",
  "theme": "Telecom",
  "truth": {
-  "layer": 0.897,
+  "layer": 0.931,
   "n": 29,
-  "role": 0.966
+  "role": 1.0
  }
 }

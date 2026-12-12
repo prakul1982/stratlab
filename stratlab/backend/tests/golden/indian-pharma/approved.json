@@ -594,7 +594,7 @@
   ],
   "JUBLPHARMA": [
    "core",
-   "Export-focused generic formulation makers",
+   "Contract research and manufacturing services",
    "medium"
   ],
   "KABRADG": [
@@ -669,7 +669,7 @@
   ],
   "MANGALAM": [
    "core",
-   "Export-focused generic formulation makers",
+   "Active ingredient and intermediate makers",
    "high"
   ],
   "MANKIND": [
@@ -1161,19 +1161,19 @@
  "layers": [
   {
    "id": "active-ingredient-and-intermediate-makers",
-   "members": 42,
+   "members": 43,
    "name": "Active ingredient and intermediate makers",
    "role": "core"
   },
   {
    "id": "contract-research-and-manufacturing-services",
-   "members": 17,
+   "members": 18,
    "name": "Contract research and manufacturing services",
    "role": "core"
   },
   {
    "id": "export-focused-generic-formulation-makers",
-   "members": 93,
+   "members": 91,
    "name": "Export-focused generic formulation makers",
    "role": "core"
   },
@@ -1215,7 +1215,7 @@
  "source": "admin",
  "theme": "pharmaceutical",
  "truth": {
-  "layer": 0.879,
+  "layer": 0.909,
   "n": 34,
   "role": 0.971
  }

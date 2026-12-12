@@ -381,7 +381,7 @@
   ],
   "DIGJAMLMTD": [
    "core",
-   "Home textiles and fabric makers (larger)",
+   "Branded apparel companies",
    "high"
   ],
   "DOLLAR": [
@@ -1770,7 +1770,7 @@
   },
   {
    "id": "home-textiles-and-fabric-makers-larger",
-   "members": 111,
+   "members": 110,
    "name": "Home textiles and fabric makers (larger)",
    "role": "core"
   },
@@ -1788,7 +1788,7 @@
   },
   {
    "id": "branded-apparel-companies",
-   "members": 26,
+   "members": 27,
    "name": "Branded apparel companies",
    "role": "core"
   },

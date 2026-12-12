@@ -322,6 +322,11 @@ class Lens(Contract):
     capex_intensity: float | None = None
     operating_leverage: float | None = None
     family_ratios: dict[str, Any] = {}
+    # release 3 (additive; lens/library.py): the family each layer is read through, with its evidence ({layer id: {"family", "evidence",
+    # "layer_family"}}), and each family's KPIs with their status ({family: [{"id", "name", "definition", "unit", "direction", "period",
+    # "source_kind", "figure", "reader", "range", "ref", "status": populated | not_disclosed, "n", "of"}]})
+    layer_families: dict[str, Any] = {}
+    kpi_status: dict[str, list[dict[str, Any]]] = {}
 
 
 class Claims(Contract):
@@ -368,6 +373,8 @@ class Insight(Contract):
     kind: str
     data_refs: list[str] = []
     text: str = ""                       # figure-free; numbers come from {agg:id} slots (N1)
+    family: str = ""                     # release 2 (additive): the business family a ranking is within (never across families)
+    question: bool = False               # release 2 (additive): a question the figures raise, not a finding
 
 
 class Narrative(Contract):
@@ -387,18 +394,34 @@ class Block(Contract):
     splittable: bool = False
     how_to_read: str = ""
     excluded_note: str = ""
+    # release 2 (additive; docs/spec.py documents the row and cell shapes): the block's own title, a table's columns
+    # [{"id", "label", "numeric"}], and a visual's parameters (e.g. a money-flow map's actors and flows, a time line's headline point)
+    title: str = ""
+    columns: list[dict[str, Any]] = []
+    meta: dict[str, Any] = {}
+    visual: bool = False                 # a chart, diagram or infographic (a section's first block is one: picture-first)
 
 
 class DocSection(Contract):
     id: str
     title: str = ""
     blocks: list[Block] = []
+    # release 2 (additive): the section's headline as plain text and as spans ([{"text"} | {"text", "ref", "value", "fmt"}]: every number
+    # in it is a span naming the model id it prints, C1), and the section's kind in the analysis/guide/web order
+    headline: str = ""
+    headline_spans: list[dict[str, Any]] = []
+    kind: str = ""
 
 
 class DocSpec(Contract):
     kind: Literal["web", "analysis", "guide"]
     theme_id: str
     sections: list[DocSection] = []
+    # release 2 (additive): the theme's header (name, region, dates as model refs), the counts every surface prints (C4, parity), and the
+    # sections left out with why (no data for them in the model)
+    header: dict[str, Any] = {}
+    counts: dict[str, Any] = {}
+    omitted: list[dict[str, Any]] = []
 
 
 ALL = (SourceRef, Listing, Segment, Parent, Company, Evidence, LayerDef, MembershipDecision, CandidateCounts, RecallItem, DataGap, Membership,

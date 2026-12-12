@@ -136,7 +136,7 @@ def test_golden_inputs_returns_every_stored_input(monkeypatch):
     monkeypatch.setattr(admin, "is_admin", lambda p: True)
     monkeypatch.setattr(theme_routes, "placement_inputs", lambda q, region, profile: JSONResponse(
         {"evidence": {"VOLTAS": "makes ACs", "HINDALCO": None}, "facts": {"VOLTAS": {"industry": "Consumer Durables"}}, "figures": {}}))
-    monkeypatch.setattr(routes, "theme_map", lambda profile, region, q: ("IN", q, {**m, "_library": "Room ACs"},
+    monkeypatch.setattr(routes, "theme_map", lambda profile, region, q: (region, q, {**m, "_library": "Room ACs"},
                                                                        [{"symbol": "VOLTAS", "price": 1300.0, "price_at": "2026-12-11", "market_cap": 43000}]))
     monkeypatch.setattr(theme_routes, "checked", lambda r, theme, m_, wait=False: m_)
     monkeypatch.setattr(theme_routes, "with_descriptions", lambda r, m_, reads=0: m_)
@@ -146,6 +146,9 @@ def test_golden_inputs_returns_every_stored_input(monkeypatch):
     monkeypatch.setattr(sector_metrics, "stored", lambda r, s: None)
     monkeypatch.setattr(deepdive, "stored", lambda s: {"business": {"segments": [{"name": "Unitary cooling", "share_pct": 60}]}} if s == "VOLTAS" else None)
     monkeypatch.setattr(guide_primer, "stored", lambda r, theme, m_: {"summary": "x"})
+    asked = []
+    monkeypatch.setattr(theme_routes, "business_of", lambda r, m_: asked.append((r, m_["sector"])) or {"allowed": True, "layers": [
+        {"layer": "Brands", "rows": [{"symbol": "VOLTAS", "metric": "Volume", "value": 1.0}]}], "subs": [], "companies": 1})
     got = golden_inputs.collect("Room ACs", "IN", {"id": "owner"})
     assert got["schema"] == "golden-inputs/1" and got["theme"] == "Room ACs" and got["dive"] == {"layers": []}
     assert sorted(got["page_facts"]) == ["HINDALCO", "VOLTAS"] and got["page_facts"]["HINDALCO"] is None
@@ -153,3 +156,56 @@ def test_golden_inputs_returns_every_stored_input(monkeypatch):
     assert got["closes"]["VOLTAS"] == {"price": 1300.0, "date": "2026-12-11", "market_cap": 43000}
     assert got["segments"]["VOLTAS"][0]["share_pct"] == 60 and got["primer"] == {"summary": "x"}
     assert got["facts"]["VOLTAS"]["industry"] == "Consumer Durables"
+    # int163: the business-update figures as the public route gives them, so an admin capture holds what the public one held
+    assert asked == [("IN", "Room ACs")] and got["business"]["layers"][0]["rows"][0]["symbol"] == "VOLTAS"
+    assert golden_inputs.collect("Room ACs", "US", {"id": "owner"})["business"] is None and len(asked) == 1
+
+
+# ---------- int163: an admin capture holds what the public capture held ----------
+
+def test_an_admin_capture_carries_the_public_parts(monkeypatch):
+    from tools import golden_capture as C
+    asked = []
+
+    def get(base, path, params, tries=30, timeout=900):
+        asked.append(path)
+        if path == "/research/theme-library/suggest":
+            return {"items": [{"name": "Room ACs"}]}
+        if path == "/admin/theme-engine/golden-inputs":
+            return {"schema": "golden-inputs/1", "source": "admin", "region": "IN", "theme": "Room ACs", "map": {"value_chain": []},
+                    "dive": {"layers": [{"layer": "Brands", "companies": [{"symbol": "VOLTAS", "name": "Voltas Ltd", "revenue": 100}]}]},
+                    **extra}
+        if path == "/research/theme-dive/business":
+            return {"allowed": True, "layers": [], "from": "public"}
+        if path.startswith("/research/company/IN/"):
+            return {"symbol": path.rsplit("/", 1)[1], "name": "Voltas Ltd", "shareholding": {"rows": []}, "news": ["not kept"]}
+        return None
+    monkeypatch.setattr(C, "get", get)
+    t = {"slug": "air-conditioners", "region": "IN", "q": "Room ACs"}
+    extra = {"business": {"allowed": True, "layers": [], "from": "admin"}}
+    got = C.capture_admin("https://x", t)
+    assert got["business"]["from"] == "admin" and "/research/theme-dive/business" not in asked     # the route's own, as stored
+    assert got["companies"]["VOLTAS"] == {"symbol": "VOLTAS", "name": "Voltas Ltd", "shareholding": {"rows": []}}
+    assert isinstance(got["named"], dict) and got["slug"] == "air-conditioners" and got["source"] == "admin"
+    extra = {}                                       # an admin route deployed before int163: the public route's business figures
+    assert C.capture_admin("https://x", t)["business"]["from"] == "public"
+    extra = {"region": "US"}
+    assert C.capture_admin("https://x", {**t, "region": "US"})["business"] is None
+
+
+def test_an_admin_capture_without_the_public_parts_reads_them_from_its_interim_file():
+    for slug in THEMES:
+        d = golden.inputs(slug)
+        assert all(k in d for k in golden.PUBLIC_PARTS), slug
+        if (golden.GOLDEN / slug / golden.INTERIM).exists():
+            assert d["source"] == "admin" and d["interim"]["parts"] == list(golden.PUBLIC_PARTS), slug
+            assert d["interim"]["captured_at"] < d["captured_at"]          # as old as the public capture it came from
+        else:
+            assert "interim" not in d, slug
+
+
+def test_an_admin_captures_interim_company_pages_never_change_its_membership(monkeypatch):
+    slug = "automotive"
+    with_parts = golden.snapshot(slug)
+    monkeypatch.setattr(golden, "interim_parts", lambda s: None)
+    assert golden.snapshot(slug) == with_parts

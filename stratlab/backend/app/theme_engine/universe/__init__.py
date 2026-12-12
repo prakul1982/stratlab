@@ -153,6 +153,12 @@ def build(region: str, theme: str, m: dict, src=None, *, ask=None, answers: dict
                  theme_name=name, map_words=D._stems(" ".join(f"{v.get('layer') or ''} {v.get('was') or ''}" for v in m.get("value_chain") or []
                                                               if not v.get("official"))) - D._stems("other companies group groups makers "
                                                                                                     "operators providers services products"))
+    ctx.unsaid = CL.unsaid_layers(m, cands, ctx)
+    if ctx.unsaid and len(ctx.unsaid) < len(ctx.layers):
+        ctx.layers = [x for x in ctx.layers if x.id not in ctx.unsaid]      # r3m: not of the theme's work: no one is placed there
+        how["unsaid"] = dict(ctx.unsaid)
+    else:
+        ctx.unsaid = {}
     ctx.industry_layer = industry_layers(cands, ctx)
     placed = [c for c in cands.values() if "map" in c.sources and c.industry]
     common = Counter(w for c in placed for w in CL.work_stems(c.industry[-1]))

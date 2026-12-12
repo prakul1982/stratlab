@@ -1,0 +1,47 @@
+{
+ "note": "N6: schemes and rules that have ended (lens/claims.py and narrative/primer.py leave out a claim or a rule that names one, on or after the day it ended). pattern: a case-insensitive regular expression for its names; ended: the day it stopped; replaced_by: what replaced it, if anything. Rules are data: a change here is global, never per theme.",
+ "schemes": [
+  {
+   "name": "FAME India scheme",
+   "pattern": "\\bFAME(?:[- ]?(?:I|II|2|India))?\\b(?![- ]?III)|Faster Adoption and Manufacturing of (?:\\(Hybrid and\\) )?Electric Vehicles",
+   "region": "IN",
+   "ended": "2024-03-31",
+   "replaced_by": "PM E-DRIVE"
+  },
+  {
+   "name": "Electric Mobility Promotion Scheme 2024",
+   "pattern": "\\bEMPS\\b|Electric Mobility Promotion Scheme",
+   "region": "IN",
+   "ended": "2024-09-30",
+   "replaced_by": "PM E-DRIVE"
+  },
+  {
+   "name": "Merchandise Exports from India Scheme",
+   "pattern": "\\bMEIS\\b|Merchandise Exports? from India Scheme",
+   "region": "IN",
+   "ended": "2020-12-31",
+   "replaced_by": "RoDTEP"
+  },
+  {
+   "name": "Services Exports from India Scheme",
+   "pattern": "\\bSEIS\\b|Services Exports? from India Scheme",
+   "region": "IN",
+   "ended": "2020-03-31",
+   "replaced_by": ""
+  },
+  {
+   "name": "Rebate of State Levies on garments and made-ups",
+   "pattern": "\\bROSL\\b|Rebate of State Levies",
+   "region": "IN",
+   "ended": "2019-03-06",
+   "replaced_by": "RoSCTL"
+  },
+  {
+   "name": "Interest Equalisation Scheme",
+   "pattern": "Interest Equali[sz]ation Scheme",
+   "region": "IN",
+   "ended": "2024-12-31",
+   "replaced_by": ""
+  }
+ ]
+}

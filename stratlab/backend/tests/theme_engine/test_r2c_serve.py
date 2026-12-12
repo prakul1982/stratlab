@@ -1,0 +1,119 @@
+"""r2c: serve's v2 mode. Under THEME_ENGINE "v2" (never the default) `/theme-dive` carries the model's web page, {"header", "docspec_web",
+"scenes"}, when the documents' gates pass; else the last page that passed; else none, saying why. Every other mode is as it was."""
+from app.intel import theme_data as D
+from app.theme_engine import pipeline, serve, serve_web, store
+from app.theme_engine.contracts import to_json
+from tests.test_theme1 import TODAY
+from tests.theme_engine.test_r1b_engine import built, theme
+
+ENV = {"THEME_ENGINE_THEMES": "IN:batteries=v2"}
+V1 = {"layers": [], "sector": "Batteries", "marker": "v1"}
+
+
+REAL_BUILDERS = serve_web.doc_builders
+
+
+def builders(bad=False):
+    """Builder B's three documents from the model (docs/web.all_three), or, `bad`, with a figure printed with no model id in the web
+    page's first headline (C1, a P0)."""
+    real = REAL_BUILDERS()
+
+    def web(model):
+        d = to_json(real["web"](model))
+        if bad:
+            d["sections"][0]["headline_spans"].append({"text": " up 14% on the year"})
+        return d
+    return {**real, "web": web}
+
+
+class FakeScene:
+    def __init__(self, ab, cls):
+        self.ab, self.cls = ab, cls
+
+    def to_dict(self):
+        return {"w": serve_web.width_classes()[self.cls], "h": 2.0, "kind": self.ab.kind, "id": self.ab.id, "items": [], "meta": {},
+                "title": self.ab.title, "dropped": [], "collisions": [], "overflow": [], "rows": len(self.ab.rows)}
+
+
+def setup(monkeypatch, docs):
+    mem, comps, pages = theme()
+    monkeypatch.setattr(pipeline, "membership_for", lambda *a, **k: (mem, comps))
+    monkeypatch.setattr(serve_web, "doc_builders", lambda *a, **k: docs)
+    monkeypatch.setattr(serve_web, "scene_builder", lambda: (lambda ab, cls: FakeScene(ab, cls)))      # builder A's (test_r2c_int)
+    monkeypatch.setitem(__import__("sys").modules, "app.theme_engine.layout", None)       # the L checks are builder A's (test_r2c_gates)
+    return mem, comps, (D.Sources(TODAY, facts=pages.get), pages.get, None)
+
+
+def test_v2_is_a_mode_never_the_default_and_its_decks_are_keyed_like_v2data():
+    assert serve.mode("IN", "batteries", {}) == "v1" and serve.mode("IN", "batteries", {"THEME_ENGINE": "v2"}) == "v2"
+    assert serve.mode("IN", "batteries", ENV) == "v2" and serve.mode("IN", "other", ENV) == "v1"
+    assert serve.deck_key_part("IN", "Batteries", {}, {"engine_key": "k"}, ENV) == ("engine", "v2", "k")
+
+
+def test_under_v2_the_dive_carries_the_web_page_header_docspec_and_scenes_at_both_widths(monkeypatch):
+    mem, comps, readers = setup(monkeypatch, builders())
+    st = store.Store(store.MemoryBackend())
+    got = serve.dive_for("IN", "Batteries", {"sector": "Batteries"}, V1, st, readers, ENV)
+    assert got["engine_mode"] == "v2" and "engine_web_fallback" not in got and got["members"] == 6     # the engine's dive, as under v2data
+    assert got["header"]["name"] == "Batteries" and "input_hashes" not in got["header"] and got["header"]["region"] == "IN"
+    web = got["docspec_web"]
+    assert web["kind"] == "web" and web["counts"]["members"]["text"] == "6" and web["sections"][0]["id"] == "cover"
+    visuals = [b["id"] for s in web["sections"] for b in s["blocks"] if b["visual"]]
+    assert visuals and sorted(got["scenes"]) == sorted(visuals)                        # every visual block has its scene
+    for v in got["scenes"].values():
+        assert (v["wide"]["w"], v["narrow"]["w"]) == (12.133, 5.0) and v["wide"]["rows"] > 0
+    assert got["scenes"]["cover_tiles"]["wide"]["kind"] == "kpi_tiles"
+    # the documents' gates ran on all three documents (P1, P2 with the guide) and found nothing; L1-L9 are builder A's, not in this build
+    assert got["web_grade"] in ("A", "incomplete") and got["web_counts"] == {"P0": 0, "P1": 0, "P2": 0}
+
+
+def test_a_page_whose_gates_fail_is_not_served_the_last_page_that_passed_is(monkeypatch):
+    mem, comps, readers = setup(monkeypatch, builders(bad=True))
+    st = store.Store(store.MemoryBackend())
+    got = serve.dive_for("IN", "Batteries", {"sector": "Batteries"}, V1, st, readers, ENV)
+    assert "docspec_web" not in got and got["engine_web_fallback"] == "gates" and got["web_grade"] == "F" and got["web_counts"]["P0"] == 1
+    assert got["members"] == 6                                     # the engine's dive is still served (the page shows its v1 cards)
+    monkeypatch.setattr(serve_web, "doc_builders", lambda *a, **k: builders())
+    good = serve.dive_for("IN", "Batteries", {"sector": "Batteries"}, V1, st, readers, ENV)
+    assert "engine_web_fallback" not in good
+    monkeypatch.setattr(serve_web, "doc_builders", lambda *a, **k: builders(bad=True))
+    got = serve.dive_for("IN", "Batteries", {"sector": "Batteries"}, V1, st, readers, ENV)
+    assert got["engine_web_fallback"] == "last_known_good" and got["docspec_web"] == good["docspec_web"] and got["web_grade"] == "F"
+
+
+def test_without_docs_web_or_on_an_error_the_engines_dive_is_served_without_a_page(monkeypatch):
+    mem, comps, readers = setup(monkeypatch, {})
+    st = store.Store(store.MemoryBackend())
+    got = serve.dive_for("IN", "Batteries", {"sector": "Batteries"}, V1, st, readers, ENV)
+    assert "docspec_web" not in got and got["engine_web_fallback"] == "not_ready" and got["members"] == 6
+
+    def boom(model):
+        raise RuntimeError("x")
+    monkeypatch.setattr(serve_web, "doc_builders", lambda *a, **k: {"web": boom})
+    got = serve.dive_for("IN", "Batteries", {"sector": "Batteries"}, V1, store.Store(store.MemoryBackend()), readers, ENV)
+    assert "docspec_web" not in got and got["engine_web_fallback"] == "error" and got["members"] == 6
+
+
+def test_v2data_and_v1_never_carry_a_page(monkeypatch):
+    mem, comps, readers = setup(monkeypatch, builders())
+    called = []
+    monkeypatch.setattr(serve_web, "with_page", lambda *a, **k: called.append(1) or {})
+    got = serve.dive_for("IN", "Batteries", {"sector": "Batteries"}, V1, store.Store(store.MemoryBackend()), readers,
+                         {"THEME_ENGINE_THEMES": "IN:batteries=v2data"})
+    assert "docspec_web" not in got and "engine_mode" not in got and got["members"] == 6
+    assert serve.dive_for("IN", "Batteries", {"sector": "Batteries"}, V1, None, readers, {}) is V1
+    assert called == []
+
+
+def test_scenes_come_only_from_visual_blocks():
+    web = {"sections": [{"id": "s", "blocks": [
+        {"kind": "share_bars", "id": "a", "visual": True, "meta": {"items": [{"name": "A", "value": 1.0, "cell": {"text": "₹1 cr"}}]}},
+        {"kind": "table", "id": "t", "columns": [{"id": "x"}], "rows": [{"key": "A", "cells": {"x": {"text": "1"}}}]},
+        {"kind": "text", "id": "w", "rows": [{"key": "w", "spans": [{"text": "Words."}]}]}]}]}
+    seen = []
+    import pytest
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(serve_web, "scene_builder", lambda: (lambda ab, cls: seen.append((ab.id, cls)) or FakeScene(ab, cls)))
+        got = serve_web.scenes_of(web)
+    assert set(got) == {"a"} and seen == [("a", "wide"), ("a", "narrow")]
+    assert serve_web.scenes_of({"sections": [{"id": "s", "blocks": [web["sections"][0]["blocks"][1]]}]}) == {}   # no visual: A not needed

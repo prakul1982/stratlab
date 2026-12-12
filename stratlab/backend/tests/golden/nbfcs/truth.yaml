@@ -260,12 +260,13 @@ companies:
   name: Capri Global Capital Ltd
   match: Capri Global Capital Ltd
   role: core
-  layer: Diversified consumer and SME lending
+  layer: Gold loan lenders and small NBFCs
   confidence: low
   source: top30
-  why: the v1 placement, not reviewed one by one
-  v1_layer: Diversified consumer and SME lending
-  decided_by: r1c
+  why: "r3m (12 Dec 2026, coordinator's decision): the v1 placement, not reviewed one by one, refreshed to the captured v1 dive's layer (placement.moved_before: Diversified consumer and SME lending -> Gold loan lenders and small NBFCs)"
+  v1_layer: Gold loan lenders and small NBFCs
+  decided_by: r3m
+  was: "core / Diversified consumer and SME lending (top30, low, decided_by r1c): the v1 placement, not reviewed one by one"
 - symbol: CANFINHOME
   name: Can Fin Homes Ltd
   match: Can Fin Homes Ltd

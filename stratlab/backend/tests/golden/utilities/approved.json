@@ -559,9 +559,9 @@
    "medium"
   ],
   "SIEMENS": [
-   "adjacent",
+   "conglomerate_segment",
    "Power equipment and transformer makers (larger)",
-   "medium"
+   "low"
   ],
   "SJVN": [
    "core",
@@ -802,8 +802,8 @@
  "source": "admin",
  "theme": "utility",
  "truth": {
-  "layer": 0.875,
+  "layer": 0.969,
   "n": 32,
-  "role": 0.906
+  "role": 0.938
  }
 }

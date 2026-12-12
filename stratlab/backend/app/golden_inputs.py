@@ -7,7 +7,12 @@ It is the placement inputs (theme_routes.placement_inputs: the checked map, the 
 with what the figures stage reads: each member's stored public page facts (its years and its kept quarters), its index row (the newest
 close and market value), its stored sector-metrics piece, its stored business segments, the theme's kept dive (the shared store's, never
 worked out here) and the industry primer kept for the map. Read-only: nothing is built, asked of the AI or read from a source; a value that
-is not stored is null (a data gap, never a zero)."""
+is not stored is null (a data gap, never a zero).
+
+int163: also the theme's business-update figures (`business`: theme_routes.business_of on the checked map, the stored reads exactly as
+GET /research/theme-dive/business answers an allowed plan; null for a US theme, as the public capture kept it), so an admin capture holds what
+the public capture held. The company pages (`companies`) and the review's names (`named`) are read by tools/golden_capture.py through the
+public route, as before: a company page reads its sources, which this route never does."""
 from __future__ import annotations
 
 import json
@@ -60,7 +65,14 @@ def collect(q: str, region: str, profile: dict) -> dict:
             "metrics": {s: _quiet(sector_metrics.stored, r, s) for s in syms},
             "segments": {s: _quiet(_segments, s) for s in syms},
             "facts": base.get("facts") or {}, "figures": base.get("figures") or {}, "evidence": base.get("evidence") or {},
-            "primer": _quiet(guide_primer.stored, r, theme, m_)}
+            "primer": _quiet(guide_primer.stored, r, theme, m_),
+            "business": _quiet(_business, r, theme, m) if r == "IN" else None}
+
+
+def _business(r: str, theme: str, m: dict) -> dict:
+    """The theme's business-update figures as GET /research/theme-dive/business gives them to an allowed plan (stored reads only)."""
+    from .intel import theme_routes
+    return theme_routes.business_of(r, theme_routes.checked(r, theme, m))
 
 
 @router.get("/admin/theme-engine/golden-inputs")

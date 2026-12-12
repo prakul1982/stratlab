@@ -11,7 +11,11 @@
 The snapshot of a theme is what can be worked out offline from its frozen inputs: its membership (B's compat.membership_from_v1 until
 builder A's universe is in, then universe.build_membership), each member's role and layer, the layers' counts and the dive's aggregates,
 and its agreement with truth.yaml (M11: role >= 98%, layer >= 95%). `diff` prints membership moves and aggregate deltas; nothing changes
-until `approve`. New tests never hand-edit string asserts: they compare against approved.json."""
+until `approve`. New tests never hand-edit string asserts: they compare against approved.json.
+
+int163: a capture is read in either schema (inputs): the public capture's or the admin route's. Admin captures taken before the admin capture
+carried the public parts (business-update figures, company pages, the review's names) have them from tests/golden/<slug>/
+interim_public_parts.json.gz, taken from the theme's earlier public capture, until the theme is re-captured (then the file is removed)."""
 from __future__ import annotations
 
 import gzip
@@ -107,9 +111,34 @@ def themes() -> list[dict]:
     return json.loads((GOLDEN / "themes.json").read_text())["themes"]
 
 
-def inputs(slug: str) -> dict | None:
-    p = GOLDEN / slug / "inputs.json.gz"
+PUBLIC_PARTS = ("business", "companies", "named")         # what the public capture held and an admin capture before int163 did not
+INTERIM = "interim_public_parts.json.gz"
+
+
+def interim_parts(slug: str) -> dict | None:
+    """int163 (interim, until each theme is re-captured with tools/golden_capture.py --source admin, which now carries them): for a theme
+    whose capture is an admin capture taken before the admin capture held the public parts, those parts (business, companies, named) taken
+    unchanged from the theme's earlier public capture (git show d64125f5:stratlab/backend/tests/golden/<slug>/inputs.json.gz), kept in
+    tests/golden/<slug>/interim_public_parts.json.gz. Remove the file once the theme is re-captured (test_golden fails while both are there)."""
+    p = GOLDEN / slug / INTERIM
     return json.loads(gzip.decompress(p.read_bytes())) if p.exists() else None
+
+
+def inputs(slug: str) -> dict | None:
+    """A golden theme's capture, either schema: a public capture (map, dive, business, companies, named) or an admin capture (the stored
+    inputs: page facts, quarters, metrics, segments, facts, figures, evidence, placement, ...; with int163's route also business, companies
+    and named). An admin capture without the public parts has them from the theme's interim file (interim_parts), and says so in
+    `interim` ({parts, from_commit, captured_at}): those parts are as old as that earlier public capture."""
+    p = GOLDEN / slug / "inputs.json.gz"
+    if not p.exists():
+        return None
+    data = json.loads(gzip.decompress(p.read_bytes()))
+    missing = [k for k in PUBLIC_PARTS if k not in data]
+    extra = interim_parts(slug) if missing else None
+    if extra:
+        data.update({k: extra.get(k) for k in missing})
+        data["interim"] = {"parts": missing, "from_commit": extra.get("from_commit"), "captured_at": extra.get("captured_at")}
+    return data
 
 
 def truth(slug: str) -> dict | None:
@@ -222,7 +251,9 @@ class GoldenSource:
             for c in v.get("companies") or []:
                 if c.get("ticker") and c.get("what"):
                     about.setdefault(c["ticker"], c["what"])
-        for s, c in (data.get("companies") or {}).items():
+        # int163: the company pages' words stand in for stored descriptions only in a public capture (no `evidence`): an admin capture
+        # holds the stored descriptions the live placement reads, and its company pages (or its interim ones) never go before them
+        for s, c in ((data.get("companies") or {}) if not data.get("evidence") else {}).items():
             a = c.get("about") if isinstance(c, dict) else None
             if isinstance(a, dict):          # r1m: the public page's {profile, wiki}: its text, never the dict written out as JSON
                 a = next((str(a[k]) for k in ("profile", "wiki") if isinstance(a.get(k), str) and a[k].strip()), None)
@@ -367,6 +398,11 @@ def check() -> list[str]:
         data = inputs(t["slug"])
         if data.get("schema") != "golden-inputs/1" or not data.get("dive"):
             probs.append(f"{t['slug']}: not a golden-inputs/1 capture with a dive")
+        raw = {k for k in PUBLIC_PARTS if k not in (data.get("interim") or {}).get("parts", [])}
+        if (d / INTERIM).exists() and raw == set(PUBLIC_PARTS):
+            probs.append(f"{t['slug']}: re-captured with the public parts: remove {INTERIM} (int163's interim file)")
+        if [k for k in PUBLIC_PARTS if k not in data]:
+            probs.append(f"{t['slug']}: no {', '.join(k for k in PUBLIC_PARTS if k not in data)} (re-capture, or the interim file)")
         tr = truth(t["slug"])
         if not tr:
             probs.append(f"{t['slug']}: no truth.yaml")

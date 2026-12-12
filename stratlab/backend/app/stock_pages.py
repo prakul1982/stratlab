@@ -1790,6 +1790,39 @@ def lender_figures(p: dict) -> dict | None:
     return out or None
 
 
+# r3a (theme engine, release 3: lens185 "Screener's Ratios table is parsed for exports and then thrown away"): the working-capital rows of the
+# fundamentals page's Ratios table, and the fixed assets and sales of the same years (for fixed-assets turnover), kept on the page so a theme
+# reads them from what is stored. Each row as the source gives it, on the same year columns, the last WC_YEARS years; a page whose tables have
+# none of them keeps nothing (no key). Added without a FACTS_VERSION bump: a page keeps them from its next build (within FRESH).
+WC_YEARS = 5
+WC_ROWS = (("ratios_table", "receivable_days", ("debtor days", "receivable days")), ("ratios_table", "inventory_days", ("inventory days",)),
+           ("ratios_table", "payable_days", ("days payable", "payable days")), ("ratios_table", "ccc", ("cash conversion cycle",)),
+           ("ratios_table", "wc_days", ("working capital days",)), ("balance", "fixed_assets", ("fixed assets", "net block")),
+           ("pl", "sales", ("sales", "revenue")))
+
+
+def kept_ratios(p: dict) -> dict | None:
+    """{"cols": [year, ...], "rows": {key: [value per year]}} (keys: WC_ROWS) or None when the page's tables hold none of the days rows and
+    no fixed assets."""
+    cols = [str(c).strip() for c in ((p.get("ratios_table") or {}).get("cols") or (p.get("balance") or {}).get("cols") or [])
+            if str(c).strip() and str(c).strip().upper() != "TTM"][-WC_YEARS:]
+    if not cols:
+        return None
+    rows = {}
+    for table, key, labels in WC_ROWS:
+        t = p.get(table) or {}
+        at = {str(c).strip(): i for i, c in enumerate(t.get("cols") or [])}
+        vals = next((list(v or []) for label, v in (t.get("rows") or {}).items() if str(label).lower().strip(" +").startswith(labels)), None)
+        if vals is None:
+            continue
+        got = [_num(vals[at[c]]) if c in at and at[c] < len(vals) else None for c in cols]
+        if any(v is not None for v in got):
+            rows[key] = got
+    if not any(k in rows for k in ("receivable_days", "inventory_days", "payable_days", "ccc", "wc_days", "fixed_assets")):
+        return None
+    return {"cols": cols, "rows": rows}
+
+
 def quarter_yoy(snap: dict) -> dict | None:
     """The latest reported quarter's revenue and profit against the same quarter a year before, as the results calendar's table
     shows them: {"sales": %, "profit": %, "of": "Sep 2026 vs Sep 2025"}. None unless the source gave a quarter (a year's figures
@@ -1872,6 +1905,8 @@ def facts(region: str, symbol: str, p: dict, nums: dict, snap: dict, trend: dict
         **_theme_figures(p, snap, financial),
         # a lender's own measures (NPA, net interest income and profit over assets) for a theme's lender columns (R18)
         **({"lender": lf} if (lf := lender_figures(p) if financial and region == "IN" else None) else {}),
+        # r3a: the Ratios table's working-capital days and the fixed assets of the same years, for a theme's working capital (kept_ratios)
+        **({"wc_table": wc} if (wc := kept_ratios(p)) else {}),
         "growth": {k: (nums.get("growth") or {}).get(k) for k in ("sales_cagr_3y", "profit_cagr_3y", "sales_cagr_5y", "profit_cagr_5y")},
         "q": quarter_yoy(snap),
         "stage": (trend or {}).get("stage"), "stage_days": (trend or {}).get("stage_days"),

@@ -1,0 +1,209 @@
+{
+ "family": "real_estate",
+ "precedence": 21,
+ "name": "Real estate",
+ "names": "real estate|realty|developers?\\b|residential|commercial leasing|office|property|landlord|housing projects",
+ "theme": "real estate|realty|property",
+ "vetoes": [
+  {
+   "says": "biosimilar|software|drug|pharma",
+   "why": "a drug or software developer is not a property developer"
+  },
+  {
+   "says": "landlords?|property owners?|net lease|\\bREITs?\\b",
+   "why": "a landlord that is a trust is the REITs lens"
+  }
+ ],
+ "kpis": [
+  {
+   "id": "presales",
+   "name": "Pre-sales",
+   "definition": "Value of homes and offices booked in the quarter",
+   "unit": "₹ crore",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "sector_ops",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "presales"
+    }
+   ]
+  },
+  {
+   "id": "collections",
+   "name": "Collections",
+   "definition": "Cash collected from buyers in the quarter",
+   "unit": "₹ crore",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "sector_ops",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "collections"
+    }
+   ]
+  },
+  {
+   "id": "area_sold",
+   "name": "Area sold",
+   "definition": "Floor area booked in the quarter",
+   "unit": "million sq ft",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "area_sold"
+    }
+   ],
+   "reader": "presentations"
+  },
+  {
+   "id": "rental_share",
+   "name": "Rental share of revenue",
+   "definition": "Rent from leased offices and malls over revenue",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "annual_report",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "rental_share"
+    }
+   ],
+   "reader": "segment_splits",
+   "range": [
+    0,
+    100
+   ]
+  },
+  {
+   "id": "debt_equity",
+   "name": "Debt / equity",
+   "definition": "Borrowings over shareholders' equity",
+   "unit": "x",
+   "direction": "lower",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "debt_equity"
+    }
+   ]
+  },
+  {
+   "id": "ebitda",
+   "name": "EBITDA margin",
+   "definition": "Earnings before interest, tax, depreciation and amortisation over revenue, the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "ebitda"
+    }
+   ],
+   "range": [
+    -100,
+    100
+   ]
+  },
+  {
+   "id": "pb",
+   "name": "P/B",
+   "definition": "Market value over book value (the valuation basis for lenders and insurers)",
+   "unit": "x",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "pb"
+    }
+   ]
+  }
+ ],
+ "segments": [
+  {
+   "id": "residential",
+   "name": "Residential",
+   "means": "Homes built and sold",
+   "words": [
+    "residential",
+    "housing",
+    "homes?\\b",
+    "apartment",
+    "plotted",
+    "villa"
+   ]
+  },
+  {
+   "id": "office",
+   "name": "Office leasing",
+   "means": "Offices built and rented",
+   "words": [
+    "office",
+    "commercial",
+    "leasing",
+    "annuity",
+    "\\bIT parks?\\b"
+   ]
+  },
+  {
+   "id": "retail_malls",
+   "name": "Retail and malls",
+   "means": "Malls and shops rented",
+   "words": [
+    "retail",
+    "\\bmalls?\\b",
+    "shopping"
+   ]
+  },
+  {
+   "id": "hospitality",
+   "name": "Hotels",
+   "means": "Hotels owned by developers",
+   "words": [
+    "hotel",
+    "hospitality"
+   ]
+  },
+  {
+   "id": "contracting",
+   "name": "Construction and contracting",
+   "means": "Building for others",
+   "words": [
+    "construction",
+    "contract",
+    "\\bEPC\\b"
+   ]
+  },
+  {
+   "id": "land",
+   "name": "Land and plots",
+   "means": "Land sold as plots",
+   "words": [
+    "\\bland\\b",
+    "plot"
+   ]
+  },
+  {
+   "id": "services",
+   "name": "Property services",
+   "means": "Facility management and brokerage",
+   "words": [
+    "facilit",
+    "service",
+    "broker"
+   ]
+  }
+ ]
+}

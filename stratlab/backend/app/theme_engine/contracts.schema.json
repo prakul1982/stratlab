@@ -121,6 +121,15 @@
  "Block": {
   "additionalProperties": false,
   "properties": {
+   "columns": {
+    "default": [],
+    "items": {
+     "additionalProperties": true,
+     "type": "object"
+    },
+    "title": "Columns",
+    "type": "array"
+   },
    "data_refs": {
     "default": [],
     "items": {
@@ -147,6 +156,12 @@
    "kind": {
     "title": "Kind",
     "type": "string"
+   },
+   "meta": {
+    "additionalProperties": true,
+    "default": {},
+    "title": "Meta",
+    "type": "object"
    },
    "min_h": {
     "default": 0.0,
@@ -175,6 +190,16 @@
    "splittable": {
     "default": false,
     "title": "Splittable",
+    "type": "boolean"
+   },
+   "title": {
+    "default": "",
+    "title": "Title",
+    "type": "string"
+   },
+   "visual": {
+    "default": false,
+    "title": "Visual",
     "type": "boolean"
    }
   },
@@ -1181,6 +1206,15 @@
    "Block": {
     "additionalProperties": false,
     "properties": {
+     "columns": {
+      "default": [],
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Columns",
+      "type": "array"
+     },
      "data_refs": {
       "default": [],
       "items": {
@@ -1207,6 +1241,12 @@
      "kind": {
       "title": "Kind",
       "type": "string"
+     },
+     "meta": {
+      "additionalProperties": true,
+      "default": {},
+      "title": "Meta",
+      "type": "object"
      },
      "min_h": {
       "default": 0.0,
@@ -1235,6 +1275,16 @@
      "splittable": {
       "default": false,
       "title": "Splittable",
+      "type": "boolean"
+     },
+     "title": {
+      "default": "",
+      "title": "Title",
+      "type": "string"
+     },
+     "visual": {
+      "default": false,
+      "title": "Visual",
       "type": "boolean"
      }
     },
@@ -1255,8 +1305,27 @@
     "title": "Blocks",
     "type": "array"
    },
+   "headline": {
+    "default": "",
+    "title": "Headline",
+    "type": "string"
+   },
+   "headline_spans": {
+    "default": [],
+    "items": {
+     "additionalProperties": true,
+     "type": "object"
+    },
+    "title": "Headline Spans",
+    "type": "array"
+   },
    "id": {
     "title": "Id",
+    "type": "string"
+   },
+   "kind": {
+    "default": "",
+    "title": "Kind",
     "type": "string"
    },
    "title": {
@@ -1276,6 +1345,15 @@
    "Block": {
     "additionalProperties": false,
     "properties": {
+     "columns": {
+      "default": [],
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Columns",
+      "type": "array"
+     },
      "data_refs": {
       "default": [],
       "items": {
@@ -1302,6 +1380,12 @@
      "kind": {
       "title": "Kind",
       "type": "string"
+     },
+     "meta": {
+      "additionalProperties": true,
+      "default": {},
+      "title": "Meta",
+      "type": "object"
      },
      "min_h": {
       "default": 0.0,
@@ -1331,6 +1415,16 @@
       "default": false,
       "title": "Splittable",
       "type": "boolean"
+     },
+     "title": {
+      "default": "",
+      "title": "Title",
+      "type": "string"
+     },
+     "visual": {
+      "default": false,
+      "title": "Visual",
+      "type": "boolean"
      }
     },
     "required": [
@@ -1350,8 +1444,27 @@
       "title": "Blocks",
       "type": "array"
      },
+     "headline": {
+      "default": "",
+      "title": "Headline",
+      "type": "string"
+     },
+     "headline_spans": {
+      "default": [],
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Headline Spans",
+      "type": "array"
+     },
      "id": {
       "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "default": "",
+      "title": "Kind",
       "type": "string"
      },
      "title": {
@@ -1369,6 +1482,18 @@
   },
   "additionalProperties": false,
   "properties": {
+   "counts": {
+    "additionalProperties": true,
+    "default": {},
+    "title": "Counts",
+    "type": "object"
+   },
+   "header": {
+    "additionalProperties": true,
+    "default": {},
+    "title": "Header",
+    "type": "object"
+   },
    "kind": {
     "enum": [
      "web",
@@ -1377,6 +1502,15 @@
     ],
     "title": "Kind",
     "type": "string"
+   },
+   "omitted": {
+    "default": [],
+    "items": {
+     "additionalProperties": true,
+     "type": "object"
+    },
+    "title": "Omitted",
+    "type": "array"
    },
    "sections": {
     "default": [],
@@ -2064,6 +2198,11 @@
     "title": "Data Refs",
     "type": "array"
    },
+   "family": {
+    "default": "",
+    "title": "Family",
+    "type": "string"
+   },
    "id": {
     "title": "Id",
     "type": "string"
@@ -2071,6 +2210,11 @@
    "kind": {
     "title": "Kind",
     "type": "string"
+   },
+   "question": {
+    "default": false,
+    "title": "Question",
+    "type": "boolean"
    },
    "text": {
     "default": "",
@@ -2176,6 +2320,18 @@
     "title": "Family Ratios",
     "type": "object"
    },
+   "kpi_status": {
+    "additionalProperties": {
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "type": "array"
+    },
+    "default": {},
+    "title": "Kpi Status",
+    "type": "object"
+   },
    "kpis": {
     "default": [],
     "items": {
@@ -2183,6 +2339,12 @@
     },
     "title": "Kpis",
     "type": "array"
+   },
+   "layer_families": {
+    "additionalProperties": true,
+    "default": {},
+    "title": "Layer Families",
+    "type": "object"
    },
    "operating_leverage": {
     "anyOf": [
@@ -5492,6 +5654,18 @@
       "title": "Family Ratios",
       "type": "object"
      },
+     "kpi_status": {
+      "additionalProperties": {
+       "items": {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       "type": "array"
+      },
+      "default": {},
+      "title": "Kpi Status",
+      "type": "object"
+     },
      "kpis": {
       "default": [],
       "items": {
@@ -5499,6 +5673,12 @@
       },
       "title": "Kpis",
       "type": "array"
+     },
+     "layer_families": {
+      "additionalProperties": true,
+      "default": {},
+      "title": "Layer Families",
+      "type": "object"
      },
      "operating_leverage": {
       "anyOf": [
@@ -6214,7 +6394,9 @@
      "capex_intensity": null,
      "family": "",
      "family_ratios": {},
+     "kpi_status": {},
      "kpis": [],
+     "layer_families": {},
      "operating_leverage": null,
      "peer_shares": {},
      "seasonality": {},

@@ -20,12 +20,13 @@ companies:
   name: AWL Agri Business Limited
   match: AWL Agri
   role: core
-  layer: Oilseed crushing, edible oil and staples
+  layer: Agri-processing, edible oil and rice
   confidence: high
   source: review
-  why: India's largest edible-oil company (Adani Wilmar)
+  why: "r3m (12 Dec 2026, coordinator's decision): “Oilseed crushing, edible oil and staples” is no layer, former name or aka of the captured map; its edible-oil work is in “Agri-processing, edible oil and rice” (was “Agri-processing and edible oil refining”)"
   v1_layer: Branded packaged foods manufacturing
-  decided_by: r1c
+  decided_by: r3m
+  was: "core / Oilseed crushing, edible oil and staples (review, high, decided_by r1c): India's largest edible-oil company (Adani Wilmar)"
 - symbol: HINDUNILVR
   name: Hindustan Unilever Limited
   match: Hindustan Unilever
@@ -99,83 +100,91 @@ companies:
 - symbol: MCLEODRUSS
   name: Mcleod Russel India Ltd
   match: Mcleod Russel
-  role: core
+  role: adjacent
   layer: Farming and plantations
   confidence: high
   source: review
-  why: tea estates
+  why: "r3m (12 Dec 2026, coordinator's decision): tea estates; v1's reviewed rule c54 (theme_data.SCOPE_KINDS “miners, drillers and growers”, the R53 review of the FMCG map's tea growers) makes “Farming and plantations” adjacent to FMCG: bulk tea growers are upstream of packaged consumer goods"
   v1_layer: Farming and plantations
-  decided_by: r1c
+  decided_by: r3m
+  was: "core / Farming and plantations (review, high, decided_by r1c): tea estates"
 - symbol: JAYSREETEA
   name: Jay Shree Tea & Industries Ltd
   match: Jay Shree Tea
-  role: core
+  role: adjacent
   layer: Farming and plantations
   confidence: high
   source: review
-  why: tea estates
+  why: "r3m (12 Dec 2026, coordinator's decision): tea estates; v1's reviewed rule c54 (theme_data.SCOPE_KINDS “miners, drillers and growers”, the R53 review of the FMCG map's tea growers) makes “Farming and plantations” adjacent to FMCG: bulk tea growers are upstream of packaged consumer goods"
   v1_layer: Other FMCG companies
-  decided_by: r1c
+  decided_by: r3m
+  was: "core / Farming and plantations (review, high, decided_by r1c): tea estates"
 - symbol: GOODRICKE
   name: Goodricke Group Ltd
   match: Goodricke
-  role: core
+  role: adjacent
   layer: Farming and plantations
   confidence: high
   source: review
-  why: tea estates
+  why: "r3m (12 Dec 2026, coordinator's decision): tea estates; v1's reviewed rule c54 (theme_data.SCOPE_KINDS “miners, drillers and growers”, the R53 review of the FMCG map's tea growers) makes “Farming and plantations” adjacent to FMCG: bulk tea growers are upstream of packaged consumer goods"
   v1_layer: Other FMCG companies
-  decided_by: r1c
+  decided_by: r3m
+  was: "core / Farming and plantations (review, high, decided_by r1c): tea estates"
 - symbol: DTIL
   name: Dhunseri Tea & Industries Ltd
   match: Dhunseri Tea
-  role: core
+  role: adjacent
   layer: Farming and plantations
   confidence: high
   source: review
-  why: tea estates
+  why: "r3m (12 Dec 2026, coordinator's decision): tea estates; v1's reviewed rule c54 (theme_data.SCOPE_KINDS “miners, drillers and growers”, the R53 review of the FMCG map's tea growers) makes “Farming and plantations” adjacent to FMCG: bulk tea growers are upstream of packaged consumer goods"
   v1_layer: Other FMCG companies
-  decided_by: r1c
+  decided_by: r3m
+  was: "core / Farming and plantations (review, high, decided_by r1c): tea estates"
 - symbol: GILLANDERS
   name: Gillanders Arbuthnot & Company Ltd
   match: Gillanders Arbuthnot
-  role: core
+  role: adjacent
   layer: Farming and plantations
   confidence: medium
   source: review
-  why: tea estates (with textiles and engineering)
+  why: "r3m (12 Dec 2026, coordinator's decision): tea estates; v1's reviewed rule c54 (theme_data.SCOPE_KINDS “miners, drillers and growers”, the R53 review of the FMCG map's tea growers) makes “Farming and plantations” adjacent to FMCG: bulk tea growers are upstream of packaged consumer goods"
   v1_layer: Other FMCG companies
-  decided_by: r1c
+  decided_by: r3m
+  was: "core / Farming and plantations (review, medium, decided_by r1c): tea estates (with textiles and engineering)"
 - symbol: BAMBINO
   name: Bambino Agro Industries Ltd
   match: B&A
   role: core
-  layer: Farming and plantations
-  confidence: high
+  layer: Branded packaged foods manufacturing
+  confidence: medium
   source: review
-  why: tea estates
+  why: "r3m (12 Dec 2026, coordinator's decision): its own words “Bambino Agro Industries Ltd manufactures & sells food products” (vermicelli and pasta): a packaged-food maker, not tea estates (the review's “B&A” is B&A Ltd, a tea company, matched to Bambino by mistake)"
   v1_layer: Branded packaged foods manufacturing
-  decided_by: r1c
+  decided_by: r3m
+  was: "core / Farming and plantations (review, high, decided_by r1c): tea estates"
 - symbol: ANDREWYU
   name: Andrew Yule & Company Ltd
   match: Andrew Yule
-  role: core
+  role: adjacent
   layer: Farming and plantations
   confidence: medium
   source: review
-  why: tea estates (with engineering)
+  why: "r3m (12 Dec 2026, coordinator's decision): tea estates; v1's reviewed rule c54 (theme_data.SCOPE_KINDS “miners, drillers and growers”, the R53 review of the FMCG map's tea growers) makes “Farming and plantations” adjacent to FMCG: bulk tea growers are upstream of packaged consumer goods"
   v1_layer: Other FMCG companies
-  decided_by: r1c
+  decided_by: r3m
+  was: "core / Farming and plantations (review, medium, decided_by r1c): tea estates (with engineering)"
 - symbol: ROSSELLIND
   name: Rossell India Ltd
   match: Rossell
-  role: core
+  role: adjacent
   layer: Farming and plantations
   confidence: medium
   source: review
-  why: tea estates (with aerospace)
+  why: "r3m (12 Dec 2026, coordinator's decision): tea estates; v1's reviewed rule c54 (theme_data.SCOPE_KINDS “miners, drillers and growers”, the R53 review of the FMCG map's tea growers) makes “Farming and plantations” adjacent to FMCG: bulk tea growers are upstream of packaged consumer goods"
   v1_layer: Other FMCG companies
-  decided_by: r1c
+  decided_by: r3m
+  was: "core / Farming and plantations (review, medium, decided_by r1c): tea estates (with aerospace)"
 - symbol: PCCOSMA
   name: Pee Cee Cosma Sope Ltd
   match: Pee Cee Cosma
@@ -189,33 +198,36 @@ companies:
 - symbol: UNITEDTEA
   name: United Nilgiri Tea Estates Company Ltd
   match: United Nilgiri
-  role: core
+  role: adjacent
   layer: Farming and plantations
   confidence: high
   source: review
-  why: tea estates
+  why: "r3m (12 Dec 2026, coordinator's decision): tea estates; v1's reviewed rule c54 (theme_data.SCOPE_KINDS “miners, drillers and growers”, the R53 review of the FMCG map's tea growers) makes “Farming and plantations” adjacent to FMCG: bulk tea growers are upstream of packaged consumer goods"
   v1_layer: Other FMCG companies
-  decided_by: r1c
+  decided_by: r3m
+  was: "core / Farming and plantations (review, high, decided_by r1c): tea estates"
 - symbol: NEAGI
   name: Neelamalai Agro Industries Ltd
   match: Neelamalai Agro
-  role: core
+  role: adjacent
   layer: Farming and plantations
   confidence: high
   source: review
-  why: tea estates
+  why: "r3m (12 Dec 2026, coordinator's decision): tea estates; v1's reviewed rule c54 (theme_data.SCOPE_KINDS “miners, drillers and growers”, the R53 review of the FMCG map's tea growers) makes “Farming and plantations” adjacent to FMCG: bulk tea growers are upstream of packaged consumer goods"
   v1_layer: Farming and plantations
-  decided_by: r1c
+  decided_by: r3m
+  was: "core / Farming and plantations (review, high, decided_by r1c): tea estates"
 - symbol: PATANJALI
   name: Patanjali Foods Limited
   match: Patanjali Foods Limited
   role: core
-  layer: Oilseed crushing, edible oil and staples
+  layer: Agri-processing, edible oil and rice
   confidence: low
   source: top30
-  why: the v1 placement, not reviewed one by one
+  why: "r3m (12 Dec 2026, coordinator's decision): “Oilseed crushing, edible oil and staples” is no layer, former name or aka of the captured map; its edible-oil work is in “Agri-processing, edible oil and rice” (was “Agri-processing and edible oil refining”)"
   v1_layer: Oilseed crushing, edible oil and staples
-  decided_by: r1c
+  decided_by: r3m
+  was: "core / Oilseed crushing, edible oil and staples (top30, low, decided_by r1c): the v1 placement, not reviewed one by one"
 - symbol: EIDPARRY
   name: EID Parry (India) Ltd
   match: EID Parry (India) Ltd
@@ -230,12 +242,13 @@ companies:
   name: Gokul Agro Resources Ltd
   match: Gokul Agro Resources Ltd
   role: core
-  layer: Oilseed crushing, edible oil and staples
+  layer: Agri-processing, edible oil and rice
   confidence: low
   source: top30
-  why: the v1 placement, not reviewed one by one
+  why: "r3m (12 Dec 2026, coordinator's decision): “Oilseed crushing, edible oil and staples” is no layer, former name or aka of the captured map; its edible-oil work is in “Agri-processing, edible oil and rice” (was “Agri-processing and edible oil refining”)"
   v1_layer: Oilseed crushing, edible oil and staples
-  decided_by: r1c
+  decided_by: r3m
+  was: "core / Oilseed crushing, edible oil and staples (top30, low, decided_by r1c): the v1 placement, not reviewed one by one"
 - symbol: VBL
   name: Varun Beverages Limited
   match: Varun Beverages Limited
@@ -250,12 +263,13 @@ companies:
   name: Tata Consumer Products Ltd
   match: Tata Consumer Products Ltd
   role: core
-  layer: Branded packaged foods manufacturing
+  layer: Bottled drinks, coffee and packaged foods
   confidence: low
   source: top30
-  why: the v1 placement, not reviewed one by one
-  v1_layer: Branded packaged foods manufacturing
-  decided_by: r1c
+  why: "r3m (12 Dec 2026, coordinator's decision): the v1 placement, not reviewed one by one, refreshed to the captured v1 dive's layer (placement.moved_before: Branded packaged foods manufacturing (larger) -> Bottled drinks, coffee and packaged foods)"
+  v1_layer: Bottled drinks, coffee and packaged foods
+  decided_by: r3m
+  was: "core / Branded packaged foods manufacturing (top30, low, decided_by r1c): the v1 placement, not reviewed one by one"
 - symbol: GODREJCP
   name: Godrej Consumer Products Limited
   match: Godrej Consumer Products Limited
@@ -270,12 +284,13 @@ companies:
   name: Marico Limited
   match: Marico Limited
   role: core
-  layer: Branded home, personal care and FMCG
+  layer: Agri-processing, edible oil and rice
   confidence: low
   source: top30
-  why: the v1 placement, not reviewed one by one
-  v1_layer: Branded home, personal care and FMCG
-  decided_by: r1c
+  why: "r3m (12 Dec 2026, coordinator's decision): the v1 placement, not reviewed one by one, refreshed to the captured v1 dive's layer (placement.moved_before: Branded home, personal care and FMCG -> Agri-processing, edible oil and rice)"
+  v1_layer: Agri-processing, edible oil and rice
+  decided_by: r3m
+  was: "core / Branded home, personal care and FMCG (top30, low, decided_by r1c): the v1 placement, not reviewed one by one"
 - symbol: DABUR
   name: Dabur India Limited
   match: Dabur India Limited
@@ -370,22 +385,24 @@ companies:
   name: Gokul Refoils and Solvent Ltd
   match: Gokul Refoils and Solvent Ltd
   role: core
-  layer: Oilseed crushing, edible oil and staples
+  layer: Agri-processing, edible oil and rice
   confidence: low
   source: top30
-  why: the v1 placement, not reviewed one by one
+  why: "r3m (12 Dec 2026, coordinator's decision): “Oilseed crushing, edible oil and staples” is no layer, former name or aka of the captured map; its edible-oil work is in “Agri-processing, edible oil and rice” (was “Agri-processing and edible oil refining”)"
   v1_layer: Oilseed crushing, edible oil and staples
-  decided_by: r1c
+  decided_by: r3m
+  was: "core / Oilseed crushing, edible oil and staples (top30, low, decided_by r1c): the v1 placement, not reviewed one by one"
 - symbol: ZYDUSWELL
   name: Zydus Wellness Ltd
   match: Zydus Wellness Ltd
   role: core
-  layer: Bottled drinks, coffee and packaged foods
+  layer: Branded home, personal care and FMCG
   confidence: low
   source: top30
-  why: the v1 placement, not reviewed one by one
-  v1_layer: Bottled drinks, coffee and packaged foods
-  decided_by: r1c
+  why: "r3m (12 Dec 2026, coordinator's decision): the v1 placement, not reviewed one by one, refreshed to the captured v1 dive's layer (placement.moved_before: Bottled drinks, coffee and packaged foods -> Branded home, personal care and FMCG)"
+  v1_layer: Branded home, personal care and FMCG
+  decided_by: r3m
+  was: "core / Bottled drinks, coffee and packaged foods (top30, low, decided_by r1c): the v1 placement, not reviewed one by one"
 - symbol: PARAGMILK
   name: Parag Milk Foods Ltd
   match: Parag Milk Foods Ltd

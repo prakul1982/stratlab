@@ -1,0 +1,282 @@
+{
+ "family": "pharma",
+ "precedence": 6,
+ "name": "Pharmaceuticals",
+ "names": "pharma|drugs?\\b|formulation|generic|\\bAPIs?\\b|active ingredient|biosimilar|\\bCDMO\\b|\\bCRAMS\\b|\\bCRDMO\\b|medicine",
+ "theme": "pharma|drugs?\\b|formulation",
+ "vetoes": [],
+ "kpis": [
+  {
+   "id": "us_share",
+   "name": "US share of revenue",
+   "definition": "Revenue from the United States over revenue",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "annual_report",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "us_share"
+    }
+   ],
+   "reader": "segment_splits",
+   "range": [
+    0,
+    100
+   ]
+  },
+  {
+   "id": "india_share",
+   "name": "India share of revenue",
+   "definition": "Revenue from India over revenue",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "annual_report",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "india_share"
+    }
+   ],
+   "reader": "segment_splits",
+   "range": [
+    0,
+    100
+   ]
+  },
+  {
+   "id": "india_growth",
+   "name": "India formulations growth",
+   "definition": "Sales of branded medicines in India against a year before",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "india_growth"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -50,
+    200
+   ]
+  },
+  {
+   "id": "rd_share",
+   "name": "R&D / revenue",
+   "definition": "Research and development spend over revenue",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "annual_report",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "rd_share"
+    },
+    {
+     "bucket": "us",
+     "key": "rd_share"
+    }
+   ],
+   "reader": "results_lines",
+   "range": [
+    0,
+    50
+   ]
+  },
+  {
+   "id": "ebitda",
+   "name": "EBITDA margin",
+   "definition": "Earnings before interest, tax, depreciation and amortisation over revenue, the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "ebitda"
+    }
+   ],
+   "range": [
+    -100,
+    100
+   ]
+  },
+  {
+   "id": "sales_1y",
+   "name": "Revenue growth",
+   "definition": "Revenue of the latest year against the year before",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "sales_1y"
+    }
+   ]
+  },
+  {
+   "id": "roce",
+   "name": "ROCE",
+   "definition": "Operating profit over capital employed (equity plus debt), the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "roce"
+    }
+   ]
+  },
+  {
+   "id": "inventory_days",
+   "name": "Inventory days",
+   "definition": "Inventory over cost of goods sold, in days of a year",
+   "unit": "days",
+   "direction": "lower",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "working_capital",
+     "key": "inventory_days"
+    },
+    {
+     "bucket": "us",
+     "key": "inventory_days"
+    }
+   ],
+   "reader": "ratios_table",
+   "range": [
+    0,
+    720
+   ]
+  },
+  {
+   "id": "pe",
+   "name": "P/E",
+   "definition": "Market value over net profit of the latest year (the valuation basis)",
+   "unit": "x",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "pe"
+    }
+   ]
+  }
+ ],
+ "segments": [
+  {
+   "id": "india_branded",
+   "name": "India branded formulations",
+   "means": "Branded medicines sold to doctors and chemists in India",
+   "words": [
+    "india",
+    "domestic",
+    "branded",
+    "\\bIBD\\b"
+   ]
+  },
+  {
+   "id": "us_generics",
+   "name": "US generics",
+   "means": "Off-patent medicines sold in the United States",
+   "words": [
+    "\\bUS\\b",
+    "united states",
+    "north america",
+    "generic"
+   ]
+  },
+  {
+   "id": "europe_row",
+   "name": "Europe and other markets",
+   "means": "Medicines sold in Europe and emerging markets",
+   "words": [
+    "europe",
+    "emerging",
+    "rest of (?:the )?world",
+    "\\bRoW\\b",
+    "international",
+    "export"
+   ]
+  },
+  {
+   "id": "api",
+   "name": "Active ingredients (API)",
+   "means": "The chemicals that go into medicines",
+   "words": [
+    "\\bAPIs?\\b",
+    "active (?:pharmaceutical )?ingredient",
+    "bulk drug",
+    "intermediate"
+   ]
+  },
+  {
+   "id": "cdmo",
+   "name": "Contract research and manufacturing",
+   "means": "Making and developing molecules for other drug makers",
+   "words": [
+    "\\bCDMO\\b",
+    "\\bCRAMS\\b",
+    "\\bCRDMO\\b",
+    "\\bCRO\\b",
+    "contract",
+    "custom"
+   ]
+  },
+  {
+   "id": "biosimilars",
+   "name": "Biosimilars and biologics",
+   "means": "Copies of biological medicines",
+   "words": [
+    "biosimilar",
+    "biologic"
+   ]
+  },
+  {
+   "id": "specialty",
+   "name": "Specialty medicines",
+   "means": "Patented and differentiated medicines",
+   "words": [
+    "specialty",
+    "speciality",
+    "innovative"
+   ]
+  },
+  {
+   "id": "consumer_health",
+   "name": "Consumer health",
+   "means": "Medicines sold without a prescription",
+   "words": [
+    "consumer",
+    "\\bOTC\\b",
+    "wellness"
+   ]
+  },
+  {
+   "id": "distribution",
+   "name": "Distribution and trading",
+   "means": "Buying and reselling medicines",
+   "words": [
+    "distribut",
+    "trading",
+    "wholesale"
+   ]
+  }
+ ]
+}

@@ -4,7 +4,10 @@
 
 Two sources:
 - admin (the plan's way, once deployed): GET /admin/theme-engine/golden-inputs (app/golden_inputs.py): the checked map, the kept dive, each
-  member's stored page facts, quarters, index row, sector metrics, segments, the placement inputs and the primer, as stored.
+  member's stored page facts, quarters, index row, sector metrics, segments, the placement inputs, the primer and the business-update
+  figures, as stored; then, as the public capture reads them (int163: so an admin capture holds everything a public one held), the stored
+  company page (lean) of the 30 largest members and every company the review named (`companies`, `named`), and the business-update
+  figures from the public route when the deployed admin route predates them.
 - public (until then): what a signed-in GET reads: the library's name (/research/theme-library/suggest), the map (/research/sector), the
   dive (/research/theme-dive, never refresh), the business-update figures (IN), and the stored company page (lean) of the 30 largest members
   by revenue plus every company the review named (tests/golden/named.json): its quarters, shareholding, metrics, trend and description.
@@ -137,6 +140,22 @@ def largest(rows: dict[str, dict], n: int) -> list[str]:
     return [s for s, _ in sorted(rows.items(), key=lambda kv: -rev(kv[1]))[:n]]
 
 
+def company_pages(base: str, t: dict, m: dict | None, dive: dict | None, n_companies: int) -> tuple[dict, dict]:
+    """({symbol: its stored company page (lean), the KEEP_COMPANY fields}, {symbol: the review's name}) for the n largest members of the
+    dive by revenue and every company the review named (tests/golden/named.json), read through the public route one at a time."""
+    r = t["region"]
+    rows = dive_companies(dive)
+    named = named_symbols(json.loads((GOLDEN / "named.json").read_text()).get(t["slug"]) or [], {**map_companies(m), **rows})
+    want = list(dict.fromkeys(largest(rows, n_companies) + sorted(named)))
+    companies = {}
+    for i, s in enumerate(want):
+        c = get(base, f"/research/company/{r}/{urllib.parse.quote(s)}", {"lean": "true"}, tries=4, timeout=120)
+        companies[s] = {k: c.get(k) for k in KEEP_COMPANY if k in c} if isinstance(c, dict) else None
+        if i % 10 == 9:
+            print(f"  {i + 1}/{len(want)} companies", flush=True)
+    return companies, named
+
+
 def capture_public(base: str, t: dict, n_companies: int) -> dict | None:
     r = t["region"]
     name = t["q"]
@@ -162,15 +181,7 @@ def capture_public(base: str, t: dict, n_companies: int) -> dict | None:
     if not dive:
         return None
     business = get(base, "/research/theme-dive/business", {"q": name, "region": r}) if r == "IN" else None
-    rows = dive_companies(dive)
-    named = named_symbols(json.loads((GOLDEN / "named.json").read_text()).get(t["slug"]) or [], {**map_companies(m), **rows})
-    want = list(dict.fromkeys(largest(rows, n_companies) + sorted(named)))
-    companies = {}
-    for i, s in enumerate(want):
-        c = get(base, f"/research/company/{r}/{urllib.parse.quote(s)}", {"lean": "true"}, tries=4, timeout=120)
-        companies[s] = {k: c.get(k) for k in KEEP_COMPANY if k in c} if isinstance(c, dict) else None
-        if i % 10 == 9:
-            print(f"  {i + 1}/{len(want)} companies", flush=True)
+    companies, named = company_pages(base, t, m, dive, n_companies)
     return {"schema": SCHEMA, "source": "public", "captured_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "region": r,
             "theme": name, "q": t["q"], "slug": t["slug"], "user_made": bool(t.get("user_made")),
             "map": m, "dive": dive, "business": business, "companies": companies, "named": named,
@@ -178,13 +189,28 @@ def capture_public(base: str, t: dict, n_companies: int) -> dict | None:
             "page_facts": None, "index_rows": None, "metrics": None, "segments": None, "primer": None}
 
 
-def capture_admin(base: str, t: dict) -> dict | None:
+def capture_admin(base: str, t: dict, n_companies: int = 30) -> dict | None:
     name = t["q"]
     if not t.get("user_made"):
         items = (get(base, "/research/theme-library/suggest", {"q": t["q"], "region": t["region"]}) or {}).get("items") or []
         name = items[0]["name"] if items else name
     got = get(base, "/admin/theme-engine/golden-inputs", {"q": name, "region": t["region"]})
-    return {**got, "slug": t["slug"], "captured_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())} if got else None
+    if not got:
+        return None
+    print(f"{t['slug']}: {got.get('theme') or name} ({t['region']}, admin)", flush=True)
+    return with_public_parts(base, t, name, got, n_companies)
+
+
+def with_public_parts(base: str, t: dict, name: str, got: dict, n_companies: int) -> dict:
+    """int163: an admin capture with what only the public capture held: the business-update figures (the admin route's own when it has
+    them, else the public route's; none for a US theme), the company pages of the largest and the named members, the review's names."""
+    r = t["region"]
+    business = got.get("business")
+    if business is None and "business" not in got and r == "IN":            # an admin route deployed before int163
+        business = get(base, "/research/theme-dive/business", {"q": name, "region": r})
+    companies, named = company_pages(base, t, got.get("map"), got.get("dive"), n_companies)
+    return {**got, "business": business, "companies": companies, "named": named, "slug": t["slug"], "user_made": bool(t.get("user_made")),
+            "captured_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
 
 
 TRIM = (("dive", "sections"), ("dive", "checks"), ("dive", "changes"), ("dive", "subs"), ("map", "news"), ("dive", "figures_basis"))
@@ -230,7 +256,7 @@ def main(argv=None):
             continue
         if a.skip_existing and (GOLDEN / t["slug"] / "inputs.json.gz").exists():
             continue
-        data = capture_admin(a.base, t) if a.source == "admin" else capture_public(a.base, t, a.companies)
+        data = capture_admin(a.base, t, a.companies) if a.source == "admin" else capture_public(a.base, t, a.companies)
         if data:
             write(t, data)
 

@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "unit": "in",
+  "page": {
+    "w": 13.333,
+    "h": 7.5,
+    "margin": 0.6,
+    "title_band": 0.95,
+    "footer": 0.35,
+    "gap_below_title": 0.15
+  },
+  "grid": {
+    "columns": 12,
+    "gutter": 0.2,
+    "baseline_pt": 6
+  },
+  "type": {
+    "display": 30,
+    "title": 22,
+    "heading": 15,
+    "body": 12,
+    "small": 11,
+    "floor": 11,
+    "line_height": 1.25,
+    "numerals": "tabular",
+    "faces": {
+      "sans": "IBMPlexSans-Regular.ttf",
+      "sans_bold": "IBMPlexSans-SemiBold.ttf",
+      "serif": "Fraunces-SemiBold.ttf",
+      "fallback": "DejaVuSans.ttf",
+      "fallback_bold": "DejaVuSans-Bold.ttf",
+      "fallback_serif": "DejaVuSerif.ttf"
+    },
+    "web_families": {
+      "sans": "'IBM Plex Sans', 'DejaVu Sans', sans-serif",
+      "serif": "'Fraunces', 'DejaVu Serif', Georgia, serif"
+    },
+    "pptx_families": {
+      "sans": "Calibri",
+      "serif": "Georgia"
+    }
+  },
+  "space_pt": [
+    4,
+    8,
+    12,
+    16,
+    24,
+    32
+  ],
+  "color": {
+    "paper": "F5F1E8",
+    "paper2": "EFE9DC",
+    "card": "FFFDF8",
+    "ink": "1D1B17",
+    "ink2": "2E2B25",
+    "muted": "5C574D",
+    "line": "E2DAC8",
+    "line2": "D8CFBA",
+    "chip": "ECE6D8",
+    "white": "FFFFFF",
+    "up": "0F7452",
+    "down": "B23B3B",
+    "up_soft": "DDF1E8",
+    "down_soft": "F6E0DE",
+    "accent": "1F4FB5",
+    "accent_soft": "E4EAF7",
+    "rest": "B9B1A0",
+    "missing": "FFFDF8"
+  },
+  "categorical": [
+    "0B34C8",
+    "D54304",
+    "01876B",
+    "C395AB",
+    "2FB5FE",
+    "F18210",
+    "3F2967",
+    "7B361B"
+  ],
+  "palette_rules": {
+    "min_delta_e_ok": 10.0,
+    "min_contrast_on_paper": 2.0,
+    "simulations": [
+      "normal",
+      "protan",
+      "deutan",
+      "tritan"
+    ]
+  },
+  "fill": {
+    "min_page_fill": 0.45,
+    "min_table_part_rows": 5,
+    "appendix_combine_max_rows": 3
+  },
+  "width_classes": {
+    "wide": 12.133,
+    "narrow": 5.0
+  }
+}

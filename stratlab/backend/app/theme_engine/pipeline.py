@@ -47,7 +47,7 @@ def membership_for(region: str, theme: str, m: dict, v1_dive: dict | None, src=N
 
 
 def run(region: str, theme: str, m: dict, v1_dive: dict | None, src, page_facts, index_row=None, store: Store | None = None,
-        built_at: str | None = None, membership: tuple[Membership, dict[str, Company]] | None = None) -> Built:
+        built_at: str | None = None, membership: tuple[Membership, dict[str, Company]] | None = None, lens_asker=None) -> Built:
     from .gates.run import run_gates
     store = store if store is not None else Store()
     mem, comps = membership or membership_for(region, theme, m, v1_dive, src)
@@ -98,16 +98,64 @@ def run(region: str, theme: str, m: dict, v1_dive: dict | None, src, page_facts,
         if fam and sector_kpis.profile_for(fam) and callable(passages):
             for s, ops in sector_kpis.ops_for(fam, sorted(syms), region, passages).items():
                 figures[s] = fig_company.with_ops(figures[s], ops)
+    _sector_reads(region, mem, layer_family, comps, figures, src)
     if src is not None and hasattr(src, "results"):
         for s, evs in fig_events.events_of(sorted(figures), src).items():
             if evs:
                 figures[s] = fig_company.with_events(figures[s], evs)
     when = built_at or datetime.now(timezone.utc).isoformat(timespec="seconds")
     from .contracts import Claims
-    model = build_model(mem, comps, figures, when, claims=Claims(tailwinds=list(m.get("tailwinds") or []), risks=list(m.get("risks") or [])))
+    # stage D's one AI step: segment and layer names the lens rules cannot place, mapped onto the family taxonomy (validated, kept in the
+    # store: a name is asked about once; with no asker only the rules and kept answers are used)
+    from .lens import mapping as lens_mapping
+    seg_maps = lens_mapping.maps_for(mem, comps, mem.name, lens_asker, store)
+    model = build_model(mem, comps, figures, when, claims=Claims(tailwinds=list(m.get("tailwinds") or []), risks=list(m.get("risks") or [])),
+                        segment_maps=seg_maps)
     report = run_gates(mem, model, figures, pieces)
     mk = Store.key("model", [hashing.model_hash(model)])
     return Built(membership=mem, companies=comps, figures=figures, model=model, report=report, model_key=mk, pieces=pieces)
+
+
+def _sector_reads(region: str, mem: Membership, layer_family: dict, comps: dict[str, Company], figures: dict[str, CompanyFigures], src) -> None:
+    """Release 3 (builder A): each counted member's family KPIs from its stored business updates and document read (figures/sector_reads),
+    and a revenue split from a business update for a member with no stored segments (figures/segment_splits). Runs only when the sources
+    carry those readers (figures/readers.attach in production; a test's or a capture's own), so a build without them is as before."""
+    from .figures import kpi_catalog, sector_reads, segment_splits
+    business, documents = getattr(src, "business", None), getattr(src, "documents", None)
+    if not callable(business) and not callable(documents):
+        return
+    members = [d for d in mem.decisions if d.symbol in figures and d.role in ("core", "conglomerate_segment")]
+    syms = sorted({d.symbol for d in members})
+    for r in (business, documents):
+        if callable(getattr(r, "prime", None)):
+            try:
+                r.prime(syms)
+            except Exception as e:
+                print("theme engine: stored reads not prefetched:", type(e).__name__, str(e)[:100])
+    rows = sector_reads.rows_for(syms, business) if callable(business) else {}
+    # each layer is read through the lens the model applies to it (lens/library.family_for: builder B's placement, with LayerDef.family
+    # as one of its signals), so a KPI is read for the family whose lens shows it
+    try:
+        from .lens import library
+        lens_family = {x.id: library.family_for(x, mem.name)[0] or x.family for x in mem.layers}
+    except ImportError:
+        lens_family = dict(layer_family)
+    for d in sorted(members, key=lambda x: x.symbol):
+        s, fam = d.symbol, lens_family.get(d.layer_id or "", "")
+        if s in comps and not comps[s].segments and rows.get(s):
+            split = segment_splits.from_business_row(rows[s])
+            if split and not segment_splits.checked(split)[1]:
+                comps[s] = comps[s].model_copy(update={"segments": split})
+        if not fam or not (kpi_catalog.for_family(fam) or sector_kpis.profile_for(fam)):
+            continue
+        doc = None
+        if callable(documents):
+            try:
+                doc = documents(s)
+            except Exception as e:
+                print("theme engine: document read not read:", s, type(e).__name__, str(e)[:100])
+        figures[s] = sector_reads.merged(figures[s], sector_reads.read_company(fam, s, region, rows.get(s), doc, None,
+                                                                              comps[s].segments if s in comps else None))
 
 
 def compat_json(x):

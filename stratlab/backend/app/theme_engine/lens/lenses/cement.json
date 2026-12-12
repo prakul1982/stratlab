@@ -1,0 +1,190 @@
+{
+ "family": "cement",
+ "precedence": 15,
+ "name": "Cement",
+ "names": "\\bcement|clinker|ready-?mix|concrete",
+ "theme": "\\bcement",
+ "vetoes": [],
+ "kpis": [
+  {
+   "id": "cem_ebitda_t",
+   "name": "EBITDA per tonne",
+   "definition": "EBITDA over tonnes sold, the latest quarter",
+   "unit": "₹ a tonne",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "sector_ops",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "cem_ebitda_t"
+    }
+   ],
+   "reader": "cement_ebitda_t",
+   "range": [
+    -2000,
+    5000
+   ]
+  },
+  {
+   "id": "cem_volume",
+   "name": "Sales volume",
+   "definition": "Cement sold in the quarter",
+   "unit": "million tonnes",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "sector_ops",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "cem_volume"
+    }
+   ]
+  },
+  {
+   "id": "cem_util",
+   "name": "Capacity use",
+   "definition": "Cement sold over capacity, annualised",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "sector_ops",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "cem_util"
+    }
+   ],
+   "range": [
+    0,
+    120
+   ]
+  },
+  {
+   "id": "cem_realisation",
+   "name": "Realisation",
+   "definition": "Revenue per tonne sold",
+   "unit": "₹ a tonne",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "sector_ops",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "cem_realisation"
+    }
+   ],
+   "range": [
+    2000,
+    15000
+   ]
+  },
+  {
+   "id": "cem_capacity",
+   "name": "Capacity",
+   "definition": "Grinding capacity at the quarter's end",
+   "unit": "MTPA",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "sector_ops",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "cem_capacity"
+    }
+   ]
+  },
+  {
+   "id": "ebitda",
+   "name": "EBITDA margin",
+   "definition": "Earnings before interest, tax, depreciation and amortisation over revenue, the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "ebitda"
+    }
+   ],
+   "range": [
+    -100,
+    100
+   ]
+  },
+  {
+   "id": "debt_ebitda",
+   "name": "Debt / EBITDA",
+   "definition": "Borrowings over EBITDA, the latest year",
+   "unit": "x",
+   "direction": "lower",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "debt_ebitda"
+    }
+   ]
+  },
+  {
+   "id": "ev_ebitda",
+   "name": "EV/EBITDA",
+   "definition": "Enterprise value over EBITDA (the valuation basis for capital-heavy businesses)",
+   "unit": "x",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "ev_ebitda"
+    }
+   ]
+  }
+ ],
+ "segments": [
+  {
+   "id": "grey_cement",
+   "name": "Grey cement",
+   "means": "Ordinary cement for construction",
+   "words": [
+    "grey",
+    "\\bcement\\b",
+    "\\bOPC\\b",
+    "\\bPPC\\b"
+   ]
+  },
+  {
+   "id": "white_cement",
+   "name": "White cement and putty",
+   "means": "White cement and wall putty",
+   "words": [
+    "white",
+    "putty"
+   ]
+  },
+  {
+   "id": "ready_mix",
+   "name": "Ready-mix concrete",
+   "means": "Concrete mixed at plants and delivered",
+   "words": [
+    "ready-?mix",
+    "\\bRMC\\b",
+    "concrete"
+   ]
+  },
+  {
+   "id": "building_products",
+   "name": "Building products",
+   "means": "Blocks, boards and other materials",
+   "words": [
+    "building",
+    "block",
+    "board",
+    "material"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,194 @@
+"""Builder B's DocSpecs as builder A's layout reads them (the release 2 integration glue, builder C).
+
+B's blocks (docs/spec.py) carry a visual's items in `meta` (kpi_tiles {"tiles"}, value_chain {"stages"}, share_bars {"items"}, layer_bars
+and valuation_dots {"layers"} or {"dots"}, seasonality {"quarters"}, time_line {"points"}, money_flow {"items", "flows"}, ownership_bars
+{"bars"}, lanes {"lanes"}, nodes {"parts"}, icons and event_line {"items"}), each number beside its display cell; a table's rows are
+{"key", "cells": {column id: cell}}; a text block's rows {"key", "spans"}. A's layout/blocks.py reads rows in its own shapes (its module
+docstring) and a cell's "text"/"display" as the string to print. `a_block` maps one block, `a_spec` a whole document, so that
+blocks.to_sections / scene_for lay out B's documents; every number a visual prints is the cell's text (the model's display string),
+never the visual's own format. Neither side's files are changed for it."""
+from __future__ import annotations
+
+from types import SimpleNamespace
+from typing import Any
+
+from .contracts import Contract, to_json
+
+
+def txt(x: Any) -> str:
+    """The printed words of a cell ({"text"}), a list of spans (joined) or a plain value."""
+    if x is None:
+        return ""
+    if isinstance(x, dict):
+        return str(x.get("text") or x.get("display") or "")
+    if isinstance(x, list):
+        return "".join(txt(v) for v in x)
+    return str(x)
+
+
+def num(value: Any, cell: Any) -> dict:
+    """A plotted value with the display string the model prints for it (never the visual's own format)."""
+    return {"value": value, "text": txt(cell)} if isinstance(cell, dict) and cell.get("text") is not None else {"value": value}
+
+
+def _range_rows(layers: list[dict]) -> list[dict]:
+    return [{"name": txt(x.get("name")), "median": num(x.get("median"), (x.get("cells") or {}).get("median")), "lo": x.get("lo"),
+             "hi": x.get("hi"), "n": x.get("n")} for x in layers]
+
+
+BADGE_MAX = 2          # builder A's icons draw the badge in a small round mark: a number or a two-letter mark, never a word
+
+
+def _badge(x: Any) -> str:
+    t = txt(x).strip()
+    return t if 0 < len(t) <= BADGE_MAX else ""
+
+
+def _items_rows(items: list[dict]) -> list[dict]:
+    """icons from any item list: a card's title, its words and a line under it; a short badge (else A numbers the cards). Claims: the tag
+    (else the side) as the title, the claim, its citation under it."""
+    out = []
+    for i in items:
+        title = i.get("title") if i.get("title") is not None else i.get("tag")
+        if not txt(title) and i.get("side"):
+            title = str(i["side"]).capitalize()
+        out.append({"title": txt(title), "text": txt(i.get("text") if i.get("text") is not None else i.get("claim")),
+                    "sub": txt(i.get("sub") if i.get("sub") is not None else i.get("cite")), "badge": _badge(i.get("badge"))})
+    return out
+
+
+def adapt(kind: str, meta: dict, title: str) -> tuple[str, list[dict], dict]:
+    """(builder A's kind, its rows, its meta) for builder B's visual kind and meta."""
+    m = {k: v for k, v in meta.items() if k in ("top_n", "unit", "dp", "cols", "short")}
+    if kind == "kpi_tiles":
+        return kind, [{"label": txt(t.get("label")), "value": t.get("value"), "sub": txt(t.get("sub")), "series": t.get("series") or []}
+                      for t in meta.get("tiles") or []], m
+    if kind == "value_chain":
+        return kind, [{"name": txt(x.get("name")), "text": txt(x.get("text")), "sub": txt(x.get("sub"))} for x in meta.get("stages") or []], m
+    if kind == "share_bars":
+        return kind, [{"name": txt(x.get("name")), "value": num(x.get("value"), x.get("cell"))} for x in meta.get("items") or []], m
+    if kind == "layer_bars" or (kind == "valuation_dots" and meta.get("layers")):
+        return "layer_bars", _range_rows(meta.get("layers") or []), m
+    if kind == "valuation_dots":
+        return kind, [{"group": "All", "name": txt(x.get("name")), "value": num(x.get("x"), x.get("cell"))} for x in meta.get("dots") or []], m
+    if kind == "seasonality":
+        return kind, [{"label": txt(q.get("label")), "q": q.get("q"), "value": num(q.get("value"), q.get("cell"))}
+                      for q in meta.get("quarters") or []], m
+    if kind == "time_line":
+        return "time_lines", [{"series": title or "Series", "label": txt(p.get("label")), "value": num(p.get("value"), p.get("cell"))}
+                              for p in meta.get("points") or []], m
+    if kind == "money_flow":
+        return kind, [{"title": txt(x.get("title")), "text": txt(x.get("text"))} for x in meta.get("items") or []], \
+            {**m, "flows": [{"a": f.get("a"), "b": f.get("b"), "text": txt(f.get("text"))} for f in meta.get("flows") or []]}
+    if kind == "ownership_bars":
+        return "ownership", [{"company": txt(b.get("name")), "label": txt(p.get("label")), "value": num(p.get("value"), p.get("cell"))}
+                             for b in meta.get("bars") or [] for p in b.get("parts") or []], m
+    if kind == "lanes":
+        # a lane: the part's name, its largest companies in one line under it (B's items are names, not steps of how it earns: as A's
+        # steps each name took a box and a page of lanes ran off the page)
+        return kind, [{"title": txt(x.get("name")), "sub": ", ".join(t for t in (txt(i) for i in x.get("items") or []) if t), "steps": []}
+                      for x in meta.get("lanes") or []], m
+    if kind == "nodes":
+        return kind, [{"title": txt(x.get("name")), "text": txt(x.get("what")),
+                       "sub": ", ".join(txt(p.get("title")) for p in x.get("products") or [])} for x in meta.get("parts") or []], m
+    if kind == "event_line":
+        return "icons", [{"title": txt(x.get("date")), "text": txt(x.get("name")), "sub": txt(x.get("kind")), "badge": ""}
+                         for x in meta.get("items") or []], m
+    if kind == "segment_mix":
+        # B's items are each segment's share of the family's revenue (a display cell): A prints the value's display, as given
+        return kind, [{"group": title or "All", "name": txt(x.get("name")), "value": num(x.get("value"), x.get("cell"))}
+                      for x in meta.get("items") or []], {**m, "share": False, "unit": "%"}
+    if kind == "matrix":
+        cols = [{"id": c.get("id"), "label": txt(c.get("name") if c.get("name") is not None else c.get("label"))} for c in meta.get("cols") or []]
+        return "who_sells_what", [{"name": txt(r.get("name")), "cells": {k: True for k, v in (r.get("marks") or {}).items() if v}}
+                                  for r in meta.get("rows") or []], {**m, "columns": cols}
+    if kind == "icons":
+        return kind, _items_rows(meta.get("items") or []), m
+    return kind, [], m
+
+
+def a_block(block: dict):
+    """A web block as builder A's layout/blocks.py reads one (attributes, its row shapes); a block that already has rows is passed as is."""
+    meta = dict(block.get("meta") or {})
+    kind, rows, m = block.get("kind") or "", list(block.get("rows") or []), meta
+    columns = list(block.get("columns") or [])
+    if not rows:
+        kind, rows, m = adapt(kind, meta, block.get("title") or "")
+        m = dict(m)
+        columns = m.pop("columns", None) or columns
+    return SimpleNamespace(kind=kind, id=block.get("id") or kind, rows=rows, meta=m, title=block.get("title") or "",
+                           how_to_read=block.get("how_to_read") or "", excluded_note=block.get("excluded_note") or "",
+                           min_h=block.get("min_h") or 0.0, priority=block.get("priority") or 0, span=block.get("span") or 12,
+                           splittable=False, columns=columns, visual=True)
+
+
+def _table_rows(rows: list[dict]) -> list[dict]:
+    return [dict(r["cells"]) if isinstance(r, dict) and isinstance(r.get("cells"), dict) else r for r in rows]
+
+
+def _text_rows(rows: list[dict]) -> list[dict]:
+    out = []
+    for r in rows:
+        if isinstance(r, dict) and isinstance(r.get("spans"), list):
+            out.append({"text": txt(r["spans"])})
+        elif isinstance(r, dict) and "text" in r:
+            out.append({"text": txt(r["text"])})
+    return out
+
+
+def any_block(block: dict):
+    """Any block of a B document as A reads it: a visual mapped (a_block), a table's rows as its cells, a text block's spans joined."""
+    if block.get("visual"):
+        return a_block(block)
+    kind = block.get("kind") or ""
+    rows = list(block.get("rows") or [])
+    rows = _table_rows(rows) if kind == "table" or block.get("columns") else _text_rows(rows) if kind == "text" else rows
+    return SimpleNamespace(kind=kind, id=block.get("id") or kind, rows=rows, meta=dict(block.get("meta") or {}), title=block.get("title") or "",
+                           how_to_read=block.get("how_to_read") or "", excluded_note=block.get("excluded_note") or "",
+                           min_h=block.get("min_h") or 0.0, priority=block.get("priority") or 0, span=block.get("span") or 12,
+                           splittable=bool(block.get("splittable")), columns=list(block.get("columns") or []), visual=False)
+
+
+SPLIT_KINDS = ("lanes", "icons", "nodes")       # visuals of independent rows: drawn in parts when one picture is taller than a page
+PAGE_ROOM = 0.85     # of the content height: what a section page has left under its headline (4.53 of 5.15 in on the golden decks)
+
+
+def split_tall(ab) -> list:
+    """A lanes, icons or nodes visual taller than a page's content (A's measured need at full width) as consecutive parts that each fit,
+    the later ones titled "..., continued"; any other block as it is. (A's paginator places a visual whole: one taller than a page ran
+    off it, L1, and its labels collided, L5.)"""
+    if ab.kind not in SPLIT_KINDS or len(ab.rows) < 2:
+        return [ab]
+    from .layout import blocks
+    from .layout.paginate import CONTENT
+    if blocks.to_layout_block(ab).need(CONTENT.w) <= CONTENT.h * PAGE_ROOM:
+        return [ab]
+    half = (len(ab.rows) + 1) // 2
+    first = SimpleNamespace(**{**vars(ab), "rows": ab.rows[:half]})
+    rest = SimpleNamespace(**{**vars(ab), "rows": ab.rows[half:], "id": f"{ab.id}:more",
+                              "title": f"{ab.title}, continued" if ab.title else ab.title, "how_to_read": ""})
+    return split_tall(first) + split_tall(rest)
+
+
+def a_spec(spec: Any, split: bool = True):
+    """A whole B document (DocSpec or its JSON) as A's to_sections reads one."""
+    d = to_json(spec) if isinstance(spec, Contract) else dict(spec)
+    # a section whose every block is an appendix table (B's "appendix" section) adds no page of its own (an empty section page is an L4
+    # and an L6 finding): its tables join the section before it, and A's paginator lays them out in its appendix pages
+    def appendix_only(s):
+        bl = s.get("blocks") or []
+        return bool(bl) and all((b.get("meta") or {}).get("appendix") for b in bl)
+
+    def parts(b):
+        return split_tall(any_block(b)) if split else [any_block(b)]
+    secs: list = []
+    for s in d.get("sections") or []:
+        bl = [p for b in s.get("blocks") or [] for p in parts(b)]
+        if appendix_only(s) and secs:
+            secs[-1].blocks.extend(bl)
+            continue
+        secs.append(SimpleNamespace(id=s.get("id") or "", title=s.get("title") or "", headline=s.get("headline") or txt(s.get("headline_spans") or []),
+                                    kind=s.get("kind") or "", blocks=bl))
+    return SimpleNamespace(kind=d.get("kind"), theme_id=d.get("theme_id"), sections=secs, required=[x.id for x in secs],
+                           appendix_blocks=[b.get("id") or b.get("kind") for s in d.get("sections") or [] if appendix_only(s)
+                                            for b in s.get("blocks") or []])

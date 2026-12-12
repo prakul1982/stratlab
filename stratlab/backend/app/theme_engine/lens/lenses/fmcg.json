@@ -1,0 +1,301 @@
+{
+ "family": "fmcg",
+ "precedence": 12,
+ "name": "Consumer staples",
+ "names": "\\bFMCG\\b|consumer staple|packaged food|personal care|home care|foods?\\b|beverage|drinks|tobacco|cigarette|edible oil|staples|biscuit|dairy|snack",
+ "theme": "\\bFMCG\\b|consumer staple|fast moving",
+ "vetoes": [],
+ "kpis": [
+  {
+   "id": "volume_growth",
+   "name": "Volume growth",
+   "definition": "Growth in units or tonnes sold against the same period a year before (price left out)",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "volume_growth"
+    }
+   ],
+   "reader": "fmcg_durables_kpis",
+   "range": [
+    -100,
+    300
+   ]
+  },
+  {
+   "id": "gross_margin",
+   "name": "Gross margin",
+   "definition": "Revenue less the cost of materials and goods bought, over revenue",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "results",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "gross_margin"
+    }
+   ],
+   "reader": "results_lines",
+   "range": [
+    -50,
+    100
+   ]
+  },
+  {
+   "id": "ad_share",
+   "name": "Advertising / revenue",
+   "definition": "Advertising and promotion spend over revenue",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "annual_report",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "ad_share"
+    }
+   ],
+   "reader": "fmcg_durables_kpis",
+   "range": [
+    0,
+    40
+   ]
+  },
+  {
+   "id": "rural_share",
+   "name": "Rural share of sales",
+   "definition": "Sales in rural markets over sales",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "rural_share"
+    }
+   ],
+   "reader": "fmcg_durables_kpis",
+   "range": [
+    0,
+    100
+   ]
+  },
+  {
+   "id": "ebitda",
+   "name": "EBITDA margin",
+   "definition": "Earnings before interest, tax, depreciation and amortisation over revenue, the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "ebitda"
+    }
+   ],
+   "range": [
+    -100,
+    100
+   ]
+  },
+  {
+   "id": "sales_1y",
+   "name": "Revenue growth",
+   "definition": "Revenue of the latest year against the year before",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "sales_1y"
+    }
+   ]
+  },
+  {
+   "id": "roce",
+   "name": "ROCE",
+   "definition": "Operating profit over capital employed (equity plus debt), the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "roce"
+    }
+   ]
+  },
+  {
+   "id": "inventory_days",
+   "name": "Inventory days",
+   "definition": "Inventory over cost of goods sold, in days of a year",
+   "unit": "days",
+   "direction": "lower",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "working_capital",
+     "key": "inventory_days"
+    },
+    {
+     "bucket": "us",
+     "key": "inventory_days"
+    }
+   ],
+   "reader": "ratios_table",
+   "range": [
+    0,
+    720
+   ]
+  },
+  {
+   "id": "pe",
+   "name": "P/E",
+   "definition": "Market value over net profit of the latest year (the valuation basis)",
+   "unit": "x",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "pe"
+    }
+   ]
+  }
+ ],
+ "segments": [
+  {
+   "id": "foods",
+   "name": "Packaged foods",
+   "means": "Biscuits, noodles, snacks, chocolates and ready foods",
+   "words": [
+    "food",
+    "biscuit",
+    "noodle",
+    "snack",
+    "bakery",
+    "confection",
+    "chocolate"
+   ]
+  },
+  {
+   "id": "dairy",
+   "name": "Dairy",
+   "means": "Milk, curd, cheese and ice cream",
+   "words": [
+    "dairy",
+    "\\bmilk\\b",
+    "ice ?cream"
+   ]
+  },
+  {
+   "id": "beverages",
+   "name": "Beverages",
+   "means": "Tea, coffee, soft drinks and water",
+   "words": [
+    "beverage",
+    "drink",
+    "\\btea\\b",
+    "coffee",
+    "\\bwater\\b",
+    "juice"
+   ]
+  },
+  {
+   "id": "personal_care",
+   "name": "Personal care",
+   "means": "Soaps, shampoos, skin and oral care",
+   "words": [
+    "personal care",
+    "beauty",
+    "hair",
+    "skin",
+    "oral",
+    "cosmetic",
+    "hygiene"
+   ]
+  },
+  {
+   "id": "home_care",
+   "name": "Home care",
+   "means": "Detergents, cleaners and insect repellents",
+   "words": [
+    "home care",
+    "household",
+    "detergent",
+    "fabric care",
+    "clean"
+   ]
+  },
+  {
+   "id": "tobacco",
+   "name": "Tobacco",
+   "means": "Cigarettes and other tobacco",
+   "words": [
+    "tobacco",
+    "cigarette"
+   ]
+  },
+  {
+   "id": "staples_oils",
+   "name": "Edible oils and staples",
+   "means": "Oils, flour, rice, pulses and spices",
+   "words": [
+    "edible oil",
+    "\\boils?\\b",
+    "staple",
+    "flour",
+    "\\brice\\b",
+    "pulses",
+    "spice",
+    "oilseed",
+    "agri commodit"
+   ]
+  },
+  {
+   "id": "plantations",
+   "name": "Plantations and farm produce",
+   "means": "Tea and coffee estates, farm produce",
+   "words": [
+    "plantation",
+    "estate",
+    "farm"
+   ]
+  },
+  {
+   "id": "other_businesses",
+   "name": "Hotels, paper and other businesses",
+   "means": "Conglomerates' other arms",
+   "words": [
+    "hotel",
+    "paper",
+    "packaging",
+    "agri business",
+    "others?\\b"
+   ]
+  },
+  {
+   "id": "distribution",
+   "name": "Distribution and resale",
+   "means": "Wholesale and resale of consumer goods",
+   "words": [
+    "distribut",
+    "resale",
+    "trading",
+    "wholesale"
+   ]
+  }
+ ]
+}

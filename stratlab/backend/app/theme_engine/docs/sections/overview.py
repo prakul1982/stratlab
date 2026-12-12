@@ -1,0 +1,107 @@
+"""F: the opening sections: cover (KPI tiles and the value-chain flow), how to read, findings (insights, and the questions they raise)."""
+from __future__ import annotations
+
+from ...contracts import DocSection
+from ...narrative import headlines as H
+from ...narrative import text as T
+from .. import spec as S
+from .base import Ctx, count_spans, raw, shown_layers, usable
+
+
+def _tile(ctx: Ctx, ref: str, lab: str, sub: list[dict] | None = None, series_id: str = "") -> dict | None:
+    if not usable(ctx, ref):
+        return None
+    s = ctx.model.series.get(series_id) if series_id else None
+    return {"label": lab, "value": S.ref_cell(ctx.model, ref), "sub": sub or [],
+            "series": [p.value for p in (s.points if s else []) if p.value is not None]}
+
+
+def kpi_tiles(ctx: Ctx, scope: str = "theme") -> list[dict]:
+    m = "theme" if scope == "theme" else scope
+    lender = f"{m}:nii_assets:median" in ctx.model.aggregates and not usable(ctx, f"{m}:ebitda:median")
+    tiles = [
+        _tile(ctx, f"{m}:members:count", "Companies counted"),
+        _tile(ctx, f"{m}:revenue:sum", "Revenue, latest year", count_spans(ctx, f"{m}:revenue:sum#n", "company", "companies")
+              if usable(ctx, f"{m}:revenue:sum") else None),
+        _tile(ctx, f"{m}:cap:sum", "Market value", count_spans(ctx, f"{m}:cap:sum#n", "company", "companies")
+              if usable(ctx, f"{m}:cap:sum") else None),
+        (_tile(ctx, f"{m}:roa:median", "Median return on assets") if lender else
+         _tile(ctx, f"{m}:ebitda:median", "Median EBITDA margin", None, f"{m}:ebitda:series")),
+        _tile(ctx, f"{m}:pe:median", "Median P/E"),
+    ]
+    return [t for t in tiles if t]
+
+
+def stages(ctx: Ctx) -> list[dict]:
+    """The value chain's stages: each layer shown, its words (layer text) and its count."""
+    out = []
+    for x in shown_layers(ctx):
+        lid = x.def_.id
+        sub = count_spans(ctx, f"layer:{lid}:members:count", "company counted", "companies counted")
+        if x.adjacent:
+            sub += [{"text": ", "}] + count_spans(ctx, f"model:listed:{lid}", "listed", "listed")
+        out.append({"key": lid, "name": x.def_.name, "text": S.text_cell(ctx.layer_text.get(lid, "")), "sub": sub})
+    return out
+
+
+def cover(ctx: Ctx) -> DocSection | None:
+    m = ctx.model
+    tiles = kpi_tiles(ctx)
+    if not tiles:
+        ctx.omit("cover", "the model has no counted member")
+        return None
+    blocks = [S.visual("kpi_tiles", "cover_tiles", "The theme in figures", {"tiles": tiles},
+                       "Each tile is one figure of the companies counted; the line under a margin is the same companies' margin over the years.",
+                       min_h=1.6)]
+    st = stages(ctx)
+    if st:
+        blocks.append(S.visual("value_chain", "cover_chain", "The value chain", {"stages": st, "members": [s["key"] for s in st]},
+                               "The parts in the order goods and services move; under each, its companies counted and listed.", priority=2))
+    dates = [{"text": "Prices at the close of "}, S.ref_cell(m, "header:prices_as_of")] if usable(ctx, "header:prices_as_of") else []
+    if usable(ctx, "header:figures_as_of"):
+        dates += ([{"text": "; "}] if dates else []) + [{"text": "latest yearly figures to "}, S.ref_cell(m, "header:figures_as_of")]
+    if dates:
+        blocks.append(S.words("cover_dates", dates + [{"text": "."}], priority=4))
+    return S.section("cover", "cover", m.header.name, H.for_section("cover", m), blocks)
+
+
+LEGEND = [("Counted", "A confirmed member of the theme at high or medium confidence: in every total, median and series."),
+          ("Listed", "A company named with a part but not counted: adjacent, a supplier, or under review."),
+          ("n.m.", "Not meaningful: outside its business family's bounds, so left out of medians."),
+          ("n.a.", "Not applicable: a lender files no EBITDA margin; a loss has no P/E."),
+          ("n.c.", "Not comparable: filed on another basis than its part's."),
+          ("–", "Not stored: the figure is missing, never a zero."),
+          ("*", "A one-off moves this figure; it stays out of medians."),
+          ("‡", "Under check: the figure did not reconcile with the company's own filing.")]
+
+
+def how_to_read(ctx: Ctx) -> DocSection:
+    items = [{"badge": b, "title": S.text_cell(b), "text": S.text_cell(t)} for b, t in LEGEND]
+    blocks = [S.visual("icons", "legend", "Marks used in this document", {"items": items, "cols": 4},
+                       "Each mark beside a figure says what kind of figure it is.", min_h=2.0)]
+    blocks.append(S.words("how_counted", [{"text": "Every total, median and count is worked out once, from the companies counted, and printed the "
+                                                   "same way on the page, in the deck and in the guide."}]))
+    return S.section("how_to_read", "how_to_read", "How to read this document", H.for_section("how_to_read", ctx.model), blocks)
+
+
+def _insight_item(ctx: Ctx, ins) -> dict | None:
+    spans = T.fill(ins.text, ctx.model)
+    if not spans:
+        return None
+    return {"key": ins.id, "badge": "?" if ins.question else "•", "kind": ins.kind, "family": ins.family, "text": spans}
+
+
+def findings(ctx: Ctx) -> DocSection | None:
+    facts = [i for i in (_insight_item(ctx, x) for x in ctx.insights if not x.question) if i][:6]
+    asks = [i for i in (_insight_item(ctx, x) for x in ctx.insights if x.question) if i][:4]
+    if not facts and not asks:
+        ctx.omit("findings", "the figures give no ranking or question")
+        return None
+    blocks = []
+    if facts:
+        blocks.append(S.visual("icons", "findings", "What the figures show", {"items": facts, "cols": 2},
+                               "Each finding compares like with like: companies within one part, or parts of one line of business.", min_h=2.4))
+    if asks:
+        blocks.append(S.visual("icons", "questions_raised", "Questions the figures raise", {"items": asks, "cols": 2},
+                               "Each question comes from a figure that stands out; the figures do not answer it.", priority=2, min_h=1.6))
+    return S.section("findings", "findings", "Findings", H.for_section("findings", ctx.model), blocks)

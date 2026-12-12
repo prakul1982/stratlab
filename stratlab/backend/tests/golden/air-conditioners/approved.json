@@ -49,8 +49,8 @@
    "high"
   ],
   "AVL": [
-   "adjacent",
-   "Resale and distribution",
+   "customer",
+   null,
    "medium"
   ],
   "AXISOL": [
@@ -68,15 +68,20 @@
    "Branded AC makers and marketers (larger)",
    "high"
   ],
+  "CROMPTON": [
+   "excluded",
+   null,
+   "medium"
+  ],
   "DIXON": [
    "core",
    "Electronics manufacturing services for appliances",
    "medium"
   ],
   "EMIL": [
-   "adjacent",
-   "Resale and distribution",
-   "high"
+   "customer",
+   null,
+   "medium"
   ],
   "EPACK": [
    "core",
@@ -84,11 +89,16 @@
    "high"
   ],
   "HAVELLS": [
-   "core",
-   "Electronics manufacturing services for appliances",
-   "medium"
+   "unconfirmed",
+   null,
+   "low"
   ],
   "IFBIND": [
+   "excluded",
+   null,
+   "medium"
+  ],
+  "KAYNES": [
    "excluded",
    null,
    "medium"
@@ -123,9 +133,19 @@
    null,
    "medium"
   ],
-  "POLYCAB": [
+  "PGEL": [
    "core",
    "Electronics manufacturing services for appliances",
+   "medium"
+  ],
+  "POLYCAB": [
+   "excluded",
+   null,
+   "medium"
+  ],
+  "RAJESHEXPO": [
+   "excluded",
+   null,
    "medium"
   ],
   "SUBROS": [
@@ -169,15 +189,9 @@
   },
   {
    "id": "electronics-manufacturing-services-for-appliances",
-   "members": 3,
+   "members": 2,
    "name": "Electronics manufacturing services for appliances",
    "role": "core"
-  },
-  {
-   "id": "resale-and-distribution",
-   "members": 0,
-   "name": "Resale and distribution",
-   "role": "adjacent"
   }
  ],
  "membership_by": [
@@ -187,8 +201,8 @@
  "source": "admin",
  "theme": "air conditioner room acs and cooling component",
  "truth": {
-  "layer": 0.667,
+  "layer": 0.7,
   "n": 32,
-  "role": 0.75
+  "role": 0.875
  }
 }

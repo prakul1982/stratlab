@@ -84,9 +84,9 @@
  "captured_at": "2026-12-12T05:16:11Z",
  "decisions": {
   "3CIT": [
-   "core",
-   "Mid-tier digital engineering and cloud services",
-   "high"
+   "customer",
+   null,
+   "medium"
   ],
   "3IINFOLTD": [
    "core",
@@ -1090,7 +1090,7 @@
   ],
   "SANCODE": [
    "core",
-   "Mid-tier digital engineering and cloud services",
+   "Software product licences and platforms",
    "medium"
   ],
   "SASKEN": [
@@ -1398,7 +1398,7 @@
   },
   {
    "id": "mid-tier-digital-engineering-and-cloud-services",
-   "members": 100,
+   "members": 98,
    "name": "Mid-tier digital engineering and cloud services",
    "role": "core"
   },
@@ -1410,7 +1410,7 @@
   },
   {
    "id": "software-product-licences-and-platforms",
-   "members": 78,
+   "members": 79,
    "name": "Software product licences and platforms",
    "role": "core"
   },

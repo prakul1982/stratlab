@@ -1,0 +1,463 @@
+"""D: the lens library (plan section 7, release 3 builder B): one data file per business family (lenses/<family>.json; JSON because CI has
+no PyYAML), and the pure step that reads a built model through its families' lenses.
+
+A lens file holds:
+- family, name, precedence (the order ties are broken in), the layer-name, theme-name and veto patterns that place a layer in the family;
+- kpis: the family's measures, each with an id, a name, a definition, a unit (UNIT_KIND), a direction (higher | lower | neutral), a period
+  (quarter | year | month | ttm), a source kind (SOURCE_KINDS), a plausible range (F7) and `figure`, the FigureValue keys it is read from;
+- segments: the family's segment taxonomy (id, name, what it means, the words that say it), onto which reported segment names and layer
+  names are mapped (lens/mapping.py).
+
+THE READER INTERFACE (KPI id -> FigureValue key). Each KPI names, in `figure`, where in a company's CompanyFigures its value is read, as
+[{"bucket", "key"}] tried in order: bucket "figures" | "lender" | "insurer" | "us" | "working_capital" is CompanyFigures.<bucket>[key],
+bucket "ops" is CompanyFigures.ops.kpis[key]. A reader (release 3 builder A: the Ratios table, segment splits, monthly unit sales, telecom
+ARPU and subscribers, durables and FMCG measures, bank CASA and NIM, insurer VNB and APE, cement EBITDA per tonne; `reader` in the file
+names which) fills a KPI by writing FigureValue(key=<key>, value, unit, period, state, source) under that bucket and key. Nothing else
+is needed: the lens reads whatever the model carries. A value outside the KPI's range is left out of the median (state "check", F7); a
+KPI that no company of the family has is "not disclosed", printed as such, never a blank and never a stand-in figure.
+`readers()` lists every (reader, bucket, key) the library waits on; `interface()` the whole table.
+
+`apply(model, segment_maps)` is pure: it places each layer in a family (family_for: layer name, then builder A's LayerDef.family, then
+the theme's name, then the definition; a veto puts a family out), picks the theme's family by revenue (C6), computes each family's KPI
+medians over the family's counted whole-company members (aggregates.median, scope "family:<family>"; never pooled across families),
+the counts of KPIs disclosed and not disclosed (C4: every surface prints them), the segment mix (reported segment splits mapped onto
+the taxonomy, else the revenue of the parts mapped onto it) and the who-sells-what matrix, each mapping with its evidence."""
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
+
+from ..contracts import Aggregate, CompanyFigures, FigureValue, LayerDef, Lens, ThemeModel
+
+LENS_DIR = Path(__file__).with_name("lenses")
+
+# unit -> how it prints (docs/fmt.kind_of reads the same table): a share, a change, a multiple, an amount, a whole number or one decimal
+UNIT_KIND = {"%": "pct", "% chg": "chg", "x": "x", "₹ crore": "amt", "$ million": "amt", "days": "whole", "₹ a day": "whole",
+             "₹ a tonne": "whole", "₹ a month": "whole", "₹": "whole", "units": "whole", "count": "whole", "beds": "whole", "rooms": "whole",
+             "MW": "whole", "GWh": "whole", "million": "num", "billion": "num", "million tonnes": "num", "MTPA": "num", "GB a month": "num",
+             "million sq ft": "num"}
+DIRECTIONS = ("higher", "lower", "neutral")
+PERIODS = ("quarter", "year", "month", "ttm")
+SOURCE_KINDS = {"page": "Stock page", "sector_metrics": "Filed sector figures", "sector_ops": "Filings (operating figures)",
+                "results": "Quarterly results", "annual_report": "Annual report", "presentation": "Investor presentation",
+                "monthly_filing": "Monthly sales filing", "regulator": "Regulator's data", "sec_filing": "SEC filing"}
+BUCKETS = ("figures", "lender", "insurer", "us", "working_capital", "ops")
+PERIOD_TEXT = {"quarter": "Quarter", "year": "Year", "month": "Month", "ttm": "Last twelve months"}
+
+# how strongly each source of evidence places a layer in a family (a tie keeps builder A's LayerDef.family, then the lens precedence)
+WEIGHT = {"name": 4, "layer_family": 3, "theme": 3, "definition": 1}
+MIX_MIN_SHARE = 50.0          # a mix built from the parts is shown only when the parts mapped hold this share of the family's revenue
+MATRIX_ROWS = 12              # the who-sells-what matrix shows this many companies, the largest by revenue
+
+
+@dataclass(frozen=True)
+class Figure:
+    bucket: str
+    key: str
+
+
+@dataclass(frozen=True)
+class KPI:
+    id: str
+    name: str
+    definition: str
+    unit: str
+    direction: str
+    period: str
+    source_kind: str
+    figure: tuple[Figure, ...]
+    reader: str | None = None
+    range: tuple[float, float] | None = None
+
+    def to_json(self) -> dict:
+        return {"id": self.id, "name": self.name, "definition": self.definition, "unit": self.unit, "direction": self.direction,
+                "period": self.period, "source_kind": self.source_kind, "figure": [{"bucket": f.bucket, "key": f.key} for f in self.figure],
+                "reader": self.reader, "range": list(self.range) if self.range else None}
+
+
+@dataclass(frozen=True)
+class Seg:
+    id: str
+    name: str
+    means: str
+    words: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Veto:
+    says: str
+    why: str
+
+
+@dataclass(frozen=True)
+class LensSpec:
+    family: str
+    name: str
+    precedence: int
+    names: str
+    theme: str
+    vetoes: tuple[Veto, ...]
+    kpis: tuple[KPI, ...]
+    segments: tuple[Seg, ...]
+
+    def kpi(self, kid: str) -> KPI | None:
+        return next((k for k in self.kpis if k.id == kid), None)
+
+    def seg(self, sid: str) -> Seg | None:
+        return next((s for s in self.segments if s.id == sid), None)
+
+
+# ---------- loading and validating the files ----------
+def problems(d: dict, fname: str = "") -> list[str]:
+    """What is wrong with one lens file's data (empty when it is whole)."""
+    out = []
+    where = d.get("family") or fname
+    for f in ("family", "name", "names", "theme", "kpis", "segments"):
+        if not d.get(f):
+            out.append(f"{where}: no {f}")
+    if fname and d.get("family") and fname != f"{d['family']}.json":
+        out.append(f"{where}: file {fname} is not named after its family")
+    for rx in [d.get("names") or "", d.get("theme") or ""] + [v.get("says") or "" for v in d.get("vetoes") or []]:
+        try:
+            re.compile(rx)
+        except re.error as e:
+            out.append(f"{where}: bad pattern {rx!r}: {e}")
+    ids = set()
+    for k in d.get("kpis") or []:
+        kid = k.get("id")
+        if not kid or kid in ids:
+            out.append(f"{where}: KPI id missing or twice: {kid!r}")
+        ids.add(kid)
+        for f in ("name", "definition"):
+            if not str(k.get(f) or "").strip():
+                out.append(f"{where}.{kid}: no {f}")
+        if k.get("unit") not in UNIT_KIND:
+            out.append(f"{where}.{kid}: unit {k.get('unit')!r} not one of {sorted(UNIT_KIND)}")
+        if k.get("direction") not in DIRECTIONS:
+            out.append(f"{where}.{kid}: direction {k.get('direction')!r}")
+        if k.get("period") not in PERIODS:
+            out.append(f"{where}.{kid}: period {k.get('period')!r}")
+        if k.get("source_kind") not in SOURCE_KINDS:
+            out.append(f"{where}.{kid}: source kind {k.get('source_kind')!r}")
+        figs = k.get("figure") or []
+        if not figs:
+            out.append(f"{where}.{kid}: no figure key (the reader interface)")
+        for f in figs:
+            if f.get("bucket") not in BUCKETS or not f.get("key"):
+                out.append(f"{where}.{kid}: bad figure {f}")
+        r = k.get("range")
+        if r is not None and not (isinstance(r, list) and len(r) == 2 and r[0] < r[1]):
+            out.append(f"{where}.{kid}: bad range {r}")
+    sids = set()
+    for s in d.get("segments") or []:
+        sid = s.get("id")
+        if not sid or sid in sids or sid == "unmapped":
+            out.append(f"{where}: segment id missing, twice or reserved: {sid!r}")
+        sids.add(sid)
+        if not s.get("name") or not s.get("means") or not s.get("words"):
+            out.append(f"{where}.{sid}: a segment needs a name, what it means and its words")
+        for w in s.get("words") or []:
+            try:
+                re.compile(w)
+            except re.error as e:
+                out.append(f"{where}.{sid}: bad word pattern {w!r}: {e}")
+    return out
+
+
+def _spec(d: dict) -> LensSpec:
+    return LensSpec(
+        family=d["family"], name=d["name"], precedence=int(d.get("precedence", 99)), names=d["names"], theme=d["theme"],
+        vetoes=tuple(Veto(v["says"], v.get("why", "")) for v in d.get("vetoes") or []),
+        kpis=tuple(KPI(id=k["id"], name=k["name"], definition=k["definition"], unit=k["unit"], direction=k["direction"], period=k["period"],
+                       source_kind=k["source_kind"], figure=tuple(Figure(f["bucket"], f["key"]) for f in k["figure"]), reader=k.get("reader"),
+                       range=tuple(k["range"]) if k.get("range") else None) for k in d["kpis"]),
+        segments=tuple(Seg(s["id"], s["name"], s["means"], tuple(s["words"])) for s in d["segments"]))
+
+
+def load_raw() -> dict[str, dict]:
+    return {p.name: json.loads(p.read_text(encoding="utf-8")) for p in sorted(LENS_DIR.glob("*.json"))}
+
+
+@lru_cache(maxsize=1)
+def load() -> dict[str, LensSpec]:
+    """{family: LensSpec} for every lens file; a file with a problem is an error (the library is data the engine trusts)."""
+    raw = load_raw()
+    probs = [p for f, d in raw.items() for p in problems(d, f)]
+    if probs:
+        raise ValueError("lens library: " + "; ".join(probs[:10]))
+    return {d["family"]: _spec(d) for d in raw.values()}
+
+
+def get(family: str) -> LensSpec | None:
+    return load().get(str(family or ""))
+
+
+def interface() -> list[dict]:
+    """The reader interface as a table: one row per (family, KPI), with the FigureValue keys it reads and the reader that fills it."""
+    return [{"family": fam, "kpi": k.id, "name": k.name, "unit": k.unit, "period": k.period, "source_kind": k.source_kind,
+             "figure": [f"{f.bucket}:{f.key}" for f in k.figure], "reader": k.reader}
+            for fam, sp in sorted(load().items()) for k in sp.kpis]
+
+
+def readers() -> dict[str, list[str]]:
+    """{reader: ["bucket:key", ...]}: what each release 3 reader is to fill for the lenses to show it."""
+    out: dict[str, set[str]] = {}
+    for fam, sp in load().items():
+        for k in sp.kpis:
+            if k.reader:
+                out.setdefault(k.reader, set()).update(f"{f.bucket}:{f.key}" for f in k.figure)
+    return {r: sorted(v) for r, v in sorted(out.items())}
+
+
+# ---------- words: one way to say whether a pattern is in a text ----------
+def _alternatives(rx: str) -> list[str]:
+    alts, depth, cur, esc = [], 0, "", False
+    for ch in rx:
+        if esc:
+            cur, esc = cur + ch, False
+            continue
+        if ch == "\\":
+            cur, esc = cur + ch, True
+            continue
+        depth += (ch == "(") - (ch == ")")
+        if ch == "|" and depth == 0:
+            alts.append(cur)
+            cur = ""
+            continue
+        cur += ch
+    return alts + [cur]
+
+
+@lru_cache(maxsize=4096)
+def _compiled(rx: str) -> tuple:
+    """Each top-level alternative compiled: one holding an acronym (two capitals or more) in its own case, any other in any case
+    (universe.layers.said's rule, so "\\bAC\\b" never matches the "ac" of a word)."""
+    return tuple(re.compile(a, 0 if re.search(r"[A-Z]{2,}", a) else re.I) for a in _alternatives(rx) if a)
+
+
+def says(rx: str, text: str) -> str | None:
+    """The words of `text` that `rx` matches (the evidence), or None."""
+    for c in _compiled(rx):
+        m = c.search(str(text or ""))
+        if m:
+            return m.group(0)
+    return None
+
+
+# ---------- a layer's family ----------
+def family_for(layer: LayerDef, theme: str = "") -> tuple[str, list[dict]]:
+    """(family, evidence): the lens a layer is read through. Each lens scores its pattern's hits in the layer's name (WEIGHT name), builder
+    A's LayerDef.family (layer_family), the theme's name (theme) and the layer's definition and includes (definition); a veto in the
+    layer's name puts the lens out. The best score wins; a tie keeps LayerDef.family, then the lens precedence. "" when nothing fits."""
+    lib = load()
+    defn = " ".join([layer.definition or ""] + list(layer.includes or []))
+    best: tuple | None = None
+    for fam, sp in lib.items():
+        ev = []
+        if any(says(v.says, layer.name) for v in sp.vetoes):
+            continue
+        if (w := says(sp.names, layer.name)):
+            ev.append({"source": "name", "says": w})
+        if layer.family == fam:
+            ev.append({"source": "layer_family", "says": fam})
+        if (w := says(sp.theme, theme)):
+            ev.append({"source": "theme", "says": w})
+        if (w := says(sp.names, defn)):
+            ev.append({"source": "definition", "says": w})
+        score = sum(WEIGHT[e["source"]] for e in ev)
+        if not score:
+            continue
+        rank = (-score, 0 if layer.family == fam else 1, sp.precedence)
+        if best is None or rank < best[0]:
+            best = (rank, fam, ev)
+    if best is None:
+        return "", []
+    return best[1], best[2]
+
+
+# ---------- a company's KPI value ----------
+def figure_of(cf: CompanyFigures | None, kpi: KPI) -> FigureValue | None:
+    """The FigureValue a KPI reads for one company: the first of its `figure` keys the company carries (the reader interface)."""
+    if cf is None:
+        return None
+    for f in kpi.figure:
+        d = cf.ops.kpis if f.bucket == "ops" else getattr(cf, f.bucket)
+        fv = d.get(f.key)
+        if fv is not None:
+            return fv
+    return None
+
+
+def in_range(kpi: KPI, fv: FigureValue | None) -> FigureValue | None:
+    """F7: a value outside the KPI's plausible range is kept for display under check, never in a median."""
+    if fv is None or kpi.range is None or not fv.usable():
+        return fv
+    lo, hi = kpi.range
+    if lo <= float(fv.value) <= hi:
+        return fv
+    return fv.model_copy(update={"state": "check", "flags": list(fv.flags) + [f"F7: outside the {kpi.name} range"]})
+
+
+# ---------- the step: a built model read through its lenses ----------
+def _whole(model: ThemeModel, syms) -> list[str]:
+    """Members counted as whole companies (a conglomerate counted by its segment has no whole-company KPI)."""
+    return sorted(s for s in syms if s in model.companies and model.companies[s].decision.role == "core")
+
+
+def _revenue(model: ThemeModel, sym: str) -> float | None:
+    mc = model.companies.get(sym)
+    fv = mc.figures.figures.get("revenue") if mc and mc.figures else None
+    return float(fv.value) if fv is not None and fv.usable() else None
+
+
+def kpi_agg_id(family: str, kid: str) -> str:
+    return f"family:{family}:{kid}:median"
+
+
+COUNT_POPULATED = "lens:kpis_populated:count"
+COUNT_NOT_DISCLOSED = "lens:kpis_not_disclosed:count"
+
+
+def apply(model: ThemeModel, segment_maps: dict | None = None) -> ThemeModel:
+    """The model with its lens read through the library (pure). `segment_maps`: {family: {name: mapping}} from lens/mapping.maps_for (the
+    AI fallback's validated answers, kept in the store); a name not in it is mapped by the rules."""
+    from ..model import aggregates as A
+    from . import mapping as M
+    if not load():
+        return model
+    theme = model.header.name
+    fams: dict[str, dict] = {}
+    for x in model.layers:
+        fam, ev = family_for(x.def_, theme)
+        fams[x.def_.id] = {"family": fam, "evidence": ev, "layer_family": x.def_.family}
+    # the theme's family by revenue (C6), over the families the parts are read through
+    rev: dict[str, float] = {}
+    cnt: dict[str, int] = {}
+    for x in model.layers:
+        f = fams[x.def_.id]["family"]
+        if not f:
+            continue
+        a = model.aggregates.get(f"layer:{x.def_.id}:revenue:sum")
+        rev[f] = rev.get(f, 0.0) + ((a.value or 0.0) if a else 0.0)
+        cnt[f] = cnt.get(f, 0) + len(x.members)
+    present = sorted(f for f in rev if cnt.get(f))
+    if present:
+        family = min(present, key=lambda f: (-rev[f], -cnt[f], load()[f].precedence))
+    else:
+        family = model.lens.family if get(model.lens.family) else ""
+    aggs: dict[str, Aggregate] = {}
+    status: dict[str, list[dict]] = {}
+    for fam in present:
+        sp = load()[fam]
+        members = _whole(model, [s for x in model.layers if fams[x.def_.id]["family"] == fam for s in x.members])
+        rows = []
+        for k in sp.kpis:
+            vals = {s: in_range(k, figure_of(model.companies[s].figures, k)) for s in members}
+            a = A.median(f"family:{fam}", k.id, vals, unit=k.unit)
+            aggs[a.id] = a
+            rows.append({**k.to_json(), "ref": a.id, "status": "populated" if a.n else "not_disclosed", "n": a.n, "of": a.of})
+        status[fam] = rows
+    segments: dict = {}
+    if family:
+        rows = status.get(family) or []
+        pop = [r["id"] for r in rows if r["status"] == "populated"]
+        nd = [r["id"] for r in rows if r["status"] != "populated"]
+        for a in (A.count("lens", "kpis_populated", pop, of=len(rows)), A.count("lens", "kpis_not_disclosed", nd, of=len(rows))):
+            aggs[a.id] = a
+        segments, seg_aggs = _segments(model, family, fams, (segment_maps or {}).get(family) or {}, M)
+        aggs.update(seg_aggs)
+    lens = model.lens.model_copy(update={
+        "family": family, "kpis": [r["id"] for r in status.get(family) or []], "segments": segments,
+        "layer_families": {lid: v for lid, v in fams.items()}, "kpi_status": status})
+    return model.model_copy(update={"lens": lens, "aggregates": dict(sorted({**model.aggregates, **aggs}.items()))})
+
+
+def _segments(model: ThemeModel, family: str, fams: dict, maps: dict, M) -> tuple[dict, dict[str, Aggregate]]:
+    """The family's segment mix and who-sells-what matrix, with every mapping's evidence."""
+    from ..model import aggregates as A
+    sp = load()[family]
+    layers = [x for x in model.layers if fams[x.def_.id]["family"] == family]
+    members = sorted({s for x in layers for s in x.members})
+    whole = _whole(model, members)
+    layer_map = {}
+    for x in layers:
+        lm = M.match_layer(sp, x.def_)
+        if not lm["segment"] and (maps.get(x.def_.name) or {}).get("segment") in {g.id for g in sp.segments}:
+            lm = maps[x.def_.name]
+        layer_map[x.def_.id] = lm
+
+    def layer_seg(lid: str) -> str | None:
+        """A part's segment, for the mix and the matrix: only a mapping of its name (by the rules or the AI), never one read from its
+        definition alone (low confidence: kept as evidence only)."""
+        lm = layer_map.get(lid or "")
+        return lm["segment"] if lm and lm["confidence"] in ("high", "medium") else None
+
+    def seg_map(name: str) -> dict:
+        got = maps.get(name)
+        return got if got and got.get("segment") in {s.id for s in sp.segments} | {None} else M.match(sp, name)
+
+    company_maps = {s: [{**seg_map(g.name), "share_pct": g.share_pct, "revenue": g.revenue, "period_end": g.period_end}
+                        for g in model.companies[s].company.segments if g.name] for s in members}
+    aggs: dict[str, Aggregate] = {}
+    # reported basis: each company's own segment split, its amounts mapped onto the taxonomy
+    amounts: dict[str, dict[str, float]] = {}
+    for s in whole:
+        r = _revenue(model, s)
+        for g in company_maps.get(s) or []:
+            amt = g["revenue"] if g["revenue"] is not None else (r * g["share_pct"] / 100 if r is not None and g["share_pct"] is not None else None)
+            if amt is None or amt <= 0:
+                continue
+            tid = g["segment"] or "unmapped"
+            amounts.setdefault(tid, {})[s] = amounts.get(tid, {}).get(s, 0.0) + amt
+    reporters = sorted({s for d in amounts.values() for s in d})
+    basis, mix = "none", []
+    if reporters:
+        basis = "reported"
+        tot_by = {s: sum(d.get(s, 0.0) for d in amounts.values()) for s in reporters}
+        whole_a = A.total(f"family:{family}:seg", "revenue", tot_by, of=len(whole))
+    else:
+        # the parts' basis: each counted company's revenue under the taxonomy segment its part maps onto
+        for x in layers:
+            tid = layer_seg(x.def_.id) or "unmapped"
+            for s in _whole(model, x.members):
+                r = _revenue(model, s)
+                if r is not None and r > 0:
+                    amounts.setdefault(tid, {})[s] = r
+        tot_by = {s: v for d in amounts.values() for s, v in d.items()}
+        whole_a = A.total(f"family:{family}:seg", "revenue", tot_by, of=len(whole))
+        mapped = sum(v for t, d in amounts.items() if t != "unmapped" for v in d.values())
+        if whole_a.value and mapped / whole_a.value * 100 >= MIX_MIN_SHARE:
+            basis = "layers"
+    if basis != "none" and whole_a.value:
+        aggs[whole_a.id] = whole_a
+        order = [g.id for g in sp.segments] + ["unmapped"]
+        for tid in sorted(amounts, key=order.index):
+            part = A.total(f"family:{family}:seg:{tid}", "revenue", amounts[tid], of=len(whole))
+            sh = A.share(f"family:{family}:seg:{tid}", "revenue", part, whole_a)
+            aggs[part.id] = part
+            aggs[sh.id] = sh
+            seg = sp.seg(tid)
+            mix.append({"id": tid, "name": seg.name if seg else "Not mapped to a segment", "ref": part.id, "share_ref": sh.id,
+                        "members": part.members})
+    # who sells what: a company marks a segment by its own reported segment, else by the part it is counted in
+    rows = []
+    for s in sorted(members, key=lambda s: (_revenue(model, s) is None, -(_revenue(model, s) or 0), s)):
+        marks = {}
+        for g in company_maps.get(s) or []:
+            if g["segment"]:
+                marks[g["segment"]] = {"basis": "segment", "says": g["name"]}
+        if not marks:
+            lid = model.companies[s].decision.layer_id
+            if layer_seg(lid):
+                marks[layer_seg(lid)] = {"basis": "layer", "says": layer_map[lid]["name"]}
+        if marks:
+            rows.append({"symbol": s, "marks": marks})
+    cols = [g.id for g in sp.segments if any(g.id in r["marks"] for r in rows)]
+    matrix = {"cols": cols, "rows": rows[:MATRIX_ROWS], "dropped": [r["symbol"] for r in rows[MATRIX_ROWS:]],
+              "unmarked": [s for s in members if s not in {r["symbol"] for r in rows}]} if cols else {}
+    return {"family": family, "taxonomy": [{"id": g.id, "name": g.name, "means": g.means} for g in sp.segments], "basis": basis,
+            "mix": mix, "reported": {"n": len(reporters), "of": len(whole)}, "layers": layer_map, "companies": company_maps,
+            "matrix": matrix}, aggs

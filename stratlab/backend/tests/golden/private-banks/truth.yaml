@@ -200,9 +200,10 @@ companies:
   name: Dhanlaxmi Bank Ltd
   match: Dhanlaxmi Bank Ltd
   role: core
-  layer: Regional and mid-sized banks (smaller)
+  layer: Higher-risk growth and turnaround private banks
   confidence: low
   source: top30
-  why: the v1 placement, not reviewed one by one
-  v1_layer: Regional and mid-sized banks (smaller)
-  decided_by: r1c
+  why: "r3m (12 Dec 2026, coordinator's decision): the v1 placement, not reviewed one by one, refreshed to the captured v1 dive's layer (placement.moved_before: Regional and mid-sized banks (smaller) -> Higher-risk growth and turnaround private banks)"
+  v1_layer: Higher-risk growth and turnaround private banks
+  decided_by: r3m
+  was: "core / Regional and mid-sized banks (smaller) (top30, low, decided_by r1c): the v1 placement, not reviewed one by one"

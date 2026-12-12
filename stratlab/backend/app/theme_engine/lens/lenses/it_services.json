@@ -1,0 +1,321 @@
+{
+ "family": "it_services",
+ "precedence": 4,
+ "name": "IT services",
+ "names": "\\bIT\\b|software services|digital|cloud|outsourc|consult|business process|\\bBPO\\b|\\bBPM\\b|data cent|engineering R&D|\\bER&D\\b|systems integration|managed services|technology services",
+ "theme": "\\bIT\\b|software services|technology services",
+ "vetoes": [],
+ "kpis": [
+  {
+   "id": "deal_wins",
+   "name": "Deal wins (total contract value)",
+   "definition": "Value of contracts signed in the quarter",
+   "unit": "$ million",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "deal_wins"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    50000
+   ]
+  },
+  {
+   "id": "attrition",
+   "name": "Attrition",
+   "definition": "Employees who left over the last twelve months, over average headcount",
+   "unit": "%",
+   "direction": "lower",
+   "period": "quarter",
+   "source_kind": "sector_ops",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "attrition"
+    }
+   ],
+   "range": [
+    0,
+    80
+   ]
+  },
+  {
+   "id": "headcount",
+   "name": "Headcount",
+   "definition": "Employees at the quarter's end",
+   "unit": "count",
+   "direction": "neutral",
+   "period": "quarter",
+   "source_kind": "sector_ops",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "headcount"
+    }
+   ]
+  },
+  {
+   "id": "cc_growth",
+   "name": "Constant-currency growth",
+   "definition": "Revenue growth with exchange rates held at last year's",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "cc_growth"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -50,
+    200
+   ]
+  },
+  {
+   "id": "utilisation",
+   "name": "Utilisation",
+   "definition": "Billed employee time over available time",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "utilisation"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    30,
+    100
+   ]
+  },
+  {
+   "id": "top10_share",
+   "name": "Top ten clients' share",
+   "definition": "Revenue from the ten largest clients over revenue",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "annual_report",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "top10_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ]
+  },
+  {
+   "id": "ebitda",
+   "name": "EBITDA margin",
+   "definition": "Earnings before interest, tax, depreciation and amortisation over revenue, the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "ebitda"
+    }
+   ],
+   "range": [
+    -100,
+    100
+   ]
+  },
+  {
+   "id": "sales_1y",
+   "name": "Revenue growth",
+   "definition": "Revenue of the latest year against the year before",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "sales_1y"
+    }
+   ]
+  },
+  {
+   "id": "roce",
+   "name": "ROCE",
+   "definition": "Operating profit over capital employed (equity plus debt), the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "roce"
+    }
+   ]
+  },
+  {
+   "id": "pe",
+   "name": "P/E",
+   "definition": "Market value over net profit of the latest year (the valuation basis)",
+   "unit": "x",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "pe"
+    }
+   ]
+  }
+ ],
+ "segments": [
+  {
+   "id": "bfsi",
+   "name": "Banking, financial services and insurance",
+   "means": "Work for banks, insurers and other financial firms",
+   "words": [
+    "\\bBFSI\\b",
+    "banking",
+    "financial",
+    "insurance"
+   ]
+  },
+  {
+   "id": "retail_cpg",
+   "name": "Retail and consumer goods",
+   "means": "Work for retailers and consumer brands",
+   "words": [
+    "retail",
+    "\\bCPG\\b",
+    "consumer"
+   ]
+  },
+  {
+   "id": "manufacturing",
+   "name": "Manufacturing",
+   "means": "Work for manufacturers",
+   "words": [
+    "manufactur",
+    "industrial",
+    "automotive"
+   ]
+  },
+  {
+   "id": "communications_media",
+   "name": "Communications and media",
+   "means": "Work for telecom and media firms",
+   "words": [
+    "communication",
+    "telecom",
+    "media",
+    "\\bTMT\\b"
+   ]
+  },
+  {
+   "id": "healthcare_life",
+   "name": "Healthcare and life sciences",
+   "means": "Work for hospitals, insurers and drug makers",
+   "words": [
+    "health",
+    "life science",
+    "pharma"
+   ]
+  },
+  {
+   "id": "energy_utilities",
+   "name": "Energy and utilities",
+   "means": "Work for energy, resources and utility firms",
+   "words": [
+    "energy",
+    "utilit",
+    "resources"
+   ]
+  },
+  {
+   "id": "hi_tech",
+   "name": "Technology clients",
+   "means": "Work for technology and software firms",
+   "words": [
+    "hi-?tech",
+    "technology clients",
+    "\\bTMT\\b"
+   ]
+  },
+  {
+   "id": "er_d",
+   "name": "Engineering R&D services",
+   "means": "Product design, embedded software and testing for manufacturers",
+   "words": [
+    "engineering",
+    "\\bER&D\\b",
+    "\\bR&D\\b",
+    "embedded",
+    "product design"
+   ]
+  },
+  {
+   "id": "bpm",
+   "name": "Business process services",
+   "means": "Running clients' back-office processes",
+   "words": [
+    "business process",
+    "\\bBPO\\b",
+    "\\bBPM\\b",
+    "operations services"
+   ]
+  },
+  {
+   "id": "infrastructure_cloud",
+   "name": "Infrastructure, cloud and data centres",
+   "means": "Running clients' servers, networks and cloud",
+   "words": [
+    "infrastructure",
+    "cloud",
+    "data cent",
+    "hosting",
+    "network"
+   ]
+  },
+  {
+   "id": "applications_digital",
+   "name": "Applications, digital and consulting",
+   "means": "Building and running business software, digital work and advice",
+   "words": [
+    "application",
+    "digital",
+    "consult",
+    "outsourc",
+    "managed services",
+    "systems integration"
+   ]
+  },
+  {
+   "id": "products_platforms",
+   "name": "Software products and platforms",
+   "means": "Selling their own software licences and platforms",
+   "words": [
+    "product",
+    "platform",
+    "licen[cs]e",
+    "\\bSaaS\\b"
+   ]
+  }
+ ]
+}

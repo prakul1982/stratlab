@@ -1,0 +1,297 @@
+{
+ "family": "chemicals",
+ "precedence": 13,
+ "name": "Chemicals",
+ "names": "chemical|chlor|alkali|soda ash|fluoro|agrochem|pigment|\\bdyes?\\b|petrochem|intermediates|surfactant|industrial gases|specialty|speciality|custom synthesis|polymer",
+ "theme": "chemical",
+ "vetoes": [],
+ "kpis": [
+  {
+   "id": "gross_margin",
+   "name": "Gross margin",
+   "definition": "Revenue less the cost of materials and goods bought, over revenue",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "results",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "gross_margin"
+    }
+   ],
+   "reader": "results_lines",
+   "range": [
+    -50,
+    100
+   ]
+  },
+  {
+   "id": "export_share",
+   "name": "Export share",
+   "definition": "Revenue from customers outside the home country over revenue",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "annual_report",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "export_share"
+    }
+   ],
+   "reader": "segment_splits",
+   "range": [
+    0,
+    100
+   ]
+  },
+  {
+   "id": "capacity_util",
+   "name": "Capacity use",
+   "definition": "Output over installed capacity, the latest period",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "capacity_util"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    120
+   ]
+  },
+  {
+   "id": "ebitda",
+   "name": "EBITDA margin",
+   "definition": "Earnings before interest, tax, depreciation and amortisation over revenue, the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "ebitda"
+    }
+   ],
+   "range": [
+    -100,
+    100
+   ]
+  },
+  {
+   "id": "sales_1y",
+   "name": "Revenue growth",
+   "definition": "Revenue of the latest year against the year before",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "sales_1y"
+    }
+   ]
+  },
+  {
+   "id": "roce",
+   "name": "ROCE",
+   "definition": "Operating profit over capital employed (equity plus debt), the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "roce"
+    }
+   ]
+  },
+  {
+   "id": "inventory_days",
+   "name": "Inventory days",
+   "definition": "Inventory over cost of goods sold, in days of a year",
+   "unit": "days",
+   "direction": "lower",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "working_capital",
+     "key": "inventory_days"
+    },
+    {
+     "bucket": "us",
+     "key": "inventory_days"
+    }
+   ],
+   "reader": "ratios_table",
+   "range": [
+    0,
+    720
+   ]
+  },
+  {
+   "id": "receivable_days",
+   "name": "Receivable days",
+   "definition": "Trade receivables over revenue, in days of a year",
+   "unit": "days",
+   "direction": "lower",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "working_capital",
+     "key": "receivable_days"
+    }
+   ],
+   "reader": "ratios_table",
+   "range": [
+    0,
+    720
+   ]
+  },
+  {
+   "id": "pe",
+   "name": "P/E",
+   "definition": "Market value over net profit of the latest year (the valuation basis)",
+   "unit": "x",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "pe"
+    }
+   ]
+  }
+ ],
+ "segments": [
+  {
+   "id": "specialty",
+   "name": "Specialty and performance chemicals",
+   "means": "Additives, surfactants and niche products made in small volumes",
+   "words": [
+    "specialty",
+    "speciality",
+    "performance",
+    "additive",
+    "surfactant",
+    "aroma",
+    "flavou?r",
+    "fragrance"
+   ]
+  },
+  {
+   "id": "agrochemicals",
+   "name": "Agrochemicals",
+   "means": "Crop protection: insecticides, herbicides, fungicides",
+   "words": [
+    "agro",
+    "crop",
+    "pesticide",
+    "insecticide",
+    "herbicide"
+   ]
+  },
+  {
+   "id": "custom_synthesis",
+   "name": "Custom synthesis and pharma intermediates",
+   "means": "Molecules made to a customer's order",
+   "words": [
+    "custom",
+    "\\bCSM\\b",
+    "\\bCDMO\\b",
+    "contract",
+    "pharma",
+    "intermediate"
+   ]
+  },
+  {
+   "id": "fluorochemicals",
+   "name": "Fluorochemicals and gases",
+   "means": "Refrigerants, fluoropolymers and industrial gases",
+   "words": [
+    "fluoro",
+    "refrigerant",
+    "\\bgas(?:es)?\\b"
+   ]
+  },
+  {
+   "id": "chlor_alkali",
+   "name": "Chlor-alkali and soda ash",
+   "means": "Caustic soda, chlorine and soda ash",
+   "words": [
+    "chlor",
+    "alkali",
+    "caustic",
+    "soda ash"
+   ]
+  },
+  {
+   "id": "petrochemicals",
+   "name": "Petrochemicals and organics",
+   "means": "Phenol, amines, glycols and other bulk organics",
+   "words": [
+    "petrochem",
+    "organic",
+    "phenol",
+    "amine",
+    "glycol",
+    "acetyl",
+    "solvent",
+    "bulk"
+   ]
+  },
+  {
+   "id": "dyes_pigments",
+   "name": "Dyes and pigments",
+   "means": "Colours for textiles, paints and plastics",
+   "words": [
+    "\\bdyes?\\b",
+    "pigment",
+    "colou?r"
+   ]
+  },
+  {
+   "id": "polymers",
+   "name": "Polymers and plastics",
+   "means": "Resins, fibres and engineering plastics",
+   "words": [
+    "polymer",
+    "plastic",
+    "resin",
+    "\\bPVC\\b"
+   ]
+  },
+  {
+   "id": "fertilisers",
+   "name": "Fertilisers",
+   "means": "Urea, phosphates and other nutrients",
+   "words": [
+    "fertili[sz]er",
+    "urea",
+    "phosphat",
+    "nutrient"
+   ]
+  },
+  {
+   "id": "distribution",
+   "name": "Distribution and trading",
+   "means": "Buying and reselling chemicals",
+   "words": [
+    "distribut",
+    "trading"
+   ]
+  }
+ ]
+}

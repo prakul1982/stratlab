@@ -204,7 +204,10 @@ def rule_repair(layers: list[LayerDef], expected: dict[str, list[str]], theme: s
             name = first
         words = name.split()
         if len(words) > NAME_WORDS:
-            name = " ".join(words[:NAME_WORDS])
+            cut = words[:NAME_WORDS]
+            while len(cut) > 1 and re.fullmatch(r"(?:and|or|of|for|in|to|with|the|&|,)[,]?", cut[-1].lower()):
+                cut.pop()                  # r3m: never a name ending in a joining word ("Hotels and resorts and education and")
+            name = " ".join(cut).rstrip(",")
             done.append(f"“{x.name}” cut to “{name}”")
         if name != x.name:
             x = x.model_copy(update={"name": name})
