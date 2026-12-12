@@ -348,10 +348,12 @@ def c5(kind: str, spec: Any) -> list[Finding]:
 
 
 def family_by_revenue(model: ThemeModel) -> str | None:
-    """The family whose counted layers hold the most revenue (layer revenue sums); None when no layer has a family and revenue."""
+    """The family whose counted layers hold the most revenue (layer revenue sums), each layer in the family the lens places it in
+    (model.lens.layer_families, release 3; else its LayerDef's); None when no layer has a family and revenue."""
     tot: dict[str, float] = defaultdict(float)
+    placed = model.lens.layer_families or {}           # release 3: the lens's own placement of each layer (lens/library.family_for)
     for ml in model.layers:
-        fam = ml.def_.family
+        fam = (placed.get(ml.def_.id) or {}).get("family") or ml.def_.family
         a = model.aggregates.get(f"layer:{ml.def_.id}:revenue:sum")
         if fam and a is not None and a.value is not None:
             tot[fam] += a.value

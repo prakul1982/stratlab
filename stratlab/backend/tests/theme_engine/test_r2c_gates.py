@@ -234,8 +234,7 @@ def test_the_real_layout_checks_when_this_build_has_them():
 
 def test_on_builder_bs_documents_the_gates_run_bs_checks_and_add_parity_c2_and_c6():
     """B's three documents for a synthetic theme (docs/web.all_three) pass every gate; a KPI tile the analysis deck prints differently from
-    the page is P1, C1 (this module's reproduce check: B's walk does not read a tile's "value" cell) and C2 (the same id twice in the
-    deck), and a guide reading the wrong family is C6."""
+    the page is P1, C1 (B's) and C2 (the same id twice in the deck), and a guide reading the wrong family is C6."""
     from app.theme_engine.contracts import to_json
     from app.theme_engine.docs import web
     from tests.theme_engine import r2b_fixtures as F
@@ -250,7 +249,9 @@ def test_on_builder_bs_documents_the_gates_run_bs_checks_and_add_parity_c2_and_c
     tile["text"] = tile["text"] + "0"
     fs = run.run_docs(m, bad).findings
     assert {"P1", "C1", "C2"} <= {f.code for f in fs} and any(f.code == "P1" and f.subject == tile["ref"] for f in fs)
-    assert any(f.code == "C1" and f.subject.startswith("analysis:cover") and tile["ref"] in f.refs for f in fs)
+    # B's walk reads the tile's value cell since 69a7848c: its C1 names it, and this module's reproduce check adds no second finding
+    assert [f for f in fs if f.code == "C1" and tile["ref"] in f.refs]
+    assert not [f for f in fs if f.code == "C1" and f.subject.startswith("analysis:cover") and tile["ref"] in f.refs]
     bad = copy.deepcopy(docs)
     other = next(x.def_.family for x in m.layers if x.def_.family and x.def_.family != C.family_by_revenue(m)) if \
         len({x.def_.family for x in m.layers if x.def_.family}) > 1 else "elsewhere"

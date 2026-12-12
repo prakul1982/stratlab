@@ -7,7 +7,7 @@ from app.theme_engine.docs import web
 from tests.theme_engine import r2b_fixtures as F
 
 A_KINDS = {"share_bars", "layer_bars", "seasonality", "kpi_tiles", "value_chain", "money_flow", "ownership", "valuation_dots", "time_lines",
-           "icons", "lanes", "nodes"}            # layout/blocks.VISUALS (builder A)
+           "icons", "lanes", "nodes", "segment_mix", "who_sells_what"}            # layout/blocks.VISUALS (builder A)
 
 
 def visuals():
@@ -105,3 +105,18 @@ def test_a_document_as_as_layout_reads_it_tables_text_appendix_and_tall_visuals_
     assert sp.sections[0].headline == "Head"
     # unsplit: as given
     assert len([b for b in B.a_spec(spec, split=False).sections[0].blocks if b.kind == "lanes"]) == 1
+
+
+def test_the_lens_visuals_segment_mix_and_who_sells_what():
+    from app.theme_engine import bridge as B
+    c = {"text": "88.9%", "ref": "family:insurance:seg:life:revenue:share", "value": 88.9}
+    ab = B.a_block({"kind": "segment_mix", "id": "mix", "visual": True, "title": "Segment mix: Insurers",
+                    "meta": {"items": [{"key": "life", "name": "Life insurance", "value": 88.9, "cell": c}]}})
+    assert ab.kind == "segment_mix" and ab.rows == [{"group": "Segment mix: Insurers", "name": "Life insurance", "value": {"value": 88.9, "text": "88.9%"}}]
+    assert ab.meta == {"share": False, "unit": "%"}
+    ab = B.a_block({"kind": "matrix", "id": "wsw", "visual": True, "title": "Who sells what",
+                    "meta": {"cols": [{"id": "life", "name": "Life insurance"}, {"id": "health", "name": "Health"}],
+                             "rows": [{"key": "LICI", "name": {"text": "LIC", "name": "LICI"}, "marks": {"life": {"text": "●", "basis": "layer"}}}],
+                             "dropped": []}})
+    assert ab.kind == "who_sells_what" and ab.rows == [{"name": "LIC", "cells": {"life": True}}]
+    assert ab.columns == [{"id": "life", "label": "Life insurance"}, {"id": "health", "label": "Health"}] and "columns" not in ab.meta

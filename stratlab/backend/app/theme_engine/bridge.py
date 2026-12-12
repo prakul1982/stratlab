@@ -94,6 +94,14 @@ def adapt(kind: str, meta: dict, title: str) -> tuple[str, list[dict], dict]:
     if kind == "event_line":
         return "icons", [{"title": txt(x.get("date")), "text": txt(x.get("name")), "sub": txt(x.get("kind")), "badge": ""}
                          for x in meta.get("items") or []], m
+    if kind == "segment_mix":
+        # B's items are each segment's share of the family's revenue (a display cell): A prints the value's display, as given
+        return kind, [{"group": title or "All", "name": txt(x.get("name")), "value": num(x.get("value"), x.get("cell"))}
+                      for x in meta.get("items") or []], {**m, "share": False, "unit": "%"}
+    if kind == "matrix":
+        cols = [{"id": c.get("id"), "label": txt(c.get("name") if c.get("name") is not None else c.get("label"))} for c in meta.get("cols") or []]
+        return "who_sells_what", [{"name": txt(r.get("name")), "cells": {k: True for k, v in (r.get("marks") or {}).items() if v}}
+                                  for r in meta.get("rows") or []], {**m, "columns": cols}
     if kind == "icons":
         return kind, _items_rows(meta.get("items") or []), m
     return kind, [], m
@@ -103,12 +111,15 @@ def a_block(block: dict):
     """A web block as builder A's layout/blocks.py reads one (attributes, its row shapes); a block that already has rows is passed as is."""
     meta = dict(block.get("meta") or {})
     kind, rows, m = block.get("kind") or "", list(block.get("rows") or []), meta
+    columns = list(block.get("columns") or [])
     if not rows:
         kind, rows, m = adapt(kind, meta, block.get("title") or "")
+        m = dict(m)
+        columns = m.pop("columns", None) or columns
     return SimpleNamespace(kind=kind, id=block.get("id") or kind, rows=rows, meta=m, title=block.get("title") or "",
                            how_to_read=block.get("how_to_read") or "", excluded_note=block.get("excluded_note") or "",
                            min_h=block.get("min_h") or 0.0, priority=block.get("priority") or 0, span=block.get("span") or 12,
-                           splittable=False, columns=list(block.get("columns") or []), visual=True)
+                           splittable=False, columns=columns, visual=True)
 
 
 def _table_rows(rows: list[dict]) -> list[dict]:
