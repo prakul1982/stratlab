@@ -6,20 +6,20 @@ These replace v1's RULES, DIVE_TEXT, THEME_DECK_VERSION, GUIDE_VERSION, PRIMER_V
 for themes built by the engine; v1's constants keep serving v1 until release 3 removes them."""
 from pathlib import Path
 
-ENGINE_VERSION = "2.0.0-r1"
+ENGINE_VERSION = "2.0.0-r3"
 CHANGELOG = Path(__file__).with_name("CHANGELOG.md")
 
 STAGE_VERSION = {
     "universe": 1,        # A: candidates and recall (builder A)
-    "membership": 2,      # A: layers, classification, verification, roles (builder A)
+    "membership": 3,      # A: layers, classification, verification, roles (builder A)
     "figures": 2,         # B: one company's figures from its stored pieces
     "model": 1,           # C: the theme model and its aggregates
     "gates": 1,           # H: membership and figures gates, grades
     "compat": 1,          # the v1 view built from a model (release 1 bridge)
     "lens": 2,            # D: the lens library (release 3)
-    "narrative": 1,       # E (release 2)
-    "docspec": 1,         # F (release 2)
-    "layout": 1,          # G (release 2)
+    "narrative": 2,       # E (release 2)
+    "docspec": 2,         # F (release 2)
+    "layout": 2,          # G (release 2)
 }
 
 

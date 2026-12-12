@@ -5,6 +5,14 @@ and what its artifacts now hold differently. A test checks that every current ve
 
 ## release 3
 
+- 2026-12-12: membership 3 (r3m). A company whose own first business sentence names another kind of business than the theme's is excluded
+  or a supplier; a retailer of the theme's product is a customer; weak words no longer count as a layer's work; map-named companies v1
+  dropped are decided on their own words; an industry picked by matching words is re-checked; a company in an adjacent layer no longer
+  moves to a core layer on its official industry alone when its own words read as an adjacent kind; layer names cut to six words never
+  end in "and". Golden truth corrected where it was stale or wrong (each entry decided_by r3m, with was:).
+- 2026-12-12: integration (int163). Golden captures from the admin route carry business, companies and named again (interim parts from
+  the old public captures until each theme is re-captured); a value chain whose cards don't fit in rows runs down 2-4 columns; a foreign
+  reporter's amounts carry the theme's currency (its reporting currency kept beside).
 - 2026-12-12: no stage bump (builder C, switch-over). The mode a theme is served in is now the owner's stored choice over the
   environment's (switch.py, Admin -> Library), with a global rollback and automatic promotion from shadow (off by default). Each shadow
   build is graded against v1's deck (v1_grade.py) under stage "gates" keys `switch:*` and `v1-grade:*`; a failed build gets one stricter
@@ -20,6 +28,13 @@ and what its artifacts now hold differently. A test checks that every current ve
   family's lens (with evidence), the family KPIs as medians (scope "family:<family>") or "not disclosed", the counts of KPIs disclosed and
   not disclosed (printed by every surface), the segment mix and who sells what. Segment-name mappings the AI makes are kept under
   stage "lens".
+
+## release 2
+
+- 2026-12-12: narrative 2, docspec 2, layout 2. Built: the design system, the infographic library and the PDF, PowerPoint and SVG
+  renderers (builder A); the wording, insights, claims and the three documents (analysis deck, guide, web page) from one model
+  (builder B); the web page view, the consistency, parity and layout gates and grades, plan gating of business-update and
+  document-read figures, the v2 serving mode and the admin compare view (builder C). Every golden theme: no P0, grade B or better.
 
 ## 2.0.0-r1 (release 1)
 
