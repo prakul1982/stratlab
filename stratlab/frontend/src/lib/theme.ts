@@ -1,5 +1,6 @@
 import { api } from "./api";
 import type { Region } from "./research";
+import type { V2Page } from "../components/theme/docspec";
 
 /* The theme deep dive (THEME-1): every figure is from the app's stored company facts, the AI writes none of them. These are the shapes the
  * server sends (backend/app/intel/theme_data.py, theme_prices.py, theme_routes.py) and the few plain helpers the tables share. */
@@ -43,7 +44,9 @@ export interface ChainRow { layer: string; n: number; listed?: number; revenue: 
 export interface SubCompany { symbol: string; name: string; what: string | null; cap: number | null; sales_1y: number | null; ebitda: number | null; ebitda_dp?: number; company_wide: boolean; year: string | null; nm?: ("ebitda" | "net")[] }
 export interface Holding { symbol: string; name: string; quarter: string; promoter: number | null; institutions: number | null; promoter_change: number | null; institutions_change: number | null }
 export interface Flag { symbol: string; name: string; at: string; label: string; severity?: string; subject?: string; url?: string | null }
-export interface Dive {
+/** r2c: under the theme engine's v2 mode (never the default) the dive also carries the model's web page (`docspec_web`, `scenes`,
+ *  `header`), which the page draws with DocSpecView in place of its v1 cards; without them the page is the v1 page. */
+export interface Dive extends V2Page {
   region: Region; sector: string; as_of: string | null; /** how many companies are at an earlier close than `as_of` (LIVE7A-003) */ as_of_older?: number; unit: string | null; basis: string; members: number; company_wide: string[];
   /** the theme's EBITDA margins are mostly filed in whole points: its medians print whole (LIVE7A-009) */
   ebitda_whole?: boolean;

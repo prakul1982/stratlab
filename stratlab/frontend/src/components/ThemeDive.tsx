@@ -13,6 +13,8 @@ import { deckLock, pptxLock } from "../lib/account";
 import { countsLine, marginCell, quarterText } from "../lib/themeFormat";
 import { decksWord, useUsage } from "../lib/usage";
 import { SampleDeckLink } from "./SampleDeck";
+import { DocSpecView } from "./theme/DocSpecView";
+import { hasV2Page } from "./theme/docspec";
 import { LineChart } from "./Charts";
 import { bizChange, bizValue, periodName } from "../lib/biz";
 import { filedOn } from "./BizUpdates";
@@ -719,4 +721,31 @@ function LeadersCard({ dive, prices }: { dive: Dive; prices: Prices | null }) {
       <div className="leaders-tbl"><Fold rows={sorted} n={20} what="companies">{(shown) => <DataTable label="Every company in the theme with its figures" columns={cols} rows={shown} rowKey={(x) => x.symbol} sort={{ ...sort, onSort }} />}</Fold></div>
     </Card>
   );
+}
+
+/* r2c (theme engine release 2): the switch. Under the engine's v2 mode (THEME_ENGINE "v2" on the server, per theme, never the default) the
+ * dive carries the model's web page (docspec_web, scenes); the page then draws it with DocSpecView in place of its v1 cards (the chain,
+ * layers, sub-themes, companies, tailwinds and risks, the theme in numbers). Without docspec_web, nothing on the page changes. Live parts
+ * (prices, news, new listings) stay live and are labelled so (V2LiveCards). */
+export const isV2 = (dive: Dive | null | undefined): dive is Dive & { docspec_web: NonNullable<Dive["docspec_web"]> } => hasV2Page(dive);
+
+export function ThemeV2({ dive }: { dive: Dive }) {
+  if (!isV2(dive)) return null;
+  return <DocSpecView spec={dive.docspec_web} scenes={dive.scenes} region={dive.region} />;
+}
+
+/** Under v2: the page's live cards (today's prices against the market, read now, not from the model's snapshot), under a line that says so. */
+export function V2LiveCards({ dive, prices, pricesBusy }: { dive: Dive; prices: Prices | null; pricesBusy: boolean }) {
+  return (
+    <div className="te-live" data-testid="theme-v2-live">
+      <p className="k-note">Live: read now from today's prices, not from the theme's model.</p>
+      {dive.sections?.price && <PriceCards dive={dive} prices={prices} busy={pricesBusy} />}
+    </div>
+  );
+}
+
+/** Under v2: the page's sections, for its links at the top (the model's sections, then the live news). */
+export function v2Nav(dive: Dive): { id: string; label: string }[] {
+  if (!isV2(dive)) return [];
+  return [...dive.docspec_web.sections.filter((s) => s.title).map((s) => ({ id: `te-${s.id}`, label: s.title as string })), { id: "theme-news", label: "Latest" }];
 }

@@ -9,7 +9,7 @@ import { StoredNote, StoredStamp, useStoredRefresh } from "../components/StoredS
 import { RegionSwitch } from "../components/Research";
 import { ShareResearchButton } from "../components/ShareResearch";
 import { ThemeLinksCard } from "../components/ThemeLinks";
-import { ChainCard, ClaimsCard, LayerCard, ListingsCard, MembersCard, NewsCard, NumbersCards, SubThemesCard, ThemeDownloads } from "../components/ThemeDive";
+import { ChainCard, ClaimsCard, isV2, LayerCard, ListingsCard, MembersCard, NewsCard, NumbersCards, SubThemesCard, ThemeDownloads, ThemeV2, V2LiveCards, v2Nav } from "../components/ThemeDive";
 import { ChangesCard } from "../components/ThemeChanges";
 import { SaveButton, SavedList } from "../components/SavedSearches";
 import { themeReady, themeSnap } from "../lib/savedSnap";
@@ -190,7 +190,8 @@ export function ThemesPage() {
     catch (e) { setDraft((e as Error).message); }
   };
   // LIVE6-017: the section links sit at the top, under the theme's head, not halfway down the page after the companies
-  const nav = r ? [
+  // r2c: a theme the engine serves as a v2 page links to the page's own sections
+  const nav = r && isV2(dive) ? v2Nav(dive) : r ? [
     { id: "theme-members", label: "Companies" },
     ...(dive && dive.members > 0 ? [{ id: "theme-chain", label: "The chain" }] : []), ...(dive?.layers.some((l) => l.companies.length > 0) ? [{ id: "layer-0", label: "Layers" }] : []), ...(dive?.subs.length ? [{ id: "theme-subs", label: "Sub-themes" }] : []),
     ...(r.tailwinds.length + r.risks.length > 0 ? [{ id: "theme-claims", label: "Tailwinds and risks" }] : []), ...(dive ? [{ id: "theme-news", label: "Latest" }] : []),
@@ -249,7 +250,7 @@ export function ThemesPage() {
             </Notice>
           )}
           {nav.length > 1 && <PageNav items={nav} />}
-          <MembersCard r={r} region={region} dive={dive} />
+          {!isV2(dive) && <MembersCard r={r} region={region} dive={dive} />}
           {diveError && <ErrorState title="The theme's numbers couldn't be loaded" action={{ label: "Try again", onClick: () => run(q, { keep: true }) }}>{diveError}</ErrorState>}
           {!dive && !diveError && <Card><Skeleton label="Working out the theme's figures" lines={5} /></Card>}
           {dive && (
@@ -264,6 +265,8 @@ export function ThemesPage() {
                   <button type="button" className="btn quiet sm" onClick={draftIt} disabled={draft === "Drafting…"}>Draft a blog post</button>
                 </div>
               )}
+              {/* r2c: the theme engine's v2 page, when the server sent one, in place of the v1 cards from here to the sub-themes */}
+              {isV2(dive) ? <ThemeV2 dive={dive} /> : <>
               {dive.members === 0 ? (
                 <Card><p className="k-small">No company in this theme has stored figures yet: none is in an official industry of the theme, and none the map named has a description that shows it does the work. Try a more specific theme.</p></Card>
               ) : <ChainCard dive={dive} />}
@@ -273,13 +276,16 @@ export function ThemesPage() {
               {dive.layers.filter((l) => l.companies.length > 0).map((l, i) => <LayerCard key={l.layer} layer={l} i={i} region={dive.region} business={bizFor(biz, l)} />)}
               {emptyLayerLines(dive.layers).map((t) => <p key={t} className="k-note" data-testid="layers-empty">{t}</p>)}
               <SubThemesCard dive={dive} business={biz} />
+              </>}
               <ThemeLinksCard region={dive.region} theme={q} />
             </>
           )}
-          <ClaimsCard tailwinds={r.tailwinds} risks={r.risks} />
+          {!isV2(dive) && <ClaimsCard tailwinds={r.tailwinds} risks={r.risks} />}
           {dive && <NewsCard items={news} loading={newsBusy} />}
           {dive && <ChangesCard dive={dive} />}
-          {dive && dive.members > 0 && (
+          {dive && isV2(dive) && <V2LiveCards dive={dive} prices={prices} pricesBusy={pricesBusy} />}
+          {dive && isV2(dive) && <ListingsCard items={ipos && ipos.checked ? ipos.items : null} checked={(ipos?.checked || ipos?.pending) ?? true} region={dive.region} />}
+          {dive && !isV2(dive) && dive.members > 0 && (
             <>
               <h2 className="k-section-title" id="theme-numbers">The theme in numbers</h2>
               <p className="k-note">Reported figures from each company's stored page{dive.as_of ? `, prices to the ${fmtDate(dive.as_of)} close${dive.as_of_older ? ` (${dive.as_of_older.toLocaleString("en-IN")} ${dive.as_of_older === 1 ? "company" : "companies"} at an earlier close)` : ""}` : ""}; the sections below say what each is on.</p>
