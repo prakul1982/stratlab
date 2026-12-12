@@ -6,7 +6,9 @@ GET /admin/theme-engine/compare?region=&q=&label= (owner only) reads only what i
 - v2: the theme's published engine model (the publish pointer), else the last shadow build's, as compat.model_to_dive makes its dive, with
   the gate grade it was kept with; and its web page's documents' gates (serve_web.page, when docs/ has the web builder);
 - rows: the figures both dives carry, side by side, "same" when they agree to the third decimal; layers: each layer's companies and
-  revenue in both.
+  revenue in both;
+- switch (release 3, switch.py): the mode the theme is served in and why, v1's and v2's grades and their last findings, the streak towards
+  v2, whether it is held or built strictly.
 Nothing is published, served or changed from here."""
 from __future__ import annotations
 
@@ -91,6 +93,23 @@ def web_summary(model, builders=None) -> dict:
             "scenes": len(got["scenes"])}
 
 
+def switch_of(r: str, tid: str, store) -> dict | None:
+    """r3c: the theme's switch-over line (switch.py): the mode served and why, v1's and v2's grades, the streak towards v2 and the last
+    findings of each (the store's full lists, else the state's short ones); None when it cannot be read."""
+    from . import switch
+    try:
+        cfg, st = switch.stored(), switch.states()
+        out = switch.row(f"{r}:{tid}", st.get(f"{r}:{tid}"), cfg, None, st)
+        for side in ("v1", "v2"):
+            full = switch.kept_findings(store, r, tid, side)
+            if full and out.get(side):
+                out[side] = {**out[side], "findings": full.get("findings") or []}
+        return out
+    except Exception as e:
+        print("theme engine: switch line not read:", type(e).__name__, str(e)[:120])
+        return None
+
+
 def view(r: str, q: str, label: str = "", store=None, v1_reader=None, builders=None) -> dict:
     from . import compat, serve
     from .store import Store
@@ -103,7 +122,7 @@ def view(r: str, q: str, label: str = "", store=None, v1_reader=None, builders=N
     v1 = kept.get("dive") if isinstance(kept.get("dive"), dict) else None
     model, how, grade = engine_model(store, r, tid)
     v2 = compat.model_to_dive(model, r, v1) if model is not None else None
-    return {"region": r, "q": q, "theme_id": tid, "mode": serve.mode(r, tid),
+    return {"region": r, "q": q, "theme_id": tid, "mode": serve.served_mode(r, tid), "switch": switch_of(r, tid, store),
             "v1": {"at": kept.get("at"), "as_of": (v1 or {}).get("as_of")} if v1 else None,
             "v2": {"kept": how, "grade": grade, "engine_version": model.header.engine_version, "built_at": model.header.built_at,
                    "prices_as_of": model.header.prices_as_of} if model is not None else None,

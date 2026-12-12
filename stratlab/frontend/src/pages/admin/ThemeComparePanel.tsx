@@ -2,7 +2,7 @@ import { useState } from "react";
 import { api } from "../../lib/api";
 import { useApp } from "../../lib/app";
 import { Badge, Card, CardHead, DataTable, Select, Working, type Column } from "../../components/kit";
-import { diffLine, figureText, webLine, type Compare, type CompareFinding, type CompareLayer, type CompareRow } from "./engineCompare";
+import { diffLine, figureText, gradeText, switchLine, webLine, type Compare, type CompareFinding, type CompareLayer, type CompareRow } from "./engineCompare";
 
 /* Admin → Library → Engine comparison (theme engine release 2): one kept theme's v1 figures beside the engine's, its layers in both, and the
  * documents' gates on its v2 page, read from what is kept (GET /admin/theme-engine/compare). Nothing is built, published or switched here. */
@@ -52,6 +52,10 @@ export function ThemeComparePanel({ themes }: { themes: ThemeRef[] }) {
           <p className="k-small" data-testid="engine-compare-head">Mode {got.mode}. {got.v2 ? `Engine model ${got.v2.kept}, grade ${got.v2.grade ?? "–"}, version ${got.v2.engine_version}.` : "No engine model kept."} {got.v1 ? "" : "No v1 dive kept. "}{diffLine(got.rows)}</p>
           <DataTable label="Figures, v1 beside the engine" columns={rowCols} rows={got.rows} rowKey={(x) => x.key} />
           {got.layers.length > 0 && <DataTable label="Layers, v1 beside the engine" columns={layerCols} rows={got.layers} rowKey={(x) => x.layer} />}
+          {/* r3c: the theme's switch-over line (its mode, v1's and v2's grades and their last findings); switched from Engine switch-over */}
+          {got.switch && <p className="k-small" data-testid="engine-compare-switch">{switchLine(got.switch)}</p>}
+          {(got.switch?.v1?.findings ?? []).length > 0 && <DataTable label={`v1's deck findings (grade ${gradeText(got.switch?.v1)})`} columns={findCols} rows={got.switch?.v1?.findings ?? []} rowKey={(f, i) => `v1-${f.code}-${i}`} />}
+          {(got.switch?.v2?.findings ?? []).length > 0 && <DataTable label={`The v2 build's findings, the whole gate (grade ${gradeText(got.switch?.v2)})`} columns={findCols} rows={got.switch?.v2?.findings ?? []} rowKey={(f, i) => `v2-${f.code}-${i}`} />}
           <p className="k-small" data-testid="engine-compare-web">{webLine(got.web)}</p>
           {(got.web.incomplete ?? []).map((t) => <p key={t} className="k-note">{t}</p>)}
           {(got.web.findings ?? []).length > 0 && <DataTable label="The v2 page's findings" columns={findCols} rows={got.web.findings ?? []} rowKey={(f, i) => `${f.code}-${i}`} />}

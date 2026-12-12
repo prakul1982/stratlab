@@ -22,9 +22,18 @@ def regions(env: dict | None = None) -> list[str]:
     """The markets with a theme the engine serves or shadows (THEME_ENGINE, THEME_ENGINE_THEMES); none while every theme is on v1."""
     from . import serve
     env = os.environ if env is None else env
-    if str(env.get("THEME_ENGINE") or "v1").strip() in ("v2data", "shadow"):
+    if str(env.get("THEME_ENGINE") or "v1").strip() in ("v2data", "shadow", "v2"):
         return list(REGIONS)
-    return sorted({k.split(":", 1)[0] for k, v in serve.overrides(env).items() if v != "v1" and ":" in k and k.split(":", 1)[0] in REGIONS})
+    got = {k.split(":", 1)[0] for k, v in serve.overrides(env).items() if v != "v1" and ":" in k}
+    # r3c: and the owner's stored choices (switch.py, set from Admin)
+    try:
+        from . import switch
+        every, stored = switch.any_on_engine(env)
+    except Exception:
+        every, stored = False, set()
+    if every:
+        return list(REGIONS)
+    return sorted(x for x in got | stored if x in REGIONS)
 
 
 def due(now: datetime, env: dict | None = None) -> list[str]:
