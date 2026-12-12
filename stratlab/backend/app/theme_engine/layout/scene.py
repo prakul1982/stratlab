@@ -1,0 +1,256 @@
+"""The Scene: one visual (or one page) as positioned primitives, in inches from the top left. PDF, PPTX and SVG draw the same scene
+(render/canvas.py), so their geometry is identical by construction; text arrives already wrapped and measured, with each line's baseline
+fixed here, so no renderer wraps or fits anything itself.
+
+A scene also carries what the gates need: its one-line "how to read", the members it dropped (with reasons), the label collisions its
+builder could not resolve, and any text that did not fit its box (`overflow`, an L1 finding; nothing is ever cut with an ellipsis)."""
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass, field
+from typing import Any, Iterator
+
+from . import measure as ms
+from . import tokens as tk
+from .grid import Box
+
+
+@dataclass
+class Rect:
+    x: float
+    y: float
+    w: float
+    h: float
+    fill: str | None = None
+    stroke: str | None = None
+    stroke_w: float = 0.75
+    radius: float = 0.0
+    role: str = ""                 # "bar", "tile", "cell", "cat:<i>", ...
+    tip: str = ""                  # hover text on the web
+    t: str = "rect"
+
+    def box(self) -> Box:
+        return Box(self.x, self.y, self.w, self.h)
+
+
+@dataclass
+class Line:
+    x1: float
+    y1: float
+    x2: float
+    y2: float
+    color: str = tk.C["line2"]
+    width: float = 0.75
+    dash: list[float] | None = None
+    role: str = ""                 # "axis", "grid", "leader", "arrow", "zero"
+    t: str = "line"
+
+    def box(self) -> Box:
+        return Box(min(self.x1, self.x2), min(self.y1, self.y2), abs(self.x2 - self.x1), abs(self.y2 - self.y1))
+
+
+@dataclass
+class Poly:
+    points: list[tuple[float, float]]
+    fill: str
+    role: str = ""
+    t: str = "poly"
+
+    def box(self) -> Box:
+        xs, ys = [p[0] for p in self.points], [p[1] for p in self.points]
+        return Box(min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys))
+
+
+@dataclass
+class Circle:
+    cx: float
+    cy: float
+    r: float
+    fill: str
+    stroke: str | None = None
+    role: str = ""
+    tip: str = ""
+    t: str = "circle"
+
+    def box(self) -> Box:
+        return Box(self.cx - self.r, self.cy - self.r, 2 * self.r, 2 * self.r)
+
+
+@dataclass
+class Text:
+    """Lines of text in the box (x, y, w, h). Line i's baseline is y + (i + 1) x line height - 0.28 x size; its anchor is the box's left,
+    middle or right (align). `widths` are the lines' measured widths, `role` says what it is for the gates ("number" never wraps, "name"
+    takes at most 2 lines), `group` ties numbers that must share a precision (L7)."""
+    x: float
+    y: float
+    w: float
+    h: float
+    lines: list[str]
+    size: float = tk.BODY
+    color: str = tk.C["ink"]
+    bold: bool = False
+    head: bool = False
+    align: str = "left"
+    role: str = "label"
+    group: str = ""
+    widths: list[float] = field(default_factory=list)
+    t: str = "text"
+
+    def __post_init__(self):
+        if not self.widths:
+            self.widths = [ms.width(ln, self.size, self.bold, self.head) for ln in self.lines]
+
+    def baselines(self) -> list[float]:
+        lh = ms.lh(self.size)
+        return [self.y + (i + 1) * lh - self.size * 0.28 / 72.0 for i in range(len(self.lines))]
+
+    def anchor_x(self) -> float:
+        return self.x + {"left": 0.0, "center": self.w / 2, "right": self.w}.get(self.align, 0.0)
+
+    def need_h(self) -> float:
+        return len(self.lines) * ms.lh(self.size)
+
+    def box(self) -> Box:
+        return Box(self.x, self.y, self.w, self.h)
+
+    def ink(self) -> Box:
+        """The box the drawn lines cover (for collisions): their widest line, placed by the alignment."""
+        lw = max(self.widths or [0.0])
+        x0 = {"left": self.x, "center": self.x + (self.w - lw) / 2, "right": self.x + self.w - lw}.get(self.align, self.x)
+        return Box(x0, self.y, lw, self.need_h())
+
+
+@dataclass
+class Group:
+    x: float
+    y: float
+    scene: "Scene"
+    t: str = "group"
+
+    def box(self) -> Box:
+        return Box(self.x, self.y, self.scene.w, self.scene.h)
+
+
+Item = Rect | Line | Poly | Circle | Text | Group
+
+
+@dataclass
+class Dropped:
+    member: str
+    why: str
+
+
+@dataclass
+class Scene:
+    w: float
+    h: float
+    kind: str = ""
+    id: str = ""
+    title: str = ""
+    how_to_read: str = ""
+    items: list = field(default_factory=list)
+    dropped: list[Dropped] = field(default_factory=list)
+    collisions: list[str] = field(default_factory=list)     # labels the builder could not place apart
+    overflow: list[str] = field(default_factory=list)       # text that did not fit its box (L1)
+    meta: dict[str, Any] = field(default_factory=dict)
+    bg: str | None = None
+
+    # ---- building ----
+    def add(self, item):
+        self.items.append(item)
+        return item
+
+    def rect(self, x, y, w, h, fill=None, **kw) -> Rect:
+        return self.add(Rect(x, y, w, h, fill, **kw))
+
+    def line(self, x1, y1, x2, y2, color=tk.C["line2"], width=0.75, **kw) -> Line:
+        return self.add(Line(x1, y1, x2, y2, color, width, **kw))
+
+    def poly(self, points, fill, **kw) -> Poly:
+        return self.add(Poly([tuple(p) for p in points], fill, **kw))
+
+    def circle(self, cx, cy, r, fill, **kw) -> Circle:
+        return self.add(Circle(cx, cy, r, fill, **kw))
+
+    def text(self, x, y, w, text, size=tk.BODY, *, h=None, max_lines=None, color=tk.C["ink"], bold=False, head=False, align="left",
+             role="label", group="", paras: list[str] | None = None, gap=0.0) -> Text:
+        """Text wrapped to `w` (whole words; a word is never broken for a name or a number) in a box `h` high (default: what it needs).
+        What does not fit (more lines than `max_lines`, taller than `h`, a broken word, under the 11 pt floor) is recorded in
+        `overflow`, drawn whole, and never cut."""
+        paras = paras if paras is not None else [str(text)]
+        lines: list[str] = []
+        for p in paras:
+            lines.extend(ms.wrap(p, size, w, bold, head))
+        need = len(lines) * ms.lh(size)
+        hh = need if h is None else h
+        why = []
+        if size < tk.FLOOR - 1e-9:
+            why.append(f"{size} pt is under the {tk.FLOOR} pt floor")
+        if max_lines is not None and len(lines) > max_lines:
+            why.append(f"{len(lines)} lines where {max_lines} fit")
+        if need > hh + 1e-6:
+            why.append(f"needs {need:.2f} in, has {hh:.2f}")
+        if role in ("number", "name") and any(ms.breaks_words(p, size, w, bold, head) for p in paras):
+            why.append("a word is wider than its box")
+        if why:
+            self.overflow.append(f"{self.id or self.kind}: '{' '.join(paras)[:60]}' ({'; '.join(why)})")
+        return self.add(Text(x, y, w, max(hh, need) if why else hh, lines, size, color, bold, head, align, role, group))
+
+    def place(self, x, y, child: "Scene") -> Group:
+        return self.add(Group(x, y, child))
+
+    # ---- reading ----
+    def walk(self, ox: float = 0.0, oy: float = 0.0, path: str = "") -> Iterator[tuple[Any, float, float, "Scene"]]:
+        """Every primitive with the offset of its scene and the scene it belongs to, groups flattened."""
+        for it in self.items:
+            if isinstance(it, Group):
+                yield from it.scene.walk(ox + it.x, oy + it.y)
+            else:
+                yield it, ox, oy, self
+
+    def scenes(self) -> Iterator["Scene"]:
+        yield self
+        for it in self.items:
+            if isinstance(it, Group):
+                yield from it.scene.scenes()
+
+    def to_dict(self) -> dict:
+        def item(it):
+            if isinstance(it, Group):
+                return {"t": "group", "x": it.x, "y": it.y, "scene": it.scene.to_dict()}
+            return asdict(it)
+        d = {k: v for k, v in asdict(self).items() if k != "items"}
+        d["items"] = [item(it) for it in self.items]
+        return d
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "Scene":
+        kinds = {"rect": Rect, "line": Line, "poly": Poly, "circle": Circle, "text": Text}
+        s = cls(**{k: v for k, v in d.items() if k not in ("items", "dropped")})
+        s.dropped = [Dropped(**x) for x in d.get("dropped") or []]
+        for it in d.get("items") or []:
+            if it["t"] == "group":
+                s.items.append(Group(it["x"], it["y"], cls.from_dict(it["scene"])))
+            else:
+                kw = dict(it)
+                if kw["t"] == "poly":
+                    kw["points"] = [tuple(p) for p in kw["points"]]
+                s.items.append(kinds[kw["t"]](**kw))
+        return s
+
+
+def label_overlaps(scene: Scene, tol: float = 0.01) -> list[tuple[str, str]]:
+    """Pairs of text items of the scene (groups flattened, in page coordinates) whose drawn lines overlap: label collisions (L5)."""
+    texts = []
+    for it, ox, oy, _s in scene.walk():
+        if isinstance(it, Text) and any(ln.strip() for ln in it.lines):
+            b = it.ink()
+            texts.append((Box(b.x + ox, b.y + oy, b.w, b.h), " ".join(it.lines)))
+    out = []
+    texts.sort(key=lambda t: t[0].x)
+    for i, (a, ta) in enumerate(texts):
+        for b, tb in texts[i + 1:]:
+            if b.x >= a.right - tol:
+                break
+            if a.overlaps(b, tol):
+                out.append((ta, tb))
+    return out
