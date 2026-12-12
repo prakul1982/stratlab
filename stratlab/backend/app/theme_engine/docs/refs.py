@@ -107,7 +107,7 @@ def resolve(model: ThemeModel, ref: str) -> Resolved:
         return Resolved(len({s for x in model.layers for s in x.adjacent}), "count")
     if ref.startswith("claims:"):
         from ..lens import claims
-        tw, rk = claims.select(model.claims)
+        tw, rk = claims.select(model.claims, claims.day_of(model), model.header.region)
         return Resolved(len(tw if ref == "claims:tailwinds" else rk), "count")
     if ref.startswith("lens:seasonality:"):
         k = ref.rsplit(":", 1)[1]

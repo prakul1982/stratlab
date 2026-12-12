@@ -76,7 +76,8 @@ def placeholder(text: str) -> str | None:
     m = _PLACEHOLDER.search(t)
     if m:
         return f"placeholder or cut text: {m.group(0)[:40]}"
-    if _END_WORD.search(t.rstrip(" .")) and len(t.split()) > 2:
+    # a sentence closed by its full stop is whole ("... cannot pass them on."); a text that stops on a joining word without one was cut
+    if t[-1:] not in ".!?" and _END_WORD.search(t.rstrip(" ,;:")) and len(t.split()) > 2:
         return f"ends on a joining word: {t.split()[-1]}"
     if t.count("(") != t.count(")"):
         return "a bracket left open"
