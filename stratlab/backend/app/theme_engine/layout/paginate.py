@@ -41,6 +41,7 @@ class LayoutBlock:
     paras: list[str] = field(default_factory=list)
     appendix_ok: bool = True
     splittable: bool = True                # tables only: may be split across pages
+    appendix: bool = False                 # belongs in the appendix (the full companies table, notes)
     title: str = ""
 
     def need(self, w: float, table: TableSpec | None = None) -> float:
@@ -166,7 +167,10 @@ class _Paginator:
 
     def section(self, sec: SectionSpec):
         page = self.new_page(sec, "section")
-        queue: list[tuple[list[LayoutBlock], dict]] = [(r, {}) for r in _rows(sec.blocks)]
+        for b in sec.blocks:
+            if b.appendix:
+                self.appendix.append((b, b.table))
+        queue: list[tuple[list[LayoutBlock], dict]] = [(r, {}) for r in _rows([b for b in sec.blocks if not b.appendix])]
         deferred: list[tuple[list[LayoutBlock], dict]] = []
         while queue or deferred:
             if not queue:
