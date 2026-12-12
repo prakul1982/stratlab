@@ -1,0 +1,146 @@
+"""F: a printed number's model id, and the one way from an id to its display string (C1: every number printed maps to a model id; C2: the
+same id prints the same string everywhere).
+
+Ids (what a cell's or span's "ref" holds):
+- an aggregate id, as model/aggregates.py writes it: "theme:ebitda:median", "layer:<id>:revenue:sum", "theme:cap:top3";
+  "<aggregate id>#n" | "#of" | "#min" | "#max" | "#p10" | "#p90" | "#cover" for its counts and extra values;
+- "<series id>@<label>": one point of a series ("theme:ebitda:series@Mar 2026");
+- "co:<SYM>:<key>": one company's figure as the model holds it (its state prints: n.m., n.a., n.c.), "co:<SYM>:close", "co:<SYM>:close_date",
+  "co:<SYM>:share:<layer id>" (its share of its layer's revenue, model.lens.peer_shares);
+- "header:prices_as_of" | "header:figures_as_of": the model's dates;
+- "model:layers": the layers shown; "model:listed": members listed, never counted;
+- "claims:tailwinds" | "claims:risks": how many the documents show (lens/claims.select over model.claims, C4);
+- "lens:seasonality:Q1".."Q4", "lens:seasonality:n", "lens:capex_intensity".
+`resolve` reads only the model (and claims.select, itself pure), so a reproduce check is: display(model, ref) == the printed text."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from ..contracts import FigureValue, ThemeModel
+from . import fmt
+
+
+@dataclass(frozen=True)
+class Resolved:
+    value: object
+    kind: str
+    state: str = "ok"
+    unit: str = ""
+    whole: bool = False
+
+
+class UnknownRef(KeyError):
+    pass
+
+
+def _whole(xs) -> bool:
+    xs = [x for x in xs if x is not None]
+    return bool(xs) and all(float(x) == int(float(x)) for x in xs)
+
+
+def company_figure(model: ThemeModel, sym: str, key: str) -> FigureValue | None:
+    mc = model.companies.get(sym)
+    f = mc.figures if mc else None
+    if f is None:
+        return None
+    return f.figures.get(key) or f.lender.get(key) or f.insurer.get(key) or f.us.get(key)
+
+
+def _agg(model: ThemeModel, ref: str) -> Resolved:
+    base, _, part = ref.partition("#")
+    a = model.aggregates.get(base)
+    if a is None:
+        raise UnknownRef(ref)
+    if part in ("n", "of"):
+        return Resolved(getattr(a, part), "count")
+    kind = fmt.kind_of(a.metric, a.method, a.unit)
+    if part:
+        if part not in a.extra:
+            raise UnknownRef(ref)
+        if part == "cover":
+            return Resolved(a.extra[part], "pct")
+        v = a.extra[part]
+        whole = a.metric == "ebitda" and _whole([v])
+        return Resolved(v, kind, unit=a.unit, whole=whole)
+    whole = False
+    if a.metric == "ebitda" and a.method in ("median", "min", "max"):
+        whole = _whole([(company_figure(model, s, "ebitda") or FigureValue(key="ebitda")).value for s in a.members])
+    return Resolved(a.value, kind, unit=a.unit, whole=whole)
+
+
+def resolve(model: ThemeModel, ref: str) -> Resolved:
+    if "@" in ref:
+        sid, _, lab = ref.partition("@")
+        s = model.series.get(sid)
+        if s is None:
+            raise UnknownRef(ref)
+        p = next((p for p in s.points if p.label == lab), None)
+        if p is None:
+            raise UnknownRef(ref)
+        kind = "pct" if s.unit == "%" else "amt"
+        return Resolved(p.value, kind, unit=s.unit or _amount_unit(model))
+    if ref.startswith("co:"):
+        _, sym, key = ref.split(":", 2)
+        mc = model.companies.get(sym)
+        if mc is None:
+            raise UnknownRef(ref)
+        f = mc.figures
+        if key == "close":
+            return Resolved(f.close.price if f else None, "price", unit="$" if mc.company.region == "US" else "₹")
+        if key == "close_date":
+            return Resolved(f.close.date if f else None, "date")
+        if key.startswith("share:"):
+            lid = key.split(":", 1)[1]
+            got = next((x["share"] for x in model.lens.peer_shares.get(lid) or [] if x.get("symbol") == sym), None)
+            return Resolved(got, "pct")
+        fv = company_figure(model, sym, key)
+        if fv is None:
+            return Resolved(None, fmt.kind_of(key), "unavailable")
+        kind = fmt.kind_of(key, unit=fv.unit)
+        return Resolved(fv.value, kind, fv.state, fv.unit, whole=key == "ebitda" and _whole([fv.value]))
+    if ref.startswith("header:"):
+        v = getattr(model.header, ref.split(":", 1)[1], None)
+        return Resolved(v, "date")
+    if ref == "model:layers":
+        return Resolved(len([x for x in model.layers if x.members or x.adjacent]), "count")
+    if ref == "model:listed":
+        return Resolved(len({s for x in model.layers for s in x.adjacent}), "count")
+    if ref.startswith("claims:"):
+        from ..lens import claims
+        tw, rk = claims.select(model.claims)
+        return Resolved(len(tw if ref == "claims:tailwinds" else rk), "count")
+    if ref.startswith("lens:seasonality:"):
+        k = ref.rsplit(":", 1)[1]
+        v = model.lens.seasonality.get(k)
+        if v is None:
+            raise UnknownRef(ref)
+        return Resolved(v, "count" if k == "n" else "pct")
+    if ref == "lens:capex_intensity":
+        return Resolved(model.lens.capex_intensity, "pct")
+    return _agg(model, ref)
+
+
+def _amount_unit(model: ThemeModel) -> str:
+    a = model.aggregates.get("theme:revenue:sum")
+    return a.unit if a else ("$ million" if model.header.region == "US" else "₹ crore")
+
+
+def display(model: ThemeModel, ref: str) -> str:
+    r = resolve(model, ref)
+    return fmt.show(r.value, r.kind, r.state, r.unit or (_amount_unit(model) if r.kind == "amt" else ""), r.whole)
+
+
+def value(model: ThemeModel, ref: str):
+    try:
+        return resolve(model, ref).value
+    except UnknownRef:
+        return None
+
+
+def usable(model: ThemeModel, ref: str) -> bool:
+    """Whether the id resolves to a plain value (a section or a headline built on it may be shown)."""
+    try:
+        r = resolve(model, ref)
+    except UnknownRef:
+        return False
+    return r.value is not None and r.state == "ok"
