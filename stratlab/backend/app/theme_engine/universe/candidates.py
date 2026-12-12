@@ -30,7 +30,9 @@ class Cand:
     map_layer: str = ""                                 # the map's layer for it ("" when the map did not place it)
     map_official: bool = False                          # that layer is an official-industry or "Other" group, not an AI layer
     map_what: str = ""                                  # the map's line for it
+    map_verified: bool = False                          # v1's check confirmed the map's placement on its own words
     about: str | None = None                            # its whole stored description
+    about_from: str = "description"                     # description | map_line (no description stored: the map's quoted line)
     segments: list = field(default_factory=list)       # [{name, share_pct}]
     page: str = "ok"                                    # ok | 404 | missing
     listed: bool | None = True                          # False: no longer on its market's list
@@ -103,6 +105,7 @@ def gather(region: str, theme: str, m: dict, rows: list[dict]) -> tuple[dict[str
         if not x.map_layer or (x.map_official and not official):
             x.map_layer, x.map_official = str(v.get("layer") or ""), official
             x.map_what = str(c.get("what") or "")
+            x.map_verified = bool(c.get("verified"))
         x.add("map", f"the theme's map lists it in “{v.get('layer')}”" if v.get("layer") else "the theme's map names it")
         if c.get("must"):
             x.add("must_list", str(c["must"]))

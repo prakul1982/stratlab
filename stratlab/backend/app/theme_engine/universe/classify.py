@@ -138,7 +138,7 @@ def best_layer(c: Cand, ctx: Ctx, quote: str = "") -> str | None:
 def features(c: Cand, ctx: Ctx) -> dict:
     """A company's features, the inputs of its rule verdict and of verify.py (each read from its own stored words and data)."""
     about = c.about or ""
-    hit = T.find_phrase(about, ctx.phrases) if about else None
+    hit = (T.find_phrase(about, ctx.evidence_phrases) or T.find_phrase(about, ctx.phrases)) if about else None
     f: dict = {"hit": None, "quote": "", "principal": False, "term_only": False}
     if hit:
         p, a, b = hit
@@ -156,6 +156,18 @@ def features(c: Cand, ctx: Ctx) -> dict:
     f["supplier_says"] = bool(SUPPLIER_SAYS.search(about[:T.DESCRIBED_HEAD])) if about else False
     f["opening"] = opening
     f["map_placed"] = bool(c.map_layer) and not c.map_official
+    # the map layer's work said in its own words: a word (four letters or more, generic words aside) of the layer's name, definition or
+    # includes in the opening of its description
+    f["layer_work"], f["layer_work_quote"] = "", ""
+    mx = next((x for x in ctx.layers if c.map_layer and T.norm(x.name) == T.norm(c.map_layer)), None)
+    f["mapped_layer"] = mx.id if mx is not None and f["map_placed"] else None
+    if f["map_placed"] and mx is not None and about:
+        lw = T.word_set(" ".join([mx.name, mx.definition] + list(mx.includes)))
+        for mm in re.finditer(r"[A-Za-z]{4,}", about[:T.DESCRIBED_HEAD]):
+            w = mm.group(0)
+            if w.lower() not in T.GENERIC and T.stem(w) in lw:
+                f["layer_work"], f["layer_work_quote"] = w, T.quote_around(about, mm.start(), mm.end())
+                break
     f["kin_only"] = c.sources <= {"industry_kin", "description_index"} and "industry_kin" in c.sources
     return f
 
@@ -230,6 +242,12 @@ def rule_verdict(c: Cand, f: dict, ctx: Ctx) -> Verdict:
         v.gaps.append("no_segments" if not c.segments else "no_description")
         v.reasons.append(f"of the official industry most of the theme's companies share, but its stored description never names “{product}”"
                          + (" and no segment of it is stored" if not c.segments else ""))
+    elif f["map_placed"] and (f["layer_work"] or c.map_verified):
+        v.role, v.confidence = "core", "medium"
+        v.layer = best_layer(c, ctx, f["layer_work_quote"])
+        v.quote = f["layer_work_quote"] or (T.quote_around(c.about, 0, 1) if c.about else "")
+        v.reasons.append(f"the theme's map places it in “{c.map_layer}” and its own words say that layer's work (“{f['layer_work']}”)"
+                         if f["layer_work"] else f"the theme's map places it in “{c.map_layer}”, confirmed on its own words by the map's check")
     elif f["map_placed"]:
         v.reasons.append(f"the theme's map places it in “{c.map_layer}”, but its own description never names “{product}”")
     else:

@@ -113,6 +113,8 @@ def build(region: str, theme: str, m: dict, src=None, *, ask=None, answers: dict
     for s, c in cands.items():
         if not c.about and pool_about.get(s):
             c.about = str(pool_about[s])
+        if not c.about and c.map_what.strip():
+            c.about, c.about_from = c.map_what, "map_line"      # the map's line is a quote of its own words (v1's quotable)
         if not c.industry and rows_by.get(s):
             c.industry = T.industry_path(rows_by[s].get("industry"))
     # 3. layers
@@ -122,8 +124,11 @@ def build(region: str, theme: str, m: dict, src=None, *, ask=None, answers: dict
         layers = [LayerDef(id=LA.layer_id(head), name=LA.clean_name(head, name), family=LA.family_of(head, "", name), order=0)]
         how["repaired"] = list(how.get("repaired") or []) + ["one layer of the theme's own name (no layer was proposed)"]
     head_phrases = [p for p in rc.phrases if p["of"] != "term"]
-    kin = sorted({c.industry[-1] for c in cands.values() if c.about and c.industry and (h := T.find_phrase(c.about, head_phrases))
-                  and not T.list_item(c.about, h[1])})
+    # industry_far's kin: the official industries of the companies whose own words name the product as their business, and of the map's
+    # own layers' members its check confirmed
+    kin = sorted({c.industry[-1] for c in cands.values() if c.industry and (
+        (c.about and (h := T.find_phrase(c.about, head_phrases)) and not T.list_item(c.about, h[1]))
+        or (c.map_layer and not c.map_official and c.map_verified))})
     ctx = CL.Ctx(region=region, theme=name, theme_id=tid, layers=layers, phrases=rc.phrases, theme_industries=list(info["industries"]),
                  kin=kin, asker=asker, store=store, layers_hash=how.get("hash", ""))
     feats = {s: CL.features(c, ctx) for s, c in cands.items()}

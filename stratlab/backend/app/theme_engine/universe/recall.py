@@ -227,7 +227,7 @@ def run(region: str, theme: str, m: dict, cands: dict[str, Cand], rows: list[dic
     pool = list(descriptions or ())
     hits = []
     for sym, name, about, cap in pool:
-        got = T.find_phrase(about, rc.phrases)
+        got = T.find_phrase(about, head_phrases) or T.find_phrase(about, rc.phrases)      # the theme's own words before a wider term
         if got:
             hits.append((-(_num(cap) or 0), str(sym).upper(), name, str(about)[got[1]:got[2]], got[0]["of"]))
     hits.sort()

@@ -39,7 +39,7 @@ def decision_of(v: Verdict, c: Cand, ctx: Ctx) -> MembershipDecision:
     ev = []
     if v.quote:
         ev.append(Evidence(kind="description_quote", text=v.quote,
-                           source_ref=SourceRef(kind="description", ref=f"{ctx.region}:{c.symbol}", hash=hashing.content_hash(str(c.about or ""))),
+                           source_ref=SourceRef(kind=c.about_from, ref=f"{ctx.region}:{c.symbol}", hash=hashing.content_hash(str(c.about or ""))),
                            hash=hashing.content_hash(v.quote)))
     for kind, text in v.evidence:
         ev.append(Evidence(kind=EVIDENCE_KIND.get(kind, "filing"), text=str(text), hash=hashing.content_hash(str(text))))

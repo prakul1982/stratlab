@@ -39,7 +39,7 @@ def _names_work(quote: str, ctx: Ctx, layer_id) -> bool:
     x = ctx.layer(layer_id)
     if x is None:
         return False
-    return bool(T.word_set(quote) & T.word_set(" ".join([x.name] + list(x.includes))))
+    return bool(T.word_set(quote) & T.word_set(" ".join([x.name, x.definition] + list(x.includes))))
 
 
 def vetoes_of(c: Cand, ctx: Ctx, layer_id) -> list[str]:
@@ -98,19 +98,23 @@ def verify(v: Verdict, c: Cand, f: dict, ctx: Ctx, must_sources=()) -> Verdict:
     if v.role in COUNTED + ("adjacent",) and v.layer is None:
         v.layer = best_layer(c, ctx, v.quote)
     # 3. evidence for a counted role
+    strong = False
     if v.role in COUNTED:
         ev_quote = bool(v.quote) and _names_work(v.quote, ctx, v.layer)
         seg = f.get("seg")
         ev_seg = bool(seg and seg.get("pct") is not None and seg["pct"] >= SEGMENT_MIN)
         ev_ind = bool(f.get("industry_theme"))
         ev_list = bool(set(must_sources) & {"index_list", "must_list"}) and not f.get("far")
+        # the map's own placement in this layer, confirmed on its own words by v1's check (theme_check), with a verbatim quote
+        ev_map = bool(v.quote) and c.map_verified and f.get("mapped_layer") is not None and v.layer == f.get("mapped_layer")
         if ev_seg and not any(k == "segment" for k, _t in v.evidence):
             v.evidence.append(("segment", f"{seg['name']}: {seg['pct']:g}% of revenue"))
         if ev_ind and not any(k == "industry_code" for k, _t in v.evidence):
             v.evidence.append(("industry_code", f["industry"]))
         if ev_list and not any(k == "index_list" for k, _t in v.evidence):
             v.evidence.append(("index_list", "named in a stored must-consider list"))
-        if not (ev_quote or ev_seg or ev_ind or ev_list):
+        strong = ev_quote or ev_seg or ev_ind or ev_map
+        if not (strong or ev_list):
             if v.quote and not ev_quote:
                 v.reasons.append(f"its quote names neither “{product}” nor its layer's work")
             elif not v.quote:
@@ -129,7 +133,7 @@ def verify(v: Verdict, c: Cand, f: dict, ctx: Ctx, must_sources=()) -> Verdict:
             v.role, v.confidence, v.layer = "excluded", "medium", None
             return v
     # 5. industry_far with no words of its own naming the product
-    if v.role in COUNTED and f.get("far") and not (v.quote and _names_work(v.quote, ctx, v.layer)):
+    if v.role in COUNTED and f.get("far") and not strong:
         if f.get("material") or f.get("supplier_says"):
             v.role, v.confidence = "supplier", "medium"
             v.quote = f.get("material_quote") or v.quote
