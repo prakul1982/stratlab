@@ -13,6 +13,7 @@ from ..layout.scene import Scene, Text
 from .base import drop, frame, names_note, narrow, note, show
 
 ROW_MIN = 0.26
+NAME_GAP = 0.04             # between a row's name and the next row's
 
 
 def _mark(v) -> tuple[bool, float | None, str | None]:
@@ -74,18 +75,24 @@ def who_sells_what(rows: list[dict], cols: list[str], *, w: float, h: float, uni
                     align="center", role="name" if mode == "heads" else "label"))
     y0 = box.y + hh + tk.S1
     sc.line(box.x, y0, box.right, y0, tk.C["line2"], 0.75, role="rule")
-    rh = (box.bottom - y0) / len(keep_rows)
-    if rh < ROW_MIN:
-        sc.overflow.append(f"{vid}: {len(keep_rows)} rows need {len(keep_rows) * ROW_MIN:.2f} in, the matrix has {box.bottom - y0:.2f}")
-    rh = max(rh, ROW_MIN)
-    r_dot = min(0.08, rh * 0.3, cw * 0.18)
+    # f4 (lanes20: us-reits' matrix once every member's figures are read: "Blackstone Real Estate Income Trust", a name on two lines in a
+    # row of one line's height, ran into the names above and below it, L5): each row is at least as tall as its name (at most two lines)
+    # with a gap, and the room left is shared out; rows that do not fit the height are reported (L1), so the block asks for more height
+    name_h = [min(max(len(ms.wrap(r["name"], size, nw - tk.S1)), 1), 2) * lab_h for r, _m in keep_rows]
+    need = [max(ROW_MIN, nh + NAME_GAP) for nh in name_h]
+    room = box.bottom - y0
+    if room < sum(need) - 1e-9:
+        sc.overflow.append(f"{vid}: {len(keep_rows)} rows need {sum(need):.2f} in, the matrix has {room:.2f}")
+    spare = max(0.0, room - sum(need)) / len(keep_rows)
+    heights = [n + spare for n in need]
+    r_dot = min(0.08, min(heights) * 0.3, cw * 0.18)
+    y = y0
     for k, (r, marks) in enumerate(keep_rows):
-        y = y0 + k * rh
+        rh = heights[k]
         if k % 2:
             sc.rect(box.x, y, box.w, rh, tk.C["paper2"], role="band")
-        nh = len(ms.wrap(r["name"], size, nw - tk.S1)) * lab_h
-        sc.text(box.x, y + (rh - min(nh, 2 * lab_h)) / 2, nw - tk.S1, r["name"], size, h=min(max(nh, lab_h), 2 * lab_h), max_lines=2,
-                color=tk.C["ink"], role="name")
+        nh = name_h[k]
+        sc.text(box.x, y + (rh - nh) / 2, nw - tk.S1, r["name"], size, h=nh, max_lines=2, color=tk.C["ink"], role="name")
         for i, c in enumerate(keep_cols):
             on, share, disp = marks[c]
             cx = box.x + nw + i * cw + cw / 2
@@ -109,4 +116,5 @@ def who_sells_what(rows: list[dict], cols: list[str], *, w: float, h: float, uni
                 sc.circle(cx, cy, r_dot, tk.category(0), role="cat:0", tip=tip)
                 if text:
                     sc.overflow.append(f"{vid}: {r['name']}'s {c} figure '{text}' has no room in its cell")
+        y += rh
     return sc
