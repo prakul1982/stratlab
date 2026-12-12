@@ -133,13 +133,13 @@
    "medium"
   ],
   "BANDARAM": [
-   "adjacent",
-   "Distribution and trading",
+   "excluded",
+   null,
    "medium"
   ],
   "BI": [
-   "adjacent",
-   "Contract research and life-science services",
+   "excluded",
+   null,
    "medium"
   ],
   "BOSTON": [
@@ -178,8 +178,8 @@
    "medium"
   ],
   "DECCAN": [
-   "core",
-   "Diagnostic lab chains",
+   "excluded",
+   null,
    "medium"
   ],
   "DLCL": [
@@ -203,8 +203,8 @@
    "medium"
   ],
   "FABTECH": [
-   "adjacent",
-   "Contract research and life-science services",
+   "excluded",
+   null,
    "medium"
   ],
   "FAMILYCARE": [
@@ -609,7 +609,7 @@
   },
   {
    "id": "diagnostic-lab-chains",
-   "members": 17,
+   "members": 16,
    "name": "Diagnostic lab chains",
    "role": "core"
   },
@@ -641,6 +641,6 @@
  "truth": {
   "layer": 0.967,
   "n": 34,
-  "role": 0.853
+  "role": 0.971
  }
 }

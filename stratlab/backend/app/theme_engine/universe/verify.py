@@ -3,6 +3,9 @@
 1. listing and page status: a company no longer listed is excluded; one whose page can't be read is unconfirmed, reported as a data gap;
 2. the quote verbatim: an AI quote that is not in the company's stored description is replaced by the sentence of its own words that names
    the product (when one does) or dropped, and a verdict left with no evidence is low confidence (never counted, M1);
+2b. (r3m) another principal kind: a company whose own first business sentence states a principal business of another kind than the
+   theme's (classify.other_kind, v1's reviewed PRINCIPAL_KINDS) is excluded (a supplier when its words say it supplies others), whatever
+   placed it;
 3. evidence for a counted role: a description quote naming the theme's product or its layer's work, a segment of the theme's business, the
    theme's own official industry, or a stored index list; else low confidence;
 4. lens vetoes (rules.json "vetoes": a layer of one kind never holds a company whose words say another kind) and v1's kind_bar and
@@ -116,6 +119,15 @@ def verify(v: Verdict, c: Cand, f: dict, ctx: Ctx, must_sources=()) -> Verdict:
         else:
             v.reasons.append("the answer's quote is not in its stored description")
             v.quote = ""
+    # 2b. r3m: its own first business sentence states a principal business of another kind than the theme's (other_kind): not of the
+    # theme, whatever placed it (the map, the official industry, the AI); a supplier when its words say it supplies others
+    ok = f.get("other_kind")
+    if ok and v.role in COUNTED + ("adjacent",):
+        v.role, v.confidence, v.layer = ("supplier" if f.get("supplier_says") else "excluded"), "medium", None
+        v.quote = ok["line"] if T.quote_in(ok["line"], c.about or "") else v.quote
+        v.reasons.append(f"its own first business sentence (“{ok['line'][:160]}”) states a principal business of {ok['kind']} "
+                         f"(“{ok['said']}”), another kind than the theme's: not of the theme, in no figure")
+        return v
     if v.role in COUNTED + ("adjacent",) and v.layer is None:
         v.layer = best_layer(c, ctx, v.quote)
     # 3. vetoes: a layer (or theme) of one kind never holds a company whose own words say another

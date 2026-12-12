@@ -124,8 +124,8 @@
    "medium"
   ],
   "POLYCAB": [
-   "core",
-   "Electronics manufacturing services for appliances",
+   "excluded",
+   null,
    "medium"
   ],
   "SUBROS": [
@@ -169,7 +169,7 @@
   },
   {
    "id": "electronics-manufacturing-services-for-appliances",
-   "members": 3,
+   "members": 2,
    "name": "Electronics manufacturing services for appliances",
    "role": "core"
   },
@@ -189,6 +189,6 @@
  "truth": {
   "layer": 0.667,
   "n": 32,
-  "role": 0.75
+  "role": 0.781
  }
 }

@@ -276,7 +276,29 @@ def features(c: Cand, ctx: Ctx) -> dict:
                 f["layer_work"], f["layer_work_quote"] = w, T.quote_around(about, mm.start(), mm.end())
                 break
     f["kin_only"] = c.sources <= {"industry_kin", "description_index"} and "industry_kin" in c.sources
+    f["other_kind"] = other_kind(c, ctx)
     return f
+
+
+def other_kind(c: Cand, ctx: Ctx) -> dict | None:
+    """r3m: {"kind", "said", "line"} when the company's own first business sentence states a principal business of another kind than the
+    theme's (v1's reviewed table of kinds, theme_data.PRINCIPAL_KINDS, read by other_principal: a cable and wire maker in Air conditioners, a
+    paper trader or a fast-moving consumer goods maker in Hospitals), its sentence saying no word of the theme's name beside it. The first
+    sentence of its stored description is read, then the map's line for it (fix187: the line shown may be the one chosen for the theme's
+    word); None when neither states one, and None with no words (missing words never remove a member)."""
+    try:
+        from ...intel import theme_data as D
+        about = str(c.about or "")
+        a, b = T.sentence_at(about, 0) if about.strip() else (0, 0)
+        for line in (about[a:b], c.map_what):
+            if not str(line or "").strip():
+                continue
+            o = D.other_principal(ctx.theme_name or ctx.theme, "", line)
+            if o and o.get("of") == "theme":
+                return {"kind": o["kind"], "said": o["said"], "line": " ".join(str(line).split())}
+    except Exception as e:                      # a v1 predicate on a shape it never saw: no kind read from it
+        print("theme engine: v1 principal kind not read:", c.symbol, type(e).__name__, str(e)[:100])
+    return None
 
 
 def conglomerate_of(c: Cand, ctx: Ctx) -> str:
