@@ -205,3 +205,31 @@ def test_f4_reads_the_documents_for_the_mark_the_note_and_its_meaning():
         broken = {**docs, "analysis": strip(docs["analysis"], what)}
         got = GF.f4_docs(model, broken)
         assert got and all(f.code == "F4" and f.severity == "P1" for f in got) and any(says in f.message for f in got), what
+
+
+# ---------- round 2: v1's size and quality floor in the membership ----------
+def test_v1s_size_floor_leaves_a_dust_member_out_with_v1s_reason():
+    from app.theme_engine.contracts import MembershipDecision
+    from app.theme_engine.universe import roles
+    from app.theme_engine.universe.candidates import Cand
+    cands = {"BIG": Cand("BIG", facts={"revenue": 900.0, "market_cap": 4000.0}),
+             "DUST": Cand("DUST", facts={"revenue": 3.0, "market_cap": 40.0}),
+             "OWN": Cand("OWN", facts={"revenue": 3.0, "market_cap": 40.0}),
+             "ADJ": Cand("ADJ", facts={"revenue": 3.0, "market_cap": 40.0})}
+    ds = [MembershipDecision(symbol="BIG", role="core", layer_id="a", confidence="high"),
+          MembershipDecision(symbol="DUST", role="core", layer_id="a", confidence="high"),
+          MembershipDecision(symbol="OWN", role="core", layer_id="a", confidence="high", decided_by="owner"),
+          MembershipDecision(symbol="ADJ", role="adjacent", layer_id="a", confidence="high")]
+    got = {d.symbol: d for d in roles.size_floor(ds, cands, "IN")}
+    assert got["BIG"].role == "core" and got["OWN"].role == "core" and got["ADJ"].role == "adjacent"
+    assert got["DUST"].role == "excluded" and got["DUST"].layer_id is None and not got["DUST"].counted()
+    assert got["DUST"].reasons[0] == D.dust_of("IN", {"revenue": 3.0, "cap": 40.0, "year": None}, "").join(
+        ("under the theme's size and quality floor: ", ""))
+
+
+def test_the_golden_membership_leaves_v1s_dust_out():
+    from tools import golden as G
+    mem, _ = G.membership_of(G.inputs("hospitals"))
+    out = [d for d in mem.decisions if d.role == "excluded" and d.reasons and d.reasons[0].startswith("under the theme's size and quality floor")]
+    assert out and all("under the theme's floor" in d.reasons[0] or "no market value" in d.reasons[0] or "a year or more before" in d.reasons[0]
+                       for d in out)

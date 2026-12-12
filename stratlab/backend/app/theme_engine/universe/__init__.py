@@ -174,6 +174,7 @@ def build(region: str, theme: str, m: dict, src=None, *, ask=None, answers: dict
             verdicts[s] = VE.verify(v, cands[s], feats[s], ctx, cands[s].sources)
     # 6. decisions
     decisions = RO.decide(cands, verdicts, ctx, overrides)
+    decisions = RO.size_floor(decisions, cands, region)          # f4 round 2: v1's size and quality floor (e89)
     kept_layers = RO.used_layers(layers, decisions)
     by_source = {k: sum(1 for c in cands.values() if k in c.sources) for k in SOURCES}
     by_source = {k: v for k, v in by_source.items() if v}

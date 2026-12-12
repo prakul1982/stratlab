@@ -122,3 +122,48 @@ def data_gaps(verdicts: dict[str, Verdict], decisions: list[MembershipDecision],
         for g in gaps:
             out.append(DataGap(symbol=s, gap=g))
     return out
+
+
+# ---------- v1's size and quality floor (f4 round 2: the coordinator's decision) ----------
+FLOOR_ROLES = ("core", "conglomerate_segment")
+
+
+def floor_row(region: str, c: Cand | None) -> dict | None:
+    """The v1 row the floor is judged on (theme_data.company_row on the stored page facts, as v1's dive reads a company), or, for facts that
+    are not a stored page (a public capture's {market_cap, revenue}), those two figures; None with no facts."""
+    import copy
+
+    from ...intel import theme_data as D
+    f = c.facts if c is not None else None
+    if not isinstance(f, dict) or not f:
+        return None
+    if f.get("years"):
+        try:
+            r = D.company_row(region, c.symbol, copy.deepcopy(f))
+        except Exception as e:                       # a page the v1 row cannot be read from: judged on nothing (kept)
+            print("theme engine: floor row not read:", c.symbol, type(e).__name__, str(e)[:100])
+            return None
+        if r is not None and r.get("cap") is None and c.cap is not None:
+            r = {**r, "cap": c.cap}
+        return r
+    rev, cap = D.num(f.get("revenue")), D.num(f.get("market_cap"))
+    return {"symbol": c.symbol, "revenue": rev, "cap": cap if cap is not None else c.cap, "year": None} if (rev or cap) else None
+
+
+def size_floor(decisions: list[MembershipDecision], cands: dict[str, Cand], region: str) -> list[MembershipDecision]:
+    """v1's one size and quality floor (theme_data e89: dust_of, DUST_REVENUE, DUST_CAP, DUST_NO_CAP, STALE_MONTHS, theme_period; called,
+    not re-derived): a member whose revenue and market value are both under its market's floor (₹15 crore and ₹250 crore; $2 million and
+    $30 million), or with no market value and revenue under ten times the revenue floor, or whose latest full year ends a year or more
+    before the theme's own year, is in no table, median or total. It is left out ("excluded", as compat.membership_from_v1 states v1's
+    too_small) with v1's reason, so the appendix lists it with why and no gate reads its figures as counted. The owner's decisions stand."""
+    from ...intel import theme_data as D
+    rows = {d.symbol: r for d in decisions if d.role in FLOOR_ROLES and (r := floor_row(region, cands.get(d.symbol))) is not None}
+    period = D.theme_period([rows[d.symbol] for d in decisions if d.counted() and d.symbol in rows])
+    out = []
+    for d in decisions:
+        why = D.dust_of(region, rows[d.symbol], period) if d.symbol in rows and d.decided_by != "owner" else ""
+        if why:
+            d = d.model_copy(update={"role": "excluded", "layer_id": None,
+                                     "reasons": [f"under the theme's size and quality floor: {why}"] + list(d.reasons)})
+        out.append(d)
+    return out

@@ -461,8 +461,8 @@
    "medium"
   ],
   "GEDC": [
-   "core",
-   "Towers, data centres and niche property",
+   "excluded",
+   null,
    "medium"
   ],
   "GIPR": [
@@ -611,8 +611,8 @@
    "high"
   ],
   "LFT": [
-   "core",
-   "Mortgage REITs",
+   "excluded",
+   null,
    "medium"
   ],
   "LINE": [
@@ -1059,7 +1059,7 @@
  "layers": [
   {
    "id": "towers-data-centres-and-niche-property-owners",
-   "members": 11,
+   "members": 10,
    "name": "Towers, data centres and niche property",
    "role": "core"
   },
@@ -1095,7 +1095,7 @@
   },
   {
    "id": "mortgage-reits",
-   "members": 64,
+   "members": 63,
    "name": "Mortgage REITs",
    "role": "core"
   },
