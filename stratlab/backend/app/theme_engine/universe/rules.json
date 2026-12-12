@@ -1,6 +1,6 @@
 {
  "about": "Stage A's rules as data (plan principle 7). Each list is read by universe/*.py; a new case is a new entry here, never new code.",
- "grab_bag": "^(other|others|misc|miscellaneous|various|diversified|rest|remaining|unclassified|everything)\\b|\\b(other|misc\\.?|miscellaneous) [a-z ]*(companies|players|firms|names|businesses)$|^named in the theme",
+ "grab_bag": "^(other|others|misc|miscellaneous|various|rest|remaining|unclassified|everything)\\b|^diversified(?: (?:companies|players|firms|names|businesses|groups|conglomerates))?$|\\b(other|misc\\.?|miscellaneous) [a-z ]*(companies|players|firms|names|businesses)$|^named in the theme",
  "role_nouns": "makers?|manufacturers?|producers?|sellers?|brands?|distributors?|retailers?|suppliers?|providers?|operators?|contractors?|lenders?|banks?|insurers?|developers?|builders?|miners?|refiners?|traders?|assemblers?|designers?|integrators?|vendors?|owners?|financiers?|brokers?|platforms?|utilities|generators?|transmitters?|dealers?",
  "materials": ["aluminium", "aluminum", "copper", "steel", "iron ore", "zinc", "plastic resin", "polymers", "petrochemicals", "chemicals", "glass", "rubber", "paper", "cement", "coal", "crude oil"],
  "supplier_says": "\\bsuppl(?:y|ies|ier of|ying)\\b[^.]{0,80}\\bto\\b|\\b(?:raw material|inputs?) (?:for|to)\\b|\\bcomponents? for\\b",

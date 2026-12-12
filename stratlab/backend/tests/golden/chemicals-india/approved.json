@@ -86,7 +86,7 @@
   ],
   "ADVANCE": [
    "core",
-   "Specialty and performance chemicals (larger)",
+   "Custom synthesis and agrochemicals",
    "medium"
   ],
   "ADVPETR-B": [
@@ -101,7 +101,7 @@
   ],
   "AGARIND": [
    "core",
-   "Distribution and trading",
+   "Organic intermediates and petrochemical derivatives",
    "medium"
   ],
   "AGASTYAEN": [
@@ -171,12 +171,12 @@
   ],
   "ANDHRSUGAR": [
    "core",
-   "Chlor-alkali and soda ash producers",
+   "Specialty and performance chemicals (larger)",
    "medium"
   ],
   "ANURAS": [
    "core",
-   "Organic intermediates and petrochemical derivatives",
+   "Custom synthesis and agrochemicals",
    "high"
   ],
   "ARCHITORG": [
@@ -206,13 +206,13 @@
   ],
   "ASTEC": [
    "core",
-   "Organic intermediates and petrochemical derivatives",
+   "Custom synthesis and agrochemicals",
    "medium"
   ],
   "ATUL": [
    "core",
    "Specialty and performance chemicals (larger)",
-   "medium"
+   "high"
   ],
   "BALAMINES": [
    "core",
@@ -226,7 +226,7 @@
   ],
   "BAYERCROP": [
    "core",
-   "Organic intermediates and petrochemical derivatives",
+   "Custom synthesis and agrochemicals",
    "medium"
   ],
   "BCCL": [
@@ -236,7 +236,7 @@
   ],
   "BEPL": [
    "core",
-   "Organic intermediates and petrochemical derivatives",
+   "Specialty and performance chemicals (larger)",
    "medium"
   ],
   "BESTAGRO": [
@@ -266,7 +266,7 @@
   ],
   "BHARATRAS": [
    "core",
-   "Specialty and performance chemicals (larger)",
+   "Custom synthesis and agrochemicals",
    "high"
   ],
   "BHASKAGR": [
@@ -275,14 +275,14 @@
    "low"
   ],
   "BLACKROSE": [
-   "core",
+   "adjacent",
    "Distribution and trading",
    "high"
   ],
   "BLSPOLY": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "medium"
   ],
   "BODALCHEM": [
    "core",
@@ -385,13 +385,13 @@
    "low"
   ],
   "DCMSHRIRAM": [
-   "unconfirmed",
-   null,
-   "low"
+   "conglomerate_segment",
+   "Chlor-alkali and soda ash producers",
+   "medium"
   ],
   "DCW": [
    "core",
-   "Organic intermediates and petrochemical derivatives",
+   "Chlor-alkali and soda ash producers",
    "high"
   ],
   "DDEVPLSTIK": [
@@ -431,12 +431,12 @@
   ],
   "DHANUKA": [
    "core",
-   "Specialty and performance chemicals (larger)",
+   "Custom synthesis and agrochemicals",
    "high"
   ],
   "DHARMAJ": [
    "core",
-   "Custom synthesis and agrochemicals",
+   "Specialty and performance chemicals (larger)",
    "medium"
   ],
   "DIAMINESQ": [
@@ -450,9 +450,9 @@
    "high"
   ],
   "DSFCL": [
-   "core",
-   "Specialty and performance chemicals (smaller)",
-   "medium"
+   "unconfirmed",
+   null,
+   "low"
   ],
   "DYNAMIND": [
    "unconfirmed",
@@ -485,13 +485,13 @@
    "low"
   ],
   "EPIGRAL": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Chlor-alkali and soda ash producers",
+   "medium"
   ],
   "EXCELINDUS": [
    "core",
-   "Custom synthesis and agrochemicals",
+   "Specialty and performance chemicals (larger)",
    "high"
   ],
   "FAIRCHEMOR": [
@@ -536,7 +536,7 @@
   ],
   "GEMAROMA": [
    "core",
-   "Organic intermediates and petrochemical derivatives",
+   "Specialty and performance chemicals (larger)",
    "medium"
   ],
   "GENUSPRIME": [
@@ -561,7 +561,7 @@
   ],
   "GSPCROP": [
    "core",
-   "Specialty and performance chemicals (larger)",
+   "Custom synthesis and agrochemicals",
    "medium"
   ],
   "GUJALKALI": [
@@ -586,7 +586,7 @@
   ],
   "HERANBA": [
    "core",
-   "Specialty and performance chemicals (larger)",
+   "Custom synthesis and agrochemicals",
    "medium"
   ],
   "HILLTONE": [
@@ -671,17 +671,17 @@
   ],
   "INOVSYNTH": [
    "adjacent",
-   "Organic intermediates and petrochemical derivatives",
+   "Specialty and performance chemicals (smaller)",
    "medium"
   ],
   "INSECTICID": [
    "core",
-   "Organic intermediates and petrochemical derivatives",
+   "Custom synthesis and agrochemicals",
    "medium"
   ],
   "IPL": [
    "core",
-   "Specialty and performance chemicals (larger)",
+   "Custom synthesis and agrochemicals",
    "high"
   ],
   "IVP": [
@@ -836,7 +836,7 @@
   ],
   "MOL": [
    "core",
-   "Specialty and performance chemicals (larger)",
+   "Custom synthesis and agrochemicals",
    "medium"
   ],
   "MULTIBASE": [
@@ -921,7 +921,7 @@
   ],
   "PASUPTAC": [
    "core",
-   "Organic intermediates and petrochemical derivatives",
+   "Specialty and performance chemicals (larger)",
    "medium"
   ],
   "PATELCHEM": [
@@ -952,7 +952,7 @@
   "PIIND": [
    "core",
    "Custom synthesis and agrochemicals",
-   "medium"
+   "high"
   ],
   "PLASTIBLEN": [
    "core",
@@ -996,7 +996,7 @@
   ],
   "PRASOLCHEM": [
    "core",
-   "Specialty and performance chemicals (larger)",
+   "Specialty and performance chemicals (smaller)",
    "high"
   ],
   "PRIMO": [
@@ -1021,7 +1021,7 @@
   ],
   "RALLIS": [
    "core",
-   "Organic intermediates and petrochemical derivatives",
+   "Custom synthesis and agrochemicals",
    "medium"
   ],
   "RESONANCE": [
@@ -1231,7 +1231,7 @@
   ],
   "TIRUMALCHM": [
    "core",
-   "Specialty and performance chemicals (larger)",
+   "Organic intermediates and petrochemical derivatives",
    "high"
   ],
   "TITANBIO": [
@@ -1281,7 +1281,7 @@
   ],
   "VALIANTORG": [
    "core",
-   "Organic intermediates and petrochemical derivatives",
+   "Specialty and performance chemicals (larger)",
    "high"
   ],
   "VELLORA": [
@@ -1316,7 +1316,7 @@
   ],
   "VINATIORGA": [
    "core",
-   "Organic intermediates and petrochemical derivatives",
+   "Specialty and performance chemicals (larger)",
    "medium"
   ],
   "VINYOFL": [
@@ -1368,13 +1368,13 @@
  "layers": [
   {
    "id": "chlor-alkali-and-soda-ash-producers",
-   "members": 10,
+   "members": 11,
    "name": "Chlor-alkali and soda ash producers",
    "role": "core"
   },
   {
    "id": "organic-intermediates-and-petrochemical-derivatives",
-   "members": 25,
+   "members": 16,
    "name": "Organic intermediates and petrochemical derivatives",
    "role": "core"
   },
@@ -1386,7 +1386,7 @@
   },
   {
    "id": "custom-synthesis-and-agrochemicals",
-   "members": 13,
+   "members": 23,
    "name": "Custom synthesis and agrochemicals",
    "role": "core"
   },
@@ -1404,9 +1404,9 @@
   },
   {
    "id": "distribution-and-trading",
-   "members": 2,
+   "members": 0,
    "name": "Distribution and trading",
-   "role": "core"
+   "role": "adjacent"
   }
  ],
  "membership_by": [
@@ -1416,8 +1416,8 @@
  "source": "public",
  "theme": "Chemicals (India)",
  "truth": {
-  "layer": 0.771,
+  "layer": 0.943,
   "n": 35,
-  "role": 0.914
+  "role": 0.943
  }
 }

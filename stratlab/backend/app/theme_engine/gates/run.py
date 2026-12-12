@@ -1,5 +1,10 @@
 """H: the gates run together, with the grade (plan 5): score = 100 - 3 x P1 - P2; A >= 95, B >= 85, C >= 70, else F; any P0 is an F and
-blocks publishing (passed False)."""
+blocks publishing (passed False).
+
+r1m: a report with no P0 whose checks lacked what they test is graded "incomplete", never A-C (`incomplete`): no counted member with
+figures (the F checks and M3/M6's revenue shares test nothing), revenue for under half of the counted members, no must-consider list read
+(M7 tests nothing), or a conglomerate member with no stored segment (F5 counts none of it). The score is still computed; `passed` still
+means no P0 (publishing is the THEME_ENGINE flag's, per theme), and the report says what is missing."""
 from __future__ import annotations
 
 from collections import Counter
@@ -10,16 +15,48 @@ from . import figures as F
 from . import membership as M
 
 
-def grade(findings: list[Finding]) -> GateReport:
+def grade(findings: list[Finding], incomplete: list[str] | None = None) -> GateReport:
     c = Counter(f.severity for f in findings)
     score = max(0, 100 - 3 * c["P1"] - c["P2"])
-    g = "F" if c["P0"] else "A" if score >= 95 else "B" if score >= 85 else "C" if score >= 70 else "F"
-    return GateReport(stage="run", findings=findings, counts={k: c[k] for k in ("P0", "P1", "P2")}, score=score, grade=g, passed=not c["P0"])
+    g = "F" if c["P0"] else "incomplete" if incomplete else "A" if score >= 95 else "B" if score >= 85 else "C" if score >= 70 else "F"
+    return GateReport(stage="run", findings=findings, counts={k: c[k] for k in ("P0", "P1", "P2")}, score=score, grade=g, passed=not c["P0"],
+                      incomplete=list(incomplete or []))
+
+
+def incomplete(mem: Membership, figs: dict[str, CompanyFigures] | None) -> list[str]:
+    """What the checks needed and the build did not have (see the module's note), each said with the checks it leaves untested."""
+    figs = figs or {}
+    out = []
+    counted = sorted(d.symbol for d in mem.decisions if d.counted())
+
+    def usable(s, key=None):
+        f = figs.get(s)
+        if f is None:
+            return False
+        return any(v.usable() for v in f.figures.values()) if key is None else bool(key in f.figures and f.figures[key].usable())
+    if counted:
+        if not any(usable(s) for s in counted):
+            out.append(f"figures: none of the {len(counted)} counted members has stored figures, so the figures checks (F1-F9) and the "
+                       "revenue shares of M3 and M6 test nothing")
+        else:
+            no_rev = [s for s in counted if not usable(s, "revenue")]
+            if len(no_rev) * 2 > len(counted):
+                out.append(f"revenue: {len(no_rev)} of the {len(counted)} counted members have no revenue figure, so the revenue checks (M3, "
+                           "M6, F2, F5) read under half of the theme")
+    if not any(r.source in ("must_list", "index_list") for r in mem.recall_report):
+        out.append("must-lists: no must-consider list (a curated or index list) was read for this theme, so M7 tests nothing")
+    congl = sorted(d.symbol for d in mem.decisions if d.role == "conglomerate_segment")
+    seg_ev = {d.symbol for d in mem.decisions if any(e.kind == "segment" for e in d.evidence)}
+    no_seg = [s for s in congl if s not in seg_ev]
+    if no_seg:
+        out.append(f"segments: {len(no_seg)} conglomerate member(s) ({', '.join(no_seg[:5])}{'...' if len(no_seg) > 5 else ''}) have no stored "
+                   "segment, so F5 counts none of them: they are listed, in no total")
+    return out
 
 
 def run_gates(mem: Membership, model: ThemeModel, figs: dict[str, CompanyFigures], pieces: dict[str, str] | None = None,
               descriptions: dict | None = None, previous: Membership | None = None) -> GateReport:
     findings = M.check(mem, model, descriptions, previous) + F.check(model, figs, pieces)
     findings.sort(key=lambda f: (f.severity, f.code, f.subject))
-    r = grade(findings)
+    r = grade(findings, incomplete(mem, figs))
     return r.model_copy(update={"input_hash": hashing.model_hash(model)})

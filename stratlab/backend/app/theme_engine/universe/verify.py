@@ -25,7 +25,7 @@ import re
 
 from . import text as T
 from .candidates import Cand
-from .classify import SEGMENT_MAIN, SEGMENT_MIN, Ctx, Verdict, best_layer
+from .classify import SEGMENT_MAIN, SEGMENT_MIN, Ctx, Verdict, best_layer, layer_moved_why, layer_work, work_stems
 from .layers import RULES, said
 
 ADVERSARIAL_TOP = 20
@@ -66,9 +66,30 @@ def vetoes_of(c: Cand, ctx: Ctx, layer_id) -> list[str]:
     return out
 
 
-def _diversified(c: Cand) -> bool:
-    ind = " ".join(c.industry).lower()
-    return "conglomerate" in ind or "diversified" in ind
+def replace_vetoed(c: Cand, ctx: Ctx, vetoed: str | None, quote: str = "") -> tuple[str, str] | None:
+    """r1m: (layer id, why) of the layer a vetoed company's own words place it in instead: no veto bars it there and its quote or opening
+    says a word of that layer's work none of the vetoed layer's name says (a gas pipeline company the map put with the power distributors
+    is of "City gas distribution"); None when no layer is (it is then excluded)."""
+    x0 = ctx.layer(vetoed)
+    bad = work_stems(" ".join([x0.name] + list(x0.includes))) if x0 is not None else set()
+    words = work_stems(f"{quote} {str(c.about or c.map_what or '')[:T.DESCRIBED_HEAD]}")
+    best = None
+    for y in ctx.layers:
+        if y.id == vetoed:
+            continue
+        hit = words & (work_stems(" ".join([y.name] + list(y.includes))) - bad)
+        if hit and not vetoes_of(c, ctx, y.id) and (best is None or (len(hit), y.role == "core") > best[0]):
+            best = ((len(hit), y.role == "core"), y.id, f"placed in “{y.name}”, whose work its own words say ({', '.join(sorted(hit))})")
+    return (best[1], best[2]) if best else None
+
+
+def strong_core(f: dict, x, ctx: Ctx) -> bool:
+    """r1m: whether a company in an adjacent layer has strong words of its own that its business is the theme's: its own description
+    names the theme's product as its principal business, in a sentence naming none of its adjacent layer's work, v1's rules don't read
+    its principal business as another kind, and its official industry does not name that layer's work either."""
+    if not (f.get("hit") and f.get("principal") and not f.get("term_only")) or f.get("v1_adjacent"):
+        return False
+    return not (work_stems(f"{f.get('quote') or ''} {(f.get('industry') or '').split(' > ')[-1]}") & layer_work(x, ctx))
 
 
 def verify(v: Verdict, c: Cand, f: dict, ctx: Ctx, must_sources=()) -> Verdict:
@@ -102,15 +123,19 @@ def verify(v: Verdict, c: Cand, f: dict, ctx: Ctx, must_sources=()) -> Verdict:
         vt = vetoes_of(c, ctx, v.layer)
         if vt:
             v.vetoes += [x for x in vt if x not in v.vetoes]
-            v.reasons.append(f"vetoed: {vt[0]}")
-            v.role, v.confidence, v.layer = "excluded", "medium", None
-            return v
+            again = replace_vetoed(c, ctx, v.layer, v.quote)
+            if again is None:
+                v.reasons.append(f"vetoed: {vt[0]}")
+                v.role, v.confidence, v.layer = "excluded", "medium", None
+                return v
+            v.reasons.append(f"vetoed from “{ctx.layer(v.layer).name if ctx.layer(v.layer) else v.layer}” ({vt[0]}); {again[1]}")
+            v.layer = again[0]
     # 4. evidence for a counted role
     if v.role in COUNTED:
         ev_quote = bool(v.quote) and _names_work(v.quote, ctx, v.layer)
         seg = f.get("seg")
         ev_seg = bool(seg and seg.get("pct") is not None and seg["pct"] >= SEGMENT_MIN)
-        ev_ind = bool(f.get("industry_theme"))
+        ev_ind = bool(f.get("industry_theme")) and f.get("v1_placed", True)      # r1m (item 4): never alone for one v1 never placed
         ev_list = bool(set(must_sources) & {"index_list", "must_list"}) and not f.get("far")
         # the map's own placement in this layer, confirmed on its own words by v1's check (theme_check), with a verbatim quote
         ev_map = bool(v.quote) and c.map_verified and f.get("mapped_layer") is not None and v.layer == f.get("mapped_layer")
@@ -160,6 +185,25 @@ def verify(v: Verdict, c: Cand, f: dict, ctx: Ctx, must_sources=()) -> Verdict:
         v.role, v.confidence = "supplier", "medium"
         v.reasons.append(f"its own words name {f['material']}, an input, and never “{product}”: a supplier, never counted")
         return v
+    if v.role in COUNTED + ("adjacent",):
+        moved = layer_moved_why(c, ctx, v.quote)
+        if moved and moved not in v.reasons:
+            v.reasons.append(moved)
+    # r1m (item 1): a company based abroad, and a member of a layer the map marks adjacent, are adjacent participants: listed, never counted
+    if v.role in COUNTED and f.get("foreign"):
+        v.role = "adjacent"
+        v.reasons.append(f"listed in the US but based abroad (its annual report is a foreign issuer's, Form {c.annual_form}): an adjacent "
+                         "participant, listed with its layer, in no total")
+        return v
+    x = ctx.layer(v.layer)
+    if v.role in COUNTED and x is not None and x.role == "adjacent":
+        if strong_core(f, x, ctx):
+            v.reasons.append(f"its layer “{x.name}” is adjacent to the theme, but its own words name “{f.get('hit')}” as its principal business")
+        else:
+            v.role = "adjacent"
+            v.reasons.append((ctx.layer_why.get(x.id) or f"its layer “{x.name}” is adjacent to the theme")
+                             + ": an adjacent participant, listed with its layer, in no total")
+            return v
     # 7. the conglomerate rule
     if v.role == "core":
         seg, big = f.get("seg"), f.get("largest")
@@ -175,11 +219,15 @@ def verify(v: Verdict, c: Cand, f: dict, ctx: Ctx, must_sources=()) -> Verdict:
             v.role = "adjacent"
             v.reasons.append(f"its principal segment is “{big['name']}” ({big['pct']:g}% of revenue) and it names “{f['hit']}” only as one "
                              "product among others")
-        elif not c.segments and _diversified(c) and not f.get("principal"):
-            v.role, v.confidence = "unconfirmed", "low"
+        elif not c.segments and f.get("conglomerate"):
+            # r1m (item 2): a conglomerate with no segments stored is listed as one, in its layer, never "unconfirmed" for lack of data:
+            # counted by its segment of the theme's business once its segments are stored; until then in no revenue or value total
+            quoted = bool(v.quote) or bool(f.get("hit") or f.get("layer_work")) or c.map_verified
+            v.role, v.confidence = "conglomerate_segment", ("medium" if quoted else "low")
             if "no_segments" not in v.gaps:
                 v.gaps.append("no_segments")
-            v.reasons.append("filed as diversified and no segment of it is stored, so the theme's part of it can't be counted")
+            v.reasons.append(f"a conglomerate ({f['conglomerate']}): counted by its segment of the theme's business once its segments are "
+                             "stored; none is stored yet, so it is listed in its layer and in no revenue or market-value total")
     return v
 
 

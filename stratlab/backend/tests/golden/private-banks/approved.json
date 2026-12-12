@@ -57,12 +57,12 @@
   ],
   "DCBBANK": [
    "core",
-   "Higher-risk growth and turnaround private banks",
+   "Regional and mid-sized banks (smaller)",
    "medium"
   ],
   "DHANBANK": [
    "core",
-   "Higher-risk growth and turnaround private banks",
+   "Regional and mid-sized banks (smaller)",
    "medium"
   ],
   "FEDERALBNK": [
@@ -112,7 +112,7 @@
   ],
   "KTKBANK": [
    "core",
-   "Large deposit-led universal banks",
+   "Regional and mid-sized banks (smaller)",
    "medium"
   ],
   "RBLBANK": [
@@ -139,7 +139,7 @@
  "layers": [
   {
    "id": "large-deposit-led-universal-banks",
-   "members": 6,
+   "members": 5,
    "name": "Large deposit-led universal banks",
    "role": "core"
   },
@@ -151,13 +151,13 @@
   },
   {
    "id": "regional-and-mid-sized-banks-smaller",
-   "members": 2,
+   "members": 5,
    "name": "Regional and mid-sized banks (smaller)",
    "role": "core"
   },
   {
    "id": "higher-risk-growth-and-turnaround-private-banks",
-   "members": 7,
+   "members": 5,
    "name": "Higher-risk growth and turnaround private banks",
    "role": "core"
   }
@@ -169,7 +169,7 @@
  "source": "public",
  "theme": "Private banks",
  "truth": {
-  "layer": 0.8,
+  "layer": 0.95,
   "n": 20,
   "role": 1.0
  }

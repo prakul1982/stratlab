@@ -99,7 +99,7 @@
   ],
   "BONDADA": [
    "adjacent",
-   "Telecom infrastructure services and EPC",
+   "Tower infrastructure",
    "medium"
   ],
   "CITYONLINE": [
@@ -109,12 +109,12 @@
   ],
   "CLENON": [
    "core",
-   "Telecom infrastructure services and EPC",
+   "Network equipment makers",
    "medium"
   ],
   "DIGIFIBRE": [
    "core",
-   "Telecom infrastructure services and EPC",
+   "Network equipment makers",
    "medium"
   ],
   "GTL": [
@@ -124,12 +124,12 @@
   ],
   "GTLINFRA": [
    "core",
-   "Telecom infrastructure services and EPC",
+   "Tower infrastructure",
    "high"
   ],
   "HFCL": [
    "core",
-   "Telecom cable and equipment manufacturers",
+   "Fibre and cable manufacturing",
    "high"
   ],
   "IDEA": [
@@ -139,7 +139,7 @@
   ],
   "INDUSTOWER": [
    "core",
-   "Telecom infrastructure services and EPC",
+   "Tower infrastructure",
    "medium"
   ],
   "ITI": [
@@ -169,7 +169,7 @@
   ],
   "OPTIEMUS": [
    "core",
-   "Telecom infrastructure services and EPC",
+   "Network equipment makers",
    "medium"
   ],
   "ORIENTCABL": [
@@ -184,7 +184,7 @@
   ],
   "PUNJCOMMU": [
    "core",
-   "Telecom cable and equipment manufacturers",
+   "Network equipment makers",
    "high"
   ],
   "QUADRANT": [
@@ -214,7 +214,7 @@
   ],
   "STLTECH": [
    "core",
-   "Telecom cable and equipment manufacturers",
+   "Fibre and cable manufacturing",
    "medium"
   ],
   "STML": [
@@ -224,7 +224,7 @@
   ],
   "SUYOG": [
    "core",
-   "Telecom infrastructure services and EPC",
+   "Tower infrastructure",
    "medium"
   ],
   "TATACOMM": [
@@ -239,7 +239,7 @@
   ],
   "TELOGICA": [
    "core",
-   "Telecom cable and equipment manufacturers",
+   "Network equipment makers",
    "medium"
   ],
   "TIKONA": [
@@ -264,20 +264,26 @@
   ],
   "VALIANT": [
    "core",
-   "Telecom infrastructure services and EPC",
+   "Network equipment makers",
    "medium"
   ]
  },
  "layers": [
   {
+   "id": "fibre-and-cable-manufacturing",
+   "members": 2,
+   "name": "Fibre and cable manufacturing",
+   "role": "core"
+  },
+  {
    "id": "network-equipment-makers",
-   "members": 4,
+   "members": 10,
    "name": "Network equipment makers",
    "role": "core"
   },
   {
    "id": "tower-infrastructure",
-   "members": 1,
+   "members": 4,
    "name": "Tower infrastructure",
    "role": "core"
   },
@@ -295,13 +301,13 @@
   },
   {
    "id": "telecom-infrastructure-services-and-epc",
-   "members": 13,
+   "members": 6,
    "name": "Telecom infrastructure services and EPC",
    "role": "core"
   },
   {
    "id": "telecom-cable-and-equipment-manufacturers",
-   "members": 9,
+   "members": 5,
    "name": "Telecom cable and equipment manufacturers",
    "role": "core"
   }
@@ -313,7 +319,7 @@
  "source": "public",
  "theme": "Telecom",
  "truth": {
-  "layer": 0.931,
+  "layer": 0.897,
   "n": 29,
   "role": 0.966
  }

@@ -96,7 +96,7 @@
   ],
   "ACTIVE": [
    "core",
-   "Garment contract manufacturers",
+   "Branded apparel companies",
    "medium"
   ],
   "ADDIND": [
@@ -181,7 +181,7 @@
   ],
   "ARVIND": [
    "core",
-   "Garment contract manufacturers",
+   "Home textiles and fabric makers (larger)",
    "medium"
   ],
   "ASHIMASYN": [
@@ -266,7 +266,7 @@
   ],
   "BIZOTIC": [
    "core",
-   "Garment contract manufacturers",
+   "Branded apparel companies",
    "medium"
   ],
   "BLUECHIPT": [
@@ -276,7 +276,7 @@
   ],
   "BOMDYEING": [
    "core",
-   "Spinning mills and yarn makers",
+   "Home textiles and fabric makers (smaller)",
    "high"
   ],
   "BORANA": [
@@ -296,7 +296,7 @@
   ],
   "CANTABIL": [
    "core",
-   "Garment contract manufacturers",
+   "Branded apparel companies",
    "medium"
   ],
   "CELEBRITY": [
@@ -306,7 +306,7 @@
   ],
   "CENTENKA": [
    "core",
-   "Spinning mills and yarn makers",
+   "Man-made fibre and yarn producers",
    "medium"
   ],
   "CHEVIOT": [
@@ -366,7 +366,7 @@
   ],
   "DOLLAR": [
    "core",
-   "Garment contract manufacturers",
+   "Branded apparel companies",
    "medium"
   ],
   "DONEAR": [
@@ -416,7 +416,7 @@
   ],
   "FILATEX": [
    "core",
-   "Spinning mills and yarn makers",
+   "Man-made fibre and yarn producers",
    "high"
   ],
   "FILATFASH": [
@@ -495,7 +495,7 @@
    "low"
   ],
   "GRASIM": [
-   "core",
+   "conglomerate_segment",
    "Man-made fibre and yarn producers",
    "medium"
   ],
@@ -537,7 +537,7 @@
   "HIMATSEIDE": [
    "core",
    "Home textiles and fabric makers (larger)",
-   "medium"
+   "high"
   ],
   "HINDMILL": [
    "unconfirmed",
@@ -670,9 +670,9 @@
    "low"
   ],
   "KITEX": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Garment contract manufacturers",
+   "medium"
   ],
   "KIZI": [
    "unconfirmed",
@@ -790,8 +790,8 @@
    "medium"
   ],
   "MANYAVAR": [
-   "core",
-   "Branded apparel companies",
+   "adjacent",
+   "Resale and distribution",
    "medium"
   ],
   "MARALOVER": [
@@ -806,7 +806,7 @@
   ],
   "MEEIND": [
    "core",
-   "Garment contract manufacturers",
+   "Branded apparel companies",
    "medium"
   ],
   "MFML": [
@@ -856,7 +856,7 @@
   ],
   "MONTECARLO": [
    "core",
-   "Garment contract manufacturers",
+   "Branded apparel companies",
    "medium"
   ],
   "MONTEIL": [
@@ -1116,7 +1116,7 @@
   ],
   "RRIL": [
    "core",
-   "Garment contract manufacturers",
+   "Home textiles and fabric makers (smaller)",
    "high"
   ],
   "RSCINT": [
@@ -1141,7 +1141,7 @@
   ],
   "RUPA": [
    "core",
-   "Garment contract manufacturers",
+   "Branded apparel companies",
    "medium"
   ],
   "SALONA": [
@@ -1361,7 +1361,7 @@
   ],
   "SSDL": [
    "core",
-   "Garment contract manufacturers",
+   "Branded apparel companies",
    "medium"
   ],
   "STCORP": [
@@ -1456,7 +1456,7 @@
   ],
   "SWADPOL": [
    "core",
-   "Spinning mills and yarn makers",
+   "Home textiles and fabric makers (smaller)",
    "medium"
   ],
   "SWARAJ": [
@@ -1490,8 +1490,8 @@
    "low"
   ],
   "TRADEUNO": [
-   "core",
-   "Home textiles and fabric makers (larger)",
+   "adjacent",
+   "Resale and distribution",
    "medium"
   ],
   "TRIDENT": [
@@ -1536,7 +1536,7 @@
   ],
   "UNITEDPOLY": [
    "core",
-   "Spinning mills and yarn makers",
+   "Home textiles and fabric makers (larger)",
    "medium"
   ],
   "UNITEDTE": [
@@ -1651,7 +1651,7 @@
   ],
   "WINSOMTX": [
    "core",
-   "Spinning mills and yarn makers",
+   "Home textiles and fabric makers (larger)",
    "high"
   ],
   "WIREFABR": [
@@ -1688,33 +1688,45 @@
  "layers": [
   {
    "id": "man-made-fibre-and-yarn-producers",
-   "members": 7,
+   "members": 8,
    "name": "Man-made fibre and yarn producers",
    "role": "core"
   },
   {
    "id": "spinning-mills-and-yarn-makers",
-   "members": 43,
+   "members": 37,
    "name": "Spinning mills and yarn makers",
    "role": "core"
   },
   {
    "id": "home-textiles-and-fabric-makers-larger",
-   "members": 51,
+   "members": 53,
    "name": "Home textiles and fabric makers (larger)",
    "role": "core"
   },
   {
+   "id": "home-textiles-and-fabric-makers-smaller",
+   "members": 3,
+   "name": "Home textiles and fabric makers (smaller)",
+   "role": "core"
+  },
+  {
    "id": "garment-contract-manufacturers",
-   "members": 20,
+   "members": 11,
    "name": "Garment contract manufacturers",
    "role": "core"
   },
   {
    "id": "branded-apparel-companies",
-   "members": 11,
+   "members": 18,
    "name": "Branded apparel companies",
    "role": "core"
+  },
+  {
+   "id": "resale-and-distribution",
+   "members": 0,
+   "name": "Resale and distribution",
+   "role": "adjacent"
   }
  ],
  "membership_by": [
@@ -1724,7 +1736,7 @@
  "source": "public",
  "theme": "Textiles",
  "truth": {
-  "layer": 0.853,
+  "layer": 0.941,
   "n": 34,
   "role": 0.941
  }

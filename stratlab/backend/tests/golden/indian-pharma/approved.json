@@ -101,7 +101,7 @@
   ],
   "ADVENZYMES": [
    "core",
-   "Contract research and manufacturing services",
+   "Active ingredient and intermediate makers",
    "medium"
   ],
   "ADVIKLA": [
@@ -156,7 +156,7 @@
   ],
   "AMRUTANJAN": [
    "core",
-   "Contract research and manufacturing services",
+   "Export-focused generic formulation makers",
    "medium"
   ],
   "AMWILL": [
@@ -241,7 +241,7 @@
   ],
   "BALAXI": [
    "core",
-   "Domestic branded formulation companies",
+   "Export-focused generic formulation makers",
    "medium"
   ],
   "BALPHARMA": [
@@ -315,7 +315,7 @@
    "low"
   ],
   "CCME": [
-   "core",
+   "adjacent",
    "Distribution and trading",
    "medium"
   ],
@@ -461,7 +461,7 @@
   ],
   "GLAXO": [
    "core",
-   "Active ingredient and intermediate makers",
+   "Domestic branded formulation companies",
    "medium"
   ],
   "GLENMARK": [
@@ -490,7 +490,7 @@
    "medium"
   ],
   "GUJINJEC": [
-   "core",
+   "adjacent",
    "Distribution and trading",
    "medium"
   ],
@@ -516,12 +516,12 @@
   ],
   "HESTERBIO": [
    "core",
-   "Contract research and manufacturing services",
+   "Export-focused generic formulation makers",
    "medium"
   ],
   "HIKAL": [
    "core",
-   "Active ingredient and intermediate makers",
+   "Contract research and manufacturing services",
    "medium"
   ],
   "HNIL": [
@@ -531,7 +531,7 @@
   ],
   "INDOCO": [
    "core",
-   "Contract research and manufacturing services",
+   "Domestic branded formulation companies",
    "medium"
   ],
   "INDSWFTLAB": [
@@ -546,7 +546,7 @@
   ],
   "INNOVACAP": [
    "core",
-   "Pharmaceuticals",
+   "Export-focused generic formulation makers",
    "medium"
   ],
   "IOLCP": [
@@ -576,7 +576,7 @@
   ],
   "JUBLPHARMA": [
    "core",
-   "Pharmaceuticals",
+   "Export-focused generic formulation makers",
    "medium"
   ],
   "KABRADG": [
@@ -601,7 +601,7 @@
   ],
   "KOPRAN": [
    "core",
-   "Active ingredient and intermediate makers",
+   "Export-focused generic formulation makers",
    "medium"
   ],
   "KPL": [
@@ -810,9 +810,9 @@
    "medium"
   ],
   "SAILIFE": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Contract research and manufacturing services",
+   "medium"
   ],
   "SAIPARENT": [
    "core",
@@ -821,7 +821,7 @@
   ],
   "SAKAR": [
    "core",
-   "Contract research and manufacturing services",
+   "Export-focused generic formulation makers",
    "medium"
   ],
   "SAMRATPH": [
@@ -846,7 +846,7 @@
   ],
   "SANOFICONR": [
    "core",
-   "Contract research and manufacturing services",
+   "Export-focused generic formulation makers",
    "medium"
   ],
   "SDL": [
@@ -921,7 +921,7 @@
   ],
   "SPARC": [
    "core",
-   "Contract research and manufacturing services",
+   "Export-focused generic formulation makers",
    "high"
   ],
   "SPML": [
@@ -991,12 +991,12 @@
   ],
   "TORNTPHARM": [
    "core",
-   "Export-focused generic formulation makers",
+   "Domestic branded formulation companies",
    "medium"
   ],
   "TRANSCHEM": [
    "core",
-   "Contract research and manufacturing services",
+   "Export-focused generic formulation makers",
    "medium"
   ],
   "TRIPR": [
@@ -1101,7 +1101,7 @@
   ],
   "WOCKPHARMA": [
    "core",
-   "Export-focused generic formulation makers",
+   "Biosimilar developers",
    "medium"
   ],
   "ZENITHHE": [
@@ -1116,7 +1116,7 @@
   ],
   "ZIMLAB": [
    "core",
-   "Domestic branded formulation companies",
+   "Export-focused generic formulation makers",
    "medium"
   ],
   "ZOTA": [
@@ -1133,45 +1133,45 @@
  "layers": [
   {
    "id": "active-ingredient-and-intermediate-makers",
-   "members": 38,
+   "members": 36,
    "name": "Active ingredient and intermediate makers",
    "role": "core"
   },
   {
    "id": "contract-research-and-manufacturing-services",
-   "members": 20,
+   "members": 14,
    "name": "Contract research and manufacturing services",
    "role": "core"
   },
   {
    "id": "export-focused-generic-formulation-makers",
-   "members": 39,
+   "members": 48,
    "name": "Export-focused generic formulation makers",
    "role": "core"
   },
   {
    "id": "domestic-branded-formulation-companies",
-   "members": 26,
+   "members": 27,
    "name": "Domestic branded formulation companies",
    "role": "core"
   },
   {
    "id": "biosimilar-developers",
-   "members": 2,
+   "members": 3,
    "name": "Biosimilar developers",
    "role": "core"
   },
   {
    "id": "pharmaceuticals",
-   "members": 5,
+   "members": 3,
    "name": "Pharmaceuticals",
    "role": "core"
   },
   {
    "id": "distribution-and-trading",
-   "members": 2,
+   "members": 0,
    "name": "Distribution and trading",
-   "role": "core"
+   "role": "adjacent"
   }
  ],
  "membership_by": [
@@ -1181,7 +1181,7 @@
  "source": "public",
  "theme": "Indian Pharma",
  "truth": {
-  "layer": 0.818,
+  "layer": 0.879,
   "n": 34,
   "role": 0.971
  }
