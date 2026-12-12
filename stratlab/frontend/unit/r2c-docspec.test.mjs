@@ -155,3 +155,11 @@ test("builder B's shapes: table rows of cells, tiles and items in meta, span lis
   assert.deepEqual(d.listLines(bars), ["Cells"]);
   assert.equal(d.cellText([{ text: "Prices at the close of " }, { text: "5 Oct 2026", ref: "header:prices_as_of" }]), "Prices at the close of 5 Oct 2026");
 });
+
+test("a v2 page made without business-update figures says so as v1's page does", () => {
+  assert.equal(d.planNote({ engine_plan: "gated" }), "Operating figures that companies file between results (monthly sales, output, traffic) are on the Basic plan.");
+  assert.equal(d.planNote({ engine_mode: "v2" }), null);
+  assert.equal(d.planNote(null), null);
+  assert.match(read("src/pages/ThemesPage.tsx"), /\(monthly sales, output, traffic\) are on the Basic plan\./);       // v1's own words
+  assert.match(read("src/components/ThemeDive.tsx"), /planNote\(dive\)/);
+});

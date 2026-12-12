@@ -37,7 +37,16 @@ export type SceneSet = { wide?: SceneJSON; narrow?: SceneJSON };
 export type WidthClass = "wide" | "narrow";
 
 /** What a dive carries under the engine's v2 mode (serve.py "v2"); absent otherwise, and then the page is the v1 page. */
-export type V2Page = { header?: WebHeader; docspec_web?: DocSpecWeb; scenes?: Record<string, SceneSet>; engine_mode?: string; web_grade?: string; engine_web_fallback?: string };
+export type V2Page = { header?: WebHeader; docspec_web?: DocSpecWeb; scenes?: Record<string, SceneSet>; engine_mode?: string; web_grade?: string; engine_web_fallback?: string;
+  /** "gated": the model without the figures read from business updates and document reads (the viewer's plan has no business updates) */
+  engine_plan?: string };
+
+/** The line under a v2 page made without business-update figures: the one v1's page says where its business figures are left out. */
+export const PLAN_NOTE = "Operating figures that companies file between results (monthly sales, output, traffic) are on the Basic plan.";
+
+export function planNote(dive: V2Page | null | undefined): string | null {
+  return dive?.engine_plan === "gated" ? PLAN_NOTE : null;
+}
 
 export const DASH = "–";
 

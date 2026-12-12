@@ -14,7 +14,7 @@ import { countsLine, marginCell, quarterText } from "../lib/themeFormat";
 import { decksWord, useUsage } from "../lib/usage";
 import { SampleDeckLink } from "./SampleDeck";
 import { DocSpecView } from "./theme/DocSpecView";
-import { hasV2Page } from "./theme/docspec";
+import { hasV2Page, planNote } from "./theme/docspec";
 import { LineChart } from "./Charts";
 import { bizChange, bizValue, periodName } from "../lib/biz";
 import { filedOn } from "./BizUpdates";
@@ -731,7 +731,8 @@ export const isV2 = (dive: Dive | null | undefined): dive is Dive & { docspec_we
 
 export function ThemeV2({ dive }: { dive: Dive }) {
   if (!isV2(dive)) return null;
-  return <DocSpecView spec={dive.docspec_web} scenes={dive.scenes} region={dive.region} />;
+  const note = planNote(dive);
+  return <>{note && <p className="k-note" data-testid="theme-v2-plan">{note}</p>}<DocSpecView spec={dive.docspec_web} scenes={dive.scenes} region={dive.region} /></>;
 }
 
 /** Under v2: the page's live cards (today's prices against the market, read now, not from the model's snapshot), under a line that says so. */
