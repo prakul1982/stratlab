@@ -125,3 +125,52 @@ def set_override(body: OverrideBody, _=Depends(_admin())):
 @router.delete("/overrides")
 def delete_override(region: str, theme_id: str, symbol: str, _=Depends(_admin())):
     return {"ok": remove(region, theme_id, symbol)}
+
+
+# ---------- re-validation reports (universe/revalidate.py), beside the overrides they lead to ----------
+_running: dict = {}
+
+
+@router.get("/revalidate")
+def revalidate_index(_=Depends(_admin())):
+    """Every re-validated theme's line: churn, whether the owner should review it, joined, left and P0 findings."""
+    from .. import db
+    from .universe import revalidate as RV
+    try:
+        idx = json.loads(db.get_setting(RV.INDEX_SETTING) or "{}")
+    except Exception:
+        idx = {}
+    return {"themes": idx, "running": bool(_running.get("on"))}
+
+
+@router.get("/revalidate/{region}/{theme_id}")
+def revalidate_report(region: str, theme_id: str, _=Depends(_admin())):
+    from .store import Store
+    from .universe import revalidate as RV
+    rep = RV.kept(region, theme_id, Store())
+    if rep is None:
+        raise HTTPException(404, {"code": "not_found", "message": "No re-validation report for that theme yet."})
+    return rep
+
+
+@router.post("/revalidate")
+def revalidate_run(region: str = "", limit: int = 20, ai: bool = False, _=Depends(_admin())):
+    """Re-validate up to `limit` library themes in the background (no live theme changes; reports only). With `ai`, the provider is asked
+    within each theme's call budget; without, kept answers and the rules decide."""
+    import threading
+    if _running.get("on"):
+        return {"ok": False, "running": True}
+
+    def work():
+        from .universe import revalidate as RV
+        ask = None
+        if ai:
+            from ..intel import theme_routes
+            ask = theme_routes._ask
+        try:
+            RV.run(region or None, max(1, min(int(limit), RV.RUN_MAX)), ask=ask)
+        finally:
+            _running["on"] = False
+    _running["on"] = True
+    threading.Thread(target=work, name="engine-revalidate", daemon=True).start()
+    return {"ok": True, "running": True}

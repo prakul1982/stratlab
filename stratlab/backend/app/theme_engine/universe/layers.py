@@ -254,7 +254,7 @@ def design(theme: str, m: dict, cands: dict, asker, terms=()) -> tuple[list[Laye
         found = problems(layers, expected, theme)
         how["problems"] = found
         if found:
-            raw2 = asker("layers_repair", REPAIR_SYSTEM, text + "\nYOUR PROPOSAL: " + json.dumps(raw, ensure_ascii=False)
+            raw2 = asker("layers_repair", REPAIR_SYSTEM, text + "\nYOUR PROPOSAL: " + json.dumps(raw, ensure_ascii=False, sort_keys=True)
                          + "\nPROBLEMS: " + json.dumps(found, ensure_ascii=False))
             l2, e2 = parse(raw2, theme, known) if raw2 is not None else ([], {})
             if l2:

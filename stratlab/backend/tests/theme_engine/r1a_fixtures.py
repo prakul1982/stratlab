@@ -64,8 +64,8 @@ class World:
         return (c or {}).get("page", "ok") if c else "missing"
 
     def readers(self, **kw):
-        return dict(descriptions=self.descriptions(), page_status=self.page_status, must_lists=[], segment_pool=[
-            (c["symbol"], c["name"], c["segments"]) for c in self.companies.values() if c.get("segments")], **kw)
+        return {"descriptions": self.descriptions(), "page_status": self.page_status, "must_lists": [], "segment_pool": [
+            (c["symbol"], c["name"], c["segments"]) for c in self.companies.values() if c.get("segments")], **kw}
 
 
 def _c(sym, name, what="", industry="", basis="list", base=True, verified=True):
@@ -187,3 +187,84 @@ AC_VERDICTS = {
 def ac_ai(**kw) -> FakeAI:
     w = ac()
     return FakeAI(AC_TERMS, AC_LAYERS, AC_VERDICTS, w.about, **kw)
+
+
+# ---------- synthetic themes of other shapes ----------
+def _co(sym, name, industry, about, rev, cap, segments=(), sector="", page="ok"):
+    return {"symbol": sym, "name": name, "sector": sector, "industry": industry, "cap_cr": cap, "revenue_cr": [rev * 0.8, rev * 0.9, rev * 0.95, rev],
+            "about": about, "segments": [{"name": n, "share_pct": p} for n, p in segments], "page": page}
+
+
+BANKS = "Private banks"
+
+
+def banks() -> World:
+    """An industry-led theme: the map's one layer is the official industry (no AI layers); a bank of a stored index list the map missed; a
+    non-bank lender of another industry whose words say it lends; a delisted bank."""
+    ind = "Private Sector Bank"
+    cs = [_co(f"PB{i}", f"Pvt Bank {i} Ltd", ind, f"Pvt Bank {i} Ltd is a private sector bank offering retail, corporate and treasury banking "
+              f"through {300 + i * 50} branches.", 40000 - i * 5000, 300000 - i * 40000) for i in range(5)]
+    cs.append(_co("PBX", "Pvt Bank X Ltd", ind, "Pvt Bank X Ltd is a private sector bank serving small businesses.", 6000, 30000))
+    cs.append(_co("NBF1", "Lend Fin Ltd", "Non Banking Financial Company (NBFC)", "Lend Fin Ltd is a non-banking finance company that gives "
+                  "vehicle and gold loans.", 9000, 60000))
+    cs.append(_co("OLDB", "Old Private Bank Ltd", ind, "Old Private Bank Ltd was a private sector bank.", 1000, 2000))
+    m = {"sector": BANKS, "value_chain": [{"layer": ind, "official": True, "basis": "industry", "description": "",
+                                          "companies": [_c(c["symbol"], c["name"], c["about"][:120], ind, basis="industry")
+                                                        for c in cs if c["industry"] == ind and c["symbol"] not in ("PBX",)]}],
+         "sub_themes": [], "tailwinds": [], "risks": [], "generated_at": 1.0,
+         "placements": {"checked": True, "pending": 0, "industries": [ind], "industries_by": "list"}}
+    listed = {"symbols": {c["symbol"] for c in cs if c["symbol"] != "OLDB"}, "day": "2026-12-10"}
+    w = World(cs, m, listed=listed)
+    w.pages["OLDB"]["price_at"] = "2025-01-10"
+    return w
+
+
+TW = "Two-wheelers (motorcycles and scooters) in India"
+
+
+def two_wheelers() -> World:
+    """depth184's second shape: AI layers of makers and component makers, a large steel maker with no words of its own in "Other"."""
+    cs = [_co(f"TWM{i}", f"Moto {i} Ltd", "2/3 Wheelers", f"Moto {i} Ltd manufactures motorcycles and scooters sold through dealers.",
+              9000 - 1000 * i, 30000 - 3000 * i, sector="Automobile") for i in range(3)]
+    cs += [_co(f"TWC{i}", f"Part {i} Ltd", "Auto Components & Equipments", f"Part {i} Ltd makes brakes and suspension for two-wheelers.",
+               4000 - 500 * i, 9000 - 500 * i, sector="Automobile") for i in range(3)]
+    cs.append(_co("STEL", "Stel Steel Ltd", "Iron & Steel", "", 150000, 300000, sector="Metals & Mining"))
+    cs.append(_co("EVTW", "Volt Ride Ltd", "2/3 Wheelers", "Volt Ride Ltd designs and sells electric scooters.", 1500, 8000, sector="Automobile"))
+
+    def mc(c, **kw):
+        return _c(c["symbol"], c["name"], c["about"][:120], c["industry"], **kw)
+    m = {"sector": TW, "value_chain": [
+        {"layer": "Motorcycle and scooter makers", "description": "They make and sell two-wheelers.", "companies": [mc(c) for c in cs[:3]]},
+        {"layer": "Two-wheeler component makers", "description": "They make parts for two-wheeler makers.", "companies": [mc(c) for c in cs[3:6]]},
+        {"layer": "Other two-wheeler companies", "description": "", "official": True, "basis": "rest", "companies": [mc(cs[6])]}],
+         "sub_themes": [], "tailwinds": [], "risks": [], "generated_at": 1.0,
+         "placements": {"checked": True, "pending": 0, "industries": [], "industries_by": "ai"}}
+    return World(cs, m)
+
+
+FMCG = "FMCG (packaged foods and personal care) in India"
+
+
+def fmcg() -> World:
+    """A theme with a conglomerate: one segment of a cigarettes-hotels-paper group is FMCG (28% of revenue), another group's FMCG segment
+    is 12% (too small to count it by), and a pure FMCG maker without segments."""
+    ind = "Packaged Foods"
+    cs = [_co(f"FD{i}", f"Food {i} Ltd", ind, f"Food {i} Ltd makes packaged foods: biscuits, noodles and snacks sold in grocery stores.",
+              12000 - 1500 * i, 90000 - 10000 * i, sector="FMCG") for i in range(3)]
+    cs += [_co(f"PC{i}", f"Care {i} Ltd", "Personal Care", f"Care {i} Ltd makes personal care products: soaps, shampoos and creams.",
+               8000 - 1000 * i, 60000 - 8000 * i, sector="FMCG") for i in range(3)]
+    cs.append(_co("CONGL", "Congl Industries Ltd", "Diversified", "Congl Industries Ltd runs cigarettes, hotels, paperboards and packaged foods "
+                  "businesses.", 70000, 500000, segments=[("Cigarettes", 45.0), ("FMCG - Others", 28.0), ("Agri business", 12.0),
+                                                           ("Paperboards", 10.0), ("Hotels", 5.0)], sector="Diversified"))
+    cs.append(_co("CHEMX", "Chemx Ltd", "Commodity Chemicals", "Chemx Ltd makes soda ash, salt and packaged foods for grocery stores.", 15000,
+                  40000, segments=[("Chemicals", 80.0), ("Consumer products", 12.0), ("Others", 8.0)], sector="Chemicals"))
+
+    def mc(c):
+        return _c(c["symbol"], c["name"], c["about"][:120], c["industry"])
+    m = {"sector": FMCG, "value_chain": [
+        {"layer": "Packaged food makers", "description": "They make packaged foods.", "companies": [mc(c) for c in cs[:3]] + [mc(cs[6])]},
+        {"layer": "Personal care makers", "description": "They make personal care products.", "companies": [mc(c) for c in cs[3:6]]},
+        {"layer": "Other FMCG companies", "description": "", "official": True, "basis": "rest", "companies": [mc(cs[7])]}],
+         "sub_themes": [], "tailwinds": [], "risks": [], "generated_at": 1.0,
+         "placements": {"checked": True, "pending": 0, "industries": [ind, "Personal Care"], "industries_by": "ai"}}
+    return World(cs, m)

@@ -185,7 +185,11 @@ def list_item(text: str, a: int) -> bool:
     """Whether the phrase at position `a` is one item of a list of products in its sentence (two commas or more before it in that
     sentence): "washing machines, refrigerators, panel televisions, inverter air conditioners" says ACs as one product among many."""
     s, _e = sentence_at(text, a)
-    return str(text or "")[s:a].count(",") >= 2
+    before = str(text or "")[s:a]
+    if before.count(",") >= 2:
+        return True
+    # "soda ash, salt and packaged foods": the last item of a list of two or more, after "and" or "or"
+    return before.count(",") == 1 and bool(re.search(r",[^,]{1,40}\s(?:and|or)\s+$", before))
 
 
 def theme_phrase(line: str, theme: str) -> str:
