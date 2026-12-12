@@ -47,6 +47,7 @@ class Page:
     text: str
     lines: list[str]
     gap: float | None = None          # the largest blank band below the title, share of the page's height
+    collide: list = field(default_factory=list)     # pairs of labels drawn over each other
 
     @property
     def title(self) -> str:
@@ -87,6 +88,37 @@ def _gaps(path: pathlib.Path) -> list[float] | None:
     return out
 
 
+def _runs(page) -> list[tuple[str, float, float, float]]:
+    """(text, x, y, size) of each text run on a page (pypdf's visitor; the run's matrix times the page's)."""
+    out = []
+
+    def visit(text, cm, tm, fd, fs):
+        t = text.strip()
+        if not t or not tm:
+            return
+        cm = cm or [1, 0, 0, 1, 0, 0]
+        size = abs(fs * (tm[3] or 1) * (cm[3] or 1))
+        out.append((t, cm[0] * tm[4] + cm[2] * tm[5] + cm[4], cm[1] * tm[4] + cm[3] * tm[5] + cm[5], size))
+    try:
+        page.extract_text(visitor_text=visit)
+    except Exception:
+        return []
+    return out
+
+
+def collisions(runs) -> list[tuple[str, str]]:
+    """L5: two short labels (a figure among them) drawn over each other: their boxes (width ~ half the size a character) overlap on one line."""
+    hits = []
+    short = [r for r in runs if len(r[0]) <= 12]
+    for i, (a, xa, ya, sa) in enumerate(short):
+        for b, xb, yb, sb in short[i + 1:]:
+            if a == b or not any(ch.isdigit() for ch in a + b):
+                continue
+            if xa < xb + len(b) * sb * 0.5 and xb < xa + len(a) * sa * 0.5 and abs(ya - yb) < 0.6 * min(sa, sb) and (xa, ya) != (xb, yb):
+                hits.append((a, b))
+    return hits
+
+
 def extract(path, kind: str | None = None) -> Doc:
     from pypdf import PdfReader
     path = pathlib.Path(path)
@@ -94,7 +126,7 @@ def extract(path, kind: str | None = None) -> Doc:
     pages = []
     for i, p in enumerate(r.pages, 1):
         t = p.extract_text() or ""
-        pages.append(Page(i, t, [x.strip() for x in t.split("\n") if x.strip()]))
+        pages.append(Page(i, t, [x.strip() for x in t.split("\n") if x.strip()], collide=collisions(_runs(p))))
     for p, k in zip(pages, _gaps(path) or []):
         p.gap = k
     if kind is None:
@@ -274,6 +306,8 @@ def page_checks(doc: Doc) -> list[Finding]:
         # L6: a page with no headline line
         if doc.kind == "deck" and p.no > 1 and len(L) > 2 and re.match(r"^[A-Z0-9 ()&,.'-]+ · [A-Z ]+$", L[1]):
             add("L6 no-headline", "P1", p.no, f"“{p.title}” has no headline line under its title")
+        if p.collide:
+            add("L5 label-collision", "P0", p.no, "labels drawn over each other: " + "; ".join(f"“{a}” and “{b}”" for a, b in p.collide[:3]))
         # L4: pages mostly empty
         last = p.no == len(doc.pages)
         if p.no > 1 and not last and not p.title.startswith("Contents") and (
@@ -326,19 +360,20 @@ def _row_checks(f: str, p: Page) -> list[Finding]:
     if not rows:
         return []
     out = []
-    cols = [h for h in head[1:] if h not in ("margin",)]
     appendix = p.title.startswith("Every company's figures")
-    for label, cells in rows:
-        if appendix and len(cells) >= 8:
-            mv, rev, growth, ebitda, net, roce, pe = cells[:7]
-            if mv == DASH and rev != DASH:
-                out.append(Finding("F2 market-value-missing", "P0", f, p.no, f"{label}: market value '–' (revenue {rev}), so totals and shares leave it out"))
-            if p.title.startswith("Every company's figures (1 of") and rows.index((label, cells)) == 0 and DASH in (growth, pe):
-                out.append(Finding("F2 key-figure-missing", "P1", f, p.no, f"{label}, the largest member, shows growth {growth} and P/E {pe}"))
-        elif not appendix and len(cells) >= 4:
-            rev, ebitda, net, roce = cells[:4]
-        else:
+    vcols = [h for h in head[1:] if h not in ("Layer", "margin")]          # the value columns, in order
+    vcols = ["EBITDA" if h.startswith("EBITDA") else "Net" if h.startswith("Net") else h for h in vcols]
+    first_page = appendix and not re.search(r"\((?:[2-9]|\d\d) of \d+\)", p.title)
+    for i, (label, cells) in enumerate(rows):
+        if len(cells) < len(vcols) - 1:
             continue
+        v = dict(zip(vcols, cells))
+        mv, rev = v.get("Market value"), v.get("Revenue")
+        if appendix and mv == DASH and rev not in (None, DASH):
+            out.append(Finding("F2 market-value-missing", "P0", f, p.no, f"{label}: market value '–' (revenue {rev}), so totals and shares leave it out"))
+        if first_page and i == 0 and DASH in (v.get("Growth"), v.get("P/E")):
+            out.append(Finding("F2 key-figure-missing", "P1", f, p.no, f"{label}, the largest member, shows growth {v.get('Growth')} and P/E {v.get('P/E')}"))
+        ebitda, net, roce = v.get("EBITDA") or "", v.get("Net") or "", v.get("ROCE") or ""
         e, n, r = num(ebitda), num(net), num(roce)
         marked = any(c.endswith(("‡", "*", "†")) for c in (ebitda, net))
         if e is not None and n is not None and n > e + 5 and not marked:
