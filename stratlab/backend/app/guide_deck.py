@@ -39,7 +39,7 @@ STEPS_LABEL = ("Steps of a kind of business: StratLab's general background, the 
 SHOWS = "What this page shows: "
 Y0 = TOP + 0.42                       # where a page's picture starts, under its "What this page shows" line
 PARTS_MAX = 8                         # parts drawn one by one (CAT's colours); beyond, "All other parts"
-CLAIMS_EACH = 4                       # tailwinds and risks shown at most, each (as the analysis deck)
+CLAIMS_EACH = D.CLAIMS_EACH           # tailwinds and risks shown at most, each: the analysis deck's (fix187: one rule, deck.balanced_claims)
 
 
 # ---------- the kinds of business, and how each earns: deterministic templates (never AI) ----------
@@ -1829,7 +1829,6 @@ def guide_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
 
     # 11. what moves this industry: the primer's drivers, and the tailwinds and risks the map names, each marked by its source
     tw_, rk_ = [c for c in v.get("tailwinds") or [] if isinstance(c, dict)], [c for c in v.get("risks") or [] if isinstance(c, dict)]
-    dated = lambda c: c.get("status") == "current" and bool(c.get("source"))      # noqa: E731
 
     def claim_item(kind, c):
         text = clean(c.get("text") or "", 600)          # guide183: a long claim whole, never left out for its length
@@ -1840,7 +1839,7 @@ def guide_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
                 ("Dated source", INK2, CHIP) if src else ("General background (AI, no dated source)", MUTED, CHIP)]
         sub = f"{D.whole_headline(src.get('headline'))} · {D._day(src.get('at'))} · {src.get('outlet') or ''}".strip(" ·") if src else None
         return {"tags": tags, "text": text, "url": (src or {}).get("url") or None, "sub": sub or None}
-    tw_s, rk_s = claims_shown(tw_, rk_)
+    tw_s, rk_s = D.balanced_claims(tw_, rk_)          # fix187: the analysis deck's rule, so both show the same claims and counts
     tws = [x for x in (claim_item("Tailwind", c) for c in tw_s) if x]
     rks = [x for x in (claim_item("Risk", c) for c in rk_s) if x]
     drivers = primer.get("drivers") or []
@@ -2047,17 +2046,10 @@ def guide_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
     return slides, footer
 
 
-def claims_shown(tw: list, rk: list) -> tuple[list, list]:
-    """guide183 (the live Hospitals, Chemicals, FMCG and Private banks guides: "2 tailwinds and 2 risks" beside their analysis decks' 3 and
-    4): the tailwinds and risks the guide shows, the same ones as the analysis deck's page (deck.py's "Tailwinds and risks"): those with a
-    dated source first, each kept in the map's order; every one when neither list is longer than CLAIMS_EACH, else as many risks as
-    tailwinds, CLAIMS_EACH at most (all of the one list the map has, when it has no other)."""
-    dated = lambda c: c.get("status") == "current" and bool(c.get("source"))      # noqa: E731
-    tw, rk = sorted(tw, key=lambda c: not dated(c)), sorted(rk, key=lambda c: not dated(c))
-    if len(tw) <= CLAIMS_EACH and len(rk) <= CLAIMS_EACH:
-        return tw, rk
-    k = min(CLAIMS_EACH, min(len(tw), len(rk)) or CLAIMS_EACH)
-    return tw[:k], rk[:k]
+# fix187: the guide shows tailwinds and risks by the analysis deck's own rule (deck.balanced_claims: dated first; every claim when each list
+# has CLAIMS_EACH or fewer; else as many risks as tailwinds, the smaller count, CLAIMS_EACH each at most), one function for both, so the guide
+# and the analysis deck show the same claims and counts; the name kept for the guide's callers
+claims_shown = D.balanced_claims
 
 
 def largest(x: dict, k: int = 3) -> tuple[list, bool]:
