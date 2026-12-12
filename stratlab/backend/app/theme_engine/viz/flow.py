@@ -132,6 +132,11 @@ def _value_chain_grid(sc: Scene, box, shown: list[dict], vid: str) -> Scene:
         return _value_chain_down(sc, box, shown, vid)
     total, cols, cw, tw, rows = best
     if total > box.h + 0.01:
+        # int163 (live Automotive, 10 layers, and Utilities, 9: the cards in rows needed 4.74 and 4.65 in of a page's 4.53, each row as
+        # tall as its wordiest card): the cards down columns instead, each column as tall as its own cards
+        down = _chain_columns(shown, box)
+        if down is not None and down[0] < total:
+            return _value_chain_columns(sc, box, shown, vid, down)
         sc.overflow.append(f"{vid}: needs {total:.2f} in, has {box.h:.2f}")
     gap = tk.S3 if len(rows) < 2 else max(tk.S3, min(tk.S5, (box.h - sum(rows)) / (len(rows) - 1)))
     y = box.y
@@ -155,6 +160,84 @@ def _value_chain_grid(sc: Scene, box, shown: list[dict], vid: str) -> Scene:
         y += rh + gap
     sc.meta["orientation"] = "grid"
     sc.meta["cols"] = cols
+    return sc
+
+
+def _card_h(s_: dict, tw: float, size: float, d: float) -> float:
+    hh = len(ms.wrap(s_["name"], size, tw, True)) * ms.lh(size) + tk.S1
+    hh += sum(len(ms.wrap(s_[k], size, tw)) * ms.lh(size) + tk.S1 for k in ("text", "sub") if s_.get(k))
+    return max(d, hh)
+
+
+def _split(hs: list[float], cols: int, gap: float) -> list[int]:
+    """The stages in order cut into at most `cols` runs (a run a column) so the tallest column is as short as it can be: the index each
+    run starts at."""
+    n = len(hs)
+
+    def run(i, j):
+        return sum(hs[i:j]) + gap * (j - i - 1)
+    best = {(n, 0): (0.0, [])}
+
+    def go(i, k):
+        if (i, k) in best:
+            return best[(i, k)]
+        if k == 0:
+            return (float("inf"), [])
+        out = (float("inf"), [])
+        for j in range(i + 1, n + 1):
+            rest = go(j, k - 1) if j < n else (0.0, [])
+            h = max(run(i, j), rest[0])
+            if h < out[0] - 1e-9:
+                out = (h, [i, *rest[1]])
+        best[(i, k)] = out
+        return out
+    return go(0, cols)[1]
+
+
+def _chain_columns(shown: list[dict], box) -> tuple | None:
+    """(height, cols, card width, text width, the runs' starts, the cards' heights) of the numbered cards down two to four columns in
+    reading order (down the first column, then the next), the shortest that holds every name whole on at most two lines; None if none does."""
+    size, d, gx = tk.SMALL, 0.34, tk.S4
+    best = None
+    for cols in (4, 3, 2):
+        cw = (box.w - gx * (cols - 1)) / cols
+        tw = cw - d - tk.S2
+        if len(shown) < cols or not all(ms.fit_lines(s_["name"], size, tw, 2, True)[1] for s_ in shown):
+            continue
+        hs = [_card_h(s_, tw, size, d) for s_ in shown]
+        starts = _split(hs, cols, tk.S3)
+        ends = [*starts[1:], len(shown)]
+        total = max(sum(hs[a:b]) + tk.S3 * (b - a - 1) for a, b in zip(starts, ends))
+        if best is None or total < best[0] - 1e-9:
+            best = (total, cols, cw, tw, starts, hs)
+    return best
+
+
+def _value_chain_columns(sc: Scene, box, shown: list[dict], vid: str, plan: tuple) -> Scene:
+    """The numbered cards down columns in reading order, each card as tall as its own words (a row of cards is as tall as its wordiest)."""
+    total, cols, cw, tw, starts, hs = plan
+    size, d, gx = tk.SMALL, 0.34, tk.S4
+    if total > box.h + 0.01:
+        sc.overflow.append(f"{vid}: needs {total:.2f} in, has {box.h:.2f}")
+    ends = [*starts[1:], len(shown)]
+    for c, (a, b) in enumerate(zip(starts, ends)):
+        x = box.x + c * (cw + gx)
+        y = box.y
+        for k in range(a, b):
+            s_ = shown[k]
+            sc.circle(x + d / 2, y + d / 2, d / 2, tk.category(k), role=tk.role(k))
+            sc.text(x, y + (d - ms.lh(size)) / 2, d, str(k + 1), size, h=ms.lh(size), bold=True, color=tk.C["white"], align="center",
+                    role="number")
+            tx = x + d + tk.S2
+            t = sc.text(tx, y, tw, s_["name"], size, max_lines=2, bold=True, color=tk.C["ink"], role="name")
+            yy = y + t.need_h() + tk.S1
+            for key, col in (("text", tk.C["ink2"]), ("sub", tk.C["muted"])):
+                if s_.get(key):
+                    t = sc.text(tx, yy, tw, s_[key], size, color=col, role="label")
+                    yy += t.need_h() + tk.S1
+            y += hs[k] + tk.S3
+    sc.meta["orientation"] = "columns"
+    sc.meta["cols"] = len(starts)
     return sc
 
 
