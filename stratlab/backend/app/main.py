@@ -595,6 +595,8 @@ from . import investors  # noqa: E402  (feat108: public pages of individuals nam
 app.include_router(investors.router)           # /investors/in, /investors/in/<slug>: public investor pages
 app.include_router(investors.api_router)       # /invest/investors/<slug>: a listed person's spellings, for Follow this holder
 app.include_router(theme_routes.admin_router)  # /admin/themes/industries/repick: the owner's switch to have the AI pick a theme's industries again (ex49)
+from .theme_engine import overrides as _engine_overrides  # noqa: E402
+app.include_router(_engine_overrides.router)   # /admin/theme-engine/overrides and /revalidate: the owner's membership overrides and re-validation reports (r1a)
 app.include_router(embeds.router)              # /embed/price/..., /embed/theme/...: charts other sites may frame
 app.include_router(supply_links.router)        # /research/links: customers and suppliers named in filings
 app.include_router(supply_links.admin_router)  # /admin/supply-links: the nightly job's switch, AI cap and review queue

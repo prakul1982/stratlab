@@ -1,0 +1,180 @@
+"""A: universe and membership (plan rev 2, builder A). `build_membership(region, theme, m, src=...)` is what pipeline.membership_for
+calls; it returns (Membership, {symbol: Company}).
+
+The stages, in order (each its own module):
+1. candidates.gather / enrich: the map's companies, the theme's official industries, the curated named members, read from stored data;
+2. recall.run: description recall, segment recall, must lists, the TF-IDF index and industry kin, with the AI's concept terms;
+3. layers.design: the AI's layer proposal, validated against the layer contract and repaired once, then by rule (or the map's layers);
+4. classify.classify: the AI's verdicts in batches of 20 (recorded, kept, or the rule's from each company's features);
+5. verify.verify, then verify.adversarial (the second pass) and verify again on what it changed;
+6. roles.decide: decisions, the owner's overrides last, the recall report and the data gaps.
+
+AI calls are bounded by answers.Asker (about 25 a build) and are made only when an `ask` is given: a page request (pipeline) passes none, so
+it replays kept answers and decisions and otherwise uses the rules; revalidate.py (the admin's run) passes the provider. Nothing here keeps
+theme data between builds."""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any
+
+from .. import hashing
+from ..contracts import Company, LayerDef, Listing, Membership, Parent, Segment, SourceRef, CandidateCounts
+from . import candidates as CA
+from . import classify as CL
+from . import layers as LA
+from . import recall as RC
+from . import roles as RO
+from . import text as T
+from . import verify as VE
+from .answers import BUDGET, Asker
+
+SOURCES = ("map", "must_list", "index_list", "segment_recall", "description_recall", "description_index", "industry_kin", "industry")
+
+
+@dataclass
+class Build:
+    membership: Membership
+    companies: dict[str, Company]
+    layers_how: dict = field(default_factory=dict)
+    asker: Any = None
+    verdicts: dict = field(default_factory=dict)
+    candidates: dict = field(default_factory=dict)
+    terms: list = field(default_factory=list)
+
+
+def theme_id(theme: str, m: dict) -> str:
+    from ...intel import theme_data
+    return theme_data.slug((m or {}).get("_library") or theme)
+
+
+def _company(c: CA.Cand, region: str) -> Company:
+    f = c.facts or {}
+    p = f.get("parent") if isinstance(f.get("parent"), dict) else None
+    segs = []
+    for x in c.segments or []:
+        try:
+            sh = float(x["share_pct"]) if x.get("share_pct") is not None else None
+        except (TypeError, ValueError):
+            sh = None
+        segs.append(Segment(name=str(x["name"]), share_pct=sh, source_ref=SourceRef(kind="deepdive")))
+    return Company(symbol=c.symbol, region=region, name=c.name or c.symbol, former_names=list(c.former_names),
+                   listing=Listing(exchange=str(f.get("exchange") or ""), status="listed" if c.listed is not False else "delisted",
+                                   page_status=c.page if c.page in ("ok", "404", "missing") else "missing"),
+                   industry_path=list(c.industry),
+                   description_ref=SourceRef(kind="description", ref=f"{region}:{c.symbol}", hash=hashing.content_hash(str(c.about or ""))) if c.about else None,
+                   segments=segs, parent=Parent(symbol=str(p.get("parent") or p.get("symbol")), pct=p.get("pct")) if p and (p.get("parent") or p.get("symbol")) else None)
+
+
+def _order(cands: dict[str, CA.Cand]) -> list[str]:
+    rank = {s: i for i, s in enumerate(SOURCES)}
+    return sorted(cands, key=lambda s: (min((rank.get(x, 99) for x in cands[s].sources), default=99), -(cands[s].cap or 0), s))
+
+
+def build(region: str, theme: str, m: dict, src=None, *, ask=None, answers: dict | None = None, record: bool = False, store=None,
+          descriptions=None, segment_pool=None, must_lists=None, index=None, overrides: dict | None = None, page_status=None,
+          rows: list | None = None, budget: int = BUDGET, model: str = "ai:quick") -> Build:
+    """The theme's membership with everything it was built from (see the module's note). Readers not given are the live app's when `src` is
+    the app's own (theme_routes.sources marks it with `pieces`), else empty."""
+    m = m or {}
+    name = str(m.get("sector") or theme)
+    tid = theme_id(theme, m)
+    live = src is not None and hasattr(src, "pieces")
+    if store is None and live:
+        from ..store import Store
+        store = Store()
+    asker = Asker(ask=ask, recorded=answers, record=record, budget=budget, store=store, model=model)
+    if rows is None:
+        try:
+            rows = list((src.index_rows() if src is not None and callable(getattr(src, "index_rows", None)) else []) or [])
+        except Exception:
+            rows = []
+    rows_by = {str(r.get("symbol") or "").upper(): r for r in rows if isinstance(r, dict) and r.get("symbol")}
+    if live and index is None:
+        index = RC.kept_index(region, store)
+    if live and descriptions is None:
+        descriptions = RC.live_descriptions(region, rows, name, m, index, getattr(src, "about", None))
+    if live and segment_pool is None:
+        segment_pool = list(RC.production_segments(region, [r.get("symbol") for r in rows if isinstance(r, dict)]))
+    if overrides is None and live:
+        from .. import overrides as OV
+        overrides = OV.for_theme(region, tid)
+    lst = None
+    if src is not None and callable(getattr(src, "listed", None)):
+        try:
+            lst = src.listed()
+        except Exception:
+            lst = None
+    # 1-2. candidates and recall
+    cands, info = CA.gather(region, name, m, rows)
+    CA.enrich(cands, src, rows_by, page_status, lst, region)
+    rc = RC.run(region, name, m, cands, rows, asker, descriptions, segment_pool, index, must_lists, info["industries"])
+    CA.enrich({s: c for s, c in cands.items() if c.facts is None and c.about is None and not c.industry}, src, rows_by, page_status, lst, region)
+    pool_about = {str(s).upper(): a for s, _n, a, _c in descriptions or ()}
+    for s, c in cands.items():
+        if not c.about and pool_about.get(s):
+            c.about = str(pool_about[s])
+        if not c.about and c.map_what.strip():
+            c.about, c.about_from = c.map_what, "map_line"      # the map's line is a quote of its own words (v1's quotable)
+        if not c.industry and rows_by.get(s):
+            c.industry = T.industry_path(rows_by[s].get("industry"))
+    # 3. layers
+    layers, expected, how = LA.design(name, m, cands, asker, rc.terms)
+    if not layers:
+        head = " ".join(name.split("(")[0].split()[:LA.NAME_WORDS]) or name
+        layers = [LayerDef(id=LA.layer_id(head), name=LA.clean_name(head, name), family=LA.family_of(head, "", name), order=0)]
+        how["repaired"] = list(how.get("repaired") or []) + ["one layer of the theme's own name (no layer was proposed)"]
+    head_phrases = [p for p in rc.phrases if p["of"] != "term"]
+    # industry_far's kin: the official industries of the companies whose own words name the product as their business, and of the map's
+    # own layers' members its check confirmed
+    kin = sorted({c.industry[-1] for c in cands.values() if c.industry and (
+        (c.about and (h := T.find_phrase(c.about, head_phrases)) and not T.list_item(c.about, h[1]))
+        or (c.map_layer and not c.map_official and c.map_verified))})
+    ctx = CL.Ctx(region=region, theme=name, theme_id=tid, layers=layers, phrases=rc.phrases, theme_industries=list(info["industries"]),
+                 kin=kin, asker=asker, store=store, layers_hash=how.get("hash", ""))
+    feats = {s: CL.features(c, ctx) for s, c in cands.items()}
+    # 4-5. classify, verify, the second pass, verify again on what it changed
+    order = _order(cands)
+    verdicts = CL.classify(cands, feats, ctx, order)
+    verdicts = {s: VE.verify(v, cands[s], feats[s], ctx, cands[s].sources) for s, v in verdicts.items()}
+    second = VE.adversarial(verdicts, cands, feats, ctx)
+    for s, v in second.items():
+        if v is not verdicts[s]:
+            verdicts[s] = VE.verify(v, cands[s], feats[s], ctx, cands[s].sources)
+    # 6. decisions
+    decisions = RO.decide(cands, verdicts, ctx, overrides)
+    kept_layers = RO.used_layers(layers, decisions)
+    by_source = {k: sum(1 for c in cands.values() if k in c.sources) for k in SOURCES}
+    by_source = {k: v for k, v in by_source.items() if v}
+    mem = Membership(theme_id=tid, region=region, name=name, concept_terms=list(rc.terms), layers=kept_layers, decisions=decisions,
+                     candidates=CandidateCounts(total=len(cands), by_source=by_source),
+                     recall_report=RO.recall_report(rc.items, decisions, verdicts), data_gaps=RO.data_gaps(verdicts, decisions, cands))
+    mem = mem.model_copy(update={"hash": hashing.content_hash(mem)})
+    comps = {s: _company(c, region) for s, c in cands.items()}
+    return Build(membership=mem, companies=comps, layers_how=how, asker=asker, verdicts=verdicts, candidates=cands, terms=list(rc.terms))
+
+
+def build_membership(region: str, theme: str, m: dict, src=None, **readers) -> tuple[Membership, dict[str, Company]]:
+    """(Membership, {symbol: Company}): stage A's output for builder B's pipeline (see `build` for the readers it takes).
+
+    On the live app (src from theme_routes.sources) with no readers given, the result is kept in the store for the day under the map's
+    content hash and the stage versions (plan 6: re-validated when the map changes, and at least daily here), so a page request reads it
+    instead of scanning the market's stored descriptions and segments again."""
+    live = src is not None and hasattr(src, "pieces") and not readers
+    key = None
+    st = None
+    if live:
+        from datetime import datetime, timezone
+
+        from ..store import Store
+        st = Store()
+        mm = {k: v for k, v in (m or {}).items() if k not in ("generated_at", "refresh_state", "ai")}
+        key = ["membership-build", region, theme_id(theme, m), hashing.content_hash(mm), datetime.now(timezone.utc).date().isoformat()]
+        got = st.get("membership", key)
+        if isinstance(got, dict) and got.get("membership"):
+            return (Membership.model_validate(got["membership"]), {s: Company.model_validate(c) for s, c in (got.get("companies") or {}).items()})
+    b = build(region, theme, m, src, **({"store": st} if live else {}), **readers)
+    if live and key is not None:
+        from ..contracts import to_json
+        st.put("membership", key, {"membership": to_json(b.membership), "companies": {s: to_json(c) for s, c in b.companies.items()}},
+               label=b.membership.name, region=region)
+    return b.membership, b.companies
