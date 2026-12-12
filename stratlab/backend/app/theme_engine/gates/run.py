@@ -4,7 +4,11 @@ blocks publishing (passed False).
 r1m: a report with no P0 whose checks lacked what they test is graded "incomplete", never A-C (`incomplete`): no counted member with
 figures (the F checks and M3/M6's revenue shares test nothing), revenue for under half of the counted members, no must-consider list read
 (M7 tests nothing), or a conglomerate member with no stored segment (F5 counts none of it). The score is still computed; `passed` still
-means no P0 (publishing is the THEME_ENGINE flag's, per theme), and the report says what is missing."""
+means no P0 (publishing is the THEME_ENGINE flag's, per theme), and the report says what is missing.
+
+r2c (release 2): the documents' gates, consistency C1-C6, parity P1-P2 and layout L1-L9, run on the DocSpecs and scenes made from one model
+(`run_docs`), graded the same way; `combined` grades the model's and the documents' findings together (one score, one grade). A check whose
+module or resolver is not in the build is said in `incomplete` (the grade is then "incomplete", never A-C)."""
 from __future__ import annotations
 
 from collections import Counter
@@ -13,6 +17,8 @@ from .. import hashing
 from ..contracts import CompanyFigures, Finding, GateReport, Membership, ThemeModel
 from . import figures as F
 from . import membership as M
+
+SEVERITY_ORDER = {"P0": 0, "P1": 1, "P2": 2}
 
 
 def grade(findings: list[Finding], incomplete: list[str] | None = None) -> GateReport:
@@ -60,3 +66,33 @@ def run_gates(mem: Membership, model: ThemeModel, figs: dict[str, CompanyFigures
     findings.sort(key=lambda f: (f.severity, f.code, f.subject))
     r = grade(findings, incomplete(mem, figs))
     return r.model_copy(update={"input_hash": hashing.model_hash(model)})
+
+
+def _sorted(findings: list[Finding]) -> list[Finding]:
+    return sorted(findings, key=lambda f: (SEVERITY_ORDER.get(f.severity, 9), f.code, f.subject, f.message))
+
+
+def run_docs(model: ThemeModel, docs: dict, scenes: dict | None = None, pages: list | None = None, pagination=None,
+             required: list[str] | tuple = (), resolver=None) -> GateReport:
+    """The documents' gates (C, P, L) on what one model made: `docs` {"web" | "analysis" | "guide": DocSpec or its JSON}, the web's visual
+    `scenes` ({block id: {"wide", "narrow"}}), and a document's laid-out `pages` (with its pagination and required sections)."""
+    from . import consistency as C
+    from . import layout as L
+    from . import parity as P
+    resolver = resolver or C.Resolver()
+    findings = C.check(model, docs, resolver) + P.check(model, docs, resolver)
+    findings += L.check(pages, pagination, required, scenes)
+    notes = C.incomplete_notes(resolver)
+    if scenes or pages is not None:
+        notes += L.incomplete_notes()
+    r = grade(_sorted(findings), notes)
+    return r.model_copy(update={"stage": "docs", "input_hash": hashing.model_hash(model)})
+
+
+def combined(*reports: GateReport) -> GateReport:
+    """One grade over several reports' findings (e.g. the model's run_gates and its documents' run_docs)."""
+    findings = _sorted([f for r in reports for f in r.findings])
+    notes = [n for r in reports for n in r.incomplete]
+    r = grade(findings, notes)
+    hashes = {x.input_hash for x in reports if x.input_hash}
+    return r.model_copy(update={"stage": "combined", "input_hash": hashes.pop() if len(hashes) == 1 else ""})
