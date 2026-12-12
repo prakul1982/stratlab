@@ -1227,6 +1227,28 @@ def _latest_profit(f: dict):
     return vals[-1] if vals else None
 
 
+# place182 (the review of 22 live theme decks, 11 Dec, RC3: Nestle India at 43 times its book, SBI Life and Max Financial at 9 and 8, had no market
+# value, so the FMCG and Insurance decks' totals and "3 largest" shares left out companies of ₹1.8-2.5 lakh crore): a price to book above its
+# ceiling is a value that cannot be right only when nothing of the company's own accounts bears it out. It is borne out when the market value
+# over the latest year's profit is a P/E of PB_BACKED_PE or less and the return on equity the page states agrees, within PB_ROE_GAP times,
+# with the one the P/B and that P/E give (P/B over P/E): a small book a high return explains (a company that pays out most of its profit)
+PB_BACKED_PE = 120.0
+PB_ROE_GAP = 2.0
+
+
+def pb_backed(f: dict, cap: float, pb: float) -> bool:
+    """place182: whether a price to book above its ceiling is borne out by the company's own profit and return on equity (PB_BACKED_PE,
+    PB_ROE_GAP). False with no positive profit in the market value's unit or no positive return on equity stored."""
+    profit, roe = _latest_profit(f), _num(f.get("roe"))
+    if not profit or profit <= 0 or not roe or roe <= 0 or not cap or cap <= 0 or not pb or pb <= 0:
+        return False
+    pe = cap / profit
+    if not 0 < pe <= PB_BACKED_PE:
+        return False
+    implied = pb / pe * 100
+    return 1 / PB_ROE_GAP <= implied / roe <= PB_ROE_GAP
+
+
 def cap_problem(f: dict | None) -> str | None:
     """Why a page's market value can't be right, or None when it passes every check (or there is none). Checked:
     - depositary shares whose ratio to ordinary shares couldn't be read (the value counts ordinary shares at the ADS price);
@@ -1257,7 +1279,8 @@ def cap_problem(f: dict | None) -> str | None:
     if (_num(f.get("price_flat")) or 0) >= FLAT_SESSIONS:
         return "price has not traded"
     pb = _num(f.get("pb"))
-    if pb is not None and pb > (PB_MAX_BANK if f.get("bank") else PB_MAX) and (f.get("bank") or cap < PB_MAX_FREE.get(region, float("inf"))):
+    if pb is not None and pb > (PB_MAX_BANK if f.get("bank") else PB_MAX) and (f.get("bank") or cap < PB_MAX_FREE.get(region, float("inf"))) \
+            and not pb_backed(f, cap, pb):
         return "price to book out of range"
     if region == "US" and foreign_filer(f):
         if _num(f.get("v")) is not None and f["v"] < ADR_CHECKED and not str(f.get("unit") or "$").startswith("$"):

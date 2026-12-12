@@ -54,7 +54,10 @@ def test_the_same_lines_with_the_year_s_statement_stored_are_verified():
     # other income ₹600 crore lifts the operating loss to a net profit: profit before tax ₹350 crore at a 22.6% tax rate gives ₹271 crore
     r = D.company_row("IN", "SWANCORP", swan(op=-205.0, other_income=600.0, interest=20.0, dep=25.0, pbt=350.0, tax_pct=22.6))
     rec = r["verify"]["net"]
-    assert r["net"] == 6.2 and rec["state"] == D.VERIFIED and not r["one_off"] and D.in_median(r, "net") == 6.2
+    # (changed on purpose, fix158: place182's RC12 rule makes a covered net margin whose whole net profit is income outside operations a
+    # gain outside the business (‡): ₹600 crore of other income is 221% of the ₹271 crore net profit, so the verified margin is marked and
+    # left out of the median, as Tata Motors Passenger Vehicles' is)
+    assert r["net"] == 6.2 and rec["state"] == D.VERIFIED and not r["one_off"] and r["gain"] is True and D.in_median(r, "net") is None
     assert rec["sign"]["kind"] == "operating_loss" and "other income of ₹600 crore" in rec["why"]
     assert "covered by income outside operations of ₹600 crore" in rec["why"]
 

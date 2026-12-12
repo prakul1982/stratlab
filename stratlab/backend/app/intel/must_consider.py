@@ -75,12 +75,139 @@ def stored_pool(region: str, symbols, limit: int = SCAN_MAX):
             yield s, (d.get("name") or s), segs
 
 
-def wanted(region: str, theme: str, words: set, pool=None) -> list[dict]:
-    """Every must-consider company for a theme: the stored lists' and the segment pass's (pool given), one entry per symbol."""
+def wanted(region: str, theme: str, words: set, pool=None, described=None, layers=()) -> list[dict]:
+    """Every must-consider company for a theme: the stored lists', the segment pass's (pool given) and the description pass's (depth184:
+    `described` given, with the map's layer names `layers`), one entry per symbol."""
     got = {x["symbol"]: x for x in must_for(region, theme)}
     for x in segment_recall(words, pool or ()):
         got.setdefault(x["symbol"], {"symbol": x["symbol"], "name": x["name"], "source": "segment disclosure", "why": x["why"]})
+    for x in described_recall(theme, described or (), layers):
+        got.setdefault(x["symbol"], {"symbol": x["symbol"], "name": x["name"], "source": "own description", "why": x["why"]})
     return list(got.values())
+
+
+# ---------- depth184: the description pass ----------
+# The owner's "Air conditioners (room ACs and cooling components) in India" (11 Dec): 7 members, while LG Electronics India, Johnson
+# Controls-Hitachi Air Conditioning India and Whirlpool of India, whose own descriptions name air conditioners, were never read for it: a
+# theme no official industry is the core of has its members from the AI map alone. Listed companies whose own stored description names the
+# theme's product (a phrase of the theme's name, or of a map layer's name that carries a word of it or an acronym) are added as candidates the
+# placement and the membership checks then confirm or leave unconfirmed, the largest by market value first, at most DESCRIBED_MAX a run
+DESCRIBED_MAX = 25
+DESCRIBED_HEAD = 1000         # the opening of a description read for the product: where a company says what it does
+DESCRIBED_SCAN = 8000         # stored descriptions read at most in one run (bounded work, stored data only)
+_REGION_WORDS = {"india", "indian", "us", "usa", "united", "states", "america", "american", "global", "world"}
+
+
+_SUFFIXES = ("ations", "ation", "ings", "ing", "ers", "er", "ies", "es", "s", "ed")
+
+
+def _stem(w: str) -> str:
+    """A word's stem for the description pass: its ending off, whole otherwise ("conditioners" and "conditioning" one, "motorcycles" and
+    "motorcycle" one, never "motors" with them)."""
+    w = w.lower()
+    for suf in _SUFFIXES:
+        if w.endswith(suf) and len(w) - len(suf) >= 4:
+            w = w[:-len(suf)]
+            break
+    return w[:-1] if w.endswith("e") and len(w) >= 5 else w
+
+
+def product_phrases(theme: str, layers=()) -> list[dict]:
+    """[{"words": [stems], "said": the phrase as written, "acronym": capitals or ""}]: the theme's product as its name says it (the words
+    before a bracket, and each item inside it, "and" or a comma between them; a region and the joining words aside), each acronym the name
+    spells out ("ACs" of "Air conditioners (room ACs ...)") with the words it stands for, and of the map's own layers' names ("Room AC
+    brands", "Commercial HVAC and projects") each item that carries a word of the theme's or an acronym. A one-word item of the theme's
+    name stands alone ("Cement"); a layer's only with a word of the theme's or as an acronym."""
+    from .theme_base import NAME_GENERIC, name_acronyms
+    theme = str(theme or "")
+    head = re.split(r"\(", theme)[0]
+    inside = re.findall(r"\(([^)]*)\)", theme)
+    tw = {_stem(w) for w in re.findall(r"[A-Za-z]{2,}", theme) if w.lower() not in NAME_GENERIC and w.lower() not in _REGION_WORDS}
+    out, seen = [], set()
+
+    def add(item: str, of_theme: bool):
+        words = [w for w in re.findall(r"[A-Za-z]+", item) if w.lower() not in NAME_GENERIC and w.lower() not in _REGION_WORDS]
+        if not words:
+            return
+        acr = next((w.rstrip("s") for w in words if re.fullmatch(r"[A-Z]{2,5}s?", w)), "")
+        spelled = name_acronyms(acr, theme).get(acr) if acr else None
+        stems = []
+        for w in words:
+            if acr and w.rstrip("s") == acr and spelled:
+                stems += [_stem(x) for x in spelled]
+            elif not re.fullmatch(r"[A-Z]{2,5}s?", w):
+                stems.append(_stem(w))
+        if not of_theme and not acr and not (len(stems) >= 2 and any(x in tw for x in stems)):
+            return          # a layer's item: two words or more, one of them the theme's ("Two-wheeler component"), or an acronym
+        if of_theme and len(stems) == 1 and len(stems[0]) < 4 and not acr:
+            return
+        k = (tuple(stems), acr)
+        if k not in seen and (stems or acr):
+            seen.add(k)
+            # an acronym the theme's name spells out is said by its words, or by itself only as a count of the product ("ACs", never the
+            # "AC" of "AC motors"); any other ("HVAC") as written
+            out.append({"words": stems, "said": " ".join(words), "acronym": (acr + "s") if acr and spelled else acr})
+
+    for item in [head] + [p for x in inside for p in re.split(r"\band\b|,|/|&", x)]:
+        add(item, True)
+    for name in layers or ():
+        for item in re.split(r"\band\b|,|/|&", re.sub(r"\s*\((?:larger|smaller)\)$", "", str(name or ""))):
+            add(item, False)
+    return out
+
+
+def names_product(text: str, phrases: list[dict]) -> str:
+    """The phrase of `phrases` the opening of a company's description says (its words one after the other, in any of their forms, or its
+    acronym in capitals), as written in the theme's or layer's name; "" when it says none."""
+    head = str(text or "")[:DESCRIBED_HEAD]
+    ws = [_stem(w) for w in re.findall(r"[A-Za-z]+", head)]
+    for p in phrases:
+        st = p["words"]
+        if st and any(ws[i:i + len(st)] == st for i in range(len(ws) - len(st) + 1)):
+            return p["said"]
+        if p["acronym"] and re.search(r"\b" + p["acronym"] + r"\b", head):
+            return p["said"]
+    return ""
+
+
+def described_recall(theme: str, pool, layers=(), most: int = DESCRIBED_MAX) -> list[dict]:
+    """[{symbol, name, phrase, why}] for the companies of `pool` (iterable of (symbol, name, description, market value)) whose own stored
+    description names the theme's product (product_phrases, names_product), the largest by market value first, at most `most`."""
+    phrases = product_phrases(theme, layers)
+    if not phrases:
+        return []
+    hit = []
+    for sym, name, about, cap in pool:
+        said = names_product(about, phrases)
+        if said:
+            hit.append((-(cap or 0), str(sym).upper(), name or sym, said))
+    hit.sort()
+    return [{"symbol": s, "name": n, "phrase": p, "why": f"its own stored description names “{p}”"} for _c, s, n, p in hit[:most]]
+
+
+def described_pool(region: str, rows, limit: int = DESCRIBED_SCAN):
+    """(symbol, name, description, market value) for the listed companies of the index `rows` whose own description is stored (the shared
+    store's theme:evidence entries, as the placement reads them), at most `limit` read; stored reads only, never a page."""
+    from .. import db
+    idx = {str(r.get("symbol") or "").upper(): r for r in rows or [] if isinstance(r, dict) and r.get("symbol")}
+    if not idx:
+        return
+    pre = f"theme:evidence:{region}:"
+    n = 0
+    for k, raw in db.all_settings_with_prefix(pre):
+        if n >= limit:
+            break
+        sym = k[len(pre):].upper()
+        r = idx.get(sym)
+        if r is None:
+            continue
+        n += 1
+        try:
+            about = (json.loads(raw) or {}).get("about") if isinstance(raw, str) else (raw or {}).get("about")
+        except Exception:
+            continue
+        if about:
+            yield sym, r.get("name") or sym, str(about)[:DESCRIBED_HEAD], r.get("market_cap")
 
 
 def recall_words(theme: str, sector: str = "") -> set[str]:
@@ -98,7 +225,7 @@ def missing_report(region: str, theme: str, members, words: set | None = None, p
     return [x for x in wanted(region, theme, words or set(), pool) if x["symbol"] not in have]
 
 
-def with_must(region: str, theme: str, out: dict, words: set | None = None, pool=None) -> dict:
+def with_must(region: str, theme: str, out: dict, words: set | None = None, pool=None, described=None) -> dict:
     """The map `out` with each missing must-consider company added as a candidate of its first layer of official industries (else its first
     layer): {"ticker", "name", "base": True, "must": why}, so the placement and the membership checks read it on this run. A map with
     no layers is returned as it is."""
@@ -107,7 +234,8 @@ def with_must(region: str, theme: str, out: dict, words: set | None = None, pool
         return out
     have = {str(c.get("ticker") or "").upper() for v in layers for c in v.get("companies") or []}
     have |= {str(c.get("ticker") or "").upper() for v in out.get("sub_themes") or [] for c in v.get("companies") or []}
-    miss = [x for x in wanted(region, theme, words or set(), pool) if x["symbol"] not in have]
+    lnames = [v.get("layer") for v in layers if v.get("layer") and not v.get("official")]
+    miss = [x for x in wanted(region, theme, words or set(), pool, described, lnames) if x["symbol"] not in have]
     if not miss:
         return out
     k = next((i for i, v in enumerate(layers) if v.get("official")), 0)

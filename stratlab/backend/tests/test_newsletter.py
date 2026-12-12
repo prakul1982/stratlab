@@ -163,7 +163,7 @@ def test_render_gives_html_and_text_with_the_footer():
     f = market()
     issue = {"id": "market.IN.2026-10-01", "subject": write.subject(f), "summary": "NIFTY 50 rose <a little>.", "sections": write.sections(f)}
     html, text = write.render(issue)
-    assert html.startswith("<!doctype html>") and "&lt;a little&gt;" in html and "<img" not in html and "<link" not in html
+    assert html.startswith("<!doctype html>") and "&lt;a little&gt;" in html and len(re.findall(r"<img[^>]*>", html)) == 1 and "icon-192.png" in html and "<link" not in html  # (changed on purpose, logo180: the header logo is the one image)
     for out in (html, text):
         assert write.FOOTER in out and "{unsubscribe_url}" in out and "/news?tab=IN&issue=market.IN.2026-10-01" in out.replace("&amp;", "&")
         assert "Stage 2 (advancing)" in out and "TCS" in out and "/research/IN/TCS" in out          # the scan's stocks are a table (O5)
