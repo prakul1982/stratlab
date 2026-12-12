@@ -27,6 +27,7 @@ from zoneinfo import ZoneInfo
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from . import tax_pass  # noqa: E402  (pass146: the tax pass unlocks the tax features)
 from . import family
+from . import company_deck  # noqa: E402  (cdeck186: the company page's other sections in the company deck)
 from fastapi.concurrency import run_in_threadpool
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
@@ -5026,7 +5027,8 @@ def deep_dive_deck(symbol: str, region: str = "IN", format: str = "pptx", profil
         if mark:
             db.add_usage(profile["id"], k)
             db.add_usage(profile["id"], mark)
-    view = {**deep_view(sym, base), "cover": deck_cover(sym, base)}
+    # cdeck186: and what the company page shows besides the deep dive (price, holders, peers, the AI read, events), from what is stored
+    view = {**deep_view(sym, base), "cover": deck_cover(sym, base), "company": company_deck.gather(sym, region, base)}
     if format == "pdf":
         return Response(deck.build_pdf(view), media_type="application/pdf",
                         headers={"Content-Disposition": f'attachment; filename="{sym}-deep-dive.pdf"'})

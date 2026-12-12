@@ -19,6 +19,7 @@ from urllib.parse import urlparse
 
 from .checklist import counts_line
 from .deepdive import money, scale_for
+from . import company_deck          # cdeck186: the company page's other sections, in the company deck
 
 # ---------- the look: the app's tokens (frontend/src/styles.css :root, the light theme; the dark theme for cover and section slides) ----------
 PAPER, PAPER2, CARD, INK, INK2, MUTED = "F5F1E8", "EFE9DC", "FFFDF8", "1D1B17", "2E2B25", "5C574D"
@@ -561,13 +562,13 @@ def plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
         msg = (f"{sales_name} grew {_pc(g.get('sales_cagr_3y'), True)} a year over three years, net profit {_pc(g.get('profit_cagr_3y'), True)}"
                if g.get("sales_cagr_3y") is not None and g.get("profit_cagr_3y") is not None else "Each on its own scale")
         s = Slide(f"{sales_name} and net profit", f"{msg}; financial years ending {month}", eyebrow=eb("Numbers"))
-        cats = [y["year"].replace("Mar ", "FY") for y in years]
+        cats = company_deck.year_cats([y["year"] for y in years], 4.3)      # cdeck186: whole on one line, never "FY2 017" or "Sep 201 7"
         s.add("columns", (M, 1.75, 4.3, 5.05), cats=cats, inr=not us,
               series=[(f"{sales_name} ({word_s})", [y["sales"] / ks for y in years], BLUE)])
         s.add("columns", (M + 4.5, 1.75, 4.3, 5.05), cats=cats, inr=not us,
               series=[(f"Net profit ({word_p})", [None if y["profit"] is None else y["profit"] / kp for y in years], ORANGE)])
-        s.add("stack", (9.75, 1.85, W_IN - M - 9.75, 4.9), items=[
-            ("Sales growth a year, 3 years", _pc(g.get("sales_cagr_3y"), True)), ("Sales growth a year, 5 years", _pc(g.get("sales_cagr_5y"), True)),
+        s.add("stack", (9.75, 1.85, W_IN - M - 9.75, 4.9), items=[      # cdeck186: a lender's says revenue, as its chart does
+            (f"{sales_name} growth a year, 3 years", _pc(g.get("sales_cagr_3y"), True)), (f"{sales_name} growth a year, 5 years", _pc(g.get("sales_cagr_5y"), True)),
             ("Profit growth a year, 3 years", _pc(g.get("profit_cagr_3y"), True)), ("Profit growth a year, 5 years", _pc(g.get("profit_cagr_5y"), True))])
         slides.append(s)
 
@@ -576,13 +577,14 @@ def plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
     if q:
         _, word, figq = fig_for([x for r in q[-8:] for x in (r["sales"], r["profit"])])
         down = sum(1 for r in q[-8:] if (r.get("sales_yoy") or 0) < 0)
-        s = Slide("The last eight quarters", f"Sales and profit in {word}; growth on the same quarter a year before"
+        s = Slide(company_deck.quarters_title(len(q[-8:])), f"Sales and profit in {word}; growth on the same quarter a year before"
                   + (f"; sales were below a year before in {_n(down, 'quarter')}" if down else ""), eyebrow=eb("Numbers"))
         rows = [[r["quarter"], figq(r["sales"]), _pc(r["sales_yoy"], True), _pc(r["opm"]), figq(r["profit"])] for r in q[-8:]]
         tint = {(i, 2): DOWN for i, r in enumerate(q[-8:]) if (r.get("sales_yoy") or 0) < 0}
-        s.add("table", (M, 1.75, CW, 5.0), head=["Quarter", "Revenue" if bank else "Sales", "vs a year ago",
-                                                 "Financing margin" if bank else "EBITDA margin", "Net profit"],     # before depreciation (DD-052)
-              rows=rows, widths=[2, 2, 1.6, 1.8, 2], colors=tint)
+        head, widths = ["Quarter", "Revenue" if bank else "Sales", "vs a year ago", "Financing margin" if bank else "EBITDA margin", "Net profit"], [2, 2, 1.6, 1.8, 2]
+        head, rows, widths = company_deck.without_empty(head, rows, widths)     # cdeck186: no column of dashes (a lender's margin, not filed)
+        s.add("table", (M, 1.75, CW, 5.0), head=head,     # before depreciation (DD-052)
+              rows=rows, widths=widths, colors=tint)
         slides.append(s)
 
     # 5. capex and cash (not for lenders: capex and free cash flow don't describe a bank)
@@ -633,7 +635,8 @@ def plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
                   "lines": [x for x in (c.get("timeline") and f"When: {c['timeline']}",
                                         c.get("source") and f"{c['source']['title'][:40]}, {c['source']['at'][:10]}") if x]}
                  for c in (p.get("capex") or [])[:6]]
-        items += [{"title": "Outlook", "lines": [f"“{(o.get('quote') or o['statement'])}”"]} for o in (p.get("outlook") or [])[:6 - len(items)]]
+        # cdeck186: a quote stored cut mid-word ("…and you d") is said to its last whole sentence
+        items += [{"title": "Outlook", "lines": [f"“{company_deck.whole_quote(o.get('quote') or o['statement'])}”"]} for o in (p.get("outlook") or [])[:6 - len(items)]]
         s.add("cards", (M, 1.75, CW, 5.0), items=items, cols=3 if len(items) > 4 else 2, fill=len(items) <= 3, size=16)
         slides.append(s)
 
@@ -660,8 +663,8 @@ def plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
         c = cl["counts"]
         ind = (cl.get("industry") or {}).get("label")
         checks = cl["checks"]
-        head, widths = ["Area", "Check", "Value", "Result"], [1.6, 4.2, 3.6, 1.2]
-        rows = [[x["group"], x["label"], x["value"], STATE[x["state"]][0]] for x in checks]
+        head, widths = ["Area", "Check", "Value", "Result"], [1.5, 4.0, 3.2, 1.9]      # cdeck186: the result on one line
+        rows = [[x["group"], x["label"], company_deck.check_value(x), STATE[x["state"]][0]] for x in checks]
         pages = table_pages(head, rows, widths, CW, 5.05, most=16)
         base = 0
         for pg, chunk in enumerate(pages):
@@ -680,10 +683,14 @@ def plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
         if not card.get("rows"):
             missing.append("The management report card: press Check past calls.")
         s = Slide("Not in this deck yet", "These come from the company's own presentations and calls, not read yet for this company", eyebrow=eb("Still to read"))
-        s.add("cards", (M, 1.85, CW, 2.4), items=[{"title": "Still to read", "lines": missing}], cols=1, bullets=True)
-        s.add("text", (M, 4.5, CW, 0.6), paras=["Press those buttons on the company's deep dive page, then download the deck again."],
+        still = {"title": "Still to read", "lines": missing}
+        ch = min(2.4, max(1.0, card_height(still, CW, True)))          # cdeck186: the note right under its card, not half a page below
+        s.add("cards", (M, 1.85, CW, ch), items=[still], cols=1, bullets=True)
+        s.add("text", (M, 1.85 + ch + 0.3, CW, 0.6), paras=["Press those buttons on the company's deep dive page, then download the deck again."],
               size=15, floor=12, color=MUTED)
         slides.append(s)
+
+    company_deck.weave(slides, v, eb)       # cdeck186: what the company page shows besides the deep dive (price, holders, peers, events…)
 
     # 12. sources
     docs = v.get("documents") or []
@@ -692,7 +699,7 @@ def plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
               eyebrow=eb("Sources"))
     if docs:
         s.add("table", (M, 1.75, CW, 4.45), head=["Filed", "Document", "Link"],
-              rows=[[x["at"][:10], x["title"], {"text": _short_link(x["url"]), "url": x["url"]}] for x in docs[:9]],
+              rows=[[x["at"][:10], x["title"], {"text": company_deck.link_text(x["url"]), "url": x["url"]}] for x in docs[:9]],     # cdeck186: no "…"
               widths=[1.3, 6.2, 4.6], numeric=[False, False, False])
     s.add("text", (M, 6.35, CW, 0.45), paras=[DISCLAIMER + " The AI reads can miss or misread things: check the source "
                                               "document before relying on a point."], size=12, floor=11, color=MUTED)

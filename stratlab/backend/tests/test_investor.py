@@ -62,7 +62,8 @@ def view_for_deck():
 def test_deck_is_a_real_presentation():
     prs = Presentation(io.BytesIO(deck.build(view_for_deck())))
     titles = [next((sh.text_frame.text for sh in s.shapes if sh.has_text_frame and sh.text_frame.text), "") for s in prs.slides]
-    assert titles == ["Acme Industries", "At a glance", "Sales and net profit", "The last eight quarters", "Capex and cash", "Business model",
+    # (changed on purpose, cdeck186: the fixture has six quarters, and the table's title says so, not "eight")
+    assert titles == ["Acme Industries", "At a glance", "Sales and net profit", "The last six quarters", "Capex and cash", "Business model",
                       "Capex and growth plans", "Management report card", "Investor checklist", "Sources"]
     text = " ".join(sh.text_frame.text for s in prs.slides for sh in s.shapes if sh.has_text_frame)
     assert "Not investment advice" in text and "Screener" not in text
