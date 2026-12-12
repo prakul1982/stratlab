@@ -146,7 +146,8 @@ def _walk(x, where: str, proper: bool = False) -> Iterator[tuple[str, str, str |
         if isinstance(x.get("text"), str):
             yield where, (x["text"] if x.get("ref") else x.get("bare", x["text"])), x.get("ref") or ("name:" if any(k in x for k in PROPER) else None)
         for k, v in x.items():
-            if k in ("text", "ref", "value", "kind", "state", "url", "name", "layer", "ai", "outlet", "bare", "of"):
+            # a "value" holding a printed cell (a KPI tile's {"text", "ref"}) is walked; a raw number under it is not printed text
+            if k in ("text", "ref", "kind", "state", "url", "name", "layer", "ai", "outlet", "bare", "of") or (k == "value" and not isinstance(v, (dict, list))):
                 continue
             yield from _walk(v, f"{where}.{k}")
     elif isinstance(x, list):
@@ -171,7 +172,7 @@ def _span_texts(x, where: str) -> Iterator[tuple[str, str]]:
         if isinstance(x.get("text"), str) and not x.get("ref") and not any(k in x for k in PROPER):
             yield where, x["text"]
         for k, v in x.items():
-            if k not in ("text", "ref", "value", "kind", "state", "url", "name", "layer", "ai", "outlet", "bare", "of"):
+            if k not in ("text", "ref", "kind", "state", "url", "name", "layer", "ai", "outlet", "bare", "of") and not (k == "value" and not isinstance(v, (dict, list))):
                 yield from _span_texts(v, f"{where}.{k}")
     elif isinstance(x, list):
         for i, v in enumerate(x):
