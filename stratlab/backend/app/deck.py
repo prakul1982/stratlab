@@ -12149,8 +12149,10 @@ def _numbers(slides: list, v: dict, sec: dict, cap, eb, left_out: list, name_of)
         r1 = (agg.get("revenue_1y") or {}).get("value")
         a1 = agg.get("revenue_1y") or {}
         cov = f", {a1['cover']}% of the theme's revenue" if a1.get("cover") is not None else ""       # deck105 (LIVE20A-002): the tile says its coverage
-        msg = (f"Revenue together grew {_chg(r1)} in the latest year ({_n(a1.get('n') or 0, 'company', 'companies')}{cov}, each on its own latest financial year)" if r1 is not None
-               else "Growth and margins of the theme's companies")
+        # deck181 (RC10, the live FMCG deck p.17 with no headline: its first part's "99% of the theme's revenue", on no table, made the check
+        # drop the whole line): the companies and their share of revenue a part of their own, so only that part can give way
+        msg = (f"Revenue together grew {_chg(r1)} in the latest year, each company on its own latest financial year; "
+               f"{_n(a1.get('n') or 0, 'company', 'companies')}{cov}" if r1 is not None else "Growth and margins of the theme's companies")
         if meds.get("ebitda") and mk.get("opm") and (meds["ebitda"].get("n") or 0) >= MIN_BASE:
             msg += (f"; the median company's EBITDA margin is {_pcw(meds['ebitda']['median'], bool(whole))} ({meds['ebitda']['n']}) against {_pcw(mk['opm']['median'], bool(whole))} "
                     "for all listed companies")
@@ -12160,12 +12162,6 @@ def _numbers(slides: list, v: dict, sec: dict, cap, eb, left_out: list, name_of)
         lw = 7.0
         gh_ = ["Measure", "Together, 1 year", "Together, 3 years a year", "Median company, 1 year", "Median company, 3 years a year"]
         gw = [1.5, 1.3, 1.5, 1.4, 1.6]
-        # deck181 (RC10, the live FMCG deck p.17 with no headline: "68 companies, 99% of the theme's revenue" on no table, so the check dropped
-        # it): how many companies each figure is of, and the share of the theme's revenue together's are, a row of the table
-        cnt_ = lambda d: str((d or {}).get("n")) if (d or {}).get("n") else ""      # noqa: E731
-        if a1.get("n"):
-            grow = grow + [["Companies", f"{a1['n']:,}" + (f" ({a1['cover']}% of revenue)" if a1.get("cover") is not None else ""),
-                            cnt_(agg.get("revenue_3y")), cnt_(gmed.get("revenue_1y")), cnt_(gmed.get("revenue_3y"))]]
         g_h = table_height(gh_, grow, gw, lw)
         s.add("text", (M, TOP, lw, 0.3), paras=["Revenue and profit growth"], size=12, floor=12, bold=True, color=INK2)
         s.add("table", (M, TOP + 0.36, lw, g_h), head=gh_, rows=grow, widths=gw, tight=True)
