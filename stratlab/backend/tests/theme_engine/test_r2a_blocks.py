@@ -4,7 +4,9 @@ unknown visual is reported rather than dropped."""
 import pytest
 
 from app.theme_engine import contracts
-from app.theme_engine.layout import blocks as bl, checks, tokens as tk
+from app.theme_engine.layout import blocks as bl
+from app.theme_engine.layout import checks
+from app.theme_engine.layout import tokens as tk
 from app.theme_engine.layout.paginate import compose, paginate
 from app.theme_engine.layout.scene import Text
 
@@ -17,8 +19,8 @@ if all(f in contracts.Block.model_fields for f in R2_FIELDS):
 else:                       # builder B's additive release-2 fields (lane-r2b 40ff927b) are not on this branch's contract yet
     class Block(contracts.Block):
         title: str = ""
-        columns: list[dict] = []
-        meta: dict = {}
+        columns: list[dict] = []                  # noqa: RUF012 (pydantic copies defaults)
+        meta: dict = {}                          # noqa: RUF012
         visual: bool = False
 
 

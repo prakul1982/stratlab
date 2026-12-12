@@ -2,14 +2,14 @@
 and no label collision or cut text at the wide class."""
 import pytest
 
-from app.theme_engine.layout import checks, tokens as tk
-from app.theme_engine.layout.scene import Line, Rect, Text
+from app.theme_engine.layout import checks
+from app.theme_engine.layout import tokens as tk
+from app.theme_engine.layout.scene import Line, Rect, Scene, Text
 from app.theme_engine.render import svg
 from app.theme_engine.viz import bars
 from app.theme_engine.viz.base import Label, nice_ticks, place_labels, zero_domain
-from app.theme_engine.layout.scene import Scene
 
-from .r2a_fixtures import DROPS, SHARES, VISUALS
+from .r2a_fixtures import DROPS, VISUALS
 
 
 @pytest.mark.parametrize("name", sorted(VISUALS))

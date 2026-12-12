@@ -1,5 +1,6 @@
 """r2a: the layout gates catch planted defects, one per invariant."""
-from app.theme_engine.layout import checks, tokens as tk
+from app.theme_engine.layout import checks
+from app.theme_engine.layout import tokens as tk
 from app.theme_engine.layout.paginate import compose, paginate
 from app.theme_engine.layout.scene import Scene, Text
 
@@ -80,6 +81,7 @@ def test_severities_follow_the_plan():
 
 def test_paginator_problems_reach_the_gate():
     from app.theme_engine.layout.paginate import LayoutBlock, SectionSpec
+
     from .r2a_fixtures import VISUALS
     pg = paginate([SectionSpec("s", "S", "S.", [LayoutBlock("v", priority=1, min_h=9.0, build=VISUALS["share_bars"])])])
     assert "L1" in codes(compose(pg), pagination=pg)

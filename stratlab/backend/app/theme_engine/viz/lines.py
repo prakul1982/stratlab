@@ -10,8 +10,22 @@ from ..layout import measure as ms
 from ..layout import tokens as tk
 from ..layout.grid import Box
 from ..layout.scene import Scene
-from .base import (Label, axis_labels, draw_axis_labels, drop, frame, legend, legend_height, names_note, narrow, note, place_labels, show,
-                   span_domain, y_axis)
+from .base import (
+    Label,
+    axis_labels,
+    draw_axis_labels,
+    drop,
+    frame,
+    legend,
+    legend_height,
+    names_note,
+    narrow,
+    note,
+    place_labels,
+    show,
+    span_domain,
+    y_axis,
+)
 
 MIN_SPAN = 0.1
 
@@ -76,7 +90,7 @@ def time_lines(series: list[dict], *, w: float, h: float, unit: str = "", dp: in
     slot = (box.right - end_w - px0) / max(1, len(labels_x))
     if abs(slot - guess_slot) > 1e-6:
         ax = axis_labels(labels_x, slot, size, short)
-    X = lambda i: px0 + slot * (i + 0.5)                     # noqa: E731
+    X = lambda i: px0 + slot * (i + 0.5)
     draw_axis_labels(sc, ax, px0, slot, box.bottom - ax_h + tk.S1, size, vid)
     sc.meta["axis"] = ax["mode"]
     ends = []

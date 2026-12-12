@@ -32,8 +32,9 @@ display string printed, so the printed string is the formatter's, C2):
 - text: {"text"} paragraphs (or meta["paras"])."""
 from __future__ import annotations
 
+from collections.abc import Callable
 from functools import partial
-from typing import Any, Callable
+from typing import Any
 
 from ..viz import bars, diagram, flow, lines, matrix, mix, points, tiles, waterfall
 from . import measure as ms
@@ -318,8 +319,8 @@ def to_layout_block(block) -> LayoutBlock:
     """One contracts.Block as the paginator's LayoutBlock."""
     k = kind_of(block)
     meta = dict(field(block, "meta", {}))
-    common = dict(id=block.id or k, priority=_priority(block.priority), span=_span(block.span), title=field(block, "title", ""),
-                  appendix=bool(meta.get("appendix")), appendix_ok=bool(meta.get("appendix_ok", True)))
+    common = {"id": block.id or k, "priority": _priority(block.priority), "span": _span(block.span), "title": field(block, "title", ""),
+              "appendix": bool(meta.get("appendix")), "appendix_ok": bool(meta.get("appendix_ok", True))}
     if k in TABLES:
         return LayoutBlock(kind="table", table=table_spec(block), splittable=bool(block.splittable), min_h=float(block.min_h or 0.5), **common)
     if k in TEXTS:

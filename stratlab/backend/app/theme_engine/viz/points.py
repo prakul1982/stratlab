@@ -12,8 +12,22 @@ from ..layout import measure as ms
 from ..layout import tokens as tk
 from ..layout.grid import Box
 from ..layout.scene import Scene
-from .base import (Label, around, drop, frame, legend, legend_height, names_note, narrow, note, place_labels, show, span_domain, x_axis,
-                   y_axis)
+from .base import (
+    Label,
+    around,
+    drop,
+    frame,
+    legend,
+    legend_height,
+    names_note,
+    narrow,
+    note,
+    place_labels,
+    show,
+    span_domain,
+    x_axis,
+    y_axis,
+)
 
 DOT = 0.055
 

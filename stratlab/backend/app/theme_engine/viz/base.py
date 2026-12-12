@@ -258,7 +258,7 @@ def place_labels(sc: Scene, labels: list[Label], obstacles: list[Box] | None = N
         w = ms.width(lb.text, lb.size, lb.bold)
         h = ms.lh(lb.size)
 
-        def box(c):
+        def box(c, w=w, h=h):
             x, y, al = c
             x0 = x if al == "left" else x - w if al == "right" else x - w / 2
             return Box(x0, y, w, h)
@@ -283,7 +283,7 @@ def place_labels(sc: Scene, labels: list[Label], obstacles: list[Box] | None = N
         if k > 0:
             ax, ay = lb.anchor
             tx = min(max(ax, b.x), b.right)
-            ty = b.y if ay < b.y else b.bottom if ay > b.bottom else ay
+            ty = b.y if ay < b.y else min(ay, b.bottom)
             sc.line(ax, ay, tx, ty, tk.C["muted"], 0.5, role="leader")
         sc.text(b.x, b.y, w + 0.002, lb.text, lb.size, h=h, color=lb.color, bold=lb.bold, role=lb.role, group=lb.group)
     return skipped

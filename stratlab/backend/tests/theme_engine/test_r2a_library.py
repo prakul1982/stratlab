@@ -3,13 +3,35 @@ margin waterfall, who-sells-what, icons, lanes, nodes) and the narrow width clas
 how-to-read line, dropped members named with reasons, no layout finding at either class, bars from zero, the three renderers drawing it."""
 import pytest
 
-from app.theme_engine.layout import checks, tokens as tk
+from app.theme_engine.layout import checks
+from app.theme_engine.layout import tokens as tk
 from app.theme_engine.layout.scene import Circle, Line, Rect, Text
 from app.theme_engine.render import pdf, pptx, svg
-from app.theme_engine.viz import bars, diagram, flow, lines, matrix, mix, points, tiles, waterfall
+from app.theme_engine.viz import (
+    bars,
+    diagram,
+    flow,
+    lines,
+    matrix,
+    mix,
+    points,
+    tiles,
+    waterfall,
+)
 from app.theme_engine.viz.base import axis_labels, span_domain, tick_text
 
-from .r2a_fixtures import DROPS, HOLDERS, MIX, PE, PRODUCTS, SCATTER, SELLS, STEPS, TREE, VISUALS
+from .r2a_fixtures import (
+    DROPS,
+    HOLDERS,
+    MIX,
+    PE,
+    PRODUCTS,
+    SCATTER,
+    SELLS,
+    STEPS,
+    TREE,
+    VISUALS,
+)
 
 
 def texts(sc):
@@ -55,7 +77,7 @@ def test_palette_colours_only_from_tokens():
 def test_segment_mix_bars_are_shares_from_zero_with_a_legend():
     sc = mix.segment_mix(MIX, w=10, h=3.5)
     assert sc.meta["form"] == "bars"
-    zero = [it for it, *_ in sc.walk() if isinstance(it, Line) and it.role == "zero"][0]
+    zero = next(it for it, *_ in sc.walk() if isinstance(it, Line) and it.role == "zero")
     segs = rects(sc, lambda r: r.role.startswith("cat:"))
     firsts = {}
     for r, *_ in segs:

@@ -3,7 +3,17 @@ from functools import partial
 
 from app.theme_engine.layout.paginate import LayoutBlock, SectionSpec
 from app.theme_engine.layout.table import TableSpec
-from app.theme_engine.viz import bars, diagram, flow, lines, matrix, mix, points, tiles, waterfall
+from app.theme_engine.viz import (
+    bars,
+    diagram,
+    flow,
+    lines,
+    matrix,
+    mix,
+    points,
+    tiles,
+    waterfall,
+)
 
 SHARES = [{"name": f"Company {i}", "value": round(30 - i * 1.3, 1)} for i in range(14)] + [{"name": "Quiet Ltd", "value": None}]
 LAYERS = [{"name": "Makers", "median": 12.3, "lo": 4.1, "hi": 20.2, "n": 9}, {"name": "Parts", "median": 8.0, "lo": -2.5, "hi": 11.0, "n": 5},

@@ -234,7 +234,7 @@ def money_flow(items: list[dict], flows: list[dict], *, w: float, h: float, titl
     for i in range(1, n):
         if side[i] is None:
             side[i] = "L" if sum(1 for s in side.values() if s == "L") <= sum(1 for s in side.values() if s == "R") else "R"
-    low = lambda t: t if t[1:2].isupper() else t[:1].lower() + t[1:]                    # noqa: E731
+    low = lambda t: t if t[1:2].isupper() else t[:1].lower() + t[1:]
     also_lines = [f"Also, from {items[f['a']]['title']} to {items[f['b']]['title']}: {low(f['text'])}." for f in also]
     also_h = (ms.text_height(also_lines, tk.SMALL, box.w, gap=0) + tk.S2) if also_lines else 0.0
     H = box.h - also_h

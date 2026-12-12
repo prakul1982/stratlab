@@ -11,8 +11,22 @@ from ..layout import measure as ms
 from ..layout import tokens as tk
 from ..layout.grid import Box
 from ..layout.scene import Scene
-from .base import (Label, axis_labels, draw_axis_labels, drop, fmt, frame, names_note, narrow, note, place_labels, show, x_axis,
-                   y_axis, zero_domain)
+from .base import (
+    Label,
+    axis_labels,
+    draw_axis_labels,
+    drop,
+    fmt,
+    frame,
+    names_note,
+    narrow,
+    note,
+    place_labels,
+    show,
+    x_axis,
+    y_axis,
+    zero_domain,
+)
 
 TOL = 0.15
 

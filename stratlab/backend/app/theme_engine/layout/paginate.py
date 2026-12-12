@@ -14,8 +14,8 @@ Fill rule: a page under 45% full first lets its visuals grow to their maximum he
 Every move is recorded in the report, and whatever still breaks a rule is left for the gates (checks.py)."""
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Callable
 
 from . import measure as ms
 from . import tokens as tk

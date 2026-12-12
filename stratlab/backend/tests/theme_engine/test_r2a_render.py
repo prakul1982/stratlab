@@ -47,7 +47,7 @@ def _pdf_geometry(data: bytes, page: int):
 def _svg_geometry(doc: str):
     root = etree.fromstring(doc.encode())
     ns = "{http://www.w3.org/2000/svg}"
-    f = lambda e, k: float(e.get(k))          # noqa: E731
+    f = lambda e, k: float(e.get(k))
     rects = sorted((round(f(e, "x"), R), round(f(e, "y"), R), round(f(e, "width"), R), round(f(e, "height"), R))
                    for e in root.iter(ns + "rect") if e.get("rx") is None)
     lines = sorted((round(f(e, "x1"), R), round(f(e, "y1"), R), round(f(e, "x2"), R), round(f(e, "y2"), R)) for e in root.iter(ns + "line"))

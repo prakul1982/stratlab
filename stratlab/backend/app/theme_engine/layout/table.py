@@ -25,12 +25,12 @@ class TableSpec:
     short: dict[str, str] = field(default_factory=dict)     # the short-label dictionary: full name -> short form
     size: float = tk.SMALL
 
-    def shortened(self) -> "TableSpec":
+    def shortened(self) -> TableSpec:
         """The table with every name the dictionary knows said in its short form."""
         rows = [[self.short.get(c, c) if i == self.name_col else c for i, c in enumerate(r)] for r in self.rows]
         return TableSpec(self.head, rows, self.numeric, self.name_col, {}, self.size)
 
-    def part(self, start: int, end: int) -> "TableSpec":
+    def part(self, start: int, end: int) -> TableSpec:
         return TableSpec(self.head, self.rows[start:end], self.numeric, self.name_col, self.short, self.size)
 
 

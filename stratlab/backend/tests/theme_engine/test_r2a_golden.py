@@ -4,7 +4,9 @@ each visual is also built for the web at both width classes. Zero findings is th
 import pytest
 
 from app.theme_engine import contracts
-from app.theme_engine.layout import blocks as bl, checks, tokens as tk
+from app.theme_engine.layout import blocks as bl
+from app.theme_engine.layout import checks
+from app.theme_engine.layout import tokens as tk
 from app.theme_engine.layout.paginate import compose, paginate
 from app.theme_engine.render import pdf, pptx, svg
 

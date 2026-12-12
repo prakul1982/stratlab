@@ -62,8 +62,8 @@ def kpi_tiles(tiles: list[dict], *, w: float, h: float, title: str = "",
             if hi - lo < need:
                 mid = (hi + lo) / 2
                 lo, hi = mid - need / 2, mid + need / 2
-            X = lambda k: x + pad + k / (len(series) - 1) * (tw - 2 * pad)          # noqa: E731
-            Y = lambda v: y + sh - (v - lo) / (hi - lo) * sh                       # noqa: E731
+            X = lambda k, x=x, series=series: x + pad + k / (len(series) - 1) * (tw - 2 * pad)
+            Y = lambda v, y=y, sh=sh, lo=lo, hi=hi: y + sh - (v - lo) / (hi - lo) * sh
             if pm is not None:
                 sc.line(x + pad, Y(pm), x + tw - pad, Y(pm), tk.C["muted"], 0.75, dash=[0.04, 0.03], role="peer")
             for k in range(len(series) - 1):

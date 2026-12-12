@@ -1,7 +1,9 @@
 """r2a: tokens, measurement, grid, paginator (stress pages) and the layout gates on a clean document."""
 import pytest
 
-from app.theme_engine.layout import checks, grid, measure as ms, tokens as tk
+from app.theme_engine.layout import checks, grid
+from app.theme_engine.layout import measure as ms
+from app.theme_engine.layout import tokens as tk
 from app.theme_engine.layout.paginate import LayoutBlock, SectionSpec, compose, paginate
 from app.theme_engine.layout.table import measure_table
 

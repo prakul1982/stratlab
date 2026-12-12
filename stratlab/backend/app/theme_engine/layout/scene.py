@@ -6,8 +6,9 @@ A scene also carries what the gates need: its one-line "how to read", the member
 builder could not resolve, and any text that did not fit its box (`overflow`, an L1 finding; nothing is ever cut with an ellipsis)."""
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import asdict, dataclass, field
-from typing import Any, Iterator
+from typing import Any
 
 from . import measure as ms
 from . import tokens as tk
@@ -123,7 +124,7 @@ class Text:
 class Group:
     x: float
     y: float
-    scene: "Scene"
+    scene: Scene
     t: str = "group"
 
     def box(self) -> Box:
@@ -195,11 +196,11 @@ class Scene:
             self.overflow.append(f"{self.id or self.kind}: '{' '.join(paras)[:60]}' ({'; '.join(why)})")
         return self.add(Text(x, y, w, max(hh, need) if why else hh, lines, size, color, bold, head, align, role, group))
 
-    def place(self, x, y, child: "Scene") -> Group:
+    def place(self, x, y, child: Scene) -> Group:
         return self.add(Group(x, y, child))
 
     # ---- reading ----
-    def walk(self, ox: float = 0.0, oy: float = 0.0, path: str = "") -> Iterator[tuple[Any, float, float, "Scene"]]:
+    def walk(self, ox: float = 0.0, oy: float = 0.0, path: str = "") -> Iterator[tuple[Any, float, float, Scene]]:
         """Every primitive with the offset of its scene and the scene it belongs to, groups flattened."""
         for it in self.items:
             if isinstance(it, Group):
@@ -207,7 +208,7 @@ class Scene:
             else:
                 yield it, ox, oy, self
 
-    def scenes(self) -> Iterator["Scene"]:
+    def scenes(self) -> Iterator[Scene]:
         yield self
         for it in self.items:
             if isinstance(it, Group):
@@ -223,7 +224,7 @@ class Scene:
         return d
 
     @classmethod
-    def from_dict(cls, d: dict) -> "Scene":
+    def from_dict(cls, d: dict) -> Scene:
         kinds = {"rect": Rect, "line": Line, "poly": Poly, "circle": Circle, "text": Text}
         s = cls(**{k: v for k, v in d.items() if k not in ("items", "dropped")})
         s.dropped = [Dropped(**x) for x in d.get("dropped") or []]

@@ -25,20 +25,20 @@ class Box:
     def area(self) -> float:
         return max(0.0, self.w) * max(0.0, self.h)
 
-    def inset(self, dx: float, dy: float | None = None) -> "Box":
+    def inset(self, dx: float, dy: float | None = None) -> Box:
         dy = dx if dy is None else dy
         return Box(self.x + dx, self.y + dy, self.w - 2 * dx, self.h - 2 * dy)
 
-    def top(self, h: float) -> "Box":
+    def top(self, h: float) -> Box:
         return Box(self.x, self.y, self.w, h)
 
-    def below(self, h: float, gap: float = 0.0) -> "Box":
+    def below(self, h: float, gap: float = 0.0) -> Box:
         return Box(self.x, self.y + h + gap, self.w, self.h - h - gap)
 
-    def contains(self, o: "Box", tol: float = 0.005) -> bool:
+    def contains(self, o: Box, tol: float = 0.005) -> bool:
         return o.x >= self.x - tol and o.y >= self.y - tol and o.right <= self.right + tol and o.bottom <= self.bottom + tol
 
-    def overlaps(self, o: "Box", tol: float = 0.005) -> bool:
+    def overlaps(self, o: Box, tol: float = 0.005) -> bool:
         return self.x < o.right - tol and o.x < self.right - tol and self.y < o.bottom - tol and o.y < self.bottom - tol
 
     def as_tuple(self) -> tuple[float, float, float, float]:

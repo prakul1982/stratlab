@@ -5,8 +5,22 @@ from __future__ import annotations
 from ..layout import measure as ms
 from ..layout import tokens as tk
 from ..layout.scene import Scene
-from .base import (Label, axis_labels, draw_axis_labels, drop, fmt, frame, name_column, names_note, narrow, nice_ticks, note, place_labels,
-                   show, zero_domain)
+from .base import (
+    Label,
+    axis_labels,
+    draw_axis_labels,
+    drop,
+    fmt,
+    frame,
+    name_column,
+    names_note,
+    nice_ticks,
+    note,
+    place_labels,
+    show,
+    zero_domain,
+)
+
 
 def _hbars(sc: Scene, box, rows: list[dict], unit: str, dp: int, size: float = tk.SMALL, vid: str = "") -> None:
     """Horizontal bars, one per row {"name", "value", "color", "lo", "hi", "note"}: names on the left (at most 2 lines), the value after
@@ -24,7 +38,7 @@ def _hbars(sc: Scene, box, rows: list[dict], unit: str, dp: int, size: float = t
     label_room = max(ms.width(t, size) for t in texts) + tk.S2
     px0, px1 = box.x + (nw + tk.S2 if nw else 0.0), box.right - label_room
     span = max(px1 - px0, 0.5)
-    X = lambda v: px0 + (v - lo) / (hi - lo) * span          # noqa: E731
+    X = lambda v: px0 + (v - lo) / (hi - lo) * span
     name_h = [len(ms.wrap(n, size, box.w)) * ms.lh(size) if above else 0.0 for n in names]
     slot = (box.h - sum(name_h)) / len(rows)
     bar_h = max(0.08, min(0.32, slot * 0.6))
@@ -131,7 +145,7 @@ def seasonality(quarters: list[dict], *, w: float, h: float, unit: str = "cr", d
     ax = axis_labels([q["label"] for q in qs], slot, size, short)
     ax_h = ax["rows"] * lab_h + (0.04 if ax["groups"] else 0.0)
     py0, py1 = box.y + lab_h, box.bottom - ax_h - tk.S1
-    Y = lambda v: py1 - (v - lo) / (hi - lo) * (py1 - py0)        # noqa: E731
+    Y = lambda v: py1 - (v - lo) / (hi - lo) * (py1 - py0)
     for t in ticks:
         sc.line(px0, Y(t), px1, Y(t), tk.C["line"], 0.5, role="grid")
         sc.text(box.x, Y(t) - lab_h / 2, tw, fmt(t, "", 0), size, h=lab_h, align="right", color=tk.C["muted"], role="tick", group=f"{vid}:ticks")
