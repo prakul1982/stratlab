@@ -1,7 +1,8 @@
-"""r2c: the documents' gates on the 15 golden themes (r2c_golden_run). What holds now, asserted: the three documents agree with their model
-and with each other (no consistency, parity or narrative finding of any severity), every visual of the web page has a scene at both width
-classes, and the decks lay out with every section and appendix table on a page (no L8). The layout findings builder A's checks still
-report on B's real documents are listed in the r2c report with their failing cases (they sit in layout/ and docs/, not in this glue)."""
+"""r2c: the documents' gates on the 15 golden themes (r2c_golden_run). Asserted: the three documents agree with their model and with each
+other (no consistency, parity or narrative finding of any severity), every visual of the web page has a scene at both width classes, the
+decks lay out with every section and appendix table on a page (no L8), and the whole gate (web page at both widths, analysis deck and
+guide laid out page by page, L1-L9 with C, P and N) finds no P0 and grades every theme B or better (plan release 2: "zero P0s, every grade
+B or better")."""
 import pytest
 
 from app.theme_engine import serve_web
@@ -37,3 +38,12 @@ def test_every_golden_theme_lays_out_whole_every_visual_drawn_every_section_on_a
         for s in a_spec(docs[kind]).sections:
             for b in s.blocks:
                 assert b.id in placed, (kind, b.id)
+
+
+@pytest.mark.parametrize("slug", GOLDEN)
+def test_every_golden_theme_passes_the_whole_gate_with_no_p0_and_a_grade_of_b_or_better(slug):
+    r = report(slug)
+    p0 = [(f.code, f.subject, f.message) for f in r.findings if f.severity == "P0"]
+    assert p0 == [] and r.passed, p0
+    assert r.grade in ("A", "B") and r.score >= 85, (r.grade, r.score, [(f.code, f.subject, f.message) for f in r.findings])
+    assert r.incomplete == []                    # every check ran: refs, layout and the documents
