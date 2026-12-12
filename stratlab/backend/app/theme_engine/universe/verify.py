@@ -97,8 +97,15 @@ def verify(v: Verdict, c: Cand, f: dict, ctx: Ctx, must_sources=()) -> Verdict:
             v.quote = ""
     if v.role in COUNTED + ("adjacent",) and v.layer is None:
         v.layer = best_layer(c, ctx, v.quote)
-    # 3. evidence for a counted role
-    strong = False
+    # 3. vetoes: a layer (or theme) of one kind never holds a company whose own words say another
+    if v.role in COUNTED + ("adjacent",):
+        vt = vetoes_of(c, ctx, v.layer)
+        if vt:
+            v.vetoes += [x for x in vt if x not in v.vetoes]
+            v.reasons.append(f"vetoed: {vt[0]}")
+            v.role, v.confidence, v.layer = "excluded", "medium", None
+            return v
+    # 4. evidence for a counted role
     if v.role in COUNTED:
         ev_quote = bool(v.quote) and _names_work(v.quote, ctx, v.layer)
         seg = f.get("seg")
@@ -107,13 +114,25 @@ def verify(v: Verdict, c: Cand, f: dict, ctx: Ctx, must_sources=()) -> Verdict:
         ev_list = bool(set(must_sources) & {"index_list", "must_list"}) and not f.get("far")
         # the map's own placement in this layer, confirmed on its own words by v1's check (theme_check), with a verbatim quote
         ev_map = bool(v.quote) and c.map_verified and f.get("mapped_layer") is not None and v.layer == f.get("mapped_layer")
+        strong = ev_quote or ev_seg or ev_ind or ev_map
+        # 5. industry_far with no words of its own naming the product: a supplier when its words name an input, else listed only
+        if f.get("far") and not strong:
+            if f.get("material") or f.get("supplier_says"):
+                v.role, v.confidence = "supplier", "medium"
+                v.quote = f.get("material_quote") or v.quote
+                v.reasons.append(f"its official industry ({f['industry']}) is far from the theme's work and its own words name "
+                                 f"{f.get('material') or 'what it supplies'}: a supplier, never counted")
+            else:
+                v.role, v.confidence = "unconfirmed", "low"
+                v.reasons.append(f"its official industry ({f['industry']}) is far from the theme's work and no words of its own name "
+                                 f"“{product}”: listed, in no figure, until its own words are read")
+            return v
         if ev_seg and not any(k == "segment" for k, _t in v.evidence):
             v.evidence.append(("segment", f"{seg['name']}: {seg['pct']:g}% of revenue"))
         if ev_ind and not any(k == "industry_code" for k, _t in v.evidence):
             v.evidence.append(("industry_code", f["industry"]))
         if ev_list and not any(k == "index_list" for k, _t in v.evidence):
             v.evidence.append(("index_list", "named in a stored must-consider list"))
-        strong = ev_quote or ev_seg or ev_ind or ev_map
         if not (strong or ev_list):
             if v.quote and not ev_quote:
                 v.reasons.append(f"its quote names neither “{product}” nor its layer's work")
@@ -124,26 +143,6 @@ def verify(v: Verdict, c: Cand, f: dict, ctx: Ctx, must_sources=()) -> Verdict:
                 v.role = "unconfirmed"
                 if not c.segments and "no_segments" not in v.gaps:
                     v.gaps.append("no_segments")      # its words don't say: a segment of the product would
-    # 4. vetoes
-    if v.role in COUNTED + ("adjacent",):
-        vt = vetoes_of(c, ctx, v.layer)
-        if vt:
-            v.vetoes += [x for x in vt if x not in v.vetoes]
-            v.reasons.append(f"vetoed: {vt[0]}")
-            v.role, v.confidence, v.layer = "excluded", "medium", None
-            return v
-    # 5. industry_far with no words of its own naming the product
-    if v.role in COUNTED and f.get("far") and not strong:
-        if f.get("material") or f.get("supplier_says"):
-            v.role, v.confidence = "supplier", "medium"
-            v.quote = f.get("material_quote") or v.quote
-            v.reasons.append(f"its official industry ({f['industry']}) is far from the theme's work and its own words name "
-                             f"{f.get('material') or 'what it supplies'}: a supplier, never counted")
-        else:
-            v.role, v.confidence = "unconfirmed", "low"
-            v.reasons.append(f"its official industry ({f['industry']}) is far from the theme's work and no words of its own name "
-                             f"“{product}”: listed, in no figure, until its own words are read")
-        return v
     # 6. supplier: an input maker the AI took for the theme's own
     if v.role == "core" and f.get("far") and f.get("material") and not f.get("hit"):
         v.role, v.confidence = "supplier", "medium"

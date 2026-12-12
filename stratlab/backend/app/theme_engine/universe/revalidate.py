@@ -131,9 +131,10 @@ def library(region: str | None = None) -> list[dict]:
 
 
 def run(region: str | None = None, limit: int = RUN_MAX, ask=None, store=None, entries=None, src_of=None, keep_reports: bool = True,
-        get_setting=None, set_setting=None) -> list[dict]:
+        get_setting=None, set_setting=None, readers_of=None) -> list[dict]:
     """Re-validate up to `limit` library themes (see the module's note); returns their reports. `src_of(region, theme)`: the stored readers
-    (theme_routes.sources in production)."""
+    (theme_routes.sources in production, whose own readers of descriptions and segments the build then uses); `readers_of(region, theme)`:
+    any further readers for universe.build (tests)."""
     if store is None:
         from ..store import Store
         store = Store()
@@ -144,7 +145,8 @@ def run(region: str | None = None, limit: int = RUN_MAX, ask=None, store=None, e
     for e in (entries if entries is not None else library(region))[:limit]:
         theme = e["payload"].get("sector") or e["q"]
         try:
-            rep = report(e["region"], theme, e["payload"], src_of(e["region"], theme), ask=ask, store=store)
+            more = readers_of(e["region"], theme) if readers_of else {}
+            rep = report(e["region"], theme, e["payload"], src_of(e["region"], theme), ask=ask, store=store, **more)
         except Exception as ex:                 # one theme's failure never stops the run
             print("theme engine: not re-validated:", str(theme)[:60], type(ex).__name__, str(ex)[:120])
             continue
