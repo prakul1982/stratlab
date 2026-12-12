@@ -46,7 +46,12 @@ def test_the_maps_adjacent_layers_are_the_ones_v1_marks(slug):
     src = golden.GoldenSource(data)
     got = set(LA.map_roles(data["map"], data["theme"], src.about, src.segments))
     want = {LA.layer_id(b["layer"]) for b in data["dive"]["layers"] if b.get("adjacent")}
-    assert got == want
+    # (changed on purpose, golden-admin, 12 Dec: the captures re-taken from production through the admin route) every layer v1 marks;
+    # a layer only v2 marks is one v1 also leaves out of every total (no layer in its dive, or none of its companies counted), so the
+    # totals agree: hospitals' and textiles' "Distribution and trading" (hospitals' truth places Health X Platform there, adjacent)
+    assert got >= want
+    counted = {LA.layer_id(b["layer"]): b.get("n") or 0 for b in data["dive"]["layers"]}
+    assert all(counted.get(k, 0) == 0 for k in got - want), (got - want, counted)
 
 
 def test_equipment_and_cable_makers_in_utilities_are_adjacent_and_the_power_companies_core():
@@ -100,7 +105,8 @@ def test_a_conglomerate_with_no_segment_is_in_no_total():
 
 # ---------- 3. the map's placement first ----------
 def test_the_maps_placement_stands_without_clear_evidence():
-    assert _layer("private-banks", "KTKBANK") == "Regional and mid-sized banks (smaller)"
+    # (changed on purpose, golden-admin, 12 Dec: production's map no longer splits the layer by size) the map's own layer
+    assert _layer("private-banks", "KTKBANK") == "Regional and mid-sized banks"
     assert _layer("hospitals", "MEDANTA") == "Regional hospital groups"           # "multi-specialty" words alone never move it
     assert _layer("us-reits", "CCI") == "Towers, data centres and niche property"  # the map's layer, renamed to six words
     assert _layer("insurance", "STARHEALTH") == "Health insurance underwriting"     # a small map layer kept, not merged into Life
@@ -108,8 +114,11 @@ def test_the_maps_placement_stands_without_clear_evidence():
 
 def test_official_industry_and_own_words_together_move_a_company_off_its_map_layer():
     d = _d("chemicals-india")
+    # (changed on purpose, golden-admin, 12 Dec: production's map now places UPL in that layer itself, so it stays there; the move is
+    # Kothari Petrochemicals', mapped to "Specialty and performance chemicals (larger)", its official industry and own words petrochemical)
     assert _layer("chemicals-india", "UPL") == "Custom synthesis and agrochemicals"
-    assert any("its official industry" in r and "placed there" in r for r in d["UPL"].reasons)
+    assert _layer("chemicals-india", "KOTHARIPET") == "Organic intermediates and petrochemical derivatives"
+    assert any("its official industry" in r and "so do its own words" in r and "placed there" in r for r in d["KOTHARIPET"].reasons)
 
 
 def test_a_vetoed_placement_is_replaced_where_its_words_fit():
