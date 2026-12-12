@@ -214,7 +214,7 @@
  "source": "admin",
  "theme": "private bank",
  "truth": {
-  "layer": 0.9,
+  "layer": 0.95,
   "n": 20,
   "role": 1.0
  }

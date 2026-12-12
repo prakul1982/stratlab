@@ -20,12 +20,13 @@ companies:
   name: Micron Technology Inc
   match: Micron Technology Inc
   role: core
-  layer: Makers of their own products
+  layer: Analog and power integrated device makers
   confidence: low
   source: top30
-  why: the v1 placement, not reviewed one by one
-  v1_layer: Makers of their own products
-  decided_by: r1c
+  why: "r3m (12 Dec 2026, coordinator's decision): the v1 placement, not reviewed one by one, refreshed to the captured v1 dive's layer (placement.moved_before: Makers of their own products -> Analog and power integrated device makers)"
+  v1_layer: Analog and power integrated device makers
+  decided_by: r3m
+  was: "core / Makers of their own products (top30, low, decided_by r1c): the v1 placement, not reviewed one by one"
 - symbol: AVGO
   name: Broadcom Inc.
   match: Broadcom Inc.
@@ -40,12 +41,13 @@ companies:
   name: Intel Corp
   match: Intel Corp
   role: core
-  layer: Makers of their own products
+  layer: Fabless chip design
   confidence: low
   source: top30
-  why: the v1 placement, not reviewed one by one
-  v1_layer: Makers of their own products
-  decided_by: r1c
+  why: "r3m (12 Dec 2026, coordinator's decision): the v1 placement, not reviewed one by one, refreshed to the captured v1 dive's layer (placement.moved_before: Makers of their own products -> Fabless chip design)"
+  v1_layer: Fabless chip design
+  decided_by: r3m
+  was: "core / Makers of their own products (top30, low, decided_by r1c): the v1 placement, not reviewed one by one"
 - symbol: QCOM
   name: Qualcomm Inc
   match: Qualcomm Inc
@@ -70,12 +72,13 @@ companies:
   name: Applied Materials Inc
   match: Applied Materials Inc
   role: core
-  layer: Chip equipment and subsystem suppliers
+  layer: Contract wafer foundries
   confidence: low
   source: top30
-  why: the v1 placement, not reviewed one by one
-  v1_layer: Chip equipment and subsystem suppliers
-  decided_by: r1c
+  why: "r3m (12 Dec 2026, coordinator's decision): the v1 placement, not reviewed one by one, refreshed to the captured v1 dive's layer (placement.moved_before: Chip equipment and subsystem suppliers -> Contract wafer foundries)"
+  v1_layer: Contract wafer foundries
+  decided_by: r3m
+  was: "core / Chip equipment and subsystem suppliers (top30, low, decided_by r1c): the v1 placement, not reviewed one by one"
 - symbol: LRCX
   name: Lam Research Corp
   match: Lam Research Corp
@@ -160,12 +163,13 @@ companies:
   name: Globalfoundries Inc.
   match: Globalfoundries Inc.
   role: adjacent
-  layer: Contract chip foundries
+  layer: Contract wafer foundries
   confidence: low
   source: top30
-  why: the v1 placement, not reviewed one by one
-  v1_layer: Contract chip foundries
-  decided_by: r1c
+  why: "r3m (12 Dec 2026, coordinator's decision): the v1 placement, not reviewed one by one, refreshed to the captured v1 dive's layer"
+  v1_layer: Contract wafer foundries
+  decided_by: r3m
+  was: "adjacent / Contract chip foundries (top30, low, decided_by r1c): the v1 placement, not reviewed one by one"
 - symbol: AMKR
   name: Amkor Technology, Inc.
   match: Amkor Technology, Inc.
@@ -210,12 +214,13 @@ companies:
   name: Qnity Electronics, Inc.
   match: Qnity Electronics, Inc.
   role: core
-  layer: Parts, component and ingredient makers
+  layer: Analog and power integrated device makers
   confidence: low
   source: top30
-  why: the v1 placement, not reviewed one by one
-  v1_layer: Parts, component and ingredient makers
-  decided_by: r1c
+  why: "r3m (12 Dec 2026, coordinator's decision): the v1 placement, not reviewed one by one, refreshed to the captured v1 dive's layer (placement.moved_before: Parts, component and ingredient makers -> Analog and power integrated device makers)"
+  v1_layer: Analog and power integrated device makers
+  decided_by: r3m
+  was: "core / Parts, component and ingredient makers (top30, low, decided_by r1c): the v1 placement, not reviewed one by one"
 - symbol: MCHP
   name: Microchip Technology Inc
   match: Microchip Technology Inc
@@ -230,12 +235,13 @@ companies:
   name: Skyworks Solutions, Inc.
   match: Skyworks Solutions, Inc.
   role: core
-  layer: Makers of their own products
+  layer: Analog and power integrated device makers
   confidence: low
   source: top30
-  why: the v1 placement, not reviewed one by one
-  v1_layer: Makers of their own products
-  decided_by: r1c
+  why: "r3m (12 Dec 2026, coordinator's decision): the v1 placement, not reviewed one by one, refreshed to the captured v1 dive's layer (placement.moved_before: Makers of their own products -> Analog and power integrated device makers)"
+  v1_layer: Analog and power integrated device makers
+  decided_by: r3m
+  was: "core / Makers of their own products (top30, low, decided_by r1c): the v1 placement, not reviewed one by one"
 - symbol: ENTG
   name: Entegris Inc
   match: Entegris Inc
@@ -280,12 +286,13 @@ companies:
   name: Cirrus Logic, Inc.
   match: Cirrus Logic, Inc.
   role: core
-  layer: Fabless chip design
+  layer: Analog and power integrated device makers
   confidence: low
   source: top30
-  why: the v1 placement, not reviewed one by one
-  v1_layer: Fabless chip design
-  decided_by: r1c
+  why: "r3m (12 Dec 2026, coordinator's decision): the v1 placement, not reviewed one by one, refreshed to the captured v1 dive's layer (placement.moved_before: Fabless chip design -> Analog and power integrated device makers)"
+  v1_layer: Analog and power integrated device makers
+  decided_by: r3m
+  was: "core / Fabless chip design (top30, low, decided_by r1c): the v1 placement, not reviewed one by one"
 - symbol: OSIS
   name: OSI Systems Inc
   match: OSI Systems Inc

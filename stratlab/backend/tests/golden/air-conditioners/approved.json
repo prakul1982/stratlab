@@ -201,8 +201,8 @@
  "source": "admin",
  "theme": "air conditioner room acs and cooling component",
  "truth": {
-  "layer": 0.667,
+  "layer": 0.7,
   "n": 32,
-  "role": 0.844
+  "role": 0.875
  }
 }

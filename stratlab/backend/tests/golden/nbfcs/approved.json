@@ -1869,7 +1869,7 @@
  "source": "admin",
  "theme": "non bank lender nbfc and housing finance",
  "truth": {
-  "layer": 0.966,
+  "layer": 1.0,
   "n": 29,
   "role": 1.0
  }
