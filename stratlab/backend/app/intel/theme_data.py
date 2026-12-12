@@ -1555,6 +1555,9 @@ def out_reason(r: dict) -> dict:
         if r.get("other_work"):           # map98: its own first business sentence states another principal business
             return {"kind": "not confirmed in the theme", "label": f"not confirmed in the theme: its own words describe other work ({r['other_work'].get('kind')})",
                     "detail": other_work_detail(r["other_work"])}
+        if r.get("recalled_out"):         # fix188: recalled on a word of its description, its business sentence stating another first
+            return {"kind": "not confirmed in the theme", "label": "not confirmed in the theme: its own words state another business first",
+                    "detail": recalled_why(r["recalled_out"])}
         if r.get("evidence", "not_confirmed") != "not_confirmed":           # v55: not checked yet, said by what is missing
             return {"kind": "not confirmed in the theme", "label": "not confirmed in the theme",
                     "detail": f"{(r.get('theme') or {}).get('unchecked') or 'its membership is not checked yet'}, so it is in no figure of the theme"}
@@ -4186,6 +4189,72 @@ def industry_far(industry, theme: str, layer_names, kin) -> bool:
     return not any(a[:5] == b[:5] if min(len(a), len(b)) >= 5 else a == b for a in own for b in near)
 
 
+# fix188 (the six new golden themes, 12 Dec: ICICI Bank, Federal Bank, Indraprastha Gas and Signature Global in Capital goods, recalled on the
+# "Capital" of "National Capital Region"; Tech Mahindra, Deepak Fertilisers, IRB and Chalet Hotels in Real estate; NVIDIA, Ciena, Natera and
+# Strategy in Software; BHEL, Netweb and Tejas Networks in Defence; Alivus, a drug maker naming its parent's cement business, in Cement; 48 of
+# the 66 recalled companies the truth files review are no members at all, 3 are): a company the description pass recalled
+# (must_consider.described_recall: its stored description names the theme's product somewhere) was added as a base member, and kept on a word
+# of the theme its words say anywhere. Such a company is a member on its own words only when the sentence that states its business names the
+# theme's product first (never a later item of a list of businesses), or its official industry is near the theme's work (industry_far), or it
+# runs several businesses, one of them the theme's (theme_business: a segment of a group); else it is listed, in no figure
+RECALLED_SAID = "its own stored description names"
+_LIST_OBJECT = re.compile(r"\b(?:of|in|is|are|as|being|includes?|engaged)\b", re.I)
+
+
+def recalled_by_words(c: dict) -> bool:
+    """fix188: whether only the description pass recalled a company into the theme (must_consider.with_must's "must_by", or, on a map stored
+    before it was kept, its reason)."""
+    by = c.get("must_by")
+    return by == "description" if by else str(c.get("must") or "").startswith(RECALLED_SAID)
+
+
+def states_product_first(text: str, phrases: list[dict]) -> bool | None:
+    """fix188: None when `text` names none of the theme's product phrases (must_consider.product_phrases); else whether it names one first, as
+    what the company does (never after a comma or "and" of a list of other businesses: "fertilisers, agri services, bulk chemicals ... and
+    real estate"; a run of verbs, "manufactures and sells", is no list)."""
+    from .must_consider import _stem
+    text = str(text or "")
+    toks = [(m_.start(), _stem(m_.group(0))) for m_ in re.finditer(r"[A-Za-z]+", text)]
+    ws = [t for _, t in toks]
+    at = None
+    for p in phrases or ():
+        st = p.get("words") or []
+        hit = next((toks[i][0] for i in range(len(ws) - len(st) + 1) if st and ws[i:i + len(st)] == st), None)
+        if p.get("acronym"):
+            m_ = re.search(r"\b" + re.escape(p["acronym"]) + r"\b", text)
+            hit = min(x for x in (hit, m_.start() if m_ else None) if x is not None) if (hit is not None or m_) else None
+        if hit is not None and (at is None or hit < at):
+            at = hit
+    if at is None:
+        return None
+    before = text[:at]
+    obj = list(_LIST_OBJECT.finditer(before))
+    listed = before[obj[-1].end():] if obj else before
+    listed = "" if _VERBS_ONLY.fullmatch(listed) else listed
+    return not re.search(r",|\band\b|&", listed)
+
+
+def recalled_out(c: dict, about: str | None, theme: str, phrases: list[dict], industry, own_layers, kin, segments=None,
+                 layer_words: set | None = None) -> dict | None:
+    """fix188: {"line", "industry", "phrase"} when a company the description pass recalled is no member on its own words (see above); None
+    when it is (or when it has no sentence that says its business: missing words never remove a member)."""
+    line = business_sentence(about or "") or business_sentence(c.get("what") or "")
+    if not line or states_product_first(line, phrases):
+        return None
+    if not industry or not industry_far(industry, theme, own_layers, kin):
+        return None
+    if layer_words and theme_business(about or c.get("what"), segments, layer_words):
+        return None
+    return {"line": line[:240], "industry": _industry_text(industry).strip(), "phrase": str(c.get("must") or "")[len(RECALLED_SAID):].strip(" “”")}
+
+
+def recalled_why(o: dict) -> str:
+    """fix188: why a company the description pass recalled is in no figure of the theme."""
+    return (f"its stored description names “{o.get('phrase') or 'the theme'}”, but the sentence that says its business (“{o.get('line')}”) "
+            f"doesn't state it first, and its official industry ({o.get('industry')}) is far from the theme's work: listed, in no figure, "
+            "median, total or ranking")
+
+
 def far_other_why(industry) -> str:
     """depth184: why a company of the theme's "Other" group with no words of its own and an official industry far from the theme's work is
     listed but in no figure."""
@@ -5297,6 +5366,25 @@ def build(region: str, theme: str, checked: dict, src: Sources) -> dict:
     for s, c in placed.items():
         if every_status[s] == "core" and not_of_kind(region, theme, c, src.about(s)):
             every_status[s] = "unverified"
+    # fix188: a company only the description pass recalled, whose sentence of its business doesn't state the theme's product first and whose
+    # official industry is far from the theme's work (recalled_out): listed, in no figure. Its kin are the official industries of the members
+    # of the map's own layers (never a layer the placement made for the companies it placed: "Banks and lending finance companies")
+    # (a group known to run several businesses, DIVERSIFIED, is judged as one: its theme segment, never its first business)
+    recalled_ = {s for s, c in placed.items() if recalled_by_words(c) and every_status[s] in ("core", "exposure") and c.get("basis") != "list"
+                 and s not in DIVERSIFIED}
+    recalled_off: dict[str, dict] = {}
+    if recalled_:
+        from .must_consider import product_phrases
+        own_l = [v["layer"] for v in checked.get("value_chain") or [] if v.get("layer") and not v.get("official") and not v.get("by_place")]
+        phrases_ = product_phrases(theme, [v["layer"] for v in checked.get("value_chain") or [] if v.get("layer") and not v.get("official")])
+        ind_of = lambda s_: placed[s_].get("industry") or (src.facts(s_) or {}).get("industry") or ""      # noqa: E731
+        kin_r = [ind_of(s) for s in placed if first.get(s) in own_l and s not in recalled_ and every_status[s] != "unverified"]
+        own_w = _stems(" ".join(own_l)) - _stems("other companies group groups makers operators providers services products")
+        for s in sorted(recalled_):
+            o = recalled_out(placed[s], src.about(s), theme, phrases_, ind_of(s), own_l, [k for k in kin_r if k], seg_list(s), own_w)
+            if o:
+                every_status[s] = "unverified"
+                recalled_off[s] = o
     # e54: what each one's place rests on (its own words read and showing the work, its official industry alone, ...), one state each
     # e84 (LIVE20A-019): judged on the words a page may quote (theme_base.quotable) and the map's line only while they hold it, so a company
     # is description-verified only on a line the page shows (never on an encyclopedia's sentence the members table leaves out)
@@ -5313,6 +5401,8 @@ def build(region: str, theme: str, checked: dict, src: Sources) -> dict:
         if d_:
             demerged_[s_] = d_
     every_evidence, not_named = product_gate(every_evidence, quoted, placed, checked, theme, demerged_)
+    for s_ in recalled_off:          # fix188: its own words read, and they state another business first
+        every_evidence[s_] = "not_confirmed"
     # map98 (the deck96 audit of the 54 live decks: Vulcan Materials, a construction aggregates supplier, and a uranium miner in the Steel and
     # metals figures, Paccar among the railcar makers, Dominion Energy among the power equipment makers, airlines in Hotels and tourism,
     # animal-health makers and Abbott in Biotech, each placed by the AI map in one of its own layers): a company of one of the map's own layers
@@ -5441,6 +5531,9 @@ def build(region: str, theme: str, checked: dict, src: Sources) -> dict:
                 if s in far_other:          # depth184: no words of its own and an official industry far from the theme's work
                     rows[s]["theme"]["unchecked"] = far_other_why(far_other[s])
                     rows[s]["far_other"] = True
+            if s in recalled_off:        # fix188: recalled on a word of its description, its business sentence stating another first
+                rows[s]["recalled_out"] = recalled_off[s]
+                rows[s]["theme"]["why"] = recalled_why(recalled_off[s])
             if s in other_kind:          # map98: the sentence of its own words that states its other principal business, quoted
                 rows[s]["other_work"] = other_kind[s]
                 rows[s]["theme"]["why"] = other_work_why(c, other_kind[s])
