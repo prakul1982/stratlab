@@ -52,6 +52,7 @@ const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object
 /** A cell's printed text: the server's display string, never a number formatted here (a bare number is printed as sent). */
 export function cellText(c: unknown): string {
   if (c == null) return DASH;
+  if (Array.isArray(c)) return c.map((x) => (x == null ? "" : cellText(x))).join("");      // a list of spans, printed joined
   if (typeof c === "string") return c;
   if (typeof c === "number") return String(c);
   if (isObj(c)) {
@@ -92,22 +93,42 @@ export function blockRole(b: Block, scene?: SceneSet | null): BlockRole {
   if (scene && (scene.wide || scene.narrow)) return "visual";
   const rows = b.rows ?? [];
   if (TILE_KINDS.has(b.kind) || (rows.length > 0 && rows.every((r) => "label" in r && "value" in r))) return "tiles";
+  if (b.visual && rows.length === 0) return "list";                         // a visual the server sent no scene for: its items as lines
   if ((b.columns ?? []).length > 0 || b.kind === "table") return "table";
   if (TEXT_KINDS.has(b.kind) || (rows.length > 0 && rows.every((r) => Array.isArray(r.spans) || typeof r.text === "string"))) return "text";
   return "list";
 }
 
-/** A table's columns: the block's own, else its first row's keys (a symbol or a raw value is not a column). */
+/** A row's cells by column id: docs/spec.py rows are {"key", "cells": {column id: cell}}; a flat row is its own cells. */
+export function rowCells(r: Row): Record<string, unknown> {
+  return isObj(r.cells) ? (r.cells as Record<string, unknown>) : r;
+}
+
+/** A row's key: the server's ("key", a symbol, a layer id or an item id), else its symbol. */
+export function rowKey(r: Row, i: number): string {
+  return String(r.key ?? r.symbol ?? i);
+}
+
+/** A table's columns: the block's own, else its first row's cell ids (a key, a symbol or a raw value is not a column). */
 export function tableColumns(b: Block): DocColumn[] {
   if (b.columns && b.columns.length) return b.columns;
   const first = (b.rows ?? [])[0];
   if (!first) return [];
-  return Object.keys(first).filter((k) => k !== "symbol" && !k.startsWith("_") && k !== "raw").map((k) => ({ id: k, label: k }));
+  return Object.keys(rowCells(first)).filter((k) => k !== "symbol" && k !== "key" && k !== "note" && !k.startsWith("_") && k !== "raw").map((k) => ({ id: k, label: k }));
+}
+
+/** The company a cell names ({"text", "name": SYM}), for a link to its page. */
+export function cellName(c: unknown): string | undefined {
+  return isObj(c) && typeof c.name === "string" && c.name ? c.name : undefined;
 }
 
 export type Tile = { label: string; value: string; ref?: string; sub?: string };
 export function tiles(b: Block): Tile[] {
-  return (b.rows ?? []).map((r) => ({ label: cellText(r.label), value: cellText(r.value), ref: cellRef(r.value), sub: r.sub == null ? undefined : cellText(r.sub) }));
+  const rows = (b.rows ?? []).length ? (b.rows ?? []) : Array.isArray(b.meta?.tiles) ? (b.meta?.tiles as Row[]) : [];
+  return rows.map((r) => {
+    const sub = r.sub == null || (Array.isArray(r.sub) && r.sub.length === 0) ? undefined : cellText(r.sub);
+    return { label: cellText(r.label), value: cellText(r.value), ref: cellRef(r.value), sub };
+  });
 }
 
 /** A text block's paragraphs, each a list of spans. */
@@ -115,13 +136,20 @@ export function paragraphs(b: Block): Span[][] {
   return (b.rows ?? []).map((r) => (Array.isArray(r.spans) ? (r.spans as Span[]) : [{ text: cellText(r.text ?? r) }]));
 }
 
-/** A plain list block's lines (rows the page has no richer reading of). */
+const ITEM_LISTS = ["items", "stages", "layers", "quarters", "points", "bars", "lanes", "parts", "dots", "tiles"];
+const ITEM_SKIP = new Set(["key", "symbol", "value", "median", "lo", "hi", "n", "x", "q", "series", "cells", "steps", "products", "items", "parts", "a", "b", "side", "source", "metric", "color"]);
+
+/** A plain list block's lines (rows the page has no richer reading of; a visual with no scene: its items in meta), each item's printed
+ *  words and figures joined. */
 export function listLines(b: Block): string[] {
-  return (b.rows ?? []).map((r) => {
+  const fromRows = (b.rows ?? []).length > 0;
+  const list = fromRows ? (b.rows ?? []) : (ITEM_LISTS.map((k) => b.meta?.[k]).find((v) => Array.isArray(v)) as Row[] | undefined) ?? [];
+  return list.map((r) => {
     if (typeof r.text === "string") return r.text;
-    const vals = Object.entries(r).filter(([k]) => k !== "symbol" && !k.startsWith("_")).map(([, v]) => cellText(v));
+    const own = fromRows ? rowCells(r) : r;
+    const vals = Object.entries(own).filter(([k]) => !ITEM_SKIP.has(k) && !k.startsWith("_")).map(([, v]) => cellText(v)).filter((t) => t && t !== DASH);
     return vals.join(" · ");
-  });
+  }).filter(Boolean);
 }
 
 export function widthClass(phone: boolean): WidthClass {

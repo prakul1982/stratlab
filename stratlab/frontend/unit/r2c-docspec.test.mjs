@@ -133,3 +133,25 @@ test("the page: the switch sits where the v1 cards are, and the v2 page draws bl
   for (const f of ["DocSpecView.tsx", "blocks/VisualBlock.tsx", "blocks/TableBlock.tsx", "blocks/TilesBlock.tsx", "blocks/TextBlock.tsx", "blocks/Spans.tsx", "docspec.ts"])
     assert.doesNotMatch(read(`src/components/theme/${f}`), /toFixed|toLocaleString|Intl\.NumberFormat/, f);
 });
+
+test("builder B's shapes: table rows of cells, tiles and items in meta, span lists, company and layer cells", () => {
+  const table = { kind: "table", id: "chain_table", columns: [{ id: "part", label: "Part" }, { id: "n", label: "Companies counted", numeric: true }],
+    rows: [{ key: "cells", cells: { part: { text: "Cells", layer: "cells" }, n: { text: "5", ref: "layer:cells:members:count", value: 5, kind: "count", state: "ok" } } }] };
+  assert.equal(d.blockRole(table), "table");
+  assert.deepEqual(d.rowCells(table.rows[0]).n.text, "5");
+  assert.equal(d.rowKey(table.rows[0], 0), "cells");
+  assert.deepEqual(d.tableColumns({ kind: "table", rows: table.rows }).map((c) => c.id), ["part", "n"]);
+  assert.equal(d.cellName({ text: "Voltas", name: "VOLTAS" }), "VOLTAS");
+  assert.equal(d.cellName({ text: "Cells", layer: "cells" }), undefined);
+  const tiles = { kind: "kpi_tiles", id: "cover_tiles", visual: true, rows: [],
+    meta: { tiles: [{ label: "Companies counted", value: { text: "12", ref: "theme:members:count" }, sub: [{ text: "5", ref: "x" }, { text: " counted" }], series: [] },
+      { label: "Revenue", value: { text: "₹9,600 cr", ref: "theme:revenue:sum" }, sub: [], series: [] }] } };
+  assert.equal(d.blockRole(tiles, undefined), "tiles");
+  assert.deepEqual(d.tiles(tiles), [{ label: "Companies counted", value: "12", ref: "theme:members:count", sub: "5 counted" },
+    { label: "Revenue", value: "₹9,600 cr", ref: "theme:revenue:sum", sub: undefined }]);
+  const bars = { kind: "layer_bars", id: "margins", visual: true, rows: [],
+    meta: { layers: [{ key: "cells", name: "Cells", median: 20, cells: { median: { text: "20%", ref: "m" } } }], members: ["cells"] } };
+  assert.equal(d.blockRole(bars, undefined), "list");
+  assert.deepEqual(d.listLines(bars), ["Cells"]);
+  assert.equal(d.cellText([{ text: "Prices at the close of " }, { text: "5 Oct 2026", ref: "header:prices_as_of" }]), "Prices at the close of 5 Oct 2026");
+});
