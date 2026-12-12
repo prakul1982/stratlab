@@ -4084,6 +4084,50 @@ PRINCIPAL_KINDS = (
      r"\btractor|\bcapital goods|\bengineer|\bindustrial|\bmanufactur|\bforg|\bcasting|\bbatter|\bbearing|\bmachin|\bdefen[cs]e|"
      r"\brail|\baero|\bthermal",
      r"\bauto|\bvehicle|\bmotor|\bcomponents?\b|\bparts?\b|\bsystems?\b|\bancillar|\bmobility|\boems?\b|\bsuppliers?\b"),
+    # fix188 (the six new golden themes, 12 Dec: their reviewed truth and the live decks): Signature Global, "a real estate development
+    # company", in Capital goods' figures; Golden Tobacco, which "deals in tobacco", among Real estate's mall owners; Visaka's fibre cement
+    # sheets, BigBloc's AAC blocks and Kanoria's asbestos-cement pipes in Cement's on the official industry alone; Onix Solar's "renewable energy
+    # solutions", Sindhu Trade Links' "transportation logistics", Maitri's pharmaceutical trading, Sizemasters' gauges, Msafe's height-safety
+    # equipment and Goa Carbon's calcined petroleum coke in Metals and mining's; Aditya Infotech's video surveillance products in Capital goods';
+    # Flutter's sports betting in Software's; Scan Projects' engineering services in Cement's
+    ("property development", r"\breal estate (?:development|developer)s?\b|\b(?:residential |commercial )?property develop\w*|"
+     r"\breal estate develop\w* compan\w*",
+     r"\breal estate|\bpropert|\brealty|\bhous|\bhomes?\b|\bconstruct|\binfra|\bbuilding|\breits?\b|\bdevelopers?\b|\bcement|\bhotel",
+     r"\breal estate|\bpropert|\brealty|\bhous|\bresidential|\bcommercial|\bdevelop|\bbuild|\bhomes?\b|\bmalls?\b|\boffices?\b"),
+    ("tobacco", r"\btobacco\b|\bcigarettes?\b", r"\btobacco|\bcigarett|\bfmcg|\bconsumer|\bstaples|\bagri|\bfarm", r"\btobacco|\bcigarett"),
+    ("building products", r"\b(?:fib(?:re|er)[- ]cement|cement[- ]fib(?:re|er)|asbestos[- ]cement|a\.\s?c\.?)(?:[- ](?:pressure|roofing|corrugated))?[- ]"
+     r"(?:sheets?|boards?|panels?|pipes?|products?)\b|\baac blocks?\b|\b(?:autoclaved )?aerated (?:autoclaved? )?concrete\b|"
+     r"\bfly[- ]ash bricks?\b|\bgypsum (?:boards?|plasters?)\b",
+     r"\bbuilding|\bconstruct|\bmaterials?\b|\binfra|\bhous|\breal estate|\bhomes?\b|\binterior",
+     r"\bbuilding|\bmaterials?\b|\bboards?\b|\bpanels?\b|\bblocks?\b|\bproducts\b|\bsheets?\b|\bpipes?\b"),
+    ("renewable power", r"\brenewable energy\b|\brenewable power\b|\bsolar (?:power|energy|epc|projects?|parks?)\b|\bwind (?:power|energy|farms?)\b",
+     r"\benerg|\bpower|\brenewable|\bsolar|\bwind\b|\butilit|\bgreen|\belectric|\bclimate|\bclean|\binfra|\bcapital goods|\bequipment",
+     r"\benerg|\bpower|\brenewable|\bsolar|\bwind\b|\bgenerat|\bgreen|\bclean"),
+    ("logistics", r"\btransportation (?:and )?logistics\b|\blogistics (?:services|solutions|company|provider)\b|\bfreight forward\w*|\bcourier services\b",
+     r"\blogist|\btransport|\bfreight|\bshipping|\bports?\b|\brail|\bwarehous|\bsupply chain|\bcourier|\bairline|\baviation|\btruck|\binfra",
+     r"\blogist|\btransport|\bfreight|\bshipping|\bports?\b|\bwarehous|\bcourier|\btruck"),
+    ("pharmaceuticals", r"\b(?:trading|manufactur\w*|marketing|distribution) of pharmaceutical\w*|\bpharmaceutical (?:formulations|products|goods|companies|company)\b|"
+     r"\bactive pharmaceutical ingredients\b",
+     r"\bpharma|\bdrugs?\b|\bhealth|\bmedic|\bhospital|\blife ?science|\bbiotech|\bchemic|\bapis?\b|\bcdmos?\b|\bcros?\b|\bwellness",
+     r"\bpharma|\bdrugs?\b|\bmedic|\bformulation|\bapis?\b|\bingredient|\bhealth|\blife ?science|\bdistribut"),
+    ("measuring instruments and tools", r"\bgauges and tools\b|\bmeasuring (?:instruments?|tools?|equipment)\b|\bmetrology\b",
+     r"\binstrument|\btools?\b|\bmachin|\bengineer|\bcapital goods|\bindustrial|\bequipment|\bprecision|\bautomation|\bmanufactur",
+     r"\binstrument|\btools?\b|\bmachin|\bgauges?\b|\bmeasur|\bprecision|\bequipment"),
+    ("access and safety equipment", r"\b(?:access|height[- ]safety|fall[- ]protection) (?:and [\w-]+ )?equipment\b|\bscaffolding\b|\baerial work platforms?\b",
+     r"\bsafety|\bequipment|\bconstruct|\binfra|\bcapital goods|\bindustrial|\brental|\bmachin",
+     r"\bsafety|\bequipment|\baccess|\bscaffold|\brental"),
+    ("petroleum and metallurgical coke", r"\b(?:calcined )?petroleum coke\b|\bmet(?:allurgical)? coke\b|\b(?:low[- ]sul(?:ph|f)ur |low[- ]ash )+(?:metallurgical )?coke\b",
+     r"\bcoke|\bcarbon|\bcoal|\benerg|\bfuels?\b|\bpetro|\bchemic|\bgraphite|\brefin",
+     r"\bcoke|\bcarbon|\bcoal|\bfuels?\b|\bpetro|\bgraphite"),
+    ("video security and surveillance", r"\b(?:video )?(?:security and )?surveillance (?:products|systems|cameras|equipment|solutions)\b|\bcctv\b",
+     r"\bsecurity|\bsurveillance|\belectronic|\bconsumer|\bdefen[cs]e|\bit\b|\btechnolog|\bsafety|\bsmart|\bcamera",
+     r"\bsecurity|\bsurveillance|\belectronic|\bcamera|\bsafety"),
+    ("betting and gambling", r"\b(?:online )?sports betting\b|\bigaming\b|\bgambling\b|\bcasinos?\b|\blotter(?:y|ies)\b|\bwagering\b",
+     r"\bbetting|\bgaming|\bgambl|\bcasino|\bleisure|\bentertain|\bhotel|\btravel|\bmedia|\bconsumer|\bgames?\b|\bsports?\b|\blotter",
+     r"\bbetting|\bgaming|\bgambl|\bcasino|\bgames?\b|\bsports?\b|\blotter|\bwager"),
+    ("engineering services", r"\bproviding engineering services\b|\bengineering (?:consultancy|design) services\b",
+     r"\bengineer|\bconstruct|\binfra|\bcapital goods|\bindustrial|\bit\b|\btechnolog|\bservices|\bdesign|\bprojects?\b|\bauto|\baero|\bdefen[cs]e",
+     r"\bengineer|\bservices|\bdesign|\bconsult|\bprojects?\b"),
 )
 _KIND_PLAIN = {"and", "companies", "company", "other", "the", "india", "indian", "fast", "moving", "consumer", "goods", "power", "gas", "water"}
 
@@ -4098,6 +4142,11 @@ _ENUM = re.compile(r"^\s*(?:\(\w{1,3}\)|\w{1,2}[.)])\s*")
 _OBJECT_OF = re.compile(r"\b(?:of|in|is|are|as|being|includes?|engaged)\b", re.I)
 _FOR_WHOM = re.compile(r"\b(?:for|to|serving|serves?|customers?|clients?|used (?:in|by|for))\s+(?:(?:the|its|our|their|a|an)\s+)?(?:[\w-]+\s+){0,2}$", re.I)
 _DOING = re.compile(r"^(?:provid|manufactur|mak|design|build|produc|develop|suppl|sell|distribut)", re.I)
+_LEAD_OBJECT = re.compile(r"\b(?:is|are|engaged)\b", re.I)
+_VERB_RUN = re.compile(r"\b(?:provid|manufactur|mak|design|build|produc|develop|suppl|sell|distribut|market|export|trad|assembl|procur)\w*"
+                       r"(?:\s*(?:,|\band\b|&)\s*(?:the\s+)?(?:provid|manufactur|mak|design|build|produc|develop|suppl|sell|distribut|market|"
+                       r"export|trad|assembl|procur)\w*)+", re.I)
+_DOING_END = re.compile(r"\b(?:provid|manufactur|mak|design|build|produc|develop|suppl|sell|distribut|market|export|trad|assembl)\w*\s*$", re.I)
 # fix187: a sentence's words before what it names that are only what it does ("manufacturing and supplying", "designs, makes and sells")
 _VERBS_ONLY = re.compile(r"(?:\s*(?:,|\band\b|&)?\s*(?:the\s+)?(?:provid|manufactur|mak|design|build|produc|develop|suppl|sell|distribut|market|"
                          r"export|trad|assembl)\w*)+[\s,]*", re.I)
@@ -4108,15 +4157,35 @@ def principal_kind(line: str) -> tuple[str, re.Match] | None:
     words that state it: in the sentence's head (_HEAD_END), the first thing it names there (never the last of a list: "agri-machinery,
     construction equipment and railway equipment"), never said as whom it sells to ("equipment ... for power utilities")."""
     t = _ASIDE.sub("", _ENUM.sub("", " ".join(str(line or "").split())))
-    head = len(t[:_HEAD_END.search(t).start()] if _HEAD_END.search(t) else t)
+    # fix188 (Goa Carbon "manufactures and sells Calcined Petroleum Coke"): "and sells" after a verb of what it does is that run of verbs, no
+    # second clause
+    head = len(t)
+    for e_ in _HEAD_END.finditer(t):
+        if re.match(r",?\s+and\s", e_.group(0)) and _DOING_END.search(t[:e_.start()]):
+            continue
+        head = e_.start()
+        break
     best = None
+    # fix188 (NMDC "engaged in exploration and production of Iron Ore along with Diamond, ... and generation and sale of Wind Power"; Indian
+    # Renewable Energy Development Agency Ltd, a lender): a company's name names no business of it, and what the sentence states first is what
+    # follows its first "is", "are" or "engaged" with no list before it (a run of verbs, "manufacturing and supplying", is no list)
+    names_ = [(x.start(), x.end()) for x in _NAMED_COMPANY.finditer(t)]
+    lead = _LEAD_OBJECT.search(t) or _OBJECT_OF.search(t)
     for name, says, _t, _l in PRINCIPAL_KINDS:
         for m in re.finditer(says, t, re.I):
             if m.start() >= head:
                 break
+            if any(a <= m.start() < b for a, b in names_):
+                continue
+            if lead and lead.end() <= m.start() and re.search(r",|\band\b|&|\balong with\b", _VERB_RUN.sub(" ", t[lead.end():m.start()])):
+                continue
             before = t[:m.start()]
             obj = list(_OBJECT_OF.finditer(before))
-            listed = before[obj[-1].end():] if obj else before
+            # fix188 (Goa Carbon "manufactures and sells Calcined Petroleum Coke"): with no object word, what it names follows its first verb
+            # of what it does, the company's own name before it no list
+            first_verb = None if obj else re.search(r"\b(?:provid|manufactur|mak|design|build|produc|develop|suppl|sell|distribut|market|"
+                                                    r"export|trad|assembl)\w*", before, re.I)
+            listed = before[obj[-1].end():] if obj else before[first_verb.start():] if first_verb else before
             # fix187 (Subros, "engaged in the business of manufacturing and supplying Auto Air Conditioning products"): what it does, said
             # in two verbs, is no list of things it names (the last of which would be no principal business)
             listed = "" if _VERBS_ONLY.fullmatch(listed) else listed
@@ -4145,10 +4214,17 @@ def other_principal(theme: str, layer: str, line: str) -> dict | None:
     said = {"kind": name, "said": m.group(0)}
     if not re.search(theme_home, th, re.I):
         tw = {w for w in _stems(th) if w not in _KIND_PLAIN}
+        # fix188 (Signature Global's "National Capital Region" in Capital goods): a word of the theme's name that qualifies a generic head
+        # ("Capital" of "Capital goods") says the theme's work only with that head
+        from .must_consider import names_product, product_phrases, qualifier_stems
+        qual = qualifier_stems(th)
         # fix187 (Subros's "Auto Air Conditioning products" in an air conditioning theme): a word of the theme's name inside the words that
         # state the other kind is that kind's product (the kind qualifies it), never the theme's work said
-        rest = line[:m.start()] + " " + line[m.end():]
-        if tw and not any(x == w or x.startswith(w) for x in _stems(rest) for w in tw):
+        # fix188 (Visaka's "cement fibre sheets, fibre cement boards & panels"): nor inside any other phrase of that kind the sentence says
+        rest = re.sub(next(k[1] for k in PRINCIPAL_KINDS if k[0] == name), " ", line[:m.start()] + " " + line[m.end():], flags=re.I)
+        rest = _NAMED_COMPANY.sub(" ", rest)          # (a company's name, its own too, is no word of its work: Nilachal Carbo Metalicks Limited)
+        if tw and not any(x == w or x.startswith(w) for x in _stems(rest) for w in tw - qual) \
+                and not (qual and names_product(rest, product_phrases(th))):
             return {**said, "of": "theme"}
         return None
     if re.search(layer_home, lay, re.I):
@@ -4926,6 +5002,24 @@ def narrowed_adjacent(theme: str, layer: str) -> dict | None:
 # does not state it is adjacent participants: shown, in no size headline, total, median or ranking.
 _MODEL_LAYER_WORDS = (("distribution", r"distribut\w*|wholesal\w*"), ("advertising", r"advertis\w*|ad[- ](?:funded|supported)"),
                       ("payments", r"payments?"), ("telecom", r"telecom\w*|broadband"))
+# fix188 (the Software theme, 12 Dec: Cognizant, Leidos and CACI counted as core in "IT services and government contractors", a layer of services
+# firms): IT services, outsourcing and government contracting are a theme's own only when its name says them. The live (v1) dive reads it
+# (services_layer); the engine's universe does not, as it moves a company it judges core out of an adjacent layer into another of the map's
+# layers (Leidos and CACI into "Design and engineering software licences")
+_SERVICES_LAYER = re.compile(r"\b(?:it services|business process outsourcing|government contractors?|systems integrat\w*)\b", re.I)
+
+
+def services_layer(theme: str, layer: str) -> dict | None:
+    """fix188: {"kind", "theme", "where", "text"} when a layer's name states IT services, outsourcing or government contracting
+    (_SERVICES_LAYER) and the theme's name does not; None else, and never for the theme's "Other" group."""
+    t, lay = str(theme or ""), _HALF_RX_D.sub("", str(layer or ""))
+    if not t or not lay or lay.startswith("Other ") or _SERVICES_LAYER.search(t):
+        return None
+    m = _SERVICES_LAYER.search(lay)
+    if not m:
+        return None
+    return {"kind": "IT services businesses", "theme": f"own business ({theme})", "where": "layer",
+            "text": f"its layer “{lay}” is named for {m.group(0)}, a business model the theme's name does not state"[:120]}
 
 
 # fix188 (the live Capital goods deck, 12 Dec: "Banks and lending finance companies" (ICICI Bank, Federal Bank, Tata Capital, IRFC: 8 counted)
@@ -5423,15 +5517,15 @@ def build(region: str, theme: str, checked: dict, src: Sources) -> dict:
     # official industry is far from the theme's work (recalled_out): listed, in no figure. Its kin are the official industries of the members
     # of the map's own layers (never a layer the placement made for the companies it placed: "Banks and lending finance companies")
     # (a group known to run several businesses, DIVERSIFIED, is judged as one: its theme segment, never its first business)
-    recalled_ = {s for s, c in placed.items() if recalled_by_words(c) and every_status[s] in ("core", "exposure") and c.get("basis") != "list"
-                 and s not in DIVERSIFIED}
+    recalled_all = {s for s, c in placed.items() if recalled_by_words(c)}
+    recalled_ = {s for s in recalled_all if every_status[s] in ("core", "exposure") and placed[s].get("basis") != "list" and s not in DIVERSIFIED}
     recalled_off: dict[str, dict] = {}
     if recalled_:
         from .must_consider import product_phrases
         own_l = [v["layer"] for v in checked.get("value_chain") or [] if v.get("layer") and not v.get("official") and not v.get("by_place")]
         phrases_ = product_phrases(theme, [v["layer"] for v in checked.get("value_chain") or [] if v.get("layer") and not v.get("official")])
         ind_of = lambda s_: placed[s_].get("industry") or (src.facts(s_) or {}).get("industry") or ""      # noqa: E731
-        kin_r = [ind_of(s) for s in placed if first.get(s) in own_l and s not in recalled_ and every_status[s] != "unverified"]
+        kin_r = [ind_of(s) for s in placed if first.get(s) in own_l and s not in recalled_all and every_status[s] != "unverified"]
         own_w = _stems(" ".join(own_l)) - _stems("other companies group groups makers operators providers services products")
         for s in sorted(recalled_):
             o = recalled_out(placed[s], src.about(s), theme, phrases_, ind_of(s), own_l, [k for k in kin_r if k], seg_list(s), own_w)
@@ -5693,7 +5787,7 @@ def build(region: str, theme: str, checked: dict, src: Sources) -> dict:
                 rows[s]["adjacent"] = a
     for s in rows:
         if not rows[s].get("adjacent"):
-            a = model_layer(theme, first.get(s) or "")
+            a = model_layer(theme, first.get(s) or "") or services_layer(theme, first.get(s) or "")
             if a:
                 rows[s]["adjacent"] = a
     # r69e (owner, 18 Nov: HSBC and National Grid in US themes' core figures): a company listed in the US but based abroad, one whose annual

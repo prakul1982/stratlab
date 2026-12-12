@@ -167,6 +167,18 @@ def product_phrases(theme: str, layers=()) -> list[dict]:
     return out
 
 
+def qualifier_stems(theme: str) -> set[str]:
+    """fix188: the stems (theme_data._stems' form) of the words of a theme's name that only qualify a generic head noun ("capital" of
+    "Capital goods (India)"): they name the theme's product only with that head."""
+    from .theme_data import _stems
+    out: set[str] = set()
+    for item in re.split(r"\band\b|,|/|&|\(|\)", str(theme or "")):
+        plain = [w for w in re.findall(r"[A-Za-z]+", item) if w.lower() not in _REGION_WORDS and w.lower() not in _JOINING]
+        if len(plain) >= 2 and plain[-1].lower() in _PRODUCT_HEADS:
+            out |= _stems(" ".join(plain[:-1]))
+    return out
+
+
 def names_product(text: str, phrases: list[dict]) -> str:
     """The phrase of `phrases` the opening of a company's description says (its words one after the other, in any of their forms, or its
     acronym in capitals), as written in the theme's or layer's name; "" when it says none."""
