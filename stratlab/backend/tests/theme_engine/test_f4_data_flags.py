@@ -1,9 +1,101 @@
-"""f4 (lanes20): the golden fixture reads each member's figures from the admin capture's page facts when v1's dive has no row for it; the
-who-sells-what matrix gives a name on two lines a row of two lines (us-reits, once every member has figures: L5)."""
+"""f4 (lanes20): the model gates' data flags on the golden set resolved where the figures stage handles the case, never by loosening a gate.
+
+- F4 flags a figure the theme counts ("ok"); a figure the figures stage already marked and keeps out of every median (n.m., a gain ‡, not
+  reconciled †, invalid, held) is not flagged again, as v1 marks it once (deck.py n.m./‡/†, theme_data.in_median).
+- A net margin above the EBITDA margin is still flagged whatever its sign (v1's one_off needs a positive net; the plan's F4 does not).
+- A margin's year-on-year move is measured between the figure's own year and the year before it, both inside their bounds.
+- A gain outside the business is said as v1 says ‡; beyond ±100% it is n.m. keeping that note (v1 deck181, RC5); that year's ROE is a one-off.
+- The golden fixture reads each member's figures from the admin capture's page facts when v1's dive has no row for it.
+- The who-sells-what matrix gives a name on two lines a row of two lines (us-reits, once every member has figures: L5)."""
+from app.intel import theme_data as D
+from app.theme_engine.contracts import FigureValue, Period, SourceRef
+from app.theme_engine.figures import bounds, rows
 from app.theme_engine.gates.run import incomplete
 from app.theme_engine.layout import checks
 from app.theme_engine.viz import matrix
 from tests.theme_engine import r2b_fixtures as F
+
+
+def fv(key, v, state="ok", label="Mar 2026", flags=None):
+    return FigureValue(key=key, value=v, state=state, unit="%", period=Period(label=label), source=SourceRef(kind="page"), flags=list(flags or []))
+
+
+def hist(key, *pairs):
+    return {key: [fv(key, v, label=lab) for lab, v in pairs]}
+
+
+def f4(x):
+    return [f for f in x.flags if f.startswith("F4:")]
+
+
+# ---------- F4 on what the theme counts ----------
+def test_a_net_margin_above_ebitda_is_flagged_only_while_the_theme_counts_it():
+    got = bounds.apply({"ebitda": fv("ebitda", 5.2), "net": fv("net", 12.4)})
+    assert f4(got["net"]) == ["F4: net above EBITDA"]
+    for state in ("one_off", "check", "not_meaningful"):          # ‡ a gain, † not reconciled or invalid, n.m.: marked, out of medians
+        got = bounds.apply({"ebitda": fv("ebitda", 5.2), "net": fv("net", 12.4, state, flags=["its own note"])})
+        assert f4(got["net"]) == [] and got["net"].flags == ["its own note"] and got["net"].state == state
+
+
+def test_a_loss_smaller_than_the_ebitda_loss_is_still_flagged():
+    # v1's one_off needs a positive net margin; F4 (plan 5: "net margin above EBITDA margin") does not, and is not loosened here
+    assert f4(bounds.apply({"ebitda": fv("ebitda", -67.1), "net": fv("net", -52.7)})["net"]) == ["F4: net above EBITDA"]
+    # set against an EBITDA margin the row prints as n.m. too; never against one held out of the row
+    assert f4(bounds.apply({"ebitda": fv("ebitda", -133.0, "not_meaningful"), "net": fv("net", -25.5)})["net"]) == ["F4: net above EBITDA"]
+    assert f4(bounds.apply({"ebitda": fv("ebitda", None, "check"), "net": fv("net", 4.0)})["net"]) == []
+
+
+def test_returns_beyond_100_are_flagged_either_way_and_once_however_often_the_bounds_apply():
+    got = bounds.apply({"roe": fv("roe", -120.0), "roce": fv("roce", 157.0)})
+    assert f4(got["roe"]) == ["F4: roe beyond ±100%"] and f4(got["roce"]) == ["F4: roce beyond ±100%"]
+    h = hist("net", ("Mar 2025", 2.0), ("Mar 2026", 30.0))
+    once = bounds.apply({"ebitda": fv("ebitda", 10.0), "net": fv("net", 30.0)}, "", h)
+    twice = bounds.apply(once, "", h)
+    assert f4(twice["net"]) == f4(once["net"]) == ["F4: net above EBITDA", "F4: net moved +28.0 points in a year"]
+
+
+# ---------- a margin's move in a year ----------
+def test_a_margin_move_is_the_figures_own_year_against_the_year_before():
+    h = hist("ebitda", ("Mar 2024", 41.8), ("Mar 2025", 26.6), ("Mar 2026", 8.7))
+    assert f4(bounds.apply({"ebitda": fv("ebitda", 8.7)}, "", h)["ebitda"]) == ["F4: ebitda moved -17.9 points in a year"]
+    # FORTISMLR: no margin in its latest two years; the move between two earlier years is not this figure's
+    h = hist("net", ("Mar 2023", -18.0), ("Mar 2024", 76.8), ("Mar 2025", None), ("Mar 2026", None))
+    assert f4(bounds.apply({"net": fv("net", None, "unavailable")}, "", h)["net"]) == []
+    assert f4(bounds.apply({"net": fv("net", 5.0)}, "", h)["net"]) == []
+    # a gap year: Mar 2024 is not the year before Mar 2026
+    h = hist("net", ("Mar 2024", -10.0), ("Mar 2026", 20.0))
+    assert f4(bounds.apply({"net": fv("net", 20.0)}, "", h)["net"]) == []
+
+
+def test_no_move_is_measured_to_or_from_a_margin_beyond_its_bounds():
+    # SAMSRITA: −4950% to −43550%; DOLPHMED's +16 points stays flagged
+    h = hist("ebitda", ("Mar 2025", -4950.0), ("Mar 2026", -60.0))
+    assert f4(bounds.apply({"ebitda": fv("ebitda", -60.0)}, "", h)["ebitda"]) == []
+    h = hist("ebitda", ("Mar 2025", 0.0), ("Mar 2026", 16.0))
+    assert f4(bounds.apply({"ebitda": fv("ebitda", 16.0)}, "", h)["ebitda"]) == ["F4: ebitda moved +16.0 points in a year"]
+    # a figure not counted (here n.m.) gets no move flag either
+    h = hist("ebitda", ("Mar 2025", 10.0), ("Mar 2026", 99.0))
+    assert f4(bounds.apply({"ebitda": fv("ebitda", 140.0)}, "", h)["ebitda"]) == []
+
+
+# ---------- ‡ and n.m. as v1 marks them ----------
+def _row(**kw):
+    rec = {"state": D.VERIFIED, "value": kw.get("net")}
+    return {"year": "Mar 2026", "verify": {"net": rec}, **kw}
+
+
+def test_a_gain_outside_the_business_is_said_as_v1_says_it_and_n_m_beyond_100():
+    st, v, flags = rows._state("net", _row(net=24.6, ebitda=5.6, gain=True))
+    assert st == "one_off" and v == 24.6 and rows.GAIN_NOTE in flags and not any("not explained" in f for f in flags)
+    st, v, flags = rows._state("net", _row(net=662.7, ebitda=-11.8, gain=True))          # Kiri Industries: n.m.‡ in v1 (deck181)
+    assert st == "not_meaningful" and v == 662.7 and "beyond ±100% of revenue" in flags and rows.GAIN_NOTE in flags
+
+
+def test_the_roe_of_a_gain_year_is_a_one_off_with_its_note():
+    st, v, flags = rows._state("roe", _row(net=242.4, ebitda=10.5, roe=168.0, gain=True))          # Raymond's demerger year
+    assert st == "one_off" and v == 168.0 and rows.GAIN_ROE_NOTE in flags
+    assert rows._state("roe", _row(net=12.0, ebitda=20.0, roe=168.0))[0] == "ok"
+    assert rows._state("roe", {"year": "Mar 2026", "roe": 15.0, "gain": True, "bank": True})[0] == "ok"
 
 
 # ---------- the golden fixture reads the admin capture's page facts ----------
