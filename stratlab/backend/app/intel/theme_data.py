@@ -4156,6 +4156,15 @@ def principal_kind(line: str) -> tuple[str, re.Match] | None:
     """map98: the kind of business (PRINCIPAL_KINDS) a company's own first business sentence states first as its principal business, with the
     words that state it: in the sentence's head (_HEAD_END), the first thing it names there (never the last of a list: "agri-machinery,
     construction equipment and railway equipment"), never said as whom it sells to ("equipment ... for power utilities")."""
+    got = principal_kind_of(line, PRINCIPAL_KINDS)
+    return (got[0][0], got[1]) if got else None
+
+
+def principal_kind_of(line: str, kinds) -> tuple[tuple, re.Match] | None:
+    """principal_kind over any table of kinds shaped as PRINCIPAL_KINDS ((name, says, theme home, layer home), ...): the kind itself and the
+    words that state it. rel164: the theme engine's reader (universe/classify.principal_kind, r3m) is this one, so v2 reads a sentence by
+    the same rules as v1 (it had copied the rules from before fix188, and read fix188's new kinds in a company's own name, "Indian Renewable
+    Energy Development Agency", or as the last of a list, NMDC's "... and generation and sale of Wind Power")."""
     t = _ASIDE.sub("", _ENUM.sub("", " ".join(str(line or "").split())))
     # fix188 (Goa Carbon "manufactures and sells Calcined Petroleum Coke"): "and sells" after a verb of what it does is that run of verbs, no
     # second clause
@@ -4171,7 +4180,8 @@ def principal_kind(line: str) -> tuple[str, re.Match] | None:
     # follows its first "is", "are" or "engaged" with no list before it (a run of verbs, "manufacturing and supplying", is no list)
     names_ = [(x.start(), x.end()) for x in _NAMED_COMPANY.finditer(t)]
     lead = _LEAD_OBJECT.search(t)
-    for name, says, _t, _l in PRINCIPAL_KINDS:
+    for k in kinds:
+        says = k[1]
         for m in re.finditer(says, t, re.I):
             if m.start() >= head:
                 break
@@ -4192,7 +4202,7 @@ def principal_kind(line: str) -> tuple[str, re.Match] | None:
             if re.search(r",|\band\b|&", listed) or (_FOR_WHOM.search(before) and not _DOING.match(m.group(0))):
                 continue
             if best is None or m.start() < best[1].start():
-                best = (name, m)
+                best = (k, m)
             break
     return best
 
