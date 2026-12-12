@@ -14,6 +14,8 @@ import json
 
 from fastapi import APIRouter, Depends
 
+from .admin import admin_profile
+
 from .auth import current_profile
 from .responses import err
 
@@ -62,9 +64,7 @@ def collect(q: str, region: str, profile: dict) -> dict:
 
 
 @router.get("/admin/theme-engine/golden-inputs")
-def golden_inputs(q: str, region: str = "IN", profile=Depends(current_profile)):
-    from . import admin
+def golden_inputs(q: str, region: str = "IN", profile=Depends(admin_profile)):
+    # rel159 (CI: test_every_admin_route_requires_the_admin_profile): the owner check is admin.admin_profile, as on every /admin route
     from .intel import theme_routes
-    if not admin.is_admin(profile):
-        err(403, "forbidden", "This is for the site's owner.")
     return theme_routes._routes().ok(collect(q, region, profile))
