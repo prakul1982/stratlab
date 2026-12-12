@@ -81,3 +81,17 @@ def test_the_web_draws_a_long_chain_whole_at_both_widths():
         assert [f for f in checks.check_scene(sc) if f.code in ("L1", "L5")] == [], cls
         assert all(s["name"] in _names(sc) for s in stages), cls                          # every stage, names whole
         assert _numbers(sc) in ([], [str(k + 1) for k in range(16)]), cls                  # numbered in order where numbered
+
+
+def test_a_matrix_head_takes_at_most_two_lines_else_the_columns_go_in_a_key():
+    """Live Telecom (re-captured for rel164): the lens's who-sells-what at the wide web width put "Towers and passive infrastructure" over
+    its column in three lines, which the matrix allowed and L3 (a name takes at most two lines) found as a P0."""
+    from app.theme_engine.viz import matrix
+    cols = ["Mobile services", "Enterprise and fixed-line", "Towers and passive infrastructure", "Fibre and cables", "Network equipment",
+            "Satellite services", "Data centres", "Digital services"]
+    rows = [{"name": f"Company {k}", "cells": {c: (i + k) % 3 == 0 for i, c in enumerate(cols)}} for k in range(6)]
+    for cls, w in tk.WIDTH_CLASSES.items():
+        sc = matrix.who_sells_what(rows, cols, w=w, h=3.5)
+        assert [f for f in checks.check_scene(sc) if f.code == "L3"] == [], cls
+        heads = [t for t, *_ in sc.walk() if isinstance(t, Text) and t.role == "name" and t.size == tk.SMALL and t.align == "center"]
+        assert all(len(t.lines) <= 2 for t in heads), cls
