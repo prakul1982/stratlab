@@ -7154,6 +7154,37 @@ def _sentences(t: str) -> list[str]:
     return [x.strip() for x in re.split(_NOT_END + r"(?<=[.;])\s+(?=[A-Z“\"(])", t) if x.strip()]
 
 
+# fix187 (the live Utilities deck: "They earn from equipment sales and servicing, driven by order books." and "They earn from product sales,
+# driven by copper costs and volumes." in two layers' "What it does" lines, each dropped by the deck's prose check as a cause the figures
+# don't show): what a cause clause hangs from when it is cut off its sentence ("..., which reflects", "..., largely driven by")
+_CAUSE_LEAD = re.compile(r"(?:\s*\b(?:which|that|this|these|and|or|but|so|mainly|mostly|largely|partly|partially|chiefly|often|typically|"
+                         r"usually|in turn|in part|is|are|was|were|being|been))+\s*$", re.I)
+CAUSE_KEEP_WORDS = 4             # words a sentence keeps before its cut cause clause, else the sentence is left out whole
+
+
+def without_causes(text: str) -> str:
+    """fix187: a layer's line as the map or the placement wrote it, with no cause the figures don't show (deck.CAUSE_WORDS, the deck's and
+    guide's prose check, the one list): a sentence whose cause hangs off its end after a comma, a semicolon or a dash keeps what comes before
+    it ("They earn from product sales, driven by copper costs." -> "They earn from product sales."); any other sentence that says a cause is
+    left out whole. Every other sentence as it was."""
+    from ..deck import CAUSE_WORDS
+    t = " ".join(str(text or "").split())
+    if not t or not CAUSE_WORDS.search(t):
+        return t
+    kept = []
+    for x in re.split(_NOT_END + r"(?<=[.!?])\s+(?=[A-Z0-9“\"(])", t):
+        m = CAUSE_WORDS.search(x)
+        if not m:
+            kept.append(x)
+            continue
+        head = _CAUSE_LEAD.sub("", x[:m.start()]).rstrip()
+        if head[-1:] in (",", ";", "—", "–") or head.endswith(" -"):
+            head = head.rstrip(" ,;—–-")
+            if len(head.split()) >= CAUSE_KEEP_WORDS and not CAUSE_WORDS.search(head):
+                kept.append(head + ".")
+    return " ".join(kept)
+
+
 def one_line(about: str) -> str:
     """The first sentence of a company's own description that says what it does (its words): headings and markdown left off, words an
     extraction glued together parted ("Incorporatedin1994"), a founding-history opening and a results line (units sold in a month) skipped.

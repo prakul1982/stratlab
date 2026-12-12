@@ -152,22 +152,24 @@ companies:
   name: Tata Power Company Ltd
   match: Tata Power Company Ltd
   role: core
-  layer: Thermal and hydro generation
+  layer: Renewable power producers
   confidence: low
   source: top30
-  why: the v1 placement, not reviewed one by one
-  v1_layer: Thermal and hydro generation
-  decided_by: r1c
+  why: "r3m (12 Dec 2026, coordinator's decision): the v1 placement, not reviewed one by one, refreshed to the captured v1 dive's layer (placement.moved_before: Thermal and hydro generation -> Renewable power producers)"
+  v1_layer: Renewable power producers
+  decided_by: r3m
+  was: "core / Thermal and hydro generation (top30, low, decided_by r1c): the v1 placement, not reviewed one by one"
 - symbol: ADANIPOWER
   name: Adani Power Ltd
   match: Adani Power Ltd
   role: core
-  layer: Thermal and hydro generation
+  layer: Renewable power producers
   confidence: low
   source: top30
-  why: the v1 placement, not reviewed one by one
-  v1_layer: Thermal and hydro generation
-  decided_by: r1c
+  why: "r3m (12 Dec 2026, coordinator's decision): the v1 placement, not reviewed one by one, refreshed to the captured v1 dive's layer (placement.moved_before: Thermal and hydro generation -> Renewable power producers)"
+  v1_layer: Renewable power producers
+  decided_by: r3m
+  was: "core / Thermal and hydro generation (top30, low, decided_by r1c): the v1 placement, not reviewed one by one"
 - symbol: BHEL
   name: Bharat Heavy Electricals Ltd
   match: Bharat Heavy Electricals Ltd
@@ -182,12 +184,13 @@ companies:
   name: Torrent Power Limited
   match: Torrent Power Limited
   role: core
-  layer: Thermal and hydro generation
+  layer: Integrated power distribution
   confidence: low
   source: top30
-  why: the v1 placement, not reviewed one by one
-  v1_layer: Thermal and hydro generation
-  decided_by: r1c
+  why: "r3m (12 Dec 2026, coordinator's decision): the v1 placement, not reviewed one by one, refreshed to the captured v1 dive's layer (placement.moved_before: Thermal and hydro generation -> Integrated power distribution)"
+  v1_layer: Integrated power distribution
+  decided_by: r3m
+  was: "core / Thermal and hydro generation (top30, low, decided_by r1c): the v1 placement, not reviewed one by one"
 - symbol: POLYCAB
   name: Polycab India Ltd
   match: Polycab India Ltd

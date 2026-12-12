@@ -60,12 +60,13 @@ companies:
   name: Escorts Kubota Ltd
   match: Escorts Kubota
   role: core
-  layer: Tractor and farm equipment makers
+  layer: Battery, tractor and engine-part makers
   confidence: medium
   source: review
-  why: tractors and construction equipment
+  why: "r3m (12 Dec 2026, coordinator's decision): “Tractor and farm equipment makers” is no layer of the captured map; its tractor makers are in “Battery, tractor and engine-part makers”, the closest layer (no layer of tractors alone)"
   v1_layer: Battery, tractor and engine-part makers
-  decided_by: r1c
+  decided_by: r3m
+  was: "core / Tractor and farm equipment makers (review, medium, decided_by r1c): tractors and construction equipment"
 - symbol: MINDACORP
   name: Minda Corporation Ltd
   match: Minda Corp
@@ -80,12 +81,13 @@ companies:
   name: V.S.T Tillers Tractors Limited
   match: V.S.T Tillers
   role: core
-  layer: Tractor and farm equipment makers
+  layer: Battery, tractor and engine-part makers
   confidence: medium
   source: review
-  why: tractors and power tillers
+  why: "r3m (12 Dec 2026, coordinator's decision): “Tractor and farm equipment makers” is no layer of the captured map; its tractor makers are in “Battery, tractor and engine-part makers”, the closest layer (no layer of tractors alone)"
   v1_layer: Battery, tractor and engine-part makers
-  decided_by: r1c
+  decided_by: r3m
+  was: "core / Tractor and farm equipment makers (review, medium, decided_by r1c): tractors and power tillers"
 - symbol: KROSS
   name: Kross Ltd
   match: Kross

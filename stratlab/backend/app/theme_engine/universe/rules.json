@@ -16,6 +16,11 @@
   ["fmcg", "FMCG|consumer staple|packaged food|personal care"], ["telecom", "telecom|wireless|tower"], ["semiconductors", "semiconductor|chip"],
   ["reits", "\\bREITs?\\b"], ["metals", "metal|aluminium|steel|copper|mining"]
  ],
+ "kinds": [
+  ["chemicals and fuels", "\\b(?:bio-?based |industrial |specialty |speciality |performance |fine )?chemicals\\b|\\bethanol\\b|\\bsurfactants?\\b|\\bpetrochemicals?\\b",
+   "\\bchemical|\\bpetro|\\bfuel|\\benerg|\\bethanol|\\bsugar|\\bagro|\\bfertili|\\bpharma|\\bmaterial|\\bplastic|\\bpolymer|\\boil\\b|\\bgas\\b|\\bpaint|\\btextile|\\bfib(?:re|er)",
+   "\\bchemical|\\bpetro|\\bfuel|\\bethanol|\\bsurfact|\\bingredient|\\bintermediate"]
+ ],
  "vetoes": [
   {"layer": "gas (?:transmission|distribution|pipeline)", "company": "\\bpower distribution\\b|\\belectricity distribution\\b", "why": "an electricity distributor is not a gas transmission or distribution business"},
   {"layer": "power distribution|electricity distribution", "company": "\\bgas (?:transmission|distribution|pipeline)", "why": "a gas pipeline or city-gas business is not an electricity distributor"},

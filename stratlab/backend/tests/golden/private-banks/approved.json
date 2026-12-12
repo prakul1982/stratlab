@@ -2,10 +2,10 @@
  "aggregates": {
   "Higher-risk growth and turnaround private banks": {
    "ebitda": null,
-   "listed": 5,
-   "n": 5,
-   "net": 5.6,
-   "revenue": 153034.0,
+   "listed": 6,
+   "n": 6,
+   "net": 5.85,
+   "revenue": 154635.0,
    "roce": null
   },
   "Large deposit-led universal banks": {
@@ -16,25 +16,30 @@
    "revenue": 775172.0,
    "roce": null
   },
-  "Regional and mid-sized banks (larger)": {
+  "Regional and mid-sized banks": {
    "ebitda": null,
-   "listed": 5,
-   "n": 5,
-   "net": 17.9,
-   "revenue": 70615.0,
+   "listed": 9,
+   "n": 9,
+   "net": 15.1,
+   "revenue": 97261.0,
    "roce": null
   },
-  "Regional and mid-sized banks (smaller)": {
-   "ebitda": null,
-   "listed": 5,
+  "Small finance banks": {
+   "ebitda": 34.5,
+   "listed": 9,
    "n": 5,
-   "net": 14.1,
-   "revenue": 28247.0,
-   "roce": null
+   "net": 1.5,
+   "revenue": 38394.0,
+   "roce": 7.3
   }
  },
- "captured_at": "2026-12-12T00:40:30Z",
+ "captured_at": "2026-12-12T05:15:46Z",
  "decisions": {
+  "AUBANK": [
+   "core",
+   "Small finance banks",
+   "high"
+  ],
   "AXISBANK": [
    "core",
    "Large deposit-led universal banks",
@@ -45,29 +50,49 @@
    "Higher-risk growth and turnaround private banks",
    "medium"
   ],
+  "CAPITALSFB": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "CENTRUM": [
+   "core",
+   "Small finance banks",
+   "high"
+  ],
   "CSBBANK": [
    "core",
-   "Regional and mid-sized banks (smaller)",
+   "Regional and mid-sized banks",
    "medium"
   ],
   "CUB": [
    "core",
-   "Regional and mid-sized banks (larger)",
+   "Regional and mid-sized banks",
    "medium"
   ],
   "DCBBANK": [
    "core",
-   "Regional and mid-sized banks (smaller)",
+   "Regional and mid-sized banks",
    "medium"
   ],
   "DHANBANK": [
    "core",
-   "Regional and mid-sized banks (smaller)",
+   "Higher-risk growth and turnaround private banks",
    "medium"
+  ],
+  "EQUITASBNK": [
+   "core",
+   "Small finance banks",
+   "high"
+  ],
+  "ESAFSFB": [
+   "core",
+   "Small finance banks",
+   "high"
   ],
   "FEDERALBNK": [
    "core",
-   "Regional and mid-sized banks (larger)",
+   "Regional and mid-sized banks",
    "medium"
   ],
   "HDFCBANK": [
@@ -97,12 +122,17 @@
   ],
   "J&KBANK": [
    "core",
-   "Regional and mid-sized banks (larger)",
+   "Regional and mid-sized banks",
    "medium"
+  ],
+  "JSFB": [
+   "core",
+   "Small finance banks",
+   "high"
   ],
   "KARURVYSYA": [
    "core",
-   "Regional and mid-sized banks (larger)",
+   "Regional and mid-sized banks",
    "medium"
   ],
   "KOTAKBANK": [
@@ -112,7 +142,7 @@
   ],
   "KTKBANK": [
    "core",
-   "Regional and mid-sized banks (smaller)",
+   "Regional and mid-sized banks",
    "medium"
   ],
   "RBLBANK": [
@@ -122,13 +152,28 @@
   ],
   "SOUTHBANK": [
    "core",
-   "Regional and mid-sized banks (larger)",
+   "Regional and mid-sized banks",
    "high"
+  ],
+  "SURYODAY": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "TMB": [
    "core",
-   "Regional and mid-sized banks (smaller)",
+   "Regional and mid-sized banks",
    "medium"
+  ],
+  "UJJIVANSFB": [
+   "core",
+   "Small finance banks",
+   "high"
+  ],
+  "UTKARSHBNK": [
+   "core",
+   "Small finance banks",
+   "high"
   ],
   "YESBANK": [
    "core",
@@ -144,21 +189,21 @@
    "role": "core"
   },
   {
-   "id": "regional-and-mid-sized-banks-larger",
-   "members": 5,
-   "name": "Regional and mid-sized banks (larger)",
-   "role": "core"
-  },
-  {
-   "id": "regional-and-mid-sized-banks-smaller",
-   "members": 5,
-   "name": "Regional and mid-sized banks (smaller)",
+   "id": "regional-and-mid-sized-banks",
+   "members": 9,
+   "name": "Regional and mid-sized banks",
    "role": "core"
   },
   {
    "id": "higher-risk-growth-and-turnaround-private-banks",
-   "members": 5,
+   "members": 6,
    "name": "Higher-risk growth and turnaround private banks",
+   "role": "core"
+  },
+  {
+   "id": "small-finance-banks",
+   "members": 7,
+   "name": "Small finance banks",
    "role": "core"
   }
  ],
@@ -166,8 +211,8 @@
   "rule"
  ],
  "slug": "private-banks",
- "source": "public",
- "theme": "Private banks",
+ "source": "admin",
+ "theme": "private bank",
  "truth": {
   "layer": 0.95,
   "n": 20,

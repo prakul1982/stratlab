@@ -129,13 +129,14 @@ companies:
 - symbol: RAIN
   name: Rain Industries Ltd
   match: Rain Industries Ltd
-  role: core
-  layer: Specialty and performance chemicals (larger)
+  role: unconfirmed
+  layer: Other chemical companies
   confidence: low
   source: top30
-  why: the v1 placement, not reviewed one by one
-  v1_layer: Specialty and performance chemicals (larger)
-  decided_by: r1c
+  why: "r3m (12 Dec 2026, coordinator's decision): the v1 placement, not reviewed one by one, refreshed to the captured v1 dive's layer (placement.moved_before: Organic intermediates and petrochemical derivatives -> Other chemical companies); the dive holds it in its “Other” group, so it is unconfirmed, as r1c drafts a top30 company of “Other”"
+  v1_layer: Other chemical companies
+  decided_by: r3m
+  was: "core / Specialty and performance chemicals (larger) (top30, low, decided_by r1c): the v1 placement, not reviewed one by one"
 - symbol: SRF
   name: SRF Limited
   match: SRF Limited
@@ -249,13 +250,14 @@ companies:
 - symbol: SHARDACROP
   name: Sharda Cropchem Ltd
   match: Sharda Cropchem Ltd
-  role: adjacent
-  layer: Distribution and trading
+  role: core
+  layer: Custom synthesis and agrochemicals
   confidence: low
   source: top30
-  why: the v1 placement, not reviewed one by one
-  v1_layer: Distribution and trading
-  decided_by: r1c
+  why: "r3m (12 Dec 2026, coordinator's decision): the v1 placement, not reviewed one by one, refreshed to the captured v1 dive's layer (placement.moved_before: Distribution and trading -> Custom synthesis and agrochemicals)"
+  v1_layer: Custom synthesis and agrochemicals
+  decided_by: r3m
+  was: "adjacent / Distribution and trading (top30, low, decided_by r1c): the v1 placement, not reviewed one by one"
 - symbol: GALAXYSURF
   name: Galaxy Surfactants Limited
   match: Galaxy Surfactants Limited
@@ -280,12 +282,13 @@ companies:
   name: Jubilant Ingrevia Ltd
   match: Jubilant Ingrevia Ltd
   role: core
-  layer: Specialty and performance chemicals (larger)
+  layer: Custom synthesis and agrochemicals
   confidence: low
   source: top30
-  why: the v1 placement, not reviewed one by one
-  v1_layer: Specialty and performance chemicals (larger)
-  decided_by: r1c
+  why: "r3m (12 Dec 2026, coordinator's decision): the v1 placement, not reviewed one by one, refreshed to the captured v1 dive's layer (placement.moved_before: Specialty and performance chemicals (larger) -> Custom synthesis and agrochemicals)"
+  v1_layer: Custom synthesis and agrochemicals
+  decided_by: r3m
+  was: "core / Specialty and performance chemicals (larger) (top30, low, decided_by r1c): the v1 placement, not reviewed one by one"
 - symbol: SWANCORP
   name: Swan Corp Ltd
   match: Swan Corp Ltd

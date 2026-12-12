@@ -1,28 +1,28 @@
 {
  "aggregates": {
   "Contract research and life-science services": {
-   "ebitda": 15.9,
+   "ebitda": 17.6,
    "listed": 9,
-   "n": 7,
-   "net": 9.2,
-   "revenue": 8916.54,
-   "roce": 13.9
+   "n": 5,
+   "net": 9.95,
+   "revenue": 7771.54,
+   "roce": 18.5
   },
   "Diagnostic lab chains": {
-   "ebitda": 27.85,
-   "listed": 11,
-   "n": 10,
-   "net": 12.35,
-   "revenue": 7357.45,
-   "roce": 19.15
+   "ebitda": 28.3,
+   "listed": 10,
+   "n": 9,
+   "net": 13.1,
+   "revenue": 7329.09,
+   "roce": 17.8
   },
   "Distribution and trading": {
-   "ebitda": 4.6,
+   "ebitda": null,
    "listed": 1,
-   "n": 1,
-   "net": 0.4,
-   "revenue": 62.92,
-   "roce": 4.4
+   "n": 0,
+   "net": null,
+   "revenue": null,
+   "roce": null
   },
   "Large multi-specialty hospital networks": {
    "ebitda": 21.8,
@@ -33,20 +33,20 @@
    "roce": 14.05
   },
   "Medical device and consumables makers": {
-   "ebitda": 14.05,
-   "listed": 19,
-   "n": 18,
-   "net": 7.35,
-   "revenue": 6813.29,
+   "ebitda": 14.15,
+   "listed": 21,
+   "n": 20,
+   "net": 9.1,
+   "revenue": 11923.29,
    "roce": 12.5
   },
   "Other hospital companies": {
-   "ebitda": 3.3,
-   "listed": 2,
-   "n": 2,
-   "net": 1.5,
-   "revenue": 1455.43,
-   "roce": 1.65
+   "ebitda": 9.6,
+   "listed": 5,
+   "n": 4,
+   "net": 1.7,
+   "revenue": 32866.0,
+   "roce": 6.25
   },
   "Regional hospital groups": {
    "ebitda": 19.7,
@@ -57,15 +57,15 @@
    "roce": 14.5
   },
   "Speciality hospitals": {
-   "ebitda": 22.5,
-   "listed": 9,
-   "n": 9,
-   "net": 7.7,
-   "revenue": 9171.36,
-   "roce": 13.1
+   "ebitda": 25.1,
+   "listed": 10,
+   "n": 10,
+   "net": 7.9,
+   "revenue": 9972.36,
+   "roce": 15.3
   }
  },
- "captured_at": "2026-12-12T00:47:53Z",
+ "captured_at": "2026-12-12T05:16:42Z",
  "decisions": {
   "3BBLACKBIO": [
    "adjacent",
@@ -133,13 +133,13 @@
    "medium"
   ],
   "BANDARAM": [
-   "adjacent",
-   "Distribution and trading",
+   "excluded",
+   null,
    "medium"
   ],
   "BI": [
-   "adjacent",
-   "Contract research and life-science services",
+   "excluded",
+   null,
    "medium"
   ],
   "BOSTON": [
@@ -178,14 +178,14 @@
    "medium"
   ],
   "DECCAN": [
-   "core",
-   "Diagnostic lab chains",
+   "excluded",
+   null,
    "medium"
   ],
   "DLCL": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Diagnostic lab chains",
+   "medium"
   ],
   "DOLPHMED": [
    "core",
@@ -203,8 +203,8 @@
    "medium"
   ],
   "FABTECH": [
-   "adjacent",
-   "Contract research and life-science services",
+   "excluded",
+   null,
    "medium"
   ],
   "FAMILYCARE": [
@@ -287,10 +287,20 @@
    "Regional hospital groups",
    "high"
   ],
+  "INTEGRIS": [
+   "adjacent",
+   "Medical device and consumables makers",
+   "medium"
+  ],
   "JLHL": [
    "core",
    "Regional hospital groups",
    "high"
+  ],
+  "JSLL": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "JSTL": [
    "adjacent",
@@ -300,7 +310,7 @@
   "KIMS": [
    "core",
    "Regional hospital groups",
-   "medium"
+   "high"
   ],
   "KKSHL": [
    "core",
@@ -337,10 +347,15 @@
    "Medical device and consumables makers",
    "medium"
   ],
+  "LINDEINDIA": [
+   "adjacent",
+   "Medical device and consumables makers",
+   "medium"
+  ],
   "LOOKS": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Diagnostic lab chains",
+   "medium"
   ],
   "LOTUSEYE": [
    "core",
@@ -380,6 +395,11 @@
   "MOMSBELIEF": [
    "core",
    "Speciality hospitals",
+   "medium"
+  ],
+  "NCC": [
+   "excluded",
+   null,
    "medium"
   ],
   "NEPHROPLUS": [
@@ -427,6 +447,11 @@
    "Medical device and consumables makers",
    "medium"
   ],
+  "PPLPHARMA": [
+   "adjacent",
+   "Contract research and life-science services",
+   "high"
+  ],
   "PREVEST": [
    "adjacent",
    "Medical device and consumables makers",
@@ -445,6 +470,11 @@
   "ROYAL": [
    "adjacent",
    "Medical device and consumables makers",
+   "medium"
+  ],
+  "RUNWALENTR": [
+   "excluded",
+   null,
    "medium"
   ],
   "SAMSRITA": [
@@ -579,7 +609,7 @@
   },
   {
    "id": "diagnostic-lab-chains",
-   "members": 15,
+   "members": 16,
    "name": "Diagnostic lab chains",
    "role": "core"
   },
@@ -606,11 +636,11 @@
   "rule"
  ],
  "slug": "hospitals",
- "source": "public",
- "theme": "Hospitals",
+ "source": "admin",
+ "theme": "hospital",
  "truth": {
   "layer": 0.967,
   "n": 34,
-  "role": 0.853
+  "role": 0.971
  }
 }

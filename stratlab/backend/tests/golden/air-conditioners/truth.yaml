@@ -306,13 +306,15 @@ companies:
 - symbol: BOSCH-HCIL
   name: Bosch Home Comfort India Ltd
   match: Bosch
-  role: excluded
-  layer: null
+  role: core
+  layer: Room AC brands
   confidence: high
   source: review
-  why: "an auto-components maker: no AC business"
+  why: "r3m (12 Dec 2026, coordinator's decision): Bosch Home Comfort India is the renamed Johnson Controls-Hitachi Air Conditioning India; its own stored words: “Johnson Controls-Hitachi Air Conditioning India Ltd is primarily engaged in the business of manufacturing, selling and trading of air conditioners”: a room AC maker (the earlier entry took it for Bosch Ltd, the auto-components maker)"
   v1_layer: Branded AC makers and marketers
-  decided_by: r1c
+  decided_by: r3m
+  also: ["Conditioning consumer AC sellers", "Branded AC makers and marketers"]
+  was: "excluded / None (review, high, decided_by r1c): an auto-components maker: no AC business"
 - symbol: EPACK
   name: EPACK Durable Limited
   match: EPACK

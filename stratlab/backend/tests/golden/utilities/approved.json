@@ -1,93 +1,101 @@
 {
  "aggregates": {
   "Cable and wire makers": {
-   "ebitda": 9.2,
-   "listed": 18,
-   "n": 18,
-   "net": 5.8,
-   "revenue": 73361.0,
-   "roce": 20.3
+   "ebitda": 9.8,
+   "listed": 15,
+   "n": 15,
+   "net": 6.5,
+   "revenue": 72573.0,
+   "roce": 20.6
   },
   "City gas distribution": {
-   "ebitda": 14.55,
-   "listed": 2,
-   "n": 2,
-   "net": 9.85,
-   "revenue": 24414.0,
-   "roce": 17.25
-  },
-  "Engineering and construction contracts": {
-   "ebitda": 8.85,
-   "listed": 2,
-   "n": 2,
-   "net": 3.3,
-   "revenue": 9672.0,
-   "roce": 22.3
-  },
-  "Integrated power distribution": {
-   "ebitda": 6.5,
-   "listed": 4,
-   "n": 4,
-   "net": 7.05,
-   "revenue": 182002.0,
-   "roce": 10.3
-  },
-  "Other utility companies": {
-   "ebitda": 18.85,
-   "listed": 7,
-   "n": 7,
-   "net": 7.95,
-   "revenue": 26233.11,
-   "roce": 12.0
-  },
-  "Power equipment and transformer makers": {
-   "ebitda": 16.3,
-   "listed": 40,
-   "n": 40,
-   "net": 10.85,
-   "revenue": 169088.6,
-   "roce": 23.3
-  },
-  "Power transmission and grid networks": {
-   "ebitda": 70.3,
+   "ebitda": 17.5,
    "listed": 3,
    "n": 3,
-   "net": 8.7,
-   "revenue": 74778.0,
-   "roce": 9.1
+   "net": 10.2,
+   "revenue": 30308.0,
+   "roce": 17.0
+  },
+  "Engineering and construction contracts": {
+   "ebitda": 13.9,
+   "listed": 4,
+   "n": 2,
+   "net": 10.55,
+   "revenue": 1249.0,
+   "roce": 34.55
+  },
+  "Integrated power distribution": {
+   "ebitda": 8.1,
+   "listed": 5,
+   "n": 5,
+   "net": 8.5,
+   "revenue": 210968.0,
+   "roce": 10.9
+  },
+  "Other utility companies": {
+   "ebitda": 20.8,
+   "listed": 4,
+   "n": 4,
+   "net": 8.9,
+   "revenue": 11776.0,
+   "roce": 19.7
+  },
+  "Power equipment and transformer makers (larger)": {
+   "ebitda": 18.0,
+   "listed": 27,
+   "n": 27,
+   "net": 12.9,
+   "revenue": 151979.0,
+   "roce": 24.0
+  },
+  "Power equipment and transformer makers (smaller)": {
+   "ebitda": 14.55,
+   "listed": 15,
+   "n": 15,
+   "net": 9.1,
+   "revenue": 35921.84,
+   "roce": 18.5
+  },
+  "Power transmission and grid networks": {
+   "ebitda": 31.25,
+   "listed": 6,
+   "n": 6,
+   "net": 6.5,
+   "revenue": 92552.0,
+   "roce": 9.4
   },
   "Renewable power producers": {
-   "ebitda": 74.2,
-   "listed": 10,
-   "n": 9,
-   "net": 15.4,
-   "revenue": 27998.33,
-   "roce": 6.2
+   "ebitda": 66.5,
+   "listed": 12,
+   "n": 11,
+   "net": 18.2,
+   "revenue": 145576.0,
+   "roce": 7.4
   },
   "Thermal and hydro generation": {
-   "ebitda": 30.3,
-   "listed": 12,
-   "n": 12,
-   "net": 11.55,
-   "revenue": 404662.0,
-   "roce": 8.2
+   "ebitda": 31.0,
+   "listed": 9,
+   "n": 9,
+   "net": 14.6,
+   "revenue": 259026.0,
+   "roce": 6.6
   }
  },
- "captured_at": "2026-12-12T00:56:11Z",
+ "captured_at": "2026-12-12T05:17:44Z",
  "decisions": {
   "AARTECH": [
    "adjacent",
-   "Power equipment and transformer makers",
+   "Power equipment and transformer makers (smaller)",
    "medium"
   ],
   "ABB": [
    "adjacent",
-   "Power equipment and transformer makers",
+   "Power equipment and transformer makers (larger)",
    "high"
   ],
   "ACCORDTS": [
    "adjacent",
-   "Power equipment and transformer makers",
+   "Power equipment and transformer makers (smaller)",
    "high"
   ],
   "ACMESOLAR": [
@@ -103,11 +111,11 @@
   "ADANIGREEN": [
    "core",
    "Renewable power producers",
-   "medium"
+   "high"
   ],
   "ADANIPOWER": [
    "core",
-   "Thermal and hydro generation",
+   "Renewable power producers",
    "high"
   ],
   "AMPVOLTS": [
@@ -120,29 +128,44 @@
    "Thermal and hydro generation",
    "medium"
   ],
+  "ANNU": [
+   "core",
+   "Engineering and construction contracts",
+   "medium"
+  ],
   "ANZEN": [
    "core",
    "Power transmission and grid networks",
    "high"
   ],
+  "APARINDS": [
+   "adjacent",
+   "Power equipment and transformer makers (smaller)",
+   "high"
+  ],
+  "ATGL": [
+   "core",
+   "City gas distribution",
+   "high"
+  ],
   "ATLANTAELE": [
    "adjacent",
-   "Power equipment and transformer makers",
+   "Power equipment and transformer makers (larger)",
    "high"
   ],
   "AZAD": [
    "adjacent",
-   "Power equipment and transformer makers",
+   "Power equipment and transformer makers (larger)",
    "medium"
   ],
   "BAJEL": [
-   "adjacent",
+   "core",
    "Engineering and construction contracts",
    "high"
   ],
   "BBL": [
    "adjacent",
-   "Power equipment and transformer makers",
+   "Power equipment and transformer makers (larger)",
    "medium"
   ],
   "BCP": [
@@ -150,9 +173,14 @@
    "Cable and wire makers",
    "high"
   ],
+  "BFUTILITIE": [
+   "core",
+   "Renewable power producers",
+   "high"
+  ],
   "BHEL": [
    "adjacent",
-   "Power equipment and transformer makers",
+   "Power equipment and transformer makers (larger)",
    "high"
   ],
   "CESC": [
@@ -162,7 +190,7 @@
   ],
   "CGPOWER": [
    "adjacent",
-   "Power equipment and transformer makers",
+   "Power equipment and transformer makers (larger)",
    "high"
   ],
   "CLEANMAX": [
@@ -197,7 +225,7 @@
   ],
   "ELECON": [
    "adjacent",
-   "Power equipment and transformer makers",
+   "Power equipment and transformer makers (larger)",
    "high"
   ],
   "ENERGYDEV": [
@@ -207,12 +235,12 @@
   ],
   "ENRIN": [
    "adjacent",
-   "Power equipment and transformer makers",
+   "Power equipment and transformer makers (larger)",
    "high"
   ],
   "EXICOM": [
    "adjacent",
-   "Power equipment and transformer makers",
+   "Power equipment and transformer makers (smaller)",
    "high"
   ],
   "FINCABLES": [
@@ -220,10 +248,20 @@
    "Cable and wire makers",
    "medium"
   ],
+  "FUSIONCX": [
+   "excluded",
+   null,
+   "medium"
+  ],
   "GAIL": [
    "core",
    "City gas distribution",
    "medium"
+  ],
+  "GENESYS": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "GIPCL": [
    "core",
@@ -232,7 +270,7 @@
   ],
   "GITARENEW": [
    "core",
-   "Thermal and hydro generation",
+   "Renewable power producers",
    "high"
   ],
   "GLOBUSCON": [
@@ -242,7 +280,7 @@
   ],
   "GMRP&UI": [
    "core",
-   "Thermal and hydro generation",
+   "Renewable power producers",
    "high"
   ],
   "GREENPOWER": [
@@ -252,18 +290,23 @@
   ],
   "GVKPIL": [
    "core",
-   "Thermal and hydro generation",
+   "Renewable power producers",
    "high"
   ],
   "GVPIL": [
    "adjacent",
-   "Power equipment and transformer makers",
+   "Power equipment and transformer makers (larger)",
    "high"
   ],
   "GVT&D": [
-   "unconfirmed",
-   null,
-   "low"
+   "adjacent",
+   "Power equipment and transformer makers (larger)",
+   "medium"
+  ],
+  "HPL": [
+   "adjacent",
+   "Power equipment and transformer makers (smaller)",
+   "high"
   ],
   "IGL": [
    "core",
@@ -277,7 +320,7 @@
   ],
   "INDOTECH": [
    "adjacent",
-   "Power equipment and transformer makers",
+   "Power equipment and transformer makers (smaller)",
    "high"
   ],
   "INDOWIND": [
@@ -287,13 +330,18 @@
   ],
   "INDRENEW": [
    "core",
-   "Thermal and hydro generation",
+   "Renewable power producers",
    "high"
   ],
   "INOXWIND": [
    "adjacent",
-   "Power equipment and transformer makers",
+   "Power equipment and transformer makers (larger)",
    "high"
+  ],
+  "ISCITRUST": [
+   "adjacent",
+   "Thermal and hydro generation",
+   "medium"
   ],
   "JDCABLES": [
    "adjacent",
@@ -315,6 +363,11 @@
    "Thermal and hydro generation",
    "high"
   ],
+  "JSIPL": [
+   "supplier",
+   null,
+   "medium"
+  ],
   "JSWENERGY": [
    "core",
    "Thermal and hydro generation",
@@ -322,22 +375,22 @@
   ],
   "JYOTI": [
    "adjacent",
-   "Power equipment and transformer makers",
+   "Power equipment and transformer makers (smaller)",
    "medium"
   ],
   "JYOTISTRUC": [
    "adjacent",
-   "Power equipment and transformer makers",
+   "Power equipment and transformer makers (smaller)",
    "medium"
   ],
   "KANOHAR": [
    "adjacent",
-   "Power equipment and transformer makers",
+   "Power equipment and transformer makers (larger)",
    "medium"
   ],
   "KARAMTARA": [
    "adjacent",
-   "Power equipment and transformer makers",
+   "Power equipment and transformer makers (larger)",
    "medium"
   ],
   "KARMAENG": [
@@ -357,7 +410,7 @@
   ],
   "KPGEL": [
    "adjacent",
-   "Power equipment and transformer makers",
+   "Power equipment and transformer makers (larger)",
    "medium"
   ],
   "KPIGREEN": [
@@ -382,12 +435,17 @@
   ],
   "MARSONS": [
    "adjacent",
-   "Power equipment and transformer makers",
+   "Power equipment and transformer makers (larger)",
    "medium"
   ],
   "MGL": [
    "core",
    "City gas distribution",
+   "high"
+  ],
+  "MODINSU": [
+   "core",
+   "Engineering and construction contracts",
    "high"
   ],
   "NAVA": [
@@ -397,7 +455,7 @@
   ],
   "NEUEON": [
    "adjacent",
-   "Power equipment and transformer makers",
+   "Power equipment and transformer makers (smaller)",
    "medium"
   ],
   "NHPC": [
@@ -442,22 +500,22 @@
   ],
   "POWERICA": [
    "adjacent",
-   "Power equipment and transformer makers",
+   "Power equipment and transformer makers (larger)",
    "high"
   ],
   "POWERINDIA": [
    "adjacent",
-   "Power equipment and transformer makers",
+   "Power equipment and transformer makers (larger)",
    "medium"
   ],
   "PTC": [
    "core",
-   "Thermal and hydro generation",
+   "Power transmission and grid networks",
    "high"
   ],
   "QPOWER": [
    "adjacent",
-   "Power equipment and transformer makers",
+   "Power equipment and transformer makers (larger)",
    "high"
   ],
   "QUADFUTURE": [
@@ -467,7 +525,7 @@
   ],
   "RAKSAN": [
    "adjacent",
-   "Power equipment and transformer makers",
+   "Power equipment and transformer makers (smaller)",
    "medium"
   ],
   "RELINFRA": [
@@ -490,15 +548,20 @@
    "Thermal and hydro generation",
    "high"
   ],
+  "S&SPOWER": [
+   "adjacent",
+   "Power equipment and transformer makers (smaller)",
+   "high"
+  ],
   "SCHNEIDER": [
    "adjacent",
-   "Power equipment and transformer makers",
+   "Power equipment and transformer makers (smaller)",
    "medium"
   ],
   "SIEMENS": [
-   "adjacent",
-   "Power equipment and transformer makers",
-   "medium"
+   "conglomerate_segment",
+   "Power equipment and transformer makers (larger)",
+   "low"
   ],
   "SJVN": [
    "core",
@@ -507,7 +570,7 @@
   ],
   "SKIPPER": [
    "adjacent",
-   "Power equipment and transformer makers",
+   "Power equipment and transformer makers (larger)",
    "medium"
   ],
   "SRMENERGY": [
@@ -517,18 +580,23 @@
   ],
   "STARDELTA": [
    "adjacent",
-   "Power equipment and transformer makers",
+   "Power equipment and transformer makers (smaller)",
    "high"
+  ],
+  "STOVEKRAFT": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "SURANASOL": [
    "adjacent",
-   "Power equipment and transformer makers",
+   "Power equipment and transformer makers (smaller)",
    "high"
   ],
   "SURANAT&P": [
    "core",
    "Thermal and hydro generation",
-   "medium"
+   "high"
   ],
   "SUSAN": [
    "adjacent",
@@ -537,57 +605,62 @@
   ],
   "SUZLON": [
    "adjacent",
-   "Power equipment and transformer makers",
+   "Power equipment and transformer makers (larger)",
    "medium"
   ],
   "SWELECTES": [
    "adjacent",
-   "Power equipment and transformer makers",
+   "Power equipment and transformer makers (smaller)",
    "medium"
   ],
   "SYSTEMATIC": [
    "adjacent",
    "Cable and wire makers",
-   "medium"
+   "high"
   ],
   "TARAPUR": [
    "adjacent",
-   "Power equipment and transformer makers",
+   "Power equipment and transformer makers (smaller)",
    "high"
   ],
   "TARIL": [
    "adjacent",
-   "Power equipment and transformer makers",
+   "Power equipment and transformer makers (larger)",
    "high"
   ],
   "TATAPOWER": [
    "core",
-   "Thermal and hydro generation",
+   "Renewable power producers",
    "high"
   ],
   "TDPOWERSYS": [
    "adjacent",
-   "Power equipment and transformer makers",
+   "Power equipment and transformer makers (larger)",
+   "high"
+  ],
+  "TEJASNET": [
+   "adjacent",
+   "Power equipment and transformer makers (smaller)",
    "high"
   ],
   "THERMAX": [
    "adjacent",
-   "Power equipment and transformer makers",
+   "Power equipment and transformer makers (larger)",
    "medium"
   ],
   "TORNTPOWER": [
    "core",
-   "Thermal and hydro generation",
+   "Integrated power distribution",
    "high"
   ],
   "TRANSRAILL": [
-   "adjacent",
+   "core",
    "Engineering and construction contracts",
    "medium"
   ],
   "TRITURBINE": [
    "adjacent",
-   "Power equipment and transformer makers",
+   "Power equipment and transformer makers (larger)",
    "high"
   ],
   "TRIVENIPT": [
@@ -612,12 +685,17 @@
   ],
   "UVDRHOR": [
    "adjacent",
-   "Power equipment and transformer makers",
+   "Power equipment and transformer makers (smaller)",
    "medium"
+  ],
+  "VALIANT": [
+   "adjacent",
+   "Power equipment and transformer makers (smaller)",
+   "high"
   ],
   "VANS": [
    "adjacent",
-   "Power equipment and transformer makers",
+   "Power equipment and transformer makers (smaller)",
    "medium"
   ],
   "VEDPOWER": [
@@ -630,9 +708,14 @@
    "Renewable power producers",
    "medium"
   ],
+  "VIVIANA": [
+   "core",
+   "Engineering and construction contracts",
+   "high"
+  ],
   "VOLTAMP": [
    "adjacent",
-   "Power equipment and transformer makers",
+   "Power equipment and transformer makers (larger)",
    "high"
   ],
   "WAA": [
@@ -647,45 +730,56 @@
   ],
   "WAAREEINDO": [
    "adjacent",
-   "Power equipment and transformer makers",
+   "Power equipment and transformer makers (smaller)",
    "medium"
+  ],
+  "WPIL": [
+   "unconfirmed",
+   null,
+   "low"
   ]
  },
  "layers": [
   {
    "id": "thermal-and-hydro-generation",
-   "members": 29,
+   "members": 21,
    "name": "Thermal and hydro generation",
    "role": "core"
   },
   {
    "id": "renewable-power-producers",
-   "members": 10,
+   "members": 17,
    "name": "Renewable power producers",
    "role": "core"
   },
   {
    "id": "power-transmission-and-grid-networks",
-   "members": 4,
+   "members": 5,
    "name": "Power transmission and grid networks",
    "role": "core"
   },
   {
    "id": "integrated-power-distribution",
-   "members": 3,
+   "members": 4,
    "name": "Integrated power distribution",
    "role": "core"
   },
   {
    "id": "city-gas-distribution",
-   "members": 4,
+   "members": 5,
    "name": "City gas distribution",
    "role": "core"
   },
   {
-   "id": "power-equipment-and-transformer-makers",
+   "id": "power-equipment-and-transformer-makers-larger",
    "members": 0,
-   "name": "Power equipment and transformer makers",
+   "name": "Power equipment and transformer makers (larger)",
+   "role": "adjacent"
+  },
+  {
+   "id": "power-equipment-and-transformer-makers-smaller",
+   "members": 0,
+   "name": "Power equipment and transformer makers (smaller)",
    "role": "adjacent"
   },
   {
@@ -696,20 +790,20 @@
   },
   {
    "id": "engineering-and-construction-contracts",
-   "members": 0,
+   "members": 5,
    "name": "Engineering and construction contracts",
-   "role": "adjacent"
+   "role": "core"
   }
  ],
  "membership_by": [
   "rule"
  ],
  "slug": "utilities",
- "source": "public",
- "theme": "Utilities (Indian power, gas and water-linked infrastructure)",
+ "source": "admin",
+ "theme": "utility",
  "truth": {
   "layer": 0.969,
   "n": 32,
-  "role": 0.906
+  "role": 0.938
  }
 }

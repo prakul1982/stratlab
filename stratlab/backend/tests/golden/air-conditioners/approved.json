@@ -1,134 +1,56 @@
 {
  "aggregates": {
-  "Branded AC makers and marketers": {
-   "ebitda": 8.95,
-   "listed": 10,
-   "n": 10,
-   "net": 4.9,
-   "revenue": 67210.0,
-   "roce": 16.2
+  "Branded AC makers and marketers (larger)": {
+   "ebitda": 7.5,
+   "listed": 9,
+   "n": 9,
+   "net": 4.2,
+   "revenue": 67197.0,
+   "roce": 13.35
   },
-  "Consumer electronics and appliance retailers": {
-   "ebitda": 7.35,
+  "Contract manufacturers of complete AC units": {
+   "ebitda": 6.35,
+   "listed": 2,
+   "n": 2,
+   "net": 1.05,
+   "revenue": 14080.0,
+   "roce": 7.4
+  },
+  "Electronics manufacturing services for appliances": {
+   "ebitda": 9.9,
    "listed": 4,
-   "n": 4,
-   "net": 3.9,
-   "revenue": 81256.0,
-   "roce": 21.0
-  },
-  "Contract manufacturers of complete AC units (larger)": {
-   "ebitda": 11.85,
-   "listed": 31,
-   "n": 30,
-   "net": 6.6,
-   "revenue": 201264.0,
-   "roce": 18.4
-  },
-  "Contract manufacturing": {
-   "ebitda": 7.1,
-   "listed": 3,
    "n": 3,
-   "net": 1.8,
-   "revenue": 14904.0,
-   "roce": 9.5
+   "net": 3.4,
+   "revenue": 72225.0,
+   "roce": 24.9
   },
   "Other air conditioners (room ACs and cooling components) in India companies": {
-   "ebitda": 15.75,
-   "listed": 10,
-   "n": 10,
-   "net": 9.75,
-   "revenue": 73503.0,
-   "roce": 19.85
+   "ebitda": 9.1,
+   "listed": 3,
+   "n": 3,
+   "net": 4.0,
+   "revenue": 6113.0,
+   "roce": 19.5
   },
-  "Precision auto and engineered components makers": {
-   "ebitda": 14.0,
-   "listed": 42,
-   "n": 42,
-   "net": 7.7,
-   "revenue": 225264.0,
-   "roce": 17.75
+  "Resale and distribution": {
+   "ebitda": 8.6,
+   "listed": 2,
+   "n": 2,
+   "net": 4.4,
+   "revenue": 2672.0,
+   "roce": 17.1
   }
  },
- "captured_at": "2026-12-12T01:17:26Z",
+ "captured_at": "2026-12-12T05:18:53Z",
  "decisions": {
-  "AAIL": [
-   "unconfirmed",
-   null,
-   "low"
-  ],
-  "ACGL": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "ADROITIND": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "AFLTD": [
-   "unconfirmed",
-   null,
-   "low"
-  ],
-  "ALICON": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
   "AMBER": [
    "core",
-   "Contract manufacturing",
+   "Contract manufacturers of complete AC units",
    "high"
   ],
-  "AMFORG": [
-   "unconfirmed",
-   null,
-   "low"
-  ],
-  "ARE&M": [
-   "core",
-   "Branded AC makers and marketers",
-   "medium"
-  ],
-  "ASAHIINDIA": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "ASAL": [
-   "core",
-   "Branded AC makers and marketers",
-   "medium"
-  ],
-  "ASKAUTOLTD": [
-   "core",
-   "Contract manufacturers of complete AC units",
-   "medium"
-  ],
-  "AUTOAXLES": [
-   "core",
-   "Contract manufacturers of complete AC units",
-   "medium"
-  ],
-  "AUTOIND": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "AUTOPINS": [
-   "unconfirmed",
-   null,
-   "low"
-  ],
-  "AUTOPRD": [
-   "unconfirmed",
-   null,
-   "low"
-  ],
   "AVL": [
-   "core",
-   "Consumer electronics and appliance retailers",
+   "customer",
+   null,
    "medium"
   ],
   "AXISOL": [
@@ -136,781 +58,139 @@
    null,
    "medium"
   ],
-  "BANCOINDIA": [
-   "core",
-   "Contract manufacturers of complete AC units",
-   "medium"
-  ],
-  "BELRISE": [
-   "core",
-   "Contract manufacturers of complete AC units",
-   "medium"
-  ],
-  "BGWTATO": [
-   "unconfirmed",
-   null,
-   "low"
-  ],
-  "BHARATFORG": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "BHARATGEAR": [
-   "unconfirmed",
-   null,
-   "low"
-  ],
-  "BHARATSE": [
-   "core",
-   "Contract manufacturers of complete AC units",
-   "medium"
-  ],
-  "BIMETAL": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
   "BLUESTARCO": [
    "core",
-   "Precision auto and engineered components makers",
+   "Branded AC makers and marketers (larger)",
    "high"
   ],
   "BOSCH-HCIL": [
    "core",
-   "Branded AC makers and marketers",
+   "Branded AC makers and marketers (larger)",
    "high"
   ],
-  "BOSCHLTD": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "CARRARO": [
-   "core",
-   "Contract manufacturers of complete AC units",
-   "medium"
-  ],
-  "CIEINDIA": [
-   "core",
-   "Contract manufacturers of complete AC units",
-   "medium"
-  ],
-  "CLN": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "CRAFTROOT": [
-   "unconfirmed",
+  "CROMPTON": [
+   "excluded",
    null,
-   "low"
-  ],
-  "CRAFTSMAN": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "DHOOTTRANS": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "DIVGIITTS": [
-   "core",
-   "Contract manufacturers of complete AC units",
    "medium"
   ],
   "DIXON": [
    "core",
-   "Consumer electronics and appliance retailers",
+   "Electronics manufacturing services for appliances",
    "medium"
-  ],
-  "DUNCANENG": [
-   "unconfirmed",
-   null,
-   "low"
-  ],
-  "ELFORGE": [
-   "unconfirmed",
-   null,
-   "low"
   ],
   "EMIL": [
-   "conglomerate_segment",
-   "Consumer electronics and appliance retailers",
-   "medium"
-  ],
-  "EMMFORCE": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "ENDURANCE": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "ENKEIWHEL": [
-   "core",
-   "Contract manufacturers of complete AC units",
+   "customer",
+   null,
    "medium"
   ],
   "EPACK": [
    "core",
-   "Contract manufacturing",
+   "Contract manufacturers of complete AC units",
    "high"
-  ],
-  "EXIDEIND": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "FIEMIND": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "FMGOETZE": [
-   "core",
-   "Contract manufacturers of complete AC units",
-   "medium"
-  ],
-  "FRONTSP": [
-   "core",
-   "Contract manufacturers of complete AC units",
-   "medium"
-  ],
-  "GABRIEL": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "GALLARD": [
-   "unconfirmed",
-   null,
-   "low"
-  ],
-  "GGAUTO": [
-   "unconfirmed",
-   null,
-   "low"
-  ],
-  "GNA": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "GSAUTO": [
-   "unconfirmed",
-   null,
-   "low"
   ],
   "HAVELLS": [
    "unconfirmed",
    null,
    "low"
   ],
-  "HEROMOTORS": [
-   "core",
-   "Contract manufacturers of complete AC units",
-   "medium"
-  ],
-  "HIMTEK": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "HINDCOMPOS": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "HINDHARD": [
-   "unconfirmed",
-   null,
-   "low"
-  ],
-  "HITECHGEAR": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
   "IFBIND": [
    "excluded",
    null,
    "medium"
   ],
-  "IGARASHI": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "IMPAL": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "INDNIPPON": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "IPRINGLTD": [
-   "unconfirmed",
+  "KAYNES": [
+   "excluded",
    null,
-   "low"
-  ],
-  "ISTLTD": [
-   "core",
-   "Precision auto and engineered components makers",
-   "high"
-  ],
-  "JAGANLAM": [
-   "unconfirmed",
-   null,
-   "low"
-  ],
-  "JAINEX": [
-   "unconfirmed",
-   null,
-   "low"
-  ],
-  "JAMNAAUTO": [
-   "core",
-   "Contract manufacturers of complete AC units",
    "medium"
-  ],
-  "JAYBARMARU": [
-   "core",
-   "Contract manufacturers of complete AC units",
-   "medium"
-  ],
-  "JAYUSH": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "JBMA": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "JMA": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "JTEKTINDIA": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "KINETICENG": [
-   "core",
-   "Contract manufacturers of complete AC units",
-   "medium"
-  ],
-  "KRANTI": [
-   "unconfirmed",
-   null,
-   "low"
   ],
   "KRISHNA": [
-   "unconfirmed",
+   "supplier",
    null,
-   "low"
+   "medium"
   ],
   "KRN": [
    "core",
-   "Branded AC makers and marketers",
+   "Branded AC makers and marketers (larger)",
    "high"
   ],
-  "KROSS": [
-   "core",
-   "Branded AC makers and marketers",
-   "medium"
-  ],
-  "LAKPRE": [
-   "unconfirmed",
-   null,
-   "low"
-  ],
-  "LAPL": [
-   "unconfirmed",
-   null,
-   "low"
-  ],
-  "LGBBROSLTD": [
-   "core",
-   "Contract manufacturers of complete AC units",
-   "medium"
-  ],
-  "LGBFORGE": [
-   "unconfirmed",
-   null,
-   "low"
-  ],
   "LGEINDIA": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Branded AC makers and marketers (larger)",
+   "medium"
   ],
   "LORDSHOTL": [
-   "unconfirmed",
+   "excluded",
    null,
-   "low"
-  ],
-  "LUMAXIND": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "LUMAXTECH": [
-   "core",
-   "Contract manufacturers of complete AC units",
-   "medium"
-  ],
-  "MACPLASQ": [
-   "unconfirmed",
-   null,
-   "low"
-  ],
-  "MENNPIS": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "MENONBE": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "MINDACORP": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "MKPMOB": [
-   "unconfirmed",
-   null,
-   "low"
-  ],
-  "MMFL": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "MOTHERSON": [
-   "core",
-   "Contract manufacturers of complete AC units",
-   "medium"
-  ],
-  "MSUMI": [
-   "core",
-   "Branded AC makers and marketers",
-   "medium"
-  ],
-  "MUNJALAU": [
-   "core",
-   "Contract manufacturers of complete AC units",
-   "medium"
-  ],
-  "MUNJALSHOW": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "NDRAUTO": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "NRBBEARING": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "OMAXAUTO": [
-   "core",
-   "Precision auto and engineered components makers",
    "medium"
   ],
   "ONIDA": [
-   "unconfirmed",
+   "excluded",
    null,
-   "low"
+   "medium"
   ],
   "PATELSAI": [
-   "unconfirmed",
+   "excluded",
    null,
-   "low"
+   "medium"
   ],
-  "PAVNAIND": [
-   "unconfirmed",
-   null,
-   "low"
+  "PGEL": [
+   "core",
+   "Electronics manufacturing services for appliances",
+   "medium"
   ],
   "POLYCAB": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "PORWAL": [
-   "unconfirmed",
+   "excluded",
    null,
-   "low"
-  ],
-  "PPAP": [
-   "core",
-   "Precision auto and engineered components makers",
    "medium"
   ],
-  "PPEL": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "PRADPME": [
-   "core",
-   "Contract manufacturers of complete AC units",
-   "medium"
-  ],
-  "PRECAM": [
-   "core",
-   "Contract manufacturers of complete AC units",
-   "medium"
-  ],
-  "PRICOLLTD": [
-   "core",
-   "Contract manufacturers of complete AC units",
-   "medium"
-  ],
-  "PRITIKAUTO": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "RACLGEAR": [
-   "core",
-   "Contract manufacturers of complete AC units",
-   "medium"
-  ],
-  "RAJRATAN": [
-   "core",
-   "Contract manufacturers of complete AC units",
-   "medium"
-  ],
-  "RASANDIK": [
-   "unconfirmed",
+  "RAJESHEXPO": [
+   "excluded",
    null,
-   "low"
-  ],
-  "REMSONSIND": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "RICOAUTO": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "RKFORGE": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "RML": [
-   "core",
-   "Contract manufacturers of complete AC units",
-   "medium"
-  ],
-  "RNITAI": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "ROLEXRINGS": [
-   "core",
-   "Contract manufacturers of complete AC units",
-   "medium"
-  ],
-  "SALAUTO": [
-   "unconfirmed",
-   null,
-   "low"
-  ],
-  "SAMKRG": [
-   "unconfirmed",
-   null,
-   "low"
-  ],
-  "SANDHAR": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "SANSERA": [
-   "core",
-   "Precision auto and engineered components makers",
-   "high"
-  ],
-  "SAPL": [
-   "unconfirmed",
-   null,
-   "low"
-  ],
-  "SCHAEFFLER": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "SEDEMAC": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "SEKURITIND": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "SETCO": [
-   "unconfirmed",
-   null,
-   "low"
-  ],
-  "SHARDAMOTR": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "SHIVAMAUTO": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "SHRIPISTON": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "SIBARAUT": [
-   "unconfirmed",
-   null,
-   "low"
-  ],
-  "SIMMOND": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "SINTERCOM": [
-   "unconfirmed",
-   null,
-   "low"
-  ],
-  "SJS": [
-   "core",
-   "Contract manufacturers of complete AC units",
-   "medium"
-  ],
-  "SNL": [
-   "unconfirmed",
-   null,
-   "low"
-  ],
-  "SONACOMS": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "SPECTRA": [
-   "unconfirmed",
-   null,
-   "low"
-  ],
-  "SSWL": [
-   "core",
-   "Contract manufacturers of complete AC units",
-   "medium"
-  ],
-  "STERTOOLS": [
-   "core",
-   "Contract manufacturers of complete AC units",
-   "medium"
-  ],
-  "STUDDS": [
-   "core",
-   "Precision auto and engineered components makers",
    "medium"
   ],
   "SUBROS": [
    "core",
-   "Branded AC makers and marketers",
+   "Branded AC makers and marketers (larger)",
    "high"
   ],
-  "SUNCLAY": [
-   "core",
-   "Contract manufacturers of complete AC units",
-   "medium"
-  ],
-  "SUNDRMBRAK": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "SUNDRMFAST": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "SUPRAJIT": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "SWANAGRO": [
-   "unconfirmed",
-   null,
-   "low"
-  ],
-  "TALBROAUTO": [
-   "core",
-   "Contract manufacturers of complete AC units",
-   "medium"
-  ],
-  "TALBROSENG": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "TENNIND": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "TIINDIA": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "TRITONV": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "UCAL": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "UNIAUTO": [
-   "unconfirmed",
-   null,
-   "low"
-  ],
-  "UNIPARTS": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "UNOMINDA": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "URAVIDEF": [
-   "unconfirmed",
-   null,
-   "low"
-  ],
-  "VARROC": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "VELJAN": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "VISHALBL": [
-   "unconfirmed",
-   null,
-   "low"
-  ],
   "VOEPL": [
-   "core",
-   "Contract manufacturing",
+   "conglomerate_segment",
+   "Electronics manufacturing services for appliances",
    "medium"
-  ],
-  "VOLKAI": [
-   "unconfirmed",
-   null,
-   "low"
   ],
   "VOLTAS": [
    "core",
-   "Precision auto and engineered components makers",
+   "Branded AC makers and marketers (larger)",
    "high"
-  ],
-  "WHEELS": [
-   "core",
-   "Contract manufacturers of complete AC units",
-   "medium"
   ],
   "WHIRLPOOL": [
    "core",
-   "Branded AC makers and marketers",
+   "Branded AC makers and marketers (larger)",
    "medium"
   ],
   "WISCON": [
    "core",
-   "Consumer electronics and appliance retailers",
-   "medium"
-  ],
-  "ZFCVINDIA": [
-   "core",
-   "Precision auto and engineered components makers",
-   "medium"
-  ],
-  "ZFSTEERING": [
-   "core",
-   "Contract manufacturers of complete AC units",
+   "Branded AC makers and marketers (larger)",
    "medium"
   ]
  },
  "layers": [
   {
-   "id": "branded-ac-makers-and-marketers",
+   "id": "branded-ac-makers-and-marketers-larger",
    "members": 8,
-   "name": "Branded AC makers and marketers",
+   "name": "Branded AC makers and marketers (larger)",
    "role": "core"
   },
   {
-   "id": "contract-manufacturers-of-complete-ac-units-larger",
-   "members": 33,
+   "id": "contract-manufacturers-of-complete-ac-units",
+   "members": 2,
    "name": "Contract manufacturers of complete AC units",
    "role": "core"
   },
   {
-   "id": "precision-auto-and-engineered-components-makers",
-   "members": 71,
-   "name": "Precision auto and engineered components makers",
-   "role": "core"
-  },
-  {
-   "id": "consumer-electronics-and-appliance-retailers",
-   "members": 3,
-   "name": "Consumer electronics and appliance retailers",
-   "role": "core"
-  },
-  {
-   "id": "contract-manufacturing",
-   "members": 3,
-   "name": "Contract manufacturing",
+   "id": "electronics-manufacturing-services-for-appliances",
+   "members": 2,
+   "name": "Electronics manufacturing services for appliances",
    "role": "core"
   }
  ],
@@ -918,11 +198,11 @@
   "rule"
  ],
  "slug": "air-conditioners",
- "source": "public",
- "theme": "Air conditioners (room ACs and cooling components) in India",
+ "source": "admin",
+ "theme": "air conditioner room acs and cooling component",
  "truth": {
-  "layer": 0.333,
+  "layer": 0.7,
   "n": 32,
-  "role": 0.125
+  "role": 0.875
  }
 }
