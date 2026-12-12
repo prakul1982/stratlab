@@ -57,6 +57,15 @@ def _names_someone_else(sentence: str, name: str) -> bool:
     return not (subj & _words(name)) and not any(w.isupper() and w.lower() in _words(name) for w in m.group(1).split())
 
 
+def _without_name(s: str, name: str) -> str:
+    if not name:
+        return s
+    for n in sorted({name, T.short_name(name)}, key=len, reverse=True):
+        if n:
+            s = re.sub(re.escape(n), " ", s, flags=re.I)
+    return s
+
+
 def _text_of(about) -> str:
     """A description as text: a stored profile may be a dict ({"profile": ...}) or its JSON."""
     import json
@@ -79,7 +88,8 @@ def _sentences_ok(t: str, name: str, model: ThemeModel | None, limit: int) -> st
         if not s:
             continue
         s = s if s[-1:] in ".!?" else s + "."
-        if re.search(r"\d", s) or not T.figure_free(s) or T.placeholder(s) or T.grammar(s) or P._advice_trade(s) or P.why_not(P._trade_words(s)):
+        bare = _without_name(s, name)              # a name's own digits ("3M", "20 Microns") are no figure
+        if re.search(r"\d", bare) or not T.figure_free(bare) or T.placeholder(s) or T.grammar(s) or P._advice_trade(s) or P.why_not(P._trade_words(bare)):
             continue
         if model is not None and T.former_name(s, model):
             continue
@@ -141,6 +151,9 @@ def blurbs(model: ThemeModel, about: dict[str, str] | None = None, ai: dict[str,
     return out
 
 
-def problems(line: str, model: ThemeModel | None = None) -> list[str]:
-    """Every narrative problem of one company line (N1-N4), as the gate reads it."""
-    return T.problems(line, model, ai=True)
+def problems(line: str, model: ThemeModel | None = None, name: str = "") -> list[str]:
+    """Every narrative problem of one company line (N1-N4), as the gate reads it: the company's own name (its digits) set aside for N1."""
+    out = T.problems(line, model, ai=False)
+    if T.figures_in(_without_name(line, name)):
+        out.insert(0, "N1 figures: " + ", ".join(T.figures_in(_without_name(line, name))[:3]))
+    return out

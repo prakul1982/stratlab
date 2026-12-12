@@ -5,7 +5,8 @@ names its model id.
 Cells (Block.rows[i]["cells"][column id], and the items of a visual's meta):
 - a figure: {"text": display string, "ref": model id, "value": raw value, "kind": fmt kind, "state": figure state} (`ref_cell`);
 - a company: {"text": its short current name, "name": SYM} (`name_cell`); a layer: {"text": its name, "layer": id};
-- words: {"text"} (`text_cell`), with "ai": True when written by AI (N1 applies), "url" for a link.
+- words: {"text"} (`text_cell`), with "ai": True when written by AI (N1 applies), "url" for a link; a company's line (`blurb_cell`):
+  {"text", "of": SYM, "bare": the words without its name}, so the digits of a name ("3i Infotech") are never read as a figure.
 Rows: {"key": symbol | layer id | item id, "cells": {column id: cell}, "note"?}. Columns: [{"id", "label", "numeric"}].
 Visual blocks (visual=True, kind in VISUAL_KINDS) carry their items in `meta` in the shape builder A's viz/ functions take, each number
 beside its display cell: e.g. layer_bars meta {"layers": [{"name", "median", "lo", "hi", "n", "cells": {"median": cell, ...}}]}; a visual
@@ -55,6 +56,14 @@ def safe_cell(model: ThemeModel, ref: str) -> dict:
 
 def text_cell(text: str, ai: bool = False, **kw) -> dict:
     return {"text": str(text or ""), **({"ai": True} if ai else {}), **kw}
+
+
+def blurb_cell(model: ThemeModel, sym: str, text: str) -> dict:
+    """A company's line: its words, and ("bare") the same words with its own name left out, which the checks read (a name's digits, as in
+    "3i Infotech", are no figure)."""
+    from ..narrative.blurbs import _without_name
+    mc = model.companies.get(sym)
+    return {"text": text, "of": sym, "bare": _without_name(text, mc.company.name if mc else "")}
 
 
 def name_cell(model: ThemeModel, sym: str) -> dict:
@@ -135,9 +144,9 @@ def _walk(x, where: str, proper: bool = False) -> Iterator[tuple[str, str, str |
     with the ref "name:" (C1 reads no number in it)."""
     if isinstance(x, dict):
         if isinstance(x.get("text"), str):
-            yield where, x["text"], x.get("ref") or ("name:" if any(k in x for k in PROPER) else None)
+            yield where, (x["text"] if x.get("ref") else x.get("bare", x["text"])), x.get("ref") or ("name:" if any(k in x for k in PROPER) else None)
         for k, v in x.items():
-            if k in ("text", "ref", "value", "kind", "state", "url", "name", "layer", "ai", "outlet"):
+            if k in ("text", "ref", "value", "kind", "state", "url", "name", "layer", "ai", "outlet", "bare", "of"):
                 continue
             yield from _walk(v, f"{where}.{k}")
     elif isinstance(x, list):
@@ -162,7 +171,7 @@ def _span_texts(x, where: str) -> Iterator[tuple[str, str]]:
         if isinstance(x.get("text"), str) and not x.get("ref") and not any(k in x for k in PROPER):
             yield where, x["text"]
         for k, v in x.items():
-            if k not in ("text", "ref", "value", "kind", "state", "url", "name", "layer", "ai", "outlet"):
+            if k not in ("text", "ref", "value", "kind", "state", "url", "name", "layer", "ai", "outlet", "bare", "of"):
                 yield from _span_texts(v, f"{where}.{k}")
     elif isinstance(x, list):
         for i, v in enumerate(x):
@@ -303,7 +312,7 @@ def _ai_texts(b: Block) -> list[str]:
     def go(x):
         if isinstance(x, dict):
             if x.get("ai") and isinstance(x.get("text"), str):
-                out.append(x["text"])
+                out.append(x.get("bare", x["text"]))
             for v in x.values():
                 go(v)
         elif isinstance(x, list):

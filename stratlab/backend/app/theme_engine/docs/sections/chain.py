@@ -43,7 +43,7 @@ def _member_row(ctx: Ctx, sym: str, lid: str, lender: bool) -> dict:
     for k in keys:
         cells[k] = S.ref_cell(m, f"co:{sym}:{k}")
     if ctx.blurbs.get(sym):
-        cells["what"] = S.text_cell(ctx.blurbs[sym])
+        cells["what"] = S.blurb_cell(m, sym, ctx.blurbs[sym])
     return S.row(sym, cells)
 
 
@@ -73,7 +73,7 @@ def layer(ctx: Ctx, x) -> DocSection | None:
                                "Each bar is one company's revenue in its latest year; the largest come first.",
                                excluded_note=S.sentence("; ".join(sorted({d['why'] for d in dropped})))))
     else:
-        items = [{"key": s, "title": S.name_cell(m, s), "text": S.text_cell(ctx.blurbs.get(s, ""))} for s in (x.members or x.adjacent)[:12]]
+        items = [{"key": s, "title": S.name_cell(m, s), "text": S.blurb_cell(m, s, ctx.blurbs.get(s, ""))} for s in (x.members or x.adjacent)[:12]]
         blocks.append(S.visual("icons", f"names:{lid}", "Its companies", {"items": items, "cols": 3},
                                "The companies of this part; none has a revenue figure to rank by."))
     what = [t for t in (LT.what(m, lid), LT.scope(m, lid), LT.role_line(m, lid)) if t]

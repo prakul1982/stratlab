@@ -26,7 +26,7 @@ def number_word(n: int) -> str:
     return NUMBER_WORDS[n] if 0 <= n < len(NUMBER_WORDS) else "many"
 _PLACEHOLDER = re.compile(r"\{[^}]*\}|\[[^\]]*\]|\bTBD\b|\bTODO\b|\bXXX+\b|lorem ipsum|…|\.\.\.|<[^>]+>|\?\?|\bplaceholder\b", re.I)
 # a program's empty value printed: matched in its own case only ("none of its plants" is English, "None" alone is not)
-_EMPTY_VALUE = re.compile(r"(?<![\w-])(?:None|null|NaN|nan|undefined|N/A|INSERT)(?![\w-])")
+_EMPTY_VALUE = re.compile(r"(?<![\w-])(?:None(?! of\b)|null|NaN|nan|undefined|N/A|INSERT)(?![\w-])")
 _PERIOD = re.compile(r"\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? (?:19|20)\d{2}\b")
 _DATE = re.compile(r"\b\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (?:19|20)\d{2}\b")
 _DOUBLED = re.compile(r"\b([A-Za-z]{2,})\s+\1\b", re.I)

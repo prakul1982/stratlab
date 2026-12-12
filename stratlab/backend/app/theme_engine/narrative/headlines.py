@@ -51,6 +51,10 @@ TEMPLATES: dict[str, list[str]] = {
                 "{agg:theme:debt_equity_above_1:count#of} with the figure; median debt to equity {agg:theme:debt_equity:median}",
                 "Median debt to equity {agg:theme:debt_equity:median}",
                 "Balance sheets: debt, interest cover and cash from operations"],
+    "balance_none": ["Of the {agg:theme:debt_equity_above_1:count#of|company|companies} with the figure, none owes more than its equity; median "
+                     "debt to equity {agg:theme:debt_equity:median}",
+                     "Median debt to equity {agg:theme:debt_equity:median}",
+                     "Balance sheets: debt, interest cover and cash from operations"],
     "price": ["Prices at the close of {agg:header:prices_as_of}", "Prices"],
     "ownership": ["Who owns the companies: promoters, foreign and domestic institutions", "Ownership"],
     "claims": ["{agg:claims:tailwinds|tailwind|tailwinds} and {agg:claims:risks|risk|risks}, {agg:claims:dated} of them with a dated source",
@@ -117,4 +121,6 @@ def for_section(kind: str, model: ThemeModel, layer_id: str | None = None) -> li
         p["LAST"] = last_label(model, "theme:quarter_sales:series") or "-"
     elif kind == "sector_lens":
         p["Q"] = busiest_quarter(model) or "-"
+    if kind == "balance" and refs.value(model, "theme:debt_equity_above_1:count") == 0:
+        kind = "balance_none"
     return headline(kind, model, **p)
