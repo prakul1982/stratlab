@@ -79,3 +79,12 @@ def test_a_company_the_maps_check_left_out_is_decided_on_its_own_words():
     assert any(e.kind == "description_quote" and "Original Design Manufacturing" in e.text for e in pg.evidence)
     for s in ("CROMPTON", "RAJESHEXPO"):         # named for a layer the map no longer has, their words never name ACs
         assert _d("air-conditioners")[s].role == "excluded", s
+
+
+# ---------- 5. an unplaced company's layer by the work its own words say ----------
+def test_an_unplaced_company_goes_where_two_words_of_its_own_say_one_layers_work():
+    assert _layer("indian-pharma", "JUBLPHARMA") == "Contract research and manufacturing services"   # "contract research and development"
+    assert _layer("indian-pharma", "MANGALAM") == "Active ingredient and intermediate makers"        # "Active Pharmaceutical Ingredients"
+    # one word is not enough: a claims administrator's "health" never makes it a health insurer, nor "Data-Tech" a data-centre operator
+    assert _layer("insurance", "MEDIASSIST") == "Distribution and aggregation"
+    assert _layer("it-services", "UNIFIED") != "Data centres, hosting and networks"

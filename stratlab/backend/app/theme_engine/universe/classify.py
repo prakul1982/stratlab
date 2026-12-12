@@ -195,6 +195,18 @@ def best_layer(c: Cand, ctx: Ctx, quote: str = "") -> str | None:
     top = max(both)
     if top[0] and sum(1 for b in both if b[0] == top[0]) == 1:
         return top[3]
+    # r3m: its own principal words say the work only one layer is named for (two words or more of that layer's name or includes that no
+    # other layer's says; one word, as "data" of a name or "health" of a claims administrator's, is not enough):
+    # that layer, before the layer most of its official industry's companies are in ("contract research" of Jubilant Pharmova's three
+    # businesses, "EPC" of a telecom contractor filed as telecom infrastructure)
+    works = {x.id: layer_work(x, ctx) for x in ctx.layers}
+    own = []
+    for x in ctx.layers:
+        alone = works[x.id] - set().union(*(w for k, w in works.items() if k != x.id))
+        own.append((len(words & alone), x.role == "core", -x.order, x.id))
+    top = max(own)
+    if top[0] >= 2 and sum(1 for b in own if b[0] == top[0]) == 1:
+        return top[3]
     ind = (c.industry or [""])[-1]
     if ind and T.norm(ind) in ctx.industry_layer and ctx.layer(ctx.industry_layer[T.norm(ind)]):
         return ctx.industry_layer[T.norm(ind)]
