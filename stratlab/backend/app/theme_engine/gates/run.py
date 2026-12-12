@@ -73,16 +73,17 @@ def _sorted(findings: list[Finding]) -> list[Finding]:
 
 
 def run_docs(model: ThemeModel, docs: dict, scenes: dict | None = None, pages: list | None = None, pagination=None,
-             required: list[str] | tuple = (), resolver=None) -> GateReport:
+             required: list[str] | tuple = (), resolver=None, paged: tuple[str, ...] = ()) -> GateReport:
     """The documents' gates (C, P, L) on what one model made: `docs` {"web" | "analysis" | "guide": DocSpec or its JSON}, the web's visual
-    `scenes` ({block id: {"wide", "narrow"}}), and a document's laid-out `pages` (with its pagination and required sections)."""
+    `scenes` ({block id: {"wide", "narrow"}}), a document's laid-out `pages` (with its pagination and required sections), and the
+    documents named in `paged` ("analysis", "guide") laid out as decks here and checked page by page (L1-L9)."""
     from . import consistency as C
     from . import layout as L
     from . import parity as P
     findings = C.check(model, docs, resolver) + P.check(model, docs, resolver)       # no resolver: builder B's spec checks (consistency)
-    findings += L.check(pages, pagination, required, scenes)
+    findings += L.check(pages, pagination, required, scenes, {k: docs.get(k) for k in paged if docs.get(k) is not None})
     notes = C.incomplete_notes(resolver or C.Resolver())
-    if scenes or pages is not None:
+    if scenes or pages is not None or paged:
         notes += L.incomplete_notes()
     r = grade(_sorted(findings), notes)
     return r.model_copy(update={"stage": "docs", "input_hash": hashing.model_hash(model)})

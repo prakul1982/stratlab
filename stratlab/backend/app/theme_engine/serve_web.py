@@ -22,6 +22,8 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
+from .bridge import a_block
+from .bridge import adapt as _adapt  # noqa: F401  (the mapping, bridge.py)
 from .contracts import Contract, ThemeModel, to_json
 
 DEFAULT_H = 3.0
@@ -73,102 +75,6 @@ def width_classes() -> dict[str, float]:
         return dict(tokens.WIDTH_CLASSES)
     except ImportError:
         return dict(WIDTH_CLASSES)
-
-
-# ---------- builder B's visual blocks as builder A's (docs/spec.py meta shapes -> layout/blocks.py row shapes) ----------
-def txt(x: Any) -> str:
-    """The printed words of a cell ({"text"}), a list of spans (joined) or a plain value."""
-    if x is None:
-        return ""
-    if isinstance(x, dict):
-        return str(x.get("text") or x.get("display") or "")
-    if isinstance(x, list):
-        return "".join(txt(v) for v in x)
-    return str(x)
-
-
-def num(value: Any, cell: Any) -> dict:
-    """A plotted value with the display string the model prints for it (never the visual's own format)."""
-    return {"value": value, "text": txt(cell)} if isinstance(cell, dict) and cell.get("text") is not None else {"value": value}
-
-
-def _range_rows(layers: list[dict]) -> list[dict]:
-    return [{"name": txt(x.get("name")), "median": num(x.get("median"), (x.get("cells") or {}).get("median")), "lo": x.get("lo"),
-             "hi": x.get("hi"), "n": x.get("n")} for x in layers]
-
-
-BADGE_MAX = 2          # builder A's icons draw the badge in a small round mark: a number or a two-letter mark, never a word
-
-
-def _badge(x: Any) -> str:
-    t = txt(x).strip()
-    return t if 0 < len(t) <= BADGE_MAX else ""
-
-
-def _items_rows(items: list[dict]) -> list[dict]:
-    """icons from any item list: a card's title, its words and a line under it; a short badge (else A numbers the cards). Claims: the tag
-    (else the side) as the title, the claim, its citation under it."""
-    out = []
-    for i in items:
-        title = i.get("title") if i.get("title") is not None else i.get("tag")
-        if not txt(title) and i.get("side"):
-            title = str(i["side"]).capitalize()
-        out.append({"title": txt(title), "text": txt(i.get("text") if i.get("text") is not None else i.get("claim")),
-                    "sub": txt(i.get("sub") if i.get("sub") is not None else i.get("cite")), "badge": _badge(i.get("badge"))})
-    return out
-
-
-def _adapt(kind: str, meta: dict, title: str) -> tuple[str, list[dict], dict]:
-    """(builder A's kind, its rows, its meta) for builder B's visual kind and meta."""
-    m = {k: v for k, v in meta.items() if k in ("top_n", "unit", "dp", "cols", "short")}
-    if kind == "kpi_tiles":
-        return kind, [{"label": txt(t.get("label")), "value": t.get("value"), "sub": txt(t.get("sub")), "series": t.get("series") or []}
-                      for t in meta.get("tiles") or []], m
-    if kind == "value_chain":
-        return kind, [{"name": txt(x.get("name")), "text": txt(x.get("text")), "sub": txt(x.get("sub"))} for x in meta.get("stages") or []], m
-    if kind == "share_bars":
-        return kind, [{"name": txt(x.get("name")), "value": num(x.get("value"), x.get("cell"))} for x in meta.get("items") or []], m
-    if kind == "layer_bars" or (kind == "valuation_dots" and meta.get("layers")):
-        return "layer_bars", _range_rows(meta.get("layers") or []), m
-    if kind == "valuation_dots":
-        return kind, [{"group": "All", "name": txt(x.get("name")), "value": num(x.get("x"), x.get("cell"))} for x in meta.get("dots") or []], m
-    if kind == "seasonality":
-        return kind, [{"label": txt(q.get("label")), "q": q.get("q"), "value": num(q.get("value"), q.get("cell"))}
-                      for q in meta.get("quarters") or []], m
-    if kind == "time_line":
-        return "time_lines", [{"series": title or "Series", "label": txt(p.get("label")), "value": num(p.get("value"), p.get("cell"))}
-                              for p in meta.get("points") or []], m
-    if kind == "money_flow":
-        return kind, [{"title": txt(x.get("title")), "text": txt(x.get("text"))} for x in meta.get("items") or []], \
-            {**m, "flows": [{"a": f.get("a"), "b": f.get("b"), "text": txt(f.get("text"))} for f in meta.get("flows") or []]}
-    if kind == "ownership_bars":
-        return "ownership", [{"company": txt(b.get("name")), "label": txt(p.get("label")), "value": num(p.get("value"), p.get("cell"))}
-                             for b in meta.get("bars") or [] for p in b.get("parts") or []], m
-    if kind == "lanes":
-        return kind, [{"title": txt(x.get("name")), "sub": txt(x.get("text")), "steps": [{"title": txt(i), "text": ""} for i in x.get("items") or []]}
-                      for x in meta.get("lanes") or []], m
-    if kind == "nodes":
-        return kind, [{"title": txt(x.get("name")), "text": txt(x.get("what")),
-                       "sub": ", ".join(txt(p.get("title")) for p in x.get("products") or [])} for x in meta.get("parts") or []], m
-    if kind == "event_line":
-        return "icons", [{"title": txt(x.get("date")), "text": txt(x.get("name")), "sub": txt(x.get("kind")), "badge": ""}
-                         for x in meta.get("items") or []], m
-    if kind == "icons":
-        return kind, _items_rows(meta.get("items") or []), m
-    return kind, [], m
-
-
-def a_block(block: dict):
-    """A web block as builder A's layout/blocks.py reads one (attributes, its row shapes); a block that already has rows is passed as is."""
-    from types import SimpleNamespace
-    meta = dict(block.get("meta") or {})
-    kind, rows, m = block.get("kind") or "", list(block.get("rows") or []), meta
-    if not rows:
-        kind, rows, m = _adapt(kind, meta, block.get("title") or "")
-    return SimpleNamespace(kind=kind, id=block.get("id") or kind, rows=rows, meta=m, title=block.get("title") or "",
-                           how_to_read=block.get("how_to_read") or "", excluded_note=block.get("excluded_note") or "",
-                           min_h=block.get("min_h") or 0.0, priority=block.get("priority") or 0, span=block.get("span") or 12,
-                           splittable=False, columns=list(block.get("columns") or []), visual=True)
 
 
 def scene_builder() -> Callable:

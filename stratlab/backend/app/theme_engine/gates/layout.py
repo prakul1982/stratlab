@@ -3,6 +3,8 @@ document's laid-out pages, `check_scene` over one visual); this module calls the
 
 - `pages`: the page scenes of a document (paginate.compose), with its `pagination` and the `required` sections (L4, L6, L8 and the
   paginator's problems are page-level);
+- `docs`: whole documents (the analysis deck's and the guide's DocSpecs, builder B's): each laid out as the deck is (bridge.a_spec ->
+  layout/blocks.to_sections -> paginate -> compose) and checked page by page, every section of the document required (L8);
 - `scenes`: the web page's visuals as scene JSON, {block id: {"wide": scene, "narrow": scene}} (serve's v2 page): each width class is
   checked on its own (L1, L2, L3, L5, L7, L9), with the class in the subject.
 
@@ -33,11 +35,38 @@ def _scene(x: Any):
     return x if isinstance(x, Scene) else Scene.from_dict(x)
 
 
-def check(pages: list | None = None, pagination=None, required: list[str] | tuple = (), scenes: dict[str, Any] | None = None) -> list[Finding]:
+def laid_out(spec: Any):
+    """(page scenes, pagination, required section ids) of a B document laid out as the deck is."""
+    from ..bridge import a_spec
+    from ..layout import blocks
+    from ..layout.paginate import compose, paginate
+    sp = a_spec(spec)
+    pg = paginate(blocks.to_sections(sp))
+    return compose(pg), pg, list(sp.required), list(sp.appendix_blocks)
+
+
+def check_doc(kind: str, spec: Any) -> list[Finding]:
+    """L1-L9 on one document's pages; each finding's subject names the document ("analysis:page 3"). The tables of an appendix-only
+    section (laid out in A's appendix, no section page of their own) must each be on a page (L8)."""
+    from ..layout import checks
+    pages, pg, required, appendix = laid_out(spec)
+    out = [f.model_copy(update={"subject": f"{kind}:{f.subject}"}) for f in checks.check(pages, pg, required)]
+    placed = {pl.block for p in pg.pages for pl in p.placements}
+    for bid in appendix:
+        if bid not in placed:
+            out.append(Finding(code="L8", severity="P1", subject=f"{kind}:{bid}", message="appendix table on no page"))
+    return out
+
+
+def check(pages: list | None = None, pagination=None, required: list[str] | tuple = (), scenes: dict[str, Any] | None = None,
+          docs: dict[str, Any] | None = None) -> list[Finding]:
     if not available():
         return []
     from ..layout import checks
     out: list[Finding] = []
+    for kind, spec in sorted((docs or {}).items()):
+        if spec is not None:
+            out += check_doc(kind, spec)
     if pages is not None:
         out += checks.check([_scene(p) for p in pages], pagination, required)
     for bid, by_class in sorted((scenes or {}).items()):

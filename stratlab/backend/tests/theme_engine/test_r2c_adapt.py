@@ -77,3 +77,31 @@ def test_the_mapping_by_kind():
     # a block already in A's row shapes is passed as it is
     ab = W.a_block({"kind": "share_bars", "id": "x", "visual": True, "rows": [{"name": "A", "value": 1.0}], "meta": {"top_n": 3}})
     assert ab.rows == [{"name": "A", "value": 1.0}] and ab.meta == {"top_n": 3}
+
+
+def test_a_document_as_as_layout_reads_it_tables_text_appendix_and_tall_visuals_in_parts():
+    from app.theme_engine import bridge as B
+    lanes = [{"name": f"Part {i}", "text": {"text": "x"}, "items": [{"text": f"Co {i}{k}", "name": f"S{i}{k}"} for k in range(3)], "sub": []}
+             for i in range(30)]
+    spec = {"kind": "analysis", "theme_id": "t", "sections": [
+        {"id": "a", "title": "A", "headline_spans": [{"text": "Head"}], "blocks": [
+            {"kind": "lanes", "id": "lanes", "visual": True, "title": "Lanes", "meta": {"lanes": lanes}},
+            {"kind": "table", "id": "t", "columns": [{"id": "n", "label": "N", "numeric": True}],
+             "rows": [{"key": "S0", "cells": {"n": {"text": "5", "ref": "r", "value": 5}}}]},
+            {"kind": "text", "id": "w", "rows": [{"key": "w", "spans": [{"text": "Five "}, {"text": "5", "ref": "r"}, {"text": " of them."}]}]}]},
+        {"id": "appendix", "kind": "appendix", "title": "Appendix", "blocks": [
+            {"kind": "table", "id": "companies", "columns": [{"id": "n"}], "rows": [], "meta": {"appendix": True}}]}]}
+    sp = B.a_spec(spec)
+    assert [s.id for s in sp.sections] == ["a"] and sp.required == ["a"] and sp.appendix_blocks == ["companies"]
+    ids = [b.id for b in sp.sections[0].blocks]
+    parts = [b for b in sp.sections[0].blocks if b.kind == "lanes"]
+    assert len(parts) > 1 and ids[0] == "lanes" and all(i.startswith("lanes") for i in ids[:len(parts)])          # 30 lanes: in parts
+    assert sum(len(p.rows) for p in parts) == 30 and parts[1].title == "Lanes, continued"
+    assert parts[0].rows[0] == {"title": "Part 0", "sub": "Co 00, Co 01, Co 02", "steps": []}
+    t = next(b for b in sp.sections[0].blocks if b.id == "t")
+    assert t.rows == [{"n": {"text": "5", "ref": "r", "value": 5}}] and not t.visual
+    assert next(b for b in sp.sections[0].blocks if b.id == "w").rows == [{"text": "Five 5 of them."}]
+    assert sp.sections[0].blocks[-1].id == "companies" and sp.sections[0].blocks[-1].meta == {"appendix": True}
+    assert sp.sections[0].headline == "Head"
+    # unsplit: as given
+    assert len([b for b in B.a_spec(spec, split=False).sections[0].blocks if b.kind == "lanes"]) == 1
