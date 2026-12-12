@@ -413,8 +413,10 @@ def test_the_admin_routes_are_the_owners_only_and_list_every_theme_with_both_gra
         assert c.get("/admin/theme-engine/modes").json()["rollback_all"]["by"] == "owner@example.com"
         assert serve.served_mode("IN", "batteries", {}) == "v1"
         assert c.delete("/admin/theme-engine/rollback").json()["change"]["lifted"] is True
+        # a library theme named, its id made as the page's (serve.theme_id)
+        assert c.put("/admin/theme-engine/mode", json={"scope": "theme", "mode": "shadow", "region": "US", "q": "Semiconductors (US)"}).json()["change"]["theme_id"] == "semiconductors-us"
         assert c.post("/admin/theme-engine/rollback", json={"scope": "theme", "region": "IN", "theme_id": "batteries"}).json()["change"]["to"] == "v1"
-        assert [x["action"] for x in json.loads(kept[switch.AUDIT])] == ["mode", "auto_promotion", "rollback", "lift_rollback", "rollback"]
+        assert [x["action"] for x in json.loads(kept[switch.AUDIT])] == ["mode", "auto_promotion", "rollback", "lift_rollback", "mode", "rollback"]
     finally:
         main.app.dependency_overrides.pop(admin.admin_profile, None)
     assert {r.path for r in switch.router.routes} == {"/admin/theme-engine/modes", "/admin/theme-engine/mode", "/admin/theme-engine/rollback",

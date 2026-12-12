@@ -546,6 +546,7 @@ class ModeBody(BaseModel):
     mode: Literal["v1", "shadow", "v2data", "v2", "default"]
     region: str = ""
     theme_id: str = ""
+    q: str = ""                     # the library theme's name, when the theme's id is not given (serve.theme_id makes it)
     reason: str = ""
 
 
@@ -553,7 +554,15 @@ class RollbackBody(BaseModel):
     scope: Literal["theme", "all"]
     region: str = ""
     theme_id: str = ""
+    q: str = ""
     reason: str = ""
+
+
+def _tid(body) -> str:
+    if body.theme_id or not body.q:
+        return body.theme_id
+    from .serve import theme_id
+    return theme_id(body.q, {"_library": body.q})
 
 
 class AutoBody(BaseModel):
@@ -574,7 +583,7 @@ def modes_route(_=Depends(_admin())):
 @router.put("/mode")
 def mode_route(body: ModeBody, profile=Depends(_admin())):
     try:
-        line = set_mode(body.scope, body.mode, body.region, body.theme_id, _by(profile), body.reason)
+        line = set_mode(body.scope, body.mode, body.region, _tid(body), _by(profile), body.reason)
     except ValueError as e:
         _bad(e)
     return {"ok": True, "change": line}
@@ -583,7 +592,7 @@ def mode_route(body: ModeBody, profile=Depends(_admin())):
 @router.post("/rollback")
 def rollback_route(body: RollbackBody, profile=Depends(_admin())):
     try:
-        line = rollback(body.scope, body.region, body.theme_id, _by(profile), body.reason)
+        line = rollback(body.scope, body.region, _tid(body), _by(profile), body.reason)
     except ValueError as e:
         _bad(e)
     return {"ok": True, "change": line}
