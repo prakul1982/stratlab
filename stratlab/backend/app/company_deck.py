@@ -8,7 +8,7 @@ among them, and the small helpers here keep that plan's pages clean (no "…", n
 from __future__ import annotations
 
 import re
-from datetime import date
+from datetime import date, datetime, timezone
 from urllib.parse import urlparse
 
 PRICE_DAYS = 252                 # about a year of trading days on the price chart
@@ -120,12 +120,12 @@ def gather(sym: str, region: str, base: dict) -> dict:
     p = base.get("p") or {}
     out: dict = {"region": region}
 
-    def part(key, read):
+    def part(key, read, shows=bool):
         try:
             got = read()
         except Exception:
             got = None
-        if got:
+        if got and shows(got):
             out[key] = got
 
     def page():
@@ -151,10 +151,9 @@ def gather(sym: str, region: str, base: dict) -> dict:
     part("price", price)
     if region == "IN":
         part("holding", lambda: company_tables.holding_quarters(p.get("shareholding")))
-    part("peers", lambda: (lambda x: x if x.get("own") and x.get("rows") else None)(
-        company_tables._peers(region, sym, {"full": True, "export": False})))
+    part("peers", lambda: company_tables._peers(region, sym, {"full": True, "export": False}), lambda x: x.get("own") and x.get("rows"))
     part("ai", ai)
-    part("results", lambda: (lambda r: r if r.get("next") or r.get("last") else None)(results.lookup(region, sym)))
+    part("results", lambda: results.lookup(region, sym), lambda r: r.get("next") or r.get("last"))
     return out
 
 
@@ -205,7 +204,7 @@ def _install():
 
     def b_range52(self, b):
         """The 52-week range as a bar from low to high with the last close marked, the three figures written whole beside it."""
-        x, y, w, h = self._title_box(b)
+        x, y, w, _h = self._title_box(b)
         lo, hi, now, f = b["low"], b["high"], b["now"], b["fmt"]
         by = y + 0.5
         self.rect(x, by, w, 0.16, D.BLUE_SOFT, radius=0.08)
@@ -234,7 +233,7 @@ def _install():
     D.Canvas.b_holders, D.Canvas.b_range52, D.Canvas.b_timeline = b_holders, b_range52, b_timeline
 
 
-def MUTED_OF(D):          # noqa: N802
+def MUTED_OF(D):
     return D.MUTED
 
 
@@ -276,7 +275,6 @@ def price_slide(v: dict, c: dict, eb):
         return None
     us = v.get("region") == "US"
     fm = _money(us)
-    page = c.get("page") or {}
     last = bars[-1]
     lo = min(b.get("l") or b["c"] for b in bars)
     hi = max(b.get("h") or b["c"] for b in bars)
@@ -369,7 +367,7 @@ def cash_slide(v: dict, eb):
     us = v.get("region") == "US" or (n.get("unit") or "").startswith("$")
     unit = n.get("unit") or ("$ million" if us else "₹ crore")
     k, word, f = _figs([x for y in years for x in (y.get("cfo"), y.get("fcf"), y.get("debt"))], us, unit)
-    d = lambda x: None if x is None else x / k      # noqa: E731
+    d = lambda x: None if x is None else x / k
     series = [(f"Cash from operations ({word})", [d(y.get("cfo")) for y in years], D.BLUE),
               (f"Free cash flow ({word})", [d(y.get("fcf")) for y in years], D.UP),
               (f"Debt ({word})", [d(y.get("debt")) for y in years], D.ORANGE)]
@@ -417,7 +415,7 @@ def peers_slide(v: dict, c: dict, eb):
     us = v.get("region") == "US"
     lender = bool(pv.get("lender"))
     cap = (lambda x: "–" if x is None else D.money(x, "$ million")) if us else (lambda x: "–" if x is None else D.cap_inr(x))
-    pc = lambda x: D._pc(x)       # noqa: E731
+    pc = lambda x: D._pc(x) 
     cols = [("Company", lambda r: r["name"], 3.4, False), ("Market value", lambda r: cap(r.get("market_cap")), 1.6, True),
             ("Sales growth, 3y", lambda r: D._pc(r.get("sales_growth"), True), 1.5, True)]
     if not lender:
@@ -430,6 +428,8 @@ def peers_slide(v: dict, c: dict, eb):
     med = pv.get("median") or {}
     if med:
         body.append(["Median of the peers shown"] + [f(dict(med, name="")) for _, f, _, _ in cols[1:]])
+    keep = [j for j in range(len(cols)) if j == 0 or any(not _empty(r[j]) for r in body)]      # no column of dashes (a lender's margins)
+    cols, body = [cols[j] for j in keep], [[r[j] for j in keep] for r in body]
     tint = {(at, j): D.BLUE for j in range(len(cols))}
     s = D.Slide("Peers", f"{v['name']} beside {len(rows)} listed companies of its industry, marked in blue", eyebrow=eb("Peers"))
     s.add("table", (D.M, 1.75, D.CW, 4.5), head=[h for h, _, _, _ in cols], rows=body, widths=[w for _, _, w, _ in cols],
@@ -448,7 +448,7 @@ def ai_slide(v: dict, c: dict, eb):
         return None
     when = ""
     try:
-        when = date.fromtimestamp(float(ai.get("generated_at"))).isoformat()
+        when = datetime.fromtimestamp(float(ai.get("generated_at")), tz=D.IST).date().isoformat()
     except (TypeError, ValueError, OverflowError):
         pass
     segs = [x for x in ai.get("segments") or [] if isinstance(x, dict) and x.get("label") and isinstance(x.get("share"), (int, float)) and x["share"] > 0][:6]
@@ -466,7 +466,8 @@ def ai_slide(v: dict, c: dict, eb):
 
 def events(v: dict, c: dict, today: date | None = None) -> list[dict]:
     """The dated events the company page lists: the results calendar's next and last results, and the filings the public page keeps."""
-    today = today or date.today()
+    from . import deck as D
+    today = today or datetime.now(timezone.utc).astimezone(D.IST).date()
     out, seen = [], set()
     res = c.get("results") or {}
     nxt, last = res.get("next") or {}, res.get("last") or {}
@@ -497,6 +498,11 @@ def events_slide(v: dict, c: dict, eb, today: date | None = None):
     return s
 
 
+BUSINESS = ("Business model", "Capex and growth plans")
+LATER = ("Management report card", "Investor checklist")
+STILL = "Not in this deck yet"
+
+
 def weave(slides: list, v: dict, eb) -> None:
     """The company page's other sections, among the deep dive's own pages: the price after At a glance, margins after sales and profit, the
     quarters' bars before their table, cash and debt before Capex and cash, then who owns it, the peers, the AI read and the events. Only
@@ -515,10 +521,9 @@ def weave(slides: list, v: dict, eb) -> None:
     tail = [holders_slide(v, c, eb), peers_slide(v, c, eb), ai_slide(v, c, eb), events_slide(v, c, eb)]
     # the company's own pages first (they lead the reader in), the page-wide ones before the business and the checklist
     for s in reversed([x for x in tail[:2] if x]):
-        put(at(lambda t: t.startswith("Business model") or t.endswith("measures") or t.startswith("Capex and growth plans")
-               or t.startswith("Management report card") or t.startswith("Investor checklist") or t == "Not in this deck yet", len(slides)), s)
+        put(at(lambda t: t.startswith(BUSINESS + LATER) or t.endswith("measures") or t == STILL, len(slides)), s)
     for s in [x for x in tail[2:] if x]:
-        put(at(lambda t: t.startswith("Management report card") or t.startswith("Investor checklist") or t == "Not in this deck yet", len(slides)), s)
+        put(at(lambda t: t.startswith(LATER) or t == STILL, len(slides)), s)
     put(at(lambda t: t == "Capex and cash", at(lambda t: t.startswith("Business model"), None) or len(slides)), cash_slide(v, eb))
     put(at(lambda t: t == "The last eight quarters", 2), quarters_slide(v, eb))
     put(at(lambda t: t.endswith("and net profit"), 1) + 1, margins_slide(v, eb))
