@@ -107,6 +107,12 @@ _HYPHENED = re.compile(r"\b([A-Za-z]{2,})-([A-Za-z]{3,})\b")
 _DOING = re.compile(r"^(?:manufactur|make|makes|making|made|sell|sells|selling|sold|sale|sales|produc|provid|offer|engag|deal|deals|earn|"
                     r"carr(?:y|ies)|run|runs|operat|leading|largest|wide|range|various|portfolio)", re.I)
 
+# r3m: words a layer's name or definition holds that say no work of its own (a market, a sale, an export; "that", "through" of its prose):
+# never the layer's work said in a company's words (Whirlpool's "marketers", Polycab's "manufacturers")
+_NOT_WORK = re.compile(r"^(?:market(?:s|ers?|ing)?|exports?|export(?:ers?|ing)|trad(?:e|es|ers?|ing)|sales?|that|this|these|those|through|"
+                       r"which|while|where|whose|also|such|into|than|then|when|each|more|most|over|under|about|across|within|without|"
+                       r"including|leading|largest|major)$", re.I)
+
 
 def work_stems(text) -> set:
     """The words of a text's work, as keys of at most six letters of their stems ("distributors" and "distribution" one, "agrochemical" and
@@ -273,7 +279,7 @@ def features(c: Cand, ctx: Ctx) -> dict:
         lw = T.word_set(" ".join([mx.name, mx.definition] + list(mx.includes)))
         for mm in re.finditer(r"[A-Za-z]{4,}", about[:T.DESCRIBED_HEAD]):
             w = mm.group(0)
-            if w.lower() not in T.GENERIC and T.stem(w) in lw:
+            if w.lower() not in T.GENERIC and not _DOING.match(w) and not _NOT_WORK.match(w) and T.stem(w) in lw:
                 f["layer_work"], f["layer_work_quote"] = w, T.quote_around(about, mm.start(), mm.end())
                 break
     f["kin_only"] = c.sources <= {"industry_kin", "description_index"} and "industry_kin" in c.sources
@@ -442,12 +448,13 @@ def rule_verdict(c: Cand, f: dict, ctx: Ctx) -> Verdict:
         v.gaps.append("no_segments" if not c.segments else "no_description")
         v.reasons.append(f"of the official industry most of the theme's companies share, but its stored description never names “{product}”"
                          + (" and no segment of it is stored" if not c.segments else ""))
-    elif f["map_placed"] and (f["layer_work"] or c.map_verified):
+    elif f["map_placed"] and (f["layer_work"] or c.map_verified or c.curated):
         v.role, v.confidence = "core", "medium"
         v.layer = best_layer(c, ctx, f["layer_work_quote"])
-        v.quote = f["layer_work_quote"] or (T.quote_around(c.about, 0, 1) if c.about else "")
+        v.quote = f["layer_work_quote"] or (T.quote_around(c.about, 0, 1) if c.about and (c.map_verified or f["layer_work"]) else "")
         v.reasons.append(f"the theme's map places it in “{c.map_layer}” and its own words say that layer's work (“{f['layer_work']}”)"
-                         if f["layer_work"] else f"the theme's map places it in “{c.map_layer}”, confirmed on its own words by the map's check")
+                         if f["layer_work"] else f"the theme's map places it in “{c.map_layer}”, confirmed on its own words by the map's check"
+                         if c.map_verified else f"the theme's map places it in “{c.map_layer}” and the theme's curated list names it")
     elif f["map_placed"]:
         v.reasons.append(f"the theme's map places it in “{c.map_layer}”, but its own description never names “{product}”")
     else:

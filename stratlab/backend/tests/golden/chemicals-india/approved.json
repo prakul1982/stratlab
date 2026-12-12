@@ -203,9 +203,9 @@
    "medium"
   ],
   "ANTHEM": [
-   "core",
-   "Custom synthesis and agrochemicals",
-   "medium"
+   "unconfirmed",
+   null,
+   "low"
   ],
   "ANURAS": [
    "core",
@@ -1464,7 +1464,7 @@
   },
   {
    "id": "custom-synthesis-and-agrochemicals",
-   "members": 41,
+   "members": 40,
    "name": "Custom synthesis and agrochemicals",
    "role": "core"
   },

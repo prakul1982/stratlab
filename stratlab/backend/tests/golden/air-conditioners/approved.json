@@ -84,9 +84,9 @@
    "high"
   ],
   "HAVELLS": [
-   "core",
-   "Electronics manufacturing services for appliances",
-   "medium"
+   "unconfirmed",
+   null,
+   "low"
   ],
   "IFBIND": [
    "excluded",
@@ -169,7 +169,7 @@
   },
   {
    "id": "electronics-manufacturing-services-for-appliances",
-   "members": 2,
+   "members": 1,
    "name": "Electronics manufacturing services for appliances",
    "role": "core"
   }

@@ -42,6 +42,7 @@ class Cand:
     facts: dict | None = None
     former_names: list = field(default_factory=list)
     annual_form: str = ""                               # a US filer's annual report form (10-K; 20-F or 40-F: a foreign issuer's)
+    curated: bool = False                               # r3m: named in the theme's curated list (theme_base.named_lists), not only the map's
 
     def add(self, source: str, why: str = "") -> None:
         self.sources.add(source)
@@ -127,6 +128,7 @@ def gather(region: str, theme: str, m: dict, rows: list[dict]) -> tuple[dict[str
     named, _out = B.named_lists(region, theme)
     for s in named:
         cand(s).add("must_list", "named in the theme's curated list")
+        cand(s).curated = True
     return out, {"industries": industries, "industries_by": how, "band": band}
 
 

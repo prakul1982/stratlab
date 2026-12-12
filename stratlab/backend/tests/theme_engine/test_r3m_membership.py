@@ -54,3 +54,18 @@ def test_a_retailer_of_the_themes_product_is_a_customer():
     f = _d("fmcg")
     for s in ("DMART", "VMM"):                   # FMCG's supermarket chains are a core layer of the theme: retailing is its own work
         assert f[s].counted() and _layer("fmcg", s) == "Value retail supermarket chains", s
+
+
+# ---------- 3. the layer's work, said in a company's own words ----------
+def test_doing_words_and_prose_are_no_layers_work():
+    ac = _d("air-conditioners")["HAVELLS"]       # "a leading Fast Moving Electrical Goods (FMEG) Company and a major ... manufacturer"
+    assert not ac.counted() and not any("that layer's work (“manufacturer”)" in r for r in ac.reasons)
+    for slug, sym in (("fmcg", "GALAXYSURF"), ("chemicals-india", "ANTHEM")):
+        assert not _d(slug)[sym].counted(), (slug, sym)
+    assert _d("textiles")["MANYAVAR"].counted()   # "a diverse portfolio of brands": its layer's work, after "market" is passed over
+
+
+def test_a_map_placement_the_curated_list_names_stands_without_words():
+    d = _d("us-semiconductors")["ASML"]          # its stored words are of its board, not its business
+    assert d.role == "adjacent" and _layer("us-semiconductors", "ASML") == "Chip equipment and subsystem suppliers"
+    assert any("the theme's curated list names it" in r for r in d.reasons) and any("based abroad" in r for r in d.reasons)

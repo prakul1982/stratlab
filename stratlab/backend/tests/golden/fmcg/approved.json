@@ -387,9 +387,9 @@
    "medium"
   ],
   "GALAXYSURF": [
-   "core",
-   "Branded packaged foods manufacturing (smaller)",
-   "medium"
+   "unconfirmed",
+   null,
+   "low"
   ],
   "GANESHCP": [
    "core",
@@ -1212,7 +1212,7 @@
   },
   {
    "id": "branded-packaged-foods-manufacturing-smaller",
-   "members": 51,
+   "members": 50,
    "name": "Branded packaged foods manufacturing (smaller)",
    "role": "core"
   },
