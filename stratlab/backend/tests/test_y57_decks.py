@@ -363,7 +363,8 @@ def test_a_verified_net_margin_above_ebitda_is_a_gain_outside_the_business_out_o
     r = {"net": 151.3, "ebitda": 4.5, "filed": {"sales": 1000.0, "profit": 1513.0, "opm": 4.5, "other_income": 1600.0, "unit": "₹ crore"}}
     D.verify_net(r)
     assert r["verify"]["net"]["state"] == D.VERIFIED and r["gain"] and not r["one_off"]
-    assert D.in_median(r, "net") is None and deck.co_cell(r, "net", str) == "151.3%‡"
+    # (changed on purpose, deck181: beyond ±100% is n.m. on every page, the gain's mark kept)
+    assert D.in_median(r, "net") is None and deck.co_cell(r, "net", str) == "n.m.‡"
     plain = {"net": 9.0, "ebitda": 15.0, "filed": {"sales": 1000.0, "profit": 90.0, "opm": 15.0, "unit": "₹ crore"}}
     D.verify_net(plain)
     assert not plain.get("gain") and D.in_median(plain, "net") == 9.0

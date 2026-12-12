@@ -431,6 +431,20 @@ def _month(iso) -> str:
     return f"{date(2000, int(m.group(2)), 1).strftime('%b')} {m.group(1)}"
 
 
+def quarter_end(iso) -> str:
+    """deck181 (RC7, the live decks: Persistent's stake "in the quarter to Oct 2026", KPI Green's "quarter to Dec 2026" dated 2 Dec 2026):
+    the quarter a shareholding pattern is of: its own day when that is a quarter's end (31 Mar, 30 Jun, 30 Sep, 31 Dec), else the last
+    quarter's end before it (a pattern filed on 26 Oct is of the quarter to Sep). Anything that is no day, as it is."""
+    try:
+        d = date.fromisoformat(str(iso)[:10])
+    except (TypeError, ValueError):
+        return str(iso or "")
+    ends = [date(d.year, 3, 31), date(d.year, 6, 30), date(d.year, 9, 30), date(d.year, 12, 31)]
+    if d in ends:
+        return d.isoformat()
+    return max([e for e in ends if e < d] or [date(d.year - 1, 12, 31)]).isoformat()
+
+
 def _numeric(s) -> bool:
     """A figure cell, or one of the states that stand in a figure's place (R27, metric_registry: "–", "n/a", "n.c."), so its column aligns right."""
     return isinstance(s, str) and bool(re.match(r"^[+\-–−₹$]?\s?[\d.,]+", s.strip())) or s in ("–", "n/a", "n.c.")
@@ -901,7 +915,9 @@ def whole_headline(text) -> str:
     return _no_joiner(t) or t
 
 
-HEADLINE_CUT = re.compile(r"\s*(?:(?:\.\s?){2,}\.|[…⋯])+[\s.]*$")
+# deck181 (the live Chemicals deck after deck180: the outlet's headline stored as "... export cost pre.." with two dots, which no rule
+# took for a cut and the text repair then printed as "pre…"): two dots or more at its end are a cut too
+HEADLINE_CUT = re.compile(r"\s*(?:(?:\.\s?)+\.|[…⋯])+[\s.]*$")
 
 
 def tile_note(note: str, size: float, width: float, room: float) -> str:
@@ -1006,11 +1022,19 @@ def _whole_words(b: dict, widths: list[float], numeric: list[bool]) -> list[floa
     return out
 
 
+def tail_wraps(head: list, body: list, tail: list, widths: list, w: float) -> bool:
+    """deck181 (RC10): whether a figure of a table's median or range rows (`tail`) takes two lines at width `w`, as the table is laid out."""
+    if not tail:
+        return False
+    lay = table_layout({"head": head, "rows": body + tail, "widths": widths, "tight": True}, w, 99)
+    return any(len(wrap(_cell_text(x), lay["size"], cw - 0.2, True)) > 1 for r in tail for x, cw in list(zip(r, lay["widths"]))[1:] if _cell_text(x))
+
+
 def _cell_text(v) -> str:
     return v["text"] if isinstance(v, dict) and "text" in v else ("" if v is None else str(v))
 
 
-_COUNTED = re.compile(r"\S \(\d[\d,]*(?: of \d[\d,]*)?\)$")
+_COUNTED = re.compile(r"\S \(\d[\d,]*(?:(?: of |/)\d[\d,]*)?\)$")       # deck181: "(12/13)" too
 
 
 def counted_cell(text: str) -> bool:
@@ -1273,7 +1297,8 @@ def fill_piece(head: list, above: list, r: list, widths: list, w: float, h: floa
     return head_piece, rest
 
 
-def table_pages(head: list, rows: list, widths: list, w: float, h: float, most: int = 14, first: tuple | None = None, strong=(), compact: bool = False) -> list[list]:
+def table_pages(head: list, rows: list, widths: list, w: float, h: float, most: int = 14, first: tuple | None = None, strong=(), compact: bool = False,
+                settle: bool = True) -> list[list]:
     """`rows` cut into pages a table of `head` shows in full in a w x h box (the first page in `first`, (w, h), when it is smaller): as
     many rows a page as fit (at most `most`), so no row is ever left off a slide. A page that starts inside a group repeats the group's
     heading, "(continued)"; a page never ends on a heading."""
@@ -1306,10 +1331,13 @@ def table_pages(head: list, rows: list, widths: list, w: float, h: float, most: 
     even = -(-len(rows) // len(pages)) if pages else most
     # evening out only when it asks for fewer rows a page than this pass did: tall rows can make the evened pages end short again, and
     # asking for the same number again never ended (R15: a theme's PDF ran 5 minutes into a RecursionError and never downloaded)
-    if len(pages) > 1 and most > 2 and even < most and len(pages[-1]) < max(3, len(pages[-2]) // 2):
-        again = table_pages(head, rows, widths, w, h, even, first, strong, compact)
-        if len(again) == len(pages):
-            return again
+    if settle and len(pages) > 1 and most > 2 and even < most and len(pages[-1]) < max(3, len(pages[-2]) // 2):
+        # deck181 (RC11, the live FMCG deck's "Every company's figures (9 of 9)", one row): where the even share runs to a page more (a
+        # page holds fewer rows than it), a share between it and this pass's, the fewest that keep the pages as many
+        for e in range(even, most):
+            again = table_pages(head, rows, widths, w, h, e, first, strong, compact, settle=False)
+            if len(again) == len(pages):
+                return again
     return pages
 
 
@@ -1317,8 +1345,30 @@ FLOW_TEXT, FLOW_SUB, FLOW_PAD, FLOW_SEP = 12, BODY_MIN, 0.24, 0.28
 CONTENTS_MAX = 20                 # a section slide lists up to this many slides of its part (at 11 pt when it is that many)
 
 
+def chip_rows(tags: list, w: float) -> list[list[tuple]]:
+    """deck181 (the owner's live Air conditioners deck p.16, 11 Dec: "General background (AI, no dated source)" run past its card's right
+    edge beside "Tailwind" in a column of three): an item's tag chips laid in rows that each fit its width `w`, a chip that doesn't fit after
+    another starting the next row. [[(label, fg, bg, x offset, chip width)]] (a chip wider than `w` alone keeps its width: chip_overflow)."""
+    rows, row, x = [], [], 0.0
+    for label, fg, bg in tags or []:
+        cw = _width(label, BODY_MIN, True) + 0.24
+        if row and x + cw > w + 1e-6:
+            rows.append(row)
+            row, x = [], 0.0
+        row.append((label, fg, bg, x, cw))
+        x += cw + 0.1
+    if row:
+        rows.append(row)
+    return rows
+
+
+def chip_overflow(tags: list, w: float) -> list[str]:
+    """deck181: the labels of the chips that run past an item's width `w` however they are laid (one wider than the width alone)."""
+    return [lab for row in chip_rows(tags, w) for lab, _, _, x, cw in row if x + cw > w + 1e-6]
+
+
 def _flow_item_h(it: dict, w: float, size: float = FLOW_TEXT) -> float:
-    hh = 0.32 if it.get("tags") else 0
+    hh = 0.32 * len(chip_rows(it["tags"], w)) if it.get("tags") else 0
     hh += len(wrap(it["text"], size, w)) * _lh(size)
     if it.get("sub"):
         hh += 0.07 + len(wrap(it["sub"], FLOW_SUB, w)) * _lh(FLOW_SUB)
@@ -1957,13 +2007,11 @@ class Canvas:
             last[c] = True
             yy = py
             if it.get("tags"):
-                tx = px
-                for label, fg, bg in it["tags"]:
-                    tw = _width(label, BODY_MIN, True) + 0.24
-                    self.rect(tx, yy, tw, 0.25, bg, radius=0.12)
-                    self.text(tx, yy + 0.015, tw, 0.24, [label], BODY_MIN, color=fg, bold=True, align="center")
-                    tx += tw + 0.1
-                yy += 0.32
+                for row in chip_rows(it["tags"], pw):          # deck181: chips that don't fit beside each other take the next row
+                    for label, fg, bg, ox, tw in row:
+                        self.rect(px + ox, yy, tw, 0.25, bg, radius=0.12)
+                        self.text(px + ox, yy + 0.015, tw, 0.24, [label], BODY_MIN, color=fg, bold=True, align="center")
+                    yy += 0.32
             th = len(wrap(it["text"], ts, pw)) * _lh(ts)
             self.text(px, yy, pw, th, [it["text"]], ts, color=INK)
             yy += th
@@ -2931,6 +2979,10 @@ class PdfRenderer(Canvas):
             lo, hi = min(vals), max(vals)
             pad = (hi - lo) * 0.15 or abs(hi) * 0.1 or 1
             ch.valueAxis.valueMin, ch.valueAxis.valueMax = lo - pad, hi + pad
+            if str(b.get("fmt") or "").startswith("x") and lo > 0:
+                # deck181 (RC10, the live Telecom deck p.19: a weekly median P/E of 33x to 38x on an axis from 33x, its weekly noise made
+                # large): a multiple's line is read from zero
+                ch.valueAxis.valueMin = 0
         ch.joinedLines = 1
         for i, (_, _, color, *dash) in enumerate(b["series"]):
             ch.lines[i].strokeColor = self.col(color)
@@ -2944,6 +2996,12 @@ class PdfRenderer(Canvas):
             ch.lineLabelFormat = f
             ch.lineLabels.fontName, ch.lineLabels.fontSize, ch.lineLabels.fillColor = "Deck", BODY_MIN, self.col(INK2)
             ch.lineLabelNudge = 9
+            # deck181 (RC10, the live Telecom deck p.19: "33.1x" and "33.3x" struck through by the line): a point below its neighbours has
+            # its figure under it, where the line doesn't run
+            for i, (_, vs, *_) in enumerate(b["series"]):
+                for j, v_ in enumerate(vs):
+                    if v_ is not None and label_below(vs, j):
+                        ch.lineLabels[(i, j)].dy = -(2 * 9 + BODY_MIN)
         d.add(ch)
         self._legend(d, b["series"], ch.x, h * 72 - 6)
         renderPDF.draw(d, self.c, x * 72, self._y(y + h))
@@ -2955,7 +3013,13 @@ class PdfRenderer(Canvas):
 
 
 # ---------- the layout check (R35) ----------
-ELLIPSIS = re.compile(r"…|\.\.\.")           # deck171: what no drawn text may hold (Probe.text, fit_slide)
+ELLIPSIS = re.compile(r"…|⋯|\.\.\.|(?<=[a-z])\.\.(?![.\w])")      # deck171: what no drawn text may hold (Probe.text, fit_slide); deck181: "pre.."
+
+
+def label_below(vs: list, j: int) -> bool:
+    """deck181: whether a line's point j sits below the line on both sides (lower than each neighbour it has), so its label goes under it."""
+    nb = [vs[k] for k in (j - 1, j + 1) if 0 <= k < len(vs) and vs[k] is not None]
+    return bool(nb) and vs[j] is not None and all(vs[j] < x for x in nb)
 
 
 class Probe(Canvas):
@@ -3894,6 +3958,84 @@ def layer_common(layer: dict) -> str:
     return f"In common: {line[:1].lower()}{line[1:]}" if line else ""
 
 
+_OUT_SAID = re.compile(r"(?:(?P<the>[Tt]he other) (?P<r0>\d+)|(?P<r1>\d+) of (?P<n>\d+)) (?:is|are) listed but left out of this layer's figures "
+                       r"and rankings, [^.]*\.")
+
+
+def recount_line(line: str, cos: list, out: set) -> str:
+    """deck181 (RC5, the live IT services deck p.13: "6 companies (5 in the layer's calculations)" over "3 of 6 are listed but left out of
+    this layer's figures and rankings"): the layer's line, written when the map was read, says how many are left out for how they earn by
+    the layer's own rows (`out`: those its figures leave out on how they earn), so the page states one count. The line as it is when the
+    count agrees or it says none."""
+    m = _OUT_SAID.search(line or "")
+    if not m:
+        return line
+    r_map, n = int(m.group("r0") or m.group("r1")), len(cos)
+    rest = [{"ticker": c["symbol"], "model_out": c.get("model_out"), "model_confidence": c.get("model_confidence")} for c in cos if c["symbol"] in out]
+    if len(rest) == r_map:
+        return line
+    from .intel.theme_base import out_line
+    said = out_line(rest, "the other" if m.group("the") else f"of {n}") if rest else ""
+    if said and m.group("the") and m.group("the")[0] == "T":
+        said = said[:1].upper() + said[1:]
+    n_map = int(m.group("n")) if m.group("n") else n
+    line = line[:m.start()] + said + line[m.end():]
+    line = re.sub(rf"\bonly {n_map - r_map} of these {n_map}\b", f"only {n - len(rest)} of these {n}", line)
+    line = re.sub(rf"\b(\d+) of the {n_map - r_map} (also earns?)\b", lambda x: f"{x.group(1)} of the {n - len(rest)} {x.group(2)}", line)
+    return re.sub(r"\s{2,}", " ", line).strip()
+
+
+def balanced_claims(tailwinds: list, risks: list) -> tuple[list, list]:
+    """deck181 (RC13, the review of 22 live decks: Hospitals and Private banks showed all 3 tailwinds and 2 of 4 risks), the one rule the
+    deck and the guide show tailwinds and risks by: those with a dated source first (in the map's order otherwise); every claim when each
+    list has CLAIMS_EACH or fewer; else as many risks as tailwinds, the smaller list's count (CLAIMS_EACH of each at most; the other kind's
+    alone when one list is empty). (tailwinds shown, risks shown)."""
+    dated = lambda c: isinstance(c, dict) and c.get("status") == "current" and bool(c.get("source"))      # noqa: E731
+    tw = sorted(tailwinds or [], key=lambda c: not dated(c))
+    rk = sorted(risks or [], key=lambda c: not dated(c))
+    if len(tw) <= CLAIMS_EACH and len(rk) <= CLAIMS_EACH:
+        return tw, rk
+    k = min(len(tw), len(rk), CLAIMS_EACH) or CLAIMS_EACH
+    return tw[:k], rk[:k]
+
+
+def claim_turns(tws: list, rks: list) -> list:
+    """deck181: tailwinds and risks one of each in turn, so on a page of two columns a tailwind's column stands beside a risk's."""
+    k = max(len(tws), len(rks))
+    return [x for pair in zip(tws + [None] * k, rks + [None] * k) for x in pair if x is not None]
+
+
+def claim_pages(items: list, box: tuple, room_last: float = 0.0) -> list[tuple]:
+    """deck181 (RC13): the claims' pages, each claim whole: all on one page in the largest type that holds them, a tailwind's column beside a
+    risk's (spread; two columns, else three), else the tailwinds then the risks down the columns; keeping `room_last` under them for a short
+    list of dated updates where it can. Else as many as a page holds at the smallest type, in pairs, the rest on the next.
+    [(items, cols, size, spread)]."""
+    plain = [x for x in items if x["tags"][0][0] == "Tailwind"] + [x for x in items if x["tags"][0][0] != "Tailwind"]
+
+    def fit(its, h, spreads=(True, False)):
+        bx = (box[0], box[1], box[2], h)
+        for spread in spreads:
+            seq = its if spread else [x for x in plain if any(x is y for y in its)]
+            for cols in (2, 3):
+                for z in (17, 16, 15, 14, 13, FLOW_TEXT):
+                    if len(flow_layout({"box": bx, "cols": cols, "items": seq, "size": z, "spread": spread})) == len(seq):
+                        return seq, cols, z, spread
+        return None
+    for h in ((box[3] - room_last, box[3]) if room_last else (box[3],)):
+        got = fit(items, h)
+        if got:
+            return [got]
+    pages, i = [], 0
+    while i < len(items):
+        n = max(1, len(flow_layout({"box": box, "cols": 2, "items": items[i:], "size": FLOW_TEXT, "spread": True})))
+        if i + n < len(items) and n > 2 and n % 2:
+            n -= 1                    # a page ends on a pair, so the next starts with a tailwind in its first column
+        chunk = items[i:i + n]
+        pages.append(fit(chunk, box[3], (True,)) or (chunk, 2, FLOW_TEXT, True))
+        i += n
+    return pages
+
+
 def claim_layers(text: str, layers: list[str], members: list | None = None) -> list[str]:
     """The layers a tailwind or risk names, by the layer's own words (at most two), so each claim says which part of the chain it is about.
     y57 (R57, the audit of the live R56 decks, PAY-16: "Software platforms such as Toast and Block bundle payments" tagged to two layers neither
@@ -4222,7 +4364,7 @@ def _refs(slides: list) -> None:
 
 
 UPDATES_TITLE = "Dated company updates"
-MERGE_ROWS = 2                  # e78: a list of dated updates this short goes under the page before it when it fits there
+MERGE_ROWS = 3                  # e78: a list of dated updates this short goes under the page before it when it fits there (deck181: 3, was 2)
 _AUDITOR_KIND = re.compile(r"\b(statutory|secretarial|internal|cost|joint)\s+auditors?\b", re.I)
 _AUDITOR_NEW = re.compile(r"\bappoint\w*\b.{0,120}\bauditors?\b|\bauditors?\b.{0,80}\b(?:appointed|appointment)\b|\bin place of\b|"
                           r"casual vacancy.{0,80}\b(?:fill|appoint)", re.I | re.S)
@@ -4267,7 +4409,7 @@ def watch_list(v: dict, today: date) -> list[dict]:
                         "url": x.get("url"), "ref": "Events"})
     for x in own.get("holdings") or []:
         if changed(x.get("promoter_change"), 1.0):
-            out.append({"name": x["name"], "fact": f"Promoters' stake {_pts(x['promoter_change'])} to {_pc(x.get('promoter'))} in the quarter to {_month(x.get('quarter'))}",
+            out.append({"name": x["name"], "fact": f"Promoters' stake {_pts(x['promoter_change'])} to {_pc(x.get('promoter'))} in the quarter to {_month(quarter_end(x.get('quarter')))}",
                         "at": x.get("quarter"), "status": "Filed", "source": "Shareholding filing", "ref": "Ownership"})
     soon = (today + timedelta(days=7)).isoformat()
     for x in ev.get("results_due") or []:
@@ -6207,25 +6349,40 @@ def _findings(slides: list, v: dict, cov: dict, ebm, cap, eyebrow: str, today: d
 
 
 
+def updates_parts(watch: list) -> tuple:
+    """The dated updates' table as _updates prints it: (head, widths, rows, note, the note's height, the first page's rows, the headline)."""
+    dated = sorted(watch, key=lambda x: str(x.get("at") or ""), reverse=True)
+    when = lambda at: _day(at) if re.match(r"^\d{4}-\d{2}-\d{2}", str(at)) else _month(at)      # noqa: E731
+    src = lambda x: {"text": x["source"], "url": x["url"]} if x.get("url") and x.get("source") else (x.get("source") or "–")     # noqa: E731
+    rows = [[x["name"], x["fact"] + (f". {x['context']}" if x.get("context") else ""), when(x["at"]), x.get("status") or "–", src(x),
+             f"⟦{x['ref']}⟧"] for x in dated]         # the source: the filing itself, linked, where its address is held
+    note = ("The rules: results filed but not yet in the figures; an auditor's resignation; a promoter stake move of a point or more; results "
+            "scheduled in the next week; an operating figure 25% or more above or below a year before. Scheduled: a day the company has given "
+            "for an event not yet held. Announced or filed: already made public, in the source named. Each event is as its source states it.")
+    nh = note_h(note)
+    wh, ww = ["Company", "Update", "Date", "Status", "Source", "Slide"], [2.7, 4.5, 1.35, 1.15, 1.6, 0.7]
+    first = table_pages(wh, rows, ww, CW, BOT - TOP - nh - 0.07)[0]
+    sub = "Dated events at the theme's companies: what happened or is scheduled, its day, its status and its source; picked by fixed rules, not a view"
+    if len(first) < len(rows):
+        sub = (f"The {len(first)} latest by date of {len(rows)} dated events at the theme's companies: each with its day, its status and its "
+               "source; picked by fixed rules")
+    return wh, ww, rows, note, nh, first, sub
+
+
+def updates_room(watch: list) -> float:
+    """deck181 (RC11, the live IT, Chemicals, Telecom and Insurance decks: a page for one to three dated updates, most of it empty): the
+    height a short list (MERGE_ROWS rows or fewer) needs under the tailwinds and risks, so their page keeps it; 0 for none or a longer one."""
+    if not watch or len(watch) > MERGE_ROWS:
+        return 0.0
+    wh, ww, rows, _, _, _, sub = updates_parts(watch)
+    return 0.25 + note_h(f"{UPDATES_TITLE}. {sub}") + 0.07 + table_height(wh, rows, ww, CW) + 0.1 + 0.3
+
+
 def _updates(slides: list, watch: list, eyebrow: str) -> None:
     """Dated company updates (m2; "Worth a watch" before): only when a company meets the rules, on one page, the latest day first (R19);
     deck89: after the tailwinds and risks, the news-like part of the story, under that page when it is short and fits there."""
     if watch:
-        dated = sorted(watch, key=lambda x: str(x.get("at") or ""), reverse=True)
-        when = lambda at: _day(at) if re.match(r"^\d{4}-\d{2}-\d{2}", str(at)) else _month(at)      # noqa: E731
-        src = lambda x: {"text": x["source"], "url": x["url"]} if x.get("url") and x.get("source") else (x.get("source") or "–")     # noqa: E731
-        rows = [[x["name"], x["fact"] + (f". {x['context']}" if x.get("context") else ""), when(x["at"]), x.get("status") or "–", src(x),
-                 f"⟦{x['ref']}⟧"] for x in dated]         # the source: the filing itself, linked, where its address is held
-        note = ("The rules: results filed but not yet in the figures; an auditor's resignation; a promoter stake move of a point or more; results "
-                "scheduled in the next week; an operating figure 25% or more above or below a year before. Scheduled: a day the company has given "
-                "for an event not yet held. Announced or filed: already made public, in the source named. Each event is as its source states it.")
-        nh = note_h(note)
-        wh, ww = ["Company", "Update", "Date", "Status", "Source", "Slide"], [2.7, 4.5, 1.35, 1.15, 1.6, 0.7]
-        first = table_pages(wh, rows, ww, CW, BOT - TOP - nh - 0.07)[0]
-        sub = "Dated events at the theme's companies: what happened or is scheduled, its day, its status and its source; picked by fixed rules, not a view"
-        if len(first) < len(rows):
-            sub = (f"The {len(first)} latest by date of {len(rows)} dated events at the theme's companies: each with its day, its status and its "
-                   "source; picked by fixed rules")
+        wh, ww, rows, note, nh, first, sub = updates_parts(watch)
         # e78 (the owner's review of the live R76 decks, P2: Biotech's page of one dated update, most of the page empty): a short list (MERGE_ROWS
         # rows or fewer, all of it) goes under the page before it when it fits there, with its own heading; the page references and the
         # part's contents find it there (the slide's `also`)
@@ -6233,7 +6390,7 @@ def _updates(slides: list, watch: list, eyebrow: str) -> None:
         used = max((b["box"][1] + b["box"][3] for b in prev.blocks), default=TOP) if prev is not None and prev.kind == "content" else None
         hh = note_h(f"{UPDATES_TITLE}. {sub}")
         tall = table_height(wh, rows, ww, CW)
-        fl = next((b for b in prev.blocks if b["kind"] == "flow"), None) if prev is not None and prev.title == "Tailwinds and risks" else None
+        fl = next((b for b in prev.blocks if b["kind"] == "flow"), None) if prev is not None and prev.title.startswith("Tailwinds and risks") else None
         if fl is not None and len(rows) <= MERGE_ROWS:
             # deck89: under the tailwinds and risks, their type made smaller (down to the flow's own) until the short list fits above the
             # page's footnote
@@ -6600,10 +6757,11 @@ def decimal_units(*texts) -> set:
     return out
 
 
-def whole_figures(text, keep=None):
+def whole_figures(text, keep=None, tokens=None):
     """A text with every whole figure printed whole (the owner, 7 Nov: 149 "15.0%"-like figures in one deck) and every amount of 1,000 bn or
     more with no decimal; anything else as it is. LIVE7A-014: not a figure whose unit (%, x, pts) has a figure with a decimal in the same text
-    or in `keep` (the units its table column or chart print with one), so "19.6% to 20.0%" stays as it is."""
+    or in `keep` (the units its table column or chart print with one), so "19.6% to 20.0%" stays as it is. deck181 (RC9, the live Insurance
+    deck: "Revenue together grew +7%" over a table's "+7.0%"): nor a figure the page's tables or tiles print with its ".0" (`tokens`)."""
     if not isinstance(text, str):
         return text
     text = _BIG_BN.sub(_big_bn, text)
@@ -6612,8 +6770,22 @@ def whole_figures(text, keep=None):
     def one(m):
         tail = text[m.end():m.end() + 7].lstrip()
         u = "%" if tail.startswith("%") else "x" if re.match(r"x\b", tail) else "pts" if re.match(r"(?:pts|points)\b", tail) else ""
-        return m.group(0) if u and u in held else m.group(1)
+        return m.group(0) if u and (u in held or (tokens and f"{m.group(0)}{'' if u in ('%', 'x') else ' '}{u}" in tokens)) else m.group(1)
     return _WHOLE.sub(one, text)
+
+
+_KEPT_ZERO = re.compile(r"(?<![\w.,])(\d[\d,]*\.0)(%|x\b| ?(?:pts|points)\b)")
+
+
+def kept_zeros(*texts) -> set:
+    """deck181: the figures these printed texts keep with a ".0" ("7.0%", "47.0x", "1.0 pts"), as whole_figures' `tokens`."""
+    out = set()
+    for t in texts:
+        if isinstance(t, dict):
+            t = t.get("text") or ""
+        if isinstance(t, str):
+            out |= {m.group(1) + (m.group(2) if m.group(2) in ("%", "x") else " " + _unit(m.group(2))) for m in _KEPT_ZERO.finditer(t)}
+    return out
 
 
 CHART_FMT = {"pct": "pct1", "chg": "chg1", "x": "x1", "num1": "num1t"}
@@ -6642,19 +6814,27 @@ def whole_deck(slides: list) -> None:
     """Every figure on every slide through the one formatter (whole_figures): titles, lines, tables, cards, tiles and charts (a chart's values
     rounded to one decimal and printed with the matching format)."""
     for s in slides:
-        s.title, s.subtitle = whole_figures(s.title), whole_figures(s.subtitle)
+        # deck181 (RC9, the live Hospitals deck's findings tiles: "+20%" and "47x" beside "21.6%"): a row of tiles is read as one, so a
+        # tile keeps a whole figure's ".0" where another tile of the row prints a decimal
+        for b in s.blocks:
+            if b.get("rows"):
+                b["rows"] = _whole_rows(b["rows"])
+            if b["kind"] == "stats":
+                tiles_ = [x for it in b["items"] for x in it if isinstance(x, str)]
+                keep_ = {"%", "x", "pts"} if decimal_units(*tiles_) else set()
+                b["items"] = [tuple(whole_figures(x, keep_) for x in it) for it in b["items"]]
+        # deck181: a text that restates a figure the page's table or tiles print with its ".0" prints it the same way
+        toks = kept_zeros(*[x for b in s.blocks for r in b.get("rows") or [] if isinstance(r, list) for x in r],
+                          *[x for b in s.blocks if b["kind"] == "stats" for it in b["items"] for x in it])
+        s.title, s.subtitle = whole_figures(s.title), whole_figures(s.subtitle, tokens=toks)
         s.contents = [(whole_figures(t), p) for t, p in s.contents]
         for b in s.blocks:
             if b.get("paras"):
-                b["paras"] = [whole_figures(x) for x in b["paras"]]
-            if b.get("rows"):
-                b["rows"] = _whole_rows(b["rows"])
+                b["paras"] = [whole_figures(x, tokens=toks) for x in b["paras"]]
             if b.get("head"):
                 b["head"] = [whole_figures(x) for x in b["head"]]
-            if b["kind"] == "stats":
-                b["items"] = [tuple(whole_figures(x) for x in it) for it in b["items"]]
-            elif b.get("items") and isinstance(b["items"][0], dict):
-                b["items"] = [{k: ([whole_figures(x) for x in val] if k == "lines" else whole_figures(val) if isinstance(val, str) else val)
+            if b["kind"] != "stats" and b.get("items") and isinstance(b["items"][0], dict):
+                b["items"] = [{k: ([whole_figures(x, tokens=toks) for x in val] if k == "lines" else whole_figures(val, tokens=toks) if isinstance(val, str) else val)
                                for k, val in it.items()} for it in b["items"]]
             if b["kind"] in ("hbars", "columns", "lines"):
                 if b.get("vals"):
@@ -6673,26 +6853,39 @@ def precision_problems(slides: list) -> list[str]:
     has a decimal of that unit: what whole_deck prints whole (R18, LIVE7A-014). [] when there is none."""
     out = []
 
-    def one(t, keep=None):
+    def one(t, keep=None, tokens=None):
         if isinstance(t, dict):
             t = t.get("text")
-        if isinstance(t, str) and whole_figures(t, keep) != t:
+        if isinstance(t, str) and whole_figures(t, keep, tokens) != t:
             out.append(t)
     for s in slides:
-        for t in [s.title, s.subtitle] + [x for x, _ in s.contents]:
+        # deck181: as whole_deck prints them: a row of tiles as one, a text's figure as the page's table or tiles print it
+        toks = kept_zeros(*[x for b in s.blocks for r in b.get("rows") or [] if isinstance(r, list) for x in r],
+                          *[x for b in s.blocks if b["kind"] == "stats" for it in b.get("items") or [] for x in it])
+        one(s.title)
+        one(s.subtitle, None, toks)
+        for t in [x for x, _ in s.contents]:
             one(t)
         for b in s.blocks:
-            for t in (b.get("paras") or []) + (b.get("head") or []) + [b.get("title")]:
+            for t in (b.get("head") or []) + [b.get("title")]:
                 one(t)
+            for t in b.get("paras") or []:
+                one(t, None, toks)
             lists = [r for r in b.get("rows") or [] if isinstance(r, list)]
             cols = max((len(r) for r in lists), default=0)
             keep = [decimal_units(*[r[j] for r in lists if j < len(r)]) for j in range(cols)]
             for r in lists:
                 for j, x in enumerate(r):
                     one(x, keep[j])
+            if b["kind"] == "stats":
+                keep_ = {"%", "x", "pts"} if decimal_units(*[x for it in b.get("items") or [] for x in it if isinstance(x, str)]) else set()
+                for it in b.get("items") or []:
+                    for x in it:
+                        one(x, keep_)
+                continue
             for it in b.get("items") or []:
                 for x in (it if isinstance(it, tuple) else [v for k, v in it.items() if k != "lines"] + list(it.get("lines") or []) if isinstance(it, dict) else []):
-                    one(x)
+                    one(x, None, toks)
     return out
 
 
@@ -6817,8 +7010,9 @@ def not_meaningful(c: dict, key: str) -> bool:
     from .intel.theme_data import beyond_margin, beyond_spread
     if key == "nii_assets":                   # r62: beyond half of assets in a year, not a lender's spread
         return beyond_spread(c.get(key))
-    # (a net margin above revenue that the year's filed lines cover is a gain outside the business: printed with its ‡, out of the median)
-    return key in ("ebitda", "net") and beyond_margin(c.get(key)) and not (key == "net" and c.get("gain") and not c.get("one_off"))
+    # deck181 (RC5, the live FMCG and Telecom decks: Neelamalai Agro "116.0%‡" and GTL "260.3%‡" on their layer pages, "n.m.*" in the
+    # appendix): one rule for every page, a net margin beyond ±100% is n.m. whatever explains it; one the filed lines cover keeps its ‡ (n.m.‡)
+    return key in ("ebitda", "net") and beyond_margin(c.get(key))
 
 
 _NO_CELL = {"", "–", "—", "-"}
@@ -6931,6 +7125,38 @@ def companies_cell(n: int, listed: int | None) -> str:
 
 
 COMPANIES_NOTE = "Companies: those in the layer's calculations, “of” those the layer lists where some are left out (who and why: the layer's page)."
+
+# deck181 (RC8, the review of 22 live decks: "Enterprise connectivity and messaging 3 of 4  –  –  –" beside Tata Communications' and
+# RailTel's EBITDA margins; a layer of one or two companies a row of dashes): under MIN_BASE companies with a figure, a table of layers shows
+# their own figures (R20: "median of 2" is two values, shown as they are), said so under the table
+FEW_SAID = f"under {MIN_BASE} companies with the figure: their own figures, lowest first, not a median"
+
+
+def few_said(st: dict | None, n: int, fmt) -> str:
+    """deck181: a layer's figure of fewer than MIN_BASE companies, as their own values ("14.9%, 19.4%"; one company's alone), from the
+    layer's stats of the same companies (its median of one, or the lowest and highest of two); "" when they aren't there."""
+    st = st or {}
+    if not 0 < n < MIN_BASE or (st.get("n") or 0) != n:
+        return ""
+    vals = [st.get("median")] if n == 1 else [st.get("min"), st.get("max")]
+    if any(x is None for x in vals):
+        return ""
+    return ", ".join(fmt(x) for x in vals)
+
+
+_SHORT_COUNT = re.compile(r" \((\d[\d,]*) of (\d[\d,]*)\)$")
+
+
+def few_stats(vals: list) -> dict:
+    """deck181: the stats few_said reads, of a list of figures: their count, and the one figure or the lowest and highest."""
+    vals = sorted(x for x in vals if x is not None)
+    return {"n": len(vals), "median": vals[0] if len(vals) == 1 else None, "min": vals[0] if vals else None, "max": vals[-1] if vals else None}
+
+
+def all_dash(row: list, skip: int = 2) -> bool:
+    """deck181: a table row of a layer whose every figure cell (after its name and count) is empty or a dash: a row that says nothing."""
+    cells = [str(c.get("text") if isinstance(c, dict) else c).strip() for c in row[skip:]]
+    return bool(cells) and all(not c or c.startswith(("–", "—")) for c in cells)
 
 
 def _of_n(n: int, of: int | None) -> str:
@@ -7286,7 +7512,8 @@ _DOUBLED = re.compile(r"\b([A-Za-z]{2,})(\s+)\1\b", re.I)
 _TEXT_FIXES = (
     (re.compile(r"\b([A-Z][A-Za-z]{0,5})\.\.(?=\s|$)"), r"\1.", "doubled full stop"),            # "Qualys, Inc..": an abbreviation's stop and the sentence's
     (re.compile(r"(?<=[A-Za-z)])\.\.(?=\s+[A-Z(])"), ".", "doubled full stop"),                 # "Inc.. Revenue": the sentence's own stop
-    (re.compile(r"(?<![.])\.\.(?![.])(?=\s|$)"), "…", "two dots for an ellipsis"),             # a headline cut by its source: "say.."
+    # deck181: a text cut by its source ("say..") loses its two dots; never an ellipsis printed in their place (deck177)
+    (re.compile(r"(?<![.])\.\.(?![.])(?=\s|$)"), "", "two dots of a cut"),
     (re.compile(r"([,;:!?])(?:\s*\1)+"), r"\1", "doubled punctuation"),                         # ",,", "; ;"
     (re.compile(r"[,;:](?=\.(?:\s|$))"), "", "punctuation before a full stop"),                 # ",." and ";."
     (re.compile(r"(?<=[A-Za-z)%’'\"]) +(?=[,;:!?](?:\s|$))|(?<=[0-9]) +(?=[,;!?](?:\s|$))"), "", "space before punctuation"),   # "1 : 2" stays
@@ -7886,7 +8113,7 @@ def _sweep(slides: list, judge, rule: str, claims_only: bool = False, text: bool
             s.subtitle = "; ".join(keep) if keep and keep[0] == parts[0] else ""
         for b in s.blocks:
             if b["kind"] == "cards":
-                if s.title == "Tailwinds and risks":          # the AI's claims, each checked against a dated source of its own
+                if s.title.startswith("Tailwinds and risks"):          # the AI's claims, each checked against a dated source of its own
                     continue
                 if claims_only and not (s.title in CLAIM_CARDS or any(it.get("title") == "Questions the figures raise" for it in b.get("items") or [])):
                     continue
@@ -8314,7 +8541,39 @@ def prose_note(tidied: list[dict]) -> str:
     return f"{_n(len(tidied), 'text repair')} (doubled words, punctuation, hyphens)" + (f"; {_n(twins, 'repeated word')} said once" if twins else "")
 
 
-def layout_gate(slides: list) -> dict:
+LAYER_TABLES = ("The value chain by layer", "Layers side by side")
+
+
+def empty_flags(slides: list, near_empty: bool = True) -> list[dict]:
+    """deck181 (RC8, RC11, the review of 22 live decks): a layer's row of the value chain's or the layers' table with a dash in every figure
+    cell ("Makers of their own products  2  –  –  –"), a tag chip past its card's edge, and (`near_empty`, the analysis deck) a page of a
+    table of one or two rows filling less than SHORT_FILL of it (one dated update, one company's operating figure, an appendix page of one
+    row), each a layout failure."""
+    out = []
+    for s in slides:
+        if s.kind != "content" or s.title in ("Contents",):
+            continue
+        if s.title.startswith(LAYER_TABLES):
+            for b in s.blocks:
+                if b["kind"] == "table":
+                    for r in b.get("rows") or []:
+                        if isinstance(r, list) and all_dash(r):
+                            out.append({"rule": "layout", "slide": s.title, "text": str(r[0]), "why": "a layer's row of dashes"})
+        for b in s.blocks:              # deck181: no tag chip past its card's edge
+            if b["kind"] == "flow":
+                for it, _px, _py, pw, _ph in flow_layout(b):
+                    for lab in chip_overflow(it.get("tags") or [], pw):
+                        out.append({"rule": "layout", "slide": s.title, "text": lab, "why": "a tag chip past its card's edge"})
+        # a page of tables only (and its notes) whose rows are one or two: what the review found near-empty (one dated update, one
+        # company's operating figure, an appendix page of one row); a page of cards or a chart is drawn so by design
+        tabs_ = [b for b in s.blocks if b["kind"] == "table"]
+        rows_n = sum(1 for b in tabs_ for r in b.get("rows") or [] if isinstance(r, list))
+        if near_empty and tabs_ and all(b["kind"] in ("table", "text") for b in s.blocks) and rows_n <= 2 and body_fill(s) < SHORT_FILL:
+            out.append({"rule": "layout", "slide": s.title, "text": s.subtitle or s.title, "why": f"a near-empty page ({body_fill(s):.0%} of it filled)"})
+    return out
+
+
+def layout_gate(slides: list, near_empty: bool = False) -> dict:
     """The publication gate's layout item (R35), run on the finished pages (after the page references and whole figures are set, so each
     text is as long as it will print): every slide is re-fitted (fit_slide), each change logged, and what could not be put right fails
     the item. {"refit": [...], "failed": [...]}."""
@@ -8330,6 +8589,7 @@ def layout_gate(slides: list) -> dict:
     if twins:
         slides[0].tidied = list(getattr(slides[0], "tidied", None) or []) + twins
     failed += complete_flags(slides)          # n1: and nothing the pages declare is missing from them
+    failed += empty_flags(slides, near_empty)  # deck181: no layer's row of dashes or chip past its card; a deck's: no near-empty page
     failed += complete_flags(held(slides))    # deck89 round 2: nor from the records kept with the deck, as when they were printed
     for d in refit:
         log.info("deck layout: re-fitted on %r (%s): %s", d["slide"], d["why"], d["text"][:200])
@@ -8631,6 +8891,70 @@ def _footnote(s) -> dict | None:
     """A body page's footnote: its last muted text block that sits on the page's bottom edge."""
     got = [b for b in s.blocks if b["kind"] == "text" and b.get("color") == MUTED and b["box"][1] + b["box"][3] >= BOT - 0.12 and b.get("paras")]
     return got[-1] if got else None
+
+
+def block_h(b: dict) -> float:
+    """deck181: how tall a block is as drawn (a table by its rows' height, a text by its lines, a flow by its items, a card by its lines, a
+    chart or tiles by its box), never above its box."""
+    x, y, w, h = b["box"]
+    k = b["kind"]
+    if k == "table":
+        rows_ = list(b.get("rows") or [])
+        return min(h, sum(table_layout({**{kk: b[kk] for kk in ("head", "widths", "numeric", "strong", "compact") if kk in b}, "rows": rows_,
+                                        "tight": True}, w, 99)["heights"])) if rows_ else min(h, 0.3)
+    if k == "text":
+        return min(h, _lines(b.get("paras") or [], w, b.get("size") or BODY_MIN) * _lh(b.get("size") or BODY_MIN))
+    if k == "flow":
+        got = flow_layout(b)
+        return min(h, max((py + ph for _, _, py, _, ph in got), default=y) - y + FLOW_PAD)
+    if k == "cards" and b.get("items"):
+        cols_ = b.get("cols") or 1
+        cw_ = (w - 0.3 * (cols_ - 1)) / cols_
+        return min(h, max(card_height(it, cw_, bool(b.get("bullets")), b.get("size") or 13) for it in b["items"]))
+    return h
+
+
+def body_fill(s) -> float:
+    """deck181 (RC11, the review of 22 live decks: pages of one row, "Dated company updates" with one event, an appendix page of one row):
+    the share of a content page's body (CW by BOT - TOP) its blocks fill as drawn (block_h), its footnote apart."""
+    foot = _footnote(s)
+    return sum(max(0.0, b["box"][2]) * max(0.0, block_h(b)) for b in s.blocks if b is not foot) / (CW * (BOT - TOP))
+
+
+SHORT_FILL = 0.3                 # deck181: a body page filled less than this is near-empty (the layout gate fails it)
+
+
+def join_short(body: list) -> None:
+    """deck181 (RC11, the live IT services deck p.18: "Sector operating figures" for one company, the page near-empty): a near-empty page of
+    one table (a sector's operating figures, a short list of dated updates) goes under the page before it where it fits there whole: its
+    title and headline as a heading, its table, its note joined to that page's footnote; the page references find it there (`also`)."""
+    i = 1
+    while i < len(body):
+        s, prev = body[i], body[i - 1]
+        tabs = [b for b in s.blocks if b["kind"] == "table"]
+        ft, pft = _footnote(s), _footnote(prev)
+        if (s.kind == "content" and prev.kind == "content" and prev.title != "Contents" and s.title.startswith((SECTOR_TITLE, UPDATES_TITLE))
+                and len(tabs) == 1 and all(b is ft or b["kind"] == "table" for b in s.blocks) and body_fill(s) < SHORT_FILL):
+            t = tabs[0]
+            tall = block_h(t)
+            used = max((b["box"][1] + block_h(b) for b in prev.blocks if b is not pft), default=TOP)
+            head_t = f"{s.title}. {s.subtitle}" if s.subtitle else s.title
+            hh = note_h(head_t)
+            note = " ".join(str(x) for x in (ft or {}).get("paras") or [])
+            foot_t = (" ".join(str(x) for x in pft["paras"]) + (f" {s.title}: {note}" if note else "")) if pft else note
+            fh = note_h(foot_t) if foot_t else 0.0
+            if used + 0.25 + hh + 0.07 + tall + 0.1 <= BOT - fh - 0.05:
+                y = used + 0.25
+                prev.add("text", (M, y, CW, hh), paras=[head_t], size=BODY_MIN, floor=BODY_MIN, color=INK2)
+                prev.add("table", (t["box"][0], y + hh + 0.07, t["box"][2], tall), **{k: v for k, v in t.items() if k not in ("kind", "box")})
+                if pft is not None:
+                    pft["paras"], pft["box"] = [foot_t], (pft["box"][0], BOT - fh, pft["box"][2], fh)
+                elif foot_t:
+                    prev.add("text", (M, BOT - fh, CW, fh), paras=[foot_t], size=BODY_MIN, floor=BODY_MIN, color=MUTED)
+                prev.also = list(getattr(prev, "also", None) or []) + [s.title] + list(getattr(s, "also", None) or [])
+                del body[i]
+                continue
+        i += 1
 
 
 def _lines(paras, w: float, size: float = BODY_MIN) -> int:
@@ -9370,11 +9694,18 @@ def theme_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
         cols += chain_family_cols(rows_c, str(v.get("sector") or ""))            # R25: each family's own filed figures (CET1, solvency, combined ratio, SBC, FCF) where its layers have them
         fmt_ = {"ebitda": ebm, "pb": _times, "solvency": lambda x: _times(x, 2)}
 
+        stats_of = {x["layer"]: x.get("stats") or {} for x in shown}
+        few_ = []
+
         def cell(r, k):                    # each median with its base: none under 3 companies, a count when under the layer's (R20)
             if k == "n":
                 return companies_cell(r["n"], r.get("listed"))
             if k == "revenue":
                 return amt(r.get("revenue"))
+            own_ = few_said((stats_of.get(r["layer"]) or {}).get(k), r.get(f"{k}_n") or 0, fmt_.get(k) or metric_fmt(k)) if r.get(k) is not None else ""
+            if own_:                       # deck181: a layer of fewer than 3 with the figure shows its companies' own figures
+                few_.append(r["layer"])
+                return own_
             got = _medn(None, r["n"], fmt_.get(k) or metric_fmt(k), n=r.get(f"{k}_n"), value=r.get(k))
             # e82 (LIVE18A-007): a layer's FFO median is of one basis, said on it
             return got + (f" ({r['ffo_basis']})" if k in ("ffo_share", "p_ffo") and r.get("ffo_basis") and r.get(k) is not None else "")
@@ -9390,6 +9721,9 @@ def theme_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
             w = whole_rows.get(rows_c[i]["layer"])
             if w:
                 rows.insert(i + 1, [halves_label(w["layer"])] + [cell(w, k) for k, _, _ in cols])
+        # deck181 (RC8): a layer with no figure at all is no row of dashes: named under the table
+        blank_ = [r_[0] for r_ in rows if all_dash(r_)]
+        rows = [r_ for r_ in rows if not all_dash(r_)] or rows
         head, rows, widths, _ = drop_empty(head, rows, widths)
         mark = {chain.get("highest"): UP, chain.get("lowest"): DOWN}
         mark.update({halves_label(w["layer"]): mark[w["layer"]] for w in whole_rows.values() if w["layer"] in mark})
@@ -9403,7 +9737,10 @@ def theme_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
         # amount column, wherever it stands (the companies' count is the column after the layer's name)
         at_ = next((i for i, h in enumerate(head) if str(h).lower().startswith("revenue")), 1)
         foot = [f"Each company's latest full year, amounts in {units_shown([x[at_] for x in rows if len(x) > at_], unit)}; how each figure is built: ⟦{NOTES_TITLE}⟧.",
-                "Layer revenue: its companies added together; margins and returns: its median company."]
+                "Layer revenue: its companies added together; margins and returns: its median company"
+                + (f" ({FEW_SAID})." if few_ else ".")]
+        if blank_ and len(blank_) < len(rows_c):
+            foot.append(f"No figure stored for the companies of {', '.join(blank_)}: no row.")
         foot.append(compare_note(chain, key))
         if intensity_note(chain):                 # n1: the figures behind "not ranked", so the suppression can be reproduced
             foot.append(intensity_note(chain))
@@ -9647,7 +9984,7 @@ def theme_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
                     "Companies of the theme's list that the exchange files under this industry." if layer.get("by_industry") else
                     "The theme's own named companies that the layers above don't place." if layer.get("basis") == "list" else
                     "Companies the exchange classifies under this industry that the layers above don't place.") if layer.get("official") else ""
-        common = layer_common(layer)
+        common = recount_line(layer_common(layer), cos, unmodelled)          # deck181: the line's left-out count is the rows'
         if layer.get("adjacent"):          # d53 (R53): an adjacent layer said so where its companies are shown
             adj_ = layer["adjacent"]
             # fix20 (the live R75 US Oil and gas deck: "most of its companies' principal business is of listed in the US, based abroad"):
@@ -9682,11 +10019,12 @@ def theme_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
                 and not (c.get("developer") and mkey in DEVELOPER_KEYS) and not (c.get("distress") and mkey in DISTRESS_KEYS)]
         chart = None
         # deck89 (owner, 25 Nov): a layer's chart is its companies' market value, the largest first (each one's margins are on its row)
-        capped = [c for c in cos if c["symbol"] not in unsure | unmodelled and cap_charted(c)]          # a company left out of its figures isn't charted with them
-        if len(capped) >= 2:
-            top = sorted(capped, key=lambda c: -c["cap"])[:8]
-            chart = {"kind": "hbars", "title": "Market value by company", "cats": [c["name"] for c in top], "vals": [c["cap"] for c in top], "fmt": money_fmt(us),
-                     "how": HOW["layer_cap"]}
+        # deck181 (RC4, the live IT services deck p.12: the chart drew ACS and Tera only, leaving out Black Box and Netweb, the layer's
+        # largest; p.13 left out BLS beside Inventurus, both "(on its words)"): every company the page lists with a market value is drawn,
+        # those left out of the layer's figures in grey, and who isn't drawn (no market value, beyond the largest) said with the chart
+        chart = cap_chart(cos, unsure | unmodelled | {c["symbol"] for c in cos if not calc_of(c)["in"]}, money_fmt(us), HOW["layer_cap"])
+        if chart:
+            pass                     # the market value chart first; else the margins by year, else each company's margin
         elif len(hist.get("years") or []) >= 2 and not lend and (hist.get("n") or 0) >= MIN_BASE:       # an aggregate of 3 or more (R21)
             chart = {"kind": "lines", "title": f"Margins by year, the same {_n(hist.get('n') or 0, 'company', 'companies')}",
                      "cats": hist["years"], "series": [("EBITDA margin", hist["ebitda"], BLUE), ("Net margin", hist["net"], ORANGE)], "fmt": "pct", "labels": True,
@@ -9791,9 +10129,19 @@ def theme_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
         chart0 = chart                     # deck89: kept for a place under the table when there is none beside it
         if chart and len(head) > 8:          # a wide table (a lender's own measures and its filed figures, R23) keeps the full width: no words broken
             chart = None
+        # deck181 (RC10, the live Automotive deck p.10: "11.3% to / 36.0%", a range on two lines in a table narrowed for the chart beside it):
+        # the industry column gives its room first (the appendix keeps it), else the chart goes under the table
+        if chart and tail_wraps(head, body, tail, widths, CW - 3.9):
+            j_ = head.index("Industry") if "Industry" in head else None
+            if j_ is not None:
+                head, widths = head[:j_] + head[j_ + 1:], widths[:j_] + widths[j_ + 1:]
+                body, tail = [r_[:j_] + r_[j_ + 1:] for r_ in body], [r_[:j_] + r_[j_ + 1:] for r_ in tail]
+            if tail_wraps(head, body, tail, widths, CW - 3.9):
+                chart = None
         tw = CW - 3.9 if chart else CW
         k_fit = fits(tw)
-        if chart and k_fit == len(body) and fits(CW - 4.7) == len(body) and tab_whole(head, body + tail, widths, CW - 4.7):
+        if chart and k_fit == len(body) and fits(CW - 4.7) == len(body) and tab_whole(head, body + tail, widths, CW - 4.7) \
+                and not tail_wraps(head, body, tail, widths, CW - 4.7):
             tw = CW - 4.7              # deck89 round 2: a wider chart where the table keeps every row and every word
         if chart and k_fit < len(body) and fits(CW) > k_fit:      # the companies before the chart: a table that shows more of them goes full width
             chart, tw, k_fit = None, CW, fits(CW)
@@ -10094,8 +10442,18 @@ def theme_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
     # y57 (R57, PAY-9): the appendix lists adjacent participants too: its count says how many are core members, the cover's count
     adj_ = {x.get("symbol") for x in v.get("adjacent") or [] if x.get("symbol")} | {c.get("symbol") for b in layers if b.get("adjacent")
                                                                                     for c in b.get("companies") or []}
+    # deck181 (RC5, the live Hospitals, FMCG and Power decks: the cover's "Core with figures 52" beside the appendix's "50 core members"): one
+    # count of the core, the cover's (the dive's members in every total); the appendix's rows that aren't are its adjacent participants (the
+    # dive marks each one's row) and, apart, those left out of every total for another way of earning
+    row_ = {c["symbol"]: c for b in layers for c in b.get("companies") or [] if c.get("symbol")}
+    if any("adjacent" in c for c in row_.values()):
+        adj_ = {x["symbol"] for x in lead if (row_.get(x["symbol"]) or {}).get("adjacent")} | \
+            {x["symbol"] for x in lead if x["symbol"] not in row_ and x["symbol"] in adj_}
     n_adj = sum(1 for x in lead if x["symbol"] in adj_)
-    lead_core = f": {len(lead) - n_adj:,} core members and {_n(n_adj, 'adjacent participant')}" if n_adj else ""
+    n_core = len(lead) - n_adj
+    apart_n = n_core - cov["n"] if n_adj and 0 <= cov["n"] < n_core else 0
+    lead_core = (f": {n_core - apart_n:,} core members, {_n(apart_n, 'company', 'companies')} left out of every total and "
+                 f"{_n(n_adj, 'adjacent participant')}" if apart_n else f": {n_core:,} core members and {_n(n_adj, 'adjacent participant')}") if n_adj else ""
     # deck96 (the live Automotive deck: "Bajaj Finance Limited is the largest at ₹6.83 lakh cr", a lender, an adjacent participant): the
     # company the heading names as the largest is the largest core member
     top_ = next((x for x in lead if x["symbol"] not in adj_), lead[0] if lead else None)
@@ -10225,14 +10583,7 @@ def theme_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
     tw_, rk_ = v.get("tailwinds") or [], v.get("risks") or []
     claims = [("Tailwind", c) for c in tw_] + [("Risk", c) for c in rk_]
     if claims:
-        items = []
-        dated = lambda c: c.get("status") == "current" and bool(c.get("source"))      # noqa: E731
-        # tailwinds and risks evenly (R21): the same number of each at most, those with a dated source first, one of each in turn
-        tw_s, rk_s = sorted(tw_, key=lambda c: not dated(c)), sorted(rk_, key=lambda c: not dated(c))
-        k_each = min(CLAIMS_EACH, max(len(tw_s), len(rk_s)))
-        turn = [x for pair in zip(tw_s[:k_each] + [None] * k_each, rk_s[:k_each] + [None] * k_each) for x in pair][:2 * k_each]
-        order = [(kind, c) for kind, c in zip(["Tailwind", "Risk"] * k_each, turn) if c is not None]
-        for kind, c in order:
+        def claim_item(kind, c):
             src = c.get("source") if c.get("status") == "current" else None
             tags = [(kind, UP if kind == "Tailwind" else DOWN, UP_SOFT if kind == "Tailwind" else DOWN_SOFT),
                     ("Dated source", INK2, CHIP) if src else ("General background (AI, no dated source)", MUTED, CHIP)]
@@ -10240,37 +10591,39 @@ def theme_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
             sub = f"{whole_headline(src['headline'])} · {_day(src.get('at'))} · {src.get('outlet') or ''}".rstrip(" ·") if src else None
             if tied:
                 sub = (sub + " · " if sub else "") + "Layer: " + ", ".join(tied)
-            items.append({"tags": tags, "text": c.get("text") or "", "url": (src or {}).get("url") or None, "sub": sub})
+            return {"tags": tags, "text": c.get("text") or "", "url": (src or {}).get("url") or None, "sub": sub}
+
         cnote = ("Dated source: a dated headline or filing exists; it is not a check of the claim. General background: written by AI from general "
                  "knowledge, with no dated source. A claim a headline showed had ended is left out.")
         cnh = note_h(cnote)
         box = (M, TOP, CW, BOT - TOP - cnh - 0.1)
-        cols, pages = 2, flow_pages(items, box, 2)
-        if len(pages) > 1 and len(flow_pages(items, box, 3)) < len(pages):
-            cols, pages = 3, flow_pages(items, box, 3)
-        # deck89 (owner, 25 Nov: no page with a box at the top and nothing under it): the claims in the largest type that keeps them on one
-        # page, each column a card the page's height
-        fsize = next((z for z in (17, 16, 15, 14, 13) if len(flow_layout({"box": box, "cols": cols, "items": pages[0], "size": z, "spread": True})) == len(pages[0])),
-                     FLOW_TEXT)
-        first = pages[0]
-        nt, nr = sum(1 for x in first if x["tags"][0][0] == "Tailwind"), sum(1 for x in first if x["tags"][0][0] == "Risk")
-        # R27: the count is of the claims this page shows (the denominator the page itself has), never of every claim the map holds
-        dated_n = sum(1 for x in first if x["tags"][1][0] == "Dated source")
-        sub_line = f"{_n(nt, 'tailwind')} and {_n(nr, 'risk')}, {dated_n} of the {len(first)} with a dated source"
+        # deck181 (RC13, the live Hospitals and Private banks decks: 2 of the map's 4 risks shown beside all 3 tailwinds, and a headline of "3
+        # tailwinds" over a page that drew 2): the claims balanced_claims picks (the guide's rule too), each whole, a tailwind's column beside
+        # a risk's; what one page doesn't hold goes on to the next, and the headline counts every one shown
+        tw_k, rk_k = balanced_claims(tw_, rk_)
+        items = claim_turns([claim_item("Tailwind", c) for c in tw_k], [claim_item("Risk", c) for c in rk_k])
+        # deck181 (RC11): a short list of dated updates keeps its room under the last page's claims (_updates puts it there)
+        room_ = updates_room(watch_list(v, now_d))
+        pages = claim_pages(items, box, room_)
+        nt, nr = len(tw_k), len(rk_k)
+        # R27: the count is of the claims these pages show, never of every claim the map holds
+        dated_n = sum(1 for x in items if x["tags"][1][0] == "Dated source")
+        sub_line = f"{_n(nt, 'tailwind')} and {_n(nr, 'risk')}, {dated_n} of the {len(items)} with a dated source"
         if len(rk_) < len(tw_):
             sub_line += f"; the map names fewer risks ({len(rk_)}) than tailwinds ({len(tw_)})"
         elif len(tw_) < len(rk_):
             sub_line += f"; the map names fewer tailwinds ({len(tw_)}) than risks ({len(rk_)})"
-        if len(first) < len(claims):
+        if len(items) < len(claims):
             sub_line += "; the rest are on the theme's page"
         # LIVE7A-014: the contents line says what this page shows, with the page's own counts and words (the live Automotive deck's contents
         # said "4 tailwinds and 4 risks; 5 with a dated headline ... that shows it is still current" over a page of 2 and 2, "not a check")
         section("", "Tailwinds and risks", f"{_n(nt, 'tailwind')} and {_n(nr, 'risk')} shown, {dated_n} with a dated source"
-                + ("; the rest are on the theme's page." if len(first) < len(claims) else "."))
-        s = Slide("Tailwinds and risks", sub_line, eyebrow=eb("Tailwinds and risks"))
-        s.add("flow", box, cols=cols, items=first, size=fsize, fill=True, spread=True)
-        s.add("text", (M, BOT - cnh, CW, cnh), paras=[cnote], size=BODY_MIN, floor=BODY_MIN, color=MUTED)
-        slides.append(s)
+                + ("; the rest are on the theme's page." if len(items) < len(claims) else "."))
+        for k_, (page_, cols, fsize, spread_) in enumerate(pages):
+            s = Slide("Tailwinds and risks" + (f" ({k_ + 1} of {len(pages)})" if len(pages) > 1 else ""), sub_line, eyebrow=eb("Tailwinds and risks"))
+            s.add("flow", box, cols=cols, items=page_, size=fsize, fill=True, spread=spread_)
+            s.add("text", (M, BOT - cnh, CW, cnh), paras=[cnote], size=BODY_MIN, floor=BODY_MIN, color=MUTED)
+            slides.append(s)
     _updates(slides, watch_list(v, now_d), eb("Tailwinds and risks"))      # deck89: the dated updates after the tailwinds and risks
     left_out.append(("unread", "the latest headlines and new listings"))
 
@@ -10344,6 +10697,7 @@ def theme_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
     method = _method_pages(audit, cards_n, page_notes, eb("Appendix"))
     order = sorted(range(len(body)), key=lambda i: (0, 0, i) if i == 0 else (1, 0, i) if body[i] is contents else (2, *_story_rank(body[i].title), i))
     body = [body[i] for i in order]
+    join_short(body)                # deck181 (RC11): a near-empty page of one table under the page before it, where it fits
     for x in body:              # each page's eyebrow says the part of the story it is in
         if x.kind == "content" and x is not contents and x.eyebrow and _story_rank(x.title)[1] != 99:
             x.eyebrow = eb(STORY[_story_rank(x.title)[0]][0])
@@ -10395,7 +10749,7 @@ def theme_plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
     settle_tables(slides)             # deck89: and every row of a table above a chart on its page
     for x in slides:                  # deck171: the layout check reads each page's footer as it will print (a cut footer fails the gate)
         x.footer = footer
-    lay = layout_gate(slides)
+    lay = layout_gate(slides, near_empty=True)
     # R48: a page reference that found no page (a provenance or comparison reference that would print as nothing) fails the source item
     lay["failed"] += [{"slide": t, "text": f"⟦{ref}⟧", "why": "a page reference that finds no page", "rule": "sourced"}
                       for t, ref in getattr(slides[0], "unresolved", None) or []]
@@ -10461,13 +10815,27 @@ LAYER_ROWS_MIN = 5              # d1: a layer's page shows at least this many of
 SPARSE_LINES = 2                # r60b: notes of this many lines or fewer never make a page of their own (they go with the layer's next rows)
 
 
-def cap_charted(c: dict) -> bool:
-    """deck89: a company on a layer's "Market value by company" chart: one with a market value, in the layer's figures (calc_of), not
-    unverified and not read with low confidence (R27: a company whose way of earning is read only weakly, even one counted on its industry,
-    is listed on its row but never charted beside the layer's others)."""
-    from .intel.theme_data import calc_of
-    return bool(c.get("cap")) and c.get("status") != "unverified" and not c.get("model_out") and c.get("model_confidence") != "low" \
-        and calc_of(c)["in"]
+CAP_BARS = 8                     # deck181: the most companies a layer's "Market value by company" chart draws, the largest first
+
+
+def cap_chart(cos: list, apart: set, fmt: str, how: str, most: int = CAP_BARS) -> dict | None:
+    """deck181 (RC4, the review of 22 live decks: the "Market value by company" panels drew only the companies that passed a filter, the
+    layer's largest left out with no note): every listed company with a market value is a bar, the largest `most` first; one left out of the
+    layer's figures (`apart`) is drawn in grey, and who isn't drawn is said with the chart: the smaller ones beyond the largest (in the
+    title), and those with no market value stored, by name. None with fewer than 2 to draw."""
+    valued = sorted((c for c in cos if (c.get("cap") or 0) > 0), key=lambda c: -c["cap"])
+    if len(valued) < 2:
+        return None
+    top = valued[:most]
+    how_ = [how]
+    if any(c["symbol"] in apart for c in top):
+        how_.append("A grey bar: listed, but left out of the layer's figures (its row says why).")
+    none_ = [clean_name(c.get("name") or c.get("symbol") or "").rstrip(".") for c in cos if not (c.get("cap") or 0) > 0]
+    if none_:
+        how_.append(f"Not drawn, no market value stored: {', '.join(none_[:4])}" + (f" and {len(none_) - 4} more" if len(none_) > 4 else "") + ".")
+    title = "Market value by company" if len(valued) <= most else f"Market value, the {most} largest of {len(valued)} companies"
+    return {"kind": "hbars", "title": title, "cats": [c["name"] for c in top], "vals": [c["cap"] for c in top], "fmt": fmt,
+            "colors": [MUTED if c["symbol"] in apart else BLUE for c in top], "how": " ".join(how_)}
 
 
 def _smaller_layers(slides: list, small: list, amt, eyebrow: str, mfmt: str = "inr") -> None:
@@ -10541,12 +10909,15 @@ def _smaller_layers(slides: list, small: list, amt, eyebrow: str, mfmt: str = "i
                   eyebrow=eyebrow)
         # deck89 (owner, 25 Nov: no page with a box at the top and nothing under it): their companies' market value under a short table
         tall = table_height(head, chunk, widths, CW)
-        capped = sorted((c for c in cos if cap_charted(c)), key=lambda c: -c["cap"])[:8] if k == 0 else []
-        below = len(capped) >= 2 and th - tall - 0.3 >= max(1.7, 0.24 * len(capped) + 0.45 + how_h(HOW["small"], CW))
+        # deck181 (RC4): every company with a market value, those left out of their layer's figures in grey, who isn't drawn said
+        from .intel.theme_data import calc_of
+        cc_ = cap_chart(cos, {c["symbol"] for c in cos if not calc_of(c)["in"]}, mfmt, HOW["small"]) if k == 0 else None
+        nb_ = len(cc_["cats"]) if cc_ else 0
+        below = nb_ >= 2 and th - tall - 0.3 >= max(1.7, 0.24 * nb_ + 0.45 + how_h(cc_["how"], CW))
         s.add("table", (M, TOP, CW, tall if below else th), head=head, rows=chunk, widths=widths, numeric=numeric, tight=below)
         if below:
-            s.add("hbars", (M, TOP + tall + 0.3, CW, min(th - tall - 0.3, 0.55 * len(capped) + 0.7 + how_h(HOW["small"], CW))), title="Market value by company",
-                  cats=[c["name"] for c in capped], vals=[c["cap"] for c in capped], fmt=mfmt, how=HOW["small"])
+            cc_.pop("kind")
+            s.add("hbars", (M, TOP + tall + 0.3, CW, min(th - tall - 0.3, 0.55 * nb_ + 0.7 + how_h(cc_["how"], CW))), **cc_)
         s.add("text", (M, BOT - nh, CW, nh), paras=[note], size=BODY_MIN, floor=BODY_MIN, color=MUTED)
         slides.append(s)
 
@@ -10636,7 +11007,9 @@ def _economics(slides: list, v: dict, shown: list, sec: dict, ebm, eyebrow: str,
                     "names": {**{k: list(n) for k, n in (x.get("in_stats") or {}).items()}, "growth": [c["name"] for c in cos if c.get("sales_1y") is not None]},
                     "model": x.get("model"), "basis": period_basis(cos), "intensity": x.get("intensity"), "ebitda": med("ebitda"), "roce": med("roce"),
                     "growth": _m(g) if len(g) >= MIN_BASE else None, "growth_n": len(g), "pe": _m(pe) if len(pe) >= MIN_BASE else None, "pe_n": len(pe),
-                    **{k: med(k) for k in ("net", "roe", "nii_assets", "gnpa", "pb")}, **{f"{k}_n": (st.get(k) or {}).get("n") or 0 for k in STATS_SHOWN}})
+                    **{k: med(k) for k in ("net", "roe", "nii_assets", "gnpa", "pb")}, **{f"{k}_n": (st.get(k) or {}).get("n") or 0 for k in STATS_SHOWN},
+                    # deck181 (RC8): the stats a layer of fewer than MIN_BASE companies with a figure shows as their own figures
+                    "st": {**st, "growth": few_stats(g), "pe": few_stats(pe)}})
     lay = [x for x in lay if x["n"]]
     if len(lay) < 2:          # one layer: its own slide already shows its medians, so no page that sets it beside nothing
         lay = []
@@ -10653,12 +11026,20 @@ def _economics(slides: list, v: dict, shown: list, sec: dict, ebm, eyebrow: str,
     shrink = []            # R46: (slide, chart block): a chart page of this part whose chart can give the questions room under it
     if lay:
         # a lender's layers on lenders' measures (R18): net margin, ROE, net interest income over assets, gross NPA and P/B beside growth and P/E
-        cellm = lambda x, k, f: _medn(None, x["n"], f, n=x[f"{k}_n"], value=x[k] if x[f"{k}_n"] >= MIN_BASE else (x[k] or 0) or 1)   # noqa: E731
+        few_ = []
+
+        def cellm(x, k, f):
+            own_ = few_said(x["st"].get(k), x[f"{k}_n"], f)       # deck181 (RC8): under 3 with the figure, their own figures
+            if own_:
+                few_.append(x["layer"])
+                return own_
+            return _medn(None, x["n"], f, n=x[f"{k}_n"], value=x[k] if x[f"{k}_n"] >= MIN_BASE else (x[k] or 0) or 1)
         rows = [[adjacent_label(x["layer"], x["adjacent"]), companies_cell(x["n"], x["listed"]), cellm(x, "ebitda", ebm), cellm(x, "roce", _pc)]
                 + ([cellm(x, "net", _pc), cellm(x, "roe", _pc), cellm(x, "nii_assets", _pc), cellm(x, "gnpa", _pc)] if lender else [])
-                + [_medn(None, x["n"], _chg, n=x["growth_n"], value=x["growth"] if x["growth"] is not None else (1 if x["growth_n"] else None)),
-                   _medn(None, x["n"], _times, n=x["pe_n"], value=x["pe"] if x["pe"] is not None else (1 if x["pe_n"] else None))]
+                + [cellm(x, "growth", _chg), cellm(x, "pe", _times)]
                 + ([cellm(x, "pb", _times)] if lender else []) for x in lay]
+        blank_ = [r_[0] for r_ in rows if all_dash(r_)]          # deck181 (RC8): a layer with no figure at all is no row of dashes
+        rows = [r_ for r_ in rows if not all_dash(r_)] or rows
         head = ["Layer", "Companies", "EBITDA margin", "ROCE"] + (["Net margin", "ROE", "NII / assets", "Gross NPA"] if lender else []) + ["Revenue growth, 1 year", "P/E"] + (["P/B"] if lender else [])
         widths = [3.0, 1.1, 1.3, 1.0] + ([1.1, 1.0, 1.2, 1.1] if lender else []) + [1.7, 1.2] + ([0.9] if lender else [])
         head, rows, widths, _ = drop_empty(head, rows, widths)
@@ -10706,7 +11087,8 @@ def _economics(slides: list, v: dict, shown: list, sec: dict, ebm, eyebrow: str,
         cons_ = consolidated_layers(shown)
         prof_ = profiles_note([x for x in lay if not x["adjacent"]], {b["layer"]: b for b in shown})
         note = ("Medians of each layer's member companies (whole-company figures left out where the layer has its own); a median of fewer companies "
-                f"than the layer has shows its count, as N of M. Periods: ⟦{NOTES_TITLE}⟧."
+                f"than the layer has shows its count, as N of M" + (f"; {FEW_SAID}" if few_ else "") + f". Periods: ⟦{NOTES_TITLE}⟧."
+                + (f" No figure stored for the companies of {', '.join(blank_)}: no row." if blank_ and len(blank_) < len(lay) else "")
                 + (f" {figures_scope(v)}" if figures_scope(v) else "")          # r67e (P1-2)
                 + (f" {ADJACENT_NOTE_ABROAD if any(x.get('abroad') for x in lay) else ADJACENT_NOTE}" if any(x["adjacent"] for x in lay) else "")
                 + (" " + CONSOLIDATED_HEAD + "; ".join(f"{k} ({n})" for k, n in cons_) + "." if cons_ else "")
@@ -10715,7 +11097,7 @@ def _economics(slides: list, v: dict, shown: list, sec: dict, ebm, eyebrow: str,
         nh = min(FOOT_H, note_h(note))          # deck89: two lines on the page, the rest in the appendix (short_footnotes)
         side_done = False
         avail_ = BOT - TOP - nh - 0.07
-        pages, dense_ = table_pages(head, rows, widths, tw, avail_), False
+        pages, dense_, compact_ = table_pages(head, rows, widths, tw, avail_), False, False
         # deck180 (the live NBFC deck, 11 Dec: seven layers' rows over two half-empty pages, 4 and 3, the chart on a third; and a run kept on
         # one page that drew a row too few, measured without the figures' columns it is drawn with): each row set at its natural size is two
         # or three lines tall (a median with its count, "1.6x (7 of 8)", takes two lines). A table whose rows fit one page set close
@@ -10724,6 +11106,18 @@ def _economics(slides: list, v: dict, shown: list, sec: dict, ebm, eyebrow: str,
         whole_ = lambda **kw: len(table_layout({"head": head, "rows": rows, "widths": widths, "tight": True, **kw}, tw, avail_)["rows"]) == len(rows)  # noqa: E731
         if not (len(pages) == 1 and whole_()) and whole_(dense=True):
             pages, dense_ = [rows], True
+        elif len(pages) > 1:
+            # deck181 (the live NBFC deck after deck180: "Layers side by side (1 of 2)" of 4 rows and "(2 of 2)" of 3, both half empty, the
+            # chart on a third page; its counts "26.1% (12 of 13)" kept every figure column wide and its layer names wrapped to four lines):
+            # the counts said shortly ("26.1% (12/13)", the note says so), then the table set dense, then close (one line a cell)
+            short_ = [[_SHORT_COUNT.sub(r" (\1/\2)", c) if isinstance(c, str) and not c.startswith("–") else c for c in r_]
+                      if isinstance(r_, list) else r_ for r_ in rows]
+            for kw_ in ({"dense": True}, {"compact": True}):
+                if len(table_layout({"head": head, "rows": short_, "widths": widths, "tight": True, **kw_}, tw, avail_)["rows"]) == len(short_):
+                    rows, pages, dense_ = short_, [short_], "dense" in kw_
+                    note = note.replace("shows its count, as N of M", "shows its count, as N/M (N of M)")
+                    compact_ = "compact" in kw_
+                    break
         for k, chunk in enumerate(pages):
             s = Slide("Layers side by side" + (f" ({k + 1} of {len(pages)})" if len(pages) > 1 else ""), msg, eyebrow=eyebrow)
             th = min(avail_, sum(table_layout({"head": head, "rows": chunk, "widths": widths, "tight": True, "dense": True}, tw, avail_)["heights"])
@@ -10743,6 +11137,8 @@ def _economics(slides: list, v: dict, shown: list, sec: dict, ebm, eyebrow: str,
                 small = not plot_at(th) and plot_at(thc)
             if small:                  # deck89: the table set close so the layers' chart fits under it
                 th = thc
+            if compact_:             # deck181: set close, one line a cell, to keep every row on one page
+                small, th = True, min(avail_, thc)
             s.add("table", (M, TOP, tw, th), head=head, rows=chunk, widths=widths, tight=True, compact=small, **({"dense": True} if dense_ and not small else {}))
             n1, n2 = ("ROE", "Net margin") if lender else ("EBITDA margin", "ROCE")
             series = [(n1, [x["ebitda"] for x in both], BLUE), (n2, [x["roce"] for x in both], ORANGE)]
@@ -10923,6 +11319,24 @@ def _med_of(st: dict, fmt) -> str:
     """A headline median with its base: "4.6% (52 of 53)" (R27: M is those it applies to; R29: every sector figure states its own sample
     wherever it appears, "(19 of 19)" too, so a smaller sample is never silent)."""
     return fmt(st["median"]) + (f" ({st['n']} of {st['of']})" if st.get("of") else "")
+
+
+def type_medians(f: dict, t: str, keys: list) -> dict:
+    """deck181: a sector family's medians for one type of company (an insurer's: life, general, health), of the rows its table prints of
+    that type: each figure's median over the rows with a value ("n"), of the rows it applies to ("of": not n/a). {"medians": {...}}."""
+    from statistics import median
+    from .intel.metric_registry import NOT_APPLICABLE as NA, VALUE
+    sts = f.get("states") or {}
+    rows = list(enumerate(f.get("rows") or []))
+    mine = [(i, r) for i, r in rows if (r.get("type") or "") == t]
+    out = {}
+    for k in keys:
+        st_k = sts.get(k) or [None] * len(rows)
+        vals = [r[k] for i, r in mine if isinstance(r.get(k), (int, float)) and (st_k[i] if i < len(st_k) else None) in (None, VALUE)]
+        of = sum(1 for i, _ in mine if (st_k[i] if i < len(st_k) else None) != NA)
+        if vals:
+            out[k] = {"n": len(vals), "median": median(vals), "of": of}
+    return {"medians": out, "n": len(mine)}
 
 
 def _medn_of(st: dict, of: int | None, fmt) -> str:
@@ -11395,7 +11809,9 @@ def _sector_slides(slides: list, v: dict, amt, eyebrow: str) -> None:
             cells = [_medn_of(meds.get(k), (meds.get(k) or {}).get("of") or g.get("n"), fmts[k]) if k in gkeys and meds.get(k) else "" for k in keys]
             return [label] + ([""] if typed else []) + cells + ([""] if ops else []) + [""]
         if typed:
-            tail = [med_row(f"Median, {TYPE_NAMES[t][1]} (companies)", g, g.get("keys") or ()) for t, g in f["types"].items()]
+            # deck181 (RC5, the live Insurance deck: "Median, health insurers 2.43x / 68.5% (3 of 4)" under one health insurer with figures,
+            # 68.5% in no row of its column): each type's median is of the rows the table shows of that type, so every median is of its column
+            tail = [med_row(f"Median, {TYPE_NAMES[t][1]} (companies)", type_medians(f, t, keys), g.get("keys") or ()) for t, g in f["types"].items()]
         elif fam == "orders" or (ops and not any((f.get("medians") or {}).get(k, {}).get("median") is not None for k in keys)):
             tail = []               # each company's own stated amount: no median across companies of different sizes
         else:
@@ -11539,6 +11955,10 @@ def _bizval(v, unit) -> str:
     u = (unit or "").strip()
     if u == "%":
         return f"{text}%"
+    if re.fullmatch(r"₹\s*crores?", u) and abs(v) >= 1e5:
+        # deck181 (RC9, the live Private banks deck: "₹33,27,500 crore"): a lakh crore and more as every other page prints it
+        from decimal import ROUND_HALF_UP, Decimal
+        return f"{'−' if v < 0 else ''}₹{(Decimal(str(abs(v))) / Decimal(100000)).quantize(Decimal('0.01'), ROUND_HALF_UP)} lakh crore"
     if u.startswith("₹"):
         return f"₹{text} {u[1:].strip()}".strip()
     if u[:1] in "$€£" and u[1:2] == " ":           # r63e: "$2,000 million", the sign before the amount as "₹" is
@@ -11755,8 +12175,10 @@ def _numbers(slides: list, v: dict, sec: dict, cap, eb, left_out: list, name_of)
         r1 = (agg.get("revenue_1y") or {}).get("value")
         a1 = agg.get("revenue_1y") or {}
         cov = f", {a1['cover']}% of the theme's revenue" if a1.get("cover") is not None else ""       # deck105 (LIVE20A-002): the tile says its coverage
-        msg = (f"Revenue together grew {_chg(r1)} in the latest year ({_n(a1.get('n') or 0, 'company', 'companies')}{cov}, each on its own latest financial year)" if r1 is not None
-               else "Growth and margins of the theme's companies")
+        # deck181 (RC10, the live FMCG deck p.17 with no headline: its first part's "99% of the theme's revenue", on no table, made the check
+        # drop the whole line): the companies and their share of revenue a part of their own, so only that part can give way
+        msg = (f"Revenue together grew {_chg(r1)} in the latest year, each company on its own latest financial year; "
+               f"{_n(a1.get('n') or 0, 'company', 'companies')}{cov}" if r1 is not None else "Growth and margins of the theme's companies")
         if meds.get("ebitda") and mk.get("opm") and (meds["ebitda"].get("n") or 0) >= MIN_BASE:
             msg += (f"; the median company's EBITDA margin is {_pcw(meds['ebitda']['median'], bool(whole))} ({meds['ebitda']['n']}) against {_pcw(mk['opm']['median'], bool(whole))} "
                     "for all listed companies")
@@ -11866,6 +12288,10 @@ def _numbers(slides: list, v: dict, sec: dict, cap, eb, left_out: list, name_of)
         # deck177: the weekly line only of medians of MIN_BASE companies or more (a point that keeps its count), and none while the theme's
         # own P/E now is of fewer
         hist = [x for x in val.get("history") or [] if (x.get("pe_n") is None or x["pe_n"] >= MIN_BASE)] if pe_ok else []
+        # deck181 (RC5, the live Telecom deck: "38.2x" in the headline, its weekly line's 11 Dec point 37.6x): the line's point of the deck's
+        # own day is the median the page states, from the one set of prices (a point kept earlier that day was of earlier prices)
+        if hist and (val.get("pe") or {}).get("median") is not None and str(hist[-1].get("d"))[:10] == str(v.get("as_of") or "")[:10]:
+            hist = hist[:-1] + [{**hist[-1], "pe": val["pe"]["median"]}]
         # deck89 (owner, 25 Nov: a chart on most pages): with no P/E history to draw, the P/E of the largest companies that have one
         pe_top = sorted((x for x in sec.get("leaders") or [] if (x.get("pe") or 0) > 0 and x.get("cap") and (v.get("status") or {}).get(x.get("symbol")) != "unverified"),
                         key=lambda x: -x["cap"])[:10] if len(hist) < MIN_POINTS else []
@@ -11887,7 +12313,7 @@ def _numbers(slides: list, v: dict, sec: dict, cap, eb, left_out: list, name_of)
         own5 = val.get("own_5y")
         if own5 and val.get("pe") and val.get("market_pe") and pe_ok:         # ai117 (024): the theme's median P/E against its own history and the market's
             notes.insert(0, f"The theme's median P/E is {_times(val['pe']['median'])} now; its own median over {_n(own5['n'], 'week')} kept since "
-                            f"{own5['since']} is {_times(own5['median'])}; the median of all {val.get('market_n', 0):,} listed companies with one is "
+                            f"{_day(own5['since'])} is {_times(own5['median'])}; the median of all {val.get('market_n', 0):,} listed companies with one is "
                             f"{_times(val['market_pe']['median'])}.")
         if len(hist) < MIN_POINTS:
             notes.append("The theme's own P/E history builds forward from its page: it keeps the median once a week"
@@ -12062,10 +12488,13 @@ def _numbers(slides: list, v: dict, sec: dict, cap, eb, left_out: list, name_of)
     finding = bool(bal.get("with_debt_equity")) and bal.get("above_1", 0) * 4 >= bal["with_debt_equity"] or bal.get("cover_under_2", 0) >= 2
     if not lend_ and finding and (bal.get("debt_equity") or bal.get("interest_cover") or bal.get("cfo_to_profit")):
         de, ic, cf = bal.get("debt_equity"), bal.get("interest_cover"), bal.get("cfo_to_profit")
-        def tile(label, st, f, n):                # a figure no company has is said in words, never "0 companies"
-            return (label, _med(st, f), f"Range {_span(st, f)} · {_n(n, 'company', 'companies')}" if st and n else "No company has the figures it needs")
-        tiles = [tile("Debt to equity, median", de, lambda x: _times(x, 2), bal.get("with_debt_equity") or 0),
-                 tile("Interest cover, median", ic, _times, (ic or {}).get("n") or 0),
+        def tile(label, st, f, n, more=""):          # a figure no company has is said in words, never "0 companies"
+            return (label, _med(st, f), f"Range {_span(st, f)} · {_n(n, 'company', 'companies')}{more}" if st and n else "No company has the figures it needs")
+        # deck181 (RC10, the live Chemicals deck p.21 with no headline: "19 of 93 cover their interest less than twice" dropped by the check, 19
+        # on no tile): the counts the headline states are on their tiles
+        tiles = [tile("Debt to equity, median", de, lambda x: _times(x, 2), bal.get("with_debt_equity") or 0,
+                      f" · {bal.get('above_1', 0)} above 1x" if bal.get("with_debt_equity") else ""),
+                 tile("Interest cover, median", ic, _times, (ic or {}).get("n") or 0, f" · {bal.get('cover_under_2', 0)} under 2x" if ic else ""),
                  tile("Cash from operations over net profit, median", cf, lambda x: _times(x, 2), bal.get("cfo_n") or 0)]
         tiles = [t_ for t_ in tiles if t_[1] != "–"] or tiles          # a figure no company has is no tile (R18)
         said = []
