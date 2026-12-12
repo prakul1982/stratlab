@@ -1,8 +1,8 @@
 """Release 2 builder B: the models the narrative, insight and document tests run on.
 
 - golden(slug): a golden theme's model offline: its membership as the engine makes it (pipeline.membership_for, through tools.golden), and
-  each member's figures from the capture's dive rows (figures/rows.figures_of: the captures hold the validated v1 rows, not the page facts),
-  its tailwinds and risks from the map; the companies' stored words from the capture (golden.GoldenSource.about).
+  each member's figures as production reads them, from the admin capture's stored page facts (page_figures; f4), or, in a public capture
+  (no page facts), from the capture's dive rows (figures/rows.figures_of: the validated v1 rows), its tailwinds and risks from the map; the companies' stored words from the capture (golden.GoldenSource.about).
 - synthetic(): every synthetic theme (tests/synthetic_themes_r27) through pipeline.run, then given what the synthetic pages lack (eight
   quarters, a shareholding, dated events, tailwinds and risks) and rebuilt with model/build, so every section has data.
 - PRIMER: an industry primer answer in the AI's shape, with a flow that does not touch the centre, an ended scheme and products."""
@@ -34,7 +34,7 @@ def golden(slug: str):
                                      lender=parts["lender"], insurer=parts["insurer"], us=parts["us"], history=parts["history"],
                                      close=Close(price=r.get("price"), date=str(r.get("price_at") or "")[:10] or None))
     src = G.GoldenSource(d)
-    figs.update(page_figures(d, mem, figs, src))
+    figs.update(page_figures(d, mem, {}, src))
     m = d.get("map") or {}
     model = build_model(mem, comps, figs, WHEN, claims=Claims(tailwinds=list(m.get("tailwinds") or []), risks=list(m.get("risks") or [])))
     return model, {s: src.about(s) for s in model.companies}
@@ -42,9 +42,11 @@ def golden(slug: str):
 
 def page_figures(d: dict, mem, have: dict, src) -> dict:
     """f4 (lanes20: int163's "incomplete" verdicts, "151 of the 246 counted members have no revenue figure"): the figures of each member the
-    engine keeps (not excluded) that the captured v1 dive gave no row, read from the admin capture's stored page facts the way production
-    reads them (pipeline.run: facts.read_piece on the page facts and the index row, then figures/company.company_figures with the layer's
-    family, the stored sector figures and the stored words). A public capture keeps no page facts, so it is as before."""
+    engine keeps (not excluded, and not in `have`) read from the admin capture's stored page facts the way production reads them
+    (pipeline.run: facts.read_piece on the page facts and the index row, then figures/company.company_figures with the layer's family, the
+    stored sector figures and the stored words: the family bounds, F4's flags, the yearly history), so the golden verdicts are a live
+    build's. golden() passes no `have`: every member with a stored page is read from it, as production reads it, and the dive's row stands
+    in only for a member with no stored page in the capture. A public capture keeps no page facts, so it is as before."""
     from app.intel import sector_metrics
     from app.theme_engine.figures import company as fig_company
     from app.theme_engine.figures.facts import read_piece

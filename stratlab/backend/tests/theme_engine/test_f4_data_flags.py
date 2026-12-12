@@ -5,7 +5,7 @@
 - A net margin above the EBITDA margin is still flagged whatever its sign (v1's one_off needs a positive net; the plan's F4 does not).
 - A margin's year-on-year move is measured between the figure's own year and the year before it, both inside their bounds.
 - A gain outside the business is said as v1 says ‡; beyond ±100% it is n.m. keeping that note (v1 deck181, RC5); that year's ROE is a one-off.
-- The golden fixture reads each member's figures from the admin capture's page facts when v1's dive has no row for it.
+- The golden fixture reads each member's figures from the admin capture's page facts as production does (v1's dive rows only without one).
 - The who-sells-what matrix gives a name on two lines a row of two lines (us-reits, once every member has figures: L5)."""
 from app.intel import theme_data as D
 from app.theme_engine.contracts import FigureValue, Period, SourceRef
@@ -109,7 +109,9 @@ def test_the_golden_model_has_figures_for_the_members_v1s_dive_did_not_read():
     counted = [x.symbol for x in mem.decisions if x.counted()]
     extra = [s for s in counted if s not in rows_]
     assert extra and all(s in figs for s in extra)
-    assert all(figs[s].piece_hash != "golden:it-services" for s in extra)        # read as production reads a piece (facts.read_piece)
+    # read as production reads a piece (facts.read_piece), every member with a stored page, those v1's dive read too
+    assert all(figs[s].piece_hash != "golden:it-services" for s in counted if d["page_facts"].get(s))
+    assert any(s in rows_ for s in counted if d["page_facts"].get(s))
     assert not [n for n in incomplete(mem, figs) if n.startswith("revenue:")]
     # a public capture keeps no page facts: its model is as before
     assert F.page_figures({"region": "IN"}, mem, {}, None) == {}
