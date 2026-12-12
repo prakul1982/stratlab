@@ -127,3 +127,81 @@ def test_a_name_on_two_lines_gets_a_row_of_two_lines():
     # nothing asked for more height; now the rows that do not fit are said (L1), so the block is given more, and at 4.5 in all fit
     assert codes(4.0) == {"L1"}
     assert codes(4.5) == set()
+
+
+# ---------- round 2: marks with v1's meanings, decided once in figures ----------
+def test_each_figure_gets_its_mark_and_note_once_in_the_figures_stage():
+    from app.theme_engine.figures import marks
+    h = hist("ebitda", ("Mar 2025", 26.6), ("Mar 2026", 8.7))
+    got = bounds.apply({"ebitda": fv("ebitda", 8.7), "roe": fv("roe", 120.0), "net": fv("net", 3.0)}, "", h)
+    assert (got["ebitda"].mark, got["ebitda"].note) == ("unusual", "moved −17.9 pts on the year")
+    assert (got["roe"].mark, got["roe"].note) == ("unusual", "ROE beyond ±100%") and got["net"].mark == ""
+    gain = fv("net", 24.6, "one_off", flags=[rows.GAIN_NOTE])
+    unrec = fv("net", 25.7, "check", flags=["not_reconciled", "net profit above EBITDA; nothing stored explains it"])
+    invalid = fv("net", -26450.0, "check", flags=["invalid", "net profit 10 times its revenue or more (a unit gap); no stored line gives it"])
+    nm_gain = fv("net", 662.7, "not_meaningful", flags=["beyond ±100% of revenue", rows.GAIN_NOTE])
+    got = {k: bounds.apply({"net": x})["net"] for k, x in (("gain", gain), ("unrec", unrec), ("invalid", invalid), ("nm", nm_gain))}
+    assert [marks.glyph(got[k].mark) for k in ("gain", "unrec", "invalid", "nm")] == ["‡", "†", "§", "‡"]
+    assert got["invalid"].note.startswith("invalid: net profit") and "…" not in got["invalid"].note
+    assert set(marks.glyph(c) for c in marks.MARKS) == {"‡", "†", "§", "◊"}
+    assert not any(ch.isdigit() for _g, m in marks.MARKS.values() for ch in m)          # legend text prints with no model id (C1)
+
+
+def test_every_document_says_what_each_mark_means():
+    from app.theme_engine.docs.sections import base, overview
+    from app.theme_engine.figures import marks
+    badges = {b for b, _t in overview.LEGEND}
+    assert {"‡", "†", "§", "◊", "n.m."} <= badges
+    assert all(g in base.NOTE_STATES for g, _m in marks.MARKS.values()) and not any(ch.isdigit() for ch in base.NOTE_STATES)
+
+
+# ---------- round 2: F4 fires when an anomaly reaches print without its mark and note ----------
+def _marked(slug="hospitals"):
+    model, about = F.golden(slug)
+    for s, mc in sorted(model.companies.items()):
+        if mc.decision.counted() and mc.figures is not None:
+            for k, x in mc.figures.figures.items():
+                if x.mark == "unusual":
+                    return model, about, s, k
+    raise AssertionError("no unusual figure in the golden model")
+
+
+def _without_mark(model, s, k):
+    mc = model.companies[s]
+    figs = {**mc.figures.figures, k: mc.figures.figures[k].model_copy(update={"mark": "", "note": ""})}
+    f = mc.figures.model_copy(update={"figures": figs})
+    return model.model_copy(update={"companies": {**model.companies, s: mc.model_copy(update={"figures": f})}})
+
+
+def test_f4_passes_a_marked_anomaly_and_fires_on_one_without_its_mark():
+    from app.theme_engine.gates import figures as GF
+    model, _about, s, k = _marked()
+    assert GF.f4(model) == []
+    got = GF.f4(_without_mark(model, s, k))
+    assert [(f.code, f.severity, f.subject) for f in got] == [("F4", "P1", s)] and "without its mark and note" in got[0].message
+
+
+def test_f4_reads_the_documents_for_the_mark_the_note_and_its_meaning():
+    from app.theme_engine.contracts import to_json
+    from app.theme_engine.docs import web
+    from app.theme_engine.figures import marks
+    from app.theme_engine.gates import figures as GF
+    model, about, s, k = _marked()
+    docs = {kd: to_json(v) for kd, v in web.all_three(model, about).items()}
+    assert GF.f4_docs(model, docs) == []
+    ref, g = f"co:{s}:{k}", marks.glyph("unusual")
+
+    def strip(x, what):
+        if isinstance(x, dict):
+            if what == "mark" and x.get("ref") == ref:
+                return {**x, "text": x["text"].replace(g, "")}
+            if what == "note" and x.get("ref") == ref + ":note":
+                return {"text": ""}
+            return {kk: strip(v, what) for kk, v in x.items()}
+        if isinstance(x, list):
+            return [strip(v, what) for v in x]
+        return x
+    for what, says in (("mark", "without its mark"), ("note", "no note saying what its mark is")):
+        broken = {**docs, "analysis": strip(docs["analysis"], what)}
+        got = GF.f4_docs(model, broken)
+        assert got and all(f.code == "F4" and f.severity == "P1" for f in got) and any(says in f.message for f in got), what

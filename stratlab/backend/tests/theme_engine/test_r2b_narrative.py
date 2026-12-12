@@ -29,7 +29,11 @@ def test_amounts_print_in_crore_lakh_crore_or_dollars_with_no_indian_grouping():
 def test_dates_periods_and_states_print_as_the_owner_set():
     assert fmt.day("2026-12-11") == "11 Dec 2026" and fmt.month("2026-09-30") == "Sep 2026" and fmt.day(None) == "–"
     assert [fmt.show(5.0, "pct", s) for s in ("not_meaningful", "n.a.", "not_comparable", "unavailable")] == ["n.m.", "n.a.", "n.c.", "–"]
-    assert fmt.show(5.0, "pct", "one_off") == "5.0%*" and fmt.show(5.0, "pct", "check") == "5.0%‡"
+    # f4 round 2 (the coordinator's decision: v2's marks mean what v1's do): the mark is the figure's (figures/marks), printed after its
+    # value or state: ‡ a covered gain (n.m.‡ beyond ±100%), † not reconciled, § under check, ◊ unusual and kept; a held "–" keeps its mark
+    assert fmt.show(5.0, "pct", "one_off", mark="‡") == "5.0%‡" and fmt.show(5.0, "pct", "check", mark="†") == "5.0%†"
+    assert fmt.show(662.7, "pct", "not_meaningful", mark="‡") == "n.m.‡" and fmt.show(None, "amt", "check", mark="§") == "–§"
+    assert fmt.show(16.0, "pct", "ok", mark="◊") == "16.0%◊" and fmt.show(5.0, "pct", "one_off") == "5.0%"
 
 
 def test_no_metric_label_carries_a_digit():

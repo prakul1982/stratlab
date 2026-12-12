@@ -88,9 +88,15 @@ def layer_name(ctx: Ctx, lid: str) -> str:
     return next((x.def_.name for x in ctx.model.layers if x.def_.id == lid), lid)
 
 
-NOTE_STATES = ("Marks used: n.m. is not meaningful (outside its family's bounds); n.a. is not applicable (a lender files no EBITDA, a loss "
-               "has no P/E); n.c. is not comparable (another basis than its part's); – is not stored; * marks a one-off; ‡ marks a figure "
-               "under check.")
+def _note_states() -> str:
+    """The marks a table of company figures uses, said once: the states printed for a value, then figures/marks' marks (one table for
+    every document, f4 round 2)."""
+    from ...figures import marks
+    return ("Marks used: " + "; ".join(f"{t} is {m}" for t, m in marks.STATES) + "; " + "; ".join(f"{g} marks a figure {m}" for g, m in
+                                                                                                  marks.MARKS.values()) + ".")
+
+
+NOTE_STATES = _note_states()
 
 
 def ctx_for(model: ThemeModel, kind: str, about: dict | None = None, ai_blurbs: dict | None = None, primer_raw: dict | None = None) -> Ctx:
@@ -112,8 +118,51 @@ def assemble(ctx: Ctx, builders) -> "S.DocSpec":
         for sec in (got if isinstance(got, list) else [got]):
             if sec is not None:
                 sections.append(sec)
+    sections = [with_mark_notes(ctx, sec) for sec in sections]
     header = {"name": m.header.name, "region": m.header.region, "theme_id": m.header.theme_id, "engine_version": m.header.engine_version}
     for k in ("prices_as_of", "figures_as_of", "built_at"):
         if usable(ctx, f"header:{k}"):
             header[k] = S.ref_cell(m, f"header:{k}")
     return DocSpec(kind=ctx.kind, theme_id=m.header.theme_id, sections=sections, header=header, counts=S.counts(m), omitted=list(ctx.omitted))
+
+
+def marked_cells(model: ThemeModel, sec) -> list[tuple[str, str]]:
+    """(symbol, figure key) of every company figure a section prints with a mark (figures/marks), in the order printed, each once."""
+    from ...figures import marks
+    out: list[tuple[str, str]] = []
+    for b in sec.blocks:
+        for _w, _t, r in S._walk([b.rows, b.meta], b.id or b.kind):
+            if not r or not r.startswith("co:") or r.endswith(":note"):
+                continue
+            parts = r.split(":")
+            if len(parts) != 3:
+                continue
+            _, sym, key = parts
+            if marks.mark_of(refs.company_figure(model, sym, key)) and (sym, key) not in out:
+                out.append((sym, key))
+    return out
+
+
+def with_mark_notes(ctx: Ctx, sec):
+    """f4 round 2 (the coordinator's F4: an anomalous figure reaches print with its mark and a note saying what it is): a section that
+    prints a marked company figure gets a "Marked figures" table under its blocks, one row a marked figure: the company, the figure as
+    printed with its mark, and its note (a "co:<SYM>:<key>:note" id, so C1 reproduces it), with the meanings of the marks it uses, placed
+    before the section's first table.
+    (A "Note" column in the section's own tables was tried: the members tables, already carrying each company's words, then ran past
+    their pages, L1/L5.)"""
+    from ...figures import marks
+    m = ctx.model
+    got = marked_cells(m, sec)
+    if not got:
+        return sec
+    rows = [S.row(f"{s}:{k}", {"name": S.name_cell(m, s), "figure": S.text_cell(fmt.label(k)), "value": S.ref_cell(m, f"co:{s}:{k}"),
+                               "note": S.ref_cell(m, f"co:{s}:{k}:note")}) for s, k in got]
+    used = [marks.mark_of(refs.company_figure(m, s, k)) for s, k in got]
+    cols = [S.col("name", "Company"), S.col("figure", "Figure"), S.col("value", "As printed", True), S.col("note", "What its mark says")]
+    note = S.table(f"marks:{sec.id}", "Marked figures", cols, rows, S.sentence(marks.legend_text(used)), priority=3,
+                   appendix=sec.kind == "appendix")
+    # placed before the section's first table (the members' table runs to the foot of its pages, and a short table after it would sit
+    # on a page of its own, L4), else last
+    bl = list(sec.blocks)
+    at = next((i for i, b in enumerate(bl) if b.kind == "table"), len(bl))
+    return sec.model_copy(update={"blocks": bl[:at] + [note] + bl[at:]})

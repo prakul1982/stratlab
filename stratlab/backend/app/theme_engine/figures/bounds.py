@@ -83,17 +83,39 @@ def apply(figs: dict[str, FigureValue], family: str = "", history: dict | None =
         if fv.state == "ok" and outside(k, fv.value, family):
             fv.state = "not_meaningful"
             _flag(fv, f"outside the {family or 'default'} bounds {bounds_for(family)[k]}")
-        if fv.state == "ok" and k in UNUSUAL and fv.value is not None and abs(fv.value) > UNUSUAL[k]:
-            _flag(fv, f"F4: {k} beyond ±{UNUSUAL[k]:g}%")
         out[k] = fv
-    e, n = out.get("ebitda"), out.get("net")
+    found = anomalies(out, family, history)
+    for k, items in found.items():
+        for flag, _note in items:
+            _flag(out[k], flag)
+    # f4 round 2: every figure's mark and note decided here, once (figures/marks): ◊ with F4's notes on a counted figure with an anomaly,
+    # else the mark of its state (‡ a covered gain, † not reconciled, § under check)
+    from . import marks
+    for k, fv in out.items():
+        marks.with_mark(fv, [n for _f, n in found.get(k, [])])
+    return out
+
+
+LABEL = {"ebitda": "EBITDA margin", "net": "net margin", "roce": "ROCE", "roe": "ROE"}
+
+
+def anomalies(figs: dict[str, FigureValue], family: str = "", history: dict | None = None) -> dict[str, list[tuple[str, str]]]:
+    """F4's anomalies among the figures the theme counts ("ok"), each as (its F4 flag, the short note printed with its ◊): a ROCE or ROE
+    beyond ±100%, a net margin above the EBITDA margin its row shows, a margin that moved more than MARGIN_JUMP points from the year before
+    (_jump). gates/figures.f4 reads the same anomalies and fires when one reaches print without its mark and note."""
+    out: dict[str, list[tuple[str, str]]] = {}
+    for k, fv in figs.items():
+        if fv.state == "ok" and k in UNUSUAL and fv.value is not None and abs(fv.value) > UNUSUAL[k]:
+            out.setdefault(k, []).append((f"F4: {k} beyond ±{UNUSUAL[k]:g}%", f"{LABEL[k]} beyond ±{UNUSUAL[k]:g}%"))
+    e, n = figs.get("ebitda"), figs.get("net")
     if e and n and e.state in SHOWN and n.state == "ok" and e.value is not None and n.value is not None and n.value > e.value:
-        _flag(n, "F4: net above EBITDA")
+        verified = "verified against its own filed figures" in n.flags
+        out.setdefault("net", []).append(("F4: net above EBITDA", "above the EBITDA margin" + (", covered by its filed lines" if verified else "")))
     for k in ("ebitda", "net"):
-        fv = out.get(k)
+        fv = figs.get(k)
         if fv is None or fv.state != "ok" or fv.value is None:
             continue
         mv = _jump(fv, (history or {}).get(k), family)
         if mv is not None and abs(mv) > MARGIN_JUMP:
-            _flag(fv, f"F4: {k} moved {mv:+.1f} points in a year")
+            out.setdefault(k, []).append((f"F4: {k} moved {mv:+.1f} points in a year", f"moved {mv:+.1f} pts on the year".replace("-", "−")))
     return out

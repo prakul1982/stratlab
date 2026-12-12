@@ -65,14 +65,15 @@ def cover(ctx: Ctx) -> DocSection | None:
     return S.section("cover", "cover", m.header.name, H.for_section("cover", m), blocks)
 
 
-LEGEND = [("Counted", "A confirmed member of the theme at high or medium confidence: in every total, median and series."),
-          ("Listed", "A company named with a part but not counted: adjacent, a supplier, or under review."),
-          ("n.m.", "Not meaningful: outside its business family's bounds, so left out of medians."),
-          ("n.a.", "Not applicable: a lender files no EBITDA margin; a loss has no P/E."),
-          ("n.c.", "Not comparable: filed on another basis than its part's."),
-          ("–", "Not stored: the figure is missing, never a zero."),
-          ("*", "A one-off moves this figure; it stays out of medians."),
-          ("‡", "Under check: the figure did not reconcile with the company's own filing.")]
+def _legend() -> list[tuple[str, str]]:
+    """The marks used in this document: who is counted, the states printed for a value and figures/marks' marks (one table, f4 round 2)."""
+    from ...figures import marks
+    return ([("Counted", "A confirmed member of the theme at high or medium confidence: in every total, median and series."),
+             ("Listed", "A company named with a part but not counted: adjacent, a supplier, under review, or under the size floor.")]
+            + [(t, S.sentence(m)) for t, m in marks.STATES] + [(g, S.sentence(m)) for g, m in marks.MARKS.values()])
+
+
+LEGEND = _legend()
 
 
 def how_to_read(ctx: Ctx) -> DocSection:

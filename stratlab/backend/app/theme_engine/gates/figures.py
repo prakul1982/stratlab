@@ -55,16 +55,77 @@ def f3(model: ThemeModel) -> list[Finding]:
 
 
 def f4(model: ThemeModel) -> list[Finding]:
+    """F4 (P1), as the plan words it: "YoY jumps above 15 pp, ROCE or ROE above 100%, or net margin above EBITDA margin are flagged". The
+    gate checks that such a figure is flagged where it is printed (the coordinator's decision, f4 round 2): an anomaly (figures/bounds.
+    anomalies, on a counted member's figures in state "ok") that has no ◊ mark and note would reach a median, a total and a printed surface
+    unmarked, and is a finding; one carrying its mark and note is the gate passing. The documents' half (a marked figure printed without
+    its mark, its note or the mark's meaning) is f4_docs."""
+    from ..figures import bounds, marks
     out = []
+    fam = {ml.def_.id: ml.def_.family for ml in model.layers}
     for s, mc in sorted(model.companies.items()):
         f = mc.figures
         if f is None or not mc.decision.counted():
             continue
-        for k, fv in f.figures.items():
-            for fl in fv.flags:
-                if fl.startswith("F4:"):
-                    out.append(Finding(code="F4", severity="P1", subject=s, message=f"{k}: {fl[4:].strip()}"))
+        family = fam.get(mc.decision.layer_id or "", "")
+        for group, hist in ((f.figures, f.history), (f.lender, None)):
+            for k, items in sorted(bounds.anomalies(group, family, hist).items()):
+                fv = group[k]
+                if marks.mark_of(fv) != "unusual" or not marks.note_of(fv):
+                    out.append(Finding(code="F4", severity="P1", subject=s,
+                                       message=f"{k}: {'; '.join(n for _f, n in items)}, printed and counted without its mark and note"))
     return out
+
+
+def _docspec(x):
+    from ..contracts import DocSpec
+    return x if isinstance(x, DocSpec) else DocSpec.model_validate(x)
+
+
+def f4_docs(model: ThemeModel, docs: dict) -> list[Finding]:
+    """F4's documents' half: every company figure a document prints with a mark (figures/marks) prints the mark, its note in the same
+    section (a "co:<SYM>:<key>:note" cell) and, somewhere in the document, the mark's meaning; each that does not is a P1."""
+    from ..docs import refs
+    from ..docs import spec as S
+    from ..figures import marks
+    out = []
+    for kind, raw in sorted((docs or {}).items()):
+        if raw is None:
+            continue
+        try:                                         # a DocSpec (or its JSON); documents of another shape (a test's) are C's alone
+            spec = _docspec(raw)
+            plain = " ".join(t for _w, t, r, _d in S.printed(spec) if not r)
+        except Exception:
+            continue
+        plain += " " + " ".join(str((it.get("badge") or "")) for sec in spec.sections for b in sec.blocks for it in (b.meta or {}).get("items") or []
+                                if isinstance(it, dict))
+        for sec in spec.sections:
+            cells = [(w, t, r) for b in sec.blocks for w, t, r in S._walk([b.rows, b.meta], f"{sec.id}.{b.id or b.kind}")]
+            notes = {r for _w, _t, r in cells if r and r.endswith(":note")}
+            seen = set()
+            for w, t, r in cells:
+                if not r or not r.startswith("co:") or r.count(":") != 2 or (r, t) in seen:
+                    continue
+                seen.add((r, t))
+                _, sym, key = r.split(":")
+                g = marks.glyph(marks.mark_of(refs.company_figure(model, sym, key)))
+                if not g:
+                    continue
+                subject = f"{kind}:{w}"
+                if g not in t:
+                    out.append(Finding(code="F4", severity="P1", subject=subject, message=f"{sym} {key} printed {t!r} without its mark {g}", refs=[r]))
+                if f"{r}:note" not in notes:
+                    out.append(Finding(code="F4", severity="P1", subject=subject, message=f"{sym} {key} printed with no note saying what its mark is",
+                                       refs=[r]))
+                if f"{g} " not in plain:
+                    out.append(Finding(code="F4", severity="P1", subject=subject, message=f"the mark {g} is printed with no meaning in the document",
+                                       refs=[r]))
+    uniq, keys = [], set()
+    for f in out:
+        if (f.subject, f.message) not in keys:
+            keys.add((f.subject, f.message))
+            uniq.append(f)
+    return uniq
 
 
 def f5(model: ThemeModel) -> list[Finding]:
