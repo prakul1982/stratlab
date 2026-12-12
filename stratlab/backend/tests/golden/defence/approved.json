@@ -73,7 +73,7 @@
    "roce": 11.9
   }
  },
- "captured_at": "2026-12-12T13:16:44Z",
+ "captured_at": "2026-12-12T15:50:57Z",
  "decisions": {
   "ADANIENT": [
    "conglomerate_segment",
@@ -106,9 +106,9 @@
    "medium"
   ],
   "AZAD": [
-   "core",
-   "Specialty alloys and forged components",
-   "medium"
+   "unconfirmed",
+   null,
+   "low"
   ],
   "BDL": [
    "core",
@@ -271,9 +271,9 @@
    "medium"
   ],
   "MTARTECH": [
-   "core",
-   "Specialty alloys and forged components",
-   "medium"
+   "unconfirmed",
+   null,
+   "low"
   ],
   "NETWEB": [
    "excluded",
@@ -369,7 +369,7 @@
  "layers": [
   {
    "id": "specialty-alloys-and-forged-components",
-   "members": 6,
+   "members": 4,
    "name": "Specialty alloys and forged components",
    "role": "core"
   },
@@ -423,8 +423,8 @@
  "source": "admin",
  "theme": "defence",
  "truth": {
-  "layer": 0.893,
+  "layer": 0.857,
   "n": 37,
-  "role": 0.757
+  "role": 0.73
  }
 }

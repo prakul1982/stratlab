@@ -58,14 +58,14 @@
   },
   "Residential developers (larger)": {
    "ebitda": 18.5,
-   "listed": 63,
+   "listed": 64,
    "n": 63,
    "net": 10.4,
    "revenue": 102365.49,
    "roce": 7.75
   }
  },
- "captured_at": "2026-12-12T13:16:53Z",
+ "captured_at": "2026-12-12T15:53:04Z",
  "decisions": {
   "ABHIINFRA": [
    "core",
@@ -363,8 +363,8 @@
    "medium"
   ],
   "GOLDENTOBC": [
-   "core",
-   "Mall owners",
+   "excluded",
+   null,
    "medium"
   ],
   "GROVY": [
@@ -391,6 +391,11 @@
    "core",
    "Residential developers (larger)",
    "high"
+  ],
+  "HDFCBANK": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "HDIL": [
    "core",
@@ -563,8 +568,8 @@
    "high"
   ],
   "MNIL": [
-   "core",
-   "Residential developers (larger)",
+   "excluded",
+   null,
    "medium"
   ],
   "MODIPON": [
@@ -844,7 +849,7 @@
   ],
   "SAMINDUS": [
    "core",
-   "Residential developers (larger)",
+   "Rent-yielding commercial property trusts",
    "high"
   ],
   "SAMOR": [
@@ -1092,7 +1097,7 @@
   },
   {
    "id": "residential-developers-larger",
-   "members": 87,
+   "members": 85,
    "name": "Residential developers (larger)",
    "role": "core"
   },
@@ -1104,13 +1109,13 @@
   },
   {
    "id": "rent-yielding-commercial-property-trusts",
-   "members": 9,
+   "members": 10,
    "name": "Rent-yielding commercial property trusts",
    "role": "core"
   },
   {
    "id": "mall-owners-and-operators",
-   "members": 2,
+   "members": 1,
    "name": "Mall owners",
    "role": "core"
   },
@@ -1142,6 +1147,6 @@
  "truth": {
   "layer": 0.897,
   "n": 42,
-  "role": 0.738
+  "role": 0.762
  }
 }

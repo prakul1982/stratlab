@@ -65,7 +65,7 @@
    "roce": 7.2
   }
  },
- "captured_at": "2026-12-12T13:16:37Z",
+ "captured_at": "2026-12-12T15:48:55Z",
  "decisions": {
   "ACC": [
    "core",
@@ -103,8 +103,8 @@
    "medium"
   ],
   "BIGBLOC": [
-   "core",
-   "Cement integrated producers (larger)",
+   "excluded",
+   null,
    "medium"
   ],
   "BIRLACORPN": [
@@ -268,8 +268,8 @@
    "high"
   ],
   "SCANPRO": [
-   "core",
-   "Cement integrated producers (larger)",
+   "excluded",
+   null,
    "medium"
   ],
   "SGMART": [
@@ -347,7 +347,7 @@
   },
   {
    "id": "cement-integrated-producers-larger",
-   "members": 18,
+   "members": 16,
    "name": "Cement integrated producers (larger)",
    "role": "core"
   },
@@ -391,6 +391,6 @@
  "truth": {
   "layer": 0.731,
   "n": 40,
-  "role": 0.525
+  "role": 0.55
  }
 }

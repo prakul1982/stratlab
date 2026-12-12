@@ -57,12 +57,12 @@
    "roce": 12.7
   },
   "Mid-tier digital engineering and cloud services": {
-   "ebitda": 17.9,
-   "listed": 21,
-   "n": 21,
-   "net": 10.9,
-   "revenue": 96375.0,
-   "roce": 23.5
+   "ebitda": 18.0,
+   "listed": 22,
+   "n": 22,
+   "net": 11.05,
+   "revenue": 96904.0,
+   "roce": 23.85
   },
   "Other IT service companies": {
    "ebitda": 13.9,
@@ -73,15 +73,15 @@
    "roce": 27.7
   },
   "Software product licences and platforms": {
-   "ebitda": 21.1,
-   "listed": 25,
-   "n": 24,
-   "net": 11.3,
-   "revenue": 30423.73,
-   "roce": 15.85
+   "ebitda": 20.55,
+   "listed": 24,
+   "n": 23,
+   "net": 10.95,
+   "revenue": 30400.0,
+   "roce": 15.7
   }
  },
- "captured_at": "2026-12-12T05:16:11Z",
+ "captured_at": "2026-12-12T15:19:09Z",
  "decisions": {
   "3CIT": [
    "customer",

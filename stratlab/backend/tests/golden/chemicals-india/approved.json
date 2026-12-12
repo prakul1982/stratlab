@@ -65,7 +65,7 @@
    "roce": 11.55
   }
  },
- "captured_at": "2026-12-12T05:17:33Z",
+ "captured_at": "2026-12-12T15:31:57Z",
  "decisions": {
   "AADIIND": [
    "adjacent",
@@ -875,7 +875,7 @@
   "MANORG": [
    "core",
    "Specialty and performance chemicals (larger)",
-   "high"
+   "medium"
   ],
   "MEHUL": [
    "core",

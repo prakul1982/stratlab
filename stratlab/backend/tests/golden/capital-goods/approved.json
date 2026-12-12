@@ -97,7 +97,7 @@
    "roce": 24.7
   }
  },
- "captured_at": "2026-12-12T13:17:11Z",
+ "captured_at": "2026-12-12T15:57:22Z",
  "decisions": {
   "AARON": [
    "core",
@@ -390,8 +390,8 @@
    "medium"
   ],
   "CPPLUS": [
-   "core",
-   "Industrial machinery and engines makers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "CRANEX": [
@@ -890,8 +890,8 @@
    "medium"
   ],
   "KANORICHEM": [
-   "core",
-   "Industrial machinery and engines makers (larger)",
+   "excluded",
+   null,
    "medium"
   ],
   "KARAMTARA": [
@@ -1230,8 +1230,8 @@
    "medium"
   ],
   "PREMCAP": [
-   "core",
-   "Cables, transformers and electrical equipment makers",
+   "adjacent",
+   "Banks and lending finance companies",
    "high"
   ],
   "PREMIER": [
@@ -1799,19 +1799,19 @@
   },
   {
    "id": "cables-transformers-and-electrical-equipment-makers",
-   "members": 58,
+   "members": 57,
    "name": "Cables, transformers and electrical equipment makers",
    "role": "core"
   },
   {
    "id": "industrial-machinery-and-engines-makers-larger",
-   "members": 80,
+   "members": 79,
    "name": "Industrial machinery and engines makers (larger)",
    "role": "core"
   },
   {
    "id": "industrial-machinery-and-engines-makers-smaller",
-   "members": 96,
+   "members": 95,
    "name": "Industrial machinery and engines makers (smaller)",
    "role": "core"
   },
@@ -1879,6 +1879,6 @@
  "truth": {
   "layer": 0.905,
   "n": 39,
-  "role": 0.538
+  "role": 0.564
  }
 }

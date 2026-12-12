@@ -73,7 +73,7 @@
    "roce": 69.5
   }
  },
- "captured_at": "2026-12-12T13:17:00Z",
+ "captured_at": "2026-12-12T15:55:05Z",
  "decisions": {
   "20MICRONS": [
    "core",
@@ -156,8 +156,8 @@
    "medium"
   ],
   "FFPL": [
-   "core",
-   "Mining of coal and iron ore",
+   "excluded",
+   null,
    "medium"
   ],
   "GMDCLTD": [
@@ -166,8 +166,8 @@
    "medium"
   ],
   "GOACARBON": [
-   "core",
-   "Mining of coal and iron ore",
+   "excluded",
+   null,
    "medium"
   ],
   "GRAVITA": [
@@ -192,7 +192,7 @@
   ],
   "HINDZINC": [
    "core",
-   "Zinc, lead and silver mining and",
+   "Zinc, lead and silver mining",
    "medium"
   ],
   "IMFA": [
@@ -286,8 +286,8 @@
    "medium"
   ],
   "MSAFE": [
-   "core",
-   "Aluminium",
+   "excluded",
+   null,
    "medium"
   ],
   "MSCTC": [
@@ -326,8 +326,8 @@
    "medium"
   ],
   "ONIXSOLAR": [
-   "core",
-   "Aluminium and copper mining and smelting",
+   "excluded",
+   null,
    "medium"
   ],
   "ORISSAMINE": [
@@ -376,13 +376,13 @@
    "medium"
   ],
   "SINDHUTRAD": [
-   "core",
-   "Mining of coal and iron ore",
+   "excluded",
+   null,
    "medium"
   ],
   "SIZEMASTER": [
-   "core",
-   "Zinc, lead and silver mining and",
+   "excluded",
+   null,
    "medium"
   ],
   "SOUTHMG": [
@@ -407,7 +407,7 @@
   ],
   "VEDL": [
    "core",
-   "Zinc, lead and silver mining and",
+   "Zinc, lead and silver mining",
    "medium"
   ],
   "VISACHROME": [
@@ -424,7 +424,7 @@
  "layers": [
   {
    "id": "mining-of-coal-and-iron-ore",
-   "members": 18,
+   "members": 15,
    "name": "Mining of coal and iron ore",
    "role": "core"
   },
@@ -442,14 +442,14 @@
   },
   {
    "id": "aluminium-and-copper-mining-and-smelting",
-   "members": 7,
+   "members": 6,
    "name": "Aluminium and copper mining and smelting",
    "role": "core"
   },
   {
    "id": "zinc-lead-and-silver-mining-and-smelting",
-   "members": 3,
-   "name": "Zinc, lead and silver mining and",
+   "members": 2,
+   "name": "Zinc, lead and silver mining",
    "role": "core"
   },
   {
@@ -466,7 +466,7 @@
   },
   {
    "id": "aluminium",
-   "members": 14,
+   "members": 13,
    "name": "Aluminium",
    "role": "core"
   }
@@ -480,6 +480,6 @@
  "truth": {
   "layer": 0.929,
   "n": 39,
-  "role": 0.769
+  "role": 0.897
  }
 }

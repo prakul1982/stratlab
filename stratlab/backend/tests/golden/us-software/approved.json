@@ -1,12 +1,12 @@
 {
  "aggregates": {
   "Ad-funded consumer platforms and games": {
-   "ebitda": 36.7,
-   "listed": 7,
-   "n": 6,
-   "net": 32.8,
-   "revenue": 620673.587744,
-   "roce": 20.05
+   "ebitda": 37.3,
+   "listed": 6,
+   "n": 5,
+   "net": 31.45,
+   "revenue": 619435.94,
+   "roce": 27.8
   },
   "Broad software platforms and cloud applications": {
    "ebitda": 13.0,
@@ -49,11 +49,11 @@
    "roce": -1.05
   },
   "Enterprise application subscriptions": {
-   "ebitda": 19.3,
-   "listed": 23,
-   "n": 18,
-   "net": 12.95,
-   "revenue": 122779.49,
+   "ebitda": 20.3,
+   "listed": 24,
+   "n": 19,
+   "net": 13.2,
+   "revenue": 125300.49,
    "roce": 10.65
   },
   "IT services and government contractors": {
@@ -105,7 +105,7 @@
    "roce": 7.55
   }
  },
- "captured_at": "2026-12-12T13:17:24Z",
+ "captured_at": "2026-12-12T15:59:39Z",
  "decisions": {
   "ABXXF": [
    "core",
@@ -268,8 +268,8 @@
    "medium"
   ],
   "APP": [
-   "core",
-   "Data and developer infrastructure software",
+   "adjacent",
+   "Ad-funded consumer platforms and games",
    "medium"
   ],
   "APPF": [
@@ -324,7 +324,7 @@
   ],
   "ATGL": [
    "adjacent",
-   "Broad software platforms and cloud applications",
+   "IT services and government contractors",
    "high"
   ],
   "ATHM": [
@@ -539,7 +539,7 @@
   ],
   "BZ": [
    "adjacent",
-   "Data and developer infrastructure software",
+   "Ad-funded consumer platforms and games",
    "medium"
   ],
   "CACI": [
@@ -548,8 +548,8 @@
    "medium"
   ],
   "CARG": [
-   "core",
-   "Data and developer infrastructure software",
+   "adjacent",
+   "Ad-funded consumer platforms and games",
    "medium"
   ],
   "CARS": [
@@ -563,8 +563,8 @@
    "medium"
   ],
   "CBDW": [
-   "core",
-   "Broad software platforms and cloud applications",
+   "excluded",
+   null,
    "medium"
   ],
   "CCC": [
@@ -794,7 +794,7 @@
   ],
   "DDI": [
    "adjacent",
-   "Data and developer infrastructure software",
+   "Ad-funded consumer platforms and games",
    "medium"
   ],
   "DDOG": [
@@ -883,8 +883,8 @@
    "high"
   ],
   "DSP": [
-   "core",
-   "Data and developer infrastructure software",
+   "adjacent",
+   "Ad-funded consumer platforms and games",
    "medium"
   ],
   "DT": [
@@ -898,8 +898,8 @@
    "medium"
   ],
   "DTGI": [
-   "core",
-   "Data and developer infrastructure software",
+   "adjacent",
+   "Telecom and broadband operators",
    "medium"
   ],
   "DTSS": [
@@ -963,8 +963,8 @@
    "high"
   ],
   "ELRY": [
-   "core",
-   "Design and engineering software licences",
+   "adjacent",
+   "Financial fees and commissions",
    "medium"
   ],
   "ENRD": [
@@ -988,8 +988,8 @@
    "medium"
   ],
   "EVER": [
-   "core",
-   "Data and developer infrastructure software",
+   "adjacent",
+   "Ad-funded consumer platforms and games",
    "medium"
   ],
   "EVTC": [
@@ -1043,8 +1043,8 @@
    "medium"
   ],
   "FIRY": [
-   "core",
-   "Data and developer infrastructure software",
+   "adjacent",
+   "Ad-funded consumer platforms and games",
    "medium"
   ],
   "FIVN": [
@@ -1053,8 +1053,8 @@
    "medium"
   ],
   "FLUT": [
-   "adjacent",
-   "Ad-funded consumer platforms and games",
+   "excluded",
+   null,
    "medium"
   ],
   "FMHS": [
@@ -1144,7 +1144,7 @@
   ],
   "GDS": [
    "adjacent",
-   "Ad-funded consumer platforms and games",
+   "IT services and government contractors",
    "high"
   ],
   "GDYN": [
@@ -1199,7 +1199,7 @@
   ],
   "GLOB": [
    "adjacent",
-   "Broad software platforms and cloud applications",
+   "IT services and government contractors",
    "high"
   ],
   "GLOH": [
@@ -1238,8 +1238,8 @@
    "medium"
   ],
   "GOOGL": [
-   "core",
-   "Data and developer infrastructure software",
+   "adjacent",
+   "Ad-funded consumer platforms and games",
    "medium"
   ],
   "GRHI": [
@@ -1259,7 +1259,7 @@
   ],
   "GRVY": [
    "adjacent",
-   "Data and developer infrastructure software",
+   "Ad-funded consumer platforms and games",
    "medium"
   ],
   "GTIC": [
@@ -1319,7 +1319,7 @@
   ],
   "HLSQ": [
    "core",
-   "Broad software platforms and cloud applications",
+   "Design and engineering software licences",
    "medium"
   ],
   "HMELF": [
@@ -1613,8 +1613,8 @@
    "medium"
   ],
   "LIF": [
-   "core",
-   "Data and developer infrastructure software",
+   "adjacent",
+   "Ad-funded consumer platforms and games",
    "medium"
   ],
   "LIME": [
@@ -1633,8 +1633,8 @@
    "medium"
   ],
   "LNWO": [
-   "core",
-   "Design and engineering software licences",
+   "adjacent",
+   "Ad-funded consumer platforms and games",
    "medium"
   ],
   "LOTT": [
@@ -1653,8 +1653,8 @@
    "medium"
   ],
   "LZ": [
-   "core",
-   "Data and developer infrastructure software",
+   "adjacent",
+   "Ad-funded consumer platforms and games",
    "medium"
   ],
   "LZMH": [
@@ -1674,7 +1674,7 @@
   ],
   "MASK": [
    "adjacent",
-   "Broad software platforms and cloud applications",
+   "IT services and government contractors",
    "high"
   ],
   "MBAI": [
@@ -1703,8 +1703,8 @@
    "medium"
   ],
   "META": [
-   "core",
-   "Data and developer infrastructure software",
+   "adjacent",
+   "Ad-funded consumer platforms and games",
    "medium"
   ],
   "MF": [
@@ -1718,8 +1718,8 @@
    "medium"
   ],
   "MGNI": [
-   "core",
-   "Data and developer infrastructure software",
+   "adjacent",
+   "Ad-funded consumer platforms and games",
    "medium"
   ],
   "MGRT": [
@@ -1864,7 +1864,7 @@
   ],
   "NEXN": [
    "adjacent",
-   "Data and developer infrastructure software",
+   "Ad-funded consumer platforms and games",
    "medium"
   ],
   "NGCG": [
@@ -2108,13 +2108,13 @@
    "medium"
   ],
   "PINS": [
-   "core",
-   "Data and developer infrastructure software",
+   "adjacent",
+   "Ad-funded consumer platforms and games",
    "medium"
   ],
   "PLTK": [
-   "core",
-   "Data and developer infrastructure software",
+   "adjacent",
+   "Ad-funded consumer platforms and games",
    "medium"
   ],
   "PLTR": [
@@ -2418,8 +2418,8 @@
    "medium"
   ],
   "SEII": [
-   "core",
-   "Design and engineering software licences",
+   "adjacent",
+   "Resale and distribution",
    "medium"
   ],
   "SFWJ": [
@@ -2498,8 +2498,8 @@
    "medium"
   ],
   "SNAP": [
-   "core",
-   "Data and developer infrastructure software",
+   "adjacent",
+   "Ad-funded consumer platforms and games",
    "medium"
   ],
   "SNOW": [
@@ -2563,8 +2563,8 @@
    "high"
   ],
   "SST": [
-   "core",
-   "Data and developer infrastructure software",
+   "adjacent",
+   "Ad-funded consumer platforms and games",
    "medium"
   ],
   "SSTI": [
@@ -2633,8 +2633,8 @@
    "medium"
   ],
   "TBLA": [
-   "core",
-   "Data and developer infrastructure software",
+   "adjacent",
+   "Ad-funded consumer platforms and games",
    "medium"
   ],
   "TCGLF": [
@@ -2643,8 +2643,8 @@
    "medium"
   ],
   "TCX": [
-   "core",
-   "Data and developer infrastructure software",
+   "adjacent",
+   "Telecom and broadband operators",
    "medium"
   ],
   "TDC": [
@@ -2653,8 +2653,8 @@
    "high"
   ],
   "TEAD": [
-   "core",
-   "Data and developer infrastructure software",
+   "adjacent",
+   "Ad-funded consumer platforms and games",
    "medium"
   ],
   "TEAM": [
@@ -2708,8 +2708,8 @@
    "medium"
   ],
   "TRIP": [
-   "core",
-   "Data and developer infrastructure software",
+   "adjacent",
+   "Ad-funded consumer platforms and games",
    "medium"
   ],
   "TRSO": [
@@ -2719,7 +2719,7 @@
   ],
   "TRVG": [
    "adjacent",
-   "Data and developer infrastructure software",
+   "Ad-funded consumer platforms and games",
    "medium"
   ],
   "TSPH": [
@@ -2769,7 +2769,7 @@
   ],
   "UIS": [
    "adjacent",
-   "Broad software platforms and cloud applications",
+   "IT services and government contractors",
    "medium"
   ],
   "UMEW": [
@@ -2783,8 +2783,8 @@
    "high"
   ],
   "UPWK": [
-   "core",
-   "Data and developer infrastructure software",
+   "adjacent",
+   "Ad-funded consumer platforms and games",
    "medium"
   ],
   "UPYY": [
@@ -2843,8 +2843,8 @@
    "medium"
   ],
   "VPRB": [
-   "core",
-   "Broad software platforms and cloud applications",
+   "excluded",
+   null,
    "medium"
   ],
   "VQSSF": [
@@ -2978,8 +2978,8 @@
    "medium"
   ],
   "XMAX": [
-   "core",
-   "Data and developer infrastructure software",
+   "adjacent",
+   "Resale and distribution",
    "medium"
   ],
   "XNET": [
@@ -3101,13 +3101,13 @@
  "layers": [
   {
    "id": "broad-software-platforms-and-cloud-applications",
-   "members": 227,
+   "members": 224,
    "name": "Broad software platforms and cloud applications",
    "role": "core"
   },
   {
    "id": "data-and-developer-infrastructure-software",
-   "members": 49,
+   "members": 28,
    "name": "Data and developer infrastructure software",
    "role": "core"
   },
@@ -3125,7 +3125,7 @@
   },
   {
    "id": "design-and-engineering-software-licences",
-   "members": 14,
+   "members": 12,
    "name": "Design and engineering software licences",
    "role": "core"
   },
@@ -3203,8 +3203,8 @@
  "source": "admin",
  "theme": "software",
  "truth": {
-  "layer": 0.719,
+  "layer": 0.875,
   "n": 44,
-  "role": 0.523
+  "role": 0.659
  }
 }

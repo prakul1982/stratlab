@@ -25,12 +25,12 @@
    "roce": 24.2
   },
   "Branded packaged foods manufacturing (larger)": {
-   "ebitda": 11.5,
-   "listed": 39,
-   "n": 38,
+   "ebitda": 11.7,
+   "listed": 38,
+   "n": 37,
    "net": 6.4,
-   "revenue": 135954.0,
-   "roce": 16.7
+   "revenue": 135779.0,
+   "roce": 16.5
   },
   "Branded packaged foods manufacturing (smaller)": {
    "ebitda": 15.0,
@@ -73,12 +73,12 @@
    "roce": 1.35
   },
   "Other FMCG companies": {
-   "ebitda": 11.75,
-   "listed": 11,
-   "n": 11,
-   "net": 6.7,
-   "revenue": 16800.52,
-   "roce": 11.2
+   "ebitda": 10.5,
+   "listed": 12,
+   "n": 12,
+   "net": 6.3,
+   "revenue": 16816.68,
+   "roce": 10.9
   },
   "Value retail supermarket chains": {
    "ebitda": 8.0,
@@ -89,7 +89,7 @@
    "roce": 15.2
   }
  },
- "captured_at": "2026-12-12T05:16:59Z",
+ "captured_at": "2026-12-12T15:26:55Z",
  "decisions": {
   "AAYUSH": [
    "core",
