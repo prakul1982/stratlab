@@ -1880,7 +1880,8 @@ def theme_dive(q: str, region: str = "IN", refresh: bool = False, profile=Depend
             return R.ok(theme_changes.served(r, m.get("_library") or theme, {**kept["value"]["dive"], "refresh_state": state}, profile,
                                              **removal_words(r)))
         by = computed.plan_word(profile)
-    out = theme_changes.served(r, m.get("_library") or theme, dive_of(r, theme, m, refresh, by=by, behind=not refresh), profile, **removal_words(r))
+    out = theme_changes.served(r, m.get("_library") or theme, engine_dive(r, theme, m, dive_of(r, theme, m, refresh, by=by, behind=not refresh)),
+                               profile, **removal_words(r))
     return R.ok({**out, "refresh_state": "done"} if refresh else out)
 
 
@@ -2609,6 +2610,13 @@ def map_coverage(m: dict) -> dict | None:
     return theme_data.layer_coverage(theme_base.with_sub_only(m, m.get("sector") or ""))
 
 
+def engine_dive(r: str, theme: str, m: dict, dive: dict) -> dict:
+    """r1b: the theme engine's one hook (app/theme_engine/serve.py): the dive the theme's THEME_ENGINE flag serves. Under "v1", the default
+    everywhere, `dive` itself, untouched, and nothing else runs."""
+    from ..theme_engine import serve
+    return serve.dive_for(r, theme, m, dive)
+
+
 def deck_view(r: str, m: dict, dive: dict, extra: dict | None = None) -> dict:
     """What theme deck slides are made of (deck.theme_plan): every part of the theme's page (DECK, 5 Nov: "it doesn't contain everything
     there is on the page about the theme"): the map's words and checks, the dive's figures and sections, and the parts the page reads on its
@@ -2805,7 +2813,7 @@ def deck_file(R, r: str, theme: str, m: dict, profile: dict, format: str, biz: b
             bool((IPO_CACHE.get((r, theme.lower(), stamp)) or {}).get("checked")))     # a part read since is in a new file
     # R29 (P0, the live R27 Banks deck: 7 of 19 banks' filed figures): the dive first, so the key says how many companies' filed figures it
     # still waits for; a deck made while they are read is kept under that count and made again from the fuller dive once they are in
-    dive = dive_of(r, theme, m)
+    dive = engine_dive(r, theme, m, dive_of(r, theme, m))
     waiting = figures_waiting(dive)
     key = deck_key(r, theme, format, today, f"{stamp}.{replaced_n}" if replaced_n else stamp, biz, seen, waiting,
                    str(dive.get("as_of") or "")[:10])
@@ -2910,7 +2918,7 @@ def guide_file(R, r: str, theme: str, m: dict, profile: dict, format: str, marke
     replaced_n = (m.get("placements") or {}).get("replaced")
     seen = (NEWS_CACHE.get((r, theme.lower(), int(float(theme_base.for_figures(m)[0].get("generated_at") or 0)))) is not None,
             bool((IPO_CACHE.get((r, theme.lower(), stamp)) or {}).get("checked")))
-    dive = dive_of(r, theme, m)
+    dive = engine_dive(r, theme, m, dive_of(r, theme, m))
     key = deck_key(r, theme, format, today, f"{stamp}.{replaced_n}" if replaced_n else stamp, False, seen, figures_waiting(dive),
                    str(dive.get("as_of") or "")[:10]) + ("guide", guide_deck.GUIDE_VERSION, f"pr{guide_primer.PRIMER_VERSION}",
                                                          guide_primer.digest(primer)) + (("made-with",) if marked else ())
