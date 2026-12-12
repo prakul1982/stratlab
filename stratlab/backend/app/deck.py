@@ -1334,7 +1334,9 @@ def table_pages(head: list, rows: list, widths: list, w: float, h: float, most: 
     if settle and len(pages) > 1 and most > 2 and even < most and len(pages[-1]) < max(3, len(pages[-2]) // 2):
         # deck181 (RC11, the live FMCG deck's "Every company's figures (9 of 9)", one row): where the even share runs to a page more (a
         # page holds fewer rows than it), a share between it and this pass's, the fewest that keep the pages as many
-        for e in range(even, most):
+        # rel160 (CI: a deck took minutes, every share tried up to `most`, 99 for a reference table, the large shares the costly ones): the
+        # even share and the two above it only
+        for e in range(even, min(most, even + 3)):
             again = table_pages(head, rows, widths, w, h, e, first, strong, compact, settle=False)
             if len(again) == len(pages):
                 return again
