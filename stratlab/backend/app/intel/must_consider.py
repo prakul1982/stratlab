@@ -99,6 +99,9 @@ _REGION_WORDS = {"india", "indian", "us", "usa", "united", "states", "america", 
 
 
 _SUFFIXES = ("ations", "ation", "ings", "ing", "ers", "er", "ies", "es", "s", "ed")
+# fix188: the generic head nouns a theme's name may qualify ("goods" of "Capital goods"), and the words that join a name's parts
+_PRODUCT_HEADS = {"goods", "products", "services"}
+_JOINING = {"and", "or", "of", "the", "for", "in", "to", "with", "by", "on", "from"}
 
 
 def _stem(w: str) -> str:
@@ -129,6 +132,14 @@ def product_phrases(theme: str, layers=()) -> list[dict]:
         words = [w for w in re.findall(r"[A-Za-z]+", item) if w.lower() not in NAME_GENERIC and w.lower() not in _REGION_WORDS]
         if not words:
             return
+        # fix188 (the Capital goods theme, 12 Dec: ICICI Bank, Federal Bank, Tata Capital, IRFC, Motilal Oswal and CDSL recalled on "Capital",
+        # Indraprastha Gas and Signature Global on the "National Capital Region" of Delhi, all then counted as its members): a word of the theme's
+        # name that qualifies a generic head noun ("Capital" of "Capital goods", "Financial" of "Financial services") names no product alone:
+        # the item is said whole, from its first word that names something to that head
+        plain = [w for w in re.findall(r"[A-Za-z]+", item) if w.lower() not in _REGION_WORDS]
+        if of_theme and len(plain) >= 2 and plain[-1].lower() in _PRODUCT_HEADS and not any(re.fullmatch(r"[A-Z]{2,5}s?", w) for w in words):
+            first_ = next(i for i, w in enumerate(plain) if w in words)
+            words = [w for w in plain[first_:] if w.lower() not in _JOINING]
         acr = next((w.rstrip("s") for w in words if re.fullmatch(r"[A-Z]{2,5}s?", w)), "")
         spelled = name_acronyms(acr, theme).get(acr) if acr else None
         stems = []
@@ -240,6 +251,9 @@ def with_must(region: str, theme: str, out: dict, words: set | None = None, pool
         return out
     k = next((i for i, v in enumerate(layers) if v.get("official")), 0)
     layers = [dict(v) for v in layers]
+    # fix188: and by which pass ("must_by"): a company only the description pass recalled is judged on its own principal business in the dive
+    # (theme_data.recalled_out), never kept on a word its description says anywhere
+    by = {"own description": "description", "segment disclosure": "segment"}
     layers[k]["companies"] = list(layers[k].get("companies") or []) + [
-        {"ticker": x["symbol"], "name": x["name"], "base": True, "must": x["why"]} for x in miss]
+        {"ticker": x["symbol"], "name": x["name"], "base": True, "must": x["why"], "must_by": by.get(x.get("source") or "", "list")} for x in miss]
     return {**out, "value_chain": layers, "must_added": [x["symbol"] for x in miss]}
