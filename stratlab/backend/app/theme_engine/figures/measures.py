@@ -13,6 +13,7 @@ company's own total before a segment's, a filed figure before a read one; two di
 the total, are kept in state "check" with both said, never one guessed."""
 from __future__ import annotations
 
+import math
 import re
 from calendar import monthrange
 from datetime import date, datetime
@@ -35,6 +36,7 @@ class Measure(NamedTuple):
     quote: str = ""
     own: bool = True
     rank: int = 0
+    change: float | None = None  # its change on the same period a year earlier, in %, as the filing or the read states it
 
 
 SPAN_MONTHS = {"month": 1, "quarter": 3, "half": 6, "nine_months": 9, "year": 12}
@@ -57,7 +59,7 @@ def _f(v) -> float | None:
     if isinstance(v, bool):
         return None
     if isinstance(v, (int, float)):
-        return float(v) if v == v else None
+        return None if math.isnan(float(v)) else float(v)
     try:
         return float(str(v).replace(",", "").strip())
     except (TypeError, ValueError):
@@ -91,8 +93,9 @@ def from_business_row(row: dict | None) -> list[Measure]:
         if m.get("_headline"):
             twin = next((x for x in row.get("measures") or [] if x.get("metric") == m["metric"] and x.get("period") == m.get("period")), None)
             own = (twin or {}).get("own")
+        chg = _f(row.get("change_year")) if m.get("_headline") else None
         out.append(Measure(str(m["metric"]), m.get("segment") or None, v, str(m.get("unit") or ""), end, span, src, str(m.get("quote") or ""),
-                           own is not False, 0))
+                           own is not False, 0, chg))
     return out
 
 
@@ -135,9 +138,6 @@ def _doc_period(text: str) -> tuple[date | None, str]:
     return month_end(d.year, d.month), {"Q": "quarter", "H": "half", "9M": "nine_months", "Y": "year"}.get(span, "point")
 
 
-_VAL = re.compile(r"(?P<cur>₹|rs\.?|inr|\$|us\$|usd)?\s*(?P<n>-?\d[\d,]*(?:\.\d+)?)\s*(?P<unit>[^\d]*)$", re.I)
-
-
 def parse_value(text) -> tuple[float | None, str]:
     """(number, unit as written, with "₹" for any rupee mark) from a stated value ("₹ 245", "Rs 1,050 per tonne", "52.3%", "433 million")."""
     t = " ".join(str(text or "").replace("−", "-").split())
@@ -153,6 +153,20 @@ def parse_value(text) -> tuple[float | None, str]:
     return v, (f"{cur} {unit}".strip() if cur else unit)
 
 
+_DOWN = re.compile(r"\b(?:down|declin\w*|fell|lower|decrease\w*|drop\w*)\b", re.I)
+
+
+def change_of(text) -> float | None:
+    """A stated change on a year earlier in % ("+12% YoY", "up 8%", "down 3.5% y-o-y"); None for one in points, another base (on the quarter)
+    or none."""
+    t = " ".join(str(text or "").replace("−", "-").split())
+    m = re.search(r"([+-]?)\s*(\d+(?:\.\d+)?)\s*%", t)
+    if not m or re.search(r"\b(?:bps|basis points|points|pp|q-?o-?q|qoq|sequential\w*|on the quarter)\b", t, re.I):
+        return None
+    v = float(m.group(2))
+    return -v if m.group(1) == "-" or _DOWN.search(t) else v
+
+
 def from_document(business: dict | None) -> list[Measure]:
     """The document read's measures ({"name", "value", "period", "quote", "source": {title, at, url, kind}}) as measures (rank 2). A measure
     whose period the read does not name keeps no period end (it is never placed by its document's filing date)."""
@@ -166,7 +180,7 @@ def from_document(business: dict | None) -> list[Measure]:
         end, span = _doc_period(m.get("period") or "")
         s = m.get("source") or {}
         src = SourceRef(kind="document_read", ref=str(s.get("url") or s.get("title") or ""), as_of=str(s.get("at") or "")[:10] or None)
-        out.append(Measure(str(m["name"]), None, v, unit, end, span, src, str(m.get("quote") or ""), True, 2))
+        out.append(Measure(str(m["name"]), None, v, unit, end, span, src, str(m.get("quote") or ""), True, 2, change_of(m.get("change"))))
     return out
 
 
@@ -209,7 +223,27 @@ def in_unit(kpi: K.Kpi, m: Measure) -> float | None:
         if re.search(r"\bGW\b", u, re.I):
             return m.value * 1000
         return m.value if re.search(r"\bMW\b", u, re.I) else None
-    return m.value
+    if kpi.kind == "usd_m":
+        if "$" not in u and not re.search(r"\busd\b", u, re.I):
+            return None
+        return m.value * _scale(u) / 1e6
+    if kpi.kind == "x":
+        return m.value if re.fullmatch(r"\s*(?:x|times|×)?\s*", u, re.I) else None
+    if kpi.kind == "gb":
+        return m.value if re.search(r"\bGB\b", u, re.I) else None
+    if kpi.kind == "days":
+        return m.value if re.search(r"\bdays?\b", u, re.I) else None
+    if kpi.kind == "mtonnes":
+        if re.search(r"(?:million|mn|mio)\s*(?:metric\s*)?(?:tonnes?|tons?|t)\b|\bmnt\b|\bmmt\b", u, re.I):
+            return m.value
+        if re.search(r"lakh\s*(?:tonnes?|t)\b", u, re.I):
+            return m.value / 10
+        return None
+    if kpi.kind == "msqft":
+        if not re.search(r"sq\.?\s*f(?:ee)?t|square feet|\bsft\b|\bmsf\b", u, re.I):
+            return None
+        return m.value if re.search(r"million|\bmn\b|\bmsf\b", u, re.I) else m.value * _scale(u) / 1e6 if _scale(u) != 1.0 else None
+    return None
 
 
 def _says(kpi: K.Kpi, m: Measure) -> bool:
@@ -221,8 +255,12 @@ _TOTAL = re.compile(r"\b(?:total|overall|consolidated|company|reported)\b", re.I
 
 
 def pick(kpi: K.Kpi, measures: list[Measure]) -> FigureValue | None:
-    """The KPI's figure from a company's measures (see the module's rule); None when none of them states it."""
+    """The KPI's figure from a company's measures (see the module's rule); None when none of them states it. A growth KPI (kpi.of) also
+    takes the change on a year earlier filed beside the measure it is the growth of."""
     got = [(m, v) for m in measures if _says(kpi, m) and m.own and (v := in_unit(kpi, m)) is not None]
+    if kpi.of:
+        got += [(m._replace(name=f"{m.name}: change on a year earlier"), m.change) for m in measures if m.own and m.change is not None
+                and re.search(kpi.of, m.name, re.I) and not (kpi.not_names and re.search(kpi.not_names, m.name, re.I))]
     if not got:
         return None
     dated = [x for x in got if x[0].end is not None]
@@ -232,9 +270,12 @@ def pick(kpi: K.Kpi, measures: list[Measure]) -> FigureValue | None:
                                      flags=[f"the period is not stated: read from {RANK_WORDS[m.rank]}"]))
     end = max(m.end for m, _ in dated)
     at = [x for x in dated if x[0].end == end]
-    for keep in (lambda x: not x[0].segment, lambda x: x[0].rank == min(y[0].rank for y in at), lambda x: bool(_TOTAL.search(x[0].name))):
-        if any(keep(x) for x in at):
-            at = [x for x in at if keep(x)]
+    if any(not x[0].segment for x in at):                 # the company's own total before a segment's
+        at = [x for x in at if not x[0].segment]
+    top = min(x[0].rank for x in at)                       # a filed figure before a presentation's, before a document read's
+    at = [x for x in at if x[0].rank == top]
+    if any(_TOTAL.search(x[0].name) for x in at):          # a figure called the total before the others
+        at = [x for x in at if _TOTAL.search(x[0].name)]
     vals = sorted({round(v, 6) for _, v in at})
     m, v = at[0]
     flags = [f"from {RANK_WORDS[m.rank]}" + (f" filed on {m.source.as_of}" if m.source.as_of and m.rank != 1 else "")]

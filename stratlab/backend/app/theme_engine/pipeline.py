@@ -133,8 +133,15 @@ def _sector_reads(region: str, mem: Membership, layer_family: dict, comps: dict[
             except Exception as e:
                 print("theme engine: stored reads not prefetched:", type(e).__name__, str(e)[:100])
     rows = sector_reads.rows_for(syms, business) if callable(business) else {}
+    # each layer is read through the lens the model applies to it (lens/library.family_for: builder B's placement, with LayerDef.family
+    # as one of its signals), so a KPI is read for the family whose lens shows it
+    try:
+        from .lens import library
+        lens_family = {x.id: library.family_for(x, mem.name)[0] or x.family for x in mem.layers}
+    except ImportError:
+        lens_family = dict(layer_family)
     for d in sorted(members, key=lambda x: x.symbol):
-        s, fam = d.symbol, layer_family.get(d.layer_id or "", "")
+        s, fam = d.symbol, lens_family.get(d.layer_id or "", "")
         if s in comps and not comps[s].segments and rows.get(s):
             split = segment_splits.from_business_row(rows[s])
             if split and not segment_splits.checked(split)[1]:
@@ -147,7 +154,8 @@ def _sector_reads(region: str, mem: Membership, layer_family: dict, comps: dict[
                 doc = documents(s)
             except Exception as e:
                 print("theme engine: document read not read:", s, type(e).__name__, str(e)[:100])
-        figures[s] = sector_reads.merged(figures[s], sector_reads.read_company(fam, s, region, rows.get(s), doc))
+        figures[s] = sector_reads.merged(figures[s], sector_reads.read_company(fam, s, region, rows.get(s), doc, None,
+                                                                              comps[s].segments if s in comps else None))
 
 
 def compat_json(x):

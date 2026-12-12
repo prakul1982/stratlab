@@ -61,7 +61,7 @@ def from_business_row(row: dict | None) -> list[Segment]:
         fits = [(abs(sum(v for _, v in c) - total) / total, n, c) for n in range(2, len(parts) + 1) for c in combinations(parts, n)]
         fits = [f for f in fits if f[0] <= TOLERANCE]
         if fits:
-            err, n, c = min(fits, key=lambda f: (f[0], f[1]))
+            err, _, c = min(fits, key=lambda f: (f[0], f[1]))
             if best is None or (mt.end, -err) > (best[0].end, -best[3]):
                 best = (mt, total, c, err)
     if best is None:
@@ -81,6 +81,11 @@ def checked(segs: list[Segment]) -> tuple[list[Segment], list[str]]:
     if shares and len(shares) == len(segs) and sum(shares) > 100 + SUM_SLACK:
         why.append(f"the shares add up to {sum(shares):.1f}%")
     return segs, why
+
+
+def _month(iso: str) -> str:
+    from datetime import date
+    return date.fromisoformat(iso).strftime("%b %Y")
 
 
 def slug(name: str) -> str:
@@ -104,4 +109,28 @@ def figures_of(segs: list[Segment]) -> dict[str, FigureValue]:
         else:
             out[k] = FigureValue(key=k, value=s.share_pct, unit="%", state="check" if why else "ok", flags=list(why), basis="segment",
                                  source=src, period=per)
+    return out
+
+
+def share_kpis(segs: list[Segment], family: str) -> dict[str, FigureValue]:
+    """The family's segment-share KPIs (kpi_catalog: those with no `kind`, e.g. us_share, india_share, export_share) from a reported split:
+    the shares of the segments whose names say the KPI's words, added up. Only a split that passes `checked`, only segments with a share; a
+    KPI none of whose segments is named for it is left out here (the reader then writes it as not disclosed)."""
+    fam = str(family or "").strip().lower()
+    segs = [s for s in segs or [] if s.share_pct is not None]
+    if not segs or checked(segs)[1]:
+        return {}
+    out = {}
+    for k in K.KPIS:
+        if k.kind or fam not in k.families:
+            continue
+        hit = [s for s in segs if re.search(k.names, s.name, re.I) and not (k.not_names and re.search(k.not_names, s.name, re.I))]
+        if not hit:
+            continue
+        src = hit[0].source_ref or SourceRef(kind="segments")
+        end = max((s.period_end for s in hit if s.period_end), default=None)
+        per = Period(label=_month(end) if end else (f"as filed on {src.as_of}" if src.as_of else ""), end=end)
+        out[k.key] = K.checked(FigureValue(key=k.key, value=round(sum(s.share_pct for s in hit), 2), unit="%", period=per, state="ok",
+                                           basis="segment", source=src,
+                                           flags=["from the reported split: " + ", ".join(s.name for s in hit)]))
     return out

@@ -67,23 +67,39 @@ DOC_INSURER = {"measures": [
 
 
 @lru_cache(maxsize=None)
-def golden_inputs(slug: str) -> dict:
-    from app.theme_engine.figures import sector_reads
+def golden_reads(slug: str) -> tuple[dict, dict]:
+    """({symbol: {bucket: {key: FigureValue}}}, {symbol: [Segment]}): what the readers write for a golden theme's counted members from what
+    its capture stores (the business section's rows, held across the members as v1 holds them, and the dive's sector operating measures),
+    each layer read through the lens the model applies to it."""
+    from app.theme_engine.figures import sector_reads, segment_splits
+    from app.theme_engine.lens import library
     from tools import golden as G
     d = G.inputs(slug)
     mem, _ = G.membership_of(d)
-    fam = {x.id: x.family for x in mem.layers}
+    fam = {x.id: library.family_for(x, mem.name)[0] or x.family for x in mem.layers}
     b = d.get("business") or {}
-    rows = {r["symbol"]: r for g in (b.get("layers") or []) + (b.get("subs") or []) for r in g.get("rows") or []}
+    every = {r["symbol"]: r for g in (b.get("layers") or []) + (b.get("subs") or []) for r in g.get("rows") or []}
+    members = [dc for dc in mem.decisions if dc.role in ("core", "conglomerate_segment")]
+    rows = sector_reads.rows_for([dc.symbol for dc in members], every.get)
     ops: dict = {}
     for prof in ((((d.get("dive") or {}).get("sections") or {}).get("ops") or {}).get("profiles") or {}).values():
         for s, f in (prof.get("figs") or {}).items():
             ops.setdefault(s, {}).update(f)
+    reads, splits = {}, {}
+    for dc in members:
+        split = segment_splits.from_business_row(rows.get(dc.symbol))
+        if split:
+            splits[dc.symbol] = split
+        reads[dc.symbol] = sector_reads.read_company(fam.get(dc.layer_id or "", ""), dc.symbol, d["region"], rows.get(dc.symbol), None,
+                                                     ops.get(dc.symbol), split)
+    return reads, splits
+
+
+@lru_cache(maxsize=None)
+def golden_inputs(slug: str) -> dict:
+    """{key: [FigureValue]} over a golden theme's members (golden_reads)."""
     out: dict = {}
-    for dc in mem.decisions:
-        if dc.role not in ("core", "conglomerate_segment"):
-            continue
-        got = sector_reads.read_company(fam.get(dc.layer_id or "", ""), dc.symbol, d["region"], rows.get(dc.symbol), None, ops.get(dc.symbol))
+    for got in golden_reads(slug)[0].values():
         for kv in got.values():
             for k, fv in kv.items():
                 out.setdefault(k, []).append(fv)

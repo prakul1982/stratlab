@@ -20,7 +20,7 @@ def business_reader(region: str):
 
     def business(sym):
         return read(sym)
-    business.prime = lambda syms: biz_updates.prime(list(syms))           # noqa: E731
+    business.prime = lambda syms: biz_updates.prime(list(syms))
     return business
 
 

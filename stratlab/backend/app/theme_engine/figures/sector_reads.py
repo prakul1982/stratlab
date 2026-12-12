@@ -3,11 +3,15 @@ with their period, source and F7 range (kpi_catalog), written into CompanyFigure
 
 What is read, per lens family (kpi_catalog.for_family):
 - autos: the month's units sold and its change on the same month a year before, from the monthly sales update the company files (business
-  updates); production is never read as sales, and a figure the filing reads as a subsidiary's or partner's is kept in state "check";
+  updates), and the exports' and electric vehicles' shares of the units when the same filing states them for the month; production is never
+  read as sales, and a figure the filing reads as a subsidiary's or partner's is kept in state "check";
 - banks: CASA as the bank states it; else worked out from its CASA deposits over its total deposits at the same period end in the same filing
   (said in the flags; an average is never used); NIM only as stated;
 - insurers: VNB margin, VNB and APE as stated (the exchange's insurance formats have no element for them, so presentations and document reads);
-- telecom: ARPU and subscribers; durables and FMCG: volume growth; NBFCs: assets under management; hospitals: ARPOB and occupancy;
+- telecom: ARPU, subscribers and their growth, data a user, churn, tenancy; durables and FMCG: volume growth, advertising and import
+  content and rural shares, gross margin; NBFCs: AUM and its growth, cost of funds, CRAR; hospitals: ARPOB, occupancy, length of stay; and
+  the measures the lens files read from presentations (capacity use, constant-currency growth, deal wins, ...), each only as stated;
+- the shares of revenue a reported segment split gives (US, India, exports, OEMs, rent: segment_splits.share_kpis);
 - cement: EBITDA a tonne as stated, else worked out only on a matched period: the EBITDA and the sales volume of the same period in the same
   document (never a quarter's EBITDA over another period's volume);
 - a family with a sector_ops profile (power, hospitals, cement, ...) also takes that profile's measures from the business updates
@@ -51,15 +55,28 @@ def _auto_units(row: dict | None, ms: list[M.Measure]) -> dict[str, FigureValue]
         # theme_data.hold_suspect: a move too large to take as filed puts the latest figure itself in doubt
         state = "check"
         flags.append(f"held for checking: {row.get('held') or 'a move too large to take as filed'}")
-    out = {"auto_units": K.checked(FigureValue(key="auto_units", value=head.value, unit="units", period=per, state=state, flags=flags,
+    out = {"unit_sales": K.checked(FigureValue(key="unit_sales", value=head.value, unit="units", period=per, state=state, flags=flags,
                                                source=head.source))}
     yoy = (row or {}).get("change_year") if head is not None and row and head.name == row.get("metric") else None
     if isinstance(yoy, (int, float)) and not isinstance(yoy, bool):
-        out["auto_units_yoy"] = K.checked(FigureValue(key="auto_units_yoy", value=float(yoy), unit="%", period=per, state=state,
-                                                      flags=["on the same month a year before, as the filings state both"], source=head.source))
+        out["unit_sales_growth"] = K.checked(FigureValue(key="unit_sales_growth", value=float(yoy), unit="%", period=per, state=state,
+                                                         flags=["on the same month a year before, as the filings state both"], source=head.source))
     else:
         why = (row or {}).get("held") or "no year-ago figure filed for the same measure"
-        out["auto_units_yoy"] = FigureValue(key="auto_units_yoy", unit="%", period=per, state="unavailable", flags=[str(why)], source=head.source)
+        out["unit_sales_growth"] = FigureValue(key="unit_sales_growth", unit="%", period=per, state="unavailable", flags=[str(why)], source=head.source)
+    # the shares of the total the same filing states for the same month: exports, electric vehicles (one figure each, never a guess between two)
+    same = [m for m in biz if m.end == head.end and m.source.ref == head.source.ref and m.value < head.value
+            and not re.search(r"domestic\s*(?:\+|and|&)\s*exports?|exports?\s*(?:\+|and|&)\s*domestic", m.name, re.I)]
+    for key, rx, not_rx in (("export_units_share", r"\bexports?\b|international|overseas", r"\bdomestic\b(?!\s*\+)"),
+                            ("ev_share", r"\bEVs?\b|electric", r"\bICE\b")):
+        cand = [m for m in same if re.search(rx, m.name, re.I) and not re.search(not_rx, m.name, re.I)
+                and (not m.segment or re.search(rx, m.segment, re.I))]           # a segment only where it names the same thing
+        if len({m.value for m in cand}) > 1:
+            cand = [m for m in cand if re.search(r"\btotal\b|\+", m.name, re.I)] or cand
+        if len({m.value for m in cand}) == 1 and head.value > 0:
+            m = cand[0]
+            out[key] = K.checked(FigureValue(key=key, value=round(m.value / head.value * 100, 2), unit="%", period=per, state=state,
+                                             source=head.source, flags=[f"worked out: {m.name} over {head.name}, both from one filing for {per.label}"]))
     return out
 
 
@@ -148,27 +165,29 @@ def _profile_from_business(family: str, symbol: str, region: str, row: dict | No
 
 
 # ---------- one company ----------
-def checked_in(row, document, ops_figs) -> str:
+def checked_in(row, document, ops_figs, segments=None) -> str:
     parts = [w for w, have in (("its business updates", bool(row)), ("the sector measures of its investor presentations", bool(ops_figs)),
-                               ("the read of its own documents", bool(document))) if have]
+                               ("the read of its own documents", bool(document)), ("its reported revenue split", bool(segments))) if have]
     if not parts:
         return "none of its business updates, presentations or document reads is stored"
     return "looked for in " + (", ".join(parts[:-1]) + " and " + parts[-1] if len(parts) > 1 else parts[0])
 
 
 def read_company(family: str, symbol: str, region: str = "IN", row: dict | None = None, document: dict | None = None,
-                 ops_figs: dict | None = None) -> dict[str, dict[str, FigureValue]]:
+                 ops_figs: dict | None = None, segments: list | None = None) -> dict[str, dict[str, FigureValue]]:
     """{bucket: {key: FigureValue}} for the family's KPIs (kpi_catalog.for_family) and its profile's business-update measures; every KPI of
     the family is present, as a figure or as not disclosed."""
+    from . import segment_splits
     ms = M.from_business_row(row) + list(M.from_ops_figs(ops_figs).values()) + M.from_document(document)
+    shares = segment_splits.share_kpis(segments or [], family)
     out: dict[str, dict[str, FigureValue]] = {}
-    where = checked_in(row, document, ops_figs)
+    where = checked_in(row, document, ops_figs, segments)
     special = {}
     fam = str(family or "").strip().lower()
     if fam == "autos":
         special.update(_auto_units(row, ms))
     for kpi in K.for_family(fam):
-        found = [special.get(kpi.key), M.pick(kpi, ms) if kpi.names else None]
+        found = [special.get(kpi.key), M.pick(kpi, ms) if kpi.names and kpi.kind else None, (shares or {}).get(kpi.key)]
         if kpi.key == "casa":
             found.append(_casa_matched(ms))
         if kpi.key == "cem_ebitda_t":
@@ -233,4 +252,4 @@ def merged(fig: CompanyFigures, got: dict[str, dict[str, FigureValue]]) -> Compa
     return fig.model_copy(update={"ops": fig.ops.model_copy(update={"kpis": dict(sorted(ops.items()))}), "lender": lender, "insurer": insurer})
 
 
-__all__ = ["read_company", "rows_for", "merged", "checked_in", "Period"]
+__all__ = ["Period", "checked_in", "merged", "read_company", "rows_for"]

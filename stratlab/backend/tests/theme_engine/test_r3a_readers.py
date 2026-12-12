@@ -6,17 +6,44 @@ import pytest
 from app import stock_pages
 from app.intel import theme_data as D
 from app.theme_engine import pipeline, store, versions
-from app.theme_engine.contracts import (Company, CompanyFigures, Evidence, FigureValue, LayerDef, Membership, MembershipDecision, Ops, Period,
-                                        Segment, SourceRef)
+from app.theme_engine.contracts import (
+    Company,
+    CompanyFigures,
+    Evidence,
+    FigureValue,
+    LayerDef,
+    Membership,
+    MembershipDecision,
+    Ops,
+    Period,
+    Segment,
+    SourceRef,
+)
 from app.theme_engine.figures import kpi_catalog as K
 from app.theme_engine.figures import measures as M
-from app.theme_engine.figures import readers, sector_kpis, sector_reads, segment_splits, working_capital
+from app.theme_engine.figures import (
+    readers,
+    sector_kpis,
+    sector_reads,
+    segment_splits,
+    working_capital,
+)
 from app.theme_engine.figures.company import company_figures
 from app.theme_engine.figures.facts import read_piece
 from app.theme_engine.universe import layers as LA
 from tests.test_theme1 import TODAY, facts
-from tests.theme_engine.r3a_fixtures import (ALKEM_ROW, AUTO_ROW, BANK_ROW, BANK_STATED_ROW, CEMENT_ROW, DOC_INSURER, DOC_TELECOM, PAGE,
-                                             golden_inputs)
+from tests.theme_engine.r3a_fixtures import (
+    ALKEM_ROW,
+    AUTO_ROW,
+    BANK_ROW,
+    BANK_STATED_ROW,
+    CEMENT_ROW,
+    DOC_INSURER,
+    DOC_TELECOM,
+    PAGE,
+    golden_inputs,
+    golden_reads,
+)
 
 WHEN = "2026-12-12T00:00:00+00:00"
 SRC = SourceRef(kind="page", ref="IN:X", hash="sha256:x")
@@ -121,21 +148,21 @@ def test_a_document_measure_is_placed_by_the_period_it_names_never_by_its_filing
 # ---------- sector KPIs ----------
 def test_autos_read_the_months_units_sold_never_production():
     got = sector_reads.read_company("autos", "MARUTI", "IN", AUTO_ROW)["ops"]
-    u = got["auto_units"]
+    u = got["unit_sales"]
     assert (u.value, u.unit, u.state, u.period.end, u.period.months) == (235478.0, "units", "ok", "2026-11-30", 1)
     assert u.source.kind == "business_update" and u.source.as_of == "2026-12-01" and "Total sales" in u.flags[1]
-    assert got["auto_units_yoy"].value == 2.8 and got["auto_units_yoy"].unit == "%"
+    assert got["unit_sales_growth"].value == 2.8 and got["unit_sales_growth"].unit == "%"
     # the headline a production filing: the newest total of sales is taken, never the production total
     prod = {**AUTO_ROW, "metric": "Production: Grand Total", "value": 205826.0}
     p = sector_reads.read_company("autos", "MARUTI", "IN", prod)["ops"]
-    assert p["auto_units"].value == 235478.0
-    assert p["auto_units_yoy"].state == "unavailable"                     # the change is the headline's, which was production
+    assert p["unit_sales"].value == 235478.0
+    assert p["unit_sales_growth"].state == "unavailable"                     # the change is the headline's, which was production
     held = sector_reads.read_company("autos", "VST", "IN", {**AUTO_ROW, "change_year": None, "held": "a +66.0% move on the previous period"})
-    assert held["ops"]["auto_units_yoy"].state == "unavailable" and "66.0%" in held["ops"]["auto_units_yoy"].flags[0]
+    assert held["ops"]["unit_sales_growth"].state == "unavailable" and "66.0%" in held["ops"]["unit_sales_growth"].flags[0]
     other = {**AUTO_ROW, "measures": [{**AUTO_ROW["measures"][1], "own": False}, *AUTO_ROW["measures"][:1], *AUTO_ROW["measures"][2:]]}
-    assert sector_reads.read_company("autos", "TMPV", "IN", other)["ops"]["auto_units"].state == "check"
+    assert sector_reads.read_company("autos", "TMPV", "IN", other)["ops"]["unit_sales"].state == "check"
     none = sector_reads.read_company("autos", "X", "IN", None)["ops"]
-    assert none["auto_units"].state == "unavailable" and none["auto_units"].flags[0].startswith("not disclosed: none of its")
+    assert none["unit_sales"].state == "unavailable" and none["unit_sales"].flags[0].startswith("not disclosed: none of its")
 
 
 def test_a_banks_casa_is_its_stated_ratio_else_worked_out_on_one_filings_period_end():
@@ -164,7 +191,7 @@ def test_cement_ebitda_a_tonne_is_stated_or_worked_out_on_a_matched_period_only(
 
 def test_telecom_insurer_and_fmcg_kpis_come_from_the_document_read_within_their_ranges():
     t = sector_reads.read_company("telecom", "BHARTIARTL", "IN", None, DOC_TELECOM)["ops"]
-    assert t["arpu"].value == 256.0 and t["arpu"].unit == "₹" and t["arpu"].source.kind == "document_read"
+    assert t["arpu"].value == 256.0 and t["arpu"].unit == "₹ a month" and t["arpu"].source.kind == "document_read"
     assert t["subscribers"].value == 433.0 and t["subscribers"].unit == "million"          # "43.3 crore" in millions
     assert t["arpu"].period.end == "2026-09-30" and t["arpu"].period.months == 3
     i = sector_reads.read_company("insurance", "HDFCLIFE", "IN", None, DOC_INSURER)["insurer"]
@@ -268,7 +295,7 @@ def test_the_build_writes_each_familys_kpis_and_a_split_and_without_the_readers_
     assert f["KOTAKBANK"].lender["casa"].state == "unavailable" and f["KOTAKBANK"].lender["casa"].flags[0].startswith("not disclosed")
     assert [s.name for s in b.model.companies["ALKEM"].company.segments] == ["India sales", "International sales", "Biotech sales"]
     assert b.model.companies["ALKEM"].figures.working_capital["fixed_asset_turnover"].state == "ok"
-    for s, cf in f.items():
+    for cf in f.values():
         for fv in [*cf.lender.values(), *cf.ops.kpis.values(), *cf.working_capital.values()]:
             assert fv.state in STATES and fv.source.kind and (fv.value is None or fv.state != "ok" or not K.outside(fv.key, fv.value))
     plain = pipeline.run("IN", "Mix", {"sector": "Mix"}, None, D.Sources(TODAY, facts=pages.get), pages.get, None, store.Store(store.MemoryBackend()),
@@ -292,7 +319,7 @@ def test_the_family_rule_no_longer_reads_pricing_power_or_utility_vehicles_as_po
 
 
 # ---------- the golden captures: what each theme gains ----------
-GAINS = {"private-banks": {"casa": 5}, "automotive": {"auto_units": 14, "auto_units_yoy": 13}, "hospitals": {"occupancy": 3, "arpob": 1},
+GAINS = {"private-banks": {"casa": 5}, "automotive": {"unit_sales": 14, "unit_sales_growth": 13, "export_units_share": 8}, "hospitals": {"occupancy": 3, "arpob": 1},
          "nbfcs": {"aum": 4}, "utilities": {"mw_installed": 2}}
 
 
@@ -313,3 +340,82 @@ def test_golden_pharma_gains_revenue_splits_that_add_up():
     rows = {r["symbol"]: r for g in d["business"]["layers"] + d["business"].get("subs", []) for r in g.get("rows") or []}
     auro = segment_splits.from_business_row(rows["AUROPHARMA"])
     assert len(auro) == 5 and abs(sum(s.revenue for s in auro) - 10263.0) < 1 and segment_splits.checked(auro)[1] == []
+
+
+# ---------- the lens library's reader interface (lane-r3b: lens/library.readers) ----------
+def test_the_readers_write_every_key_the_lens_library_names_for_them():
+    from app.theme_engine.lens import library as L
+    want = {x for v in L.readers().values() for x in v}
+    have = {f"{k.bucket}:{k.key}" for k in K.KPIS}
+    # us:inventory_days and us:rd_share are the US filing reader's (sector_metrics), filled before release 3
+    assert want - have == {"us:inventory_days", "us:rd_share"}
+    # what the readers write beyond the lens's names is kept for the lens to take up (amounts beside their shares and growths)
+    assert have - want == {"insurer:ape", "insurer:vnb", "ops:arpob", "ops:aum", "ops:occupancy", "working_capital:ccc",
+                           "working_capital:fixed_asset_turnover", "working_capital:fixed_assets", "working_capital:payable_days",
+                           "working_capital:wc_days"}
+    # each KPI is read for the families whose lens names it, under the same bucket and key
+    names = {(f, x.bucket, x.key) for f, spec in L.load().items() for k in spec.kpis for x in k.figure}
+    for k in K.KPIS:
+        for fam in k.families:
+            assert (fam, k.bucket, k.key) in names or f"{k.bucket}:{k.key}" not in want, (fam, k.key)
+
+
+def test_growth_kpis_take_the_change_filed_beside_their_measure():
+    doc = {"measures": [{"name": "APE", "value": "₹ 7,200 crore", "period": "H1 FY27", "change": "+18% YoY", "source": {"at": "2026-10-20"}}]}
+    i = sector_reads.read_company("insurance", "X", "IN", None, doc)["insurer"]
+    assert i["ape_growth"].value == 18.0 and i["ape_growth"].period.end == "2026-09-30" and i["ape"].value == 7200.0
+    bps = {"measures": [{"name": "APE", "value": "₹ 7,200 crore", "period": "H1 FY27", "change": "+40 bps", "source": {"at": "2026-10-20"}}]}
+    assert sector_reads.read_company("insurance", "X", "IN", None, bps)["insurer"]["ape_growth"].state == "unavailable"
+    row = {"metric": "Assets under management", "unit": "₹ crore", "span": "quarter", "period": "2026-09", "value": 14177.0, "change_year": 24.8,
+           "filed": "2026-10-10", "url": "a", "measures": []}
+    n = sector_reads.read_company("nbfc", "APTUS", "IN", row)["ops"]
+    assert n["aum"].value == 14177.0 and n["aum_growth"].value == 24.8 and n["cost_of_funds"].flags[0].startswith("not disclosed")
+
+
+def test_autos_shares_of_units_come_from_one_filings_month():
+    more = [*AUTO_ROW["measures"],
+            {**AUTO_ROW["measures"][1], "metric": "Exports", "value": 23500.0}, {**AUTO_ROW["measures"][1], "metric": "Total Domestic + Exports", "value": 235478.0},
+            {**AUTO_ROW["measures"][1], "metric": "Electric vehicles", "value": 4700.0},
+            {**AUTO_ROW["measures"][1], "metric": "Exports", "value": 20000.0, "period": "2026-10"}]
+    got = sector_reads.read_company("autos", "MARUTI", "IN", {**AUTO_ROW, "measures": more})["ops"]
+    assert got["export_units_share"].value == round(23500 / 235478 * 100, 2) and "worked out" in got["export_units_share"].flags[0]
+    assert got["ev_share"].value == round(4700 / 235478 * 100, 2) and got["realisation"].flags[0].startswith("not disclosed")
+    two = [*more, {**AUTO_ROW["measures"][1], "metric": "Exports (two-wheelers)", "value": 9000.0}]
+    assert sector_reads.read_company("autos", "M", "IN", {**AUTO_ROW, "measures": two})["ops"]["export_units_share"].state == "unavailable"
+
+
+def test_a_reported_split_gives_the_families_segment_shares():
+    split = segment_splits.from_business_row(ALKEM_ROW)
+    got = segment_splits.share_kpis(split, "pharma")
+    assert got["india_share"].value == 66.5 and got["india_share"].period.end == "2026-09-30" and got["india_share"].basis == "segment"
+    assert "us_share" not in got and segment_splits.share_kpis(split, "telecom") == {}
+    p = sector_reads.read_company("pharma", "ALKEM", "IN", ALKEM_ROW, None, None, split)["ops"]
+    assert p["india_share"].value == 66.5 and p["us_share"].flags[0].startswith("not disclosed")
+    bad = [Segment(name="India", share_pct=80.0), Segment(name="US", share_pct=40.0)]
+    assert segment_splits.share_kpis(bad, "pharma") == {}                 # a split adding to 120% is never used
+
+
+LENS_GAINS = {"private-banks": "banks", "automotive": "autos", "hospitals": "hospitals", "nbfcs": "nbfc", "indian-pharma": "pharma"}
+
+
+@pytest.mark.parametrize("slug", sorted(LENS_GAINS))
+def test_golden_themes_disclose_more_of_their_lens_once_the_readers_fill_it(slug):
+    """Done for lane-r3b's interface: a golden theme's "not disclosed" count drops wherever its stored data holds the figure."""
+    from app.theme_engine.lens import library as L
+    from app.theme_engine.model.build import build_model
+    from tests.theme_engine import r2b_fixtures as F
+    model = F.golden(slug)[0]
+    reads, splits = golden_reads(slug)
+    figs = {s: sector_reads.merged(mc.figures, reads[s]) if s in reads else mc.figures for s, mc in model.companies.items() if mc.figures}
+    comps = {s: (mc.company.model_copy(update={"segments": splits[s]}) if s in splits and not mc.company.segments else mc.company)
+             for s, mc in model.companies.items()}
+    mem = Membership(theme_id=model.header.theme_id, region=model.header.region, name=model.header.name,
+                     layers=[x.def_ for x in model.layers], decisions=[mc.decision for mc in model.companies.values()])
+    after = build_model(mem, comps, figs, F.WHEN, claims=model.claims)
+    fam = LENS_GAINS[slug]
+    before = {r["id"]: r["status"] for r in model.lens.kpi_status[fam]}
+    now = {r["id"]: r["status"] for r in after.lens.kpi_status[fam]}
+    gained = sorted(k for k in now if now[k] == "populated" and before[k] == "not_disclosed")
+    assert gained, (slug, before, now)
+    assert after.aggregates[L.COUNT_NOT_DISCLOSED].value < model.aggregates[L.COUNT_NOT_DISCLOSED].value
+    assert all(now[k] == "populated" for k in before if before[k] == "populated")         # nothing disclosed before is lost
