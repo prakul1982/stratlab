@@ -57,7 +57,7 @@
    "roce": 8.6
   }
  },
- "captured_at": "2026-12-12T05:18:24Z",
+ "captured_at": "2026-12-12T15:38:56Z",
  "decisions": {
   "AANANDALAK": [
    "excluded",
@@ -200,8 +200,8 @@
    "medium"
   ],
   "ASHIMASYN": [
-   "excluded",
-   null,
+   "core",
+   "Home textiles and fabric makers (larger)",
    "high"
   ],
   "ASHNOOR": [
@@ -1417,7 +1417,7 @@
   "STCORP": [
    "excluded",
    null,
-   "high"
+   "medium"
   ],
   "SUBSM": [
    "excluded",
@@ -1770,7 +1770,7 @@
   },
   {
    "id": "home-textiles-and-fabric-makers-larger",
-   "members": 95,
+   "members": 96,
    "name": "Home textiles and fabric makers (larger)",
    "role": "core"
   },

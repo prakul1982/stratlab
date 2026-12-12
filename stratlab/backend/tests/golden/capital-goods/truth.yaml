@@ -1,0 +1,422 @@
+# gold6 truth: the adjudicated role and layer of the 30 largest by revenue in the captured dive (source: top30) and of
+# companies at the theme's edge (source: boundary), each reviewed by hand from its stored description, official
+# industry and segments (tools/golden_truth.py REVIEWED); low confidence where the stored data cannot tell.
+# The owner overrides an entry by editing it and setting decided_by: owner (kept when it is drafted again).
+theme: capital good
+region: IN
+slug: capital-goods
+captured_at: "2026-12-12T13:17:11Z"
+companies:
+- symbol: LT
+  name: Larsen & Toubro Limited
+  match: Larsen & Toubro Limited
+  role: core
+  layer: Engineering and construction contracts
+  also: ["Power and transmission project contractors"]
+  confidence: high
+  source: top30
+  why: EPC across buildings, transport, heavy civil, power T&D and renewables (its own words)
+  v1_layer: Engineering and construction contracts
+  decided_by: r1c
+- symbol: ICICIBANK
+  name: ICICI Bank Ltd
+  match: ICICI Bank Ltd
+  role: excluded
+  layer: null
+  confidence: high
+  source: top30
+  why: "a bank (its own words): finance, not capital goods"
+  v1_layer: Banks and lending finance companies
+  decided_by: r1c
+- symbol: JSWSTEEL
+  name: JSW Steel Ltd
+  match: JSW Steel Ltd
+  role: supplier
+  layer: null
+  confidence: medium
+  source: top30
+  why: iron and steel maker (its own words)
+  v1_layer: Defence makers and electronics manufacturers
+  decided_by: r1c
+- symbol: ABCAPITAL
+  name: Aditya Birla Capital Ltd
+  match: Aditya Birla Capital Ltd
+  role: excluded
+  layer: null
+  confidence: high
+  source: top30
+  why: financial services holding company (its own words)
+  v1_layer: Capital markets and asset management
+  decided_by: r1c
+- symbol: IDFCFIRSTB
+  name: IDFC First Bank Ltd
+  match: IDFC First Bank Ltd
+  role: excluded
+  layer: null
+  confidence: high
+  source: top30
+  why: banking services (its own words)
+  v1_layer: Banks and lending finance companies
+  decided_by: r1c
+- symbol: CENTRALBK
+  name: Central Bank of India
+  match: Central Bank of India
+  role: excluded
+  layer: null
+  confidence: high
+  source: top30
+  why: a public sector bank (its own words)
+  v1_layer: Banks and lending finance companies
+  decided_by: r1c
+- symbol: BHEL
+  name: Bharat Heavy Electricals Limited
+  match: Bharat Heavy Electricals Limited
+  role: core
+  layer: Power and transmission project contractors
+  also: ["Cables, transformers and electrical equipment makers", "Industrial machinery and engines makers"]
+  confidence: high
+  source: top30
+  why: designs, makes, erects and services power plant equipment (its own words)
+  v1_layer: Power and transmission project contractors
+  decided_by: r1c
+- symbol: HAL
+  name: Hindustan Aeronautics Limited
+  match: Hindustan Aeronautics Limited
+  role: core
+  layer: Defence makers
+  also: ["Defence makers and electronics manufacturers"]
+  confidence: high
+  source: top30
+  why: aircraft, helicopters and aero-engines (its own words)
+  v1_layer: Defence makers and electronics manufacturers
+  decided_by: r1c
+- symbol: TATACAP
+  name: Tata Capital Ltd
+  match: Tata Capital Ltd
+  role: excluded
+  layer: null
+  confidence: high
+  source: top30
+  why: financial services company (its own words)
+  v1_layer: Banks and lending finance companies
+  decided_by: r1c
+- symbol: FEDERALBNK
+  name: Federal Bank Ltd
+  match: Federal Bank Ltd
+  role: excluded
+  layer: null
+  confidence: high
+  source: top30
+  why: a bank (its own words)
+  v1_layer: Banks and lending finance companies
+  decided_by: r1c
+- symbol: POLYCAB
+  name: Polycab India Limited
+  match: Polycab India Limited
+  role: core
+  layer: Cables, transformers and electrical equipment makers
+  confidence: high
+  source: top30
+  why: cables and wires (its own words)
+  v1_layer: Cables, transformers and electrical equipment makers
+  decided_by: r1c
+- symbol: BEL
+  name: Bharat Electronics Limited
+  match: Bharat Electronics Limited
+  role: core
+  layer: Defence makers
+  also: ["Defence makers and electronics manufacturers"]
+  confidence: high
+  source: top30
+  why: electronic equipment and systems for defence (its own words)
+  v1_layer: Defence makers and electronics manufacturers
+  decided_by: r1c
+- symbol: IRFC
+  name: Indian Railway Finance Corporation Ltd
+  match: Indian Railway Finance Corporation Ltd
+  role: excluded
+  layer: null
+  confidence: high
+  source: top30
+  why: "finances railway assets (its own words): a lender"
+  v1_layer: Banks and lending finance companies
+  decided_by: r1c
+- symbol: KPIL
+  name: Kalpataru Projects International Limited
+  match: Kalpataru Projects International Limited
+  role: core
+  layer: Power and transmission project contractors
+  also: ["Engineering and construction contracts"]
+  confidence: high
+  source: top30
+  why: EPC for power transmission and distribution (its own words)
+  v1_layer: Engineering and construction contracts
+  decided_by: r1c
+- symbol: WAAREEENER
+  name: Waaree Energies Ltd
+  match: Waaree Energies Ltd
+  role: core
+  layer: Rail wagon, solar and industrial equipment makers
+  confidence: medium
+  source: top30
+  why: solar module maker (its own words)
+  v1_layer: Rail wagon, solar and industrial equipment makers
+  decided_by: r1c
+- symbol: KEC
+  name: KEC International Limited
+  match: KEC International Limited
+  role: core
+  layer: Power and transmission project contractors
+  also: ["Engineering and construction contracts"]
+  confidence: high
+  source: top30
+  why: power T&D, railways, civil and urban infrastructure EPC (its own words)
+  v1_layer: Engineering and construction contracts
+  decided_by: r1c
+- symbol: APARINDS
+  name: Apar Industries Ltd
+  match: Apar Industries Ltd
+  role: core
+  layer: Cables, transformers and electrical equipment makers
+  confidence: high
+  source: top30
+  why: power transmission conductors and cables (its own words)
+  v1_layer: Cables, transformers and electrical equipment makers
+  decided_by: r1c
+- symbol: SBICARD
+  name: SBI Cards & Payment Services Ltd
+  match: SBI Cards & Payment Services Ltd
+  role: excluded
+  layer: null
+  confidence: high
+  source: top30
+  why: credit card NBFC (its own words)
+  v1_layer: Banks and lending finance companies
+  decided_by: r1c
+- symbol: SIEMENS
+  name: Siemens Ltd
+  match: Siemens Ltd
+  role: core
+  layer: Cables, transformers and electrical equipment makers
+  also: ["Industrial machinery and engines makers", "Rail wagon, solar and industrial equipment makers"]
+  confidence: high
+  source: top30
+  why: "products and solutions for industry (its own words): all capital goods, so counted whole"
+  v1_layer: Cables, transformers and electrical equipment makers
+  decided_by: r1c
+- symbol: SUZLON
+  name: Suzlon Energy Ltd
+  match: Suzlon Energy Ltd
+  role: core
+  layer: Power and transmission project contractors
+  also: ["Rail wagon, solar and industrial equipment makers", "Cables, transformers and electrical equipment makers"]
+  confidence: medium
+  source: top30
+  why: wind turbine technology, manufacturing and project execution (its own words)
+  v1_layer: Power and transmission project contractors
+  decided_by: r1c
+- symbol: IGL
+  name: Indraprastha Gas Ltd
+  match: Indraprastha Gas Ltd
+  role: excluded
+  layer: null
+  confidence: high
+  source: top30
+  why: city gas distribution (its own words)
+  v1_layer: Other capital good companies
+  decided_by: r1c
+- symbol: ZETWERK
+  name: Zetwerk Manufacturing Businesses Ltd
+  match: Zetwerk Manufacturing Businesses Ltd
+  role: core
+  layer: Contract manufacturing
+  also: ["Industrial machinery and engines makers"]
+  confidence: medium
+  source: top30
+  why: a B2B manufacturing platform (its own words)
+  v1_layer: Industrial machinery and engines makers (larger)
+  decided_by: r1c
+- symbol: IIFL
+  name: IIFL Finance Ltd
+  match: IIFL Finance Ltd
+  role: excluded
+  layer: null
+  confidence: high
+  source: top30
+  why: a diversified NBFC (its own words)
+  v1_layer: Banks and lending finance companies
+  decided_by: r1c
+- symbol: ABB
+  name: ABB India Limited
+  match: ABB India Limited
+  role: core
+  layer: Cables, transformers and electrical equipment makers
+  confidence: high
+  source: top30
+  why: power and automation equipment maker (its own words)
+  v1_layer: Cables, transformers and electrical equipment makers
+  decided_by: r1c
+- symbol: MAZDOCK
+  name: Mazagon Dock Shipbuilders Limited
+  match: Mazagon Dock Shipbuilders Limited
+  role: core
+  layer: Defence makers
+  also: ["Defence makers and electronics manufacturers"]
+  confidence: high
+  source: top30
+  why: warships and submarines (its own words)
+  v1_layer: Defence makers and electronics manufacturers
+  decided_by: r1c
+- symbol: CGPOWER
+  name: CG Power and Industrial Solutions Limited
+  match: CG Power and Industrial Solutions Limited
+  role: core
+  layer: Cables, transformers and electrical equipment makers
+  confidence: high
+  source: top30
+  why: power and industrial equipment (its own words)
+  v1_layer: Cables, transformers and electrical equipment makers
+  decided_by: r1c
+- symbol: CUMMINSIND
+  name: Cummins India Limited
+  match: Cummins India Limited
+  role: core
+  layer: Industrial machinery and engines makers
+  confidence: high
+  source: top30
+  why: diesel and alternative-fuel engines (its own words)
+  v1_layer: Industrial machinery and engines makers (larger)
+  decided_by: r1c
+- symbol: EDELWEISS
+  name: Edelweiss Financial Services Ltd
+  match: Edelweiss Financial Services Ltd
+  role: excluded
+  layer: null
+  confidence: high
+  source: top30
+  why: investment banking and holding company (its own words)
+  v1_layer: Capital markets and asset management
+  decided_by: r1c
+- symbol: THERMAX
+  name: Thermax Limited
+  match: Thermax Limited
+  role: core
+  layer: Industrial machinery and engines makers
+  also: ["Rail wagon, solar and industrial equipment makers"]
+  confidence: medium
+  source: top30
+  why: energy, environment and chemical solutions (its own words)
+  v1_layer: Rail wagon, solar and industrial equipment makers
+  decided_by: r1c
+- symbol: ENRIN
+  name: Siemens Energy India Ltd
+  match: Siemens Energy India Ltd
+  role: core
+  layer: Cables, transformers and electrical equipment makers
+  also: ["Power and transmission project contractors"]
+  confidence: medium
+  source: top30
+  why: energy technology for power generation and transmission (its own words)
+  v1_layer: Power and transmission project contractors
+  decided_by: r1c
+- symbol: MOTILALOFS
+  name: Motilal Oswal Financial Services Ltd
+  match: Motilal Oswal Financial Services Ltd
+  role: excluded
+  layer: null
+  confidence: high
+  source: boundary
+  why: diversified financial services (its own words)
+  v1_layer: Capital markets and asset management
+  decided_by: r1c
+- symbol: PAYTM
+  name: One 97 Communications Ltd
+  match: One 97 Communications Ltd
+  role: excluded
+  layer: null
+  confidence: high
+  source: boundary
+  why: "payments ecosystem (its own words): fintech"
+  v1_layer: Banks and lending finance companies
+  decided_by: r1c
+- symbol: GENUSPOWER
+  name: Genus Power Infrastructures Ltd
+  match: Genus Power Infrastructures Ltd
+  role: core
+  layer: Cables, transformers and electrical equipment makers
+  confidence: medium
+  source: boundary
+  why: electricity meters and metering solutions (its own words)
+  v1_layer: Industrial machinery and engines makers (larger)
+  decided_by: r1c
+- symbol: CPPLUS
+  name: Aditya Infotech Ltd
+  match: Aditya Infotech Ltd
+  role: excluded
+  layer: null
+  confidence: low
+  source: boundary
+  why: "video security and surveillance products (its own words): electronics, not industrial equipment"
+  v1_layer: Other capital good companies
+  decided_by: r1c
+- symbol: ACE
+  name: Action Construction Equipment Ltd
+  match: Action Construction Equipment Ltd
+  role: core
+  layer: Industrial machinery and engines makers
+  confidence: high
+  source: boundary
+  why: "hydraulic mobile cranes, forklifts and road equipment (its own words): a maker, not a contractor"
+  v1_layer: Industrial machinery and engines makers (larger)
+  decided_by: r1c
+- symbol: SIGNATURE
+  name: SignatureGlobal India Ltd
+  match: SignatureGlobal India Ltd
+  role: excluded
+  layer: null
+  confidence: high
+  source: boundary
+  why: a real estate developer (its own words)
+  v1_layer: Other capital good companies
+  decided_by: r1c
+- symbol: RAYMOND
+  name: Raymond Ltd
+  match: Raymond Ltd
+  role: unconfirmed
+  layer: null
+  confidence: low
+  source: boundary
+  why: "its stored words describe a store network; its official industry is Industrial Products: cannot tell"
+  v1_layer: Industrial machinery and engines makers (larger)
+  decided_by: r1c
+- symbol: TRITURBINE
+  name: Triveni Turbine Ltd
+  match: Triveni Turbine Ltd
+  role: core
+  layer: Industrial machinery and engines makers
+  also: ["Cables, transformers and electrical equipment makers"]
+  confidence: high
+  source: boundary
+  why: "power-generating equipment: steam turbines (its own words)"
+  v1_layer: Industrial machinery and engines makers (larger)
+  decided_by: r1c
+- symbol: KFINTECH
+  name: KFin Technologies Ltd
+  match: KFin Technologies Ltd
+  role: excluded
+  layer: null
+  confidence: high
+  source: boundary
+  why: financial services technology (its own words)
+  v1_layer: Capital markets and asset management
+  decided_by: r1c
+- symbol: CDSL
+  name: Central Depository Services (India) Ltd
+  match: Central Depository Services (India) Ltd
+  role: excluded
+  layer: null
+  confidence: high
+  source: boundary
+  why: a securities depository (its own words)
+  v1_layer: Capital markets and asset management
+  decided_by: r1c

@@ -73,7 +73,7 @@
    "roce": null
   }
  },
- "captured_at": "2026-12-12T05:17:14Z",
+ "captured_at": "2026-12-12T15:29:15Z",
  "decisions": {
   "AAIL": [
    "core",
@@ -771,8 +771,8 @@
    "high"
   ],
   "SAPL": [
-   "core",
-   "Component and systems suppliers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "SCHAEFFLER": [
@@ -1065,7 +1065,7 @@
   },
   {
    "id": "component-and-systems-suppliers-smaller",
-   "members": 65,
+   "members": 64,
    "name": "Component and systems suppliers (smaller)",
    "role": "core"
   },

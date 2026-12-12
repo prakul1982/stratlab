@@ -149,12 +149,14 @@ def any_block(block: dict):
                            splittable=bool(block.get("splittable")), columns=list(block.get("columns") or []), visual=False)
 
 
-SPLIT_KINDS = ("lanes", "icons", "nodes")       # visuals of independent rows: drawn in parts when one picture is taller than a page
+SPLIT_KINDS = ("lanes", "icons", "nodes", "value_chain")       # drawn in parts when one picture is taller than a page
+# rel164 (live Capital goods, 13 parts, and Software (US), 16): a value chain whose numbered cards need more than a page (5.31 and 5.23 in
+# of 4.53) ran off it (L1) and into its how-to-read line (L5); it is drawn in parts like the lanes, each later part numbering on
 PAGE_ROOM = 0.85     # of the content height: what a section page has left under its headline (4.53 of 5.15 in on the golden decks)
 
 
 def split_tall(ab) -> list:
-    """A lanes, icons or nodes visual taller than a page's content (A's measured need at full width) as consecutive parts that each fit,
+    """A lanes, icons, nodes or value-chain visual taller than a page's content (A's measured need at full width) as consecutive parts that each fit,
     the later ones titled "..., continued"; any other block as it is. (A's paginator places a visual whole: one taller than a page ran
     off it, L1, and its labels collided, L5.)"""
     if ab.kind not in SPLIT_KINDS or len(ab.rows) < 2:
@@ -165,7 +167,8 @@ def split_tall(ab) -> list:
         return [ab]
     half = (len(ab.rows) + 1) // 2
     first = SimpleNamespace(**{**vars(ab), "rows": ab.rows[:half]})
-    rest = SimpleNamespace(**{**vars(ab), "rows": ab.rows[half:], "id": f"{ab.id}:more",
+    meta = {**ab.meta, "start": int(ab.meta.get("start") or 0) + half} if ab.kind == "value_chain" else ab.meta
+    rest = SimpleNamespace(**{**vars(ab), "rows": ab.rows[half:], "id": f"{ab.id}:more", "meta": meta,
                               "title": f"{ab.title}, continued" if ab.title else ab.title, "how_to_read": ""})
     return split_tall(first) + split_tall(rest)
 

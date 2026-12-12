@@ -1,0 +1,454 @@
+# gold6 truth: the adjudicated role and layer of the 30 largest by revenue in the captured dive (source: top30) and of
+# companies at the theme's edge (source: boundary), each reviewed by hand from its stored description, official
+# industry and segments (tools/golden_truth.py REVIEWED); low confidence where the stored data cannot tell.
+# The owner overrides an entry by editing it and setting decided_by: owner (kept when it is drafted again).
+theme: software
+region: US
+slug: us-software
+captured_at: "2026-12-12T13:17:24Z"
+companies:
+- symbol: GOOGL
+  name: Alphabet Inc.
+  match: Alphabet Inc.
+  role: adjacent
+  layer: Ad-funded consumer platforms and games
+  confidence: medium
+  source: top30
+  why: "reports Google Services and Google Cloud (its own words): advertising is most of its revenue, its cloud a segment"
+  v1_layer: Ad-funded consumer platforms and games
+  decided_by: r1c
+- symbol: MSFT
+  name: Microsoft Corp
+  match: Microsoft Corp
+  role: core
+  layer: Broad software platforms and cloud applications
+  confidence: high
+  source: top30
+  why: software, cloud and AI (its own words)
+  v1_layer: Broad software platforms and cloud applications
+  decided_by: r1c
+- symbol: NVDA
+  name: NVIDIA Corp
+  match: NVIDIA Corp
+  role: excluded
+  layer: null
+  confidence: high
+  source: top30
+  why: "official industry Semiconductors: hardware platform with software (its own words)"
+  v1_layer: Data and developer infrastructure software
+  decided_by: r1c
+- symbol: META
+  name: Meta Platforms, Inc.
+  match: Meta Platforms, Inc.
+  role: adjacent
+  layer: Ad-funded consumer platforms and games
+  confidence: high
+  source: top30
+  why: social apps funded by advertising
+  v1_layer: Ad-funded consumer platforms and games
+  decided_by: r1c
+- symbol: ORCL
+  name: Oracle Corp
+  match: Oracle Corp
+  role: core
+  layer: Broad software platforms and cloud applications
+  confidence: high
+  source: top30
+  why: database, applications and cloud (official industry Prepackaged Software)
+  v1_layer: Broad software platforms and cloud applications
+  decided_by: r1c
+- symbol: AVGO
+  name: Broadcom Inc.
+  match: Broadcom Inc.
+  role: conglomerate_segment
+  layer: Data and developer infrastructure software
+  also: ["Broad software platforms and cloud applications"]
+  confidence: medium
+  source: top30
+  why: "semiconductors and infrastructure software (its own words): its software segment only"
+  v1_layer: Makers of their own products
+  decided_by: r1c
+- symbol: CSCO
+  name: Cisco Systems, Inc.
+  match: Cisco Systems, Inc.
+  role: conglomerate_segment
+  layer: Security software subscriptions
+  also: ["Data and developer infrastructure software"]
+  confidence: low
+  source: top30
+  why: "hardware, software and AI infrastructure (its own words; official industry Computer Communications Equipment): its software only"
+  v1_layer: Makers of their own products
+  decided_by: r1c
+- symbol: CRM
+  name: Salesforce, Inc.
+  match: Salesforce, Inc.
+  role: core
+  layer: Enterprise application subscriptions
+  confidence: high
+  source: top30
+  why: customer relationship management software (its own words)
+  v1_layer: Enterprise application subscriptions
+  decided_by: r1c
+- symbol: XYZ
+  name: Block, Inc.
+  match: Block, Inc.
+  role: adjacent
+  layer: Payment networks and processors
+  confidence: high
+  source: top30
+  why: "commerce and financial services ecosystems (its own words): payments first"
+  v1_layer: Payment networks and processors
+  decided_by: r1c
+- symbol: ADBE
+  name: Adobe Inc.
+  match: Adobe Inc.
+  role: core
+  layer: Design and engineering software licences
+  confidence: high
+  source: top30
+  why: creative and digital-experience software (its own words)
+  v1_layer: Design and engineering software licences
+  decided_by: r1c
+- symbol: ADP
+  name: Automatic Data Processing Inc
+  match: Automatic Data Processing Inc
+  role: core
+  layer: Enterprise application subscriptions
+  confidence: medium
+  source: top30
+  why: "HCM and payroll services (its own words): software-delivered outsourcing"
+  v1_layer: Enterprise application subscriptions
+  decided_by: r1c
+- symbol: INTU
+  name: Intuit Inc.
+  match: Intuit Inc.
+  role: core
+  layer: Enterprise application subscriptions
+  confidence: high
+  source: top30
+  why: "financial technology platform (its own words): tax and accounting software"
+  v1_layer: Enterprise application subscriptions
+  decided_by: r1c
+- symbol: CTSH
+  name: Cognizant Technology Solutions Corp
+  match: Cognizant Technology Solutions Corp
+  role: adjacent
+  layer: IT services and government contractors
+  confidence: medium
+  source: top30
+  why: "builds software for clients (its own words; official industry Computer Programming Services): IT services"
+  v1_layer: IT services and government contractors
+  decided_by: r1c
+- symbol: INFY
+  name: Infosys Ltd
+  match: Infosys Ltd
+  role: adjacent
+  layer: IT services and government contractors
+  confidence: high
+  source: top30
+  why: "IT services; based abroad (Form 20-F)"
+  v1_layer: IT services and government contractors
+  decided_by: r1c
+- symbol: LDOS
+  name: Leidos Holdings, Inc.
+  match: Leidos Holdings, Inc.
+  role: adjacent
+  layer: IT services and government contractors
+  confidence: medium
+  source: top30
+  why: technology services for government and commercial customers (its own words)
+  v1_layer: IT services and government contractors
+  decided_by: r1c
+- symbol: FLUT
+  name: Flutter Entertainment plc
+  match: Flutter Entertainment plc
+  role: excluded
+  layer: null
+  confidence: high
+  source: top30
+  why: online sports betting and iGaming operator (its own words)
+  v1_layer: Other software companies
+  decided_by: r1c
+- symbol: ADI
+  name: Analog Devices Inc
+  match: Analog Devices Inc
+  role: excluded
+  layer: null
+  confidence: high
+  source: top30
+  why: semiconductor maker (its own words)
+  v1_layer: Makers of their own products
+  decided_by: r1c
+- symbol: NOW
+  name: ServiceNow, Inc.
+  match: ServiceNow, Inc.
+  role: core
+  layer: Enterprise application subscriptions
+  confidence: high
+  source: top30
+  why: workflow and IT management software (its own words)
+  v1_layer: Enterprise application subscriptions
+  decided_by: r1c
+- symbol: SHOP
+  name: Shopify Inc.
+  match: Shopify Inc.
+  role: core
+  layer: Enterprise application subscriptions
+  also: ["Broad software platforms and cloud applications"]
+  confidence: medium
+  source: top30
+  why: commerce software for merchants (its own words), with payments
+  v1_layer: Broad software platforms and cloud applications
+  decided_by: r1c
+- symbol: PANW
+  name: Palo Alto Networks Inc
+  match: Palo Alto Networks Inc
+  role: core
+  layer: Security software subscriptions
+  confidence: high
+  source: top30
+  why: cybersecurity provider (its own words)
+  v1_layer: Security software subscriptions
+  decided_by: r1c
+- symbol: CACI
+  name: CACI International Inc
+  match: CACI International Inc
+  role: adjacent
+  layer: IT services and government contractors
+  confidence: medium
+  source: top30
+  why: technology and expertise for government customers (its own words)
+  v1_layer: IT services and government contractors
+  decided_by: r1c
+- symbol: WDAY
+  name: Workday, Inc.
+  match: Workday, Inc.
+  role: core
+  layer: Enterprise application subscriptions
+  confidence: high
+  source: top30
+  why: enterprise platform for people and money (its own words)
+  v1_layer: Enterprise application subscriptions
+  decided_by: r1c
+- symbol: ADSK
+  name: Autodesk, Inc.
+  match: Autodesk, Inc.
+  role: core
+  layer: Design and engineering software licences
+  confidence: high
+  source: top30
+  why: "3D design and engineering software (its own words)"
+  v1_layer: Design and engineering software licences
+  decided_by: r1c
+- symbol: SNPS
+  name: Synopsys Inc
+  match: Synopsys Inc
+  role: core
+  layer: Design and engineering software licences
+  confidence: high
+  source: top30
+  why: "engineering solutions from silicon to systems (its own words): EDA software"
+  v1_layer: Design and engineering software licences
+  decided_by: r1c
+- symbol: FTNT
+  name: Fortinet, Inc.
+  match: Fortinet, Inc.
+  role: core
+  layer: Security software subscriptions
+  confidence: high
+  source: top30
+  why: security for people, devices and data (its own words)
+  v1_layer: Security software subscriptions
+  decided_by: r1c
+- symbol: TTWO
+  name: Take Two Interactive Software Inc
+  match: Take Two Interactive Software Inc
+  role: adjacent
+  layer: Ad-funded consumer platforms and games
+  confidence: medium
+  source: top30
+  why: "develops and publishes interactive entertainment (its own words): games"
+  v1_layer: Ad-funded consumer platforms and games
+  decided_by: r1c
+- symbol: TEAM
+  name: Atlassian Corp
+  match: Atlassian Corp
+  role: core
+  layer: Enterprise application subscriptions
+  also: ["Data and developer infrastructure software"]
+  confidence: high
+  source: top30
+  why: apps and AI agents for software and IT teams (its own words)
+  v1_layer: Enterprise application subscriptions
+  decided_by: r1c
+- symbol: CIEN
+  name: Ciena Corp
+  match: Ciena Corp
+  role: excluded
+  layer: null
+  confidence: high
+  source: top30
+  why: "network hardware, software and services (its own words; official industry Telephone & Telegraph Apparatus): a hardware maker"
+  v1_layer: Broad software platforms and cloud applications
+  decided_by: r1c
+- symbol: SSNC
+  name: SS&C Technologies Holdings Inc
+  match: SS&C Technologies Holdings Inc
+  role: core
+  layer: Enterprise application subscriptions
+  confidence: medium
+  source: top30
+  why: software and operations for financial services (its own words)
+  v1_layer: Enterprise application subscriptions
+  decided_by: r1c
+- symbol: TOST
+  name: Toast, Inc.
+  match: Toast, Inc.
+  role: core
+  layer: Enterprise application subscriptions
+  also: ["Broad software platforms and cloud applications"]
+  confidence: low
+  source: top30
+  why: "restaurant SaaS with payment processing and hardware (its own words): payments a large part"
+  v1_layer: Broad software platforms and cloud applications
+  decided_by: r1c
+- symbol: SNAP
+  name: Snap Inc
+  match: Snap Inc
+  role: adjacent
+  layer: Ad-funded consumer platforms and games
+  confidence: high
+  source: boundary
+  why: Snapchat, a messaging app (its own words) funded by advertising
+  v1_layer: Ad-funded consumer platforms and games
+  decided_by: r1c
+- symbol: RMD
+  name: Resmed Inc
+  match: Resmed Inc
+  role: excluded
+  layer: null
+  confidence: high
+  source: boundary
+  why: medical equipment (its own words)
+  v1_layer: Makers of their own products
+  decided_by: r1c
+- symbol: APP
+  name: AppLovin Corp
+  match: AppLovin Corp
+  role: adjacent
+  layer: Ad-funded consumer platforms and games
+  confidence: medium
+  source: boundary
+  why: AI-powered advertising solutions (its own words)
+  v1_layer: Ad-funded consumer platforms and games
+  decided_by: r1c
+- symbol: ARM
+  name: Arm Holdings PLC
+  match: Arm Holdings PLC
+  role: excluded
+  layer: null
+  confidence: medium
+  source: boundary
+  why: "licenses CPU and GPU designs (its own words): semiconductor IP, not software"
+  v1_layer: Other software companies
+  decided_by: r1c
+- symbol: MCHP
+  name: Microchip Technology Inc
+  match: Microchip Technology Inc
+  role: excluded
+  layer: null
+  confidence: high
+  source: boundary
+  why: "embedded control chips (its own words): semiconductors"
+  v1_layer: Makers of their own products
+  decided_by: r1c
+- symbol: IDXX
+  name: IDEXX Laboratories Inc
+  match: IDEXX Laboratories Inc
+  role: excluded
+  layer: null
+  confidence: high
+  source: boundary
+  why: veterinary diagnostics products (its own words)
+  v1_layer: Makers of their own products
+  decided_by: r1c
+- symbol: PINS
+  name: Pinterest, Inc.
+  match: Pinterest, Inc.
+  role: adjacent
+  layer: Ad-funded consumer platforms and games
+  confidence: high
+  source: boundary
+  why: a consumer internet property (its own words) funded by advertising
+  v1_layer: Ad-funded consumer platforms and games
+  decided_by: r1c
+- symbol: CHKP
+  name: Check Point Software Technologies Ltd
+  match: Check Point Software Technologies Ltd
+  role: adjacent
+  layer: Security software subscriptions
+  confidence: high
+  source: boundary
+  why: "security software vendor based abroad (Form 20-F): listed, never counted"
+  v1_layer: Security software subscriptions
+  decided_by: r1c
+- symbol: NTRA
+  name: Natera, Inc.
+  match: Natera, Inc.
+  role: excluded
+  layer: null
+  confidence: high
+  source: boundary
+  why: clinical genetic testing (its own words)
+  v1_layer: Other software companies
+  decided_by: r1c
+- symbol: RDDT
+  name: Reddit, Inc.
+  match: Reddit, Inc.
+  role: adjacent
+  layer: Ad-funded consumer platforms and games
+  confidence: medium
+  source: boundary
+  why: online communities (its own words) funded by advertising
+  v1_layer: Other software companies
+  decided_by: r1c
+- symbol: ALAB
+  name: Astera Labs, Inc.
+  match: Astera Labs, Inc.
+  role: excluded
+  layer: null
+  confidence: high
+  source: boundary
+  why: "connectivity ICs and boards (its own words): semiconductors"
+  v1_layer: Other software companies
+  decided_by: r1c
+- symbol: MSTR
+  name: Strategy Inc
+  match: Strategy Inc
+  role: excluded
+  layer: null
+  confidence: high
+  source: boundary
+  why: "bitcoin-holding financial strategies (its own words; official industry Finance Services)"
+  v1_layer: Broad software platforms and cloud applications
+  decided_by: r1c
+- symbol: IONQ
+  name: IonQ, Inc.
+  match: IonQ, Inc.
+  role: excluded
+  layer: null
+  confidence: medium
+  source: boundary
+  why: "a quantum computing platform (its own words): hardware"
+  v1_layer: Other software companies
+  decided_by: r1c
+- symbol: SAP
+  name: SAP SE
+  match: SAP SE
+  role: adjacent
+  layer: Enterprise application subscriptions
+  confidence: high
+  source: boundary
+  why: "enterprise software vendor based abroad (Form 20-F): listed, never counted"
+  v1_layer: Enterprise application subscriptions
+  decided_by: r1c

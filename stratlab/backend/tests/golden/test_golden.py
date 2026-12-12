@@ -1,6 +1,6 @@
 """r1c (theme engine rebuild, release 1, builder C): the golden set in CI (engine plan section 5).
 
-- the set is whole: 15 themes, each with inputs.json.gz (<= 1.5 MB, golden-inputs/1, a dive) and a valid truth.yaml;
+- the set is whole: 21 themes (release 1's 15 and gold6's 6), each with inputs.json.gz (<= 1.5 MB, golden-inputs/1, a dive) and a valid truth.yaml;
 - golden-diff: what the engine makes of each frozen theme offline equals its approved snapshot (tests/golden/<slug>/approved.json;
   `make golden-diff` shows a change, `make golden-approve` accepts it: nothing here is a hand-edited string assert);
 - the deck reviewer's deterministic pass: each check fires on a page made to break it and stays quiet on a clean one, and on the frozen
@@ -16,8 +16,9 @@ from tools import golden, review_deck
 THEMES = [t["slug"] for t in golden.themes()]
 
 
-def test_fifteen_golden_themes():
-    assert len(THEMES) == 15 and len(set(THEMES)) == 15
+def test_twenty_one_golden_themes():
+    # (changed on purpose, gold6, 12 Dec: release 2 adds 6 themes to release 1's 15, the engine plan's section 5 sets a golden set of 21)
+    assert len(THEMES) == 21 and len(set(THEMES)) == 21
 
 
 def test_the_golden_set_is_whole():

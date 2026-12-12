@@ -1,0 +1,1152 @@
+{
+ "aggregates": {
+  "Engineering and construction contracts": {
+   "ebitda": 16.05,
+   "listed": 6,
+   "n": 4,
+   "net": 11.1,
+   "revenue": 8383.0,
+   "roce": 7.9
+  },
+  "Home loan lenders": {
+   "ebitda": null,
+   "listed": 3,
+   "n": 3,
+   "net": 19.4,
+   "revenue": 49235.0,
+   "roce": null
+  },
+  "Makers of their own products": {
+   "ebitda": 14.6,
+   "listed": 3,
+   "n": 3,
+   "net": 4.8,
+   "revenue": 25056.0,
+   "roce": 7.0
+  },
+  "Mall owners and operators": {
+   "ebitda": null,
+   "listed": 2,
+   "n": 0,
+   "net": null,
+   "revenue": null,
+   "roce": null
+  },
+  "Other real estate companies": {
+   "ebitda": 36.1,
+   "listed": 8,
+   "n": 7,
+   "net": 27.5,
+   "revenue": 195369.0,
+   "roce": 17.0
+  },
+  "Project and consulting services": {
+   "ebitda": 15.9,
+   "listed": 4,
+   "n": 3,
+   "net": 8.5,
+   "revenue": 74123.0,
+   "roce": 23.1
+  },
+  "Rent-yielding commercial property trusts": {
+   "ebitda": 57.8,
+   "listed": 8,
+   "n": 5,
+   "net": 17.8,
+   "revenue": 4522.48,
+   "roce": 10.7
+  },
+  "Residential developers (larger)": {
+   "ebitda": 18.5,
+   "listed": 64,
+   "n": 63,
+   "net": 10.4,
+   "revenue": 102365.49,
+   "roce": 7.75
+  }
+ },
+ "captured_at": "2026-12-12T15:53:04Z",
+ "decisions": {
+  "ABHIINFRA": [
+   "excluded",
+   null,
+   "medium"
+  ],
+  "ABREL": [
+   "core",
+   "Residential developers (larger)",
+   "medium"
+  ],
+  "ABSLAMC": [
+   "adjacent",
+   "Home loan lenders",
+   "medium"
+  ],
+  "ADHBHUTIN": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "AGIIL": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "AIRLTD": [
+   "core",
+   "Residential developers (smaller)",
+   "high"
+  ],
+  "AJMERA": [
+   "core",
+   "Residential developers (larger)",
+   "medium"
+  ],
+  "ALEMBICLTD": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "ALPINEHOU": [
+   "core",
+   "Residential developers (larger)",
+   "medium"
+  ],
+  "AMJLAND": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "ANANTRAJ": [
+   "core",
+   "Residential developers (larger)",
+   "medium"
+  ],
+  "ANSALAPI": [
+   "core",
+   "Residential developers (smaller)",
+   "high"
+  ],
+  "ANSALBU": [
+   "core",
+   "Residential developers (smaller)",
+   "high"
+  ],
+  "ANSALHSG": [
+   "core",
+   "Residential developers (smaller)",
+   "medium"
+  ],
+  "ANTARIKSH": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "ARIHANT": [
+   "core",
+   "Residential developers (larger)",
+   "medium"
+  ],
+  "ARIHANTSUP": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "ARKADE": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "ARTNIRMAN": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "ARVSMART": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "ASHIANA": [
+   "core",
+   "Residential developers (larger)",
+   "medium"
+  ],
+  "ATALREAL": [
+   "core",
+   "Engineering and construction contracts",
+   "medium"
+  ],
+  "ATHCON": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "BARODARY": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "BHANDERI": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "BHUDEVI": [
+   "excluded",
+   null,
+   "medium"
+  ],
+  "BIRET-RR": [
+   "core",
+   "Rent-yielding commercial property trusts",
+   "high"
+  ],
+  "BOMBPOT": [
+   "excluded",
+   null,
+   "medium"
+  ],
+  "BRIGADE": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "BRRL": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "CCCL": [
+   "core",
+   "Engineering and construction contracts",
+   "medium"
+  ],
+  "CEMAINFRA": [
+   "excluded",
+   null,
+   "medium"
+  ],
+  "CHALET": [
+   "adjacent",
+   "Rent-yielding commercial property trusts",
+   "medium"
+  ],
+  "CINEVISTA": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "CITADEL": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "COROENGG": [
+   "core",
+   "Rent-yielding commercial property trusts",
+   "medium"
+  ],
+  "COUNCODOS": [
+   "core",
+   "Residential developers (smaller)",
+   "high"
+  ],
+  "CRANEINFRA": [
+   "excluded",
+   null,
+   "medium"
+  ],
+  "CROISSANCE": [
+   "excluded",
+   null,
+   "medium"
+  ],
+  "DBREALTY": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "DEEPAKFERT": [
+   "core",
+   "Makers of their own products",
+   "medium"
+  ],
+  "DHARAN": [
+   "core",
+   "Engineering and construction contracts",
+   "high"
+  ],
+  "DLF": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "DSKULKARNI": [
+   "core",
+   "Residential developers (smaller)",
+   "high"
+  ],
+  "EASTBUILD": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "EDELALTS": [
+   "adjacent",
+   "Rent-yielding commercial property trusts",
+   "medium"
+  ],
+  "ELDEHSG": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "ELPROINTL": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "EMAMIREAL": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "EMBASSY-RR": [
+   "core",
+   "Rent-yielding commercial property trusts",
+   "high"
+  ],
+  "EMBDL": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "EPSOMPRO": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "GALLANTT": [
+   "supplier",
+   null,
+   "medium"
+  ],
+  "GALLOPENT": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "GANESHHOU": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "GARNET": [
+   "core",
+   "Engineering and construction contracts",
+   "high"
+  ],
+  "GEECEE": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "GENCON": [
+   "core",
+   "Engineering and construction contracts",
+   "medium"
+  ],
+  "GODREJPROP": [
+   "core",
+   "Residential developers (larger)",
+   "medium"
+  ],
+  "GOLDENTOBC": [
+   "excluded",
+   null,
+   "medium"
+  ],
+  "GROVY": [
+   "core",
+   "Residential developers (smaller)",
+   "high"
+  ],
+  "GYANDEV": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "HAMPTON": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "HARCR": [
+   "core",
+   "Residential developers (smaller)",
+   "medium"
+  ],
+  "HBESD": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "HDFCBANK": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "HDIL": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "HORIZONIND": [
+   "core",
+   "Residential developers (larger)",
+   "medium"
+  ],
+  "HUBTOWN": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "IFCI": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "IITLPROJ": [
+   "excluded",
+   null,
+   "medium"
+  ],
+  "IRB": [
+   "core",
+   "Engineering and construction contracts",
+   "medium"
+  ],
+  "JAMSHRI": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "JETSOLAR": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "JSWSTEEL": [
+   "supplier",
+   null,
+   "medium"
+  ],
+  "JUSTO": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "KALPATARU": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "KAMANWALA": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "KESAR": [
+   "core",
+   "Residential developers (larger)",
+   "medium"
+  ],
+  "KMFBLDR": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "KOLTEPATIL": [
+   "core",
+   "Residential developers (larger)",
+   "medium"
+  ],
+  "KRETTOSYS": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "KRISHNA": [
+   "excluded",
+   null,
+   "medium"
+  ],
+  "LADDU": [
+   "core",
+   "Residential developers (smaller)",
+   "medium"
+  ],
+  "LAHL": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "LANCORHOL": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "LICHSGFIN": [
+   "adjacent",
+   "Home loan lenders",
+   "medium"
+  ],
+  "LODHA": [
+   "core",
+   "Residential developers (larger)",
+   "medium"
+  ],
+  "LOTUSDEV": [
+   "core",
+   "Residential developers (larger)",
+   "medium"
+  ],
+  "LPDC": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "MADALA": [
+   "excluded",
+   null,
+   "medium"
+  ],
+  "MAHESH": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "MAHLIFE": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "MANAS": [
+   "excluded",
+   null,
+   "medium"
+  ],
+  "MARATHON": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "MARBU": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "MAXESTATES": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "MAXHEIGHTS": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "MIIL": [
+   "core",
+   "Residential developers (smaller)",
+   "high"
+  ],
+  "MINDSPACE-RR": [
+   "core",
+   "Rent-yielding commercial property trusts",
+   "high"
+  ],
+  "MNIL": [
+   "excluded",
+   null,
+   "medium"
+  ],
+  "MODIPON": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "MODIS": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "MOUNT": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "MPDL": [
+   "core",
+   "Residential developers (smaller)",
+   "high"
+  ],
+  "NARPROP": [
+   "excluded",
+   null,
+   "medium"
+  ],
+  "NATIONSTD": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "NAUKRI": [
+   "excluded",
+   null,
+   "medium"
+  ],
+  "NBCC": [
+   "core",
+   "Project and consulting services",
+   "medium"
+  ],
+  "NEOINFRA": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "NILAINFRA": [
+   "core",
+   "Engineering and construction contracts",
+   "medium"
+  ],
+  "NILASPACES": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "NIMBSPROJ": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "NUVOCO": [
+   "supplier",
+   null,
+   "medium"
+  ],
+  "NXST-RR": [
+   "core",
+   "Mall owners",
+   "medium"
+  ],
+  "OBEROIRLTY": [
+   "core",
+   "Residential developers (larger)",
+   "medium"
+  ],
+  "OMAXE": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "PANSARI": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "PARSHWANA": [
+   "excluded",
+   null,
+   "medium"
+  ],
+  "PARSVNATH": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "PATIDAR": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "PEIL": [
+   "excluded",
+   null,
+   "medium"
+  ],
+  "PENINLAND": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "PHOENIXLTD": [
+   "core",
+   "Rent-yielding commercial property trusts",
+   "medium"
+  ],
+  "PIRAMALFIN": [
+   "adjacent",
+   "Home loan lenders",
+   "medium"
+  ],
+  "PNBHOUSING": [
+   "adjacent",
+   "Home loan lenders",
+   "medium"
+  ],
+  "PRABHATAM": [
+   "core",
+   "Residential developers (smaller)",
+   "medium"
+  ],
+  "PRAENG": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "PRANAV": [
+   "core",
+   "Residential developers (larger)",
+   "medium"
+  ],
+  "PRERINFRA": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "PRESTIGE": [
+   "core",
+   "Residential developers (larger)",
+   "medium"
+  ],
+  "PRIMEPRO": [
+   "core",
+   "Residential developers (smaller)",
+   "high"
+  ],
+  "PRIMEURB": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "PROZONER": [
+   "core",
+   "Residential developers (larger)",
+   "medium"
+  ],
+  "PSCELESTIA": [
+   "core",
+   "Rent-yielding commercial property trusts",
+   "medium"
+  ],
+  "PSPLATINA": [
+   "core",
+   "Rent-yielding commercial property trusts",
+   "high"
+  ],
+  "PSTITANIA": [
+   "core",
+   "Rent-yielding commercial property trusts",
+   "medium"
+  ],
+  "PUROHITCON": [
+   "excluded",
+   null,
+   "medium"
+  ],
+  "PURVA": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "PVP": [
+   "core",
+   "Residential developers (larger)",
+   "medium"
+  ],
+  "RADHEDE": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "RAGHUTOB": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "RAINBOWF": [
+   "core",
+   "Residential developers (larger)",
+   "medium"
+  ],
+  "RAJABAH": [
+   "core",
+   "Residential developers (smaller)",
+   "high"
+  ],
+  "RAMSONS": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "RAP": [
+   "core",
+   "Residential developers (smaller)",
+   "high"
+  ],
+  "RATNABHUMI": [
+   "core",
+   "Residential developers (larger)",
+   "medium"
+  ],
+  "RAYMOND": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "RAYMONDREL": [
+   "core",
+   "Residential developers (larger)",
+   "medium"
+  ],
+  "RDBIPL": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "RJSHAH": [
+   "excluded",
+   null,
+   "medium"
+  ],
+  "RODIUM": [
+   "core",
+   "Residential developers (smaller)",
+   "high"
+  ],
+  "RRECL": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "RUNWALENTR": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "RUSTOMJEE": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "RVHL": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "SAMINDUS": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "SAMOR": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "SBGLP": [
+   "core",
+   "Residential developers (larger)",
+   "medium"
+  ],
+  "SBLI": [
+   "core",
+   "Residential developers (smaller)",
+   "high"
+  ],
+  "SEL": [
+   "excluded",
+   null,
+   "medium"
+  ],
+  "SHAHCON": [
+   "excluded",
+   null,
+   "medium"
+  ],
+  "SHERVANI": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "SHRADDHA": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "SHRADHA": [
+   "core",
+   "Engineering and construction contracts",
+   "high"
+  ],
+  "SHRICON": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "SHRIKRISH": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "SHRIRAMPPS": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "SHRISTI": [
+   "core",
+   "Residential developers (smaller)",
+   "high"
+  ],
+  "SICL": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "SIGNATURE": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "SIL": [
+   "core",
+   "Residential developers (smaller)",
+   "medium"
+  ],
+  "SIMPLXREA": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "SISL": [
+   "core",
+   "Residential developers (larger)",
+   "medium"
+  ],
+  "SKIFL": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "SKILVEN": [
+   "core",
+   "Residential developers (smaller)",
+   "medium"
+  ],
+  "SKYLMILAR": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "SOBHA": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "SSPDL": [
+   "core",
+   "Residential developers (smaller)",
+   "high"
+  ],
+  "STLSTRINF": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "SUMIT": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "SUNTECK": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "SUPREME": [
+   "excluded",
+   null,
+   "medium"
+  ],
+  "SURAJEST": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "SVGLOBAL": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "SVS": [
+   "core",
+   "Residential developers (smaller)",
+   "high"
+  ],
+  "TARC": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "TATIAGLOB": [
+   "excluded",
+   null,
+   "medium"
+  ],
+  "TECHM": [
+   "core",
+   "Project and consulting services",
+   "medium"
+  ],
+  "THAKDEV": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "TIRSARJ": [
+   "core",
+   "Residential developers (smaller)",
+   "high"
+  ],
+  "TRESCON": [
+   "core",
+   "Residential developers (smaller)",
+   "high"
+  ],
+  "TVOLCON": [
+   "excluded",
+   null,
+   "medium"
+  ],
+  "UNISHIRE": [
+   "core",
+   "Residential developers (smaller)",
+   "high"
+  ],
+  "UNITECH": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "UTLINDS": [
+   "excluded",
+   null,
+   "medium"
+  ],
+  "VASCONEQ": [
+   "core",
+   "Engineering and construction contracts",
+   "medium"
+  ],
+  "VASINFRA": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "VEEGALAND": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "VGIL": [
+   "excluded",
+   null,
+   "medium"
+  ],
+  "VICTMILL": [
+   "core",
+   "Residential developers (smaller)",
+   "high"
+  ],
+  "VIPULLTD": [
+   "core",
+   "Residential developers (larger)",
+   "high"
+  ],
+  "VIRYA": [
+   "excluded",
+   null,
+   "medium"
+  ],
+  "VIVIDM": [
+   "core",
+   "Residential developers (smaller)",
+   "high"
+  ]
+ },
+ "layers": [
+  {
+   "id": "home-loan-lenders",
+   "members": 0,
+   "name": "Home loan lenders",
+   "role": "adjacent"
+  },
+  {
+   "id": "residential-developers-larger",
+   "members": 79,
+   "name": "Residential developers (larger)",
+   "role": "core"
+  },
+  {
+   "id": "residential-developers-smaller",
+   "members": 27,
+   "name": "Residential developers (smaller)",
+   "role": "core"
+  },
+  {
+   "id": "rent-yielding-commercial-property-trusts",
+   "members": 8,
+   "name": "Rent-yielding commercial property trusts",
+   "role": "core"
+  },
+  {
+   "id": "mall-owners-and-operators",
+   "members": 1,
+   "name": "Mall owners",
+   "role": "core"
+  },
+  {
+   "id": "engineering-and-construction-contracts",
+   "members": 9,
+   "name": "Engineering and construction contracts",
+   "role": "core"
+  },
+  {
+   "id": "project-and-consulting-services",
+   "members": 2,
+   "name": "Project and consulting services",
+   "role": "core"
+  },
+  {
+   "id": "makers-of-their-own-products",
+   "members": 1,
+   "name": "Makers of their own products",
+   "role": "core"
+  }
+ ],
+ "membership_by": [
+  "rule"
+ ],
+ "slug": "real-estate",
+ "source": "admin",
+ "theme": "real estate",
+ "truth": {
+  "layer": 0.897,
+  "n": 42,
+  "role": 0.762
+ }
+}
