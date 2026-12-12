@@ -1,0 +1,220 @@
+"""r2a round 2: the mapping from the shared contracts (Block, DocSection, DocSpec) to the paginator's LayoutBlock / SectionSpec, with
+hand-made Blocks of every kind: each maps, lays out on pages with no layout finding, prints the display strings it was given, and an
+unknown visual is reported rather than dropped."""
+import pytest
+
+from app.theme_engine import contracts
+from app.theme_engine.layout import blocks as bl
+from app.theme_engine.layout import checks
+from app.theme_engine.layout import tokens as tk
+from app.theme_engine.layout.paginate import compose, paginate
+from app.theme_engine.layout.scene import Text
+
+from . import r2a_fixtures as fx
+
+R2_FIELDS = {"title": "", "columns": [], "meta": {}, "visual": False}
+
+if all(f in contracts.Block.model_fields for f in R2_FIELDS):
+    Block = contracts.Block
+else:                       # builder B's additive release-2 fields (lane-r2b 40ff927b) are not on this branch's contract yet
+    class Block(contracts.Block):
+        title: str = ""
+        columns: list[dict] = []                  # noqa: RUF012 (pydantic copies defaults)
+        meta: dict = {}                          # noqa: RUF012
+        visual: bool = False
+
+
+def cellv(v, d, ref=""):
+    return {"value": v, "display": d, "ref": ref}
+
+
+def _q(i):
+    return {"label": f"Q{i % 4 + 1} FY{24 + i // 4}", "value": cellv(100.0 + i * 5, f"{100 + i * 5:,}"), "q": i % 4 + 1}
+
+
+BLOCKS = {
+    "share_bars": Block(kind="share_bars", id="share", visual=True, priority=1, span=8,
+                        rows=[{"name": r["name"], "value": None if r["value"] is None else cellv(r["value"], f"{r['value']:.1f}%")} for r in fx.SHARES],
+                        meta={"top_n": 6}),
+    "layer_bars": Block(kind="layer_bars", id="layers", visual=True, span=4,
+                        rows=[{"name": l["name"], "median": None if l["median"] is None else cellv(l["median"], f"{l['median']:.1f}%"),
+                               "lo": l.get("lo"), "hi": l.get("hi"), "n": l.get("n")} for l in fx.LAYERS]),
+    "seasonality": Block(kind="seasonality", id="season", visual=True, rows=[_q(i) for i in range(8)]),
+    "kpi_tiles": Block(kind="kpi_tiles", id="tiles", visual=True, priority=1, rows=[{**t, "value": cellv(None, t["value"])} for t in fx.TILES]),
+    "value_chain": Block(kind="value_chain", id="chain", visual=True, rows=fx.CHAIN),
+    "money_flow": Block(kind="money_flow", id="money", visual=True, rows=fx.ACTORS, meta={"flows": fx.FLOWS}),
+    "segment_mix": Block(kind="segment_mix", id="mix", visual=True, span=6,
+                         rows=[{"group": g["name"], "name": p["name"], "value": p["value"]} for g in fx.MIX for p in g["parts"]]),
+    "ownership": Block(kind="ownership", id="own", visual=True, span=6,
+                       rows=[{"company": h["name"], **r} for h in fx.HOLDERS for r in h["rows"]] + [{"company": "Unfiled Ltd"}]),
+    "margin_growth": Block(kind="margin_growth", id="scatter", visual=True, rows=fx.SCATTER, how_to_read="Right grew faster; up earns more."),
+    "valuation_dots": Block(kind="valuation_dots", id="pe", visual=True,
+                            rows=[{"group": r["name"], **m} for r in fx.DOTS for m in r["members"]],
+                            meta={"medians": {"Branded makers": cellv(55.0, "55.0x")}, "theme_median": cellv(60.0, "60.0x"), "metric": "P/E"}),
+    "time_lines": Block(kind="time_lines", id="pe_line", visual=True,
+                        rows=[{"series": s["name"], **p, "value": p["value"] if p["value"] is None else cellv(p["value"], f"{p['value']:.1f}x")}
+                              for s in fx.PE for p in s["points"]], meta={"unit": "x"}),
+    "margin_waterfall": Block(kind="margin_waterfall", id="fall", visual=True, rows=fx.STEPS, excluded_note="Exceptional items are not filed."),
+    "who_sells_what": Block(kind="who_sells_what", id="sells", visual=True,
+                            columns=[{"id": f"p{i}", "label": p} for i, p in enumerate(fx.PRODUCTS)],
+                            rows=[{"name": r["name"], "cells": {f"p{fx.PRODUCTS.index(k)}": v for k, v in r["cells"].items()}} for r in fx.SELLS]),
+    "icons": Block(kind="icons", id="icons", visual=True, rows=fx.ITEMS),
+    "lanes": Block(kind="lanes", id="lanes", visual=True, rows=fx.LANES),
+    "nodes": Block(kind="nodes", id="nodes", visual=True, rows=fx.ITEMS[:4]),
+    "table": Block(kind="table", id="companies", splittable=True, priority=2,
+                   columns=[{"id": "name", "label": "Company", "numeric": False}, {"id": "rev", "label": "Revenue ₹ cr", "numeric": True},
+                            {"id": "m", "label": "EBITDA margin", "numeric": True}],
+                   rows=[{"name": {"text": f"Company {i} Limited", "ref": f"co:C{i}:name"}, "rev": cellv(1000 + 37 * i, f"{1000 + 37 * i:,}"),
+                          "m": cellv(10 + i * 0.37, f"{10 + i * 0.37:.1f}%")} for i in range(24)],
+                   excluded_note="Two members have no filed figures.", meta={"short": {"Company 1 Limited": "Co 1"}}),
+    "text": Block(kind="text", id="prose", priority=3, rows=[{"text": "The theme's members make room ACs and their parts."}]),
+}
+
+
+def test_every_visual_kind_is_mapped():
+    assert {k for k in BLOCKS if k not in ("table", "text")} == set(bl.VISUALS)
+
+
+@pytest.mark.parametrize("kind", sorted(BLOCKS))
+def test_each_block_maps_and_lays_out_cleanly(kind):
+    b = BLOCKS[kind]
+    lb = bl.to_layout_block(b)
+    assert lb.id == b.id and lb.kind == ({"table": "table", "text": "text", "kpi_tiles": "tiles"}.get(kind, "visual"))
+    assert lb.span == bl._span(b.span) and lb.priority == bl._priority(b.priority)
+    # a section as B builds one: it leads with a visual (L6) and has more than one small block (L4: pages at least 45% full)
+    other = BLOCKS["value_chain" if kind == "seasonality" else "seasonality"]
+    blocks = [other, b] if lb.kind in ("table", "text") else [b, other]
+    sec_spec = bl.to_section(contracts.DocSection(id="s", title="Section", headline="A headline.", blocks=blocks)) \
+        if "headline" in contracts.DocSection.model_fields else bl.to_section(contracts.DocSection(id="s", title="Section", blocks=blocks))
+    sec_spec.headline = "A headline."
+    pg = paginate([sec_spec])
+    pages = compose(pg)
+    found = checks.check(pages, pagination=pg)
+    assert found == [], [(f.code, f.message) for f in found]
+    if lb.build:
+        for cls in tk.WIDTH_CLASSES:
+            sc = bl.scene_for(b, cls)
+            assert checks.check_scene(sc) == [], (cls, [f.message for f in checks.check_scene(sc)])
+            assert sc.id == b.id
+
+
+def _texts(sc):
+    return [" ".join(t.lines) for t, *_ in sc.walk() if isinstance(t, Text)]
+
+
+def test_display_strings_and_options_reach_the_picture():
+    sc = bl.scene_for(BLOCKS["share_bars"])
+    assert "30.0%" in _texts(sc) and "Rest (8)" in _texts(sc)          # top_n=6 from meta, display strings from the cells
+    sc = bl.scene_for(BLOCKS["time_lines"])
+    assert sc.meta["headline"]["display"] == "45.2x" and "P/E 45.2x" in _texts(sc)
+    sc = bl.scene_for(BLOCKS["valuation_dots"])
+    assert "55.0x (n=5)" in _texts(sc) and sc.meta["theme_median"] == "60.0x"
+    sc = bl.scene_for(BLOCKS["margin_growth"])
+    assert sc.how_to_read == "Right grew faster; up earns more."
+    sc = bl.scene_for(BLOCKS["margin_waterfall"])
+    assert "Exceptional items are not filed." in _texts(sc)
+    sc = bl.scene_for(BLOCKS["who_sells_what"], "wide")
+    assert "Room ACs" in _texts(sc) and "55%" in _texts(sc)
+
+
+def test_table_columns_cells_and_short_labels():
+    t = bl.table_spec(BLOCKS["table"])
+    assert t.head == ["Company", "Revenue ₹ cr", "EBITDA margin"] and t.numeric == [False, True, True] and t.name_col == 0
+    assert t.rows[0] == ["Company 0 Limited", "1,000", "10.0%"] and t.short == {"Company 1 Limited": "Co 1"}
+    sec = bl.to_section(contracts.DocSection(id="s", title="S", blocks=[BLOCKS["table"]]))
+    assert [b.id for b in sec.blocks] == ["companies", "companies:note"] and sec.blocks[1].paras == ["Two members have no filed figures."]
+    plain = Block(kind="table", id="t", rows=[{"Name": "A", "P/E": 12.5}])
+    assert bl.table_spec(plain).numeric == [False, True]
+
+
+def test_spans_priorities_and_heights():
+    assert [bl._span(n) for n in (12, 9, 8, 7, 6, 5, 4, 3)] == ["full", "full", "wide", "wide", "half", "half", "narrow", "narrow"]
+    assert [bl._priority(p) for p in (0, 1, 2, 3, 5)] == [2, 1, 2, 3, 3]
+    own = Block(kind="seasonality", id="s", rows=[_q(0), _q(1)], min_h=3.3)
+    assert bl.to_layout_block(own).min_h == 3.3
+    tall = Block(kind="who_sells_what", id="m", rows=[{"name": f"C{i}", "cells": {"A": True}} for i in range(20)], meta={"cols": ["A"]})
+    assert bl.to_layout_block(tall).min_h >= 20 * 0.3
+    assert bl.to_layout_block(Block(kind="table", id="a", meta={"appendix": True}, rows=[{"x": "1"}])).appendix
+
+
+def test_unknown_visual_is_reported_not_dropped():
+    b = Block(kind="sankey", id="odd", visual=True, rows=[{"a": 1}])
+    sec = contracts.DocSection(id="s", title="S", blocks=[b])
+    ss = bl.to_section(sec)
+    ss.headline = "H."
+    pg = paginate([ss])
+    found = checks.check(compose(pg), pagination=pg)
+    assert any(f.code == "L1" and "no visual named 'sankey'" in f.message for f in found)
+
+
+def test_a_docspec_paginates_in_section_order():
+    spec = contracts.DocSpec(kind="analysis", theme_id="air-conditioners", sections=[
+        contracts.DocSection(id="cover", title="Air conditioners", blocks=[BLOCKS["kpi_tiles"], BLOCKS["value_chain"]]),
+        contracts.DocSection(id="share", title="Who sells most", blocks=[BLOCKS["share_bars"], BLOCKS["layer_bars"]]),
+        contracts.DocSection(id="mix", title="Segment mix", blocks=[BLOCKS["segment_mix"], BLOCKS["ownership"]]),
+        contracts.DocSection(id="economics", title="Economics", blocks=[BLOCKS["margin_waterfall"], BLOCKS["table"]]),
+    ])
+    secs = bl.to_sections(spec)
+    for s in secs:
+        s.headline = f"{s.title}: the headline."
+    assert [s.id for s in secs] == ["cover", "share", "mix", "economics"]
+    pg = paginate(secs)
+    pages = compose(pg)
+    found = checks.check(pages, pagination=pg, required=["cover", "share", "mix", "economics"])
+    assert found == [], [(f.code, f.subject, f.message) for f in found]
+    assert pages[1].meta["template"] == "split_8_4" and pages[2].meta["template"] == "split_6_6"
+
+
+def test_contract_fields_are_read_with_defaults():
+    old = contracts.Block(kind="share_bars", id="s", rows=[{"name": "A", "value": 3.0}])
+    lb = bl.to_layout_block(old)          # works on the contract without the release-2 fields too
+    assert lb.title == "" and lb.build(w=6, h=2).id == "s"
+
+
+def test_a_long_table_that_cannot_split_in_the_room_left_splits_from_the_next_page():
+    # found by the mapping tests: a 24-row table after a 3 in visual went whole to the appendix and ran off its page
+    from app.theme_engine.layout.paginate import LayoutBlock, SectionSpec
+    sec = SectionSpec("s", "S", "H.", [LayoutBlock("season", priority=1, min_h=3.0, build=fx.VISUALS["seasonality"]),
+                                       LayoutBlock("tbl", kind="table", table=fx.table(24))])
+    pg = paginate([sec])
+    assert not any(m["action"] == "appendix" for m in pg.moves)
+    parts = [pl.part for p in pg.pages for pl in p.placements if pl.block == "tbl"]
+    assert parts[0][0] == 0 and parts[-1][1] == 24 and all(b - a >= 5 for a, b in parts)
+    assert checks.check(compose(pg), pagination=pg) == []
+
+
+def test_a_table_taller_than_a_page_in_the_appendix_is_split_across_appendix_pages():
+    from app.theme_engine.layout.paginate import LayoutBlock, SectionSpec
+    sec = SectionSpec("s", "S", "H.", [LayoutBlock("season", priority=1, min_h=3.0, build=fx.VISUALS["seasonality"]),
+                                       LayoutBlock("lede", kind="text", paras=["The full list is in the appendix."], min_h=0.3),
+                                       LayoutBlock("all", kind="table", table=fx.table(45), appendix=True)])
+    pg = paginate([sec])
+    app = [p for p in pg.pages if p.kind == "appendix"]
+    assert len(app) >= 2
+    parts = [pl.part for p in app for pl in p.placements]
+    assert parts[0][0] == 0 and parts[-1][1] == 45 and all(b - a >= 5 for a, b in parts)
+    found = checks.check(compose(pg), pagination=pg)
+    assert [f for f in found if f.severity == "P0"] == [], [(f.code, f.message) for f in found]
+
+
+def test_visuals_ask_for_the_height_they_draw_whole_in():
+    # found on the golden set: visuals ran off blocks sized by a declared minimum; the measured fit reserves what each one needs
+    many = Block(kind="icons", id="i", visual=True, rows=[{"title": f"Part {i}", "text": "Makes and sells the parts this stage is named for, "
+                                                                                       "to the makers of finished units."} for i in range(8)])
+    lb = bl.to_layout_block(many)
+    need = lb.need(tk.CONTENT_W)
+    assert need > lb.min_h + 0.5 and checks.check_scene(lb.build(w=tk.CONTENT_W, h=need)) == []
+    assert [f for f in checks.check_scene(lb.build(w=tk.CONTENT_W, h=lb.min_h)) if f.code == "L1"]
+    assert lb.ideal(tk.CONTENT_W) >= need
+
+
+def test_the_paginator_gives_back_unneeded_height_before_moving_a_block_on():
+    # found on the golden set: KPI tiles at their ideal height pushed the value chain to its own page, leaving the cover 43% full
+    from app.theme_engine.layout.paginate import LayoutBlock, SectionSpec
+    a = LayoutBlock("a", priority=1, min_h=1.7, ideal_h=2.6, build=fx.VISUALS["kpi_tiles"])
+    b = LayoutBlock("b", min_h=3.0, build=fx.VISUALS["value_chain"])
+    pg = paginate([SectionSpec("s", "S", "H.", [a, b])])
+    assert len(pg.pages) == 1 and any(m["action"] == "compress" for m in pg.moves)
+    pl = {p.block: p.box for p in pg.pages[0].placements}
+    assert pl["a"].h >= 1.7 - 1e-6 and pl["b"].y >= pl["a"].bottom
+    assert checks.check(compose(pg), pagination=pg) == []
