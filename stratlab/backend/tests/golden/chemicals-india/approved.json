@@ -1,68 +1,76 @@
 {
  "aggregates": {
   "Chlor-alkali and soda ash producers": {
-   "ebitda": 12.4,
-   "listed": 8,
-   "n": 8,
-   "net": 2.2,
-   "revenue": 39579.0,
-   "roce": 9.9
+   "ebitda": 11.45,
+   "listed": 7,
+   "n": 7,
+   "net": 1.1,
+   "revenue": 24091.0,
+   "roce": 6.65
   },
   "Custom synthesis and agrochemicals": {
-   "ebitda": 22.2,
-   "listed": 7,
-   "n": 7,
-   "net": 16.8,
-   "revenue": 16310.0,
-   "roce": 11.9
-  },
-  "Distribution and trading": {
-   "ebitda": 15.15,
-   "listed": 2,
-   "n": 2,
-   "net": 9.85,
-   "revenue": 5591.0,
-   "roce": 24.45
+   "ebitda": 18.75,
+   "listed": 15,
+   "n": 14,
+   "net": 11.6,
+   "revenue": 81730.0,
+   "roce": 11.65
   },
   "Fluorochemicals and industrial gases": {
-   "ebitda": 24.0,
+   "ebitda": 21.6,
    "listed": 7,
    "n": 7,
-   "net": 11.6,
-   "revenue": 28112.0,
+   "net": 11.5,
+   "revenue": 26073.0,
    "roce": 14.6
   },
   "Organic intermediates and petrochemical derivatives": {
-   "ebitda": 10.25,
-   "listed": 8,
-   "n": 8,
+   "ebitda": 12.5,
+   "listed": 7,
+   "n": 7,
    "net": 6.05,
-   "revenue": 26658.0,
-   "roce": 7.05
+   "revenue": 28271.0,
+   "roce": 6.9
   },
   "Other chemical companies": {
-   "ebitda": 11.4,
-   "listed": 5,
-   "n": 5,
-   "net": 6.2,
-   "revenue": 9350.0,
-   "roce": 10.8
+   "ebitda": 13.55,
+   "listed": 13,
+   "n": 13,
+   "net": 6.55,
+   "revenue": 48428.0,
+   "roce": 14.1
+  },
+  "Parts, component and ingredient makers": {
+   "ebitda": 31.3,
+   "listed": 3,
+   "n": 3,
+   "net": 22.1,
+   "revenue": 20703.0,
+   "roce": 23.8
   },
   "Specialty and performance chemicals (larger)": {
-   "ebitda": 12.75,
-   "listed": 64,
-   "n": 64,
-   "net": 7.0,
-   "revenue": 227088.0,
-   "roce": 14.1
+   "ebitda": 14.6,
+   "listed": 41,
+   "n": 41,
+   "net": 7.45,
+   "revenue": 121150.0,
+   "roce": 14.5
+  },
+  "Specialty and performance chemicals (smaller)": {
+   "ebitda": 14.6,
+   "listed": 7,
+   "n": 7,
+   "net": 7.65,
+   "revenue": 60278.0,
+   "roce": 11.55
   }
  },
- "captured_at": "2026-12-12T00:54:15Z",
+ "captured_at": "2026-12-12T05:17:33Z",
  "decisions": {
   "AADIIND": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Organic intermediates and petrochemical derivatives",
+   "medium"
   ],
   "AARTIIND": [
    "core",
@@ -79,10 +87,15 @@
    "Specialty and performance chemicals (larger)",
    "high"
   ],
+  "ACUTAAS": [
+   "core",
+   "Parts, component and ingredient makers",
+   "high"
+  ],
   "ADARSHPL": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Custom synthesis and agrochemicals",
+   "medium"
   ],
   "ADVANCE": [
    "core",
@@ -90,9 +103,19 @@
    "medium"
   ],
   "ADVPETR-B": [
-   "unconfirmed",
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
+  ],
+  "AEGISLOG": [
+   "adjacent",
+   "Distribution and trading",
+   "high"
+  ],
+  "AEGISVOPAK": [
+   "excluded",
    null,
-   "low"
+   "medium"
   ],
   "AETHER": [
    "core",
@@ -105,34 +128,39 @@
    "medium"
   ],
   "AGASTYAEN": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "high"
   ],
   "AGVENTURES": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ],
   "AIMCOPEST": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Custom synthesis and agrochemicals",
+   "medium"
   ],
   "AKSHARCHEM": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ],
   "ALCHCORP": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
+  ],
+  "ALIVUS": [
+   "core",
+   "Parts, component and ingredient makers",
+   "medium"
   ],
   "ALKALI": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ],
   "ALKYLAMINE": [
    "core",
@@ -155,23 +183,28 @@
    "high"
   ],
   "AMS": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ],
   "AMTECH": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Organic intermediates and petrochemical derivatives",
+   "high"
   ],
   "ANDHRAPET": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ],
   "ANDHRSUGAR": [
    "core",
-   "Specialty and performance chemicals (larger)",
+   "Chlor-alkali and soda ash producers",
+   "medium"
+  ],
+  "ANTHEM": [
+   "core",
+   "Custom synthesis and agrochemicals",
    "medium"
   ],
   "ANURAS": [
@@ -180,19 +213,19 @@
    "high"
   ],
   "ARCHITORG": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "high"
   ],
   "ARCL": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "high"
   ],
   "ARVEE": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "high"
   ],
   "ASAHISONG": [
    "core",
@@ -200,13 +233,18 @@
    "medium"
   ],
   "ASINPET": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "high"
   ],
   "ASTEC": [
    "core",
    "Custom synthesis and agrochemicals",
+   "medium"
+  ],
+  "ASTRAL": [
+   "core",
+   "Specialty and performance chemicals (smaller)",
    "medium"
   ],
   "ATUL": [
@@ -230,23 +268,28 @@
    "medium"
   ],
   "BCCL": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "high"
   ],
   "BEPL": [
    "core",
    "Specialty and performance chemicals (larger)",
    "medium"
   ],
+  "BERGEPAINT": [
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "high"
+  ],
   "BESTAGRO": [
    "core",
-   "Specialty and performance chemicals (larger)",
+   "Custom synthesis and agrochemicals",
    "high"
   ],
   "BHAGCHEM": [
    "core",
-   "Specialty and performance chemicals (larger)",
+   "Custom synthesis and agrochemicals",
    "high"
   ],
   "BHAGERIA": [
@@ -255,14 +298,19 @@
    "high"
   ],
   "BHAGGAS": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Fluorochemicals and industrial gases",
+   "medium"
   ],
   "BHAGWOX": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
+  ],
+  "BHARATFORG": [
+   "core",
+   "Parts, component and ingredient makers",
+   "medium"
   ],
   "BHARATRAS": [
    "core",
@@ -270,9 +318,9 @@
    "high"
   ],
   "BHASKAGR": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Custom synthesis and agrochemicals",
+   "high"
   ],
   "BLACKROSE": [
    "adjacent",
@@ -295,9 +343,9 @@
    "medium"
   ],
   "CAMEXLTD": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ],
   "CAMLINFINE": [
    "core",
@@ -305,14 +353,14 @@
    "high"
   ],
   "CAPRO": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "high"
   ],
   "CHEMBOND": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "high"
   ],
   "CHEMBONDCH": [
    "core",
@@ -325,9 +373,9 @@
    "high"
   ],
   "CHEMCRUX": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "high"
   ],
   "CHEMFAB": [
    "core",
@@ -335,9 +383,9 @@
    "high"
   ],
   "CHEMIESYNT": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "high"
   ],
   "CHEMPLASTS": [
    "core",
@@ -345,14 +393,14 @@
    "high"
   ],
   "CITURGIA": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ],
   "CJGEL": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ],
   "CLEAN": [
    "core",
@@ -360,14 +408,19 @@
    "high"
   ],
   "COCHINM": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
+  ],
+  "COHANCE": [
+   "adjacent",
+   "Parts, component and ingredient makers",
+   "medium"
   ],
   "CRSTCHM": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ],
   "CRYSTALCP": [
    "core",
@@ -375,14 +428,14 @@
    "medium"
   ],
   "DAICHI": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "high"
   ],
   "DAIKAFFI": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "high"
   ],
   "DCMSHRIRAM": [
    "conglomerate_segment",
@@ -400,19 +453,19 @@
    "medium"
   ],
   "DECOMIC": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ],
   "DEEP": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ],
   "DEEPAKCHEM": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ],
   "DEEPAKFERT": [
    "core",
@@ -422,7 +475,7 @@
   "DEEPAKNTR": [
    "core",
    "Organic intermediates and petrochemical derivatives",
-   "medium"
+   "high"
   ],
   "DEVSON": [
    "core",
@@ -436,13 +489,13 @@
   ],
   "DHARMAJ": [
    "core",
-   "Specialty and performance chemicals (larger)",
+   "Custom synthesis and agrochemicals",
    "medium"
   ],
   "DIAMINESQ": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ],
   "DMCC": [
    "core",
@@ -450,24 +503,24 @@
    "high"
   ],
   "DSFCL": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ],
   "DYNAMIND": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ],
   "DYNPRO": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ],
   "EIKO": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "high"
   ],
   "ELANTAS": [
    "core",
@@ -480,9 +533,9 @@
    "medium"
   ],
   "EMMESSA": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ],
   "EPIGRAL": [
    "core",
@@ -520,9 +573,9 @@
    "medium"
   ],
   "GAGAN": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Fluorochemicals and industrial gases",
+   "medium"
   ],
   "GALAXYSURF": [
    "core",
@@ -530,9 +583,9 @@
    "medium"
   ],
   "GAYATRIBI": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ],
   "GEMAROMA": [
    "core",
@@ -540,9 +593,9 @@
    "medium"
   ],
   "GENUSPRIME": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ],
   "GHCL": [
    "core",
@@ -552,6 +605,11 @@
   "GNFC": [
    "core",
    "Specialty and performance chemicals (larger)",
+   "medium"
+  ],
+  "GRASIM": [
+   "conglomerate_segment",
+   "Specialty and performance chemicals (smaller)",
    "medium"
   ],
   "GRAUWEIL": [
@@ -567,22 +625,22 @@
   "GUJALKALI": [
    "core",
    "Chlor-alkali and soda ash producers",
-   "medium"
+   "high"
   ],
   "GUJPETR": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Organic intermediates and petrochemical derivatives",
+   "medium"
   ],
   "HARDCAS": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "high"
   ],
   "HARLETH": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "high"
   ],
   "HERANBA": [
    "core",
@@ -590,29 +648,29 @@
    "medium"
   ],
   "HILLTONE": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Fluorochemicals and industrial gases",
+   "medium"
   ],
   "HINDCON": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "high"
   ],
   "HOCL": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "high"
   ],
   "HPAL": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ],
   "HPIL": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ],
   "HSCL": [
    "core",
@@ -620,14 +678,14 @@
    "medium"
   ],
   "IGCL": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Custom synthesis and agrochemicals",
+   "medium"
   ],
   "IGLFXPL-B": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ],
   "IGPL": [
    "core",
@@ -635,14 +693,14 @@
    "medium"
   ],
   "INDGELA": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "high"
   ],
   "INDIANACRY": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Organic intermediates and petrochemical derivatives",
+   "medium"
   ],
   "INDOAMIN": [
    "core",
@@ -655,9 +713,9 @@
    "high"
   ],
   "INDOEURO": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "high"
   ],
   "INDOKEM": [
    "core",
@@ -665,13 +723,13 @@
    "high"
   ],
   "INDTONER": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ],
   "INOVSYNTH": [
-   "adjacent",
-   "Specialty and performance chemicals (smaller)",
+   "core",
+   "Custom synthesis and agrochemicals",
    "medium"
   ],
   "INSECTICID": [
@@ -685,9 +743,9 @@
    "high"
   ],
   "IVP": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "high"
   ],
   "JAYAGROGN": [
    "core",
@@ -695,14 +753,14 @@
    "high"
   ],
   "JAYCH": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "high"
   ],
   "JAYSYNTH": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ],
   "JGCHEM": [
    "core",
@@ -710,9 +768,9 @@
    "high"
   ],
   "JOCIL": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "high"
   ],
   "JUBLCPL": [
    "core",
@@ -721,7 +779,7 @@
   ],
   "JUBLINGREA": [
    "core",
-   "Specialty and performance chemicals (larger)",
+   "Custom synthesis and agrochemicals",
    "medium"
   ],
   "JYOTIRES": [
@@ -730,19 +788,19 @@
    "medium"
   ],
   "KANCHI": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ],
   "KEMISTAR": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "high"
   ],
   "KESARPE": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "high"
   ],
   "KIRIINDUS": [
    "core",
@@ -750,14 +808,14 @@
    "medium"
   ],
   "KKALPANAIND": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ],
   "KOBO": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ],
   "KOTHARIPET": [
    "core",
@@ -770,14 +828,14 @@
    "high"
   ],
   "KUWERIN": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ],
   "LIMECHM": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "high"
   ],
   "LINDEINDIA": [
    "core",
@@ -785,14 +843,14 @@
    "medium"
   ],
   "LINKPH": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Organic intermediates and petrochemical derivatives",
+   "medium"
   ],
   "LORDSCHLO": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "high"
   ],
   "LXCHEM": [
    "core",
@@ -800,14 +858,14 @@
    "high"
   ],
   "MACIND": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ],
   "MAHALIFE": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Custom synthesis and agrochemicals",
+   "medium"
   ],
   "MANALIPETC": [
    "core",
@@ -817,22 +875,22 @@
   "MANORG": [
    "core",
    "Specialty and performance chemicals (larger)",
-   "medium"
+   "high"
   ],
   "MEHUL": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ],
   "MIDAAS": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "high"
   ],
   "MIDPOLY": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ],
   "MOL": [
    "core",
@@ -840,9 +898,9 @@
    "medium"
   ],
   "MULTIBASE": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ],
   "NACLIND": [
    "core",
@@ -850,9 +908,9 @@
    "medium"
   ],
   "NATURAL": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Custom synthesis and agrochemicals",
+   "medium"
   ],
   "NAVINFLUOR": [
    "core",
@@ -865,14 +923,14 @@
    "high"
   ],
   "NEXXUS": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Organic intermediates and petrochemical derivatives",
+   "medium"
   ],
   "NIKHILAD": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ],
   "NITTAGELA": [
    "core",
@@ -882,17 +940,17 @@
   "NOCIL": [
    "core",
    "Specialty and performance chemicals (larger)",
-   "medium"
+   "high"
   ],
   "NOL": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Fluorochemicals and industrial gases",
+   "medium"
   ],
   "NPL": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "high"
   ],
   "OAL": [
    "core",
@@ -902,22 +960,22 @@
   "OCCLLTD": [
    "core",
    "Specialty and performance chemicals (larger)",
-   "high"
+   "medium"
   ],
   "OMKARPH": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "high"
   ],
   "ORGCOAT": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ],
   "PADMAIND": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ],
   "PASUPTAC": [
    "core",
@@ -925,9 +983,9 @@
    "medium"
   ],
   "PATELCHEM": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "high"
   ],
   "PAUSHAKLTD": [
    "core",
@@ -935,14 +993,14 @@
    "high"
   ],
   "PBGLOBAL": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Custom synthesis and agrochemicals",
+   "high"
   ],
   "PHYTO": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Custom synthesis and agrochemicals",
+   "medium"
   ],
   "PIDILITIND": [
    "core",
@@ -965,34 +1023,34 @@
    "medium"
   ],
   "PNTKYOR": [
-   "unconfirmed",
-   null,
-   "low"
+   "adjacent",
+   "Distribution and trading",
+   "medium"
   ],
   "PODDARMENT": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ],
   "POEL": [
-   "unconfirmed",
-   null,
-   "low"
+   "adjacent",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ],
   "POLSON": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "high"
   ],
   "POLYCHEM": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "high"
   ],
   "POLYLINK": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Organic intermediates and petrochemical derivatives",
+   "medium"
   ],
   "PRASOLCHEM": [
    "core",
@@ -1016,7 +1074,7 @@
   ],
   "RAIN": [
    "core",
-   "Specialty and performance chemicals (larger)",
+   "Organic intermediates and petrochemical derivatives",
    "medium"
   ],
   "RALLIS": [
@@ -1024,15 +1082,20 @@
    "Custom synthesis and agrochemicals",
    "medium"
   ],
-  "RESONANCE": [
-   "unconfirmed",
+  "RAMCOCEM": [
+   "supplier",
    null,
-   "low"
+   "medium"
+  ],
+  "RESONANCE": [
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ],
   "RITESHIN": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "high"
   ],
   "ROSSARI": [
    "core",
@@ -1045,14 +1108,14 @@
    "high"
   ],
   "SEYAIND": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "high"
   ],
   "SFPIL": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "medium"
   ],
   "SHARDACROP": [
    "core",
@@ -1060,24 +1123,24 @@
    "medium"
   ],
   "SHAWGELTIN": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ],
   "SHHARICH": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "high"
   ],
   "SHIVALIK": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Custom synthesis and agrochemicals",
+   "high"
   ],
   "SHIVCHEM": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Custom synthesis and agrochemicals",
+   "medium"
   ],
   "SHK": [
    "core",
@@ -1085,9 +1148,9 @@
    "medium"
   ],
   "SHLOKKA": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ],
   "SHREEPUSHK": [
    "core",
@@ -1095,14 +1158,14 @@
    "high"
   ],
   "SHREYASI": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ],
   "SIKKO": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Custom synthesis and agrochemicals",
+   "medium"
   ],
   "SKM": [
    "core",
@@ -1110,9 +1173,9 @@
    "medium"
   ],
   "SONALAD": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ],
   "SPLPETRO": [
    "core",
@@ -1120,14 +1183,14 @@
    "medium"
   ],
   "SRECR": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ],
   "SRF": [
    "core",
    "Fluorochemicals and industrial gases",
-   "medium"
+   "high"
   ],
   "SRHHYPOLTD": [
    "core",
@@ -1140,14 +1203,14 @@
    "medium"
   ],
   "STDSFAC": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "high"
   ],
   "STDSHOE": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ],
   "STEAMHOUSE": [
    "core",
@@ -1160,9 +1223,9 @@
    "medium"
   ],
   "SUCROSA": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Custom synthesis and agrochemicals",
+   "high"
   ],
   "SUDARCOLOR": [
    "core",
@@ -1194,6 +1257,11 @@
    "Organic intermediates and petrochemical derivatives",
    "medium"
   ],
+  "SYNGENE": [
+   "excluded",
+   null,
+   "medium"
+  ],
   "TANFACIND": [
    "core",
    "Fluorochemicals and industrial gases",
@@ -1204,34 +1272,44 @@
    "Chlor-alkali and soda ash producers",
    "high"
   ],
+  "TATACONSUM": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
   "TATVA": [
    "core",
    "Specialty and performance chemicals (larger)",
    "medium"
   ],
   "TCMLMTD": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ],
   "TECHNICHEM": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "high"
   ],
   "TECILCHEM": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "high"
   ],
   "TGVSL": [
    "core",
    "Chlor-alkali and soda ash producers",
    "medium"
   ],
+  "THERMAX": [
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
+  ],
   "TIRUMALCHM": [
    "core",
-   "Organic intermediates and petrochemical derivatives",
+   "Specialty and performance chemicals (smaller)",
    "high"
   ],
   "TITANBIO": [
@@ -1250,9 +1328,9 @@
    "high"
   ],
   "TULASEEBIOE": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "high"
   ],
   "TUTIALKA": [
    "core",
@@ -1265,9 +1343,9 @@
    "medium"
   ],
   "UNITINT": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ],
   "UPL": [
    "core",
@@ -1275,9 +1353,9 @@
    "high"
   ],
   "VAHH": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "high"
   ],
   "VALIANTORG": [
    "core",
@@ -1285,14 +1363,14 @@
    "high"
   ],
   "VELLORA": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "high"
   ],
   "VENLONENT": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ],
   "VIDHIING": [
    "core",
@@ -1300,14 +1378,14 @@
    "medium"
   ],
   "VIKASECO": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "high"
   ],
   "VIKRAMAR": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "high"
   ],
   "VIKRAMTH": [
    "core",
@@ -1320,9 +1398,9 @@
    "medium"
   ],
   "VINYOFL": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ],
   "VIPULORG": [
    "core",
@@ -1335,14 +1413,14 @@
    "high"
   ],
   "VITAL": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "high"
   ],
   "VIVIDIND": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ],
   "YASHO": [
    "core",
@@ -1350,55 +1428,55 @@
    "high"
   ],
   "YUG": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "high"
   ],
   "ZR2": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ],
   "ZSOUTGAS": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Specialty and performance chemicals (smaller)",
+   "medium"
   ]
  },
  "layers": [
   {
    "id": "chlor-alkali-and-soda-ash-producers",
-   "members": 11,
+   "members": 12,
    "name": "Chlor-alkali and soda ash producers",
    "role": "core"
   },
   {
    "id": "organic-intermediates-and-petrochemical-derivatives",
-   "members": 16,
+   "members": 23,
    "name": "Organic intermediates and petrochemical derivatives",
    "role": "core"
   },
   {
    "id": "fluorochemicals-and-industrial-gases",
-   "members": 9,
+   "members": 13,
    "name": "Fluorochemicals and industrial gases",
    "role": "core"
   },
   {
    "id": "custom-synthesis-and-agrochemicals",
-   "members": 23,
+   "members": 41,
    "name": "Custom synthesis and agrochemicals",
    "role": "core"
   },
   {
    "id": "specialty-and-performance-chemicals-larger",
-   "members": 73,
+   "members": 71,
    "name": "Specialty and performance chemicals (larger)",
    "role": "core"
   },
   {
    "id": "specialty-and-performance-chemicals-smaller",
-   "members": 1,
+   "members": 101,
    "name": "Specialty and performance chemicals (smaller)",
    "role": "core"
   },
@@ -1407,17 +1485,23 @@
    "members": 0,
    "name": "Distribution and trading",
    "role": "adjacent"
+  },
+  {
+   "id": "parts-component-and-ingredient-makers",
+   "members": 3,
+   "name": "Parts, component and ingredient makers",
+   "role": "core"
   }
  ],
  "membership_by": [
   "rule"
  ],
  "slug": "chemicals-india",
- "source": "public",
- "theme": "Chemicals (India)",
+ "source": "admin",
+ "theme": "chemical",
  "truth": {
-  "layer": 0.943,
+  "layer": 0.914,
   "n": 35,
-  "role": 0.943
+  "role": 0.971
  }
 }
