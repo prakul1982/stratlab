@@ -88,7 +88,7 @@
   ],
   "MEDIASSIST": [
    "core",
-   "Other insurance companies",
+   "Life insurance underwriting",
    "high"
   ],
   "MFSL": [
@@ -103,11 +103,11 @@
   ],
   "NIVABUPA": [
    "core",
-   "Health insurance underwriting",
+   "Life insurance underwriting",
    "high"
   ],
   "POLICYBZR": [
-   "adjacent",
+   "core",
    "Distribution and aggregation",
    "high"
   ],
@@ -118,20 +118,20 @@
   ],
   "STARHEALTH": [
    "core",
-   "Health insurance underwriting",
+   "Life insurance underwriting",
    "high"
   ]
  },
  "layers": [
   {
    "id": "distribution-and-aggregation",
-   "members": 0,
+   "members": 1,
    "name": "Distribution and aggregation",
    "role": "core"
   },
   {
    "id": "life-insurance-underwriting",
-   "members": 6,
+   "members": 9,
    "name": "Life insurance underwriting",
    "role": "core"
   },
@@ -142,33 +142,21 @@
    "role": "core"
   },
   {
-   "id": "health-insurance-underwriting",
-   "members": 2,
-   "name": "Health insurance underwriting",
-   "role": "core"
-  },
-  {
    "id": "reinsurance",
    "members": 1,
    "name": "Reinsurance",
    "role": "core"
-  },
-  {
-   "id": "other-insurance-companies",
-   "members": 1,
-   "name": "Other insurance companies",
-   "role": "core"
   }
  ],
  "membership_by": [
-  "rule:v1-map"
+  "rule"
  ],
  "slug": "insurance",
  "source": "public",
  "theme": "Insurance",
  "truth": {
-  "layer": 0.929,
+  "layer": 0.786,
   "n": 14,
-  "role": 0.929
+  "role": 0.857
  }
 }

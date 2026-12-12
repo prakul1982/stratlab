@@ -67,45 +67,145 @@
  },
  "captured_at": "2026-12-12T01:01:35Z",
  "decisions": {
+  "1STCUS": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
   "AADHARHFC": [
    "core",
    "Housing finance",
    "high"
   ],
+  "AARSHYAM": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "AASTAFIN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
   "AAVAS": [
    "core",
    "Housing finance",
-   "high"
+   "medium"
   ],
   "ABCAPITAL": [
+   "excluded",
+   null,
+   "medium"
+  ],
+  "ABHICAP": [
    "core",
-   "Other non-bank lenders (NBFCs and housing finance companies) companies",
-   "high"
+   "Investment and holding finance companies",
+   "medium"
+  ],
+  "ABHIFIN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ABIRAFN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ACFL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ACFSL": [
+   "core",
+   "Investment and holding finance companies",
+   "medium"
+  ],
+  "ACME": [
+   "core",
+   "Gold loan lenders and small NBFCs",
+   "medium"
+  ],
+  "ADCON": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ADMANUM": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ADVIKCA": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "AFIL": [
    "core",
-   "Diversified consumer and SME lending",
-   "high"
+   "Vehicle finance and small lending NBFCs",
+   "medium"
   ],
   "AIIL": [
    "core",
    "Investment and holding finance companies",
-   "high"
+   "medium"
   ],
   "AKCAPIT": [
    "core",
    "Investment and holding finance companies",
-   "high"
+   "medium"
+  ],
+  "ALFL": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "ALFREDHE": [
-   "excluded",
+   "core",
+   "Investment and holding finance companies",
+   "medium"
+  ],
+  "AMARNATH": [
+   "unconfirmed",
    null,
-   "high"
+   "low"
+  ],
+  "AMARSEC": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "AMITSEC": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "AMPL": [
-   "core",
-   "Gold loan lenders and small NBFCs",
-   "medium"
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ANJANIFIN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ANNAINFRA": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ANUPAM": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "APOLLOFI": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "APTUS": [
    "core",
@@ -114,63 +214,148 @@
   ],
   "ARMANFIN": [
    "core",
-   "Diversified consumer and SME lending",
-   "high"
+   "Vehicle finance and small lending NBFCs",
+   "medium"
+  ],
+  "ARNOLD": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "ARYAMAN": [
    "core",
    "Investment and holding finance companies",
-   "high"
+   "medium"
   ],
   "ASHIKAG": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ASIACAP": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ASSAMENT": [
    "core",
-   "Other non-bank lenders (NBFCs and housing finance companies) companies",
+   "Gold loan lenders and small NBFCs",
    "medium"
+  ],
+  "ATHARVENT": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "AVONMORE": [
    "core",
    "Investment and holding finance companies",
-   "high"
+   "medium"
   ],
   "AYE": [
    "core",
-   "Diversified consumer and SME lending",
+   "Vehicle finance and small lending NBFCs",
    "high"
   ],
   "BAIDFIN": [
-   "core",
-   "Vehicle finance and small lending NBFCs",
-   "medium"
+   "unconfirmed",
+   null,
+   "low"
   ],
   "BAJAJHFL": [
    "core",
    "Housing finance",
-   "high"
+   "medium"
   ],
   "BAJFINANCE": [
    "core",
-   "Diversified consumer and SME lending",
+   "Vehicle finance and small lending NBFCs",
    "high"
+  ],
+  "BAMPSL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "BAZELINTER": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "BCLENTERPR": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "BENGALASM": [
    "core",
-   "Other non-bank lenders (NBFCs and housing finance companies) companies",
-   "high"
+   "Investment and holding finance companies",
+   "medium"
+  ],
+  "BERYLSE": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "BFLAFL": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "BOMOXY-B1": [
    "core",
    "Investment and holding finance companies",
-   "high"
+   "medium"
+  ],
+  "BPCAP": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "BRIJLEAS": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "BRIPORT": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "BYLD": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "CANFINHOME": [
    "core",
    "Housing finance",
-   "high"
+   "medium"
+  ],
+  "CAPFIN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "CAPTRUST": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "CEEJAY": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "CGCL": [
    "core",
-   "Diversified consumer and SME lending",
+   "Vehicle finance and small lending NBFCs",
    "high"
+  ],
+  "CHALLANI": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "CHOLAFIN": [
    "core",
@@ -179,17 +364,37 @@
   ],
   "CIFL": [
    "core",
-   "Diversified consumer and SME lending",
+   "Investment and holding finance companies",
    "high"
+  ],
+  "CILSEC": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "CINDRELL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "CITIPOR": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "COMFINCAP": [
+   "core",
+   "Vehicle finance and small lending NBFCs",
+   "medium"
   ],
   "CONSOFINVT": [
    "core",
    "Investment and holding finance companies",
-   "high"
+   "medium"
   ],
   "CPCAP": [
    "core",
-   "Other non-bank lenders (NBFCs and housing finance companies) companies",
+   "Vehicle finance and small lending NBFCs",
    "medium"
   ],
   "CREDITACC": [
@@ -197,75 +402,285 @@
    "Microfinance lenders",
    "high"
   ],
+  "CRESCENTIS": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
   "CREST": [
    "core",
    "Investment and holding finance companies",
-   "high"
+   "medium"
+  ],
+  "CSL": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "CSLFINANCE": [
    "core",
-   "Diversified consumer and SME lending",
+   "Housing finance",
    "high"
   ],
   "CTL": [
    "core",
-   "Diversified consumer and SME lending",
-   "high"
+   "Vehicle finance and small lending NBFCs",
+   "medium"
+  ],
+  "CUBIFIN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "DAL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "DFL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "DHANSAFAL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "DHARFIN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "DHENUBUILD": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "DHRUVCA": [
-   "excluded",
-   null,
-   "high"
+   "core",
+   "Investment and holding finance companies",
+   "medium"
   ],
   "DHUNINV": [
    "core",
    "Investment and holding finance companies",
-   "high"
+   "medium"
+  ],
+  "DHVIJAFIN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "DYNAMICP": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "EASUN": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "EMERALD": [
    "core",
-   "Diversified consumer and SME lending",
-   "high"
+   "Vehicle finance and small lending NBFCs",
+   "medium"
+  ],
+  "EPIC": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "EPUJA": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ETIL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "EVERFIN": [
+   "core",
+   "Gold loan lenders and small NBFCs",
+   "medium"
   ],
   "FEDDERSHOL": [
    "core",
    "Investment and holding finance companies",
-   "high"
+   "medium"
   ],
   "FEDFINA": [
    "core",
    "Gold loan lenders and small NBFCs",
-   "high"
+   "medium"
+  ],
+  "FGP": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "FINANCE": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "FINKURVE": [
    "core",
-   "Diversified consumer and SME lending",
-   "high"
+   "Vehicle finance and small lending NBFCs",
+   "medium"
   ],
   "FIVESTAR": [
    "core",
-   "Diversified consumer and SME lending",
+   "Vehicle finance and small lending NBFCs",
    "high"
+  ],
+  "FRANKLIN": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "FUSION": [
    "core",
    "Microfinance lenders",
    "high"
   ],
+  "FUTURSEC": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "FYNX": [
+   "core",
+   "Investment and holding finance companies",
+   "medium"
+  ],
+  "GALADAFIN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "GARBIFIN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "GBFL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "GDLLEAS": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "GEETANJ": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
   "GICHSGFIN": [
    "core",
    "Housing finance",
    "high"
   ],
+  "GILADAFINS": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "GKCONS": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "GLANCE": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "GLOBALCA": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "GOLDLEG": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "GOWRALE": [
+   "core",
+   "Vehicle finance and small lending NBFCs",
+   "medium"
+  ],
+  "GOYALASS": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
   "GRANDOAK": [
+   "core",
+   "Vehicle finance and small lending NBFCs",
+   "medium"
+  ],
+  "GSBFIN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "GSLSEC": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "GUJINV": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "GUJSTATFIN": [
+   "core",
+   "Vehicle finance and small lending NBFCs",
+   "high"
+  ],
+  "HARAFIN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "HASTIFIN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "HBLEAS": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "HBSL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "HDBFS": [
    "core",
    "Gold loan lenders and small NBFCs",
    "high"
   ],
-  "HDBFS": [
-   "core",
-   "Diversified consumer and SME lending",
-   "high"
+  "HELPAGE": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "HIKLASS": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "HOMEFIRST": [
    "core",
@@ -274,30 +689,85 @@
   ],
   "HUDCO": [
    "core",
-   "Infrastructure and power-sector financiers",
-   "high"
+   "Housing finance",
+   "medium"
   ],
   "IFCI": [
    "core",
    "Infrastructure and power-sector financiers",
-   "high"
+   "medium"
   ],
   "IFINSEC": [
    "core",
    "Gold loan lenders and small NBFCs",
-   "high"
+   "medium"
   ],
   "IIFL": [
    "core",
-   "Diversified consumer and SME lending",
+   "Vehicle finance and small lending NBFCs",
    "high"
+  ],
+  "INDBNK": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "INDCEMCAP": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "INDERGR": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "INDIAHOME": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "INDIANVSH": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "INDIASHLTR": [
    "core",
    "Housing finance",
    "high"
   ],
+  "INDLEASE": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "INDOCRED": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
   "INDOSTAR": [
+   "core",
+   "Vehicle finance and small lending NBFCs",
+   "high"
+  ],
+  "INDUSFINL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "INTCAPL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "INTECCAP": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "INTRGLB": [
    "core",
    "Vehicle finance and small lending NBFCs",
    "high"
@@ -310,42 +780,182 @@
   "IRFC": [
    "core",
    "Infrastructure and power-sector financiers",
-   "high"
+   "medium"
+  ],
+  "ISFL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ISHWATR": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "JAFINANCE": [
+   "core",
+   "Gold loan lenders and small NBFCs",
+   "medium"
+  ],
+  "JAGSONSER": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "JAYBHCR": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "JJFINCOR": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "JMJFIN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "JPTRLES": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "JPTSEC": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "KALYANCAP": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "KAPILRAJ": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "KARNAVATI": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "KENFIN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "KEYCORP": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "KIDUJA": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "KIFS": [
+   "core",
+   "Gold loan lenders and small NBFCs",
+   "medium"
   ],
   "KIRANVYPAR": [
    "core",
    "Investment and holding finance companies",
-   "high"
+   "medium"
+  ],
+  "KJMCFIN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "KLGCAP": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "KREONFIN": [
    "core",
-   "Diversified consumer and SME lending",
+   "Gold loan lenders and small NBFCs",
    "high"
   ],
+  "KRISHNACAP": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "KUBERJI": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "KUMPFIN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "KZLFIN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "LADDERUP": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "LANDMARC": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
   "LASTMILE": [
-   "core",
-   "Diversified consumer and SME lending",
-   "medium"
+   "unconfirmed",
+   null,
+   "low"
   ],
   "LAXMIINDIA": [
    "core",
-   "Diversified consumer and SME lending",
-   "high"
+   "Vehicle finance and small lending NBFCs",
+   "medium"
+  ],
+  "LEADFIN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "LIBORDFIN": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "LICHSGFIN": [
    "core",
-   "Housing finance",
+   "Vehicle finance and small lending NBFCs",
    "high"
+  ],
+  "LLFICL": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "LTF": [
    "core",
    "Vehicle finance and small lending NBFCs",
    "high"
   ],
+  "LYONSCO": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
   "M&MFIN": [
    "core",
    "Vehicle finance and small lending NBFCs",
-   "high"
+   "medium"
   ],
   "MANAPPURAM": [
    "core",
@@ -355,27 +965,132 @@
   "MANBA": [
    "core",
    "Vehicle finance and small lending NBFCs",
-   "high"
+   "medium"
   ],
   "MANCREDIT": [
    "core",
    "Gold loan lenders and small NBFCs",
    "high"
   ],
+  "MANGIND": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "MANRAJH": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "MANSIFIN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "MANTRA": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "MARGOFIN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
   "MASFIN": [
    "core",
-   "Diversified consumer and SME lending",
+   "Vehicle finance and small lending NBFCs",
    "high"
+  ],
+  "MATHEWE": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "MEGACOR": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "MEHIF": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "MENAMANI": [
+   "core",
+   "Vehicle finance and small lending NBFCs",
+   "medium"
+  ],
+  "MGIL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "MICROSE": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "MINOLTAF": [
+   "core",
+   "Investment and holding finance companies",
+   "high"
+  ],
+  "MMLF": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "MNPLFIN": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "MONEYBOXX": [
    "core",
-   "Diversified consumer and SME lending",
-   "high"
+   "Vehicle finance and small lending NBFCs",
+   "medium"
+  ],
+  "MONGIPA": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "MORARKFI": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "MORGAN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "MRUTR": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "MSLGLOBAL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "MTPL": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "MUFIN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "MUKESHB": [
    "core",
-   "Other non-bank lenders (NBFCs and housing finance companies) companies",
-   "medium"
+   "Vehicle finance and small lending NBFCs",
+   "high"
   ],
   "MUTHOOTCAP": [
    "core",
@@ -388,34 +1103,94 @@
    "high"
   ],
   "MUTHOOTMF": [
-   "core",
-   "Microfinance lenders",
-   "medium"
+   "unconfirmed",
+   null,
+   "low"
   ],
   "NBIFIN": [
    "core",
    "Investment and holding finance companies",
    "high"
   ],
+  "NCLRESE": [
+   "core",
+   "Vehicle finance and small lending NBFCs",
+   "medium"
+  ],
   "NDGL": [
+   "core",
+   "Investment and holding finance companies",
+   "medium"
+  ],
+  "NEIL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "NIKKIGL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "NIYOGIN": [
    "core",
    "Investment and holding finance companies",
    "high"
   ],
-  "NIYOGIN": [
-   "core",
-   "Diversified consumer and SME lending",
-   "high"
+  "NLFL": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "NORTHARC": [
    "core",
-   "Diversified consumer and SME lending",
-   "high"
+   "Gold loan lenders and small NBFCs",
+   "medium"
+  ],
+  "NORTHLINK": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "OASISEC": [
+   "core",
+   "Vehicle finance and small lending NBFCs",
+   "medium"
+  ],
+  "OCTAL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ODYCORP": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "OPTIFIN": [
+   "core",
+   "Vehicle finance and small lending NBFCs",
+   "medium"
   ],
   "PAISALO": [
    "core",
-   "Diversified consumer and SME lending",
-   "high"
+   "Vehicle finance and small lending NBFCs",
+   "medium"
+  ],
+  "PANAFIC": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "PARAGONF": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "PASUFIN": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "PFC": [
    "core",
@@ -424,75 +1199,290 @@
   ],
   "PFS": [
    "core",
-   "Infrastructure and power-sector financiers",
+   "Investment and holding finance companies",
    "high"
   ],
   "PIRAMALFIN": [
    "core",
    "Housing finance",
-   "high"
+   "medium"
+  ],
+  "PMCFIN": [
+   "core",
+   "Gold loan lenders and small NBFCs",
+   "medium"
   ],
   "PNBHOUSING": [
    "core",
    "Housing finance",
    "high"
   ],
+  "POLYTEX": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
   "POONAWALLA": [
    "core",
-   "Diversified consumer and SME lending",
-   "high"
+   "Vehicle finance and small lending NBFCs",
+   "medium"
+  ],
+  "PREMCAPM": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "PRIMECAPM": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "PRISMFN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "PRISMMEDI": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "PURPLEFIN": [
    "core",
-   "Diversified consumer and SME lending",
+   "Vehicle finance and small lending NBFCs",
+   "medium"
+  ],
+  "PURSHOTTAM": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "PYXISFIN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "QGO": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "RAAMA": [
+   "core",
+   "Vehicle finance and small lending NBFCs",
    "high"
+  ],
+  "RAJPUTANA": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "RAMAPETRO": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "RANDER": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "RANJITSE": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "RECLTD": [
    "core",
    "Infrastructure and power-sector financiers",
-   "high"
+   "medium"
+  ],
+  "REGAL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "REGIS": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "REPCOHOME": [
    "core",
    "Housing finance",
+   "medium"
+  ],
+  "RFLL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "RGF": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "RHFL": [
+   "core",
+   "Housing finance",
    "high"
+  ],
+  "RICHUNV": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "RRFIN": [
+   "core",
+   "Vehicle finance and small lending NBFCs",
+   "medium"
+  ],
+  "RSDFIN": [
+   "core",
+   "Vehicle finance and small lending NBFCs",
+   "medium"
+  ],
+  "SAGARSYST": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SAHARAHOUS": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "SAHLIBHFI": [
    "core",
-   "Diversified consumer and SME lending",
-   "high"
+   "Vehicle finance and small lending NBFCs",
+   "medium"
+  ],
+  "SALEM": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "SAMMAANCAP": [
    "core",
    "Housing finance",
+   "medium"
+  ],
+  "SANGAMFIN": [
+   "core",
+   "Vehicle finance and small lending NBFCs",
    "high"
+  ],
+  "SARVOTTAM": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "SATIN": [
    "core",
    "Microfinance lenders",
    "high"
   ],
+  "SAUMYA": [
+   "core",
+   "Vehicle finance and small lending NBFCs",
+   "medium"
+  ],
   "SBFC": [
    "core",
-   "Diversified consumer and SME lending",
+   "Vehicle finance and small lending NBFCs",
    "high"
   ],
   "SBICARD": [
    "core",
-   "Diversified consumer and SME lending",
-   "high"
+   "Gold loan lenders and small NBFCs",
+   "medium"
+  ],
+  "SCC": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "SERA": [
    "core",
-   "Diversified consumer and SME lending",
-   "medium"
+   "Investment and holding finance companies",
+   "high"
   ],
   "SGFIN": [
    "core",
-   "Other non-bank lenders (NBFCs and housing finance companies) companies",
-   "high"
+   "Gold loan lenders and small NBFCs",
+   "medium"
+  ],
+  "SHARPINV": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SHIKHAR": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SHIKHARLETR": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SHIVKAMAL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SHREESEC": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SHREMETAL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SHRINIWAS": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "SHRIRAMFIN": [
+   "core",
+   "Vehicle finance and small lending NBFCs",
+   "high"
+  ],
+  "SHRYDUS": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SIDDHA": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SILVERO": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SMARTFIN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SMCREDT": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SOFTRAKV": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SONAL": [
    "core",
    "Vehicle finance and small lending NBFCs",
    "high"
@@ -500,67 +1490,267 @@
   "SPANDANA": [
    "core",
    "Microfinance lenders",
+   "medium"
+  ],
+  "SPVGLOBAL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SRGFFL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SRGHFL": [
+   "core",
+   "Microfinance lenders",
    "high"
+  ],
+  "STANCAP": [
+   "core",
+   "Vehicle finance and small lending NBFCs",
+   "medium"
+  ],
+  "STARHFL": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "STARTECK": [
    "core",
-   "Diversified consumer and SME lending",
+   "Vehicle finance and small lending NBFCs",
    "high"
+  ],
+  "STDBAT": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SUGALDAM": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SUGALESL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SUJALA": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SULABEN": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "SUNDARMFIN": [
    "core",
    "Vehicle finance and small lending NBFCs",
-   "high"
+   "medium"
+  ],
+  "SUNGOLD": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SUPERIOR": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "SUPRAPFSL": [
    "core",
    "Vehicle finance and small lending NBFCs",
    "high"
   ],
+  "SURYAINDIA": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SWATIPRO": [
+   "core",
+   "Vehicle finance and small lending NBFCs",
+   "medium"
+  ],
+  "SWRNASE": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SYTIXSE": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
   "TATACAP": [
    "core",
-   "Diversified consumer and SME lending",
-   "high"
+   "Gold loan lenders and small NBFCs",
+   "medium"
+  ],
+  "TCFCFINQ": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "TCIFINANCE": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "TEAMGTY": [
-   "excluded",
-   null,
+   "core",
+   "Investment and holding finance companies",
    "high"
   ],
   "TFCILTD": [
    "core",
    "Infrastructure and power-sector financiers",
+   "medium"
+  ],
+  "TFL": [
+   "core",
+   "Vehicle finance and small lending NBFCs",
    "high"
+  ],
+  "TFSL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "TITANSEC": [
+   "core",
+   "Gold loan lenders and small NBFCs",
+   "medium"
+  ],
+  "TOKYOFIN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "TPROJECT": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "TRU": [
+   "core",
+   "Vehicle finance and small lending NBFCs",
+   "medium"
+  ],
+  "TRUSTWAVE": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "TTIENT": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "UCIL": [
    "core",
-   "Diversified consumer and SME lending",
+   "Gold loan lenders and small NBFCs",
    "high"
   ],
   "UGROCAP": [
    "core",
-   "Diversified consumer and SME lending",
+   "Gold loan lenders and small NBFCs",
    "high"
   ],
-  "UVS": [
+  "UNITDCR": [
    "unconfirmed",
-   "Other non-bank lenders (NBFCs and housing finance companies) companies",
+   null,
    "low"
+  ],
+  "UPSURGE": [
+   "core",
+   "Vehicle finance and small lending NBFCs",
+   "medium"
+  ],
+  "USHAKIRA": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "UVS": [
+   "core",
+   "Vehicle finance and small lending NBFCs",
+   "medium"
   ],
   "UYFINCORP": [
    "core",
-   "Diversified consumer and SME lending",
+   "Vehicle finance and small lending NBFCs",
+   "medium"
+  ],
+  "VAARAD": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "VANICOM": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "VARDHANCFL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "VGCL": [
+   "core",
+   "Gold loan lenders and small NBFCs",
    "high"
   ],
   "VIJIFIN": [
-   "excluded",
+   "core",
+   "Vehicle finance and small lending NBFCs",
+   "medium"
+  ],
+  "VINTAGES": [
+   "unconfirmed",
    null,
-   "high"
+   "low"
+  ],
+  "VLL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "VOLLF": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "WILLIMFI": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "WINROC": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "YOGI": [
    "core",
-   "Other non-bank lenders (NBFCs and housing finance companies) companies",
+   "Vehicle finance and small lending NBFCs",
    "medium"
+  ],
+  "ZARCOLEA": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ZHINDHSG": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "ZSARACOM": [
    "core",
@@ -571,32 +1761,26 @@
  "layers": [
   {
    "id": "infrastructure-and-power-sector-financiers",
-   "members": 8,
+   "members": 6,
    "name": "Infrastructure and power-sector financiers",
    "role": "core"
   },
   {
    "id": "housing-finance",
-   "members": 13,
+   "members": 15,
    "name": "Housing finance",
    "role": "core"
   },
   {
    "id": "vehicle-finance-and-small-lending-nbfcs",
-   "members": 10,
+   "members": 55,
    "name": "Vehicle finance and small lending NBFCs",
    "role": "core"
   },
   {
    "id": "gold-loan-lenders-and-small-nbfcs",
-   "members": 7,
+   "members": 21,
    "name": "Gold loan lenders and small NBFCs",
-   "role": "core"
-  },
-  {
-   "id": "diversified-consumer-and-sme-lending",
-   "members": 32,
-   "name": "Diversified consumer and SME lending",
    "role": "core"
   },
   {
@@ -607,25 +1791,19 @@
   },
   {
    "id": "investment-and-holding-finance-companies",
-   "members": 13,
+   "members": 25,
    "name": "Investment and holding finance companies",
-   "role": "core"
-  },
-  {
-   "id": "other-non-bank-lenders-nbfcs-and-housing-finance-companies-companies",
-   "members": 7,
-   "name": "Other non-bank lenders (NBFCs and housing finance companies) companies",
    "role": "core"
   }
  ],
  "membership_by": [
-  "rule:v1-map"
+  "rule"
  ],
  "slug": "nbfcs",
  "source": "public",
  "theme": "Non-bank lenders (NBFCs and housing finance companies)",
  "truth": {
-  "layer": 1.0,
+  "layer": 0.655,
   "n": 29,
   "role": 1.0
  }

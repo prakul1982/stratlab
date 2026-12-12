@@ -70,51 +70,51 @@
   "ADCINDIA": [
    "core",
    "Network equipment makers",
-   "high"
+   "medium"
   ],
   "AKSHOPTFBR": [
    "core",
    "Telecom cable and equipment manufacturers",
-   "high"
+   "medium"
   ],
   "ALTIUSINVIT": [
    "core",
    "Tower infrastructure",
-   "high"
+   "medium"
   ],
   "BHARTIARTL": [
    "core",
    "Mobile and broadband operators",
-   "high"
+   "medium"
   ],
   "BHARTIHEXA": [
    "core",
    "Mobile and broadband operators",
-   "high"
+   "medium"
   ],
   "BIRLACABLE": [
    "core",
    "Telecom cable and equipment manufacturers",
-   "high"
+   "medium"
   ],
   "BONDADA": [
    "adjacent",
-   "Other telecom companies",
-   "high"
+   "Telecom infrastructure services and EPC",
+   "medium"
   ],
   "CITYONLINE": [
-   "excluded",
-   null,
-   "high"
+   "core",
+   "Mobile and broadband operators",
+   "medium"
   ],
   "CLENON": [
-   "excluded",
-   null,
-   "high"
+   "core",
+   "Telecom infrastructure services and EPC",
+   "medium"
   ],
   "DIGIFIBRE": [
    "core",
-   "Other telecom companies",
+   "Telecom infrastructure services and EPC",
    "medium"
   ],
   "GTL": [
@@ -124,28 +124,28 @@
   ],
   "GTLINFRA": [
    "core",
-   "Tower infrastructure",
+   "Telecom infrastructure services and EPC",
    "high"
   ],
   "HFCL": [
    "core",
-   "Fibre and cable manufacturing",
+   "Telecom cable and equipment manufacturers",
    "high"
   ],
   "IDEA": [
    "core",
    "Mobile and broadband operators",
-   "high"
+   "medium"
   ],
   "INDUSTOWER": [
    "core",
-   "Tower infrastructure",
-   "high"
+   "Telecom infrastructure services and EPC",
+   "medium"
   ],
   "ITI": [
    "core",
    "Network equipment makers",
-   "high"
+   "medium"
   ],
   "JPL": [
    "core",
@@ -164,18 +164,18 @@
   ],
   "NETTLINX": [
    "core",
-   "Other telecom companies",
+   "Telecom infrastructure services and EPC",
    "medium"
   ],
   "OPTIEMUS": [
    "core",
-   "Other telecom companies",
-   "high"
+   "Telecom infrastructure services and EPC",
+   "medium"
   ],
   "ORIENTCABL": [
    "core",
    "Telecom cable and equipment manufacturers",
-   "high"
+   "medium"
   ],
   "PACEDIGITK": [
    "core",
@@ -184,7 +184,7 @@
   ],
   "PUNJCOMMU": [
    "core",
-   "Network equipment makers",
+   "Telecom cable and equipment manufacturers",
    "high"
   ],
   "QUADRANT": [
@@ -195,27 +195,27 @@
   "RAILTEL": [
    "core",
    "Enterprise connectivity and messaging",
-   "high"
+   "medium"
   ],
   "RCOM": [
    "core",
    "Enterprise connectivity and messaging",
-   "high"
+   "medium"
   ],
   "ROUTE": [
    "core",
    "Enterprise connectivity and messaging",
-   "high"
+   "medium"
   ],
   "STLNETWORK": [
    "core",
    "Telecom infrastructure services and EPC",
-   "high"
+   "medium"
   ],
   "STLTECH": [
    "core",
-   "Fibre and cable manufacturing",
-   "high"
+   "Telecom cable and equipment manufacturers",
+   "medium"
   ],
   "STML": [
    "core",
@@ -224,8 +224,8 @@
   ],
   "SUYOG": [
    "core",
-   "Tower infrastructure",
-   "high"
+   "Telecom infrastructure services and EPC",
+   "medium"
   ],
   "TATACOMM": [
    "core",
@@ -239,23 +239,23 @@
   ],
   "TELOGICA": [
    "core",
-   "Network equipment makers",
-   "high"
+   "Telecom cable and equipment manufacturers",
+   "medium"
   ],
   "TIKONA": [
-   "excluded",
-   null,
+   "core",
+   "Telecom cable and equipment manufacturers",
    "high"
   ],
   "TNTELE": [
-   "excluded",
-   null,
-   "high"
+   "core",
+   "Telecom cable and equipment manufacturers",
+   "medium"
   ],
   "TTML": [
    "core",
    "Mobile and broadband operators",
-   "high"
+   "medium"
   ],
   "UNIINFO": [
    "core",
@@ -264,32 +264,26 @@
   ],
   "VALIANT": [
    "core",
-   "Network equipment makers",
+   "Telecom infrastructure services and EPC",
    "medium"
   ]
  },
  "layers": [
   {
-   "id": "fibre-and-cable-manufacturing",
-   "members": 2,
-   "name": "Fibre and cable manufacturing",
-   "role": "core"
-  },
-  {
    "id": "network-equipment-makers",
-   "members": 7,
+   "members": 4,
    "name": "Network equipment makers",
    "role": "core"
   },
   {
    "id": "tower-infrastructure",
-   "members": 4,
+   "members": 1,
    "name": "Tower infrastructure",
    "role": "core"
   },
   {
    "id": "mobile-and-broadband-operators",
-   "members": 7,
+   "members": 8,
    "name": "Mobile and broadband operators",
    "role": "core"
   },
@@ -301,31 +295,25 @@
   },
   {
    "id": "telecom-infrastructure-services-and-epc",
-   "members": 5,
+   "members": 13,
    "name": "Telecom infrastructure services and EPC",
    "role": "core"
   },
   {
    "id": "telecom-cable-and-equipment-manufacturers",
-   "members": 3,
+   "members": 9,
    "name": "Telecom cable and equipment manufacturers",
-   "role": "core"
-  },
-  {
-   "id": "other-telecom-companies",
-   "members": 3,
-   "name": "Other telecom companies",
    "role": "core"
   }
  ],
  "membership_by": [
-  "rule:v1-map"
+  "rule"
  ],
  "slug": "telecom",
  "source": "public",
  "theme": "Telecom",
  "truth": {
-  "layer": 0.897,
+  "layer": 0.931,
   "n": 29,
   "role": 0.966
  }

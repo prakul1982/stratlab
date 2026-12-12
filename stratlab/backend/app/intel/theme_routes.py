@@ -1877,8 +1877,8 @@ def theme_dive(q: str, region: str = "IN", refresh: bool = False, profile=Depend
         kept = computed.get(theme_library.DIVE, dive_key(r, theme, m), count=False)
         state = "go" if kept is None else computed.refresh_gate(profile, "theme:dive", kept.get("at"))
         if state != "go":
-            return R.ok(theme_changes.served(r, m.get("_library") or theme, {**kept["value"]["dive"], "refresh_state": state}, profile,
-                                             **removal_words(r)))
+            return R.ok(theme_changes.served(r, m.get("_library") or theme, {**engine_dive(r, theme, m, kept["value"]["dive"]), "refresh_state": state},
+                                             profile, **removal_words(r)))
         by = computed.plan_word(profile)
     out = theme_changes.served(r, m.get("_library") or theme, engine_dive(r, theme, m, dive_of(r, theme, m, refresh, by=by, behind=not refresh)),
                                profile, **removal_words(r))
@@ -2617,6 +2617,13 @@ def engine_dive(r: str, theme: str, m: dict, dive: dict) -> dict:
     return serve.dive_for(r, theme, m, dive)
 
 
+def engine_key(r: str, theme: str, m: dict, dive: dict) -> tuple:
+    """rel-r1: what the engine adds to a deck's or guide's key (serve.deck_key_part): nothing under "v1" (the default) or "shadow", so v1's keys
+    and kept files are as they were; under "v2data" the mode and the model the dive was made from."""
+    from ..theme_engine import serve
+    return serve.deck_key_part(r, theme, m, dive)
+
+
 def deck_view(r: str, m: dict, dive: dict, extra: dict | None = None) -> dict:
     """What theme deck slides are made of (deck.theme_plan): every part of the theme's page (DECK, 5 Nov: "it doesn't contain everything
     there is on the page about the theme"): the map's words and checks, the dive's figures and sections, and the parts the page reads on its
@@ -2816,7 +2823,7 @@ def deck_file(R, r: str, theme: str, m: dict, profile: dict, format: str, biz: b
     dive = engine_dive(r, theme, m, dive_of(r, theme, m))
     waiting = figures_waiting(dive)
     key = deck_key(r, theme, format, today, f"{stamp}.{replaced_n}" if replaced_n else stamp, biz, seen, waiting,
-                   str(dive.get("as_of") or "")[:10])
+                   str(dive.get("as_of") or "")[:10]) + engine_key(r, theme, m, dive)
     if marked:
         key = key + ("made-with",)
     body = DECK_CACHE.get(key)
@@ -2921,7 +2928,8 @@ def guide_file(R, r: str, theme: str, m: dict, profile: dict, format: str, marke
     dive = engine_dive(r, theme, m, dive_of(r, theme, m))
     key = deck_key(r, theme, format, today, f"{stamp}.{replaced_n}" if replaced_n else stamp, False, seen, figures_waiting(dive),
                    str(dive.get("as_of") or "")[:10]) + ("guide", guide_deck.GUIDE_VERSION, f"pr{guide_primer.PRIMER_VERSION}",
-                                                         guide_primer.digest(primer)) + (("made-with",) if marked else ())
+                                                         guide_primer.digest(primer)) + (("made-with",) if marked else ()) \
+        + engine_key(r, theme, m, dive)
     body = DECK_CACHE.get(key)
     if body is None:
         view = deck_view(r, m, dive, deck_extras(r, theme, m, profile, apart=apart_symbols(dive)))

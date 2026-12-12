@@ -59,265 +59,820 @@
  },
  "captured_at": "2026-12-12T00:59:49Z",
  "decisions": {
-  "AASTHA": [
-   "core",
-   "Spinning mills and yarn makers",
-   "high"
+  "AANANDALAK": [
+   "unconfirmed",
+   null,
+   "low"
   ],
-  "ABCIND": [
+  "AARNAV": [
    "core",
    "Home textiles and fabric makers (larger)",
    "high"
   ],
+  "AASTHA": [
+   "core",
+   "Spinning mills and yarn makers",
+   "medium"
+  ],
+  "AAYUSHBULL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ABCIND": [
+   "core",
+   "Home textiles and fabric makers (larger)",
+   "medium"
+  ],
   "ABFRL": [
    "core",
    "Branded apparel companies",
-   "high"
+   "medium"
+  ],
+  "ACKNIT": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ACTIVE": [
+   "core",
+   "Garment contract manufacturers",
+   "medium"
+  ],
+  "ADDIND": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ADINATH": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ADITYASP": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ADVLIFE": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "AICHAMP": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "AKSHAR": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "ALOKINDS": [
    "core",
    "Home textiles and fabric makers (larger)",
    "high"
   ],
+  "ALPINETEX": [
+   "core",
+   "Home textiles and fabric makers (larger)",
+   "medium"
+  ],
+  "AMARJOTHI": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
   "AMBIKCO": [
    "core",
    "Spinning mills and yarn makers",
-   "high"
+   "medium"
+  ],
+  "AMRAAGRI": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ANGEL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ANIRIT": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ANJANI": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "APMIN": [
+   "core",
+   "Home textiles and fabric makers (larger)",
+   "medium"
+  ],
+  "AREXMIS": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "ARVIND": [
+   "core",
+   "Garment contract manufacturers",
+   "medium"
+  ],
+  "ASHIMASYN": [
    "core",
    "Home textiles and fabric makers (larger)",
    "high"
   ],
-  "ASHIMASYN": [
-   "excluded",
+  "ASHNOOR": [
+   "unconfirmed",
    null,
-   "high"
+   "low"
+  ],
+  "ASIAPAK": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ATVOENT": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "AUDROC": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "AVAX": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "AXITA": [
    "core",
    "Spinning mills and yarn makers",
-   "high"
+   "medium"
   ],
   "AYMSYNTEX": [
    "core",
    "Spinning mills and yarn makers",
-   "high"
+   "medium"
+  ],
+  "BANG": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "BANSWRAS": [
    "core",
    "Spinning mills and yarn makers",
    "high"
   ],
+  "BASML": [
+   "core",
+   "Spinning mills and yarn makers",
+   "medium"
+  ],
   "BELLACASA": [
    "core",
    "Home textiles and fabric makers (larger)",
-   "high"
+   "medium"
+  ],
+  "BETXIND": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "BHANDARI": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "BHILSPIN": [
+   "core",
+   "Spinning mills and yarn makers",
+   "medium"
   ],
   "BIRLACOT": [
    "core",
    "Spinning mills and yarn makers",
-   "high"
+   "medium"
   ],
   "BIZOTIC": [
-   "adjacent",
-   "Resale and distribution",
-   "high"
+   "core",
+   "Garment contract manufacturers",
+   "medium"
+  ],
+  "BLUECHIPT": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "BOMDYEING": [
    "core",
-   "Other textile companies",
+   "Spinning mills and yarn makers",
    "high"
   ],
   "BORANA": [
    "core",
    "Home textiles and fabric makers (larger)",
-   "high"
+   "medium"
   ],
   "BRAHMVIRAT": [
    "core",
    "Garment contract manufacturers",
+   "medium"
+  ],
+  "BSL": [
+   "core",
+   "Home textiles and fabric makers (larger)",
    "high"
   ],
   "CANTABIL": [
    "core",
-   "Branded apparel companies",
-   "high"
+   "Garment contract manufacturers",
+   "medium"
+  ],
+  "CELEBRITY": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "CENTENKA": [
    "core",
-   "Man-made fibre and yarn producers",
-   "high"
+   "Spinning mills and yarn makers",
+   "medium"
   ],
   "CHEVIOT": [
    "core",
    "Home textiles and fabric makers (larger)",
-   "high"
+   "medium"
+  ],
+  "CLCIND": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "COTFAB": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "DAMODARIND": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "DAVIN": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "DCMNVL": [
    "core",
    "Home textiles and fabric makers (larger)",
-   "high"
+   "medium"
   ],
   "DCMSIL": [
    "core",
    "Home textiles and fabric makers (larger)",
-   "high"
+   "medium"
+  ],
+  "DEEPAKSP": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "DHANFAB": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "DHANROTO": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "DIGJAMLMTD": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "DOLLAR": [
    "core",
-   "Branded apparel companies",
-   "high"
+   "Garment contract manufacturers",
+   "medium"
   ],
   "DONEAR": [
    "core",
    "Home textiles and fabric makers (larger)",
    "high"
   ],
+  "DUDANI": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "EASTSILK": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ELAND": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "EUREKAI": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "EUROTEXIND": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
   "FAZE3Q": [
    "core",
    "Home textiles and fabric makers (larger)",
-   "high"
+   "medium"
+  ],
+  "FIBERWEB": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "FIL": [
+   "core",
+   "Garment contract manufacturers",
+   "medium"
   ],
   "FILATEX": [
    "core",
-   "Man-made fibre and yarn producers",
+   "Spinning mills and yarn makers",
    "high"
+  ],
+  "FILATFASH": [
+   "core",
+   "Garment contract manufacturers",
+   "medium"
+  ],
+  "FLEXITUFF": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "GANECOS": [
    "core",
    "Man-made fibre and yarn producers",
-   "high"
+   "medium"
   ],
   "GARFIBRES": [
    "core",
    "Home textiles and fabric makers (larger)",
    "high"
   ],
+  "GARMNTMNTR": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "GARWAMAR": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "GEMSPIN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
   "GHCLTEXTIL": [
    "core",
    "Spinning mills and yarn makers",
    "high"
+  ],
+  "GHUSHINE": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "GINNIFILA": [
    "core",
    "Spinning mills and yarn makers",
    "high"
   ],
+  "GLOBE": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
   "GLOSTERLTD": [
    "core",
    "Home textiles and fabric makers (larger)",
-   "high"
+   "medium"
+  ],
+  "GOKAKTEX": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "GOKEX": [
    "core",
    "Garment contract manufacturers",
-   "high"
+   "medium"
+  ],
+  "GRAMEVA": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "GRASIM": [
-   "conglomerate_segment",
+   "core",
    "Man-made fibre and yarn producers",
-   "high"
+   "medium"
+  ],
+  "GRAVITY": [
+   "core",
+   "Home textiles and fabric makers (larger)",
+   "medium"
+  ],
+  "GTNINDS": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "GTNTEX": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "GUJCOTEX": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "GUJHYSPIN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "HARIAAPL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "HARIKANTA": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "HIMATSEIDE": [
    "core",
    "Home textiles and fabric makers (larger)",
-   "high"
+   "medium"
+  ],
+  "HINDMILL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "HISARSP": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "HPCOTTON": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "ICIL": [
    "core",
    "Home textiles and fabric makers (larger)",
    "high"
   ],
+  "ICL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "IMPERA": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "INDIANCARD": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
   "INDORAMA": [
    "core",
    "Man-made fibre and yarn producers",
-   "high"
+   "medium"
+  ],
+  "INDTERRAIN": [
+   "core",
+   "Branded apparel companies",
+   "medium"
   ],
   "IRISDOREME": [
    "core",
    "Branded apparel companies",
-   "high"
+   "medium"
+  ],
+  "JAGJANANI": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "JAIHIND": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "JAIPURKURT": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "JASCH": [
    "core",
    "Home textiles and fabric makers (larger)",
    "high"
   ],
+  "JAYIND": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "JAYTEX": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
   "JINDWORLD": [
    "core",
    "Home textiles and fabric makers (larger)",
    "high"
   ],
+  "KAKTEX": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "KALLAM": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "KAMADGIRI": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "KANDAGIRI": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "KATRSPG": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "KGDENIM": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "KGPETRO": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "KIAASA": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "KIRANSY-B": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
   "KITEX": [
-   "core",
-   "Garment contract manufacturers",
-   "high"
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "KIZI": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "KKCL": [
    "core",
    "Branded apparel companies",
-   "high"
+   "medium"
+  ],
+  "KKSILK": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "KLIFESTYL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "KOIYAIN": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "KPRMILL": [
    "core",
    "Home textiles and fabric makers (larger)",
-   "high"
+   "medium"
+  ],
+  "KUSHIND": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "KUSUMGAR": [
    "core",
    "Home textiles and fabric makers (larger)",
-   "high"
+   "medium"
+  ],
+  "LAGNAM": [
+   "core",
+   "Spinning mills and yarn makers",
+   "medium"
+  ],
+  "LAKHOTIA": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "LAKSHMIMIL": [
    "core",
    "Spinning mills and yarn makers",
+   "medium"
+  ],
+  "LAL": [
+   "core",
+   "Garment contract manufacturers",
+   "medium"
+  ],
+  "LAMBODHARA": [
+   "core",
+   "Spinning mills and yarn makers",
    "high"
+  ],
+  "LAXMICOT": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "LEMERITE": [
    "core",
    "Garment contract manufacturers",
    "high"
   ],
+  "LIBAS": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "LOVABLE": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "LOYALTEX": [
+   "core",
+   "Spinning mills and yarn makers",
+   "high"
+  ],
   "LUDLOWJUT": [
    "core",
    "Home textiles and fabric makers (larger)",
-   "high"
+   "medium"
   ],
   "LUXIND": [
    "core",
    "Branded apparel companies",
-   "high"
+   "medium"
   ],
   "MAFATIND": [
    "core",
    "Home textiles and fabric makers (larger)",
    "high"
   ],
+  "MALA": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
   "MANOMAY": [
    "core",
    "Home textiles and fabric makers (larger)",
-   "high"
+   "medium"
   ],
   "MANYAVAR": [
-   "adjacent",
-   "Resale and distribution",
-   "high"
+   "core",
+   "Branded apparel companies",
+   "medium"
   ],
   "MARALOVER": [
    "core",
    "Home textiles and fabric makers (larger)",
-   "high"
+   "medium"
+  ],
+  "MARIS": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "MEEIND": [
    "core",
-   "Other textile companies",
+   "Garment contract manufacturers",
+   "medium"
+  ],
+  "MFML": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "MHLXMIRU": [
+   "core",
+   "Home textiles and fabric makers (larger)",
    "high"
+  ],
+  "MIDINDIA": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "MINAXI": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "MISHDESIGN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "MITTAL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "MODTHREAD": [
+   "core",
+   "Spinning mills and yarn makers",
+   "medium"
+  ],
+  "MOHITE": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "MOHITIND": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "MONTECARLO": [
    "core",
+   "Garment contract manufacturers",
+   "medium"
+  ],
+  "MONTEIL": [
+   "core",
    "Branded apparel companies",
-   "high"
+   "medium"
+  ],
+  "MORARJEE": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "NAGREEKEXP": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "NAHARINDUS": [
    "core",
@@ -327,72 +882,252 @@
   "NAHARSPING": [
    "core",
    "Spinning mills and yarn makers",
-   "high"
+   "medium"
+  ],
+  "NAPSGLOBAL": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "NDL": [
    "core",
    "Home textiles and fabric makers (larger)",
-   "high"
+   "medium"
   ],
   "NITINSPIN": [
    "core",
    "Spinning mills and yarn makers",
-   "high"
+   "medium"
+  ],
+  "NUTECGLOB": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "OMKAR": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "OMNITEX": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "ORBTEXP": [
    "core",
    "Home textiles and fabric makers (larger)",
    "high"
   ],
+  "OSIAJEE": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "OXFORDIN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "PADAMCO": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
   "PAGEIND": [
    "core",
    "Branded apparel companies",
    "medium"
   ],
+  "PANCHATV": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "PARASYNTEX": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "PARMSILK": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "PASARI": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
   "PASHUPATI": [
    "core",
    "Spinning mills and yarn makers",
-   "high"
+   "medium"
+  ],
+  "PASUSPG": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "PATSPINLTD": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "PBMPOLY": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "PEETISEC": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "PGIL": [
    "core",
    "Garment contract manufacturers",
-   "high"
+   "medium"
+  ],
+  "PIONEEREMB": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "PIOTEX": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "POPEES": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "PRABHHANS": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "PRAGBOS": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "PRECOT": [
    "core",
    "Spinning mills and yarn makers",
    "high"
   ],
+  "PREMCO": [
+   "core",
+   "Home textiles and fabric makers (larger)",
+   "medium"
+  ],
+  "PREMSYN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "PRSNTIN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "PUSHPIN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "PWASML": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "RACHIT": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
   "RAGHUSYN": [
    "core",
    "Home textiles and fabric makers (larger)",
    "high"
   ],
+  "RAJKSYN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
   "RAJPALAYAM": [
    "core",
    "Spinning mills and yarn makers",
-   "high"
+   "medium"
   ],
   "RAJRILTD": [
    "core",
    "Man-made fibre and yarn producers",
-   "high"
+   "medium"
+  ],
+  "RAJSPTR": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "RAJVIR": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "RAYMONDLSL": [
    "core",
    "Branded apparel companies",
    "high"
   ],
+  "RELCHEMQ": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "RFIL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "RIBATEX": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "RIYAASAT": [
+   "core",
+   "Garment contract manufacturers",
+   "medium"
+  ],
+  "RLF": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
   "RNBDENIMS": [
    "core",
    "Home textiles and fabric makers (larger)",
+   "medium"
+  ],
+  "RRIL": [
+   "core",
+   "Garment contract manufacturers",
    "high"
+  ],
+  "RSCINT": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "RSWM": [
    "core",
    "Spinning mills and yarn makers",
-   "high"
+   "medium"
   ],
   "RUBYMILLS": [
    "core",
@@ -400,14 +1135,29 @@
    "high"
   ],
   "RUDRAECO": [
-   "excluded",
+   "unconfirmed",
    null,
-   "high"
+   "low"
   ],
   "RUPA": [
    "core",
-   "Branded apparel companies",
+   "Garment contract manufacturers",
+   "medium"
+  ],
+  "SALONA": [
+   "core",
+   "Spinning mills and yarn makers",
    "high"
+  ],
+  "SAMBANDAM": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SAMTEX": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "SANATHAN": [
    "core",
@@ -417,82 +1167,312 @@
   "SANGAMIND": [
    "core",
    "Spinning mills and yarn makers",
-   "high"
+   "medium"
+  ],
+  "SANTETX": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SANTOSHF": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "SARLAPOLY": [
    "core",
    "Man-made fibre and yarn producers",
-   "high"
+   "medium"
+  ],
+  "SBC": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SBFL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SCARNOSE": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SCOOBEEDAY": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SEASONST": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SELMC": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SGL": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "SHAHLON": [
    "core",
    "Home textiles and fabric makers (larger)",
+   "medium"
+  ],
+  "SHALIWIR": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SHANTIDENM": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SHEKHAWATI": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SHESHAINDS": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SHINEFASH": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SHIVAMILLS": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SHIVATEX": [
+   "core",
+   "Spinning mills and yarn makers",
    "high"
+  ],
+  "SHRAJSYNQ": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "SHRIDINE": [
    "core",
    "Spinning mills and yarn makers",
    "high"
   ],
+  "SHRMFGC": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SHUBHAM": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SIHORA": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SIMPLXMIL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
   "SIYSIL": [
    "core",
    "Home textiles and fabric makers (larger)",
    "high"
   ],
+  "SKYBIOTECH": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SKYIND": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SLSTLQ": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
   "SOMATEX": [
    "core",
    "Home textiles and fabric makers (larger)",
-   "high"
+   "medium"
   ],
   "SONA": [
    "core",
    "Home textiles and fabric makers (larger)",
    "high"
   ],
+  "SOURCEIND": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SOUTLAT": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
   "SPAL": [
    "core",
    "Garment contract manufacturers",
-   "high"
+   "medium"
+  ],
+  "SPENTA": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "SPORTKING": [
    "core",
    "Spinning mills and yarn makers",
-   "high"
+   "medium"
+  ],
+  "SRINACHA": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SRMCL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SRTL": [
+   "core",
+   "Spinning mills and yarn makers",
+   "medium"
   ],
   "SSDL": [
    "core",
-   "Branded apparel companies",
-   "high"
+   "Garment contract manufacturers",
+   "medium"
+  ],
+  "STCORP": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SUBSM": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "SUDTIND-B": [
    "core",
    "Home textiles and fabric makers (larger)",
    "high"
   ],
+  "SUERYAAKNI": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
   "SUMEETINDS": [
    "core",
    "Man-made fibre and yarn producers",
-   "high"
+   "medium"
+  ],
+  "SUNCITYSY": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "SUNRAKSHAK": [
    "core",
    "Home textiles and fabric makers (larger)",
-   "high"
+   "medium"
   ],
   "SUPER": [
    "core",
    "Home textiles and fabric makers (larger)",
-   "high"
+   "medium"
+  ],
+  "SUPERSPIN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SUPERTEX": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SURATRAML": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SURBHIN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SURYAAMBA": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SURYALA": [
+   "core",
+   "Spinning mills and yarn makers",
+   "medium"
+  ],
+  "SURYALAXMI": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SURYVANSP": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "SUTLEJTEX": [
    "core",
    "Spinning mills and yarn makers",
    "high"
   ],
+  "SVPGLOB": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SWADPOL": [
+   "core",
+   "Spinning mills and yarn makers",
+   "medium"
+  ],
   "SWARAJ": [
    "core",
    "Home textiles and fabric makers (larger)",
    "high"
+  ],
+  "SWASTIVI": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SYBLY": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "TEJASSVI": [
    "core",
@@ -504,34 +1484,129 @@
    "Garment contract manufacturers",
    "high"
   ],
+  "TITAANIUM": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
   "TRADEUNO": [
-   "adjacent",
-   "Resale and distribution",
-   "high"
+   "core",
+   "Home textiles and fabric makers (larger)",
+   "medium"
   ],
   "TRIDENT": [
    "core",
    "Home textiles and fabric makers (larger)",
-   "high"
+   "medium"
+  ],
+  "TTFL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "TTL": [
+   "core",
+   "Home textiles and fabric makers (larger)",
+   "medium"
+  ],
+  "TUNITEX": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "TUSALDAH": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "TYPHOON": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "UNIROYAL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "UNITEC": [
+   "core",
+   "Spinning mills and yarn makers",
+   "medium"
   ],
   "UNITEDPOLY": [
    "core",
-   "Home textiles and fabric makers (larger)",
-   "high"
+   "Spinning mills and yarn makers",
+   "medium"
+  ],
+  "UNITEDTE": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "UNIWSEC": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "UNTTEMI": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "VALSONQ": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "VARDHACRLC": [
    "core",
    "Man-made fibre and yarn producers",
-   "high"
+   "medium"
   ],
   "VARDMNPOLY": [
    "core",
    "Spinning mills and yarn makers",
-   "high"
+   "medium"
+  ],
+  "VASHISHTHA": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "VCL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "VENTURA": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "VGL": [
    "core",
    "Home textiles and fabric makers (larger)",
+   "high"
+  ],
+  "VIJAYTX": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "VINNY": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "VIPCLOTHNG": [
+   "core",
+   "Branded apparel companies",
+   "medium"
+  ],
+  "VIPPYSP": [
+   "core",
+   "Spinning mills and yarn makers",
    "medium"
   ],
   "VISHAL": [
@@ -539,10 +1614,20 @@
    "Home textiles and fabric makers (larger)",
    "high"
   ],
+  "VIVEKANAND": [
+   "core",
+   "Spinning mills and yarn makers",
+   "medium"
+  ],
+  "VIVIDHA": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
   "VOITHPAPR": [
    "core",
    "Home textiles and fabric makers (larger)",
-   "high"
+   "medium"
   ],
   "VTL": [
    "core",
@@ -552,36 +1637,76 @@
   "VTMLTD": [
    "core",
    "Home textiles and fabric makers (larger)",
-   "high"
+   "medium"
+  ],
+  "WEIZMANIND": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "WELSPUNLIV": [
    "core",
    "Home textiles and fabric makers (larger)",
    "high"
+  ],
+  "WINSOMTX": [
+   "core",
+   "Spinning mills and yarn makers",
+   "high"
+  ],
+  "WIREFABR": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "YAJUR": [
+   "core",
+   "Home textiles and fabric makers (larger)",
+   "medium"
+  ],
+  "ZBINTXPP": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ZENIFIB": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ZGAEKWAR": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ZODIACLOTH": [
+   "core",
+   "Branded apparel companies",
+   "medium"
   ]
  },
  "layers": [
   {
    "id": "man-made-fibre-and-yarn-producers",
-   "members": 8,
+   "members": 7,
    "name": "Man-made fibre and yarn producers",
    "role": "core"
   },
   {
    "id": "spinning-mills-and-yarn-makers",
-   "members": 24,
+   "members": 43,
    "name": "Spinning mills and yarn makers",
    "role": "core"
   },
   {
    "id": "home-textiles-and-fabric-makers-larger",
-   "members": 42,
+   "members": 51,
    "name": "Home textiles and fabric makers (larger)",
    "role": "core"
   },
   {
    "id": "garment-contract-manufacturers",
-   "members": 7,
+   "members": 20,
    "name": "Garment contract manufacturers",
    "role": "core"
   },
@@ -590,28 +1715,16 @@
    "members": 11,
    "name": "Branded apparel companies",
    "role": "core"
-  },
-  {
-   "id": "resale-and-distribution",
-   "members": 0,
-   "name": "Resale and distribution",
-   "role": "core"
-  },
-  {
-   "id": "other-textile-companies",
-   "members": 2,
-   "name": "Other textile companies",
-   "role": "core"
   }
  ],
  "membership_by": [
-  "rule:v1-map"
+  "rule"
  ],
  "slug": "textiles",
  "source": "public",
  "theme": "Textiles",
  "truth": {
-  "layer": 0.912,
+  "layer": 0.853,
   "n": 34,
   "role": 0.941
  }

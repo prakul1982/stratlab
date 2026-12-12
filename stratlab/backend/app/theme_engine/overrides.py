@@ -183,11 +183,7 @@ def build_index(region: str = "IN", _=Depends(_admin())):
     import threading
 
     def work():
-        from .store import Store
-        from .universe import recall as RC
-        try:
-            RC.nightly(region, Store())
-        except Exception as e:
-            print("theme engine: description index not built:", region, type(e).__name__, str(e)[:120])
+        from . import nightly
+        nightly.run_now([region])            # its outcome is kept for Admin -> Data and jobs (nightly.admin_row)
     threading.Thread(target=work, name="engine-index", daemon=True).start()
     return {"ok": True}

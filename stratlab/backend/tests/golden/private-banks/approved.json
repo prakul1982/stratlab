@@ -57,12 +57,12 @@
   ],
   "DCBBANK": [
    "core",
-   "Regional and mid-sized banks (smaller)",
+   "Higher-risk growth and turnaround private banks",
    "medium"
   ],
   "DHANBANK": [
    "core",
-   "Regional and mid-sized banks (smaller)",
+   "Higher-risk growth and turnaround private banks",
    "medium"
   ],
   "FEDERALBNK": [
@@ -73,7 +73,7 @@
   "HDFCBANK": [
    "core",
    "Large deposit-led universal banks",
-   "high"
+   "medium"
   ],
   "ICICIBANK": [
    "core",
@@ -88,7 +88,7 @@
   "IDFCFIRSTB": [
    "core",
    "Higher-risk growth and turnaround private banks",
-   "high"
+   "medium"
   ],
   "INDUSINDBK": [
    "core",
@@ -112,7 +112,7 @@
   ],
   "KTKBANK": [
    "core",
-   "Regional and mid-sized banks (smaller)",
+   "Large deposit-led universal banks",
    "medium"
   ],
   "RBLBANK": [
@@ -128,7 +128,7 @@
   "TMB": [
    "core",
    "Regional and mid-sized banks (smaller)",
-   "high"
+   "medium"
   ],
   "YESBANK": [
    "core",
@@ -139,7 +139,7 @@
  "layers": [
   {
    "id": "large-deposit-led-universal-banks",
-   "members": 5,
+   "members": 6,
    "name": "Large deposit-led universal banks",
    "role": "core"
   },
@@ -151,25 +151,25 @@
   },
   {
    "id": "regional-and-mid-sized-banks-smaller",
-   "members": 5,
+   "members": 2,
    "name": "Regional and mid-sized banks (smaller)",
    "role": "core"
   },
   {
    "id": "higher-risk-growth-and-turnaround-private-banks",
-   "members": 5,
+   "members": 7,
    "name": "Higher-risk growth and turnaround private banks",
    "role": "core"
   }
  ],
  "membership_by": [
-  "rule:v1-map"
+  "rule"
  ],
  "slug": "private-banks",
  "source": "public",
  "theme": "Private banks",
  "truth": {
-  "layer": 0.95,
+  "layer": 0.8,
   "n": 20,
   "role": 1.0
  }

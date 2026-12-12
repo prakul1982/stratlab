@@ -217,6 +217,11 @@ def model_to_dive(model: ThemeModel, region: str, v1: dict | None = None) -> dic
     v1s = v1.get("sections") or {}
     for k in PASS_SECTIONS:
         sections[k] = copy.deepcopy(v1s[k]) if k in v1s else copy.deepcopy(EMPTY_SECTIONS[k])
+    # the latest quarter against the same quarter a year before, from the model's quarters (labelled from their period ends, F8), in place of
+    # v1's section (RC7: labelled by the filing date); v1's is kept only when no counted member has two such quarters
+    q_rows = _quarter_rows(model, counted)
+    if q_rows:
+        sections["quarter"] = D.quarter_section(q_rows, (sections.get("events") or {}).get("results_filed"))
     # the market's peers (v1 valuation_section, read from the screens' index): passed through until the model holds the market
     for k in ("market_pe", "market_n", "market_pb", "peers", "history", "own_5y"):
         if k in (v1s.get("valuation") or {}):
@@ -233,13 +238,48 @@ def model_to_dive(model: ThemeModel, region: str, v1: dict | None = None) -> dic
         "evidence": {r["symbol"]: r.get("evidence") for r in rows_all}, "status": {r["symbol"]: r.get("status") for r in rows_all},
         "with_figures": len(in_rows), "without_figures": [{"symbol": r["symbol"], "name": r.get("name")} for r in rows_all if r["status"] == "core" and not r["calc"]["in"]],
         "adjacent": [], "developers": sum(len(b["developers"]) for b in blocks), "distress": [], "parents": [],
-        "engine": {"version": versions.ENGINE_VERSION, "model": model.header.theme_id, "aggregates": len(model.aggregates)},
+        "engine": {"version": versions.ENGINE_VERSION, "model": model.header.theme_id, "aggregates": len(model.aggregates),
+                   "quarter": "model" if q_rows else "v1"},
     }
     # membership and audit facts v1 worked out (and the routes added): passed through until builder A's membership states them
     for k in DIVE_KEYS + ROUTE_KEYS:
         if k not in dive:
             dive[k] = copy.deepcopy(v1[k]) if k in v1 else _EMPTY.get(k)
     return dive
+
+
+YEAR_AGO_DAYS = (330, 400)        # a quarter ending this many days before the latest one is its year-ago quarter
+
+
+def _quarter_rows(model: ThemeModel, counted: list[str]) -> list[dict]:
+    """v1's row["quarter"] shape ({"of", "sales", "profit", "sales_now", "sales_base"}, the company page's "Latest YoY": growth only on a positive
+    base) for each counted core member whose kept quarters hold its latest one and the same quarter a year before, both with a period end."""
+    from datetime import date
+
+    from ..intel import theme_data as D
+    grow = lambda now, prev: (now / prev - 1) * 100 if now is not None and prev is not None and prev > 0 else None     # noqa: E731
+    out = []
+    for s in counted:
+        mc = model.companies.get(s)
+        if mc is None or mc.decision.role != "core":       # a conglomerate's quarters are the whole company's (F5)
+            continue
+        qs = [q for q in ((mc.figures.quarters if mc.figures else None) or []) if q.state == "ok" and q.period_end]
+        if not qs:
+            continue
+        now = qs[-1]
+        end = date.fromisoformat(now.period_end)
+        base = next((q for q in reversed(qs[:-1]) if YEAR_AGO_DAYS[0] <= (end - date.fromisoformat(q.period_end)).days <= YEAR_AGO_DAYS[1]), None)
+        if base is None:
+            continue
+        sales = grow(now.sales, base.sales)
+        sales = sales if sales is not None else now.sales_yoy
+        profit = grow(now.profit, base.profit)
+        if sales is None and profit is None:
+            continue
+        out.append({"symbol": s, "name": mc.company.name or s,
+                    "quarter": {"of": f"{now.label} vs {base.label}", "sales": D.r1(sales), "profit": D.r1(profit),
+                                **({"sales_now": now.sales, "sales_base": base.sales} if now.sales is not None and base.sales is not None else {})}})
+    return out
 
 
 _EMPTY = {"duplicates": [], "too_small": [], "too_small_period": None, "core_kind": "", "off_layer": [], "must_missing": [], "figures_pending": [],

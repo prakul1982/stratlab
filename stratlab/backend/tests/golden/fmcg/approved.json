@@ -77,172 +77,297 @@
  "decisions": {
   "AAYUSH": [
    "core",
-   "Branded packaged foods manufacturing",
-   "high"
+   "Branded packaged foods manufacturing (larger)",
+   "medium"
+  ],
+  "ABRFL": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "ADFFOODS": [
    "core",
-   "Branded packaged foods manufacturing",
-   "high"
+   "Branded packaged foods manufacturing (larger)",
+   "medium"
   ],
   "ADON": [
-   "adjacent",
+   "core",
    "Resale and distribution",
    "medium"
   ],
   "AJANTSOY": [
    "core",
    "Oilseed crushing, edible oil and staples",
-   "high"
+   "medium"
+  ],
+  "AMBARPIL": [
+   "core",
+   "Oilseed crushing, edible oil and staples",
+   "medium"
+  ],
+  "AMBICAAGAR": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "AMBOAGRI": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "ANDREWYU": [
    "core",
-   "Other FMCG companies",
+   "Branded packaged foods manufacturing (larger)",
    "medium"
+  ],
+  "ANJANIFOODS": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "ANNAPURNA": [
    "core",
-   "Branded packaged foods manufacturing",
-   "high"
+   "Branded packaged foods manufacturing (larger)",
+   "medium"
+  ],
+  "ANSINDUS": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "APIS": [
    "core",
-   "Branded packaged foods manufacturing",
-   "high"
+   "Branded packaged foods manufacturing (larger)",
+   "medium"
+  ],
+  "ARTEMISADR": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ASHAI": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ASTRONMULT": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "AVEER": [
    "core",
-   "Branded packaged foods manufacturing",
-   "high"
+   "Branded packaged foods manufacturing (larger)",
+   "medium"
   ],
   "AWL": [
    "core",
-   "Branded packaged foods manufacturing",
-   "high"
+   "Branded packaged foods manufacturing (larger)",
+   "medium"
   ],
   "BAJAJCON": [
    "core",
    "Branded home, personal care and FMCG",
-   "high"
+   "medium"
   ],
   "BAMBINO": [
    "core",
-   "Branded packaged foods manufacturing",
-   "high"
+   "Branded packaged foods manufacturing (larger)",
+   "medium"
   ],
   "BBTC": [
    "core",
-   "Farming and plantations",
-   "high"
+   "Branded packaged foods manufacturing (larger)",
+   "medium"
   ],
   "BECTORFOOD": [
    "core",
-   "Branded packaged foods manufacturing",
-   "high"
+   "Branded packaged foods manufacturing (larger)",
+   "medium"
+  ],
+  "BENGALT": [
+   "core",
+   "Branded packaged foods manufacturing (smaller)",
+   "medium"
   ],
   "BIKAJI": [
    "core",
-   "Branded packaged foods manufacturing",
+   "Branded packaged foods manufacturing (larger)",
    "high"
   ],
+  "BKV": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
   "BNALTD": [
-   "adjacent",
-   "Other FMCG companies",
+   "core",
+   "Branded packaged foods manufacturing (larger)",
    "medium"
   ],
   "BRITANNIA": [
    "core",
-   "Branded packaged foods manufacturing",
-   "high"
+   "Branded packaged foods manufacturing (larger)",
+   "medium"
   ],
   "CCL": [
    "core",
    "Bottled drinks, coffee and packaged foods",
-   "high"
+   "medium"
+  ],
+  "CEETAIN": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "CHATHA": [
    "core",
-   "Branded packaged foods manufacturing",
-   "high"
+   "Branded packaged foods manufacturing (larger)",
+   "medium"
   ],
   "CHEMKART": [
-   "adjacent",
+   "core",
    "Resale and distribution",
    "medium"
+  ],
+  "CHORDIA": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "CHOTHANI": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "CIANAGRO": [
    "core",
    "Oilseed crushing, edible oil and staples",
-   "high"
+   "medium"
   ],
   "COLPAL": [
    "core",
    "Branded home, personal care and FMCG",
-   "high"
+   "medium"
+  ],
+  "CORAGRO": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "CRAZY": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "CUPID": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "DABUR": [
    "core",
    "Branded home, personal care and FMCG",
    "medium"
   ],
+  "DANGEE": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
   "DAVANGERE": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "DFPL": [
    "core",
-   "Branded packaged foods manufacturing",
+   "Branded packaged foods manufacturing (larger)",
    "medium"
   ],
+  "DHARTI": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
   "DIAMONDYD": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "DIANATEA": [
    "core",
-   "Branded packaged foods manufacturing",
+   "Bottled drinks, coffee and packaged foods",
+   "medium"
+  ],
+  "DILIGENT": [
+   "core",
+   "Oilseed crushing, edible oil and staples",
    "medium"
   ],
   "DODLA": [
    "core",
-   "Branded packaged foods manufacturing",
+   "Branded packaged foods manufacturing (larger)",
    "medium"
   ],
   "DTIL": [
-   "adjacent",
-   "Other FMCG companies",
+   "core",
+   "Oilseed crushing, edible oil and staples",
    "medium"
   ],
   "EIDPARRY": [
    "core",
-   "Branded packaged foods manufacturing",
+   "Branded packaged foods manufacturing (larger)",
    "medium"
   ],
   "EIFFL": [
    "core",
-   "Branded packaged foods manufacturing",
-   "high"
+   "Branded packaged foods manufacturing (larger)",
+   "medium"
   ],
   "ELFIN": [
    "core",
-   "Branded packaged foods manufacturing",
-   "high"
+   "Branded packaged foods manufacturing (larger)",
+   "medium"
   ],
   "ELITECON": [
    "core",
    "Cigarette and tobacco manufacturers",
-   "high"
+   "medium"
   ],
   "EMAMILTD": [
    "core",
    "Branded home, personal care and FMCG",
-   "high"
+   "medium"
+  ],
+  "EMROCK": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "FOODSIN": [
    "core",
-   "Branded packaged foods manufacturing",
-   "high"
+   "Branded packaged foods manufacturing (larger)",
+   "medium"
+  ],
+  "FRESITA": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "GANESHCP": [
    "core",
-   "Branded packaged foods manufacturing",
+   "Branded packaged foods manufacturing (larger)",
+   "medium"
+  ],
+  "GANGESSECU": [
+   "core",
+   "Bottled drinks, coffee and packaged foods",
    "medium"
   ],
   "GILLANDERS": [
    "core",
-   "Other FMCG companies",
+   "Branded packaged foods manufacturing (larger)",
    "medium"
   ],
   "GILLETTE": [
@@ -251,14 +376,14 @@
    "high"
   ],
   "GODAVARIB": [
-   "core",
-   "Branded home, personal care and FMCG",
-   "medium"
+   "unconfirmed",
+   null,
+   "low"
   ],
   "GODFRYPHLP": [
    "core",
    "Cigarette and tobacco manufacturers",
-   "high"
+   "medium"
   ],
   "GODREJCP": [
    "core",
@@ -268,82 +393,162 @@
   "GOKUL": [
    "core",
    "Oilseed crushing, edible oil and staples",
-   "high"
+   "medium"
   ],
   "GOKULAGRO": [
    "core",
    "Oilseed crushing, edible oil and staples",
-   "high"
+   "medium"
+  ],
+  "GOLDCOINHF": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "GOODRICKE": [
-   "adjacent",
-   "Other FMCG companies",
+   "core",
+   "Branded packaged foods manufacturing (larger)",
    "medium"
   ],
   "GOPAL": [
    "core",
-   "Branded packaged foods manufacturing",
+   "Branded packaged foods manufacturing (larger)",
+   "medium"
+  ],
+  "GPAPL": [
+   "core",
+   "Branded packaged foods manufacturing (smaller)",
+   "medium"
+  ],
+  "GROBTEA": [
+   "core",
+   "Branded packaged foods manufacturing (larger)",
+   "medium"
+  ],
+  "GSLTD": [
+   "core",
+   "Branded packaged foods manufacturing (larger)",
    "medium"
   ],
   "GUJJUBHAI": [
    "core",
-   "Branded packaged foods manufacturing",
-   "high"
+   "Branded packaged foods manufacturing (larger)",
+   "medium"
   ],
   "HATSUN": [
    "core",
-   "Branded packaged foods manufacturing",
+   "Branded packaged foods manufacturing (larger)",
    "medium"
+  ],
+  "HEALTHYLIFE": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "HERITGFOOD": [
    "core",
-   "Branded packaged foods manufacturing",
-   "high"
+   "Branded packaged foods manufacturing (larger)",
+   "medium"
   ],
   "HEXAGON": [
    "core",
-   "Branded packaged foods manufacturing",
-   "high"
-  ],
-  "HINDUNILVR": [
-   "core",
-   "Branded home, personal care and FMCG",
+   "Branded packaged foods manufacturing (larger)",
    "medium"
   ],
+  "HINDUNILVR": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "HIPOLIN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
   "HNDFDS": [
-   "core",
-   "Contract manufacturing",
-   "high"
+   "unconfirmed",
+   null,
+   "low"
   ],
   "HONASA": [
    "core",
    "Branded home, personal care and FMCG",
-   "high"
+   "medium"
   ],
   "HRHYGIENE": [
    "core",
    "Branded home, personal care and FMCG",
    "medium"
   ],
+  "INDONG": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "INDXTRA": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
   "INTEGFD": [
    "core",
    "Oilseed crushing, edible oil and staples",
-   "high"
+   "medium"
   ],
   "ITC": [
-   "conglomerate_segment",
-   "Cigarette and tobacco manufacturers",
-   "high"
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "JAMESWARREN": [
+   "core",
+   "Branded packaged foods manufacturing (larger)",
+   "medium"
+  ],
+  "JAYKAILASH": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "JAYSREETEA": [
    "core",
-   "Other FMCG companies",
+   "Branded packaged foods manufacturing (larger)",
+   "medium"
+  ],
+  "JFL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "JHS": [
+   "core",
+   "Branded home, personal care and FMCG",
    "medium"
   ],
   "JYOTHYLAB": [
    "core",
-   "Other FMCG companies",
-   "high"
+   "Branded home, personal care and FMCG",
+   "medium"
+  ],
+  "KANCOTEA": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "KFBL": [
+   "core",
+   "Branded packaged foods manufacturing (smaller)",
+   "medium"
+  ],
+  "KLRFM": [
+   "core",
+   "Branded packaged foods manufacturing (smaller)",
+   "medium"
+  ],
+  "KMGMILK": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "KNAGRI": [
    "core",
@@ -352,233 +557,558 @@
   ],
   "KRISHIVAL": [
    "core",
-   "Branded packaged foods manufacturing",
-   "high"
+   "Branded packaged foods manufacturing (larger)",
+   "medium"
   ],
   "KRITINUT": [
    "core",
    "Oilseed crushing, edible oil and staples",
-   "high"
+   "medium"
+  ],
+  "LAKESHORE": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "LOTUSCHO": [
    "core",
-   "Branded packaged foods manufacturing",
+   "Branded packaged foods manufacturing (larger)",
    "medium"
+  ],
+  "MADHUDIN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "MALTLAND": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "MANORAMA": [
    "core",
-   "Branded packaged foods manufacturing",
+   "Branded packaged foods manufacturing (larger)",
    "medium"
   ],
   "MARICO": [
    "core",
    "Branded home, personal care and FMCG",
-   "high"
+   "medium"
   ],
   "MCLEODRUSS": [
-   "adjacent",
+   "core",
    "Farming and plantations",
    "medium"
   ],
   "MEGASTAR": [
    "core",
-   "Branded packaged foods manufacturing",
-   "high"
+   "Branded packaged foods manufacturing (larger)",
+   "medium"
   ],
   "MILKYMIST": [
    "core",
-   "Branded packaged foods manufacturing",
-   "high"
+   "Branded packaged foods manufacturing (larger)",
+   "medium"
   ],
   "MISHTANN": [
    "core",
-   "Branded packaged foods manufacturing",
-   "high"
+   "Branded packaged foods manufacturing (larger)",
+   "medium"
   ],
   "MKPL": [
    "core",
    "Oilseed crushing, edible oil and staples",
-   "high"
+   "medium"
   ],
   "MLKFOOD": [
    "core",
-   "Branded packaged foods manufacturing",
+   "Branded packaged foods manufacturing (larger)",
    "medium"
   ],
   "MNFL": [
    "core",
-   "Branded packaged foods manufacturing",
-   "high"
+   "Branded packaged foods manufacturing (larger)",
+   "medium"
   ],
   "MODAIRY": [
    "core",
-   "Branded packaged foods manufacturing",
+   "Branded packaged foods manufacturing (larger)",
    "medium"
   ],
+  "NATRAJPR": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
   "NEAGI": [
-   "adjacent",
-   "Farming and plantations",
+   "core",
+   "Branded packaged foods manufacturing (larger)",
    "medium"
   ],
   "NESTLEIND": [
    "core",
-   "Branded packaged foods manufacturing",
-   "high"
+   "Branded packaged foods manufacturing (smaller)",
+   "medium"
+  ],
+  "NGIL": [
+   "core",
+   "Branded packaged foods manufacturing (smaller)",
+   "medium"
+  ],
+  "NHCFOODS": [
+   "core",
+   "Branded packaged foods manufacturing (larger)",
+   "medium"
+  ],
+  "NKIND": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "NORBTEAEXP": [
+   "core",
+   "Branded packaged foods manufacturing (larger)",
+   "medium"
+  ],
+  "NOVATEOR": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "NOVYRA": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "NTCIND": [
    "core",
    "Cigarette and tobacco manufacturers",
-   "high"
+   "medium"
+  ],
+  "NUTRICIRCLE": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "NWIL": [
    "core",
-   "Branded packaged foods manufacturing",
-   "high"
+   "Branded packaged foods manufacturing (larger)",
+   "medium"
+  ],
+  "OCEANIC": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "OCTAVIUSPL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ORIBEVER": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "ORKLAINDIA": [
    "core",
-   "Branded packaged foods manufacturing",
-   "high"
+   "Branded packaged foods manufacturing (larger)",
+   "medium"
   ],
   "PAJSON": [
    "core",
-   "Branded packaged foods manufacturing",
+   "Branded packaged foods manufacturing (larger)",
    "medium"
+  ],
+  "PALASHSECU": [
+   "core",
+   "Branded packaged foods manufacturing (smaller)",
+   "medium"
+  ],
+  "PANJON": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "PAOS": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "PARAGMILK": [
    "core",
-   "Branded packaged foods manufacturing",
+   "Branded packaged foods manufacturing (larger)",
    "medium"
+  ],
+  "PARMCOS-B": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "PATANJALI": [
    "core",
    "Oilseed crushing, edible oil and staples",
-   "high"
+   "medium"
   ],
   "PCCOSMA": [
    "core",
-   "Other FMCG companies",
+   "Oilseed crushing, edible oil and staples",
+   "medium"
+  ],
+  "PESHWA": [
+   "core",
+   "Branded packaged foods manufacturing (smaller)",
    "medium"
   ],
   "PGHH": [
    "core",
-   "Branded packaged foods manufacturing",
+   "Branded packaged foods manufacturing (larger)",
    "high"
   ],
+  "PHOTOQUP": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "PIONAGR": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
   "PKTEA": [
-   "adjacent",
+   "core",
    "Bottled drinks, coffee and packaged foods",
    "medium"
+  ],
+  "POONADAL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "PRIMAIN": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "PRIMIND": [
    "core",
    "Oilseed crushing, edible oil and staples",
-   "high"
+   "medium"
+  ],
+  "PROGREXV": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "QTFOODS": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "RADIXIND": [
    "core",
-   "Other FMCG companies",
-   "high"
+   "Oilseed crushing, edible oil and staples",
+   "medium"
+  ],
+  "RAGHUNAT": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "RAJCC": [
+   "core",
+   "Oilseed crushing, edible oil and staples",
+   "medium"
+  ],
+  "RAVEL": [
+   "core",
+   "Branded home, personal care and FMCG",
+   "medium"
   ],
   "RDGAIL": [
    "core",
-   "Branded packaged foods manufacturing",
+   "Branded packaged foods manufacturing (larger)",
    "medium"
   ],
   "RECODE": [
    "core",
    "Branded home, personal care and FMCG",
-   "high"
+   "medium"
+  ],
+  "RFL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "RGRL": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "ROSSELLIND": [
-   "adjacent",
-   "Other FMCG companies",
+   "core",
+   "Oilseed crushing, edible oil and staples",
    "medium"
+  ],
+  "SABOOSOD": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SAMPRE": [
+   "core",
+   "Branded packaged foods manufacturing (smaller)",
+   "medium"
+  ],
+  "SANWARIA": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SBL": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "SCPL": [
    "core",
-   "Branded packaged foods manufacturing",
+   "Branded packaged foods manufacturing (larger)",
    "medium"
+  ],
+  "SHAHFOOD": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SHANTI": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SHAQUAK": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "SHELLZ": [
    "core",
-   "Branded packaged foods manufacturing",
-   "high"
+   "Branded packaged foods manufacturing (larger)",
+   "medium"
+  ],
+  "SIEL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SIGNGCL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SINNAR": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SOLVEX": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SONALIS": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SPECFOOD": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SSMD": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "SUNDROP": [
-   "core",
-   "Branded packaged foods manufacturing",
-   "high"
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SUPERBAK": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SURFI": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "SVRL": [
    "core",
    "Oilseed crushing, edible oil and staples",
-   "high"
+   "medium"
   ],
   "SWARA": [
    "core",
-   "Contract manufacturing",
+   "Branded home, personal care and FMCG",
+   "medium"
+  ],
+  "SWOJAS": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "TANVI": [
+   "core",
+   "Branded packaged foods manufacturing (smaller)",
    "medium"
   ],
   "TASTYBITE": [
    "core",
-   "Branded packaged foods manufacturing",
-   "high"
+   "Branded packaged foods manufacturing (larger)",
+   "medium"
   ],
   "TATACONSUM": [
    "core",
-   "Branded packaged foods manufacturing",
-   "high"
+   "Branded packaged foods manufacturing (larger)",
+   "medium"
+  ],
+  "TDSL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "TEAM24": [
+   "core",
+   "Branded packaged foods manufacturing (smaller)",
+   "medium"
+  ],
+  "TERAI": [
+   "core",
+   "Farming and plantations",
+   "medium"
   ],
   "THRIVE": [
-   "excluded",
+   "unconfirmed",
    null,
-   "high"
+   "low"
+  ],
+  "TIRUSTA": [
+   "core",
+   "Branded packaged foods manufacturing (smaller)",
+   "medium"
+  ],
+  "TRANSFD": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "TRICOMFRU": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "TYROON": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "UFMINDL": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "UNITEDTEA": [
-   "adjacent",
-   "Other FMCG companies",
+   "core",
+   "Bottled drinks, coffee and packaged foods",
    "medium"
   ],
   "VADILALIND": [
    "core",
-   "Branded packaged foods manufacturing",
+   "Branded packaged foods manufacturing (larger)",
    "medium"
   ],
   "VADILENT": [
    "core",
-   "Branded packaged foods manufacturing",
-   "high"
+   "Branded packaged foods manufacturing (larger)",
+   "medium"
+  ],
+  "VALENCIA": [
+   "core",
+   "Bottled drinks, coffee and packaged foods",
+   "medium"
+  ],
+  "VANDAN": [
+   "unconfirmed",
+   null,
+   "low"
   ],
   "VANDU": [
-   "adjacent",
-   "Resale and distribution",
+   "core",
+   "Branded packaged foods manufacturing (larger)",
+   "medium"
+  ],
+  "VASUPRADA": [
+   "core",
+   "Farming and plantations",
    "medium"
   ],
   "VBL": [
    "core",
    "Bottled drinks, coffee and packaged foods",
-   "high"
+   "medium"
   ],
   "VIJSOLX": [
    "core",
    "Oilseed crushing, edible oil and staples",
-   "high"
+   "medium"
   ],
   "VINCOFE": [
    "core",
    "Bottled drinks, coffee and packaged foods",
-   "high"
+   "medium"
+  ],
+  "VIRATCRA": [
+   "core",
+   "Branded packaged foods manufacturing (larger)",
+   "medium"
+  ],
+  "VISTARAMAR": [
+   "core",
+   "Branded packaged foods manufacturing (smaller)",
+   "medium"
+  ],
+  "VRCL": [
+   "core",
+   "Oilseed crushing, edible oil and staples",
+   "medium"
   ],
   "VSTIND": [
    "core",
    "Cigarette and tobacco manufacturers",
-   "high"
+   "medium"
   ],
   "WARDWIZFBL": [
    "core",
-   "Branded packaged foods manufacturing",
-   "high"
+   "Branded packaged foods manufacturing (larger)",
+   "medium"
+  ],
+  "WARRENTEA": [
+   "core",
+   "Branded packaged foods manufacturing (larger)",
+   "medium"
+  ],
+  "YASHHTEJ": [
+   "core",
+   "Oilseed crushing, edible oil and staples",
+   "medium"
+  ],
+  "YUVRAAJHPL": [
+   "core",
+   "Branded home, personal care and FMCG",
+   "medium"
   ],
   "ZYDUSWELL": [
    "core",
@@ -589,25 +1119,31 @@
  "layers": [
   {
    "id": "oilseed-crushing-edible-oil-and-staples",
-   "members": 12,
+   "members": 21,
    "name": "Oilseed crushing, edible oil and staples",
    "role": "core"
   },
   {
-   "id": "branded-packaged-foods-manufacturing",
-   "members": 48,
-   "name": "Branded packaged foods manufacturing",
+   "id": "branded-packaged-foods-manufacturing-larger",
+   "members": 60,
+   "name": "Branded packaged foods manufacturing (larger)",
+   "role": "core"
+  },
+  {
+   "id": "branded-packaged-foods-manufacturing-smaller",
+   "members": 13,
+   "name": "Branded packaged foods manufacturing (smaller)",
    "role": "core"
   },
   {
    "id": "branded-home-personal-care-and-fmcg",
-   "members": 12,
+   "members": 15,
    "name": "Branded home, personal care and FMCG",
    "role": "core"
   },
   {
    "id": "bottled-drinks-coffee-and-packaged-foods",
-   "members": 4,
+   "members": 9,
    "name": "Bottled drinks, coffee and packaged foods",
    "role": "core"
   },
@@ -618,39 +1154,27 @@
    "role": "core"
   },
   {
-   "id": "contract-manufacturing",
-   "members": 2,
-   "name": "Contract manufacturing",
-   "role": "core"
-  },
-  {
    "id": "farming-and-plantations",
-   "members": 1,
+   "members": 3,
    "name": "Farming and plantations",
    "role": "core"
   },
   {
    "id": "resale-and-distribution",
-   "members": 0,
+   "members": 2,
    "name": "Resale and distribution",
-   "role": "core"
-  },
-  {
-   "id": "other-fmcg-companies",
-   "members": 6,
-   "name": "Other FMCG companies",
    "role": "core"
   }
  ],
  "membership_by": [
-  "rule:v1-map"
+  "rule"
  ],
  "slug": "fmcg",
  "source": "public",
  "theme": "FMCG (Fast Moving Consumer Goods)",
  "truth": {
-  "layer": 0.738,
+  "layer": 0.643,
   "n": 43,
-  "role": 0.814
+  "role": 0.884
  }
 }

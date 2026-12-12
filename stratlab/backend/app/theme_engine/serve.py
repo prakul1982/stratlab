@@ -113,13 +113,23 @@ def dive_for(r: str, theme: str, m: dict, dive: dict, store=None, readers=None, 
         b = build(r, theme, m, dive, store, readers)
         keep(b, store, r, tid)
         if b.report.passed:
-            return {**compat.model_to_dive(b.model, r, dive), "engine_grade": b.report.grade}
+            return {**compat.model_to_dive(b.model, r, dive), "engine_grade": b.report.grade, "engine_key": b.model_key}
         ptr = store.published(r, tid)
         got = store.get_model(ptr["model_key"]) if ptr else None
         if got is not None:
             return {**compat.model_to_dive(ThemeModel.model_validate(got), r, dive), "engine_grade": ptr.get("grade"),
-                    "engine_fallback": "last_known_good"}
+                    "engine_key": ptr["model_key"], "engine_fallback": "last_known_good"}
         return {**dive, "engine_fallback": "v1"}
     except Exception as e:                  # the engine never breaks a page: v1's dive
         print("theme engine: not served, v1's dive instead:", type(e).__name__, str(e)[:160])
         return {**dive, "engine_fallback": "v1"}
+
+
+def deck_key_part(r: str, theme: str, m: dict, dive: dict, env: dict | None = None) -> tuple:
+    """What a theme's deck and guide keys (theme_routes.deck_file, guide_file) add for the engine: nothing under "v1" or "shadow" (the dive
+    served is v1's, so v1's kept files stay good), else the mode and the model the dive was made from (or the fallback it fell to), so a
+    theme flipped to v2data never gets a deck kept from v1's dive, and a new model is a new file."""
+    md = mode(r, theme_id(theme, m), env)
+    if md != "v2data":
+        return ()
+    return ("engine", md, str(dive.get("engine_key") or f"fallback:{dive.get('engine_fallback') or ''}"))
