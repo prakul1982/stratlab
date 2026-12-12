@@ -20,7 +20,7 @@ from .. import hashing
 from ..contracts import LayerDef
 from . import text as T
 from .candidates import Cand
-from .layers import RULES
+from .layers import RULES, layer_id
 
 BATCH = 20
 CLASSIFIER_VERSION = 1
@@ -47,6 +47,15 @@ class Ctx:
     asker: Any = None
     store: Any = None
     layers_hash: str = ""
+    layer_why: dict = field(default_factory=dict)      # r1m: layer id -> why the map marks it adjacent
+    industry_layer: dict = field(default_factory=dict)  # r1m: official industry -> the layer most of the map's companies of it are in
+    industry_common: set = field(default_factory=set)   # r1m: industry words of a third or more of the map's companies (not distinctive)
+    theme_name: str = ""                       # the name v1's predicates read (the map's own; theme_data.theme_name)
+    map_words: set = field(default_factory=set)        # the stems of the map's AI layers' names (v1's theme_business)
+
+    @property
+    def theme_words(self) -> set:
+        return work_stems(self.theme)
 
     @property
     def evidence_phrases(self) -> list[dict]:
@@ -90,6 +99,113 @@ class Verdict:
                    evidence=[tuple(e) for e in d.get("evidence") or []], gaps=list(d.get("gaps") or []))
 
 
+# ---------- layers: the map's placement first (r1m) ----------
+_TOKEN = re.compile(r"[A-Za-z]{3,}")
+_HYPHENED = re.compile(r"\b([A-Za-z]{2,})-([A-Za-z]{3,})\b")
+# words that say a company works, never which work ("manufactures", "sells", "provides", "engaged in"): no layer's own
+_DOING = re.compile(r"^(?:manufactur|make|makes|making|made|sell|sells|selling|sold|sale|sales|produc|provid|offer|engag|deal|deals|earn|"
+                    r"carr(?:y|ies)|run|runs|operat|leading|largest|wide|range|various|portfolio)", re.I)
+
+
+def work_stems(text) -> set:
+    """The words of a text's work, as keys of at most six letters of their stems ("distributors" and "distribution" one, "agrochemical" and
+    "agrochemicals" one, "agro-chemicals" too), words of three letters or more (gas, oil, tea); generic, region and doing words aside."""
+    t = _HYPHENED.sub(lambda m: f"{m.group(0)} {m.group(1)}{m.group(2)}", str(text or ""))
+    return {T.stem(w)[:6] for w in _TOKEN.findall(t) if w.lower() not in T.GENERIC and w.lower() not in T.REGION_WORDS and not _DOING.match(w)}
+
+
+def layer_work(x: LayerDef, ctx: "Ctx") -> set:
+    """The words of a layer's work: its name's and includes', the theme's own words aside (every layer of Insurance is insurance)."""
+    return work_stems(" ".join([x.name] + list(x.includes))) - ctx.theme_words
+
+
+def mapped_layer(c: Cand, ctx: "Ctx") -> str | None:
+    """The layer the theme's map placed the company in, when the build kept it (by its id, which a rename keeps, its name, or the name of
+    a layer merged into it); None for a company the map placed in no AI layer of its own (an official industry's group, or not at all)."""
+    if not c.map_layer or c.map_official:
+        return None
+    lid, k = layer_id(c.map_layer), T.norm(c.map_layer)
+    for x in ctx.layers:
+        if x.id == lid or T.norm(x.name) == k or k in {T.norm(w) for w in x.includes}:
+            return x.id
+    return None
+
+
+def _principal_words(c: Cand, quote: str = "") -> tuple[set, set]:
+    """(stems of its own principal words: its quote and its description's opening sentence; stems of its official industry)."""
+    about = str(c.about or c.map_what or "")
+    a, b = T.sentence_at(about, 0) if about else (0, 0)
+    return work_stems(f"{quote} {about[a:b][:400]}"), work_stems((c.industry or [""])[-1])
+
+
+def clear_move(c: Cand, ctx: "Ctx", mapped: str, quote: str = "") -> tuple[str, str] | None:
+    """(layer id, why) when the company's official industry clearly says another layer's work: a word of that layer's own work (none of its
+    map layer's, and not a word most of the theme's companies' industries say, as "software" in IT services) that its own principal words
+    say too, while they say none of its map layer's work ("Pesticides & Agrochemicals", "the business of agrochemicals", moved off
+    "Specialty and performance chemicals"); or, its map layer being adjacent, a word of a core layer's work its industry says (a power
+    producer the map put with the equipment makers). Its words alone never move it: sibling layers of one business ("Large multi-specialty
+    hospital networks", "Regional hospital groups") share their words. None else: the map's placement stands."""
+    x0 = ctx.layer(mapped)
+    if x0 is None:
+        return None
+    own = layer_work(x0, ctx)
+    words, ind = _principal_words(c, quote)
+    ind -= ctx.industry_common
+    if not ind or ind & own:
+        return None
+    best = None
+    for x in ctx.layers:
+        if x.id == mapped:
+            continue
+        w = layer_work(x, ctx) - own
+        hit_w, hit_i = words & w, ind & w
+        if not hit_i:
+            continue
+        if not ((x0.role == "adjacent" and x.role == "core") or (hit_i & hit_w and not words & own)):
+            continue
+        n = len(hit_w | hit_i)
+        if best is None or n > best[0]:
+            best = (n, x.id, f"its official industry (“{(c.industry or [''])[-1]}”) says “{x.name}”'s work"
+                             + (f" and so do its own words ({', '.join(sorted(hit_w))})" if hit_w else "")
+                             + f", not its map layer “{x0.name}”'s: placed there")
+    return (best[1], best[2]) if best else None
+
+
+def best_layer(c: Cand, ctx: Ctx, quote: str = "") -> str | None:
+    """The company's layer. r1m: the map's own placement (`mapped_layer`) unless its official industry clearly says another layer's work
+    (`clear_move`); for a company the map placed in no layer of its own, the one layer whose work both its official industry and its own
+    words say, else the layer holding most of the map's companies of its official industry (`Ctx.industry_layer`), else the layer whose work
+    its words and official industry say most (its industry counted twice), else the first core layer."""
+    if not ctx.layers:
+        return None
+    mapped = mapped_layer(c, ctx)
+    if mapped:
+        mv = clear_move(c, ctx, mapped, quote)
+        return mv[0] if mv else mapped
+    words, inds = _principal_words(c, quote)
+    # its official industry and its own words both say a layer's work (a word most of the theme's companies' industries say aside)
+    both = [(len((inds - ctx.industry_common) & words & layer_work(x, ctx)), x.role == "core", -x.order, x.id) for x in ctx.layers]
+    top = max(both)
+    if top[0] and sum(1 for b in both if b[0] == top[0]) == 1:
+        return top[3]
+    ind = (c.industry or [""])[-1]
+    if ind and T.norm(ind) in ctx.industry_layer and ctx.layer(ctx.industry_layer[T.norm(ind)]):
+        return ctx.industry_layer[T.norm(ind)]
+    ev = words | inds | work_stems(str(c.about or c.map_what or "")[:400])
+
+    def score(x: LayerDef):          # its official industry naming a layer's work counts twice: the exchange's own classification
+        w = layer_work(x, ctx)
+        return (len(ev & w) + len(inds & w), len(ev & (work_stems(x.definition) - ctx.theme_words)), x.role == "core", -x.order)
+    return max(ctx.layers, key=score).id
+
+
+def layer_moved_why(c: Cand, ctx: Ctx, quote: str = "") -> str:
+    """Why a company is not in its map layer (a reason for its decision), "" when it is."""
+    mapped = mapped_layer(c, ctx)
+    mv = clear_move(c, ctx, mapped, quote) if mapped else None
+    return mv[1] if mv else ""
+
+
 # ---------- features ----------
 def theme_segment(c: Cand, ctx: Ctx) -> dict | None:
     """The company's reported segment that names the theme's product (a product phrase, or a word of the theme's name), with its share."""
@@ -119,24 +235,6 @@ def largest_segment(c: Cand) -> dict | None:
     return best
 
 
-def best_layer(c: Cand, ctx: Ctx, quote: str = "") -> str | None:
-    """The layer a company's words fit best: the most words of its quote (then its description's opening) shared with a layer's name,
-    definition and includes; the map's own layer for it on a tie (by name); the first core layer when nothing is shared."""
-    if not ctx.layers:
-        return None
-    qw = T.word_set(quote) | T.word_set(str(c.about or c.map_what or "")[:400])
-    mapped = next((x.id for x in ctx.layers if c.map_layer and (T.norm(x.name) == T.norm(c.map_layer)
-                                                                  or T.norm(c.map_layer) in {T.norm(w) for w in x.includes})), None)
-
-    def score(x: LayerDef):
-        lw = T.word_set(" ".join([x.name, x.definition] + list(x.includes)))
-        return (len(qw & lw), x.id == mapped, x.role == "core", -x.order)
-    best = max(ctx.layers, key=score)
-    if mapped and score(best)[0] - score(ctx.layer(mapped))[0] < 2:
-        return mapped                   # the map's own placement, unless its words fit another layer clearly better
-    return best.id
-
-
 def features(c: Cand, ctx: Ctx) -> dict:
     """A company's features, the inputs of its rule verdict and of verify.py (each read from its own stored words and data)."""
     about = c.about or ""
@@ -158,11 +256,18 @@ def features(c: Cand, ctx: Ctx) -> dict:
     f["supplier_says"] = bool(SUPPLIER_SAYS.search(about[:T.DESCRIBED_HEAD])) if about else False
     f["opening"] = opening
     f["map_placed"] = bool(c.map_layer) and not c.map_official
+    # r1m: placed by v1 (the map lists it, in a layer of its own or an official industry's group, or a stored list names it); a company of
+    # the theme's official industry v1 never placed enters only on its own words (item 4)
+    f["v1_placed"] = "map" in c.sources or bool(set(c.sources) & {"must_list", "index_list"})
+    # r1m: a US-listed company based abroad (its annual report a foreign issuer's: Form 20-F or 40-F), as v1 reads it (theme_data r69e)
+    f["foreign"] = ctx.region == "US" and c.annual_form in ("20-F", "40-F")
+    f["conglomerate"] = conglomerate_of(c, ctx)
+    f["v1_adjacent"] = v1_adjacency(c, ctx)
     # the map layer's work said in its own words: a word (four letters or more, generic words aside) of the layer's name, definition or
     # includes in the opening of its description
     f["layer_work"], f["layer_work_quote"] = "", ""
-    mx = next((x for x in ctx.layers if c.map_layer and T.norm(x.name) == T.norm(c.map_layer)), None)
-    f["mapped_layer"] = mx.id if mx is not None and f["map_placed"] else None
+    f["mapped_layer"] = mapped_layer(c, ctx)
+    mx = ctx.layer(f["mapped_layer"]) if f["mapped_layer"] else None
     if f["map_placed"] and mx is not None and about:
         lw = T.word_set(" ".join([mx.name, mx.definition] + list(mx.includes)))
         for mm in re.finditer(r"[A-Za-z]{4,}", about[:T.DESCRIBED_HEAD]):
@@ -174,6 +279,47 @@ def features(c: Cand, ctx: Ctx) -> dict:
     return f
 
 
+def conglomerate_of(c: Cand, ctx: Ctx) -> str:
+    """r1m: why the company is a conglomerate (a group of several businesses whose figures are the whole group's), "" when it is not: v1's
+    is_diversified read as a feature (its reported segments, an official industry of a conglomerate or of a diversified business other than
+    the theme's own, its own words naming other businesses, else v1's list of groups known to run several)."""
+    try:
+        from ...intel import theme_data as D
+        words = D._stems(" ".join([ctx.theme_name or ctx.theme] + list(ctx.theme_industries) + ctx.layer_names))
+        if not D.is_diversified({"symbol": c.symbol, "industry": list(c.industry)}, c.segments or None, words, c.about):
+            return ""
+    except Exception as e:                      # a v1 predicate on a shape it never saw: not read as a conglomerate
+        print("theme engine: v1 conglomerate rule not read:", c.symbol, type(e).__name__, str(e)[:100])
+        return ""
+    ind = " > ".join(c.industry)
+    if c.segments:
+        return "its reported segments are of several businesses"
+    if c.symbol in D.DIVERSIFIED:
+        return "a group known to run several businesses"
+    if ind and re.search(r"conglomerate|diversified", ind, re.I):
+        return f"its official industry is “{(c.industry or [''])[-1]}”"
+    return "its own words name the other businesses it runs"
+
+
+def v1_adjacency(c: Cand, ctx: Ctx) -> dict | None:
+    """r1m: v1's reading of the company's own principal business as another kind than the theme's (layers.company_adjacency), or None."""
+    from .layers import company_adjacency
+    try:
+        return company_adjacency({"name": c.name, "industry": (c.industry or [""])[-1], "what": c.map_what, "model": c.map_model,
+                                  "model_confidence": c.map_model_confidence}, ctx.theme_name or ctx.theme, ctx.theme_name, c.about,
+                                 c.segments or None, c.map_layer if not c.map_official else "", ctx.map_words)
+    except Exception as e:                      # a v1 predicate on a shape it never saw: no adjacency from it
+        print("theme engine: v1 adjacency not read:", c.symbol, type(e).__name__, str(e)[:100])
+        return None
+
+
+def own_work(said: str, ctx: Ctx) -> bool:
+    """r1m: whether what a company's words say it does (retailing, dealing, distribution of ...) is the work a core layer of the theme is
+    named for (an "Integrated power distribution" layer: a utility distributing electricity is the theme's own, never its customer)."""
+    key = str(said or "").split()[0][:6].lower() if str(said or "").split() else ""
+    return bool(key) and any(x.role == "core" and key in x.name.lower() for x in ctx.layers)
+
+
 # ---------- the rule verdict ----------
 def rule_verdict(c: Cand, f: dict, ctx: Ctx) -> Verdict:
     v = Verdict(symbol=c.symbol, role="unconfirmed", by="rule")
@@ -182,7 +328,7 @@ def rule_verdict(c: Cand, f: dict, ctx: Ctx) -> Verdict:
         v.role, v.confidence = "excluded", "high"
         v.reasons.append("no longer on its market's list of companies")
         return v
-    if c.page == "404" or (c.facts is None and not c.about):
+    if c.page == "404" or (c.facts is None and not c.about and not (f["industry_theme"] and f["map_placed"] and c.map_verified)):
         v.gaps.append("page_404" if c.page == "404" else "no_figures")
         if not c.about:
             v.gaps.append("no_description")
@@ -191,8 +337,13 @@ def rule_verdict(c: Cand, f: dict, ctx: Ctx) -> Verdict:
         if f["hit"]:
             v.quote, v.layer = f["quote"], best_layer(c, ctx, f["quote"])
         return v
+    if c.facts is None and not c.about:
+        # r1m: placed by the map in a layer of the theme's own official industry and confirmed there by v1's check, with nothing of its own
+        # stored here yet: decided on that placement and industry below, its missing page and words reported as data gaps
+        v.gaps += ["no_figures", "no_description"]
     seg = f["seg"]
-    if f["hit"] and CUSTOMER_SAYS.search(f["quote"]) and not f["term_only"]:
+    cust = CUSTOMER_SAYS.search(f["quote"]) if f["hit"] else None
+    if cust and not f["term_only"] and not own_work(cust.group(0), ctx):
         v.role, v.confidence, v.quote = "customer", "medium", f["quote"]
         v.reasons.append(f"its own words say it sells others' “{f['hit']}” (a retailer or distributor): a customer of the theme's makers")
     elif f["hit"] and f["principal"] and not f["term_only"]:
@@ -228,11 +379,27 @@ def rule_verdict(c: Cand, f: dict, ctx: Ctx) -> Verdict:
         else:
             v.role, v.confidence = "conglomerate_segment", "medium"
             v.reasons.append(f"counted by its “{seg['name']}” segment ({seg['pct']:g}% of revenue) only")
-    elif f["industry_theme"]:
+    elif f["industry_theme"] and f["v1_placed"]:
         v.role, v.confidence = "core", "medium"
-        v.layer = best_layer(c, ctx, f["industry"])
+        v.layer = best_layer(c, ctx)
         v.evidence.append(("industry_code", f["industry"]))
         v.reasons.append(f"of the theme's official industry “{(c.industry or [''])[-1]}”")
+    elif f["industry_theme"] and f["map_placed"] and f["layer_work"]:
+        # r1m (item 4): one v1 never placed, its own words saying its map layer's work
+        v.role, v.confidence = "core", "medium"
+        v.layer = best_layer(c, ctx, f["layer_work_quote"])
+        v.quote = f["layer_work_quote"]
+        v.evidence.append(("industry_code", f["industry"]))
+        v.reasons.append(f"of the theme's official industry “{(c.industry or [''])[-1]}”, and its own words say its map layer “{c.map_layer}”'s "
+                         f"work (“{f['layer_work']}”)")
+    elif f["industry_theme"]:
+        # r1m (item 4): a company of the theme's official industry that v1 never placed enters only on its own words: listed, unconfirmed
+        v.role, v.confidence = "unconfirmed", "low"
+        if not c.about:
+            v.gaps.append("no_description")
+        v.reasons.append(f"of the theme's official industry “{(c.industry or [''])[-1]}”, but the theme's map never placed it and "
+                         + (f"its own words never name “{product}”" if c.about else "no words of its own are stored")
+                         + ": listed, unconfirmed, in no figure")
     elif f["far"] and (f["material"] or f["supplier_says"]):
         v.role, v.confidence = "supplier", "medium"
         v.quote = f["material_quote"] or f["opening"]

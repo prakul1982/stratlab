@@ -132,12 +132,12 @@
   ],
   "ALX": [
    "core",
-   "Healthcare property owners",
+   "Office landlords",
    "medium"
   ],
   "AMH": [
    "core",
-   "Towers, data centres and niche property",
+   "Residential landlords",
    "medium"
   ],
   "AMT": [
@@ -152,7 +152,7 @@
   ],
   "ARE": [
    "core",
-   "Industrial, cold storage and self-storage",
+   "Mortgage REITs",
    "medium"
   ],
   "ARI": [
@@ -161,9 +161,9 @@
    "medium"
   ],
   "ARR": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Mortgage REITs",
+   "medium"
   ],
   "BDN": [
    "core",
@@ -227,7 +227,7 @@
   ],
   "BXP": [
    "core",
-   "Industrial, cold storage and self-storage",
+   "Office landlords",
    "medium"
   ],
   "CBL": [
@@ -237,12 +237,12 @@
   ],
   "CCI": [
    "core",
-   "Healthcare property owners",
+   "Towers, data centres and niche property",
    "medium"
   ],
   "CDP": [
    "core",
-   "Towers, data centres and niche property",
+   "Office landlords",
    "medium"
   ],
   "CHCT": [
@@ -287,7 +287,7 @@
   ],
   "CPT": [
    "core",
-   "Towers, data centres and niche property",
+   "Residential landlords",
    "medium"
   ],
   "CSR": [
@@ -301,28 +301,28 @@
    "medium"
   ],
   "CTRE": [
-   "unconfirmed",
-   null,
-   "low"
-  ],
-  "CUBE": [
-   "core",
-   "Retail and net lease landlords",
-   "medium"
-  ],
-  "CUZ": [
-   "core",
-   "Industrial, cold storage and self-storage",
-   "medium"
-  ],
-  "CXW": [
    "core",
    "Healthcare property owners",
    "medium"
   ],
+  "CUBE": [
+   "core",
+   "Industrial, cold storage and self-storage",
+   "medium"
+  ],
+  "CUZ": [
+   "core",
+   "Office landlords",
+   "medium"
+  ],
+  "CXW": [
+   "core",
+   "Mortgage REITs",
+   "medium"
+  ],
   "DEA": [
    "core",
-   "Towers, data centres and niche property",
+   "Office landlords",
    "high"
   ],
   "DEI": [
@@ -331,9 +331,9 @@
    "medium"
   ],
   "DHC": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Healthcare property owners",
+   "medium"
   ],
   "DLR": [
    "core",
@@ -362,7 +362,7 @@
   ],
   "EGP": [
    "core",
-   "Healthcare property owners",
+   "Industrial, cold storage and self-storage",
    "medium"
   ],
   "ELME": [
@@ -372,7 +372,7 @@
   ],
   "ELS": [
    "core",
-   "Towers, data centres and niche property",
+   "Residential landlords",
    "medium"
   ],
   "EPR": [
@@ -397,18 +397,18 @@
   ],
   "ESRT": [
    "core",
-   "Healthcare property owners",
+   "Office landlords",
    "high"
   ],
   "ESS": [
    "core",
-   "Hotel and leisure property owners",
+   "Residential landlords",
    "medium"
   ],
   "EXR": [
    "core",
    "Industrial, cold storage and self-storage",
-   "medium"
+   "high"
   ],
   "FBRT": [
    "core",
@@ -472,7 +472,7 @@
   ],
   "GLPI": [
    "core",
-   "Towers, data centres and niche property",
+   "Hotel and leisure property owners",
    "medium"
   ],
   "GNL": [
@@ -486,9 +486,9 @@
    "low"
   ],
   "GRTUF": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Industrial, cold storage and self-storage",
+   "medium"
   ],
   "HGIT": [
    "unconfirmed",
@@ -497,7 +497,7 @@
   ],
   "HHH": [
    "core",
-   "Healthcare property owners",
+   "Mortgage REITs",
    "medium"
   ],
   "HIW": [
@@ -542,12 +542,12 @@
   ],
   "IRM": [
    "core",
-   "Towers, data centres and niche property",
+   "Mortgage REITs",
    "medium"
   ],
   "IRT": [
    "core",
-   "Industrial, cold storage and self-storage",
+   "Residential landlords",
    "medium"
   ],
   "IVR": [
@@ -567,7 +567,7 @@
   ],
   "JBGS": [
    "core",
-   "Healthcare property owners",
+   "Office landlords",
    "medium"
   ],
   "KBSR": [
@@ -602,7 +602,7 @@
   ],
   "LAMR": [
    "core",
-   "Retail and net lease landlords",
+   "Mortgage REITs",
    "medium"
   ],
   "LAND": [
@@ -731,9 +731,9 @@
    "medium"
   ],
   "OHI": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Healthcare property owners",
+   "medium"
   ],
   "OLP": [
    "unconfirmed",
@@ -752,7 +752,7 @@
   ],
   "OUT": [
    "core",
-   "Industrial, cold storage and self-storage",
+   "Mortgage REITs",
    "high"
   ],
   "PEB": [
@@ -797,7 +797,7 @@
   ],
   "PSTL": [
    "core",
-   "Towers, data centres and niche property",
+   "Retail and net lease landlords",
    "medium"
   ],
   "PVOZ": [
@@ -817,12 +817,12 @@
   ],
   "REFI": [
    "core",
-   "Towers, data centres and niche property",
+   "Mortgage REITs",
    "medium"
   ],
   "REG": [
    "core",
-   "Industrial, cold storage and self-storage",
+   "Retail and net lease landlords",
    "high"
   ],
   "REXR": [
@@ -867,12 +867,12 @@
   ],
   "SAFE": [
    "core",
-   "Retail and net lease landlords",
+   "Mortgage REITs",
    "medium"
   ],
   "SBAC": [
    "core",
-   "Healthcare property owners",
+   "Towers, data centres and niche property",
    "medium"
   ],
   "SBRA": [
@@ -907,7 +907,7 @@
   ],
   "SLG": [
    "core",
-   "Industrial, cold storage and self-storage",
+   "Office landlords",
    "high"
   ],
   "SMA": [
@@ -982,7 +982,7 @@
   ],
   "UDR": [
    "core",
-   "Industrial, cold storage and self-storage",
+   "Residential landlords",
    "high"
   ],
   "UHT": [
@@ -991,9 +991,9 @@
    "high"
   ],
   "UMH": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Residential landlords",
+   "medium"
   ],
   "VICI": [
    "core",
@@ -1002,13 +1002,13 @@
   ],
   "VMRK": [
    "core",
-   "Towers, data centres and niche property",
+   "Residential landlords",
    "medium"
   ],
   "VNO": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Office landlords",
+   "medium"
   ],
   "VRMK": [
    "unconfirmed",
@@ -1037,7 +1037,7 @@
   ],
   "WY": [
    "core",
-   "Towers, data centres and niche property",
+   "Mortgage REITs",
    "medium"
   ],
   "XRN": [
@@ -1054,43 +1054,43 @@
  "layers": [
   {
    "id": "towers-data-centres-and-niche-property-owners",
-   "members": 17,
+   "members": 8,
    "name": "Towers, data centres and niche property",
    "role": "core"
   },
   {
    "id": "industrial-cold-storage-and-self-storage",
-   "members": 18,
+   "members": 13,
    "name": "Industrial, cold storage and self-storage",
    "role": "core"
   },
   {
    "id": "residential-landlords",
-   "members": 4,
+   "members": 12,
    "name": "Residential landlords",
    "role": "core"
   },
   {
    "id": "healthcare-property-owners",
-   "members": 21,
+   "members": 16,
    "name": "Healthcare property owners",
    "role": "core"
   },
   {
    "id": "retail-and-net-lease-landlords",
-   "members": 27,
+   "members": 26,
    "name": "Retail and net lease landlords",
    "role": "core"
   },
   {
    "id": "office-landlords",
-   "members": 4,
+   "members": 13,
    "name": "Office landlords",
    "role": "core"
   },
   {
    "id": "mortgage-reits",
-   "members": 23,
+   "members": 33,
    "name": "Mortgage REITs",
    "role": "core"
   },
@@ -1108,7 +1108,7 @@
  "source": "public",
  "theme": "Real estate investment trusts",
  "truth": {
-  "layer": 0.833,
+  "layer": 1.0,
   "n": 24,
   "role": 1.0
  }

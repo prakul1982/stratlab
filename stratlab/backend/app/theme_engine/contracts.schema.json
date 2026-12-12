@@ -1897,10 +1897,19 @@
      "A",
      "B",
      "C",
-     "F"
+     "F",
+     "incomplete"
     ],
     "title": "Grade",
     "type": "string"
+   },
+   "incomplete": {
+    "default": [],
+    "items": {
+     "type": "string"
+    },
+    "title": "Incomplete",
+    "type": "array"
    },
    "input_hash": {
     "default": "",

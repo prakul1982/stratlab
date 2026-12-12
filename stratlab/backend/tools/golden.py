@@ -46,11 +46,7 @@ def load_truth(path) -> dict:
     """truth.yaml: top-level `key: value` lines and one list `companies:` of `- key: value` items (continued by indented `key: value`).
     Strings with a colon, a quote or a leading special character are written as JSON strings; lists as JSON lists."""
     text = pathlib.Path(path).read_text()
-    try:
-        import yaml
-        return yaml.safe_load(text)
-    except ImportError:
-        pass
+    # r1m: always this subset reader, as CI reads it (CI has no PyYAML): YAML 1.1 reads a bare `symbol: ON` (ON Semiconductor) as true
     out: dict = {}
     cur_list = None
     item = None
@@ -227,11 +223,21 @@ class GoldenSource:
                 if c.get("ticker") and c.get("what"):
                     about.setdefault(c["ticker"], c["what"])
         for s, c in (data.get("companies") or {}).items():
-            if isinstance(c, dict) and c.get("about"):
-                about.setdefault(s, c["about"] if isinstance(c["about"], str) else json.dumps(c["about"])[:2000])
+            a = c.get("about") if isinstance(c, dict) else None
+            if isinstance(a, dict):          # r1m: the public page's {profile, wiki}: its text, never the dict written out as JSON
+                a = next((str(a[k]) for k in ("profile", "wiki") if isinstance(a.get(k), str) and a[k].strip()), None)
+            if isinstance(a, str) and a.strip():
+                about.setdefault(s, a)
         for s, e in (data.get("evidence") or {}).items():
             if isinstance(e, str):
                 about.setdefault(s, e)
+        # r1m: the captured dive's rows: the line of each member's own stored words v1 read (its last resort as a description here) and
+        # the figures v1 read from its stored page (a public capture keeps no page facts: these stand in for them, as the live app reads them)
+        self._rows = {r["symbol"]: r for b in (data.get("dive") or {}).get("layers") or [] for r in b.get("companies") or []
+                      if isinstance(r, dict) and r.get("symbol")}
+        for s, r in self._rows.items():
+            if isinstance(r.get("what"), str) and r["what"].strip():
+                about.setdefault(s, r["what"])
         self._about = about
 
     def about(self, sym):
@@ -239,6 +245,26 @@ class GoldenSource:
 
     def segments(self, sym):
         return (self.data.get("segments") or {}).get(sym)
+
+    def annual_form(self, sym):
+        """r1m: the form of the company's stored annual report (a US filer's 10-K, 20-F or 40-F), as its stored page's source record says
+        it; a public capture keeps no page facts, so it is read from that record in the captured dive's row ("" when none)."""
+        r = self._rows.get(sym) or {}
+        m = re.match(r"\s*(10-K|20-F|40-F)\b", str((r.get("source") or {}).get("document") or ""))
+        return m.group(1) if m else ""
+
+    def facts(self, sym):
+        """r1m: the stored page's facts the membership stage reads (name, official industry, market value, latest revenue, report form):
+        the capture's page facts when it has them (an admin capture), else what the captured dive's row read from that page; None for a
+        company the dive did not read (as a company with no stored page)."""
+        pf = (self.data.get("page_facts") or {}).get(sym)
+        if isinstance(pf, dict) and pf:
+            return pf
+        r = self._rows.get(sym)
+        if not r:
+            return None
+        return {"name": r.get("name"), "industry": r.get("industry") or r.get("official_industry"), "market_cap": r.get("cap"),
+                "revenue": r.get("revenue"), "price_at": r.get("price_at"), "annual_form": self.annual_form(sym)}
 
 
 def membership_of(data: dict):

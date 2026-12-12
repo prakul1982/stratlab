@@ -31,6 +31,8 @@ class Cand:
     map_official: bool = False                          # that layer is an official-industry or "Other" group, not an AI layer
     map_what: str = ""                                  # the map's line for it
     map_verified: bool = False                          # v1's check confirmed the map's placement on its own words
+    map_model: str = ""                                 # the map's read of how it earns (theme_check.MODELS id) and that read's confidence
+    map_model_confidence: str = ""
     about: str | None = None                            # its whole stored description
     about_from: str = "description"                     # description | map_line (no description stored: the map's quoted line)
     segments: list = field(default_factory=list)       # [{name, share_pct}]
@@ -39,6 +41,7 @@ class Cand:
     gone_why: str = ""                                  # why it is taken for no longer listed (theme_listed.gone)
     facts: dict | None = None
     former_names: list = field(default_factory=list)
+    annual_form: str = ""                               # a US filer's annual report form (10-K; 20-F or 40-F: a foreign issuer's)
 
     def add(self, source: str, why: str = "") -> None:
         self.sources.add(source)
@@ -106,6 +109,7 @@ def gather(region: str, theme: str, m: dict, rows: list[dict]) -> tuple[dict[str
             x.map_layer, x.map_official = str(v.get("layer") or ""), official
             x.map_what = str(c.get("what") or "")
             x.map_verified = bool(c.get("verified"))
+            x.map_model, x.map_model_confidence = str(c.get("model") or ""), str(c.get("model_confidence") or "")
         x.add("map", f"the theme's map lists it in “{v.get('layer')}”" if v.get("layer") else "the theme's map names it")
         if c.get("must"):
             x.add("must_list", str(c["must"]))
@@ -133,6 +137,7 @@ def enrich(cands: dict[str, Cand], src: Any, rows_by: dict[str, dict], page_stat
     facts_of = getattr(src, "facts", None)
     about_of = getattr(src, "about", None)
     segs_of = getattr(src, "segments", None)
+    form_of = getattr(src, "annual_form", None)          # a reader of the stored report's form, where the facts don't hold it
     for s, c in cands.items():
         f = None
         if callable(facts_of):
@@ -149,6 +154,7 @@ def enrich(cands: dict[str, Cand], src: Any, rows_by: dict[str, dict], page_stat
             years = [y for y in c.facts.get("years") or [] if isinstance(y, dict) and _num(y.get("sales")) is not None]
             c.revenue = _num(years[-1]["sales"]) if years else _num(c.facts.get("revenue"))
             c.former_names = [str(x) for x in c.facts.get("former_names") or [] if x]
+            c.annual_form = str(c.facts.get("annual_form") or "")
         else:
             c.name = c.name or str(row.get("name") or s)
             c.industry = c.industry or T.industry_path(row.get("industry"))
@@ -159,6 +165,11 @@ def enrich(cands: dict[str, Cand], src: Any, rows_by: dict[str, dict], page_stat
             except Exception:
                 a = None
             c.about = str(a) if a and str(a).strip() else None
+        if not c.annual_form and callable(form_of):
+            try:
+                c.annual_form = str(form_of(s) or "")
+            except Exception:
+                c.annual_form = ""
         if callable(segs_of):
             try:
                 c.segments = [x for x in (segs_of(s) or []) if isinstance(x, dict) and x.get("name")]

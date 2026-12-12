@@ -97,7 +97,8 @@ def test_3_rupee_amounts_filed_in_billion_print_in_crore_beside_those_filed_in_c
     deck._biz_slides(slides, "Operating figures", rows, "E", date(2026, 11, 17))
     t = next(b for s in slides for b in s.blocks if b["kind"] == "table")
     cells = " ".join(str(c) for r in _plain(t["rows"]) for c in r)
-    assert "billion" not in cells and "₹33,27,500 crore" in cells and "₹6,51,491 crore" in cells
+    # rel160 (changed on purpose, deck181 RC9: operating figures from 1 lakh crore print in lakh crore)
+    assert "billion" not in cells and "₹33.28 lakh crore" in cells and "₹6.51 lakh crore" in cells
     assert "+14.7%" in cells and "5,000 units" in cells                  # a ratio and a count as they were
     # US: dollars in the scale most of the table files
     us = deck.one_money_unit([{"unit": "$ million", "value": 7.0}, {"unit": "USD billion", "value": 2.0}, {"unit": "$ million", "value": 5.0}])

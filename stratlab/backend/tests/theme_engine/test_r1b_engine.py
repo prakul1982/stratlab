@@ -160,7 +160,9 @@ def test_the_model_counts_core_members_and_its_sums_add_up_by_hand():
     assert ag["layer:cells:cap:sum"].value == 60000 and ag["layer:cells:cap:sum"].complete
     assert ag["layer:cells:ebitda:median"].value == 14.0 and ag["layer:packs:ebitda:median"].value == 15.0
     assert ag["layer:cells:pe:median"].value == 21.0
-    assert b.report.passed and b.report.grade in ("A", "B")
+    # (changed on purpose, r1m item 5: this hand-built theme reads no must-consider list, so M7 tests nothing and the grade says so)
+    assert b.report.passed and b.report.grade == "incomplete" and b.report.score >= 85
+    assert [x.split(":")[0] for x in b.report.incomplete] == ["must-lists"]
 
 
 def test_low_confidence_adjacent_and_suppliers_are_listed_never_counted():
@@ -332,7 +334,7 @@ def test_v2data_serves_the_engine_on_a_pass_the_last_known_good_on_a_fail_and_v1
     v1 = {"layers": [], "sector": "Batteries", "marker": "v1"}
     got = serve.dive_for("IN", "Batteries", {"sector": "Batteries"}, v1, st, readers, env)
     assert got.get("engine", {}).get("aggregates") and got["members"] == 6 and "engine_fallback" not in got
-    assert st.published("IN", "batteries")["grade"] in ("A", "B")
+    assert st.published("IN", "batteries")["grade"] == "incomplete"      # (changed on purpose, r1m item 5: no must-consider list read)
     # the next build fails its gates (a counted supplier would be M8; here a counted member with no evidence, M1): the last good one is served
     bad = mem.model_copy(update={"decisions": [d.model_copy(update={"evidence": []}) if d.symbol == "CE0" else d for d in mem.decisions]})
     monkeypatch.setattr(pipeline, "membership_for", lambda *a, **k: (bad, comps))

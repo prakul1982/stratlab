@@ -147,10 +147,12 @@ def parse(raw, theme: str, known: set[str]) -> tuple[list[LayerDef], dict[str, l
     return layers[:MAX_LAYERS], expected
 
 
-def from_map(m: dict, theme: str, known: set[str]) -> tuple[list[LayerDef], dict[str, list[str]]]:
+def from_map(m: dict, theme: str, known: set[str], roles: dict | None = None) -> tuple[list[LayerDef], dict[str, list[str]]]:
     """The map's own layers as a proposal (the rule path): its AI layers by name and description, each official industry's group as a layer
-    of that industry, never a grab-bag group; expected members are the companies the map put there."""
+    of that industry, never a grab-bag group; expected members are the companies the map put there. r1m: a layer the map marks adjacent
+    (`roles`, map_roles) keeps that role."""
     layers, expected = [], {}
+    roles = roles or {}
     for v in m.get("value_chain") or []:
         name = " ".join(str(v.get("layer") or "").split())
         if not name or GRAB_BAG.search(name):
@@ -160,8 +162,8 @@ def from_map(m: dict, theme: str, known: set[str]) -> tuple[list[LayerDef], dict
             continue
         d = str(v.get("description") or "").strip()
         inc = [p["said"] for p in T.product_phrases("", [name]) if p["words"]] if not v.get("official") else [name]
-        layers.append(LayerDef(id=lid, name=name, role="core", family=family_of(name, d, theme), definition=d, includes=inc,
-                               order=len(layers), min_members=MIN_MEMBERS))
+        layers.append(LayerDef(id=lid, name=name, role="adjacent" if lid in roles else "core", family=family_of(name, d, theme), definition=d,
+                               includes=inc, order=len(layers), min_members=MIN_MEMBERS))
         expected[lid] = [str(c.get("ticker")).upper() for c in v.get("companies") or [] if isinstance(c, dict)
                          and str(c.get("ticker") or "").upper() in known]
     return layers, expected
@@ -180,9 +182,12 @@ def _merge_into(x: LayerDef, layers: list[LayerDef]) -> LayerDef | None:
     return max(others, key=lambda y: ((y.role == x.role), len(wx & _words(y)), -y.order))
 
 
-def rule_repair(layers: list[LayerDef], expected: dict[str, list[str]], theme: str) -> tuple[list[LayerDef], dict[str, list[str]], list[str]]:
+def rule_repair(layers: list[LayerDef], expected: dict[str, list[str]], theme: str, merge_small: bool = True
+                ) -> tuple[list[LayerDef], dict[str, list[str]], list[str]]:
     """Repair what is left of the contract's problems by rule: grab-bags dropped, acronyms cased, long names cut to their first words, a name
-    joining two kinds named by its first, repeats and small layers merged into their nearest layer. Returns (layers, expected, what was done)."""
+    joining two kinds named by its first, repeats and small layers merged into their nearest layer. Returns (layers, expected, what was done).
+    r1m: with `merge_small` False (the map's own layers: the map's placement is kept) a small layer is kept and shown as a list (M5), never
+    merged into another business ("Health insurance underwriting" is not "Life insurance underwriting")."""
     done = []
     out: list[LayerDef] = []
     exp = {k: list(v) for k, v in expected.items()}
@@ -217,7 +222,11 @@ def rule_repair(layers: list[LayerDef], expected: dict[str, list[str]], theme: s
             by_name[k] = x
     # small layers merged into the nearest one that shares a word of its business, smallest first, while more than one layer is left
     kept_small: set = set()
-    while len(out) > 1:
+    if not merge_small:
+        for x in out:
+            if len(set(exp.get(x.id, []))) < MIN_MEMBERS:
+                done.append(f"“{x.name}” kept with fewer than {MIN_MEMBERS} expected companies, as the map placed them: shown as a list")
+    while merge_small and len(out) > 1:
         small = sorted((x for x in out if len(set(exp.get(x.id, []))) < MIN_MEMBERS and x.id not in kept_small),
                        key=lambda x: (len(exp.get(x.id, [])), x.order))
         if not small:
@@ -261,9 +270,71 @@ def design(theme: str, m: dict, cands: dict, asker, terms=()) -> tuple[list[Laye
                 layers, expected = l2, e2
                 how["problems_after_repair"] = problems(layers, expected, theme)
     if not layers:
-        layers, expected = from_map(m, theme, known)
+        roles = map_roles(m, theme, lambda s: cands[s].about if s in cands else None, lambda s: cands[s].segments if s in cands else None)
+        layers, expected = from_map(m, theme, known, roles)
         how["problems"] = problems(layers, expected, theme)
-    layers, expected, done = rule_repair(layers, expected, theme)
+        how["adjacent"] = {k: v["why"] for k, v in roles.items()}
+    layers, expected, done = rule_repair(layers, expected, theme, merge_small=how["by"] == "ai")
     how["repaired"] = done
     how["hash"] = hashing.content_hash([x.model_dump() for x in layers])
     return layers, expected, how
+
+
+# ---------- the map's adjacent layers (r1m) ----------
+def company_adjacency(c: dict, theme: str, sector: str, about: str | None, segments, layer: str, lwords: set) -> dict | None:
+    """v1's reading of a map company as an adjacent participant (theme_data d53, c54, deck105: the theme's kind, the scope kinds, a
+    supplier layer, a narrowed theme, a layer named for another business model), called as it is, as a feature: {"kind", "where", "text"}
+    or None. `c` is the map's company (its name, official industry, line and way of earning); `lwords` the stems of the map's AI layers'
+    names (v1's theme_business exception: a company of several businesses, one of them a layer's, stays the theme's)."""
+    from ...intel import theme_data as D
+    tkind = D.theme_kind(theme, sector)
+    a = D.adjacent_of(c, tkind, about, segments) if tkind else None
+    if not a:
+        s = D.scope_adjacent(c, theme, sector, about, segments, c.get("model") or "", c.get("model_confidence") or "")
+        if s:
+            kind_rx = next((k[3] for k in D.SCOPE_KINDS if k[0] == s["kind"]), "")
+            if D.theme_business(about or c.get("what"), segments, lwords, kind_rx) or D.own_layer_work(s, layer, about or c.get("what") or ""):
+                s = None
+        a = s
+    if not a and tkind:
+        a = D.supplier_layer(tkind, layer)
+    return a or D.narrowed_adjacent(theme, layer) or D.model_layer(theme, layer)
+
+
+def map_roles(m: dict, theme: str, about=None, segments=None) -> dict[str, dict]:
+    """{layer id: {"kind", "why"}} of the map's layers that are adjacent to the theme, as v1 marks them (theme_data d53): a layer most of
+    whose companies are adjacent participants of one kind (a company based abroad aside: where a company is based is its own, never its
+    layer's), or a layer whose own name states a supplier kind, the opposite of a narrowed theme or another business model. An official
+    industry's group ("Other ...") is never an adjacent layer. `about(symbol)` and `segments(symbol)` are the stored reads."""
+    from collections import Counter
+
+    from ...intel import theme_data as D
+    sector = str(m.get("sector") or "")
+    name = sector or theme
+    lwords = D._stems(" ".join(f"{v.get('layer') or ''} {v.get('was') or ''}" for v in m.get("value_chain") or [] if not v.get("official"))) \
+        - D._stems("other companies group groups makers operators providers services products")
+    out: dict[str, dict] = {}
+    for v in m.get("value_chain") or []:
+        lay = " ".join(str(v.get("layer") or "").split())
+        if not lay or v.get("official") or GRAB_BAG.search(lay):
+            continue
+        kinds = []
+        n = 0
+        for c in v.get("companies") or []:
+            if not isinstance(c, dict) or not c.get("ticker") or c.get("listed") is False:
+                continue
+            s = str(c["ticker"]).upper()
+            ab = about(s) if callable(about) else None
+            sg = segments(s) if callable(segments) else None
+            try:
+                a = company_adjacency(c, name, sector, ab, sg, lay, lwords)
+            except Exception as e:              # a v1 predicate on a shape it never saw: no adjacency from it
+                print("theme engine: v1 adjacency not read:", s, type(e).__name__, str(e)[:100])
+                a = None
+            n += 1
+            if a:
+                kinds.append(a["kind"])
+        if n and len(kinds) * 2 > n:
+            k = Counter(kinds).most_common(1)[0][0]
+            out[layer_id(lay)] = {"kind": k, "why": f"the theme's map marks its layer “{lay}” adjacent: most of its companies are {k}"}
+    return out

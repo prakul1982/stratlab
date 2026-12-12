@@ -207,7 +207,11 @@ def test_unknown_and_low_confidence_companies_are_listed_but_left_out_of_the_lay
     assert D.model_fields({"companies": [{"ticker": "X"}]}, "X") == {}
     for b in page.blocks:
         if b["kind"] == "hbars":
-            assert not any("Vaguebank" in c or "Quietfin" in c for c in b["cats"])
+            # rel160 (changed on purpose, deck181 RC4: the market value chart draws every listed company, one left out of the figures in grey,
+            # said with the chart; Quietfin, in the figures on its industry, as any other)
+            for c, col in zip(b["cats"], b["colors"]):
+                assert (col == deck.MUTED) == ("Vaguebank" in c), c
+            assert not any("Vaguebank" in c for c in b["cats"]) or "A grey bar" in b["how"]
     assert "left out of this layer's figures and rankings" in texts(deck.with_held(slides))          # deck89 round 2 (changed on purpose, coordinator 25 Nov: the full records are kept with the deck, on the theme's page, not printed)
     every_rule("banks with unsure models (IN)", view, slides)
 

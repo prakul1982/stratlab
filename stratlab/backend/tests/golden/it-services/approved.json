@@ -180,12 +180,12 @@
   ],
   "AFFLE": [
    "core",
-   "Large-scale outsourcing and managed services",
+   "Mid-tier digital engineering and cloud services",
    "medium"
   ],
   "AIRAN": [
    "core",
-   "Mid-tier digital engineering and cloud services",
+   "Healthcare and digital business process services",
    "medium"
   ],
   "ALPHALOGIC": [
@@ -204,9 +204,9 @@
    "low"
   ],
   "ARMEE": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "medium"
   ],
   "ASMS": [
    "core",
@@ -250,7 +250,7 @@
   ],
   "AXISOL": [
    "core",
-   "Engineering R&D services",
+   "Mid-tier digital engineering and cloud services",
    "medium"
   ],
   "B2BSOFT": [
@@ -295,7 +295,7 @@
   ],
   "BLUECLOUDS": [
    "core",
-   "Mid-tier digital engineering and cloud services",
+   "Software product licences and platforms",
    "medium"
   ],
   "BODHTREE": [
@@ -315,7 +315,7 @@
   ],
   "CAPILLARY": [
    "core",
-   "Engineering R&D services",
+   "Software product licences and platforms",
    "medium"
   ],
   "CEINSYS": [
@@ -435,7 +435,7 @@
   ],
   "DSSL": [
    "core",
-   "Mid-tier digital engineering and cloud services",
+   "Healthcare and digital business process services",
    "high"
   ],
   "E2E": [
@@ -500,7 +500,7 @@
   ],
   "EXATO": [
    "core",
-   "Large-scale outsourcing and managed services",
+   "Mid-tier digital engineering and cloud services",
    "medium"
   ],
   "EXCELSOFT": [
@@ -576,7 +576,7 @@
   "HCLTECH": [
    "core",
    "Large-scale outsourcing and managed services",
-   "medium"
+   "high"
   ],
   "HEXT": [
    "core",
@@ -680,7 +680,7 @@
   ],
   "INTENTECH": [
    "core",
-   "Mid-tier digital engineering and cloud services",
+   "Software product licences and platforms",
    "medium"
   ],
   "IPOWER": [
@@ -820,7 +820,7 @@
   ],
   "MOBAVENUE": [
    "core",
-   "Mid-tier digital engineering and cloud services",
+   "Software product licences and platforms",
    "medium"
   ],
   "MPHASIS": [
@@ -845,7 +845,7 @@
   ],
   "NETWEB": [
    "core",
-   "Engineering R&D services",
+   "IT infrastructure, cloud and systems integration",
    "medium"
   ],
   "NEWGEN": [
@@ -895,7 +895,7 @@
   ],
   "OFSS": [
    "core",
-   "Large-scale outsourcing and managed services",
+   "Software product licences and platforms",
    "medium"
   ],
   "OLATECH": [
@@ -915,7 +915,7 @@
   ],
   "ONWARDTEC": [
    "core",
-   "Mid-tier digital engineering and cloud services",
+   "Engineering R&D services",
    "medium"
   ],
   "OONE": [
@@ -945,7 +945,7 @@
   ],
   "PANACHE": [
    "core",
-   "Engineering R&D services",
+   "Mid-tier digital engineering and cloud services",
    "medium"
   ],
   "PCS": [
@@ -969,9 +969,9 @@
    "medium"
   ],
   "PRODOCS": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Business process outsourcing",
+   "medium"
   ],
   "PROTEAN": [
    "core",
@@ -1014,9 +1014,9 @@
    "low"
   ],
   "RIDDHICORP": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Business process outsourcing",
+   "medium"
   ],
   "RSSOFTWARE": [
    "unconfirmed",
@@ -1055,7 +1055,7 @@
   ],
   "SATTRIX": [
    "core",
-   "Large-scale outsourcing and managed services",
+   "Mid-tier digital engineering and cloud services",
    "medium"
   ],
   "SECMARK": [
@@ -1120,7 +1120,7 @@
   ],
   "SOTEFIN": [
    "core",
-   "Mid-tier digital engineering and cloud services",
+   "Software product licences and platforms",
    "medium"
   ],
   "SOUTHERNIN": [
@@ -1139,9 +1139,9 @@
    "low"
   ],
   "SRIT": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "medium"
   ],
   "STARCOM": [
    "unconfirmed",
@@ -1150,7 +1150,7 @@
   ],
   "SUBEXLTD": [
    "core",
-   "Mid-tier digital engineering and cloud services",
+   "Software product licences and platforms",
    "medium"
   ],
   "SVAMSOF": [
@@ -1209,9 +1209,9 @@
    "medium"
   ],
   "TITANIN": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Data centres, hosting and networks",
+   "high"
   ],
   "TRANWAY21": [
    "unconfirmed",
@@ -1260,7 +1260,7 @@
   ],
   "VAKRANGEE": [
    "core",
-   "Mid-tier digital engineering and cloud services",
+   "Healthcare and digital business process services",
    "medium"
   ],
   "VEDAVAAG": [
@@ -1280,7 +1280,7 @@
   ],
   "VIRINCHI": [
    "core",
-   "Large-scale outsourcing and managed services",
+   "Software product licences and platforms",
    "high"
   ],
   "VLEGOV": [
@@ -1347,49 +1347,49 @@
  "layers": [
   {
    "id": "large-scale-outsourcing-and-managed-services",
-   "members": 17,
+   "members": 12,
    "name": "Large-scale outsourcing and managed services",
    "role": "core"
   },
   {
    "id": "mid-tier-digital-engineering-and-cloud-services",
-   "members": 59,
+   "members": 57,
    "name": "Mid-tier digital engineering and cloud services",
    "role": "core"
   },
   {
    "id": "engineering-r-d-services",
-   "members": 13,
+   "members": 10,
    "name": "Engineering R&D services",
    "role": "core"
   },
   {
    "id": "software-product-licences-and-platforms",
-   "members": 25,
+   "members": 33,
    "name": "Software product licences and platforms",
    "role": "core"
   },
   {
    "id": "it-infrastructure-cloud-and-systems-integration",
-   "members": 8,
+   "members": 9,
    "name": "IT infrastructure, cloud and systems integration",
    "role": "core"
   },
   {
    "id": "healthcare-and-digital-business-process-services",
-   "members": 5,
+   "members": 8,
    "name": "Healthcare and digital business process services",
    "role": "core"
   },
   {
    "id": "business-process-outsourcing",
-   "members": 1,
+   "members": 3,
    "name": "Business process outsourcing",
    "role": "core"
   },
   {
    "id": "data-centres-hosting-and-networks",
-   "members": 2,
+   "members": 3,
    "name": "Data centres, hosting and networks",
    "role": "core"
   },
@@ -1407,7 +1407,7 @@
  "source": "public",
  "theme": "IT services",
  "truth": {
-  "layer": 0.767,
+  "layer": 0.837,
   "n": 43,
   "role": 1.0
  }

@@ -91,7 +91,7 @@
    "medium"
   ],
   "ADON": [
-   "core",
+   "adjacent",
    "Resale and distribution",
    "medium"
   ],
@@ -117,7 +117,7 @@
   ],
   "ANDREWYU": [
    "core",
-   "Branded packaged foods manufacturing (larger)",
+   "Farming and plantations",
    "medium"
   ],
   "ANJANIFOODS": [
@@ -177,7 +177,7 @@
   ],
   "BBTC": [
    "core",
-   "Branded packaged foods manufacturing (larger)",
+   "Farming and plantations",
    "medium"
   ],
   "BECTORFOOD": [
@@ -202,7 +202,7 @@
   ],
   "BNALTD": [
    "core",
-   "Branded packaged foods manufacturing (larger)",
+   "Farming and plantations",
    "medium"
   ],
   "BRITANNIA": [
@@ -226,7 +226,7 @@
    "medium"
   ],
   "CHEMKART": [
-   "core",
+   "adjacent",
    "Resale and distribution",
    "medium"
   ],
@@ -276,13 +276,13 @@
    "low"
   ],
   "DAVANGERE": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Branded packaged foods manufacturing (smaller)",
+   "medium"
   ],
   "DFPL": [
    "core",
-   "Branded packaged foods manufacturing (larger)",
+   "Branded packaged foods manufacturing (smaller)",
    "medium"
   ],
   "DHARTI": [
@@ -291,13 +291,13 @@
    "low"
   ],
   "DIAMONDYD": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Branded packaged foods manufacturing (larger)",
+   "medium"
   ],
   "DIANATEA": [
    "core",
-   "Bottled drinks, coffee and packaged foods",
+   "Farming and plantations",
    "medium"
   ],
   "DILIGENT": [
@@ -312,7 +312,7 @@
   ],
   "DTIL": [
    "core",
-   "Oilseed crushing, edible oil and staples",
+   "Farming and plantations",
    "medium"
   ],
   "EIDPARRY": [
@@ -362,12 +362,12 @@
   ],
   "GANGESSECU": [
    "core",
-   "Bottled drinks, coffee and packaged foods",
+   "Farming and plantations",
    "medium"
   ],
   "GILLANDERS": [
    "core",
-   "Branded packaged foods manufacturing (larger)",
+   "Farming and plantations",
    "medium"
   ],
   "GILLETTE": [
@@ -376,9 +376,9 @@
    "high"
   ],
   "GODAVARIB": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Branded home, personal care and FMCG",
+   "medium"
   ],
   "GODFRYPHLP": [
    "core",
@@ -407,7 +407,7 @@
   ],
   "GOODRICKE": [
    "core",
-   "Branded packaged foods manufacturing (larger)",
+   "Farming and plantations",
    "medium"
   ],
   "GOPAL": [
@@ -422,12 +422,12 @@
   ],
   "GROBTEA": [
    "core",
-   "Branded packaged foods manufacturing (larger)",
+   "Farming and plantations",
    "medium"
   ],
   "GSLTD": [
    "core",
-   "Branded packaged foods manufacturing (larger)",
+   "Branded packaged foods manufacturing (smaller)",
    "medium"
   ],
   "GUJJUBHAI": [
@@ -456,9 +456,9 @@
    "medium"
   ],
   "HINDUNILVR": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Branded home, personal care and FMCG",
+   "medium"
   ],
   "HIPOLIN": [
    "unconfirmed",
@@ -466,9 +466,9 @@
    "low"
   ],
   "HNDFDS": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Contract manufacturing",
+   "medium"
   ],
   "HONASA": [
    "core",
@@ -496,13 +496,13 @@
    "medium"
   ],
   "ITC": [
-   "unconfirmed",
-   null,
-   "low"
+   "conglomerate_segment",
+   "Cigarette and tobacco manufacturers",
+   "medium"
   ],
   "JAMESWARREN": [
    "core",
-   "Branded packaged foods manufacturing (larger)",
+   "Farming and plantations",
    "medium"
   ],
   "JAYKAILASH": [
@@ -512,7 +512,7 @@
   ],
   "JAYSREETEA": [
    "core",
-   "Branded packaged foods manufacturing (larger)",
+   "Farming and plantations",
    "medium"
   ],
   "JFL": [
@@ -642,7 +642,7 @@
   ],
   "NEAGI": [
    "core",
-   "Branded packaged foods manufacturing (larger)",
+   "Farming and plantations",
    "medium"
   ],
   "NESTLEIND": [
@@ -667,7 +667,7 @@
   ],
   "NORBTEAEXP": [
    "core",
-   "Branded packaged foods manufacturing (larger)",
+   "Farming and plantations",
    "medium"
   ],
   "NOVATEOR": [
@@ -807,7 +807,7 @@
   ],
   "RADIXIND": [
    "core",
-   "Oilseed crushing, edible oil and staples",
+   "Branded home, personal care and FMCG",
    "medium"
   ],
   "RAGHUNAT": [
@@ -847,7 +847,7 @@
   ],
   "ROSSELLIND": [
    "core",
-   "Oilseed crushing, edible oil and staples",
+   "Farming and plantations",
    "medium"
   ],
   "SABOOSOD": [
@@ -931,9 +931,9 @@
    "low"
   ],
   "SUNDROP": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Branded packaged foods manufacturing (larger)",
+   "medium"
   ],
   "SUPERBAK": [
    "unconfirmed",
@@ -952,7 +952,7 @@
   ],
   "SWARA": [
    "core",
-   "Branded home, personal care and FMCG",
+   "Contract manufacturing",
    "medium"
   ],
   "SWOJAS": [
@@ -1022,7 +1022,7 @@
   ],
   "UNITEDTEA": [
    "core",
-   "Bottled drinks, coffee and packaged foods",
+   "Farming and plantations",
    "medium"
   ],
   "VADILALIND": [
@@ -1046,8 +1046,8 @@
    "low"
   ],
   "VANDU": [
-   "core",
-   "Branded packaged foods manufacturing (larger)",
+   "adjacent",
+   "Resale and distribution",
    "medium"
   ],
   "VASUPRADA": [
@@ -1072,7 +1072,7 @@
   ],
   "VIRATCRA": [
    "core",
-   "Branded packaged foods manufacturing (larger)",
+   "Branded packaged foods manufacturing (smaller)",
    "medium"
   ],
   "VISTARAMAR": [
@@ -1097,7 +1097,7 @@
   ],
   "WARRENTEA": [
    "core",
-   "Branded packaged foods manufacturing (larger)",
+   "Farming and plantations",
    "medium"
   ],
   "YASHHTEJ": [
@@ -1119,31 +1119,31 @@
  "layers": [
   {
    "id": "oilseed-crushing-edible-oil-and-staples",
-   "members": 21,
+   "members": 18,
    "name": "Oilseed crushing, edible oil and staples",
    "role": "core"
   },
   {
    "id": "branded-packaged-foods-manufacturing-larger",
-   "members": 60,
+   "members": 47,
    "name": "Branded packaged foods manufacturing (larger)",
    "role": "core"
   },
   {
    "id": "branded-packaged-foods-manufacturing-smaller",
-   "members": 13,
+   "members": 17,
    "name": "Branded packaged foods manufacturing (smaller)",
    "role": "core"
   },
   {
    "id": "branded-home-personal-care-and-fmcg",
-   "members": 15,
+   "members": 17,
    "name": "Branded home, personal care and FMCG",
    "role": "core"
   },
   {
    "id": "bottled-drinks-coffee-and-packaged-foods",
-   "members": 9,
+   "members": 6,
    "name": "Bottled drinks, coffee and packaged foods",
    "role": "core"
   },
@@ -1154,16 +1154,22 @@
    "role": "core"
   },
   {
+   "id": "contract-manufacturing",
+   "members": 2,
+   "name": "Contract manufacturing",
+   "role": "core"
+  },
+  {
    "id": "farming-and-plantations",
-   "members": 3,
+   "members": 19,
    "name": "Farming and plantations",
    "role": "core"
   },
   {
    "id": "resale-and-distribution",
-   "members": 2,
+   "members": 0,
    "name": "Resale and distribution",
-   "role": "core"
+   "role": "adjacent"
   }
  ],
  "membership_by": [
@@ -1173,8 +1179,8 @@
  "source": "public",
  "theme": "FMCG (Fast Moving Consumer Goods)",
  "truth": {
-  "layer": 0.643,
+  "layer": 0.929,
   "n": 43,
-  "role": 0.884
+  "role": 0.953
  }
 }

@@ -216,7 +216,7 @@
   ],
   "CLN": [
    "core",
-   "Passenger and utility vehicle makers",
+   "Component and systems suppliers (smaller)",
    "medium"
   ],
   "COCHMAL": [
@@ -276,7 +276,7 @@
   ],
   "EMMFORCE": [
    "core",
-   "Battery, tractor and engine-part makers",
+   "Component and systems suppliers (smaller)",
    "high"
   ],
   "ENDURANCE": [
@@ -306,12 +306,12 @@
   ],
   "FMGOETZE": [
    "core",
-   "Battery, tractor and engine-part makers",
+   "Component and systems suppliers (larger)",
    "medium"
   ],
   "FORCEMOT": [
    "core",
-   "Passenger and utility vehicle makers",
+   "Commercial vehicle makers",
    "medium"
   ],
   "FRONTSP": [
@@ -451,7 +451,7 @@
   ],
   "JTEKTINDIA": [
    "core",
-   "Passenger and utility vehicle makers",
+   "Component and systems suppliers (larger)",
    "medium"
   ],
   "KETOMOTORS": [
@@ -505,13 +505,13 @@
    "high"
   ],
   "M&M": [
-   "core",
+   "conglomerate_segment",
    "Passenger and utility vehicle makers",
    "medium"
   ],
   "M&MFIN": [
-   "core",
-   "Passenger and utility vehicle makers",
+   "adjacent",
+   "Vehicle financiers",
    "medium"
   ],
   "MACPLASQ": [
@@ -536,7 +536,7 @@
   ],
   "MENNPIS": [
    "core",
-   "Battery, tractor and engine-part makers",
+   "Component and systems suppliers (smaller)",
    "medium"
   ],
   "MENONBE": [
@@ -601,7 +601,7 @@
   ],
   "NDRAUTO": [
    "core",
-   "Passenger and utility vehicle makers",
+   "Component and systems suppliers (larger)",
    "medium"
   ],
   "NRBBEARING": [
@@ -616,7 +616,7 @@
   ],
   "OLECTRA": [
    "core",
-   "Passenger and utility vehicle makers",
+   "Commercial vehicle makers",
    "medium"
   ],
   "OMAXAUTO": [
@@ -775,9 +775,9 @@
    "medium"
   ],
   "SHRIRAMFIN": [
-   "core",
-   "Passenger and utility vehicle makers",
-   "low"
+   "adjacent",
+   "Vehicle financiers",
+   "medium"
   ],
   "SIBARAUT": [
    "unconfirmed",
@@ -841,7 +841,7 @@
   ],
   "SUNDRMBRAK": [
    "core",
-   "Component and systems suppliers (larger)",
+   "Component and systems suppliers (smaller)",
    "high"
   ],
   "SUNDRMFAST": [
@@ -901,7 +901,7 @@
   ],
   "TRITONV": [
    "core",
-   "Tyre manufacturers",
+   "Component and systems suppliers (larger)",
    "medium"
   ],
   "TVSMOTOR": [
@@ -998,25 +998,25 @@
  "layers": [
   {
    "id": "component-and-systems-suppliers-larger",
-   "members": 65,
+   "members": 68,
    "name": "Component and systems suppliers (larger)",
    "role": "core"
   },
   {
    "id": "component-and-systems-suppliers-smaller",
-   "members": 28,
+   "members": 32,
    "name": "Component and systems suppliers (smaller)",
    "role": "core"
   },
   {
    "id": "tyre-manufacturers",
-   "members": 13,
+   "members": 12,
    "name": "Tyre manufacturers",
    "role": "core"
   },
   {
    "id": "passenger-and-utility-vehicle-makers",
-   "members": 12,
+   "members": 5,
    "name": "Passenger and utility vehicle makers",
    "role": "core"
   },
@@ -1028,13 +1028,19 @@
   },
   {
    "id": "commercial-vehicle-makers",
-   "members": 4,
+   "members": 6,
    "name": "Commercial vehicle makers",
    "role": "core"
   },
   {
+   "id": "vehicle-financiers",
+   "members": 0,
+   "name": "Vehicle financiers",
+   "role": "adjacent"
+  },
+  {
    "id": "battery-tractor-and-engine-part-makers",
-   "members": 8,
+   "members": 5,
    "name": "Battery, tractor and engine-part makers",
    "role": "core"
   },
@@ -1052,8 +1058,8 @@
  "source": "public",
  "theme": "Automotive",
  "truth": {
-  "layer": 0.818,
+  "layer": 0.879,
   "n": 33,
-  "role": 0.909
+  "role": 1.0
  }
 }

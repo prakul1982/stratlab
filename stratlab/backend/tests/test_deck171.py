@@ -234,7 +234,7 @@ def test_the_catch_all_group_is_other_companies_and_its_key_is_kept():
 
 
 def test_the_deck_version_is_bumped_once():
-    assert deck.THEME_DECK_VERSION == 113          # (changed on purpose, rel158 merging place182 and guide183, 11 Dec: deck 113); (changed on purpose, deck180: deck 112); (changed on purpose, deck177: deck 111); (changed on purpose, fix175: rules 84, EARLIER_MAX 39, deck 110); (changed on purpose, deck171)
+    assert deck.THEME_DECK_VERSION == 114          # (changed on purpose, rel160 merging deck181, 12 Dec: deck 114); (changed on purpose, rel158 merging place182 and guide183, 11 Dec: deck 113); (changed on purpose, deck180: deck 112); (changed on purpose, deck177: deck 111); (changed on purpose, fix175: rules 84, EARLIER_MAX 39, deck 110); (changed on purpose, deck171)
 
 
 @pytest.mark.parametrize("theme", ["Microfinance and small-ticket lenders to rural households and self-help groups (India)"])
