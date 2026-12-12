@@ -38,9 +38,10 @@ def _json(x: Any) -> dict:
     return to_json(x) if isinstance(x, Contract) else dict(x)
 
 
-def doc_builders() -> dict[str, Callable[[ThemeModel], Any]]:
-    """The DocSpec builders docs/ has: {"web", "analysis", "guide"} from one model (docs/web.all_three, stages D and E run once), else
-    each document's own build(model); the web one is required."""
+def doc_builders(about: dict | None = None, primer: dict | None = None) -> dict[str, Callable[[ThemeModel], Any]]:
+    """The DocSpec builders docs/ has: {"web", "analysis", "guide"} from one model (docs/web.all_three, stages D and E run once), with the
+    companies' stored descriptions (`about`: the company's own words for its blurb) and the guide's kept primer; else each document's own
+    build(model); the web one is required."""
     import importlib
     try:
         web = importlib.import_module(f"{__package__}.docs.web")
@@ -54,7 +55,7 @@ def doc_builders() -> dict[str, Callable[[ThemeModel], Any]]:
                 key = id(model)
                 if key not in memo:
                     memo.clear()
-                    memo[key] = web.all_three(model)
+                    memo[key] = web.all_three(model, about or None, None, primer)
                 return memo[key][kind]
             return build
         return {k: one(k) for k in ("web", "analysis", "guide")}
@@ -127,12 +128,13 @@ def page(model: ThemeModel, builders: dict | None = None, resolver=None) -> dict
     return {"header": header_of(model), "docspec_web": docs["web"], "scenes": scenes, "report": report}
 
 
-def _lkg_key(r: str, tid: str) -> list[str]:
-    return ["web-lkg", r, tid]
+def _lkg_key(r: str, tid: str, variant: str = "all") -> list[str]:
+    return ["web-lkg", r, tid] + ([variant] if variant != "all" else [])
 
 
-def with_page(dive: dict, model: ThemeModel, r: str, tid: str, store, builders: dict | None = None, resolver=None) -> dict:
-    """The dive with the model's web page added when its gates pass; else the last page that passed for this theme; else the dive as it is,
+def with_page(dive: dict, model: ThemeModel, r: str, tid: str, store, builders: dict | None = None, resolver=None, variant: str = "all") -> dict:
+    """The dive with the model's web page added when its gates pass; else the last page that passed for this theme and this plan variant
+    ("all", or "gated": made from plan_gate's model, so a viewer never gets a page kept for a plan with more); else the dive as it is,
     saying why ("engine_web_fallback": "gates" | "not_ready" | "error"). Never raises: the page then shows the v1 cards."""
     why = ""
     report = None
@@ -140,7 +142,7 @@ def with_page(dive: dict, model: ThemeModel, r: str, tid: str, store, builders: 
         got = page(model, builders, resolver)
         report = got.pop("report")
         if report.passed:
-            store.put("docspec", _lkg_key(r, tid), {**got, "grade": report.grade}, label=tid, region=r)
+            store.put("docspec", _lkg_key(r, tid, variant), {**got, "grade": report.grade}, label=tid, region=r)
             return {**dive, **got, "engine_mode": "v2", "web_grade": report.grade, "web_counts": report.counts}
         why = "gates"
     except NotReady as e:
@@ -150,7 +152,7 @@ def with_page(dive: dict, model: ThemeModel, r: str, tid: str, store, builders: 
         why = "error"
         print("theme engine: v2 page not served:", type(e).__name__, str(e)[:160])
     try:
-        kept = store.get("docspec", _lkg_key(r, tid))
+        kept = store.get("docspec", _lkg_key(r, tid, variant))
     except Exception:
         kept = None
     extra = {"web_grade": report.grade, "web_counts": report.counts} if report is not None else {}

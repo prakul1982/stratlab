@@ -38,7 +38,7 @@ class FakeScene:
 def setup(monkeypatch, docs):
     mem, comps, pages = theme()
     monkeypatch.setattr(pipeline, "membership_for", lambda *a, **k: (mem, comps))
-    monkeypatch.setattr(serve_web, "doc_builders", lambda: docs)
+    monkeypatch.setattr(serve_web, "doc_builders", lambda *a, **k: docs)
     monkeypatch.setattr(serve_web, "scene_builder", lambda: (lambda ab, cls: FakeScene(ab, cls)))      # builder A's (test_r2c_int)
     monkeypatch.setitem(__import__("sys").modules, "app.theme_engine.layout", None)       # the L checks are builder A's (test_r2c_gates)
     return mem, comps, (D.Sources(TODAY, facts=pages.get), pages.get, None)
@@ -73,10 +73,10 @@ def test_a_page_whose_gates_fail_is_not_served_the_last_page_that_passed_is(monk
     got = serve.dive_for("IN", "Batteries", {"sector": "Batteries"}, V1, st, readers, ENV)
     assert "docspec_web" not in got and got["engine_web_fallback"] == "gates" and got["web_grade"] == "F" and got["web_counts"]["P0"] == 1
     assert got["members"] == 6                                     # the engine's dive is still served (the page shows its v1 cards)
-    monkeypatch.setattr(serve_web, "doc_builders", lambda: builders())
+    monkeypatch.setattr(serve_web, "doc_builders", lambda *a, **k: builders())
     good = serve.dive_for("IN", "Batteries", {"sector": "Batteries"}, V1, st, readers, ENV)
     assert "engine_web_fallback" not in good
-    monkeypatch.setattr(serve_web, "doc_builders", lambda: builders(bad=True))
+    monkeypatch.setattr(serve_web, "doc_builders", lambda *a, **k: builders(bad=True))
     got = serve.dive_for("IN", "Batteries", {"sector": "Batteries"}, V1, st, readers, ENV)
     assert got["engine_web_fallback"] == "last_known_good" and got["docspec_web"] == good["docspec_web"] and got["web_grade"] == "F"
 
@@ -89,7 +89,7 @@ def test_without_docs_web_or_on_an_error_the_engines_dive_is_served_without_a_pa
 
     def boom(model):
         raise RuntimeError("x")
-    monkeypatch.setattr(serve_web, "doc_builders", lambda: {"web": boom})
+    monkeypatch.setattr(serve_web, "doc_builders", lambda *a, **k: {"web": boom})
     got = serve.dive_for("IN", "Batteries", {"sector": "Batteries"}, V1, store.Store(store.MemoryBackend()), readers, ENV)
     assert "docspec_web" not in got and got["engine_web_fallback"] == "error" and got["members"] == 6
 
