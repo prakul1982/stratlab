@@ -599,6 +599,8 @@ app.include_router(golden_inputs.router)        # /admin/theme-engine/golden-inp
 app.include_router(theme_routes.admin_router)  # /admin/themes/industries/repick: the owner's switch to have the AI pick a theme's industries again (ex49)
 from .theme_engine import overrides as _engine_overrides  # noqa: E402
 app.include_router(_engine_overrides.router)   # /admin/theme-engine/overrides and /revalidate: the owner's membership overrides and re-validation reports (r1a)
+from .theme_engine import compare_view as _engine_compare  # noqa: E402
+app.include_router(_engine_compare.router)     # /admin/theme-engine/compare: a theme's v1 dive beside the engine's, and its v2 page's gates (r2c)
 app.include_router(embeds.router)              # /embed/price/..., /embed/theme/...: charts other sites may frame
 app.include_router(supply_links.router)        # /research/links: customers and suppliers named in filings
 app.include_router(supply_links.admin_router)  # /admin/supply-links: the nightly job's switch, AI cap and review queue
