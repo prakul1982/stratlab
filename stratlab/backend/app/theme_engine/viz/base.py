@@ -81,9 +81,11 @@ class Label:
 
 
 def place_labels(sc: Scene, labels: list[Label], obstacles: list[Box] | None = None, area: Box | None = None) -> None:
-    """Each label at its first candidate position free of the labels already placed, the obstacles and the area's edges; a leader line
+    """Each label at its first candidate position free of the labels already placed (in this call, and the scene's value labels), the
+    obstacles and the area's edges; a leader line
     from its mark when it is not at its first position; a collision reported when none is free (drawn at its first position)."""
-    placed: list[Box] = list(obstacles or [])
+    from ..layout.scene import Text
+    placed: list[Box] = list(obstacles or []) + [it.ink() for it in sc.items if isinstance(it, Text) and it.role in ("value", "label")]
     area = area or Box(0, 0, sc.w, sc.h)
     for lb in labels:
         w = ms.width(lb.text, lb.size, lb.bold)
