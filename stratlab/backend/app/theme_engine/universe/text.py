@@ -1,5 +1,5 @@
-"""A: the word rules stage A reads companies' own words with (plan 3.3: depth184's product_phrases, names_product, name_acronyms,
-theme_phrase and industry_far, rebuilt here as features; v1 keeps its own copies until release 3 removes it).
+"""A: the word rules stage A reads companies' own words with (plan 3.3: depth184's product_phrases, names_product, name_acronyms and
+industry_far, rebuilt here as features; v1 keeps its own copies until release 3 removes it).
 
 Everything here is pure text work on what it is given: no store, no AI."""
 from __future__ import annotations
@@ -190,22 +190,6 @@ def list_item(text: str, a: int) -> bool:
         return True
     # "soda ash, salt and packaged foods": the last item of a list of two or more, after "and" or "or"
     return before.count(",") == 1 and bool(re.search(r",[^,]{1,40}\s(?:and|or)\s+$", before))
-
-
-def theme_phrase(line: str, theme: str) -> str:
-    """The first word of a line (four letters or more, generic words aside) that the theme's name says, with the words next to it that the
-    theme's name says too ("air conditioning" of "the business of air conditioning, refrigeration"): never one word cut out of a phrase."""
-    tw = {stem(w) for w in re.findall(r"[a-z]{2,}", str(theme or "").lower()) if w not in GENERIC}
-    words = re.findall(r"[a-z]+", str(line or "").lower())
-    for i, w in enumerate(words):
-        if len(w) >= 4 and w not in GENERIC and stem(w) in tw:
-            lo, hi = i, i
-            while lo > 0 and len(words[lo - 1]) >= 2 and words[lo - 1] not in GENERIC and stem(words[lo - 1]) in tw:
-                lo -= 1
-            while hi + 1 < len(words) and len(words[hi + 1]) >= 2 and words[hi + 1] not in GENERIC and stem(words[hi + 1]) in tw:
-                hi += 1
-            return " ".join(words[lo:hi + 1])
-    return ""
 
 
 def _istems(text: str) -> set[str]:

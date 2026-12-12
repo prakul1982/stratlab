@@ -277,3 +277,13 @@ def test_on_the_live_app_a_theme_is_built_once_a_day_and_read_from_the_store(mon
     idx = RC.kept_index("IN", st)
     pool = RC.live_descriptions("IN", w.rows, F.AC, w.m, idx, w.about)
     assert {"VOLTAS", "AMBER", "JCHAC", "LGEINDIA"} <= {s for s, *_ in pool} and "HINDALCO" not in {s for s, *_ in pool}
+
+
+def test_a_retailer_of_the_product_is_a_customer_and_churn_is_explained():
+    ctx = _ctx()
+    shop = _cand("SHOP", "SHOP Ltd is a retailer of room air conditioners, televisions and phones through 400 stores.")
+    v = CL.rule_verdict(shop, CL.features(shop, ctx), ctx)
+    assert v.role == "customer" and not v.quote == ""
+    w = F.ac()
+    b = U.build("IN", F.AC, w.m, w.src(), ask=F.ac_ai(), **w.readers())
+    assert GM.m9(b.membership, RV.v1_membership("IN", F.AC, w.m)) == []      # M9: every join and leave carries its reason

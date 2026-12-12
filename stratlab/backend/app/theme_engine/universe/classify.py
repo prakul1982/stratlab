@@ -24,12 +24,14 @@ from .layers import RULES, said
 
 BATCH = 20
 CLASSIFIER_VERSION = 1
+RESERVE = 2                   # calls of the build's budget classification leaves for the second pass
 SEGMENT_MAIN = 50.0           # a segment of at least this share of revenue is the company's principal business (the conglomerate rule)
 SEGMENT_MIN = 25.0            # a theme segment below this share is too small to count the company by it
 ROLES = ("core", "adjacent", "supplier", "customer", "conglomerate_segment", "excluded", "unconfirmed")
 CONF = ("high", "medium", "low")
 MATERIALS = re.compile(r"\b(?:" + "|".join(re.escape(x) for x in RULES["materials"]) + r")\b", re.I)
 SUPPLIER_SAYS = re.compile(RULES["supplier_says"], re.I)
+CUSTOMER_SAYS = re.compile(RULES["customer_says"], re.I)
 
 
 @dataclass
@@ -190,7 +192,10 @@ def rule_verdict(c: Cand, f: dict, ctx: Ctx) -> Verdict:
             v.quote, v.layer = f["quote"], best_layer(c, ctx, f["quote"])
         return v
     seg = f["seg"]
-    if f["hit"] and f["principal"] and not f["term_only"]:
+    if f["hit"] and CUSTOMER_SAYS.search(f["quote"]) and not f["term_only"]:
+        v.role, v.confidence, v.quote = "customer", "medium", f["quote"]
+        v.reasons.append(f"its own words say it sells others' “{f['hit']}” (a retailer or distributor): a customer of the theme's makers")
+    elif f["hit"] and f["principal"] and not f["term_only"]:
         v.role, v.confidence, v.quote = "core", "high", f["quote"]
         v.layer = best_layer(c, ctx, f["quote"])
         v.reasons.append(f"its own description names “{f['hit']}” as its business")
@@ -318,8 +323,10 @@ def classify(cands: dict[str, Cand], feats: dict[str, dict], ctx: Ctx, order: li
     head = f"THEME: {ctx.theme}\nLAYERS: {json.dumps(layer_lines, ensure_ascii=False)}\n"
     for i in range(0, len(todo), BATCH):
         batch = todo[i:i + BATCH]
-        raw = ctx.asker("classify", CLASSIFY_SYSTEM, head + "COMPANIES: " + json.dumps([_line(c) for c in batch], ensure_ascii=False)) \
-            if ctx.asker is not None else None
+        text = head + "COMPANIES: " + json.dumps([_line(c) for c in batch], ensure_ascii=False)
+        live_left = ctx.asker is not None and (ctx.asker.ask is None or ctx.asker.calls < ctx.asker.budget - RESERVE)
+        raw = ctx.asker("classify", CLASSIFY_SYSTEM, text) if ctx.asker is not None and (live_left or ctx.asker.has(
+            "classify", CLASSIFY_SYSTEM, text)) else None
         got = parse_answers(raw, ctx, batch) if raw is not None else {}
         for c in batch:
             v = got.get(c.symbol)

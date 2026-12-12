@@ -147,7 +147,7 @@ def build(region: str, theme: str, m: dict, src=None, *, ask=None, answers: dict
     by_source = {k: v for k, v in by_source.items() if v}
     mem = Membership(theme_id=tid, region=region, name=name, concept_terms=list(rc.terms), layers=kept_layers, decisions=decisions,
                      candidates=CandidateCounts(total=len(cands), by_source=by_source),
-                     recall_report=RO.recall_report(rc.items, decisions, verdicts), data_gaps=RO.data_gaps(verdicts, decisions))
+                     recall_report=RO.recall_report(rc.items, decisions, verdicts), data_gaps=RO.data_gaps(verdicts, decisions, cands))
     mem = mem.model_copy(update={"hash": hashing.content_hash(mem)})
     comps = {s: _company(c, region) for s, c in cands.items()}
     return Build(membership=mem, companies=comps, layers_how=how, asker=asker, verdicts=verdicts, candidates=cands, terms=list(rc.terms))

@@ -107,14 +107,18 @@ def recall_report(items: list[dict], decisions: list[MembershipDecision], verdic
     return out
 
 
-def data_gaps(verdicts: dict[str, Verdict], decisions: list[MembershipDecision]) -> list[DataGap]:
-    """The data gaps of the companies that matter: every candidate whose verdict found one, except those excluded on their own words."""
+def data_gaps(verdicts: dict[str, Verdict], decisions: list[MembershipDecision], cands: dict[str, Cand] | None = None) -> list[DataGap]:
+    """The data gaps of the companies that matter: every candidate whose verdict found one, except those excluded on their own words, and
+    every counted member with no stored page ("no_figures": listed in its layer, in no figure until its page is read)."""
     by = {d.symbol: d for d in decisions}
     out = []
     for s in sorted(verdicts):
         d = by.get(s)
         if d is not None and d.role == "excluded" and d.confidence != "low" and "page_404" not in verdicts[s].gaps:
             continue
-        for g in dict.fromkeys(verdicts[s].gaps):
+        gaps = list(dict.fromkeys(verdicts[s].gaps))
+        if d is not None and d.counted() and cands and s in cands and cands[s].facts is None and "no_figures" not in gaps:
+            gaps.append("no_figures")
+        for g in gaps:
             out.append(DataGap(symbol=s, gap=g))
     return out

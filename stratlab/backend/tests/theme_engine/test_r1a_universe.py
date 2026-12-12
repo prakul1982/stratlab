@@ -119,7 +119,8 @@ def test_classification_runs_in_batches_of_20_within_the_call_budget():
     assert fake.calls.count("classify") == -(-n // 20)
     tight = F.ac_ai()
     b2 = U.build("IN", F.AC, w2.m, w2.src(), ask=tight, budget=3, **w2.readers())
-    assert b2.asker.calls == 3 and len(tight.calls) == 3 and "classify" in b2.asker.skipped
+    # the budget is spent on the concept terms and layers, and classification leaves the last calls to the second pass
+    assert b2.asker.calls == 3 and tight.calls == ["terms", "layers", "adversarial"]
     # what the budget left unasked has the rule's verdict, never no verdict
     assert {d.symbol for d in b2.membership.decisions} == set(b2.candidates)
     assert any(d.decided_by == "rule" for d in b2.membership.decisions)

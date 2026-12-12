@@ -71,6 +71,13 @@ class Asker:
             self.recorded = {}
         self.recorded[k] = ans
 
+    def has(self, purpose: str, system: str, text: str) -> bool:
+        """Whether an answer to this call is recorded or kept (a replay, free of the budget)."""
+        k = self.key(purpose, system, text)
+        if self.recorded is not None and k in self.recorded:
+            return True
+        return self.store is not None and self.store.get("membership", ["ai", k]) is not None
+
     @property
     def available(self) -> bool:
         """Whether a call may still be answered live (replays are always available)."""
