@@ -14,7 +14,8 @@ Each shadow build (serve.shadow, within the background builds' hourly budget) is
 - v2: the whole gate, the model's (M, F) with its three documents' (web page at both widths, analysis deck and guide laid out page by page:
   C, P, N, L1-L9), one grade (gates/run.combined);
 - v1: the reviewer's deterministic pass on v1's deck PDF (v1_grade.py);
-- passed: v2 has no P0, every check ran, its grade is B or better and at least v1's. A build of a model already counted adds nothing.
+- passed: v2 has no P0, every check ran (data-coverage caveats aside: CAVEATS), its grade is B or better and at least v1's. A build of a
+  model already counted adds nothing.
 - A build that fails gets one stricter rebuild (strict.py: industry layers only). If that passes, the theme is built strictly from then on;
   if it fails too, the theme is held on v1 (never promoted) and the admins are told once (alerts.tell_admins), until a build passes again.
 
@@ -317,6 +318,17 @@ def set_auto(on: bool, n: int | None = None, by: str = "", reason: str = "") -> 
 
 
 # ---------- grading a shadow build ----------
+# What a build did not have that leaves no printed figure unchecked: no must-consider list was read (M7 tests nothing: recall, not
+# correctness) and conglomerates with no stored segment (F5 then counts none of them: they are listed, in no total, the stricter way).
+# A build whose only incomplete notes are these is graded by its score, the notes kept as caveats. Any other note (figures or revenue
+# missing, a documents' build or a check that did not run) leaves the build undecided.
+CAVEATS = ("must-lists:", "segments:")
+
+
+def letter(score: int) -> str:
+    return "A" if score >= 95 else "B" if score >= 85 else "C" if score >= 70 else "F"
+
+
 def summary(report, findings_max: int = STORED_FINDINGS) -> dict:
     """A GateReport (or v1_grade's dict) as the switch keeps it."""
     if isinstance(report, dict):
@@ -324,8 +336,13 @@ def summary(report, findings_max: int = STORED_FINDINGS) -> dict:
             "passed": not (report.get("counts") or {}).get("P0"), "incomplete": [], "findings": list(report.get("findings") or [])[:findings_max]}
     order = {"P0": 0, "P1": 1, "P2": 2}
     fs = sorted(report.findings, key=lambda f: order.get(f.severity, 3))
-    return {"grade": report.grade, "score": report.score, "counts": dict(report.counts), "passed": report.passed,
-            "incomplete": list(report.incomplete)[:10],
+    notes = list(report.incomplete)
+    blocking = [n for n in notes if not n.startswith(CAVEATS)]
+    grade = report.grade
+    if grade == "incomplete" and not blocking:
+        grade = letter(report.score)              # only data-coverage caveats: graded by its score, the caveats kept beside the grade
+    return {"grade": grade, "score": report.score, "counts": dict(report.counts), "passed": report.passed,
+            "incomplete": blocking[:10], "caveats": [n for n in notes if n.startswith(CAVEATS)][:10],
             "findings": [{"code": f.code, "severity": f.severity, "subject": f.subject, "message": str(f.message)[:240]} for f in fs[:findings_max]]}
 
 

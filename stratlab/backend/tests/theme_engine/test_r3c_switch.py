@@ -224,6 +224,16 @@ def test_a_grading_error_never_breaks_the_shadow_build(kept):
     assert run(store.Store(store.MemoryBackend()), "m1", v1g=boom) is None
 
 
+def test_data_coverage_caveats_grade_by_score_and_any_other_incomplete_check_leaves_a_build_undecided():
+    cav = report("incomplete", p1=2, incomplete=["must-lists: no must-consider list was read", "segments: 1 conglomerate member(s) (ITC)"])
+    s = switch.summary(cav)
+    assert s["grade"] == "B" and s["incomplete"] == [] and len(s["caveats"]) == 2 and switch.judge({"grade": "F"}, s)[0] is True
+    s = switch.summary(report("incomplete", p1=6, incomplete=["must-lists: none", "figures: none of the 6 counted members has stored figures"]))
+    assert s["grade"] == "incomplete" and s["incomplete"] == ["figures: none of the 6 counted members has stored figures"]
+    assert switch.judge({"grade": "F"}, s)[0] is None
+    assert switch.summary(report("incomplete", p1=6, incomplete=["segments: x"]))["grade"] == "C"
+
+
 def test_a_documents_build_that_fails_is_an_incomplete_check_never_a_pass():
     def boom(model, about=None, primer=None):
         raise RuntimeError("layout")
@@ -253,8 +263,9 @@ def test_shadow_serves_v1s_dive_untouched_and_builds_and_grades_the_engine_behin
     assert got is V1_DIVE                                                          # v1 exactly as today
     switch.forget()
     rec = switch.states()["IN:batteries"]
-    # the hand-made theme reads no must-consider list, so its model's checks are incomplete: graded, undecided
-    assert rec["v1"]["grade"] == "F" and rec["v2"]["grade"] == "incomplete" and rec["last_ok"] is None and rec["builds"][0]["model_key"]
+    # the hand-made theme reads no must-consider list: a caveat (M7 tests nothing), so the build is graded by its score and passes
+    assert rec["v1"]["grade"] == "F" and rec["v2"]["grade"] == "A" and rec["last_ok"] is True and rec["builds"][0]["model_key"]
+    assert [x.split(":")[0] for x in rec["v2"]["caveats"]] == ["must-lists"] and rec["v2"]["incomplete"] == [] and rec["streak"] == 1
     assert st.get("gates", ["shadow:IN:batteries"])["model_key"] == rec["builds"][0]["model_key"]
 
 
