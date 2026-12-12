@@ -68,6 +68,11 @@
    "Branded AC makers and marketers (larger)",
    "high"
   ],
+  "CROMPTON": [
+   "excluded",
+   null,
+   "medium"
+  ],
   "DIXON": [
    "core",
    "Electronics manufacturing services for appliances",
@@ -89,6 +94,11 @@
    "low"
   ],
   "IFBIND": [
+   "excluded",
+   null,
+   "medium"
+  ],
+  "KAYNES": [
    "excluded",
    null,
    "medium"
@@ -123,7 +133,17 @@
    null,
    "medium"
   ],
+  "PGEL": [
+   "core",
+   "Electronics manufacturing services for appliances",
+   "medium"
+  ],
   "POLYCAB": [
+   "excluded",
+   null,
+   "medium"
+  ],
+  "RAJESHEXPO": [
    "excluded",
    null,
    "medium"
@@ -169,7 +189,7 @@
   },
   {
    "id": "electronics-manufacturing-services-for-appliances",
-   "members": 1,
+   "members": 2,
    "name": "Electronics manufacturing services for appliances",
    "role": "core"
   }
@@ -183,6 +203,6 @@
  "truth": {
   "layer": 0.667,
   "n": 32,
-  "role": 0.812
+  "role": 0.844
  }
 }

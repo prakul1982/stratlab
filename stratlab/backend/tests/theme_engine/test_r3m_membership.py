@@ -69,3 +69,13 @@ def test_a_map_placement_the_curated_list_names_stands_without_words():
     d = _d("us-semiconductors")["ASML"]          # its stored words are of its board, not its business
     assert d.role == "adjacent" and _layer("us-semiconductors", "ASML") == "Chip equipment and subsystem suppliers"
     assert any("the theme's curated list names it" in r for r in d.reasons) and any("based abroad" in r for r in d.reasons)
+
+
+# ---------- 4. the map's companies v1's check left out ----------
+def test_a_company_the_maps_check_left_out_is_decided_on_its_own_words():
+    b = _gold("air-conditioners")
+    pg = _d("air-conditioners")["PGEL"]          # dropped by v1's check as "the flagship company of PG Group"
+    assert "map" in b.candidates["PGEL"].sources and pg.counted()
+    assert any(e.kind == "description_quote" and "Original Design Manufacturing" in e.text for e in pg.evidence)
+    for s in ("CROMPTON", "RAJESHEXPO"):         # named for a layer the map no longer has, their words never name ACs
+        assert _d("air-conditioners")[s].role == "excluded", s

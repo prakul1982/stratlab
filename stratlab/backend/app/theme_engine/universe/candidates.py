@@ -2,7 +2,8 @@
 they are, called not copied, as the sources of candidates; the placement passes are not ported).
 
 Sources a candidate can come from (`Cand.sources`; recall.py adds its own):
-- "map": the checked map's companies (the AI map v1 holds, each with the layer the map put it in and its line);
+- "map": the checked map's companies (the AI map v1 holds, each with the layer the map put it in and its line); r3m: and the companies its
+  AI named in a layer that v1's check left out (placements.dropped), in that layer when the map still has it;
 - "industry": the market's companies of the theme's official industries (the map's pick, `placements.industries`, else the curated table,
   else the industries whose names share a word with the theme), largest first, at most INDUSTRY_MAX, of the theme's size band if it names one;
 - "must_list": the curated table's named members (theme_base.named_lists) and the map's own must-consider additions.
@@ -116,6 +117,24 @@ def gather(region: str, theme: str, m: dict, rows: list[dict]) -> tuple[dict[str
             x.add("must_list", str(c["must"]))
         if c.get("industry") and not x.industry:
             x.industry = T.industry_path(c["industry"])
+    # r3m: a company the map's AI named in one of its layers that v1's check left out (placements.dropped) is the map's company too: it is
+    # decided here on its own words like any other, in the layer the map named it for when that layer is still the map's
+    names = {}
+    for v in m.get("value_chain") or []:
+        if v.get("layer") and not v.get("official"):
+            for n in [v.get("layer"), v.get("was")] + list(v.get("aka") or []):
+                if n:
+                    names.setdefault(T.norm(n), str(v["layer"]))
+    for dr in (m.get("placements") or {}).get("dropped") or []:
+        if not isinstance(dr, dict) or not dr.get("ticker") or not dr.get("groups"):
+            continue
+        x = cand(dr["ticker"])
+        if "map" in x.sources:
+            continue
+        x.name = x.name or str(dr.get("name") or "")
+        lay = next((names[T.norm(g)] for g in dr.get("groups") or [] if T.norm(g) in names), "")
+        x.map_layer, x.map_official = lay, False
+        x.add("map", f"the theme's map named it in “{(dr.get('groups') or [''])[0]}”; v1's check left it out ({dr.get('said') or 'not said'})")
     industries, how = theme_industries(region, theme, m, rows)
     keys = {B.key(i) for i in industries}
     band = B.size_band(theme)
