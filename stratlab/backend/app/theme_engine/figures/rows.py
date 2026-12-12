@@ -147,6 +147,13 @@ def figures_of(region: str, symbol: str, row: dict, facts: dict | None, piece_ha
                 continue
             history.setdefault(key, []).append(FigureValue(key=key, value=v, unit="%" if key in ("ebitda", "capex_pct_sales") else str(row.get("unit") or ""),
                                                            period=per, state="ok" if v is not None else "unavailable", source=src))
+    # the net margin of each year (profit over sales), for the same-companies net margin series
+    sales_by = {h.period.label: h.value for h in history.get("sales") or []}
+    for h in history.get("profit") or []:
+        sv = sales_by.get(h.period.label)
+        v = round(h.value / sv * 100, 4) if h.value is not None and sv and sv > 0 else None
+        history.setdefault("net", []).append(FigureValue(key="net", value=v, unit="%", period=h.period, state="ok" if v is not None else "unavailable",
+                                                         source=src))
     fx = Fx(currency=str(row.get("currency") or ""), rate=(row.get("fx") or {}).get("rate") if row.get("fx") else 1.0,
             at=(row.get("fx") or {}).get("at") if row.get("fx") else None)
     return {"figures": figs, **groups, "history": history, "fx": fx}
