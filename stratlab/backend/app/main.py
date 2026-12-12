@@ -27,6 +27,7 @@ from zoneinfo import ZoneInfo
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from . import tax_pass  # noqa: E402  (pass146: the tax pass unlocks the tax features)
 from . import family
+from . import company_deck  # noqa: E402  (cdeck186: the company page's other sections in the company deck)
 from fastapi.concurrency import run_in_threadpool
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
@@ -593,7 +594,11 @@ app.include_router(public_themes.router)       # /themes, /themes/<in|us>/<slug>
 from . import investors  # noqa: E402  (feat108: public pages of individuals named above 1%)
 app.include_router(investors.router)           # /investors/in, /investors/in/<slug>: public investor pages
 app.include_router(investors.api_router)       # /invest/investors/<slug>: a listed person's spellings, for Follow this holder
+from . import golden_inputs  # noqa: E402  (r1c: the golden set's read-only capture of a theme's stored inputs)
+app.include_router(golden_inputs.router)        # /admin/theme-engine/golden-inputs
 app.include_router(theme_routes.admin_router)  # /admin/themes/industries/repick: the owner's switch to have the AI pick a theme's industries again (ex49)
+from .theme_engine import overrides as _engine_overrides  # noqa: E402
+app.include_router(_engine_overrides.router)   # /admin/theme-engine/overrides and /revalidate: the owner's membership overrides and re-validation reports (r1a)
 app.include_router(embeds.router)              # /embed/price/..., /embed/theme/...: charts other sites may frame
 app.include_router(supply_links.router)        # /research/links: customers and suppliers named in filings
 app.include_router(supply_links.admin_router)  # /admin/supply-links: the nightly job's switch, AI cap and review queue
@@ -5026,7 +5031,8 @@ def deep_dive_deck(symbol: str, region: str = "IN", format: str = "pptx", profil
         if mark:
             db.add_usage(profile["id"], k)
             db.add_usage(profile["id"], mark)
-    view = {**deep_view(sym, base), "cover": deck_cover(sym, base)}
+    # cdeck186: and what the company page shows besides the deep dive (price, holders, peers, the AI read, events), from what is stored
+    view = {**deep_view(sym, base), "cover": deck_cover(sym, base), "company": company_deck.gather(sym, region, base)}
     if format == "pdf":
         return Response(deck.build_pdf(view), media_type="application/pdf",
                         headers={"Content-Disposition": f'attachment; filename="{sym}-deep-dive.pdf"'})

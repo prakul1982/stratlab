@@ -114,7 +114,14 @@ def test_every_count_says_its_population_and_the_layers_add_up_to_core_plus_adja
     assert rows["Companies, by count"][2].endswith("the theme's core members only, the 39 adjacent participants with figures apart")
     assert rows["Each layer"][2].startswith(f"{pop['core']} core members + 39 adjacent participants = {pop['core'] + 39} with figures (adjacent layers: "
                                             "Diagnostic and genetic testing labs, Hospital and care facility operators); companies with figures:")
-    assert "with figures 183 core members" in deck.counts_words(deck.reconciled_counts(v, cov))
+    # (changed on purpose, fix158: place182 added pharmaceutical packaging to the kinds of business a company's own first sentence may state
+    # as its principal one (theme_data.PRINCIPAL_KINDS, RC1); West Pharmaceutical's, "a designer and manufacturer of injectable pharmaceutical
+    # packaging and delivery systems", names no word of "Medical devices", so it is unverified, in no figure, the reason said: 183 became 182)
+    assert "with figures 182 core members" in deck.counts_words(deck.reconciled_counts(v, cov))
+    wst = next(c for b in v["layers"] for c in b["companies"] if c["symbol"] == "WST")
+    assert wst["status"] == "unverified" and wst["other_work"]["kind"] == "packaging" and wst["calc"]["in"] is False
+    assert [c["symbol"] for b in v["layers"] for c in b["companies"]
+            if c.get("status") == "unverified" and (c.get("other_work") or {}).get("kind") == "packaging"] == ["WST"]
     # the share of market value is the core members'
     adj = {x["symbol"] for x in v["adjacent"]}
     vs = deck.value_share(v)

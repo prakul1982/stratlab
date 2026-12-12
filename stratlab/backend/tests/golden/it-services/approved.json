@@ -1,0 +1,1414 @@
+{
+ "aggregates": {
+  "Business process outsourcing": {
+   "ebitda": 11.2,
+   "listed": 3,
+   "n": 3,
+   "net": 1.8,
+   "revenue": 3648.0,
+   "roce": 12.2
+  },
+  "Data centres, hosting and networks": {
+   "ebitda": 49.6,
+   "listed": 3,
+   "n": 3,
+   "net": 16.4,
+   "revenue": 752.01,
+   "roce": 17.85
+  },
+  "Engineering R&D services": {
+   "ebitda": 14.35,
+   "listed": 10,
+   "n": 10,
+   "net": 9.0,
+   "revenue": 36250.0,
+   "roce": 18.35
+  },
+  "Healthcare and digital business process services": {
+   "ebitda": 11.0,
+   "listed": 6,
+   "n": 5,
+   "net": 6.2,
+   "revenue": 13184.0,
+   "roce": 16.4
+  },
+  "IT infrastructure, cloud and systems integration": {
+   "ebitda": 10.85,
+   "listed": 7,
+   "n": 6,
+   "net": 6.35,
+   "revenue": 9078.0,
+   "roce": 21.6
+  },
+  "Large-scale outsourcing and managed services": {
+   "ebitda": 19.2,
+   "listed": 9,
+   "n": 9,
+   "net": 13.6,
+   "revenue": 774420.0,
+   "roce": 23.1
+  },
+  "Makers of their own products": {
+   "ebitda": 6.85,
+   "listed": 2,
+   "n": 2,
+   "net": 5.7,
+   "revenue": 1416.0,
+   "roce": 26.15
+  },
+  "Mid-tier digital engineering and cloud services": {
+   "ebitda": 17.7,
+   "listed": 26,
+   "n": 26,
+   "net": 11.0,
+   "revenue": 97097.65,
+   "roce": 23.85
+  },
+  "Other IT service companies": {
+   "ebitda": 14.7,
+   "listed": 12,
+   "n": 12,
+   "net": 11.2,
+   "revenue": 14651.0,
+   "roce": 27.3
+  },
+  "Software product licences and platforms": {
+   "ebitda": 19.6,
+   "listed": 26,
+   "n": 25,
+   "net": 10.6,
+   "revenue": 30798.73,
+   "roce": 14.2
+  }
+ },
+ "captured_at": "2026-12-12T00:43:57Z",
+ "decisions": {
+  "3CIT": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "3IINFOLTD": [
+   "core",
+   "Large-scale outsourcing and managed services",
+   "medium"
+  ],
+  "4THGEN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "63MOONS": [
+   "core",
+   "Software product licences and platforms",
+   "medium"
+  ],
+  "7TEC": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ABMKNO": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "medium"
+  ],
+  "ACCEDERE": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ACCEL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ACCELERATE": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ACCELYA": [
+   "core",
+   "Software product licences and platforms",
+   "medium"
+  ],
+  "ACEALPHA": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "medium"
+  ],
+  "ACEENGITEC": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ACESOFT": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "medium"
+  ],
+  "ACSTECH": [
+   "core",
+   "IT infrastructure, cloud and systems integration",
+   "medium"
+  ],
+  "ADJIA": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ADROITINFO": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ADSL": [
+   "core",
+   "Large-scale outsourcing and managed services",
+   "medium"
+  ],
+  "AEIM": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "AEONXDIGI": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "AFFLE": [
+   "core",
+   "Large-scale outsourcing and managed services",
+   "medium"
+  ],
+  "AIRAN": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "medium"
+  ],
+  "ALPHALOGIC": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "medium"
+  ],
+  "AMAGI": [
+   "core",
+   "Software product licences and platforms",
+   "medium"
+  ],
+  "ARISINT": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ARMEE": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ASMS": [
+   "core",
+   "Makers of their own products",
+   "medium"
+  ],
+  "ASMTEC": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ATHENAGLO": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ATISHAY": [
+   "core",
+   "IT infrastructure, cloud and systems integration",
+   "high"
+  ],
+  "AURIONPRO": [
+   "core",
+   "Software product licences and platforms",
+   "medium"
+  ],
+  "AURUM": [
+   "core",
+   "Software product licences and platforms",
+   "medium"
+  ],
+  "AUSTERE": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "AVANCE": [
+   "core",
+   "Software product licences and platforms",
+   "medium"
+  ],
+  "AXISOL": [
+   "core",
+   "Engineering R&D services",
+   "medium"
+  ],
+  "B2BSOFT": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "BARONINF": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "BBOX": [
+   "core",
+   "IT infrastructure, cloud and systems integration",
+   "medium"
+  ],
+  "BCG": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "medium"
+  ],
+  "BENCHMARK": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "BGLOBAL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "BITS": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "BLSE": [
+   "core",
+   "Healthcare and digital business process services",
+   "medium"
+  ],
+  "BLUECLOUDS": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "medium"
+  ],
+  "BODHTREE": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "BSOFT": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "medium"
+  ],
+  "CALSOFT": [
+   "core",
+   "Software product licences and platforms",
+   "medium"
+  ],
+  "CAPILLARY": [
+   "core",
+   "Engineering R&D services",
+   "medium"
+  ],
+  "CEINSYS": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "medium"
+  ],
+  "CGVAK": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "CLIOINFO": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "CNINFOTECH": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "high"
+  ],
+  "COFORGE": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "medium"
+  ],
+  "CONTCHM": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "COSYN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "COVANCE": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "medium"
+  ],
+  "CRANESSOFT": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "CRSL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "CSM": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "medium"
+  ],
+  "CTE": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "CURAA": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "CYBERTECH": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "medium"
+  ],
+  "CYIENT": [
+   "core",
+   "Engineering R&D services",
+   "high"
+  ],
+  "DATAKOSA": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "DATAMATICS": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "medium"
+  ],
+  "DCM": [
+   "core",
+   "IT infrastructure, cloud and systems integration",
+   "medium"
+  ],
+  "DEVIT": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "DIGISPICE": [
+   "core",
+   "Software product licences and platforms",
+   "medium"
+  ],
+  "DIGITIDE": [
+   "core",
+   "Business process outsourcing",
+   "medium"
+  ],
+  "DRCSYSTEMS": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "high"
+  ],
+  "DSL": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "medium"
+  ],
+  "DSSL": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "high"
+  ],
+  "E2E": [
+   "core",
+   "Data centres, hosting and networks",
+   "medium"
+  ],
+  "ECS": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "EDVENSWA": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "EIMS": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "medium"
+  ],
+  "EKENNIS": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ELNET": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "medium"
+  ],
+  "EMPOWER": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "EMUDHRA": [
+   "core",
+   "Software product licences and platforms",
+   "medium"
+  ],
+  "ENS": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "medium"
+  ],
+  "EQUIPPP": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "high"
+  ],
+  "ESDS": [
+   "core",
+   "Data centres, hosting and networks",
+   "medium"
+  ],
+  "EUPHORIAIT": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "EXATO": [
+   "core",
+   "Large-scale outsourcing and managed services",
+   "medium"
+  ],
+  "EXCELSOFT": [
+   "core",
+   "Software product licences and platforms",
+   "medium"
+  ],
+  "EXPLEOSOL": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "medium"
+  ],
+  "FCSSOFT": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "high"
+  ],
+  "FIRSTFIN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "FRACTAL": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "medium"
+  ],
+  "GENESYS": [
+   "core",
+   "IT infrastructure, cloud and systems integration",
+   "medium"
+  ],
+  "GLOBTIER": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "GOLDTECH": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "high"
+  ],
+  "GROARC": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "GSS": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "GSTL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "GTTDATA": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "medium"
+  ],
+  "GVPTECH": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "HAPPSTMNDS": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "high"
+  ],
+  "HCLTECH": [
+   "core",
+   "Large-scale outsourcing and managed services",
+   "medium"
+  ],
+  "HEXT": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "medium"
+  ],
+  "HGM": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "HINDBIO": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "HITKITGLO": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "HYPERSOFT": [
+   "core",
+   "Engineering R&D services",
+   "high"
+  ],
+  "ICODEX": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "IDENTIXWEB": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "IDREAM": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "IECEDU": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "IKS": [
+   "core",
+   "Healthcare and digital business process services",
+   "medium"
+  ],
+  "INDOCITY": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "INFINITY": [
+   "core",
+   "Software product licences and platforms",
+   "medium"
+  ],
+  "INFOBEAN": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "medium"
+  ],
+  "INFONATIVE": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "INFRONICS": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "INFY": [
+   "core",
+   "Large-scale outsourcing and managed services",
+   "medium"
+  ],
+  "INNOVANA": [
+   "core",
+   "Engineering R&D services",
+   "medium"
+  ],
+  "INSPIRISYS": [
+   "core",
+   "Large-scale outsourcing and managed services",
+   "high"
+  ],
+  "INTEGHIT": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "INTELLECT": [
+   "core",
+   "Software product licences and platforms",
+   "medium"
+  ],
+  "INTENTECH": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "medium"
+  ],
+  "IPOWER": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "IRIS": [
+   "core",
+   "Software product licences and platforms",
+   "medium"
+  ],
+  "ISERA": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ISTRNETWK": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "IVALUE": [
+   "core",
+   "IT infrastructure, cloud and systems integration",
+   "medium"
+  ],
+  "IZMO": [
+   "core",
+   "Software product licences and platforms",
+   "medium"
+  ],
+  "JOINTECAED": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "JUNE": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "KELLTONTEC": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "high"
+  ],
+  "KPITTECH": [
+   "core",
+   "Engineering R&D services",
+   "medium"
+  ],
+  "KRATIKAL": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "medium"
+  ],
+  "KSOLVES": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "medium"
+  ],
+  "KSSMART": [
+   "core",
+   "Makers of their own products",
+   "medium"
+  ],
+  "LATENTVIEW": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "medium"
+  ],
+  "LEENEE": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "LOGICIEL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "LTM": [
+   "core",
+   "Large-scale outsourcing and managed services",
+   "medium"
+  ],
+  "LTTS": [
+   "core",
+   "Engineering R&D services",
+   "medium"
+  ],
+  "MAHAVEER": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "MAPMYINDIA": [
+   "core",
+   "Software product licences and platforms",
+   "medium"
+  ],
+  "MASTEK": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "medium"
+  ],
+  "MCLOUD": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "high"
+  ],
+  "MELSTAR": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "META": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "medium"
+  ],
+  "METAINFO": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "METHODHUB": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "MINDTECK": [
+   "core",
+   "Engineering R&D services",
+   "high"
+  ],
+  "MOBAVENUE": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "medium"
+  ],
+  "MPHASIS": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "high"
+  ],
+  "MUDUNURU": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "NBL": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "medium"
+  ],
+  "NETLINK": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "NETWEB": [
+   "core",
+   "Engineering R&D services",
+   "medium"
+  ],
+  "NEWGEN": [
+   "core",
+   "Software product licences and platforms",
+   "medium"
+  ],
+  "NEWMKTAVE": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "NIHARINF": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "NIKSTECH": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "NINSYS": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "medium"
+  ],
+  "NUCLEUS": [
+   "core",
+   "Software product licences and platforms",
+   "medium"
+  ],
+  "OCTAWARE": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ODIGMA": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ODYSSEY": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "OFSS": [
+   "core",
+   "Large-scale outsourcing and managed services",
+   "medium"
+  ],
+  "OLATECH": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "OMEGAIN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "OMNIAX": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ONWARDTEC": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "medium"
+  ],
+  "OONE": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ORCHASP": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ORIENTTECH": [
+   "core",
+   "IT infrastructure, cloud and systems integration",
+   "high"
+  ],
+  "PALREDTEC": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "PANABYTE": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "PANACHE": [
+   "core",
+   "Engineering R&D services",
+   "medium"
+  ],
+  "PCS": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "PERSISTENT": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "medium"
+  ],
+  "PFLINFOTC": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "PRARUH": [
+   "core",
+   "Healthcare and digital business process services",
+   "medium"
+  ],
+  "PRODOCS": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "PROTEAN": [
+   "core",
+   "Healthcare and digital business process services",
+   "medium"
+  ],
+  "QUICKHEAL": [
+   "core",
+   "Software product licences and platforms",
+   "medium"
+  ],
+  "QUINTEGRA": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "RAMCOSYS": [
+   "core",
+   "Software product licences and platforms",
+   "medium"
+  ],
+  "RAMINFO": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "RATEGAIN": [
+   "core",
+   "Software product licences and platforms",
+   "medium"
+  ],
+  "RCCEMEN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "RESPONSINF": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "RIDDHICORP": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "RSSOFTWARE": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "RSYSTEMS": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "medium"
+  ],
+  "SAGARSOFT": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SAGILITY": [
+   "core",
+   "Healthcare and digital business process services",
+   "medium"
+  ],
+  "SAKSOFT": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "medium"
+  ],
+  "SANCODE": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SASKEN": [
+   "core",
+   "Engineering R&D services",
+   "medium"
+  ],
+  "SATTRIX": [
+   "core",
+   "Large-scale outsourcing and managed services",
+   "medium"
+  ],
+  "SECMARK": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "medium"
+  ],
+  "SECURKLOUD": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SENINFO": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SESHACHAL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SGLRES": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SHRAAITECH": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SIGMA": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "high"
+  ],
+  "SILICON": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SILVERTUC": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "high"
+  ],
+  "SOFCOM": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SOFTTECH": [
+   "core",
+   "Software product licences and platforms",
+   "medium"
+  ],
+  "SONATSOFTW": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "high"
+  ],
+  "SOTEFIN": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "medium"
+  ],
+  "SOUTHERNIN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SPACEINCUBA": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SPAR": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SRIT": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "STARCOM": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SUBEXLTD": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "medium"
+  ],
+  "SVAMSOF": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SYLPH": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "TAKYON": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "TANLA": [
+   "core",
+   "Software product licences and platforms",
+   "medium"
+  ],
+  "TATAELXSI": [
+   "core",
+   "Engineering R&D services",
+   "medium"
+  ],
+  "TATATECH": [
+   "core",
+   "Engineering R&D services",
+   "medium"
+  ],
+  "TCS": [
+   "core",
+   "Large-scale outsourcing and managed services",
+   "high"
+  ],
+  "TECHM": [
+   "core",
+   "Large-scale outsourcing and managed services",
+   "high"
+  ],
+  "TECHNVISN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "TELECANOR": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "TERASOFT": [
+   "core",
+   "IT infrastructure, cloud and systems integration",
+   "medium"
+  ],
+  "TITANIN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "TRANWAY21": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "TREJHARA": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "medium"
+  ],
+  "TRIGYN": [
+   "core",
+   "Large-scale outsourcing and managed services",
+   "high"
+  ],
+  "TSPIRITUAL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "UNIECOM": [
+   "core",
+   "Software product licences and platforms",
+   "medium"
+  ],
+  "UNIFIED": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "high"
+  ],
+  "UNITEDINT": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "UPROTECH": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "USGTECH": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "VAKRANGEE": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "medium"
+  ],
+  "VEDAVAAG": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "VEEFIN": [
+   "core",
+   "Software product licences and platforms",
+   "medium"
+  ],
+  "VIRGOGLOB": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "VIRINCHI": [
+   "core",
+   "Large-scale outsourcing and managed services",
+   "high"
+  ],
+  "VLEGOV": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "WEPSOLN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "WIPRO": [
+   "core",
+   "Large-scale outsourcing and managed services",
+   "medium"
+  ],
+  "WITS": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "high"
+  ],
+  "WOMENNET": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "WORKMATES": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "medium"
+  ],
+  "XCHANGING": [
+   "core",
+   "Large-scale outsourcing and managed services",
+   "medium"
+  ],
+  "XELPMOC": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "XTGLOBAL": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "medium"
+  ],
+  "XTRANET": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "medium"
+  ],
+  "ZAGGLE": [
+   "core",
+   "Software product licences and platforms",
+   "medium"
+  ],
+  "ZENSARTECH": [
+   "core",
+   "Large-scale outsourcing and managed services",
+   "high"
+  ]
+ },
+ "layers": [
+  {
+   "id": "large-scale-outsourcing-and-managed-services",
+   "members": 17,
+   "name": "Large-scale outsourcing and managed services",
+   "role": "core"
+  },
+  {
+   "id": "mid-tier-digital-engineering-and-cloud-services",
+   "members": 59,
+   "name": "Mid-tier digital engineering and cloud services",
+   "role": "core"
+  },
+  {
+   "id": "engineering-r-d-services",
+   "members": 13,
+   "name": "Engineering R&D services",
+   "role": "core"
+  },
+  {
+   "id": "software-product-licences-and-platforms",
+   "members": 25,
+   "name": "Software product licences and platforms",
+   "role": "core"
+  },
+  {
+   "id": "it-infrastructure-cloud-and-systems-integration",
+   "members": 8,
+   "name": "IT infrastructure, cloud and systems integration",
+   "role": "core"
+  },
+  {
+   "id": "healthcare-and-digital-business-process-services",
+   "members": 5,
+   "name": "Healthcare and digital business process services",
+   "role": "core"
+  },
+  {
+   "id": "business-process-outsourcing",
+   "members": 1,
+   "name": "Business process outsourcing",
+   "role": "core"
+  },
+  {
+   "id": "data-centres-hosting-and-networks",
+   "members": 2,
+   "name": "Data centres, hosting and networks",
+   "role": "core"
+  },
+  {
+   "id": "makers-of-their-own-products",
+   "members": 2,
+   "name": "Makers of their own products",
+   "role": "core"
+  }
+ ],
+ "membership_by": [
+  "rule"
+ ],
+ "slug": "it-services",
+ "source": "public",
+ "theme": "IT services",
+ "truth": {
+  "layer": 0.767,
+  "n": 43,
+  "role": 1.0
+ }
+}

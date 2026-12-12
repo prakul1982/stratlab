@@ -599,7 +599,19 @@ def _industries(region: str, theme: str, m: dict | None = None) -> dict:
     again is kept on the evidence of the previous live placement (held_industries)."""
     rows = _rows(region)
     held = (lambda dropped: held_industries(region, theme, m, dropped, rows)) if m is not None else None      # noqa: E731
-    return theme_base.industries_for(region, theme, rows, _ask, db.get_setting, db.set_setting, held=held)
+    return theme_base.industries_for(region, theme, rows, _ask, db.get_setting, db.set_setting, held=held,
+                                     previous=lambda: previous_members(region, theme, m or {}))
+
+
+def previous_members(region: str, theme: str, m: dict) -> set[str]:
+    """p0ac: the symbols of every member of the theme's previous live read (theme_changes' snapshot: the dive's companies and the rest),
+    whatever map it was on, so a redrawn map's words-only base is judged against what the theme held (theme_base.words_guard)."""
+    try:
+        snap = (theme_changes.stored(region, m.get("_library") or theme) or {}).get("snap") or {}
+        return {str(s_) for k in ("cos", "rest") if isinstance(snap.get(k), dict) for s_ in snap[k]}
+    except Exception as e:
+        print("theme: previous members not read:", type(e).__name__, str(e)[:100])
+        return set()
 
 
 def held_industries(region: str, theme: str, m: dict, dropped: list[str], rows: list[dict]) -> list[str]:
@@ -703,10 +715,10 @@ def listed_as(name, symbol):
     return grounding.listed_name(name, symbol, symbol)
 
 
-PLACE_CARRY = {84: 83, 83: 82, 82: 81, 81: 80, 30: 29, 31: 30, 32: 31, 33: 32, 34: 33, 35: 34, 36: 35, 37: 36, 38: 37, 39: 38, 40: 38, 41: 40, 42: 41, 43: 42, 44: 43, 45: 44, 46: 45, 47: 46, 48: 47, 49: 48, 50: 49, 51: 50, 52: 51, 53: 52, 54: 53, 55: 54, 56: 55, 57: 56, 58: 57, 59: 58, 60: 59, 61: 60, 62: 61, 63: 62, 64: 63, 65: 64, 66: 65, 67: 66, 68: 67, 69: 68, 70: 69, 71: 70, 72: 71, 73: 72, 74: 73, 75: 74, 76: 75, 77: 76, 78: 77, 79: 78, 80: 79}  # rules versions whose change only adds to a kept placement (e80, R75: the answers unchanged, encyclopedia sentences no line of own words; e78, R73: the answers unchanged, a concept's words read with the company's name aside and an earlier narrower name's move out no finding; e77, R72: the answers unchanged, a way of earning taking a company into a layer only where its words bear it out; r582, R58.2: the answers unchanged, layers of one company, the figures' window, names its companies' lines say; r58, R58: the answers unchanged, the taxonomy and scale rules; r572, R57.2: the answers unchanged, the figures' and removals' rules; r571, R57.1: the answers unchanged, the contract's fixes; p57, R56: the answers unchanged, the placement contract after every rule; t56, R55: the answers unchanged, the taxonomy guard after every rule; v55, R54: the answers unchanged, membership, stage and the fallback layer decided on the companies' own words; c54, R53: the answers unchanged, moves judged on what a layer sells; d53, R52: earlier exclusions held, the answers unchanged; R30: unknown models asked again; R31: models made exact by the evidence, layers merged; R32: chip designers made fabless, model-named layers merged; R39: the split places by fit, the answers unchanged; R40: past 39, whose placements were asked again from nothing where 38 had kept none of its own; R41: the split's rules, the answers unchanged and carried as they are, theme_base.place_rest `carried`): the one before carries, and the one before that when it kept none (placed)
+PLACE_CARRY = {87: 86, 86: 85, 85: 84, 84: 83, 83: 82, 82: 81, 81: 80, 30: 29, 31: 30, 32: 31, 33: 32, 34: 33, 35: 34, 36: 35, 37: 36, 38: 37, 39: 38, 40: 38, 41: 40, 42: 41, 43: 42, 44: 43, 45: 44, 46: 45, 47: 46, 48: 47, 49: 48, 50: 49, 51: 50, 52: 51, 53: 52, 54: 53, 55: 54, 56: 55, 57: 56, 58: 57, 59: 58, 60: 59, 61: 60, 62: 61, 63: 62, 64: 63, 65: 64, 66: 65, 67: 66, 68: 67, 69: 68, 70: 69, 71: 70, 72: 71, 73: 72, 74: 73, 75: 74, 76: 75, 77: 76, 78: 77, 79: 78, 80: 79}  # rules versions whose change only adds to a kept placement (e80, R75: the answers unchanged, encyclopedia sentences no line of own words; e78, R73: the answers unchanged, a concept's words read with the company's name aside and an earlier narrower name's move out no finding; e77, R72: the answers unchanged, a way of earning taking a company into a layer only where its words bear it out; r582, R58.2: the answers unchanged, layers of one company, the figures' window, names its companies' lines say; r58, R58: the answers unchanged, the taxonomy and scale rules; r572, R57.2: the answers unchanged, the figures' and removals' rules; r571, R57.1: the answers unchanged, the contract's fixes; p57, R56: the answers unchanged, the placement contract after every rule; t56, R55: the answers unchanged, the taxonomy guard after every rule; v55, R54: the answers unchanged, membership, stage and the fallback layer decided on the companies' own words; c54, R53: the answers unchanged, moves judged on what a layer sells; d53, R52: earlier exclusions held, the answers unchanged; R30: unknown models asked again; R31: models made exact by the evidence, layers merged; R32: chip designers made fabless, model-named layers merged; R39: the split places by fit, the answers unchanged; R40: past 39, whose placements were asked again from nothing where 38 had kept none of its own; R41: the split's rules, the answers unchanged and carried as they are, theme_base.place_rest `carried`): the one before carries, and the one before that when it kept none (placed)
 
 
-EARLIER_MAX = 39                # (fix175: 39, one more for the version R84 carries; deck167: 38, one more for the version R83 carries; deck165: 37, one more for the version R82 carries; deck127: 36, one more for the version R81 carries; e89: 35, one more for the version R80 carries; e84: 34, one more for the version R79 carries; e83: 33, one more for the version R78 carries; e82: 32, one more for the version R77 carries; e81: 31, one more for the version R76 carries; e80: 30, one more for the version R75 carries; e79: 29, one more for the version R74 carries; e78: 28, one more for the version R73 carries; e77: 27, one more for the version R72 carries; r69e: 26, one more for the version R69 carries; r68e: 25, one more for the version R68 carries; r67e: 24, one more for the version R67 carries; r66e: 23, one more for the version R66 carries; r65e: 22, one more for the version R65 carries; r64e: 21, one more for the version R64 carries; r63e: 20, one more for the version R63 carries; r62: 19, one more for the version R62 carries; r60: 18, one more for the version R60 carries; r59: 17, one more for the version R59 carries; r582: 16, one more for the version R58.2 carries; r581: 15, one more for the version R58.1 carries; r58: 14, one more for the version R58 carries; r572: 13, one more for the version R57.2 carries; r571: 12, one more for the version R57 carries) rv51: how many carried versions back an earlier answer of the same map is looked for (p57, R56: 11, one more for the version R56 carries; t56, R55: 10, one more for the version R55 carries; v55, R54: 9, one more for the version R54 carries, so the live IT services answer kept under 44 is still reached from 53)
+EARLIER_MAX = 42                # (p0ac, 12 Dec: 42, one more for the version R87 carries; depth184, 11 Dec: 41, one more for the version R86 carries; place182, rel158, 11 Dec: 40, one more for the version R85 carries; fix175: 39, one more for the version R84 carries; deck167: 38, one more for the version R83 carries; deck165: 37, one more for the version R82 carries; deck127: 36, one more for the version R81 carries; e89: 35, one more for the version R80 carries; e84: 34, one more for the version R79 carries; e83: 33, one more for the version R78 carries; e82: 32, one more for the version R77 carries; e81: 31, one more for the version R76 carries; e80: 30, one more for the version R75 carries; e79: 29, one more for the version R74 carries; e78: 28, one more for the version R73 carries; e77: 27, one more for the version R72 carries; r69e: 26, one more for the version R69 carries; r68e: 25, one more for the version R68 carries; r67e: 24, one more for the version R67 carries; r66e: 23, one more for the version R66 carries; r65e: 22, one more for the version R65 carries; r64e: 21, one more for the version R64 carries; r63e: 20, one more for the version R63 carries; r62: 19, one more for the version R62 carries; r60: 18, one more for the version R60 carries; r59: 17, one more for the version R59 carries; r582: 16, one more for the version R58.2 carries; r581: 15, one more for the version R58.1 carries; r58: 14, one more for the version R58 carries; r572: 13, one more for the version R57.2 carries; r571: 12, one more for the version R57 carries) rv51: how many carried versions back an earlier answer of the same map is looked for (p57, R56: 11, one more for the version R56 carries; t56, R55: 10, one more for the version R55 carries; v55, R54: 9, one more for the version R54 carries, so the live IT services answer kept under 44 is still reached from 53)
 
 
 def kept_placement(region: str, theme: str, m: dict) -> tuple[dict, int | None]:
@@ -752,8 +764,11 @@ def placed(region: str, theme: str, m: dict, out: dict, ask=None) -> dict:
     try:
         from . import must_consider
         wd = must_consider.recall_words(theme, out.get("sector") or "") if ask is not None else set()      # deck167: the theme's own words
-        pool = must_consider.stored_pool(region, [r_.get("symbol") for r_ in _routes().index_rows(region) or [] if isinstance(r_, dict)]) if ask is not None else None
-        out = must_consider.with_must(region, theme, out, wd, pool)
+        rows_ = (_routes().index_rows(region) or []) if ask is not None else []
+        pool = must_consider.stored_pool(region, [r_.get("symbol") for r_ in rows_ if isinstance(r_, dict)]) if ask is not None else None
+        # depth184: and the listed companies whose own stored description names the theme's product (must_consider.described_recall)
+        dp = must_consider.described_pool(region, rows_) if ask is not None else None
+        out = must_consider.with_must(region, theme, out, wd, pool, dp)
     except Exception as e:
         print("theme: must-consider not added:", type(e).__name__, str(e)[:100])
     names = {c["ticker"]: c.get("name") for v in out.get("value_chain") or [] for c in v.get("companies") or []}
@@ -1122,7 +1137,8 @@ def quick(region: str, theme: str, m: dict) -> dict:
     """The map before its checks are in, worked out with no AI call: every company of the theme's official industries (the curated table,
     the AI's pick kept from before, or the industries named like the theme), the AI's own placements shown as not yet confirmed, and the
     tailwinds and risks as general background until they are checked against dated headlines."""
-    inds = theme_base.industries_for(region, theme, _rows(region), _no_ai, db.get_setting, db.set_setting)
+    inds = theme_base.industries_for(region, theme, _rows(region), _no_ai, db.get_setting, db.set_setting,
+                                     previous=lambda: previous_members(region, theme, m))          # p0ac
     m = theme_identity.resolve_identity(m, _rows(region))          # e57 (RC7)
     unconfirmed = lambda cos: [{**c, "verified": False} for c in cos or []]      # noqa: E731
     out = {**m, "value_chain": [{**v, "companies": unconfirmed(v.get("companies"))} for v in m.get("value_chain") or []],
@@ -1156,14 +1172,18 @@ def previous_layers(region: str, theme: str, m: dict) -> dict:
 
 def previous_confirmed(region: str, theme: str, m: dict) -> dict:
     """t56 (R55 review): {symbol: "confirmed" (its own words were checked to show the theme's work, theme_changes' snapshot "why") or
-    "member"} of the members of the previous live read of this same map, for theme_base.keep_confirmed. {} when none is stored, or the
-    snapshot is of another map."""
+    "member"} of the members of the previous live read of this same map, for theme_base.keep_confirmed. {} when none is stored.
+    p0ac (the live Release 158 Air conditioners theme: its map lapsed and was written again, and nothing of the 7 members before was carried):
+    when the snapshot is of another map (the map was written again), its members whose own words were checked to show the theme's work
+    ("confirmed") still count, so the new map's check alone never removes them; a plain member of another map does not."""
     try:
         snap = (theme_changes.stored(region, m.get("_library") or theme) or {}).get("snap") or {}
-        if not isinstance(snap.get("cos"), dict) or int(float(snap.get("stamp") or 0)) != int(float(m.get("generated_at") or 0)):
+        if not isinstance(snap.get("cos"), dict):
             return {}
+        same = int(float(snap.get("stamp") or 0)) == int(float(m.get("generated_at") or 0))
         why = snap.get("why") if isinstance(snap.get("why"), dict) else {}
-        return {s_: "confirmed" if theme_base.CONFIRMED_SAID in str(why.get(s_) or "") else "member" for s_ in snap["cos"]}
+        got = {s_: "confirmed" if theme_base.CONFIRMED_SAID in str(why.get(s_) or "") else "member" for s_ in snap["cos"]}
+        return got if same else {s_: x for s_, x in got.items() if x == "confirmed"}
     except Exception as e:
         print("theme: previous members not read:", type(e).__name__, str(e)[:100])
         return {}
@@ -1362,7 +1382,8 @@ def with_caps(m: dict, rows: list[dict]) -> dict:
     # LIVE6-007: a line that isn't the company's own words about its work (a filing's title, its name alone) is never served as them;
     # LIVE7A-025: the name with its apostrophe where the index's spelling keeps it
     named_c = lambda c: {**c, "name": theme_data.shown_name(c.get("name"), named.get(c.get("ticker")))} if c.get("name") else c      # noqa: E731
-    own = lambda c: named_c({**c, "what": theme_base.own_words(c.get("what"), c.get("name") or "")} if c.get("what") else c)      # noqa: E731
+    own = lambda c: named_c({**c, "what": theme_base.shown_line(theme_base.own_words(c.get("what"), c.get("name") or ""), c.get("name") or "")}      # noqa: E731
+                            if c.get("what") else c)          # (place182, RC6: shown_line)
     fix = lambda cos: [own({**c, "cap": caps[c["ticker"]]} if c.get("ticker") in caps else c) for c in cos or []]      # noqa: E731
     m = theme_check.claims_fit(m)                  # LIVE7A-013: a dated headline that isn't about the claim isn't shown beside it
     return {**m, "value_chain": [{**v, "companies": fix(v.get("companies"))} for v in m.get("value_chain") or []],
@@ -1873,10 +1894,11 @@ def theme_dive(q: str, region: str = "IN", refresh: bool = False, profile=Depend
         kept = computed.get(theme_library.DIVE, dive_key(r, theme, m), count=False)
         state = "go" if kept is None else computed.refresh_gate(profile, "theme:dive", kept.get("at"))
         if state != "go":
-            return R.ok(theme_changes.served(r, m.get("_library") or theme, {**kept["value"]["dive"], "refresh_state": state}, profile,
-                                             **removal_words(r)))
+            return R.ok(theme_changes.served(r, m.get("_library") or theme, {**engine_dive(r, theme, m, kept["value"]["dive"]), "refresh_state": state},
+                                             profile, **removal_words(r)))
         by = computed.plan_word(profile)
-    out = theme_changes.served(r, m.get("_library") or theme, dive_of(r, theme, m, refresh, by=by, behind=not refresh), profile, **removal_words(r))
+    out = theme_changes.served(r, m.get("_library") or theme, engine_dive(r, theme, m, dive_of(r, theme, m, refresh, by=by, behind=not refresh)),
+                               profile, **removal_words(r))
     return R.ok({**out, "refresh_state": "done"} if refresh else out)
 
 
@@ -2412,7 +2434,7 @@ def members_of(m: dict, dive: dict) -> list[dict]:
             f = figs.get(c["ticker"]) or {}
             out.append({"symbol": c["ticker"], "name": c.get("name") or f.get("name") or c["ticker"], "layer": layer, "official": official.get(layer, False),
                         **({"rest": True} if layer in rest else {}), **({"unread": True} if c.get("unread") else {}),
-                        "industry": c.get("industry") or None, "what": theme_base.own_words(f.get("what") if f.get("what") else c.get("what"), c.get("name") or f.get("name") or "") or None,
+                        "industry": c.get("industry") or None, "what": theme_base.shown_line(theme_base.own_words(f.get("what") if f.get("what") else c.get("what"), c.get("name") or f.get("name") or ""), c.get("name") or f.get("name") or "") or None,
                         # LIVE6-006: the dive's market value, on its one price date
                         "cap": f.get("cap") if f.get("cap") is not None else c.get("cap"), "revenue": f.get("revenue"), "ebitda": f.get("ebitda"),
                         "net": f.get("net"), "roce": f.get("roce"), "year": f.get("year"), "by": by_of(c),
@@ -2603,6 +2625,20 @@ def map_coverage(m: dict) -> dict | None:
     """R44: "In informative layers: N of M (P%)" of the whole map, every company in a layer or in "Other" (theme_data.layer_coverage), as
     the dive and the deck both say it."""
     return theme_data.layer_coverage(theme_base.with_sub_only(m, m.get("sector") or ""))
+
+
+def engine_dive(r: str, theme: str, m: dict, dive: dict) -> dict:
+    """r1b: the theme engine's one hook (app/theme_engine/serve.py): the dive the theme's THEME_ENGINE flag serves. Under "v1", the default
+    everywhere, `dive` itself, untouched, and nothing else runs."""
+    from ..theme_engine import serve
+    return serve.dive_for(r, theme, m, dive)
+
+
+def engine_key(r: str, theme: str, m: dict, dive: dict) -> tuple:
+    """rel-r1: what the engine adds to a deck's or guide's key (serve.deck_key_part): nothing under "v1" (the default) or "shadow", so v1's keys
+    and kept files are as they were; under "v2data" the mode and the model the dive was made from."""
+    from ..theme_engine import serve
+    return serve.deck_key_part(r, theme, m, dive)
 
 
 def deck_view(r: str, m: dict, dive: dict, extra: dict | None = None) -> dict:
@@ -2801,10 +2837,10 @@ def deck_file(R, r: str, theme: str, m: dict, profile: dict, format: str, biz: b
             bool((IPO_CACHE.get((r, theme.lower(), stamp)) or {}).get("checked")))     # a part read since is in a new file
     # R29 (P0, the live R27 Banks deck: 7 of 19 banks' filed figures): the dive first, so the key says how many companies' filed figures it
     # still waits for; a deck made while they are read is kept under that count and made again from the fuller dive once they are in
-    dive = dive_of(r, theme, m)
+    dive = engine_dive(r, theme, m, dive_of(r, theme, m))
     waiting = figures_waiting(dive)
     key = deck_key(r, theme, format, today, f"{stamp}.{replaced_n}" if replaced_n else stamp, biz, seen, waiting,
-                   str(dive.get("as_of") or "")[:10])
+                   str(dive.get("as_of") or "")[:10]) + engine_key(r, theme, m, dive)
     if marked:
         key = key + ("made-with",)
     body = DECK_CACHE.get(key)
@@ -2906,10 +2942,11 @@ def guide_file(R, r: str, theme: str, m: dict, profile: dict, format: str, marke
     replaced_n = (m.get("placements") or {}).get("replaced")
     seen = (NEWS_CACHE.get((r, theme.lower(), int(float(theme_base.for_figures(m)[0].get("generated_at") or 0)))) is not None,
             bool((IPO_CACHE.get((r, theme.lower(), stamp)) or {}).get("checked")))
-    dive = dive_of(r, theme, m)
+    dive = engine_dive(r, theme, m, dive_of(r, theme, m))
     key = deck_key(r, theme, format, today, f"{stamp}.{replaced_n}" if replaced_n else stamp, False, seen, figures_waiting(dive),
                    str(dive.get("as_of") or "")[:10]) + ("guide", guide_deck.GUIDE_VERSION, f"pr{guide_primer.PRIMER_VERSION}",
-                                                         guide_primer.digest(primer)) + (("made-with",) if marked else ())
+                                                         guide_primer.digest(primer)) + (("made-with",) if marked else ()) \
+        + engine_key(r, theme, m, dive)
     body = DECK_CACHE.get(key)
     if body is None:
         view = deck_view(r, m, dive, deck_extras(r, theme, m, profile, apart=apart_symbols(dive)))

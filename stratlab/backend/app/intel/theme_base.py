@@ -22,7 +22,7 @@ from datetime import datetime, timezone
 
 # the version of the membership rules (who is in a theme, which industries, which layers): part of every cached read's key, so a read kept
 # from before a deploy never keeps the old rules' companies or figures (R18: "Private banks" kept the public banks after the fix)
-RULES = 84                       # fix175 (changed on purpose, 11 Dec: SBI Cards & Payment Services, a card issuer, in the NBFC deck's "Vehicle finance and small lending NBFCs": a lender in a layer named for the asset or borrower it finances whose own words say none of it moves to the broad lending layer, else "Other", lend_kind_moves; every kept check is made again); deck167 (changed on purpose, 11 Dec: the R82 re-check of the owner's NBFC deck took the banks in on the "bank" of "Non-bank lenders" and kept BHEL on its "Power" segment against a layer's "power financing": a negated word names no curated entry and the segment recall reads the theme's own name only, so every kept check is made again); deck165 (changed on purpose, 11 Dec: the owner's NBFC deck kept its 10 Dec check made before deck162's subset rule, so LIC Housing, PNB Housing, Bajaj Housing, PFC, REC and IREDA stayed out as "of an industry the theme's name leaves out" although the name says housing finance: every kept check is made again under the rule that a negating or empty word never narrows a theme's industries); deck127 (changed on purpose, deck127, 4 Dec: the must-consider lists and the segment recall reach the stored maps: a check kept under 80 was made before them, so Textron, Hexcel, Woodward, Mercury and AAR in the US A&D deck and the Indian defence names stayed unread; a finance business filed under an industry of a theme about something else screened out, Sainik in Cement): e89 (the owner's Alcoholic beverages deck, 25 Nov: Borosil Renewables, a solar glass maker, kept on "glass" and "extra" against one layer's answer; Peabody moved into a gold and silver layer on "metallurgical"; Host Hotels' lodging REIT words read as no work); e84 (LIVE20A-003, the R82 re-check: a REIT named for the kind of property it owns whose own words, its name kept in them, say it owns it stays in that layer whatever an earlier re-check moved (Omega Healthcare); "non-real estate loans" no lender's words); e83 (LIVE19A-003/004/009, the R81 re-check: a REIT named for the kind of property its layer names kept there (Omega Healthcare); a layer naming kinds of property takes on shared words only a company whose words name one (Pillarstone); a lenders' layer said by words that say it lends (Franklin BSP); a bar's reason names the layer it bars (BREIT); an encyclopedia's opening said as the description's, never quoted as its own words (Amneal)); e82 (LIVE18A-004/008, the R80 re-check: a bank's lending layer never a property layer (property_scope_layer, Regional banks' "Real estate-focused lenders (bank)"); a lender only on its principal words, never one phrase of a property owner's (Omega Healthcare, BREIT); a property owner never put in a layer of lenders on words shared (Pillarstone); a diversified owner of commercial property never in towers and data centres (Medalist, Presidio); a move for no stored figure no memory a later placement holds (Franklin BSP); a company left out of a renamed layer to the layer its words say (R80 Biotech)); e81 (LIVE17A-004, the R79 re-check: a kind of company a layer can never hold, whatever placed or held it there (kind_bars: a lender, InPoint, never in a layer of property owners; a non-traded REIT, BREIT, Hines, Ares, never in towers and data centres; KLX, a $21 m oilfield services company, never an integrated major; a property layer in a fertilizer theme only for companies whose own words say property is their business); a company placed by its words in the layer whose name it says, before a long description's many shared words (Medalist)); e80 (LIVE16A-002, the R78 re-check: XOM's "eighth-largest company by revenue", BP's "supermajors", Imperial Oil's "In Canada, it is a major producer", Suncor's and CrowdStrike's "It ..." lines, Wipro's "Wipro's services include", the encyclopedia's sentences run into a US company's words, never its own words (encyclopedia_sentence, the extract kept apart by the description reader)); e79 (the live R77 decks, LIVE15A-004/035: a company moved from "Other" into a layer and published there kept by a re-check only where the layer's test of what it sells, as now, doesn't say it sells something else, never by a line printing an act any trade does (came_from, OSI Systems' "designer"); an audit's quote of how a company is held or taxed no evidence against its layer (structure_quote, Essex's REIT tax election); an account of a company by a third party or of its history no line of its own words (_ACCOUNT); another company's sentences anywhere in its words left out (own_part, TOYO's Toyo Tire article)); e78 (the owner's review of the live R76 REITs deck: American Homes 4 Rent, "single-family homes as rental properties", and Essex Property Trust, "predominantly apartment communities", in "Other": a concept's words read with the company's name itself left out, never each word its name shares with them (layer_line, name_aside); a move out of a layer under an earlier name naming fewer kinds of property than its name now no finding on the layer as it is (narrower_name)); e77 (the live R76 Semiconductors deck: OSI Systems kept in "Fabless chip design" by a way of earning an answer read off its official industry, never said by its own words, which name security and inspection systems: model_said); R69 (lane r69e, the LIVE13A theme findings: a head naming an act any trade does ("design", "testing") said only with what it is done to, "vertically integrated" never the "integrated" of a name (sells_layer, ACT_HEADS); a company whose own words say it runs no business now in no layer of a business (business_moves); a former business no word of what it sells now (sold_text); a half of a layer split by market value judged as that layer for a company it takes from "Other", by the theme's own product named as what it makes where few of its companies say its name (sold_what, says_theme_product); an earlier re-check's move out of a layer undone only by words that say it; a move out judged by what it sells kept against its published layer under that layer's later name (hold_published)); R68 (lane r68e, the owner's review of the live R66 decks: a property owner's layer said by the kind of property its name and the company's own words name (theme_base.PROPERTY_TYPES, property_fit), never by a word they share; a rename of a property owner's layer to kinds most of its companies don't name not made (property_rename); a company whose own words name only kinds of property its layer's name doesn't moved to the layer that names its kind, else "Other", its words quoted (property_moves)); R67 (lane r67e, the owner's review of the live R65 decks: a kind of product a company's sentence names as what another product is for ("electrolyte salts for batteries") or after another product of its list is not its principal business, and the reason that screens it out quotes its own words, never another company's; a 10-K's sentences of how the company is held passed over and its list of what it owns read, a description of them alone read again); R66 (lane r66e, the LIVE12A theme findings: a stored description's opening sentences that speak of another company sharing the company's first word are not its words (theme_base.own_part, read by every reader of the stored descriptions); a dated head count, a rebranding or a listing line not a company's own words about its work; recycled, pre-owned or second-hand consumer goods say a resale layer); R65 (lane r65e, the live R64 decks' flags: a layer of one official industry none of whose companies' own words say its name not made, its companies in "Other"; a member whose own words say its layer never sent to "Other" for a figure it does not have; freight brokerage words (a logistics provider, third-party logistics, arranging shipments) say a layer of asset-light or freight brokers); R64 (lane r64e, the live R63 decks' flags: a layer whose name states distributors takes its distributors in its figures, a map pick whose own words, industry and name say no word of its layer not kept there on the map's pick alone); R63 (lane r63e, the R62 deck items and the live R62 decks' flags: a half of a layer split by market value renamed with its other half, a word put in place of one not plural singular, a member beyond the figures' window, no figure read for it, whose own words say its layer kept in it); R62 (lane r62, the owner's review of the live R60 decks: a company this placement puts into a named layer whose own words, industry and name say no word of it stays where it is published; a domestic filer never in a layer of foreign companies; an industry most of a layer's read companies share decides beside the company's words of the layer; members with no figure or description folded out of a layer mostly left out; "retail customers" names whom a company sells to; chips and semiconductors one concept); R60 (lane r60a, the owner's outside review of the live R59 decks: a layer the map named whose one company's own words say what it is kept with it, said to be one company and given no statistic; a company's words matched to a layer by its concept (LAYER_CONCEPTS: "direct-to-home" says satellite distribution) as well as its name's words; a way of earning never takes a company out of a layer its words name; a retail format apart from brand ownership; an established pharmaceutical company among biotechs in a layer of its own); R59 (lane r59, the flags left on the live R58.2 decks: a layer of four or more never mostly listed and left out of its figures, a company left out whose words print the layer's work counted on them and one whose words say none of its name not listed in it; a company moved in on no line of its words back where it was; a groups layer of two or fewer not made after every rule; the figures' window adds the companies whose lines say the layer first; a line's word the first the clause says); R58.2 (lane r582, the flags left on the live R58.1 decks: a layer of one company gains the companies whose words say its name or its company goes where its words say; the figures' window never prints a layer alone; a layer named by a way of earning none of its companies say not made; a name none of its companies' lines say gives way to one it had that they say; a company the words placement left in no layer before its words were stored placed by them; a map pick whose words name no other layer's business no longer "another business"; a name saying contract research read as project fees); R58.1 (lane r581, the open items after R58: a company the last re-check moved out of a layer new to it again; a rename that only adds words most of its largest companies don't say not made; a name none of whose words would stay kept with the word in brackets; a company kept in the theme on its words against one layer's answer quotes the words); R58 (lane r58, the owner's review of the live R57.2 decks: a layer an earlier published version had counts as published and keeps its name; a one-company layer of the published version stays when its member's words say its name; a layer joining a large and a small scale split by scale; a computing layer made by how companies earn not made in a theme that names no computing; a name none of its companies say takes their word in place); R57.2 (lane r572, the live R57.1 decks: a member the map placed in a layer whose own words don't contradict it in the layer's figures, the largest never left out on insufficient evidence alone, a layer whose name states its way of earning read that way, a removal on one layer's answer decided by the company's own words); R57.1 (lane r571, the live R57 decks: the peer pull off, a check's "verified" never vouching for a layer it wasn't asked about, a renamed published layer kept, a published member outside the map's groups kept, 3M out, no thin groups layer, the audit's old quote read like a stable placement); R56 (lane p57, the owner's review of the live R56 decks: the placement contract, theme_base.keep_published, hold_published, truthful_layers, best_layer_moves; theme_check.check_placements `held`); R55 (lane t56, the owner's review of the live R55 decks, proven on exact replays of the live R55 placement inputs): the taxonomy guard is the last step of the placement, after every rule that moves companies: against the previous published version (previous_published: the stored snapshot, and for a layer it already lost the moves of the one re-check that removed it, theme_changes.lost_moves; c54 read every logged move back, so the R54 restore's own moves into "Aluminium" counted its companies as of "Other" and the layer was lost again), a named layer of five or more companies that is gone comes back with its companies whose own words or official industry still say what it sells, from "Other" or from a layer a later rule put them in without a recorded reason (restore_vanished: Metals "Aluminium" 13, Manaksia Aluminium back from the steel pipe makers; Consumer retail "Catalog and mail-order houses" 6), a layer whose companies went to layers new to this version is renamed, not lost, and a fall of five points or more in the informative share sends back to their layer the companies of "Other" whose own words still say what it sells (share_guard); R54 (lane v55, the owner's review of the live R54 decks, proven on exact replays of the live R54 placement inputs): theme membership decided before any layer: a company the theme's official industry brought in whose principal business is a kind of product the theme's definition doesn't include is screened out with that reason, never kept in "Other" (theme_check.off_scope, without_off_industry `scope`: Indo National out of FMCG); a commercial-stage company is displayed in the map's commercial layer, never in one named by a development stage, and the other way round (stage_moves: Merck and Novartis out of "Pipeline-stage and royalty-funded drug developers"); a contract manufacturer or component supplier of the theme's products left in "Other" goes to a layer of that kind named from the theme's words, two or more, else is said to be one (fallback_layer: UFP Technologies and Integer Holdings in "Medical device contract manufacturers"); R53 (lane c54, the owner's review of the live R53 decks, proven on exact replays of the live R53 placement inputs): a company new to a layer named by what it sells (its previous live layer another, or the stored change log says a re-check moved it there) joins it only on evidence that it sells what the name defines, read in the sentences of its own words that say what it does or in its official industry's name (sells_layer, sold_what: Intel out of "Chip equipment and subsystem suppliers", Indo National out of "Branded packaged foods manufacturing", UFP Technologies out of "Surgical robotics systems"), else back where it came from; a named layer of five or more companies the previous live version had is restored with those of its companies that still fit when a re-check would leave it with none (restore_vanished: Metals "Aluminium"); R52 (lane d53, the owner's review of the live R52 decks, proven on the exact replay of the live R52 Consumer retail placement inputs): a company an earlier stored version of the theme dropped as another business stays out while no words of its own are read (without_off_industry `before`, theme_changes.off_memory), and one its words now keep in is named ("back"); every name a layer had is kept ("aka", theme_data.same_names); R51 (lane gl52, the rotating review of Release 51, proven on exact replays of its live placement inputs): a company with words that state no way of earning, or none, is in its layer's figures on its industry when that is the industry most of the layer's companies shown to earn its way share (its own other half by market value is no other layer) or the one the layer's own name names (by_model on_ind); a medical laboratory's or hospital's industry states its way of earning over an answer of a service, seller or software family or of low confidence (industry_model); a company read only weakly whose own words say the layer's name and its way of earning is in its figures on its words; a payments processor's model (payments); a layer whose name states EPC takes an EPC contractor in its figures (NAME_PART_MODEL); an AI placement or map pick whose words and industry are of another layer and not its own is listed but left out of its figures (definition_fit "unfit"); words any company uses and the customers a description names are no fit to a layer (GENERIC_FIT, _CUSTOMERS, _CONTRAST); the walk back for an earlier answer of the same map reads every carried version (theme_routes.kept_placement, fill_earlier); R50 (lane rv51, the outside review of the live Release 49 decks: the IT services placement asked for 2 new companies replaced the kept answer's layer names and its two extra layers, 139 companies in informative layers became 132; proven on the exact replay of the live Release 49 placement inputs): an answer for companies a kept answer didn't place only adds names and extra layers (with_earlier), and the kept answer takes those an earlier answer of the same map gave and it lacks (theme_routes.kept_placement); R49 (lane gl50, the rotating review of six unseen themes): a company whose own words and official industry fit neither what its layer is (its name and description) moves to the one layer its words say, else the one its industry is named by, else "Other", with the reason (definition_fit); every company still without a model is asked in batches on each check (reask_unknown, any placement version) and one whose words state it takes it (stated_for_rest); one with no words of a layer's majority industry is in its figures on its industry when no other layer has that industry as its majority (by_model on_ind); R48 (lane ex49, the outside review of the live Release 48 Consumer retail deck: lululemon in "Apparel and consumer brand owners" by its own words, left out of its figures as "another business"; proven on the exact replay of the live Release 46 placement inputs, where it is the one company of the 14 themes whose place in its layer's figures changes): a company read as a retailer whose own words say it designs the goods it sells (or makes them under its own brand), that the answer also read as a maker, and whose words say its layer's name, is in a layer of makers' figures (by_model `own_goods`); each company left out of a layer's figures carries why, precisely (by_model `out_why`: another business than its industry, another way of earning, how it earns read only weakly, no description of its own, words that don't state how it earns); R47 (lane cl48, the outside review of the live Release 46 Consumer retail deck: a designer of branded athletic apparel in "Off-price, dollar and discount store chains"; proven on the exact replay of the live Release 46 placement inputs): a company leaving a map layer by how it earns joins the largest layer of its family by default only when its own words say that layer's name or the name states no kind of business; else the map's layer it is in when its words say that layer's name (out of its figures), else a layer of its family sharing two of its words, else "Other" (by_model.home_of); a compound of a short word ("off-price") is one word in a layer's words, so "branched off" says nothing of it (whole_stems, says_most_of); a company listed in a layer as another way of earning is said to earn another way, never to have evidence that doesn't show how it earns (out_line); an industry of a replaced AI pick most of whose companies were in informative layers stays in the new pick (industries_for `held`); R46 (lane cv47, the live Release 46 Utilities deck: the cable and electrical equipment makers' layers formed on every replay but never on live, proven on the exact replay of the live Release 46 placement inputs, which carry each company's stored facts): the titles of a company's filings ("From its own filings: ...") are no words of its own (own_text), so their "own" no longer says "Makers of their own products" and keeps a cable maker out of its industry's layer (from_other 3); R45 (lane tx2, the outside review of the live Release 45 decks: Bosch and Asahi India Glass out of the component suppliers' layer; proven on the exact replay of the live Release 45 Automotive placement inputs): a company leaves a map layer mostly of its industry for another layer of its industry only on evidence of that layer (its own words say its name, or it holds a larger share of its industry: by_model evidence_for); the previous live placement of the same map (theme_changes' snapshot, place_rest `previous`) is kept by a company the split would move out of it with no evidence of the new layer, and by an unchecked map pick with no evidence of the layer it is in (held_to_previous); R44 (lane c1, the outside review of the live Release 43 decks, proven on the exact replay of its placement inputs): the companies left in "Other" placed only by their own words or official industry (theme_base.from_other: a layer whose name says all their industry says, the one layer of their way of earning whose name their words say two or more and half of the words of, a layer of one official industry made of them and of those the split moved by how they earn alone: ferro alloy, aluminium product, cable and electrical equipment makers), a map pick from another industry whose words say its layer's name is confirmed by them (confirmed_by_words: PB Fintech), a sportsbook, broadcast network, enterprise software house, VR concert producer and diversified holding company filed as retail are another business; R43 (lane d1, the outside review of the live Release 41 decks, proven on the exact replay of its placement inputs): a company the map named in a layer whose way of earning no layer of the map has stays in that layer, out of its figures (Arm, Fortinet); the largest layer of a family whose name states a kind of business the company's words don't say takes it by industry only as the family's catch-all, and such companies of one official industry with the like of them in "Other" make a layer of that industry (the apparel chains); a company named in a sub-theme only is placed like the theme's own; a company in no layer with no words of its own is "not checked yet" ("unread"); a weak-evidence company of the layer's industry is in its figures on its industry (Mahindra & Mahindra); pawnbrokers, IT resellers to business, blank-check companies, banks, payments and travel firms filed as retail are another business; "real estate development" is a developer's words; a maker read as a telecom operator makes its own products; R40 (lane s3-r40, the owner's review of the live Release 39 decks, proven on the exact replay of its placement inputs): a layer whose shown name states two ways of earning takes a company of either that holds its industry and whose words say what its name says (online sellers into "Online retailers and marketplaces"); a company the theme's industry brought in whose own words describe another business is dropped from the theme and named on its coverage (propane distributors under retail, solar makers under semiconductors: theme_base.without_off_industry); in a layer of one official industry a company of the layer's kin of making is in its figures (Bosch, Asahi India Glass: by_model KIN_FAMILIES); a layer the split named only by how its companies earn is never ranked ("by_how"); R41 (lane s2-exact, exact replays of the live Release 38.1 placement from its placement inputs): a company leaving a map layer by how it earns stays in it, out of its figures, when that layer is mostly of its industry and no layer of its family is (Bosch, Asahi India Glass); a layer whose name states another way of earning is not the map's layer of a company's industry, and the largest stands by default only as its family's catch-all (online sellers in "Off-price"); a company the split by model moved joins a map layer in 3b only when it fits (Qorvo in "Semiconductor equipment"); a model asked apart from the placement moves no company out of the map layer the placement put it in, and an answer carried from earlier rules sticks: nothing it answered is asked again (place_rest `carried`; Hikal and Brooks); R38.1: a kept placement carried back through every version that kept none of its own (theme_routes.placed), past 39's placements asked again from nothing; R38 (lane s1-fit, the outside review of the live R37 decks: 34 companies moved into "Off-price, dollar and value-format retailers", Micron, Intel and SK Hynix into "Semiconductor equipment"): a company leaving "Other" that the largest layer of its family neither holds by industry nor by words goes to the layer of its family that fits it, else stays in "Other", never the largest by default; a split-made layer joins a map layer of the same model only with the companies whose words fit it (by_model.home_of, fits). R37 (lane r2, the owner: misclassifications across all themes): a company no answer gave a model takes the one its own words state in so many words, read since (theme_check.stated_model, refine_kept), a bank's or lender's industry is lending, a landlord's own words make it one whatever its industry, OSAT and ESDM words are contract making, own-fab words read in an annual report make a chip maker no fabless one, a company leaving "Other" joins the largest layer of its family only when that holds its industry or words, else a layer all of its industry sharing its words, else stays in "Other" when no layer holds either (by_model.home_of), a contract maker joins only a contract layer of its kind (theme_check.contract_kind), a company the map placed whose model only its words state stays in its layer (by_model settled); R36 (GPT review of the live R35 decks): foundry words with products of its own named are no contract maker's and a chip maker naming its own products given contract manufacturing is a maker (theme_check.chip_idm), chips made using specialty process technologies are a foundry's, a seller of its own goods given platform is a retailer, a company of another business filed under the theme's industry (solar under semiconductors) stays in "Other" (theme_check.off_industry), a company leaving a map layer for its family goes to the family's layer of its own industry (by_model); q1: a network operator given software or capacity is telecom_services (theme_check.telecom_operator), a rule-made model of another family not held at the answer's "low" (said_for), foundry words read in a 10-K/20-F as contract making; lane n2: a kept model of low confidence read again from the evidence as it is now (refine_kept), foundry words as contract making, family words (theme_check.model_confidence), retail vs platform (refine_model); R34: the model rules that changed after R33 (a chip materials supplier is an ingredient maker; a model-named layer joins a map layer only when one layer has its model) apply to every kept check, placement and dive: whenever refine_model, by_model or a model rule changes, bump this; R33: a company with no model takes the one its map layer's name states (models_from_layer); R32: chip designers without fabs as fabless (theme_check.chip_designer), a layer named by how it earns joins the map's layer of its primary model, a market-value half with no shown company undone (unsplit_unshown); R31: lenders apart from developers and landlords, fabless vs IDM by owned fabs (theme_check.refine_model), a metals family's commodity as its sub-basis, a split-made layer of one primary model joins the map's (by_model 3b); R30: a kept placement's unknown models asked again once the companies' descriptions are kept (reask_unknown); R29: kinds of utility and of metals business as their own models (theme_check.refine_model); R21: every confirmed company in one of the map's layers (place_rest); R22: layer names fit, currencies, extra layers; R25: one revenue model a layer; R26: models from more evidence and checked by it, names after the split; R27: primary model, tags and confidence, comparable segments, no one-company layer; R28: the companies to place carry their own descriptions (theme_routes.describe_unplaced)
+RULES = 87                       # p0ac (changed on purpose, 12 Dec: the owner's Air conditioners theme held 144 auto-component makers on "components" of its bracket: a theme's name meets an official industry only on a word that names something, its head first (words_pick), and a words-only base the previous live members contradict is not taken (words_guard); every kept check is made again); depth184 (changed on purpose, 11 Dec: a far-industry member of the theme's "Other" group with no words of its own listed out of every figure, companies whose stored description names the theme's product recalled as candidates, layer names keep an acronym the theme's name spells out; every kept check is made again); place182 (changed on purpose, rel158, 11 Dec: a company whose own words name another layer's kind better moves there, kind_word_moves in place_rest, with new layer concepts and PRINCIPAL_KINDS; every kept check is made again); fix175 (changed on purpose, 11 Dec: SBI Cards & Payment Services, a card issuer, in the NBFC deck's "Vehicle finance and small lending NBFCs": a lender in a layer named for the asset or borrower it finances whose own words say none of it moves to the broad lending layer, else "Other", lend_kind_moves; every kept check is made again); deck167 (changed on purpose, 11 Dec: the R82 re-check of the owner's NBFC deck took the banks in on the "bank" of "Non-bank lenders" and kept BHEL on its "Power" segment against a layer's "power financing": a negated word names no curated entry and the segment recall reads the theme's own name only, so every kept check is made again); deck165 (changed on purpose, 11 Dec: the owner's NBFC deck kept its 10 Dec check made before deck162's subset rule, so LIC Housing, PNB Housing, Bajaj Housing, PFC, REC and IREDA stayed out as "of an industry the theme's name leaves out" although the name says housing finance: every kept check is made again under the rule that a negating or empty word never narrows a theme's industries); deck127 (changed on purpose, deck127, 4 Dec: the must-consider lists and the segment recall reach the stored maps: a check kept under 80 was made before them, so Textron, Hexcel, Woodward, Mercury and AAR in the US A&D deck and the Indian defence names stayed unread; a finance business filed under an industry of a theme about something else screened out, Sainik in Cement): e89 (the owner's Alcoholic beverages deck, 25 Nov: Borosil Renewables, a solar glass maker, kept on "glass" and "extra" against one layer's answer; Peabody moved into a gold and silver layer on "metallurgical"; Host Hotels' lodging REIT words read as no work); e84 (LIVE20A-003, the R82 re-check: a REIT named for the kind of property it owns whose own words, its name kept in them, say it owns it stays in that layer whatever an earlier re-check moved (Omega Healthcare); "non-real estate loans" no lender's words); e83 (LIVE19A-003/004/009, the R81 re-check: a REIT named for the kind of property its layer names kept there (Omega Healthcare); a layer naming kinds of property takes on shared words only a company whose words name one (Pillarstone); a lenders' layer said by words that say it lends (Franklin BSP); a bar's reason names the layer it bars (BREIT); an encyclopedia's opening said as the description's, never quoted as its own words (Amneal)); e82 (LIVE18A-004/008, the R80 re-check: a bank's lending layer never a property layer (property_scope_layer, Regional banks' "Real estate-focused lenders (bank)"); a lender only on its principal words, never one phrase of a property owner's (Omega Healthcare, BREIT); a property owner never put in a layer of lenders on words shared (Pillarstone); a diversified owner of commercial property never in towers and data centres (Medalist, Presidio); a move for no stored figure no memory a later placement holds (Franklin BSP); a company left out of a renamed layer to the layer its words say (R80 Biotech)); e81 (LIVE17A-004, the R79 re-check: a kind of company a layer can never hold, whatever placed or held it there (kind_bars: a lender, InPoint, never in a layer of property owners; a non-traded REIT, BREIT, Hines, Ares, never in towers and data centres; KLX, a $21 m oilfield services company, never an integrated major; a property layer in a fertilizer theme only for companies whose own words say property is their business); a company placed by its words in the layer whose name it says, before a long description's many shared words (Medalist)); e80 (LIVE16A-002, the R78 re-check: XOM's "eighth-largest company by revenue", BP's "supermajors", Imperial Oil's "In Canada, it is a major producer", Suncor's and CrowdStrike's "It ..." lines, Wipro's "Wipro's services include", the encyclopedia's sentences run into a US company's words, never its own words (encyclopedia_sentence, the extract kept apart by the description reader)); e79 (the live R77 decks, LIVE15A-004/035: a company moved from "Other" into a layer and published there kept by a re-check only where the layer's test of what it sells, as now, doesn't say it sells something else, never by a line printing an act any trade does (came_from, OSI Systems' "designer"); an audit's quote of how a company is held or taxed no evidence against its layer (structure_quote, Essex's REIT tax election); an account of a company by a third party or of its history no line of its own words (_ACCOUNT); another company's sentences anywhere in its words left out (own_part, TOYO's Toyo Tire article)); e78 (the owner's review of the live R76 REITs deck: American Homes 4 Rent, "single-family homes as rental properties", and Essex Property Trust, "predominantly apartment communities", in "Other": a concept's words read with the company's name itself left out, never each word its name shares with them (layer_line, name_aside); a move out of a layer under an earlier name naming fewer kinds of property than its name now no finding on the layer as it is (narrower_name)); e77 (the live R76 Semiconductors deck: OSI Systems kept in "Fabless chip design" by a way of earning an answer read off its official industry, never said by its own words, which name security and inspection systems: model_said); R69 (lane r69e, the LIVE13A theme findings: a head naming an act any trade does ("design", "testing") said only with what it is done to, "vertically integrated" never the "integrated" of a name (sells_layer, ACT_HEADS); a company whose own words say it runs no business now in no layer of a business (business_moves); a former business no word of what it sells now (sold_text); a half of a layer split by market value judged as that layer for a company it takes from "Other", by the theme's own product named as what it makes where few of its companies say its name (sold_what, says_theme_product); an earlier re-check's move out of a layer undone only by words that say it; a move out judged by what it sells kept against its published layer under that layer's later name (hold_published)); R68 (lane r68e, the owner's review of the live R66 decks: a property owner's layer said by the kind of property its name and the company's own words name (theme_base.PROPERTY_TYPES, property_fit), never by a word they share; a rename of a property owner's layer to kinds most of its companies don't name not made (property_rename); a company whose own words name only kinds of property its layer's name doesn't moved to the layer that names its kind, else "Other", its words quoted (property_moves)); R67 (lane r67e, the owner's review of the live R65 decks: a kind of product a company's sentence names as what another product is for ("electrolyte salts for batteries") or after another product of its list is not its principal business, and the reason that screens it out quotes its own words, never another company's; a 10-K's sentences of how the company is held passed over and its list of what it owns read, a description of them alone read again); R66 (lane r66e, the LIVE12A theme findings: a stored description's opening sentences that speak of another company sharing the company's first word are not its words (theme_base.own_part, read by every reader of the stored descriptions); a dated head count, a rebranding or a listing line not a company's own words about its work; recycled, pre-owned or second-hand consumer goods say a resale layer); R65 (lane r65e, the live R64 decks' flags: a layer of one official industry none of whose companies' own words say its name not made, its companies in "Other"; a member whose own words say its layer never sent to "Other" for a figure it does not have; freight brokerage words (a logistics provider, third-party logistics, arranging shipments) say a layer of asset-light or freight brokers); R64 (lane r64e, the live R63 decks' flags: a layer whose name states distributors takes its distributors in its figures, a map pick whose own words, industry and name say no word of its layer not kept there on the map's pick alone); R63 (lane r63e, the R62 deck items and the live R62 decks' flags: a half of a layer split by market value renamed with its other half, a word put in place of one not plural singular, a member beyond the figures' window, no figure read for it, whose own words say its layer kept in it); R62 (lane r62, the owner's review of the live R60 decks: a company this placement puts into a named layer whose own words, industry and name say no word of it stays where it is published; a domestic filer never in a layer of foreign companies; an industry most of a layer's read companies share decides beside the company's words of the layer; members with no figure or description folded out of a layer mostly left out; "retail customers" names whom a company sells to; chips and semiconductors one concept); R60 (lane r60a, the owner's outside review of the live R59 decks: a layer the map named whose one company's own words say what it is kept with it, said to be one company and given no statistic; a company's words matched to a layer by its concept (LAYER_CONCEPTS: "direct-to-home" says satellite distribution) as well as its name's words; a way of earning never takes a company out of a layer its words name; a retail format apart from brand ownership; an established pharmaceutical company among biotechs in a layer of its own); R59 (lane r59, the flags left on the live R58.2 decks: a layer of four or more never mostly listed and left out of its figures, a company left out whose words print the layer's work counted on them and one whose words say none of its name not listed in it; a company moved in on no line of its words back where it was; a groups layer of two or fewer not made after every rule; the figures' window adds the companies whose lines say the layer first; a line's word the first the clause says); R58.2 (lane r582, the flags left on the live R58.1 decks: a layer of one company gains the companies whose words say its name or its company goes where its words say; the figures' window never prints a layer alone; a layer named by a way of earning none of its companies say not made; a name none of its companies' lines say gives way to one it had that they say; a company the words placement left in no layer before its words were stored placed by them; a map pick whose words name no other layer's business no longer "another business"; a name saying contract research read as project fees); R58.1 (lane r581, the open items after R58: a company the last re-check moved out of a layer new to it again; a rename that only adds words most of its largest companies don't say not made; a name none of whose words would stay kept with the word in brackets; a company kept in the theme on its words against one layer's answer quotes the words); R58 (lane r58, the owner's review of the live R57.2 decks: a layer an earlier published version had counts as published and keeps its name; a one-company layer of the published version stays when its member's words say its name; a layer joining a large and a small scale split by scale; a computing layer made by how companies earn not made in a theme that names no computing; a name none of its companies say takes their word in place); R57.2 (lane r572, the live R57.1 decks: a member the map placed in a layer whose own words don't contradict it in the layer's figures, the largest never left out on insufficient evidence alone, a layer whose name states its way of earning read that way, a removal on one layer's answer decided by the company's own words); R57.1 (lane r571, the live R57 decks: the peer pull off, a check's "verified" never vouching for a layer it wasn't asked about, a renamed published layer kept, a published member outside the map's groups kept, 3M out, no thin groups layer, the audit's old quote read like a stable placement); R56 (lane p57, the owner's review of the live R56 decks: the placement contract, theme_base.keep_published, hold_published, truthful_layers, best_layer_moves; theme_check.check_placements `held`); R55 (lane t56, the owner's review of the live R55 decks, proven on exact replays of the live R55 placement inputs): the taxonomy guard is the last step of the placement, after every rule that moves companies: against the previous published version (previous_published: the stored snapshot, and for a layer it already lost the moves of the one re-check that removed it, theme_changes.lost_moves; c54 read every logged move back, so the R54 restore's own moves into "Aluminium" counted its companies as of "Other" and the layer was lost again), a named layer of five or more companies that is gone comes back with its companies whose own words or official industry still say what it sells, from "Other" or from a layer a later rule put them in without a recorded reason (restore_vanished: Metals "Aluminium" 13, Manaksia Aluminium back from the steel pipe makers; Consumer retail "Catalog and mail-order houses" 6), a layer whose companies went to layers new to this version is renamed, not lost, and a fall of five points or more in the informative share sends back to their layer the companies of "Other" whose own words still say what it sells (share_guard); R54 (lane v55, the owner's review of the live R54 decks, proven on exact replays of the live R54 placement inputs): theme membership decided before any layer: a company the theme's official industry brought in whose principal business is a kind of product the theme's definition doesn't include is screened out with that reason, never kept in "Other" (theme_check.off_scope, without_off_industry `scope`: Indo National out of FMCG); a commercial-stage company is displayed in the map's commercial layer, never in one named by a development stage, and the other way round (stage_moves: Merck and Novartis out of "Pipeline-stage and royalty-funded drug developers"); a contract manufacturer or component supplier of the theme's products left in "Other" goes to a layer of that kind named from the theme's words, two or more, else is said to be one (fallback_layer: UFP Technologies and Integer Holdings in "Medical device contract manufacturers"); R53 (lane c54, the owner's review of the live R53 decks, proven on exact replays of the live R53 placement inputs): a company new to a layer named by what it sells (its previous live layer another, or the stored change log says a re-check moved it there) joins it only on evidence that it sells what the name defines, read in the sentences of its own words that say what it does or in its official industry's name (sells_layer, sold_what: Intel out of "Chip equipment and subsystem suppliers", Indo National out of "Branded packaged foods manufacturing", UFP Technologies out of "Surgical robotics systems"), else back where it came from; a named layer of five or more companies the previous live version had is restored with those of its companies that still fit when a re-check would leave it with none (restore_vanished: Metals "Aluminium"); R52 (lane d53, the owner's review of the live R52 decks, proven on the exact replay of the live R52 Consumer retail placement inputs): a company an earlier stored version of the theme dropped as another business stays out while no words of its own are read (without_off_industry `before`, theme_changes.off_memory), and one its words now keep in is named ("back"); every name a layer had is kept ("aka", theme_data.same_names); R51 (lane gl52, the rotating review of Release 51, proven on exact replays of its live placement inputs): a company with words that state no way of earning, or none, is in its layer's figures on its industry when that is the industry most of the layer's companies shown to earn its way share (its own other half by market value is no other layer) or the one the layer's own name names (by_model on_ind); a medical laboratory's or hospital's industry states its way of earning over an answer of a service, seller or software family or of low confidence (industry_model); a company read only weakly whose own words say the layer's name and its way of earning is in its figures on its words; a payments processor's model (payments); a layer whose name states EPC takes an EPC contractor in its figures (NAME_PART_MODEL); an AI placement or map pick whose words and industry are of another layer and not its own is listed but left out of its figures (definition_fit "unfit"); words any company uses and the customers a description names are no fit to a layer (GENERIC_FIT, _CUSTOMERS, _CONTRAST); the walk back for an earlier answer of the same map reads every carried version (theme_routes.kept_placement, fill_earlier); R50 (lane rv51, the outside review of the live Release 49 decks: the IT services placement asked for 2 new companies replaced the kept answer's layer names and its two extra layers, 139 companies in informative layers became 132; proven on the exact replay of the live Release 49 placement inputs): an answer for companies a kept answer didn't place only adds names and extra layers (with_earlier), and the kept answer takes those an earlier answer of the same map gave and it lacks (theme_routes.kept_placement); R49 (lane gl50, the rotating review of six unseen themes): a company whose own words and official industry fit neither what its layer is (its name and description) moves to the one layer its words say, else the one its industry is named by, else "Other", with the reason (definition_fit); every company still without a model is asked in batches on each check (reask_unknown, any placement version) and one whose words state it takes it (stated_for_rest); one with no words of a layer's majority industry is in its figures on its industry when no other layer has that industry as its majority (by_model on_ind); R48 (lane ex49, the outside review of the live Release 48 Consumer retail deck: lululemon in "Apparel and consumer brand owners" by its own words, left out of its figures as "another business"; proven on the exact replay of the live Release 46 placement inputs, where it is the one company of the 14 themes whose place in its layer's figures changes): a company read as a retailer whose own words say it designs the goods it sells (or makes them under its own brand), that the answer also read as a maker, and whose words say its layer's name, is in a layer of makers' figures (by_model `own_goods`); each company left out of a layer's figures carries why, precisely (by_model `out_why`: another business than its industry, another way of earning, how it earns read only weakly, no description of its own, words that don't state how it earns); R47 (lane cl48, the outside review of the live Release 46 Consumer retail deck: a designer of branded athletic apparel in "Off-price, dollar and discount store chains"; proven on the exact replay of the live Release 46 placement inputs): a company leaving a map layer by how it earns joins the largest layer of its family by default only when its own words say that layer's name or the name states no kind of business; else the map's layer it is in when its words say that layer's name (out of its figures), else a layer of its family sharing two of its words, else "Other" (by_model.home_of); a compound of a short word ("off-price") is one word in a layer's words, so "branched off" says nothing of it (whole_stems, says_most_of); a company listed in a layer as another way of earning is said to earn another way, never to have evidence that doesn't show how it earns (out_line); an industry of a replaced AI pick most of whose companies were in informative layers stays in the new pick (industries_for `held`); R46 (lane cv47, the live Release 46 Utilities deck: the cable and electrical equipment makers' layers formed on every replay but never on live, proven on the exact replay of the live Release 46 placement inputs, which carry each company's stored facts): the titles of a company's filings ("From its own filings: ...") are no words of its own (own_text), so their "own" no longer says "Makers of their own products" and keeps a cable maker out of its industry's layer (from_other 3); R45 (lane tx2, the outside review of the live Release 45 decks: Bosch and Asahi India Glass out of the component suppliers' layer; proven on the exact replay of the live Release 45 Automotive placement inputs): a company leaves a map layer mostly of its industry for another layer of its industry only on evidence of that layer (its own words say its name, or it holds a larger share of its industry: by_model evidence_for); the previous live placement of the same map (theme_changes' snapshot, place_rest `previous`) is kept by a company the split would move out of it with no evidence of the new layer, and by an unchecked map pick with no evidence of the layer it is in (held_to_previous); R44 (lane c1, the outside review of the live Release 43 decks, proven on the exact replay of its placement inputs): the companies left in "Other" placed only by their own words or official industry (theme_base.from_other: a layer whose name says all their industry says, the one layer of their way of earning whose name their words say two or more and half of the words of, a layer of one official industry made of them and of those the split moved by how they earn alone: ferro alloy, aluminium product, cable and electrical equipment makers), a map pick from another industry whose words say its layer's name is confirmed by them (confirmed_by_words: PB Fintech), a sportsbook, broadcast network, enterprise software house, VR concert producer and diversified holding company filed as retail are another business; R43 (lane d1, the outside review of the live Release 41 decks, proven on the exact replay of its placement inputs): a company the map named in a layer whose way of earning no layer of the map has stays in that layer, out of its figures (Arm, Fortinet); the largest layer of a family whose name states a kind of business the company's words don't say takes it by industry only as the family's catch-all, and such companies of one official industry with the like of them in "Other" make a layer of that industry (the apparel chains); a company named in a sub-theme only is placed like the theme's own; a company in no layer with no words of its own is "not checked yet" ("unread"); a weak-evidence company of the layer's industry is in its figures on its industry (Mahindra & Mahindra); pawnbrokers, IT resellers to business, blank-check companies, banks, payments and travel firms filed as retail are another business; "real estate development" is a developer's words; a maker read as a telecom operator makes its own products; R40 (lane s3-r40, the owner's review of the live Release 39 decks, proven on the exact replay of its placement inputs): a layer whose shown name states two ways of earning takes a company of either that holds its industry and whose words say what its name says (online sellers into "Online retailers and marketplaces"); a company the theme's industry brought in whose own words describe another business is dropped from the theme and named on its coverage (propane distributors under retail, solar makers under semiconductors: theme_base.without_off_industry); in a layer of one official industry a company of the layer's kin of making is in its figures (Bosch, Asahi India Glass: by_model KIN_FAMILIES); a layer the split named only by how its companies earn is never ranked ("by_how"); R41 (lane s2-exact, exact replays of the live Release 38.1 placement from its placement inputs): a company leaving a map layer by how it earns stays in it, out of its figures, when that layer is mostly of its industry and no layer of its family is (Bosch, Asahi India Glass); a layer whose name states another way of earning is not the map's layer of a company's industry, and the largest stands by default only as its family's catch-all (online sellers in "Off-price"); a company the split by model moved joins a map layer in 3b only when it fits (Qorvo in "Semiconductor equipment"); a model asked apart from the placement moves no company out of the map layer the placement put it in, and an answer carried from earlier rules sticks: nothing it answered is asked again (place_rest `carried`; Hikal and Brooks); R38.1: a kept placement carried back through every version that kept none of its own (theme_routes.placed), past 39's placements asked again from nothing; R38 (lane s1-fit, the outside review of the live R37 decks: 34 companies moved into "Off-price, dollar and value-format retailers", Micron, Intel and SK Hynix into "Semiconductor equipment"): a company leaving "Other" that the largest layer of its family neither holds by industry nor by words goes to the layer of its family that fits it, else stays in "Other", never the largest by default; a split-made layer joins a map layer of the same model only with the companies whose words fit it (by_model.home_of, fits). R37 (lane r2, the owner: misclassifications across all themes): a company no answer gave a model takes the one its own words state in so many words, read since (theme_check.stated_model, refine_kept), a bank's or lender's industry is lending, a landlord's own words make it one whatever its industry, OSAT and ESDM words are contract making, own-fab words read in an annual report make a chip maker no fabless one, a company leaving "Other" joins the largest layer of its family only when that holds its industry or words, else a layer all of its industry sharing its words, else stays in "Other" when no layer holds either (by_model.home_of), a contract maker joins only a contract layer of its kind (theme_check.contract_kind), a company the map placed whose model only its words state stays in its layer (by_model settled); R36 (GPT review of the live R35 decks): foundry words with products of its own named are no contract maker's and a chip maker naming its own products given contract manufacturing is a maker (theme_check.chip_idm), chips made using specialty process technologies are a foundry's, a seller of its own goods given platform is a retailer, a company of another business filed under the theme's industry (solar under semiconductors) stays in "Other" (theme_check.off_industry), a company leaving a map layer for its family goes to the family's layer of its own industry (by_model); q1: a network operator given software or capacity is telecom_services (theme_check.telecom_operator), a rule-made model of another family not held at the answer's "low" (said_for), foundry words read in a 10-K/20-F as contract making; lane n2: a kept model of low confidence read again from the evidence as it is now (refine_kept), foundry words as contract making, family words (theme_check.model_confidence), retail vs platform (refine_model); R34: the model rules that changed after R33 (a chip materials supplier is an ingredient maker; a model-named layer joins a map layer only when one layer has its model) apply to every kept check, placement and dive: whenever refine_model, by_model or a model rule changes, bump this; R33: a company with no model takes the one its map layer's name states (models_from_layer); R32: chip designers without fabs as fabless (theme_check.chip_designer), a layer named by how it earns joins the map's layer of its primary model, a market-value half with no shown company undone (unsplit_unshown); R31: lenders apart from developers and landlords, fabless vs IDM by owned fabs (theme_check.refine_model), a metals family's commodity as its sub-basis, a split-made layer of one primary model joins the map's (by_model 3b); R30: a kept placement's unknown models asked again once the companies' descriptions are kept (reask_unknown); R29: kinds of utility and of metals business as their own models (theme_check.refine_model); R21: every confirmed company in one of the map's layers (place_rest); R22: layer names fit, currencies, extra layers; R25: one revenue model a layer; R26: models from more evidence and checked by it, names after the split; R27: primary model, tags and confidence, comparable segments, no one-company layer; R28: the companies to place carry their own descriptions (theme_routes.describe_unplaced)
 INDUSTRIES_DAYS = 30            # the AI's pick of a free-text theme's industries is made again after this long (at most monthly)
 PICK_RULES = 45                 # cv47 (R46): the rules version the AI's industry pick (PICK_SYSTEM, ai_pick) last changed under: a pick kept under it or later rules is kept; bump to RULES only when the pick itself changes
 FIGURES_MAX = 100               # companies the dive works figures out for: every one the AI named, then the largest of the base (R31: 60 -> 100; stored reads only, the deck built in under a second for 100 synthetic companies, the sector-figure worker bounded by its queue)
@@ -366,11 +366,48 @@ def _stems(text: str) -> set[str]:
     return {_stem(w) for w in re.findall(r"[a-z0-9]+", str(text or "").lower()) if len(w) >= 3 and w not in _PLAIN}
 
 
+# p0ac (the owner's "Air conditioners (room ACs and cooling components) in India", Release 158, 12 Dec: its base was 144 auto-component
+# makers, "Auto Components & Equipments" and "Trading - Auto components" matched on the bracket's "components"): words that name a kind of
+# thing any industry makes or does, never which industry, so a theme's name is never matched to an industry on them alone
+WORDS_GENERIC = {"component", "components", "part", "parts", "equipment", "equipments", "product", "products", "system", "systems", "solution",
+                 "solutions", "service", "services", "material", "materials", "goods", "device", "devices", "accessory", "accessories",
+                 "trading", "trader", "traders", "room", "rooms", "unit", "units", "item", "items", "supplies", "supply", "inputs", "input",
+                 "makers", "maker", "manufacturer", "manufacturers", "manufacturing", "producer", "producers", "supplier", "suppliers",
+                 "provider", "providers", "players", "firms", "related", "allied", "works", "technology", "technologies", "platform", "platforms"}
+
+
+def _head_and_bracket(theme: str) -> tuple[str, str]:
+    """(the theme's name outside brackets, the words inside them): "Air conditioners (room ACs and cooling components) in India" ->
+    ("Air conditioners in India", "room ACs and cooling components")."""
+    t = str(theme or "")
+    inside = " ".join(re.findall(r"[(\[]([^)\]]*)[)\]]", t))
+    return re.sub(r"[(\[][^)\]]*[)\]]?", " ", t), inside
+
+
+def _pick_stems(text: str) -> set[str]:
+    """A name's stems as words_pick matches them: no word that names nothing (_PLAIN, NOT_NARROWING) and no generic kind of thing
+    (WORDS_GENERIC, _CORE_STOP)."""
+    skip = WORDS_GENERIC | set(NOT_NARROWING) | _CORE_STOP
+    return {_stem(w) for w in re.findall(r"[a-z0-9]+", str(text or "").lower()) if len(w) >= 3 and w not in _PLAIN and w not in skip}
+
+
 def words_pick(theme: str, known: dict[str, str]) -> list[str]:
     """The official industries whose names share a word with the theme ("paints" -> Paints; "cloud software" -> the software industries):
-    the rule a typed theme falls back on when the AI picks none or can't answer. Deterministic, both markets."""
-    tw = _stems(theme)
-    return [name for k, name in sorted(known.items()) if tw & _stems(k)] if tw else []
+    the rule a typed theme falls back on when the AI picks none or can't answer. Deterministic, both markets.
+    p0ac: only a word that names something counts (never "components", "parts", "equipment", "products", "systems", "services",
+    "trading", "room" and the like, WORDS_GENERIC), and the theme's own head, its words outside brackets, comes first: the industries
+    that share the most of its words; the bracket's words only when the head matches no industry. A match on generic words alone is no
+    match: [] (the AI's pick then stands, or the theme is "pending" and the AI asked again), never a wrong base."""
+    head, inside = _head_and_bracket(theme)
+    stems = {k: _pick_stems(k) for k in known}
+    for tw in (_pick_stems(head), _pick_stems(inside) - _pick_stems(head)):
+        if not tw:
+            continue
+        score = {k: len(tw & st) for k, st in stems.items()}
+        best = max(score.values(), default=0)
+        if best:
+            return [name for k, name in sorted(known.items()) if score[k] == best]
+    return []
 
 
 # a theme that names a subset (R18, the owner: "Private banks" pulled in the public-sector banks): the words people write for one, as the
@@ -433,7 +470,38 @@ def in_band(region: str, band: str | None, rows: list[dict]) -> set[str] | None:
     return {s for k, (_, s) in enumerate(caps, 1) if lo <= k <= hi}
 
 
-def industries_for(region: str, theme: str, rows: list[dict], ask, get_setting, set_setting, now=None, held=None) -> dict:
+# p0ac: a words-only base whose companies the theme's previous live placement mostly never had is not taken (the live Release 158 Air
+# conditioners theme went from 7 appliance companies to 144 auto-component makers on a redrawn map): under this share of its companies among
+# the previous members, with at least WORDS_GUARD_MIN previous members to judge by, the previous pick stands
+WORDS_OVERLAP_MIN = 0.30
+WORDS_GUARD_MIN = 3
+
+
+def words_guard(theme: str, words: list[str], rows: list[dict], previous, was: list[str]) -> tuple[list[str], dict | None]:
+    """p0ac: (the industries a words-only base keeps, the guard's line or None). `previous()` -> the symbols of the theme's previous live
+    members (any map's, theme_routes.previous_members); `was`: the theme's previous stored pick. When the words' industries' companies share
+    under WORDS_OVERLAP_MIN with those members, the previous pick stands: `was` when there is one, else only the words' industries most of
+    whose companies were members before (none for a theme the words would turn into another industry's)."""
+    if not words or previous is None:
+        return words, None
+    try:
+        prev = set(previous() or ())
+    except Exception as e:                      # the previous placement can't be read now: the words as they are
+        print("theme base: previous members not read:", str(theme)[:40], type(e).__name__, str(e)[:100])
+        return words, None
+    if len(prev) < WORDS_GUARD_MIN:
+        return words, None
+    ind = {r.get("symbol"): key(r.get("industry")) for r in rows or [] if r.get("symbol")}
+    base = {s_ for s_, k in ind.items() if k in {key(i) for i in words}}
+    if not base or len(base & prev) >= WORDS_OVERLAP_MIN * len(base):
+        return words, None
+    kept = list(was) or [i for i in words if 2 * len({s_ for s_ in base if ind[s_] == key(i)} & prev) > len({s_ for s_ in base if ind[s_] == key(i)})]
+    line = {"words": list(words), "base": len(base), "shared": len(base & prev), "previous": len(prev), "kept": kept}
+    print("theme base: words-only base not taken, the previous pick stands:", str(theme)[:60], json.dumps(line, ensure_ascii=False))
+    return kept, line
+
+
+def industries_for(region: str, theme: str, rows: list[dict], ask, get_setting, set_setting, now=None, held=None, previous=None) -> dict:
     """{"industries", "how", "named", "except"}: the official industries at the theme's core. "how":
     - "list": the curated table (with its named members and exclusions);
     - "ai": the AI's pick from the market's official list, kept INDUSTRIES_DAYS;
@@ -444,7 +512,9 @@ def industries_for(region: str, theme: str, rows: list[dict], ask, get_setting, 
     cl48 (R47, the live Release 46 Consumer retail deck: the pick asked again swapped "Family Clothing Stores", whose eight chains were all in
     an informative layer, for "Retail Stores, Nec"): when the pick is made again, an industry of the pick it replaces that the new one
     leaves out stays in it when `held(industries)` names it (theme_routes.held_industries: most of its companies were in an informative
-    layer of the theme's previous live placement), so a new pick never drops companies the evidence had placed."""
+    layer of the theme's previous live placement), so a new pick never drops companies the evidence had placed.
+    p0ac: `previous()` -> the symbols of the theme's previous live members, whatever map they were on: a words-only base that shares under
+    WORDS_OVERLAP_MIN of its companies with them is not taken (words_guard), the previous pick stands ("guard" says so)."""
     known = known_industries(rows)
     if not known:
         return {"industries": [], "how": "none", "named": [], "except": []}
@@ -458,17 +528,21 @@ def industries_for(region: str, theme: str, rows: list[dict], ask, get_setting, 
     if exact:
         return {"industries": [exact], "how": "words", "named": [], "except": []}
 
-    def answer(picked, how):
-        if picked:
-            return {"industries": picked, "how": how, "named": [], "except": []}
-        words = words_pick(theme, known)
-        return {"industries": words, "how": "words" if words else ("pending" if how == "pending" else how), "named": [], "except": []}
     now = now or datetime.now(timezone.utc)
     skey = f"theme:industries:{region}:{_slug(theme)}"
     try:
         hit = json.loads(get_setting(skey) or "null")
     except Exception:
         hit = None
+
+    def answer(picked, how):
+        if picked:
+            return {"industries": picked, "how": how, "named": [], "except": []}
+        words = words_pick(theme, known)
+        was_ = [known[key(i)] for i in (hit.get("industries") or [] if isinstance(hit, dict) else []) if key(i) in known]
+        words, line = words_guard(theme, words, rows, previous, was_)
+        by = ("ai" if was_ and words == was_ else "words") if words else ("pending" if how == "pending" else how)
+        return {"industries": words, "how": by, "named": [], "except": [], **({"guard": line} if line else {})}
     # cv47 (R46, the live Release 46 Consumer retail deck: the bump to RULES 45 asked the pick again and the AI swapped "Family Clothing
     # Stores", whose chains all sat in a layer, for "Retail Stores, Nec", whose companies fit none): a pick kept under PICK_RULES or later
     # rules is kept (INDUSTRIES_DAYS), so a change of the placement rules never redraws a theme's universe; one kept under older rules is
@@ -1188,7 +1262,10 @@ def place_rest(m: dict, theme: str, about_of, ask=None, kept: dict | None = None
         # fix175: a lender in a layer named for the asset or borrower it finances whose own words say none of it (a card issuer among
         # vehicle financiers) to the broad lending layer, else "Other": after the hold, a move on words the held placement never read
         out_vc, lend_rows = lend_kind_moves(out_vc, words_of)
-        single_rows = single_rows + listed_rows + bar_rows + hold_rows + lend_rows
+        # place182: a company whose own words name another layer's kind better than its own layer's (Natural Capsules' APIs in "Biosimilar
+        # developers", UPL's agrochemicals in "Specialty and performance chemicals", Jyothy Labs in "Other") to that layer, its words quoted
+        out_vc, word_rows = kind_word_moves(out_vc, words_of, theme)
+        single_rows = single_rows + listed_rows + bar_rows + hold_rows + lend_rows + word_rows
         single_rows = other_rows + single_rows
         held_rows = held_rows + compute_rows + single_rows
     back = [{"ticker": s_, "name": (by_sym.get(s_) or {}).get("name") or (off_before or {})[s_][0],
@@ -5135,7 +5212,9 @@ def in_place_name(name: str, word: str, texts: list[str]) -> str:
     if not any(not ({p.lower() for p in t.split("-")} & gone) for t in re.findall(r"[A-Za-z][A-Za-z-]{3,}", name)):
         return ""
     first = unsaid[0]
-    put = word + ("s" if first.lower().endswith("s") and not word.lower().endswith("s") else "")
+    # depth184 ("Consumer AC brands" became "Consumer AC conditionings"): a word of a doing ("conditioning", "engineering") is never made
+    # plural
+    put = word + ("s" if first.lower().endswith("s") and not word.lower().endswith("s") and not word.lower().endswith("ing") else "")
     # r63e (LIVE10A-034: "Regional integrated producers" became "Cements integrated producers"): a word put in place of one that is not
     # plural, a word before its noun, is singular ("Cement integrated producers")
     if not first.lower().endswith("s") and re.search(r"[^s]s$", put, re.I) and len(put) > 4:
@@ -5145,6 +5224,60 @@ def in_place_name(name: str, word: str, texts: list[str]) -> str:
         out = re.sub(r"\s*\b" + re.escape(w) + r"\b", "", out, count=1)
     out = re.sub(r"\s+(?:and|of|for)\s*$", "", re.sub(r"\s{2,}", " ", out)).strip()
     return out[:1].upper() + out[1:]
+
+
+# depth184 (the owner's Air conditioners theme, 11 Dec: "Branded consumer AC sellers" over Voltas and Blue Star shown as "Conditioning consumer
+# AC sellers"): a layer's name read for an acronym the theme's own name spells out ("AC" of "Air conditioners", written "ACs" in it), and a
+# word taken from a company's line taken with the words of the theme's name next to it ("air conditioning", never "conditioning" alone)
+_ACRONYM = re.compile(r"\b([A-Z]{2,5})(s?)\b")
+
+
+def name_acronyms(name: str, theme: str) -> dict[str, list[str]]:
+    """depth184: {acronym: the theme's words it stands for} for each acronym of `name` (two to five capitals, a plural "s" aside) that is
+    the initials of consecutive words of the theme's name ("AC": ["air", "conditioners"] of "Air conditioners (room ACs ...)"); an acronym
+    the theme's name doesn't spell out is left out."""
+    tw = re.findall(r"[A-Za-z]+", str(theme or ""))
+    out: dict[str, list[str]] = {}
+    for m in _ACRONYM.finditer(str(name or "")):
+        a = m.group(1)
+        for i in range(len(tw)):
+            span = tw[i:i + len(a)]
+            if len(span) == len(a) and "".join(w[0] for w in span).upper() == a and not any(w.isupper() for w in span):
+                out[a] = [w.lower() for w in span]
+                break
+    return out
+
+
+def acronym_said(name: str, texts, theme: str) -> bool:
+    """depth184: whether any of `texts` says an acronym of a layer's name that the theme's name spells out: the acronym itself (as written,
+    "AC" or "ACs") or the words it stands for, one after the other, in any of their forms ("air conditioning" says "AC")."""
+    for a, words in name_acronyms(name, theme).items():
+        stems = [_name_stem(w) for w in words]
+        for t in texts:
+            t = str(t or "")
+            if re.search(r"\b" + a + r"s?\b", t):
+                return True
+            ws = [_name_stem(w) for w in re.findall(r"[a-z]+", t.lower())]
+            if any(ws[i:i + len(stems)] == stems for i in range(len(ws) - len(stems) + 1)):
+                return True
+    return False
+
+
+def theme_phrase(line: str, theme: str) -> str:
+    """depth184: the first word of a company's line (four letters or more, NAME_GENERIC aside) that the theme's name says, with the words
+    next to it that the theme's name says too, whatever their length ("air conditioning" of "the business of air conditioning,
+    refrigeration"): a phrase of the theme's, never one of its words cut out of it; "" when the line says none."""
+    tw = {_name_stem(w) for w in re.findall(r"[a-z]{2,}", str(theme or "").lower()) if w not in NAME_GENERIC}
+    words = re.findall(r"[a-z]+", str(line or "").lower())
+    for i, w in enumerate(words):
+        if len(w) >= 4 and w not in NAME_GENERIC and _name_stem(w) in tw:
+            lo, hi = i, i
+            while lo > 0 and len(words[lo - 1]) >= 2 and words[lo - 1] not in NAME_GENERIC and _name_stem(words[lo - 1]) in tw:
+                lo -= 1
+            while hi + 1 < len(words) and len(words[hi + 1]) >= 2 and words[hi + 1] not in NAME_GENERIC and _name_stem(words[hi + 1]) in tw:
+                hi += 1
+            return " ".join(words[lo:hi + 1])
+    return ""
 
 
 def property_rename(companies: list[dict], was: str, name: str, text) -> str:
@@ -5464,6 +5597,176 @@ def lend_kind_moves(vc: list[dict], words_of) -> tuple[list[dict], list[dict]]:
     return vc, rows
 
 
+# place182 (the review of 22 live decks, 11 Dec, RC1: Natural Capsules, a capsule and steroid API maker, in Pharma's "Biosimilar developers";
+# UPL, Bayer CropScience and Dhanuka in Chemicals' "Specialty and performance chemicals" beside a "Custom synthesis and agrochemicals" layer;
+# GAIL, a gas transmission and marketing company, 78% of Utilities' "Integrated power distribution"; AWL Agri, an edible-oil company, in
+# FMCG's "Branded packaged foods"; Jyothy Labs, Bondada Engineering and Crystal Crop in "Other" beside the layers their words name; a
+# paper-board trader in Hospitals): each company's layer is checked against what it does, in its own stored words and its official
+# industry, after every other rule. Scored on the content words of the layers' names (kind_stems, the theme's own words aside, the layers'
+# concepts too: said_count), read in the company's own words (its name aside, a hyphenated word read whole too: "agro-chemicals") and in its
+# official industry. A company with no words of its own stays where it is.
+KIND_SAID_MIN = 2              # place182: words of another layer's name a company's own words say to move it there on its words alone
+
+
+# whom or what a company's work is for ("braking systems for two-wheelers", "seat frames for passenger cars and utility vehicles"): its
+# customers' kind, never its own
+_FOR_PHRASE = re.compile(r"\b(?:for|serving|used (?:in|by))\s+(?:the\s+|its\s+|their\s+)?[\w-]+(?:\s+(?:and|&|or)\s+[\w-]+|\s+[\w-]+){0,3}", re.I)
+
+
+def _kind_read(text: str) -> str:
+    """place182: a company's words as a layer's name is read in them: asides in brackets and whom its work is for left out (_FOR_PHRASE), as they are and with a
+    hyphenated compound read as one word ("agro-chemicals" says "agrochemicals")."""
+    t = _FOR_PHRASE.sub(" ", re.sub(r"\([^()]*\)", " ", str(text or "")))      # (an aside in brackets qualifies, never names its work)
+    return f"{t} {re.sub(r'(?<=[A-Za-z])-(?=[A-Za-z])', '', t)}"
+
+
+def says_phrase(layer: str, text: str) -> bool:
+    """place182: whether a company's words say two words of a layer's name as one phrase: two consecutive ones ("power distribution" of
+    "Integrated power distribution", "edible oil" of "Oilseed crushing, edible oil and staples") or a modifier with the name's last word
+    ("speciality chemicals" of "Specialty and performance chemicals"), a word read by its first letters."""
+    ws = [w for w in re.findall(r"[a-z0-9]+", _HALF_RX.sub("", str(layer or "")).lower().replace("-", " ")) if w not in ("and", "of", "the", "or")]
+    low = " ".join(re.findall(r"[a-z0-9]+", str(text or "").lower().replace("-", " ")))
+    pairs = list(zip(ws, ws[1:])) + [(w, ws[-1]) for w in ws[:-2]]
+    root = lambda w: re.escape(w[:max(4, len(w) - 3)] if len(w) > 4 else w)      # noqa: E731  ("specialty" and "speciality" meet on "spec")
+    for a, b in pairs:
+        if len(a) >= 3 and len(b) >= 3 and not {a, b} <= NAME_GENERIC and re.search(rf"\b{root(a)}\w*\s+{root(b)}", low):
+            return True
+    return False
+
+
+def kind_score(v: dict, text: str, theme_words: set, aside: set | None = None) -> tuple[int, bool]:
+    """place182: (how many of a layer's name's content words a company's words say, a concept of the layer said counted once with the words
+    its match holds (said_count would count "renewable" twice), whether a concept of it is said). A concept whose match holds a word of
+    `aside` (the company's own layer's name) is no word of this layer's."""
+    near = lambda a, b: a == b or (min(len(a), len(b)) >= 5 and (a.startswith(b) or b.startswith(a)))      # noqa: E731
+    name = _HALF_RX.sub("", v.get("layer") or "")
+    names = kind_stems(" ".join(str(x) for x in (v.get("was"), name) if x).lower().replace("-", " ")) - theme_words
+    mine = kind_stems(str(text or "").lower())
+    said = {b for b in names if any(near(a, b) for a in mine)}
+    n, cx = len(said), False
+    for rx in layer_concepts(name, v.get("description") or ""):
+        m = re.search(rx, str(text or ""), re.I)
+        if not m or aside and any(near(a, b) for a in kind_stems(m.group(0).lower()) for b in aside):
+            continue
+        cx = True
+        if not any(near(a, b) for a in kind_stems(m.group(0).lower()) for b in said):
+            n += 1
+    return n, cx
+
+
+def kind_home(c: dict, v: dict, named: list[dict], text: str, theme_words: set) -> tuple[dict | None, str]:
+    """place182: the layer a company's own words name the kind of better than its own layer's, with the line that says it, or (None, ""):
+    the named layer (of `named`, the halves of a layer split by market value one layer) whose name's content words and concepts its words say
+    the most of (kind_score), one only. Never where its official industry says its own layer more than that one. Where its words say
+    nothing of its own layer (`v`; none for the "Other" group), it moves on two words of that layer's name said as one phrase (says_phrase),
+    or on a concept of it (LAYER_CONCEPTS: a kind's own phrase, "APIs", "celebration wear", "agro-chemicals", "tea estates") where its
+    official industry says nothing of its own layer, or, for a company of "Other" or of a layer named by a word of the theme's name its words
+    don't say, on one word its official industry says too. Where its words say its own layer too (a word of its name, or two as one phrase), only when they say
+    the other as much and its official industry says the other more."""
+    own_base = "" if v.get("official") else _HALF_RX.sub("", v.get("layer") or "")
+    name = c.get("name") or ""
+    bare = name_aside(text, name)                 # (its name says nothing of what it does: "Bondada Engineering Limited provides engineering")
+    t = _kind_read(bare)
+    ind = str(c.get("industry") or "")
+    # a word of the theme's own name says nothing of a layer, except where the company's own layer is named by another word of the theme's
+    # name that its own words don't say ("gas" of a Utilities theme of power, gas and water tells GAIL's "natural gas" from its layer's
+    # "Integrated power distribution"; its industry, "Gas Transmission/Marketing", read the same way)
+    own_tw = theme_words & kind_stems(" ".join(str(x) for x in (v.get("was"), own_base) if x)) if own_base else set()
+    stray = bool(own_tw) and not own_tw & kind_stems(t)
+    if stray:
+        theme_words = own_tw
+    own = kind_score(v, t, theme_words)[0] if own_base else 0
+    if own_base and not own and not stray and (says_phrase(own_base, name_aside(text, name))
+                                               or any(_line_says(_kind_read(bare), w) for w in layer_words(own_base) - theme_words)):
+        own = 1                                # its words say its own layer's name ("Power Distribution", "distribution")
+    own_i = kind_score(v, ind, theme_words)[0] if own_base and ind else 0
+    aside = kind_stems(own_base) - theme_words
+    by_base: dict[str, list[dict]] = {}
+    for w in named:
+        by_base.setdefault(_HALF_RX.sub("", w.get("layer") or ""), []).append(w)
+    got = []
+    for base, halves in by_base.items():
+        if base == own_base or not base:
+            continue
+        sc = [kind_score(h, t, theme_words, aside) for h in halves]
+        s_ = max(x[0] for x in sc)
+        if s_ >= 1:
+            # (a concept its name names, before one only its description does: "Branded apparel companies" over a garment makers' layer
+            # whose description says apparel)
+            by_name = any(kind_score({"layer": h.get("layer")}, t, theme_words, aside)[1] for h in halves)
+            got.append((s_, max(kind_score(h, ind, theme_words, aside)[0] for h in halves) if ind else 0, base, halves, any(x[1] for x in sc), by_name))
+    if not got:
+        return None, ""
+    got.sort(key=lambda g: (-g[0], -g[1], -g[5]))
+    best = got[0]
+    if len(got) > 1 and (got[1][:2], got[1][5]) == (best[:2], best[5]) or own_i > best[1]:
+        return None, ""                       # two layers said alike, or its official industry says its own layer more
+    if own:
+        # more of the other layer's words said, or as many with a concept of it said (a kind's own phrase: "agrochemicals" against UPL's
+        # "speciality chemicals") where its own layer's is not, its official industry saying the other layer more either way
+        own_cx = kind_score(v, t, theme_words)[1]
+        ok = best[1] > own_i and (best[0] > own or (best[0] == own and best[4] and not own_cx))
+    else:
+        ok = (best[0] >= KIND_SAID_MIN and says_phrase(best[2], bare)) or (not own_i and best[4]) \
+            or (not own_i and best[1] >= 1 and (not own_base or stray))
+    if not ok:
+        return None, ""
+    halves = best[3]
+    to = halves[0]
+    if len(halves) > 1:                       # a layer split by market value: the half of its size
+        big = next((h for h in halves if h.get("scale") == "larger"), None)
+        low = min(((x.get("cap") or 0) for x in (big or {}).get("companies") or []), default=None)
+        to = big if big is not None and low is not None and (c.get("cap") or 0) >= low else next((h for h in halves if h is not big), halves[0])
+    shown = _HALF_RX.sub("", to.get("layer") or "")
+    line = layer_line("", text, name, shown, to.get("description") or "") or first_line(own_part(text, name) or text)
+    return to, line
+
+
+def kind_word_moves(vc: list[dict], words_of, theme: str) -> tuple[list[dict], list[dict]]:
+    """place182: the last step of the placement: each company in a named layer, or in the theme's "Other" group, whose own stored words name
+    another named layer's kind better than its own layer's (kind_home) moves there, its words quoted ("refit"); one with no words of its own
+    stays. A company moved here by an earlier rule of this placement with a reason stays where that rule put it. (the layers, a row for each
+    company moved)."""
+    tw = kind_stems(theme)
+    named = [v for v in vc if not v.get("official") and v.get("layer") and v.get("companies") and not v.get("folded")]
+    rest_v = next((v for v in vc if v.get("official") and v.get("basis") == "rest"), None)
+    if len(named) < 2 and rest_v is None:
+        return vc, []
+    rows, moves = [], []
+    for v in named + ([rest_v] if rest_v is not None else []):
+        keep = []
+        for c in v.get("companies") or []:
+            text = own_text((words_of(c.get("ticker")) if words_of else None) or c.get("what") or "")
+            to = None
+            if text.strip() and not no_words(text) and not isinstance(c.get("refit"), dict):
+                to, line = kind_home(c, v, named, text, tw)
+            frm = "" if v is rest_v else _HALF_RX.sub("", v["layer"])
+            # fix158 (rel158, the live R67 Hotels input: TBO Tek moved out of "Platforms and marketplaces" on "It operates an online
+            # platform- ... and offers service in B2B segment", printed as "not what “Platforms and marketplaces” is"): as for an audit's
+            # move (r69e), a quote that says its present layer's name (every word of what that name says is done, kind_stems: "platform"
+            # of "Platforms and marketplaces") is no evidence against that layer. One saying only some of them moves as before (GAIL's
+            # "distribution" without "power", UPL's "chemicals" without "performance").
+            if to is not None and frm:
+                here, quoted = kind_stems(frm), kind_stems(line)
+                if here and all(any(a == b or (min(len(a), len(b)) >= 5 and (a.startswith(b) or b.startswith(a))) for a in quoted)
+                                for b in here):
+                    to = None
+            if to is None:
+                keep.append(c)
+                continue
+            shown = _HALF_RX.sub("", to["layer"])
+            why = (f"its own words (“{line}”) say what “{shown}” is" + (f", not what “{frm}” is" if frm else ""))
+            moves.append((to, {**{k: x for k, x in c.items() if k not in ("held_published", "fit", "sold_by", "placed_by")},
+                               "moved": True, "placed_by": "by_words", "refit": {"from": frm, "to": shown, "why": why}}))
+            rows.append({"ticker": c.get("ticker"), "name": c.get("name") or c.get("ticker"), "from": frm, "to": shown, "why": why})
+        v["companies"] = keep
+    for to, c in moves:                      # (after every layer is read: a company moved in is never read again here)
+        to["companies"] = list(to.get("companies") or []) + [c]
+    if rows:
+        vc = [v for v in vc if v.get("companies") or v.get("official") or v.get("folded")]
+    return vc, rows
+
+
 def property_moves(vc: list[dict], words_of) -> tuple[list[dict], list[dict]]:
     """r68e (R68, the owner's review of the live R66 REITs deck, P0 "source-backed classes": Camden, multifamily apartments, in a layer of
     manufactured housing; the live map's catch-all "Towers, data centres and niche property" holding office, retail, hotel and apartment
@@ -5713,7 +6016,8 @@ def truthful_layers(vc: list[dict], published: dict, evidence, theme: str) -> tu
                      and _HALF_RX.sub("", str(x.get("layer"))) == shown_] if _HALF_RX.search(v["layer"]) else []
             texts_ = [" ".join(str(x or "") for x in (evidence(c.get("ticker")) if evidence else "", c.get("what"), c.get("industry"), c.get("name")))
                       for c in v["companies"] + [c for x in twins for c in x.get("companies") or []]]
-            if says_name(shown_, texts_) is False:
+            # depth184: an acronym of the name the theme's name spells out ("AC") is said by its words ("air conditioning")
+            if says_name(shown_, texts_) is False and not acronym_said(shown_, texts_, theme):
                 big = [c for c in sorted(v["companies"], key=lambda c: -(c.get("cap") or 0)) if c.get("industry")][:RENAME_TOP]
                 top_ind = Counter(plain_industry(c["industry"]) for c in big).most_common(1)
                 head_ = (re.findall(r"[A-Za-z][A-Za-z-]{2,}", top_ind[0][0]) or [""])[-1].lower() if top_ind else ""
@@ -5727,8 +6031,8 @@ def truthful_layers(vc: list[dict], published: dict, evidence, theme: str) -> tu
                 elif lines_ and lines_[0]:
                     # else the word of the largest company's line that the theme's own name says ("Boeing is among the largest global
                     # aerospace manufacturers"), so the name keeps the map's meaning and says what they say
-                    tw_ = {_name_stem(w) for w in re.findall(r"[a-z]{4,}", str(theme).lower())}
-                    word_ = next((w for w in re.findall(r"[a-z]{4,}", lines_[0].lower()) if _name_stem(w) in tw_ and w not in NAME_GENERIC), "")
+                    # depth184: with the theme's words next to it ("air conditioning"), never one word cut out of its phrase
+                    word_ = theme_phrase(lines_[0], theme)
                 if word_:
                     # r58 (the owner's open items on the live R57.2 Aerospace deck: "Commercial airframe integration (aircraft)", a word
                     # bolted on): the word of the name none of its companies say gives way to theirs, in place ("Commercial aircraft
@@ -7155,6 +7459,73 @@ def own_words(text, name: str = "") -> str:
     return t if _WORK.search(t) else ""
 
 
+# place182 (the review of 22 live decks, 11 Dec, RC6: "What it does" copied raw from exchange profiles: IGL's "Incorporated in the year 1998,
+# Indraprastha Gas Limited (IGL) ...", Medi Assist's "Incorporated in June 2000; ...", Hindustan Foods' "is an India-based company", STL's "In
+# July 2006, STL acquired the transmission line business of SIL", Avio Smart Market Stack's "Bartronics India Ltd provides ...", Shriram
+# Finance's "STFC is engaged ...", Health X Platform's "Sastasundar Ventures Ltd is ..."): the line a page, a table or a slide shows for a
+# company says what it does, under its own name: a founding clause before it left off, an "India-based company" with nothing of its work
+# left off, and none when it tells its history (a dated opening, a demerger) or speaks of the company under another name
+_FOUNDED_LEAD = re.compile(r"^(?:(?:originally\s+)?(?:incorporated|established|founded|set up|formed|incorporatd)\s+(?:in|on)\s+(?:the\s+year\s+)?"
+                           r"(?:[A-Z][a-z]+\.?\s+)?(?:\d{1,2}(?:st|nd|rd|th)?,?\s+)?(?:19|20)\d\d)\s*[,;:]\s*", re.I)
+_FOUNDED_MID = re.compile(r"\s+(?:was\s+)?(?:incorporated|established|founded|incorporatd)\s+in\s+(?:the\s+year\s+)?(?:19|20)\d\d\s*,\s*(?:and\s+)?", re.I)
+_BASED_FILLER = re.compile(r"\b(is|are)\s+an?\s+(?:[A-Z][\w.&-]*[- ])?based\s+(?:company|firm|entity|group)\s*,?\s*(?:which\s+|that\s+)?(?:is\s+|are\s+)?"
+                           r"(?=engaged|primarily|principally|mainly|in the business|involved)", re.I)
+_DATED_OPEN = re.compile(r"^(?:(?:later|then|subsequently|thereafter|since|during|by|in|on|from)\s+){1,2}(?:the\s+year\s+)?(?:[A-Z][a-z]+\.?\s+)?"
+                         r"(?:\d{1,2}(?:st|nd|rd|th)?,?\s+)?(?:19|20)\d\d\b", re.I)
+_EVENT = re.compile(r"\bwas\s+(?:demerged|merged|amalgamated|acquired|sold|transferred|hived off)\b|\bw\.?\s?e\.?\s?f\.?\b", re.I)
+_ACRONYM_SUBJECT = re.compile(r"^(?:The\s+)?([A-Z][A-Z&]{1,7})(?:'s|’s)?\s+(?=is\b|are\b|has\b|provides\b|manufactures\b|offers\b|operates\b|"
+                              r"was\b|deals\b|engages\b|makes\b|produces\b|sells\b|trades\b|turned\b|acquired\b)")
+
+
+def other_name_subject(text: str, name: str) -> str:
+    """place182: the name a line speaks of the company by when it is not the company's own (Avio Smart Market Stack's "Bartronics India Ltd",
+    Health X Platform's "Sastasundar Ventures Ltd", Shriram Finance's "STFC"): a full company name ending in a legal form that shares no word
+    and no initials with its own name, or an acronym that is neither a word of its name nor its initials (with or without its legal form).
+    "" when the line names the company, speaks as it ("It", "The company"), or states the change of name ("formerly ...")."""
+    t = " ".join(str(text or "").split()).lstrip(" “\"'(")
+    own = _co_name_words(name)
+    if not t or not own or _RENAMED.search(t[:200]):
+        return ""
+    full = [w.lower().strip(",.") for w in re.findall(r"[A-Za-z0-9&][\w&.'’-]*", str(name or ""))]
+    initials = {"".join(o[0] for o in own), "".join(w[0] for w in full if w not in _NAME_LINK),
+                "".join(w[0] for w in full if w not in _NAME_LINK and w not in _NAME_LEGAL)}
+    m = _ACRONYM_SUBJECT.match(t)
+    if m:
+        a = m.group(1).replace("&", "").lower()
+        if a in initials or any(_co_same_word(a, o) for o in own) or any(i.startswith(a) or a.startswith(i) for i in initials if len(i) >= 2):
+            return ""
+        return m.group(1)
+    m = _OPENING_NAME.match(t)
+    if not m:
+        return ""
+    subj = [w.lower().replace(".", "") for w in re.findall(r"[A-Za-z][\w'’-]*", m.group(1)) if w.lower() not in _NAME_LEGAL and w.lower() not in _NAME_LINK]
+    if len(subj) < 2 or any(_co_same_word(w, o) for w in subj for o in own):
+        return ""
+    if "".join(w[0] for w in subj) in initials or any(o in ("".join(w[0] for w in subj),) for o in own):
+        return ""
+    return m.group(0).strip(" ,")
+
+
+def shown_line(text, name: str = "") -> str:
+    """place182: a company's line as a page shows it (its own words: own_words), cleaned of what says nothing of its work: a founding clause
+    before or after its name, an "India-based company" filler; "" when it tells its history (a dated opening, a demerger or other event) or
+    speaks of the company under another name (other_name_subject)."""
+    t = " ".join(str(text or "").split())
+    if not t:
+        return ""
+    lead = _FOUNDED_LEAD.match(t) is not None
+    t = _FOUNDED_LEAD.sub("", t)
+    t = _FOUNDED_MID.sub(" ", t, count=1)
+    t = _BASED_FILLER.sub(lambda m_: m_.group(1) + " ", t)
+    t = " ".join(t.split()).strip(" ,;:")
+    # fix158 (rel158: a fragment such as "makes cells" shown as "Makes cells"): a line keeps its own first letter; only one a founding
+    # clause was taken off the front of starts a sentence anew
+    t = t[:1].upper() + t[1:] if lead and t[:1].islower() else t
+    if not t or _DATED_OPEN.match(t) or _EVENT.search(t) or other_name_subject(t, name):
+        return ""
+    return t
+
+
 # v55 (R55, the owner's review of the live R54 Payments deck: "Adyen Nv-Unspon ADR" listed as a company whose own description identifies another
 # business, though no description of it was ever read: the encyclopedia was asked for "Adyen Nv-Unspon ADR", which names no company, so the
 # issuer's own description, an end-to-end payments platform's, never reached the check): a listing line names its issuer only once the words
@@ -7393,6 +7764,37 @@ LAYER_CONCEPTS = (
      r"\bmatch\w* shippers\b|\bfreight brok\w*",
      r"\bfreight brok\w*|\b(?:transportation|truckload|logistics) brok\w*|\b(?:third[- ]party )?logistics providers?\b|\bthird[- ]party logistics\b|"
      r"\b3pl\b|\barrang\w* (?:for )?(?:individual |the )?(?:shipments?|transportation|freight)\b|\bnon-?asset\b|\basset[- ]light\b"),
+    # place182 (the live Utilities deck: K.P. Energy, "utility scale wind power generation", read as no word of "Renewable power producers"):
+    # renewable power is solar, wind and the like
+    (r"\brenewables?\b", r"\brenewables?\b", r"\brenewables?\b|\bsolar\b|\bwind (?:power|energy|turbines?|farms?|projects?)\b|\bgreen (?:energy|power|hydrogen)\b"),
+    # place182 (the live Automotive deck: Eicher Motors, whose Royal Enfield motorcycles are its two-wheeler business): two-wheelers are
+    # motorcycles and scooters
+    (r"\btwo[- ]?wheelers?\b", r"\btwo[- ]?wheelers?\b", r"\btwo[- ]?wheelers?\b|\bmotor ?cycles?\b|\bscooters?\b|\bmopeds?\b"),
+    # place182 (the live Pharma deck: Natural Capsules' "Steroidal APIs" read as no word of "Active ingredient and intermediate makers"):
+    # active pharmaceutical ingredients are APIs and bulk drugs
+    (r"\bactive (?:pharmaceutical )?ingredients?\b|\bapis?\b|\bbulk drugs?\b", r"\bactive (?:pharmaceutical )?ingredients?\b",
+     r"\bactive (?:pharmaceutical )?ingredients?\b|\bAPIs?\b|\bbulk drugs?\b"),
+    # place182 (the live Textiles deck: Vedant Fashions, "the Indian celebration wear market", in "Resale and distribution"): apparel is
+    # clothing and wear (garments are a garment maker's own word)
+    (r"\bapparel\b|\bclothing\b", r"\bapparel\b|\bclothing\b",
+     r"\bapparel\b|(?<!machine )\bclothing\b|\b(?:celebration|ethnic|wedding|men'?s|women'?s|kids'?|inner|outer|casual|formal|sports|active|night) ?wear\b|"
+     r"\bmenswear\b|\bwomenswear\b|\bkidswear\b"),
+    # place182 (the live Chemicals deck: Innovassynth, "a Contract Research, Development and Manufacturing Organization (CRDMO)"): custom
+    # synthesis is contract research and manufacturing of molecules for others
+    (r"\bcustom (?:synthesis|manufactur\w*)\b|\bcontract (?:research|manufactur\w*)\b", r"\bcustom synthesis\b",
+     r"\bcustom (?:synthesis|manufactur\w*)\b|\bcontract research\b|\bcrams\b|\bc(?:r)?d?mo\b|\bcrdmo\b"),
+    # place182 (the live Chemicals deck: Bayer CropScience's "insecticides, fungicides, herbicide", Dhanuka's "agro-chemicals" beside
+    # "Custom synthesis and agrochemicals"): agrochemicals are crop protection chemicals
+    (r"\bagro-?chemicals?\b|\bcrop protection\b|\bpesticides?\b", r"\bagro-?chemicals?\b|\bcrop protection\b",
+     r"\bagro-?chemicals?\b|\bcrop protection\b|\bpesticides?\b|\binsecticides?\b|\bfungicides?\b|\bherbicides?\b"),
+    # place182 (the live FMCG deck: eight tea estates in "Other FMCG companies" beside "Farming and plantations"): a plantation grows tea,
+    # coffee, rubber or spices on its estates
+    (r"\bplantations?\b", r"\bplantations?\b",
+     r"\bplantations?\b|\b(?:tea|coffee|rubber|cardamom) (?:estates?|gardens?|cultivation)\b|\bcultivation\b[^.;]{0,40}\b(?:tea|coffee|rubber)\b"),
+    # place182 (the live Telecom and Utilities decks: Bondada Engineering's and Jyoti Structures' EPC work beside a layer of EPC contracts):
+    # engineering, procurement and construction
+    (r"\bepc\b|\bconstruction contracts?\b", r"\bepc\b",
+     r"\bepc\b|\bengineering,? procurement,? and construction\b|\bturnkey (?:projects?|contracts?|execution)\b"),
     # r65e (the R65 replay of the US Aerospace and defense input: "Ordnance and accessories", a layer of that official industry, over Sturm
     # Ruger, "the design, manufacture, and sale of firearms", and Smith & Wesson, "manufacturers and designers of firearms", read as no word of
     # it): ordnance is firearms and their ammunition

@@ -122,7 +122,8 @@ def test_no_median_of_fewer_than_three_companies(built):
 def test_every_page_has_a_picture_and_says_what_it_shows(built):
     name, v, slides, _ = built
     assert slides[0].kind == "cover" and slides[0].title.endswith(": how the industry works")
-    pictures = {"steps", "split", "dots", "nodes", "stats", "cards", "columns", "lines", "hbars", "flow", "moneymap", "icons", "lanes"}
+    pictures = {"steps", "split", "dots", "nodes", "stats", "cards", "columns", "lines", "hbars", "flow", "moneymap", "icons", "lanes",
+                "flowmap", "trend"}          # (changed on purpose, guide183: the guide's own money-flow picture and line chart)
     for s in slides[1:]:
         assert any(b["kind"] in pictures | ({"table"} if s.title == "Glossary" else set()) for b in s.blocks), (name, s.title)
         assert any(str(p).startswith(G.SHOWS) for b in s.blocks for p in b.get("paras") or []), (name, s.title)

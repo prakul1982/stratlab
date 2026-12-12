@@ -1,0 +1,208 @@
+# r1c truth: the adjudicated role and layer of every company the v1 review names (source: review) and of the 30
+# largest by revenue in the captured dive (source: top30, the v1 placement, low confidence until reviewed).
+# The owner overrides an entry by editing it and setting decided_by: owner (kept when it is drafted again).
+theme: Private banks
+region: IN
+slug: private-banks
+captured_at: "2026-12-12T00:40:30Z"
+companies:
+- symbol: KOTAKBANK
+  name: Kotak Mahindra Bank Limited
+  match: Kotak Mahindra Bank
+  role: core
+  layer: Large deposit-led universal banks
+  confidence: high
+  source: review
+  why: large universal bank
+  v1_layer: Large deposit-led universal banks
+  decided_by: r1c
+- symbol: FEDERALBNK
+  name: The Federal Bank Limited
+  match: Federal Bank
+  role: core
+  layer: Regional and mid-sized banks
+  confidence: high
+  source: review
+  why: regional bank
+  v1_layer: Regional and mid-sized banks (larger)
+  decided_by: r1c
+- symbol: IDBI
+  name: IDBI Bank Ltd
+  match: IDBI Bank
+  role: core
+  layer: Regional and mid-sized banks
+  confidence: medium
+  source: review
+  why: "smaller than Federal Bank by revenue; not a large universal bank"
+  v1_layer: Large deposit-led universal banks
+  decided_by: r1c
+- symbol: HDFCBANK
+  name: HDFC Bank Limited
+  match: HDFC Bank Limited
+  role: core
+  layer: Large deposit-led universal banks
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Large deposit-led universal banks
+  decided_by: r1c
+- symbol: ICICIBANK
+  name: ICICI Bank Limited
+  match: ICICI Bank Limited
+  role: core
+  layer: Large deposit-led universal banks
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Large deposit-led universal banks
+  decided_by: r1c
+- symbol: AXISBANK
+  name: Axis Bank Limited
+  match: Axis Bank Limited
+  role: core
+  layer: Large deposit-led universal banks
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Large deposit-led universal banks
+  decided_by: r1c
+- symbol: INDUSINDBK
+  name: IndusInd Bank Limited
+  match: IndusInd Bank Limited
+  role: core
+  layer: Higher-risk growth and turnaround private banks
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Higher-risk growth and turnaround private banks
+  decided_by: r1c
+- symbol: IDFCFIRSTB
+  name: IDFC First Bank Limited
+  match: IDFC First Bank Limited
+  role: core
+  layer: Higher-risk growth and turnaround private banks
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Higher-risk growth and turnaround private banks
+  decided_by: r1c
+- symbol: YESBANK
+  name: Yes Bank Limited
+  match: Yes Bank Limited
+  role: core
+  layer: Higher-risk growth and turnaround private banks
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Higher-risk growth and turnaround private banks
+  decided_by: r1c
+- symbol: BANDHANBNK
+  name: Bandhan Bank Limited
+  match: Bandhan Bank Limited
+  role: core
+  layer: Higher-risk growth and turnaround private banks
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Higher-risk growth and turnaround private banks
+  decided_by: r1c
+- symbol: RBLBANK
+  name: RBL Bank Limited
+  match: RBL Bank Limited
+  role: core
+  layer: Higher-risk growth and turnaround private banks
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Higher-risk growth and turnaround private banks
+  decided_by: r1c
+- symbol: J&KBANK
+  name: Jammu and Kashmir Bank Ltd
+  match: Jammu and Kashmir Bank Ltd
+  role: core
+  layer: Regional and mid-sized banks (larger)
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Regional and mid-sized banks (larger)
+  decided_by: r1c
+- symbol: KARURVYSYA
+  name: Karur Vysya Bank Limited
+  match: Karur Vysya Bank Limited
+  role: core
+  layer: Regional and mid-sized banks (larger)
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Regional and mid-sized banks (larger)
+  decided_by: r1c
+- symbol: SOUTHBANK
+  name: The South Indian Bank Limited
+  match: The South Indian Bank Limited
+  role: core
+  layer: Regional and mid-sized banks (larger)
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Regional and mid-sized banks (larger)
+  decided_by: r1c
+- symbol: KTKBANK
+  name: Karnataka Bank Ltd
+  match: Karnataka Bank Ltd
+  role: core
+  layer: Regional and mid-sized banks (smaller)
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Regional and mid-sized banks (smaller)
+  decided_by: r1c
+- symbol: DCBBANK
+  name: DCB Bank Ltd
+  match: DCB Bank Ltd
+  role: core
+  layer: Regional and mid-sized banks (smaller)
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Regional and mid-sized banks (smaller)
+  decided_by: r1c
+- symbol: CUB
+  name: City Union Bank Limited
+  match: City Union Bank Limited
+  role: core
+  layer: Regional and mid-sized banks (larger)
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Regional and mid-sized banks (larger)
+  decided_by: r1c
+- symbol: TMB
+  name: Tamilnad Mercantile Bank Limited
+  match: Tamilnad Mercantile Bank Limited
+  role: core
+  layer: Regional and mid-sized banks (smaller)
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Regional and mid-sized banks (smaller)
+  decided_by: r1c
+- symbol: CSBBANK
+  name: CSB Bank Ltd
+  match: CSB Bank Ltd
+  role: core
+  layer: Regional and mid-sized banks (smaller)
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Regional and mid-sized banks (smaller)
+  decided_by: r1c
+- symbol: DHANBANK
+  name: Dhanlaxmi Bank Ltd
+  match: Dhanlaxmi Bank Ltd
+  role: core
+  layer: Regional and mid-sized banks (smaller)
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Regional and mid-sized banks (smaller)
+  decided_by: r1c

@@ -1,0 +1,349 @@
+# r1c truth: the adjudicated role and layer of every company the v1 review names (source: review) and of the 30
+# largest by revenue in the captured dive (source: top30, the v1 placement, low confidence until reviewed).
+# The owner overrides an entry by editing it and setting decided_by: owner (kept when it is drafted again).
+theme: Textiles
+region: IN
+slug: textiles
+captured_at: "2026-12-12T00:59:49Z"
+companies:
+- symbol: GRASIM
+  name: Grasim Industries Limited
+  match: Grasim
+  role: conglomerate_segment
+  layer: Man-made fibre and yarn producers
+  confidence: high
+  source: review
+  why: "VSF and chemicals plus UltraTech cement and financial services: its fibre segment only"
+  v1_layer: Man-made fibre and yarn producers
+  decided_by: r1c
+- symbol: PAGEIND
+  name: Page Industries Limited
+  match: Page Industries
+  role: core
+  layer: Branded apparel companies
+  confidence: high
+  source: review
+  why: Jockey licensee
+  v1_layer: Branded apparel companies
+  decided_by: r1c
+- symbol: BOMDYEING
+  name: Bombay Dyeing & Manufacturing Company Ltd
+  match: Bombay Dyeing
+  role: conglomerate_segment
+  layer: Home textiles and fabric makers
+  confidence: medium
+  source: review
+  why: polyester, real estate and retail textiles
+  v1_layer: Other textile companies
+  decided_by: r1c
+- symbol: MANYAVAR
+  name: Vedant Fashions Limited
+  match: Vedant Fashions
+  role: core
+  layer: Branded apparel companies
+  confidence: high
+  source: review
+  why: owner of the Manyavar brand
+  v1_layer: Resale and distribution
+  decided_by: r1c
+- symbol: UNITEDPOLY
+  name: United Polyfab Gujarat Ltd
+  match: United Polyfab
+  role: core
+  layer: Home textiles and fabric makers
+  also: ["Spinning mills and yarn makers"]
+  confidence: low
+  source: review
+  why: denim fabric
+  v1_layer: Home textiles and fabric makers (larger)
+  decided_by: r1c
+- symbol: MEEIND
+  name: Meenakshi (India) Ltd
+  match: Meenakshi
+  role: core
+  layer: Garment contract manufacturers
+  confidence: medium
+  source: review
+  why: apparel maker and exporter
+  v1_layer: Other textile companies
+  decided_by: r1c
+- symbol: VTL
+  name: Vardhman Textiles Ltd
+  match: Vardhman Textiles Ltd
+  role: core
+  layer: Spinning mills and yarn makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Spinning mills and yarn makers
+  decided_by: r1c
+- symbol: WELSPUNLIV
+  name: Welspun Living Limited
+  match: Welspun Living Limited
+  role: core
+  layer: Home textiles and fabric makers (larger)
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Home textiles and fabric makers (larger)
+  decided_by: r1c
+- symbol: ARVIND
+  name: Arvind Ltd
+  match: Arvind Ltd
+  role: core
+  layer: Home textiles and fabric makers (larger)
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Home textiles and fabric makers (larger)
+  decided_by: r1c
+- symbol: ABFRL
+  name: Aditya Birla Fashion and Retail Limited
+  match: Aditya Birla Fashion and Retail Limited
+  role: core
+  layer: Branded apparel companies
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Branded apparel companies
+  decided_by: r1c
+- symbol: RAYMONDLSL
+  name: Raymond Lifestyle Limited
+  match: Raymond Lifestyle Limited
+  role: core
+  layer: Branded apparel companies
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Branded apparel companies
+  decided_by: r1c
+- symbol: TRIDENT
+  name: Trident Limited
+  match: Trident Limited
+  role: core
+  layer: Home textiles and fabric makers (larger)
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Home textiles and fabric makers (larger)
+  decided_by: r1c
+- symbol: KPRMILL
+  name: K.P.R. Mill Limited
+  match: K.P.R. Mill Limited
+  role: core
+  layer: Home textiles and fabric makers (larger)
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Home textiles and fabric makers (larger)
+  decided_by: r1c
+- symbol: PGIL
+  name: Pearl Global Industries Ltd
+  match: Pearl Global Industries Ltd
+  role: core
+  layer: Garment contract manufacturers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Garment contract manufacturers
+  decided_by: r1c
+- symbol: INDORAMA
+  name: Indo Rama Synthetics (India) Limited
+  match: Indo Rama Synthetics (India) Limited
+  role: core
+  layer: Man-made fibre and yarn producers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Man-made fibre and yarn producers
+  decided_by: r1c
+- symbol: RSWM
+  name: RSWM Ltd
+  match: RSWM Ltd
+  role: core
+  layer: Spinning mills and yarn makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Spinning mills and yarn makers
+  decided_by: r1c
+- symbol: FILATEX
+  name: Filatex India Ltd
+  match: Filatex India Ltd
+  role: core
+  layer: Man-made fibre and yarn producers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Man-made fibre and yarn producers
+  decided_by: r1c
+- symbol: ICIL
+  name: Indo Count Industries Limited
+  match: Indo Count Industries Limited
+  role: core
+  layer: Home textiles and fabric makers (larger)
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Home textiles and fabric makers (larger)
+  decided_by: r1c
+- symbol: GOKEX
+  name: Gokaldas Exports Limited
+  match: Gokaldas Exports Limited
+  role: core
+  layer: Garment contract manufacturers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Garment contract manufacturers
+  decided_by: r1c
+- symbol: MAFATIND
+  name: Mafatlal Industries Ltd
+  match: Mafatlal Industries Ltd
+  role: core
+  layer: Home textiles and fabric makers (larger)
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Home textiles and fabric makers (larger)
+  decided_by: r1c
+- symbol: SANATHAN
+  name: Sanathan Textiles Ltd
+  match: Sanathan Textiles Ltd
+  role: core
+  layer: Spinning mills and yarn makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Spinning mills and yarn makers
+  decided_by: r1c
+- symbol: ALOKINDS
+  name: Alok Industries Ltd
+  match: Alok Industries Ltd
+  role: core
+  layer: Home textiles and fabric makers (larger)
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Home textiles and fabric makers (larger)
+  decided_by: r1c
+- symbol: SANGAMIND
+  name: Sangam (India) Ltd
+  match: Sangam (India) Ltd
+  role: core
+  layer: Spinning mills and yarn makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Spinning mills and yarn makers
+  decided_by: r1c
+- symbol: NAHARSPING
+  name: Nahar Spinning Mills Ltd
+  match: Nahar Spinning Mills Ltd
+  role: core
+  layer: Spinning mills and yarn makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Spinning mills and yarn makers
+  decided_by: r1c
+- symbol: NITINSPIN
+  name: Nitin Spinners Ltd
+  match: Nitin Spinners Ltd
+  role: core
+  layer: Spinning mills and yarn makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Spinning mills and yarn makers
+  decided_by: r1c
+- symbol: LUXIND
+  name: Lux Industries Ltd
+  match: Lux Industries Ltd
+  role: core
+  layer: Branded apparel companies
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Branded apparel companies
+  decided_by: r1c
+- symbol: NDL
+  name: Nandan Denim Ltd
+  match: Nandan Denim Ltd
+  role: core
+  layer: Home textiles and fabric makers (larger)
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Home textiles and fabric makers (larger)
+  decided_by: r1c
+- symbol: SUTLEJTEX
+  name: Sutlej Textiles and Industries Limited
+  match: Sutlej Textiles and Industries Limited
+  role: core
+  layer: Spinning mills and yarn makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Spinning mills and yarn makers
+  decided_by: r1c
+- symbol: SIYSIL
+  name: Siyaram Silk Mills Ltd
+  match: Siyaram Silk Mills Ltd
+  role: core
+  layer: Home textiles and fabric makers (larger)
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Home textiles and fabric makers (larger)
+  decided_by: r1c
+- symbol: HIMATSEIDE
+  name: Himatsingka Seide Limited
+  match: Himatsingka Seide Limited
+  role: core
+  layer: Home textiles and fabric makers (larger)
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Home textiles and fabric makers (larger)
+  decided_by: r1c
+- symbol: SPORTKING
+  name: Sportking India Ltd
+  match: Sportking India Ltd
+  role: core
+  layer: Spinning mills and yarn makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Spinning mills and yarn makers
+  decided_by: r1c
+- symbol: JINDWORLD
+  name: Jindal Worldwide Ltd
+  match: Jindal Worldwide Ltd
+  role: core
+  layer: Home textiles and fabric makers (larger)
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Home textiles and fabric makers (larger)
+  decided_by: r1c
+- symbol: DOLLAR
+  name: Dollar Industries Ltd
+  match: Dollar Industries Ltd
+  role: core
+  layer: Branded apparel companies
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Branded apparel companies
+  decided_by: r1c
+- symbol: CENTENKA
+  name: Century Enka Limited
+  match: Century Enka Limited
+  role: core
+  layer: Man-made fibre and yarn producers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Man-made fibre and yarn producers
+  decided_by: r1c

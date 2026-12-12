@@ -1,0 +1,1188 @@
+{
+ "aggregates": {
+  "Active ingredient and intermediate makers": {
+   "ebitda": 27.7,
+   "listed": 24,
+   "n": 24,
+   "net": 14.6,
+   "revenue": 46790.0,
+   "roce": 17.1
+  },
+  "Biosimilar developers": {
+   "ebitda": 19.3,
+   "listed": 3,
+   "n": 3,
+   "net": 2.2,
+   "revenue": 16748.0,
+   "roce": 3.6
+  },
+  "Contract research and manufacturing services": {
+   "ebitda": 19.3,
+   "listed": 11,
+   "n": 9,
+   "net": 6.6,
+   "revenue": 33049.0,
+   "roce": 10.0
+  },
+  "Distribution and trading": {
+   "ebitda": 16.0,
+   "listed": 1,
+   "n": 1,
+   "net": 9.9,
+   "revenue": 46.56,
+   "roce": 30.0
+  },
+  "Domestic branded formulation companies": {
+   "ebitda": 20.55,
+   "listed": 24,
+   "n": 24,
+   "net": 13.4,
+   "revenue": 96878.0,
+   "roce": 20.2
+  },
+  "Export-focused generic formulation makers": {
+   "ebitda": 19.2,
+   "listed": 30,
+   "n": 30,
+   "net": 11.9,
+   "revenue": 263944.0,
+   "roce": 15.3
+  },
+  "Other pharma companies": {
+   "ebitda": 26.1,
+   "listed": 7,
+   "n": 7,
+   "net": 17.1,
+   "revenue": 14249.0,
+   "roce": 15.2
+  }
+ },
+ "captured_at": "2026-12-12T00:45:53Z",
+ "decisions": {
+  "AANJAAY": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "AAREYDRUGS": [
+   "core",
+   "Active ingredient and intermediate makers",
+   "medium"
+  ],
+  "AARTIDRUGS": [
+   "core",
+   "Active ingredient and intermediate makers",
+   "high"
+  ],
+  "AARTIPHARM": [
+   "core",
+   "Export-focused generic formulation makers",
+   "medium"
+  ],
+  "ABBOTINDIA": [
+   "core",
+   "Domestic branded formulation companies",
+   "medium"
+  ],
+  "ACHYUT": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ACUTAAS": [
+   "core",
+   "Active ingredient and intermediate makers",
+   "medium"
+  ],
+  "ADLINE": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ADVENZYMES": [
+   "core",
+   "Contract research and manufacturing services",
+   "medium"
+  ],
+  "ADVIKLA": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "AHCL": [
+   "core",
+   "Active ingredient and intermediate makers",
+   "high"
+  ],
+  "AJANTPHARM": [
+   "core",
+   "Domestic branded formulation companies",
+   "high"
+  ],
+  "AKUMS": [
+   "core",
+   "Contract research and manufacturing services",
+   "medium"
+  ],
+  "ALBERTDAVD": [
+   "core",
+   "Domestic branded formulation companies",
+   "medium"
+  ],
+  "ALIVUS": [
+   "core",
+   "Active ingredient and intermediate makers",
+   "medium"
+  ],
+  "ALKEM": [
+   "core",
+   "Domestic branded formulation companies",
+   "medium"
+  ],
+  "ALPA": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "AMANTA": [
+   "core",
+   "Export-focused generic formulation makers",
+   "medium"
+  ],
+  "AMBALALSA": [
+   "core",
+   "Pharmaceuticals",
+   "medium"
+  ],
+  "AMRUTANJAN": [
+   "core",
+   "Contract research and manufacturing services",
+   "medium"
+  ],
+  "AMWILL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ANG": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ANL": [
+   "core",
+   "Pharmaceuticals",
+   "medium"
+  ],
+  "ANTHEM": [
+   "core",
+   "Contract research and manufacturing services",
+   "medium"
+  ],
+  "ANUHPHR": [
+   "core",
+   "Export-focused generic formulation makers",
+   "high"
+  ],
+  "APL": [
+   "core",
+   "Pharmaceuticals",
+   "medium"
+  ],
+  "APLLTD": [
+   "core",
+   "Export-focused generic formulation makers",
+   "medium"
+  ],
+  "APPL": [
+   "customer",
+   null,
+   "medium"
+  ],
+  "ASTALLTD": [
+   "core",
+   "Active ingredient and intermediate makers",
+   "medium"
+  ],
+  "ASTONEALAB": [
+   "core",
+   "Contract research and manufacturing services",
+   "medium"
+  ],
+  "ASTRAZEN": [
+   "core",
+   "Domestic branded formulation companies",
+   "high"
+  ],
+  "AUROLAB": [
+   "core",
+   "Export-focused generic formulation makers",
+   "medium"
+  ],
+  "AUROPHARMA": [
+   "core",
+   "Export-focused generic formulation makers",
+   "high"
+  ],
+  "BACPHAR": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "BAFNAPH": [
+   "core",
+   "Export-focused generic formulation makers",
+   "medium"
+  ],
+  "BAJAJHCARE": [
+   "core",
+   "Active ingredient and intermediate makers",
+   "medium"
+  ],
+  "BALAXI": [
+   "core",
+   "Domestic branded formulation companies",
+   "medium"
+  ],
+  "BALPHARMA": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "BDH": [
+   "core",
+   "Contract research and manufacturing services",
+   "medium"
+  ],
+  "BERLDRG": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "BETA": [
+   "core",
+   "Domestic branded formulation companies",
+   "medium"
+  ],
+  "BIBCL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "BIOCON": [
+   "core",
+   "Biosimilar developers",
+   "medium"
+  ],
+  "BIOFILCHEM": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "BLISSGVS": [
+   "core",
+   "Export-focused generic formulation makers",
+   "high"
+  ],
+  "BLUEJET": [
+   "core",
+   "Active ingredient and intermediate makers",
+   "medium"
+  ],
+  "BPLPHARMA": [
+   "core",
+   "Export-focused generic formulation makers",
+   "medium"
+  ],
+  "BRAWN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "BROOKS": [
+   "core",
+   "Contract research and manufacturing services",
+   "medium"
+  ],
+  "CAPLIPOINT": [
+   "core",
+   "Export-focused generic formulation makers",
+   "medium"
+  ],
+  "CBPL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "CCME": [
+   "core",
+   "Distribution and trading",
+   "medium"
+  ],
+  "CENTUPLE": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "CHCL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "CIPLA": [
+   "core",
+   "Export-focused generic formulation makers",
+   "medium"
+  ],
+  "COHANCE": [
+   "core",
+   "Contract research and manufacturing services",
+   "medium"
+  ],
+  "COLINZ": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "CONCORD": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "CONCORDBIO": [
+   "core",
+   "Active ingredient and intermediate makers",
+   "medium"
+  ],
+  "CORALAB": [
+   "core",
+   "Export-focused generic formulation makers",
+   "medium"
+  ],
+  "CORONA": [
+   "core",
+   "Domestic branded formulation companies",
+   "medium"
+  ],
+  "CRESANTO": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "DCAL": [
+   "core",
+   "Contract research and manufacturing services",
+   "medium"
+  ],
+  "DECIPHER": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "DENISCHEM": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "DESHRAK": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "DIVISLAB": [
+   "core",
+   "Active ingredient and intermediate makers",
+   "medium"
+  ],
+  "DPL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "DRREDDY": [
+   "core",
+   "Export-focused generic formulation makers",
+   "medium"
+  ],
+  "EMCURE": [
+   "core",
+   "Domestic branded formulation companies",
+   "medium"
+  ],
+  "ENNATURE": [
+   "core",
+   "Active ingredient and intermediate makers",
+   "high"
+  ],
+  "ERIS": [
+   "core",
+   "Domestic branded formulation companies",
+   "medium"
+  ],
+  "EVERESTO": [
+   "core",
+   "Active ingredient and intermediate makers",
+   "medium"
+  ],
+  "FABINO": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "FDC": [
+   "core",
+   "Domestic branded formulation companies",
+   "medium"
+  ],
+  "FERMENTA": [
+   "core",
+   "Active ingredient and intermediate makers",
+   "medium"
+  ],
+  "FREDUN": [
+   "core",
+   "Export-focused generic formulation makers",
+   "medium"
+  ],
+  "GANGAPHARM": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "GENNEX": [
+   "core",
+   "Export-focused generic formulation makers",
+   "medium"
+  ],
+  "GLAND": [
+   "core",
+   "Contract research and manufacturing services",
+   "medium"
+  ],
+  "GLAXO": [
+   "core",
+   "Active ingredient and intermediate makers",
+   "medium"
+  ],
+  "GLENMARK": [
+   "core",
+   "Export-focused generic formulation makers",
+   "medium"
+  ],
+  "GLPL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "GODAVARI": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "GRANULES": [
+   "core",
+   "Active ingredient and intermediate makers",
+   "high"
+  ],
+  "GUFICBIO": [
+   "core",
+   "Domestic branded formulation companies",
+   "medium"
+  ],
+  "GUJINJEC": [
+   "core",
+   "Distribution and trading",
+   "medium"
+  ],
+  "GUJTERC": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "GUJTHEM": [
+   "core",
+   "Active ingredient and intermediate makers",
+   "medium"
+  ],
+  "GVBL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "HALEOSLABS": [
+   "core",
+   "Active ingredient and intermediate makers",
+   "high"
+  ],
+  "HESTERBIO": [
+   "core",
+   "Contract research and manufacturing services",
+   "medium"
+  ],
+  "HIKAL": [
+   "core",
+   "Active ingredient and intermediate makers",
+   "medium"
+  ],
+  "HNIL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "INDOCO": [
+   "core",
+   "Contract research and manufacturing services",
+   "medium"
+  ],
+  "INDSWFTLAB": [
+   "core",
+   "Export-focused generic formulation makers",
+   "medium"
+  ],
+  "INFINIUM": [
+   "core",
+   "Active ingredient and intermediate makers",
+   "medium"
+  ],
+  "INNOVACAP": [
+   "core",
+   "Pharmaceuticals",
+   "medium"
+  ],
+  "IOLCP": [
+   "core",
+   "Active ingredient and intermediate makers",
+   "medium"
+  ],
+  "IPCALAB": [
+   "core",
+   "Domestic branded formulation companies",
+   "medium"
+  ],
+  "ISHITADR": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "JAGSNPHARM": [
+   "core",
+   "Domestic branded formulation companies",
+   "medium"
+  ],
+  "JENBURPH": [
+   "core",
+   "Domestic branded formulation companies",
+   "medium"
+  ],
+  "JUBLPHARMA": [
+   "core",
+   "Pharmaceuticals",
+   "medium"
+  ],
+  "KABRADG": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "KERALAYUR": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "KILITCH": [
+   "core",
+   "Export-focused generic formulation makers",
+   "medium"
+  ],
+  "KIMIABL": [
+   "core",
+   "Active ingredient and intermediate makers",
+   "medium"
+  ],
+  "KOPRAN": [
+   "core",
+   "Active ingredient and intermediate makers",
+   "medium"
+  ],
+  "KPL": [
+   "core",
+   "Export-focused generic formulation makers",
+   "high"
+  ],
+  "KREBSBIO": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "LACTOSE": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "LASA": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "LAURUSLABS": [
+   "core",
+   "Active ingredient and intermediate makers",
+   "medium"
+  ],
+  "LINCOLN": [
+   "core",
+   "Domestic branded formulation companies",
+   "medium"
+  ],
+  "LUPIN": [
+   "core",
+   "Export-focused generic formulation makers",
+   "medium"
+  ],
+  "LYKALABS": [
+   "core",
+   "Export-focused generic formulation makers",
+   "medium"
+  ],
+  "MAKERSL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "MANGALAM": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "MANKIND": [
+   "core",
+   "Domestic branded formulation companies",
+   "high"
+  ],
+  "MARKSANS": [
+   "core",
+   "Export-focused generic formulation makers",
+   "high"
+  ],
+  "MEDICAMEQ": [
+   "core",
+   "Export-focused generic formulation makers",
+   "medium"
+  ],
+  "MEDICAPQ": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "MEDICO": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "MERCURYLAB": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "MOREPENLAB": [
+   "core",
+   "Active ingredient and intermediate makers",
+   "medium"
+  ],
+  "NATCAPSUQ": [
+   "core",
+   "Biosimilar developers",
+   "medium"
+  ],
+  "NATCOPHARM": [
+   "core",
+   "Export-focused generic formulation makers",
+   "high"
+  ],
+  "NECLIFE": [
+   "core",
+   "Active ingredient and intermediate makers",
+   "medium"
+  ],
+  "NEULANDLAB": [
+   "core",
+   "Active ingredient and intermediate makers",
+   "medium"
+  ],
+  "NGLFINE": [
+   "core",
+   "Active ingredient and intermediate makers",
+   "medium"
+  ],
+  "NOVARTIND": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ONESOURCE": [
+   "core",
+   "Contract research and manufacturing services",
+   "high"
+  ],
+  "ORCHPHARMA": [
+   "core",
+   "Active ingredient and intermediate makers",
+   "high"
+  ],
+  "ORTINGLOBE": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "OXYGENTAPH": [
+   "core",
+   "Domestic branded formulation companies",
+   "medium"
+  ],
+  "PANACEABIO": [
+   "core",
+   "Domestic branded formulation companies",
+   "medium"
+  ],
+  "PANCHSHEEL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "PAR": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "PARMAX": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "PARNAXLAB": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "PFIZER": [
+   "core",
+   "Domestic branded formulation companies",
+   "medium"
+  ],
+  "PGHL": [
+   "core",
+   "Domestic branded formulation companies",
+   "medium"
+  ],
+  "PHARMAID": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "PHRMASI": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "PPLPHARMA": [
+   "core",
+   "Contract research and manufacturing services",
+   "medium"
+  ],
+  "RAJNISH": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ROOPAIND": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "RPGLIFE": [
+   "core",
+   "Domestic branded formulation companies",
+   "high"
+  ],
+  "RUBICON": [
+   "core",
+   "Export-focused generic formulation makers",
+   "medium"
+  ],
+  "SAILIFE": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SAIPARENT": [
+   "core",
+   "Export-focused generic formulation makers",
+   "medium"
+  ],
+  "SAKAR": [
+   "core",
+   "Contract research and manufacturing services",
+   "medium"
+  ],
+  "SAMRATPH": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SANDUPHQ": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SANJIVIN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SANOFI": [
+   "core",
+   "Domestic branded formulation companies",
+   "medium"
+  ],
+  "SANOFICONR": [
+   "core",
+   "Contract research and manufacturing services",
+   "medium"
+  ],
+  "SDL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SENORES": [
+   "core",
+   "Export-focused generic formulation makers",
+   "medium"
+  ],
+  "SGRL": [
+   "core",
+   "Active ingredient and intermediate makers",
+   "medium"
+  ],
+  "SHELTER": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SHILPAMED": [
+   "core",
+   "Active ingredient and intermediate makers",
+   "medium"
+  ],
+  "SHREEGANES": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SHUKRAMED": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SHUKRAPHAR": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SHYAMACOMP": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SIGACHI": [
+   "core",
+   "Export-focused generic formulation makers",
+   "medium"
+  ],
+  "SMRUTHIORG": [
+   "core",
+   "Active ingredient and intermediate makers",
+   "medium"
+  ],
+  "SMSPHARMA": [
+   "core",
+   "Active ingredient and intermediate makers",
+   "medium"
+  ],
+  "SOLARA": [
+   "core",
+   "Active ingredient and intermediate makers",
+   "high"
+  ],
+  "SOURCENTRL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SPARC": [
+   "core",
+   "Contract research and manufacturing services",
+   "high"
+  ],
+  "SPML": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "STAR": [
+   "core",
+   "Export-focused generic formulation makers",
+   "high"
+  ],
+  "STARSOURCE": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SUDEEPPHRM": [
+   "core",
+   "Active ingredient and intermediate makers",
+   "high"
+  ],
+  "SUNLOC": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SUNPHARMA": [
+   "core",
+   "Export-focused generic formulation makers",
+   "high"
+  ],
+  "SUPRIYA": [
+   "core",
+   "Active ingredient and intermediate makers",
+   "medium"
+  ],
+  "SYMBIOTEC": [
+   "core",
+   "Active ingredient and intermediate makers",
+   "medium"
+  ],
+  "SYNCOMF": [
+   "core",
+   "Export-focused generic formulation makers",
+   "medium"
+  ],
+  "SYNGENE": [
+   "core",
+   "Contract research and manufacturing services",
+   "medium"
+  ],
+  "SYSCHEM": [
+   "core",
+   "Active ingredient and intermediate makers",
+   "medium"
+  ],
+  "THEMISMED": [
+   "core",
+   "Domestic branded formulation companies",
+   "medium"
+  ],
+  "TLL": [
+   "core",
+   "Export-focused generic formulation makers",
+   "medium"
+  ],
+  "TORNTPHARM": [
+   "core",
+   "Export-focused generic formulation makers",
+   "medium"
+  ],
+  "TRANSCHEM": [
+   "core",
+   "Contract research and manufacturing services",
+   "medium"
+  ],
+  "TRIPR": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "TYCHE": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "UNICHEMLAB": [
+   "core",
+   "Export-focused generic formulation makers",
+   "medium"
+  ],
+  "UNJHAFOR": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "VAISHALI": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "VALIANTLAB": [
+   "core",
+   "Active ingredient and intermediate makers",
+   "medium"
+  ],
+  "VEERHEALTH": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "VENMAX": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "VENUSREM": [
+   "core",
+   "Export-focused generic formulation makers",
+   "medium"
+  ],
+  "VINEETLAB": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "VINRKLB": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "VISTAPH": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "VIVANZA": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "VIVIMEDLAB": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "VIVOBIOT": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "VIYASH": [
+   "core",
+   "Export-focused generic formulation makers",
+   "medium"
+  ],
+  "VRL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "WANBURY": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "WELCURE": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "WINDLAS": [
+   "core",
+   "Contract research and manufacturing services",
+   "medium"
+  ],
+  "WOCKPHARMA": [
+   "core",
+   "Export-focused generic formulation makers",
+   "medium"
+  ],
+  "ZENITHHE": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ZENOTECH": [
+   "core",
+   "Export-focused generic formulation makers",
+   "medium"
+  ],
+  "ZIMLAB": [
+   "core",
+   "Domestic branded formulation companies",
+   "medium"
+  ],
+  "ZOTA": [
+   "core",
+   "Domestic branded formulation companies",
+   "medium"
+  ],
+  "ZYDUSLIFE": [
+   "core",
+   "Export-focused generic formulation makers",
+   "medium"
+  ]
+ },
+ "layers": [
+  {
+   "id": "active-ingredient-and-intermediate-makers",
+   "members": 38,
+   "name": "Active ingredient and intermediate makers",
+   "role": "core"
+  },
+  {
+   "id": "contract-research-and-manufacturing-services",
+   "members": 20,
+   "name": "Contract research and manufacturing services",
+   "role": "core"
+  },
+  {
+   "id": "export-focused-generic-formulation-makers",
+   "members": 39,
+   "name": "Export-focused generic formulation makers",
+   "role": "core"
+  },
+  {
+   "id": "domestic-branded-formulation-companies",
+   "members": 26,
+   "name": "Domestic branded formulation companies",
+   "role": "core"
+  },
+  {
+   "id": "biosimilar-developers",
+   "members": 2,
+   "name": "Biosimilar developers",
+   "role": "core"
+  },
+  {
+   "id": "pharmaceuticals",
+   "members": 5,
+   "name": "Pharmaceuticals",
+   "role": "core"
+  },
+  {
+   "id": "distribution-and-trading",
+   "members": 2,
+   "name": "Distribution and trading",
+   "role": "core"
+  }
+ ],
+ "membership_by": [
+  "rule"
+ ],
+ "slug": "indian-pharma",
+ "source": "public",
+ "theme": "Indian Pharma",
+ "truth": {
+  "layer": 0.818,
+  "n": 34,
+  "role": 0.971
+ }
+}

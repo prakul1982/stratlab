@@ -1,0 +1,308 @@
+# r1c truth: the adjudicated role and layer of every company the v1 review names (source: review) and of the 30
+# largest by revenue in the captured dive (source: top30, the v1 placement, low confidence until reviewed).
+# The owner overrides an entry by editing it and setting decided_by: owner (kept when it is drafted again).
+theme: Non-bank lenders (NBFCs and housing finance companies)
+region: IN
+slug: nbfcs
+captured_at: "2026-12-12T01:01:35Z"
+companies:
+- symbol: PFC
+  name: Power Finance Corporation Limited
+  match: Power Finance Corporation Limited
+  role: core
+  layer: Infrastructure and power-sector financiers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Infrastructure and power-sector financiers
+  decided_by: r1c
+- symbol: BAJFINANCE
+  name: Bajaj Finance Limited
+  match: Bajaj Finance Limited
+  role: core
+  layer: Diversified consumer and SME lending
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Diversified consumer and SME lending
+  decided_by: r1c
+- symbol: RECLTD
+  name: REC Limited
+  match: REC Limited
+  role: core
+  layer: Infrastructure and power-sector financiers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Infrastructure and power-sector financiers
+  decided_by: r1c
+- symbol: SHRIRAMFIN
+  name: Shriram Finance Limited
+  match: Shriram Finance Limited
+  role: core
+  layer: Vehicle finance and small lending NBFCs
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Vehicle finance and small lending NBFCs
+  decided_by: r1c
+- symbol: ABCAPITAL
+  name: Aditya Birla Capital Limited
+  match: Aditya Birla Capital Limited
+  role: unconfirmed
+  layer: Other non-bank lenders (NBFCs and housing finance companies) companies
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Other non-bank lenders (NBFCs and housing finance companies) companies
+  decided_by: r1c
+- symbol: TATACAP
+  name: Tata Capital Ltd
+  match: Tata Capital Ltd
+  role: core
+  layer: Diversified consumer and SME lending
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Diversified consumer and SME lending
+  decided_by: r1c
+- symbol: MUTHOOTFIN
+  name: Muthoot Finance Limited
+  match: Muthoot Finance Limited
+  role: core
+  layer: Gold loan lenders and small NBFCs
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Gold loan lenders and small NBFCs
+  decided_by: r1c
+- symbol: CHOLAFIN
+  name: Cholamandalam Investment and Finance Company Limited
+  match: Cholamandalam Investment and Finance Company Limited
+  role: core
+  layer: Vehicle finance and small lending NBFCs
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Vehicle finance and small lending NBFCs
+  decided_by: r1c
+- symbol: LICHSGFIN
+  name: LIC Housing Finance Limited
+  match: LIC Housing Finance Limited
+  role: core
+  layer: Housing finance
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Housing finance
+  decided_by: r1c
+- symbol: IRFC
+  name: Indian Railway Finance Corporation Limited
+  match: Indian Railway Finance Corporation Limited
+  role: core
+  layer: Infrastructure and power-sector financiers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Infrastructure and power-sector financiers
+  decided_by: r1c
+- symbol: M&MFIN
+  name: Mahindra & Mahindra Financial Services Limited
+  match: Mahindra & Mahindra Financial Services Limited
+  role: core
+  layer: Vehicle finance and small lending NBFCs
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Vehicle finance and small lending NBFCs
+  decided_by: r1c
+- symbol: SBICARD
+  name: SBI Cards & Payment Services Ltd
+  match: SBI Cards & Payment Services Ltd
+  role: core
+  layer: Diversified consumer and SME lending
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Diversified consumer and SME lending
+  decided_by: r1c
+- symbol: HDBFS
+  name: HDB Financial Services Ltd
+  match: HDB Financial Services Ltd
+  role: core
+  layer: Diversified consumer and SME lending
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Diversified consumer and SME lending
+  decided_by: r1c
+- symbol: LTF
+  name: L&T Finance Ltd
+  match: L&T Finance Ltd
+  role: core
+  layer: Vehicle finance and small lending NBFCs
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Vehicle finance and small lending NBFCs
+  decided_by: r1c
+- symbol: IIFL
+  name: IIFL Finance Ltd
+  match: IIFL Finance Ltd
+  role: core
+  layer: Diversified consumer and SME lending
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Diversified consumer and SME lending
+  decided_by: r1c
+- symbol: HUDCO
+  name: Housing & Urban Development Corporation Ltd
+  match: Housing & Urban Development Corporation Ltd
+  role: core
+  layer: Infrastructure and power-sector financiers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Infrastructure and power-sector financiers
+  decided_by: r1c
+- symbol: PIRAMALFIN
+  name: Piramal Finance Ltd
+  match: Piramal Finance Ltd
+  role: core
+  layer: Housing finance
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Housing finance
+  decided_by: r1c
+- symbol: BAJAJHFL
+  name: Bajaj Housing Finance Ltd
+  match: Bajaj Housing Finance Ltd
+  role: core
+  layer: Housing finance
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Housing finance
+  decided_by: r1c
+- symbol: SUNDARMFIN
+  name: Sundaram Finance Limited
+  match: Sundaram Finance Limited
+  role: core
+  layer: Vehicle finance and small lending NBFCs
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Vehicle finance and small lending NBFCs
+  decided_by: r1c
+- symbol: MANAPPURAM
+  name: Manappuram Finance Limited
+  match: Manappuram Finance Limited
+  role: core
+  layer: Gold loan lenders and small NBFCs
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Gold loan lenders and small NBFCs
+  decided_by: r1c
+- symbol: PNBHOUSING
+  name: PNB Housing Finance Limited
+  match: PNB Housing Finance Limited
+  role: core
+  layer: Housing finance
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Housing finance
+  decided_by: r1c
+- symbol: IREDA
+  name: Indian Renewable Energy Development Agency Ltd
+  match: Indian Renewable Energy Development Agency Ltd
+  role: core
+  layer: Infrastructure and power-sector financiers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Infrastructure and power-sector financiers
+  decided_by: r1c
+- symbol: SAMMAANCAP
+  name: Sammaan Capital Ltd
+  match: Sammaan Capital Ltd
+  role: core
+  layer: Housing finance
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Housing finance
+  decided_by: r1c
+- symbol: POONAWALLA
+  name: Poonawalla Fincorp Limited
+  match: Poonawalla Fincorp Limited
+  role: core
+  layer: Diversified consumer and SME lending
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Diversified consumer and SME lending
+  decided_by: r1c
+- symbol: CREDITACC
+  name: CreditAccess Grameen Ltd
+  match: CreditAccess Grameen Ltd
+  role: core
+  layer: Microfinance lenders
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Microfinance lenders
+  decided_by: r1c
+- symbol: CGCL
+  name: Capri Global Capital Ltd
+  match: Capri Global Capital Ltd
+  role: core
+  layer: Diversified consumer and SME lending
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Diversified consumer and SME lending
+  decided_by: r1c
+- symbol: CANFINHOME
+  name: Can Fin Homes Ltd
+  match: Can Fin Homes Ltd
+  role: core
+  layer: Housing finance
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Housing finance
+  decided_by: r1c
+- symbol: AADHARHFC
+  name: Aadhar Housing Finance Ltd
+  match: Aadhar Housing Finance Ltd
+  role: core
+  layer: Housing finance
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Housing finance
+  decided_by: r1c
+- symbol: FIVESTAR
+  name: Five-Star Business Finance Limited
+  match: Five-Star Business Finance Limited
+  role: core
+  layer: Diversified consumer and SME lending
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Diversified consumer and SME lending
+  decided_by: r1c
+- symbol: SATIN
+  name: Satin Creditcare Network Ltd
+  match: Satin Creditcare Network Ltd
+  role: core
+  layer: Microfinance lenders
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Microfinance lenders
+  decided_by: r1c

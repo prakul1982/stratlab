@@ -4,8 +4,8 @@ from app.intel import company, theme_base, theme_check, theme_data as td, theme_
 
 
 def test_rules_81_carries_80_so_the_must_lists_reach_stored_maps():
-    assert theme_base.RULES == 84 and theme_routes.PLACE_CARRY[81] == 80 and theme_routes.EARLIER_MAX >= 36  # (changed on purpose, fix175: rules 84, EARLIER_MAX 39, deck 110)
-    assert td.DIVE_TEXT == 66 and deck.THEME_DECK_VERSION == 112  # (changed on purpose, deck180: deck 112); (changed on purpose, deck180: dive text 66); (changed on purpose, deck177: deck 111); (changed on purpose, fix175: rules 84, EARLIER_MAX 39, deck 110); (changed on purpose, deck171: deck 109, 11 Dec)
+    assert theme_base.RULES == 87 and theme_routes.PLACE_CARRY[87] == 86 and theme_routes.PLACE_CARRY[86] == 85 and theme_routes.PLACE_CARRY[85] == 84 and theme_routes.PLACE_CARRY[81] == 80 and theme_routes.EARLIER_MAX >= 36  # (changed on purpose, p0ac, 12 Dec: rules 87); (changed on purpose, depth184, 11 Dec: rules 86); (changed on purpose, rel158 merging place182 and guide183, 11 Dec: rules 85); (changed on purpose, fix175: rules 84, EARLIER_MAX 39, deck 110)
+    assert td.DIVE_TEXT == 68 and deck.THEME_DECK_VERSION == 113  # (changed on purpose, depth184, 11 Dec: dive text 68); (changed on purpose, rel158 merging place182 and guide183, 11 Dec: dive text 67, deck 113); (changed on purpose, deck180: deck 112); (changed on purpose, deck180: dive text 66); (changed on purpose, deck177: deck 111); (changed on purpose, fix175: rules 84, EARLIER_MAX 39, deck 110); (changed on purpose, deck171: deck 109, 11 Dec)
 
 
 def test_finance_business_is_not_a_cement_member_but_is_a_lenders():

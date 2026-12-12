@@ -1,0 +1,308 @@
+# r1c truth: the adjudicated role and layer of every company the v1 review names (source: review) and of the 30
+# largest by revenue in the captured dive (source: top30, the v1 placement, low confidence until reviewed).
+# The owner overrides an entry by editing it and setting decided_by: owner (kept when it is drafted again).
+theme: Real estate investment trusts
+region: US
+slug: us-reits
+captured_at: "2026-12-12T01:08:31Z"
+companies:
+- symbol: WELL
+  name: Welltower Inc.
+  match: Welltower Inc.
+  role: core
+  layer: Healthcare property owners
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Healthcare property owners
+  decided_by: r1c
+- symbol: AMT
+  name: American Tower Corp
+  match: American Tower Corp
+  role: core
+  layer: Towers, data centres and niche property owners
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Towers, data centres and niche property owners
+  decided_by: r1c
+- symbol: EQIX
+  name: Equinix Inc
+  match: Equinix Inc
+  role: core
+  layer: Towers, data centres and niche property owners
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Towers, data centres and niche property owners
+  decided_by: r1c
+- symbol: PLD
+  name: Prologis, Inc.
+  match: Prologis, Inc.
+  role: core
+  layer: Industrial, cold storage and self-storage
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Industrial, cold storage and self-storage
+  decided_by: r1c
+- symbol: WY
+  name: Weyerhaeuser Co
+  match: Weyerhaeuser Co
+  role: unconfirmed
+  layer: Other real estate investment trust companies
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Other real estate investment trust companies
+  decided_by: r1c
+- symbol: IRM
+  name: Iron Mountain Inc
+  match: Iron Mountain Inc
+  role: unconfirmed
+  layer: Other real estate investment trust companies
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Other real estate investment trust companies
+  decided_by: r1c
+- symbol: SPG
+  name: Simon Property Group Inc.
+  match: Simon Property Group Inc.
+  role: core
+  layer: Retail and net lease landlords
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Retail and net lease landlords
+  decided_by: r1c
+- symbol: HST
+  name: Host Hotels & Resorts, Inc.
+  match: Host Hotels & Resorts, Inc.
+  role: core
+  layer: Hotel and leisure property owners
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Hotel and leisure property owners
+  decided_by: r1c
+- symbol: DLR
+  name: Digital Realty Trust, Inc.
+  match: Digital Realty Trust, Inc.
+  role: core
+  layer: Towers, data centres and niche property owners
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Towers, data centres and niche property owners
+  decided_by: r1c
+- symbol: NLY
+  name: Annaly Capital Management Inc
+  match: Annaly Capital Management Inc
+  role: core
+  layer: Mortgage REITs
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Mortgage REITs
+  decided_by: r1c
+- symbol: VTR
+  name: Ventas, Inc.
+  match: Ventas, Inc.
+  role: core
+  layer: Healthcare property owners
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Healthcare property owners
+  decided_by: r1c
+- symbol: O
+  name: Realty Income Corp
+  match: Realty Income Corp
+  role: core
+  layer: Retail and net lease landlords
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Retail and net lease landlords
+  decided_by: r1c
+- symbol: LINE
+  name: Lineage, Inc.
+  match: Lineage, Inc.
+  role: core
+  layer: Industrial, cold storage and self-storage
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Industrial, cold storage and self-storage
+  decided_by: r1c
+- symbol: PSA
+  name: Public Storage
+  match: Public Storage
+  role: core
+  layer: Industrial, cold storage and self-storage
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Industrial, cold storage and self-storage
+  decided_by: r1c
+- symbol: RITM
+  name: Rithm Capital Corp.
+  match: Rithm Capital Corp.
+  role: unconfirmed
+  layer: Other real estate investment trust companies
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Other real estate investment trust companies
+  decided_by: r1c
+- symbol: CCI
+  name: Crown Castle Inc.
+  match: Crown Castle Inc.
+  role: core
+  layer: Towers, data centres and niche property owners
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Towers, data centres and niche property owners
+  decided_by: r1c
+- symbol: VICI
+  name: Vici Properties Inc.
+  match: Vici Properties Inc.
+  role: core
+  layer: Hotel and leisure property owners
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Hotel and leisure property owners
+  decided_by: r1c
+- symbol: AGNC
+  name: AGNC Investment Corp.
+  match: AGNC Investment Corp.
+  role: core
+  layer: Mortgage REITs
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Mortgage REITs
+  decided_by: r1c
+- symbol: BXP
+  name: BXP, Inc.
+  match: BXP, Inc.
+  role: core
+  layer: Office landlords
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Office landlords
+  decided_by: r1c
+- symbol: EXR
+  name: Extra Space Storage Inc.
+  match: Extra Space Storage Inc.
+  role: core
+  layer: Industrial, cold storage and self-storage
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Industrial, cold storage and self-storage
+  decided_by: r1c
+- symbol: VMRK
+  name: Vivmark Residential
+  match: Vivmark Residential
+  role: core
+  layer: Residential landlords
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Residential landlords
+  decided_by: r1c
+- symbol: ARE
+  name: Alexandria Real Estate Equities, Inc.
+  match: Alexandria Real Estate Equities, Inc.
+  role: unconfirmed
+  layer: Other real estate investment trust companies
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Other real estate investment trust companies
+  decided_by: r1c
+- symbol: DOC
+  name: Healthpeak Properties, Inc.
+  match: Healthpeak Properties, Inc.
+  role: core
+  layer: Healthcare property owners
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Healthcare property owners
+  decided_by: r1c
+- symbol: SBAC
+  name: SBA Communications Corp
+  match: SBA Communications Corp
+  role: core
+  layer: Towers, data centres and niche property owners
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Towers, data centres and niche property owners
+  decided_by: r1c
+- symbol: COLD
+  name: Americold Realty Trust
+  match: Americold Realty Trust
+  role: core
+  layer: Industrial, cold storage and self-storage
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Industrial, cold storage and self-storage
+  decided_by: r1c
+- symbol: RHP
+  name: Ryman Hospitality Properties, Inc.
+  match: Ryman Hospitality Properties, Inc.
+  role: core
+  layer: Hotel and leisure property owners
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Hotel and leisure property owners
+  decided_by: r1c
+- symbol: SUI
+  name: Sun Communities Inc
+  match: Sun Communities Inc
+  role: core
+  layer: Residential landlords
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Residential landlords
+  decided_by: r1c
+- symbol: LAMR
+  name: Lamar Advertising Co
+  match: Lamar Advertising Co
+  role: unconfirmed
+  layer: Other real estate investment trust companies
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Other real estate investment trust companies
+  decided_by: r1c
+- symbol: AHR
+  name: American Healthcare REIT, Inc.
+  match: American Healthcare REIT, Inc.
+  role: core
+  layer: Healthcare property owners
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Healthcare property owners
+  decided_by: r1c
+- symbol: CXW
+  name: CoreCivic, Inc.
+  match: CoreCivic, Inc.
+  role: unconfirmed
+  layer: Other real estate investment trust companies
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Other real estate investment trust companies
+  decided_by: r1c

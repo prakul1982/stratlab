@@ -26,7 +26,10 @@ def test_every_email_type_renders_html_and_text(built, kind):
     assert 'name="color-scheme"' in d["html"] and "max-width:600px" in d["html"] and "StratLab" in d["html"]
     # each kind's "Manage emails" opens its own card in Settings → Notifications (test_email_links checks the card is there)
     assert "Manage emails" in d["html"] and re.search(r"^Manage emails: \S+(/settings#(alerts|newsletters|emails)|/alerts|/money/tax-tools\?tab=advance|/money/calendar|/research/(screens|scan|filings)|/trade/(events|fo-changes)|/invest/holders)$", d["text"], re.M)
-    assert "<img" not in d["html"] and "<script" not in d["html"]
+    # (changed on purpose, logo180, 11 Dec: the owner asked for the logo in every email): exactly one image, the site's own logo in the header,
+    # and no other image or script
+    imgs = re.findall(r"<img[^>]*>", d["html"])
+    assert len(imgs) == 1 and f'src="{kit.site(kit.LOGO_PATH)}"' in imgs[0] and "<script" not in d["html"]
     assert "<" not in d["text"].replace("<=", "")                     # the text version has no markup
     assert d["html"].count('class="btn-a"') == 1                       # one primary button
 
@@ -128,3 +131,14 @@ def test_previews_endpoint_is_admin_only_and_lists_every_email(monkeypatch):
         assert c.get("/admin/email-previews/nope", headers=W.headers("admin-token")).status_code == 404
     finally:
         w["close"]()
+
+
+def test_every_email_header_shows_the_logo_beside_the_wordmark():
+    # logo180 (the owner, 11 Dec: "our mail doesn't show our logo"): the site's own mark as a PNG at an absolute address, sized,
+    # before the wordmark, so mail apps that block SVG still show it and a blocked image leaves the name
+    html, text = kit.render("T", [kit.para("x")], kit.Footer(why="why", unsubscribe="Unsubscribe from X"), label="Market brief", date="Tue 6 Oct")
+    assert kit.LOGO_PATH.endswith(".png")
+    src = kit.site(kit.LOGO_PATH)
+    assert src.startswith("https://") and f'<img src="{src}" width="28" height="28"' in html
+    assert html.index(src) < html.index(">StratLab<")
+    assert "<img" not in text and text.startswith("STRATLAB")
