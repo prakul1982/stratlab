@@ -1,0 +1,182 @@
+{
+ "family": "airlines",
+ "precedence": 19,
+ "name": "Airlines",
+ "names": "airline|aviation|\\bair travel|carriers? \\(air\\)",
+ "theme": "airline|aviation",
+ "vetoes": [],
+ "kpis": [
+  {
+   "id": "plf",
+   "name": "Passenger load factor",
+   "definition": "Seats sold over seats flown",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "sector_ops",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "plf"
+    }
+   ],
+   "range": [
+    30,
+    100
+   ]
+  },
+  {
+   "id": "yield",
+   "name": "Yield",
+   "definition": "Passenger revenue per kilometre flown by a paying passenger",
+   "unit": "₹",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "sector_ops",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "yield_km"
+    },
+    {
+     "bucket": "ops",
+     "key": "yield_mile"
+    }
+   ]
+  },
+  {
+   "id": "capacity",
+   "name": "Capacity (ASKs)",
+   "definition": "Seats flown times kilometres, the quarter",
+   "unit": "billion",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "sector_ops",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "ask"
+    },
+    {
+     "bucket": "ops",
+     "key": "asm"
+    }
+   ]
+  },
+  {
+   "id": "fuel_share",
+   "name": "Fuel / costs",
+   "definition": "Fuel over operating costs",
+   "unit": "%",
+   "direction": "lower",
+   "period": "quarter",
+   "source_kind": "results",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "fuel_share"
+    }
+   ],
+   "reader": "results_lines",
+   "range": [
+    0,
+    80
+   ]
+  },
+  {
+   "id": "ebitda",
+   "name": "EBITDA margin",
+   "definition": "Earnings before interest, tax, depreciation and amortisation over revenue, the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "ebitda"
+    }
+   ],
+   "range": [
+    -100,
+    100
+   ]
+  },
+  {
+   "id": "debt_ebitda",
+   "name": "Debt / EBITDA",
+   "definition": "Borrowings over EBITDA, the latest year",
+   "unit": "x",
+   "direction": "lower",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "debt_ebitda"
+    }
+   ]
+  },
+  {
+   "id": "ev_ebitda",
+   "name": "EV/EBITDA",
+   "definition": "Enterprise value over EBITDA (the valuation basis for capital-heavy businesses)",
+   "unit": "x",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "ev_ebitda"
+    }
+   ]
+  }
+ ],
+ "segments": [
+  {
+   "id": "domestic",
+   "name": "Domestic passengers",
+   "means": "Flights within the country",
+   "words": [
+    "domestic"
+   ]
+  },
+  {
+   "id": "international",
+   "name": "International passengers",
+   "means": "Flights abroad",
+   "words": [
+    "international"
+   ]
+  },
+  {
+   "id": "cargo",
+   "name": "Cargo",
+   "means": "Freight carried",
+   "words": [
+    "cargo",
+    "freight"
+   ]
+  },
+  {
+   "id": "ancillary",
+   "name": "Ancillary",
+   "means": "Fees for bags, seats and meals",
+   "words": [
+    "ancillar",
+    "loyalty"
+   ]
+  },
+  {
+   "id": "airports_mro",
+   "name": "Airports and maintenance",
+   "means": "Running airports and servicing aircraft",
+   "words": [
+    "airport",
+    "\\bMRO\\b",
+    "maintenance"
+   ]
+  }
+ ]
+}

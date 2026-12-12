@@ -1,0 +1,306 @@
+{
+ "family": "banks",
+ "precedence": 0,
+ "name": "Banks",
+ "names": "\\bbanks?\\b|banking",
+ "theme": "\\bbanks?\\b|banking",
+ "vetoes": [
+  {
+   "says": "non-?bank|NBFC|housing finance|insur",
+   "why": "a non-bank lender or an insurer has its own lens"
+  }
+ ],
+ "kpis": [
+  {
+   "id": "casa",
+   "name": "CASA ratio",
+   "definition": "Current and savings account deposits over all deposits, at the quarter's end",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "lender",
+     "key": "casa"
+    }
+   ],
+   "reader": "bank_presentation",
+   "range": [
+    0,
+    90
+   ]
+  },
+  {
+   "id": "nim",
+   "name": "Net interest margin",
+   "definition": "Net interest income over average interest-earning assets, annualised",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "lender",
+     "key": "nim"
+    }
+   ],
+   "reader": "bank_presentation",
+   "range": [
+    0,
+    12
+   ]
+  },
+  {
+   "id": "gnpa",
+   "name": "Gross NPA",
+   "definition": "Loans overdue ninety days or more over gross loans, at the quarter's end",
+   "unit": "%",
+   "direction": "lower",
+   "period": "quarter",
+   "source_kind": "sector_metrics",
+   "figure": [
+    {
+     "bucket": "lender",
+     "key": "gnpa"
+    }
+   ],
+   "range": [
+    0,
+    40
+   ]
+  },
+  {
+   "id": "nnpa",
+   "name": "Net NPA",
+   "definition": "Non-performing loans less provisions, over net loans",
+   "unit": "%",
+   "direction": "lower",
+   "period": "quarter",
+   "source_kind": "sector_metrics",
+   "figure": [
+    {
+     "bucket": "lender",
+     "key": "nnpa"
+    }
+   ],
+   "range": [
+    0,
+    30
+   ]
+  },
+  {
+   "id": "nii_assets",
+   "name": "NII / assets",
+   "definition": "Net interest income over total assets, the latest year (a margin read from the page)",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "lender",
+     "key": "nii_assets"
+    }
+   ],
+   "range": [
+    0,
+    12
+   ]
+  },
+  {
+   "id": "roa",
+   "name": "ROA",
+   "definition": "Net profit over average total assets",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "sector_metrics",
+   "figure": [
+    {
+     "bucket": "lender",
+     "key": "roa"
+    },
+    {
+     "bucket": "lender",
+     "key": "roa_f"
+    }
+   ],
+   "range": [
+    -10,
+    10
+   ]
+  },
+  {
+   "id": "credit_cost",
+   "name": "Credit cost",
+   "definition": "Loan-loss provisions over average loans, annualised",
+   "unit": "%",
+   "direction": "lower",
+   "period": "quarter",
+   "source_kind": "sector_metrics",
+   "figure": [
+    {
+     "bucket": "lender",
+     "key": "credit_cost"
+    }
+   ],
+   "range": [
+    -5,
+    20
+   ]
+  },
+  {
+   "id": "cet1",
+   "name": "CET1 ratio",
+   "definition": "Common equity (the core of tier-one capital) over risk-weighted assets",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "sector_metrics",
+   "figure": [
+    {
+     "bucket": "lender",
+     "key": "cet1"
+    }
+   ],
+   "range": [
+    0,
+    60
+   ]
+  },
+  {
+   "id": "deposit_growth",
+   "name": "Deposit growth",
+   "definition": "Deposits at the year's end against a year before",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "lender",
+     "key": "deposit_growth"
+    }
+   ]
+  },
+  {
+   "id": "advances_growth",
+   "name": "Loan growth",
+   "definition": "Loans at the quarter's end against a year before",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "sector_metrics",
+   "figure": [
+    {
+     "bucket": "lender",
+     "key": "advances_growth"
+    }
+   ]
+  },
+  {
+   "id": "pb",
+   "name": "P/B",
+   "definition": "Market value over book value (the valuation basis for lenders and insurers)",
+   "unit": "x",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "pb"
+    }
+   ]
+  }
+ ],
+ "segments": [
+  {
+   "id": "retail_banking",
+   "name": "Retail banking",
+   "means": "Loans to and deposits from individuals: homes, cars, cards, personal loans",
+   "words": [
+    "retail",
+    "personal",
+    "consumer",
+    "individual",
+    "\\bcards?\\b",
+    "mortgage",
+    "home loan"
+   ]
+  },
+  {
+   "id": "wholesale_banking",
+   "name": "Corporate and wholesale banking",
+   "means": "Loans and services to large companies and institutions",
+   "words": [
+    "corporate",
+    "wholesale",
+    "institutional",
+    "large (?:companies|corporates)"
+   ]
+  },
+  {
+   "id": "business_banking",
+   "name": "Small business banking",
+   "means": "Loans and accounts for small and mid-sized firms",
+   "words": [
+    "\\bSMEs?\\b",
+    "\\bMSMEs?\\b",
+    "business banking",
+    "small business",
+    "mid-?sized"
+   ]
+  },
+  {
+   "id": "rural_microfinance",
+   "name": "Rural, gold and microfinance loans",
+   "means": "Farm, gold-backed and small group loans",
+   "words": [
+    "rural",
+    "agri",
+    "farm",
+    "gold",
+    "microfinance",
+    "micro-?credit",
+    "regional"
+   ]
+  },
+  {
+   "id": "treasury",
+   "name": "Treasury",
+   "means": "The bank's own investments and trading in bonds, currencies and money markets",
+   "words": [
+    "treasury",
+    "investments?\\b",
+    "markets?\\b",
+    "trading"
+   ]
+  },
+  {
+   "id": "other_banking",
+   "name": "Other banking operations",
+   "means": "Para-banking, digital banking units and fees not in another segment",
+   "words": [
+    "other banking",
+    "para-?banking",
+    "digital banking",
+    "fee"
+   ]
+  },
+  {
+   "id": "subsidiaries",
+   "name": "Insurance, asset management and broking arms",
+   "means": "Subsidiaries that sell insurance, manage funds or broke securities",
+   "words": [
+    "insurance",
+    "asset management",
+    "mutual fund",
+    "broking",
+    "securities",
+    "capital markets"
+   ]
+  }
+ ]
+}

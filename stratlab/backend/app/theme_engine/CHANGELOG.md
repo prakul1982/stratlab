@@ -3,7 +3,7 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
-## release 3 (builder A: data readers)
+## release 3
 
 - 2026-12-12: figures 2. A company's figures now hold its working capital from the page's kept Ratios table (debtor, inventory and payable
   days, cash conversion cycle, working-capital days, fixed assets, fixed-assets turnover, each with its year and F7 range; the days by year in
@@ -12,6 +12,10 @@ and what its artifacts now hold differently. A test checks that every current ve
   period's last day.
 - 2026-12-12: membership 2. A layer's lens family no longer reads "pricing power" or "bargaining power" in its definition, or "utility
   vehicle" in its name, as the power family (passenger-vehicle makers and mobile operators were given the power family).
+- 2026-12-12: lens 2 (builder B). The lens library is built: one file per family (lens/lenses/*.json), each layer read through its
+  family's lens (with evidence), the family KPIs as medians (scope "family:<family>") or "not disclosed", the counts of KPIs disclosed and
+  not disclosed (printed by every surface), the segment mix and who sells what. Segment-name mappings the AI makes are kept under
+  stage "lens".
 
 ## 2.0.0-r1 (release 1)
 

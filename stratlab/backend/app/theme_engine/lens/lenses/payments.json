@@ -1,0 +1,160 @@
+{
+ "family": "payments",
+ "precedence": 20,
+ "name": "Payments",
+ "names": "payment|wallet|fintech|card network|merchant acquir",
+ "theme": "payment|fintech",
+ "vetoes": [],
+ "kpis": [
+  {
+   "id": "tpv",
+   "name": "Payment volume",
+   "definition": "Value of payments processed in the quarter",
+   "unit": "₹ crore",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "sector_ops",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "tpv"
+    }
+   ]
+  },
+  {
+   "id": "take_rate",
+   "name": "Take rate",
+   "definition": "Payment revenue over payment volume",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "sector_ops",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "take_rate"
+    }
+   ],
+   "range": [
+    0,
+    10
+   ]
+  },
+  {
+   "id": "txn",
+   "name": "Transactions",
+   "definition": "Payments processed in the quarter",
+   "unit": "billion",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "sector_ops",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "txn"
+    }
+   ]
+  },
+  {
+   "id": "ebitda",
+   "name": "EBITDA margin",
+   "definition": "Earnings before interest, tax, depreciation and amortisation over revenue, the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "ebitda"
+    }
+   ],
+   "range": [
+    -100,
+    100
+   ]
+  },
+  {
+   "id": "sales_1y",
+   "name": "Revenue growth",
+   "definition": "Revenue of the latest year against the year before",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "sales_1y"
+    }
+   ]
+  },
+  {
+   "id": "ev_ebitda",
+   "name": "EV/EBITDA",
+   "definition": "Enterprise value over EBITDA (the valuation basis for capital-heavy businesses)",
+   "unit": "x",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "ev_ebitda"
+    }
+   ]
+  }
+ ],
+ "segments": [
+  {
+   "id": "merchant_payments",
+   "name": "Merchant payments",
+   "means": "Accepting payments for shops and sites",
+   "words": [
+    "merchant",
+    "acquir",
+    "gateway",
+    "\\bPOS\\b"
+   ]
+  },
+  {
+   "id": "consumer_payments",
+   "name": "Consumer payments and wallets",
+   "means": "Apps and wallets people pay with",
+   "words": [
+    "consumer",
+    "wallet",
+    "\\bUPI\\b"
+   ]
+  },
+  {
+   "id": "lending_distribution",
+   "name": "Lending distribution",
+   "means": "Arranging loans for partner lenders",
+   "words": [
+    "lend",
+    "credit",
+    "loan"
+   ]
+  },
+  {
+   "id": "card_networks",
+   "name": "Card networks and issuing",
+   "means": "Card schemes and card issuing",
+   "words": [
+    "card",
+    "network",
+    "issu"
+   ]
+  },
+  {
+   "id": "processing",
+   "name": "Processing",
+   "means": "Processing payments for banks",
+   "words": [
+    "process",
+    "switch"
+   ]
+  }
+ ]
+}

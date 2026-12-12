@@ -121,7 +121,9 @@ def section(sid: str, kind: str, title: str, headline_spans: list[dict], blocks:
 
 # ---------- the counts every surface prints (C4, parity) ----------
 COUNT_REFS = {"members": "theme:members:count", "layers": "model:layers", "listed": "model:listed", "with_revenue": "theme:revenue:sum#n",
-              "tailwinds": "claims:tailwinds", "risks": "claims:risks", "dated": "claims:dated"}
+              "tailwinds": "claims:tailwinds", "risks": "claims:risks", "dated": "claims:dated",
+              "lens_kpis": "lens:kpis_populated:count#of", "lens_disclosed": "lens:kpis_populated:count",
+              "lens_not_disclosed": "lens:kpis_not_disclosed:count"}
 
 
 def counts(model: ThemeModel) -> dict[str, dict]:

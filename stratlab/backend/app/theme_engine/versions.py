@@ -16,7 +16,7 @@ STAGE_VERSION = {
     "model": 1,           # C: the theme model and its aggregates
     "gates": 1,           # H: membership and figures gates, grades
     "compat": 1,          # the v1 view built from a model (release 1 bridge)
-    "lens": 1,            # D (release 2)
+    "lens": 2,            # D: the lens library (release 3)
     "narrative": 1,       # E (release 2)
     "docspec": 1,         # F (release 2)
     "layout": 1,          # G (release 2)

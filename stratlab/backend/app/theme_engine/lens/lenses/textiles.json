@@ -1,0 +1,260 @@
+{
+ "family": "textiles",
+ "precedence": 14,
+ "name": "Textiles",
+ "names": "textile|apparel|yarn|garment|spinning|fabric|fib(?:re|er) and yarn|weav|knit|home textile|viscose|polyester|cotton",
+ "theme": "textile|apparel|garment",
+ "vetoes": [],
+ "kpis": [
+  {
+   "id": "export_share",
+   "name": "Export share",
+   "definition": "Revenue from customers outside the home country over revenue",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "annual_report",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "export_share"
+    }
+   ],
+   "reader": "segment_splits",
+   "range": [
+    0,
+    100
+   ]
+  },
+  {
+   "id": "capacity_util",
+   "name": "Capacity use",
+   "definition": "Output over installed capacity, the latest period",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "capacity_util"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    120
+   ]
+  },
+  {
+   "id": "ebitda",
+   "name": "EBITDA margin",
+   "definition": "Earnings before interest, tax, depreciation and amortisation over revenue, the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "ebitda"
+    }
+   ],
+   "range": [
+    -100,
+    100
+   ]
+  },
+  {
+   "id": "sales_1y",
+   "name": "Revenue growth",
+   "definition": "Revenue of the latest year against the year before",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "sales_1y"
+    }
+   ]
+  },
+  {
+   "id": "roce",
+   "name": "ROCE",
+   "definition": "Operating profit over capital employed (equity plus debt), the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "roce"
+    }
+   ]
+  },
+  {
+   "id": "inventory_days",
+   "name": "Inventory days",
+   "definition": "Inventory over cost of goods sold, in days of a year",
+   "unit": "days",
+   "direction": "lower",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "working_capital",
+     "key": "inventory_days"
+    },
+    {
+     "bucket": "us",
+     "key": "inventory_days"
+    }
+   ],
+   "reader": "ratios_table",
+   "range": [
+    0,
+    720
+   ]
+  },
+  {
+   "id": "receivable_days",
+   "name": "Receivable days",
+   "definition": "Trade receivables over revenue, in days of a year",
+   "unit": "days",
+   "direction": "lower",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "working_capital",
+     "key": "receivable_days"
+    }
+   ],
+   "reader": "ratios_table",
+   "range": [
+    0,
+    720
+   ]
+  },
+  {
+   "id": "debt_equity",
+   "name": "Debt / equity",
+   "definition": "Borrowings over shareholders' equity",
+   "unit": "x",
+   "direction": "lower",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "debt_equity"
+    }
+   ]
+  },
+  {
+   "id": "pe",
+   "name": "P/E",
+   "definition": "Market value over net profit of the latest year (the valuation basis)",
+   "unit": "x",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "pe"
+    }
+   ]
+  }
+ ],
+ "segments": [
+  {
+   "id": "fibre",
+   "name": "Fibre",
+   "means": "Viscose, polyester and other man-made fibre",
+   "words": [
+    "fib(?:re|er)",
+    "viscose",
+    "polyester",
+    "\\bVSF\\b",
+    "\\bMMF\\b",
+    "man-?made",
+    "nylon",
+    "acrylic"
+   ]
+  },
+  {
+   "id": "yarn",
+   "name": "Yarn and spinning",
+   "means": "Spun cotton and blended yarn",
+   "words": [
+    "yarn",
+    "spinning",
+    "spun",
+    "cotton"
+   ]
+  },
+  {
+   "id": "fabric",
+   "name": "Fabric",
+   "means": "Woven and knitted fabric",
+   "words": [
+    "fabric",
+    "weav",
+    "knit",
+    "denim",
+    "process"
+   ]
+  },
+  {
+   "id": "home_textiles",
+   "name": "Home textiles",
+   "means": "Towels, bed linen and made-ups",
+   "words": [
+    "home textile",
+    "towel",
+    "bed",
+    "linen",
+    "made-?ups",
+    "terry",
+    "carpet",
+    "rug"
+   ]
+  },
+  {
+   "id": "garments",
+   "name": "Garments (contract)",
+   "means": "Clothes cut and stitched for brands",
+   "words": [
+    "garment",
+    "apparel manufactur",
+    "contract",
+    "stitch"
+   ]
+  },
+  {
+   "id": "branded_apparel",
+   "name": "Branded apparel and retail",
+   "means": "Clothes sold under own brands in stores and online",
+   "words": [
+    "brand",
+    "retail",
+    "apparel"
+   ]
+  },
+  {
+   "id": "technical",
+   "name": "Technical textiles",
+   "means": "Industrial and medical fabrics",
+   "words": [
+    "technical",
+    "industrial",
+    "non-?woven",
+    "medical"
+   ]
+  }
+ ]
+}

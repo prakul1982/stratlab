@@ -47,7 +47,7 @@ def membership_for(region: str, theme: str, m: dict, v1_dive: dict | None, src=N
 
 
 def run(region: str, theme: str, m: dict, v1_dive: dict | None, src, page_facts, index_row=None, store: Store | None = None,
-        built_at: str | None = None, membership: tuple[Membership, dict[str, Company]] | None = None) -> Built:
+        built_at: str | None = None, membership: tuple[Membership, dict[str, Company]] | None = None, lens_asker=None) -> Built:
     from .gates.run import run_gates
     store = store if store is not None else Store()
     mem, comps = membership or membership_for(region, theme, m, v1_dive, src)
@@ -105,7 +105,12 @@ def run(region: str, theme: str, m: dict, v1_dive: dict | None, src, page_facts,
                 figures[s] = fig_company.with_events(figures[s], evs)
     when = built_at or datetime.now(timezone.utc).isoformat(timespec="seconds")
     from .contracts import Claims
-    model = build_model(mem, comps, figures, when, claims=Claims(tailwinds=list(m.get("tailwinds") or []), risks=list(m.get("risks") or [])))
+    # stage D's one AI step: segment and layer names the lens rules cannot place, mapped onto the family taxonomy (validated, kept in the
+    # store: a name is asked about once; with no asker only the rules and kept answers are used)
+    from .lens import mapping as lens_mapping
+    seg_maps = lens_mapping.maps_for(mem, comps, mem.name, lens_asker, store)
+    model = build_model(mem, comps, figures, when, claims=Claims(tailwinds=list(m.get("tailwinds") or []), risks=list(m.get("risks") or [])),
+                        segment_maps=seg_maps)
     report = run_gates(mem, model, figures, pieces)
     mk = Store.key("model", [hashing.model_hash(model)])
     return Built(membership=mem, companies=comps, figures=figures, model=model, report=report, model_key=mk, pieces=pieces)
