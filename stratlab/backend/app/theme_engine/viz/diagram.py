@@ -12,7 +12,7 @@ from ..layout import measure as ms
 from ..layout import tokens as tk
 from ..layout.grid import Box
 from ..layout.scene import Scene
-from .base import drop, frame, narrow
+from .base import drop, frame, narrow, two_line_width
 from .mix import text_on
 
 BADGE = 0.4
@@ -99,8 +99,10 @@ def lanes(items: list[dict], *, w: float, h: float, size: float = tk.SMALL, titl
     if not shown:
         return sc
     lab = tk.BODY
-    if not narrow(w):
-        lw = min(2.0, box.w * 0.18)
+    # the name column is as wide as the longest name needs for two lines (L3), from 18% to 35% of the width; past that the lanes are
+    # laid out as at the narrow class (each name a band over its steps)
+    lw = max(min(2.0, box.w * 0.18), max(two_line_width(ln["title"], lab, True) for ln in shown) + 2 * tk.S2 + 0.01)
+    if not narrow(w) and lw <= box.w * 0.35:
         plan = []
         for ln in shown:
             steps = ln.get("steps") or []
@@ -108,8 +110,10 @@ def lanes(items: list[dict], *, w: float, h: float, size: float = tk.SMALL, titl
             sx0 = box.x + lw + tk.S2
             cw = (box.right - sx0 - 0.06 * (n - 1)) / n
             need = len(ms.wrap(ln["title"], lab, lw - 2 * tk.S2, True)) * ms.lh(lab) + 2 * tk.S2
-            if ln.get("sub"):
+            if ln.get("sub") and steps:
                 need += len(ms.wrap(ln["sub"], tk.SMALL, lw - 2 * tk.S2)) * ms.lh(tk.SMALL) + tk.S1
+            elif ln.get("sub"):            # no steps: the line beside the name, across the lane
+                need = max(need, len(ms.wrap(ln["sub"], tk.SMALL, box.right - sx0)) * ms.lh(tk.SMALL) + 2 * tk.S1)
             cells = []
             for k, st in enumerate(steps):
                 tw = cw - TIP - (TIP if k else 0) - 2 * tk.S1
@@ -127,11 +131,16 @@ def lanes(items: list[dict], *, w: float, h: float, size: float = tk.SMALL, titl
             col = ln.get("color") or tk.category(i)
             sc.rect(box.x, y, lw, lh_, col, radius=0.08, role=tk.role(i))
             th = len(ms.wrap(ln["title"], lab, lw - 2 * tk.S2, True)) * ms.lh(lab)
-            sh = len(ms.wrap(ln["sub"], tk.SMALL, lw - 2 * tk.S2)) * ms.lh(tk.SMALL) if ln.get("sub") else 0.0
+            beside = bool(ln.get("sub")) and not ln.get("steps")
+            sh = len(ms.wrap(ln["sub"], tk.SMALL, lw - 2 * tk.S2)) * ms.lh(tk.SMALL) if ln.get("sub") and not beside else 0.0
             ty = y + (lh_ - th - (sh + tk.S1 if sh else 0)) / 2
             sc.text(box.x + tk.S2, ty, lw - 2 * tk.S2, ln["title"], lab, h=th, bold=True, color=text_on(col), role="name", max_lines=2)
             if sh:
                 sc.text(box.x + tk.S2, ty + th + tk.S1, lw - 2 * tk.S2, ln["sub"], tk.SMALL, h=sh, color=text_on(col), role="label")
+            if beside:
+                sx0 = box.x + lw + tk.S2
+                bh = len(ms.wrap(ln["sub"], tk.SMALL, box.right - sx0)) * ms.lh(tk.SMALL)
+                sc.text(sx0, y + (lh_ - bh) / 2, box.right - sx0, ln["sub"], tk.SMALL, h=bh, color=tk.C["ink2"], role="label")
             for k, (st, (sx, cw, tw)) in enumerate(zip(ln.get("steps") or [], cells)):
                 sc.poly(_chevron(sx, y, cw, y + lh_, k == 0), tk.C["chip"], role="step")
                 tx = sx + (TIP if k else 0) + tk.S1
@@ -140,7 +149,8 @@ def lanes(items: list[dict], *, w: float, h: float, size: float = tk.SMALL, titl
                     sc.text(tx, y + tk.S1 + t.need_h() + tk.S1, tw, st["text"], size, color=tk.C["ink2"], role="label")
             y += lh_ + gap
         return sc
-    # narrow: each lane's name as a band, its steps numbered one under another
+    # narrow (or names too long for a column): each lane's name as a band, its steps numbered one under another (a lane with no steps:
+    # its line under the band)
     y = box.y
     need = 0.0
     blocks = []
@@ -150,7 +160,8 @@ def lanes(items: list[dict], *, w: float, h: float, size: float = tk.SMALL, titl
         for st in ln.get("steps") or []:
             line = st["title"] + (f": {st['text']}" if st.get("text") else "")
             steps.append((line, len(ms.wrap(line, size, box.w - 0.3)) * ms.lh(size)))
-        hh = th + sum(s[1] + tk.S1 for s in steps)
+        sub_h = len(ms.wrap(ln["sub"], size, box.w)) * ms.lh(size) + tk.S1 if ln.get("sub") else 0.0
+        hh = th + sub_h + sum(s[1] + tk.S1 for s in steps)
         blocks.append((ln, th, steps, hh))
         need += hh + tk.S2
     _fits(sc, vid, need - tk.S2, box)
@@ -159,6 +170,9 @@ def lanes(items: list[dict], *, w: float, h: float, size: float = tk.SMALL, titl
         sc.rect(box.x, y, box.w, th, col, radius=0.06, role=tk.role(i))
         sc.text(box.x + tk.S2, y + tk.S1, box.w - 2 * tk.S2, ln["title"], lab, bold=True, color=text_on(col), role="name", max_lines=2)
         yy = y + th + tk.S1
+        if ln.get("sub"):
+            t = sc.text(box.x, yy, box.w, ln["sub"], size, color=tk.C["ink2"], role="label")
+            yy += t.need_h() + tk.S1
         for k, (line, sh) in enumerate(steps):
             sc.text(box.x, yy, 0.26, f"{k + 1}", size, h=ms.lh(size), bold=True, color=tk.C["ink2"], role="label")
             sc.text(box.x + 0.3, yy, box.w - 0.3, line, size, h=sh, color=tk.C["ink2"], role="label")

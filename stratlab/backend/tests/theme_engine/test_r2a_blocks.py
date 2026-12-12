@@ -132,8 +132,9 @@ def test_spans_priorities_and_heights():
     assert [bl._priority(p) for p in (0, 1, 2, 3, 5)] == [2, 1, 2, 3, 3]
     own = Block(kind="seasonality", id="s", rows=[_q(0), _q(1)], min_h=3.3)
     assert bl.to_layout_block(own).min_h == 3.3
-    tall = Block(kind="who_sells_what", id="m", rows=[{"name": f"C{i}", "cells": {"A": True}} for i in range(20)], meta={"cols": ["A"]})
-    assert bl.to_layout_block(tall).min_h >= 20 * 0.3
+    tall = Block(kind="who_sells_what", id="m", rows=[{"name": f"C{i}", "cells": {"A": True}} for i in range(14)], meta={"cols": ["A"]})
+    tl = bl.to_layout_block(tall)          # the floor is low; the measured fit gives 14 rows their height
+    assert tl.need(tk.CONTENT_W) >= 14 * 0.26 and checks.check_scene(tl.build(w=tk.CONTENT_W, h=tl.need(tk.CONTENT_W))) == []
     assert bl.to_layout_block(Block(kind="table", id="a", meta={"appendix": True}, rows=[{"x": "1"}])).appendix
 
 

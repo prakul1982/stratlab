@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from ..layout import measure as ms
 from ..layout import tokens as tk
-from .base import drop, frame, names_note, note
+from .base import drop, frame, names_note, note, two_line_width
 
 MIN_SPAN = 0.1            # a sparkline's value span is at least 10% of its largest absolute value
 TILE_MIN = 1.45           # the narrowest a tile may be: tiles wrap onto another row before they get narrower
@@ -25,8 +25,13 @@ def kpi_tiles(tiles: list[dict], *, w: float, h: float, title: str = "",
         return sc
     n = len(shown)
     gap = tk.S3
+    pad0 = tk.S2
+    # a tile is as wide as its value on one line (at 15 pt) and its label and sub line on two each need: tiles wrap onto more rows
+    # (the narrow class) rather than shrink their words
+    need = max([TILE_MIN] + [max(ms.width(t["value"], tk.HEADING, True), two_line_width(t["label"], tk.SMALL),
+                                 two_line_width(t["sub"], tk.SMALL) if t.get("sub") else 0.0) + 2 * pad0 + 0.01 for t in shown])
     per = n
-    while per > 1 and (box.w - gap * (per - 1)) / per < TILE_MIN:      # the narrow class: tiles wrap onto more rows, none shrinks
+    while per > 1 and (box.w - gap * (per - 1)) / per < need:
         per -= 1
     rows = -(-n // per)
     tw = (box.w - gap * (per - 1)) / per

@@ -7,7 +7,10 @@ L3 (P0) numbers never wrap; names take at most 2 lines.
 L4 (P1) pages are at least 45% full (the appendix included).
 L5 (P0) no label collisions (text over text, and collisions a visual reported).
 L6 (P1) every section page has a headline and leads with a visual.
-L7 (P1) consistent precision: numbers that share a group (a table column, an axis) print the same number of decimals.
+L7 (P1) consistent precision: numbers that share a group (a table column, an axis) and a unit form print the same number of decimals.
+        The formatter's own rules make different unit forms ("₹4,512 cr" below a lakh crore, "₹2.34 lakh cr" from it; $ m and $ bn), so
+        each form is compared within itself (an amount under 10, "₹9.5 cr", is a form of its own); a cell the formatter prints whole on
+        purpose is tagged into a group of its own (":whole").
 L8 (P1) required sections are present.
 L9 (P1) the palette is colour-blind safe (the token palette, and the category colours each visual uses)."""
 from __future__ import annotations
@@ -26,6 +29,21 @@ TOL = 0.01
 
 def _f(code: str, subject: str, message: str) -> Finding:
     return Finding(code=code, severity=SEVERITY[code], subject=subject, message=message)
+
+
+def unit_form(text: str) -> str:
+    """What a printed number says besides its digits ("₹lakhcr", "₹cr", "%", "x"): the unit form its precision is compared within. A
+    money amount under 10 is a form of its own ("₹cr<10"): the formatter gives it a decimal ("₹9.5 cr" beside "₹4,512 cr")."""
+    t = str(text)
+    form = re.sub(r"\s+", "", _NUM.sub("", t, count=1))
+    m = _NUM.search(t)
+    if m and ("₹" in form or "$" in form):
+        try:
+            if abs(float(m.group(0).replace(",", "").replace("−", "-"))) < 10:
+                form += "<10"
+        except ValueError:
+            pass
+    return form
 
 
 def decimals(text: str) -> int | None:
@@ -71,7 +89,8 @@ def check_scene(sc: Scene, subject: str = "") -> list[Finding]:
         if it.group and it.role in ("number", "value", "tick"):
             d = decimals(joined)
             if d is not None:
-                groups.setdefault(f"{owner.id}:{it.group}", set()).add(d)
+                form = unit_form(joined)
+                groups.setdefault(f"{owner.id}:{it.group}" + (f" [{form}]" if form else ""), set()).add(d)
     for a, b in label_overlaps(sc):
         out.append(_f("L5", subject, f"'{a[:40]}' collides with '{b[:40]}'"))
     for g, ds in groups.items():
