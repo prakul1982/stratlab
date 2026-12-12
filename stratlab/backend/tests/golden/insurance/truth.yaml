@@ -139,7 +139,7 @@ companies:
 - symbol: POLICYBZR
   name: PB Fintech Limited
   match: PB Fintech Limited
-  role: core
+  role: adjacent
   layer: Distribution and aggregation
   confidence: low
   source: top30

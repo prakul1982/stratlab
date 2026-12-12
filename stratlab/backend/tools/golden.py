@@ -206,3 +206,178 @@ def baseline_md(results: list[dict], rec: dict) -> str:
             cs = ", ".join(f"{c} {n}" for c, n in sorted(codes.items()))
             lines.append(f"| {r['folder']} | {name} | {(r['theme'] or {}).get('slug', '')} | {g['pages']} | {g['grade']} | {g['score']} | {g['P0']} | {g['P1']} | {cs} |")
     return "\n".join(lines) + "\n"
+
+
+# ---------- the engine on the frozen inputs: snapshot, diff, approve ----------
+
+class GoldenSource:
+    """The readers the engine's membership stage takes (theme_routes.sources' shape), answered from a capture only: no store, no network."""
+
+    def __init__(self, data: dict):
+        self.data = data
+        about: dict = {}
+        for v in ((data.get("map") or {}).get("value_chain") or []) + ((data.get("map") or {}).get("sub_themes") or []):
+            for c in v.get("companies") or []:
+                if c.get("ticker") and c.get("what"):
+                    about.setdefault(c["ticker"], c["what"])
+        for s, c in (data.get("companies") or {}).items():
+            if isinstance(c, dict) and c.get("about"):
+                about.setdefault(s, c["about"] if isinstance(c["about"], str) else json.dumps(c["about"])[:2000])
+        for s, e in (data.get("evidence") or {}).items():
+            if isinstance(e, str):
+                about.setdefault(s, e)
+        self._about = about
+
+    def about(self, sym):
+        return self._about.get(sym)
+
+    def segments(self, sym):
+        return (self.data.get("segments") or {}).get(sym)
+
+
+def membership_of(data: dict):
+    """The engine's membership for a capture: builder A's universe when it is there, else compat.membership_from_v1 (pipeline.membership_for)."""
+    from app.theme_engine import pipeline
+    m = data.get("map") or {}
+    return pipeline.membership_for(data["region"], data["theme"], m, data.get("dive"), GoldenSource(data))
+
+
+def agreement(mem, t: dict | None) -> dict:
+    """M11: agreement with truth on role (>= 98%) and layer (>= 95%), over the truth entries the membership decides."""
+    if not t:
+        return {"role": None, "layer": None, "n": 0, "disagree": []}
+    names = {d.layer_id: x.name for x in mem.layers for d in mem.decisions if d.layer_id == x.id}
+    by = {d.symbol: d for d in mem.decisions}
+    role_ok = layer_ok = n = nl = 0
+    dis = []
+    for c in t.get("companies") or []:
+        s = c.get("symbol")
+        if not s or c.get("role") == "unconfirmed":
+            continue
+        d = by.get(s)
+        got_role = d.role if d else "excluded"
+        n += 1
+        want = c.get("role")
+        ok_r = got_role == want or (want in ("supplier", "customer", "excluded") and got_role in ("supplier", "customer", "excluded"))
+        role_ok += ok_r
+        if want in ("core", "adjacent", "conglomerate_segment"):
+            nl += 1
+            from tools.review_deck import _accepts
+            lay = names.get(d.layer_id) if d else None
+            ok_l = bool(lay) and _accepts(c, lay)
+            layer_ok += ok_l
+        else:
+            ok_l = True
+        if not (ok_r and ok_l):
+            dis.append({"symbol": s, "name": c.get("name"), "want": [want, c.get("layer")], "got": [got_role, names.get(d.layer_id) if d else None]})
+    return {"role": round(role_ok / n, 3) if n else None, "layer": round(layer_ok / nl, 3) if nl else None, "n": n, "disagree": dis}
+
+
+def snapshot(slug: str) -> dict | None:
+    data = inputs(slug)
+    if not data:
+        return None
+    mem, _ = membership_of(data)
+    layer_name = {x.id: x.name for x in mem.layers}
+    dive = data.get("dive") or {}
+    agg = {}
+    for r in (dive.get("chain") or {}).get("rows") or []:
+        agg[str(r.get("layer"))] = {k: r.get(k) for k in ("n", "listed", "revenue", "ebitda", "net", "roce") if k in r}
+    return {"slug": slug, "theme": data.get("theme"), "captured_at": data.get("captured_at"), "source": data.get("source"),
+            "membership_by": sorted({d.decided_by for d in mem.decisions}),
+            "layers": [{"id": x.id, "name": x.name, "role": x.role, "members": sum(1 for d in mem.decisions if d.layer_id == x.id and d.counted())}
+                       for x in mem.layers],
+            "decisions": {d.symbol: [d.role, layer_name.get(d.layer_id or "", d.layer_id), d.confidence] for d in sorted(mem.decisions, key=lambda d: d.symbol)},
+            "aggregates": agg,
+            "truth": {k: v for k, v in agreement(mem, truth(slug)).items() if k != "disagree"}}
+
+
+def diff(old: dict | None, new: dict) -> list[str]:
+    if not old:
+        return [f"{new['slug']}: no approved snapshot yet ({len(new['decisions'])} decisions, {len(new['layers'])} layers)"]
+    out = []
+    o, n = old.get("decisions") or {}, new.get("decisions") or {}
+    for s in sorted(set(o) | set(n)):
+        if o.get(s) != n.get(s):
+            out.append(f"  {s}: {o.get(s)} -> {n.get(s)}")
+    for lay in sorted(set(old.get("aggregates") or {}) | set(new.get("aggregates") or {})):
+        a, b = (old.get("aggregates") or {}).get(lay) or {}, (new.get("aggregates") or {}).get(lay) or {}
+        for k in sorted(set(a) | set(b)):
+            if a.get(k) != b.get(k):
+                out.append(f"  {lay} {k}: {a.get(k)} -> {b.get(k)}")
+    if old.get("truth") != new.get("truth"):
+        out.append(f"  truth agreement: {old.get('truth')} -> {new.get('truth')}")
+    return ([f"{new['slug']}: {len(out)} change(s)"] + out) if out else [f"{new['slug']}: no change"]
+
+
+def approved(slug: str) -> dict | None:
+    p = GOLDEN / slug / "approved.json"
+    return json.loads(p.read_text()) if p.exists() else None
+
+
+def approve(slug: str) -> None:
+    s = snapshot(slug)
+    if s:
+        (GOLDEN / slug / "approved.json").write_text(json.dumps(s, indent=1, sort_keys=True, ensure_ascii=False) + "\n")
+
+
+def check() -> list[str]:
+    """What the CI test asserts, as problems (empty: the golden set is whole)."""
+    probs = []
+    for t in themes():
+        d = GOLDEN / t["slug"]
+        p = d / "inputs.json.gz"
+        if not p.exists():
+            probs.append(f"{t['slug']}: no inputs.json.gz")
+            continue
+        if p.stat().st_size > 1_500_000:
+            probs.append(f"{t['slug']}: inputs.json.gz is {p.stat().st_size} bytes (limit 1.5 MB)")
+        data = inputs(t["slug"])
+        if data.get("schema") != "golden-inputs/1" or not data.get("dive"):
+            probs.append(f"{t['slug']}: not a golden-inputs/1 capture with a dive")
+        tr = truth(t["slug"])
+        if not tr:
+            probs.append(f"{t['slug']}: no truth.yaml")
+            continue
+        for c in tr.get("companies") or []:
+            if c.get("role") not in ROLES:
+                probs.append(f"{t['slug']}: {c.get('name')}: role {c.get('role')!r} not one of {ROLES}")
+            if c.get("role") in ("core", "adjacent", "conglomerate_segment") and not c.get("layer"):
+                probs.append(f"{t['slug']}: {c.get('name')}: a {c.get('role')} member with no layer")
+    return probs
+
+
+def main(argv=None):
+    import argparse
+    ap = argparse.ArgumentParser(description="The golden set: check, diff, approve, recall, baseline.")
+    ap.add_argument("cmd", choices=("check", "diff", "approve", "recall", "baseline"))
+    ap.add_argument("slugs", nargs="*")
+    ap.add_argument("--pdfs", default=None, help="the folder holding rand3/ rand2/ rand5/ ac/ (recall, baseline)")
+    a = ap.parse_args(argv)
+    slugs = a.slugs or [t["slug"] for t in themes() if (GOLDEN / t["slug"] / "inputs.json.gz").exists()]
+    if a.cmd == "check":
+        probs = check()
+        print("\n".join(probs) or "the golden set is whole")
+        sys.exit(1 if probs else 0)
+    if a.cmd == "diff":
+        for s in slugs:
+            snap = snapshot(s)
+            if snap:
+                print("\n".join(diff(approved(s), snap)))
+    elif a.cmd == "approve":
+        for s in slugs:
+            approve(s)
+            print(f"{s}: approved")
+    else:
+        if not a.pdfs:
+            sys.exit("--pdfs <folder> is needed: the v1 PDFs are not committed")
+        res = review_all(a.pdfs)
+        rec = recall(res)
+        print(f"recall {rec['found']} of {rec['of']} ({rec['recall']:.0%})")
+        if a.cmd == "baseline":
+            (GOLDEN / "BASELINE.md").write_text(baseline_md(res, rec))
+            print("wrote tests/golden/BASELINE.md")
+
+
+if __name__ == "__main__":
+    main()

@@ -149,7 +149,7 @@ companies:
 - symbol: SYNGENE
   name: Syngene International Ltd
   match: Syngene International Ltd
-  role: core
+  role: adjacent
   layer: Contract research and life-science services
   confidence: low
   source: top30
@@ -159,7 +159,7 @@ companies:
 - symbol: INDGN
   name: Indegene Ltd
   match: Indegene Ltd
-  role: core
+  role: adjacent
   layer: Contract research and life-science services
   confidence: low
   source: top30
@@ -189,7 +189,7 @@ companies:
 - symbol: POLYMED
   name: Poly Medicure Ltd
   match: Poly Medicure Ltd
-  role: core
+  role: adjacent
   layer: Medical device and consumables makers
   confidence: low
   source: top30
@@ -269,7 +269,7 @@ companies:
 - symbol: MOLBIO
   name: Molbio Diagnostics Ltd
   match: Molbio Diagnostics Ltd
-  role: core
+  role: adjacent
   layer: Medical device and consumables makers
   confidence: low
   source: top30
@@ -279,7 +279,7 @@ companies:
 - symbol: SMT
   name: Sahajanand Medical Technologies Ltd
   match: Sahajanand Medical Technologies Ltd
-  role: core
+  role: adjacent
   layer: Medical device and consumables makers
   confidence: low
   source: top30

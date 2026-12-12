@@ -78,7 +78,7 @@ def _gaps(path: pathlib.Path) -> list[float] | None:
         img = doc[i].render(scale=24 / 72).to_pil().convert("L")
         w, h = img.size
         band = img.crop((0, int(h * 0.18), w, int(h * 0.95)))
-        rows = [min(band.crop((0, y, w, y + 1)).getdata()) < 200 for y in range(band.size[1])]
+        rows = [band.crop((0, y, w, y + 1)).getextrema()[0] < 200 for y in range(band.size[1])]
         best = cur = 0
         for r in rows:
             cur = 0 if r else cur + 1
@@ -198,7 +198,7 @@ def page_checks(doc: Doc) -> list[Finding]:
             if d and (int(d.group(3)), MONTH_NO[d.group(2)]) < (yr, MONTH_NO[mon]) or d and (int(d.group(3)), MONTH_NO[d.group(2)]) == (yr, MONTH_NO[mon]) and int(d.group(1)) < 28:
                 add("F8 quarter-label", "P0", p.no, f"“{m.group(0)}” dated {d.group(0)}, before that quarter ended")
         # L7: number formats
-        if re.search(r"₹\d{1,2}(?:,\d{2})+,\d{3}(?: crore)?(?!\d)", flat):
+        if re.search(r"₹\d{1,2}(?:,\d{2})+,\d{3}(?!\d)|(?<![\d,])\d{1,2}(?:,\d{2})+,\d{3} crore", flat):
             add("L7 number-format", "P1", p.no, "Indian digit grouping and 'crore' where the deck uses ₹ lakh cr")
         iso = re.search(r"\b20\d\d-\d\d-\d\d\b", flat)
         if iso:

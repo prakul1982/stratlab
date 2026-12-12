@@ -199,13 +199,16 @@ def draft(slug: str) -> dict | None:
         out[sym or named] = {"symbol": sym or None, "name": c.get("name") or named, "match": named, "role": role, "layer": layer,
                              **({"also": also} if also else {}), "confidence": conf, "source": "review", "why": why,
                              "v1_layer": c.get("_layer"), "decided_by": "r1c"}
+    mem, _ = golden.membership_of(data)            # the v1 placement as the engine reads it (compat.membership_from_v1)
+    names = {x.id: x.name for x in mem.layers}
+    v1 = {d.symbol: (d.role, names.get(d.layer_id or "")) for d in mem.decisions}
     for s, c in sorted(rows.items(), key=lambda kv: -rev_inr(kv[1]))[:30]:
         if s in out:
             continue
-        lay = c.get("_layer") or ""
-        whole = bool(c.get("company_wide") or "whole" in str(c.get("status") or ""))
-        role = "conglomerate_segment" if whole else "adjacent" if c.get("_adjacent") or "(adjacent)" in lay else \
-            "core" if not lay.startswith("Other") else "unconfirmed"
+        role, lay = v1.get(s, ("unconfirmed", c.get("_layer")))
+        lay = lay or c.get("_layer") or ""
+        if role in ("excluded", "unconfirmed") or lay.startswith("Other"):
+            role = "unconfirmed"
         out[s] = {"symbol": s, "name": c.get("name"), "match": c.get("name"), "role": role, "layer": lay or None, "confidence": "low",
                   "source": "top30", "why": "the v1 placement, not reviewed one by one", "v1_layer": lay or None, "decided_by": "r1c"}
     for s, c in owner.items():

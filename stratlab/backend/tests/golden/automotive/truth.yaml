@@ -1,0 +1,338 @@
+# r1c truth: the adjudicated role and layer of every company the v1 review names (source: review) and of the 30
+# largest by revenue in the captured dive (source: top30, the v1 placement, low confidence until reviewed).
+# The owner overrides an entry by editing it and setting decided_by: owner (kept when it is drafted again).
+theme: Automotive
+region: IN
+slug: automotive
+captured_at: "2026-12-12T00:52:10Z"
+companies:
+- symbol: TMPV
+  name: Tata Motors Passenger Vehicles Limited
+  match: Tata Motors Passenger
+  role: core
+  layer: Passenger and utility vehicle makers
+  confidence: high
+  source: review
+  why: passenger vehicles (and JLR)
+  v1_layer: Passenger and utility vehicle makers
+  decided_by: r1c
+- symbol: M&M
+  name: Mahindra & Mahindra Limited
+  match: Mahindra & Mahindra
+  role: conglomerate_segment
+  layer: Passenger and utility vehicle makers
+  confidence: medium
+  source: review
+  why: "vehicles and tractors plus financial services: its automotive segment"
+  v1_layer: Passenger and utility vehicle makers
+  decided_by: r1c
+- symbol: SHRIRAMFIN
+  name: Shriram Finance Limited
+  match: Shriram Finance
+  role: adjacent
+  layer: Vehicle financiers
+  confidence: high
+  source: review
+  why: vehicle finance (formerly Shriram Transport Finance)
+  v1_layer: Vehicle financiers
+  decided_by: r1c
+- symbol: EXIDEIND
+  name: Exide Industries Ltd
+  match: Exide
+  role: core
+  layer: Component and systems suppliers
+  confidence: medium
+  source: review
+  why: vehicle and industrial batteries
+  v1_layer: Battery, tractor and engine-part makers
+  decided_by: r1c
+- symbol: ARE&M
+  name: Amara Raja Energy & Mobility Ltd
+  match: Amara Raja
+  role: core
+  layer: Component and systems suppliers
+  confidence: medium
+  source: review
+  why: vehicle and industrial batteries
+  v1_layer: Battery, tractor and engine-part makers
+  decided_by: r1c
+- symbol: ESCORTS
+  name: Escorts Kubota Ltd
+  match: Escorts Kubota
+  role: core
+  layer: Tractor and farm equipment makers
+  confidence: medium
+  source: review
+  why: tractors and construction equipment
+  v1_layer: Battery, tractor and engine-part makers
+  decided_by: r1c
+- symbol: MINDACORP
+  name: Minda Corporation Ltd
+  match: Minda Corp
+  role: core
+  layer: Component and systems suppliers
+  confidence: high
+  source: review
+  why: auto components
+  v1_layer: Component and systems suppliers
+  decided_by: r1c
+- symbol: VSTTILLERS
+  name: V.S.T Tillers Tractors Limited
+  match: V.S.T Tillers
+  role: core
+  layer: Tractor and farm equipment makers
+  confidence: medium
+  source: review
+  why: tractors and power tillers
+  v1_layer: Battery, tractor and engine-part makers
+  decided_by: r1c
+- symbol: KROSS
+  name: Kross Ltd
+  match: Kross
+  role: core
+  layer: Component and systems suppliers
+  confidence: high
+  source: review
+  why: axle and suspension parts
+  v1_layer: Component and systems suppliers
+  decided_by: r1c
+- symbol: MARUTI
+  name: Maruti Suzuki India Limited
+  match: Maruti Suzuki India Limited
+  role: core
+  layer: Passenger and utility vehicle makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Passenger and utility vehicle makers
+  decided_by: r1c
+- symbol: MOTHERSON
+  name: Samvardhana Motherson International Limited
+  match: Samvardhana Motherson International Limited
+  role: core
+  layer: Component and systems suppliers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Component and systems suppliers
+  decided_by: r1c
+- symbol: TMCV
+  name: Tata Motors Ltd
+  match: Tata Motors Ltd
+  role: core
+  layer: Commercial vehicle makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Commercial vehicle makers
+  decided_by: r1c
+- symbol: HYUNDAI
+  name: Hyundai Motor India Limited
+  match: Hyundai Motor India Limited
+  role: core
+  layer: Passenger and utility vehicle makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Passenger and utility vehicle makers
+  decided_by: r1c
+- symbol: BAJAJ-AUTO
+  name: Bajaj Auto
+  match: Bajaj Auto
+  role: core
+  layer: Two-wheeler makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Two-wheeler makers
+  decided_by: r1c
+- symbol: ASHOKLEY
+  name: Ashok Leyland Limited
+  match: Ashok Leyland Limited
+  role: core
+  layer: Commercial vehicle makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Commercial vehicle makers
+  decided_by: r1c
+- symbol: TVSMOTOR
+  name: TVS Motor Company Limited
+  match: TVS Motor Company Limited
+  role: core
+  layer: Two-wheeler makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Two-wheeler makers
+  decided_by: r1c
+- symbol: HEROMOTOCO
+  name: Hero MotoCorp Limited
+  match: Hero MotoCorp Limited
+  role: core
+  layer: Two-wheeler makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Two-wheeler makers
+  decided_by: r1c
+- symbol: MRF
+  name: MRF Limited
+  match: MRF Limited
+  role: core
+  layer: Tyre manufacturers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Tyre manufacturers
+  decided_by: r1c
+- symbol: APOLLOTYRE
+  name: Apollo Tyres Limited
+  match: Apollo Tyres Limited
+  role: core
+  layer: Tyre manufacturers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Tyre manufacturers
+  decided_by: r1c
+- symbol: EICHERMOT
+  name: Eicher Motors Limited
+  match: Eicher Motors Limited
+  role: core
+  layer: Two-wheeler makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Two-wheeler makers
+  decided_by: r1c
+- symbol: TIINDIA
+  name: Tube Investments of India Ltd
+  match: Tube Investments of India Ltd
+  role: core
+  layer: Component and systems suppliers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Component and systems suppliers
+  decided_by: r1c
+- symbol: M&MFIN
+  name: Mahindra & Mahindra Financial Services Limited
+  match: Mahindra & Mahindra Financial Services Limited
+  role: adjacent
+  layer: Vehicle financiers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Vehicle financiers
+  decided_by: r1c
+- symbol: BOSCHLTD
+  name: Bosch Limited
+  match: Bosch Limited
+  role: core
+  layer: Component and systems suppliers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Component and systems suppliers
+  decided_by: r1c
+- symbol: UNOMINDA
+  name: UNO Minda Limited
+  match: UNO Minda Limited
+  role: core
+  layer: Component and systems suppliers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Component and systems suppliers
+  decided_by: r1c
+- symbol: BHARATFORG
+  name: Bharat Forge Ltd
+  match: Bharat Forge Ltd
+  role: core
+  layer: Component and systems suppliers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Component and systems suppliers
+  decided_by: r1c
+- symbol: JKTYRE
+  name: JK Tyre & Industries Ltd
+  match: JK Tyre & Industries Ltd
+  role: core
+  layer: Tyre manufacturers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Tyre manufacturers
+  decided_by: r1c
+- symbol: CEATLTD
+  name: CEAT Limited
+  match: CEAT Limited
+  role: core
+  layer: Tyre manufacturers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Tyre manufacturers
+  decided_by: r1c
+- symbol: ENDURANCE
+  name: Endurance Technologies Ltd
+  match: Endurance Technologies Ltd
+  role: core
+  layer: Component and systems suppliers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Component and systems suppliers
+  decided_by: r1c
+- symbol: MSUMI
+  name: Motherson Sumi Wiring India Ltd
+  match: Motherson Sumi Wiring India Ltd
+  role: core
+  layer: Component and systems suppliers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Component and systems suppliers
+  decided_by: r1c
+- symbol: BALKRISIND
+  name: Balkrishna Industries Ltd
+  match: Balkrishna Industries Ltd
+  role: core
+  layer: Tyre manufacturers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Tyre manufacturers
+  decided_by: r1c
+- symbol: SCHAEFFLER
+  name: Schaeffler India Ltd
+  match: Schaeffler India Ltd
+  role: core
+  layer: Component and systems suppliers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Component and systems suppliers
+  decided_by: r1c
+- symbol: BELRISE
+  name: Belrise Industries Ltd
+  match: Belrise Industries Ltd
+  role: core
+  layer: Component and systems suppliers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Component and systems suppliers
+  decided_by: r1c
+- symbol: CIEINDIA
+  name: CIE Automotive India Ltd
+  match: CIE Automotive India Ltd
+  role: core
+  layer: Component and systems suppliers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Component and systems suppliers
+  decided_by: r1c
