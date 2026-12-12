@@ -64,7 +64,7 @@ def test_a_company_of_another_kind_keeps_the_gain_driven_test():
 def test_every_theme_is_worked_out_again():
     """The kept figures are under the dive key, which carries the dive text: a bump misses every kept dive (worked out again, no AI)."""
     from app.intel import theme_routes as TR
-    assert D.DIVE_TEXT == 68             # (changed on purpose, depth184, 11 Dec: dive text 68); (changed on purpose, rel158 merging place182 and guide183, 11 Dec: dive text 67); (changed on purpose, deck180: dive text 66)
+    assert D.DIVE_TEXT == 69             # (changed on purpose, fix187, 12 Dec: dive text 69: a layer's line says no cause the figures don't show); (changed on purpose, depth184, 11 Dec: dive text 68); (changed on purpose, rel158 merging place182 and guide183, 11 Dec: dive text 67); (changed on purpose, deck180: dive text 66)
     assert TR.dive_key("IN", "Public sector banks", {"generated_at": 1})[7] == "td68"             # (changed on purpose, depth184, 11 Dec: the key carries dive text 68; rel158 had left it at td66)
 
 
@@ -126,7 +126,7 @@ def test_a_short_table_keeps_its_natural_layout():
 
 
 def test_the_versions_are_bumped():
-    assert deck.THEME_DECK_VERSION == 114 and D.DIVE_TEXT == 68        # (changed on purpose, rel160 merging deck181, 12 Dec: deck 114); (changed on purpose, depth184, 11 Dec: dive text 68); (changed on purpose, rel158 merging place182 and guide183, 11 Dec: dive text 67, deck 113); (changed on purpose, deck180: deck 112, dive text 66)
+    assert deck.THEME_DECK_VERSION == 114 and D.DIVE_TEXT == 69        # (changed on purpose, fix187, 12 Dec: dive text 69: a layer's line says no cause the figures don't show); (changed on purpose, rel160 merging deck181, 12 Dec: deck 114); (changed on purpose, depth184, 11 Dec: dive text 68); (changed on purpose, rel158 merging place182 and guide183, 11 Dec: dive text 67, deck 113); (changed on purpose, deck180: deck 112, dive text 66)
 
 
 # ---------- 3. a headline its outlet cut, in the deck and the guide ----------
