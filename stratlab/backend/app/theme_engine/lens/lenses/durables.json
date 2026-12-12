@@ -187,8 +187,9 @@
    "means": "Split and window ACs for homes and shops",
    "words": [
     "room (?:air )?condition",
-    "room ACs?",
-    "\\bRAC\\b",
+    "[Rr]oom ACs?",
+    "\\bRACs?\\b",
+    "unitary",
     "split",
     "window",
     "air conditioner"

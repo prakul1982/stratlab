@@ -21,8 +21,10 @@ from .. import hashing
 from ..contracts import LayerDef
 from .library import LensSpec, get, says
 
-UNALLOCATED = re.compile(r"^\s*(?:others?|other (?:operations|segments?|businesses)|unallocat\w*|eliminations?|inter-?segment\w*|"
-                         r"corporate(?: and others?)?|reconcil\w*|adjustments?)\s*$", re.I)
+# a name made only of these words is no business: "Others", "Unallocated", "Inter-segment eliminations", "Corporate and others"
+UNALLOCATED_WORDS = frozenset({"other", "others", "unallocated", "unallocable", "elimination", "eliminations", "inter", "intersegment",
+                               "segment", "segments", "corporate", "and", "reconciling", "reconciliation", "adjustment", "adjustments", "items",
+                               "expenses", "income", "head", "office", "operations", "businesses", "net", "less"})
 PURPOSE = "lens_segments"
 SYSTEM = """You map business segment names onto one industry's fixed segment taxonomy.
 For each name in NAMES pick the one taxonomy id it is (TAXONOMY), or "none" when no id fits or it spans several.
@@ -47,7 +49,7 @@ def match(spec: LensSpec, name: str) -> dict:
     n = norm(name)
     if not n:
         return _mapping(name, None, "none", "low", [], "no name")
-    if UNALLOCATED.match(str(name)):
+    if set(n.split()) <= UNALLOCATED_WORDS:
         return _mapping(name, None, "unallocated", "high", [{"source": "rule", "says": name}], "unallocated or other: in no segment")
     for g in spec.segments:
         if n in (norm(g.name), norm(g.id.replace("_", " "))):

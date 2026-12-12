@@ -120,6 +120,10 @@
     {
      "bucket": "lender",
      "key": "roa"
+    },
+    {
+     "bucket": "lender",
+     "key": "roa_f"
     }
    ],
    "range": [
