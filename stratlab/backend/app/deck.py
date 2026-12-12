@@ -8522,8 +8522,9 @@ LAYER_TABLES = ("The value chain by layer", "Layers side by side")
 
 def empty_flags(slides: list, near_empty: bool = True) -> list[dict]:
     """deck181 (RC8, RC11, the review of 22 live decks): a layer's row of the value chain's or the layers' table with a dash in every figure
-    cell ("Makers of their own products  2  –  –  –"), and a body page whose blocks fill less than SHORT_FILL of it (a page of one dated
-    update, one company's operating figure, an appendix page of one row), each a layout failure."""
+    cell ("Makers of their own products  2  –  –  –"), a tag chip past its card's edge, and (`near_empty`, the analysis deck) a page of a
+    table of one or two rows filling less than SHORT_FILL of it (one dated update, one company's operating figure, an appendix page of one
+    row), each a layout failure."""
     out = []
     for s in slides:
         if s.kind != "content" or s.title in ("Contents",):
@@ -8539,7 +8540,11 @@ def empty_flags(slides: list, near_empty: bool = True) -> list[dict]:
                 for it, _px, _py, pw, _ph in flow_layout(b):
                     for lab in chip_overflow(it.get("tags") or [], pw):
                         out.append({"rule": "layout", "slide": s.title, "text": lab, "why": "a tag chip past its card's edge"})
-        if near_empty and s.blocks and body_fill(s) < SHORT_FILL:
+        # a page of tables only (and its notes) whose rows are one or two: what the review found near-empty (one dated update, one
+        # company's operating figure, an appendix page of one row); a page of cards or a chart is drawn so by design
+        tabs_ = [b for b in s.blocks if b["kind"] == "table"]
+        rows_n = sum(1 for b in tabs_ for r in b.get("rows") or [] if isinstance(r, list))
+        if near_empty and tabs_ and all(b["kind"] in ("table", "text") for b in s.blocks) and rows_n <= 2 and body_fill(s) < SHORT_FILL:
             out.append({"rule": "layout", "slide": s.title, "text": s.subtitle or s.title, "why": f"a near-empty page ({body_fill(s):.0%} of it filled)"})
     return out
 
