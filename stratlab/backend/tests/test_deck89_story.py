@@ -226,7 +226,11 @@ def test_layer_pages_have_a_one_line_intro_and_fill_the_page():
         assert intro and all(len(deck.wrap(p, 12, deck.CW)) == 1 for b in intro for p in b["paras"]), s.title
         tab = next(b for b in s.blocks if b["kind"] == "table")
         lay = deck.table_layout(tab, tab["box"][2], tab["box"][3])
-        assert sum(lay["heights"]) >= 0.9 * tab["box"][3] and tab["box"][1] + tab["box"][3] >= deck.BOT - 0.6, s.title
+        # rel160 (changed on purpose, deck181 RC10: a median row that would wrap beside the chart puts the chart under the table): the table
+        # fills its box, and the table or the chart under it reaches the page's foot
+        under = [b for b in s.blocks if b["kind"] in ("split", "hbars") and b["box"][1] >= tab["box"][1] + tab["box"][3] - 0.01]
+        low = max([tab["box"][1] + tab["box"][3]] + [b["box"][1] + b["box"][3] for b in under])
+        assert sum(lay["heights"]) >= 0.9 * tab["box"][3] and low >= deck.BOT - 0.6, s.title
 
 
 

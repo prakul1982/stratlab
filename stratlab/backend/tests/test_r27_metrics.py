@@ -22,9 +22,17 @@ IDS = list(BUILT)
 
 def sector_table(slides, page):
     rows, head = [], None
+    title = f"{deck.SECTOR_TITLE}: {page}"
     for s in slides:
-        if s.title.startswith(f"{deck.SECTOR_TITLE}: {page}"):
+        if s.title.startswith(title):
             t = next(b for b in s.blocks if b["kind"] == "table")
+            head = t["head"]
+            rows += plain(t["rows"])
+        elif any(a.startswith(title) for a in getattr(s, "also", None) or []):
+            # rel160 (changed on purpose, deck181 RC11: a near-empty page of one table joins the page before it, under a heading of its
+            # title): the table right under that heading
+            at = next(b["box"][1] for b in s.blocks if b["kind"] == "text" and str((b.get("paras") or [""])[0]).startswith(title))
+            t = min((b for b in s.blocks if b["kind"] == "table" and b["box"][1] > at), key=lambda b: b["box"][1])
             head = t["head"]
             rows += plain(t["rows"])
     return head, rows
@@ -32,7 +40,18 @@ def sector_table(slides, page):
 
 def sector_note(slides, page):
     # deck89 (changed on purpose, owner 25 Nov: short footnotes): with the page's notes in full among the appendix's notes
-    return deck.page_said(slides, f"{deck.SECTOR_TITLE}: {page}")
+    title = f"{deck.SECTOR_TITLE}: {page}"
+    said = deck.page_said(slides, title)
+    for s in slides:          # rel160 (changed on purpose, deck181 RC11): a joined page's heading, and its note in the page's footnote after its title
+        if any(a.startswith(title) for a in getattr(s, "also", None) or []):
+            for b in s.blocks:
+                for p in b.get("paras") or []:
+                    p = str(p)
+                    if p.startswith(title):
+                        said += " " + p
+                    elif f" {title}: " in p:
+                        said += " " + p.split(f" {title}: ", 1)[1]
+    return said
 
 
 # ---------- 1. one registry ----------
@@ -195,7 +214,8 @@ def test_unusual_growth_says_its_base_and_stays_out_of_a_headline_it_would_domin
     assert R.dominated([150.0, 10.0, 12.0]) and not R.dominated([150.0, 10.0, 12.0, 14.0])
     v, slides = BUILT["real estate (IN)"]
     app = " ".join(p for s in slides if s.title.startswith("Every company's figures") for b in s.blocks if b["kind"] == "text" for p in b["paras"])
-    assert ("Revenue growth above 100% either way, or from a base under 5% of the median company's, with its base: Residential RD 0 Ltd +50%, "
+    # rel160 (changed on purpose, deck181 RC9: a note restating a table's figure prints it as the table does, "+50.0%")
+    assert ("Revenue growth above 100% either way, or from a base under 5% of the median company's, with its base: Residential RD 0 Ltd +50.0%, "
             "from ₹50 cr to ₹75 cr.") in app
     # a sector growth figure from a small base, with its base
     fam = {"extreme": [{"name": "Chip CH 0 Inc", "key": "deferred_growth", "v": 212.5, "base": [100.0, 312.5], "unit": "USD million"}]}

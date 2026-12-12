@@ -8947,6 +8947,11 @@ def join_short(body: list) -> None:
             fh = note_h(foot_t) if foot_t else 0.0
             if used + 0.25 + hh + 0.07 + tall + 0.1 <= BOT - fh - 0.05:
                 y = used + 0.25
+                # rel160 (CI: the defence fixture's order books joined under "Operating figures" drew over that page's table, whose box ran
+                # to the footnote): every block above keeps only the height it draws at, the room under it is the joined table's
+                for b in prev.blocks:
+                    if b is not pft:
+                        b["box"] = (*b["box"][:3], block_h(b))
                 prev.add("text", (M, y, CW, hh), paras=[head_t], size=BODY_MIN, floor=BODY_MIN, color=INK2)
                 prev.add("table", (t["box"][0], y + hh + 0.07, t["box"][2], tall), **{k: v for k, v in t.items() if k not in ("kind", "box")})
                 if pft is not None:

@@ -285,7 +285,8 @@ def test_worth_a_watch_is_a_rule_based_list_each_with_its_factual_trigger_and_no
     assert facts_["Mine A"] == "Financial results" and "Mine B" not in facts_                           # scheduled in the next week only
     assert next(x for x in w if x["name"] == "Mine A")["status"] == "Scheduled"                         # m2: upcoming results read as scheduled
     slides = slides_of(v)
-    wt = texts([s for s in slides if s.title.startswith("Dated company updates")])
+    # rel160 (changed on purpose, deck181 RC11: a short list of dated updates joins the page before it): that page too
+    wt = texts([s for s in slides if s.title.startswith("Dated company updates") or "Dated company updates" in (getattr(s, "also", None) or [])])
     assert "picked by fixed rules, not a view" in wt
     for word in ADVICE:
         assert not re.search(rf"\b{word}\b", wt.lower()), word
