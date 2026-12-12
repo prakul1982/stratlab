@@ -215,7 +215,7 @@ def _chain_columns(shown: list[dict], box) -> tuple | None:
 
 def _value_chain_columns(sc: Scene, box, shown: list[dict], vid: str, plan: tuple) -> Scene:
     """The numbered cards down columns in reading order, each card as tall as its own words (a row of cards is as tall as its wordiest)."""
-    total, cols, cw, tw, starts, hs = plan
+    total, _cols, cw, tw, starts, hs = plan
     size, d, gx = tk.SMALL, 0.34, tk.S4
     if total > box.h + 0.01:
         sc.overflow.append(f"{vid}: needs {total:.2f} in, has {box.h:.2f}")

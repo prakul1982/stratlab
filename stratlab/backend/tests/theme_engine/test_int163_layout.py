@@ -3,6 +3,8 @@
 - Automotive (10 layers) and Utilities (9): the value chain's numbered cards in rows needed 4.74 and 4.65 in of a full page's 4.53 (L1 P0,
   and its words ran into the how-to-read line, L5 P0), each row as tall as its wordiest card; the cards now run down columns, each column
   as tall as its own cards, when the rows do not fit."""
+from itertools import pairwise
+
 from app.theme_engine.layout import blocks as bl
 from app.theme_engine.layout import checks
 from app.theme_engine.layout import tokens as tk
@@ -40,7 +42,7 @@ def test_a_ten_layer_chain_with_uneven_words_fits_a_page_as_columns():
     assert checks.check_scene(sc) == [] and sc.meta["orientation"] == "columns" and 2 <= sc.meta["cols"] <= 4
     nums = _numbers(sc)
     assert [n for n, *_ in nums] == [str(k + 1) for k in range(len(AUTO))]           # every stage drawn, in its order
-    for (_, x1, y1), (_, x2, y2) in zip(nums, nums[1:]):                               # down a column, then the top of the next
+    for (_, x1, y1), (_, x2, y2) in pairwise(nums):                               # down a column, then the top of the next
         assert (x2 == x1 and y2 > y1) or (x2 > x1 and y2 < y1)
     names = " ".join(" ".join(t.lines) for t, *_ in sc.walk() if isinstance(t, Text) and t.role == "name")
     assert all(s["name"] in names for s in AUTO)                                     # names whole
