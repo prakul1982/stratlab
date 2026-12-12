@@ -54,6 +54,11 @@ def category(i: int) -> str:
     return CATEGORICAL[i] if 0 <= i < len(CATEGORICAL) else C["rest"]
 
 
+def role(i: int) -> str:
+    """The scene role of category(i)'s fill: "cat:<i>" for a palette colour (checked by L9), "rest" past the palette."""
+    return f"cat:{i}" if 0 <= i < len(CATEGORICAL) else "rest"
+
+
 def snap(y: float) -> float:
     """y rounded up to the 6 pt baseline."""
     return math.ceil(round(y / BASELINE, 6)) * BASELINE

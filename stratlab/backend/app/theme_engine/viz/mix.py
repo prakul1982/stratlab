@@ -35,8 +35,9 @@ def _categories(groups: list[dict], order: list[str] | None) -> tuple[list[str],
 
 
 def _stacked(sc: Scene, box: Box, groups: list[dict], cats: list[str], merged: set[str], *, share: bool, unit: str, dp: int,
-             side: list[str] | None = None, vid: str = "") -> None:
-    """One horizontal stacked bar per group. share=True: each bar is its group's 100%; else bars share a zero-based scale."""
+             side: list[str] | None = None, vid: str = "") -> list[str]:
+    """One horizontal stacked bar per group. share=True: each bar is its group's 100%; else bars share a zero-based scale. A part's
+    value prints inside it, else beside it with a leader line; the parts with no free place are returned ("Group: part value")."""
     size = tk.SMALL
     color = {c: (tk.C["rest"] if c == OTHER else tk.category(i)) for i, c in enumerate(cats)}
     nar = narrow(box.w)
@@ -49,8 +50,10 @@ def _stacked(sc: Scene, box: Box, groups: list[dict], cats: list[str], merged: s
     top = 100.0 if share else max(totals + [1e-9])
     slot = box.h / len(groups)
     name_h = ms.lh(size) if nar else 0.0
-    side_h = ms.lh(size) if nar and any(side) else 0.0
+    side_h = max((len(ms.wrap(sd, size, box.w)) for sd in side if sd), default=0) * ms.lh(size) if nar else 0.0
     bar_h = max(0.12, min(0.42, (slot - name_h - side_h) * 0.55))
+    if slot - name_h - side_h < 0.16:
+        sc.overflow.append(f"{vid}: no room for {len(groups)} bars ({box.h:.2f} in)")
     labels = []
     for gi, g in enumerate(groups):
         y = box.y + gi * slot
@@ -85,18 +88,40 @@ def _stacked(sc: Scene, box: Box, groups: list[dict], cats: list[str], merged: s
             else:
                 ax, ay = x + seg / 2, cy
                 lh = ms.lh(size)
+                tag = f"{g['name']}: {c} {text}" if len(groups) > 1 else f"{c} {text}"
                 labels.append(Label(text, size, (ax, ay), [(ax, cy - bar_h / 2 - lh - 0.01, "center"), (ax, cy + bar_h / 2 + 0.01, "center"),
                                                             (ax + 0.2, cy - bar_h / 2 - lh - 0.01, "left"),
-                                                            (ax - 0.2, cy + bar_h / 2 + 0.01, "right")], role="value", group=f"{vid}:values"))
+                                                            (ax - 0.2, cy + bar_h / 2 + 0.01, "right"),
+                                                            (ax + 0.45, cy - bar_h / 2 - lh - 0.01, "left"),
+                                                            (ax - 0.45, cy + bar_h / 2 + 0.01, "right")], role="value", group=f"{vid}:values",
+                                    optional=True, tag=tag))
             x += seg
         if side[gi]:
             if nar:
-                sc.text(box.x, y + slot - side_h, box.w, side[gi], size, h=side_h, max_lines=1, color=tk.C["ink2"], role="label")
+                sc.text(box.x, y + slot - side_h, box.w, side[gi], size, h=side_h, max_lines=3, color=tk.C["ink2"], role="label")
             else:
                 sh = len(ms.wrap(side[gi], size, sw - tk.S2)) * ms.lh(size)
                 sc.text(x1 + tk.S2, cy - sh / 2, sw - tk.S2, side[gi], size, h=sh, max_lines=2, color=tk.C["ink2"], role="label")
     sc.line(x0, box.y, x0, box.bottom, tk.C["ink2"], 0.75, role="zero")
-    place_labels(sc, labels, area=box)
+    return [lb.tag for lb in place_labels(sc, labels, area=box)]
+
+
+def _bars(sc: Scene, box: Box, groups: list[dict], cats: list[str], merged: set[str], **kw) -> None:
+    """The stacked bars with, under them, a note naming the parts too small to label on the bars (each with its value): drawn as a
+    child scene, re-laid out until the note's height is settled."""
+    reserve, line, need = 0.0, "", 0.0
+    for _ in range(4):
+        child = Scene(box.w, max(0.1, box.h - reserve), kind="bars", id=kw.get("vid", ""))
+        skipped = _stacked(child, Box(0, 0, child.w, child.h), groups, cats, merged, **kw)
+        line = names_note("Small parts", skipped, most=len(skipped)) if skipped else ""
+        need = (ms.text_height([line], tk.SMALL, box.w) + tk.S2) if line else 0.0
+        if need <= reserve + 1e-6:
+            break
+        reserve = need
+    sc.place(box.x, box.y, child)
+    sc.meta["small_parts"] = skipped
+    if line:
+        sc.text(box.x, box.bottom - (need - tk.S2), box.w, line, tk.SMALL, color=tk.C["muted"], role="note")
 
 
 def _squarify(values: list[float], box: Box) -> list[Box]:
@@ -230,7 +255,7 @@ def segment_mix(groups: list[dict], *, w: float, h: float, form: str = "auto", s
     lg = legend_height(entries, box.w)
     legend(sc, box, entries)
     box = box.below(lg, tk.S2)
-    _stacked(sc, box, shown, cats, merged, share=share, unit=unit, dp=dp, vid=vid)
+    _bars(sc, box, shown, cats, merged, share=share, unit=unit, dp=dp, vid=vid)
     return sc
 
 
@@ -264,5 +289,5 @@ def ownership_bars(holders: list[dict], *, w: float, h: float, title: str = "", 
     lg = legend_height(entries, box.w)
     legend(sc, box, entries)
     box = box.below(lg, tk.S2)
-    _stacked(sc, box, groups, cats, merged, share=True, unit="%", dp=dp, side=side, vid=vid)
+    _bars(sc, box, groups, cats, merged, share=True, unit="%", dp=dp, side=side, vid=vid)
     return sc

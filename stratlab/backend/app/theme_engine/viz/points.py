@@ -101,7 +101,8 @@ def margin_growth(points: list[dict], *, w: float, h: float, x_label: str = "Rev
     labels = [Label(p["name"], size, (X(p["x"]), Y(p["y"])), around(X(p["x"]), Y(p["y"]), DOT, ms.width(p["name"], size), lab_h),
                     role="label", optional=label is None) for p in named]
     off = place_labels(sc, labels, obstacles=dots, area=Box(px0, plot.y, plot.right - px0, py1 - plot.y))
-    sc.meta["named"] = [p["name"] for p in named if p["name"] not in off]
+    off_names = {lb.text for lb in off}
+    sc.meta["named"] = [p["name"] for p in named if p["name"] not in off_names]
     return sc
 
 
@@ -137,7 +138,7 @@ def valuation_dots(rows: list[dict], *, w: float, h: float, unit: str = "x", met
     allv = [m["value"] for r in shown for m in r["members"]] + ([theme_median] if theme_median else [])
     lo, hi = span_domain(allv, zero=True)
     med_txt = [f"{show(r['median'], r.get('median_display'), unit, dp)} (n={len(r['members'])})" for r in shown]
-    rw = max(ms.width(t, size, True) for t in med_txt) + tk.S2
+    rw = max(ms.width(t, size, True) for t in med_txt) + tk.S2 + 0.01
     nar = narrow(w)
     nw = 0.0 if nar else min(max(ms.width(r["name"], size) for r in shown) + tk.S2, box.w * 0.3)
     plot = Box(box.x + nw, box.y, box.w - nw - rw, box.h)
@@ -145,16 +146,16 @@ def valuation_dots(rows: list[dict], *, w: float, h: float, unit: str = "x", met
     slot = (py1 - plot.y) / len(shown)
     for i, r in enumerate(shown):
         y0 = plot.y + i * slot
-        name_h = lab_h if nar else 0.0
+        name_h = len(ms.wrap(r["name"], size, box.w)) * lab_h if nar else 0.0
         cy = y0 + name_h + (slot - name_h) / 2
         if nar:
-            sc.text(box.x, y0, box.w, r["name"], size, h=lab_h, max_lines=1, color=tk.C["ink"], role="name")
+            sc.text(box.x, y0, box.w, r["name"], size, h=name_h, max_lines=2, color=tk.C["ink"], role="name")
         else:
             nh = len(ms.wrap(r["name"], size, nw - tk.S1)) * lab_h
             sc.text(box.x, cy - nh / 2, nw - tk.S1, r["name"], size, h=nh, max_lines=2, color=tk.C["ink"], role="name")
         sc.line(X(lo), cy, plot.right, cy, tk.C["line"], 0.5, role="row")
         for m in r["members"]:
-            sc.circle(X(m["value"]), cy, DOT, tk.category(i % len(tk.CATEGORICAL)), stroke=tk.C["card"], role=f"cat:{i % len(tk.CATEGORICAL)}",
+            sc.circle(X(m["value"]), cy, DOT, tk.category(0), stroke=tk.C["card"], role="cat:0",
                       tip=f"{m['name']}: {show(m['value'], m.get('display'), unit, dp)}")
         mx = X(r["median"])
         sc.line(mx, cy - 0.12, mx, cy + 0.12, tk.C["ink"], 2.0, role="median")

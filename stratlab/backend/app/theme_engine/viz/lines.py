@@ -10,8 +10,8 @@ from ..layout import measure as ms
 from ..layout import tokens as tk
 from ..layout.grid import Box
 from ..layout.scene import Scene
-from .base import (Label, axis_labels, draw_axis_labels, drop, frame, names_note, note, place_labels, show, span_domain,
-                   y_axis)
+from .base import (Label, axis_labels, draw_axis_labels, drop, frame, legend, legend_height, names_note, narrow, note, place_labels, show,
+                   span_domain, y_axis)
 
 MIN_SPAN = 0.1
 
@@ -27,6 +27,9 @@ def time_lines(series: list[dict], *, w: float, h: float, unit: str = "", dp: in
     gaps = []
     for s in series:
         pts = s.get("points") or []
+        if len(shown) >= len(tk.CATEGORICAL):
+            drop(sc, s["name"], f"more than {len(tk.CATEGORICAL)} lines on one chart (each line needs its own colour)")
+            continue
         have = [p for p in pts if p.get("value") is not None]
         if len(have) < 2:
             drop(sc, s["name"], "fewer than two periods with a figure")
@@ -52,9 +55,19 @@ def time_lines(series: list[dict], *, w: float, h: float, unit: str = "", dp: in
     lab_h = ms.lh(size)
     vals = [p["value"] for s in shown for p in s["points"] if p.get("value") is not None]
     lo, hi = span_domain(vals, MIN_SPAN, zero=zero)
-    end_w = max(ms.width(f"{s['name']} {show(p['value'], p.get('display'), unit, dp)}", size)
-                for s in shown for p in [[q for q in s["points"] if q.get("value") is not None][-1]]) + tk.S2
-    end_w = min(end_w, box.w * 0.35)
+    lasts = [[q for q in s["points"] if q.get("value") is not None][-1] for s in shown]
+    ends_text = [f"{s['name']} {show(p['value'], p.get('display'), unit, dp)}" for s, p in zip(shown, lasts)]
+    end_w = max(ms.width(t, size, k == 0) for k, t in enumerate(ends_text)) + tk.S2
+    # names and last values at the lines' ends while they take at most a quarter of the width; else (the narrow class, long names)
+    # in a legend over the chart, the headline's value still printed at its point
+    keyed = narrow(w) or end_w > box.w * 0.25
+    if keyed:
+        entries = [(t, tk.category(k)) for k, t in enumerate(ends_text)]
+        lg = legend_height(entries, box.w)
+        legend(sc, box, entries)
+        box = box.below(lg, tk.S2)
+        end_w = ms.width(sc.meta["headline"]["display"], size, True) + tk.S2 + 0.1
+    sc.meta["ends"] = "legend" if keyed else "lines"
     # the category axis decides its rows first (they set the plot's height)
     guess_slot = (box.w - end_w - 0.5) / max(1, len(labels_x))
     ax = axis_labels(labels_x, guess_slot, size, short)
@@ -89,6 +102,10 @@ def time_lines(series: list[dict], *, w: float, h: float, unit: str = "", dp: in
         if si == 0:
             sc.circle(x, y, 0.07, col, stroke=tk.C["card"], role=f"cat:{si}")
         text = f"{s['name']} {show(lp['value'], lp.get('display'), unit, dp)}"
+        if keyed:
+            if si:
+                continue
+            text = sc.meta["headline"]["display"]
         ends.append(Label(text, size, (x, y), [(x + 0.1, y - lab_h / 2, "left"), (x + 0.1, y - lab_h * 1.4, "left"),
                                                (x + 0.1, y + lab_h * 0.4, "left"), (x + 0.1, y - lab_h * 2.4, "left"),
                                                (x + 0.1, y + lab_h * 1.4, "left"), (x, y - 0.1 - lab_h, "center")],

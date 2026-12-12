@@ -8,13 +8,13 @@ import math
 from ..layout import measure as ms
 from ..layout import tokens as tk
 from ..layout.scene import Scene
-from .base import drop, frame, names_note, narrow, note
+from .base import drop, frame, names_note, narrow, note, two_line_width
 
 TIP = 0.15
 
 
 def value_chain(stages: list[dict], *, w: float, h: float, title: str = "",
-                how: str = "Read left to right: each step hands its product to the next; the line under a step says who is in it.",
+                how: str = "Each step hands its product to the next, in the order of the arrows; the words with a step say who is in it.",
                 vid: str = "value_chain") -> Scene:
     """stages: [{"name", "text", "sub"}] in the order goods move; a stage without a name is dropped."""
     sc, box = frame("value_chain", w, h, title, how, vid)
@@ -31,32 +31,75 @@ def value_chain(stages: list[dict], *, w: float, h: float, title: str = "",
         return _value_chain_down(sc, box, shown, vid)
     n = len(shown)
     gap = 0.06
-    cw = (box.w - gap * (n - 1)) / n
-    band = min(box.h * 0.45, 1.1)
     size = tk.BODY if n <= 5 else tk.SMALL
+    pers = sorted({max(1, -(-n // r)) for r in (1, 2, 3)}, reverse=True)
+
+    def inner(cw, k):
+        return cw - TIP - (TIP if k else 0) - 2 * tk.S2
+
+    def cwidth(per):
+        return (box.w - gap * (per - 1)) / per
+
+    def band_of(per):
+        return min(box.h / (-(-n // per)) * 0.45, 1.1)
+
+    # names inside their chevrons on one row, else on two or three rows; else numbers in the chevrons and the names under them whole;
+    # else the stages run down the page. A name is never cut and never takes more than two lines (L3).
+    plan = None
+    for per in pers:
+        cw = cwidth(per)
+        if all(ms.fit_lines(s_["name"], size, inner(cw, k % per), 2, True)[1]
+               and len(ms.wrap(s_["name"], size, inner(cw, k % per), True)) * ms.lh(size) <= band_of(per) - tk.S2 for k, s_ in enumerate(shown)):
+            plan = (per, "inside")
+            break
+    if plan is None:
+        for per in pers:
+            if all(ms.fit_lines(s_["name"], size, cwidth(per) - tk.S1, 2, True)[1] for s_ in shown):
+                plan = (per, "below")
+                break
+    if plan is None:
+        return _value_chain_down(sc, box, shown, vid)
+    per, mode = plan
+    rows = -(-n // per)
+    cw = cwidth(per)
+    row_h = (box.h - tk.S3 * (rows - 1)) / rows
+    band = band_of(per) if mode == "inside" else min(band_of(per), 0.5)
+    sc.meta["names"] = mode
+    sc.meta["rows"] = rows
     for k, s in enumerate(shown):
-        x = box.x + k * (cw + gap)
-        y0, y1 = box.y, box.y + band
+        r, c = divmod(k, per)
+        x = box.x + c * (cw + gap)
+        y0 = box.y + r * (row_h + tk.S3)
+        y1 = y0 + band
         pts = [(x, y0), (x + cw - TIP, y0), (x + cw, (y0 + y1) / 2), (x + cw - TIP, y1), (x, y1)]
-        if k:
+        if c:
             pts.append((x + TIP, (y0 + y1) / 2))
-        sc.poly(pts, tk.category(k), role=f"cat:{k}")
-        tx, tw_ = x + (TIP if k else 0) + tk.S2, cw - TIP - (TIP if k else 0) - 2 * tk.S2
-        nh = len(ms.wrap(s["name"], size, tw_, True)) * ms.lh(size)
-        sc.text(tx, y0 + (band - nh) / 2, tw_, s["name"], size, h=nh, max_lines=2, bold=True, color=tk.C["white"], role="name")
+        sc.poly(pts, tk.category(k), role=tk.role(k))
+        tx, tw_ = x + (TIP if c else 0) + tk.S2, inner(cw, c)
         y = y1 + tk.S2
-        if s.get("text"):
-            t = sc.text(x, y, cw - tk.S1, s["text"], tk.SMALL, h=max(0.0, box.bottom - y), color=tk.C["ink2"], role="label")
+        bottom = y0 + row_h
+        if mode == "inside":
+            nh = len(ms.wrap(s["name"], size, tw_, True)) * ms.lh(size)
+            sc.text(tx, y0 + (band - nh) / 2, tw_, s["name"], size, h=nh, max_lines=2, bold=True, color=tk.C["white"], role="name")
+        else:
+            sc.text(tx, y0 + (band - ms.lh(tk.BODY)) / 2, tw_, str(k + 1), tk.BODY, h=ms.lh(tk.BODY), max_lines=1, bold=True,
+                    color=tk.C["white"], role="number")
+            t = sc.text(x, y, cw - tk.S1, s["name"], size, max_lines=2, bold=True, color=tk.C["ink"], role="name")
             y += t.need_h() + tk.S1
-        if s.get("sub") and y + ms.lh(tk.SMALL) <= box.bottom + 1e-6:
-            sc.text(x, y, cw - tk.S1, s["sub"], tk.SMALL, h=max(ms.lh(tk.SMALL), box.bottom - y), color=tk.C["muted"], role="label")
+        for key, col in (("text", tk.C["ink2"]), ("sub", tk.C["muted"])):
+            if s.get(key):
+                t = sc.text(x, y, cw - tk.S1, s[key], tk.SMALL, h=max(ms.lh(tk.SMALL), bottom - y), color=col, role="label")
+                y += t.need_h() + tk.S1
     return sc
 
 
 def _value_chain_down(sc: Scene, box, shown: list[dict], vid: str) -> Scene:
     """The narrow class: the stages top to bottom, each a coloured box pointing down to the next with its lines beside it."""
     size = tk.SMALL
-    bw = min(1.8, box.w * 0.4)
+    need_w = max(two_line_width(s["name"], tk.BODY, True) for s in shown) + 2 * tk.S2
+    if need_w > box.w * 0.5:
+        return _value_chain_list(sc, box, shown, vid)
+    bw = min(max(1.8, need_w), box.w * 0.5)
     tw = box.w - bw - tk.S2
     rows = []
     for s in shown:
@@ -74,7 +117,7 @@ def _value_chain_down(sc: Scene, box, shown: list[dict], vid: str) -> Scene:
         pts = [(box.x, y), (box.x + bw, y), (box.x + bw, y1)] + ([] if last else [(box.x + bw / 2, y1 + TIP)]) + [(box.x, y1)]
         if last:
             pts = [(box.x, y), (box.x + bw, y), (box.x + bw, y1 + TIP), (box.x, y1 + TIP)]
-        sc.poly(pts, tk.category(k), role=f"cat:{k}")
+        sc.poly(pts, tk.category(k), role=tk.role(k))
         nh = len(ms.wrap(s["name"], tk.BODY, bw - 2 * tk.S2, True)) * ms.lh(tk.BODY)
         sc.text(box.x + tk.S2, y + (y1 - y - nh) / 2, bw - 2 * tk.S2, s["name"], tk.BODY, h=nh, max_lines=2, bold=True,
                 color=tk.C["white"], role="name")
@@ -85,6 +128,39 @@ def _value_chain_down(sc: Scene, box, shown: list[dict], vid: str) -> Scene:
                 yy += t.need_h() + tk.S1
         y += rh + gap
     sc.meta["orientation"] = "down"
+    return sc
+
+
+def _value_chain_list(sc: Scene, box, shown: list[dict], vid: str) -> Scene:
+    """Names too long for a box of half the width: each stage a numbered marker on a line down the left, its name in bold and its
+    lines beside it at the full width."""
+    size, d = tk.SMALL, 0.36
+    tw = box.w - d - tk.S3
+    rows = []
+    for s in shown:
+        hh = len(ms.wrap(s["name"], tk.BODY, tw, True)) * ms.lh(tk.BODY)
+        hh += sum(len(ms.wrap(s[k], size, tw)) * ms.lh(size) + tk.S1 for k in ("text", "sub") if s.get(k))
+        rows.append(max(d, hh))
+    need = sum(rows) + tk.S2 * (len(rows) - 1)
+    if need > box.h + 0.01:
+        sc.overflow.append(f"{vid}: needs {need:.2f} in, has {box.h:.2f}")
+    gap = tk.S2 if len(rows) < 2 else max(tk.S2, min(tk.S4, (box.h - sum(rows)) / (len(rows) - 1)))
+    if len(rows) > 1:
+        sc.line(box.x + d / 2, box.y + d / 2, box.x + d / 2, box.y + sum(rows[:-1]) + gap * (len(rows) - 1) + d / 2, tk.C["line2"], 2.0,
+                role="spine")
+    y = box.y
+    for k, (s, rh) in enumerate(zip(shown, rows)):
+        sc.circle(box.x + d / 2, y + d / 2, d / 2, tk.category(k), role=tk.role(k))
+        sc.text(box.x, y + (d - ms.lh(tk.BODY)) / 2, d, str(k + 1), tk.BODY, h=ms.lh(tk.BODY), bold=True, color=tk.C["white"], align="center",
+                role="number")
+        t = sc.text(box.x + d + tk.S3, y, tw, s["name"], tk.BODY, max_lines=2, bold=True, color=tk.C["ink"], role="name")
+        yy = y + t.need_h() + tk.S1
+        for key, col in (("text", tk.C["ink2"]), ("sub", tk.C["muted"])):
+            if s.get(key):
+                t = sc.text(box.x + d + tk.S3, yy, tw, s[key], size, color=col, role="label")
+                yy += t.need_h() + tk.S1
+        y += rh + gap
+    sc.meta["orientation"] = "list"
     return sc
 
 
@@ -117,7 +193,7 @@ def _money_list(sc: Scene, box, items: list[dict], flows: list[dict], vid: str) 
     for f, ch, th in plan:
         for k, (i, x) in enumerate(((f["a"], box.x), (f["b"], box.x + cw + aw + 2 * tk.S1))):
             col = tk.category(i)
-            sc.rect(x, y, cw, ch, col, radius=0.06, role=f"cat:{i}")
+            sc.rect(x, y, cw, ch, col, radius=0.06, role=tk.role(i))
             sc.text(x + tk.S1, y + tk.S1, cw - 2 * tk.S1, items[i]["title"], size, h=ch - 2 * tk.S1, max_lines=2, bold=True,
                     color=tk.C["white"], align="center", role="name")
         _arrow(sc, box.x + cw + tk.S1, y + ch / 2, box.x + cw + tk.S1 + aw, y + ch / 2, tk.C["ink2"])
@@ -181,7 +257,7 @@ def money_flow(items: list[dict], flows: list[dict], *, w: float, h: float, titl
             bh = max(0.5, nl * ms.lh(tk.BODY) + 0.22)
             top = box.y + k * slot + (slot - bh) / 2
             ci = 1 + (k if s_ == "L" else len([j for j in range(1, n) if side[j] == "L"]) + k)
-            sc.rect(nx, top, nw, bh, tk.category(ci), radius=0.08, role=f"cat:{ci}")
+            sc.rect(nx, top, nw, bh, tk.category(ci), radius=0.08, role=tk.role(ci))
             th = nl * ms.lh(tk.BODY)
             sc.text(nx + 0.1, top + (bh - th) / 2, nw - 0.2, name, tk.BODY, h=th, max_lines=2, bold=True, color=tk.C["white"],
                     align="center", role="name")

@@ -210,3 +210,64 @@ def test_display_strings_win_over_the_fallback_format():
     sc = bars.seasonality([{"label": "Q1 FY26", "value": 1234.0, "display": "1,234"}, {"label": "Q2 FY26", "value": 1300.0, "display": "1,300"}],
                           w=6, h=2.5)
     assert {"1,234", "1,300"} <= set(texts(sc))
+
+
+# ---- re-layouts found on the golden set (each was an L1/L3/L5 finding there before) ----
+
+LONG = ["Other air conditioners (room ACs and cooling components) in India companies", "Precision auto and engineered components makers",
+        "Contract manufacturers of complete AC units (larger)", "Consumer electronics and appliance retailers", "Contract manufacturing", "Retail"]
+
+
+def test_bar_names_too_long_for_a_column_go_above_their_bars():
+    rows = [{"name": LONG[0], "value": 30.0}, {"name": "Housing & Urban Development Corporation Ltd", "value": 20.0}]
+    sc = bars.share_bars(rows, w=tk.WIDTH_CLASSES["narrow"], h=2.5)
+    assert sc.meta["names"] == "above" and checks.check_scene(sc) == []
+    assert bars.share_bars(rows, w=tk.WIDTH_CLASSES["wide"], h=2.5).meta["names"] == "left"
+
+
+def test_seasonality_turns_to_rows_when_values_do_not_fit_over_columns():
+    q = [{"label": lb, "value": 123456.0 + i} for i, lb in enumerate(["Dec 2024", "Mar 2025", "Jun 2025", "Sep 2025",
+                                                                     "Dec 2025", "Mar 2026", "Jun 2026", "Sep 2026"])]
+    sc = bars.seasonality(q, w=tk.WIDTH_CLASSES["narrow"], h=4)
+    assert sc.meta["axis"] == "rows" and checks.check_scene(sc) == []
+    assert "Dec 2024" in texts(sc) and "123,456" in texts(sc)
+
+
+def test_time_lines_with_long_names_carry_them_in_a_legend():
+    s = [{"name": "Life Insurance Corporation of India", "points": [{"label": f"FY{y}", "value": 100.0 + y} for y in range(19, 27)]},
+         {"name": "SBI Life Insurance Company Ltd", "points": [{"label": f"FY{y}", "value": 50.0 + y} for y in range(19, 27)]}]
+    for w in tk.WIDTH_CLASSES.values():
+        sc = lines.time_lines(s, w=w, h=3.5)
+        assert checks.check_scene(sc) == []
+    sc = lines.time_lines(s, w=tk.WIDTH_CLASSES["narrow"], h=3.5)
+    assert sc.meta["ends"] == "legend" and "Life Insurance Corporation of India 126.0" in texts(sc)
+    assert sc.meta["headline"]["display"] == "126.0" and "126.0" in texts(sc)
+
+
+def test_value_chain_keeps_names_whole_by_rows_then_numbers_then_a_list():
+    six = [{"name": n, "text": "Who is in it."} for n in LONG]
+    wide = flow.value_chain(six, w=tk.WIDTH_CLASSES["wide"], h=3.6)
+    assert (wide.meta.get("rows", 1) > 1 or wide.meta.get("names") == "below" or wide.meta.get("orientation") in ("down", "list"))
+    assert checks.check_scene(wide) == []
+    nar = flow.value_chain(six, w=tk.WIDTH_CLASSES["narrow"], h=6)
+    assert nar.meta["orientation"] == "list" and checks.check_scene(nar) == []
+    assert all(n in " ".join(texts(nar)) for n in LONG[1:])
+
+
+def test_nodes_run_down_when_names_do_not_fit_two_lines_across():
+    sc = diagram.nodes([{"title": n} for n in LONG], w=tk.WIDTH_CLASSES["wide"], h=4.5)
+    assert sc.meta["orientation"] == "down" and checks.check_scene(sc) == []
+    assert diagram.nodes([{"title": "Makers"}, {"title": "Dealers"}], w=10, h=2).meta["orientation"] == "across"
+
+
+def test_stacked_parts_too_small_to_label_are_named_under_the_bars():
+    groups = [{"name": "Revenue by layer", "parts": [{"name": n, "value": v} for n, v in zip(LONG, [60, 30, 4, 3, 2, 1])]}]
+    sc = mix.segment_mix(groups, w=3.85, h=4.6, form="bars")
+    assert checks.check_scene(sc) == []
+    small = sc.meta["small_parts"]
+    assert small and any(t.startswith("Small parts:") and all(x in t for x in small) for t in texts(sc))
+
+
+def test_value_axes_report_when_they_have_no_room():
+    sc = lines.time_lines(PE, w=10, h=0.9, unit="x")
+    assert any(f.code == "L1" and "no room" in f.message for f in checks.check_scene(sc))

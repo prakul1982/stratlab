@@ -193,3 +193,26 @@ def test_a_table_taller_than_a_page_in_the_appendix_is_split_across_appendix_pag
     assert parts[0][0] == 0 and parts[-1][1] == 45 and all(b - a >= 5 for a, b in parts)
     found = checks.check(compose(pg), pagination=pg)
     assert [f for f in found if f.severity == "P0"] == [], [(f.code, f.message) for f in found]
+
+
+def test_visuals_ask_for_the_height_they_draw_whole_in():
+    # found on the golden set: visuals ran off blocks sized by a declared minimum; the measured fit reserves what each one needs
+    many = Block(kind="icons", id="i", visual=True, rows=[{"title": f"Part {i}", "text": "Makes and sells the parts this stage is named for, "
+                                                                                       "to the makers of finished units."} for i in range(8)])
+    lb = bl.to_layout_block(many)
+    need = lb.need(tk.CONTENT_W)
+    assert need > lb.min_h + 0.5 and checks.check_scene(lb.build(w=tk.CONTENT_W, h=need)) == []
+    assert [f for f in checks.check_scene(lb.build(w=tk.CONTENT_W, h=lb.min_h)) if f.code == "L1"]
+    assert lb.ideal(tk.CONTENT_W) >= need
+
+
+def test_the_paginator_gives_back_unneeded_height_before_moving_a_block_on():
+    # found on the golden set: KPI tiles at their ideal height pushed the value chain to its own page, leaving the cover 43% full
+    from app.theme_engine.layout.paginate import LayoutBlock, SectionSpec
+    a = LayoutBlock("a", priority=1, min_h=1.7, ideal_h=2.6, build=fx.VISUALS["kpi_tiles"])
+    b = LayoutBlock("b", min_h=3.0, build=fx.VISUALS["value_chain"])
+    pg = paginate([SectionSpec("s", "S", "H.", [a, b])])
+    assert len(pg.pages) == 1 and any(m["action"] == "compress" for m in pg.moves)
+    pl = {p.block: p.box for p in pg.pages[0].placements}
+    assert pl["a"].h >= 1.7 - 1e-6 and pl["b"].y >= pl["a"].bottom
+    assert checks.check(compose(pg), pagination=pg) == []

@@ -182,7 +182,7 @@ VISUALS: dict[str, tuple[Callable, str, float, float, float, float]] = {
     "segment_mix": (_mix, "visual", 1.6, 0.45, 3.0, 4.6),
     "ownership": (_own, "visual", 1.6, 0.45, 3.0, 4.6),
     "margin_growth": (_scatter, "visual", 3.2, 0.0, 4.2, 5.2),
-    "valuation_dots": (_dots, "visual", 1.6, 0.4, 3.0, 4.6),
+    "valuation_dots": (_dots, "visual", 1.4, 0.3, 3.0, 4.6),
     "time_lines": (_lines, "visual", 2.4, 0.0, 3.2, 4.2),
     "margin_waterfall": (_fall, "visual", 2.6, 0.0, 3.4, 4.4),
     "who_sells_what": (_matrix, "visual", 1.4, 0.3, 3.0, 5.0),
@@ -284,6 +284,36 @@ def _min_h(block, k: str) -> tuple[float, float | None, float | None]:
     return lo, max(lo, ideal), max(lo, most)
 
 
+def fitter(build: Callable[..., Scene], lo: float) -> Callable[[float], float]:
+    """fit(w): the least height (to 0.05 in), from `lo` up to a page's content height, at which the visual at width w draws with
+    nothing cut off and no label collision (measured by building it: the paginator then reserves that much). A visual that does not
+    draw whole even on a full page asks for the full page, and the gate reports what still does not fit."""
+    from .checks import check_scene
+    cache: dict[float, float] = {}
+
+    def ok(w: float, h: float) -> bool:
+        return not [f for f in check_scene(build(w=w, h=h)) if f.code in ("L1", "L5")]
+
+    def fit(w: float) -> float:
+        key = round(w, 3)
+        if key not in cache:
+            if ok(w, lo):
+                cache[key] = lo
+            else:                    # the first passing height in 15% steps, then halved down to 0.05 in
+                prev, h = lo, lo
+                while h < tk.CONTENT_H - 1e-6 and not ok(w, h):
+                    prev, h = h, min(h * 1.15, tk.CONTENT_H)
+                if ok(w, h):
+                    a, b = prev, h
+                    while b - a > 0.05:
+                        mid = (a + b) / 2
+                        a, b = (a, mid) if ok(w, mid) else (mid, b)
+                    h = b
+                cache[key] = h
+        return cache[key]
+    return fit
+
+
 def to_layout_block(block) -> LayoutBlock:
     """One contracts.Block as the paginator's LayoutBlock."""
     k = kind_of(block)
@@ -297,7 +327,9 @@ def to_layout_block(block) -> LayoutBlock:
         return LayoutBlock(kind="text", paras=paras, min_h=float(block.min_h or 0.3), splittable=False, **common)
     if k in VISUALS:
         lo, ideal, most = _min_h(block, k)
-        return LayoutBlock(kind=VISUALS[k][1], build=visual_builder(block), min_h=lo, ideal_h=ideal, max_h=most, splittable=False, **common)
+        build = visual_builder(block)
+        return LayoutBlock(kind=VISUALS[k][1], build=build, min_h=lo, ideal_h=ideal, max_h=most, splittable=False, fit=fitter(build, lo),
+                           **common)
     return LayoutBlock(kind="visual", build=_unknown(k, block.id or k), min_h=float(block.min_h or 1.0), splittable=False, **common)
 
 
@@ -328,10 +360,11 @@ def scene_for(block, width_class: str = "wide", h: float | None = None) -> Scene
         return lb.build(w=w, h=h)
     # the web's height follows the content: from the ideal height, taller in steps until nothing overflows or collides (the narrow
     # class often re-lays a visual out down the page); what still does not fit at 3x is returned with its findings
+    from .checks import check_scene
     base = lb.ideal(w)
     for k in range(13):
         sc = lb.build(w=w, h=base * (1 + 0.15 * k))
-        if not any(c.overflow or c.collisions for c in sc.scenes()):
+        if not [f for f in check_scene(sc) if f.code in ("L1", "L5")]:
             break
     sc.meta["web_h"] = sc.h
     return sc

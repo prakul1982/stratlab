@@ -104,6 +104,37 @@ def names_note(prefix: str, names: list[str], most: int = 6) -> str:
     return f"{prefix}: {head}" + (f" and {len(names) - most} more" if len(names) > most else "")
 
 
+# ---------- name columns ----------
+
+def two_line_width(name: str, size: float, bold: bool = False) -> float:
+    """The narrowest width at which `name` takes at most two lines with every word whole."""
+    lo = max((ms.width(wd, size, bold) for wd in str(name).split()), default=0.0) + 0.005
+    hi = ms.width(name, size, bold) + 0.005
+    if ms.fit_lines(name, size, lo, 2, bold)[1]:
+        return lo
+    for _ in range(20):
+        mid = (lo + hi) / 2
+        if ms.fit_lines(name, size, mid, 2, bold)[1]:
+            hi = mid
+        else:
+            lo = mid
+    return hi
+
+
+def name_column(names: list[str], w: float, size: float = tk.SMALL, most: float = 0.45) -> tuple[str, float]:
+    """Where a row chart's names go: ("left", column width) when every name fits two lines in at most `most` of the width (one line
+    when it can), else ("above", w): each name on its own line(s) over its row, the full width, never cut (L3: names at most 2 lines)."""
+    if not names:
+        return "left", 0.5
+    one = max(ms.width(n, size) for n in names) + tk.S2
+    if one <= w * min(most, 0.36):
+        return "left", one
+    two = max(two_line_width(n, size) for n in names) + tk.S2
+    if two <= w * most:
+        return "left", max(two, min(one, w * 0.36))
+    return "above", w
+
+
 # ---------- legends ----------
 
 SW = 0.14                 # a legend swatch
@@ -210,17 +241,19 @@ class Label:
     role: str = "label"
     group: str = ""
     optional: bool = False                      # a label the visual chose to add (not one asked for): left off when no place is free
+    tag: str = ""                               # what the label belongs to (for the caller to name a label left off)
 
 
-def place_labels(sc: Scene, labels: list[Label], obstacles: list[Box] | None = None, area: Box | None = None) -> list[str]:
+def place_labels(sc: Scene, labels: list[Label], obstacles: list[Box] | None = None, area: Box | None = None) -> list[Label]:
     """Each label at its first candidate position free of the labels already placed (in this call, and the scene's value labels), the
     obstacles and the area's edges; a leader line
     from its mark when it is not at its first position; a collision reported when none is free (drawn at its first position, kept
-    inside the area). An optional label with no free place is left off (its mark keeps its hover text); returns those left off."""
+    inside the area). An optional label with no free place is left off (its mark keeps its hover text); returns the labels left off
+    (the caller names them elsewhere, e.g. in a note line)."""
     from ..layout.scene import Text
-    placed: list[Box] = list(obstacles or []) + [it.ink() for it in sc.items if isinstance(it, Text) and it.role in ("value", "label")]
+    placed: list[Box] = list(obstacles or []) + [it.ink() for it in sc.items if isinstance(it, Text) and any(ln.strip() for ln in it.lines)]
     area = area or Box(0, 0, sc.w, sc.h)
-    skipped: list[str] = []
+    skipped: list[Label] = []
     for lb in labels:
         w = ms.width(lb.text, lb.size, lb.bold)
         h = ms.lh(lb.size)
@@ -238,7 +271,7 @@ def place_labels(sc: Scene, labels: list[Label], obstacles: list[Box] | None = N
                 break
         if choice is None:
             if lb.optional:
-                skipped.append(lb.text)
+                skipped.append(lb)
                 continue
             c = lb.candidates[0]
             b = box(c)
@@ -294,6 +327,8 @@ def y_axis(sc: Scene, box: Box, lo: float, hi: float, unit: str = "", vid: str =
     def Y(v):
         return py1 - (v - lo) / (hi - lo) * (py1 - py0)
 
+    if len(ticks) > 1 and (py1 - py0) / (len(ticks) - 1) < lab_h:
+        sc.overflow.append(f"{vid or sc.id}: no room for the value axis ({py1 - py0:.2f} in for {len(ticks)} ticks)")
     for t, s in zip(ticks, labels):
         sc.line(px0, Y(t), box.right, Y(t), tk.C["line"], 0.5, role="grid")
         sc.text(box.x, Y(t) - lab_h / 2, tw, s, size, h=lab_h, align="right", color=tk.C["muted"], role="tick", group=f"{vid}:yticks")
@@ -315,6 +350,10 @@ def x_axis(sc: Scene, box: Box, lo: float, hi: float, unit: str = "", vid: str =
     def X(v):
         return px0 + (v - lo) / (hi - lo) * (px1 - px0)
 
+    if len(ticks) > 1 and (px1 - px0) / (len(ticks) - 1) < 2 * half + tk.S1:
+        sc.overflow.append(f"{vid or sc.id}: no room for the value axis ({px1 - px0:.2f} in for {len(ticks)} ticks)")
+    if py1 - box.y < lab_h:
+        sc.overflow.append(f"{vid or sc.id}: no room for the plot ({py1 - box.y:.2f} in high)")
     for t, s in zip(ticks, labels):
         sc.line(X(t), box.y, X(t), py1, tk.C["line"], 0.5, role="grid")
         sc.text(X(t) - half, py1 + tk.S1, 2 * half, s, size, h=lab_h, align="center", color=tk.C["muted"], role="tick", group=f"{vid}:xticks")

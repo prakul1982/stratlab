@@ -65,7 +65,7 @@ def icons(items: list[dict], *, w: float, h: float, cols: int = 2, size: float =
             it = shown[k]
             x = box.x + c * (cw + gx)
             col = it.get("color") or tk.category(k)
-            sc.circle(x + BADGE / 2, y + BADGE / 2, BADGE / 2, col, role=f"cat:{k}" if not it.get("color") else "badge")
+            sc.circle(x + BADGE / 2, y + BADGE / 2, BADGE / 2, col, role=tk.role(k) if not it.get("color") else "badge")
             badge = str(it.get("badge") or k + 1)
             sc.text(x, y + (BADGE - ms.lh(tk.BODY)) / 2, BADGE, badge, tk.BODY, h=ms.lh(tk.BODY), max_lines=1, bold=True,
                     color=text_on(col), align="center", role="number")
@@ -125,7 +125,7 @@ def lanes(items: list[dict], *, w: float, h: float, size: float = tk.SMALL, titl
         y = box.y
         for i, (ln, lh_, cells) in enumerate(plan):
             col = ln.get("color") or tk.category(i)
-            sc.rect(box.x, y, lw, lh_, col, radius=0.08, role=f"cat:{i}")
+            sc.rect(box.x, y, lw, lh_, col, radius=0.08, role=tk.role(i))
             th = len(ms.wrap(ln["title"], lab, lw - 2 * tk.S2, True)) * ms.lh(lab)
             sh = len(ms.wrap(ln["sub"], tk.SMALL, lw - 2 * tk.S2)) * ms.lh(tk.SMALL) if ln.get("sub") else 0.0
             ty = y + (lh_ - th - (sh + tk.S1 if sh else 0)) / 2
@@ -156,7 +156,7 @@ def lanes(items: list[dict], *, w: float, h: float, size: float = tk.SMALL, titl
     _fits(sc, vid, need - tk.S2, box)
     for i, (ln, th, steps, hh) in enumerate(blocks):
         col = ln.get("color") or tk.category(i)
-        sc.rect(box.x, y, box.w, th, col, radius=0.06, role=f"cat:{i}")
+        sc.rect(box.x, y, box.w, th, col, radius=0.06, role=tk.role(i))
         sc.text(box.x + tk.S2, y + tk.S1, box.w - 2 * tk.S2, ln["title"], lab, bold=True, color=text_on(col), role="name", max_lines=2)
         yy = y + th + tk.S1
         for k, (line, sh) in enumerate(steps):
@@ -177,7 +177,15 @@ def nodes(items: list[dict], *, w: float, h: float, title: str = "",
     n = len(shown)
     d = 0.42
     size = tk.SMALL
-    if not narrow(w):
+    across = not narrow(w)
+    nsize = tk.BODY
+    if across:              # across while every name fits two lines under its stop (at 12 pt, else 11 pt); else down the page
+        iw = box.w / n - tk.S2
+        fits = [z for z in (tk.BODY, tk.SMALL) if all(ms.fit_lines(it.get("title") or "", z, iw, 2, True)[1] for it in shown)]
+        across = bool(fits)
+        nsize = fits[0] if fits else tk.BODY
+    sc.meta["orientation"] = "across" if across else "down"
+    if across:
         cw = box.w / n
         cy = box.y + d / 2
         if n > 1:
@@ -186,13 +194,13 @@ def nodes(items: list[dict], *, w: float, h: float, title: str = "",
         for i, it in enumerate(shown):
             cx = box.x + i * cw + cw / 2
             col = tk.category(i)
-            sc.circle(cx, cy, d / 2, col, role=f"cat:{i}")
+            sc.circle(cx, cy, d / 2, col, role=tk.role(i))
             sc.text(cx - d / 2, cy - ms.lh(tk.BODY) / 2, d, str(i + 1), tk.BODY, h=ms.lh(tk.BODY), bold=True, color=text_on(col),
                     align="center", role="number")
             iw = cw - tk.S2
             y = box.y + d + tk.S2
-            t = sc.text(box.x + i * cw + tk.S1, y, iw, it.get("title") or "", tk.BODY, bold=True, align="center", color=tk.C["ink"],
-                        role="name", max_lines=3)
+            t = sc.text(box.x + i * cw + tk.S1, y, iw, it.get("title") or "", nsize, bold=True, align="center", color=tk.C["ink"],
+                        role="name", max_lines=2)
             y += t.need_h() + tk.S1
             if it.get("text"):
                 t2 = sc.text(box.x + i * cw + tk.S1, y, iw, it["text"], size, align="center", color=tk.C["ink2"], role="label")
@@ -214,7 +222,7 @@ def nodes(items: list[dict], *, w: float, h: float, title: str = "",
     y = box.y
     for i, (it, rh) in enumerate(zip(shown, rows)):
         col = tk.category(i)
-        sc.circle(box.x + d / 2, y + d / 2, d / 2, col, role=f"cat:{i}")
+        sc.circle(box.x + d / 2, y + d / 2, d / 2, col, role=tk.role(i))
         sc.text(box.x, y + (d - ms.lh(tk.BODY)) / 2, d, str(i + 1), tk.BODY, h=ms.lh(tk.BODY), bold=True, color=text_on(col), align="center",
                 role="number")
         t = sc.text(box.x + d + tk.S3, y, tw, it.get("title") or "", tk.BODY, bold=True, color=tk.C["ink"], role="name", max_lines=2)

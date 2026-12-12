@@ -13,6 +13,7 @@ from .scene import Scene
 
 PAD_X = 0.1
 PAD_Y = 0.06
+SLACK = 0.01               # a numeric column's room past its widest cell (a cell exactly as wide as its box must not wrap on rounding)
 
 
 @dataclass
@@ -57,7 +58,7 @@ def measure_table(t: TableSpec, w: float) -> TableLayout:
         if t.numeric[c]:
             cells = [r[c] for r in t.rows]
             head_word = max((ms.width(wd, s, True) for wd in str(t.head[c]).split()), default=0.0)
-            widths[c] = max([ms.width(x, s) for x in cells] + [head_word]) + 2 * PAD_X
+            widths[c] = max([ms.width(x, s) for x in cells] + [head_word]) + 2 * PAD_X + SLACK
     fixed = sum(widths[c] for c in range(n) if t.numeric[c])
     others = [c for c in range(n) if not t.numeric[c]]
     rest = w - fixed

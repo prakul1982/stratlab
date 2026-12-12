@@ -43,18 +43,19 @@ class LayoutBlock:
     splittable: bool = True                # tables only: may be split across pages
     appendix: bool = False                 # belongs in the appendix (the full companies table, notes)
     title: str = ""
+    fit: Callable[[float], float] | None = None   # visuals: the least height the visual draws whole in at width w (measured)
 
     def need(self, w: float, table: TableSpec | None = None) -> float:
         if self.kind == "table":
             return measure_table(table or self.table, w).height
         if self.kind == "text":
             return ms.text_height(self.paras, tk.BODY, w)
-        return self.min_h
+        return max(self.min_h, self.fit(w)) if self.fit else self.min_h
 
     def ideal(self, w: float) -> float:
         if self.kind in ("table", "text"):
             return self.need(w)
-        return max(self.min_h, self.ideal_h or self.min_h)
+        return max(self.need(w), self.ideal_h or self.min_h)
 
     def most(self, w: float) -> float:
         if self.kind in ("table", "text"):
@@ -187,6 +188,10 @@ class _Paginator:
                 self.place_row(page, row, [h] * len(row), parts=[st.get("part")] * len(row), short=[st.get("short")] * len(row))
                 continue
             blk = row[0]
+            # 0. the visuals already on the page were placed at their ideal height: give back what they do not need
+            if self.compress(page, max(needs) - room):
+                queue.insert(0, (row, st))
+                continue
             # 1. split a table: >= 5 rows a part, header repeated
             if len(row) == 1 and blk.kind == "table" and blk.splittable:
                 t = tables[0]
@@ -235,6 +240,38 @@ class _Paginator:
                 self.problems.append({"code": "L1", "page": len(self.pages) - 1, "block": b.id,
                                       "why": f"needs {max(needs):.2f} in, the page has {room:.2f}"})
         self.pages = [p for p in self.pages if p.placements or p.kind == "section"]
+
+    def compress(self, page: PagePlan, deficit: float) -> bool:
+        """Shrink the page's visual rows toward the height they need (never below it) by `deficit` in all, the rows below moving up;
+        False (nothing changed) when their spare height is less than the deficit."""
+        if deficit <= 0 or not page.placements:
+            return False
+        spare = []
+        for ids in page.rows:
+            pl = [p for p in page.placements if p.block in ids]
+            blks = [self.blocks[i] for i in ids]
+            if any(b.kind in ("table", "text") for b in blks) or not pl:
+                spare.append(0.0)
+                continue
+            need = max(b.need(p.box.w) for b, p in zip(blks, pl))
+            spare.append(max(0.0, pl[0].box.h - need))
+        if sum(spare) < deficit - 1e-6:
+            return False
+        left = deficit + 1e-4
+        for ids, sp in zip(page.rows, spare):
+            take = min(sp, left)
+            if take <= 0:
+                continue
+            pl = [p for p in page.placements if p.block in ids]
+            y0 = pl[0].box.y
+            for p in page.placements:
+                if p.block in ids:
+                    p.box = Box(p.box.x, p.box.y, p.box.w, p.box.h - take)
+                elif p.box.y > y0 + 1e-6:
+                    p.box = Box(p.box.x, p.box.y - take, p.box.w, p.box.h)
+            left -= take
+        self.moves.append({"action": "compress", "page": len(self.pages) - 1, "by": round(deficit, 3)})
+        return True
 
     def grow(self, page: PagePlan):
         """Let a page's visuals grow toward their maximum height (rows below shift down), while the page has room."""
@@ -303,14 +340,17 @@ class _Paginator:
             if need > CONTENT.h + 1e-6 and b.kind == "table" and t is not None and b.splittable:
                 # a table taller than a page: a part a page, each part as many rows as fit (header repeated), never under 5
                 lay = measure_table(t, CONTENT.w)
+                most, k = 0, 0                    # the most rows a page holds (from the top), then the parts evened out over the pages
+                while k < len(t.rows) and lay.height_of(0, k + 1) <= CONTENT.h + 1e-6:
+                    k += 1
+                most = max(k, tk.MIN_PART_ROWS)
+                n_pages = -(-len(t.rows) // most)
+                per = -(-len(t.rows) // n_pages)
                 start = 0
                 while start < len(t.rows):
-                    k = start
-                    while k < len(t.rows) and lay.height_of(start, k + 1) <= CONTENT.h + 1e-6:
-                        k += 1
-                    if len(t.rows) - k and len(t.rows) - k < tk.MIN_PART_ROWS:
-                        k = max(start + tk.MIN_PART_ROWS, len(t.rows) - tk.MIN_PART_ROWS)
-                    k = max(k, start + 1)
+                    k = min(len(t.rows), start + per)
+                    while k > start + 1 and lay.height_of(start, k) > CONTENT.h + 1e-6:
+                        k -= 1
                     page = self.new_page(sec, "appendix")
                     self.place_row(page, [b], [lay.height_of(start, k)], parts=[(start, k)])
                     self.moves.append({"action": "split", "block": b.id, "page": len(self.pages) - 1, "rows": [start, k]})
