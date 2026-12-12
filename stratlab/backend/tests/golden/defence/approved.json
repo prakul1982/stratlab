@@ -1,0 +1,430 @@
+{
+ "aggregates": {
+  "Aircraft and helicopter manufacturing": {
+   "ebitda": 44.3,
+   "listed": 2,
+   "n": 2,
+   "net": 35.0,
+   "revenue": 33129.0,
+   "roce": 23.8
+  },
+  "Contract manufacturing": {
+   "ebitda": 5.95,
+   "listed": 3,
+   "n": 3,
+   "net": -3.3,
+   "revenue": 1696.0,
+   "roce": 13.2
+  },
+  "Electronics and sub-systems": {
+   "ebitda": 24.9,
+   "listed": 12,
+   "n": 12,
+   "net": 13.5,
+   "revenue": 85843.0,
+   "roce": 14.5
+  },
+  "Explosives and missile makers": {
+   "ebitda": 9.9,
+   "listed": 6,
+   "n": 6,
+   "net": 9.0,
+   "revenue": 13422.0,
+   "roce": 17.15
+  },
+  "Naval shipbuilding": {
+   "ebitda": 16.5,
+   "listed": 5,
+   "n": 4,
+   "net": 14.3,
+   "revenue": 25312.0,
+   "roce": 36.0
+  },
+  "Other defence companies": {
+   "ebitda": 11.35,
+   "listed": 5,
+   "n": 5,
+   "net": 9.4,
+   "revenue": 4568.0,
+   "roce": 4.9
+  },
+  "Precision aerospace components and drones": {
+   "ebitda": 12.25,
+   "listed": 15,
+   "n": 15,
+   "net": 6.0,
+   "revenue": 14480.0,
+   "roce": 11.35
+  },
+  "Project and consulting services": {
+   "ebitda": 19.7,
+   "listed": 3,
+   "n": 2,
+   "net": 27.3,
+   "revenue": 283.0,
+   "roce": 28.2
+  },
+  "Specialty alloys and forged components": {
+   "ebitda": 19.8,
+   "listed": 5,
+   "n": 5,
+   "net": 10.8,
+   "revenue": 20103.0,
+   "roce": 11.9
+  }
+ },
+ "captured_at": "2026-12-12T13:16:44Z",
+ "decisions": {
+  "ADANIENT": [
+   "conglomerate_segment",
+   "Contract manufacturing",
+   "medium"
+  ],
+  "AEQUS": [
+   "core",
+   "Precision aerospace components and drones",
+   "medium"
+  ],
+  "APOLLO": [
+   "core",
+   "Electronics and sub-systems",
+   "medium"
+  ],
+  "ASTRAMICRO": [
+   "core",
+   "Electronics and sub-systems",
+   "medium"
+  ],
+  "AVANTEL": [
+   "core",
+   "Electronics and sub-systems",
+   "medium"
+  ],
+  "AXISCADES": [
+   "core",
+   "Precision aerospace components and drones",
+   "medium"
+  ],
+  "AZAD": [
+   "core",
+   "Specialty alloys and forged components",
+   "medium"
+  ],
+  "BDL": [
+   "core",
+   "Explosives and missile makers",
+   "high"
+  ],
+  "BEEZAASAN": [
+   "core",
+   "Explosives and missile makers",
+   "medium"
+  ],
+  "BEL": [
+   "core",
+   "Electronics and sub-systems",
+   "high"
+  ],
+  "BEML": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "BHARATFORG": [
+   "core",
+   "Specialty alloys and forged components",
+   "medium"
+  ],
+  "BHEL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "CENTUM": [
+   "core",
+   "Contract manufacturing",
+   "medium"
+  ],
+  "CFF": [
+   "core",
+   "Naval shipbuilding",
+   "medium"
+  ],
+  "COCHINSHIP": [
+   "core",
+   "Naval shipbuilding",
+   "medium"
+  ],
+  "CYIENTDLM": [
+   "core",
+   "Precision aerospace components and drones",
+   "medium"
+  ],
+  "DATAPATTNS": [
+   "core",
+   "Electronics and sub-systems",
+   "high"
+  ],
+  "DCXINDIA": [
+   "core",
+   "Contract manufacturing",
+   "medium"
+  ],
+  "DIGILOGIC": [
+   "core",
+   "Electronics and sub-systems",
+   "medium"
+  ],
+  "DYNAMATECH": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "GOCLCORP": [
+   "core",
+   "Explosives and missile makers",
+   "medium"
+  ],
+  "GRSE": [
+   "core",
+   "Naval shipbuilding",
+   "high"
+  ],
+  "HAL": [
+   "core",
+   "Aircraft and helicopter manufacturing",
+   "medium"
+  ],
+  "HBLENGINE": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "IDEAFORGE": [
+   "core",
+   "Precision aerospace components and drones",
+   "medium"
+  ],
+  "JAYKAY": [
+   "core",
+   "Precision aerospace components and drones",
+   "medium"
+  ],
+  "JTLDEFENCE": [
+   "core",
+   "Specialty alloys and forged components",
+   "medium"
+  ],
+  "JYOTICNC": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "KAVDEFENCE": [
+   "core",
+   "Electronics and sub-systems",
+   "high"
+  ],
+  "KELENRG": [
+   "core",
+   "Explosives and missile makers",
+   "medium"
+  ],
+  "KRISHNADEF": [
+   "core",
+   "Precision aerospace components and drones",
+   "high"
+  ],
+  "LAXMIPATI": [
+   "core",
+   "Project and consulting services",
+   "medium"
+  ],
+  "LLOYDSENT": [
+   "supplier",
+   null,
+   "medium"
+  ],
+  "LT": [
+   "core",
+   "Project and consulting services",
+   "medium"
+  ],
+  "M&M": [
+   "conglomerate_segment",
+   "Precision aerospace components and drones",
+   "medium"
+  ],
+  "MAZDOCK": [
+   "core",
+   "Naval shipbuilding",
+   "medium"
+  ],
+  "MIDHANI": [
+   "core",
+   "Specialty alloys and forged components",
+   "medium"
+  ],
+  "MILLWORKS": [
+   "core",
+   "Precision aerospace components and drones",
+   "medium"
+  ],
+  "MTARTECH": [
+   "core",
+   "Specialty alloys and forged components",
+   "medium"
+  ],
+  "NETWEB": [
+   "excluded",
+   null,
+   "medium"
+  ],
+  "NIBE": [
+   "core",
+   "Precision aerospace components and drones",
+   "high"
+  ],
+  "PARAS": [
+   "core",
+   "Electronics and sub-systems",
+   "high"
+  ],
+  "PREMEXPLN": [
+   "core",
+   "Explosives and missile makers",
+   "medium"
+  ],
+  "PTCIL": [
+   "core",
+   "Specialty alloys and forged components",
+   "high"
+  ],
+  "ROSSTECH": [
+   "core",
+   "Precision aerospace components and drones",
+   "high"
+  ],
+  "SHREEREF": [
+   "core",
+   "Precision aerospace components and drones",
+   "high"
+  ],
+  "SIGMAADV": [
+   "core",
+   "Precision aerospace components and drones",
+   "medium"
+  ],
+  "SIKA": [
+   "core",
+   "Project and consulting services",
+   "medium"
+  ],
+  "SOLARINDS": [
+   "core",
+   "Explosives and missile makers",
+   "medium"
+  ],
+  "SWANDEF": [
+   "core",
+   "Naval shipbuilding",
+   "high"
+  ],
+  "TANAA": [
+   "core",
+   "Aircraft and helicopter manufacturing",
+   "medium"
+  ],
+  "TEJASNET": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "TONBO": [
+   "core",
+   "Electronics and sub-systems",
+   "high"
+  ],
+  "TRIVENIPT": [
+   "excluded",
+   null,
+   "medium"
+  ],
+  "UNIMECH": [
+   "core",
+   "Precision aerospace components and drones",
+   "medium"
+  ],
+  "ZENTEC": [
+   "core",
+   "Precision aerospace components and drones",
+   "medium"
+  ],
+  "ZETWERK": [
+   "unconfirmed",
+   null,
+   "low"
+  ]
+ },
+ "layers": [
+  {
+   "id": "specialty-alloys-and-forged-components",
+   "members": 6,
+   "name": "Specialty alloys and forged components",
+   "role": "core"
+  },
+  {
+   "id": "electronics-and-sub-systems",
+   "members": 9,
+   "name": "Electronics and sub-systems",
+   "role": "core"
+  },
+  {
+   "id": "explosives-and-missile-makers",
+   "members": 6,
+   "name": "Explosives and missile makers",
+   "role": "core"
+  },
+  {
+   "id": "aircraft-and-helicopter-manufacturing",
+   "members": 2,
+   "name": "Aircraft and helicopter manufacturing",
+   "role": "core"
+  },
+  {
+   "id": "naval-shipbuilding",
+   "members": 5,
+   "name": "Naval shipbuilding",
+   "role": "core"
+  },
+  {
+   "id": "precision-aerospace-components-and-drones",
+   "members": 13,
+   "name": "Precision aerospace components and drones",
+   "role": "core"
+  },
+  {
+   "id": "contract-manufacturing",
+   "members": 2,
+   "name": "Contract manufacturing",
+   "role": "core"
+  },
+  {
+   "id": "project-and-consulting-services",
+   "members": 3,
+   "name": "Project and consulting services",
+   "role": "core"
+  }
+ ],
+ "membership_by": [
+  "rule"
+ ],
+ "slug": "defence",
+ "source": "admin",
+ "theme": "defence",
+ "truth": {
+  "layer": 0.893,
+  "n": 37,
+  "role": 0.757
+ }
+}

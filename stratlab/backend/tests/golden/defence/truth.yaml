@@ -1,0 +1,419 @@
+# gold6 truth: the adjudicated role and layer of the 30 largest by revenue in the captured dive (source: top30) and of
+# companies at the theme's edge (source: boundary), each reviewed by hand from its stored description, official
+# industry and segments (tools/golden_truth.py REVIEWED); low confidence where the stored data cannot tell.
+# The owner overrides an entry by editing it and setting decided_by: owner (kept when it is drafted again).
+theme: defence
+region: IN
+slug: defence
+captured_at: "2026-12-12T13:16:44Z"
+companies:
+- symbol: LT
+  name: Larsen & Toubro Ltd
+  match: Larsen & Toubro Ltd
+  role: conglomerate_segment
+  layer: Naval shipbuilding
+  also: ["Precision aerospace components and drones", "Explosives and missile makers"]
+  confidence: low
+  source: top30
+  why: "EPC conglomerate, infrastructure projects 47% of revenue (its own words); defence (warships, artillery) is a small part not in its stored words: its defence segment only"
+  v1_layer: Project and consulting services
+  decided_by: r1c
+- symbol: M&M
+  name: Mahindra & Mahindra Ltd
+  match: Mahindra & Mahindra Ltd
+  role: conglomerate_segment
+  layer: Precision aerospace components and drones
+  confidence: low
+  source: top30
+  why: "an automaker (official industry Passenger Cars & Utility Vehicles); aerospace and defence among many subsidiaries' businesses (its own words): its defence segment only"
+  v1_layer: Precision aerospace components and drones
+  decided_by: r1c
+- symbol: ADANIENT
+  name: Adani Enterprises Ltd
+  match: Adani Enterprises Ltd
+  role: conglomerate_segment
+  layer: Precision aerospace components and drones
+  also: ["Explosives and missile makers"]
+  confidence: low
+  source: top30
+  why: "mining, airports, roads, data centres, solar and defence among others (its own words): its defence segment only"
+  v1_layer: Contract manufacturing
+  decided_by: r1c
+- symbol: BHEL
+  name: Bharat Heavy Electricals Ltd
+  match: Bharat Heavy Electricals Ltd
+  role: excluded
+  layer: null
+  confidence: medium
+  source: top30
+  why: "power plant equipment, power sector 77% of revenue (its own words): defence is a minor line"
+  v1_layer: Electronics and sub-systems
+  decided_by: r1c
+- symbol: HAL
+  name: Hindustan Aeronautics Limited
+  match: Hindustan Aeronautics Limited
+  role: core
+  layer: Aircraft and helicopter manufacturing
+  confidence: high
+  source: top30
+  why: aircraft, helicopters, aero-engines and avionics for India's armed forces (its own words)
+  v1_layer: Aircraft and helicopter manufacturing
+  decided_by: r1c
+- symbol: BEL
+  name: Bharat Electronics Ltd
+  match: Bharat Electronics Ltd
+  role: core
+  layer: Electronics and sub-systems
+  confidence: high
+  source: top30
+  why: electronic equipment and systems for the defence sector (its own words)
+  v1_layer: Electronics and sub-systems
+  decided_by: r1c
+- symbol: BHARATFORG
+  name: Bharat Forge Limited
+  match: Bharat Forge Limited
+  role: conglomerate_segment
+  layer: Specialty alloys and forged components
+  also: ["Explosives and missile makers"]
+  confidence: medium
+  source: top30
+  why: "forged and machined parts for auto and industry (its own words; official industry Auto Components): its defence segment only"
+  v1_layer: Specialty alloys and forged components
+  decided_by: r1c
+- symbol: ZETWERK
+  name: Zetwerk Manufacturing Businesses Ltd
+  match: Zetwerk Manufacturing Businesses Ltd
+  role: unconfirmed
+  layer: null
+  confidence: low
+  source: top30
+  why: "a B2B manufacturing platform (its own words) across industries: its defence share is not stated"
+  v1_layer: Electronics and sub-systems
+  decided_by: r1c
+- symbol: MAZDOCK
+  name: Mazagon Dock Shipbuilders Limited
+  match: Mazagon Dock Shipbuilders Limited
+  role: core
+  layer: Naval shipbuilding
+  confidence: high
+  source: top30
+  why: shipyard building warships and submarines (its own words)
+  v1_layer: Naval shipbuilding
+  decided_by: r1c
+- symbol: SOLARINDS
+  name: Solar Industries India Limited
+  match: Solar Industries India Limited
+  role: core
+  layer: Explosives and missile makers
+  confidence: medium
+  source: top30
+  why: "bulk and cartridge explosives and detonators (its own words); its defence ammunition and rockets are not in its stored words"
+  v1_layer: Explosives and missile makers
+  decided_by: r1c
+- symbol: GRSE
+  name: Garden Reach Shipbuilders & Engineers Limited
+  match: Garden Reach Shipbuilders & Engineers Limited
+  role: core
+  layer: Naval shipbuilding
+  confidence: high
+  source: top30
+  why: shipbuilder for the Indian Navy under the Ministry of Defence (its own words)
+  v1_layer: Naval shipbuilding
+  decided_by: r1c
+- symbol: COCHINSHIP
+  name: Cochin Shipyard Limited
+  match: Cochin Shipyard Limited
+  role: core
+  layer: Naval shipbuilding
+  confidence: medium
+  source: top30
+  why: builds, repairs and refits all kinds of vessels (its own words), warships among them
+  v1_layer: Naval shipbuilding
+  decided_by: r1c
+- symbol: BEML
+  name: Beml Ltd
+  match: Beml Ltd
+  role: conglomerate_segment
+  layer: Defence vehicles
+  confidence: low
+  source: top30
+  why: "earthmoving equipment, vehicles for defence forces and metro coaches (its own words): its defence segment only; no layer for vehicles"
+  v1_layer: Precision aerospace components and drones
+  decided_by: r1c
+- symbol: HBLENGINE
+  name: HBL Engineering
+  match: HBL Engineering
+  role: unconfirmed
+  layer: null
+  confidence: low
+  source: top30
+  why: "its stored words speak only of electric-mobility motors and drivetrains: no defence business stated"
+  v1_layer: Electronics and sub-systems
+  decided_by: r1c
+- symbol: BDL
+  name: Bharat Dynamics Limited
+  match: Bharat Dynamics Limited
+  role: core
+  layer: Explosives and missile makers
+  confidence: high
+  source: top30
+  why: guided missiles and allied defence equipment (its own words)
+  v1_layer: Explosives and missile makers
+  decided_by: r1c
+- symbol: NETWEB
+  name: Netweb Technologies India Ltd
+  match: Netweb Technologies India Ltd
+  role: excluded
+  layer: null
+  confidence: medium
+  source: top30
+  why: "high-end computing systems (its own words; official industry IT Enabled Services)"
+  v1_layer: Other defence companies
+  decided_by: r1c
+- symbol: JYOTICNC
+  name: Jyoti CNC Automation Ltd
+  match: Jyoti CNC Automation Ltd
+  role: supplier
+  layer: null
+  confidence: medium
+  source: top30
+  why: "5-axis CNC machines (its own words): a machine-tool supplier to defence makers"
+  v1_layer: Precision aerospace components and drones
+  decided_by: r1c
+- symbol: LLOYDSENT
+  name: Lloyds Enterprises Ltd
+  match: Lloyds Enterprises Ltd
+  role: excluded
+  layer: null
+  confidence: high
+  source: top30
+  why: trading in iron and steel and engineering products (its own words)
+  v1_layer: Other defence companies
+  decided_by: r1c
+- symbol: DYNAMATECH
+  name: Dynamatic Technologies
+  match: Dynamatic Technologies
+  role: unconfirmed
+  layer: null
+  confidence: low
+  source: top30
+  why: "hydraulic gear pumps and turbochargers (its own words): its aerospace work is not in them"
+  v1_layer: Precision aerospace components and drones
+  decided_by: r1c
+- symbol: CYIENTDLM
+  name: Cyient DLM Ltd
+  match: Cyient DLM Ltd
+  role: core
+  layer: Contract manufacturing
+  also: ["Electronics and sub-systems", "Precision aerospace components and drones"]
+  confidence: medium
+  source: top30
+  why: "electronics system design and manufacturing for OEMs (its own words; official industry Aerospace & Defense)"
+  v1_layer: Precision aerospace components and drones
+  decided_by: r1c
+- symbol: AEQUS
+  name: Aequs Ltd
+  match: Aequs Ltd
+  role: core
+  layer: Precision aerospace components and drones
+  confidence: low
+  source: top30
+  why: precision aerospace components and assemblies, especially for civil aviation (its own words)
+  v1_layer: Precision aerospace components and drones
+  decided_by: r1c
+- symbol: MIDHANI
+  name: Mishra Dhatu Nigam Limited
+  match: Mishra Dhatu Nigam Limited
+  role: core
+  layer: Specialty alloys and forged components
+  confidence: high
+  source: top30
+  why: superalloys, titanium and special steels (its own words)
+  v1_layer: Specialty alloys and forged components
+  decided_by: r1c
+- symbol: ASTRAMICRO
+  name: Astra Microwave Products Limited
+  match: Astra Microwave Products Limited
+  role: core
+  layer: Electronics and sub-systems
+  confidence: high
+  source: top30
+  why: RF and microwave sub-systems for defence and space (its own words)
+  v1_layer: Electronics and sub-systems
+  decided_by: r1c
+- symbol: AXISCADES
+  name: AXISCADES Technologies Ltd
+  match: AXISCADES Technologies Ltd
+  role: core
+  layer: Electronics and sub-systems
+  also: ["Precision aerospace components and drones", "Project and consulting services"]
+  confidence: low
+  source: top30
+  why: "engineering solutions and services (its own words; official industry Aerospace & Defense): its defence electronics are not in its stored words"
+  v1_layer: Precision aerospace components and drones
+  decided_by: r1c
+- symbol: TEJASNET
+  name: Tejas Networks Ltd
+  match: Tejas Networks Ltd
+  role: excluded
+  layer: null
+  confidence: medium
+  source: top30
+  why: wireline and wireless networking products for telecom providers (its own words)
+  v1_layer: Electronics and sub-systems
+  decided_by: r1c
+- symbol: CENTUM
+  name: Centum Electronics Ltd
+  match: Centum Electronics Ltd
+  role: core
+  layer: Contract manufacturing
+  also: ["Electronics and sub-systems"]
+  confidence: medium
+  source: top30
+  why: "electronics system design and manufacturing (its own words; official industry Aerospace & Defense)"
+  v1_layer: Contract manufacturing
+  decided_by: r1c
+- symbol: DATAPATTNS
+  name: Data Patterns (India) Limited
+  match: Data Patterns (India) Limited
+  role: core
+  layer: Electronics and sub-systems
+  confidence: high
+  source: top30
+  why: defence and aerospace electronics (its own words)
+  v1_layer: Electronics and sub-systems
+  decided_by: r1c
+- symbol: APOLLO
+  name: Apollo Micro Systems Limited
+  match: Apollo Micro Systems Limited
+  role: core
+  layer: Electronics and sub-systems
+  confidence: medium
+  source: top30
+  why: "electronic and electro-mechanical solutions (its own words; official industry Aerospace & Defense)"
+  v1_layer: Electronics and sub-systems
+  decided_by: r1c
+- symbol: MTARTECH
+  name: MTAR Technologies
+  match: MTAR Technologies
+  role: core
+  layer: Specialty alloys and forged components
+  also: ["Precision aerospace components and drones"]
+  confidence: low
+  source: top30
+  why: "components for defence, aerospace, nuclear and clean energy (its own words): defence is one market of four"
+  v1_layer: Specialty alloys and forged components
+  decided_by: r1c
+- symbol: DCXINDIA
+  name: DCX Systems Ltd
+  match: DCX Systems Ltd
+  role: core
+  layer: Contract manufacturing
+  also: ["Electronics and sub-systems"]
+  confidence: medium
+  source: top30
+  why: "system integration and cable and wire harnesses (its own words; official industry Aerospace & Defense)"
+  v1_layer: Contract manufacturing
+  decided_by: r1c
+- symbol: ZENTEC
+  name: Zen Technologies Ltd
+  match: Zen Technologies Ltd
+  role: core
+  layer: Electronics and sub-systems
+  also: ["Precision aerospace components and drones"]
+  confidence: medium
+  source: boundary
+  why: combat training and counter-drone systems for defence forces (its own words)
+  v1_layer: Precision aerospace components and drones
+  decided_by: r1c
+- symbol: KELENRG
+  name: Keltech Energies Ltd
+  match: Keltech Energies Ltd
+  role: excluded
+  layer: null
+  confidence: medium
+  source: boundary
+  why: "explosives and perlite products (its own words): no defence business stated"
+  v1_layer: Explosives and missile makers
+  decided_by: r1c
+- symbol: NIBE
+  name: Nibe Ltd
+  match: Nibe Ltd
+  role: core
+  layer: Precision aerospace components and drones
+  confidence: medium
+  source: boundary
+  why: critical components for defence, e-vehicles and software (its own words)
+  v1_layer: Other defence companies
+  decided_by: r1c
+- symbol: PREMEXPLN
+  name: Premier Explosives Ltd
+  match: Premier Explosives Ltd
+  role: core
+  layer: Explosives and missile makers
+  confidence: low
+  source: boundary
+  why: "industrial explosives and detonators (its own words); its defence propellants are not in them"
+  v1_layer: Explosives and missile makers
+  decided_by: r1c
+- symbol: SWANDEF
+  name: Swan Defence and Heavy Industries Ltd
+  match: Swan Defence and Heavy Industries Ltd
+  role: core
+  layer: Naval shipbuilding
+  confidence: high
+  source: boundary
+  why: builds, repairs and refits vessels and rigs (its own words)
+  v1_layer: Naval shipbuilding
+  decided_by: r1c
+- symbol: IDEAFORGE
+  name: Ideaforge Technology Ltd
+  match: Ideaforge Technology Ltd
+  role: core
+  layer: Precision aerospace components and drones
+  confidence: high
+  source: boundary
+  why: unmanned aircraft systems (its own words)
+  v1_layer: Precision aerospace components and drones
+  decided_by: r1c
+- symbol: BEEZAASAN
+  name: Beezaasan Explotech Ltd
+  match: Beezaasan Explotech Ltd
+  role: excluded
+  layer: null
+  confidence: low
+  source: boundary
+  why: "explosives and accessories (its own words): no defence business stated"
+  v1_layer: Explosives and missile makers
+  decided_by: r1c
+- symbol: CFF
+  name: CFF Fluid Control Ltd
+  match: CFF Fluid Control Ltd
+  role: core
+  layer: Naval shipbuilding
+  also: ["Electronics and sub-systems"]
+  confidence: medium
+  source: boundary
+  why: shipboard machinery and combat systems (its own words)
+  v1_layer: Naval shipbuilding
+  decided_by: r1c
+- symbol: GOCLCORP
+  name: GOCL Corporation Ltd
+  match: GOCL Corporation Ltd
+  role: excluded
+  layer: null
+  confidence: medium
+  source: boundary
+  why: energetics, mining and infrastructure services and realty (its own words)
+  v1_layer: Explosives and missile makers
+  decided_by: r1c
+- symbol: TRIVENIPT
+  name: Triveni Power Transmission Ltd
+  match: Triveni Power Transmission Ltd
+  role: excluded
+  layer: null
+  confidence: medium
+  source: boundary
+  why: "high-speed gearboxes (its own words; official industry Power - Transmission)"
+  v1_layer: Other defence companies
+  decided_by: r1c
