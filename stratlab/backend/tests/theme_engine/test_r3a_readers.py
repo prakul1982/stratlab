@@ -319,7 +319,10 @@ def test_the_family_rule_no_longer_reads_pricing_power_or_utility_vehicles_as_po
 
 
 # ---------- the golden captures: what each theme gains ----------
-GAINS = {"private-banks": {"casa": 5}, "automotive": {"unit_sales": 14, "unit_sales_growth": 13, "export_units_share": 8}, "hospitals": {"occupancy": 3, "arpob": 1},
+# (changed on purpose, rel164, 12 Dec: automotive's unit_sales 14 -> 13 and unit_sales_growth 13 -> 12 on the re-capture: production's business updates for Automotive
+# no longer return Atul Auto's November three-wheeler sales and growth (13 companies today against 14 at 00:52 the same day, read by GET; no code
+# that reads business updates changed between the releases), so the live data has one fewer; a finding in the rel164 report)
+GAINS = {"private-banks": {"casa": 5}, "automotive": {"unit_sales": 13, "unit_sales_growth": 12, "export_units_share": 8}, "hospitals": {"occupancy": 3, "arpob": 1},
          "nbfcs": {"aum": 4}, "utilities": {"mw_installed": 2}}
 
 

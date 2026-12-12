@@ -1,0 +1,1884 @@
+{
+ "aggregates": {
+  "Banks and lending finance companies": {
+   "ebitda": 5.9,
+   "listed": 13,
+   "n": 8,
+   "net": 15.1,
+   "revenue": 324310.0,
+   "roce": 5.0
+  },
+  "Bearings, abrasives and small electrical makers": {
+   "ebitda": 18.45,
+   "listed": 4,
+   "n": 4,
+   "net": 11.3,
+   "revenue": 9030.0,
+   "roce": 19.15
+  },
+  "Cables, transformers and electrical equipment makers": {
+   "ebitda": 15.55,
+   "listed": 11,
+   "n": 11,
+   "net": 11.5,
+   "revenue": 93160.0,
+   "roce": 30.85
+  },
+  "Capital markets and asset management": {
+   "ebitda": 46.05,
+   "listed": 6,
+   "n": 4,
+   "net": 33.05,
+   "revenue": 13883.0,
+   "roce": 30.6
+  },
+  "Contract manufacturing": {
+   "ebitda": 14.3,
+   "listed": 2,
+   "n": 2,
+   "net": 8.75,
+   "revenue": 4975.0,
+   "roce": 28.95
+  },
+  "Defence makers and electronics manufacturers": {
+   "ebitda": 17.4,
+   "listed": 5,
+   "n": 5,
+   "net": 20.9,
+   "revenue": 261617.0,
+   "roce": 32.0
+  },
+  "Engineering and construction contracts": {
+   "ebitda": 8.5,
+   "listed": 3,
+   "n": 3,
+   "net": 3.2,
+   "revenue": 50649.0,
+   "roce": 17.4
+  },
+  "Industrial machinery and engines makers (larger)": {
+   "ebitda": 15.4,
+   "listed": 24,
+   "n": 24,
+   "net": 10.9,
+   "revenue": 84870.0,
+   "roce": 19.0
+  },
+  "Other capital good companies": {
+   "ebitda": 13.1,
+   "listed": 5,
+   "n": 5,
+   "net": 10.35,
+   "revenue": 28614.0,
+   "roce": 17.5
+  },
+  "Parts, component and ingredient makers": {
+   "ebitda": 25.5,
+   "listed": 3,
+   "n": 3,
+   "net": 12.7,
+   "revenue": 6709.0,
+   "roce": 14.8
+  },
+  "Power and transmission project contractors": {
+   "ebitda": 15.9,
+   "listed": 12,
+   "n": 12,
+   "net": 10.5,
+   "revenue": 99109.0,
+   "roce": 23.55
+  },
+  "Rail wagon, solar and industrial equipment makers": {
+   "ebitda": 13.05,
+   "listed": 14,
+   "n": 14,
+   "net": 8.8,
+   "revenue": 79794.0,
+   "roce": 24.7
+  }
+ },
+ "captured_at": "2026-12-12T15:57:22Z",
+ "decisions": {
+  "AARON": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "AARTECH": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "ABB": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "ABCAPITAL": [
+   "adjacent",
+   "Capital markets and asset management",
+   "high"
+  ],
+  "ABSLAMC": [
+   "adjacent",
+   "Capital markets and asset management",
+   "high"
+  ],
+  "ACCORDTS": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "ACE": [
+   "core",
+   "Engineering and construction contracts",
+   "medium"
+  ],
+  "ADMACH": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "ADTECH": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "ADVAIT": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "AEL": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "AEPL": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "AFFORDABLE": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "AIIL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "AIRFLOA": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "AJAXENGG": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "ALFATRAN": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "ANUP": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "APARINDS": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "APLAB": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "ARIGATO": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "ARROWHEAD": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "ARTSON": [
+   "core",
+   "Project and consulting services",
+   "medium"
+  ],
+  "ATAM": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "ATIL": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "ATLANTAELE": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "ATVPR": [
+   "core",
+   "Project and consulting services",
+   "medium"
+  ],
+  "AUSTENG": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "AVALON": [
+   "core",
+   "Bearings, abrasives and small electrical makers",
+   "medium"
+  ],
+  "AXTEL": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "AZAD": [
+   "core",
+   "Parts, component and ingredient makers",
+   "medium"
+  ],
+  "BAJAJINDEF": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "BAJAJST": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "BAJEL": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "BATLIBOI": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "BBL": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "BDL": [
+   "core",
+   "Defence makers",
+   "medium"
+  ],
+  "BEL": [
+   "core",
+   "Defence makers",
+   "medium"
+  ],
+  "BEMHY": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "BEML": [
+   "core",
+   "Rail wagon, solar and industrial equipment",
+   "medium"
+  ],
+  "BENARA": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "BHEL": [
+   "core",
+   "Power and transmission project contractors",
+   "medium"
+  ],
+  "BIRLAPREC": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "BONFIG": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "BRADYM": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "CDSL": [
+   "adjacent",
+   "Capital markets and asset management",
+   "high"
+  ],
+  "CENLUB": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "CENTRALBK": [
+   "adjacent",
+   "Banks and lending finance companies",
+   "medium"
+  ],
+  "CFL": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "CGPOWER": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "CHEMTECH": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "CITIZEN": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "CNCRD": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "COCKERILL": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "CONTAINE": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "CONTICON": [
+   "core",
+   "Bearings, abrasives and small electrical makers",
+   "medium"
+  ],
+  "COSMOFE": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "COSPOWER": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "CPPLUS": [
+   "excluded",
+   null,
+   "medium"
+  ],
+  "CRANEX": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "CRL": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "CROWN": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "CRYOGENIC": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "CTCL": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "CUMMINSIND": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "CYBELEIND": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "DANLAW": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "DEEDEV": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "DEL": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "DHINDIA": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "DIACABS": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "DISAQ": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "DLTNCBL": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "DUCON": [
+   "core",
+   "Engineering and construction contracts",
+   "medium"
+  ],
+  "DYNAMATECH": [
+   "core",
+   "Rail wagon, solar and industrial equipment",
+   "medium"
+  ],
+  "EDELWEISS": [
+   "adjacent",
+   "Capital markets and asset management",
+   "high"
+  ],
+  "EIMCOELECO": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "EKC": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "ELECON": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "ELGIEQUIP": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "EMAINDIA": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "EMMVEE": [
+   "core",
+   "Rail wagon, solar and industrial equipment",
+   "medium"
+  ],
+  "ENRIN": [
+   "core",
+   "Power and transmission project contractors",
+   "medium"
+  ],
+  "ENVAIREL": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "EPACKPEB": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "EQUILATERA": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "EXICOM": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "FAALCON": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "FABCLEAN": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "FEDERALBNK": [
+   "adjacent",
+   "Banks and lending finance companies",
+   "medium"
+  ],
+  "FLUIDOM": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "FXML": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "GALADA": [
+   "core",
+   "Bearings, abrasives and small electrical makers",
+   "medium"
+  ],
+  "GALAGEX": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "GALAPREC": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "GEE": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "GENSOL": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "GENUSPOWER": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "GGDPROP": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "GMMPFAUDLR": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "GREAVESCOT": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "GRINDWELL": [
+   "core",
+   "Bearings, abrasives and small electrical makers",
+   "medium"
+  ],
+  "GTIL": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "GTV": [
+   "core",
+   "Project and consulting services",
+   "medium"
+  ],
+  "GUJAPOLLO": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "GUJARATPOLY": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "GVELECTRIC": [
+   "core",
+   "Power and transmission project contractors",
+   "medium"
+  ],
+  "GVPIL": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "GVT&D": [
+   "core",
+   "Power and transmission project contractors",
+   "medium"
+  ],
+  "HAL": [
+   "core",
+   "Defence makers",
+   "medium"
+  ],
+  "HARISH": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "HAWAENG": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "HDFIRE": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "HIGHNESS": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "HIIL": [
+   "core",
+   "Bearings, abrasives and small electrical makers",
+   "medium"
+  ],
+  "HIRECT": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "HITTCO": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "HLEGLAS": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "HMT": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "HONAUT": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "HONDAPOWER": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "HPL": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "HRS": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "ICEMAKE": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "ICICIBANK": [
+   "adjacent",
+   "Banks and lending finance companies",
+   "medium"
+  ],
+  "IDFCFIRSTB": [
+   "adjacent",
+   "Banks and lending finance companies",
+   "medium"
+  ],
+  "IGL": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "high"
+  ],
+  "IIFL": [
+   "adjacent",
+   "Banks and lending finance companies",
+   "medium"
+  ],
+  "IKOMA": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "INCAP": [
+   "core",
+   "Bearings, abrasives and small electrical makers",
+   "medium"
+  ],
+  "INCON": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "INDOFARM": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "INDOMIM": [
+   "core",
+   "Parts, component and ingredient makers",
+   "medium"
+  ],
+  "INDOSMC": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "INDOTECH": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "INGERRAND": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "INNOVATORS": [
+   "core",
+   "Engineering and construction contracts",
+   "medium"
+  ],
+  "INOXWIND": [
+   "core",
+   "Power and transmission project contractors",
+   "medium"
+  ],
+  "INTEGRAEN": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "INTEGSW": [
+   "core",
+   "Bearings, abrasives and small electrical makers",
+   "medium"
+  ],
+  "INTLCOMBQ": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "INTLCONV": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "IRFC": [
+   "adjacent",
+   "Banks and lending finance companies",
+   "medium"
+  ],
+  "ITL": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "IYKOTHITE": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "JASH": [
+   "core",
+   "Power and transmission project contractors",
+   "medium"
+  ],
+  "JGTL": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "JIGAR": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "JNKINDIA": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "JOSTS": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "JSLINDL": [
+   "core",
+   "Bearings, abrasives and small electrical makers",
+   "medium"
+  ],
+  "JSWSTEEL": [
+   "supplier",
+   null,
+   "medium"
+  ],
+  "JWL": [
+   "core",
+   "Rail wagon, solar and industrial equipment",
+   "medium"
+  ],
+  "JYOTI": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "JYOTICNC": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "JYOTISTRUC": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "KABRAEXTRU": [
+   "core",
+   "Bearings, abrasives and small electrical makers",
+   "medium"
+  ],
+  "KANOHAR": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "KANORICHEM": [
+   "excluded",
+   null,
+   "medium"
+  ],
+  "KARAMTARA": [
+   "core",
+   "Power and transmission project contractors",
+   "medium"
+  ],
+  "KAYCEEI": [
+   "core",
+   "Bearings, abrasives and small electrical makers",
+   "medium"
+  ],
+  "KAYNES": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "KEC": [
+   "core",
+   "Engineering and construction contracts",
+   "medium"
+  ],
+  "KECL": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "high"
+  ],
+  "KENNAMET": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "KFINTECH": [
+   "adjacent",
+   "Capital markets and asset management",
+   "medium"
+  ],
+  "KIRLOSBROS": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "KIRLOSENG": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "KIRLPNU": [
+   "core",
+   "Rail wagon, solar and industrial equipment",
+   "medium"
+  ],
+  "KLBRENG-B": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "KPGEL": [
+   "core",
+   "Bearings, abrasives and small electrical makers",
+   "medium"
+  ],
+  "KPIL": [
+   "core",
+   "Engineering and construction contracts",
+   "medium"
+  ],
+  "KPT": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "KSB": [
+   "core",
+   "Rail wagon, solar and industrial equipment",
+   "medium"
+  ],
+  "KTKBANK": [
+   "adjacent",
+   "Banks and lending finance companies",
+   "medium"
+  ],
+  "KWICK": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "LAKSELEC": [
+   "core",
+   "Bearings, abrasives and small electrical makers",
+   "medium"
+  ],
+  "LAKSHMIEW": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "LATTEYS": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "LCL": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "LEXORAA": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "LIPPISYS": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "LLOYDSENGG": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "LMW": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "LOKESHMACH": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "LOYAL": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "LT": [
+   "core",
+   "Engineering and construction contracts",
+   "medium"
+  ],
+  "LTELEVATOR": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "LYNMC": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "MACPOWER": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "MAGNUS": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "MAHEPC": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "MAMATA": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "MANUGRAPH": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "MARINE": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "MARSONS": [
+   "core",
+   "Power and transmission project contractors",
+   "medium"
+  ],
+  "MAZDA": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "MAZDOCK": [
+   "core",
+   "Defence makers",
+   "medium"
+  ],
+  "MEERA": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "MEIL": [
+   "core",
+   "Bearings, abrasives and small electrical makers",
+   "medium"
+  ],
+  "METSL": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "MISQUITA": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "MIVENMACH": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "MODINSU": [
+   "core",
+   "Bearings, abrasives and small electrical makers",
+   "medium"
+  ],
+  "MODISONLTD": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "MOTILALOFS": [
+   "adjacent",
+   "Capital markets and asset management",
+   "medium"
+  ],
+  "MPCOSEMB": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "MRTX": [
+   "core",
+   "Contract manufacturing",
+   "medium"
+  ],
+  "MTARTECH": [
+   "core",
+   "Bearings, abrasives and small electrical makers",
+   "medium"
+  ],
+  "MVELECTRO": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "NEUEON": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "OMNI": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "OSWALPUMPS": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "PANELEC": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "PATELSAI": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "high"
+  ],
+  "PAYTM": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "PENIND": [
+   "core",
+   "Rail wagon, solar and industrial equipment",
+   "medium"
+  ],
+  "PERMAGN": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "PIGL": [
+   "core",
+   "Power and transmission project contractors",
+   "medium"
+  ],
+  "PITTIENG": [
+   "core",
+   "Parts, component and ingredient makers",
+   "medium"
+  ],
+  "POLYCAB": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "POLYCHMP": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "POWERICA": [
+   "core",
+   "Power and transmission project contractors",
+   "medium"
+  ],
+  "POWERINDIA": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "PRAJIND": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "PRECISIO": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "PREMCAP": [
+   "adjacent",
+   "Banks and lending finance companies",
+   "high"
+  ],
+  "PREMIER": [
+   "core",
+   "Parts, component and ingredient makers",
+   "medium"
+  ],
+  "PREMIERENE": [
+   "core",
+   "Rail wagon, solar and industrial equipment",
+   "medium"
+  ],
+  "PROSTARM": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "PURPLEWAVE": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "QPOWER": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "QRIL": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "RAJOOENG": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "RAKSAN": [
+   "core",
+   "Bearings, abrasives and small electrical makers",
+   "medium"
+  ],
+  "RAMRAT": [
+   "core",
+   "Rail wagon, solar and industrial equipment",
+   "medium"
+  ],
+  "RAPICUT": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "RASIELEC": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "RASSIREF": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "RAYMOND": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "RCCL": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "RELICAB": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "RELTD": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "REXNORD": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "RIR": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "RISHABH": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "RISHILASE": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "RMC": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "ROOPA": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "ROTO": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "RTSPOWR": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "RVTH": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "S&SPOWER": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "SAATVIKGL": [
+   "core",
+   "Rail wagon, solar and industrial equipment",
+   "medium"
+  ],
+  "SALASAR": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "SALZERELEC": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "SAMMAANCAP": [
+   "adjacent",
+   "Banks and lending finance companies",
+   "high"
+  ],
+  "SATANIBRG": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "SBICARD": [
+   "adjacent",
+   "Banks and lending finance companies",
+   "medium"
+  ],
+  "SBVCL": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "SCHNEIDER": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "SELECTRIC": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "SERVOTECH": [
+   "core",
+   "Rail wagon, solar and industrial equipment",
+   "medium"
+  ],
+  "SETL": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "SGNTE": [
+   "core",
+   "Bearings, abrasives and small electrical makers",
+   "medium"
+  ],
+  "SHAKTIPUMP": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "SHANTAI": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "SHANTIGEAR": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "SHILCTECH": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "SHIVAGR": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "SHTL": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "SIEMENS": [
+   "conglomerate_segment",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "SIGNATURE": [
+   "core",
+   "Power and transmission project contractors",
+   "high"
+  ],
+  "SJP": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "SKIPPER": [
+   "core",
+   "Power and transmission project contractors",
+   "medium"
+  ],
+  "SMAUTO": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "SOLEX": [
+   "core",
+   "Rail wagon, solar and industrial equipment",
+   "medium"
+  ],
+  "SOLIMAC": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "SOLLFEGE": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "SOMICONVEY": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "SOUTHBANK": [
+   "adjacent",
+   "Banks and lending finance companies",
+   "medium"
+  ],
+  "SPECTRUM": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "SPELS": [
+   "core",
+   "Contract manufacturing",
+   "medium"
+  ],
+  "SRIGEE": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "STARDELTA": [
+   "core",
+   "Power and transmission project contractors",
+   "medium"
+  ],
+  "STERPOW": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "STOVACQ": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "high"
+  ],
+  "SUGSLLOYD": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "SUNITATOOL": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "SURANASOL": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "SUZLON": [
+   "core",
+   "Power and transmission project contractors",
+   "medium"
+  ],
+  "SWARAJENG": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "SWELECTES": [
+   "core",
+   "Rail wagon, solar and industrial equipment",
+   "medium"
+  ],
+  "SWITCHTE": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "SYRMA": [
+   "core",
+   "Contract manufacturing",
+   "medium"
+  ],
+  "TARAPUR": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "TARIL": [
+   "core",
+   "Power and transmission project contractors",
+   "medium"
+  ],
+  "TATACAP": [
+   "adjacent",
+   "Banks and lending finance companies",
+   "high"
+  ],
+  "TDPOWERSYS": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "TEGA": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "TEMPSENS": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "TEXRAIL": [
+   "core",
+   "Rail wagon, solar and industrial equipment",
+   "medium"
+  ],
+  "THAKRAL": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "THEJO": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "THERMAX": [
+   "core",
+   "Rail wagon, solar and industrial equipment",
+   "medium"
+  ],
+  "TIGLOB": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "TIHIL": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "TIL": [
+   "core",
+   "Engineering and construction contracts",
+   "medium"
+  ],
+  "TIMKEN": [
+   "core",
+   "Bearings, abrasives and small electrical makers",
+   "medium"
+  ],
+  "TIPCO": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "TITAGARH": [
+   "core",
+   "Rail wagon, solar and industrial equipment",
+   "medium"
+  ],
+  "TMTIND-B1": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "TOTEM": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "TRANSRAILL": [
+   "core",
+   "Power and transmission project contractors",
+   "medium"
+  ],
+  "TRF": [
+   "core",
+   "Project and consulting services",
+   "medium"
+  ],
+  "TRITURBINE": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "TRL": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "TRUECOLORS": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "UNIDT": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "URJA": [
+   "core",
+   "Cables, transformers and electrical equipment makers",
+   "medium"
+  ],
+  "UTLSOLAR": [
+   "core",
+   "Rail wagon, solar and industrial equipment",
+   "medium"
+  ],
+  "UVDRHOR": [
+   "core",
+   "Bearings, abrasives and small electrical makers",
+   "medium"
+  ],
+  "VANS": [
+   "core",
+   "Bearings, abrasives and small electrical makers",
+   "medium"
+  ],
+  "VIKRAMSOLR": [
+   "core",
+   "Rail wagon, solar and industrial equipment",
+   "medium"
+  ],
+  "VJLAXMIE": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "VOLTAMP": [
+   "core",
+   "Power and transmission project contractors",
+   "medium"
+  ],
+  "VRUDDHI": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ],
+  "WAAREEENER": [
+   "core",
+   "Rail wagon, solar and industrial equipment",
+   "medium"
+  ],
+  "WAAREEINDO": [
+   "core",
+   "Rail wagon, solar and industrial equipment",
+   "medium"
+  ],
+  "WAAREERTL": [
+   "core",
+   "Power and transmission project contractors",
+   "medium"
+  ],
+  "WALCHANNAG": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "WEBELSOLAR": [
+   "core",
+   "Rail wagon, solar and industrial equipment",
+   "medium"
+  ],
+  "WINDMACHIN": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "WPIL": [
+   "core",
+   "Power and transmission project contractors",
+   "medium"
+  ],
+  "YASHHV": [
+   "core",
+   "Bearings, abrasives and small electrical makers",
+   "medium"
+  ],
+  "YUKEN": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "high"
+  ],
+  "ZETWERK": [
+   "core",
+   "Industrial machinery and engines makers (larger)",
+   "medium"
+  ],
+  "ZHINUDYP": [
+   "core",
+   "Industrial machinery and engines makers (smaller)",
+   "medium"
+  ]
+ },
+ "layers": [
+  {
+   "id": "bearings-abrasives-and-small-electrical-makers",
+   "members": 21,
+   "name": "Bearings, abrasives and small electrical makers",
+   "role": "core"
+  },
+  {
+   "id": "cables-transformers-and-electrical-equipment-makers",
+   "members": 57,
+   "name": "Cables, transformers and electrical equipment makers",
+   "role": "core"
+  },
+  {
+   "id": "industrial-machinery-and-engines-makers-larger",
+   "members": 79,
+   "name": "Industrial machinery and engines makers (larger)",
+   "role": "core"
+  },
+  {
+   "id": "industrial-machinery-and-engines-makers-smaller",
+   "members": 95,
+   "name": "Industrial machinery and engines makers (smaller)",
+   "role": "core"
+  },
+  {
+   "id": "power-and-transmission-project-contractors",
+   "members": 19,
+   "name": "Power and transmission project contractors",
+   "role": "core"
+  },
+  {
+   "id": "defence-makers-and-electronics-manufacturers",
+   "members": 4,
+   "name": "Defence makers",
+   "role": "core"
+  },
+  {
+   "id": "rail-wagon-solar-and-industrial-equipment-makers",
+   "members": 21,
+   "name": "Rail wagon, solar and industrial equipment",
+   "role": "core"
+  },
+  {
+   "id": "banks-and-lending-finance-companies",
+   "members": 0,
+   "name": "Banks and lending finance companies",
+   "role": "adjacent"
+  },
+  {
+   "id": "capital-markets-and-asset-management",
+   "members": 0,
+   "name": "Capital markets and asset management",
+   "role": "adjacent"
+  },
+  {
+   "id": "parts-component-and-ingredient-makers",
+   "members": 4,
+   "name": "Parts, component and ingredient makers",
+   "role": "core"
+  },
+  {
+   "id": "project-and-consulting-services",
+   "members": 4,
+   "name": "Project and consulting services",
+   "role": "core"
+  },
+  {
+   "id": "contract-manufacturing",
+   "members": 3,
+   "name": "Contract manufacturing",
+   "role": "core"
+  },
+  {
+   "id": "engineering-and-construction-contracts",
+   "members": 7,
+   "name": "Engineering and construction contracts",
+   "role": "core"
+  }
+ ],
+ "membership_by": [
+  "rule"
+ ],
+ "slug": "capital-goods",
+ "source": "admin",
+ "theme": "capital good",
+ "truth": {
+  "layer": 0.905,
+  "n": 39,
+  "role": 0.564
+ }
+}

@@ -284,7 +284,7 @@ def design(theme: str, m: dict, cands: dict, asker, terms=()) -> tuple[list[Laye
 
 
 # ---------- the map's adjacent layers (r1m) ----------
-def company_adjacency(c: dict, theme: str, sector: str, about: str | None, segments, layer: str, lwords: set) -> dict | None:
+def company_adjacency(c: dict, theme: str, sector: str, about: str | None, segments, layer: str, lwords: set, description: str = "") -> dict | None:
     """v1's reading of a map company as an adjacent participant (theme_data d53, c54, deck105: the theme's kind, the scope kinds, a
     supplier layer, a narrowed theme, a layer named for another business model), called as it is, as a feature: {"kind", "where", "text"}
     or None. `c` is the map's company (its name, official industry, line and way of earning); `lwords` the stems of the map's AI layers'
@@ -301,7 +301,8 @@ def company_adjacency(c: dict, theme: str, sector: str, about: str | None, segme
         a = s
     if not a and tkind:
         a = D.supplier_layer(tkind, layer)
-    return a or D.narrowed_adjacent(theme, layer) or D.model_layer(theme, layer)
+    # fix188: a layer whose own description says it sells to the theme's own industry (`description`, the map's words for `layer`)
+    return a or D.narrowed_adjacent(theme, layer) or D.model_layer(theme, layer) or D.supplied_layer(theme, layer, description)
 
 
 def map_roles(m: dict, theme: str, about=None, segments=None) -> dict[str, dict]:
@@ -330,7 +331,7 @@ def map_roles(m: dict, theme: str, about=None, segments=None) -> dict[str, dict]
             ab = about(s) if callable(about) else None
             sg = segments(s) if callable(segments) else None
             try:
-                a = company_adjacency(c, name, sector, ab, sg, lay, lwords)
+                a = company_adjacency(c, name, sector, ab, sg, lay, lwords, str(v.get("description") or ""))
             except Exception as e:              # a v1 predicate on a shape it never saw: no adjacency from it
                 print("theme engine: v1 adjacency not read:", s, type(e).__name__, str(e)[:100])
                 a = None

@@ -366,26 +366,12 @@ def features(c: Cand, ctx: Ctx) -> dict:
 def principal_kind(line: str, kinds) -> tuple[tuple, re.Match] | None:
     """r3m: the kind of business (one of `kinds`, each (name, says, theme home, layer home) as theme_data.PRINCIPAL_KINDS) a company's own
     first business sentence states first as its principal business, read as v1's theme_data.principal_kind reads it (in the sentence's head,
-    never the last of a list, never said as whom it sells to), over v1's reviewed kinds and stage A's own (rules.json "kinds")."""
+    never the last of a list, never said as whom it sells to), over v1's reviewed kinds and stage A's own (rules.json "kinds").
+    rel164: v1's reader itself (theme_data.principal_kind_of), so fix188's rules hold here too: a company's own name names no business of it
+    (IREDA, a lender, is no renewable power producer), and what follows its first "is", "are" or "engaged" after a list is no principal
+    business (NMDC's "... and generation and sale of Wind Power")."""
     from ...intel import theme_data as D
-    t = D._ASIDE.sub("", D._ENUM.sub("", " ".join(str(line or "").split())))
-    end = D._HEAD_END.search(t)
-    head = end.start() if end else len(t)
-    best = None
-    for k in kinds:
-        for m in re.finditer(k[1], t, re.I):
-            if m.start() >= head:
-                break
-            before = t[:m.start()]
-            obj = list(D._OBJECT_OF.finditer(before))
-            listed = before[obj[-1].end():] if obj else before
-            listed = "" if D._VERBS_ONLY.fullmatch(listed) else listed
-            if re.search(r",|\band\b|&", listed) or (D._FOR_WHOM.search(before) and not D._DOING.match(m.group(0))):
-                continue
-            if best is None or m.start() < best[1].start():
-                best = (k, m)
-            break
-    return best
+    return D.principal_kind_of(line, kinds)
 
 
 def other_kind(c: Cand, ctx: Ctx) -> dict | None:

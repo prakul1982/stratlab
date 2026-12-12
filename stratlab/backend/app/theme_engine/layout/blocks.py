@@ -111,7 +111,7 @@ def _tiles(rows, meta, b):
 
 
 def _chain(rows, meta, b):
-    return flow.value_chain, ([flat(r) for r in rows],), {}
+    return flow.value_chain, ([flat(r) for r in rows],), ({"start": int(meta["start"])} if meta.get("start") else {})
 
 
 def _money(rows, meta, b):
@@ -395,10 +395,12 @@ def scene_for(block, width_class: str = "wide", h: float | None = None) -> Scene
     if h:
         return lb.build(w=w, h=h)
     # the web's height follows the content: from the ideal height, taller in steps until nothing overflows or collides (the narrow
-    # class often re-lays a visual out down the page); what still does not fit at 3x is returned with its findings
+    # class often re-lays a visual out down the page); what still does not fit at 6x is returned with its findings (rel164: 3x was too
+    # short for a long value chain read down a phone's page, live Capital goods' 13 parts and Software (US)'s 16 needed 15.6 and 16.0 in
+    # of 13.6; the page scrolls, so the picture is as tall as its words)
     from .checks import check_scene
     base = lb.ideal(w)
-    for k in range(13):
+    for k in range(34):
         sc = lb.build(w=w, h=base * (1 + 0.15 * k))
         if not [f for f in check_scene(sc) if f.code in ("L1", "L5")]:
             break

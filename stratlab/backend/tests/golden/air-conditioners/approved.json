@@ -1,12 +1,12 @@
 {
  "aggregates": {
   "Branded AC makers and marketers (larger)": {
-   "ebitda": 7.5,
+   "ebitda": 6.75,
    "listed": 9,
-   "n": 9,
-   "net": 4.2,
-   "revenue": 67197.0,
-   "roce": 13.35
+   "n": 8,
+   "net": 3.95,
+   "revenue": 63441.0,
+   "roce": 10.7
   },
   "Contract manufacturers of complete AC units": {
    "ebitda": 6.35,
@@ -41,7 +41,7 @@
    "roce": 17.1
   }
  },
- "captured_at": "2026-12-12T05:18:53Z",
+ "captured_at": "2026-12-12T15:42:34Z",
  "decisions": {
   "AMBER": [
    "core",

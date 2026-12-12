@@ -50,7 +50,7 @@
   },
   "Makers of their own products": {
    "ebitda": -6.0,
-   "listed": 13,
+   "listed": 14,
    "n": 10,
    "net": -2.45,
    "revenue": 50843.29,
@@ -58,8 +58,8 @@
   },
   "Other semiconductor companies": {
    "ebitda": 9.9,
-   "listed": 3,
-   "n": 2,
+   "listed": 2,
+   "n": 1,
    "net": -2.0,
    "revenue": 1518.3,
    "roce": 5.0
@@ -81,7 +81,7 @@
    "roce": 6.0
   }
  },
- "captured_at": "2026-12-12T05:19:03Z",
+ "captured_at": "2026-12-12T15:44:43Z",
  "decisions": {
   "AAOI": [
    "core",
