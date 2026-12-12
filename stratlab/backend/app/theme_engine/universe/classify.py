@@ -189,6 +189,18 @@ def best_layer(c: Cand, ctx: Ctx, quote: str = "") -> str | None:
     if mapped:
         mv = clear_move(c, ctx, mapped, quote)
         return mv[0] if mv else mapped
+    # r3m: its quote names the phrase of one layer's own name (an acronym the name states alone, or the words of an item of the name with
+    # one of the theme's, all of them: "EPC" of "Telecom infrastructure services and EPC"; never the theme's own acronym alone, as "IT" of
+    # "IT infrastructure"): that layer
+    if quote:
+        theirs = T.theme_acronyms(ctx.theme)
+
+        def own(x):
+            return [{**p, "acronym": ""} if p["words"] else p for p in T.product_phrases(ctx.theme, [x.name]) if p["of"] == "layer"
+                    and (len(p["words"]) >= 2 or (not p["words"] and p["acronym"] and p["acronym"].rstrip("s") not in theirs))]
+        named = [x.id for x in ctx.layers if T.find_phrase(quote, own(x), 10_000)]
+        if len(named) == 1:
+            return named[0]
     words, inds = _principal_words(c, quote)
     # its official industry and its own words both say a layer's work (a word most of the theme's companies' industries say aside)
     both = [(len((inds - ctx.industry_common) & words & layer_work(x, ctx)), x.role == "core", -x.order, x.id) for x in ctx.layers]

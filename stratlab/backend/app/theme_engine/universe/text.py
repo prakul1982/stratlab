@@ -186,6 +186,16 @@ def list_item(text: str, a: int) -> bool:
     sentence): "washing machines, refrigerators, panel televisions, inverter air conditioners" says ACs as one product among many."""
     s, _e = sentence_at(text, a)
     before = str(text or "")[s:a]
+    # r3m: an acronym in brackets right after the words it spells ("engineering, procurement, and construction (EPC)") names them as one
+    # thing: their commas are no list of products
+    acr = re.match(r"[A-Z]{2,5}", str(text or "")[a:])
+    if acr and before.endswith("("):
+        words = re.findall(r"[A-Za-z]+", before)
+        n = len(acr.group(0))
+        lead = [w for w in words if w.lower() not in ("and", "or", "of", "the", "&")][-n:]
+        if len(lead) == n and "".join(w[0] for w in lead).upper() == acr.group(0):
+            first = before.rfind(lead[0])
+            before = before[:max(first, 0)]
     if before.count(",") >= 2:
         return True
     # "soda ash, salt and packaged foods": the last item of a list of two or more, after "and" or "or"

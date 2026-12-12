@@ -99,3 +99,15 @@ def test_a_conglomerate_in_an_adjacent_layer_is_listed_as_one_in_no_total():
     assert _layer("utilities", "SIEMENS") == "Power equipment and transformer makers (larger)"
     assert any("a layer adjacent to the theme" in r for r in d.reasons)
     assert any(g.symbol == "SIEMENS" and g.gap == "no_segments" for g in _gold("utilities").membership.data_gaps)
+
+
+# ---------- 7. an acronym's spelled-out words, and a layer's own phrase ----------
+def test_an_acronym_after_its_words_is_no_list_and_a_layers_own_phrase_places_the_company():
+    from app.theme_engine.universe import text as T
+    t = "Bondada Engineering Limited provides engineering, procurement, and construction (EPC) services and O&M services"
+    assert not T.list_item(t, t.index("EPC"))
+    t2 = "It makes fans, lights, pumps and air conditioners (AC)"
+    assert T.list_item(t2, t2.index("AC)"))      # still the last item of a list
+    d = _d("telecom")["BONDADA"]
+    assert d.counted() and _layer("telecom", "BONDADA") == "Telecom infrastructure services and EPC"
+    assert _layer("it-services", "IDREAM") != "IT infrastructure, cloud and systems integration"           # "Film Infrastructure"
