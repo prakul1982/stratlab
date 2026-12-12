@@ -10,7 +10,7 @@ from .. import spec as S
 from .base import Ctx, by_cap, count_spans, shown_layers
 from .chain import value_chain
 from .figures import economics
-from .lens import family_name, lens_tiles, seasonality_items
+from .lens import family_name, kpi_table, seasonality_items, segment_blocks, tiles_block
 from .overview import _insight_item, kpi_tiles
 
 LARGEST = 3
@@ -71,35 +71,34 @@ def earns(ctx: Ctx) -> DocSection | None:
 
 
 def numbers(ctx: Ctx) -> DocSection | None:
-    """The numbers that matter: the dominant family's measures (by revenue, C6), its seasonality, and the primer's own measures (words
-    only; a measure that is a stored figure says so)."""
+    """The numbers that matter: the dominant family's lens (by revenue, C6), the same blocks as the sector lens section of the deck and
+    the page (its KPI tiles, every KPI with its median or "not disclosed", the segment mix and who sells what), its seasonality, and the
+    primer's own measures (words only)."""
     m = ctx.model
-    tiles = lens_tiles(ctx)
+    fam = family_name(m.lens.family)
+    tiles = tiles_block(ctx, "numbers_tiles", f"{fam or 'The business'}: the measures that matter")
     season = seasonality_items(ctx)
     kpis = (ctx.primer or {}).get("kpis") or []
-    if not tiles and not season and not kpis:
+    if tiles is None and not season and not kpis:
         ctx.omit("numbers", "neither the model nor the primer holds the business's own measures")
         return None
     blocks = []
-    fam = family_name(m.lens.family)
-    if tiles:
-        blocks.append(S.visual("kpi_tiles", "numbers_tiles", f"{fam or 'The business'}: the measures that matter", {"tiles": tiles,
-                                                                                                                  "family": m.lens.family},
-                               "Each tile is a median of the companies counted, or the share the largest hold.", span=6 if season else 12))
+    if tiles is not None:
+        blocks.append(tiles)
+    if (t := kpi_table(ctx, "numbers_kpis_table")) is not None:
+        blocks.append(t)
+    if tiles is not None:
+        blocks += segment_blocks(ctx, "numbers_")
     if season:
         blocks.append(S.visual("seasonality", "numbers_season", "The year's seasons", {"quarters": season,
                                                                                      "n": S.ref_cell(m, "lens:seasonality:n")},
-                               "Each column is a calendar quarter's share of a year's revenue, the median company.", span=6 if tiles else 12,
-                               priority=1 if not tiles else 2))
+                               "Each column is a calendar quarter's share of a year's revenue, the median company.", span=6,
+                               priority=1 if tiles is None else 5))
     if kpis:
         items = [{"title": S.text_cell(k["name"], ai=True), "text": S.text_cell(k["means"], ai=True),
                   **({"how": S.text_cell(k["how"], ai=True)} if k.get("how") else {})} for k in kpis]
-        if not blocks:
-            blocks.append(S.visual("icons", "numbers_kpis", "The industry's own measures", {"items": items, "cols": 2},
-                                   "Each card is a measure the industry is read by, in words."))
-        else:
-            blocks.append(S.visual("icons", "numbers_kpis", "The industry's own measures", {"items": items, "cols": 2},
-                                   "Each card is a measure the industry is read by, in words.", priority=3))
+        blocks.append(S.visual("icons", "numbers_kpis", "The industry's own measures", {"items": items, "cols": 2},
+                               "Each card is a measure the industry is read by, in words.", priority=1 if not blocks else 6))
     segs = (ctx.primer or {}).get("segments") or []
     if segs:
         blocks.append(S.table("segments", "The industry's usual segments", [S.col("name", "Segment"), S.col("means", "What it is")],

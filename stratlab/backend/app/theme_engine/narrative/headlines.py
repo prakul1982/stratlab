@@ -65,6 +65,11 @@ TEMPLATES: dict[str, list[str]] = {
     "money_flow": ["How money moves between the actors of {theme}", "How the money moves"],
     "lanes": [f"{P} and the largest companies of each", "The parts and their largest companies"],
     "earns": ["How each part earns, step by step", "How each part earns"],
+    # the lens sections lead with how many of the family's measures the model holds (lens/library: C4, every surface prints these counts)
+    "lens_some": ["The lens reads {agg:lens:kpis_populated:count#of|measure|measures}: {agg:lens:kpis_populated:count} disclosed, "
+                  "{agg:lens:kpis_not_disclosed:count} not disclosed"],
+    "lens_all": ["The lens reads {agg:lens:kpis_populated:count#of|measure|measures}, every one disclosed"],
+    "lens_none": ["The lens reads {agg:lens:kpis_populated:count#of|measure|measures}, none of them disclosed yet"],
     "numbers": ["The measures that matter for this business, and where the companies stand", "The numbers that matter"],
     "costs": ["Where the money goes: the main costs of a typical company", "Costs"],
     "drivers": ["What moves the industry, in general", "Drivers"],
@@ -121,6 +126,12 @@ def for_section(kind: str, model: ThemeModel, layer_id: str | None = None) -> li
         p["LAST"] = last_label(model, "theme:quarter_sales:series") or "-"
     elif kind == "sector_lens":
         p["Q"] = busiest_quarter(model) or "-"
+    if kind in ("sector_lens", "numbers"):
+        pop, nd = refs.value(model, "lens:kpis_populated:count"), refs.value(model, "lens:kpis_not_disclosed:count")
+        if pop is not None and nd is not None:
+            got = headline("lens_all" if not nd else "lens_none" if not pop else "lens_some", model)
+            if any(s.get("ref") for s in got):
+                return got
     if kind == "balance" and refs.value(model, "theme:debt_equity_above_1:count") == 0:
         kind = "balance_none"
     return headline(kind, model, **p)

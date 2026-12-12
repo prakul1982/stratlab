@@ -44,6 +44,13 @@ LABEL = {"revenue": "Revenue", "cap": "Market value", "profit": "Net profit", "e
          "ev_missing": "No EV/EBITDA", "cap_top3": "Three largest, share of market value"}
 
 
+# the lens KPIs' units (lens/library.UNIT_KIND, the same table): a change, an amount, a whole number ("whole": no decimal) or one decimal
+LENS_UNIT_KIND = {"% chg": "chg", "₹ crore": "amt", "$ million": "amt", "days": "whole", "₹ a day": "whole", "₹ a tonne": "whole",
+                  "₹ a month": "whole", "₹": "whole", "units": "whole", "count": "whole", "beds": "whole", "rooms": "whole", "MW": "whole",
+                  "GWh": "whole", "million": "num", "billion": "num", "million tonnes": "num", "MTPA": "num", "GB a month": "num",
+                  "million sq ft": "num"}
+
+
 def label(metric: str) -> str:
     return LABEL.get(metric, metric.replace("_", " ").capitalize())
 
@@ -63,6 +70,8 @@ def kind_of(metric: str, method: str = "", unit: str = "") -> str:
         return "pct"
     if unit == "x":
         return "x"
+    if unit in LENS_UNIT_KIND:              # a lens KPI's unit (lens/library.UNIT_KIND): "% chg", "days", "₹ a tonne", "million", ...
+        return LENS_UNIT_KIND[unit]
     if unit and ("₹" in unit or "$" in unit or "crore" in unit or "million" in unit):
         return "amt"
     return "num"
@@ -169,7 +178,7 @@ def month(iso) -> str:
 
 
 def show(value, kind: str, state: str = "ok", unit: str = "", whole: bool = False) -> str:
-    """The display string of one value of `kind` (pct | chg | x | amt | count | pts | price | num | date | month) in `state`."""
+    """The display string of one value of `kind` (pct | chg | x | amt | count | whole | pts | price | num | date | month) in `state`."""
     if state in STATE_TEXT:
         return STATE_TEXT[state]
     if value is None:
@@ -180,7 +189,7 @@ def show(value, kind: str, state: str = "ok", unit: str = "", whole: bool = Fals
         return month(value)
     v = float(value)
     text = {"pct": lambda: pct(v, whole=whole), "chg": lambda: chg(v), "x": lambda: times(v), "amt": lambda: amount(v, unit),
-            "count": lambda: count(v), "pts": lambda: pts(v),
+            "count": lambda: count(v), "whole": lambda: count(v), "pts": lambda: pts(v),
             "price": lambda: _signed(f"{unit or ''}{_group(_half_up(abs(v), 2), 2)}", v < 0, False)}.get(kind, lambda: _signed(_group(_half_up(abs(v), 1), 1), v < 0, False))()
     return text + MARK.get(state, "")
 
