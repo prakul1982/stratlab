@@ -14,6 +14,10 @@ Modes (theme_routes' one hook, `engine_dive`, calls `dive_for` with the dive v1 
 - v2 (release 2): v2data's dive, plus the model's web page, {"header", "docspec_web", "scenes"} (serve_web.py), when the documents' gates
   pass (else the last page that passed, else none: the dive says why in "engine_web_fallback" and the page shows its v1 cards). The page
   switches to its DocSpecView only when the dive carries docspec_web, so nothing changes for a theme that is not on v2.
+
+Release 3 (switch.py): the mode served is `served_mode`: the owner's stored choices (per theme and for all themes, and a global rollback,
+set from Admin) over the environment's, and a theme in shadow promoted to v2 by the automatic rule when it is on. `mode` stays the
+environment's alone. Each shadow build is graded against v1 there (switch.after_build).
 """
 from __future__ import annotations
 
@@ -48,6 +52,17 @@ def mode(region: str, tid: str, env: dict | None = None) -> str:
     return overrides(env).get(f"{region}:{tid}") or (default if default in MODES else "v1")
 
 
+def served_mode(r: str, tid: str, env: dict | None = None) -> str:
+    """The mode a theme is served in (switch.resolve: the owner's stored choices, then the environment's, then promotion); the
+    environment's alone (`mode`) when the switch's settings cannot be read."""
+    try:
+        from . import switch
+        return switch.served_mode(r, tid, env)
+    except Exception as e:
+        print("theme engine: stored mode not read:", type(e).__name__, str(e)[:120])
+        return mode(r, tid, env)
+
+
 def _readers(r: str, theme: str):
     from ..intel import theme_routes
     from .figures.facts import production_readers
@@ -72,13 +87,23 @@ def lens_asker(store, live: bool = False):
     return Asker(ask=ask, budget=LENS_BUDGET, store=store, model="ai:quick")
 
 
-def build(r: str, theme: str, m: dict, dive: dict | None, store=None, readers=None, asker=None):
+def build(r: str, theme: str, m: dict, dive: dict | None, store=None, readers=None, asker=None, strict: bool | None = None):
+    """One engine build of the theme. `strict` (None: the switch's record says, switch.is_strict): industry layers only (strict.py), the
+    stricter rebuild a theme gets after a failed build."""
     from . import pipeline
     from .store import Store
     store = store if store is not None else Store()
     src, page_facts, index_row = readers or _readers(r, theme)
     asker = asker if asker is not None else lens_asker(store)
-    return pipeline.run(r, theme, m, dive, src, page_facts, index_row, store, lens_asker=asker)
+    if strict is None:
+        from . import switch
+        strict = switch.is_strict(r, theme_id(theme, m))
+    membership = None
+    if strict:
+        from .strict import industry_layers_only
+        mem, comps = pipeline.membership_for(r, theme, m, dive, src)
+        membership = (industry_layers_only(mem, comps), comps)
+    return pipeline.run(r, theme, m, dive, src, page_facts, index_row, store, lens_asker=asker, membership=membership)
 
 
 def keep(built, store, r: str, tid: str) -> None:
@@ -110,10 +135,15 @@ def shadow(r: str, theme: str, m: dict, dive: dict, store=None, readers=None, wa
     store = store if store is not None else Store()
 
     def work():
-        b = build(r, theme, m, dive, store, readers, asker=lens_asker(store, live=True))
+        rd = readers or _readers(r, theme)
+        b = build(r, theme, m, dive, store, rd, asker=lens_asker(store, live=True))
         keep(b, store, r, tid)
         from .contracts import to_json
         store.put("gates", [f"shadow:{r}:{tid}"], {"report": to_json(b.report), "model_key": b.model_key}, label=tid, region=r)
+        # release 3: the build graded against v1 (the whole gate, v1's deck reviewed), its streak towards v2, a stricter rebuild on a
+        # failure and the admins told when that fails too (switch.py); never raises
+        from . import switch
+        switch.after_build(r, theme, m, dive, b, store, rd, base=switch.base_mode(r, tid)[0])
     theme_routes.later(("engine-shadow", r, tid, int(float(m.get("generated_at") or 0))), work, wait=wait)
 
 
@@ -122,7 +152,7 @@ def dive_for(r: str, theme: str, m: dict, dive: dict, store=None, readers=None, 
     v2 the model is the viewer's (plan_gate.for_viewer: no business-update or document-read figure unless their plan has business updates,
     as v1's rule; no `profile` is not allowed)."""
     tid = theme_id(theme, m)
-    md = mode(r, tid, env)
+    md = served_mode(r, tid, env)
     if md == "v1":
         return dive
     try:
@@ -198,7 +228,7 @@ def deck_key_part(r: str, theme: str, m: dict, dive: dict, env: dict | None = No
     """What a theme's deck and guide keys (theme_routes.deck_file, guide_file) add for the engine: nothing under "v1" or "shadow" (the dive
     served is v1's, so v1's kept files stay good), else the mode and the model the dive was made from (or the fallback it fell to), so a
     theme flipped to v2data never gets a deck kept from v1's dive, and a new model is a new file."""
-    md = mode(r, theme_id(theme, m), env)
+    md = served_mode(r, theme_id(theme, m), env)
     if md not in ("v2data", "v2"):
         return ()
     # r2c: a deck made from the plan-gated model is a file of its own (a viewer never gets one kept for a plan with more)

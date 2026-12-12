@@ -5,6 +5,10 @@ and what its artifacts now hold differently. A test checks that every current ve
 
 ## release 3
 
+- 2026-12-12: no stage bump (builder C, switch-over). The mode a theme is served in is now the owner's stored choice over the
+  environment's (switch.py, Admin -> Library), with a global rollback and automatic promotion from shadow (off by default). Each shadow
+  build is graded against v1's deck (v1_grade.py) under stage "gates" keys `switch:*` and `v1-grade:*`; a failed build gets one stricter
+  rebuild (strict.py: industry layers only), whose models are keyed like any other.
 - 2026-12-12: figures 2. A company's figures now hold its working capital from the page's kept Ratios table (debtor, inventory and payable
   days, cash conversion cycle, working-capital days, fixed assets, fixed-assets turnover, each with its year and F7 range; the days by year in
   `history`), a US maker's filed inventory days where its page keeps none, and its family's sector KPIs from stored business updates and
