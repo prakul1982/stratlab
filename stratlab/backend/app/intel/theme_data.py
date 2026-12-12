@@ -4879,6 +4879,30 @@ def supplier_layer(kind: str, layer: str) -> dict | None:
     return None
 
 
+# fix188 (the Cement theme, 12 Dec: "Steel, coal and chemicals suppliers", "Producers and traders of steel, coal, chemicals and other inputs sold
+# to cement and other heavy industries" (JSW Steel, Coal India, Tata Chemicals), and "Industrial equipment and components makers", "... sold to
+# industrial customers such as cement, mining, power and construction" (AIA, BEML, SKF, Triveni Turbine), counted as core layers): a layer whose
+# own description says its companies' products are sold or supplied to the theme's own industry, and whose name says none of the theme's name,
+# is a layer of the theme's suppliers: each of its companies an adjacent participant (the Utilities map's equipment and cable makers, "sold to
+# utilities", already are). Read on the map's words only
+_SOLD_TO = re.compile(r"\b(?:sold|sells?|selling|supplied|supplies|supplying)\b(?:\s+[\w-]+){0,3}?\s+to\b([^.;]{0,90})", re.I)
+
+
+def supplied_layer(theme: str, layer: str, description: str = "") -> dict | None:
+    """fix188: {"kind", "theme", "where", "text"} when a layer's own description says its products are sold or supplied to the theme's own
+    industry (a word of the theme's name after "sold to", _SOLD_TO) and the layer's name shares no word with the theme's name; None else,
+    and never for the theme's "Other" group."""
+    lay = _HALF_RX_D.sub("", str(layer or ""))
+    tw = _stems(str(theme or ""))
+    if not lay or lay.startswith("Other ") or not tw or not description or (_stems(lay) & tw):
+        return None
+    for m in _SOLD_TO.finditer(str(description)):
+        if _stems(m.group(1)) & tw:
+            return {"kind": "suppliers of the theme's makers", "theme": f"own business ({theme})", "where": "layer",
+                    "text": f"its layer “{lay}” sells to the theme's makers (“{' '.join(m.group(0).split())[:70]}”), not the theme's own work"[:160]}
+    return None
+
+
 def narrowed_adjacent(theme: str, layer: str) -> dict | None:
     """deck105: {"kind", "theme", "where", "text"} when the theme's own name narrows its kind (_NARROW_PAIRS: "regional" banks) and a layer's
     name states the opposite kind ("National and global banks", "Custody banks") without the narrowing word itself; else None. Read on names
@@ -4904,10 +4928,39 @@ _MODEL_LAYER_WORDS = (("distribution", r"distribut\w*|wholesal\w*"), ("advertisi
                       ("payments", r"payments?"), ("telecom", r"telecom\w*|broadband"))
 
 
+# fix188 (the live Capital goods deck, 12 Dec: "Banks and lending finance companies" (ICICI Bank, Federal Bank, Tata Capital, IRFC: 8 counted)
+# and "Capital markets and asset management" (4) among its core layers): a layer whose name states lending, banking, financing, broking or
+# managing money, in a theme whose name states no financial business, is a layer of financiers: each of its companies an adjacent
+# participant, in no core total, median or ranking
+_FINANCE_LAYER = re.compile(r"\bbank(?:s|ing)?\b|\blend\w*|\bloans?\b|\bfinanc\w*|\bnbfcs?\b|\bcredit\b|\basset manag\w*|\bcapital markets?\b|"
+                            r"\bbrok(?:ing|ers?|erage)\b|\bwealth\b|\bmicro ?financ\w*|\binsur\w*|\bmutual funds?\b|\bamcs?\b", re.I)
+_FINANCE_THEME = re.compile(r"\bbank|\blend|\bloan|\bcredit|financ|\bnbfc|fintech|\bpayment|\binsur|\bcapital markets?|\basset manag|\bwealth|"
+                            r"\bbrok|\binvest|\bexchange|\bdepositor|\bamc|\bmutual fund|\bmoney|\bcards?\b", re.I)
+
+
+def finance_layer(theme: str, layer: str) -> dict | None:
+    """fix188: {"kind", "theme", "where", "text"} when a layer's name states a financial business (_FINANCE_LAYER) and the theme's name
+    states none (_FINANCE_THEME); None else, and never for the theme's "Other" group."""
+    t, lay = str(theme or ""), _HALF_RX_D.sub("", str(layer or ""))
+    if not t or not lay or lay.startswith("Other ") or _FINANCE_THEME.search(t):
+        return None
+    m = _FINANCE_LAYER.search(lay)
+    if not m:
+        return None
+    return {"kind": SCOPE_KINDS[0][0], "theme": f"own business ({theme})", "where": "layer",
+            "text": f"its layer “{lay}” is named for {m.group(0).lower()}, a financial business the theme's name does not state"[:120]}
+
+
+_HALF_RX_D = re.compile(r"\s*\((?:larger|smaller)\)$")
+
+
 def model_layer(theme: str, layer: str) -> dict | None:
     t, lay = str(theme or ""), str(layer or "")
     if not t or not lay or lay.startswith("Other "):
         return None
+    got = finance_layer(t, lay)           # fix188: a layer of financiers first
+    if got:
+        return got
     # rel106: a network's distribution ("Integrated power distribution", "Gas distribution", "Water distribution") is a utility's own work, not
     # the business model of distributing goods
     lay_ = re.sub(r"\b(?:power|electric\w*|gas|water|energy|utility|utilities|grid|transmission)\s+(?:\w+\s+)?distribut\w*", " ", lay, flags=re.I)
@@ -5594,6 +5647,15 @@ def build(region: str, theme: str, checked: dict, src: Sources) -> dict:
             c_ = placed[s]
             a = scope_adjacent(c_, theme, checked.get("sector") or "", src.about(s), seg_list(s), c_.get("model") or "",
                                c_.get("model_confidence") or "")
+            # fix188 (ICICI Bank, Federal Bank and Tata Capital, recalled into Capital goods with no official industry on the map's entry):
+            # a company whose map entry carries no official industry is read as a lender or financier by the one its stored page files it
+            # under (a bank's or NBFC's industry); never another scope kind on it alone (NBCC, a contractor by industry, is the Real estate
+            # theme's own on its words)
+            if not a and not c_.get("industry") and rows[s].get("industry"):
+                ind_ = rows[s]["industry"]
+                a_ = scope_adjacent({**c_, "industry": " > ".join(str(x) for x in ind_) if isinstance(ind_, list) else str(ind_)}, theme,
+                                    checked.get("sector") or "", src.about(s), seg_list(s), c_.get("model") or "", c_.get("model_confidence") or "")
+                a = a_ if a_ and a_.get("kind") == SCOPE_KINDS[0][0] and a_.get("where") == "industry" else None
             # x57 (second wave, AIR-4): a company that runs several businesses, one of them a business of the theme's own layers, is in the
             # theme as that business, labelled by it, never by its largest unrelated business (its figures are the whole company's: wide)
             tb = theme_business(src.about(s) or c_.get("what"), seg_list(s), lwords, next((k[3] for k in SCOPE_KINDS if a and k[0] == a["kind"]), "")) if a else None
@@ -5614,6 +5676,15 @@ def build(region: str, theme: str, checked: dict, src: Sources) -> dict:
                 a = supplier_layer(tkind, first.get(s) or "")
                 if a:
                     rows[s]["adjacent"] = a
+    # fix188: a layer whose own description says it sells to the theme's own industry ("inputs sold to cement") is the theme's suppliers
+    desc_of = {v.get("layer") or "": v.get("description") or "" for v in checked.get("value_chain") or [] if not v.get("official")}
+    # (a group that runs several businesses, its figures the whole company's (is_diversified: DCM Shriram's cement beside its chemicals), is
+    # counted as one, by its theme segment, wherever the map placed it)
+    for s in rows:
+        if not rows[s].get("adjacent"):
+            a = supplied_layer(theme, first.get(s) or "", desc_of.get(first.get(s) or "", ""))
+            if a and not is_diversified(rows[s], seg_list(s), words, src.about(s)):
+                rows[s]["adjacent"] = a
     # deck105 (owner, 2 Dec): a layer named for the opposite of what a narrowed theme name says ("regional" banks: "National and global banks")
     for s in rows:
         if not rows[s].get("adjacent"):
