@@ -43,6 +43,12 @@ def words_whole(cats: list, labels: list[list[str]]) -> bool:
     return all(" ".join(ls) == " ".join(str(c).split()) for c, ls in zip(cats, labels))
 
 
+def quarters_title(n: int) -> str:
+    """The quarters table's title, saying how many quarters it holds (a sparse company's three were titled "The last eight quarters")."""
+    words = {1: "The latest quarter", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight"}
+    return words[1] if n == 1 else f"The last {words.get(n, n)} quarters"
+
+
 def short_quarter(q: str) -> str:
     """'Sep 2026' -> 'Sep 26'."""
     m = re.match(r"^([A-Za-z]{3})\w* (\d{4})$", str(q or "").strip())
@@ -525,6 +531,6 @@ def weave(slides: list, v: dict, eb) -> None:
     for s in [x for x in tail[2:] if x]:
         put(at(lambda t: t.startswith(LATER) or t == STILL, len(slides)), s)
     put(at(lambda t: t == "Capex and cash", at(lambda t: t.startswith("Business model"), None) or len(slides)), cash_slide(v, eb))
-    put(at(lambda t: t == "The last eight quarters", 2), quarters_slide(v, eb))
+    put(at(lambda t: t == "The latest quarter" or (t.startswith("The last ") and t.endswith(" quarters")), 2), quarters_slide(v, eb))
     put(at(lambda t: t.endswith("and net profit"), 1) + 1, margins_slide(v, eb))
     put(at(lambda t: t == "At a glance", 0) + 1, price_slide(v, c, eb))

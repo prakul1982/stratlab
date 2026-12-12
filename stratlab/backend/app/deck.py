@@ -577,7 +577,7 @@ def plan(v: dict, now: datetime | None = None) -> tuple[list[Slide], str]:
     if q:
         _, word, figq = fig_for([x for r in q[-8:] for x in (r["sales"], r["profit"])])
         down = sum(1 for r in q[-8:] if (r.get("sales_yoy") or 0) < 0)
-        s = Slide("The last eight quarters", f"Sales and profit in {word}; growth on the same quarter a year before"
+        s = Slide(company_deck.quarters_title(len(q[-8:])), f"Sales and profit in {word}; growth on the same quarter a year before"
                   + (f"; sales were below a year before in {_n(down, 'quarter')}" if down else ""), eyebrow=eb("Numbers"))
         rows = [[r["quarter"], figq(r["sales"]), _pc(r["sales_yoy"], True), _pc(r["opm"]), figq(r["profit"])] for r in q[-8:]]
         tint = {(i, 2): DOWN for i, r in enumerate(q[-8:]) if (r.get("sales_yoy") or 0) < 0}

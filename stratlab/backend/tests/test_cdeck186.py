@@ -181,6 +181,7 @@ def test_the_deep_dive_pages_say_their_figures_whole():
     assert head == ["Q", "Sales"] and rows == [["Dec", "1"], ["Mar", "2"]] and widths == [1, 2]
     v = view("hdfcbank")
     q = slide(v, "The last eight quarters")
+    assert company_deck.quarters_title(3) == "The last three quarters" and "The last three quarters" in titles(sparse())
     assert "Financing margin" not in q.blocks[0]["head"]
     plans = slide(v, "Capex and growth plans")
     assert all(not ln.rstrip("”").endswith((" d", " th")) for it in plans.blocks[0]["items"] for ln in it["lines"])
