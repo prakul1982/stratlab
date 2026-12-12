@@ -3,6 +3,7 @@ model's numbers into rule-written text, and the narrative checks N1-N4 every sur
 
 A template is text with slots; nothing else in it may be a figure:
 - {agg:<id>}: any model id docs/refs.py resolves ("theme:ebitda:median", "theme:ebitda:series@Mar 2026", "co:TCS:roce", "header:prices_as_of");
+  {agg:<id>|one|many}: a count and the noun it takes ("{agg:theme:members:count|company|companies}");
 - {name:<SYM>}: a company's current name, from the model (never a former one: N2);
 - {layer:<id>}: a layer's name; {theme}: the theme's name; {has} / {is} / {its}: the verb or pronoun the theme's name takes (N4).
 `fill` returns the text as spans ([{"text"}, {"text", "ref", "value", "kind"}, {"text", "name"}]), or None when a slot's id has no plain value,
@@ -16,7 +17,13 @@ import re
 
 from ..contracts import ThemeModel
 
-SLOT = re.compile(r"\{(agg|name|layer):([^{}]+)\}|\{(theme|has|is|its|Its)\}")
+SLOT = re.compile(r"\{(agg|name|layer):([^{}|]+)(?:\|([^{}|]*)\|([^{}|]*))?\}|\{(theme|has|is|its|Its)\}")
+NUMBER_WORDS = ("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve")
+
+
+def number_word(n: int) -> str:
+    """A small count in words (rule text never prints a digit of its own: N1)."""
+    return NUMBER_WORDS[n] if 0 <= n < len(NUMBER_WORDS) else "many"
 _PLACEHOLDER = re.compile(r"\{[^}]*\}|\[[^\]]*\]|\bTBD\b|\bTODO\b|\bXXX+\b|lorem ipsum|\bundefined\b|\bnull\b|\bNone\b|\bNaN\b|\bnan\b|…|\.\.\.|"
                           r"<[^>]+>|\?\?|\bN/A\b|\bINSERT\b|\bplaceholder\b", re.I)
 _PERIOD = re.compile(r"\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? (?:19|20)\d{2}\b")
@@ -25,7 +32,7 @@ _DOUBLED = re.compile(r"\b([A-Za-z]{2,})\s+\1\b", re.I)
 _DOUBLE_OK = {"had", "that", "very", "so", "no", "more", "many", "much", "far", "long"}
 _A_AN = re.compile(r"\b(a|an)\s+([A-Za-z][\w-]*)", re.I)
 _AN_CONSONANT = re.compile(r"^(?:eu|ewe|uni(?!n)|use|usu|uti|one|once|ure)", re.I)
-_A_VOWEL = re.compile(r"^(?:hour|honest|honou?r|heir|[aeio]|u(?!ni|s|ti|re)|[FHLMNRSX][A-Z0-9]*\b)", re.I)
+_A_VOWEL = re.compile(r"^(?:hour|honest|honou?r|heir|[aeio]|u(?!ni|s|ti|re))", re.I)       # an acronym is read by its letters' names
 _END_WORD = re.compile(r"\b(?:and|or|of|the|a|an|for|in|to|with|by|on|at|from|its|their|which|that|is|are|was|were|such as|including)$", re.I)
 
 
@@ -169,7 +176,7 @@ def fill(template: str, model: ThemeModel) -> list[dict] | None:
         if m.start() > at:
             spans.append({"text": template[at:m.start()]})
         at = m.end()
-        kind, arg, word = m.group(1), m.group(2), m.group(3)
+        kind, arg, one, many, word = m.group(1), m.group(2), m.group(3), m.group(4), m.group(5)
         if word:
             pl = plural(name)
             spans.append({"text": {"theme": name, "has": "have" if pl else "has", "is": "are" if pl else "is", "its": "their" if pl else "its",
@@ -188,6 +195,8 @@ def fill(template: str, model: ThemeModel) -> list[dict] | None:
                 return None
             r = refs.resolve(model, arg)
             spans.append({"text": refs.display(model, arg), "ref": arg, "value": r.value, "kind": r.kind})
+            if one is not None:                       # {agg:<id>|company|companies}: the noun its count takes
+                spans.append({"text": " " + (one if r.value == 1 else many)})
     if at < len(template):
         spans.append({"text": template[at:]})
     return _merge(spans)
@@ -220,3 +229,10 @@ def first_fill(templates, model: ThemeModel) -> list[dict] | None:
 
 def slots(template: str) -> list[str]:
     return [m.group(2) for m in SLOT.finditer(template) if m.group(1) == "agg"]
+
+
+def params(template: str, **kw) -> str:
+    """A template with its <NAME> tokens replaced (a layer id, a series label) before its slots are filled."""
+    for k, v in kw.items():
+        template = template.replace(f"<{k}>", str(v))
+    return template

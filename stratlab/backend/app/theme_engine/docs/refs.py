@@ -9,7 +9,9 @@ Ids (what a cell's or span's "ref" holds):
   "co:<SYM>:share:<layer id>" (its share of its layer's revenue, model.lens.peer_shares);
 - "header:prices_as_of" | "header:figures_as_of": the model's dates;
 - "model:layers": the layers shown; "model:listed": members listed, never counted;
-- "claims:tailwinds" | "claims:risks": how many the documents show (lens/claims.select over model.claims, C4);
+- "claims:tailwinds" | "claims:risks" | "claims:dated" | "claims:shown": how many the documents show, and how many of those with a dated
+  source (lens/claims over model.claims, judged on the build day, C4);
+- "header:built_at": the day the documents are made for;
 - "lens:seasonality:Q1".."Q4", "lens:seasonality:n", "lens:capex_intensity".
 `resolve` reads only the model (and claims.select, itself pure), so a reproduce check is: display(model, ref) == the printed text."""
 from __future__ import annotations
@@ -107,8 +109,12 @@ def resolve(model: ThemeModel, ref: str) -> Resolved:
         return Resolved(len({s for x in model.layers for s in x.adjacent}), "count")
     if ref.startswith("claims:"):
         from ..lens import claims
-        tw, rk = claims.select(model.claims, claims.day_of(model), model.header.region)
-        return Resolved(len(tw if ref == "claims:tailwinds" else rk), "count")
+        shown = claims.for_model(model)
+        got = {"claims:tailwinds": len(shown.tailwinds), "claims:risks": len(shown.risks), "claims:dated": shown.dated,
+               "claims:shown": len(shown.tailwinds) + len(shown.risks)}
+        if ref not in got:
+            raise UnknownRef(ref)
+        return Resolved(got[ref], "count")
     if ref.startswith("lens:seasonality:"):
         k = ref.rsplit(":", 1)[1]
         v = model.lens.seasonality.get(k)
