@@ -1,0 +1,162 @@
+{
+ "aggregates": {
+  "Distribution and aggregation": {
+   "ebitda": 7.5,
+   "listed": 1,
+   "n": 1,
+   "net": 9.9,
+   "revenue": 6794.0,
+   "roce": 10.3
+  },
+  "General insurance underwriting": {
+   "ebitda": null,
+   "listed": 3,
+   "n": 3,
+   "net": 5.4,
+   "revenue": 86757.0,
+   "roce": null
+  },
+  "Health insurance underwriting": {
+   "ebitda": null,
+   "listed": 2,
+   "n": 2,
+   "net": 2.55,
+   "revenue": 24520.0,
+   "roce": null
+  },
+  "Life insurance underwriting": {
+   "ebitda": null,
+   "listed": 6,
+   "n": 6,
+   "net": 2.05,
+   "revenue": 1312106.0,
+   "roce": null
+  },
+  "Other insurance companies": {
+   "ebitda": null,
+   "listed": 1,
+   "n": 1,
+   "net": 9.8,
+   "revenue": 905.0,
+   "roce": null
+  },
+  "Reinsurance": {
+   "ebitda": null,
+   "listed": 1,
+   "n": 1,
+   "net": 18.2,
+   "revenue": 52986.0,
+   "roce": null
+  }
+ },
+ "captured_at": "2026-12-12T00:41:25Z",
+ "decisions": {
+  "CANHLIFE": [
+   "core",
+   "Life insurance underwriting",
+   "high"
+  ],
+  "GICRE": [
+   "core",
+   "Reinsurance",
+   "high"
+  ],
+  "GODIGIT": [
+   "core",
+   "General insurance underwriting",
+   "high"
+  ],
+  "HDFCLIFE": [
+   "core",
+   "Life insurance underwriting",
+   "high"
+  ],
+  "ICICIGI": [
+   "core",
+   "General insurance underwriting",
+   "medium"
+  ],
+  "ICICILIFE": [
+   "core",
+   "Life insurance underwriting",
+   "high"
+  ],
+  "LICI": [
+   "core",
+   "Life insurance underwriting",
+   "high"
+  ],
+  "MEDIASSIST": [
+   "core",
+   "Life insurance underwriting",
+   "high"
+  ],
+  "MFSL": [
+   "core",
+   "Life insurance underwriting",
+   "medium"
+  ],
+  "NIACL": [
+   "core",
+   "General insurance underwriting",
+   "high"
+  ],
+  "NIVABUPA": [
+   "core",
+   "Life insurance underwriting",
+   "high"
+  ],
+  "POLICYBZR": [
+   "core",
+   "Distribution and aggregation",
+   "high"
+  ],
+  "SBILIFE": [
+   "core",
+   "Life insurance underwriting",
+   "high"
+  ],
+  "STARHEALTH": [
+   "core",
+   "Life insurance underwriting",
+   "high"
+  ]
+ },
+ "layers": [
+  {
+   "id": "distribution-and-aggregation",
+   "members": 1,
+   "name": "Distribution and aggregation",
+   "role": "core"
+  },
+  {
+   "id": "life-insurance-underwriting",
+   "members": 9,
+   "name": "Life insurance underwriting",
+   "role": "core"
+  },
+  {
+   "id": "general-insurance-underwriting",
+   "members": 3,
+   "name": "General insurance underwriting",
+   "role": "core"
+  },
+  {
+   "id": "reinsurance",
+   "members": 1,
+   "name": "Reinsurance",
+   "role": "core"
+  }
+ ],
+ "membership_by": [
+  "rule"
+ ],
+ "slug": "insurance",
+ "source": "public",
+ "theme": "Insurance",
+ "truth": {
+  "layer": 0.786,
+  "n": 14,
+  "role": 0.857
+ }
+}

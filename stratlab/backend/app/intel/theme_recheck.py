@@ -376,6 +376,18 @@ class Job:
                 pass
             except Exception as e:
                 print("theme re-check: sample deck not made again:", type(e).__name__, str(e)[:120])
+            # rel-r1: the theme engine's description index, once a night, only while some theme is on the engine (theme_engine/nightly)
+            try:
+                from ..theme_engine import nightly
+                from datetime import datetime, timezone
+                now = datetime.now(timezone.utc)
+                if nightly.due(now):
+                    with _turn("engine description index"):
+                        nightly.tick(now)
+            except Yielded:
+                pass
+            except Exception as e:
+                print("theme re-check: engine description index not built:", type(e).__name__, str(e)[:120])
             return None
         # r69e: no turn held around the whole theme: each phase of the rebuild takes the memory guard's turn only when no other job holds
         # or waits for it (_turn), so a page's price job never waits behind the re-check

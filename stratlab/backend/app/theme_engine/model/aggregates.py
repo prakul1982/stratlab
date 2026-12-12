@@ -1,0 +1,197 @@
+"""C: the only place counts, medians, sums, shares, weighted margins, growth and series are computed (plan principle 1, D1).
+
+Every function takes the values of the members it is over (only counted members reach here: model/build.py decides who) and returns an
+Aggregate or Series naming its members and every member left out with why. Only a FigureValue in state "ok" enters; a member with another
+state is listed in `excluded` with its state as the reason. Medians are rounded to 2 places, as v1's stat() did, so a value printed from
+an aggregate is the same number on every surface (C2)."""
+from __future__ import annotations
+
+from collections import Counter
+from statistics import median as _median
+
+from ..contracts import Aggregate, Excluded, FigureValue, Quarter, Series, SeriesPoint
+from ..figures.rows import period_end
+
+PCT_MIN = 10                 # a median's 10th and 90th percentiles from this many values (v1 stat_mid)
+GROWTH_COVER = 70            # an aggregate growth over less than this share of the members' revenue is not computed (v1 AGG_COVER)
+SERIES_MIN = 2               # members a series point needs
+
+
+def agg_id(scope: str, metric: str, method: str) -> str:
+    """"theme:ebitda:median", "layer:<id>:revenue:sum"."""
+    return f"{scope}:{metric}:{method}"
+
+
+def _why(fv: FigureValue | None) -> str:
+    if fv is None:
+        return "no figures stored"
+    if fv.state == "ok" and fv.value is None:
+        return "no value"
+    return fv.state + (f" ({fv.flags[0]})" if fv.flags else "")
+
+
+def _split(values: dict[str, FigureValue | None]) -> tuple[dict[str, float], list[Excluded]]:
+    ok, out = {}, []
+    for s in sorted(values):
+        fv = values[s]
+        if fv is not None and fv.usable():
+            ok[s] = float(fv.value)
+        else:
+            out.append(Excluded(symbol=s, why=_why(fv)))
+    return ok, out
+
+
+def _pct(xs: list[float], q: float) -> float:
+    k = (len(xs) - 1) * q
+    lo = int(k)
+    return round(xs[lo] + (xs[min(lo + 1, len(xs) - 1)] - xs[lo]) * (k - lo), 2)
+
+
+def median(scope: str, metric: str, values: dict[str, FigureValue | None], unit: str = "") -> Aggregate:
+    ok, out = _split(values)
+    xs = sorted(ok.values())
+    extra = {}
+    if xs:
+        extra = {"min": round(xs[0], 2), "max": round(xs[-1], 2)}
+        if len(xs) >= PCT_MIN:
+            extra.update({"p10": _pct(xs, 0.10), "p90": _pct(xs, 0.90)})
+    return Aggregate(id=agg_id(scope, metric, "median"), metric=metric, method="median", value=round(_median(xs), 2) if xs else None,
+                     n=len(xs), of=len(values), members=sorted(ok), excluded=out, scope=scope, unit=unit or _unit(values), extra=extra)
+
+
+def _unit(values) -> str:
+    us = {fv.unit for fv in values.values() if fv is not None and fv.usable()}
+    return us.pop() if len(us) == 1 else ""
+
+
+def total(scope: str, metric: str, values: dict[str, float | None], of: int | None = None, unit: str = "", complete: bool = True,
+          excluded: list[Excluded] | None = None, extra: dict | None = None) -> Aggregate:
+    """A sum of plain numbers already netted and attributed by the caller (build.py); a None is left out, said in `excluded`."""
+    ok = {s: float(v) for s, v in values.items() if v is not None}
+    out = list(excluded or []) + [Excluded(symbol=s, why="no value") for s in sorted(values) if values[s] is None
+                                  and s not in {e.symbol for e in excluded or []}]
+    return Aggregate(id=agg_id(scope, metric, "sum"), metric=metric, method="sum", value=round(sum(ok.values()), 4) if ok else None,
+                     n=len(ok), of=len(values) if of is None else of, members=sorted(ok), excluded=out, complete=complete and bool(ok),
+                     scope=scope, unit=unit, extra=extra or {})
+
+
+def count(scope: str, metric: str, members, of: int | None = None) -> Aggregate:
+    ms = sorted(set(members))
+    return Aggregate(id=agg_id(scope, metric, "count"), metric=metric, method="count", value=float(len(ms)), n=len(ms),
+                     of=len(ms) if of is None else of, members=ms, scope=scope)
+
+
+def share(scope: str, metric: str, part: Aggregate, whole: Aggregate) -> Aggregate:
+    """part / whole in %, complete only when both are."""
+    v = round(part.value / whole.value * 100, 1) if part.value is not None and whole.value else None
+    return Aggregate(id=agg_id(scope, metric, "share"), metric=metric, method="share", value=v, n=part.n, of=whole.n, members=part.members,
+                     complete=part.complete and whole.complete, scope=scope, unit="%", extra={"part": part.id, "whole": whole.id})
+
+
+def top_share(scope: str, metric: str, values: dict[str, float | None], k: int = 3, complete: bool = True) -> Aggregate:
+    """The k largest members' share of the members' total (in %): None with fewer than k values."""
+    ok = sorted(((v, s) for s, v in values.items() if v is not None), key=lambda t: (-t[0], t[1]))
+    tot = sum(v for v, _ in ok)
+    v = round(sum(v for v, _ in ok[:k]) / tot * 100, 1) if tot > 0 and len(ok) >= k else None
+    return Aggregate(id=f"{scope}:{metric}:top{k}", metric=metric, method="share", value=v,
+                     n=min(k, len(ok)), of=len(ok), members=[s for _, s in ok[:k]], complete=complete, scope=scope, unit="%")
+
+
+def weighted(scope: str, metric: str, weights: dict[str, float | None], values: dict[str, FigureValue | None]) -> Aggregate:
+    """A margin of members together: sum(weight x value) / sum(weight) over the members with both (v1 `together`: EBITDA over revenue)."""
+    ok, out = _split(values)
+    pairs = {s: (weights[s], v) for s, v in ok.items() if weights.get(s) and weights[s] > 0}
+    out += [Excluded(symbol=s, why="no revenue") for s in sorted(ok) if s not in pairs]
+    tot = sum(w for w, _ in pairs.values())
+    v = round(sum(w * x for w, x in pairs.values()) / tot, 1) if pairs and tot > 0 else None
+    return Aggregate(id=agg_id(scope, metric, "weighted"), metric=metric, method="weighted", value=v, n=len(pairs), of=len(values),
+                     members=sorted(pairs), excluded=out, scope=scope, unit="%")
+
+
+def _year_n(label: str) -> int | None:
+    e = period_end(label)
+    return int(e[:4]) * 12 + int(e[5:7]) if e else None
+
+
+def growth(scope: str, metric: str, history: dict[str, list[FigureValue]], back: int) -> Aggregate:
+    """Growth of the members together over `back` years, each on its own latest year against the year `back` before it (consecutive years
+    only), the members that report both ends; computed only when they hold GROWTH_COVER% of the members' latest revenue (v1
+    aggregate_growth)."""
+    pairs, out, latest = {}, [], {}
+    for s in sorted(history):
+        hs = [h for h in history[s] if h.value is not None and _year_n(h.period.label) is not None]
+        if hs:
+            latest[s] = hs[-1].value if hs[-1].value > 0 else 0.0
+        if len(hs) <= back:
+            out.append(Excluded(symbol=s, why=f"fewer than {back + 1} years"))
+            continue
+        a, b = hs[-1 - back], hs[-1]
+        if _year_n(b.period.label) - _year_n(a.period.label) != 12 * back or not (a.value > 0 and b.value > 0):
+            out.append(Excluded(symbol=s, why="years not consecutive or not positive"))
+            continue
+        pairs[s] = (a.value, b.value, b.period.label)
+    tot = sum(v for v in latest.values() if v > 0)
+    cover = round(sum(latest.get(s, 0) for s in pairs) / tot * 100) if tot else 0
+    v = None
+    if len(pairs) >= 2 and cover >= GROWTH_COVER:
+        a, b = sum(p[0] for p in pairs.values()), sum(p[1] for p in pairs.values())
+        v = round(((b / a) ** (1 / back) - 1) * 100, 1)
+    year = Counter(p[2] for p in pairs.values()).most_common(1)[0][0] if pairs else None
+    return Aggregate(id=agg_id(scope, f"{metric}_{back}y", "growth"), metric=f"{metric}_{back}y", method="growth", value=v, n=len(pairs),
+                     of=len(history), members=sorted(pairs), excluded=out, complete=cover >= GROWTH_COVER, scope=scope, unit="%",
+                     extra={"cover": cover, "year": year})
+
+
+def margin_series(scope: str, metric: str, sales: dict[str, list[FigureValue]], margins: dict[str, list[FigureValue]]) -> Series:
+    """The members' margin together for each year that every member with a history reports (the same companies every year: v1
+    layer_history), as sum(sales x margin) / sum(sales)."""
+    by: dict[str, dict[str, tuple[float, float]]] = {}
+    for s in sorted(margins):
+        sv = {h.period.label: h.value for h in sales.get(s) or [] if h.value is not None and h.value > 0}
+        for h in margins[s]:
+            if h.value is not None and h.period.label in sv:
+                by.setdefault(s, {})[h.period.label] = (sv[h.period.label], h.value)
+    members = sorted(by)
+    if len(members) < SERIES_MIN:
+        return Series(id=f"{scope}:{metric}:series", metric=metric, scope=scope, unit="%")
+    years = sorted(set.intersection(*(set(by[s]) for s in members)), key=lambda y: _year_n(y) or 0)
+    pts = []
+    for y in years:
+        tot = sum(by[s][y][0] for s in members)
+        pts.append(SeriesPoint(label=y, end=period_end(y),
+                               value=round(sum(by[s][y][0] * by[s][y][1] for s in members) / tot, 1) if tot else None))
+    return Series(id=f"{scope}:{metric}:series", metric=metric, points=pts, n=len(members), members=members, scope=scope, unit="%")
+
+
+def quarter_series(scope: str, metric: str, quarters: dict[str, list[Quarter]], key: str = "sales") -> Series:
+    """The members' quarterly sum for each period end that every member with quarters reports (labelled from the period end, F8)."""
+    by = {s: {q.period_end: getattr(q, key) for q in qs if q.state == "ok" and q.period_end and getattr(q, key) is not None}
+          for s, qs in quarters.items()}
+    members = sorted(s for s, d in by.items() if d)
+    if len(members) < SERIES_MIN:
+        return Series(id=f"{scope}:{metric}:series", metric=metric, scope=scope)
+    ends = sorted(set.intersection(*(set(by[s]) for s in members)))
+    from datetime import date
+    pts = [SeriesPoint(label=date.fromisoformat(e).strftime("%b %Y"), end=e, value=round(sum(by[s][e] for s in members), 4)) for e in ends]
+    return Series(id=f"{scope}:{metric}:series", metric=metric, points=pts, n=len(members), members=members, scope=scope)
+
+
+def seasonality(quarters: dict[str, list[Quarter]]) -> dict:
+    """Each calendar quarter's median share of its company's sales over the last four quarters (members with four consecutive quarters):
+    {"Q1": %, ..., "n": members}; {} with fewer than 2."""
+    shares: dict[str, list[float]] = {}
+    n = 0
+    for s in sorted(quarters):
+        qs = [q for q in quarters[s] if q.state == "ok" and q.period_end and q.sales is not None and q.sales > 0][-4:]
+        if len(qs) < 4:
+            continue
+        months = [int(q.period_end[:4]) * 12 + int(q.period_end[5:7]) for q in qs]
+        if any(b - a != 3 for a, b in zip(months, months[1:])):
+            continue
+        tot = sum(q.sales for q in qs)
+        n += 1
+        for q in qs:
+            shares.setdefault(f"Q{(int(q.period_end[5:7]) - 1) // 3 + 1}", []).append(q.sales / tot * 100)
+    if n < 2:
+        return {}
+    return {**{k: round(_median(v), 1) for k, v in sorted(shares.items())}, "n": n}

@@ -1,0 +1,438 @@
+# r1c truth: the adjudicated role and layer of every company the v1 review names (source: review) and of the 30
+# largest by revenue in the captured dive (source: top30, the v1 placement, low confidence until reviewed).
+# The owner overrides an entry by editing it and setting decided_by: owner (kept when it is drafted again).
+theme: FMCG (Fast Moving Consumer Goods)
+region: IN
+slug: fmcg
+captured_at: "2026-12-12T00:50:18Z"
+companies:
+- symbol: ITC
+  name: ITC Limited
+  match: ITC
+  role: conglomerate_segment
+  layer: Cigarette and tobacco manufacturers
+  confidence: high
+  source: review
+  why: "cigarettes plus hotels, paper and agri: its FMCG segments only"
+  v1_layer: Cigarette and tobacco manufacturers
+  decided_by: r1c
+- symbol: AWL
+  name: AWL Agri Business Limited
+  match: AWL Agri
+  role: core
+  layer: Oilseed crushing, edible oil and staples
+  confidence: high
+  source: review
+  why: India's largest edible-oil company (Adani Wilmar)
+  v1_layer: Branded packaged foods manufacturing
+  decided_by: r1c
+- symbol: HINDUNILVR
+  name: Hindustan Unilever Limited
+  match: Hindustan Unilever
+  role: core
+  layer: Branded home, personal care and FMCG
+  confidence: high
+  source: review
+  why: home and personal care and foods
+  v1_layer: Branded home, personal care and FMCG
+  decided_by: r1c
+- symbol: NESTLEIND
+  name: Nestle India Limited
+  match: Nestle India
+  role: core
+  layer: Branded packaged foods manufacturing
+  confidence: high
+  source: review
+  why: packaged foods
+  v1_layer: Branded packaged foods manufacturing
+  decided_by: r1c
+- symbol: BBTC
+  name: The Bombay Burmah Trading Corporation Ltd
+  match: Bombay Burmah
+  role: conglomerate_segment
+  layer: Farming and plantations
+  confidence: high
+  source: review
+  why: "a holding company that consolidates Britannia (already a member): its plantations only, netted of Britannia"
+  v1_layer: Farming and plantations
+  decided_by: r1c
+- symbol: BRITANNIA
+  name: Britannia Industries Limited
+  match: Britannia
+  role: core
+  layer: Branded packaged foods manufacturing
+  confidence: high
+  source: review
+  why: biscuits and packaged foods
+  v1_layer: Branded packaged foods manufacturing
+  decided_by: r1c
+- symbol: HNDFDS
+  name: Hindustan Foods Ltd
+  match: Hindustan Foods
+  role: core
+  layer: Contract manufacturing
+  confidence: high
+  source: review
+  why: contract manufacturer of FMCG products
+  v1_layer: Contract manufacturing
+  decided_by: r1c
+- symbol: JYOTHYLAB
+  name: Jyothy Labs Ltd
+  match: Jyothy Labs
+  role: core
+  layer: Branded home, personal care and FMCG
+  confidence: high
+  source: review
+  why: home and personal care brands
+  v1_layer: Other FMCG companies
+  decided_by: r1c
+- symbol: GODAVARIB
+  name: Godavari Biorefineries Ltd
+  match: Godavari Biorefineries
+  role: excluded
+  layer: null
+  confidence: medium
+  source: review
+  why: sugar, ethanol and chemicals
+  v1_layer: Branded home, personal care and FMCG
+  decided_by: r1c
+- symbol: MCLEODRUSS
+  name: Mcleod Russel India Ltd
+  match: Mcleod Russel
+  role: core
+  layer: Farming and plantations
+  confidence: high
+  source: review
+  why: tea estates
+  v1_layer: Farming and plantations
+  decided_by: r1c
+- symbol: JAYSREETEA
+  name: Jay Shree Tea & Industries Ltd
+  match: Jay Shree Tea
+  role: core
+  layer: Farming and plantations
+  confidence: high
+  source: review
+  why: tea estates
+  v1_layer: Other FMCG companies
+  decided_by: r1c
+- symbol: GOODRICKE
+  name: Goodricke Group Ltd
+  match: Goodricke
+  role: core
+  layer: Farming and plantations
+  confidence: high
+  source: review
+  why: tea estates
+  v1_layer: Other FMCG companies
+  decided_by: r1c
+- symbol: DTIL
+  name: Dhunseri Tea & Industries Ltd
+  match: Dhunseri Tea
+  role: core
+  layer: Farming and plantations
+  confidence: high
+  source: review
+  why: tea estates
+  v1_layer: Other FMCG companies
+  decided_by: r1c
+- symbol: GILLANDERS
+  name: Gillanders Arbuthnot & Company Ltd
+  match: Gillanders Arbuthnot
+  role: core
+  layer: Farming and plantations
+  confidence: medium
+  source: review
+  why: tea estates (with textiles and engineering)
+  v1_layer: Other FMCG companies
+  decided_by: r1c
+- symbol: BAMBINO
+  name: Bambino Agro Industries Ltd
+  match: B&A
+  role: core
+  layer: Farming and plantations
+  confidence: high
+  source: review
+  why: tea estates
+  v1_layer: Branded packaged foods manufacturing
+  decided_by: r1c
+- symbol: ANDREWYU
+  name: Andrew Yule & Company Ltd
+  match: Andrew Yule
+  role: core
+  layer: Farming and plantations
+  confidence: medium
+  source: review
+  why: tea estates (with engineering)
+  v1_layer: Other FMCG companies
+  decided_by: r1c
+- symbol: ROSSELLIND
+  name: Rossell India Ltd
+  match: Rossell
+  role: core
+  layer: Farming and plantations
+  confidence: medium
+  source: review
+  why: tea estates (with aerospace)
+  v1_layer: Other FMCG companies
+  decided_by: r1c
+- symbol: PCCOSMA
+  name: Pee Cee Cosma Sope Ltd
+  match: Pee Cee Cosma
+  role: core
+  layer: Branded home, personal care and FMCG
+  confidence: high
+  source: review
+  why: soaps and personal care
+  v1_layer: Other FMCG companies
+  decided_by: r1c
+- symbol: UNITEDTEA
+  name: United Nilgiri Tea Estates Company Ltd
+  match: United Nilgiri
+  role: core
+  layer: Farming and plantations
+  confidence: high
+  source: review
+  why: tea estates
+  v1_layer: Other FMCG companies
+  decided_by: r1c
+- symbol: NEAGI
+  name: Neelamalai Agro Industries Ltd
+  match: Neelamalai Agro
+  role: core
+  layer: Farming and plantations
+  confidence: high
+  source: review
+  why: tea estates
+  v1_layer: Farming and plantations
+  decided_by: r1c
+- symbol: PATANJALI
+  name: Patanjali Foods Limited
+  match: Patanjali Foods Limited
+  role: core
+  layer: Oilseed crushing, edible oil and staples
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Oilseed crushing, edible oil and staples
+  decided_by: r1c
+- symbol: EIDPARRY
+  name: EID Parry (India) Ltd
+  match: EID Parry (India) Ltd
+  role: core
+  layer: Branded packaged foods manufacturing
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Branded packaged foods manufacturing
+  decided_by: r1c
+- symbol: GOKULAGRO
+  name: Gokul Agro Resources Ltd
+  match: Gokul Agro Resources Ltd
+  role: core
+  layer: Oilseed crushing, edible oil and staples
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Oilseed crushing, edible oil and staples
+  decided_by: r1c
+- symbol: VBL
+  name: Varun Beverages Limited
+  match: Varun Beverages Limited
+  role: core
+  layer: Bottled drinks, coffee and packaged foods
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Bottled drinks, coffee and packaged foods
+  decided_by: r1c
+- symbol: TATACONSUM
+  name: Tata Consumer Products Ltd
+  match: Tata Consumer Products Ltd
+  role: core
+  layer: Branded packaged foods manufacturing
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Branded packaged foods manufacturing
+  decided_by: r1c
+- symbol: GODREJCP
+  name: Godrej Consumer Products Limited
+  match: Godrej Consumer Products Limited
+  role: core
+  layer: Branded home, personal care and FMCG
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Branded home, personal care and FMCG
+  decided_by: r1c
+- symbol: MARICO
+  name: Marico Limited
+  match: Marico Limited
+  role: core
+  layer: Branded home, personal care and FMCG
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Branded home, personal care and FMCG
+  decided_by: r1c
+- symbol: DABUR
+  name: Dabur India Limited
+  match: Dabur India Limited
+  role: core
+  layer: Branded home, personal care and FMCG
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Branded home, personal care and FMCG
+  decided_by: r1c
+- symbol: HATSUN
+  name: Hatsun Agro Product Ltd
+  match: Hatsun Agro Product Ltd
+  role: core
+  layer: Branded packaged foods manufacturing
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Branded packaged foods manufacturing
+  decided_by: r1c
+- symbol: GODFRYPHLP
+  name: Godfrey Phillips India Limited
+  match: Godfrey Phillips India Limited
+  role: core
+  layer: Cigarette and tobacco manufacturers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Cigarette and tobacco manufacturers
+  decided_by: r1c
+- symbol: COLPAL
+  name: Colgate Palmolive (India) Limited
+  match: Colgate Palmolive (India) Limited
+  role: core
+  layer: Branded home, personal care and FMCG
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Branded home, personal care and FMCG
+  decided_by: r1c
+- symbol: ELITECON
+  name: Elitecon International Ltd
+  match: Elitecon International Ltd
+  role: core
+  layer: Cigarette and tobacco manufacturers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Cigarette and tobacco manufacturers
+  decided_by: r1c
+- symbol: HERITGFOOD
+  name: Heritage Foods Ltd
+  match: Heritage Foods Ltd
+  role: core
+  layer: Branded packaged foods manufacturing
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Branded packaged foods manufacturing
+  decided_by: r1c
+- symbol: CCL
+  name: CCL Products (India) Ltd
+  match: CCL Products (India) Ltd
+  role: core
+  layer: Bottled drinks, coffee and packaged foods
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Bottled drinks, coffee and packaged foods
+  decided_by: r1c
+- symbol: PGHH
+  name: Procter & Gamble Hygiene and Health Care Ltd
+  match: Procter & Gamble Hygiene and Health Care Ltd
+  role: core
+  layer: Branded packaged foods manufacturing
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Branded packaged foods manufacturing
+  decided_by: r1c
+- symbol: DODLA
+  name: Dodla Dairy Ltd
+  match: Dodla Dairy Ltd
+  role: core
+  layer: Branded packaged foods manufacturing
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Branded packaged foods manufacturing
+  decided_by: r1c
+- symbol: GOKUL
+  name: Gokul Refoils and Solvent Ltd
+  match: Gokul Refoils and Solvent Ltd
+  role: core
+  layer: Oilseed crushing, edible oil and staples
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Oilseed crushing, edible oil and staples
+  decided_by: r1c
+- symbol: ZYDUSWELL
+  name: Zydus Wellness Ltd
+  match: Zydus Wellness Ltd
+  role: core
+  layer: Bottled drinks, coffee and packaged foods
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Bottled drinks, coffee and packaged foods
+  decided_by: r1c
+- symbol: PARAGMILK
+  name: Parag Milk Foods Ltd
+  match: Parag Milk Foods Ltd
+  role: core
+  layer: Branded packaged foods manufacturing
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Branded packaged foods manufacturing
+  decided_by: r1c
+- symbol: EMAMILTD
+  name: Emami Ltd
+  match: Emami Ltd
+  role: core
+  layer: Branded home, personal care and FMCG
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Branded home, personal care and FMCG
+  decided_by: r1c
+- symbol: MILKYMIST
+  name: Milky Mist Dairy Food Ltd
+  match: Milky Mist Dairy Food Ltd
+  role: core
+  layer: Branded packaged foods manufacturing
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Branded packaged foods manufacturing
+  decided_by: r1c
+- symbol: GILLETTE
+  name: Gillette India Ltd
+  match: Gillette India Ltd
+  role: core
+  layer: Branded home, personal care and FMCG
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Branded home, personal care and FMCG
+  decided_by: r1c
+- symbol: BIKAJI
+  name: Bikaji Foods International Limited
+  match: Bikaji Foods International Limited
+  role: core
+  layer: Branded packaged foods manufacturing
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Branded packaged foods manufacturing
+  decided_by: r1c

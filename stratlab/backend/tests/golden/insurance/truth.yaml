@@ -1,0 +1,148 @@
+# r1c truth: the adjudicated role and layer of every company the v1 review names (source: review) and of the 30
+# largest by revenue in the captured dive (source: top30, the v1 placement, low confidence until reviewed).
+# The owner overrides an entry by editing it and setting decided_by: owner (kept when it is drafted again).
+theme: Insurance
+region: IN
+slug: insurance
+captured_at: "2026-12-12T00:41:25Z"
+companies:
+- symbol: SBILIFE
+  name: SBI Life Insurance Company Limited
+  match: SBI Life
+  role: core
+  layer: Life insurance underwriting
+  confidence: high
+  source: review
+  why: life insurer
+  v1_layer: Life insurance underwriting
+  decided_by: r1c
+- symbol: NIACL
+  name: The New India Assurance Company Limited
+  match: New India Assurance
+  role: core
+  layer: General insurance underwriting
+  confidence: high
+  source: review
+  why: general insurer
+  v1_layer: General insurance underwriting
+  decided_by: r1c
+- symbol: MFSL
+  name: Max Financial Services Limited
+  match: Max Financial
+  role: core
+  layer: Life insurance underwriting
+  confidence: high
+  source: review
+  why: holding company of Axis Max Life
+  v1_layer: Life insurance underwriting
+  decided_by: r1c
+- symbol: STARHEALTH
+  name: Star Health and Allied Insurance Company Limited
+  match: Star Health
+  role: core
+  layer: Health insurance underwriting
+  confidence: high
+  source: review
+  why: standalone health insurer
+  v1_layer: Health insurance underwriting
+  decided_by: r1c
+- symbol: GODIGIT
+  name: Go Digit General Insurance Limited
+  match: Go Digit
+  role: core
+  layer: General insurance underwriting
+  confidence: high
+  source: review
+  why: a general insurer, not a health insurer
+  v1_layer: General insurance underwriting
+  decided_by: r1c
+- symbol: NIVABUPA
+  name: Niva Bupa Health Insurance Company Limited
+  match: Niva Bupa
+  role: core
+  layer: Health insurance underwriting
+  confidence: high
+  source: review
+  why: standalone health insurer
+  v1_layer: Health insurance underwriting
+  decided_by: r1c
+- symbol: MEDIASSIST
+  name: Medi Assist Healthcare Services Ltd
+  match: Medi Assist
+  role: adjacent
+  layer: Distribution and aggregation
+  confidence: medium
+  source: review
+  why: third-party administrator of health claims
+  v1_layer: Other insurance companies
+  decided_by: r1c
+- symbol: LICI
+  name: Life Insurance Corporation Of India
+  match: Life Insurance Corporation Of India
+  role: core
+  layer: Life insurance underwriting
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Life insurance underwriting
+  decided_by: r1c
+- symbol: HDFCLIFE
+  name: HDFC Life Insurance Company Limited
+  match: HDFC Life Insurance Company Limited
+  role: core
+  layer: Life insurance underwriting
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Life insurance underwriting
+  decided_by: r1c
+- symbol: ICICILIFE
+  name: ICICI Life Insurance Ltd
+  match: ICICI Life Insurance Ltd
+  role: core
+  layer: Life insurance underwriting
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Life insurance underwriting
+  decided_by: r1c
+- symbol: GICRE
+  name: General Insurance Corporation of India
+  match: General Insurance Corporation of India
+  role: core
+  layer: Reinsurance
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Reinsurance
+  decided_by: r1c
+- symbol: ICICIGI
+  name: ICICI Lombard General Insurance Company Limited
+  match: ICICI Lombard General Insurance Company Limited
+  role: core
+  layer: General insurance underwriting
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: General insurance underwriting
+  decided_by: r1c
+- symbol: CANHLIFE
+  name: Canara HSBC Life Insurance Company Ltd
+  match: Canara HSBC Life Insurance Company Ltd
+  role: core
+  layer: Life insurance underwriting
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Life insurance underwriting
+  decided_by: r1c
+- symbol: POLICYBZR
+  name: PB Fintech Limited
+  match: PB Fintech Limited
+  role: adjacent
+  layer: Distribution and aggregation
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Distribution and aggregation
+  decided_by: r1c

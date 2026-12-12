@@ -1,0 +1,1059 @@
+{
+ "aggregates": {
+  "Battery, tractor and engine-part makers": {
+   "ebitda": 13.0,
+   "listed": 5,
+   "n": 5,
+   "net": 8.5,
+   "revenue": 49048.0,
+   "roce": 13.7
+  },
+  "Commercial vehicle makers": {
+   "ebitda": 12.25,
+   "listed": 6,
+   "n": 6,
+   "net": 6.1,
+   "revenue": 155248.0,
+   "roce": 25.95
+  },
+  "Component and systems suppliers": {
+   "ebitda": 13.2,
+   "listed": 69,
+   "n": 69,
+   "net": 7.5,
+   "revenue": 427439.0,
+   "roce": 18.4
+  },
+  "Passenger and utility vehicle makers": {
+   "ebitda": 11.7,
+   "listed": 4,
+   "n": 4,
+   "net": 8.0,
+   "revenue": 764421.0,
+   "roce": 18.9
+  },
+  "Two-wheeler makers": {
+   "ebitda": 14.9,
+   "listed": 7,
+   "n": 7,
+   "net": 9.0,
+   "revenue": 196029.0,
+   "roce": 28.2
+  },
+  "Tyre manufacturers": {
+   "ebitda": 13.2,
+   "listed": 7,
+   "n": 7,
+   "net": 4.8,
+   "revenue": 108567.0,
+   "roce": 15.5
+  },
+  "Vehicle financiers": {
+   "ebitda": null,
+   "listed": 2,
+   "n": 2,
+   "net": 17.2,
+   "revenue": 69176.0,
+   "roce": null
+  }
+ },
+ "captured_at": "2026-12-12T00:52:10Z",
+ "decisions": {
+  "AAIL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ACGL": [
+   "core",
+   "Component and systems suppliers (smaller)",
+   "medium"
+  ],
+  "ADROITIND": [
+   "core",
+   "Component and systems suppliers (smaller)",
+   "medium"
+  ],
+  "AFLTD": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ALICON": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "medium"
+  ],
+  "AMFORG": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "APOLLOTYRE": [
+   "core",
+   "Tyre manufacturers",
+   "medium"
+  ],
+  "ARE&M": [
+   "core",
+   "Battery, tractor and engine-part makers",
+   "medium"
+  ],
+  "ASAHIINDIA": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "high"
+  ],
+  "ASAL": [
+   "core",
+   "Component and systems suppliers (smaller)",
+   "high"
+  ],
+  "ASHOKLEY": [
+   "core",
+   "Commercial vehicle makers",
+   "medium"
+  ],
+  "ASKAUTOLTD": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "high"
+  ],
+  "ATHERENERG": [
+   "core",
+   "Two-wheeler makers",
+   "medium"
+  ],
+  "ATULAUTO": [
+   "core",
+   "Commercial vehicle makers",
+   "medium"
+  ],
+  "AUTOAXLES": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "high"
+  ],
+  "AUTOIND": [
+   "core",
+   "Component and systems suppliers (smaller)",
+   "high"
+  ],
+  "AUTOPINS": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "AUTOPRD": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "BAJAJ-AUTO": [
+   "core",
+   "Two-wheeler makers",
+   "medium"
+  ],
+  "BALKRISIND": [
+   "core",
+   "Tyre manufacturers",
+   "medium"
+  ],
+  "BANCOINDIA": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "high"
+  ],
+  "BELRISE": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "high"
+  ],
+  "BGWTATO": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "BHARATFORG": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "medium"
+  ],
+  "BHARATGEAR": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "BHARATSE": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "high"
+  ],
+  "BIMETAL": [
+   "core",
+   "Component and systems suppliers (smaller)",
+   "medium"
+  ],
+  "BOSCHLTD": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "high"
+  ],
+  "CARRARO": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "medium"
+  ],
+  "CEATLTD": [
+   "core",
+   "Tyre manufacturers",
+   "medium"
+  ],
+  "CIEINDIA": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "medium"
+  ],
+  "CLN": [
+   "core",
+   "Passenger and utility vehicle makers",
+   "medium"
+  ],
+  "COCHMAL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "CRAFTROOT": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "CRAFTSMAN": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "medium"
+  ],
+  "DHOOTTRANS": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "medium"
+  ],
+  "DIVGIITTS": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "medium"
+  ],
+  "DOLFIN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "DUNCANENG": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "EASTRED": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "EBIX": [
+   "core",
+   "Two-wheeler makers",
+   "medium"
+  ],
+  "EICHERMOT": [
+   "core",
+   "Two-wheeler makers",
+   "medium"
+  ],
+  "ELFORGE": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "EMMFORCE": [
+   "core",
+   "Battery, tractor and engine-part makers",
+   "high"
+  ],
+  "ENDURANCE": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "medium"
+  ],
+  "ENKEIWHEL": [
+   "core",
+   "Component and systems suppliers (smaller)",
+   "medium"
+  ],
+  "ESCORTS": [
+   "core",
+   "Battery, tractor and engine-part makers",
+   "medium"
+  ],
+  "EXIDEIND": [
+   "core",
+   "Battery, tractor and engine-part makers",
+   "medium"
+  ],
+  "FIEMIND": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "high"
+  ],
+  "FMGOETZE": [
+   "core",
+   "Battery, tractor and engine-part makers",
+   "medium"
+  ],
+  "FORCEMOT": [
+   "core",
+   "Passenger and utility vehicle makers",
+   "medium"
+  ],
+  "FRONTSP": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "medium"
+  ],
+  "GABRIEL": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "high"
+  ],
+  "GALLARD": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "GGAUTO": [
+   "core",
+   "Component and systems suppliers (smaller)",
+   "high"
+  ],
+  "GNA": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "medium"
+  ],
+  "GOODYEAR": [
+   "core",
+   "Tyre manufacturers",
+   "medium"
+  ],
+  "GSAUTO": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "HEROMOTOCO": [
+   "core",
+   "Two-wheeler makers",
+   "medium"
+  ],
+  "HEROMOTORS": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "high"
+  ],
+  "HIMTEK": [
+   "core",
+   "Component and systems suppliers (smaller)",
+   "medium"
+  ],
+  "HINDCOMPOS": [
+   "core",
+   "Component and systems suppliers (smaller)",
+   "medium"
+  ],
+  "HINDHARD": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "HINDMOTORS": [
+   "core",
+   "Passenger and utility vehicle makers",
+   "medium"
+  ],
+  "HITECHGEAR": [
+   "core",
+   "Component and systems suppliers (smaller)",
+   "medium"
+  ],
+  "HYUNDAI": [
+   "core",
+   "Passenger and utility vehicle makers",
+   "medium"
+  ],
+  "IGARASHI": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "high"
+  ],
+  "INDAG": [
+   "core",
+   "Tyre manufacturers",
+   "medium"
+  ],
+  "INDNIPPON": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "medium"
+  ],
+  "IPRINGLTD": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ISTLTD": [
+   "core",
+   "Component and systems suppliers (smaller)",
+   "medium"
+  ],
+  "JAGANLAM": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "JAINEX": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "JAMNAAUTO": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "medium"
+  ],
+  "JAYBARMARU": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "medium"
+  ],
+  "JAYUSH": [
+   "core",
+   "Component and systems suppliers (smaller)",
+   "medium"
+  ],
+  "JBMA": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "high"
+  ],
+  "JKTYRE": [
+   "core",
+   "Tyre manufacturers",
+   "medium"
+  ],
+  "JTEKTINDIA": [
+   "core",
+   "Passenger and utility vehicle makers",
+   "medium"
+  ],
+  "KETOMOTORS": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "KINETICENG": [
+   "core",
+   "Component and systems suppliers (smaller)",
+   "high"
+  ],
+  "KRANTI": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "KROSS": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "medium"
+  ],
+  "LAKPRE": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "LAPL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "LGBBROSLTD": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "high"
+  ],
+  "LGBFORGE": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "LUMAXIND": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "medium"
+  ],
+  "LUMAXTECH": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "high"
+  ],
+  "M&M": [
+   "core",
+   "Passenger and utility vehicle makers",
+   "medium"
+  ],
+  "M&MFIN": [
+   "core",
+   "Passenger and utility vehicle makers",
+   "medium"
+  ],
+  "MACPLASQ": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "MARUTI": [
+   "core",
+   "Passenger and utility vehicle makers",
+   "medium"
+  ],
+  "MATANGI": [
+   "core",
+   "Tyre manufacturers",
+   "medium"
+  ],
+  "MEGAMONT": [
+   "core",
+   "Tyre manufacturers",
+   "medium"
+  ],
+  "MENNPIS": [
+   "core",
+   "Battery, tractor and engine-part makers",
+   "medium"
+  ],
+  "MENONBE": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "medium"
+  ],
+  "MERCURYEV": [
+   "core",
+   "Passenger and utility vehicle makers",
+   "medium"
+  ],
+  "MINDACORP": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "high"
+  ],
+  "MKPMOB": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "MMFL": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "medium"
+  ],
+  "MMRUBBR-B": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "MODIRUBBER": [
+   "core",
+   "Tyre manufacturers",
+   "medium"
+  ],
+  "MOTHERSON": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "high"
+  ],
+  "MRF": [
+   "core",
+   "Tyre manufacturers",
+   "medium"
+  ],
+  "MSUMI": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "medium"
+  ],
+  "MUNJALAU": [
+   "core",
+   "Component and systems suppliers (smaller)",
+   "medium"
+  ],
+  "MUNJALSHOW": [
+   "core",
+   "Component and systems suppliers (smaller)",
+   "medium"
+  ],
+  "NDRAUTO": [
+   "core",
+   "Passenger and utility vehicle makers",
+   "medium"
+  ],
+  "NRBBEARING": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "medium"
+  ],
+  "OLAELEC": [
+   "core",
+   "Two-wheeler makers",
+   "medium"
+  ],
+  "OLECTRA": [
+   "core",
+   "Passenger and utility vehicle makers",
+   "medium"
+  ],
+  "OMAXAUTO": [
+   "core",
+   "Component and systems suppliers (smaller)",
+   "medium"
+  ],
+  "PAVNAIND": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "PORWAL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "PPAP": [
+   "core",
+   "Component and systems suppliers (smaller)",
+   "high"
+  ],
+  "PPEL": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "medium"
+  ],
+  "PRADPME": [
+   "core",
+   "Component and systems suppliers (smaller)",
+   "medium"
+  ],
+  "PRECAM": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "medium"
+  ],
+  "PRICOLLTD": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "medium"
+  ],
+  "PRITIKAUTO": [
+   "core",
+   "Component and systems suppliers (smaller)",
+   "medium"
+  ],
+  "RACLGEAR": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "high"
+  ],
+  "RAJRATAN": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "medium"
+  ],
+  "RASANDIK": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "REMSONSIND": [
+   "core",
+   "Component and systems suppliers (smaller)",
+   "medium"
+  ],
+  "RICOAUTO": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "medium"
+  ],
+  "RKFORGE": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "medium"
+  ],
+  "RML": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "medium"
+  ],
+  "RNITAI": [
+   "core",
+   "Software products and subscriptions",
+   "medium"
+  ],
+  "ROLEXRINGS": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "medium"
+  ],
+  "SALAUTO": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SAMKRG": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SANDHAR": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "high"
+  ],
+  "SANSERA": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "high"
+  ],
+  "SAPL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SCHAEFFLER": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "medium"
+  ],
+  "SEDEMAC": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "medium"
+  ],
+  "SEKURITIND": [
+   "core",
+   "Component and systems suppliers (smaller)",
+   "high"
+  ],
+  "SETCO": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SEVL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SHARDAMOTR": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "medium"
+  ],
+  "SHIVAMAUTO": [
+   "core",
+   "Component and systems suppliers (smaller)",
+   "medium"
+  ],
+  "SHRIPISTON": [
+   "core",
+   "Battery, tractor and engine-part makers",
+   "medium"
+  ],
+  "SHRIRAMFIN": [
+   "core",
+   "Passenger and utility vehicle makers",
+   "low"
+  ],
+  "SIBARAUT": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SIMMOND": [
+   "core",
+   "Component and systems suppliers (smaller)",
+   "high"
+  ],
+  "SINTERCOM": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SJS": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "medium"
+  ],
+  "SMLMAH": [
+   "core",
+   "Commercial vehicle makers",
+   "medium"
+  ],
+  "SNL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SONACOMS": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "high"
+  ],
+  "SPECTRA": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SSWL": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "medium"
+  ],
+  "STERTOOLS": [
+   "core",
+   "Component and systems suppliers (smaller)",
+   "medium"
+  ],
+  "STUDDS": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "medium"
+  ],
+  "SUNCLAY": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "high"
+  ],
+  "SUNDRMBRAK": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "high"
+  ],
+  "SUNDRMFAST": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "medium"
+  ],
+  "SUPRAJIT": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "high"
+  ],
+  "SWANAGRO": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "TALBROAUTO": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "high"
+  ],
+  "TALBROSENG": [
+   "core",
+   "Component and systems suppliers (smaller)",
+   "medium"
+  ],
+  "TENNIND": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "high"
+  ],
+  "TIINDIA": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "high"
+  ],
+  "TIRUPATIIN": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "TMCV": [
+   "core",
+   "Commercial vehicle makers",
+   "medium"
+  ],
+  "TMPV": [
+   "core",
+   "Passenger and utility vehicle makers",
+   "medium"
+  ],
+  "TOLINS": [
+   "core",
+   "Tyre manufacturers",
+   "medium"
+  ],
+  "TRITONV": [
+   "core",
+   "Tyre manufacturers",
+   "medium"
+  ],
+  "TVSMOTOR": [
+   "core",
+   "Two-wheeler makers",
+   "medium"
+  ],
+  "TVSSRICHAK": [
+   "core",
+   "Tyre manufacturers",
+   "medium"
+  ],
+  "UCAL": [
+   "core",
+   "Component and systems suppliers (smaller)",
+   "high"
+  ],
+  "UNIAUTO": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "UNIPARTS": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "medium"
+  ],
+  "UNOMINDA": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "high"
+  ],
+  "URAVIDEF": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "VAMSHIRU": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "VARROC": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "medium"
+  ],
+  "VELJAN": [
+   "core",
+   "Component and systems suppliers (smaller)",
+   "medium"
+  ],
+  "VISHALBL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "VOLKAI": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "VSTTILLERS": [
+   "core",
+   "Battery, tractor and engine-part makers",
+   "medium"
+  ],
+  "WARDINMOBI": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "WHEELS": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "medium"
+  ],
+  "ZELIO": [
+   "core",
+   "Two-wheeler makers",
+   "medium"
+  ],
+  "ZFCVINDIA": [
+   "core",
+   "Component and systems suppliers (larger)",
+   "medium"
+  ],
+  "ZFSTEERING": [
+   "core",
+   "Component and systems suppliers (smaller)",
+   "medium"
+  ]
+ },
+ "layers": [
+  {
+   "id": "component-and-systems-suppliers-larger",
+   "members": 65,
+   "name": "Component and systems suppliers (larger)",
+   "role": "core"
+  },
+  {
+   "id": "component-and-systems-suppliers-smaller",
+   "members": 28,
+   "name": "Component and systems suppliers (smaller)",
+   "role": "core"
+  },
+  {
+   "id": "tyre-manufacturers",
+   "members": 13,
+   "name": "Tyre manufacturers",
+   "role": "core"
+  },
+  {
+   "id": "passenger-and-utility-vehicle-makers",
+   "members": 12,
+   "name": "Passenger and utility vehicle makers",
+   "role": "core"
+  },
+  {
+   "id": "two-wheeler-makers",
+   "members": 8,
+   "name": "Two-wheeler makers",
+   "role": "core"
+  },
+  {
+   "id": "commercial-vehicle-makers",
+   "members": 4,
+   "name": "Commercial vehicle makers",
+   "role": "core"
+  },
+  {
+   "id": "battery-tractor-and-engine-part-makers",
+   "members": 8,
+   "name": "Battery, tractor and engine-part makers",
+   "role": "core"
+  },
+  {
+   "id": "software-products-and-subscriptions",
+   "members": 1,
+   "name": "Software products and subscriptions",
+   "role": "core"
+  }
+ ],
+ "membership_by": [
+  "rule"
+ ],
+ "slug": "automotive",
+ "source": "public",
+ "theme": "Automotive",
+ "truth": {
+  "layer": 0.818,
+  "n": 33,
+  "role": 0.909
+ }
+}

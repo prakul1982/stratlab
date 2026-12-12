@@ -1,0 +1,350 @@
+# r1c truth: the adjudicated role and layer of every company the v1 review names (source: review) and of the 30
+# largest by revenue in the captured dive (source: top30, the v1 placement, low confidence until reviewed).
+# The owner overrides an entry by editing it and setting decided_by: owner (kept when it is drafted again).
+theme: Utilities (Indian power, gas and water-linked infrastructure)
+region: IN
+slug: utilities
+captured_at: "2026-12-12T00:56:11Z"
+companies:
+- symbol: GAIL
+  name: GAIL (India) Limited
+  match: GAIL
+  role: core
+  layer: Gas transmission and marketing
+  also: ["City gas distribution"]
+  confidence: medium
+  source: review
+  why: "gas transmission and marketing: a gas utility, never power distribution"
+  v1_layer: Integrated power distribution
+  decided_by: r1c
+- symbol: POWERGRID
+  name: Power Grid Corporation of India Limited
+  match: Power Grid
+  role: core
+  layer: Power transmission and grid networks
+  confidence: high
+  source: review
+  why: the national transmission grid
+  v1_layer: Power transmission and grid networks
+  decided_by: r1c
+- symbol: ADANIENSOL
+  name: Adani Energy Solutions Limited
+  match: Adani Energy
+  role: core
+  layer: Power transmission and grid networks
+  confidence: high
+  source: review
+  why: transmission and distribution
+  v1_layer: Power transmission and grid networks
+  decided_by: r1c
+- symbol: RELINFRA
+  name: Reliance Infrastructure Ltd
+  match: Reliance Infrastructure
+  role: core
+  layer: Integrated power distribution
+  confidence: low
+  source: review
+  why: power distribution with EPC and defence
+  v1_layer: Integrated power distribution
+  decided_by: r1c
+- symbol: CESC
+  name: CESC Limited
+  match: CESC
+  role: core
+  layer: Integrated power distribution
+  confidence: high
+  source: review
+  why: Kolkata's integrated power utility
+  v1_layer: Integrated power distribution
+  decided_by: r1c
+- symbol: SIEMENS
+  name: Siemens Ltd
+  match: Siemens
+  role: conglomerate_segment
+  layer: Power equipment and transformer makers
+  confidence: high
+  source: review
+  why: "a diversified engineering company: its power segment only"
+  v1_layer: Power equipment and transformer makers
+  decided_by: r1c
+- symbol: IGL
+  name: Indraprastha Gas Limited
+  match: Indraprastha Gas
+  role: core
+  layer: City gas distribution
+  confidence: high
+  source: review
+  why: city gas distribution
+  v1_layer: City gas distribution
+  decided_by: r1c
+- symbol: MGL
+  name: Mahanagar Gas Limited
+  match: Mahanagar Gas
+  role: core
+  layer: City gas distribution
+  confidence: high
+  source: review
+  why: city gas distribution
+  v1_layer: City gas distribution
+  decided_by: r1c
+- symbol: RPOWER
+  name: Reliance Power Ltd
+  match: Reliance Power
+  role: core
+  layer: Thermal and hydro generation
+  confidence: high
+  source: review
+  why: thermal power producer
+  v1_layer: Thermal and hydro generation
+  decided_by: r1c
+- symbol: NAVA
+  name: Nava Ltd
+  match: Nava
+  role: core
+  layer: Thermal and hydro generation
+  confidence: medium
+  source: review
+  why: "power generation (with ferro-alloys); exchange industry Power Generation"
+  v1_layer: Power equipment and transformer makers
+  decided_by: r1c
+- symbol: KPIGREEN
+  name: KPI Green Energy Ltd
+  match: KPI Green
+  role: core
+  layer: Renewable power producers
+  confidence: high
+  source: review
+  why: solar and hybrid power producer
+  v1_layer: Renewable power producers
+  decided_by: r1c
+- symbol: KPGEL
+  name: KP Green Engineering Ltd
+  match: KP Green Engineering
+  role: core
+  layer: Engineering and construction contracts
+  also: ["Power equipment and transformer makers"]
+  confidence: medium
+  source: review
+  why: transmission tower and structure fabrication
+  v1_layer: Other utility companies
+  decided_by: r1c
+- symbol: JYOTISTRUC
+  name: Jyoti Structures Ltd
+  match: Jyoti Structures
+  role: core
+  layer: Engineering and construction contracts
+  confidence: high
+  source: review
+  why: transmission-line EPC
+  v1_layer: Other utility companies
+  decided_by: r1c
+- symbol: NTPC
+  name: NTPC Limited
+  match: NTPC Limited
+  role: core
+  layer: Thermal and hydro generation
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Thermal and hydro generation
+  decided_by: r1c
+- symbol: TATAPOWER
+  name: Tata Power Company Ltd
+  match: Tata Power Company Ltd
+  role: core
+  layer: Thermal and hydro generation
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Thermal and hydro generation
+  decided_by: r1c
+- symbol: ADANIPOWER
+  name: Adani Power Ltd
+  match: Adani Power Ltd
+  role: core
+  layer: Thermal and hydro generation
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Thermal and hydro generation
+  decided_by: r1c
+- symbol: BHEL
+  name: Bharat Heavy Electricals Ltd
+  match: Bharat Heavy Electricals Ltd
+  role: adjacent
+  layer: Power equipment and transformer makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Power equipment and transformer makers
+  decided_by: r1c
+- symbol: TORNTPOWER
+  name: Torrent Power Limited
+  match: Torrent Power Limited
+  role: core
+  layer: Thermal and hydro generation
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Thermal and hydro generation
+  decided_by: r1c
+- symbol: POLYCAB
+  name: Polycab India Ltd
+  match: Polycab India Ltd
+  role: adjacent
+  layer: Cable and wire makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Cable and wire makers
+  decided_by: r1c
+- symbol: JSWENERGY
+  name: JSW Energy Limited
+  match: JSW Energy Limited
+  role: core
+  layer: Thermal and hydro generation
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Thermal and hydro generation
+  decided_by: r1c
+- symbol: NLCINDIA
+  name: NLC India Limited
+  match: NLC India Limited
+  role: core
+  layer: Thermal and hydro generation
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Thermal and hydro generation
+  decided_by: r1c
+- symbol: PTC
+  name: PTC India Ltd
+  match: PTC India Ltd
+  role: unconfirmed
+  layer: Other utility companies
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Other utility companies
+  decided_by: r1c
+- symbol: SUZLON
+  name: Suzlon Energy Ltd
+  match: Suzlon Energy Ltd
+  role: adjacent
+  layer: Power equipment and transformer makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Power equipment and transformer makers
+  decided_by: r1c
+- symbol: ABB
+  name: ABB India Ltd
+  match: ABB India Ltd
+  role: adjacent
+  layer: Power equipment and transformer makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Power equipment and transformer makers
+  decided_by: r1c
+- symbol: ADANIGREEN
+  name: Adani Green Energy Limited
+  match: Adani Green Energy Limited
+  role: core
+  layer: Renewable power producers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Renewable power producers
+  decided_by: r1c
+- symbol: CGPOWER
+  name: CG Power & Industrial Solutions Ltd
+  match: CG Power & Industrial Solutions Ltd
+  role: adjacent
+  layer: Power equipment and transformer makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Power equipment and transformer makers
+  decided_by: r1c
+- symbol: KEI
+  name: KEI Industries Ltd
+  match: KEI Industries Ltd
+  role: adjacent
+  layer: Cable and wire makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Cable and wire makers
+  decided_by: r1c
+- symbol: NHPC
+  name: NHPC Limited
+  match: NHPC Limited
+  role: core
+  layer: Thermal and hydro generation
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Thermal and hydro generation
+  decided_by: r1c
+- symbol: THERMAX
+  name: Thermax Ltd
+  match: Thermax Ltd
+  role: adjacent
+  layer: Power equipment and transformer makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Power equipment and transformer makers
+  decided_by: r1c
+- symbol: ENRIN
+  name: Siemens Energy India Ltd
+  match: Siemens Energy India Ltd
+  role: adjacent
+  layer: Power equipment and transformer makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Power equipment and transformer makers
+  decided_by: r1c
+- symbol: RRKABEL
+  name: R R Kabel Ltd
+  match: R R Kabel Ltd
+  role: adjacent
+  layer: Cable and wire makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Cable and wire makers
+  decided_by: r1c
+- symbol: VEDPOWER
+  name: Vedanta Power Ltd
+  match: Vedanta Power Ltd
+  role: core
+  layer: Thermal and hydro generation
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Thermal and hydro generation
+  decided_by: r1c
+- symbol: POWERINDIA
+  name: Hitachi Energy India Ltd
+  match: Hitachi Energy India Ltd
+  role: adjacent
+  layer: Power equipment and transformer makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Power equipment and transformer makers
+  decided_by: r1c
+- symbol: GMRP&UI
+  name: GMR Power & Urban Infra Ltd
+  match: GMR Power & Urban Infra Ltd
+  role: unconfirmed
+  layer: Other utility companies
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Other utility companies
+  decided_by: r1c

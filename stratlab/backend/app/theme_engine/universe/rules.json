@@ -1,0 +1,27 @@
+{
+ "about": "Stage A's rules as data (plan principle 7). Each list is read by universe/*.py; a new case is a new entry here, never new code.",
+ "grab_bag": "^(other|others|misc|miscellaneous|various|diversified|rest|remaining|unclassified|everything)\\b|\\b(other|misc\\.?|miscellaneous) [a-z ]*(companies|players|firms|names|businesses)$|^named in the theme",
+ "role_nouns": "makers?|manufacturers?|producers?|sellers?|brands?|distributors?|retailers?|suppliers?|providers?|operators?|contractors?|lenders?|banks?|insurers?|developers?|builders?|miners?|refiners?|traders?|assemblers?|designers?|integrators?|vendors?|owners?|financiers?|brokers?|platforms?|utilities|generators?|transmitters?|dealers?",
+ "materials": ["aluminium", "aluminum", "copper", "steel", "iron ore", "zinc", "plastic resin", "polymers", "petrochemicals", "chemicals", "glass", "rubber", "paper", "cement", "coal", "crude oil"],
+ "supplier_says": "\\bsuppl(?:y|ies|ier of|ying)\\b[^.]{0,80}\\bto\\b|\\b(?:raw material|inputs?) (?:for|to)\\b|\\bcomponents? for\\b",
+ "customer_says": "\\b(?:retail(?:er|s)? of|dealers? (?:in|of)|distribut(?:or|es|ion) of)\\b",
+ "families": [
+  ["hospitals", "hospital"], ["airlines", "airline|aviation"], ["cement", "\\bcement"], ["hotels", "\\bhotel|hospitality"],
+  ["power", "\\bpower\\b|generation|renewable|utilit"], ["payments", "payment"], ["it_services", "\\bIT services|software services"],
+  ["real_estate", "real estate|realty|developer"], ["capital_goods", "\\bEPC\\b|contractor|capital goods|defen[cs]e|engineering"],
+  ["banks", "\\bbanks?\\b"], ["nbfc", "non-?bank|NBFC|lender|housing finance"], ["insurance", "insur"],
+  ["durables", "air condition|\\bAC\\b|HVAC|appliance|durable|white goods|electronics manufactur|\\bEMS\\b"],
+  ["autos", "two-?wheeler|motorcycle|scooter|\\bcars?\\b|vehicle|automobile|tractor"], ["auto_components", "auto ?component|auto parts"],
+  ["pharma", "pharma|drug|formulation|\\bAPIs?\\b"], ["chemicals", "chemical"], ["textiles", "textile|apparel|yarn|garment"],
+  ["fmcg", "FMCG|consumer staple|packaged food|personal care"], ["telecom", "telecom|wireless|tower"], ["semiconductors", "semiconductor|chip"],
+  ["reits", "\\bREITs?\\b"], ["metals", "metal|aluminium|steel|copper|mining"]
+ ],
+ "vetoes": [
+  {"layer": "gas (?:transmission|distribution|pipeline)", "company": "\\bpower distribution\\b|\\belectricity distribution\\b", "why": "an electricity distributor is not a gas transmission or distribution business"},
+  {"layer": "power distribution|electricity distribution", "company": "\\bgas (?:transmission|distribution|pipeline)", "why": "a gas pipeline or city-gas business is not an electricity distributor"},
+  {"layer": "card", "company": "\\bvehicle (?:finance|loans)\\b|\\bauto loans\\b", "why": "a vehicle financier is not a card issuer"},
+  {"layer": "vehicle finance|auto loans", "company": "\\bcredit cards?\\b", "why": "a card issuer is not a vehicle financier"},
+  {"layer": "air condition|\\bAC\\b|HVAC", "company": "\\bair compressors?\\b", "why": "an industrial air-compressor maker is not an air-conditioning business"},
+  {"layer": "air condition|\\bAC\\b|HVAC", "company": "^(?:(?!air condition).)*\\bair coolers?\\b(?:(?!air condition).)*$", "why": "evaporative air coolers are not air conditioners"}
+ ]
+}

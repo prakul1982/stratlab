@@ -1,0 +1,922 @@
+{
+ "aggregates": {
+  "Branded AC makers and marketers": {
+   "ebitda": 8.95,
+   "listed": 10,
+   "n": 10,
+   "net": 4.9,
+   "revenue": 67210.0,
+   "roce": 16.2
+  },
+  "Consumer electronics and appliance retailers": {
+   "ebitda": 7.35,
+   "listed": 4,
+   "n": 4,
+   "net": 3.9,
+   "revenue": 81256.0,
+   "roce": 21.0
+  },
+  "Contract manufacturers of complete AC units (larger)": {
+   "ebitda": 11.85,
+   "listed": 31,
+   "n": 30,
+   "net": 6.6,
+   "revenue": 201264.0,
+   "roce": 18.4
+  },
+  "Contract manufacturing": {
+   "ebitda": 7.1,
+   "listed": 3,
+   "n": 3,
+   "net": 1.8,
+   "revenue": 14904.0,
+   "roce": 9.5
+  },
+  "Other air conditioners (room ACs and cooling components) in India companies": {
+   "ebitda": 15.75,
+   "listed": 10,
+   "n": 10,
+   "net": 9.75,
+   "revenue": 73503.0,
+   "roce": 19.85
+  },
+  "Precision auto and engineered components makers": {
+   "ebitda": 14.0,
+   "listed": 42,
+   "n": 42,
+   "net": 7.7,
+   "revenue": 225264.0,
+   "roce": 17.75
+  }
+ },
+ "captured_at": "2026-12-12T01:17:26Z",
+ "decisions": {
+  "AAIL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ACGL": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "ADROITIND": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "AFLTD": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ALICON": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "AMBER": [
+   "core",
+   "Contract manufacturing",
+   "high"
+  ],
+  "AMFORG": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ARE&M": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "ASAHIINDIA": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "ASAL": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "ASKAUTOLTD": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "AUTOAXLES": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "AUTOIND": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "AUTOPINS": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "AUTOPRD": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "AVL": [
+   "core",
+   "Consumer electronics and appliance retailers",
+   "medium"
+  ],
+  "AXISOL": [
+   "excluded",
+   null,
+   "medium"
+  ],
+  "BANCOINDIA": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "BELRISE": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "BGWTATO": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "BHARATFORG": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "BHARATGEAR": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "BHARATSE": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "BIMETAL": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "BLUESTARCO": [
+   "core",
+   "Precision auto and engineered components makers",
+   "high"
+  ],
+  "BOSCH-HCIL": [
+   "core",
+   "Precision auto and engineered components makers",
+   "high"
+  ],
+  "BOSCHLTD": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "CARRARO": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "CIEINDIA": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "CLN": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "CRAFTROOT": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "CRAFTSMAN": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "DHOOTTRANS": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "DIVGIITTS": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "DIXON": [
+   "core",
+   "Consumer electronics and appliance retailers",
+   "medium"
+  ],
+  "DUNCANENG": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ELFORGE": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "EMIL": [
+   "core",
+   "Consumer electronics and appliance retailers",
+   "high"
+  ],
+  "EMMFORCE": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "ENDURANCE": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "ENKEIWHEL": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "EPACK": [
+   "core",
+   "Contract manufacturing",
+   "high"
+  ],
+  "EXIDEIND": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "FIEMIND": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "FMGOETZE": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "FRONTSP": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "GABRIEL": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "GALLARD": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "GGAUTO": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "GNA": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "GSAUTO": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "HAVELLS": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "HEROMOTORS": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "HIMTEK": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "HINDCOMPOS": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "HINDHARD": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "HITECHGEAR": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "IFBIND": [
+   "excluded",
+   null,
+   "medium"
+  ],
+  "IGARASHI": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "IMPAL": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "INDNIPPON": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "IPRINGLTD": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ISTLTD": [
+   "core",
+   "Precision auto and engineered components makers",
+   "high"
+  ],
+  "JAGANLAM": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "JAINEX": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "JAMNAAUTO": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "JAYBARMARU": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "JAYUSH": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "JBMA": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "JMA": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "JTEKTINDIA": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "KINETICENG": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "KRANTI": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "KRISHNA": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "KRN": [
+   "core",
+   "Branded AC makers and marketers",
+   "high"
+  ],
+  "KROSS": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "LAKPRE": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "LAPL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "LGBBROSLTD": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "LGBFORGE": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "LGEINDIA": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "LORDSHOTL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "LUMAXIND": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "LUMAXTECH": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "MACPLASQ": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "MENNPIS": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "MENONBE": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "MINDACORP": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "MKPMOB": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "MMFL": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "MOTHERSON": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "MSUMI": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "MUNJALAU": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "MUNJALSHOW": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "NDRAUTO": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "NRBBEARING": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "OMAXAUTO": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "ONIDA": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "PATELSAI": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "PAVNAIND": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "POLYCAB": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "PORWAL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "PPAP": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "PPEL": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "PRADPME": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "PRECAM": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "PRICOLLTD": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "PRITIKAUTO": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "RACLGEAR": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "RAJRATAN": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "RASANDIK": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "REMSONSIND": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "RICOAUTO": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "RKFORGE": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "RML": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "RNITAI": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "ROLEXRINGS": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "SALAUTO": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SAMKRG": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SANDHAR": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "SANSERA": [
+   "core",
+   "Precision auto and engineered components makers",
+   "high"
+  ],
+  "SAPL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SCHAEFFLER": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "SEDEMAC": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "SEKURITIND": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "SETCO": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SHARDAMOTR": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "SHIVAMAUTO": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "SHRIPISTON": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "SIBARAUT": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SIMMOND": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "SINTERCOM": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SJS": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "SNL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SONACOMS": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "SPECTRA": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SSWL": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "STERTOOLS": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "STUDDS": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "SUBROS": [
+   "core",
+   "Precision auto and engineered components makers",
+   "high"
+  ],
+  "SUNCLAY": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "SUNDRMBRAK": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "SUNDRMFAST": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "SUPRAJIT": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "SWANAGRO": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "TALBROAUTO": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "TALBROSENG": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "TENNIND": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "TIINDIA": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "TRITONV": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "UCAL": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "UNIAUTO": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "UNIPARTS": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "UNOMINDA": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "URAVIDEF": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "VARROC": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "VELJAN": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "VISHALBL": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "VOEPL": [
+   "core",
+   "Contract manufacturing",
+   "medium"
+  ],
+  "VOLKAI": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "VOLTAS": [
+   "core",
+   "Precision auto and engineered components makers",
+   "high"
+  ],
+  "WHEELS": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "WHIRLPOOL": [
+   "core",
+   "Branded AC makers and marketers",
+   "medium"
+  ],
+  "WISCON": [
+   "core",
+   "Consumer electronics and appliance retailers",
+   "medium"
+  ],
+  "ZFCVINDIA": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "ZFSTEERING": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ]
+ },
+ "layers": [
+  {
+   "id": "branded-ac-makers-and-marketers",
+   "members": 2,
+   "name": "Branded AC makers and marketers",
+   "role": "core"
+  },
+  {
+   "id": "precision-auto-and-engineered-components-makers",
+   "members": 110,
+   "name": "Precision auto and engineered components makers",
+   "role": "core"
+  },
+  {
+   "id": "consumer-electronics-and-appliance-retailers",
+   "members": 4,
+   "name": "Consumer electronics and appliance retailers",
+   "role": "core"
+  },
+  {
+   "id": "contract-manufacturing",
+   "members": 3,
+   "name": "Contract manufacturing",
+   "role": "core"
+  }
+ ],
+ "membership_by": [
+  "rule"
+ ],
+ "slug": "air-conditioners",
+ "source": "public",
+ "theme": "Air conditioners (room ACs and cooling components) in India",
+ "truth": {
+  "layer": 0.333,
+  "n": 32,
+  "role": 0.125
+ }
+}

@@ -1,0 +1,674 @@
+{
+ "aggregates": {
+  "Analog and power integrated device makers": {
+   "ebitda": 12.85,
+   "listed": 15,
+   "n": 13,
+   "net": 4.8,
+   "revenue": 59776.95,
+   "roce": 1.5
+  },
+  "Chip equipment and subsystem suppliers": {
+   "ebitda": 21.8,
+   "listed": 10,
+   "n": 9,
+   "net": 16.4,
+   "revenue": 73339.77,
+   "roce": 21.7
+  },
+  "Contract chip foundries": {
+   "ebitda": null,
+   "listed": 4,
+   "n": 0,
+   "net": null,
+   "revenue": null,
+   "roce": null
+  },
+  "Design software and IP licensing": {
+   "ebitda": 22.3,
+   "listed": 3,
+   "n": 3,
+   "net": 18.9,
+   "revenue": 12421.52,
+   "roce": 10.5
+  },
+  "Designs licensed for royalties": {
+   "ebitda": 38.5,
+   "listed": 3,
+   "n": 2,
+   "net": 32.6,
+   "revenue": 707.7,
+   "roce": null
+  },
+  "Fabless chip design": {
+   "ebitda": 7.15,
+   "listed": 33,
+   "n": 27,
+   "net": -8.3,
+   "revenue": 378676.46,
+   "roce": 1.6
+  },
+  "Makers of their own products": {
+   "ebitda": 3.7,
+   "listed": 15,
+   "n": 13,
+   "net": -1.1,
+   "revenue": 194776.87,
+   "roce": 2.6
+  },
+  "Other semiconductor companies": {
+   "ebitda": 9.9,
+   "listed": 5,
+   "n": 4,
+   "net": 3.1,
+   "revenue": 4253.55,
+   "roce": 5.0
+  },
+  "Outsourced packaging and test": {
+   "ebitda": 16.5,
+   "listed": 3,
+   "n": 1,
+   "net": 5.6,
+   "revenue": 6707.98,
+   "roce": 7.9
+  },
+  "Parts, component and ingredient makers": {
+   "ebitda": 20.7,
+   "listed": 4,
+   "n": 4,
+   "net": 7.4,
+   "revenue": 8043.39,
+   "roce": 6.0
+  }
+ },
+ "captured_at": "2026-12-12T01:06:36Z",
+ "decisions": {
+  "AAOI": [
+   "core",
+   "Makers of their own products",
+   "medium"
+  ],
+  "ADI": [
+   "core",
+   "Analog and power integrated device makers",
+   "high"
+  ],
+  "AIP": [
+   "core",
+   "Design software and IP licensing",
+   "high"
+  ],
+  "ALAB": [
+   "core",
+   "Fabless chip design",
+   "medium"
+  ],
+  "ALGM": [
+   "core",
+   "Analog and power integrated device makers",
+   "medium"
+  ],
+  "ALMU": [
+   "core",
+   "Parts, component and ingredient makers",
+   "medium"
+  ],
+  "AMAT": [
+   "core",
+   "Chip equipment and subsystem suppliers",
+   "medium"
+  ],
+  "AMBA": [
+   "core",
+   "Analog and power integrated device makers",
+   "medium"
+  ],
+  "AMBQ": [
+   "core",
+   "Fabless chip design",
+   "high"
+  ],
+  "AMD": [
+   "core",
+   "Fabless chip design",
+   "medium"
+  ],
+  "AMKR": [
+   "core",
+   "Outsourced packaging and test",
+   "high"
+  ],
+  "AOSL": [
+   "core",
+   "Analog and power integrated device makers",
+   "high"
+  ],
+  "ARM": [
+   "core",
+   "Designs licensed for royalties",
+   "high"
+  ],
+  "ASML": [
+   "core",
+   "Chip equipment and subsystem suppliers",
+   "medium"
+  ],
+  "ASX": [
+   "core",
+   "Outsourced packaging and test",
+   "high"
+  ],
+  "ATEYY": [
+   "core",
+   "Chip equipment and subsystem suppliers",
+   "high"
+  ],
+  "ATOM": [
+   "core",
+   "Designs licensed for royalties",
+   "medium"
+  ],
+  "AVGO": [
+   "core",
+   "Fabless chip design",
+   "high"
+  ],
+  "AXTI": [
+   "core",
+   "Contract chip foundries",
+   "high"
+  ],
+  "BZAI": [
+   "core",
+   "Fabless chip design",
+   "medium"
+  ],
+  "CBRS": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "CDNS": [
+   "core",
+   "Contract chip foundries",
+   "medium"
+  ],
+  "CRDO": [
+   "core",
+   "Chip equipment and subsystem suppliers",
+   "medium"
+  ],
+  "CRUS": [
+   "core",
+   "Analog and power integrated device makers",
+   "medium"
+  ],
+  "DIOD": [
+   "core",
+   "Analog and power integrated device makers",
+   "medium"
+  ],
+  "DQ": [
+   "core",
+   "Analog and power integrated device makers",
+   "medium"
+  ],
+  "ENTG": [
+   "core",
+   "Parts, component and ingredient makers",
+   "high"
+  ],
+  "FORM": [
+   "core",
+   "Chip equipment and subsystem suppliers",
+   "high"
+  ],
+  "GCTS": [
+   "core",
+   "Contract chip foundries",
+   "high"
+  ],
+  "GFS": [
+   "core",
+   "Contract chip foundries",
+   "medium"
+  ],
+  "GSIT": [
+   "core",
+   "Analog and power integrated device makers",
+   "medium"
+  ],
+  "GUER": [
+   "core",
+   "Analog and power integrated device makers",
+   "medium"
+  ],
+  "HIMX": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ICG": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "ICHR": [
+   "core",
+   "Chip equipment and subsystem suppliers",
+   "high"
+  ],
+  "IFNNY": [
+   "core",
+   "Analog and power integrated device makers",
+   "high"
+  ],
+  "IMOS": [
+   "core",
+   "Outsourced packaging and test",
+   "high"
+  ],
+  "INDI": [
+   "core",
+   "Fabless chip design",
+   "medium"
+  ],
+  "INTC": [
+   "core",
+   "Makers of their own products",
+   "medium"
+  ],
+  "IPGP": [
+   "core",
+   "Fabless chip design",
+   "medium"
+  ],
+  "IPWR": [
+   "core",
+   "Analog and power integrated device makers",
+   "medium"
+  ],
+  "KLAC": [
+   "core",
+   "Contract chip foundries",
+   "medium"
+  ],
+  "KLIC": [
+   "core",
+   "Analog and power integrated device makers",
+   "high"
+  ],
+  "KOPN": [
+   "core",
+   "Makers of their own products",
+   "medium"
+  ],
+  "KYOCF": [
+   "core",
+   "Contract chip foundries",
+   "medium"
+  ],
+  "LAES": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "LASR": [
+   "core",
+   "Analog and power integrated device makers",
+   "medium"
+  ],
+  "LEDS": [
+   "core",
+   "Fabless chip design",
+   "medium"
+  ],
+  "LPTH": [
+   "core",
+   "Makers of their own products",
+   "medium"
+  ],
+  "LRCX": [
+   "core",
+   "Chip equipment and subsystem suppliers",
+   "high"
+  ],
+  "LSCC": [
+   "core",
+   "Analog and power integrated device makers",
+   "medium"
+  ],
+  "MCHP": [
+   "core",
+   "Analog and power integrated device makers",
+   "medium"
+  ],
+  "MOBX": [
+   "core",
+   "Fabless chip design",
+   "medium"
+  ],
+  "MPWR": [
+   "core",
+   "Fabless chip design",
+   "medium"
+  ],
+  "MRAM": [
+   "core",
+   "Analog and power integrated device makers",
+   "medium"
+  ],
+  "MRVL": [
+   "core",
+   "Fabless chip design",
+   "medium"
+  ],
+  "MTLK": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "MTSI": [
+   "core",
+   "Fabless chip design",
+   "high"
+  ],
+  "MU": [
+   "core",
+   "Makers of their own products",
+   "medium"
+  ],
+  "MX": [
+   "core",
+   "Analog and power integrated device makers",
+   "high"
+  ],
+  "MXL": [
+   "core",
+   "Analog and power integrated device makers",
+   "medium"
+  ],
+  "NA": [
+   "core",
+   "Analog and power integrated device makers",
+   "medium"
+  ],
+  "NLST": [
+   "core",
+   "Fabless chip design",
+   "medium"
+  ],
+  "NVDA": [
+   "core",
+   "Fabless chip design",
+   "medium"
+  ],
+  "NVEC": [
+   "core",
+   "Analog and power integrated device makers",
+   "medium"
+  ],
+  "NVTS": [
+   "core",
+   "Analog and power integrated device makers",
+   "medium"
+  ],
+  "NXPI": [
+   "core",
+   "Analog and power integrated device makers",
+   "high"
+  ],
+  "ON": [
+   "core",
+   "Analog and power integrated device makers",
+   "medium"
+  ],
+  "OSIS": [
+   "core",
+   "Contract chip foundries",
+   "medium"
+  ],
+  "PALX": [
+   "core",
+   "Fabless chip design",
+   "medium"
+  ],
+  "PENG": [
+   "core",
+   "Analog and power integrated device makers",
+   "medium"
+  ],
+  "PLAB": [
+   "core",
+   "Contract chip foundries",
+   "high"
+  ],
+  "POET": [
+   "core",
+   "Fabless chip design",
+   "medium"
+  ],
+  "POWI": [
+   "core",
+   "Analog and power integrated device makers",
+   "medium"
+  ],
+  "PRSO": [
+   "core",
+   "Fabless chip design",
+   "high"
+  ],
+  "Q": [
+   "core",
+   "Parts, component and ingredient makers",
+   "high"
+  ],
+  "QCOM": [
+   "core",
+   "Analog and power integrated device makers",
+   "medium"
+  ],
+  "QRVO": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "QUIK": [
+   "core",
+   "Fabless chip design",
+   "high"
+  ],
+  "RMBS": [
+   "core",
+   "Designs licensed for royalties",
+   "high"
+  ],
+  "SELXF": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SIMO": [
+   "core",
+   "Fabless chip design",
+   "medium"
+  ],
+  "SITM": [
+   "core",
+   "Fabless chip design",
+   "medium"
+  ],
+  "SKHY": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SLAB": [
+   "core",
+   "Analog and power integrated device makers",
+   "medium"
+  ],
+  "SMTC": [
+   "core",
+   "Analog and power integrated device makers",
+   "medium"
+  ],
+  "SMTK": [
+   "core",
+   "Contract chip foundries",
+   "high"
+  ],
+  "SNPS": [
+   "core",
+   "Design software and IP licensing",
+   "high"
+  ],
+  "SODI": [
+   "core",
+   "Analog and power integrated device makers",
+   "medium"
+  ],
+  "SPCB": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SQNS": [
+   "core",
+   "Fabless chip design",
+   "high"
+  ],
+  "STM": [
+   "core",
+   "Analog and power integrated device makers",
+   "high"
+  ],
+  "SWKS": [
+   "core",
+   "Analog and power integrated device makers",
+   "medium"
+  ],
+  "SYNA": [
+   "core",
+   "Fabless chip design",
+   "medium"
+  ],
+  "TER": [
+   "core",
+   "Chip equipment and subsystem suppliers",
+   "medium"
+  ],
+  "TOYO": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "TSEM": [
+   "core",
+   "Contract chip foundries",
+   "medium"
+  ],
+  "TSM": [
+   "core",
+   "Contract chip foundries",
+   "high"
+  ],
+  "TXN": [
+   "core",
+   "Analog and power integrated device makers",
+   "high"
+  ],
+  "UCTT": [
+   "core",
+   "Chip equipment and subsystem suppliers",
+   "medium"
+  ],
+  "UMC": [
+   "core",
+   "Contract chip foundries",
+   "medium"
+  ],
+  "VIAV": [
+   "core",
+   "Chip equipment and subsystem suppliers",
+   "medium"
+  ],
+  "VLN": [
+   "core",
+   "Fabless chip design",
+   "medium"
+  ],
+  "WOLF": [
+   "core",
+   "Analog and power integrated device makers",
+   "medium"
+  ]
+ },
+ "layers": [
+  {
+   "id": "design-software-and-ip-licensing",
+   "members": 2,
+   "name": "Design software and IP licensing",
+   "role": "core"
+  },
+  {
+   "id": "fabless-chip-design",
+   "members": 23,
+   "name": "Fabless chip design",
+   "role": "core"
+  },
+  {
+   "id": "makers-of-their-own-products",
+   "members": 5,
+   "name": "Makers of their own products",
+   "role": "core"
+  },
+  {
+   "id": "chip-equipment-and-subsystem-suppliers",
+   "members": 10,
+   "name": "Chip equipment and subsystem suppliers",
+   "role": "core"
+  },
+  {
+   "id": "contract-chip-foundries",
+   "members": 12,
+   "name": "Contract chip foundries",
+   "role": "core"
+  },
+  {
+   "id": "analog-and-power-integrated-device-makers",
+   "members": 33,
+   "name": "Analog and power integrated device makers",
+   "role": "core"
+  },
+  {
+   "id": "outsourced-packaging-and-test",
+   "members": 3,
+   "name": "Outsourced packaging and test",
+   "role": "core"
+  },
+  {
+   "id": "designs-licensed-for-royalties",
+   "members": 3,
+   "name": "Designs licensed for royalties",
+   "role": "core"
+  },
+  {
+   "id": "parts-component-and-ingredient-makers",
+   "members": 3,
+   "name": "Parts, component and ingredient makers",
+   "role": "core"
+  }
+ ],
+ "membership_by": [
+  "rule"
+ ],
+ "slug": "us-semiconductors",
+ "source": "public",
+ "theme": "Semiconductors",
+ "truth": {
+  "layer": 0.759,
+  "n": 29,
+  "role": 0.862
+ }
+}

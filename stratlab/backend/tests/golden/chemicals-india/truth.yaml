@@ -1,0 +1,368 @@
+# r1c truth: the adjudicated role and layer of every company the v1 review names (source: review) and of the 30
+# largest by revenue in the captured dive (source: top30, the v1 placement, low confidence until reviewed).
+# The owner overrides an entry by editing it and setting decided_by: owner (kept when it is drafted again).
+theme: Chemicals (India)
+region: IN
+slug: chemicals-india
+captured_at: "2026-12-12T00:54:15Z"
+companies:
+- symbol: UPL
+  name: UPL Ltd
+  match: UPL
+  role: core
+  layer: Custom synthesis and agrochemicals
+  confidence: high
+  source: review
+  why: crop protection chemicals
+  v1_layer: Specialty and performance chemicals (larger)
+  decided_by: r1c
+- symbol: DCMSHRIRAM
+  name: DCM Shriram Limited
+  match: DCM Shriram
+  role: conglomerate_segment
+  layer: Chlor-alkali and soda ash producers
+  confidence: high
+  source: review
+  why: "chlor-vinyl plus sugar and fertilisers: its chemicals only"
+  v1_layer: Chlor-alkali and soda ash producers
+  decided_by: r1c
+- symbol: BAYERCROP
+  name: Bayer CropScience Ltd
+  match: Bayer CropScience
+  role: core
+  layer: Custom synthesis and agrochemicals
+  confidence: high
+  source: review
+  why: crop protection chemicals
+  v1_layer: Specialty and performance chemicals (larger)
+  decided_by: r1c
+- symbol: SPLPETRO
+  name: Supreme Petrochem Ltd
+  match: Supreme Petrochem
+  role: core
+  layer: Organic intermediates and petrochemical derivatives
+  confidence: high
+  source: review
+  why: "styrenics: exchange industry Petrochemicals"
+  v1_layer: Specialty and performance chemicals (larger)
+  decided_by: r1c
+- symbol: FLUOROCHEM
+  name: Gujarat Fluorochemicals Limited
+  match: Gujarat Fluorochemicals
+  role: core
+  layer: Fluorochemicals and industrial gases
+  confidence: high
+  source: review
+  why: fluoropolymers and refrigerants
+  v1_layer: Fluorochemicals and industrial gases
+  decided_by: r1c
+- symbol: CRYSTALCP
+  name: Crystal Crop Protection Ltd
+  match: Crystal Crop Protection
+  role: core
+  layer: Custom synthesis and agrochemicals
+  confidence: high
+  source: review
+  why: crop protection chemicals
+  v1_layer: Other chemical companies
+  decided_by: r1c
+- symbol: INSECTICID
+  name: Insecticides India Ltd
+  match: Insecticides (India)
+  role: core
+  layer: Custom synthesis and agrochemicals
+  confidence: high
+  source: review
+  why: crop protection chemicals
+  v1_layer: Specialty and performance chemicals (larger)
+  decided_by: r1c
+- symbol: DHANUKA
+  name: Dhanuka Agritech Ltd
+  match: Dhanuka Agritech
+  role: core
+  layer: Custom synthesis and agrochemicals
+  confidence: high
+  source: review
+  why: crop protection chemicals
+  v1_layer: Specialty and performance chemicals (larger)
+  decided_by: r1c
+- symbol: GSPCROP
+  name: GSP Crop Science Ltd
+  match: GSP Crop Science
+  role: core
+  layer: Custom synthesis and agrochemicals
+  confidence: high
+  source: review
+  why: crop protection chemicals
+  v1_layer: Specialty and performance chemicals (larger)
+  decided_by: r1c
+- symbol: IPL
+  name: India Pesticides Ltd
+  match: India Pesticides
+  role: core
+  layer: Custom synthesis and agrochemicals
+  confidence: high
+  source: review
+  why: crop protection chemicals
+  v1_layer: Specialty and performance chemicals (larger)
+  decided_by: r1c
+- symbol: TANFACIND
+  name: Tanfac Industries Ltd
+  match: Tanfac
+  role: core
+  layer: Fluorochemicals and industrial gases
+  confidence: high
+  source: review
+  why: fluorine chemicals
+  v1_layer: Fluorochemicals and industrial gases
+  decided_by: r1c
+- symbol: INOVSYNTH
+  name: Innovassynth Technologies (India) Ltd
+  match: Innovassynth
+  role: core
+  layer: Custom synthesis and agrochemicals
+  confidence: high
+  source: review
+  why: custom synthesis
+  v1_layer: Other chemical companies
+  decided_by: r1c
+- symbol: RAIN
+  name: Rain Industries Ltd
+  match: Rain Industries Ltd
+  role: core
+  layer: Specialty and performance chemicals (larger)
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Specialty and performance chemicals (larger)
+  decided_by: r1c
+- symbol: SRF
+  name: SRF Limited
+  match: SRF Limited
+  role: core
+  layer: Fluorochemicals and industrial gases
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Fluorochemicals and industrial gases
+  decided_by: r1c
+- symbol: BASF
+  name: BASF India Ltd
+  match: BASF India Ltd
+  role: core
+  layer: Specialty and performance chemicals (larger)
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Specialty and performance chemicals (larger)
+  decided_by: r1c
+- symbol: PIDILITIND
+  name: Pidilite Industries Ltd
+  match: Pidilite Industries Ltd
+  role: core
+  layer: Specialty and performance chemicals (larger)
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Specialty and performance chemicals (larger)
+  decided_by: r1c
+- symbol: TATACHEM
+  name: Tata Chemicals Limited
+  match: Tata Chemicals Limited
+  role: core
+  layer: Chlor-alkali and soda ash producers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Chlor-alkali and soda ash producers
+  decided_by: r1c
+- symbol: DEEPAKFERT
+  name: Deepak Fertilisers & Petrochemicals Corp Ltd
+  match: Deepak Fertilisers & Petrochemicals Corp Ltd
+  role: core
+  layer: Specialty and performance chemicals (larger)
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Specialty and performance chemicals (larger)
+  decided_by: r1c
+- symbol: SUDARSCHEM
+  name: Sudarshan Chemical Industries Limited
+  match: Sudarshan Chemical Industries Limited
+  role: core
+  layer: Specialty and performance chemicals (larger)
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Specialty and performance chemicals (larger)
+  decided_by: r1c
+- symbol: AARTIIND
+  name: Aarti Industries Limited
+  match: Aarti Industries Limited
+  role: core
+  layer: Organic intermediates and petrochemical derivatives
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Organic intermediates and petrochemical derivatives
+  decided_by: r1c
+- symbol: DEEPAKNTR
+  name: Deepak Nitrite Limited
+  match: Deepak Nitrite Limited
+  role: core
+  layer: Organic intermediates and petrochemical derivatives
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Organic intermediates and petrochemical derivatives
+  decided_by: r1c
+- symbol: GNFC
+  name: Gujarat Narmada Valley Fertilizers & Chemicals Ltd
+  match: Gujarat Narmada Valley Fertilizers & Chemicals Ltd
+  role: core
+  layer: Specialty and performance chemicals (larger)
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Specialty and performance chemicals (larger)
+  decided_by: r1c
+- symbol: PIIND
+  name: PI Industries Limited
+  match: PI Industries Limited
+  role: core
+  layer: Custom synthesis and agrochemicals
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Custom synthesis and agrochemicals
+  decided_by: r1c
+- symbol: ATUL
+  name: Atul Limited
+  match: Atul Limited
+  role: core
+  layer: Specialty and performance chemicals (larger)
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Specialty and performance chemicals (larger)
+  decided_by: r1c
+- symbol: SHARDACROP
+  name: Sharda Cropchem Ltd
+  match: Sharda Cropchem Ltd
+  role: adjacent
+  layer: Distribution and trading
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Distribution and trading
+  decided_by: r1c
+- symbol: GALAXYSURF
+  name: Galaxy Surfactants Limited
+  match: Galaxy Surfactants Limited
+  role: core
+  layer: Specialty and performance chemicals (larger)
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Specialty and performance chemicals (larger)
+  decided_by: r1c
+- symbol: HSCL
+  name: Himadri Speciality Chemical Limited
+  match: Himadri Speciality Chemical Limited
+  role: core
+  layer: Specialty and performance chemicals (larger)
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Specialty and performance chemicals (larger)
+  decided_by: r1c
+- symbol: JUBLINGREA
+  name: Jubilant Ingrevia Ltd
+  match: Jubilant Ingrevia Ltd
+  role: core
+  layer: Specialty and performance chemicals (larger)
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Specialty and performance chemicals (larger)
+  decided_by: r1c
+- symbol: SWANCORP
+  name: Swan Corp Ltd
+  match: Swan Corp Ltd
+  role: unconfirmed
+  layer: Other chemical companies
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Other chemical companies
+  decided_by: r1c
+- symbol: GUJALKALI
+  name: Gujarat Alkalies and Chemicals Limited
+  match: Gujarat Alkalies and Chemicals Limited
+  role: core
+  layer: Chlor-alkali and soda ash producers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Chlor-alkali and soda ash producers
+  decided_by: r1c
+- symbol: CHEMPLASTS
+  name: Chemplast Sanmar Ltd
+  match: Chemplast Sanmar Ltd
+  role: core
+  layer: Specialty and performance chemicals (larger)
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Specialty and performance chemicals (larger)
+  decided_by: r1c
+- symbol: STYRENIX
+  name: Styrenix Performance Materials Ltd
+  match: Styrenix Performance Materials Ltd
+  role: core
+  layer: Specialty and performance chemicals (larger)
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Specialty and performance chemicals (larger)
+  decided_by: r1c
+- symbol: NAVINFLUOR
+  name: Navin Fluorine International Limited
+  match: Navin Fluorine International Limited
+  role: core
+  layer: Fluorochemicals and industrial gases
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Fluorochemicals and industrial gases
+  decided_by: r1c
+- symbol: SUMICHEM
+  name: Sumitomo Chemical India Ltd
+  match: Sumitomo Chemical India Ltd
+  role: core
+  layer: Custom synthesis and agrochemicals
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Custom synthesis and agrochemicals
+  decided_by: r1c
+- symbol: GHCL
+  name: GHCL Ltd
+  match: GHCL Ltd
+  role: core
+  layer: Chlor-alkali and soda ash producers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Chlor-alkali and soda ash producers
+  decided_by: r1c
+- symbol: DDEVPLSTIK
+  name: DDev Plastiks Industries Ltd
+  match: DDev Plastiks Industries Ltd
+  role: core
+  layer: Specialty and performance chemicals (larger)
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Specialty and performance chemicals (larger)
+  decided_by: r1c

@@ -1,0 +1,315 @@
+# r1c truth: the adjudicated role and layer of every company the v1 review names (source: review) and of the 30
+# largest by revenue in the captured dive (source: top30, the v1 placement, low confidence until reviewed).
+# The owner overrides an entry by editing it and setting decided_by: owner (kept when it is drafted again).
+theme: Telecom
+region: IN
+slug: telecom
+captured_at: "2026-12-12T00:57:54Z"
+companies:
+- symbol: TATACOMM
+  name: Tata Communications Limited
+  match: Tata Communications
+  role: core
+  layer: Enterprise connectivity and messaging
+  confidence: high
+  source: review
+  why: enterprise network services
+  v1_layer: Enterprise connectivity and messaging
+  decided_by: r1c
+- symbol: DIGIFIBRE
+  name: Digital Fibre Infrastructure Trust
+  match: Digital Fibre Infrastructure
+  role: core
+  layer: Tower infrastructure
+  also: ["Telecom infrastructure services and EPC"]
+  confidence: medium
+  source: review
+  why: "fibre InvIT: passive network infrastructure"
+  v1_layer: Other telecom companies
+  decided_by: r1c
+- symbol: HFCL
+  name: HFCL Limited
+  match: HFCL
+  role: core
+  layer: Fibre and cable manufacturing
+  also: ["Telecom cable and equipment manufacturers"]
+  confidence: high
+  source: review
+  why: optical fibre cable and equipment
+  v1_layer: Fibre and cable manufacturing
+  decided_by: r1c
+- symbol: STLTECH
+  name: Sterlite Technologies Limited
+  match: Sterlite Technologies
+  role: core
+  layer: Fibre and cable manufacturing
+  also: ["Telecom cable and equipment manufacturers"]
+  confidence: high
+  source: review
+  why: optical fibre and cable
+  v1_layer: Fibre and cable manufacturing
+  decided_by: r1c
+- symbol: RAILTEL
+  name: Railtel Corporation of India Ltd
+  match: RailTel
+  role: core
+  layer: Enterprise connectivity and messaging
+  confidence: high
+  source: review
+  why: enterprise broadband and network services
+  v1_layer: Enterprise connectivity and messaging
+  decided_by: r1c
+- symbol: BONDADA
+  name: Bondada Engineering Ltd
+  match: Bondada Engineering
+  role: core
+  layer: Telecom infrastructure services and EPC
+  confidence: high
+  source: review
+  why: telecom EPC
+  v1_layer: Other telecom companies
+  decided_by: r1c
+- symbol: GTLINFRA
+  name: GTL Infrastructure Ltd
+  match: GTL
+  role: core
+  layer: Telecom infrastructure services and EPC
+  confidence: medium
+  source: review
+  why: network services
+  v1_layer: Tower infrastructure
+  decided_by: r1c
+- symbol: ORIENTCABL
+  name: Orient Cables (India) Ltd
+  match: Orient Cables
+  role: core
+  layer: Fibre and cable manufacturing
+  also: ["Telecom cable and equipment manufacturers"]
+  confidence: medium
+  source: review
+  why: telecom cable
+  v1_layer: Telecom cable and equipment manufacturers
+  decided_by: r1c
+- symbol: BIRLACABLE
+  name: Birla Cable Ltd
+  match: Birla Cable
+  role: core
+  layer: Fibre and cable manufacturing
+  also: ["Telecom cable and equipment manufacturers"]
+  confidence: high
+  source: review
+  why: telecom cable
+  v1_layer: Telecom cable and equipment manufacturers
+  decided_by: r1c
+- symbol: RCOM
+  name: Reliance Communications Ltd
+  match: Reliance Communications
+  role: core
+  layer: Enterprise connectivity and messaging
+  also: ["Mobile and broadband operators"]
+  confidence: medium
+  source: review
+  why: a former operator in insolvency
+  v1_layer: Enterprise connectivity and messaging
+  decided_by: r1c
+- symbol: AKSHOPTFBR
+  name: Aksh Optifibre Ltd
+  match: Aksh Optifibre
+  role: core
+  layer: Fibre and cable manufacturing
+  also: ["Telecom cable and equipment manufacturers"]
+  confidence: high
+  source: review
+  why: optical fibre
+  v1_layer: Telecom cable and equipment manufacturers
+  decided_by: r1c
+- symbol: BHARTIARTL
+  name: Bharti Airtel Limited
+  match: Bharti Airtel Limited
+  role: core
+  layer: Mobile and broadband operators
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Mobile and broadband operators
+  decided_by: r1c
+- symbol: JPL
+  name: Jio Platforms Ltd
+  match: Jio Platforms Ltd
+  role: core
+  layer: Mobile and broadband operators
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Mobile and broadband operators
+  decided_by: r1c
+- symbol: IDEA
+  name: Vodafone Idea Limited
+  match: Vodafone Idea Limited
+  role: core
+  layer: Mobile and broadband operators
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Mobile and broadband operators
+  decided_by: r1c
+- symbol: INDUSTOWER
+  name: Indus Towers Limited
+  match: Indus Towers Limited
+  role: core
+  layer: Tower infrastructure
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Tower infrastructure
+  decided_by: r1c
+- symbol: ALTIUSINVIT
+  name: Altius Telecom Infrastructure Trust
+  match: Altius Telecom Infrastructure Trust
+  role: core
+  layer: Tower infrastructure
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Tower infrastructure
+  decided_by: r1c
+- symbol: BHARTIHEXA
+  name: Bharti Hexacom Ltd
+  match: Bharti Hexacom Ltd
+  role: core
+  layer: Mobile and broadband operators
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Mobile and broadband operators
+  decided_by: r1c
+- symbol: ROUTE
+  name: Route Mobile Limited
+  match: Route Mobile Limited
+  role: core
+  layer: Enterprise connectivity and messaging
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Enterprise connectivity and messaging
+  decided_by: r1c
+- symbol: PACEDIGITK
+  name: Pace Digitek Ltd
+  match: Pace Digitek Ltd
+  role: core
+  layer: Telecom infrastructure services and EPC
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Telecom infrastructure services and EPC
+  decided_by: r1c
+- symbol: ITI
+  name: ITI Limited
+  match: ITI Limited
+  role: core
+  layer: Network equipment makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Network equipment makers
+  decided_by: r1c
+- symbol: OPTIEMUS
+  name: Optiemus Infracom Ltd
+  match: Optiemus Infracom Ltd
+  role: unconfirmed
+  layer: Other telecom companies
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Other telecom companies
+  decided_by: r1c
+- symbol: TTML
+  name: Tata Teleservices (Maharashtra) Ltd
+  match: Tata Teleservices (Maharashtra) Ltd
+  role: core
+  layer: Mobile and broadband operators
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Mobile and broadband operators
+  decided_by: r1c
+- symbol: TEJASNET
+  name: Tejas Networks Limited
+  match: Tejas Networks Limited
+  role: core
+  layer: Network equipment makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Network equipment makers
+  decided_by: r1c
+- symbol: STLNETWORK
+  name: STL Networks Ltd
+  match: STL Networks Ltd
+  role: core
+  layer: Telecom infrastructure services and EPC
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Telecom infrastructure services and EPC
+  decided_by: r1c
+- symbol: MTNL
+  name: Mahanagar Telephone Nigam Ltd
+  match: Mahanagar Telephone Nigam Ltd
+  role: core
+  layer: Mobile and broadband operators
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Mobile and broadband operators
+  decided_by: r1c
+- symbol: STML
+  name: Steelman Telecom Ltd
+  match: Steelman Telecom Ltd
+  role: core
+  layer: Telecom infrastructure services and EPC
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Telecom infrastructure services and EPC
+  decided_by: r1c
+- symbol: GTL
+  name: GTL Ltd
+  match: GTL Ltd
+  role: core
+  layer: Telecom infrastructure services and EPC
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Telecom infrastructure services and EPC
+  decided_by: r1c
+- symbol: SUYOG
+  name: Suyog Telematics Ltd
+  match: Suyog Telematics Ltd
+  role: core
+  layer: Tower infrastructure
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Tower infrastructure
+  decided_by: r1c
+- symbol: QUADRANT
+  name: Quadrant Televentures Ltd
+  match: Quadrant Televentures Ltd
+  role: core
+  layer: Mobile and broadband operators
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Mobile and broadband operators
+  decided_by: r1c
+- symbol: ADCINDIA
+  name: ADC India Communications Ltd
+  match: ADC India Communications Ltd
+  role: core
+  layer: Network equipment makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Network equipment makers
+  decided_by: r1c

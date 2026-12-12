@@ -1,0 +1,348 @@
+# r1c truth: the adjudicated role and layer of every company the v1 review names (source: review) and of the 30
+# largest by revenue in the captured dive (source: top30, the v1 placement, low confidence until reviewed).
+# The owner overrides an entry by editing it and setting decided_by: owner (kept when it is drafted again).
+theme: Hospitals
+region: IN
+slug: hospitals
+captured_at: "2026-12-12T00:47:53Z"
+companies:
+- symbol: APOLLOHOSP
+  name: Apollo Hospitals Enterprise Limited
+  match: Apollo Hospitals
+  role: core
+  layer: Large multi-specialty hospital networks
+  confidence: high
+  source: review
+  why: multi-specialty hospital chain
+  v1_layer: Large multi-specialty hospital networks
+  decided_by: r1c
+- symbol: MAXHEALTH
+  name: Max Healthcare Institute Limited
+  match: Max Healthcare
+  role: core
+  layer: Large multi-specialty hospital networks
+  confidence: high
+  source: review
+  why: multi-specialty hospital chain
+  v1_layer: Large multi-specialty hospital networks
+  decided_by: r1c
+- symbol: AGARWALEYE
+  name: Dr Agarwals Health Care Ltd
+  match: Dr Agarwal
+  role: core
+  layer: Speciality hospitals
+  confidence: high
+  source: review
+  why: eye-care hospital chain
+  v1_layer: Speciality hospitals
+  decided_by: r1c
+- symbol: HEALTHX
+  name: Health X Platform Ltd
+  match: Health X Platform
+  role: adjacent
+  layer: Distribution and trading
+  confidence: low
+  source: review
+  why: online pharmacy and health platform (formerly Sastasundar Ventures)
+  v1_layer: Other hospital companies
+  decided_by: r1c
+- symbol: BI
+  name: Bilcare Ltd
+  match: Bilcare
+  role: supplier
+  layer: null
+  confidence: medium
+  source: review
+  why: "pharma packaging: a supplier"
+  v1_layer: Contract research and life-science services
+  decided_by: r1c
+- symbol: FABTECH
+  name: Fabtech Technologies Ltd
+  match: Fabtech Technologies
+  role: supplier
+  layer: null
+  confidence: medium
+  source: review
+  why: "cleanroom and pharma engineering projects: a supplier to the industry"
+  v1_layer: Contract research and life-science services
+  decided_by: r1c
+- symbol: DECCAN
+  name: Deccan Health Care Ltd
+  match: Deccan Health Care
+  role: excluded
+  layer: null
+  confidence: medium
+  source: review
+  why: makes fast-moving consumer health products, not hospital care
+  v1_layer: Other hospital companies
+  decided_by: r1c
+- symbol: BANDARAM
+  name: Bandaram Pharma Packtech Ltd
+  match: Bandaram Pharma Packtech
+  role: excluded
+  layer: null
+  confidence: high
+  source: review
+  why: trades paper board and recycled wastepaper (its own description)
+  v1_layer: Distribution and trading
+  decided_by: r1c
+- symbol: MANIPALHOS
+  name: Manipal Health Enterprises Ltd
+  match: Manipal Health Enterprises Ltd
+  role: core
+  layer: Large multi-specialty hospital networks
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Large multi-specialty hospital networks
+  decided_by: r1c
+- symbol: FORTIS
+  name: Fortis Healthcare Limited
+  match: Fortis Healthcare Limited
+  role: core
+  layer: Large multi-specialty hospital networks
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Large multi-specialty hospital networks
+  decided_by: r1c
+- symbol: NH
+  name: Narayana Hrudayalaya Ltd.
+  match: Narayana Hrudayalaya Ltd.
+  role: core
+  layer: Large multi-specialty hospital networks
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Large multi-specialty hospital networks
+  decided_by: r1c
+- symbol: ASTERDM
+  name: Aster DM Quality Care Limited
+  match: Aster DM Quality Care Limited
+  role: core
+  layer: Large multi-specialty hospital networks
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Large multi-specialty hospital networks
+  decided_by: r1c
+- symbol: MEDANTA
+  name: Global Health Limited
+  match: Global Health Limited
+  role: core
+  layer: Regional hospital groups
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Regional hospital groups
+  decided_by: r1c
+- symbol: KIMS
+  name: Krishna Institute of Medical Sciences Limited
+  match: Krishna Institute of Medical Sciences Limited
+  role: core
+  layer: Regional hospital groups
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Regional hospital groups
+  decided_by: r1c
+- symbol: SYNGENE
+  name: Syngene International Ltd
+  match: Syngene International Ltd
+  role: adjacent
+  layer: Contract research and life-science services
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Contract research and life-science services
+  decided_by: r1c
+- symbol: INDGN
+  name: Indegene Ltd
+  match: Indegene Ltd
+  role: adjacent
+  layer: Contract research and life-science services
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Contract research and life-science services
+  decided_by: r1c
+- symbol: LALPATHLAB
+  name: Dr. Lal Path Labs Ltd.
+  match: Dr. Lal Path Labs Ltd.
+  role: core
+  layer: Diagnostic lab chains
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Diagnostic lab chains
+  decided_by: r1c
+- symbol: HCG
+  name: Healthcare Global Enterprises Ltd
+  match: Healthcare Global Enterprises Ltd
+  role: core
+  layer: Speciality hospitals
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Speciality hospitals
+  decided_by: r1c
+- symbol: POLYMED
+  name: Poly Medicure Ltd
+  match: Poly Medicure Ltd
+  role: adjacent
+  layer: Medical device and consumables makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Medical device and consumables makers
+  decided_by: r1c
+- symbol: RAINBOW
+  name: Rainbow Childrens Medicare Limited
+  match: Rainbow Childrens Medicare Limited
+  role: core
+  layer: Speciality hospitals
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Speciality hospitals
+  decided_by: r1c
+- symbol: PARKHOSPS
+  name: Park Medi World Ltd
+  match: Park Medi World Ltd
+  role: core
+  layer: Regional hospital groups
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Regional hospital groups
+  decided_by: r1c
+- symbol: METROPOLIS
+  name: Metropolis Healthcare Limited
+  match: Metropolis Healthcare Limited
+  role: core
+  layer: Diagnostic lab chains
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Diagnostic lab chains
+  decided_by: r1c
+- symbol: PARASHLTH
+  name: Paras Healthcare Ltd
+  match: Paras Healthcare Ltd
+  role: core
+  layer: Regional hospital groups
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Regional hospital groups
+  decided_by: r1c
+- symbol: KOVAI
+  name: Kovai Medical Center & Hospital Limited
+  match: Kovai Medical Center & Hospital Limited
+  role: core
+  layer: Regional hospital groups
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Regional hospital groups
+  decided_by: r1c
+- symbol: JLHL
+  name: Jupiter Life Line Hospitals Limited
+  match: Jupiter Life Line Hospitals Limited
+  role: core
+  layer: Regional hospital groups
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Regional hospital groups
+  decided_by: r1c
+- symbol: INDRAMEDCO
+  name: Indraprastha Medical Corporation Ltd
+  match: Indraprastha Medical Corporation Ltd
+  role: core
+  layer: Regional hospital groups
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Regional hospital groups
+  decided_by: r1c
+- symbol: MOLBIO
+  name: Molbio Diagnostics Ltd
+  match: Molbio Diagnostics Ltd
+  role: adjacent
+  layer: Medical device and consumables makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Medical device and consumables makers
+  decided_by: r1c
+- symbol: SMT
+  name: Sahajanand Medical Technologies Ltd
+  match: Sahajanand Medical Technologies Ltd
+  role: adjacent
+  layer: Medical device and consumables makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Medical device and consumables makers
+  decided_by: r1c
+- symbol: YATHARTH
+  name: Yatharth Hospital & Trauma Care Services Ltd
+  match: Yatharth Hospital & Trauma Care Services Ltd
+  role: core
+  layer: Regional hospital groups
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Regional hospital groups
+  decided_by: r1c
+- symbol: SHALBY
+  name: Shalby Limited
+  match: Shalby Limited
+  role: core
+  layer: Speciality hospitals
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Speciality hospitals
+  decided_by: r1c
+- symbol: ARTEMISMED
+  name: Artemis Medicare Services Ltd
+  match: Artemis Medicare Services Ltd
+  role: core
+  layer: Regional hospital groups
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Regional hospital groups
+  decided_by: r1c
+- symbol: NEPHROPLUS
+  name: Nephrocare Health Services Ltd
+  match: Nephrocare Health Services Ltd
+  role: core
+  layer: Speciality hospitals
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Speciality hospitals
+  decided_by: r1c
+- symbol: THYROCARE
+  name: Thyrocare Technologies Limited
+  match: Thyrocare Technologies Limited
+  role: core
+  layer: Diagnostic lab chains
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Diagnostic lab chains
+  decided_by: r1c
+- symbol: VIJAYA
+  name: Vijaya Diagnostic Centre Limited
+  match: Vijaya Diagnostic Centre Limited
+  role: core
+  layer: Diagnostic lab chains
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Diagnostic lab chains
+  decided_by: r1c

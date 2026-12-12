@@ -1,0 +1,715 @@
+{
+ "aggregates": {
+  "Cable and wire makers": {
+   "ebitda": 9.2,
+   "listed": 18,
+   "n": 18,
+   "net": 5.8,
+   "revenue": 73361.0,
+   "roce": 20.3
+  },
+  "City gas distribution": {
+   "ebitda": 14.55,
+   "listed": 2,
+   "n": 2,
+   "net": 9.85,
+   "revenue": 24414.0,
+   "roce": 17.25
+  },
+  "Engineering and construction contracts": {
+   "ebitda": 8.85,
+   "listed": 2,
+   "n": 2,
+   "net": 3.3,
+   "revenue": 9672.0,
+   "roce": 22.3
+  },
+  "Integrated power distribution": {
+   "ebitda": 6.5,
+   "listed": 4,
+   "n": 4,
+   "net": 7.05,
+   "revenue": 182002.0,
+   "roce": 10.3
+  },
+  "Other utility companies": {
+   "ebitda": 18.85,
+   "listed": 7,
+   "n": 7,
+   "net": 7.95,
+   "revenue": 26233.11,
+   "roce": 12.0
+  },
+  "Power equipment and transformer makers": {
+   "ebitda": 16.3,
+   "listed": 40,
+   "n": 40,
+   "net": 10.85,
+   "revenue": 169088.6,
+   "roce": 23.3
+  },
+  "Power transmission and grid networks": {
+   "ebitda": 70.3,
+   "listed": 3,
+   "n": 3,
+   "net": 8.7,
+   "revenue": 74778.0,
+   "roce": 9.1
+  },
+  "Renewable power producers": {
+   "ebitda": 74.2,
+   "listed": 10,
+   "n": 9,
+   "net": 15.4,
+   "revenue": 27998.33,
+   "roce": 6.2
+  },
+  "Thermal and hydro generation": {
+   "ebitda": 30.3,
+   "listed": 12,
+   "n": 12,
+   "net": 11.55,
+   "revenue": 404662.0,
+   "roce": 8.2
+  }
+ },
+ "captured_at": "2026-12-12T00:56:11Z",
+ "decisions": {
+  "AARTECH": [
+   "core",
+   "Power equipment and transformer makers",
+   "medium"
+  ],
+  "ABB": [
+   "core",
+   "Power equipment and transformer makers",
+   "high"
+  ],
+  "ACCORDTS": [
+   "core",
+   "Power equipment and transformer makers",
+   "high"
+  ],
+  "ACMESOLAR": [
+   "core",
+   "Renewable power producers",
+   "medium"
+  ],
+  "ADANIENSOL": [
+   "core",
+   "Power transmission and grid networks",
+   "medium"
+  ],
+  "ADANIGREEN": [
+   "core",
+   "Renewable power producers",
+   "medium"
+  ],
+  "ADANIPOWER": [
+   "core",
+   "Thermal and hydro generation",
+   "high"
+  ],
+  "AMPVOLTS": [
+   "core",
+   "Power transmission and grid networks",
+   "medium"
+  ],
+  "AMTL": [
+   "core",
+   "Power equipment and transformer makers",
+   "medium"
+  ],
+  "ANZEN": [
+   "core",
+   "Power transmission and grid networks",
+   "high"
+  ],
+  "ATLANTAELE": [
+   "core",
+   "Power equipment and transformer makers",
+   "high"
+  ],
+  "AZAD": [
+   "core",
+   "Power equipment and transformer makers",
+   "medium"
+  ],
+  "BAJEL": [
+   "core",
+   "Engineering and construction contracts",
+   "high"
+  ],
+  "BBL": [
+   "core",
+   "Power equipment and transformer makers",
+   "medium"
+  ],
+  "BCP": [
+   "core",
+   "Cable and wire makers",
+   "high"
+  ],
+  "BHEL": [
+   "core",
+   "Power equipment and transformer makers",
+   "high"
+  ],
+  "CESC": [
+   "core",
+   "Integrated power distribution",
+   "high"
+  ],
+  "CGPOWER": [
+   "core",
+   "Power equipment and transformer makers",
+   "high"
+  ],
+  "CLEANMAX": [
+   "core",
+   "Renewable power producers",
+   "medium"
+  ],
+  "CMICABLES": [
+   "core",
+   "Cable and wire makers",
+   "medium"
+  ],
+  "CORDSCABLE": [
+   "core",
+   "Cable and wire makers",
+   "high"
+  ],
+  "DEFRAIL": [
+   "core",
+   "Cable and wire makers",
+   "medium"
+  ],
+  "DPSCLTD": [
+   "core",
+   "Integrated power distribution",
+   "high"
+  ],
+  "DYCL": [
+   "core",
+   "Cable and wire makers",
+   "medium"
+  ],
+  "ELECON": [
+   "core",
+   "Power equipment and transformer makers",
+   "high"
+  ],
+  "ENERGYDEV": [
+   "core",
+   "Power equipment and transformer makers",
+   "high"
+  ],
+  "ENRIN": [
+   "core",
+   "Power equipment and transformer makers",
+   "high"
+  ],
+  "EXICOM": [
+   "core",
+   "Power equipment and transformer makers",
+   "high"
+  ],
+  "FINCABLES": [
+   "core",
+   "Cable and wire makers",
+   "medium"
+  ],
+  "GAIL": [
+   "excluded",
+   null,
+   "medium"
+  ],
+  "GIPCL": [
+   "core",
+   "Thermal and hydro generation",
+   "high"
+  ],
+  "GITARENEW": [
+   "core",
+   "Thermal and hydro generation",
+   "high"
+  ],
+  "GLOBUSCON": [
+   "core",
+   "Thermal and hydro generation",
+   "high"
+  ],
+  "GMRP&UI": [
+   "core",
+   "Renewable power producers",
+   "high"
+  ],
+  "GREENPOWER": [
+   "core",
+   "Renewable power producers",
+   "high"
+  ],
+  "GVKPIL": [
+   "core",
+   "Renewable power producers",
+   "high"
+  ],
+  "GVPIL": [
+   "core",
+   "Power equipment and transformer makers",
+   "high"
+  ],
+  "GVT&D": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "IGL": [
+   "core",
+   "City gas distribution",
+   "high"
+  ],
+  "INA": [
+   "core",
+   "Power equipment and transformer makers",
+   "medium"
+  ],
+  "INDOTECH": [
+   "core",
+   "Power equipment and transformer makers",
+   "high"
+  ],
+  "INDOWIND": [
+   "customer",
+   null,
+   "medium"
+  ],
+  "INDRENEW": [
+   "core",
+   "Renewable power producers",
+   "high"
+  ],
+  "INOXWIND": [
+   "core",
+   "Power equipment and transformer makers",
+   "high"
+  ],
+  "JDCABLES": [
+   "core",
+   "Cable and wire makers",
+   "high"
+  ],
+  "JNPR": [
+   "core",
+   "Renewable power producers",
+   "high"
+  ],
+  "JOHNSONCAB": [
+   "core",
+   "Cable and wire makers",
+   "medium"
+  ],
+  "JPPOWER": [
+   "core",
+   "Thermal and hydro generation",
+   "high"
+  ],
+  "JSWENERGY": [
+   "core",
+   "Thermal and hydro generation",
+   "high"
+  ],
+  "JYOTI": [
+   "core",
+   "Power equipment and transformer makers",
+   "medium"
+  ],
+  "JYOTISTRUC": [
+   "core",
+   "Power transmission and grid networks",
+   "medium"
+  ],
+  "KANOHAR": [
+   "core",
+   "Power equipment and transformer makers",
+   "medium"
+  ],
+  "KARAMTARA": [
+   "core",
+   "Power equipment and transformer makers",
+   "medium"
+  ],
+  "KARMAENG": [
+   "core",
+   "Renewable power producers",
+   "high"
+  ],
+  "KEI": [
+   "core",
+   "Cable and wire makers",
+   "medium"
+  ],
+  "KPEL": [
+   "core",
+   "Renewable power producers",
+   "high"
+  ],
+  "KPGEL": [
+   "core",
+   "Renewable power producers",
+   "medium"
+  ],
+  "KPIGREEN": [
+   "core",
+   "Renewable power producers",
+   "medium"
+  ],
+  "KSHINTL": [
+   "core",
+   "Power equipment and transformer makers",
+   "medium"
+  ],
+  "LASERPOWER": [
+   "core",
+   "Cable and wire makers",
+   "high"
+  ],
+  "LUMINO": [
+   "core",
+   "Cable and wire makers",
+   "medium"
+  ],
+  "MARSONS": [
+   "core",
+   "Power equipment and transformer makers",
+   "medium"
+  ],
+  "MGL": [
+   "core",
+   "City gas distribution",
+   "high"
+  ],
+  "NAVA": [
+   "core",
+   "Power equipment and transformer makers",
+   "medium"
+  ],
+  "NEUEON": [
+   "core",
+   "Power equipment and transformer makers",
+   "medium"
+  ],
+  "NHPC": [
+   "core",
+   "Thermal and hydro generation",
+   "medium"
+  ],
+  "NLCINDIA": [
+   "core",
+   "Thermal and hydro generation",
+   "high"
+  ],
+  "NTPC": [
+   "core",
+   "Thermal and hydro generation",
+   "high"
+  ],
+  "NTPCGREEN": [
+   "core",
+   "Renewable power producers",
+   "medium"
+  ],
+  "PARACABLES": [
+   "core",
+   "Cable and wire makers",
+   "high"
+  ],
+  "PLAZACABLE": [
+   "core",
+   "Cable and wire makers",
+   "medium"
+  ],
+  "POLYCAB": [
+   "core",
+   "Cable and wire makers",
+   "medium"
+  ],
+  "POWERGRID": [
+   "core",
+   "Power transmission and grid networks",
+   "high"
+  ],
+  "POWERICA": [
+   "core",
+   "Power equipment and transformer makers",
+   "high"
+  ],
+  "POWERINDIA": [
+   "core",
+   "Power equipment and transformer makers",
+   "medium"
+  ],
+  "PTC": [
+   "core",
+   "Renewable power producers",
+   "high"
+  ],
+  "QPOWER": [
+   "core",
+   "Power equipment and transformer makers",
+   "high"
+  ],
+  "QUADFUTURE": [
+   "core",
+   "Cable and wire makers",
+   "medium"
+  ],
+  "RAKSAN": [
+   "core",
+   "Power equipment and transformer makers",
+   "medium"
+  ],
+  "RELINFRA": [
+   "core",
+   "Integrated power distribution",
+   "high"
+  ],
+  "RPOWER": [
+   "core",
+   "Thermal and hydro generation",
+   "high"
+  ],
+  "RRKABEL": [
+   "core",
+   "Cable and wire makers",
+   "medium"
+  ],
+  "RTNPOWER": [
+   "core",
+   "Thermal and hydro generation",
+   "high"
+  ],
+  "SCHNEIDER": [
+   "core",
+   "Renewable power producers",
+   "medium"
+  ],
+  "SIEMENS": [
+   "core",
+   "Power equipment and transformer makers",
+   "medium"
+  ],
+  "SJVN": [
+   "core",
+   "Renewable power producers",
+   "high"
+  ],
+  "SKIPPER": [
+   "core",
+   "Power equipment and transformer makers",
+   "medium"
+  ],
+  "SRMENERGY": [
+   "core",
+   "Thermal and hydro generation",
+   "high"
+  ],
+  "STARDELTA": [
+   "customer",
+   null,
+   "medium"
+  ],
+  "SURANASOL": [
+   "core",
+   "Power equipment and transformer makers",
+   "high"
+  ],
+  "SURANAT&P": [
+   "core",
+   "Power equipment and transformer makers",
+   "medium"
+  ],
+  "SUSAN": [
+   "core",
+   "Cable and wire makers",
+   "medium"
+  ],
+  "SUZLON": [
+   "core",
+   "Renewable power producers",
+   "medium"
+  ],
+  "SWELECTES": [
+   "core",
+   "Renewable power producers",
+   "medium"
+  ],
+  "SYSTEMATIC": [
+   "core",
+   "Cable and wire makers",
+   "medium"
+  ],
+  "TARAPUR": [
+   "core",
+   "Power equipment and transformer makers",
+   "high"
+  ],
+  "TARIL": [
+   "core",
+   "Power equipment and transformer makers",
+   "high"
+  ],
+  "TATAPOWER": [
+   "customer",
+   null,
+   "medium"
+  ],
+  "TDPOWERSYS": [
+   "core",
+   "Power equipment and transformer makers",
+   "high"
+  ],
+  "THERMAX": [
+   "core",
+   "Power equipment and transformer makers",
+   "medium"
+  ],
+  "TORNTPOWER": [
+   "customer",
+   null,
+   "medium"
+  ],
+  "TRANSRAILL": [
+   "core",
+   "Renewable power producers",
+   "medium"
+  ],
+  "TRITURBINE": [
+   "core",
+   "Power equipment and transformer makers",
+   "high"
+  ],
+  "TRIVENIPT": [
+   "core",
+   "Power transmission and grid networks",
+   "medium"
+  ],
+  "UEL": [
+   "core",
+   "Renewable power producers",
+   "high"
+  ],
+  "ULTRACAB": [
+   "core",
+   "Cable and wire makers",
+   "medium"
+  ],
+  "UNIVCABLES": [
+   "core",
+   "Cable and wire makers",
+   "high"
+  ],
+  "UVDRHOR": [
+   "core",
+   "Renewable power producers",
+   "medium"
+  ],
+  "VANS": [
+   "core",
+   "Power equipment and transformer makers",
+   "medium"
+  ],
+  "VEDPOWER": [
+   "core",
+   "Thermal and hydro generation",
+   "high"
+  ],
+  "VEERENRGY": [
+   "core",
+   "Renewable power producers",
+   "medium"
+  ],
+  "VOLTAMP": [
+   "core",
+   "Power equipment and transformer makers",
+   "high"
+  ],
+  "WAA": [
+   "core",
+   "Thermal and hydro generation",
+   "high"
+  ],
+  "WAAREE": [
+   "core",
+   "Power equipment and transformer makers",
+   "medium"
+  ],
+  "WAAREEINDO": [
+   "core",
+   "Power equipment and transformer makers",
+   "medium"
+  ]
+ },
+ "layers": [
+  {
+   "id": "thermal-and-hydro-generation",
+   "members": 14,
+   "name": "Thermal and hydro generation",
+   "role": "core"
+  },
+  {
+   "id": "renewable-power-producers",
+   "members": 22,
+   "name": "Renewable power producers",
+   "role": "core"
+  },
+  {
+   "id": "power-transmission-and-grid-networks",
+   "members": 6,
+   "name": "Power transmission and grid networks",
+   "role": "core"
+  },
+  {
+   "id": "integrated-power-distribution",
+   "members": 3,
+   "name": "Integrated power distribution",
+   "role": "core"
+  },
+  {
+   "id": "city-gas-distribution",
+   "members": 2,
+   "name": "City gas distribution",
+   "role": "core"
+  },
+  {
+   "id": "power-equipment-and-transformer-makers",
+   "members": 41,
+   "name": "Power equipment and transformer makers",
+   "role": "core"
+  },
+  {
+   "id": "cable-and-wire-makers",
+   "members": 20,
+   "name": "Cable and wire makers",
+   "role": "core"
+  },
+  {
+   "id": "engineering-and-construction-contracts",
+   "members": 1,
+   "name": "Engineering and construction contracts",
+   "role": "core"
+  }
+ ],
+ "membership_by": [
+  "rule"
+ ],
+ "slug": "utilities",
+ "source": "public",
+ "theme": "Utilities (Indian power, gas and water-linked infrastructure)",
+ "truth": {
+  "layer": 0.781,
+  "n": 32,
+  "role": 0.562
+ }
+}

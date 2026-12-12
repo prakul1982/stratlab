@@ -638,6 +638,10 @@ def rows() -> list[dict]:
         from . import supply_links as S
         return S.admin_row()
     add("Customer and supplier map", supply_links)
+    def engine_index():
+        from .theme_engine import nightly as N
+        return N.admin_row()
+    add("Theme engine description index", engine_index)
 
     import contextvars
     from concurrent.futures import ThreadPoolExecutor

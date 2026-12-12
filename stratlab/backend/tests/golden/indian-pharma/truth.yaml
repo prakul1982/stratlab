@@ -1,0 +1,350 @@
+# r1c truth: the adjudicated role and layer of every company the v1 review names (source: review) and of the 30
+# largest by revenue in the captured dive (source: top30, the v1 placement, low confidence until reviewed).
+# The owner overrides an entry by editing it and setting decided_by: owner (kept when it is drafted again).
+theme: Indian Pharma
+region: IN
+slug: indian-pharma
+captured_at: "2026-12-12T00:45:53Z"
+companies:
+- symbol: EMCURE
+  name: Emcure Pharmaceuticals Ltd
+  match: Emcure
+  role: core
+  layer: Domestic branded formulation companies
+  also: ["Export-focused generic formulation makers"]
+  confidence: medium
+  source: review
+  why: branded generics in India and exports
+  v1_layer: Domestic branded formulation companies
+  decided_by: r1c
+- symbol: JUBLPHARMA
+  name: Jubilant Pharmova Ltd
+  match: Jubilant Pharmova
+  role: core
+  layer: Contract research and manufacturing services
+  also: ["Other pharma companies"]
+  confidence: low
+  source: review
+  why: "CDMO, radiopharma and generics: no single layer; CDMO is its largest"
+  v1_layer: Other pharma companies
+  decided_by: r1c
+- symbol: NATCOPHARM
+  name: Natco Pharma Ltd
+  match: Natco Pharma
+  role: core
+  layer: Export-focused generic formulation makers
+  confidence: medium
+  source: review
+  why: generic formulations, mostly exported
+  v1_layer: Export-focused generic formulation makers
+  decided_by: r1c
+- symbol: SPARC
+  name: Sun Pharma Advanced Research Company Ltd
+  match: Sun Pharma Advanced Research
+  role: core
+  layer: Other pharma companies
+  confidence: medium
+  source: review
+  why: "drug research company; its latest year is a one-off licence receipt"
+  v1_layer: Other pharma companies
+  decided_by: r1c
+- symbol: AARTIPHARM
+  name: Aarti Pharmalabs Ltd
+  match: Aarti Pharmalabs
+  role: core
+  layer: Active ingredient and intermediate makers
+  confidence: high
+  source: review
+  why: APIs and intermediates
+  v1_layer: Export-focused generic formulation makers
+  decided_by: r1c
+- symbol: INNOVACAP
+  name: Innova Captab Ltd
+  match: Innova Captab
+  role: core
+  layer: Contract research and manufacturing services
+  confidence: high
+  source: review
+  why: contract manufacturer of formulations
+  v1_layer: Other pharma companies
+  decided_by: r1c
+- symbol: NATCAPSUQ
+  name: Natural Capsules Ltd
+  match: Natural Capsules
+  role: supplier
+  layer: null
+  confidence: high
+  source: review
+  why: "makes empty capsule shells: a supplier to formulation makers"
+  v1_layer: Biosimilar developers
+  decided_by: r1c
+- symbol: SUNPHARMA
+  name: Sun Pharmaceutical Industries Ltd
+  match: Sun Pharmaceutical Industries Ltd
+  role: core
+  layer: Export-focused generic formulation makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Export-focused generic formulation makers
+  decided_by: r1c
+- symbol: DRREDDY
+  name: Dr. Reddy's Laboratories Limited
+  match: Dr. Reddy's Laboratories Limited
+  role: core
+  layer: Export-focused generic formulation makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Export-focused generic formulation makers
+  decided_by: r1c
+- symbol: AUROPHARMA
+  name: Aurobindo Pharma Limited
+  match: Aurobindo Pharma Limited
+  role: core
+  layer: Export-focused generic formulation makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Export-focused generic formulation makers
+  decided_by: r1c
+- symbol: CIPLA
+  name: Cipla Ltd
+  match: Cipla Ltd
+  role: core
+  layer: Export-focused generic formulation makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Export-focused generic formulation makers
+  decided_by: r1c
+- symbol: LUPIN
+  name: Lupin Limited
+  match: Lupin Limited
+  role: core
+  layer: Export-focused generic formulation makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Export-focused generic formulation makers
+  decided_by: r1c
+- symbol: ZYDUSLIFE
+  name: Zydus Lifesciences Limited
+  match: Zydus Lifesciences Limited
+  role: core
+  layer: Export-focused generic formulation makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Export-focused generic formulation makers
+  decided_by: r1c
+- symbol: GLENMARK
+  name: Glenmark Pharmaceuticals Limited
+  match: Glenmark Pharmaceuticals Limited
+  role: core
+  layer: Export-focused generic formulation makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Export-focused generic formulation makers
+  decided_by: r1c
+- symbol: BIOCON
+  name: Biocon Limited
+  match: Biocon Limited
+  role: core
+  layer: Biosimilar developers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Biosimilar developers
+  decided_by: r1c
+- symbol: ALKEM
+  name: Alkem Laboratories Limited
+  match: Alkem Laboratories Limited
+  role: core
+  layer: Domestic branded formulation companies
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Domestic branded formulation companies
+  decided_by: r1c
+- symbol: MANKIND
+  name: Mankind Pharma Limited
+  match: Mankind Pharma Limited
+  role: core
+  layer: Domestic branded formulation companies
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Domestic branded formulation companies
+  decided_by: r1c
+- symbol: TORNTPHARM
+  name: Torrent Pharmaceuticals Limited
+  match: Torrent Pharmaceuticals Limited
+  role: core
+  layer: Domestic branded formulation companies
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Domestic branded formulation companies
+  decided_by: r1c
+- symbol: DIVISLAB
+  name: Divi's Laboratories Limited
+  match: Divi's Laboratories Limited
+  role: core
+  layer: Active ingredient and intermediate makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Active ingredient and intermediate makers
+  decided_by: r1c
+- symbol: IPCALAB
+  name: Ipca Laboratories Ltd
+  match: Ipca Laboratories Ltd
+  role: core
+  layer: Domestic branded formulation companies
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Domestic branded formulation companies
+  decided_by: r1c
+- symbol: PPLPHARMA
+  name: Piramal Pharma Limited
+  match: Piramal Pharma Limited
+  role: core
+  layer: Contract research and manufacturing services
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Contract research and manufacturing services
+  decided_by: r1c
+- symbol: APLLTD
+  name: Alembic Pharmaceuticals Ltd
+  match: Alembic Pharmaceuticals Ltd
+  role: core
+  layer: Export-focused generic formulation makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Export-focused generic formulation makers
+  decided_by: r1c
+- symbol: ABBOTINDIA
+  name: Abbott India Ltd
+  match: Abbott India Ltd
+  role: core
+  layer: Domestic branded formulation companies
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Domestic branded formulation companies
+  decided_by: r1c
+- symbol: LAURUSLABS
+  name: Laurus Labs Limited
+  match: Laurus Labs Limited
+  role: core
+  layer: Active ingredient and intermediate makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Active ingredient and intermediate makers
+  decided_by: r1c
+- symbol: GLAND
+  name: Gland Pharma Ltd
+  match: Gland Pharma Ltd
+  role: core
+  layer: Contract research and manufacturing services
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Contract research and manufacturing services
+  decided_by: r1c
+- symbol: AJANTPHARM
+  name: Ajanta Pharma Ltd
+  match: Ajanta Pharma Ltd
+  role: core
+  layer: Domestic branded formulation companies
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Domestic branded formulation companies
+  decided_by: r1c
+- symbol: GRANULES
+  name: Granules India Limited
+  match: Granules India Limited
+  role: core
+  layer: Active ingredient and intermediate makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Active ingredient and intermediate makers
+  decided_by: r1c
+- symbol: STAR
+  name: Strides Pharma Science Ltd
+  match: Strides Pharma Science Ltd
+  role: core
+  layer: Export-focused generic formulation makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Export-focused generic formulation makers
+  decided_by: r1c
+- symbol: AKUMS
+  name: Akums Drugs & Pharmaceuticals Ltd
+  match: Akums Drugs & Pharmaceuticals Ltd
+  role: core
+  layer: Contract research and manufacturing services
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Contract research and manufacturing services
+  decided_by: r1c
+- symbol: GLAXO
+  name: Glaxosmithkline Pharmaceuticals Ltd
+  match: Glaxosmithkline Pharmaceuticals Ltd
+  role: core
+  layer: Domestic branded formulation companies
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Domestic branded formulation companies
+  decided_by: r1c
+- symbol: SYNGENE
+  name: Syngene International Limited
+  match: Syngene International Limited
+  role: core
+  layer: Contract research and manufacturing services
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Contract research and manufacturing services
+  decided_by: r1c
+- symbol: VIYASH
+  name: Viyash Scientific Ltd
+  match: Viyash Scientific Ltd
+  role: core
+  layer: Export-focused generic formulation makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Export-focused generic formulation makers
+  decided_by: r1c
+- symbol: WOCKPHARMA
+  name: Wockhardt Limited
+  match: Wockhardt Limited
+  role: core
+  layer: Biosimilar developers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Biosimilar developers
+  decided_by: r1c
+- symbol: ERIS
+  name: ERIS Lifesciences Ltd
+  match: ERIS Lifesciences Ltd
+  role: core
+  layer: Domestic branded formulation companies
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Domestic branded formulation companies
+  decided_by: r1c
