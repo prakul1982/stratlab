@@ -138,3 +138,61 @@ def test_the_air_conditioners_dive_lists_polycab_and_subros_in_no_figure():
         assert r["status"] != "unverified" and r["calc"]["in"], (s, r["status"], r["calc"])
     # (guard) with no stored words beyond its shown line, Subros stays as it was: missing words never remove a member
     assert _row(_ac_dive({"POLYCAB": POLYCAB}), "SUBROS")["status"] != "unverified"
+
+
+# ---------- 4. the company deck's price page ----------
+def _bars(n, start="2025-12-11", c0=100.0):
+    import datetime as dt
+    d0 = dt.date.fromisoformat(start)
+    out, d = [], d0
+    while len(out) < n:
+        if d.weekday() < 5:
+            c = c0 + len(out) * 0.5
+            out.append({"t": d.isoformat(), "c": c, "h": c + 1, "l": c - 1})
+        d += dt.timedelta(days=1)
+    return out
+
+
+def test_the_price_page_reads_the_cached_candles(monkeypatch):
+    """Fails before: `from . import sec` (app has no sec module; it is app.intel's) raised outside the try, so gather left the price out of
+    every live company deck (TCS, Polycab, Subros, Apple on 12 Dec: no "Share price over the year" page)."""
+    from app import company_deck, scan, universes
+    bars = [{**b, "t": b["t"] + "T00:00:00-05:00"} for b in _bars(60)]
+    monkeypatch.setattr(universes, "resolve", lambda reg, region, items: (["US:ZZFIX"], None))
+    scan._cache.set("US:ZZFIX", (0.0, bars), 60)
+    assert company_deck._bars_from_cache("ZZFIX", "US") == bars
+    monkeypatch.setattr(company_deck, "closed_day", lambda region: bars[-2]["t"][:10])        # the last candle a session still trading
+    monkeypatch.setattr(company_deck, "_index_from_cache", lambda r: None)
+    c = company_deck.gather("ZZFIX", "US", {"p": {}})
+    assert c["price"]["bars"][-1]["t"] == bars[-2]["t"][:10] and len(c["price"]["bars"]) == 59     # "Last close" is a close
+
+
+def _price_page(bars, index=None):
+    from app import company_deck
+    v = {"region": "IN", "name": "Example Ltd"}
+    return company_deck.price_slide(v, {"price": {"bars": bars, "index": index}}, lambda x: x)
+
+
+def test_the_price_page_labels_each_point_by_its_day_and_says_its_period():
+    s = _price_page(_bars(252))
+    assert s.title == "Share price over the year" and "the 52-week range" in s.subtitle
+    lines = next(b for b in s.blocks if b["kind"] == "lines")
+    assert len(set(lines["cats"])) == len(lines["cats"]) and lines["cats"][0] == "11 Dec 2025", lines["cats"][:3]
+    assert lines["fmt"] == "num1t"
+    assert next(b for b in s.blocks if b["kind"] == "range52")["title"] == "52-week range"
+    # under a year of closes: the days they are of, never "the year" or "52-week"
+    s = _price_page(_bars(90, start="2026-08-03"))
+    assert s.title == "Share price since 03 Aug 2026" and "the range since 03 Aug 2026" in s.subtitle, (s.title, s.subtitle)
+    assert next(b for b in s.blocks if b["kind"] == "range52")["title"] == "Range since 03 Aug 2026"
+    assert "52-week" not in s.subtitle
+
+
+def test_the_index_is_set_beside_the_share_only_over_the_same_days():
+    bars = _bars(252)
+    idx = {"name": "NIFTY 50", "bars": [{"t": b["t"], "c": 1000 + i} for i, b in enumerate(bars)]}
+    s = _price_page(bars, idx)
+    assert len(next(b for b in s.blocks if b["kind"] == "lines")["series"]) == 2
+    short = {"name": "NIFTY 50", "bars": idx["bars"][:-5]}            # the index's closes stop five sessions before the share's
+    s = _price_page(bars, short)
+    assert len(next(b for b in s.blocks if b["kind"] == "lines")["series"]) == 1
+    assert not any("NIFTY" in str(it) for b in s.blocks if b["kind"] == "stack" for it in b["items"])
