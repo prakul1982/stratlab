@@ -5,7 +5,6 @@ import pytest
 
 from app.theme_engine import pipeline, store
 from app.theme_engine import universe as U
-from app.theme_engine.contracts import Membership
 from app.theme_engine.gates import membership as GM
 from tests.theme_engine import r1a_fixtures as F
 

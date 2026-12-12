@@ -127,6 +127,18 @@ def verify(v: Verdict, c: Cand, f: dict, ctx: Ctx, must_sources=()) -> Verdict:
                 v.reasons.append(f"its official industry ({f['industry']}) is far from the theme's work and no words of its own name "
                                  f"“{product}”: listed, in no figure, until its own words are read")
             return v
+        # M2: a quote that names what its layer excludes is placed in the layer whose contract it meets, else not counted
+        x = ctx.layer(v.layer)
+        hit_ex = next((w for w in (x.excludes if x else []) if w and T.norm(w) in T.norm(v.quote)), None) if v.quote else None
+        if hit_ex:
+            other = next((y for y in ctx.layers if y.id != v.layer and y.role == "core"
+                          and not any(w and T.norm(w) in T.norm(v.quote) for w in y.excludes) and _names_work(v.quote, ctx, y.id)), None)
+            if other is not None:
+                v.reasons.append(f"its quote names “{hit_ex}”, which “{x.name}” excludes: placed in “{other.name}”")
+                v.layer = other.id
+            else:
+                v.confidence = "low"
+                v.reasons.append(f"its quote names “{hit_ex}”, which its layer “{x.name}” excludes")
         if ev_seg and not any(k == "segment" for k, _t in v.evidence):
             v.evidence.append(("segment", f"{seg['name']}: {seg['pct']:g}% of revenue"))
         if ev_ind and not any(k == "industry_code" for k, _t in v.evidence):

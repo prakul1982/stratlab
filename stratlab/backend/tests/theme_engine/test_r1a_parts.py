@@ -287,3 +287,17 @@ def test_a_retailer_of_the_product_is_a_customer_and_churn_is_explained():
     w = F.ac()
     b = U.build("IN", F.AC, w.m, w.src(), ask=F.ac_ai(), **w.readers())
     assert GM.m9(b.membership, RV.v1_membership("IN", F.AC, w.m)) == []      # M9: every join and leave carries its reason
+
+
+def test_a_quote_naming_what_its_layer_excludes_moves_or_is_not_counted():
+    layers = [LayerDef(id="room-ac-brands", name="Room AC brands", includes=["room air conditioners"], excludes=["air coolers"]),
+              LayerDef(id="cooling-makers", name="Cooling appliance makers", includes=["air conditioners", "air coolers"])]
+    ctx = _ctx(layers)
+    c = _cand("BS", "BS Ltd manufactures air coolers and room air conditioners.")
+    v = VE.verify(CL.Verdict("BS", "core", "room-ac-brands", "high", "BS Ltd manufactures air coolers and room air conditioners.",
+                             by="ai:quick"), c, CL.features(c, ctx), ctx)
+    assert v.layer == "cooling-makers" and v.confidence == "high"
+    ctx1 = _ctx(layers[:1])
+    v1 = VE.verify(CL.Verdict("BS", "core", "room-ac-brands", "high", "BS Ltd manufactures air coolers and room air conditioners.",
+                              by="ai:quick"), c, CL.features(c, ctx1), ctx1)
+    assert v1.confidence == "low"

@@ -20,7 +20,7 @@ from .. import hashing
 from ..contracts import LayerDef
 from . import text as T
 from .candidates import Cand
-from .layers import RULES, said
+from .layers import RULES
 
 BATCH = 20
 CLASSIFIER_VERSION = 1
