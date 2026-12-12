@@ -5610,10 +5610,21 @@ def kind_word_moves(vc: list[dict], words_of, theme: str) -> tuple[list[dict], l
             to = None
             if text.strip() and not no_words(text) and not isinstance(c.get("refit"), dict):
                 to, line = kind_home(c, v, named, text, tw)
+            frm = "" if v is rest_v else _HALF_RX.sub("", v["layer"])
+            # fix158 (rel158, the live R67 Hotels input: TBO Tek moved out of "Platforms and marketplaces" on "It operates an online
+            # platform- ... and offers service in B2B segment", printed as "not what “Platforms and marketplaces” is"): as for an audit's
+            # move (r69e), a quote that says its present layer's name (every word of what that name says is done, kind_stems: "platform"
+            # of "Platforms and marketplaces") is no evidence against that layer. One saying only some of them moves as before (GAIL's
+            # "distribution" without "power", UPL's "chemicals" without "performance").
+            if to is not None and frm:
+                here, quoted = kind_stems(frm), kind_stems(line)
+                if here and all(any(a == b or (min(len(a), len(b)) >= 5 and (a.startswith(b) or b.startswith(a))) for a in quoted)
+                                for b in here):
+                    to = None
             if to is None:
                 keep.append(c)
                 continue
-            frm, shown = ("" if v is rest_v else _HALF_RX.sub("", v["layer"])), _HALF_RX.sub("", to["layer"])
+            shown = _HALF_RX.sub("", to["layer"])
             why = (f"its own words (“{line}”) say what “{shown}” is" + (f", not what “{frm}” is" if frm else ""))
             moves.append((to, {**{k: x for k, x in c.items() if k not in ("held_published", "fit", "sold_by", "placed_by")},
                                "moved": True, "placed_by": "by_words", "refit": {"from": frm, "to": shown, "why": why}}))
@@ -7371,11 +7382,14 @@ def shown_line(text, name: str = "") -> str:
     t = " ".join(str(text or "").split())
     if not t:
         return ""
+    lead = _FOUNDED_LEAD.match(t) is not None
     t = _FOUNDED_LEAD.sub("", t)
     t = _FOUNDED_MID.sub(" ", t, count=1)
     t = _BASED_FILLER.sub(lambda m_: m_.group(1) + " ", t)
     t = " ".join(t.split()).strip(" ,;:")
-    t = t[:1].upper() + t[1:] if t[:1].islower() else t
+    # fix158 (rel158: a fragment such as "makes cells" shown as "Makes cells"): a line keeps its own first letter; only one a founding
+    # clause was taken off the front of starts a sentence anew
+    t = t[:1].upper() + t[1:] if lead and t[:1].islower() else t
     if not t or _DATED_OPEN.match(t) or _EVENT.search(t) or other_name_subject(t, name):
         return ""
     return t
