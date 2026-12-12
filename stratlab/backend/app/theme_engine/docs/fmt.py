@@ -1,0 +1,190 @@
+"""F: the one formatter every surface prints with (plan 3.3: deck _cr, cap_inr, _pc, _pcw, _chg, _times, _pts, _day, _month, money and the
+page's themeFormat.ts move here). The same value prints the same string on the page, in the analysis deck and in the guide (C2).
+
+Rules (the owner's, plan release 2 builder B):
+- 1 decimal for % and x; a half rounds up (as the browser's toFixed and v1's f1), never Python's half-to-even of the float;
+- an EBITDA margin filed in whole points prints whole ("13%", never "13.0%"); a median of whole points keeps its half ("16.5%");
+- rupee amounts in crore: "₹4,512 cr" below 1 lakh crore, "₹2.34 lakh cr" from it (no Indian digit grouping is ever printed: below a
+  lakh the two groupings agree); dollar amounts in million: "$450 m", "$12.3 bn", "$1.23 tn";
+- dates "11 Dec 2026", periods "Sep 2026";
+- a figure that is not a plain value prints its state, never a number: n.m. (not meaningful), n.a. (not applicable), n.c. (not comparable),
+  "–" (not stored); a one-off prints its value with "*", a figure under check with "‡";
+- one minus sign, the real one ("−"); a value that rounds to zero has no sign.
+Nothing here reads a model: docs/refs.py resolves an id to (value, kind) and calls `show`."""
+from __future__ import annotations
+
+import re
+from datetime import date
+from decimal import ROUND_HALF_UP, Decimal
+
+MINUS = "−"
+DASH = "–"
+STATE_TEXT = {"not_meaningful": "n.m.", "n.a.": "n.a.", "not_comparable": "n.c.", "unavailable": DASH}
+MARK = {"one_off": "*", "check": "‡"}
+LAKH = 1e5                                   # crore in a lakh crore
+
+# what a metric is, for printing: pct (12.3%), chg (+12.3%), x (2.4x), amt (₹ / $), count (12), pts (+1.2 pts)
+KIND = {"revenue": "amt", "cap": "amt", "profit": "amt", "other_income": "amt",
+        "ebitda": "pct", "net": "pct", "net_all": "pct", "roce": "pct", "roe": "pct", "roa": "pct", "div_yield": "pct", "gnpa": "pct",
+        "nnpa": "pct", "nii_assets": "pct", "capex_pct_sales": "pct", "cet1": "pct", "credit_cost": "pct",
+        "sales_1y": "chg", "sales_3y": "chg", "sales_5y": "chg", "profit_1y": "chg", "profit_3y": "chg", "profit_5y": "chg",
+        "nii_growth": "chg", "deposit_growth": "chg", "advances_growth": "chg", "revenue_1y": "chg", "revenue_3y": "chg",
+        "profit_1y_growth": "chg", "quarter_sales_yoy": "chg",
+        "pe": "x", "pb": "x", "ev_ebitda": "x", "debt_equity": "x", "debt_ebitda": "x", "cfo_to_profit": "x", "interest_cover": "x"}
+LABEL = {"revenue": "Revenue", "cap": "Market value", "profit": "Net profit", "ebitda": "EBITDA margin", "net": "Net margin",
+         "net_all": "Net margin (one-offs in)", "roce": "ROCE", "roe": "ROE", "roa": "ROA", "pe": "P/E", "pb": "P/B", "ev_ebitda": "EV/EBITDA",
+         "div_yield": "Dividend yield", "debt_equity": "Debt / equity", "debt_ebitda": "Debt / EBITDA", "cfo_to_profit": "Cash from operations / profit",
+         "interest_cover": "Interest cover", "sales_1y": "Revenue growth, one year", "sales_3y": "Revenue growth, three years, a year",
+         "sales_5y": "Revenue growth, five years, a year", "profit_1y": "Profit growth, one year", "profit_3y": "Profit growth, three years, a year",
+         "profit_5y": "Profit growth, five years, a year", "gnpa": "Gross NPA", "nnpa": "Net NPA", "nii_assets": "NII / assets",
+         "nii_growth": "NII growth", "deposit_growth": "Deposit growth", "capex_pct_sales": "Capex / revenue", "members": "Companies",
+         "revenue_1y": "Revenue growth together, one year", "revenue_3y": "Revenue growth together, three years, a year",
+         "quarter_sales": "Quarterly revenue", "cet1": "CET1 ratio", "credit_cost": "Credit cost", "roa_": "Return on assets",
+         "debt_equity_above_1": "Debt above equity", "interest_cover_under_2": "Interest cover under two", "pe_losses": "Loss-making",
+         "ev_missing": "No EV/EBITDA", "cap_top3": "Three largest, share of market value"}
+
+
+def label(metric: str) -> str:
+    return LABEL.get(metric, metric.replace("_", " ").capitalize())
+
+
+def kind_of(metric: str, method: str = "", unit: str = "") -> str:
+    """How an aggregate or figure of `metric` prints: a count is a count, a share a %, a growth a change."""
+    if method == "count":
+        return "count"
+    if method in ("share",) or metric.endswith("_top3"):
+        return "pct"
+    if method == "growth":
+        return "chg"
+    k = KIND.get(metric)
+    if k:
+        return k
+    if unit == "%":
+        return "pct"
+    if unit == "x":
+        return "x"
+    if unit and ("₹" in unit or "$" in unit or "crore" in unit or "million" in unit):
+        return "amt"
+    return "num"
+
+
+def _half_up(v: float, dp: int) -> Decimal:
+    return Decimal(repr(float(v))).quantize(Decimal(1).scaleb(-dp), ROUND_HALF_UP)
+
+
+def _signed(text: str, neg: bool, plus: bool) -> str:
+    zero = float(re.sub(r"[^\d.]", "", text) or 0) == 0
+    return (MINUS if neg and not zero else "+" if plus and not zero else "") + text
+
+
+def _group(d: Decimal, dp: int) -> str:
+    """Western grouping of thousands (the only grouping printed)."""
+    return f"{d:,.{dp}f}"
+
+
+def pct(v, dp: int = 1, signed: bool = False, whole: bool = False) -> str:
+    """12.3%, −4.0% (signed: +12.3%); `whole`: an integral value prints with no decimal (13%)."""
+    if v is None:
+        return DASH
+    d = _half_up(abs(v), dp)
+    text = _group(d, dp)
+    if whole and d == d.to_integral_value():
+        text = _group(d, 0)
+    return _signed(text, v < 0, signed) + "%"
+
+
+def chg(v) -> str:
+    return pct(v, signed=True)
+
+
+def times(v, dp: int = 1) -> str:
+    if v is None:
+        return DASH
+    return _signed(_group(_half_up(abs(v), dp), dp), v < 0, False) + "x"
+
+
+def pts(v) -> str:
+    """A change in points: +1.2 pts; one that rounds to zero is "0.0 pts"."""
+    if v is None:
+        return DASH
+    return _signed(_group(_half_up(abs(v), 1), 1), v < 0, v > 0) + " pts"
+
+
+def count(v) -> str:
+    if v is None:
+        return DASH
+    return _group(_half_up(abs(v), 0), 0) if v >= 0 else MINUS + _group(_half_up(abs(v), 0), 0)
+
+
+def inr_cr(v) -> str:
+    """An amount in ₹ crore: "₹4,512 cr", "₹9.5 cr" (under 10), "₹2.34 lakh cr" from 1 lakh crore."""
+    if v is None:
+        return DASH
+    a = abs(v)
+    if _half_up(a, 0) >= Decimal(LAKH):
+        text = f"₹{_group(_half_up(a / LAKH, 2), 2)} lakh cr"
+    elif a < 10:
+        text = f"₹{_group(_half_up(a, 1), 1)} cr"
+    else:
+        text = f"₹{_group(_half_up(a, 0), 0)} cr"
+    return _signed(text, v < 0, False)
+
+
+def usd_m(v) -> str:
+    """An amount in $ million: "$450 m", "$12.3 bn", "$1.23 tn"."""
+    if v is None:
+        return DASH
+    a = abs(v)
+    if _half_up(a, 0) >= 1_000_000:
+        text = f"${_group(_half_up(a / 1e6, 2), 2)} tn"
+    elif _half_up(a, 0) >= 1000:
+        text = f"${_group(_half_up(a / 1000, 1), 1)} bn"
+    else:
+        text = f"${_group(_half_up(a, 0), 0)} m"
+    return _signed(text, v < 0, False)
+
+
+def amount(v, unit: str = "") -> str:
+    u = str(unit or "")
+    if "$" in u or "USD" in u or "million" in u:
+        return usd_m(v)
+    return inr_cr(v)
+
+
+def day(iso) -> str:
+    """"2026-12-11" -> "11 Dec 2026"; "–" when it is no date."""
+    try:
+        d = date.fromisoformat(str(iso)[:10])
+    except (TypeError, ValueError):
+        return DASH
+    return f"{d.day} {d.strftime('%b %Y')}"
+
+
+def month(iso) -> str:
+    """"2026-09-30" -> "Sep 2026"."""
+    m = re.match(r"^(\d{4})-(\d{2})", str(iso or ""))
+    if not m or not 1 <= int(m.group(2)) <= 12:
+        return DASH
+    return f"{date(2000, int(m.group(2)), 1).strftime('%b')} {m.group(1)}"
+
+
+def show(value, kind: str, state: str = "ok", unit: str = "", whole: bool = False) -> str:
+    """The display string of one value of `kind` (pct | chg | x | amt | count | pts | price | num | date | month) in `state`."""
+    if state in STATE_TEXT:
+        return STATE_TEXT[state]
+    if value is None:
+        return DASH
+    if kind == "date":
+        return day(value)
+    if kind == "month":
+        return month(value)
+    v = float(value)
+    text = {"pct": lambda: pct(v, whole=whole), "chg": lambda: chg(v), "x": lambda: times(v), "amt": lambda: amount(v, unit),
+            "count": lambda: count(v), "pts": lambda: pts(v),
+            "price": lambda: _signed(f"{unit or ''}{_group(_half_up(abs(v), 2), 2)}", v < 0, False)}.get(kind, lambda: _signed(_group(_half_up(abs(v), 1), 1), v < 0, False))()
+    return text + MARK.get(state, "")
+
+
+# a printed figure, as the checks find one in text: ₹/$ amounts, %, x, pts, counts and dates
+NUMBER = re.compile(r"[+−-]?[₹$]?\d[\d,]*(?:\.\d+)?(?:\s?(?:lakh cr|cr|bn|tn|m)\b|%|x\b| pts\b)?")
+YEAR = re.compile(r"\b(?:19|20)\d{2}\b")
