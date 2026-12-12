@@ -1,0 +1,337 @@
+"""From the shared contracts (contracts.Block / DocSection / DocSpec, builder B's DocSpec) to the paginator's LayoutBlock / SectionSpec.
+Builder C calls `to_sections(spec)` (or `to_layout_block(block)` for one block), then paginate.paginate and paginate.compose, then
+checks.check; the web takes `scene_for(block, width_class)` for one visual at a width class.
+
+The release-2 fields of Block (title, columns, meta, visual) are read with defaults, so this works on the contract before and after
+they land. What each field becomes:
+- kind: a visual's name in VISUALS below (a chart, diagram or infographic), "kpi_tiles" (tiles), "table", or "text";
+  a block marked `visual` whose kind is not a known visual becomes a scene that reports it (an L1 finding), never a silent gap;
+- span (columns of 12): 9-12 full, 7-8 wide, 5-6 half, up to 4 narrow;
+- priority: 1 lead, 2 primary (also 0, the contract's default), 3 or more secondary;
+- min_h: the block's own when it gives one, else the kind's default (rows times a row height for row charts);
+- how_to_read, title: the visual's own line and title; excluded_note: a note line under a visual, a text block after a table;
+- splittable: tables only; meta["appendix"]: the block belongs in the appendix; meta["short"]: the short-label dictionary.
+
+Row shapes, a row being a dict of display values (a field may be a cell {"value", "display", "ref"}: its value is plotted and its
+display string printed, so the printed string is the formatter's, C2):
+- share_bars: {"name", "value"}; meta top_n, unit, dp, rest_label
+- layer_bars: {"name", "median", "lo", "hi", "n"}
+- seasonality: {"label", "value", "q"}
+- kpi_tiles: {"label", "value" (display string), "sub", "series", "peer_median"}
+- value_chain: {"name", "text", "sub"}
+- money_flow: rows are the actors {"title", "text"} (the first is the industry), meta["flows"] [{"a", "b", "text"}]
+- segment_mix: {"group", "name", "value"} (rows without a group form one group named by the block title); meta form, share, order
+- ownership: {"company", "label", "value", "change"}
+- margin_growth: {"name", "x", "y", "group", "size"}; meta label (names to print), x_label, y_label
+- valuation_dots: {"group", "name", "value"}; meta medians {group: cell}, theme_median (a cell), metric
+- time_lines: {"series", "label", "value"}; meta zero
+- margin_waterfall: {"name", "value", "kind": total | delta}
+- who_sells_what: {"name", "cells": {column id: True | False | share | cell}}; the block's columns [{"id", "label"}] are the products
+- icons, nodes: {"title", "text", "sub", "badge"}; lanes: {"title", "sub", "steps": [{"title", "text"}]}
+- table: columns [{"id", "label", "numeric"}], a row {column id: text | number | cell}
+- text: {"text"} paragraphs (or meta["paras"])."""
+from __future__ import annotations
+
+from functools import partial
+from typing import Any, Callable
+
+from ..viz import bars, diagram, flow, lines, matrix, mix, points, tiles, waterfall
+from . import measure as ms
+from . import tokens as tk
+from .paginate import LayoutBlock, SectionSpec
+from .scene import Scene
+from .table import TableSpec
+
+DISPLAY_OF = {"value": "display", "x": "display_x", "y": "display_y", "median": "display"}
+ROW_H = 0.3                    # a row chart's height per row
+
+
+def field(obj: Any, name: str, default: Any) -> Any:
+    """A contract field that may not exist yet on this branch's contract (release-2 additive fields)."""
+    v = getattr(obj, name, default)
+    return default if v is None else v
+
+
+def cell(v: Any) -> tuple[Any, str | None]:
+    """(value, display) of a display-row field: a plain value, or a cell {"value", "display" | "text", "ref"}."""
+    if isinstance(v, dict) and ({"value", "display", "text"} & set(v)):
+        disp = v.get("display", v.get("text"))
+        return v.get("value"), (None if disp is None else str(disp))
+    return v, None
+
+
+def flat(row: dict) -> dict:
+    """A display row with each cell split into its value and the display string the visual prints."""
+    out = {}
+    for k, v in row.items():
+        val, disp = cell(v)
+        out[k] = val
+        if disp is not None and k in DISPLAY_OF:
+            out[DISPLAY_OF[k]] = disp
+        elif disp is not None and val is None:          # a text cell (a name with its ref): its text is the value
+            out[k] = disp
+    return out
+
+
+def text_of(v: Any) -> str:
+    val, disp = cell(v)
+    if disp is not None:
+        return disp
+    return "" if val is None else str(val)
+
+
+def _grouped(rows: list[dict], key: str, default: str) -> list[tuple[str, list[dict]]]:
+    out: dict[str, list[dict]] = {}
+    for r in rows:
+        out.setdefault(str(r.get(key) or default), []).append(r)
+    return list(out.items())
+
+
+def _opts(meta: dict, *names: str) -> dict:
+    return {n: meta[n] for n in names if n in meta}
+
+
+# ---------- one adapter a visual: (rows, meta, block) -> (viz function, its data args, its keyword args) ----------
+
+def _share(rows, meta, b):
+    return bars.share_bars, ([flat(r) for r in rows],), _opts(meta, "top_n", "unit", "dp", "rest_label")
+
+
+def _layers(rows, meta, b):
+    return bars.layer_bars, ([flat(r) for r in rows],), _opts(meta, "unit", "dp")
+
+
+def _season(rows, meta, b):
+    return bars.seasonality, ([flat(r) for r in rows],), _opts(meta, "unit", "dp", "short")
+
+
+def _tiles(rows, meta, b):
+    return tiles.kpi_tiles, ([{**flat(r), "value": text_of(r.get("value"))} for r in rows],), {}
+
+
+def _chain(rows, meta, b):
+    return flow.value_chain, ([flat(r) for r in rows],), {}
+
+
+def _money(rows, meta, b):
+    return flow.money_flow, ([flat(r) for r in rows], [flat(f) for f in meta.get("flows") or []]), {}
+
+
+def _mix(rows, meta, b):
+    title = field(b, "title", "") or "All"
+    groups = [{"name": g, "parts": [flat(r) for r in rs]} for g, rs in _grouped(rows, "group", title)]
+    return mix.segment_mix, (groups,), _opts(meta, "form", "share", "unit", "dp", "order")
+
+
+def _own(rows, meta, b):
+    holders = [{"name": c, "rows": [flat(r) for r in rs if r.get("label")]} for c, rs in _grouped(rows, "company", "?")]
+    return mix.ownership_bars, (holders,), _opts(meta, "dp", "move_pts")
+
+
+def _scatter(rows, meta, b):
+    return points.margin_growth, ([flat(r) for r in rows],), _opts(meta, "x_label", "y_label", "unit", "label", "most", "medians")
+
+
+def _dots(rows, meta, b):
+    meds = meta.get("medians") or {}
+    out = []
+    for g, rs in _grouped(rows, "group", "All"):
+        mv, md = cell(meds.get(g)) if g in meds else (None, None)
+        out.append({"name": g, "members": [flat(r) for r in rs], "median": mv, "median_display": md})
+    tv, td = cell(meta.get("theme_median"))
+    return points.valuation_dots, (out,), {**_opts(meta, "unit", "metric", "dp"), "theme_median": tv, "theme_display": td}
+
+
+def _lines(rows, meta, b):
+    series = [{"name": s, "points": [flat(r) for r in rs]} for s, rs in _grouped(rows, "series", field(b, "title", "") or "Series")]
+    return lines.time_lines, (series,), _opts(meta, "unit", "dp", "zero", "short")
+
+
+def _fall(rows, meta, b):
+    return waterfall.margin_waterfall, ([flat(r) for r in rows],), _opts(meta, "unit", "dp")
+
+
+def _matrix(rows, meta, b):
+    cols = [c.get("label") or c.get("id") for c in field(b, "columns", [])] or list(meta.get("cols") or [])
+    ids = [c.get("id") or c.get("label") for c in field(b, "columns", [])] or cols
+    by_id = dict(zip(ids, cols))
+    rs = [{"name": text_of(r.get("name")), "cells": {by_id.get(k, k): v for k, v in (r.get("cells") or {}).items()}} for r in rows]
+    return matrix.who_sells_what, (rs, cols), _opts(meta, "unit", "dp", "short")
+
+
+def _icons(rows, meta, b):
+    return diagram.icons, ([flat(r) for r in rows],), _opts(meta, "cols")
+
+
+def _lanes(rows, meta, b):
+    return diagram.lanes, ([flat(r) for r in rows],), {}
+
+
+def _nodes(rows, meta, b):
+    return diagram.nodes, ([flat(r) for r in rows],), {}
+
+
+# kind -> (adapter, LayoutBlock kind, min height, height per row, ideal height, max height)
+VISUALS: dict[str, tuple[Callable, str, float, float, float, float]] = {
+    "share_bars": (_share, "visual", 1.4, ROW_H, 3.5, 4.6),
+    "layer_bars": (_layers, "visual", 1.4, ROW_H, 3.0, 4.6),
+    "seasonality": (_season, "visual", 2.2, 0.0, 3.0, 4.0),
+    "kpi_tiles": (_tiles, "tiles", 1.7, 0.0, 1.8, 2.2),
+    "value_chain": (_chain, "visual", 2.0, 0.0, 2.8, 3.6),
+    "money_flow": (_money, "visual", 3.6, 0.0, 4.4, 5.2),
+    "segment_mix": (_mix, "visual", 1.6, 0.45, 3.0, 4.6),
+    "ownership": (_own, "visual", 1.6, 0.45, 3.0, 4.6),
+    "margin_growth": (_scatter, "visual", 3.2, 0.0, 4.2, 5.2),
+    "valuation_dots": (_dots, "visual", 1.6, 0.4, 3.0, 4.6),
+    "time_lines": (_lines, "visual", 2.4, 0.0, 3.2, 4.2),
+    "margin_waterfall": (_fall, "visual", 2.6, 0.0, 3.4, 4.4),
+    "who_sells_what": (_matrix, "visual", 1.4, 0.3, 3.0, 5.0),
+    "icons": (_icons, "visual", 2.0, 0.0, 3.0, 4.6),
+    "lanes": (_lanes, "visual", 2.4, 0.0, 3.6, 5.2),
+    "nodes": (_nodes, "visual", 2.0, 0.0, 2.8, 3.8),
+}
+ALIASES = {"tiles": "kpi_tiles", "kpis": "kpi_tiles", "waterfall": "margin_waterfall", "valuation": "valuation_dots", "scatter": "margin_growth",
+           "lines": "time_lines", "timeline": "time_lines", "matrix": "who_sells_what", "treemap": "segment_mix", "chain": "value_chain",
+           "moneymap": "money_flow", "money_map": "money_flow", "shares": "share_bars", "peer_shares": "share_bars"}
+TABLES = {"table", "companies", "appendix_table"}
+TEXTS = {"text", "prose", "paras", "note"}
+
+
+def kind_of(block) -> str:
+    k = str(block.kind or "").strip().lower()
+    return ALIASES.get(k, k)
+
+
+def _span(n: int) -> str:
+    n = int(n or 12)
+    return "full" if n >= 9 else "wide" if n >= 7 else "half" if n >= 5 else "narrow"
+
+
+def _priority(p: int) -> int:
+    p = int(p or 0)
+    return 1 if p == 1 else 3 if p >= 3 else 2
+
+
+def _unknown(kind: str, bid: str):
+    def build(w: float, h: float) -> Scene:
+        sc = Scene(w, h, kind=kind or "visual", id=bid)
+        sc.overflow.append(f"{bid}: no visual named '{kind}' (the block cannot be drawn)")
+        return sc
+    return build
+
+
+def _with_note(build: Callable[..., Scene], text: str, bid: str) -> Callable[..., Scene]:
+    """The visual built a note line shorter, the block's excluded note under it."""
+    def wrapped(w: float, h: float) -> Scene:
+        nh = ms.text_height([text], tk.SMALL, w)
+        child = build(w=w, h=max(0.1, h - nh - tk.S1))
+        sc = Scene(w, h, kind=child.kind, id=bid, title=child.title, how_to_read=child.how_to_read)
+        sc.meta.update(child.meta)
+        sc.place(0, 0, child)
+        sc.text(0, h - nh, w, text, tk.SMALL, h=nh, color=tk.C["muted"], role="note")
+        return sc
+    return wrapped
+
+
+def visual_builder(block) -> Callable[..., Scene]:
+    """build(w=, h=) -> Scene for a visual block."""
+    k = kind_of(block)
+    bid = block.id or k
+    if k not in VISUALS:
+        return _unknown(k, bid)
+    rows = list(block.rows or [])
+    meta = dict(field(block, "meta", {}))
+    fn, args, kw = VISUALS[k][0](rows, meta, block)
+    kw = {**kw, "vid": bid}
+    if block.how_to_read:
+        kw["how"] = block.how_to_read
+    if field(block, "title", ""):
+        kw["title"] = field(block, "title", "")
+    build = partial(fn, *args, **kw)
+    if block.excluded_note:
+        build = _with_note(build, block.excluded_note, bid)
+    return build
+
+
+def table_spec(block) -> TableSpec:
+    cols = field(block, "columns", [])
+    meta = dict(field(block, "meta", {}))
+    if not cols:                   # no declared columns: the first row's keys, numeric when its values are numbers
+        first = (block.rows or [{}])[0]
+        cols = [{"id": k, "label": k, "numeric": isinstance(cell(v)[0], int | float) and not isinstance(cell(v)[0], bool)}
+                for k, v in first.items()]
+    head = [str(c.get("label") or c.get("id") or "") for c in cols]
+    numeric = [bool(c.get("numeric")) for c in cols]
+    rows = [[text_of(r.get(c.get("id"))) for c in cols] for r in block.rows or []]
+    name_col = meta.get("name_col", next((i for i, n in enumerate(numeric) if not n), 0))
+    return TableSpec(head, rows, numeric, name_col, dict(meta.get("short") or {}))
+
+
+def _min_h(block, k: str) -> tuple[float, float | None, float | None]:
+    _a, _lk, base, per_row, ideal, most = VISUALS[k]
+    n = len(block.rows or [])
+    if k in ("segment_mix", "ownership", "valuation_dots"):
+        key = {"segment_mix": "group", "ownership": "company", "valuation_dots": "group"}[k]
+        n = len({str(r.get(key) or "") for r in block.rows or []})
+    if k == "share_bars":                  # the top N and one bar for the rest
+        top = int(field(block, "meta", {}).get("top_n", 8))
+        n = min(n, top + 1)
+    need = base + per_row * n
+    if block.excluded_note:
+        need += ms.lh(tk.SMALL) + tk.S1
+    own = float(block.min_h or 0.0)
+    lo = max(own, need) if own else need
+    return lo, max(lo, ideal), max(lo, most)
+
+
+def to_layout_block(block) -> LayoutBlock:
+    """One contracts.Block as the paginator's LayoutBlock."""
+    k = kind_of(block)
+    meta = dict(field(block, "meta", {}))
+    common = dict(id=block.id or k, priority=_priority(block.priority), span=_span(block.span), title=field(block, "title", ""),
+                  appendix=bool(meta.get("appendix")), appendix_ok=bool(meta.get("appendix_ok", True)))
+    if k in TABLES:
+        return LayoutBlock(kind="table", table=table_spec(block), splittable=bool(block.splittable), min_h=float(block.min_h or 0.5), **common)
+    if k in TEXTS:
+        paras = [text_of(r.get("text")) for r in block.rows or [] if text_of(r.get("text")).strip()] or list(meta.get("paras") or [])
+        return LayoutBlock(kind="text", paras=paras, min_h=float(block.min_h or 0.3), splittable=False, **common)
+    if k in VISUALS:
+        lo, ideal, most = _min_h(block, k)
+        return LayoutBlock(kind=VISUALS[k][1], build=visual_builder(block), min_h=lo, ideal_h=ideal, max_h=most, splittable=False, **common)
+    return LayoutBlock(kind="visual", build=_unknown(k, block.id or k), min_h=float(block.min_h or 1.0), splittable=False, **common)
+
+
+def to_section(section, required: bool = True, mergeable: bool = False) -> SectionSpec:
+    """One contracts.DocSection: its blocks in order, a table's excluded note as a text block after it."""
+    blocks: list[LayoutBlock] = []
+    for b in section.blocks:
+        lb = to_layout_block(b)
+        blocks.append(lb)
+        if lb.kind == "table" and b.excluded_note:
+            blocks.append(LayoutBlock(f"{lb.id}:note", kind="text", priority=3, paras=[b.excluded_note], min_h=0.3, splittable=False))
+    return SectionSpec(section.id, section.title or section.id, field(section, "headline", ""), blocks, required, mergeable)
+
+
+def to_sections(spec, mergeable_kinds: set[str] | frozenset = frozenset()) -> list[SectionSpec]:
+    """Every section of a contracts.DocSpec, in order (the analysis deck's or the guide's pages)."""
+    return [to_section(s, mergeable=field(s, "kind", "") in mergeable_kinds) for s in spec.sections]
+
+
+def scene_for(block, width_class: str = "wide", h: float | None = None) -> Scene:
+    """One visual block's scene at a web width class (tokens.json width_classes), at `h` when given, else at the height its content
+    needs (from the block's ideal height up)."""
+    lb = to_layout_block(block)
+    if lb.build is None:
+        raise ValueError(f"{block.id}: a {lb.kind} block is not a visual (the web builds tables from its display rows)")
+    w = tk.WIDTH_CLASSES[width_class]
+    if h:
+        return lb.build(w=w, h=h)
+    # the web's height follows the content: from the ideal height, taller in steps until nothing overflows or collides (the narrow
+    # class often re-lays a visual out down the page); what still does not fit at 3x is returned with its findings
+    base = lb.ideal(w)
+    for k in range(13):
+        sc = lb.build(w=w, h=base * (1 + 0.15 * k))
+        if not any(c.overflow or c.collisions for c in sc.scenes()):
+            break
+    sc.meta["web_h"] = sc.h
+    return sc

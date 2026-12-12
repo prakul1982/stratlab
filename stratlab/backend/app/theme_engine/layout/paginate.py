@@ -216,7 +216,9 @@ class _Paginator:
                     queue.insert(0, (row, {**st, "table": t2, "short": True}))
                     continue
             empty_h = CONTENT.h
-            if page.placements and max(needs) <= empty_h + 1e-6:
+            # a table taller than a page that could not split in what is left of this one splits from the top of the next
+            long_table = len(row) == 1 and blk.kind == "table" and blk.splittable and len(tables[0].rows) >= 2 * tk.MIN_PART_ROWS
+            if page.placements and (max(needs) <= empty_h + 1e-6 or long_table):
                 self.moves.append({"action": "next_page", "block": blk.id})
                 queue.insert(0, (row, st))
                 page = self.new_page(sec, "continuation")
@@ -296,12 +298,31 @@ class _Paginator:
         for b, t in self.appendix:
             need = b.need(CONTENT.w, t)
             small = b.kind == "table" and t is not None and len(t.rows) <= tk.APPENDIX_COMBINE_ROWS
+            if t is not None:
+                self.tables[b.id] = t
+            if need > CONTENT.h + 1e-6 and b.kind == "table" and t is not None and b.splittable:
+                # a table taller than a page: a part a page, each part as many rows as fit (header repeated), never under 5
+                lay = measure_table(t, CONTENT.w)
+                start = 0
+                while start < len(t.rows):
+                    k = start
+                    while k < len(t.rows) and lay.height_of(start, k + 1) <= CONTENT.h + 1e-6:
+                        k += 1
+                    if len(t.rows) - k and len(t.rows) - k < tk.MIN_PART_ROWS:
+                        k = max(start + tk.MIN_PART_ROWS, len(t.rows) - tk.MIN_PART_ROWS)
+                    k = max(k, start + 1)
+                    page = self.new_page(sec, "appendix")
+                    self.place_row(page, [b], [lay.height_of(start, k)], parts=[(start, k)])
+                    self.moves.append({"action": "split", "block": b.id, "page": len(self.pages) - 1, "rows": [start, k]})
+                    if lay.height_of(start, k) > CONTENT.h + 1e-6:
+                        self.problems.append({"code": "L1", "page": len(self.pages) - 1, "block": b.id, "why": "a part taller than a page"})
+                    start = k
+                page, page_small = None, False
+                continue
             if page is None or not (small and page_small) or need > self.room(page) + 1e-6:
                 page = self.new_page(sec, "appendix")
                 page_small = small
             self.place_row(page, [b], [min(need, CONTENT.h)])
-            if t is not None:
-                self.tables[b.id] = t
             if need > CONTENT.h + 1e-6:
                 self.problems.append({"code": "L1", "page": len(self.pages) - 1, "block": b.id, "why": "taller than a page"})
 
@@ -343,7 +364,7 @@ def compose(pg: Pagination, footer: str = "Reported figures. Not investment advi
                 t = b.table.shortened() if pl.shortened else b.table
                 if page.kind == "appendix" and b.id in pg.tables:
                     t = pg.tables[b.id]
-                elif pl.part:
+                if pl.part:
                     t = t.part(*pl.part)
                 child = table_scene(t, pl.box.w, b.id)
             elif b.kind == "text":
