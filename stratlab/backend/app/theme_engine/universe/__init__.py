@@ -89,12 +89,12 @@ def build(region: str, theme: str, m: dict, src=None, *, ask=None, answers: dict
         except Exception:
             rows = []
     rows_by = {str(r.get("symbol") or "").upper(): r for r in rows if isinstance(r, dict) and r.get("symbol")}
-    if live and descriptions is None:
-        descriptions = list(RC.production_descriptions(region, rows))
-    if live and segment_pool is None:
-        segment_pool = list(RC.production_segments(region, [r.get("symbol") for r in rows if isinstance(r, dict)]))
     if live and index is None:
         index = RC.kept_index(region, store)
+    if live and descriptions is None:
+        descriptions = RC.live_descriptions(region, rows, name, m, index, getattr(src, "about", None))
+    if live and segment_pool is None:
+        segment_pool = list(RC.production_segments(region, [r.get("symbol") for r in rows if isinstance(r, dict)]))
     if overrides is None and live:
         from .. import overrides as OV
         overrides = OV.for_theme(region, tid)
@@ -154,6 +154,27 @@ def build(region: str, theme: str, m: dict, src=None, *, ask=None, answers: dict
 
 
 def build_membership(region: str, theme: str, m: dict, src=None, **readers) -> tuple[Membership, dict[str, Company]]:
-    """(Membership, {symbol: Company}): stage A's output for builder B's pipeline (see `build` for the readers it takes)."""
-    b = build(region, theme, m, src, **readers)
+    """(Membership, {symbol: Company}): stage A's output for builder B's pipeline (see `build` for the readers it takes).
+
+    On the live app (src from theme_routes.sources) with no readers given, the result is kept in the store for the day under the map's
+    content hash and the stage versions (plan 6: re-validated when the map changes, and at least daily here), so a page request reads it
+    instead of scanning the market's stored descriptions and segments again."""
+    live = src is not None and hasattr(src, "pieces") and not readers
+    key = None
+    st = None
+    if live:
+        from datetime import datetime, timezone
+
+        from ..store import Store
+        st = Store()
+        mm = {k: v for k, v in (m or {}).items() if k not in ("generated_at", "refresh_state", "ai")}
+        key = ["membership-build", region, theme_id(theme, m), hashing.content_hash(mm), datetime.now(timezone.utc).date().isoformat()]
+        got = st.get("membership", key)
+        if isinstance(got, dict) and got.get("membership"):
+            return (Membership.model_validate(got["membership"]), {s: Company.model_validate(c) for s, c in (got.get("companies") or {}).items()})
+    b = build(region, theme, m, src, **({"store": st} if live else {}), **readers)
+    if live and key is not None:
+        from ..contracts import to_json
+        st.put("membership", key, {"membership": to_json(b.membership), "companies": {s: to_json(c) for s, c in b.companies.items()}},
+               label=b.membership.name, region=region)
     return b.membership, b.companies

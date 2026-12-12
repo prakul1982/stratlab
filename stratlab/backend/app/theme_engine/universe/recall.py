@@ -171,6 +171,26 @@ def production_descriptions(region: str, rows=None, limit: int = DESCRIBED_SCAN)
             yield sym, r.get("name") or sym, str(about), r.get("market_cap")
 
 
+def live_descriptions(region: str, rows, theme: str, m: dict, index: "Index | None", about=None, most: int = 4 * DESCRIBED_MAX):
+    """The description pool on the live app: with the nightly index kept, only the companies it finds for the theme's phrases (words
+    anywhere), their descriptions read through `about` (bounded: `most`); with none kept yet, the stored descriptions scanned as v1's
+    placement scans them (production_descriptions)."""
+    if index is None or not callable(about):
+        return list(production_descriptions(region, rows))
+    layers = [str(v.get("layer") or "") for v in (m or {}).get("value_chain") or [] if v.get("layer") and not v.get("official")]
+    by = {str(r.get("symbol") or "").upper(): r for r in rows or [] if isinstance(r, dict) and r.get("symbol")}
+    out = []
+    for sym, _w, _p in index.search(T.product_phrases(theme, layers), most):
+        try:
+            a = about(sym)
+        except Exception:
+            a = None
+        if a:
+            r = by.get(sym) or {}
+            out.append((sym, r.get("name") or sym, str(a), r.get("market_cap")))
+    return out
+
+
 def production_segments(region: str, symbols):
     from ...intel import must_consider
     return must_consider.stored_pool(region, symbols)

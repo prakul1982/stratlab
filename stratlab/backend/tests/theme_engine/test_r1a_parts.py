@@ -250,3 +250,30 @@ def test_v1s_synthetic_themes_pass_the_membership_gates_on_the_rules():
                          membership=(mem, comps))
         assert [x for x in b.report.findings if x.code.startswith("M") and x.severity == "P0"] == [], name
         assert GM.m10(mem) == [] and GM.m4(mem) == [], name
+
+
+def test_on_the_live_app_a_theme_is_built_once_a_day_and_read_from_the_store(monkeypatch):
+    from app import db
+    from app.theme_engine import store as S
+    shared = S.MemoryBackend(500)
+    monkeypatch.setattr(S, "ComputedBackend", lambda: shared)
+    monkeypatch.setattr(db, "get_setting", {}.get)
+    w = F.ac()
+    monkeypatch.setattr(RC, "production_descriptions", lambda region, rows=None, limit=0: iter(w.descriptions()))
+    monkeypatch.setattr(RC, "production_segments", lambda region, syms: iter([]))
+    src = w.src()
+    src.pieces = {}                       # theme_routes.sources marks the live app's readers so
+    mem, comps = U.build_membership("IN", F.AC, w.m, src=src)
+    assert {d.symbol for d in mem.decisions if d.counted()} >= {"VOLTAS", "AMBER"} and "LGEINDIA" in comps
+
+    def no_build(*a, **k):
+        raise AssertionError("built again")
+    monkeypatch.setattr(U, "build", no_build)
+    again, comps2 = U.build_membership("IN", F.AC, w.m, src=src)
+    assert again == mem and comps2 == comps
+    # the nightly index, once kept, narrows the live description pool to what it finds
+    st = S.Store()
+    RC.nightly("IN", st, rows=w.rows)
+    idx = RC.kept_index("IN", st)
+    pool = RC.live_descriptions("IN", w.rows, F.AC, w.m, idx, w.about)
+    assert {"VOLTAS", "AMBER", "JCHAC", "LGEINDIA"} <= {s for s, *_ in pool} and "HINDALCO" not in {s for s, *_ in pool}

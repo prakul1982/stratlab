@@ -17,6 +17,7 @@ from datetime import datetime, timezone
 
 from ..contracts import Evidence, LayerDef, Membership, MembershipDecision, to_json
 from . import build as build_universe
+from . import recall as RC
 from .layers import GRAB_BAG, layer_id
 
 REVIEW_CHURN = 0.20
@@ -142,7 +143,15 @@ def run(region: str | None = None, limit: int = RUN_MAX, ask=None, store=None, e
         from ...intel import theme_routes
         src_of = theme_routes.sources
     out = []
-    for e in (entries if entries is not None else library(region))[:limit]:
+    todo = (entries if entries is not None else library(region))[:limit]
+    if entries is None:                 # the market's description index (recall.nightly), built when none is kept yet
+        for r in sorted({e["region"] for e in todo}):
+            if RC.kept_index(r, store) is None:
+                try:
+                    RC.nightly(r, store)
+                except Exception as ex:
+                    print("theme engine: description index not built:", r, type(ex).__name__, str(ex)[:120])
+    for e in todo:
         theme = e["payload"].get("sector") or e["q"]
         try:
             more = readers_of(e["region"], theme) if readers_of else {}

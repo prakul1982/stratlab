@@ -174,3 +174,20 @@ def revalidate_run(region: str = "", limit: int = 20, ai: bool = False, _=Depend
     _running["on"] = True
     threading.Thread(target=work, name="engine-revalidate", daemon=True).start()
     return {"ok": True, "running": True}
+
+
+@router.post("/index")
+def build_index(region: str = "IN", _=Depends(_admin())):
+    """Build the market's description index (universe/recall.nightly: stored descriptions only) in the background; the nightly job's work,
+    on demand."""
+    import threading
+
+    def work():
+        from .store import Store
+        from .universe import recall as RC
+        try:
+            RC.nightly(region, Store())
+        except Exception as e:
+            print("theme engine: description index not built:", region, type(e).__name__, str(e)[:120])
+    threading.Thread(target=work, name="engine-index", daemon=True).start()
+    return {"ok": True}
