@@ -78,7 +78,7 @@
    "high"
   ],
   "AIAENG": [
-   "core",
+   "adjacent",
    "Industrial equipment and components makers",
    "medium"
   ],
@@ -98,7 +98,7 @@
    "high"
   ],
   "BEML": [
-   "core",
+   "adjacent",
    "Industrial equipment and components makers",
    "medium"
   ],
@@ -128,7 +128,7 @@
    "medium"
   ],
   "COALINDIA": [
-   "core",
+   "adjacent",
    "Steel, coal and chemicals suppliers",
    "medium"
   ],
@@ -148,7 +148,7 @@
    "high"
   ],
   "ESABINDIA": [
-   "core",
+   "adjacent",
    "Industrial equipment and components makers",
    "medium"
   ],
@@ -188,7 +188,7 @@
    "high"
   ],
   "JSWSTEEL": [
-   "core",
+   "adjacent",
    "Steel, coal and chemicals suppliers",
    "medium"
   ],
@@ -298,7 +298,7 @@
    "medium"
   ],
   "SKFINDIA": [
-   "core",
+   "adjacent",
    "Industrial equipment and components makers",
    "medium"
   ],
@@ -313,12 +313,12 @@
    "high"
   ],
   "TATACHEM": [
-   "core",
+   "adjacent",
    "Steel, coal and chemicals suppliers",
    "medium"
   ],
   "TRITURBINE": [
-   "core",
+   "adjacent",
    "Industrial equipment and components makers",
    "medium"
   ],
@@ -371,15 +371,15 @@
   },
   {
    "id": "industrial-equipment-and-components-makers",
-   "members": 5,
+   "members": 0,
    "name": "Industrial equipment and components makers",
-   "role": "core"
+   "role": "adjacent"
   },
   {
    "id": "steel-coal-and-chemicals-suppliers",
-   "members": 3,
+   "members": 0,
    "name": "Steel, coal and chemicals suppliers",
-   "role": "core"
+   "role": "adjacent"
   }
  ],
  "membership_by": [

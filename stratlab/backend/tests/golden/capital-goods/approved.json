@@ -115,12 +115,12 @@
    "medium"
   ],
   "ABCAPITAL": [
-   "core",
+   "adjacent",
    "Capital markets and asset management",
    "high"
   ],
   "ABSLAMC": [
-   "core",
+   "adjacent",
    "Capital markets and asset management",
    "high"
   ],
@@ -325,7 +325,7 @@
    "medium"
   ],
   "CDSL": [
-   "core",
+   "adjacent",
    "Capital markets and asset management",
    "high"
   ],
@@ -335,7 +335,7 @@
    "medium"
   ],
   "CENTRALBK": [
-   "core",
+   "adjacent",
    "Banks and lending finance companies",
    "medium"
   ],
@@ -475,7 +475,7 @@
    "medium"
   ],
   "EDELWEISS": [
-   "core",
+   "adjacent",
    "Capital markets and asset management",
    "high"
   ],
@@ -545,7 +545,7 @@
    "medium"
   ],
   "FEDERALBNK": [
-   "core",
+   "adjacent",
    "Banks and lending finance companies",
    "medium"
   ],
@@ -720,12 +720,12 @@
    "medium"
   ],
   "ICICIBANK": [
-   "core",
+   "adjacent",
    "Banks and lending finance companies",
    "medium"
   ],
   "IDFCFIRSTB": [
-   "core",
+   "adjacent",
    "Banks and lending finance companies",
    "medium"
   ],
@@ -735,7 +735,7 @@
    "high"
   ],
   "IIFL": [
-   "core",
+   "adjacent",
    "Banks and lending finance companies",
    "medium"
   ],
@@ -810,7 +810,7 @@
    "medium"
   ],
   "IRFC": [
-   "core",
+   "adjacent",
    "Banks and lending finance companies",
    "medium"
   ],
@@ -925,7 +925,7 @@
    "medium"
   ],
   "KFINTECH": [
-   "core",
+   "adjacent",
    "Capital markets and asset management",
    "medium"
   ],
@@ -970,7 +970,7 @@
    "medium"
   ],
   "KTKBANK": [
-   "core",
+   "adjacent",
    "Banks and lending finance companies",
    "medium"
   ],
@@ -1125,7 +1125,7 @@
    "medium"
   ],
   "MOTILALOFS": [
-   "core",
+   "adjacent",
    "Capital markets and asset management",
    "medium"
   ],
@@ -1231,7 +1231,7 @@
   ],
   "PREMCAP": [
    "core",
-   "Banks and lending finance companies",
+   "Cables, transformers and electrical equipment makers",
    "high"
   ],
   "PREMIER": [
@@ -1380,7 +1380,7 @@
    "medium"
   ],
   "SAMMAANCAP": [
-   "core",
+   "adjacent",
    "Banks and lending finance companies",
    "high"
   ],
@@ -1390,7 +1390,7 @@
    "medium"
   ],
   "SBICARD": [
-   "core",
+   "adjacent",
    "Banks and lending finance companies",
    "medium"
   ],
@@ -1500,7 +1500,7 @@
    "medium"
   ],
   "SOUTHBANK": [
-   "core",
+   "adjacent",
    "Banks and lending finance companies",
    "medium"
   ],
@@ -1585,7 +1585,7 @@
    "medium"
   ],
   "TATACAP": [
-   "core",
+   "adjacent",
    "Banks and lending finance companies",
    "high"
   ],
@@ -1799,7 +1799,7 @@
   },
   {
    "id": "cables-transformers-and-electrical-equipment-makers",
-   "members": 57,
+   "members": 58,
    "name": "Cables, transformers and electrical equipment makers",
    "role": "core"
   },
@@ -1835,15 +1835,15 @@
   },
   {
    "id": "banks-and-lending-finance-companies",
-   "members": 12,
+   "members": 0,
    "name": "Banks and lending finance companies",
-   "role": "core"
+   "role": "adjacent"
   },
   {
    "id": "capital-markets-and-asset-management",
-   "members": 6,
+   "members": 0,
    "name": "Capital markets and asset management",
-   "role": "core"
+   "role": "adjacent"
   },
   {
    "id": "parts-component-and-ingredient-makers",

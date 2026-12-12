@@ -964,7 +964,7 @@
   ],
   "ELRY": [
    "core",
-   "Financial fees and commissions",
+   "Design and engineering software licences",
    "medium"
   ],
   "ENRD": [
@@ -1153,7 +1153,7 @@
    "medium"
   ],
   "GEG": [
-   "core",
+   "adjacent",
    "Financial fees and commissions",
    "medium"
   ],
@@ -3125,7 +3125,7 @@
   },
   {
    "id": "design-and-engineering-software-licences",
-   "members": 13,
+   "members": 14,
    "name": "Design and engineering software licences",
    "role": "core"
   },
@@ -3179,9 +3179,9 @@
   },
   {
    "id": "financial-fees-and-commissions",
-   "members": 2,
+   "members": 0,
    "name": "Financial fees and commissions",
-   "role": "core"
+   "role": "adjacent"
   },
   {
    "id": "telecom-and-broadband-operators",
