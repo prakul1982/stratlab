@@ -13,6 +13,7 @@ from urllib.parse import urlparse
 
 PRICE_DAYS = 252                 # about a year of trading days on the price chart
 PRICE_MIN = 30                   # fewer closes than this: no price chart
+YEAR_DAYS = 350                  # fix187: closes spanning at least this many days are "the year" and its range the 52-week one
 HOLDERS = (("promoters", "Promoters"), ("fiis", "Foreign institutions"), ("diis", "Domestic institutions"), ("government", "Government"),
            ("public", "Public"), ("others", "Others"))
 PEERS_SHOWN = 8
@@ -95,9 +96,12 @@ def link_text(url: str) -> str:
 
 # ---------- what the server stores (no source is asked anything while the deck is made) ----------
 def _bars_from_cache(sym: str, region: str) -> list[dict] | None:
-    """The company's daily candles as the scan cache holds them (the deep dive's own price check has just read them), or None."""
-    from . import main, scan, sec, universes
+    """The company's daily candles as the scan cache holds them (the deep dive's own price check has just read them), or None.
+    fix187 (every live company deck, 12 Dec: no "Share price over the year" page in TCS, Polycab, Subros or Apple): `sec` is app.intel's,
+    never app's; the import failed outside the try, so gather left the price out for every company."""
     try:
+        from . import main, scan, universes
+        from .intel import sec
         s = sec.price_symbol(sym) if region == "US" else sym
         ids, _ = universes.resolve(main.markets, region, [{"symbol": s}])
         hit = scan._cache.get(ids[0]) if ids else None
@@ -116,6 +120,16 @@ def _index_from_cache(region: str) -> list[dict] | None:
         if bars:
             return bars
     return None
+
+
+def closed_day(region: str) -> str:
+    """fix187: the day of the market's latest completed session ("9999-12-31" when the calendar can't say): a candle after it is a session
+    still trading, its price no close (main.with_session's rule), so the price page's "Last close" and range are of closed sessions only."""
+    from . import last_session
+    try:
+        return last_session.latest_day(region) or "9999-12-31"
+    except Exception:
+        return "9999-12-31"
 
 
 def gather(sym: str, region: str, base: dict) -> dict:
@@ -139,11 +153,13 @@ def gather(sym: str, region: str, base: dict) -> dict:
         return {k: f.get(k) for k in ("price", "price_at", "high52", "low52", "range_since", "filings", "exchange") if f.get(k) is not None}
 
     def price():
+        done = closed_day(region)
         bars = [{"t": str(b.get("t"))[:10], "c": b.get("c"), "h": b.get("h"), "l": b.get("l")} for b in (_bars_from_cache(sym, region) or [])
-                if b.get("c") is not None]
+                if b.get("c") is not None and str(b.get("t"))[:10] <= done]
         if len(bars) < PRICE_MIN:
             return None
-        idx = [{"t": str(b.get("t"))[:10], "c": b.get("c")} for b in (_index_from_cache(region) or []) if b.get("c") is not None]
+        idx = [{"t": str(b.get("t"))[:10], "c": b.get("c")} for b in (_index_from_cache(region) or [])
+               if b.get("c") is not None and str(b.get("t"))[:10] <= done]
         return {"bars": bars[-PRICE_DAYS:], "index": {"name": INDEX[region][1], "bars": idx[-PRICE_DAYS - 10:]} if len(idx) >= PRICE_MIN else None}
 
     def ai():
@@ -288,27 +304,36 @@ def price_slide(v: dict, c: dict, eb):
     chg = (last["c"] / bars[0]["c"] - 1) * 100 if bars[0]["c"] else None
     step = max(1, len(bars) // 60)
     pick = bars[::step] + ([] if (len(bars) - 1) % step == 0 else [last])
-    cats = [date.fromisoformat(b["t"]).strftime("%b %y") if len(b["t"]) == 10 else b["t"] for b in pick]
+    # fix187 (the live Apple page drawn again: "Sep 26" under two points a month apart and no "Nov 26"; "Dec 25" read as a day): each
+    # point by its own day ("11 Dec 2025"), so no label names a month twice or reads as a date it isn't
+    cats = [D._day(b["t"]) for b in pick]
+    # fix187: under about a year of closes (a share listed in the year) the page and its range say the days they are of, never "the year"
+    # or "52-week"
+    try:
+        year = (date.fromisoformat(end[:10]) - date.fromisoformat(first[:10])).days >= YEAR_DAYS
+    except ValueError:
+        year = len(bars) >= PRICE_DAYS - 5
+    span, range_ = ("over the year", "52-week range") if year else (f"since {D._day(first)}", f"Range since {D._day(first)}")
     idx = (pr.get("index") or {})
     ib = {b["t"]: b["c"] for b in idx.get("bars") or [] if b.get("c")}
     common = [b for b in pick if b["t"] in ib]
     stack = [(f"Last close, {D._day(end)}", fm(last["c"])), (f"Change since {D._day(first)}", D._pc(chg, True))]
-    if len(common) >= PRICE_MIN // step and common and common[0]["t"] == pick[0]["t"]:
+    # fix187: the index set beside the share only over the same days, its first and last both (its change is of the share's period)
+    if len(common) >= PRICE_MIN // step and common and common[0]["t"] == pick[0]["t"] and common[-1]["t"] == pick[-1]["t"]:
         b0, i0 = pick[0]["c"], ib[pick[0]["t"]]
         series = [(f"{v['name']}", [round(b["c"] / b0 * 100, 1) for b in pick], D.BLUE),
                   (idx["name"], [round(ib[b["t"]] / i0 * 100, 1) if b["t"] in ib else None for b in pick], D.ORANGE)]
         title = f"Close against the {idx['name']}, both set to 100 on {D._day(first)}"
         ichg = (ib[common[-1]["t"]] / i0 - 1) * 100
         stack.append((f"{idx['name']} since {D._day(first)}", D._pc(ichg, True)))
-        fmt = "num1"
     else:
         series = [(f"Close ({'$' if us else '₹'})", [b["c"] for b in pick], D.BLUE)]
         title = f"Daily close, {'$' if us else '₹'}, {D._day(first)} to {D._day(end)}"
-        fmt = "num1"
-    s = D.Slide("Share price over the year", f"{D._pc(chg, True)} from {D._day(first)} to the {D._day(end)} close; the 52-week range "
-                f"{fm(lo)} to {fm(hi)}", eyebrow=eb("Price"))
+    fmt = "num1t"          # fix187: a whole value whole on the axis ("130", never "130.0")
+    s = D.Slide(f"Share price {span}", f"{D._pc(chg, True)} from {D._day(first)} to the {D._day(end)} close; the "
+                f"{range_[:1].lower() + range_[1:]} {fm(lo)} to {fm(hi)}", eyebrow=eb("Price"))
     s.add("lines", (D.M, 1.75, 8.55, 4.55), cats=cats, series=series, fmt=fmt, title=title)
-    s.add("range52", (9.45, 1.75, D.W_IN - D.M - 9.45, 1.35), low=lo, high=hi, now=last["c"], fmt=fm, title="52-week range")
+    s.add("range52", (9.45, 1.75, D.W_IN - D.M - 9.45, 1.35), low=lo, high=hi, now=last["c"], fmt=fm, title=range_)
     s.add("stack", (9.45, 3.3, D.W_IN - D.M - 9.45, 3.0), items=stack[:3])
     _source(s, f"Source: the exchange's daily prices ({'US market' if us else 'NSE'}), {D._day(first)} to {D._day(end)}; the range is the "
                f"highest and lowest trade of those days.")
