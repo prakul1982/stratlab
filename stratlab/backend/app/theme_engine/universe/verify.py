@@ -99,6 +99,8 @@ def verify(v: Verdict, c: Cand, f: dict, ctx: Ctx, must_sources=()) -> Verdict:
     """The verdict checked (see the module's note); a new Verdict, the input untouched."""
     v = Verdict.from_json(v.to_json())
     product = next((p["said"] for p in ctx.phrases if p["of"] == "theme"), ctx.theme)
+    if f.get("unsaid_why") and not any(f["unsaid_why"] in r for r in v.reasons):
+        v.reasons.append(f"{f['unsaid_why']}: its placement there is no evidence")
     # 1. listing and page status
     if c.listed is False:
         v.role, v.confidence, v.layer = "excluded", "high", None

@@ -77,7 +77,15 @@ def theme_industries(region: str, theme: str, m: dict, rows: list[dict]) -> tupl
     """(the theme's official industries, how they were chosen): the map's own pick, else v1's curated table (narrowed by subset_pick), else
     the industries whose names share a word with the theme (words_pick). No AI call here: the map's pick already is the AI's."""
     from ...intel import theme_base as B
-    picked = [str(x) for x in ((m.get("placements") or {}).get("industries") or []) if x]
+    pl = m.get("placements") or {}
+    picked = [str(x) for x in (pl.get("industries") or []) if x]
+    if picked and pl.get("industries_by") == "words":
+        # r3m (the old Air conditioners map: "Auto Components & Equipments" picked by words on the bracket's "components"): a pick made by
+        # words, not by the AI, is read again with v1's words rule as it is now (p0ac: never on generic words, the theme's head first);
+        # an industry it no longer picks is not the theme's
+        again = set(B.words_pick(theme, {B.key(i): i for i in picked}))
+        picked = [i for i in picked if i in again]
+        return picked, "words"
     if picked:
         return picked, "map"
     known = B.known_industries(rows)

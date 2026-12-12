@@ -18,6 +18,14 @@ GENERIC = {"and", "or", "of", "the", "for", "in", "to", "with", "by", "on", "fro
            "specialty", "speciality", "diversified", "integrated", "sized", "small", "smaller", "large", "larger", "mid", "scale", "wide",
            "broad", "general", "focused", "led", "based", "commercial", "segment", "segments", "related", "allied", "plus", "new",
            "solutions", "systems", "stocks", "stock", "sector", "theme", "industry", "industries", "space", "domestic"}
+# r3m: the words any maker's goods are called by (v1's p0ac theme_base.WORDS_GENERIC, as p0ac wrote it): a theme word of these ("cooling
+# components") never makes a layer's item the theme's product ("engineered components" of an auto-parts layer), and never is a layer's
+# work said in a company's words
+WIDE_WORDS = {"component", "components", "part", "parts", "equipment", "equipments", "product", "products", "system", "systems", "solution",
+              "solutions", "service", "services", "material", "materials", "goods", "device", "devices", "accessory", "accessories",
+              "trading", "trader", "traders", "room", "rooms", "unit", "units", "item", "items", "supplies", "supply", "inputs", "input",
+              "makers", "maker", "manufacturer", "manufacturers", "manufacturing", "producer", "producers", "supplier", "suppliers",
+              "provider", "providers", "players", "firms", "related", "allied", "works", "technology", "technologies", "platform", "platforms"}
 _SUFFIXES = ("ations", "ation", "ings", "ing", "ers", "er", "ies", "es", "s", "ed")
 _ACRONYM = re.compile(r"\b([A-Z]{2,5})(s?)\b")
 # words of an official industry's name that say nothing of which business it is (depth184 _INDUSTRY_PLAIN)
@@ -86,7 +94,8 @@ def product_phrases(theme: str, layers=(), terms=()) -> list[dict]:
     theme = str(theme or "")
     head = re.split(r"\(", theme)[0]
     inside = re.findall(r"\(([^)]*)\)", theme)
-    tw = {stem(w) for w in re.findall(r"[A-Za-z]{2,}", theme) if w.lower() not in GENERIC and w.lower() not in REGION_WORDS}
+    tw = {stem(w) for w in re.findall(r"[A-Za-z]{2,}", theme) if w.lower() not in GENERIC and w.lower() not in REGION_WORDS
+          and w.lower() not in WIDE_WORDS}
     out, seen = [], set()
 
     def add(item: str, of: str):

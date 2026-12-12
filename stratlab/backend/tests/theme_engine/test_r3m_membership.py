@@ -9,6 +9,8 @@ from __future__ import annotations
 from functools import lru_cache
 
 from app.theme_engine.universe import build as U
+from app.theme_engine.universe import candidates as CA
+from tests.theme_engine import r1a_fixtures as F
 from tools import golden
 
 
@@ -111,3 +113,41 @@ def test_an_acronym_after_its_words_is_no_list_and_a_layers_own_phrase_places_th
     d = _d("telecom")["BONDADA"]
     assert d.counted() and _layer("telecom", "BONDADA") == "Telecom infrastructure services and EPC"
     assert _layer("it-services", "IDREAM") != "IT infrastructure, cloud and systems integration"           # "Film Infrastructure"
+
+
+# ---------- 8. a map layer of other work in a map-only theme ----------
+AUTO = "Precision auto and engineered components makers"
+
+
+def _ac_with_auto_parts(by="words"):
+    w = F.ac()
+    autos = [F._co(f"AUTO{i}", f"Auto Parts {i} Ltd", "Auto Components & Equipments",
+                   f"Auto Parts {i} Ltd manufactures forged and machined engine parts, transmission and suspension components for automobile "
+                   "makers.", 900 + i, 4000 + i) for i in range(4)]
+    m = dict(w.m)
+    m["value_chain"] = list(m["value_chain"]) + [{"layer": AUTO, "description": "They make forged, machined and engineered parts.",
+                                                  "companies": [F._c(c["symbol"], c["name"], c["about"][:160], c["industry"], verified=False)
+                                                                for c in autos]}]
+    m["placements"] = {**m["placements"], "industries": ["Auto Components & Equipments"], "industries_by": by}
+    return F.World(list(w.companies.values()) + autos, m)
+
+
+def test_a_words_pick_is_read_again_and_an_auto_parts_layer_is_no_layer_of_an_ac_theme():
+    w = _ac_with_auto_parts()
+    assert CA.theme_industries("IN", F.AC, w.m, w.rows) == ([], "words")          # "components" alone picks no industry now
+    assert CA.theme_industries("IN", F.AC, {**w.m, "placements": {**w.m["placements"], "industries_by": "ai"}}, w.rows)[0] \
+        == ["Auto Components & Equipments"]                                       # the AI's own pick stands
+    b = U("IN", F.AC, w.m, w.src(), **w.readers())
+    d = {x.symbol: x for x in b.membership.decisions}
+    assert AUTO not in {x.name for x in b.membership.layers} and set(b.layers_how["unsaid"]) == {"precision-auto-and-engineered-components-makers"}
+    for i in range(4):
+        x = d[f"AUTO{i}"]
+        assert not x.counted() and x.role != "core", (x.symbol, x.role)
+        assert any("named for other work than the theme's" in r for r in x.reasons), x.reasons
+    assert d["VOLTAS"].counted() and d["AMBER"].counted()
+
+
+def test_a_layer_of_other_work_stays_where_the_theme_has_an_official_industry():
+    w = _ac_with_auto_parts(by="ai")              # the AI picked the auto industry: the industry is the theme's evidence, the layer stays
+    b = U("IN", F.AC, w.m, w.src(), **w.readers())
+    assert AUTO in {x.name for x in b.membership.layers} and not b.layers_how.get("unsaid")

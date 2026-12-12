@@ -308,9 +308,9 @@
    "medium"
   ],
   "BHARATFORG": [
-   "core",
-   "Parts, component and ingredient makers",
-   "medium"
+   "unconfirmed",
+   null,
+   "low"
   ],
   "BHARATRAS": [
    "core",
@@ -1488,7 +1488,7 @@
   },
   {
    "id": "parts-component-and-ingredient-makers",
-   "members": 3,
+   "members": 2,
    "name": "Parts, component and ingredient makers",
    "role": "core"
   }
