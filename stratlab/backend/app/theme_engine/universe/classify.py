@@ -301,24 +301,58 @@ def features(c: Cand, ctx: Ctx) -> dict:
     return f
 
 
+def principal_kind(line: str, kinds) -> tuple[tuple, re.Match] | None:
+    """r3m: the kind of business (one of `kinds`, each (name, says, theme home, layer home) as theme_data.PRINCIPAL_KINDS) a company's own
+    first business sentence states first as its principal business, read as v1's theme_data.principal_kind reads it (in the sentence's head,
+    never the last of a list, never said as whom it sells to), over v1's reviewed kinds and stage A's own (rules.json "kinds")."""
+    from ...intel import theme_data as D
+    t = D._ASIDE.sub("", D._ENUM.sub("", " ".join(str(line or "").split())))
+    end = D._HEAD_END.search(t)
+    head = end.start() if end else len(t)
+    best = None
+    for k in kinds:
+        for m in re.finditer(k[1], t, re.I):
+            if m.start() >= head:
+                break
+            before = t[:m.start()]
+            obj = list(D._OBJECT_OF.finditer(before))
+            listed = before[obj[-1].end():] if obj else before
+            listed = "" if D._VERBS_ONLY.fullmatch(listed) else listed
+            if re.search(r",|\band\b|&", listed) or (D._FOR_WHOM.search(before) and not D._DOING.match(m.group(0))):
+                continue
+            if best is None or m.start() < best[1].start():
+                best = (k, m)
+            break
+    return best
+
+
 def other_kind(c: Cand, ctx: Ctx) -> dict | None:
     """r3m: {"kind", "said", "line"} when the company's own first business sentence states a principal business of another kind than the
-    theme's (v1's reviewed table of kinds, theme_data.PRINCIPAL_KINDS, read by other_principal: a cable and wire maker in Air conditioners, a
-    paper trader or a fast-moving consumer goods maker in Hospitals), its sentence saying no word of the theme's name beside it. The first
-    sentence of its stored description is read, then the map's line for it (fix187: the line shown may be the one chosen for the theme's
-    word); None when neither states one, and None with no words (missing words never remove a member)."""
+    theme's (`principal_kind` over v1's reviewed table, theme_data.PRINCIPAL_KINDS, and rules.json "kinds": a cable and wire maker in Air
+    conditioners, a paper trader or a fast-moving consumer goods maker in Hospitals, a maker of chemicals and ethanol in FMCG): the theme's
+    name says none of the kind's home words, and its sentence says no word of the theme's name beside the kind's words (v1's other_principal,
+    "of" "theme"). The first sentence of its stored description is read, then the map's line for it (fix187: the line shown may be the one
+    chosen for the theme's word); None when neither states one, and None with no words (missing words never remove a member)."""
     try:
         from ...intel import theme_data as D
+        kinds = tuple(D.PRINCIPAL_KINDS) + tuple(tuple(k) for k in RULES.get("kinds") or [])
+        theme = str(ctx.theme_name or ctx.theme)
+        tw = {w for w in D._stems(theme) if w not in D._KIND_PLAIN}
         about = str(c.about or "")
         a, b = T.sentence_at(about, 0) if about.strip() else (0, 0)
         for line in (about[a:b], c.map_what):
-            if not str(line or "").strip():
+            line = " ".join(str(line or "").split())
+            got = principal_kind(line, kinds) if line else None
+            if not got:
                 continue
-            o = D.other_principal(ctx.theme_name or ctx.theme, "", line)
-            if o and o.get("of") == "theme":
-                return {"kind": o["kind"], "said": o["said"], "line": " ".join(str(line).split())}
+            k, m = got
+            if re.search(k[2], theme, re.I):
+                continue
+            rest = line[:m.start()] + " " + line[m.end():]
+            if tw and not any(x == w or x.startswith(w) for x in D._stems(rest) for w in tw):
+                return {"kind": k[0], "said": m.group(0), "line": line}
     except Exception as e:                      # a v1 predicate on a shape it never saw: no kind read from it
-        print("theme engine: v1 principal kind not read:", c.symbol, type(e).__name__, str(e)[:100])
+        print("theme engine: principal kind not read:", c.symbol, type(e).__name__, str(e)[:100])
     return None
 
 

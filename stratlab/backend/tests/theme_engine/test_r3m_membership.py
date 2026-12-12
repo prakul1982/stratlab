@@ -1,8 +1,9 @@
 """r3m (membership quality, M11 on the golden set): rules that hold for every theme, proven on the golden captures.
 
 1. a company whose own first business sentence states a principal business of another kind than the theme's (v1's reviewed kinds,
-   theme_data.PRINCIPAL_KINDS) is not of the theme, whatever placed it: a cable maker in Air conditioners, a paper trader, a consumer goods
-   maker, a packaging maker and a plant engineer in Hospitals; the same kind stays where the theme's name homes it (cables in Utilities)."""
+   theme_data.PRINCIPAL_KINDS, and stage A's own in rules.json "kinds") is not of the theme, whatever placed it: a cable maker in Air
+   conditioners, a paper trader, a consumer goods maker, a packaging maker and a plant engineer in Hospitals, a maker of bio-based chemicals
+   and ethanol in FMCG; the same kind stays where the theme's name homes it (cables in Utilities)."""
 from __future__ import annotations
 
 from functools import lru_cache
@@ -31,7 +32,8 @@ def _layer(slug: str, sym: str) -> str | None:
 def test_a_company_whose_own_first_sentence_states_another_kind_is_not_of_the_theme():
     for slug, sym, kind in (("hospitals", "DECCAN", "fast-moving consumer products"), ("hospitals", "BANDARAM", "paper and paperboard"),
                             ("hospitals", "BI", "packaging"), ("hospitals", "FABTECH", "process plant engineering"),
-                            ("air-conditioners", "POLYCAB", "cables and wires")):
+                            ("air-conditioners", "POLYCAB", "cables and wires"),
+                            ("fmcg", "GODAVARIB", "chemicals and fuels")):          # stage A's own kind (rules.json "kinds")
         d = _d(slug)[sym]
         assert d.role in ("excluded", "supplier") and not d.counted() and d.layer_id is None, (slug, sym, d.role)
         assert any(f"a principal business of {kind}" in r for r in d.reasons), (slug, sym, d.reasons)

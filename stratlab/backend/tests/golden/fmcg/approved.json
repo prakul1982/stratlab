@@ -412,8 +412,8 @@
    "high"
   ],
   "GODAVARIB": [
-   "core",
-   "Branded home, personal care and FMCG",
+   "excluded",
+   null,
    "medium"
   ],
   "GODFRYPHLP": [
@@ -1218,7 +1218,7 @@
   },
   {
    "id": "branded-home-personal-care-and-fmcg",
-   "members": 23,
+   "members": 22,
    "name": "Branded home, personal care and FMCG",
    "role": "core"
   },
@@ -1268,6 +1268,6 @@
  "truth": {
   "layer": 0.643,
   "n": 43,
-  "role": 0.884
+  "role": 0.907
  }
 }
