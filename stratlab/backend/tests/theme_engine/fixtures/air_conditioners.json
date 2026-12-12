@@ -1,0 +1,269 @@
+{
+ "source": "StratLab's stored public pages of 11 Dec 2026 (scratchpad depth184/pages): name, the description's stored profile, FY revenue (₹ crore) and market value (₹ crore); industries as the exchange's basic industry; JCHAC's page is not found (404) and its description line is written for this fixture.",
+ "companies": [
+  {
+   "symbol": "AMBER",
+   "name": "Amber Enterprises India Ltd",
+   "sector": "Consumer Durables",
+   "industry": "Household Appliances",
+   "cap_cr": 24017,
+   "revenue_cr": [
+    6927.0,
+    6729.0,
+    9973.0,
+    12186.0
+   ],
+   "about": "Amber Enterprises India Ltd incorporated in 1956, has a 23.6% share in the total Room Air Conditioner market and is a prominent solution provider for the Air conditioner OEM/ODM Industry in India. Business Segments 1) Consumer Durables (74% in Q1 FY26 vs 78% in FY23): The company holds a 26-27% share in the RAC manufacturing market and offers a range of air conditioners, including Split and Window ACs and commercial ACs like Ductable, Cassette, Tower ACs, etc. It also manufactures components like heat exchangers, motors, metal and plastic parts, copper tubes, and tooling. The segment revenue grew by 33% YoY in Q1 FY26.",
+   "segments": [
+    {
+     "name": "Consumer Durables",
+     "share_pct": 74.0
+    }
+   ],
+   "page": "ok"
+  },
+  {
+   "symbol": "BLUESTARCO",
+   "name": "Blue Star Ltd",
+   "sector": "Consumer Durables",
+   "industry": "Household Appliances",
+   "cap_cr": 36086,
+   "revenue_cr": [
+    7977.0,
+    9685.0,
+    11968.0,
+    12402.0
+   ],
+   "about": "Blue star manufacturers air purifiers, air coolers, water purifiers, cold storage and speciality products. The Company offers turnkey solutions in MEP (Mechanical, Electrical, Plumbing, and Fire-fighting) Projects. It is the largest after-sales service provider for air conditioning and commercial refrigeration products in the country. Business Segments: a) Electro-Mechanical Projects (54.5% of FY26 revenue) : This includes central air-conditioning projects, electrical contracting, packaged and ducted systems, VRF units, scroll, screw, centrifugal and data-centre chillers; also turnkey MEP and firefighting for buildings, factories, data centres, metro rail and substations. - Electro-Mechanical Projects carry-forward order book : 4,664.5 Cr at Mar-26 . - Data-centre MEP market estimated at ~3,500 Cr, with Blue Star doing ~1,000 Cr of business",
+   "segments": [
+    {
+     "name": "Electro-Mechanical Projects",
+     "share_pct": 54.5
+    }
+   ],
+   "page": "ok"
+  },
+  {
+   "symbol": "CROMPTON",
+   "name": "Crompton Greaves Consumer Electricals Ltd",
+   "sector": "Consumer Durables",
+   "industry": "Household Appliances",
+   "cap_cr": 13048,
+   "revenue_cr": [
+    6870.0,
+    7313.0,
+    7864.0,
+    8096.0
+   ],
+   "about": "Crompton Greaves Consumer Electricals Limited is one of the leading consumer companies in India with a 75+ years old brand legacy. It is an independent company under professional management and have 2 business segments – Lighting and Electrical Consumer Durables. We market our products under the “Crompton” brand name in India and select export markets. Crompton 2.0 : Initiated in June 2023, the transformation programme focuses on premiumisation, distribution expansion, brand investments, product innovation and operating efficiencies. In August 2026, the company refreshed its brand identity, supported by an innovation strategy focused on product design, technology and smart & connected appliances.",
+   "segments": [],
+   "page": "ok"
+  },
+  {
+   "symbol": "ELGIEQUIP",
+   "name": "Elgi Equipments Ltd",
+   "sector": "Capital Goods",
+   "industry": "Compressors, Pumps & Diesel Engines",
+   "cap_cr": 17851,
+   "revenue_cr": [
+    3041.0,
+    3218.0,
+    3510.0,
+    3951.0
+   ],
+   "about": "Incorporated in 1960, Elgi Equipments Limited along with its subsidiaries, is in the business of manufacturing and supplying Air Compressors ** & Automotive Equipments**. It is also providing related after sales services Market Leadership: The company is the sixth-largest air compressor manufacturer globally and the second largest in India, with an estimated domestic market share of 25% as of May 2026. It also has a dominant presence in the Indian railway compressor segment.",
+   "segments": [],
+   "page": "ok"
+  },
+  {
+   "symbol": "EPACK",
+   "name": "Epack Durable Ltd",
+   "sector": "Consumer Durables",
+   "industry": "Household Appliances",
+   "cap_cr": 1405,
+   "revenue_cr": [
+    1539.0,
+    1420.0,
+    2171.0,
+    1894.0
+   ],
+   "about": "Incorporated in 2019, EPACK Durable Limited is an Original Design Manufacturer (ODM) of room air conditioners (RAC). Leading Manufacturer of Air Conditioner Founded in 2003, EPACK Durable Ltd started as a contract manufacturer of consumer durables and transitioned to an Original Design Manufacturer (ODM) for air conditioners and small appliances in 2012.",
+   "segments": [],
+   "page": "ok"
+  },
+  {
+   "symbol": "HAVELLS",
+   "name": "Havells India Ltd",
+   "sector": "Consumer Durables",
+   "industry": "Consumer Electronics",
+   "cap_cr": 69039,
+   "revenue_cr": [
+    16911.0,
+    18590.0,
+    21778.0,
+    22528.0
+   ],
+   "about": "Havells India Limited is a leading Fast Moving Electrical Goods (FMEG) Company and a major power distribution equipment manufacturer with a strong global presence. It enjoys enviable market dominance across a wide spectrum of products, including Industrial & Domestic Circuit Protection Devices, Cables & Wires, Motors, Fans, Modular Switches, Home Appliances, Air Conditioners, Electric Water Heaters, Power Capacitors, Luminaires for Domestic, Commercial and Industrial Applications. Product. The company offers 24 products verticals, under the following segments: 1) Cables (~39% in FY26 vs ~33% in FY25): The company offers flexible and power cables including multicore round cable, flat submersible cable, LAN cable, CCTV, speaker cable, etc. 2) Lloyd Consumer (~18% in FY26 vs ~24% in FY25): Lloyd offers air conditioners, washing machines, refrigerators and televisions. 3) Electrical Consumer Durables (~17% in FY26 vs ~18% in FY25): It offers fans, appliances and water heaters. 4) Switchgears (~12% in FY26 vs 11% in FY25): The company offers domestic switchgears, capacitors, switches, industrial switchgears, etc. 5) Lighting & Fixtures (~7% in FY26 vs ~8% in FY25): Comprises of professi",
+   "segments": [
+    {
+     "name": "Cables",
+     "share_pct": 39.0
+    },
+    {
+     "name": "Lloyd Consumer",
+     "share_pct": 18.0
+    },
+    {
+     "name": "Electrical Consumer Durables",
+     "share_pct": 17.0
+    },
+    {
+     "name": "Switchgears",
+     "share_pct": 12.0
+    },
+    {
+     "name": "Lighting & Fixtures",
+     "share_pct": 7.0
+    }
+   ],
+   "page": "ok"
+  },
+  {
+   "symbol": "HINDALCO",
+   "name": "Hindalco Industries Ltd",
+   "sector": "Metals & Mining",
+   "industry": "Aluminium",
+   "cap_cr": 203530,
+   "revenue_cr": [
+    223202.0,
+    215962.0,
+    238496.0,
+    274944.0
+   ],
+   "about": "Incorporated in 1958, Hindalco Industries Ltd. is a flagship company of the Aditya Birla Group. The Co and its subsidiaries are primarily engaged in the production of Aluminium and Copper. It is also engaged in the manufacturing of aluminium sheet, extrusion and light gauge products for use in packaging markets like beverage and food, can and foil products, etc. Business Segments: a) Novelis (63% in Q1 FY27 vs 61% in Q1 FY26): The segment comprises Novelis Inc., a wholly owned foreign subsidiary of the company, along with its step-down subsidiaries, which manufacture and sell aluminium sheet and light-gauge products across North America, South America, Europe, and Asia. Novelis is the world’s leading producer of automotive and beverage can sheet. It is also the world’s largest aluminium recycler. The segment reported a total shipment of 916 KT in Q1 FY27 vs 963 KT in Q1 FY26. b) Copper (20% in Q1 FY27 vs 23% in Q1 FY26): The copper business manufactures copper cathodes, copper rods, precious metals and di-ammonium phosphate (DAP). It serves more than half of the country’s refined copper demand and is also the world’s 2nd-largest producer of copper rods. Sales (KT): -Metal: 105 in Q",
+   "segments": [
+    {
+     "name": "Novelis",
+     "share_pct": 63.0
+    },
+    {
+     "name": "Copper",
+     "share_pct": 20.0
+    }
+   ],
+   "page": "ok"
+  },
+  {
+   "symbol": "KIRLOSENG",
+   "name": "Kirloskar Oil Engines Ltd",
+   "sector": "Capital Goods",
+   "industry": "Compressors, Pumps & Diesel Engines",
+   "cap_cr": 23732,
+   "revenue_cr": [
+    5020.0,
+    5898.0,
+    6329.0,
+    7701.0
+   ],
+   "about": "KOEL, one of the flagship companies of the Kirloskar group, manufactures and services diesel engines and diesel generator sets. The company also makes diesel, petrol and kerosene-based pump sets. It has manufacturing units in Pune, Kagal, and Nashik. The company caters to the agriculture, power generation, and industrial sectors. Business Segments: a) B2B (74% in FY26 vs 72% in FY25): a) Powergen (47% in Q4 FY26 vs 45% in Q4 FY25): The company is among the world's largest manufacturers of power generating sets, with a 28% domestic market share. Its portfolio includes air-cooled and liquid-cooled engines and diesel generator sets ranging from 1 kW to 10 MW , compliant with CPCB noise and emission standards. b) Industrial (24% in Q4 FY26 vs 24% in Q4 FY25): The company offers industrial engines ranging from 20 HP to 13,500 HP and power solutions for institutional customers across marine, defence, nuclear, construction, earthmoving, agriculture, rail, material handling and fluid handling applications. c) Distribution & Aftermarket (18% in Q4 FY26 vs 19% in Q4 FY25): The Distribution & Aftermarket business provides spares, finished products, services and after-sales support through ser",
+   "segments": [
+    {
+     "name": "B2B",
+     "share_pct": 74.0
+    }
+   ],
+   "page": "ok"
+  },
+  {
+   "symbol": "PGEL",
+   "name": "PG Electroplast Ltd",
+   "sector": "Consumer Durables",
+   "industry": "Household Appliances",
+   "cap_cr": 15956,
+   "revenue_cr": [
+    2160.0,
+    2746.0,
+    4870.0,
+    5288.0
+   ],
+   "about": "PG Electroplast Limited (PGEL) is the flagship company of PG Group. While the PG Group had started its journey in 1977, PG Electroplast was formally set up in 2003 and is a leading, diversified Indian Electronic Manufacturing Service provider. It specializes in Original Design Manufacturing (ODM), Original Equipment Manufacturing (OEM) and Plastic Injection Molding, catering to 50+ leading Indian and Global brands. The company is a leading Electronic Manufacturing Service (EMS) provider in India . It specialises in Original Design Manufacturing (ODM), Original Equipment Manufacturing (OEM) and plastic injection moulding. Additionally, its WOS PG Technoplast Pvt Ltd manufactures air conditioners, air coolers, and key components for various white goods.",
+   "segments": [],
+   "page": "ok"
+  },
+  {
+   "symbol": "SYMPHONY",
+   "name": "Symphony Ltd",
+   "sector": "Consumer Durables",
+   "industry": "Household Appliances",
+   "cap_cr": 3642,
+   "revenue_cr": [
+    1188.0,
+    1156.0,
+    1576.0,
+    1130.0
+   ],
+   "about": "Symphony was established in 1988, in Ahmedabad, India. The company is engaged in the manufacturing and trading of residential, commercial, and industrial air coolers in the domestic and international markets. It is the largest air cooler manufacturer in the world. 97% of the revenue comes from the sale of Air coolers. Business Profile Symphony is a global leader in evaporative air cooling offering a diverse range of household, commercial, and industrial air coolers. As of 9M25, the company holds 97+ designs, 20+ copyrights, 55+ patents(22 applied in FY24), and 417+ trademarks, with 27.5+ million air coolers sold worldwide.",
+   "segments": [],
+   "page": "ok"
+  },
+  {
+   "symbol": "VOLTAS",
+   "name": "Voltas Ltd",
+   "sector": "Consumer Durables",
+   "industry": "Household Appliances",
+   "cap_cr": 40841,
+   "revenue_cr": [
+    9499.0,
+    12481.0,
+    15413.0,
+    14244.0
+   ],
+   "about": "Voltas is engaged in the business of air conditioning, refrigeration, electro - mechanical projects as an EPC contractor both in domestic and international geographies (Middle East and Singapore) and engineering product services for mining, water management and treatment, construction equipments and textile industry. Voltas was created 6 decades ago when Tata Sons joined hands with a swiss company Volkart Brothers. Voltas is also one of the most reputed engineering solution providers specializing in project management. The company has 5,000+ Customer sites actively managed across India",
+   "segments": [],
+   "page": "ok"
+  },
+  {
+   "symbol": "WHIRLPOOL",
+   "name": "Whirlpool of India Ltd",
+   "sector": "Consumer Durables",
+   "industry": "Household Appliances",
+   "cap_cr": 10360,
+   "revenue_cr": [
+    6668.0,
+    6830.0,
+    7919.0,
+    8034.0
+   ],
+   "about": "Whirlpool of India Ltd is one of the leading manufacturers and marketers of major home appliances in the country. Parent Company: Promoted by Whirlpool Corp., USA, the company is a global kitchen and laundry appliances manufacturer. Its brand portfolio includes Whirlpool, KitchenAid , Maytag, Consum, Brastemp, and Amana . In 2023, it reported sales of approximately $19 billion and operates 55 manufacturing and technology research centers.",
+   "segments": [],
+   "page": "ok"
+  },
+  {
+   "symbol": "LGEINDIA",
+   "name": "LG Electronics India Ltd",
+   "sector": "Consumer Durables",
+   "industry": "Consumer Electronics",
+   "cap_cr": 119308,
+   "revenue_cr": [
+    19865.0,
+    21352.0,
+    24367.0,
+    24605.0
+   ],
+   "about": "Incorporated in 1997, LG Electronics India Limited is a manufacturer and distributor of home appliances and consumer electronics. LG Corporation, formerly known as Lucky-Goldstar, is a South Korean multinational conglomerate founded by Koo In-hwoi in 1947 and managed by successive generations of his family. It is the fourth-largest company in South Korea. Business Profile: LG Electronics India Ltd is a leading player in India’s home appliances and consumer electronics industry. It holds the #1 offline market share across key categories, including washing machines, refrigerators, panel televisions, inverter air conditioners and microwaves.",
+   "segments": [],
+   "page": "ok"
+  },
+  {
+   "symbol": "JCHAC",
+   "name": "Johnson Controls-Hitachi Air Conditioning India Ltd",
+   "sector": "Consumer Durables",
+   "industry": "Household Appliances",
+   "cap_cr": 4600,
+   "revenue_cr": [],
+   "about": "Johnson Controls-Hitachi Air Conditioning India Limited manufactures and sells room air conditioners, variable refrigerant flow systems and chillers under the Hitachi brand.",
+   "segments": [],
+   "page": "404"
+  }
+ ]
+}
