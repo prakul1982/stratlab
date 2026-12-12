@@ -1,0 +1,427 @@
+# gold6 truth: the adjudicated role and layer of the 30 largest by revenue in the captured dive (source: top30) and of
+# companies at the theme's edge (source: boundary), each reviewed by hand from its stored description, official
+# industry and segments (tools/golden_truth.py REVIEWED); low confidence where the stored data cannot tell.
+# The owner overrides an entry by editing it and setting decided_by: owner (kept when it is drafted again).
+theme: cement
+region: IN
+slug: cement
+captured_at: "2026-12-12T13:16:37Z"
+companies:
+- symbol: JSWSTEEL
+  name: JSW Steel Ltd
+  match: JSW Steel Ltd
+  role: supplier
+  layer: null
+  confidence: medium
+  source: top30
+  why: "iron and steel maker (its own words; official industry Iron & Steel): no cement business, at most a slag supplier"
+  v1_layer: Steel, coal and chemicals suppliers
+  decided_by: r1c
+- symbol: GRASIM
+  name: Grasim Industries Ltd
+  match: Grasim Industries Ltd
+  role: conglomerate_segment
+  layer: Pan-India integrated producers
+  also: ["Cement integrated producers"]
+  confidence: medium
+  source: top30
+  why: "standalone VSF, caustic soda, chemicals and pulp (its own words); official industry Cement because it consolidates UltraTech, already a member: its cement segment only, netted of UltraTech"
+  v1_layer: Other cement companies
+  decided_by: r1c
+- symbol: COALINDIA
+  name: Coal India Ltd
+  match: Coal India Ltd
+  role: supplier
+  layer: null
+  confidence: high
+  source: top30
+  why: "coal miner (its own words): a kiln-fuel supplier to cement makers"
+  v1_layer: Steel, coal and chemicals suppliers
+  decided_by: r1c
+- symbol: ULTRACEMCO
+  name: UltraTech Cement Limited
+  match: UltraTech Cement Limited
+  role: core
+  layer: Pan-India integrated producers
+  confidence: high
+  source: top30
+  why: "makes and sells cement and cement products (its own words); the largest producer"
+  v1_layer: Pan-India integrated producers
+  decided_by: r1c
+- symbol: AMBUJACEM
+  name: Ambuja Cements Limited
+  match: Ambuja Cements Limited
+  role: core
+  layer: Pan-India integrated producers
+  confidence: high
+  source: top30
+  why: "integrated cement plants and grinding units across India (its own words); parent of ACC, Sanghi, Penna and Orient"
+  v1_layer: Pan-India integrated producers
+  decided_by: r1c
+- symbol: ACC
+  name: ACC Limited
+  match: ACC Limited
+  role: core
+  layer: Pan-India integrated producers
+  also: ["Cement and ready-mix concrete"]
+  confidence: high
+  source: top30
+  why: "cement and ready-mix concrete (its own words); an Ambuja subsidiary, so netted against it"
+  v1_layer: Cement and ready-mix concrete
+  decided_by: r1c
+- symbol: SHREECEM
+  name: Shree Cement Limited
+  match: Shree Cement Limited
+  role: core
+  layer: Pan-India integrated producers
+  confidence: high
+  source: top30
+  why: makes and sells cement, among the lowest-cost producers (its own words)
+  v1_layer: Pan-India integrated producers
+  decided_by: r1c
+- symbol: DALBHARAT
+  name: Dalmia Bharat Limited
+  match: Dalmia Bharat Limited
+  role: core
+  layer: Cement integrated producers
+  also: ["Pan-India integrated producers", "Branded cement with specialty products"]
+  confidence: medium
+  source: top30
+  why: "makes and sells cement (its own words): a large multi-region producer"
+  v1_layer: Branded cement with specialty products
+  decided_by: r1c
+- symbol: TATACHEM
+  name: Tata Chemicals Ltd
+  match: Tata Chemicals Ltd
+  role: excluded
+  layer: null
+  confidence: high
+  source: top30
+  why: "basic chemistry (soda ash, salt) and specialty products (its own words): no cement business"
+  v1_layer: Steel, coal and chemicals suppliers
+  decided_by: r1c
+- symbol: JKCEMENT
+  name: JK Cement Limited
+  match: JK Cement Limited
+  role: core
+  layer: Branded cement with specialty products
+  also: ["Cement integrated producers"]
+  confidence: medium
+  source: top30
+  why: "cement and cement-related products (its own words): grey cement with white cement and putty"
+  v1_layer: Branded cement with specialty products
+  decided_by: r1c
+- symbol: DCMSHRIRAM
+  name: DCM Shriram Ltd
+  match: DCM Shriram Ltd
+  role: conglomerate_segment
+  layer: Cement integrated producers
+  confidence: medium
+  source: top30
+  why: "fertiliser, chloro-vinyl and chlor-alkali with cement at Kota (its own words; official industry Diversified): its cement segment only"
+  v1_layer: Steel, coal and chemicals suppliers
+  decided_by: r1c
+- symbol: NUVOCO
+  name: Nuvoco Vistas Corporation Limited
+  match: Nuvoco Vistas Corporation Limited
+  role: core
+  layer: Cement and ready-mix concrete
+  also: ["Cement integrated producers"]
+  confidence: high
+  source: top30
+  why: cement and concrete, 25 mtpa (its own words)
+  v1_layer: Cement and ready-mix concrete
+  decided_by: r1c
+- symbol: CEMPRO
+  name: Cemindia Projects Ltd
+  match: Cemindia Projects Ltd
+  role: customer
+  layer: null
+  confidence: high
+  source: top30
+  why: "EPC contractor for infrastructure projects (its own words; official industry Civil Construction): buys cement, makes none"
+  v1_layer: Other cement companies
+  decided_by: r1c
+- symbol: BIRLACORPN
+  name: Birla Corporation Limited
+  match: Birla Corporation Limited
+  role: core
+  layer: Cement integrated producers
+  confidence: high
+  source: top30
+  why: cement of many kinds with a small jute business (its own words)
+  v1_layer: Cement integrated producers (larger)
+  decided_by: r1c
+- symbol: RAMCOCEM
+  name: The Ramco Cements Limited
+  match: The Ramco Cements Limited
+  role: core
+  layer: Cement integrated producers
+  also: ["Cement and ready-mix concrete"]
+  confidence: high
+  source: top30
+  why: cement, ready-mix concrete and dry mortar, mainly for India (its own words)
+  v1_layer: Cement integrated producers (larger)
+  decided_by: r1c
+- symbol: PRSMJOHNSN
+  name: Prism Johnson Ltd
+  match: Prism Johnson Ltd
+  role: core
+  layer: Cement and ready-mix concrete
+  also: ["Cement integrated producers"]
+  confidence: medium
+  source: top30
+  why: "cement, ready-mixed concrete, tiles and bath fittings (its own words): cement and concrete first, tiles a side business"
+  v1_layer: Cement and ready-mix concrete
+  decided_by: r1c
+- symbol: JKLAKSHMI
+  name: JK Lakshmi Cement Limited
+  match: JK Lakshmi Cement Limited
+  role: core
+  layer: Cement integrated producers
+  confidence: high
+  source: top30
+  why: cement with RMC and AAC blocks (its own words)
+  v1_layer: Cement integrated producers (larger)
+  decided_by: r1c
+- symbol: JSWCEMENT
+  name: JSW Cement Ltd
+  match: JSW Cement Ltd
+  role: core
+  layer: Pan-India integrated producers
+  also: ["Cement integrated producers"]
+  confidence: high
+  source: top30
+  why: a top-10 cement maker by installed capacity (its own words)
+  v1_layer: Pan-India integrated producers
+  decided_by: r1c
+- symbol: SGMART
+  name: SG Mart Ltd
+  match: SG Mart Ltd
+  role: excluded
+  layer: null
+  confidence: medium
+  source: top30
+  why: "official industry Trading - Metals: sells 27+ categories of products (its own words), makes no cement"
+  v1_layer: Steel, coal and chemicals suppliers
+  decided_by: r1c
+- symbol: JPPOWER
+  name: Jaiprakash Power Ventures Ltd
+  match: Jaiprakash Power Ventures Ltd
+  role: conglomerate_segment
+  layer: Cement integrated producers
+  confidence: low
+  source: top30
+  why: "coal and sand mining, thermal and hydro power with cement grinding (its own words): its cement segment only; no segment share stored"
+  v1_layer: Other cement companies
+  decided_by: r1c
+- symbol: INDIACEM
+  name: India Cements Ltd
+  match: India Cements Ltd
+  role: core
+  layer: Cement integrated producers
+  confidence: high
+  source: top30
+  why: a cement maker headquartered in Chennai (its own words)
+  v1_layer: Cement integrated producers (larger)
+  decided_by: r1c
+- symbol: AIAENG
+  name: AIA Engineering Ltd
+  match: AIA Engineering Ltd
+  role: supplier
+  layer: null
+  confidence: high
+  source: top30
+  why: "high-chrome grinding media and mill liners (its own words): a supplier to cement and mining mills"
+  v1_layer: Industrial equipment and components makers
+  decided_by: r1c
+- symbol: BEML
+  name: BEML Ltd
+  match: BEML Ltd
+  role: excluded
+  layer: null
+  confidence: high
+  source: top30
+  why: "earthmoving equipment, defence vehicles and metro coaches (its own words): no cement business"
+  v1_layer: Industrial equipment and components makers
+  decided_by: r1c
+- symbol: STARCEMENT
+  name: Star Cement Limited
+  match: Star Cement Limited
+  role: core
+  layer: Cement integrated producers
+  confidence: high
+  source: top30
+  why: clinker and cement, the largest maker in north-east India (its own words)
+  v1_layer: Cement integrated producers (larger)
+  decided_by: r1c
+- symbol: SKFINDIA
+  name: SKF India Ltd
+  match: SKF India Ltd
+  role: excluded
+  layer: null
+  confidence: high
+  source: top30
+  why: "bearings, seals and lubrication systems (its own words): a general industrial supplier"
+  v1_layer: Industrial equipment and components makers
+  decided_by: r1c
+- symbol: ORIENTCEM
+  name: Orient Cement Ltd
+  match: Orient Cement Ltd
+  role: core
+  layer: Cement integrated producers
+  confidence: high
+  source: top30
+  why: "cement plants in Telangana, Karnataka and Maharashtra (its own words); Ambuja's words name it a group company"
+  v1_layer: Cement integrated producers (larger)
+  decided_by: r1c
+- symbol: SAGCEM
+  name: Sagar Cements Limited
+  match: Sagar Cements Limited
+  role: core
+  layer: Cement integrated producers
+  confidence: high
+  source: top30
+  why: makes and sells cement of several kinds (its own words)
+  v1_layer: Cement integrated producers (larger)
+  decided_by: r1c
+- symbol: KCP
+  name: K C P Ltd
+  match: K C P Ltd
+  role: core
+  layer: Cement integrated producers
+  confidence: medium
+  source: top30
+  why: "cement with sugar, heavy engineering, captive power and hotels (its own words): cement its main business"
+  v1_layer: Cement integrated producers (larger)
+  decided_by: r1c
+- symbol: ALIVUS
+  name: Alivus Life Sciences Ltd
+  match: Alivus Life Sciences Ltd
+  role: excluded
+  layer: null
+  confidence: high
+  source: top30
+  why: "APIs (formerly Glenmark Life Sciences; official industry Pharmaceuticals): its words name cement only as a business of its parent Nirma"
+  v1_layer: Cement integrated producers (smaller)
+  decided_by: r1c
+- symbol: HEIDELBERG
+  name: HeidelbergCement India Ltd
+  match: HeidelbergCement India Ltd
+  role: core
+  layer: Cement integrated producers
+  confidence: high
+  source: top30
+  why: "sells cement under the MyCem brands (its own words; official industry Cement)"
+  v1_layer: Cement integrated producers (larger)
+  decided_by: r1c
+- symbol: TRITURBINE
+  name: Triveni Turbine Ltd
+  match: Triveni Turbine Ltd
+  role: excluded
+  layer: null
+  confidence: high
+  source: boundary
+  why: "power-generating equipment (its own words): no cement business"
+  v1_layer: Industrial equipment and components makers
+  decided_by: r1c
+- symbol: KIRLPNU
+  name: Kirloskar Pneumatic Company Ltd
+  match: Kirloskar Pneumatic Company Ltd
+  role: excluded
+  layer: null
+  confidence: high
+  source: boundary
+  why: "compression and transmission equipment (its own words): no cement business"
+  v1_layer: Industrial equipment and components makers
+  decided_by: r1c
+- symbol: VISAKAIND
+  name: Visaka Industries Ltd
+  match: Visaka Industries Ltd
+  role: adjacent
+  layer: Cement products and building materials
+  confidence: medium
+  source: boundary
+  why: "fibre cement sheets and boards, solar panels and yarn (its own words): makes products of cement, not cement"
+  v1_layer: Other cement companies
+  decided_by: r1c
+- symbol: ESABINDIA
+  name: Esab India Ltd
+  match: Esab India Ltd
+  role: excluded
+  layer: null
+  confidence: high
+  source: boundary
+  why: "welding and cutting products (its own words): no cement business"
+  v1_layer: Industrial equipment and components makers
+  decided_by: r1c
+- symbol: BIGBLOC
+  name: BIGBLOC Construction Ltd
+  match: BIGBLOC Construction Ltd
+  role: adjacent
+  layer: Cement products and building materials
+  confidence: high
+  source: boundary
+  why: "AAC blocks (its own words): a building material, not cement"
+  v1_layer: Other cement companies
+  decided_by: r1c
+- symbol: KEIL
+  name: Kanoria Energy & Infrastructure Ltd
+  match: Kanoria Energy & Infrastructure Ltd
+  role: adjacent
+  layer: Cement products and building materials
+  confidence: medium
+  source: boundary
+  why: "asbestos-cement pipes and sheets (its own words): not cement"
+  v1_layer: Other cement companies
+  decided_by: r1c
+- symbol: KESORAMIND
+  name: Kesoram Industries Ltd
+  match: Kesoram Industries Ltd
+  role: unconfirmed
+  layer: null
+  confidence: low
+  source: boundary
+  why: "its words still say cement and rayon, but its revenue (about 250 cr) fits rayon alone: cannot tell from stored data"
+  v1_layer: Cement integrated producers (smaller)
+  decided_by: r1c
+- symbol: SKCIL
+  name: Shri Keshav Cements & Infra Ltd
+  match: Shri Keshav Cements & Infra Ltd
+  role: core
+  layer: Cement integrated producers
+  confidence: medium
+  source: boundary
+  why: makes and trades cement, with coal trading and solar power (its own words)
+  v1_layer: Cement integrated producers (smaller)
+  decided_by: r1c
+- symbol: KAKATCEM
+  name: Kakatiya Cement Sugar & Industries Ltd
+  match: Kakatiya Cement Sugar & Industries Ltd
+  role: core
+  layer: Cement integrated producers
+  confidence: medium
+  source: boundary
+  why: Portland cement with sugar and power (its own words)
+  v1_layer: Cement integrated producers (smaller)
+  decided_by: r1c
+- symbol: SCANPRO
+  name: Scan Projects Ltd
+  match: Scan Projects Ltd
+  role: excluded
+  layer: null
+  confidence: high
+  source: boundary
+  why: "engineering services (its own words): official industry Cement, but no cement in its words"
+  v1_layer: Other cement companies
+  decided_by: r1c
+- symbol: BURNPUR
+  name: Burnpur Cement Ltd
+  match: Burnpur Cement Ltd
+  role: excluded
+  layer: null
+  confidence: high
+  source: boundary
+  why: a formerly operating cement maker, now completely non-operational (its own words)
+  v1_layer: null
+  decided_by: r1c
