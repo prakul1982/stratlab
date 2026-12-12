@@ -125,10 +125,16 @@ def test_sub_themes_are_one_compact_page_of_names():
     assert "The 1 sub-theme with a listed company, each with its companies: on the theme's page." in deck.plain_section(slides, "Not in this deck, and what the AI wrote")
 
 
+def page_zeros(s):
+    return deck.kept_zeros(*[x for b in s.blocks for r in b.get("rows") or [] if isinstance(r, list) for x in r],
+                           *[x for b in s.blocks if b["kind"] == "stats" for it in b["items"] for x in it])
+
+
 def test_page_counts_of_the_synthetic_themes():
     counts = {name: len(slides) for name, slides in themes()}
     assert all(n <= 22 for n in counts.values()), counts
     assert counts["US list, one industry"] < counts["US list, by industry"]                   # no value chain when there is nothing to compare
     for name, slides in themes():
         # changed on purpose (lane t1, LIVE7A-014): a ".0%" only beside a decimal percentage in the same line (one precision a text)
-        assert all(deck.whole_figures(s.subtitle or "") == (s.subtitle or "") for s in slides), name
+        # rel160 (changed on purpose, deck181 RC9: a headline restating a figure its page's table or tiles print with ".0" prints it the same way)
+        assert all(deck.whole_figures(s.subtitle or "", tokens=page_zeros(s)) == (s.subtitle or "") for s in slides), name

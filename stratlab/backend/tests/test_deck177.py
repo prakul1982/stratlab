@@ -294,4 +294,4 @@ def test_the_layers_medians_chart_is_never_squashed():
 
 
 def test_the_versions_are_bumped():
-    assert deck.THEME_DECK_VERSION == 113 and G.GUIDE_VERSION == 8  # (changed on purpose, rel158 merging place182 and guide183, 11 Dec: deck 113, guide 8); (changed on purpose, deck180: deck 112, guide 7)
+    assert deck.THEME_DECK_VERSION == 114 and G.GUIDE_VERSION == 8  # (changed on purpose, rel160 merging deck181, 12 Dec: deck 114); (changed on purpose, rel158 merging place182 and guide183, 11 Dec: deck 113, guide 8); (changed on purpose, deck180: deck 112, guide 7)

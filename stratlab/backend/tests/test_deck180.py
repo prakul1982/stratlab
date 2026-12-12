@@ -126,7 +126,7 @@ def test_a_short_table_keeps_its_natural_layout():
 
 
 def test_the_versions_are_bumped():
-    assert deck.THEME_DECK_VERSION == 113 and D.DIVE_TEXT == 68        # (changed on purpose, depth184, 11 Dec: dive text 68); (changed on purpose, rel158 merging place182 and guide183, 11 Dec: dive text 67, deck 113); (changed on purpose, deck180: deck 112, dive text 66)
+    assert deck.THEME_DECK_VERSION == 114 and D.DIVE_TEXT == 68        # (changed on purpose, rel160 merging deck181, 12 Dec: deck 114); (changed on purpose, depth184, 11 Dec: dive text 68); (changed on purpose, rel158 merging place182 and guide183, 11 Dec: dive text 67, deck 113); (changed on purpose, deck180: deck 112, dive text 66)
 
 
 # ---------- 3. a headline its outlet cut, in the deck and the guide ----------
