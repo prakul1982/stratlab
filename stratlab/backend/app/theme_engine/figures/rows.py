@@ -102,9 +102,17 @@ def _state(key: str, row: dict) -> tuple[str, float | None, list[str]]:
     return "ok", v, flags
 
 
-def figure(key: str, row: dict, src: SourceRef, period: Period) -> FigureValue:
+def _home(region: str) -> str | None:
+    from ...intel import theme_data as D
+    return (D.THEME_CURRENCY.get(str(region or "").upper()) or (None,))[0]
+
+
+def figure(key: str, row: dict, src: SourceRef, period: Period, region: str = "") -> FigureValue:
     state, value, flags = _state(key, row)
-    cur = row.get("currency") if key in AMOUNTS else None
+    # int163 (r3c's golden run: us-reits' Granite REIT, reporting in CAD, made theme:cap:sum "mixed currencies", F9 P0): a row's amounts
+    # are in the theme's currency (v1 converts a foreign reporter's money figures with its rate, theme_data.report_fx, and its market value
+    # is the index's), so that is their currency; the currency it reports in is the row's fx (figures_of: Fx), never the amount's
+    cur = (_home(region) or row.get("currency")) if key in AMOUNTS else None
     return FigureValue(key=key, value=value, unit=_unit(key, row), currency=cur, period=period, state=state, flags=[f for f in flags if f],
                        basis="consolidated", source=src)
 
@@ -117,13 +125,13 @@ def figures_of(region: str, symbol: str, row: dict, facts: dict | None, piece_ha
     src = SourceRef(kind="page", ref=f"{region}:{symbol}", hash=piece_hash, as_of=as_of)
     year = row.get("year")
     period = Period(label=str(year or ""), end=period_end(year), months=12 if year else None)
-    figs = {k: figure(k, row, src, period) for k in FIGURE_KEYS}
+    figs = {k: figure(k, row, src, period, region) for k in FIGURE_KEYS}
     for k in ("cap", "pe", "pb", "ev_ebitda", "div_yield"):          # priced on the close, not the year
         figs[k].period = Period(label=str(row.get("price_at") or "")[:10], end=str(row.get("price_at") or "")[:10] or None)
     groups: dict = {"lender": {}, "insurer": {}, "us": {}}
     if row.get("bank"):
         for k in LENDER_ROW_KEYS:
-            groups["lender"][k] = figure(k, row, src, period)
+            groups["lender"][k] = figure(k, row, src, period, region)
     for k in sector_metrics.KEYS:
         if row.get(k) is None:
             continue
@@ -131,7 +139,7 @@ def figures_of(region: str, symbol: str, row: dict, facts: dict | None, piece_ha
         bucket = {"bank": "lender", "insurer": "insurer", "us": "us"}.get(g, "us")
         meta = (row.get("sector_src") or {}).get(k) or {}
         ssrc = SourceRef(kind="sector_metrics", ref=f"{region}:{symbol}:{k}", hash=piece_hash, as_of=row.get("sector_end"))
-        fv = figure(k, row, ssrc, Period(label=str(meta.get("period") or row.get("sector_as_of") or ""), end=row.get("sector_end")))
+        fv = figure(k, row, ssrc, Period(label=str(meta.get("period") or row.get("sector_as_of") or ""), end=row.get("sector_end")), region)
         groups[bucket][k] = fv
     history: dict = {}
     rate = ((row.get("fx") or {}).get("rate") if row.get("fx") else 1.0)
