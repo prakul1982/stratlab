@@ -80,7 +80,11 @@ def test_the_golden_lenses_are_the_themes_own_families():
     want = {"private-banks": "banks", "insurance": "insurance", "it-services": "it_services", "indian-pharma": "pharma",
             "hospitals": "hospitals", "fmcg": "fmcg", "automotive": "autos", "chemicals-india": "chemicals", "utilities": "power",
             "telecom": "telecom", "textiles": "textiles", "nbfcs": "nbfc", "air-conditioners": "durables",
-            "us-semiconductors": "semiconductors", "us-reits": "reits"}
+            "us-semiconductors": "semiconductors", "us-reits": "reits",
+            # (changed on purpose, rel164, 12 Dec: gold6's six themes joined the golden set; defence reads the capital goods lens, whose
+            # theme words name defence)
+            "cement": "cement", "defence": "capital_goods", "real-estate": "real_estate", "metals-mining": "metals",
+            "capital-goods": "capital_goods", "us-software": "software"}
     assert {s: F.golden(s)[0].lens.family for s in GOLDEN} == want
 
 
