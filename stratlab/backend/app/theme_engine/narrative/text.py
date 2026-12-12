@@ -24,8 +24,9 @@ NUMBER_WORDS = ("no", "one", "two", "three", "four", "five", "six", "seven", "ei
 def number_word(n: int) -> str:
     """A small count in words (rule text never prints a digit of its own: N1)."""
     return NUMBER_WORDS[n] if 0 <= n < len(NUMBER_WORDS) else "many"
-_PLACEHOLDER = re.compile(r"\{[^}]*\}|\[[^\]]*\]|\bTBD\b|\bTODO\b|\bXXX+\b|lorem ipsum|\bundefined\b|\bnull\b|\bNone\b|\bNaN\b|\bnan\b|…|\.\.\.|"
-                          r"<[^>]+>|\?\?|\bN/A\b|\bINSERT\b|\bplaceholder\b", re.I)
+_PLACEHOLDER = re.compile(r"\{[^}]*\}|\[[^\]]*\]|\bTBD\b|\bTODO\b|\bXXX+\b|lorem ipsum|…|\.\.\.|<[^>]+>|\?\?|\bplaceholder\b", re.I)
+# a program's empty value printed: matched in its own case only ("none of its plants" is English, "None" alone is not)
+_EMPTY_VALUE = re.compile(r"(?<![\w-])(?:None|null|NaN|nan|undefined|N/A|INSERT)(?![\w-])")
 _PERIOD = re.compile(r"\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? (?:19|20)\d{2}\b")
 _DATE = re.compile(r"\b\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (?:19|20)\d{2}\b")
 _DOUBLED = re.compile(r"\b([A-Za-z]{2,})\s+\1\b", re.I)
@@ -80,7 +81,7 @@ def placeholder(text: str) -> str | None:
     t = str(text or "").strip()
     if not t:
         return None
-    m = _PLACEHOLDER.search(t)
+    m = _PLACEHOLDER.search(t) or _EMPTY_VALUE.search(t)
     if m:
         return f"placeholder or cut text: {m.group(0)[:40]}"
     # a sentence closed by its full stop is whole ("... cannot pass them on."); a text that stops on a joining word without one was cut
@@ -115,10 +116,12 @@ def grammar(text: str, theme: str = "") -> str | None:
             return f"a sentence starts in lower case: {s[:30]}"
     if theme:
         head = re.escape(re.sub(r"\s*\([^)]*\)\s*$", "", theme).strip())
-        if plural(theme) and re.search(rf"\b{head}\s+(?:has|is|was)\b", t):
-            return f"a plural name with a singular verb: {theme}"
-        if not plural(theme) and re.search(rf"\b{head}\s+(?:have|are|were)\b", t):
-            return f"a singular name with a plural verb: {theme}"
+        bad = r"(?:has|is|was)" if plural(theme) else r"(?:have|are|were)"
+        for m in re.finditer(rf"\b{head}\s+{bad}\b", t):
+            before = t[:m.start()].rstrip().split(" ")[-1] if t[:m.start()].strip() else ""
+            if before[:1].isupper() and not re.search(r"[.!?:]$", before):
+                continue                      # part of a longer proper name ("Apollo Hospitals is"), not the theme as subject
+            return f"a {'plural' if plural(theme) else 'singular'} name with a {'singular' if plural(theme) else 'plural'} verb: {theme}"
     return None
 
 

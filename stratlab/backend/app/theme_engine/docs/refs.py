@@ -8,10 +8,13 @@ Ids (what a cell's or span's "ref" holds):
 - "co:<SYM>:<key>": one company's figure as the model holds it (its state prints: n.m., n.a., n.c.), "co:<SYM>:close", "co:<SYM>:close_date",
   "co:<SYM>:share:<layer id>" (its share of its layer's revenue, model.lens.peer_shares);
 - "header:prices_as_of" | "header:figures_as_of": the model's dates;
-- "model:layers": the layers shown; "model:listed": members listed, never counted;
+- "model:layers": the layers shown; "model:listed": members listed, never counted; "model:listed:<layer id>": those of one layer;
+- "co:<SYM>:event:<i>:date": the date of its i-th event (model.events); "co:<SYM>:holding:<promoter|fii|dii|period_end>": its latest
+  shareholding;
 - "claims:tailwinds" | "claims:risks" | "claims:dated" | "claims:shown": how many the documents show, and how many of those with a dated
   source (lens/claims over model.claims, judged on the build day, C4);
 - "header:built_at": the day the documents are made for;
+- "claim:<tailwinds|risks>:<i>:at": the date of the dated source of the i-th claim shown;
 - "lens:seasonality:Q1".."Q4", "lens:seasonality:n", "lens:capex_intensity".
 `resolve` reads only the model (and claims.select, itself pure), so a reproduce check is: display(model, ref) == the printed text."""
 from __future__ import annotations
@@ -91,6 +94,19 @@ def resolve(model: ThemeModel, ref: str) -> Resolved:
             return Resolved(f.close.price if f else None, "price", unit="$" if mc.company.region == "US" else "₹")
         if key == "close_date":
             return Resolved(f.close.date if f else None, "date")
+        if key.startswith("event:"):
+            _, i, field = (key.split(":") + ["", ""])[:3]
+            evs = model.events.get(sym) or []
+            if not i.isdigit() or int(i) >= len(evs) or field != "date":
+                raise UnknownRef(ref)
+            return Resolved(evs[int(i)].get("date"), "date")
+        if key.startswith("holding:"):
+            part = key.split(":", 1)[1]
+            hs = sorted((f.shareholding if f else []), key=lambda h: h.period_end)
+            if not hs or part not in ("promoter", "fii", "dii", "period_end"):
+                raise UnknownRef(ref)
+            v = getattr(hs[-1], part)
+            return Resolved(v, "month" if part == "period_end" else "pct")
         if key.startswith("share:"):
             lid = key.split(":", 1)[1]
             got = next((x["share"] for x in model.lens.peer_shares.get(lid) or [] if x.get("symbol") == sym), None)
@@ -107,6 +123,20 @@ def resolve(model: ThemeModel, ref: str) -> Resolved:
         return Resolved(len([x for x in model.layers if x.members or x.adjacent]), "count")
     if ref == "model:listed":
         return Resolved(len({s for x in model.layers for s in x.adjacent}), "count")
+    if ref.startswith("model:listed:"):
+        lid = ref.split(":", 2)[2]
+        x = next((x for x in model.layers if x.def_.id == lid), None)
+        if x is None:
+            raise UnknownRef(ref)
+        return Resolved(len(x.adjacent), "count")
+    if ref.startswith("claim:"):
+        from ..lens import claims
+        _, side, i, field = (ref.split(":") + ["", "", ""])[:4]
+        shown = claims.for_model(model)
+        xs = {"tailwinds": shown.tailwinds, "risks": shown.risks}.get(side)
+        if xs is None or not i.isdigit() or int(i) >= len(xs) or field != "at":
+            raise UnknownRef(ref)
+        return Resolved(((xs[int(i)].get("source") or {}).get("at")), "date")
     if ref.startswith("claims:"):
         from ..lens import claims
         shown = claims.for_model(model)

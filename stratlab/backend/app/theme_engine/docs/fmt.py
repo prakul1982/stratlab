@@ -34,12 +34,14 @@ KIND = {"revenue": "amt", "cap": "amt", "profit": "amt", "other_income": "amt",
 LABEL = {"revenue": "Revenue", "cap": "Market value", "profit": "Net profit", "ebitda": "EBITDA margin", "net": "Net margin",
          "net_all": "Net margin (one-offs in)", "roce": "ROCE", "roe": "ROE", "roa": "ROA", "pe": "P/E", "pb": "P/B", "ev_ebitda": "EV/EBITDA",
          "div_yield": "Dividend yield", "debt_equity": "Debt / equity", "debt_ebitda": "Debt / EBITDA", "cfo_to_profit": "Cash from operations / profit",
-         "interest_cover": "Interest cover", "sales_1y": "Revenue growth, 1 year", "sales_3y": "Revenue growth, 3 years a year",
-         "sales_5y": "Revenue growth, 5 years a year", "profit_1y": "Profit growth, 1 year", "profit_3y": "Profit growth, 3 years a year",
-         "profit_5y": "Profit growth, 5 years a year", "gnpa": "Gross NPA", "nnpa": "Net NPA", "nii_assets": "NII / assets",
+         "interest_cover": "Interest cover", "sales_1y": "Revenue growth, one year", "sales_3y": "Revenue growth, three years, a year",
+         "sales_5y": "Revenue growth, five years, a year", "profit_1y": "Profit growth, one year", "profit_3y": "Profit growth, three years, a year",
+         "profit_5y": "Profit growth, five years, a year", "gnpa": "Gross NPA", "nnpa": "Net NPA", "nii_assets": "NII / assets",
          "nii_growth": "NII growth", "deposit_growth": "Deposit growth", "capex_pct_sales": "Capex / revenue", "members": "Companies",
-         "revenue_1y": "Revenue growth together, 1 year", "revenue_3y": "Revenue growth together, 3 years a year",
-         "quarter_sales": "Quarterly revenue"}
+         "revenue_1y": "Revenue growth together, one year", "revenue_3y": "Revenue growth together, three years, a year",
+         "quarter_sales": "Quarterly revenue", "cet1": "CET1 ratio", "credit_cost": "Credit cost", "roa_": "Return on assets",
+         "debt_equity_above_1": "Debt above equity", "interest_cover_under_2": "Interest cover under two", "pe_losses": "Loss-making",
+         "ev_missing": "No EV/EBITDA", "cap_top3": "Three largest, share of market value"}
 
 
 def label(metric: str) -> str:

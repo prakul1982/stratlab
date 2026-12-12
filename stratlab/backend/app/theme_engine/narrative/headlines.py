@@ -19,7 +19,7 @@ TEMPLATES: dict[str, list[str]] = {
               f"{{theme}}: {N} counted in {P}, with revenue of {{agg:theme:revenue:sum}}",
               f"{{theme}}: {N} counted in {P}",
               "{theme}: the companies, the parts they make up and their figures"],
-    "how_to_read": ["How to read this document: what is counted, what each mark means and where each figure comes from"],
+    "how_to_read": ["How to read this document: what is counted, what each mark means and the source of each figure"],
     "findings": ["What the figures show: the largest part, the margins, the valuation and the questions they raise"],
     "value_chain": [f"{P} make up {{theme}}; the largest by revenue is {{layer:<L>}}, with {{agg:layer:<L>:revenue:sum}}",
                     f"{P} make up {{theme}}, {N} counted",

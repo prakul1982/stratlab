@@ -103,6 +103,11 @@ def clean(c, today: date | None = None, region: str = "") -> tuple[dict | None, 
         return None, "no words"
     if w := placeholder(text):
         return None, w
+    from ..narrative.text import figure_free, split_sentences
+    if not figure_free(text):                  # N1: AI words state no figure; the sentences that do are left off
+        text = " ".join(x for x in split_sentences(text) if figure_free(x)).strip()
+        if not text:
+            return None, "states only figures"
     src = c.get("source") if isinstance(c.get("source"), dict) else None
     if w := _ended(text + " " + str(c.get("anchor") or "") + " " + str((src or {}).get("headline") or ""), today, region):
         return None, w

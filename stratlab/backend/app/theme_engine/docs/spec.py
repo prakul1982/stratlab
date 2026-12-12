@@ -1,0 +1,366 @@
+"""F: the shapes a DocSpec is built from, the counts every surface prints, and the checks a DocSpec answers to (C1-C5, N1-N7, the lead
+visual). The section builders (docs/sections) make Blocks only through the helpers here, so every printed number is a cell or a span that
+names its model id.
+
+Cells (Block.rows[i]["cells"][column id], and the items of a visual's meta):
+- a figure: {"text": display string, "ref": model id, "value": raw value, "kind": fmt kind, "state": figure state} (`ref_cell`);
+- a company: {"text": its short current name, "name": SYM} (`name_cell`); a layer: {"text": its name, "layer": id};
+- words: {"text"} (`text_cell`), with "ai": True when written by AI (N1 applies), "url" for a link.
+Rows: {"key": symbol | layer id | item id, "cells": {column id: cell}, "note"?}. Columns: [{"id", "label", "numeric"}].
+Visual blocks (visual=True, kind in VISUAL_KINDS) carry their items in `meta` in the shape builder A's viz/ functions take, each number
+beside its display cell: e.g. layer_bars meta {"layers": [{"name", "median", "lo", "hi", "n", "cells": {"median": cell, ...}}]}; a visual
+that pairs with a table names it (meta["table"]) and its members (meta["members"]) and those it drops (meta["dropped"]: [{"member",
+"why"}]) so C5 can be checked. A section's first block is a visual (picture-first), except the kinds in NO_LEAD_VISUAL.
+
+Checks (each returns contracts.Finding; builder C's gates call `check` and `parity`):
+- C1 (P0): every printed number is a ref'd cell or span whose text equals refs.display(model, ref) now (a reproduce check); a number in
+  plain text (outside a period label, a year, a rule's own number or an acronym such as Q1 or CET1) is a finding;
+- C2 (P0, `parity` over several specs): one ref prints one string on every surface;
+- C3 (P0): a series headline names the series' last point;
+- C4 (P0): spec.counts equal counts(model), the same on every surface;
+- C5 (P0): a chart's members are its table's members minus the chart's declared drops;
+- N1-N4 on words (N1 on AI words only), N5-N7 on the claims shown; L6 (P1): each section leads with a visual."""
+from __future__ import annotations
+
+import re
+from typing import Any, Iterator
+
+from ..contracts import Block, DocSection, DocSpec, Finding, ThemeModel
+from . import fmt, refs
+
+VISUAL_KINDS = frozenset({
+    "kpi_tiles", "value_chain", "share_bars", "layer_bars", "seasonality", "money_flow", "time_line", "scatter", "segment_mix", "matrix",
+    "waterfall", "ownership_bars", "valuation_dots", "icons", "lanes", "nodes", "event_line"})
+NO_LEAD_VISUAL = frozenset({"appendix"})
+_PERIOD = re.compile(r"\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? (?:19|20)\d{2}\b")
+_YEAR = re.compile(r"\b(?:19|20)\d{2}\b")
+_TOKEN = re.compile(r"\b(?:[A-Z]{1,5}\d{1,2}[A-Z]?|\d[A-Z]{1,2})\b")          # Q1, H1, FY26, CET1, 5G, 2W
+_RULE_NO = re.compile(r"\b(?:Sections?|Rules?|Regulations?|Articles?|Schedule|Chapter|Clause|Form|Part|Title|Ind AS|IFRS|ASC|Basel)\s+"
+                      r"[0-9]+[A-Za-z]{0,2}(?:\s*\([0-9A-Za-z]+\))*", re.I)
+
+
+# ---------- cells, rows, blocks ----------
+def ref_cell(model: ThemeModel, ref: str) -> dict:
+    r = refs.resolve(model, ref)
+    return {"text": refs.display(model, ref), "ref": ref, "value": r.value, "kind": r.kind, "state": r.state}
+
+
+def safe_cell(model: ThemeModel, ref: str) -> dict:
+    """A figure's cell, or the "–" of a figure the model does not hold (no ref: nothing to reproduce)."""
+    try:
+        return ref_cell(model, ref)
+    except refs.UnknownRef:
+        return {"text": fmt.DASH}
+
+
+def text_cell(text: str, ai: bool = False, **kw) -> dict:
+    return {"text": str(text or ""), **({"ai": True} if ai else {}), **kw}
+
+
+def name_cell(model: ThemeModel, sym: str) -> dict:
+    from ..narrative.text import short_name
+    mc = model.companies.get(sym)
+    return {"text": short_name(mc.company.name) if mc else sym, "name": sym}
+
+
+def layer_cell(model: ThemeModel, layer_id: str) -> dict:
+    name = next((x.def_.name for x in model.layers if x.def_.id == layer_id), layer_id)
+    return {"text": name, "layer": layer_id}
+
+
+def col(cid: str, label: str, numeric: bool = False) -> dict:
+    return {"id": cid, "label": label, "numeric": numeric}
+
+
+def row(key: str, cells: dict, **kw) -> dict:
+    return {"key": key, "cells": cells, **kw}
+
+
+def _refs_in(x) -> list[str]:
+    out: list[str] = []
+    for _, _, r in _walk(x, ""):
+        if r and r not in out:
+            out.append(r)
+    return out
+
+
+def table(bid: str, title: str, columns: list[dict], rows: list[dict], how_to_read: str = "", excluded_note: str = "", priority: int = 2,
+          span: int = 12, appendix: bool = False) -> Block:
+    return Block(kind="table", id=bid, title=title, columns=columns, rows=rows, data_refs=_refs_in(rows), priority=priority, span=span,
+                 min_h=0.4 + 0.25 * min(len(rows), 5), splittable=len(rows) > 5, how_to_read=how_to_read, excluded_note=excluded_note,
+                 meta={"appendix": True} if appendix else {})
+
+
+def visual(kind: str, bid: str, title: str, meta: dict, how_to_read: str, excluded_note: str = "", priority: int = 1, span: int = 12,
+           min_h: float = 2.2) -> Block:
+    if kind not in VISUAL_KINDS:
+        raise ValueError(f"not a visual kind: {kind}")
+    return Block(kind=kind, id=bid, title=title, meta=meta, data_refs=_refs_in(meta), priority=priority, span=span, min_h=min_h,
+                 how_to_read=how_to_read, excluded_note=excluded_note, visual=True)
+
+
+def words(bid: str, spans: list[dict], title: str = "", priority: int = 3, span: int = 12) -> Block:
+    """A short text block: spans (text.fill's shape)."""
+    return Block(kind="text", id=bid, title=title, rows=[{"key": bid, "spans": spans}], data_refs=[s["ref"] for s in spans if s.get("ref")],
+                 priority=priority, span=span, min_h=0.4)
+
+
+def section(sid: str, kind: str, title: str, headline_spans: list[dict], blocks: list[Block]) -> DocSection:
+    from ..narrative.text import joined
+    return DocSection(id=sid, kind=kind, title=title, headline=joined(headline_spans), headline_spans=headline_spans, blocks=blocks)
+
+
+# ---------- the counts every surface prints (C4, parity) ----------
+COUNT_REFS = {"members": "theme:members:count", "layers": "model:layers", "listed": "model:listed", "with_revenue": "theme:revenue:sum#n",
+              "tailwinds": "claims:tailwinds", "risks": "claims:risks", "dated": "claims:dated"}
+
+
+def counts(model: ThemeModel) -> dict[str, dict]:
+    """{name: {"ref", "value", "text"}}: the counts every document prints, resolved once from the model."""
+    out = {}
+    for k, r in COUNT_REFS.items():
+        try:
+            out[k] = {"ref": r, "value": refs.value(model, r), "text": refs.display(model, r)}
+        except refs.UnknownRef:
+            continue
+    return out
+
+
+# ---------- the printed-number walk ----------
+PROPER = ("name", "layer", "outlet")              # a cell that is a name: its digits are part of it ("3M", "20 Microns", "36Kr")
+
+
+def _walk(x, where: str, proper: bool = False) -> Iterator[tuple[str, str, str | None]]:
+    """(where, text, ref) for every printed piece of text in a block's rows or meta (any dict holding "text"); a name's text is yielded
+    with the ref "name:" (C1 reads no number in it)."""
+    if isinstance(x, dict):
+        if isinstance(x.get("text"), str):
+            yield where, x["text"], x.get("ref") or ("name:" if any(k in x for k in PROPER) else None)
+        for k, v in x.items():
+            if k in ("text", "ref", "value", "kind", "state", "url", "name", "layer", "ai", "outlet"):
+                continue
+            yield from _walk(v, f"{where}.{k}")
+    elif isinstance(x, list):
+        for i, v in enumerate(x):
+            yield from _walk(v, f"{where}[{i}]")
+
+
+def sentence(t: str) -> str:
+    """A note as a sentence: its first letter upper case, a full stop at its end; "" stays ""."""
+    t = str(t or "").strip()
+    return (t[:1].upper() + t[1:] + ("" if t[-1:] in ".!?" else ".")) if t else ""
+
+
+def _span_texts(x, where: str) -> Iterator[tuple[str, str]]:
+    """(where, words) of a block's rows or meta, a list of spans joined into one text (checked whole, never as fragments); names left out."""
+    if isinstance(x, list) and x and all(isinstance(v, dict) and isinstance(v.get("text"), str) and not set(v) - {"text", "ref", "value", "kind",
+                                                                                                             "state", "name", "layer"}
+                                         for v in x):
+        yield where, "".join("" if (v.get("ref") or any(k in v for k in PROPER)) else v["text"] for v in x)
+        return
+    if isinstance(x, dict):
+        if isinstance(x.get("text"), str) and not x.get("ref") and not any(k in x for k in PROPER):
+            yield where, x["text"]
+        for k, v in x.items():
+            if k not in ("text", "ref", "value", "kind", "state", "url", "name", "layer", "ai", "outlet"):
+                yield from _span_texts(v, f"{where}.{k}")
+    elif isinstance(x, list):
+        for i, v in enumerate(x):
+            yield from _span_texts(v, f"{where}[{i}]")
+
+
+def printed(spec: DocSpec) -> Iterator[tuple[str, str, str | None, dict]]:
+    """(where, text, ref, the dict it came from) for everything a DocSpec prints: headlines, titles, how-to-read lines, cells, spans and
+    visual items."""
+    for k, c in (spec.counts or {}).items():
+        yield f"counts.{k}", c.get("text", ""), c.get("ref"), c
+    for k, c in (spec.header or {}).items():
+        if isinstance(c, dict):
+            yield f"header.{k}", c.get("text", ""), c.get("ref"), c
+    for si, s in enumerate(spec.sections):
+        yield f"{s.id}.title", s.title, "name:" if s.kind == "layer" else None, {}
+        for i, sp in enumerate(s.headline_spans):
+            yield f"{s.id}.headline[{i}]", sp.get("text", ""), sp.get("ref") or ("name:" if any(k in sp for k in PROPER) else None), sp
+        for b in s.blocks:
+            base = f"{s.id}.{b.id or b.kind}"
+            for t in (b.title, b.how_to_read, b.excluded_note):
+                if t:
+                    yield base, t, None, {}
+            for c in b.columns:
+                yield f"{base}.columns", str(c.get("label") or ""), None, {}
+            for src, name in ((b.rows, "rows"), (b.meta, "meta")):
+                for w, t, r in _walk(src, f"{base}.{name}"):
+                    yield w, t, r, {}
+
+
+def numbers_in(text: str) -> list[str]:
+    """The numbers a piece of text prints once period labels, years, rules' own numbers and acronyms with a digit are set aside."""
+    t = _RULE_NO.sub(" ", _TOKEN.sub(" ", _YEAR.sub(" ", _PERIOD.sub(" ", str(text or "")))))
+    return re.findall(r"\d[\d,.]*", t)
+
+
+def _f(code: str, sev: str, subject: str, message: str, refs_: list[str] | None = None) -> Finding:
+    return Finding(code=code, severity=sev, subject=subject, message=message[:300], refs=refs_ or [])
+
+
+def c1(spec: DocSpec, model: ThemeModel) -> list[Finding]:
+    out = []
+    for where, text, ref, _ in printed(spec):
+        if ref == "name:":
+            continue
+        if ref:
+            try:
+                want = refs.display(model, ref)
+            except refs.UnknownRef:
+                out.append(_f("C1", "P0", where, f"names no model id: {ref}", [ref]))
+                continue
+            if text != want:
+                out.append(_f("C1", "P0", where, f"prints {text!r}, the model gives {want!r}", [ref]))
+        elif nums := numbers_in(text):
+            out.append(_f("C1", "P0", where, f"a number with no model id: {', '.join(nums[:3])} in {text[:80]!r}"))
+    return out
+
+
+def c3(spec: DocSpec, model: ThemeModel) -> list[Finding]:
+    out = []
+    for s in spec.sections:
+        for sp in s.headline_spans:
+            r = sp.get("ref") or ""
+            if "@" in r:
+                sid, _, lab = r.partition("@")
+                se = model.series.get(sid)
+                pts = [p for p in (se.points if se else []) if p.value is not None]
+                if not pts or pts[-1].label != lab:
+                    out.append(_f("C3", "P0", s.id, f"the headline names {lab}, the series ends {pts[-1].label if pts else 'nowhere'}", [r]))
+    return out
+
+
+def c4(spec: DocSpec, model: ThemeModel) -> list[Finding]:
+    want = counts(model)
+    if {k: v.get("text") for k, v in (spec.counts or {}).items()} != {k: v["text"] for k, v in want.items()}:
+        return [_f("C4", "P0", spec.kind, "the document's counts differ from the model's")]
+    return []
+
+
+def c5(spec: DocSpec) -> list[Finding]:
+    out = []
+    for s in spec.sections:
+        tables = {b.id: b for b in s.blocks if b.kind == "table"}
+        for b in s.blocks:
+            tid = b.meta.get("table") if b.visual else None
+            if not tid:
+                continue
+            t = tables.get(tid)
+            if t is None:
+                out.append(_f("C5", "P0", f"{s.id}.{b.id}", f"its table {tid} is not in the section"))
+                continue
+            keys = {r["key"] for r in t.rows}
+            dropped = {d["member"] for d in b.meta.get("dropped") or []}
+            members = set(b.meta.get("members") or [])
+            if members != keys - dropped:
+                out.append(_f("C5", "P0", f"{s.id}.{b.id}", f"chart members differ from the table's less its drops: "
+                                                            f"{sorted(members ^ (keys - dropped))[:5]}"))
+    return out
+
+
+def lead_visuals(spec: DocSpec) -> list[Finding]:
+    return [_f("L6", "P1", s.id, "the section does not lead with a visual") for s in spec.sections
+            if s.kind not in NO_LEAD_VISUAL and not (s.blocks and s.blocks[0].visual)]
+
+
+def narrative(spec: DocSpec, model: ThemeModel) -> list[Finding]:
+    """N1 on AI words; N2 and N3 on every piece of words printed; N4 on headlines, titles, how-to-read lines and longer words."""
+    from ..narrative import text as T
+    out = []
+
+    def look(where: str, text: str, grammar: bool):
+        if not text:
+            return
+        if w := T.former_name(text, model):
+            out.append(_f("N2", "P0", where, w))
+        if w := T.placeholder(text):
+            out.append(_f("N3", "P0", where, w))
+        if grammar and (w := T.grammar(text, model.header.name)):
+            out.append(_f("N4", "P1", where, w))
+    for s in spec.sections:
+        look(f"{s.id}.headline", s.headline, True)
+        for b in s.blocks:
+            base = f"{s.id}.{b.id or b.kind}"
+            for t in (b.title, b.how_to_read, b.excluded_note):
+                look(base, t, True)
+            for src, name in ((b.rows, "rows"), (b.meta, "meta")):
+                for w, t in _span_texts(src, f"{base}.{name}"):
+                    look(w, t, len(t.split()) >= 6 and t[-1:] in ".?!")
+            for d in _ai_texts(b):
+                if T.figures_in(d):
+                    out.append(_f("N1", "P0", base, "figures in AI text: " + ", ".join(T.figures_in(d)[:3])))
+    return out
+
+
+def _ai_texts(b: Block) -> list[str]:
+    out = []
+
+    def go(x):
+        if isinstance(x, dict):
+            if x.get("ai") and isinstance(x.get("text"), str):
+                out.append(x["text"])
+            for v in x.values():
+                go(v)
+        elif isinstance(x, list):
+            for v in x:
+                go(v)
+    go(b.rows)
+    go(b.meta)
+    return out
+
+
+def claims_checks(spec: DocSpec, model: ThemeModel) -> list[Finding]:
+    """N5-N7 over the claims block(s) the spec shows: every cited source allowlisted, no ended scheme, the lists balanced."""
+    from ..lens import claims as CL
+    out = []
+    shown = CL.for_model(model)
+    for s in spec.sections:
+        for b in s.blocks:
+            if b.meta.get("claims") is None:
+                continue
+            tw = [i for i in b.meta["items"] if i.get("side") == "tailwind"]
+            rk = [i for i in b.meta["items"] if i.get("side") == "risk"]
+            for i in tw + rk:
+                src = i.get("source")
+                if src and not CL.allowed_source(src):
+                    out.append(_f("N5", "P1", f"{s.id}.{b.id}", f"a source not on the allowlist: {src.get('outlet')}"))
+                if CL.ended_scheme(i["claim"]["text"], CL.day_of(model), model.header.region):
+                    out.append(_f("N6", "P1", f"{s.id}.{b.id}", "a claim names a scheme that has ended"))
+            if (w := CL.balance_problem(tw, rk, shown.of)):
+                out.append(_f("N7", "P1", f"{s.id}.{b.id}", w))
+            if (len(tw), len(rk)) != (len(shown.tailwinds), len(shown.risks)):
+                out.append(_f("C4", "P0", f"{s.id}.{b.id}", "the claims shown differ from the model's selection"))
+    return out
+
+
+def check(spec: DocSpec, model: ThemeModel) -> list[Finding]:
+    """Every check one DocSpec answers to on its own."""
+    return c1(spec, model) + c3(spec, model) + c4(spec, model) + c5(spec) + narrative(spec, model) + claims_checks(spec, model) + lead_visuals(spec)
+
+
+def parity(specs: list[DocSpec]) -> list[Finding]:
+    """C2 and C4 across surfaces: one ref, one string; one set of counts."""
+    out = []
+    seen: dict[str, tuple[str, str]] = {}
+    for sp in specs:
+        for where, text, ref, _ in printed(sp):
+            if not ref or ref == "name:":
+                continue
+            if ref in seen and seen[ref][0] != text:
+                out.append(_f("C2", "P0", ref, f"{seen[ref][1]} prints {seen[ref][0]!r}, {sp.kind}:{where} prints {text!r}", [ref]))
+            seen.setdefault(ref, (text, f"{sp.kind}:{where}"))
+    first = {k: v.get("text") for k, v in (specs[0].counts if specs else {}).items()}
+    for sp in specs[1:]:
+        if {k: v.get("text") for k, v in sp.counts.items()} != first:
+            out.append(_f("C4", "P0", sp.kind, f"counts differ from {specs[0].kind}'s"))
+    return out
+
+
+def as_dict(x: Any) -> Any:
+    from ..contracts import to_json
+    return to_json(x)
