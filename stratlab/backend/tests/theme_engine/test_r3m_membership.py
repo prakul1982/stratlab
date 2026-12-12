@@ -161,3 +161,12 @@ def test_a_cut_layer_name_never_ends_in_a_joining_word():
     out, _exp, done = LA.rule_repair([x], {"h": ["A", "B", "C"]}, "FMCG", merge_small=False)
     assert out[0].name == "Hotels and resorts and education" and any("cut to" in d for d in done)
     assert "Hotels and resorts and education" in {y.name for y in _gold("fmcg").membership.layers}
+
+
+# ---------- 10. an adjacent kind stays in its adjacent layer ----------
+def test_a_tea_grower_stays_in_the_adjacent_farming_layer():
+    for s in ("MCLEODRUSS", "GOODRICKE", "DTIL", "ROSSELLIND", "NEAGI"):
+        d = _d("fmcg")[s]
+        assert d.role == "adjacent" and not d.counted() and _layer("fmcg", s) == "Farming and plantations", s
+    u = _d("utilities")                           # a power producer the map put with the equipment makers still moves to a core layer
+    assert u["NAVA"].counted() and _layer("utilities", "NAVA") == "Thermal and hydro generation"

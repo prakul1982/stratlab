@@ -68,8 +68,8 @@
  "captured_at": "2026-12-12T05:17:33Z",
  "decisions": {
   "AADIIND": [
-   "core",
-   "Organic intermediates and petrochemical derivatives",
+   "adjacent",
+   "Distribution and trading",
    "medium"
   ],
   "AARTIIND": [
@@ -123,8 +123,8 @@
    "high"
   ],
   "AGARIND": [
-   "core",
-   "Organic intermediates and petrochemical derivatives",
+   "adjacent",
+   "Distribution and trading",
    "medium"
   ],
   "AGASTYAEN": [
@@ -993,8 +993,8 @@
    "high"
   ],
   "PBGLOBAL": [
-   "core",
-   "Custom synthesis and agrochemicals",
+   "adjacent",
+   "Distribution and trading",
    "high"
   ],
   "PHYTO": [
@@ -1452,7 +1452,7 @@
   },
   {
    "id": "organic-intermediates-and-petrochemical-derivatives",
-   "members": 23,
+   "members": 21,
    "name": "Organic intermediates and petrochemical derivatives",
    "role": "core"
   },
@@ -1464,7 +1464,7 @@
   },
   {
    "id": "custom-synthesis-and-agrochemicals",
-   "members": 40,
+   "members": 39,
    "name": "Custom synthesis and agrochemicals",
    "role": "core"
   },

@@ -222,8 +222,8 @@
    "medium"
   ],
   "BNALTD": [
-   "core",
-   "Bottled drinks, coffee and packaged foods",
+   "adjacent",
+   "Farming and plantations",
    "medium"
   ],
   "BRITANNIA": [
@@ -322,8 +322,8 @@
    "medium"
   ],
   "DIANATEA": [
-   "core",
-   "Bottled drinks, coffee and packaged foods",
+   "adjacent",
+   "Farming and plantations",
    "medium"
   ],
   "DILIGENT": [
@@ -342,8 +342,8 @@
    "medium"
   ],
   "DTIL": [
-   "core",
-   "Bottled drinks, coffee and packaged foods",
+   "adjacent",
+   "Farming and plantations",
    "medium"
   ],
   "EIDPARRY": [
@@ -442,8 +442,8 @@
    "medium"
   ],
   "GOODRICKE": [
-   "core",
-   "Bottled drinks, coffee and packaged foods",
+   "adjacent",
+   "Farming and plantations",
    "medium"
   ],
   "GOPAL": [
@@ -457,8 +457,8 @@
    "medium"
   ],
   "GROBTEA": [
-   "core",
-   "Bottled drinks, coffee and packaged foods",
+   "adjacent",
+   "Farming and plantations",
    "medium"
   ],
   "GSLTD": [
@@ -542,8 +542,8 @@
    "medium"
   ],
   "JAMESWARREN": [
-   "core",
-   "Bottled drinks, coffee and packaged foods",
+   "adjacent",
+   "Farming and plantations",
    "medium"
   ],
   "JAYKAILASH": [
@@ -647,8 +647,8 @@
    "medium"
   ],
   "MCLEODRUSS": [
-   "core",
-   "Bottled drinks, coffee and packaged foods",
+   "adjacent",
+   "Farming and plantations",
    "medium"
   ],
   "MEGASTAR": [
@@ -697,8 +697,8 @@
    "medium"
   ],
   "NEAGI": [
-   "core",
-   "Bottled drinks, coffee and packaged foods",
+   "adjacent",
+   "Farming and plantations",
    "medium"
   ],
   "NESTLEIND": [
@@ -907,8 +907,8 @@
    "medium"
   ],
   "ROSSELLIND": [
-   "core",
-   "Bottled drinks, coffee and packaged foods",
+   "adjacent",
+   "Farming and plantations",
    "medium"
   ],
   "RPSGVENT": [
@@ -1082,8 +1082,8 @@
    "medium"
   ],
   "TYROON": [
-   "core",
-   "Bottled drinks, coffee and packaged foods",
+   "adjacent",
+   "Farming and plantations",
    "medium"
   ],
   "UDS": [
@@ -1127,8 +1127,8 @@
    "medium"
   ],
   "VASUPRADA": [
-   "core",
-   "Bottled drinks, coffee and packaged foods",
+   "adjacent",
+   "Farming and plantations",
    "medium"
   ],
   "VBL": [
@@ -1224,7 +1224,7 @@
   },
   {
    "id": "bottled-drinks-coffee-and-packaged-foods",
-   "members": 26,
+   "members": 15,
    "name": "Bottled drinks, coffee and packaged foods",
    "role": "core"
   },
@@ -1266,8 +1266,8 @@
  "source": "admin",
  "theme": "consumer staple",
  "truth": {
-  "layer": 0.833,
+  "layer": 0.952,
   "n": 43,
-  "role": 0.837
+  "role": 0.953
  }
 }

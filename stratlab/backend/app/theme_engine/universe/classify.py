@@ -202,6 +202,9 @@ def clear_move(c: Cand, ctx: "Ctx", mapped: str, quote: str = "") -> tuple[str, 
     if not ind or ind & own:
         return None
     best = None
+    # r3m: a company whose own words v1 reads as an adjacent participant's kind (a tea grower in FMCG's "Farming and plantations", v1's c54)
+    # belongs in the adjacent layer the map put it in: its official industry alone ("Tea & Coffee") never moves it into a core layer
+    up = x0.role == "adjacent" and not v1_adjacency(c, ctx)
     for x in ctx.layers:
         if x.id == mapped:
             continue
@@ -209,7 +212,7 @@ def clear_move(c: Cand, ctx: "Ctx", mapped: str, quote: str = "") -> tuple[str, 
         hit_w, hit_i = words & w, ind & w
         if not hit_i:
             continue
-        if not ((x0.role == "adjacent" and x.role == "core") or (hit_i & hit_w and not words & own)):
+        if not ((up and x.role == "core") or (hit_i & hit_w and not words & own)):
             continue
         n = len(hit_w | hit_i)
         if best is None or n > best[0]:
