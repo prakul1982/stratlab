@@ -97,14 +97,24 @@ def _range_rows(layers: list[dict]) -> list[dict]:
              "hi": x.get("hi"), "n": x.get("n")} for x in layers]
 
 
+BADGE_MAX = 2          # builder A's icons draw the badge in a small round mark: a number or a two-letter mark, never a word
+
+
+def _badge(x: Any) -> str:
+    t = txt(x).strip()
+    return t if 0 < len(t) <= BADGE_MAX else ""
+
+
 def _items_rows(items: list[dict]) -> list[dict]:
-    """icons from any item list: a card's title, its words, a line under it and a badge (claims: the claim, its citation, its side)."""
+    """icons from any item list: a card's title, its words and a line under it; a short badge (else A numbers the cards). Claims: the tag
+    (else the side) as the title, the claim, its citation under it."""
     out = []
     for i in items:
-        out.append({"title": txt(i.get("title") if i.get("title") is not None else i.get("tag")),
-                    "text": txt(i.get("text") if i.get("text") is not None else i.get("claim")),
-                    "sub": txt(i.get("sub") if i.get("sub") is not None else i.get("cite")),
-                    "badge": txt(i.get("badge") if i.get("badge") is not None else i.get("side"))})
+        title = i.get("title") if i.get("title") is not None else i.get("tag")
+        if not txt(title) and i.get("side"):
+            title = str(i["side"]).capitalize()
+        out.append({"title": txt(title), "text": txt(i.get("text") if i.get("text") is not None else i.get("claim")),
+                    "sub": txt(i.get("sub") if i.get("sub") is not None else i.get("cite")), "badge": _badge(i.get("badge"))})
     return out
 
 
@@ -141,7 +151,8 @@ def _adapt(kind: str, meta: dict, title: str) -> tuple[str, list[dict], dict]:
         return kind, [{"title": txt(x.get("name")), "text": txt(x.get("what")),
                        "sub": ", ".join(txt(p.get("title")) for p in x.get("products") or [])} for x in meta.get("parts") or []], m
     if kind == "event_line":
-        return "icons", [{"title": txt(x.get("date")), "text": txt(x.get("name")), "badge": txt(x.get("kind"))} for x in meta.get("items") or []], m
+        return "icons", [{"title": txt(x.get("date")), "text": txt(x.get("name")), "sub": txt(x.get("kind")), "badge": ""}
+                         for x in meta.get("items") or []], m
     if kind == "icons":
         return kind, _items_rows(meta.get("items") or []), m
     return kind, [], m

@@ -61,7 +61,17 @@ def test_the_mapping_by_kind():
     assert (k, rows, meta["flows"]) == ("money_flow", [{"title": "Buyers", "text": "They buy."}], [{"a": 0, "b": 1, "text": "Goods"}])
     k, rows, _ = W._adapt("icons", {"claims": True, "items": [{"side": "risk", "claim": {"text": "Rates rise."}, "tag": "Rates",
                                                                 "cite": [{"text": "RBI, "}, {"text": "5 Dec 2026", "ref": "d"}]}]}, "")
-    assert rows == [{"title": "Rates", "text": "Rates rise.", "sub": "RBI, 5 Dec 2026", "badge": "risk"}]
+    assert rows == [{"title": "Rates", "text": "Rates rise.", "sub": "RBI, 5 Dec 2026", "badge": ""}]
+    # a badge is a number or a short mark in builder A's round badge, never a word (a word would not fit it: L1, L3)
+    _k, rows, _ = W._adapt("icons", {"items": [{"badge": "Counted", "title": {"text": "Counted"}, "text": {"text": "In every total."}},
+                                               {"badge": "n.m.", "title": {"text": "n.m."}, "text": {"text": "Not meaningful."}},
+                                               {"badge": "1", "title": {"text": "One"}, "text": {"text": "x"}}]}, "")
+    assert [r["badge"] for r in rows] == ["", "", "1"]
+    _k, rows, _ = W._adapt("icons", {"claims": True, "items": [{"side": "tailwind", "claim": {"text": "Demand grows."}, "cite": []}]}, "")
+    assert rows[0]["title"] == "Tailwind" and rows[0]["badge"] == ""
+    _k, rows, _ = W._adapt("event_line", {"items": [{"date": {"text": "5 Dec 2026", "ref": "d"}, "name": {"text": "A", "name": "A"},
+                                                     "kind": {"text": "Corporate action"}}]}, "")
+    assert rows == [{"title": "5 Dec 2026", "text": "A", "sub": "Corporate action", "badge": ""}]
     k, rows, _ = W._adapt("ownership_bars", {"bars": [{"name": "A", "parts": [{"label": "Promoters", "value": 43.0, "cell": c}]}]}, "")
     assert (k, rows) == ("ownership", [{"company": "A", "label": "Promoters", "value": {"value": 43.0, "text": "20%"}}])
     # a block already in A's row shapes is passed as it is
