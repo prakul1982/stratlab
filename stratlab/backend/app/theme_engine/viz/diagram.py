@@ -1,0 +1,232 @@
+"""Diagrams for the guide (ported in spirit from v1 deck.py icons_layout / lanes_layout and guide_deck.py _b_nodes, drawn as scenes):
+- icons: items in a grid, each a round numbered badge, its name in bold and its plain line;
+- lanes: how each part of an industry earns, a lane a part, its steps as chevrons to the right;
+- nodes: the parts in their order as numbered stops on one line.
+
+The narrow class re-lays each one out rather than shrinking it: icons go to one column, lanes put each part's name over its steps and
+the steps one under another, nodes run down the page instead of across. Text is wrapped whole; what does not fit the height is
+reported (L1), never cut. An item with neither a name nor a line is dropped and named."""
+from __future__ import annotations
+
+from ..layout import measure as ms
+from ..layout import tokens as tk
+from ..layout.grid import Box
+from ..layout.scene import Scene
+from .base import drop, frame, narrow
+from .mix import text_on
+
+BADGE = 0.4
+TIP = 0.15
+
+
+def _usable(sc: Scene, items: list[dict], key: str = "title") -> list[dict]:
+    out = []
+    for i, it in enumerate(items):
+        if not str(it.get(key) or "").strip() and not str(it.get("text") or "").strip():
+            drop(sc, f"item {i + 1}", "no name and no text")
+        else:
+            out.append(it)
+    return out
+
+
+def _fits(sc: Scene, vid: str, need: float, box: Box) -> None:
+    if need > box.h + 0.01:
+        sc.overflow.append(f"{vid}: needs {need:.2f} in, has {box.h:.2f}")
+
+
+def _item_h(it: dict, tw: float, size: float) -> float:
+    hh = len(ms.wrap(it["title"], size, tw, True)) * ms.lh(size) if it.get("title") else 0.0
+    hh += (tk.S1 + len(ms.wrap(it["text"], size, tw)) * ms.lh(size)) if it.get("text") else 0.0
+    hh += (tk.S1 + len(ms.wrap(it["sub"], tk.SMALL, tw)) * ms.lh(tk.SMALL)) if it.get("sub") else 0.0
+    return max(BADGE, hh)
+
+
+def icons(items: list[dict], *, w: float, h: float, cols: int = 2, size: float = tk.BODY, title: str = "",
+          how: str = "Each numbered item is one part; its first line names it, the next says what it does.", vid: str = "icons") -> Scene:
+    """items: [{"badge", "title", "text", "sub", "color"}]; `cols` columns at the wide class, one at the narrow class."""
+    sc, box = frame("icons", w, h, title, how, vid)
+    shown = _usable(sc, items)
+    if not shown:
+        return sc
+    cols = 1 if narrow(w) else max(1, min(cols, len(shown)))
+    gx = tk.S5
+    cw = (box.w - gx * (cols - 1)) / cols
+    tw = cw - BADGE - tk.S2
+    rows = -(-len(shown) // cols)
+    rh = [max(_item_h(it, tw, size) for it in shown[r * cols:(r + 1) * cols]) for r in range(rows)]
+    gap = tk.S3 if rows < 2 else min(tk.S6, max(tk.S3, (box.h - sum(rh)) / (rows - 1)))
+    _fits(sc, vid, sum(rh) + tk.S3 * (rows - 1), box)
+    y = box.y
+    for r in range(rows):
+        for c in range(cols):
+            k = r * cols + c
+            if k >= len(shown):
+                break
+            it = shown[k]
+            x = box.x + c * (cw + gx)
+            col = it.get("color") or tk.category(k)
+            sc.circle(x + BADGE / 2, y + BADGE / 2, BADGE / 2, col, role=tk.role(k) if not it.get("color") else "badge")
+            badge = str(it.get("badge") or k + 1)
+            sc.text(x, y + (BADGE - ms.lh(tk.BODY)) / 2, BADGE, badge, tk.BODY, h=ms.lh(tk.BODY), max_lines=1, bold=True,
+                    color=text_on(col), align="center", role="number")
+            tx = x + BADGE + tk.S2
+            yy = y
+            if it.get("title"):
+                t = sc.text(tx, yy, tw, it["title"], size, bold=True, color=tk.C["ink"], role="label")
+                yy += t.need_h() + tk.S1
+            if it.get("text"):
+                t = sc.text(tx, yy, tw, it["text"], size, color=tk.C["ink2"], role="label")
+                yy += t.need_h() + tk.S1
+            if it.get("sub"):
+                sc.text(tx, yy, tw, it["sub"], tk.SMALL, color=tk.C["muted"], role="label")
+        y += rh[r] + gap
+    sc.meta["cols"] = cols
+    return sc
+
+
+def _chevron(x, y0, w, y1, first: bool) -> list[tuple[float, float]]:
+    pts = [(x, y0), (x + w - TIP, y0), (x + w, (y0 + y1) / 2), (x + w - TIP, y1), (x, y1)]
+    if not first:
+        pts.append((x + TIP, (y0 + y1) / 2))
+    return pts
+
+
+def lanes(items: list[dict], *, w: float, h: float, size: float = tk.SMALL, title: str = "",
+          how: str = "A lane a part of the industry: read its steps left to right to see how that part earns.", vid: str = "lanes") -> Scene:
+    """items: [{"title", "sub", "color", "steps": [{"title", "text"}]}]. A lane with no steps is drawn as its name alone."""
+    sc, box = frame("lanes", w, h, title, how, vid)
+    shown = _usable(sc, items)
+    if not shown:
+        return sc
+    lab = tk.BODY
+    if not narrow(w):
+        lw = min(2.0, box.w * 0.18)
+        plan = []
+        for ln in shown:
+            steps = ln.get("steps") or []
+            n = max(1, len(steps))
+            sx0 = box.x + lw + tk.S2
+            cw = (box.right - sx0 - 0.06 * (n - 1)) / n
+            need = len(ms.wrap(ln["title"], lab, lw - 2 * tk.S2, True)) * ms.lh(lab) + 2 * tk.S2
+            if ln.get("sub"):
+                need += len(ms.wrap(ln["sub"], tk.SMALL, lw - 2 * tk.S2)) * ms.lh(tk.SMALL) + tk.S1
+            cells = []
+            for k, st in enumerate(steps):
+                tw = cw - TIP - (TIP if k else 0) - 2 * tk.S1
+                hh = 2 * tk.S1 + len(ms.wrap(st["title"], size, tw, True)) * ms.lh(size)
+                if st.get("text"):
+                    hh += tk.S1 + len(ms.wrap(st["text"], size, tw)) * ms.lh(size)
+                need = max(need, hh)
+                cells.append((sx0 + k * (cw + 0.06), cw, tw))
+            plan.append((ln, max(0.6, need), cells))
+        total = sum(p[1] for p in plan) + tk.S2 * (len(plan) - 1)
+        _fits(sc, vid, total, box)
+        gap = tk.S2 if len(plan) < 2 else min(tk.S5, max(tk.S2, (box.h - sum(p[1] for p in plan)) / (len(plan) - 1)))
+        y = box.y
+        for i, (ln, lh_, cells) in enumerate(plan):
+            col = ln.get("color") or tk.category(i)
+            sc.rect(box.x, y, lw, lh_, col, radius=0.08, role=tk.role(i))
+            th = len(ms.wrap(ln["title"], lab, lw - 2 * tk.S2, True)) * ms.lh(lab)
+            sh = len(ms.wrap(ln["sub"], tk.SMALL, lw - 2 * tk.S2)) * ms.lh(tk.SMALL) if ln.get("sub") else 0.0
+            ty = y + (lh_ - th - (sh + tk.S1 if sh else 0)) / 2
+            sc.text(box.x + tk.S2, ty, lw - 2 * tk.S2, ln["title"], lab, h=th, bold=True, color=text_on(col), role="name", max_lines=2)
+            if sh:
+                sc.text(box.x + tk.S2, ty + th + tk.S1, lw - 2 * tk.S2, ln["sub"], tk.SMALL, h=sh, color=text_on(col), role="label")
+            for k, (st, (sx, cw, tw)) in enumerate(zip(ln.get("steps") or [], cells)):
+                sc.poly(_chevron(sx, y, cw, y + lh_, k == 0), tk.C["chip"], role="step")
+                tx = sx + (TIP if k else 0) + tk.S1
+                t = sc.text(tx, y + tk.S1, tw, st["title"], size, bold=True, color=tk.C["ink"], role="label")
+                if st.get("text"):
+                    sc.text(tx, y + tk.S1 + t.need_h() + tk.S1, tw, st["text"], size, color=tk.C["ink2"], role="label")
+            y += lh_ + gap
+        return sc
+    # narrow: each lane's name as a band, its steps numbered one under another
+    y = box.y
+    need = 0.0
+    blocks = []
+    for ln in shown:
+        th = len(ms.wrap(ln["title"], lab, box.w - 2 * tk.S2, True)) * ms.lh(lab) + 2 * tk.S1
+        steps = []
+        for st in ln.get("steps") or []:
+            line = st["title"] + (f": {st['text']}" if st.get("text") else "")
+            steps.append((line, len(ms.wrap(line, size, box.w - 0.3)) * ms.lh(size)))
+        hh = th + sum(s[1] + tk.S1 for s in steps)
+        blocks.append((ln, th, steps, hh))
+        need += hh + tk.S2
+    _fits(sc, vid, need - tk.S2, box)
+    for i, (ln, th, steps, hh) in enumerate(blocks):
+        col = ln.get("color") or tk.category(i)
+        sc.rect(box.x, y, box.w, th, col, radius=0.06, role=tk.role(i))
+        sc.text(box.x + tk.S2, y + tk.S1, box.w - 2 * tk.S2, ln["title"], lab, bold=True, color=text_on(col), role="name", max_lines=2)
+        yy = y + th + tk.S1
+        for k, (line, sh) in enumerate(steps):
+            sc.text(box.x, yy, 0.26, f"{k + 1}", size, h=ms.lh(size), bold=True, color=tk.C["ink2"], role="label")
+            sc.text(box.x + 0.3, yy, box.w - 0.3, line, size, h=sh, color=tk.C["ink2"], role="label")
+            yy += sh + tk.S1
+        y += hh + tk.S2
+    return sc
+
+
+def nodes(items: list[dict], *, w: float, h: float, title: str = "",
+          how: str = "The parts in the order goods and money pass through them, first to last.", vid: str = "nodes") -> Scene:
+    """items: [{"title", "text"}] in order. Wide: numbered stops on one line across; narrow: down the page."""
+    sc, box = frame("nodes", w, h, title, how, vid)
+    shown = _usable(sc, items)
+    if not shown:
+        return sc
+    n = len(shown)
+    d = 0.42
+    size = tk.SMALL
+    across = not narrow(w)
+    nsize = tk.BODY
+    if across:              # across while every name fits two lines under its stop (at 12 pt, else 11 pt); else down the page
+        iw = box.w / n - tk.S2
+        fits = [z for z in (tk.BODY, tk.SMALL) if all(ms.fit_lines(it.get("title") or "", z, iw, 2, True)[1] for it in shown)]
+        across = bool(fits)
+        nsize = fits[0] if fits else tk.BODY
+    sc.meta["orientation"] = "across" if across else "down"
+    if across:
+        cw = box.w / n
+        cy = box.y + d / 2
+        if n > 1:
+            sc.line(box.x + cw / 2, cy, box.right - cw / 2, cy, tk.C["line2"], 2.0, role="spine")
+        need = 0.0
+        for i, it in enumerate(shown):
+            cx = box.x + i * cw + cw / 2
+            col = tk.category(i)
+            sc.circle(cx, cy, d / 2, col, role=tk.role(i))
+            sc.text(cx - d / 2, cy - ms.lh(tk.BODY) / 2, d, str(i + 1), tk.BODY, h=ms.lh(tk.BODY), bold=True, color=text_on(col),
+                    align="center", role="number")
+            iw = cw - tk.S2
+            y = box.y + d + tk.S2
+            t = sc.text(box.x + i * cw + tk.S1, y, iw, it.get("title") or "", nsize, bold=True, align="center", color=tk.C["ink"],
+                        role="name", max_lines=2)
+            y += t.need_h() + tk.S1
+            if it.get("text"):
+                t2 = sc.text(box.x + i * cw + tk.S1, y, iw, it["text"], size, align="center", color=tk.C["ink2"], role="label")
+                y += t2.need_h()
+            need = max(need, y - box.y)
+        _fits(sc, vid, need, box)
+        return sc
+    tw = box.w - d - tk.S3
+    rows = []
+    for it in shown:
+        th = len(ms.wrap(it.get("title") or "", tk.BODY, tw, True)) * ms.lh(tk.BODY)
+        xh = len(ms.wrap(it["text"], size, tw)) * ms.lh(size) + tk.S1 if it.get("text") else 0.0
+        rows.append(max(d, th + xh))
+    gap = tk.S2 if n < 2 else max(tk.S2, min(tk.S5, (box.h - sum(rows)) / (n - 1)))
+    _fits(sc, vid, sum(rows) + tk.S2 * (n - 1), box)
+    if n > 1:
+        last_y = box.y + sum(rows[:-1]) + gap * (n - 1) + d / 2
+        sc.line(box.x + d / 2, box.y + d / 2, box.x + d / 2, last_y, tk.C["line2"], 2.0, role="spine")
+    y = box.y
+    for i, (it, rh) in enumerate(zip(shown, rows)):
+        col = tk.category(i)
+        sc.circle(box.x + d / 2, y + d / 2, d / 2, col, role=tk.role(i))
+        sc.text(box.x, y + (d - ms.lh(tk.BODY)) / 2, d, str(i + 1), tk.BODY, h=ms.lh(tk.BODY), bold=True, color=text_on(col), align="center",
+                role="number")
+        t = sc.text(box.x + d + tk.S3, y, tw, it.get("title") or "", tk.BODY, bold=True, color=tk.C["ink"], role="name", max_lines=2)
+        if it.get("text"):
+            sc.text(box.x + d + tk.S3, y + t.need_h() + tk.S1, tw, it["text"], size, color=tk.C["ink2"], role="label")
+        y += rh + gap
+    return sc

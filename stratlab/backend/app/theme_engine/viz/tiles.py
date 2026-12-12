@@ -1,0 +1,72 @@
+"""KPI tiles: a row of tiles, each a label, its value, a sub line, and a sparkline of its series with the peer median as a dashed line.
+A sparkline keeps a minimum span (a flat series is not stretched into a slope)."""
+from __future__ import annotations
+
+from ..layout import measure as ms
+from ..layout import tokens as tk
+from .base import drop, frame, names_note, note
+
+MIN_SPAN = 0.1            # a sparkline's value span is at least 10% of its largest absolute value
+TILE_MIN = 1.45           # the narrowest a tile may be: tiles wrap onto another row before they get narrower
+
+
+def kpi_tiles(tiles: list[dict], *, w: float, h: float, title: str = "",
+              how: str = "Each tile: the theme's figure, its last years as a line, the dashed line the peer median.", vid: str = "kpi_tiles"):
+    """tiles: [{"label", "value" (display string), "sub", "series": [numbers], "peer_median": number}]; a tile with no value is dropped."""
+    sc, box = frame("kpi_tiles", w, h, title, how, vid)
+    shown = []
+    for t in tiles:
+        if not str(t.get("value") or "").strip():
+            drop(sc, t.get("label", "?"), "no value")
+        else:
+            shown.append(t)
+    box = note(sc, box, names_note("No value", [d.member for d in sc.dropped]))
+    if not shown:
+        return sc
+    n = len(shown)
+    gap = tk.S3
+    per = n
+    while per > 1 and (box.w - gap * (per - 1)) / per < TILE_MIN:      # the narrow class: tiles wrap onto more rows, none shrinks
+        per -= 1
+    rows = -(-n // per)
+    tw = (box.w - gap * (per - 1)) / per
+    th = (box.h - gap * (rows - 1)) / rows
+    sc.meta["tiles_per_row"] = per
+    pad = tk.S2
+    for i, t in enumerate(shown):
+        r, c = divmod(i, per)
+        x = box.x + c * (tw + gap)
+        top = box.y + r * (th + gap)
+        bottom = top + th
+        sc.rect(x, top, tw, th, tk.C["card"], stroke=tk.C["line"], radius=0.06, role="tile")
+        y = top + pad
+        lab = sc.text(x + pad, y, tw - 2 * pad, t["label"], tk.SMALL, max_lines=2, color=tk.C["muted"], role="label")
+        y += lab.need_h() + tk.S1
+        sub_h = (ms.text_height([t["sub"]], tk.SMALL, tw - 2 * pad) + tk.S1) if t.get("sub") else 0.0
+        room = bottom - pad - y - tk.S1 - sub_h
+        vsize = tk.TITLE if ms.width(t["value"], tk.TITLE, True) <= tw - 2 * pad and ms.lh(tk.TITLE) <= room else tk.HEADING
+        sc.text(x + pad, y, tw - 2 * pad, t["value"], vsize, max_lines=1, bold=True, color=tk.C["ink"], role="number")
+        y += ms.lh(vsize) + tk.S1
+        if t.get("sub"):
+            sub = sc.text(x + pad, y, tw - 2 * pad, t["sub"], tk.SMALL, max_lines=2, color=tk.C["ink2"], role="label")
+            y += sub.need_h() + tk.S1
+        if y > bottom - pad + 0.01:
+            sc.overflow.append(f"{vid}: tile '{t['label']}' needs {y + pad - top:.2f} in, has {th:.2f}")
+        series = [v for v in (t.get("series") or []) if v is not None]
+        sh = bottom - pad - y
+        if len(series) >= 2 and sh >= 0.2:
+            pm = t.get("peer_median")
+            vals = series + ([pm] if pm is not None else [])
+            lo, hi = min(vals), max(vals)
+            need = MIN_SPAN * max(abs(lo), abs(hi), 1e-9)
+            if hi - lo < need:
+                mid = (hi + lo) / 2
+                lo, hi = mid - need / 2, mid + need / 2
+            X = lambda k, x=x, series=series: x + pad + k / (len(series) - 1) * (tw - 2 * pad)
+            Y = lambda v, y=y, sh=sh, lo=lo, hi=hi: y + sh - (v - lo) / (hi - lo) * sh
+            if pm is not None:
+                sc.line(x + pad, Y(pm), x + tw - pad, Y(pm), tk.C["muted"], 0.75, dash=[0.04, 0.03], role="peer")
+            for k in range(len(series) - 1):
+                sc.line(X(k), Y(series[k]), X(k + 1), Y(series[k + 1]), tk.category(0), 1.5, role="spark")
+            sc.circle(X(len(series) - 1), Y(series[-1]), 0.035, tk.category(0), role="cat:0")
+    return sc
