@@ -128,7 +128,7 @@
   ],
   "AMBICAAGAR": [
    "core",
-   "Hotels and resorts and education and",
+   "Hotels and resorts and education",
    "medium"
   ],
   "AMBOAGRI": [
@@ -518,7 +518,7 @@
   ],
   "IMAGICAA": [
    "core",
-   "Hotels and resorts and education and",
+   "Hotels and resorts and education",
    "medium"
   ],
   "INDONG": [
@@ -988,7 +988,7 @@
   ],
   "SPECFOOD": [
    "core",
-   "Hotels and resorts and education and",
+   "Hotels and resorts and education",
    "medium"
   ],
   "SSMD": [
@@ -1178,7 +1178,7 @@
   ],
   "WARRENTEA": [
    "core",
-   "Hotels and resorts and education and",
+   "Hotels and resorts and education",
    "medium"
   ],
   "YASHHTEJ": [
@@ -1255,7 +1255,7 @@
   {
    "id": "hotels-and-resorts-and-education-and-courses",
    "members": 4,
-   "name": "Hotels and resorts and education and",
+   "name": "Hotels and resorts and education",
    "role": "core"
   }
  ],

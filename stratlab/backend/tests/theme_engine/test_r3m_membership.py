@@ -151,3 +151,13 @@ def test_a_layer_of_other_work_stays_where_the_theme_has_an_official_industry():
     w = _ac_with_auto_parts(by="ai")              # the AI picked the auto industry: the industry is the theme's evidence, the layer stays
     b = U("IN", F.AC, w.m, w.src(), **w.readers())
     assert AUTO in {x.name for x in b.membership.layers} and not b.layers_how.get("unsaid")
+
+
+# ---------- 9. a cut layer name ----------
+def test_a_cut_layer_name_never_ends_in_a_joining_word():
+    from app.theme_engine.contracts import LayerDef
+    from app.theme_engine.universe import layers as LA
+    x = LayerDef(id="h", name="Hotels and resorts and education and courses", order=0)
+    out, _exp, done = LA.rule_repair([x], {"h": ["A", "B", "C"]}, "FMCG", merge_small=False)
+    assert out[0].name == "Hotels and resorts and education" and any("cut to" in d for d in done)
+    assert "Hotels and resorts and education" in {y.name for y in _gold("fmcg").membership.layers}
