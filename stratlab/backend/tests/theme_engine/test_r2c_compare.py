@@ -42,7 +42,9 @@ def test_the_web_pages_gates_are_summarised_when_docs_can_build_it():
     web = {"kind": "web", "theme_id": "batteries", "sections": [{"id": "s", "headline_spans": [{"text": "Up 14% on the year"}], "blocks": []}]}
     got = V.view("IN", "Batteries", "", st, v1_reader=lambda *a: None, builders={"web": lambda m: web})
     w = got["web"]
-    assert w["state"] == "built" and w["grade"] == "F" and w["counts"]["P0"] == 1 and w["findings"][0]["code"] == "C1" and w["sections"] == 1
+    # builder B's checks: the figure with no id (C1) and the counts the page does not print (C4)
+    assert w["state"] == "built" and w["grade"] == "F" and w["sections"] == 1
+    assert {f["code"] for f in w["findings"] if f["severity"] == "P0"} == {"C1", "C4"} and w["counts"]["P0"] == 2
 
 
 def test_the_route_is_the_owners_and_registered():

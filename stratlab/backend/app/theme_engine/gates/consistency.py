@@ -16,7 +16,13 @@ Documents are DocSpec contracts or their JSON (dicts), so the checks read the re
 counts, header) whether or not the contract in this checkout has them.
 
 Ids resolve through docs/refs.py (builder B), imported when a check runs; without it the reproduce half of C1 and C4's claim counts are
-not run, and `incomplete_notes` says so (the grade is then "incomplete", never A-C)."""
+not run, and `incomplete_notes` says so (the grade is then "incomplete", never A-C).
+
+With builder B's docs/spec.py in the build (and no resolver handed in), each document's own checks are B's `spec.check` (C1 reproduce,
+C3, C4 against spec.counts(model), C5 by the table's row keys less the chart's declared drops, N1-N7, L6), the ones the section builders
+are written to; this module adds what no single document's check sees: C2 within a document and C6 on the guide, and its own reproduce
+check (C1) on any id B's did not name (B's walk does not read a cell under a "value" key, as a KPI tile's is). A resolver handed in
+(a test's) runs this module's own C1-C5 instead, on documents of any block shape."""
 from __future__ import annotations
 
 import re
@@ -89,7 +95,14 @@ def printed(spec: Any) -> list[Printed]:
 
 
 def has_figure(text: str) -> bool:
-    """Whether a text states a number once dates, periods and years are set aside."""
+    """Whether a text states a number once dates, periods and years are set aside (docs/spec.numbers_in when the build has it, so the
+    gates and the section builders read a number the same way)."""
+    try:
+        from ..docs.spec import numbers_in
+    except ImportError:
+        numbers_in = None
+    if numbers_in is not None:
+        return bool(numbers_in(_DATE.sub(" ", str(text or ""))))
     t = _PERIOD.sub(" ", _DATE.sub(" ", str(text or "")))
     return bool(_DIGIT.search(t))
 
@@ -107,8 +120,9 @@ def unmapped(spec: Any) -> list[tuple[str, str]]:
             for row in b.get("rows") or []:
                 if not isinstance(row, dict):
                     continue
+                cells = row.get("cells") if isinstance(row.get("cells"), dict) else row
                 for cid in numeric:
-                    v = row.get(cid)
+                    v = cells.get(cid)
                     if isinstance(v, str) and has_figure(v):
                         out.append((block_where(sec, b), v))
                     elif isinstance(v, dict) and not v.get("ref") and has_figure(_cell_text(v) or ""):
@@ -277,16 +291,17 @@ def _members(b: dict) -> list[str] | None:
     meta = b.get("meta") or {}
     if isinstance(meta.get("members"), list):
         return [str(s) for s in meta["members"]]
-    syms = [r.get("symbol") for r in b.get("rows") or [] if isinstance(r, dict) and r.get("symbol")]
+    syms = [r.get("symbol") or r.get("key") for r in b.get("rows") or [] if isinstance(r, dict) and (r.get("symbol") or r.get("key"))]
     return [str(s) for s in syms] if syms else None
 
 
 def _excluded(b: dict) -> dict[str, str]:
     """A chart's declared exclusions, {symbol: why}, from its meta["excluded"] ([{"symbol", "why"}] or symbols)."""
     out: dict[str, str] = {}
-    for e in (b.get("meta") or {}).get("excluded") or []:
-        if isinstance(e, dict) and e.get("symbol"):
-            out[str(e["symbol"])] = str(e.get("why") or "")
+    meta = b.get("meta") or {}
+    for e in list(meta.get("excluded") or []) + list(meta.get("dropped") or []):
+        if isinstance(e, dict) and (e.get("symbol") or e.get("member")):
+            out[str(e.get("symbol") or e.get("member"))] = str(e.get("why") or "")
         elif isinstance(e, str):
             out[e] = ""
     return out
@@ -345,23 +360,56 @@ def family_by_revenue(model: ThemeModel) -> str | None:
     return max(sorted(tot), key=lambda k: tot[k])
 
 
+def guide_family(spec: Any) -> str | None:
+    """The family the guide reads: its header's, else the first block that names one (docs/sections/guide.py numbers: meta["family"])."""
+    d = as_dict(spec)
+    if (d.get("header") or {}).get("family"):
+        return str(d["header"]["family"])
+    for sec in d.get("sections") or []:
+        for b in sec.get("blocks") or []:
+            fam = (b.get("meta") or {}).get("family")
+            if isinstance(fam, str) and fam:
+                return fam
+    return None
+
+
 def c6(model: ThemeModel, spec: Any) -> list[Finding]:
-    stated = (as_dict(spec).get("header") or {}).get("family")
+    stated = guide_family(spec)
     want = family_by_revenue(model)
     if not stated or want is None or stated == want:
         return []
     return [_f("C6", "P1", "guide:header:family", f"the guide reads the {stated} family; by revenue the theme is {want}")]
 
 
+def spec_module():
+    """builder B's docs/spec.py, or None when the build does not have it."""
+    try:
+        from ..docs import spec
+    except ImportError:
+        return None
+    return spec
+
+
 def check(model: ThemeModel, docs: dict[str, Any], resolver: Resolver | None = None) -> list[Finding]:
-    """C1-C6 over the documents ({"web": spec, "analysis": spec, "guide": spec}; any may be missing)."""
+    """C1-C6 over the documents ({"web": spec, "analysis": spec, "guide": spec}; any may be missing): docs/spec.check per document when
+    the build has it and no resolver is handed in (see the module's note), else this module's own C1-C5; then C2 within each document and
+    C6 on the guide."""
+    S = spec_module() if resolver is None else None
     resolver = resolver or Resolver()
     out: list[Finding] = []
     for kind, spec in docs.items():
         if spec is None:
             continue
-        out += c1(model, kind, spec, resolver) + c2(kind, spec) + c3(model, kind, spec) + c4(model, kind, spec, resolver)
-        out += c5(kind, spec)
+        if S is not None:
+            from ..contracts import DocSpec
+            got = S.check(spec if isinstance(spec, DocSpec) else DocSpec.model_validate(as_dict(spec)), model)
+            # this module's reproduce check as well, for what B's walk does not read (a kpi tile's "value" cell): only its findings on
+            # ids B's C1 did not already name
+            named = {r for f in got if f.code == "C1" for r in f.refs}
+            out += got + [f for f in c1(model, kind, spec, resolver) if f.refs and not set(f.refs) <= named]
+        else:
+            out += c1(model, kind, spec, resolver) + c3(model, kind, spec) + c4(model, kind, spec, resolver) + c5(kind, spec)
+        out += c2(kind, spec)
     if docs.get("guide") is not None:
         out += c6(model, docs["guide"])
     return out

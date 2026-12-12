@@ -79,10 +79,9 @@ def run_docs(model: ThemeModel, docs: dict, scenes: dict | None = None, pages: l
     from . import consistency as C
     from . import layout as L
     from . import parity as P
-    resolver = resolver or C.Resolver()
-    findings = C.check(model, docs, resolver) + P.check(model, docs, resolver)
+    findings = C.check(model, docs, resolver) + P.check(model, docs, resolver)       # no resolver: builder B's spec checks (consistency)
     findings += L.check(pages, pagination, required, scenes)
-    notes = C.incomplete_notes(resolver)
+    notes = C.incomplete_notes(resolver or C.Resolver())
     if scenes or pages is not None:
         notes += L.incomplete_notes()
     r = grade(_sorted(findings), notes)

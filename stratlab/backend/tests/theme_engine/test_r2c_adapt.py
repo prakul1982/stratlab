@@ -1,0 +1,69 @@
+"""r2c: builder B's visual blocks (docs/spec.py: items in meta, each number beside its display cell) mapped onto builder A's row shapes
+(layout/blocks.py), on B's own documents for the synthetic themes with a primer (every section and every visual kind B makes). Every
+visual becomes one of A's visuals with rows to draw, and every number a visual prints is the model's display string (a cell's text)."""
+from app.theme_engine import serve_web as W
+from app.theme_engine.contracts import to_json
+from app.theme_engine.docs import web
+from tests.theme_engine import r2b_fixtures as F
+
+A_KINDS = {"share_bars", "layer_bars", "seasonality", "kpi_tiles", "value_chain", "money_flow", "ownership", "valuation_dots", "time_lines",
+           "icons", "lanes", "nodes"}            # layout/blocks.VISUALS (builder A)
+
+
+def visuals():
+    for name, model in F.synthetic():
+        for kind, sp in web.all_three(model, None, None, F.primer_for(model)).items():
+            for s in to_json(sp)["sections"]:
+                for b in s["blocks"]:
+                    if b["visual"]:
+                        yield name, kind, b
+
+
+def cell_texts(x, out):
+    if isinstance(x, dict):
+        if isinstance(x.get("text"), str) and x.get("ref"):
+            out.add(x["text"])
+        for v in x.values():
+            cell_texts(v, out)
+    elif isinstance(x, list):
+        for v in x:
+            cell_texts(v, out)
+    return out
+
+
+def test_every_visual_b_makes_becomes_one_of_as_with_rows_and_the_models_strings():
+    kinds = set()
+    for name, doc, b in visuals():
+        ab = W.a_block(b)
+        kinds.add(b["kind"])
+        assert ab.kind in A_KINDS, (name, doc, b["kind"])
+        assert ab.rows, (name, doc, b["id"])
+        texts = cell_texts(b["meta"], set())
+        for r in ab.rows:
+            for v in r.values():
+                if isinstance(v, dict) and "value" in v and v.get("value") is not None:
+                    assert v.get("text") in texts, (b["id"], v)         # a plotted number prints its cell's text, never A's format
+        assert ab.title == b["title"] and ab.how_to_read == b["how_to_read"]
+    # every kind B's documents make here is mapped (the synthetic themes with a primer show every section)
+    assert {"kpi_tiles", "value_chain", "share_bars", "layer_bars", "valuation_dots", "seasonality", "time_line", "ownership_bars", "icons",
+            "event_line", "money_flow", "lanes", "nodes"} <= kinds
+
+
+def test_the_mapping_by_kind():
+    c = {"text": "20%", "ref": "x", "value": 20.0}
+    k, rows, meta = W._adapt("layer_bars", {"layers": [{"name": "Cells", "median": 20.0, "lo": 18.0, "hi": 22.0, "n": 5, "cells": {"median": c}}],
+                                            "members": ["cells"], "dropped": []}, "")
+    assert (k, rows, meta) == ("layer_bars", [{"name": "Cells", "median": {"value": 20.0, "text": "20%"}, "lo": 18.0, "hi": 22.0, "n": 5}], {})
+    k, rows, _ = W._adapt("time_line", {"points": [{"label": "Mar 2026", "value": 13.9, "cell": c}]}, "Margin")
+    assert (k, rows) == ("time_lines", [{"series": "Margin", "label": "Mar 2026", "value": {"value": 13.9, "text": "20%"}}])
+    k, rows, meta = W._adapt("money_flow", {"items": [{"title": {"text": "Buyers"}, "text": {"text": "They buy."}}],
+                                            "flows": [{"a": 0, "b": 1, "text": {"text": "Goods"}}]}, "")
+    assert (k, rows, meta["flows"]) == ("money_flow", [{"title": "Buyers", "text": "They buy."}], [{"a": 0, "b": 1, "text": "Goods"}])
+    k, rows, _ = W._adapt("icons", {"claims": True, "items": [{"side": "risk", "claim": {"text": "Rates rise."}, "tag": "Rates",
+                                                                "cite": [{"text": "RBI, "}, {"text": "5 Dec 2026", "ref": "d"}]}]}, "")
+    assert rows == [{"title": "Rates", "text": "Rates rise.", "sub": "RBI, 5 Dec 2026", "badge": "risk"}]
+    k, rows, _ = W._adapt("ownership_bars", {"bars": [{"name": "A", "parts": [{"label": "Promoters", "value": 43.0, "cell": c}]}]}, "")
+    assert (k, rows) == ("ownership", [{"company": "A", "label": "Promoters", "value": {"value": 43.0, "text": "20%"}}])
+    # a block already in A's row shapes is passed as it is
+    ab = W.a_block({"kind": "share_bars", "id": "x", "visual": True, "rows": [{"name": "A", "value": 1.0}], "meta": {"top_n": 3}})
+    assert ab.rows == [{"name": "A", "value": 1.0}] and ab.meta == {"top_n": 3}
