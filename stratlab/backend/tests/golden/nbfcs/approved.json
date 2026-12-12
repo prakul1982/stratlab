@@ -1,0 +1,632 @@
+{
+ "aggregates": {
+  "Diversified consumer and SME lending": {
+   "ebitda": null,
+   "listed": 32,
+   "n": 32,
+   "net": 15.5,
+   "revenue": 186119.25,
+   "roce": null
+  },
+  "Gold loan lenders and small NBFCs": {
+   "ebitda": null,
+   "listed": 7,
+   "n": 7,
+   "net": 23.65,
+   "revenue": 43141.0,
+   "roce": null
+  },
+  "Housing finance": {
+   "ebitda": null,
+   "listed": 13,
+   "n": 13,
+   "net": 26.15,
+   "revenue": 87656.0,
+   "roce": null
+  },
+  "Infrastructure and power-sector financiers": {
+   "ebitda": null,
+   "listed": 8,
+   "n": 8,
+   "net": 27.4,
+   "revenue": 167096.0,
+   "roce": null
+  },
+  "Investment and holding finance companies": {
+   "ebitda": null,
+   "listed": 13,
+   "n": 9,
+   "net": 16.4,
+   "revenue": 4210.0,
+   "roce": null
+  },
+  "Microfinance lenders": {
+   "ebitda": null,
+   "listed": 5,
+   "n": 5,
+   "net": 8.9,
+   "revenue": 14300.0,
+   "roce": null
+  },
+  "Other non-bank lenders (NBFCs and housing finance companies) companies": {
+   "ebitda": null,
+   "listed": 8,
+   "n": 7,
+   "net": 24.5,
+   "revenue": 49272.0,
+   "roce": null
+  },
+  "Vehicle finance and small lending NBFCs": {
+   "ebitda": null,
+   "listed": 10,
+   "n": 10,
+   "net": 14.45,
+   "revenue": 130594.0,
+   "roce": null
+  }
+ },
+ "captured_at": "2026-12-12T01:01:35Z",
+ "decisions": {
+  "AADHARHFC": [
+   "core",
+   "Housing finance",
+   "high"
+  ],
+  "AAVAS": [
+   "core",
+   "Housing finance",
+   "high"
+  ],
+  "ABCAPITAL": [
+   "core",
+   "Other non-bank lenders (NBFCs and housing finance companies) companies",
+   "high"
+  ],
+  "AFIL": [
+   "core",
+   "Diversified consumer and SME lending",
+   "high"
+  ],
+  "AIIL": [
+   "core",
+   "Investment and holding finance companies",
+   "high"
+  ],
+  "AKCAPIT": [
+   "core",
+   "Investment and holding finance companies",
+   "high"
+  ],
+  "ALFREDHE": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "AMPL": [
+   "core",
+   "Gold loan lenders and small NBFCs",
+   "medium"
+  ],
+  "APTUS": [
+   "core",
+   "Housing finance",
+   "high"
+  ],
+  "ARMANFIN": [
+   "core",
+   "Diversified consumer and SME lending",
+   "high"
+  ],
+  "ARYAMAN": [
+   "core",
+   "Investment and holding finance companies",
+   "high"
+  ],
+  "ASHIKAG": [
+   "core",
+   "Other non-bank lenders (NBFCs and housing finance companies) companies",
+   "medium"
+  ],
+  "AVONMORE": [
+   "core",
+   "Investment and holding finance companies",
+   "high"
+  ],
+  "AYE": [
+   "core",
+   "Diversified consumer and SME lending",
+   "high"
+  ],
+  "BAIDFIN": [
+   "core",
+   "Vehicle finance and small lending NBFCs",
+   "medium"
+  ],
+  "BAJAJHFL": [
+   "core",
+   "Housing finance",
+   "high"
+  ],
+  "BAJFINANCE": [
+   "core",
+   "Diversified consumer and SME lending",
+   "high"
+  ],
+  "BENGALASM": [
+   "core",
+   "Other non-bank lenders (NBFCs and housing finance companies) companies",
+   "high"
+  ],
+  "BOMOXY-B1": [
+   "core",
+   "Investment and holding finance companies",
+   "high"
+  ],
+  "CANFINHOME": [
+   "core",
+   "Housing finance",
+   "high"
+  ],
+  "CGCL": [
+   "core",
+   "Diversified consumer and SME lending",
+   "high"
+  ],
+  "CHOLAFIN": [
+   "core",
+   "Vehicle finance and small lending NBFCs",
+   "high"
+  ],
+  "CIFL": [
+   "core",
+   "Diversified consumer and SME lending",
+   "high"
+  ],
+  "CONSOFINVT": [
+   "core",
+   "Investment and holding finance companies",
+   "high"
+  ],
+  "CPCAP": [
+   "core",
+   "Other non-bank lenders (NBFCs and housing finance companies) companies",
+   "medium"
+  ],
+  "CREDITACC": [
+   "core",
+   "Microfinance lenders",
+   "high"
+  ],
+  "CREST": [
+   "core",
+   "Investment and holding finance companies",
+   "high"
+  ],
+  "CSLFINANCE": [
+   "core",
+   "Diversified consumer and SME lending",
+   "high"
+  ],
+  "CTL": [
+   "core",
+   "Diversified consumer and SME lending",
+   "high"
+  ],
+  "DHRUVCA": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "DHUNINV": [
+   "core",
+   "Investment and holding finance companies",
+   "high"
+  ],
+  "EMERALD": [
+   "core",
+   "Diversified consumer and SME lending",
+   "high"
+  ],
+  "FEDDERSHOL": [
+   "core",
+   "Investment and holding finance companies",
+   "high"
+  ],
+  "FEDFINA": [
+   "core",
+   "Gold loan lenders and small NBFCs",
+   "high"
+  ],
+  "FINKURVE": [
+   "core",
+   "Diversified consumer and SME lending",
+   "high"
+  ],
+  "FIVESTAR": [
+   "core",
+   "Diversified consumer and SME lending",
+   "high"
+  ],
+  "FUSION": [
+   "core",
+   "Microfinance lenders",
+   "high"
+  ],
+  "GICHSGFIN": [
+   "core",
+   "Housing finance",
+   "high"
+  ],
+  "GRANDOAK": [
+   "core",
+   "Gold loan lenders and small NBFCs",
+   "high"
+  ],
+  "HDBFS": [
+   "core",
+   "Diversified consumer and SME lending",
+   "high"
+  ],
+  "HOMEFIRST": [
+   "core",
+   "Housing finance",
+   "high"
+  ],
+  "HUDCO": [
+   "core",
+   "Infrastructure and power-sector financiers",
+   "high"
+  ],
+  "IFCI": [
+   "core",
+   "Infrastructure and power-sector financiers",
+   "high"
+  ],
+  "IFINSEC": [
+   "core",
+   "Gold loan lenders and small NBFCs",
+   "high"
+  ],
+  "IIFL": [
+   "core",
+   "Diversified consumer and SME lending",
+   "high"
+  ],
+  "INDIASHLTR": [
+   "core",
+   "Housing finance",
+   "high"
+  ],
+  "INDOSTAR": [
+   "core",
+   "Vehicle finance and small lending NBFCs",
+   "high"
+  ],
+  "IREDA": [
+   "core",
+   "Infrastructure and power-sector financiers",
+   "medium"
+  ],
+  "IRFC": [
+   "core",
+   "Infrastructure and power-sector financiers",
+   "high"
+  ],
+  "KIRANVYPAR": [
+   "core",
+   "Investment and holding finance companies",
+   "high"
+  ],
+  "KREONFIN": [
+   "core",
+   "Diversified consumer and SME lending",
+   "high"
+  ],
+  "LASTMILE": [
+   "core",
+   "Diversified consumer and SME lending",
+   "medium"
+  ],
+  "LAXMIINDIA": [
+   "core",
+   "Diversified consumer and SME lending",
+   "high"
+  ],
+  "LICHSGFIN": [
+   "core",
+   "Housing finance",
+   "high"
+  ],
+  "LTF": [
+   "core",
+   "Vehicle finance and small lending NBFCs",
+   "high"
+  ],
+  "M&MFIN": [
+   "core",
+   "Vehicle finance and small lending NBFCs",
+   "high"
+  ],
+  "MANAPPURAM": [
+   "core",
+   "Gold loan lenders and small NBFCs",
+   "high"
+  ],
+  "MANBA": [
+   "core",
+   "Vehicle finance and small lending NBFCs",
+   "high"
+  ],
+  "MANCREDIT": [
+   "core",
+   "Gold loan lenders and small NBFCs",
+   "high"
+  ],
+  "MASFIN": [
+   "core",
+   "Diversified consumer and SME lending",
+   "high"
+  ],
+  "MONEYBOXX": [
+   "core",
+   "Diversified consumer and SME lending",
+   "high"
+  ],
+  "MUFIN": [
+   "core",
+   "Other non-bank lenders (NBFCs and housing finance companies) companies",
+   "medium"
+  ],
+  "MUTHOOTCAP": [
+   "core",
+   "Vehicle finance and small lending NBFCs",
+   "medium"
+  ],
+  "MUTHOOTFIN": [
+   "core",
+   "Gold loan lenders and small NBFCs",
+   "high"
+  ],
+  "MUTHOOTMF": [
+   "core",
+   "Microfinance lenders",
+   "medium"
+  ],
+  "NBIFIN": [
+   "core",
+   "Investment and holding finance companies",
+   "high"
+  ],
+  "NDGL": [
+   "core",
+   "Investment and holding finance companies",
+   "high"
+  ],
+  "NIYOGIN": [
+   "core",
+   "Diversified consumer and SME lending",
+   "high"
+  ],
+  "NORTHARC": [
+   "core",
+   "Diversified consumer and SME lending",
+   "high"
+  ],
+  "PAISALO": [
+   "core",
+   "Diversified consumer and SME lending",
+   "high"
+  ],
+  "PFC": [
+   "core",
+   "Infrastructure and power-sector financiers",
+   "high"
+  ],
+  "PFS": [
+   "core",
+   "Infrastructure and power-sector financiers",
+   "high"
+  ],
+  "PIRAMALFIN": [
+   "core",
+   "Housing finance",
+   "high"
+  ],
+  "PNBHOUSING": [
+   "core",
+   "Housing finance",
+   "high"
+  ],
+  "POONAWALLA": [
+   "core",
+   "Diversified consumer and SME lending",
+   "high"
+  ],
+  "PURPLEFIN": [
+   "core",
+   "Diversified consumer and SME lending",
+   "high"
+  ],
+  "RECLTD": [
+   "core",
+   "Infrastructure and power-sector financiers",
+   "high"
+  ],
+  "REPCOHOME": [
+   "core",
+   "Housing finance",
+   "high"
+  ],
+  "SAHLIBHFI": [
+   "core",
+   "Diversified consumer and SME lending",
+   "high"
+  ],
+  "SAMMAANCAP": [
+   "core",
+   "Housing finance",
+   "high"
+  ],
+  "SATIN": [
+   "core",
+   "Microfinance lenders",
+   "high"
+  ],
+  "SBFC": [
+   "core",
+   "Diversified consumer and SME lending",
+   "high"
+  ],
+  "SBICARD": [
+   "core",
+   "Diversified consumer and SME lending",
+   "high"
+  ],
+  "SERA": [
+   "core",
+   "Diversified consumer and SME lending",
+   "medium"
+  ],
+  "SGFIN": [
+   "core",
+   "Other non-bank lenders (NBFCs and housing finance companies) companies",
+   "high"
+  ],
+  "SHRIRAMFIN": [
+   "core",
+   "Vehicle finance and small lending NBFCs",
+   "high"
+  ],
+  "SPANDANA": [
+   "core",
+   "Microfinance lenders",
+   "high"
+  ],
+  "STARTECK": [
+   "core",
+   "Diversified consumer and SME lending",
+   "high"
+  ],
+  "SUNDARMFIN": [
+   "core",
+   "Vehicle finance and small lending NBFCs",
+   "high"
+  ],
+  "SUPRAPFSL": [
+   "core",
+   "Vehicle finance and small lending NBFCs",
+   "high"
+  ],
+  "TATACAP": [
+   "core",
+   "Diversified consumer and SME lending",
+   "high"
+  ],
+  "TEAMGTY": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "TFCILTD": [
+   "core",
+   "Infrastructure and power-sector financiers",
+   "high"
+  ],
+  "UCIL": [
+   "core",
+   "Diversified consumer and SME lending",
+   "high"
+  ],
+  "UGROCAP": [
+   "core",
+   "Diversified consumer and SME lending",
+   "high"
+  ],
+  "UVS": [
+   "unconfirmed",
+   "Other non-bank lenders (NBFCs and housing finance companies) companies",
+   "low"
+  ],
+  "UYFINCORP": [
+   "core",
+   "Diversified consumer and SME lending",
+   "high"
+  ],
+  "VIJIFIN": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "YOGI": [
+   "core",
+   "Other non-bank lenders (NBFCs and housing finance companies) companies",
+   "medium"
+  ],
+  "ZSARACOM": [
+   "core",
+   "Investment and holding finance companies",
+   "high"
+  ]
+ },
+ "layers": [
+  {
+   "id": "infrastructure-and-power-sector-financiers",
+   "members": 8,
+   "name": "Infrastructure and power-sector financiers",
+   "role": "core"
+  },
+  {
+   "id": "housing-finance",
+   "members": 13,
+   "name": "Housing finance",
+   "role": "core"
+  },
+  {
+   "id": "vehicle-finance-and-small-lending-nbfcs",
+   "members": 10,
+   "name": "Vehicle finance and small lending NBFCs",
+   "role": "core"
+  },
+  {
+   "id": "gold-loan-lenders-and-small-nbfcs",
+   "members": 7,
+   "name": "Gold loan lenders and small NBFCs",
+   "role": "core"
+  },
+  {
+   "id": "diversified-consumer-and-sme-lending",
+   "members": 32,
+   "name": "Diversified consumer and SME lending",
+   "role": "core"
+  },
+  {
+   "id": "microfinance-lenders",
+   "members": 5,
+   "name": "Microfinance lenders",
+   "role": "core"
+  },
+  {
+   "id": "investment-and-holding-finance-companies",
+   "members": 13,
+   "name": "Investment and holding finance companies",
+   "role": "core"
+  },
+  {
+   "id": "other-non-bank-lenders-nbfcs-and-housing-finance-companies-companies",
+   "members": 7,
+   "name": "Other non-bank lenders (NBFCs and housing finance companies) companies",
+   "role": "core"
+  }
+ ],
+ "membership_by": [
+  "rule:v1-map"
+ ],
+ "slug": "nbfcs",
+ "source": "public",
+ "theme": "Non-bank lenders (NBFCs and housing finance companies)",
+ "truth": {
+  "layer": 1.0,
+  "n": 29,
+  "role": 1.0
+ }
+}

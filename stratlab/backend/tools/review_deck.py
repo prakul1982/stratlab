@@ -598,8 +598,9 @@ def _near(text: str, name: str, span: int = 160) -> str:
 def _accepts(c: dict, layer: str) -> bool:
     if c.get("role") not in ("core", "adjacent", "conglomerate_segment"):
         return False
-    ok = [c.get("layer") or ""] + list(c.get("also") or [])
-    base = re.sub(r" \((?:larger|smaller|adjacent)\)$", "", layer)
+    cut = r" \((?:larger|smaller|adjacent|both halves)\)$"
+    ok = [re.sub(cut, "", x) for x in [c.get("layer") or ""] + list(c.get("also") or [])]
+    base = re.sub(cut, "", layer)
     return any(norm(base) == norm(x) or (stems(base) and len(stems(base) & stems(x)) / len(stems(base) | stems(x)) >= 0.6) for x in ok if x)
 
 

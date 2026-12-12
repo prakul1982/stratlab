@@ -1,0 +1,332 @@
+{
+ "aggregates": {
+  "Enterprise connectivity and messaging": {
+   "ebitda": 17.15,
+   "listed": 4,
+   "n": 3,
+   "net": 6.05,
+   "revenue": 29394.0,
+   "roce": 18.7
+  },
+  "Fibre and cable manufacturing": {
+   "ebitda": 13.7,
+   "listed": 2,
+   "n": 2,
+   "net": 3.9,
+   "revenue": 9694.0,
+   "roce": 9.25
+  },
+  "Mobile and broadband operators": {
+   "ebitda": 51.15,
+   "listed": 7,
+   "n": 7,
+   "net": 16.0,
+   "revenue": 372564.0,
+   "roce": 17.6
+  },
+  "Network equipment makers": {
+   "ebitda": 6.5,
+   "listed": 7,
+   "n": 7,
+   "net": 11.45,
+   "revenue": 3703.61,
+   "roce": 10.2
+  },
+  "Other telecom companies": {
+   "ebitda": 8.65,
+   "listed": 4,
+   "n": 4,
+   "net": 1.1,
+   "revenue": 23200.95,
+   "roce": 8.65
+  },
+  "Telecom cable and equipment manufacturers": {
+   "ebitda": 6.1,
+   "listed": 3,
+   "n": 3,
+   "net": 2.2,
+   "revenue": 2070.0,
+   "roce": 1.2
+  },
+  "Telecom infrastructure services and EPC": {
+   "ebitda": 2.5,
+   "listed": 5,
+   "n": 4,
+   "net": -6.5,
+   "revenue": 1456.52,
+   "roce": -0.8
+  },
+  "Tower infrastructure": {
+   "ebitda": 48.0,
+   "listed": 4,
+   "n": 2,
+   "net": 13.3,
+   "revenue": 56658.0,
+   "roce": 14.05
+  }
+ },
+ "captured_at": "2026-12-12T00:57:54Z",
+ "decisions": {
+  "ADCINDIA": [
+   "core",
+   "Network equipment makers",
+   "high"
+  ],
+  "AKSHOPTFBR": [
+   "core",
+   "Telecom cable and equipment manufacturers",
+   "high"
+  ],
+  "ALTIUSINVIT": [
+   "core",
+   "Tower infrastructure",
+   "high"
+  ],
+  "BHARTIARTL": [
+   "core",
+   "Mobile and broadband operators",
+   "high"
+  ],
+  "BHARTIHEXA": [
+   "core",
+   "Mobile and broadband operators",
+   "high"
+  ],
+  "BIRLACABLE": [
+   "core",
+   "Telecom cable and equipment manufacturers",
+   "high"
+  ],
+  "BONDADA": [
+   "adjacent",
+   "Other telecom companies",
+   "high"
+  ],
+  "CITYONLINE": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "CLENON": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "DIGIFIBRE": [
+   "core",
+   "Other telecom companies",
+   "medium"
+  ],
+  "GTL": [
+   "core",
+   "Telecom infrastructure services and EPC",
+   "high"
+  ],
+  "GTLINFRA": [
+   "core",
+   "Tower infrastructure",
+   "high"
+  ],
+  "HFCL": [
+   "core",
+   "Fibre and cable manufacturing",
+   "high"
+  ],
+  "IDEA": [
+   "core",
+   "Mobile and broadband operators",
+   "high"
+  ],
+  "INDUSTOWER": [
+   "core",
+   "Tower infrastructure",
+   "high"
+  ],
+  "ITI": [
+   "core",
+   "Network equipment makers",
+   "high"
+  ],
+  "JPL": [
+   "core",
+   "Mobile and broadband operators",
+   "medium"
+  ],
+  "MROTEK": [
+   "core",
+   "Network equipment makers",
+   "medium"
+  ],
+  "MTNL": [
+   "core",
+   "Mobile and broadband operators",
+   "high"
+  ],
+  "NETTLINX": [
+   "core",
+   "Other telecom companies",
+   "medium"
+  ],
+  "OPTIEMUS": [
+   "core",
+   "Other telecom companies",
+   "high"
+  ],
+  "ORIENTCABL": [
+   "core",
+   "Telecom cable and equipment manufacturers",
+   "high"
+  ],
+  "PACEDIGITK": [
+   "core",
+   "Telecom infrastructure services and EPC",
+   "high"
+  ],
+  "PUNJCOMMU": [
+   "core",
+   "Network equipment makers",
+   "high"
+  ],
+  "QUADRANT": [
+   "core",
+   "Mobile and broadband operators",
+   "medium"
+  ],
+  "RAILTEL": [
+   "core",
+   "Enterprise connectivity and messaging",
+   "high"
+  ],
+  "RCOM": [
+   "core",
+   "Enterprise connectivity and messaging",
+   "high"
+  ],
+  "ROUTE": [
+   "core",
+   "Enterprise connectivity and messaging",
+   "high"
+  ],
+  "STLNETWORK": [
+   "core",
+   "Telecom infrastructure services and EPC",
+   "high"
+  ],
+  "STLTECH": [
+   "core",
+   "Fibre and cable manufacturing",
+   "high"
+  ],
+  "STML": [
+   "core",
+   "Telecom infrastructure services and EPC",
+   "high"
+  ],
+  "SUYOG": [
+   "core",
+   "Tower infrastructure",
+   "high"
+  ],
+  "TATACOMM": [
+   "core",
+   "Enterprise connectivity and messaging",
+   "medium"
+  ],
+  "TEJASNET": [
+   "core",
+   "Network equipment makers",
+   "medium"
+  ],
+  "TELOGICA": [
+   "core",
+   "Network equipment makers",
+   "high"
+  ],
+  "TIKONA": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "TNTELE": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "TTML": [
+   "core",
+   "Mobile and broadband operators",
+   "high"
+  ],
+  "UNIINFO": [
+   "core",
+   "Telecom infrastructure services and EPC",
+   "high"
+  ],
+  "VALIANT": [
+   "core",
+   "Network equipment makers",
+   "medium"
+  ]
+ },
+ "layers": [
+  {
+   "id": "fibre-and-cable-manufacturing",
+   "members": 2,
+   "name": "Fibre and cable manufacturing",
+   "role": "core"
+  },
+  {
+   "id": "network-equipment-makers",
+   "members": 7,
+   "name": "Network equipment makers",
+   "role": "core"
+  },
+  {
+   "id": "tower-infrastructure",
+   "members": 4,
+   "name": "Tower infrastructure",
+   "role": "core"
+  },
+  {
+   "id": "mobile-and-broadband-operators",
+   "members": 7,
+   "name": "Mobile and broadband operators",
+   "role": "core"
+  },
+  {
+   "id": "enterprise-connectivity-and-messaging",
+   "members": 4,
+   "name": "Enterprise connectivity and messaging",
+   "role": "core"
+  },
+  {
+   "id": "telecom-infrastructure-services-and-epc",
+   "members": 5,
+   "name": "Telecom infrastructure services and EPC",
+   "role": "core"
+  },
+  {
+   "id": "telecom-cable-and-equipment-manufacturers",
+   "members": 3,
+   "name": "Telecom cable and equipment manufacturers",
+   "role": "core"
+  },
+  {
+   "id": "other-telecom-companies",
+   "members": 3,
+   "name": "Other telecom companies",
+   "role": "core"
+  }
+ ],
+ "membership_by": [
+  "rule:v1-map"
+ ],
+ "slug": "telecom",
+ "source": "public",
+ "theme": "Telecom",
+ "truth": {
+  "layer": 0.897,
+  "n": 29,
+  "role": 0.966
+ }
+}

@@ -1,0 +1,308 @@
+# r1c truth: the adjudicated role and layer of every company the v1 review names (source: review) and of the 30
+# largest by revenue in the captured dive (source: top30, the v1 placement, low confidence until reviewed).
+# The owner overrides an entry by editing it and setting decided_by: owner (kept when it is drafted again).
+theme: Semiconductors
+region: US
+slug: us-semiconductors
+captured_at: "2026-12-12T01:06:36Z"
+companies:
+- symbol: NVDA
+  name: NVIDIA Corp
+  match: NVIDIA Corp
+  role: core
+  layer: Fabless chip design
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Fabless chip design
+  decided_by: r1c
+- symbol: MU
+  name: Micron Technology Inc
+  match: Micron Technology Inc
+  role: core
+  layer: Makers of their own products
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Makers of their own products
+  decided_by: r1c
+- symbol: AVGO
+  name: Broadcom Inc.
+  match: Broadcom Inc.
+  role: core
+  layer: Fabless chip design
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Fabless chip design
+  decided_by: r1c
+- symbol: INTC
+  name: Intel Corp
+  match: Intel Corp
+  role: core
+  layer: Makers of their own products
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Makers of their own products
+  decided_by: r1c
+- symbol: QCOM
+  name: Qualcomm Inc
+  match: Qualcomm Inc
+  role: core
+  layer: Fabless chip design
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Fabless chip design
+  decided_by: r1c
+- symbol: AMD
+  name: Advanced Micro Devices Inc
+  match: Advanced Micro Devices Inc
+  role: core
+  layer: Fabless chip design
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Fabless chip design
+  decided_by: r1c
+- symbol: AMAT
+  name: Applied Materials Inc
+  match: Applied Materials Inc
+  role: core
+  layer: Chip equipment and subsystem suppliers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Chip equipment and subsystem suppliers
+  decided_by: r1c
+- symbol: LRCX
+  name: Lam Research Corp
+  match: Lam Research Corp
+  role: core
+  layer: Chip equipment and subsystem suppliers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Chip equipment and subsystem suppliers
+  decided_by: r1c
+- symbol: TXN
+  name: Texas Instruments Inc
+  match: Texas Instruments Inc
+  role: core
+  layer: Analog and power integrated device makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Analog and power integrated device makers
+  decided_by: r1c
+- symbol: ADI
+  name: Analog Devices Inc
+  match: Analog Devices Inc
+  role: core
+  layer: Analog and power integrated device makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Analog and power integrated device makers
+  decided_by: r1c
+- symbol: KLAC
+  name: KLA Corp
+  match: KLA Corp
+  role: core
+  layer: Chip equipment and subsystem suppliers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Chip equipment and subsystem suppliers
+  decided_by: r1c
+- symbol: NXPI
+  name: NXP Semiconductors N.V.
+  match: NXP Semiconductors N.V.
+  role: core
+  layer: Analog and power integrated device makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Analog and power integrated device makers
+  decided_by: r1c
+- symbol: STM
+  name: STMicroelectronics N.V.
+  match: STMicroelectronics N.V.
+  role: adjacent
+  layer: Analog and power integrated device makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Analog and power integrated device makers
+  decided_by: r1c
+- symbol: MRVL
+  name: Marvell Technology, Inc.
+  match: Marvell Technology, Inc.
+  role: core
+  layer: Fabless chip design
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Fabless chip design
+  decided_by: r1c
+- symbol: SNPS
+  name: Synopsys Inc
+  match: Synopsys Inc
+  role: core
+  layer: Design software and IP licensing
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Design software and IP licensing
+  decided_by: r1c
+- symbol: GFS
+  name: Globalfoundries Inc.
+  match: Globalfoundries Inc.
+  role: adjacent
+  layer: Contract chip foundries
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Contract chip foundries
+  decided_by: r1c
+- symbol: AMKR
+  name: Amkor Technology, Inc.
+  match: Amkor Technology, Inc.
+  role: core
+  layer: Outsourced packaging and test
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Outsourced packaging and test
+  decided_by: r1c
+- symbol: ON
+  name: On Semiconductor Corp
+  match: On Semiconductor Corp
+  role: core
+  layer: Analog and power integrated device makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Analog and power integrated device makers
+  decided_by: r1c
+- symbol: CDNS
+  name: Cadence Design Systems Inc
+  match: Cadence Design Systems Inc
+  role: core
+  layer: Design software and IP licensing
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Design software and IP licensing
+  decided_by: r1c
+- symbol: ARM
+  name: Arm Holdings PLC
+  match: Arm Holdings PLC
+  role: adjacent
+  layer: Designs licensed for royalties
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Designs licensed for royalties
+  decided_by: r1c
+- symbol: Q
+  name: Qnity Electronics, Inc.
+  match: Qnity Electronics, Inc.
+  role: core
+  layer: Parts, component and ingredient makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Parts, component and ingredient makers
+  decided_by: r1c
+- symbol: MCHP
+  name: Microchip Technology Inc
+  match: Microchip Technology Inc
+  role: core
+  layer: Analog and power integrated device makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Analog and power integrated device makers
+  decided_by: r1c
+- symbol: SWKS
+  name: Skyworks Solutions, Inc.
+  match: Skyworks Solutions, Inc.
+  role: core
+  layer: Makers of their own products
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Makers of their own products
+  decided_by: r1c
+- symbol: ENTG
+  name: Entegris Inc
+  match: Entegris Inc
+  role: core
+  layer: Parts, component and ingredient makers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Parts, component and ingredient makers
+  decided_by: r1c
+- symbol: TER
+  name: Teradyne, Inc
+  match: Teradyne, Inc
+  role: core
+  layer: Chip equipment and subsystem suppliers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Chip equipment and subsystem suppliers
+  decided_by: r1c
+- symbol: MPWR
+  name: Monolithic Power Systems, Inc.
+  match: Monolithic Power Systems, Inc.
+  role: core
+  layer: Fabless chip design
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Fabless chip design
+  decided_by: r1c
+- symbol: UCTT
+  name: Ultra Clean Holdings, Inc.
+  match: Ultra Clean Holdings, Inc.
+  role: core
+  layer: Chip equipment and subsystem suppliers
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Chip equipment and subsystem suppliers
+  decided_by: r1c
+- symbol: CRUS
+  name: Cirrus Logic, Inc.
+  match: Cirrus Logic, Inc.
+  role: core
+  layer: Fabless chip design
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Fabless chip design
+  decided_by: r1c
+- symbol: OSIS
+  name: OSI Systems Inc
+  match: OSI Systems Inc
+  role: core
+  layer: Makers of their own products
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Makers of their own products
+  decided_by: r1c
+- symbol: PENG
+  name: Penguin Solutions, Inc.
+  match: Penguin Solutions, Inc.
+  role: unconfirmed
+  layer: Other semiconductor companies
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Other semiconductor companies
+  decided_by: r1c

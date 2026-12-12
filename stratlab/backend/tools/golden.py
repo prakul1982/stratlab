@@ -175,7 +175,7 @@ def recall(results: list[dict]) -> dict:
     return {"found": len(hit), "of": n, "recall": round(len(hit) / n, 3) if n else 0.0, "by_rc": by_rc, "missed": miss}
 
 
-def baseline_md(results: list[dict], rec: dict) -> str:
+def baseline_md(results: list[dict], rec: dict, bare: dict | None = None) -> str:
     lines = ["# Golden set: v1 baseline grades",
              "",
              "r1c (release 1, builder C). The deterministic pass of `tools/review_deck.py` run on the latest live v1 PDFs already downloaded",
@@ -184,7 +184,13 @@ def baseline_md(results: list[dict], rec: dict) -> str:
              "Regenerate: `python -m tools.golden baseline --pdfs <folder holding rand3/ rand2/ rand5/ ac/>`.",
              "",
              f"Reviewer recall against the v1 review (rand3/review/defects.md, {rec['of']} instances in tests/golden/defects_key.json): "
-             f"**{rec['found']} of {rec['of']} ({rec['recall']:.0%})**.",
+             f"**{rec['found']} of {rec['of']} ({rec['recall']:.0%})**"
+             + (f"; without the truth files (generic checks only: no M11, no truth-aware F5) {bare['found']} of {bare['of']} "
+                f"({bare['recall']:.0%})." if bare else "."),
+             "The truth files were written from the same review (the named companies), so the M11 part of the recall shows the check works,",
+             "not that it finds misplacements nobody named; the generic checks' number is the fair measure for themes without truth.",
+             "Precision is not measured against a key (the review lists defects, not clean pages); sampled findings outside the key are",
+             "mostly real (more of the same root causes on other pages and files), with known noise in L7 precision on chart labels.",
              "",
              "| Root cause | Reproduced |", "|---|---|"]
     for rc in sorted(rec["by_rc"], key=lambda x: int(x[2:])):
@@ -375,7 +381,8 @@ def main(argv=None):
         rec = recall(res)
         print(f"recall {rec['found']} of {rec['of']} ({rec['recall']:.0%})")
         if a.cmd == "baseline":
-            (GOLDEN / "BASELINE.md").write_text(baseline_md(res, rec))
+            bare = recall(review_all(a.pdfs, with_truth=False))
+            (GOLDEN / "BASELINE.md").write_text(baseline_md(res, rec, bare))
             print("wrote tests/golden/BASELINE.md")
 
 

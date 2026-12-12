@@ -14,7 +14,7 @@ from __future__ import annotations
 import sys
 
 from tools import golden
-from tools.golden_capture import dive_companies, norm
+from tools.golden_capture import dive_companies, map_companies, norm
 
 # theme -> [(name as named, role, layer, also, confidence, why)]
 ADJUDICATED: dict[str, list[tuple]] = {
@@ -161,17 +161,29 @@ ADJUDICATED: dict[str, list[tuple]] = {
         ("Medi Assist", "adjacent", "Distribution and aggregation", [], "medium", "third-party administrator of health claims"),
     ],
     "air-conditioners": [
-        ("LG Electronics India", "core", "Room AC brands", ["Conditioning consumer AC sellers"], "high", "sells room ACs (plan 8: must be core)"),
-        ("Voltas", "core", "Room AC brands", ["Conditioning consumer AC sellers"], "high", "India's largest room-AC brand"),
-        ("Blue Star", "core", "Room AC brands", ["Conditioning consumer AC sellers"], "high", "room and commercial ACs"),
-        ("Amber Enterprises", "core", "Contract manufacturers and component makers", [], "high", "AC contract manufacturer"),
-        ("EPACK", "core", "Contract manufacturers and component makers", [], "high", "AC contract manufacturer"),
-        ("PG Electroplast", "core", "Contract manufacturers and component makers", [], "high", "AC contract manufacturer"),
-        ("Whirlpool", "conglomerate_segment", "Room AC brands", ["Conditioning consumer AC sellers"], "medium",
+        ("LG Electronics India", "core", "Room AC brands", ["Conditioning consumer AC sellers", "Branded AC makers and marketers"], "high", "sells room ACs (plan 8: must be core)"),
+        ("Voltas", "core", "Room AC brands", ["Conditioning consumer AC sellers", "Branded AC makers and marketers"], "high", "India's largest room-AC brand"),
+        ("Blue Star", "core", "Room AC brands", ["Conditioning consumer AC sellers", "Branded AC makers and marketers"], "high", "room and commercial ACs"),
+        ("Amber Enterprises", "core", "Contract manufacturers and component makers", ["Contract manufacturers of complete AC units", "Contract manufacturing"], "high", "AC contract manufacturer"),
+        ("EPACK", "core", "Contract manufacturers and component makers", ["Contract manufacturers of complete AC units", "Contract manufacturing"], "high", "AC contract manufacturer"),
+        ("PG Electroplast", "core", "Contract manufacturers and component makers", ["Contract manufacturers of complete AC units", "Contract manufacturing"], "high", "AC contract manufacturer"),
+        ("Whirlpool", "conglomerate_segment", "Room AC brands", ["Conditioning consumer AC sellers", "Branded AC makers and marketers"], "medium",
          "refrigerators and washing machines first; ACs a segment (or a reasoned recall gap)"),
-        ("Johnson Controls", "core", "Room AC brands", ["Conditioning consumer AC sellers"], "medium", "room ACs and VRF; its page 404 is a data gap (plan 8)"),
+        ("Johnson Controls", "core", "Room AC brands", ["Conditioning consumer AC sellers", "Branded AC makers and marketers"], "medium", "room ACs and VRF; its page 404 is a data gap (plan 8)"),
         ("Symphony", "adjacent", "Air coolers", [], "low", "air coolers, not ACs"),
         ("Hindalco", "supplier", None, [], "high", "aluminium supplier (plan 8)"),
+        # the live map of 12 Dec 2026 picked the official industry "Auto Components" for this user-made theme, so its 30 largest are
+        # mostly auto-parts makers placed in AC layers: each adjudicated here rather than taken from that placement
+        *[(n, "excluded", None, [], "high", "an auto-components maker: no AC business")
+          for n in ("Samvardhana Motherson", "Uno Minda", "Bharat Forge", "Endurance Technologies", "Schaeffler", "Belrise", "CIE Automotive",
+                    "Varroc", "Sundram Fasteners", "Minda Corporation", "JBM Auto", "Wheels India", "Tenneco", "Steel Strips Wheels",
+                    "Motherson Sumi Wiring", "Bosch", "Exide", "Amara Raja", "Tube Investments", "Craftsman Automation")],
+        ("Polycab", "excluded", None, [], "high", "cables and wires"),
+        ("Dixon", "supplier", None, [], "medium", "electronics manufacturing services; AC controls and components for brands"),
+        ("Havells", "conglomerate_segment", "Room AC brands", ["Conditioning consumer AC sellers", "Branded AC makers and marketers"], "medium",
+         "electricals and appliances; room ACs through Lloyd: its AC segment only"),
+        ("Electronics Mart", "customer", None, [], "high", "an electronics retailer: sells ACs, makes none"),
+        ("IFB Industries", "conglomerate_segment", "Room AC brands", ["Branded AC makers and marketers"], "low", "appliances, ACs among them; also fine-blanking auto parts"),
     ],
 }
 
@@ -188,14 +200,22 @@ def draft(slug: str) -> dict | None:
     if not data:
         return None
     rows = dive_companies(data.get("dive"))
+    # a named company the dive doesn't hold (left out, dropped or never a candidate): its symbol from the map or the placement's lists
+    pool = {s: {"name": c.get("name")} for s, c in map_companies(data.get("map")).items()}
+    pl = (data.get("map") or {}).get("placements") or {}
+    for k in ("dropped", "layer_no", "outsiders"):
+        for x in pl.get(k) or []:
+            if isinstance(x, dict) and x.get("ticker"):
+                pool.setdefault(x["ticker"], {"name": x.get("name")})
     old = golden.truth(slug) or {}
     owner = {c["symbol"]: c for c in old.get("companies") or [] if c.get("decided_by") == "owner"}
     out: dict[str, dict] = {}
     for named, role, layer, also, conf, why in ADJUDICATED.get(slug, []):
         k = norm(named)
         hits = [s for s, c in rows.items() if norm(c.get("name")).startswith(k)] or [s for s, c in rows.items() if k in norm(c.get("name"))]
+        hits = hits or [s for s, c in pool.items() if norm(c.get("name")).startswith(k)]
         sym = hits[0] if hits else ""
-        c = rows.get(sym, {})
+        c = rows.get(sym) or pool.get(sym) or {}
         out[sym or named] = {"symbol": sym or None, "name": c.get("name") or named, "match": named, "role": role, "layer": layer,
                              **({"also": also} if also else {}), "confidence": conf, "source": "review", "why": why,
                              "v1_layer": c.get("_layer"), "decided_by": "r1c"}
@@ -231,8 +251,8 @@ def main(argv=None):
             print(f"{t['slug']}: no inputs captured")
             continue
         (golden.GOLDEN / t["slug"] / "truth.yaml").write_text(golden.dump_truth(d))
-        missing = [c["match"] for c in d["companies"] if c["source"] == "review" and not c["symbol"]]
-        print(f"{t['slug']}: {len(d['companies'])} companies" + (f"; not in the captured dive: {', '.join(missing)}" if missing else ""))
+        missing = [c["match"] for c in d["companies"] if c["source"] == "review" and not c["v1_layer"]]
+        print(f"{t['slug']}: {len(d['companies'])} companies" + (f"; named but in no layer of the captured dive: {', '.join(missing)}" if missing else ""))
 
 
 if __name__ == "__main__":
