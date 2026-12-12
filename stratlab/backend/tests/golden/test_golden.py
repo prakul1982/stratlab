@@ -125,3 +125,31 @@ def test_golden_inputs_is_the_owners_only(monkeypatch):
         golden_inputs.golden_inputs("Hospitals", "IN", {"id": "u1", "email": "someone@x.com"})
     assert e.value.status_code == 403
     assert [r.methods for r in golden_inputs.router.routes] == [{"GET"}]
+
+
+def test_golden_inputs_returns_every_stored_input(monkeypatch):
+    from fastapi.responses import JSONResponse
+
+    from app import admin, computed, deepdive, golden_inputs, guide_primer
+    from app.intel import routes, sector_metrics, theme_routes
+    m = {"sector": "Room ACs", "generated_at": 1, "value_chain": [{"name": "Brands", "companies": [{"ticker": "VOLTAS", "what": "makes ACs"}]}]}
+    monkeypatch.setattr(admin, "is_admin", lambda p: True)
+    monkeypatch.setattr(theme_routes, "placement_inputs", lambda q, region, profile: JSONResponse(
+        {"evidence": {"VOLTAS": "makes ACs", "HINDALCO": None}, "facts": {"VOLTAS": {"industry": "Consumer Durables"}}, "figures": {}}))
+    monkeypatch.setattr(routes, "theme_map", lambda profile, region, q: ("IN", q, {**m, "_library": "Room ACs"},
+                                                                       [{"symbol": "VOLTAS", "price": 1300.0, "price_at": "2026-12-11", "market_cap": 43000}]))
+    monkeypatch.setattr(theme_routes, "checked", lambda r, theme, m_, wait=False: m_)
+    monkeypatch.setattr(theme_routes, "with_descriptions", lambda r, m_, reads=0: m_)
+    monkeypatch.setattr(theme_routes, "dive_key", lambda r, theme, m_: ["k"])
+    monkeypatch.setattr(computed, "get", lambda kind, key, **kw: {"at": "2026-12-11", "value": {"dive": {"layers": []}}})
+    monkeypatch.setattr(routes, "public_facts", lambda r, s: {"quarters": {"cols": ["Sep 2026"]}} if s == "VOLTAS" else None)
+    monkeypatch.setattr(sector_metrics, "stored", lambda r, s: None)
+    monkeypatch.setattr(deepdive, "stored", lambda s: {"business": {"segments": [{"name": "Unitary cooling", "share_pct": 60}]}} if s == "VOLTAS" else None)
+    monkeypatch.setattr(guide_primer, "stored", lambda r, theme, m_: {"summary": "x"})
+    got = golden_inputs.collect("Room ACs", "IN", {"id": "owner"})
+    assert got["schema"] == "golden-inputs/1" and got["theme"] == "Room ACs" and got["dive"] == {"layers": []}
+    assert sorted(got["page_facts"]) == ["HINDALCO", "VOLTAS"] and got["page_facts"]["HINDALCO"] is None
+    assert got["quarters"]["VOLTAS"] == {"cols": ["Sep 2026"]}
+    assert got["closes"]["VOLTAS"] == {"price": 1300.0, "date": "2026-12-11", "market_cap": 43000}
+    assert got["segments"]["VOLTAS"][0]["share_pct"] == 60 and got["primer"] == {"summary": "x"}
+    assert got["facts"]["VOLTAS"]["industry"] == "Consumer Durables"

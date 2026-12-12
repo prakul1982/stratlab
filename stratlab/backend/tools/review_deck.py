@@ -29,7 +29,8 @@ SUPERSEDED = {r"\bFAME\b(?! (?:II )?ended)": "the FAME scheme (ended March 2024,
 SOURCE_DENY = re.compile(r"linkedin|facebook\.com|instagram|twitter\.com|x\.com/|reddit|quora", re.I)
 GENERIC = {"and", "the", "of", "a", "an", "in", "for", "other", "companies", "company", "makers", "maker", "services", "service", "india",
            "indian", "large", "larger", "small", "smaller", "mid", "sized", "mid-sized", "regional", "players", "producers", "manufacturers",
-           "manufacturing", "manufacture", "their", "own", "products", "with", "to", "by", "on", "&", "adjacent", "layer"}
+           "manufacturing", "manufacture", "their", "own", "products", "with", "to", "by", "on", "&", "adjacent", "layer", "bank", "banks",
+           "lenders", "insurers", "insurance", "national", "smallest", "largest", "medium", "top", "tier", "mid-tier"}
 
 
 @dataclass
@@ -201,8 +202,10 @@ def page_checks(doc: Doc) -> list[Finding]:
                 break
         # N2: a description naming another (former) company as its subject
         names = {norm(x)[:8] for x in L if re.search(r"\b(?:Ltd|Limited|Inc|Corp)\b", x)}
-        for m in re.finditer(r"(?:^|\n)([A-Z][A-Za-z&.]+(?: [A-Z][A-Za-z&.]+){0,3}) (?:Ltd|Limited)?\s?(?:\([A-Z]+\) )?(is (?:in|engaged)|provides|is a)\b", t):
+        for m in re.finditer(r"(?:^|\n)([A-Z][A-Za-z&.]+(?: [A-Z][A-Za-z&.]+){0,3}) (?:Ltd|Limited)\s?(?:\([A-Z]+\) )?(is (?:in|engaged)|provides|is a)\b", t):
             subj = m.group(1)
+            if norm(t).count(norm(subj)[:10]) >= 2:          # the row's own name, printed beside its description
+                continue
             if norm(subj)[:8] and not any(n.startswith(norm(subj)[:8]) for n in names - {norm(m.group(0))[:8]}):
                 if not any(norm(x).startswith(norm(subj)[:6]) for x in L if x is not None and not x.startswith(subj)):
                     add("N2 stale-or-other-name", "P0", p.no, f"the description's subject “{subj}” is not the company on its row")
@@ -252,7 +255,7 @@ def page_checks(doc: Doc) -> list[Finding]:
                 add("L3 wrapped-number", "P0", p.no, f"a range cell wraps: “{a} / {b}”")
                 break
         for a, b in zip(L, L[1:]):
-            if a.count("(") > a.count(")") and re.match(r"^[\w ']{1,14}\)$", b):
+            if a.count("(") > a.count(")") and re.match(r"^[\w ']{1,14}\)$", b) and re.search(r"\b(?:Ltd|Limited|Inc|Corp\w*)\b[^(]*\(", a):
                 add("L3 wrapped-name", "P1", p.no, f"a name's tag wraps to a second line: “{a} / {b}”")
                 break
         # M5 / RC8: rows of dashes (a layer or group with no figures)
@@ -265,7 +268,7 @@ def page_checks(doc: Doc) -> list[Finding]:
                     while j >= 0 and (is_value(L[j]) or re.match(r"^\d+( of \d+)?$", L[j])):
                         j -= 1
                     label = L[j] if j >= 0 else "?"
-                    if not label.startswith(("Company", "Layer", "Measure")):
+                    if not label.startswith(("Company", "Layer", "Measure")) and not re.fullmatch(r"Q\d FY\d\d|\d\d \w{3} \d{4}", label):
                         add("M5 dash-row", "P1", p.no, f"“{label}”: every figure is a dash")
             else:
                 run = 0
@@ -365,7 +368,7 @@ def _row_checks(f: str, p: Page) -> list[Finding]:
     vcols = ["EBITDA" if h.startswith("EBITDA") else "Net" if h.startswith("Net") else h for h in vcols]
     first_page = appendix and not re.search(r"\((?:[2-9]|\d\d) of \d+\)", p.title)
     for i, (label, cells) in enumerate(rows):
-        if len(cells) < len(vcols) - 1:
+        if len(cells) != len(vcols):         # a row read short or long: its cells can't be told apart
             continue
         v = dict(zip(vcols, cells))
         mv, rev = v.get("Market value"), v.get("Revenue")
@@ -376,7 +379,7 @@ def _row_checks(f: str, p: Page) -> list[Finding]:
         ebitda, net, roce = v.get("EBITDA") or "", v.get("Net") or "", v.get("ROCE") or ""
         e, n, r = num(ebitda), num(net), num(roce)
         marked = any(c.endswith(("‡", "*", "†")) for c in (ebitda, net))
-        if e is not None and n is not None and n > e + 5 and not marked:
+        if e is not None and n is not None and n > e + 5 and n > 0 and not marked:
             out.append(Finding("F4 implausible", "P1", f, p.no, f"{label}: net margin {net} above EBITDA margin {ebitda}, unflagged"))
         if r is not None and r > 100 and not roce.endswith(("‡", "*", "†")):
             out.append(Finding("F4 implausible", "P1", f, p.no, f"{label}: ROCE {roce}, unflagged"))
@@ -471,6 +474,10 @@ def doc_checks(doc: Doc) -> list[Finding]:
         for b in ks[i + 1:]:
             if a.startswith("Other") or b.startswith("Other"):
                 continue
+            size = r" \((?:larger|smaller|both halves)\)$"
+            a0, b0 = re.sub(size, "", a), re.sub(size, "", b)
+            if a0.startswith(b0) or b0.startswith(a0):        # a size split's halves (one business on purpose), or one name cut short
+                continue
             sa, sb = stems(a), stems(b)
             jac = len(sa & sb) / max(1, len(sa | sb))
             if sa & sb and (jac >= 0.5 or jac >= 0.25 and re.search(r"manufactur", a, re.I) and re.search(r"manufactur", b, re.I)) \
@@ -562,11 +569,15 @@ def truth_checks(docs: list[Doc], truth: dict) -> list[Finding]:
             if not ctx:
                 continue
             for c in comps:
-                key = norm(c.get("match") or c.get("name"))[:14]
-                if len(key) < 4:
+                nm = c.get("match") or c.get("name") or ""
+                key = norm(nm)[:14]
+                if len(key) < 3:
                     continue
                 for layer, text in ctx:
-                    if key not in norm(text):
+                    if len(key) < 6:          # a short name (UPL, ITC, GTL): the word itself, not letters inside another
+                        if not re.search(r"(?<![\w&])" + re.escape(nm.strip()) + r"(?![\w&])", text):
+                            continue
+                    elif key not in norm(text):
                         continue
                     if c.get("role") == "conglomerate_segment" and doc.kind == "deck" and _accepts(c, layer) \
                             and not re.search(r"segment", _near(text, c.get("match") or c.get("name") or ""), re.I):
