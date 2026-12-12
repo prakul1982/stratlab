@@ -1,8 +1,12 @@
 """Tables measured with the real fonts and drawn as scenes (PDF and PPTX; the web builds HTML from the same display rows).
 
 Numeric cells never wrap: a numeric column is exactly as wide as its widest measured cell (a range like "12.1-15.3%" included) plus
-padding. The name column takes the rest and a name takes at most 2 lines (L3); a longer name is first said by the short-label dictionary
-(the paginator's step 3), and is otherwise reported, never cut."""
+padding. The text columns share the rest: the name column first gets the width its longest name needs for two lines (L3: a name takes
+at most 2 lines; a longer one is first said by the short-label dictionary, the paginator's step 3, and is otherwise reported, never cut),
+the other text columns share what is left by how much they hold and wrap in full, the row as tall as its tallest cell.
+
+A cell may carry a precision tag (`tags`, parallel to `rows`): "whole" for a figure the formatter prints whole on purpose (an EBITDA
+margin filed in whole points beside 1-dp medians); the gate's one-precision rule (L7) compares it only with other whole cells."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -24,14 +28,19 @@ class TableSpec:
     name_col: int = 0
     short: dict[str, str] = field(default_factory=dict)     # the short-label dictionary: full name -> short form
     size: float = tk.SMALL
+    tags: list[list[str]] | None = None                     # per cell precision tags ("" or "whole"), parallel to rows
+
+    def tag(self, r: int, c: int) -> str:
+        return self.tags[r][c] if self.tags and r < len(self.tags) and c < len(self.tags[r]) else ""
 
     def shortened(self) -> TableSpec:
         """The table with every name the dictionary knows said in its short form."""
         rows = [[self.short.get(c, c) if i == self.name_col else c for i, c in enumerate(r)] for r in self.rows]
-        return TableSpec(self.head, rows, self.numeric, self.name_col, {}, self.size)
+        return TableSpec(self.head, rows, self.numeric, self.name_col, {}, self.size, self.tags)
 
     def part(self, start: int, end: int) -> TableSpec:
-        return TableSpec(self.head, self.rows[start:end], self.numeric, self.name_col, self.short, self.size)
+        return TableSpec(self.head, self.rows[start:end], self.numeric, self.name_col, self.short, self.size,
+                         self.tags[start:end] if self.tags else None)
 
 
 @dataclass
@@ -49,6 +58,54 @@ class TableLayout:
         return self.head_h + sum(self.row_h[start:end])
 
 
+def _two_lines(text: str, size: float) -> float:
+    """The narrowest width at which `text` takes at most two lines, its words whole."""
+    words = str(text).split()
+    lo = max((ms.width(wd, size) for wd in words), default=0.0) + 0.005
+    hi = ms.width(text, size) + 0.005
+    if ms.fit_lines(text, size, lo, 2)[1]:
+        return lo
+    for _ in range(18):
+        mid = (lo + hi) / 2
+        lo, hi = (lo, mid) if ms.fit_lines(text, size, mid, 2)[1] else (mid, hi)
+    return hi
+
+
+def text_widths(t: TableSpec, cols: list[int], rest: float) -> list[float]:
+    """The text columns' widths in `rest`: each as wide as its longest cell when all fit; else the name column what its names need for two
+    lines (at most 45% of the room), the others by how much they hold, none under 0.8 in."""
+    s = t.size
+    natural = {c: max([ms.width(r[c], s) for r in t.rows] + [max((ms.width(wd, s, True) for wd in str(t.head[c]).split()), default=0.0)])
+               + 2 * PAD_X + SLACK for c in cols}
+    total = sum(natural.values())
+    if total <= rest:
+        return [natural[c] + (rest - total) * natural[c] / total for c in cols]
+    out = dict.fromkeys(cols, 0.0)
+    free = rest
+    if t.name_col in cols:
+        need = max([_two_lines(r[t.name_col], s) for r in t.rows] + [0.5]) + 2 * PAD_X + SLACK
+        floor = 0.8 * (len(cols) - 1)
+        out[t.name_col] = max(min(need, rest * 0.45, rest - floor), min(natural[t.name_col], rest / len(cols)))
+        free = rest - out[t.name_col]
+    others = [c for c in cols if c != t.name_col]
+    if others:
+        tot = sum(natural[c] for c in others)
+        for c in others:
+            out[c] = free * natural[c] / tot
+        low = [c for c in others if out[c] < 0.8]
+        if low and free >= 0.8 * len(others):
+            for c in low:
+                out[c] = 0.8
+            high = [c for c in others if c not in low]
+            left = free - 0.8 * len(low)
+            th = sum(natural[c] for c in high) or 1.0
+            for c in high:
+                out[c] = left * natural[c] / th
+    elif t.name_col in cols:
+        out[t.name_col] = rest
+    return [out[c] for c in cols]
+
+
 def measure_table(t: TableSpec, w: float) -> TableLayout:
     s = t.size
     n = len(t.head)
@@ -63,8 +120,8 @@ def measure_table(t: TableSpec, w: float) -> TableLayout:
     others = [c for c in range(n) if not t.numeric[c]]
     rest = w - fixed
     if others:
-        for c in others:
-            widths[c] = rest / len(others)
+        for c, wd in zip(others, text_widths(t, others, rest)):
+            widths[c] = wd
     if rest < 0.8 * max(1, len(others)):
         problems.append(f"numeric columns need {fixed:.2f} in of {w:.2f}")
     head_h = max(len(ms.wrap(h, s, widths[c] - 2 * PAD_X, True)) for c, h in enumerate(t.head)) * ms.lh(s) + 2 * PAD_Y
@@ -93,12 +150,16 @@ def table_scene(t: TableSpec, w: float, tid: str = "table") -> Scene:
         x += cw
     y += lay.head_h
     sc.line(0, y, w, y, tk.C["line2"], 1, role="rule")
-    for r, rh in zip(t.rows, lay.row_h):
+    for ri, (r, rh) in enumerate(zip(t.rows, lay.row_h)):
         x = 0.0
         for c, (v, cw) in enumerate(zip(r, lay.widths)):
             num = t.numeric[c]
-            sc.text(x + PAD_X, y + PAD_Y, cw - 2 * PAD_X, v, s, h=rh - 2 * PAD_Y, max_lines=1 if num else 2, align="right" if num else "left",
-                    role="number" if num else ("name" if c == t.name_col else "label"), group=f"{tid}:col{c}", color=tk.C["ink"])
+            # numbers on one line, names on at most two (L3); other text wraps in full, the row measured for it
+            most = 1 if num else 2 if c == t.name_col else None
+            tag = t.tag(ri, c)
+            sc.text(x + PAD_X, y + PAD_Y, cw - 2 * PAD_X, v, s, h=rh - 2 * PAD_Y, max_lines=most, align="right" if num else "left",
+                    role="number" if num else ("name" if c == t.name_col else "label"),
+                    group=f"{tid}:col{c}" + (f":{tag}" if tag else ""), color=tk.C["ink"])
             x += cw
         y += rh
         sc.line(0, y, w, y, tk.C["line"], 0.6, role="rule")

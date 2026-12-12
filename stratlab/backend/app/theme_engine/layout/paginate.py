@@ -25,6 +25,7 @@ from .table import TableSpec, measure_table, table_scene
 from .templates import SPAN_COLS, page_template
 
 ROW_GAP = tk.S4
+TIGHT_GAP = tk.S3          # rows on a page that has to hold one more block (compress): 12 pt apart instead of 16
 
 
 @dataclass
@@ -44,6 +45,7 @@ class LayoutBlock:
     appendix: bool = False                 # belongs in the appendix (the full companies table, notes)
     title: str = ""
     fit: Callable[[float], float] | None = None   # visuals: the least height the visual draws whole in at width w (measured)
+    ok: Callable[[float, float], bool] | None = None   # visuals: whether it draws whole at (w, h) (a layout may change with height)
 
     def need(self, w: float, table: TableSpec | None = None) -> float:
         if self.kind == "table":
@@ -55,12 +57,16 @@ class LayoutBlock:
     def ideal(self, w: float) -> float:
         if self.kind in ("table", "text"):
             return self.need(w)
-        return max(self.need(w), self.ideal_h or self.min_h)
+        h = max(self.need(w), self.ideal_h or self.min_h)
+        return h if self.ok is None or self.ok(w, h) else self.need(w)
 
     def most(self, w: float) -> float:
         if self.kind in ("table", "text"):
             return self.need(w)
         return max(self.ideal(w), self.max_h or self.ideal(w) * 1.4)
+
+    def draws(self, w: float, h: float) -> bool:
+        return self.ok is None or self.ok(w, h)
 
 
 @dataclass
@@ -185,6 +191,8 @@ class _Paginator:
             if max(needs) <= room + 1e-6:
                 hs = [min(max(b.ideal(w) if b.kind not in ("table", "text") else nd, nd), room) for b, w, nd in zip(row, ws, needs)]
                 h = max(hs)
+                if not all(b.draws(w, h) for b, w in zip(row, ws) if b.kind not in ("table", "text")):
+                    h = max(needs)            # every visual of the row draws whole at what it needs
                 self.place_row(page, row, [h] * len(row), parts=[st.get("part")] * len(row), short=[st.get("short")] * len(row))
                 continue
             blk = row[0]
@@ -200,6 +208,13 @@ class _Paginator:
                 while k < len(t.rows) and lay.height_of(0, k + 1) <= room + 1e-6:
                     k += 1
                 k = min(k, len(t.rows) - tk.MIN_PART_ROWS)
+                # the rest, when it ends on a page of its own, takes enough rows to fill that page to the fill rule (never leaving this
+                # page under it, never under 5 rows a part)
+                target = tk.MIN_FILL * CONTENT.h + 0.01
+                while (k - 1 >= tk.MIN_PART_ROWS and lay.height_of(k, len(t.rows)) < target
+                       and lay.height_of(k - 1, len(t.rows)) <= CONTENT.h
+                       and (page.used() + ws[0] * lay.height_of(0, k - 1)) / CONTENT.area >= tk.MIN_FILL):
+                    k -= 1
                 if k >= tk.MIN_PART_ROWS:
                     base = (st.get("part") or (0, len(t.rows)))[0]
                     self.place_row(page, row, [lay.height_of(0, k)], parts=[(base, base + k)], short=[st.get("short")])
@@ -255,8 +270,24 @@ class _Paginator:
                 continue
             need = max(b.need(p.box.w) for b, p in zip(blks, pl))
             spare.append(max(0.0, pl[0].box.h - need))
+        tight = (ROW_GAP - TIGHT_GAP) * (len(page.rows) - 1)
         if sum(spare) < deficit - 1e-6:
-            return False
+            if sum(spare) + tight < deficit - 1e-6:
+                return False
+            # every visual at what it needs and the gaps between rows at 12 pt instead of 16 pt: restack the rows
+            heights = {}
+            for ids, sp in zip(page.rows, spare):
+                for p in page.placements:
+                    if p.block in ids:
+                        heights[p.block] = p.box.h - sp
+            y = CONTENT.y
+            for ids in page.rows:
+                pls = [p for p in page.placements if p.block in ids]
+                for p in pls:
+                    p.box = Box(p.box.x, y, p.box.w, heights[p.block])
+                y += max(heights[p.block] for p in pls) + TIGHT_GAP
+            self.moves.append({"action": "compress", "page": self.pages.index(page), "by": round(deficit, 3), "gaps": "tight"})
+            return True
         left = deficit + 1e-4
         for ids, sp in zip(page.rows, spare):
             take = min(sp, left)
@@ -270,7 +301,7 @@ class _Paginator:
                 elif p.box.y > y0 + 1e-6:
                     p.box = Box(p.box.x, p.box.y - take, p.box.w, p.box.h)
             left -= take
-        self.moves.append({"action": "compress", "page": len(self.pages) - 1, "by": round(deficit, 3)})
+        self.moves.append({"action": "compress", "page": self.pages.index(page), "by": round(deficit, 3)})
         return True
 
     def grow(self, page: PagePlan):
@@ -287,7 +318,9 @@ class _Paginator:
             cur = pl[0].box.h
             most = min(b.most(p.box.w) for b, p in zip(blks, pl))
             add = min(spare, max(0.0, most - cur))
-            if add <= 0:
+            while add > 0.05 and not all(b.draws(p.box.w, cur + add) for b, p in zip(blks, pl)):
+                add /= 2                      # a height at which every visual of the row still draws whole
+            if add <= 0.05:
                 continue
             y0 = pl[0].box.y
             for p in page.placements:
@@ -321,6 +354,170 @@ class _Paginator:
                     del self.pages[i + 1]
                     continue
             i += 1
+        self.float_back()
+        self.fold()
+
+    def float_back(self):
+        """A page under the fill rule takes the secondary rows (priority 3 and up: a dates line, a note) that follow it in its section
+        on later pages, when they fit in its room (e.g. the cover keeps its dates line when its value chain needs a page of its own)."""
+        for i, a in enumerate(self.pages):
+            if a.fill() >= tk.MIN_FILL or a.kind == "appendix":
+                continue
+            for j in range(i + 1, len(self.pages)):
+                b = self.pages[j]
+                if b.section != a.section or b.kind == "appendix":
+                    break
+                for ids in list(b.rows):
+                    blks = [self.blocks[x] for x in ids]
+                    if not all(bk.priority >= 3 for bk in blks):
+                        continue
+                    pls = [pl for pl in b.placements if pl.block in ids]
+                    h = max(pl.box.h for pl in pls)
+                    room = CONTENT.bottom - a.bottom() - (ROW_GAP if a.placements else 0.0)
+                    if h > room + 1e-6:
+                        continue
+                    y0 = a.bottom() + (ROW_GAP if a.placements else 0.0)
+                    top = min(pl.box.y for pl in pls)
+                    for pl in pls:
+                        a.placements.append(Placement(pl.block, Box(pl.box.x, y0 + pl.box.y - top, pl.box.w, pl.box.h), pl.part, pl.shortened))
+                        b.placements.remove(pl)
+                    a.rows.append(ids)
+                    b.rows.remove(ids)
+                    for pl in b.placements:               # the rows below it on the page it left move up
+                        if pl.box.y > top + 1e-6:
+                            pl.box = Box(pl.box.x, pl.box.y - h - ROW_GAP, pl.box.w, pl.box.h)
+                    self.moves.append({"action": "float_back", "blocks": ids, "from": j, "to": i})
+                    if a.fill() >= tk.MIN_FILL:
+                        break
+                if a.fill() >= tk.MIN_FILL:
+                    break
+        self.pages = [p for p in self.pages if p.placements or p.kind == "section"]
+
+    def fold(self):
+        """A continuation page still under the fill rule (a small block pushed past its section's page, e.g. a dates line after the cover)
+        never stands alone: its blocks go back on the page before when that page can give back the height (compress), else under the
+        next page's blocks when they fit there. What fits neither stays and is reported (L4)."""
+        i = 1
+        while i < len(self.pages):
+            p = self.pages[i]
+            if p.kind != "continuation" or p.fill() >= tk.MIN_FILL or not p.placements:
+                i += 1
+                continue
+            h_p = p.bottom() - min(pl.box.y for pl in p.placements)
+            for j, where in ((i - 1, "back"), (i + 1, "forward")):
+                if not 0 <= j < len(self.pages) or (self.pages[j].kind == "appendix" and p.kind != "appendix"):
+                    continue
+                q = self.pages[j]
+                room = CONTENT.bottom - q.bottom() - (ROW_GAP if q.placements else 0.0)
+                if h_p > room + 1e-6 and not (where == "back" and self.compress(q, h_p - room)):
+                    continue
+                y0 = q.bottom() + (ROW_GAP if q.placements else 0.0)
+                dy = y0 - min(pl.box.y for pl in p.placements)
+                for pl in p.placements:
+                    q.placements.append(Placement(pl.block, Box(pl.box.x, pl.box.y + dy, pl.box.w, pl.box.h), pl.part, pl.shortened))
+                q.rows.extend(p.rows)
+                q.sections.extend(s for s in p.sections if s not in q.sections)
+                self.moves.append({"action": "fold", "page": i, "into": j, "blocks": [pl.block for pl in p.placements]})
+                del self.pages[i]
+                break
+            else:
+                if not self.steal(i):
+                    i += 1
+
+    def steal(self, i: int) -> bool:
+        """A thin continuation page after a page that ends with a part of a split table: the last rows of that part move to the top of
+        the thin page (header repeated, 5 rows or more each side) until both pages meet the fill rule."""
+        p, q = self.pages[i], self.pages[i - 1]
+        if q.section != p.section or not q.placements or not q.rows or len(q.rows[-1]) != 1:
+            return False
+        bid = q.rows[-1][0]
+        b = self.blocks[bid]
+        pl = next(x for x in q.placements if x.block == bid)
+        if b.kind != "table" or not b.splittable or pl.part is None:
+            return False
+        if any(x.block == bid for x in p.placements):
+            return self.even_out(q, p, pl)
+        t = b.table.shortened() if pl.shortened else b.table
+        a, e = pl.part
+        top = min(x.box.y for x in p.placements)
+        h_p = p.bottom() - top
+        for k in range(tk.MIN_PART_ROWS, e - a - tk.MIN_PART_ROWS + 1):
+            hq = measure_table(t.part(a, e - k), pl.box.w).height
+            hp = measure_table(t.part(e - k, e), pl.box.w).height
+            if hp + ROW_GAP + h_p > CONTENT.h + 1e-6:
+                break
+            q_fill = (q.used() - pl.box.w * (pl.box.h - hq)) / CONTENT.area
+            p_fill = (p.used() + pl.box.w * hp) / CONTENT.area
+            if q_fill >= tk.MIN_FILL and p_fill >= tk.MIN_FILL:
+                pl.part, pl.box = (a, e - k), Box(pl.box.x, pl.box.y, pl.box.w, hq)
+                dy = CONTENT.y + hp + ROW_GAP - top
+                for x in p.placements:
+                    x.box = Box(x.box.x, x.box.y + dy, x.box.w, x.box.h)
+                p.placements.insert(0, Placement(bid, Box(pl.box.x, CONTENT.y, pl.box.w, hp), (e - k, e), pl.shortened))
+                p.rows.insert(0, [bid])
+                self.moves.append({"action": "steal", "block": bid, "rows": [e - k, e], "page": i})
+                return True
+        return False
+
+    def even_out(self, q: PagePlan, p: PagePlan, pl: Placement) -> bool:
+        """Two consecutive parts of one table, the second on a thin page: rows move from the end of the first part to the start of the
+        second until both pages meet the fill rule (5 rows or more a part)."""
+        nx = next(x for x in p.placements if x.block == pl.block)
+        if nx.part is None or nx.part[0] != pl.part[1] or p.rows[0] != [pl.block]:
+            return False
+        t = self.blocks[pl.block].table
+        t = t.shortened() if pl.shortened else t
+        (a, e), (_e, f) = pl.part, nx.part
+        for k in range(1, e - a - tk.MIN_PART_ROWS + 1):
+            hq = measure_table(t.part(a, e - k), pl.box.w).height
+            hp = measure_table(t.part(e - k, f), nx.box.w).height
+            grow = hp - nx.box.h
+            if p.bottom() + grow > CONTENT.bottom + 1e-6:
+                break
+            q_fill = (q.used() - pl.box.w * (pl.box.h - hq)) / CONTENT.area
+            p_fill = (p.used() + nx.box.w * grow) / CONTENT.area
+            if q_fill < tk.MIN_FILL:
+                break
+            if p_fill >= tk.MIN_FILL:
+                pl.part, pl.box = (a, e - k), Box(pl.box.x, pl.box.y, pl.box.w, hq)
+                for x in p.placements:
+                    if x is not nx and x.box.y > nx.box.y + 1e-6:
+                        x.box = Box(x.box.x, x.box.y + grow, x.box.w, x.box.h)
+                nx.part, nx.box = (e - k, f), Box(nx.box.x, nx.box.y, nx.box.w, hp)
+                self.moves.append({"action": "even_out", "block": pl.block, "rows": [e - k, f]})
+                return True
+        return False
+
+    @staticmethod
+    def even_parts(t: TableSpec, w: float) -> list[tuple[int, int, float]]:
+        """A table taller than a page as parts a page each, as even in height as they can be: the fewest pages, each part filled to
+        about the same height (rows wrap to different heights), none over a page, none under 5 rows; (start, end, height) each."""
+        lay = measure_table(t, w)
+        n_rows = len(t.rows)
+        body = sum(lay.row_h)
+        n0 = max(1, -(-int(lay.height * 1000) // int(CONTENT.h * 1000)))
+        best = None
+        for n in range(n0, n0 + 4):
+            target = body / n
+            parts, start = [], 0
+            while start < n_rows:
+                k, acc = start, 0.0
+                while k < n_rows and (k - start < tk.MIN_PART_ROWS or acc + lay.row_h[k] / 2 <= target) \
+                        and measure_table(t.part(start, k + 1), w).height <= CONTENT.h + 1e-6:
+                    acc += lay.row_h[k]
+                    k += 1
+                k = max(k, start + 1)
+                if 0 < n_rows - k < tk.MIN_PART_ROWS:
+                    k = n_rows if measure_table(t.part(start, n_rows), w).height <= CONTENT.h + 1e-6 else max(start + 1, n_rows - tk.MIN_PART_ROWS)
+                parts.append((start, k, measure_table(t.part(start, k), w).height))
+                start = k
+            fits = all(hh <= CONTENT.h + 1e-6 for _a, _b, hh in parts)
+            worst = min(hh for _a, _b, hh in parts) / CONTENT.h
+            if fits and (best is None or (worst >= tk.MIN_FILL) > (best[0] >= tk.MIN_FILL) or len(parts) < len(best[1]) and worst >= tk.MIN_FILL):
+                best = (worst, parts)
+            if fits and worst >= tk.MIN_FILL:
+                break
+        return best[1] if best else [(0, n_rows, lay.height)]
 
     def section_of(self, sid: str) -> SectionSpec:
         return next(s for s in self.sections if s.id == sid)
@@ -339,24 +536,12 @@ class _Paginator:
                 self.tables[b.id] = t
             if need > CONTENT.h + 1e-6 and b.kind == "table" and t is not None and b.splittable:
                 # a table taller than a page: a part a page, each part as many rows as fit (header repeated), never under 5
-                lay = measure_table(t, CONTENT.w)
-                most, k = 0, 0                    # the most rows a page holds (from the top), then the parts evened out over the pages
-                while k < len(t.rows) and lay.height_of(0, k + 1) <= CONTENT.h + 1e-6:
-                    k += 1
-                most = max(k, tk.MIN_PART_ROWS)
-                n_pages = -(-len(t.rows) // most)
-                per = -(-len(t.rows) // n_pages)
-                start = 0
-                while start < len(t.rows):
-                    k = min(len(t.rows), start + per)
-                    while k > start + 1 and lay.height_of(start, k) > CONTENT.h + 1e-6:
-                        k -= 1
+                for start, k, hh in self.even_parts(t, CONTENT.w):
                     page = self.new_page(sec, "appendix")
-                    self.place_row(page, [b], [lay.height_of(start, k)], parts=[(start, k)])
+                    self.place_row(page, [b], [hh], parts=[(start, k)])
                     self.moves.append({"action": "split", "block": b.id, "page": len(self.pages) - 1, "rows": [start, k]})
-                    if lay.height_of(start, k) > CONTENT.h + 1e-6:
+                    if hh > CONTENT.h + 1e-6:
                         self.problems.append({"code": "L1", "page": len(self.pages) - 1, "block": b.id, "why": "a part taller than a page"})
-                    start = k
                 page, page_small = None, False
                 continue
             if page is None or not (small and page_small) or need > self.room(page) + 1e-6:

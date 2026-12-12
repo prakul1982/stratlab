@@ -177,7 +177,7 @@ VISUALS: dict[str, tuple[Callable, str, float, float, float, float]] = {
     "share_bars": (_share, "visual", 1.4, ROW_H, 3.5, 4.6),
     "layer_bars": (_layers, "visual", 1.4, ROW_H, 3.0, 4.6),
     "seasonality": (_season, "visual", 2.2, 0.0, 3.0, 4.0),
-    "kpi_tiles": (_tiles, "tiles", 1.7, 0.0, 1.8, 2.2),
+    "kpi_tiles": (_tiles, "tiles", 1.7, 0.0, 1.8, 2.6),
     "value_chain": (_chain, "visual", 2.0, 0.0, 2.8, 3.6),
     "money_flow": (_money, "visual", 3.6, 0.0, 4.4, 5.2),
     "segment_mix": (_mix, "visual", 1.6, 0.45, 3.0, 4.6),
@@ -264,8 +264,21 @@ def table_spec(block) -> TableSpec:
     head = [str(c.get("label") or c.get("id") or "") for c in cols]
     numeric = [bool(c.get("numeric")) for c in cols]
     rows = [[text_of(r.get(c.get("id"))) for c in cols] for r in block.rows or []]
+    tags = [[precision_tag(r.get(c.get("id"))) for c in cols] for r in block.rows or []]
     name_col = meta.get("name_col", next((i for i, n in enumerate(numeric) if not n), 0))
-    return TableSpec(head, rows, numeric, name_col, dict(meta.get("short") or {}))
+    return TableSpec(head, rows, numeric, name_col, dict(meta.get("short") or {}), tags=tags if any(any(t) for t in tags) else None)
+
+
+def precision_tag(v: Any) -> str:
+    """"whole" for a percentage cell the formatter printed whole on purpose (its value is a whole number and its text has no decimals:
+    an EBITDA margin filed in whole points, docs/fmt.pct(whole=True)); "" otherwise. L7 compares such cells only with each other."""
+    if not isinstance(v, dict) or v.get("kind") != "pct":
+        return ""
+    val, text = v.get("value"), v.get("text", v.get("display"))
+    if not isinstance(val, int | float) or isinstance(val, bool) or text is None or float(val) != int(float(val)):
+        return ""
+    from .checks import decimals
+    return "whole" if decimals(str(text)) == 0 else ""
 
 
 def _min_h(block, k: str) -> tuple[float, float | None, float | None]:
@@ -277,7 +290,8 @@ def _min_h(block, k: str) -> tuple[float, float | None, float | None]:
     if k == "share_bars":                  # the top N and one bar for the rest
         top = int(field(block, "meta", {}).get("top_n", 8))
         n = min(n, top + 1)
-    need = base + per_row * n
+    # a floor only (half a row's share each): the visual's measured fit (fitter) decides what it needs
+    need = base + per_row * n * 0.5
     if block.excluded_note:
         need += ms.lh(tk.SMALL) + tk.S1
     own = float(block.min_h or 0.0)
@@ -285,15 +299,25 @@ def _min_h(block, k: str) -> tuple[float, float | None, float | None]:
     return lo, max(lo, ideal), max(lo, most)
 
 
-def fitter(build: Callable[..., Scene], lo: float) -> Callable[[float], float]:
+def checker(build: Callable[..., Scene]) -> Callable[[float, float], bool]:
+    """ok(w, h): the visual at (w, h) draws with nothing cut off and no label collision (L1, L5), measured by building it (cached)."""
+    from .checks import check_scene
+    cache: dict[tuple[float, float], bool] = {}
+
+    def ok(w: float, h: float) -> bool:
+        key = (round(w, 3), round(h, 3))
+        if key not in cache:
+            cache[key] = not [f for f in check_scene(build(w=w, h=h)) if f.code in ("L1", "L5")]
+        return cache[key]
+    return ok
+
+
+def fitter(build: Callable[..., Scene], lo: float, ok: Callable[[float, float], bool] | None = None) -> Callable[[float], float]:
     """fit(w): the least height (to 0.05 in), from `lo` up to a page's content height, at which the visual at width w draws with
     nothing cut off and no label collision (measured by building it: the paginator then reserves that much). A visual that does not
     draw whole even on a full page asks for the full page, and the gate reports what still does not fit."""
-    from .checks import check_scene
+    ok = ok or checker(build)
     cache: dict[float, float] = {}
-
-    def ok(w: float, h: float) -> bool:
-        return not [f for f in check_scene(build(w=w, h=h)) if f.code in ("L1", "L5")]
 
     def fit(w: float) -> float:
         key = round(w, 3)
@@ -329,8 +353,9 @@ def to_layout_block(block) -> LayoutBlock:
     if k in VISUALS:
         lo, ideal, most = _min_h(block, k)
         build = visual_builder(block)
-        return LayoutBlock(kind=VISUALS[k][1], build=build, min_h=lo, ideal_h=ideal, max_h=most, splittable=False, fit=fitter(build, lo),
-                           **common)
+        ok = checker(build)
+        return LayoutBlock(kind=VISUALS[k][1], build=build, min_h=lo, ideal_h=ideal, max_h=most, splittable=False, fit=fitter(build, lo, ok),
+                           ok=ok, **common)
     return LayoutBlock(kind="visual", build=_unknown(k, block.id or k), min_h=float(block.min_h or 1.0), splittable=False, **common)
 
 

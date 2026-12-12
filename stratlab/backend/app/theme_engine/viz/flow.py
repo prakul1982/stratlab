@@ -11,6 +11,7 @@ from ..layout.scene import Scene
 from .base import drop, frame, names_note, narrow, note, two_line_width
 
 TIP = 0.15
+NUM_BAND = 0.34          # a chevron that carries only its step's number (the name under it)
 
 
 def value_chain(stages: list[dict], *, w: float, h: float, title: str = "",
@@ -32,7 +33,7 @@ def value_chain(stages: list[dict], *, w: float, h: float, title: str = "",
     n = len(shown)
     gap = 0.06
     size = tk.BODY if n <= 5 else tk.SMALL
-    pers = sorted({max(1, -(-n // r)) for r in (1, 2, 3)}, reverse=True)
+    pers = sorted({max(1, -(-n // r)) for r in (1, 2, 3, 4, 5)}, reverse=True)
 
     def inner(cw, k):
         return cw - TIP - (TIP if k else 0) - 2 * tk.S2
@@ -41,35 +42,49 @@ def value_chain(stages: list[dict], *, w: float, h: float, title: str = "",
         return (box.w - gap * (per - 1)) / per
 
     def band_of(per):
-        return min(box.h / (-(-n // per)) * 0.45, 1.1)
+        """A chevron as tall as the longest name it holds needs (two lines at most), never under 0.45 in."""
+        cw = cwidth(per)
+        lines = max(len(ms.wrap(s_["name"], size, inner(cw, k % per), True)) for k, s_ in enumerate(shown))
+        return max(0.45, min(lines, 2) * ms.lh(size) + 2 * tk.S2)
 
     # names inside their chevrons on one row, else on two or three rows; else numbers in the chevrons and the names under them whole;
     # else the stages run down the page. A name is never cut and never takes more than two lines (L3).
-    plan = None
+    def row_h(per):
+        rows = -(-n // per)
+        return (box.h - tk.S3 * (rows - 1)) / rows
+
+    def words_h(s_, cw, with_name):
+        hh = (len(ms.wrap(s_["name"], size, cw - tk.S1, True)) * ms.lh(size) + tk.S1) if with_name else 0.0
+        return hh + sum(len(ms.wrap(s_[k], tk.SMALL, cw - tk.S1)) * ms.lh(tk.SMALL) + tk.S1 for k in ("text", "sub") if s_.get(k))
+
+    plan = None          # a plan holds only when every stage's name and words fit its part of the height (no plan relies on luck)
     for per in pers:
         cw = cwidth(per)
         if all(ms.fit_lines(s_["name"], size, inner(cw, k % per), 2, True)[1]
-               and len(ms.wrap(s_["name"], size, inner(cw, k % per), True)) * ms.lh(size) <= band_of(per) - tk.S2 for k, s_ in enumerate(shown)):
+               and len(ms.wrap(s_["name"], size, inner(cw, k % per), True)) * ms.lh(size) <= band_of(per) - tk.S2
+               and words_h(s_, cw, False) <= row_h(per) - band_of(per) - tk.S2 + 1e-6 for k, s_ in enumerate(shown)):
             plan = (per, "inside")
             break
     if plan is None:
         for per in pers:
-            if all(ms.fit_lines(s_["name"], size, cwidth(per) - tk.S1, 2, True)[1] for s_ in shown):
+            cw = cwidth(per)
+            if all(ms.fit_lines(s_["name"], size, cw - tk.S1, 2, True)[1]
+                   and words_h(s_, cw, True) <= row_h(per) - NUM_BAND - tk.S2 + 1e-6 for s_ in shown):
                 plan = (per, "below")
                 break
     if plan is None:
-        return _value_chain_down(sc, box, shown, vid)
+        return _value_chain_grid(sc, box, shown, vid)
     per, mode = plan
     rows = -(-n // per)
     cw = cwidth(per)
-    row_h = (box.h - tk.S3 * (rows - 1)) / rows
-    band = band_of(per) if mode == "inside" else min(band_of(per), 0.5)
+    rh = row_h(per)
+    band = band_of(per) if mode == "inside" else NUM_BAND
     sc.meta["names"] = mode
     sc.meta["rows"] = rows
     for k, s in enumerate(shown):
         r, c = divmod(k, per)
         x = box.x + c * (cw + gap)
-        y0 = box.y + r * (row_h + tk.S3)
+        y0 = box.y + r * (rh + tk.S3)
         y1 = y0 + band
         pts = [(x, y0), (x + cw - TIP, y0), (x + cw, (y0 + y1) / 2), (x + cw - TIP, y1), (x, y1)]
         if c:
@@ -77,7 +92,7 @@ def value_chain(stages: list[dict], *, w: float, h: float, title: str = "",
         sc.poly(pts, tk.category(k), role=tk.role(k))
         tx, tw_ = x + (TIP if c else 0) + tk.S2, inner(cw, c)
         y = y1 + tk.S2
-        bottom = y0 + row_h
+        bottom = y0 + rh
         if mode == "inside":
             nh = len(ms.wrap(s["name"], size, tw_, True)) * ms.lh(size)
             sc.text(tx, y0 + (band - nh) / 2, tw_, s["name"], size, h=nh, max_lines=2, bold=True, color=tk.C["white"], role="name")
@@ -90,6 +105,56 @@ def value_chain(stages: list[dict], *, w: float, h: float, title: str = "",
             if s.get(key):
                 t = sc.text(x, y, cw - tk.S1, s[key], tk.SMALL, h=max(ms.lh(tk.SMALL), bottom - y), color=col, role="label")
                 y += t.need_h() + tk.S1
+    return sc
+
+
+def _value_chain_grid(sc: Scene, box, shown: list[dict], vid: str) -> Scene:
+    """Too many stages, or too many words, for chevrons in rows: numbered cards in reading order, two to four across (the fewest rows
+    whose cards fit; names whole on at most two lines, the words under them in full). Else the stages run down the page."""
+    size, d = tk.SMALL, 0.34
+    gx = tk.S4
+    best = None
+    for cols in (4, 3, 2):
+        cw = (box.w - gx * (cols - 1)) / cols
+        tw = cw - d - tk.S2
+        if not all(ms.fit_lines(s_["name"], tk.SMALL, tw, 2, True)[1] for s_ in shown):
+            continue
+        hs = []
+        for s_ in shown:
+            hh = len(ms.wrap(s_["name"], size, tw, True)) * ms.lh(size) + tk.S1
+            hh += sum(len(ms.wrap(s_[k], size, tw)) * ms.lh(size) + tk.S1 for k in ("text", "sub") if s_.get(k))
+            hs.append(max(d, hh))
+        rows = [max(hs[r * cols:(r + 1) * cols]) for r in range(-(-len(shown) // cols))]
+        total = sum(rows) + tk.S3 * (len(rows) - 1)
+        if best is None or total < best[0]:
+            best = (total, cols, cw, tw, rows)
+    if best is None or narrow(box.w):
+        return _value_chain_down(sc, box, shown, vid)
+    total, cols, cw, tw, rows = best
+    if total > box.h + 0.01:
+        sc.overflow.append(f"{vid}: needs {total:.2f} in, has {box.h:.2f}")
+    gap = tk.S3 if len(rows) < 2 else max(tk.S3, min(tk.S5, (box.h - sum(rows)) / (len(rows) - 1)))
+    y = box.y
+    for r, rh in enumerate(rows):
+        for c in range(cols):
+            k = r * cols + c
+            if k >= len(shown):
+                break
+            s_ = shown[k]
+            x = box.x + c * (cw + gx)
+            sc.circle(x + d / 2, y + d / 2, d / 2, tk.category(k), role=tk.role(k))
+            sc.text(x, y + (d - ms.lh(size)) / 2, d, str(k + 1), size, h=ms.lh(size), bold=True, color=tk.C["white"], align="center",
+                    role="number")
+            tx = x + d + tk.S2
+            t = sc.text(tx, y, tw, s_["name"], size, max_lines=2, bold=True, color=tk.C["ink"], role="name")
+            yy = y + t.need_h() + tk.S1
+            for key, col in (("text", tk.C["ink2"]), ("sub", tk.C["muted"])):
+                if s_.get(key):
+                    t = sc.text(tx, yy, tw, s_[key], size, color=col, role="label")
+                    yy += t.need_h() + tk.S1
+        y += rh + gap
+    sc.meta["orientation"] = "grid"
+    sc.meta["cols"] = cols
     return sc
 
 
