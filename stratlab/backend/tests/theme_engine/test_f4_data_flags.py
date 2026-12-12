@@ -1,6 +1,26 @@
-"""f4 (lanes20): the who-sells-what matrix gives a name on two lines a row of two lines (us-reits, once every member has figures: L5)."""
+"""f4 (lanes20): the golden fixture reads each member's figures from the admin capture's page facts when v1's dive has no row for it; the
+who-sells-what matrix gives a name on two lines a row of two lines (us-reits, once every member has figures: L5)."""
+from app.theme_engine.gates.run import incomplete
 from app.theme_engine.layout import checks
 from app.theme_engine.viz import matrix
+from tests.theme_engine import r2b_fixtures as F
+
+
+# ---------- the golden fixture reads the admin capture's page facts ----------
+def test_the_golden_model_has_figures_for_the_members_v1s_dive_did_not_read():
+    from tools import golden as G
+    d = G.inputs("it-services")
+    mem, _ = G.membership_of(d)
+    rows_ = {r.get("symbol") for b in d["dive"]["layers"] for r in b.get("companies") or []}
+    model, _about = F.golden("it-services")
+    figs = {s: mc.figures for s, mc in model.companies.items() if mc.figures is not None}
+    counted = [x.symbol for x in mem.decisions if x.counted()]
+    extra = [s for s in counted if s not in rows_]
+    assert extra and all(s in figs for s in extra)
+    assert all(figs[s].piece_hash != "golden:it-services" for s in extra)        # read as production reads a piece (facts.read_piece)
+    assert not [n for n in incomplete(mem, figs) if n.startswith("revenue:")]
+    # a public capture keeps no page facts: its model is as before
+    assert F.page_figures({"region": "IN"}, mem, {}, None) == {}
 
 
 # ---------- the matrix's rows hold their names ----------
