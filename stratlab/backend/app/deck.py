@@ -6325,13 +6325,22 @@ def _findings(slides: list, v: dict, cov: dict, ebm, cap, eyebrow: str, today: d
     if apart:
         room = BOT - TOP - nh - 0.15
         rows = give_way(room)
-    rows = table_pages(head, named_only(rows, room), widths, CW, room)[0] if rows else rows
+    # rel164 (CI, test_fix20: the US theme's "Core and adjacent" check dropped once the checks ran past one page): every page of the checks
+    # is printed, the first under its title and the rest as "Data confidence, continued", never only the first
+    pages_ = table_pages(head, named_only(rows, room), widths, CW, room) if rows else [rows]
+    rows, more_ = pages_[0], pages_[1:]
     s = Slide("Data confidence", "The checks every figure went through, what each found and what the deck does with it", eyebrow=eyebrow)
     th = min(room, table_height(head, rows, widths, CW))
     s.add("table", (M, TOP, CW, th), head=head, rows=rows, widths=widths, numeric=[False] * 3, tight=True)
     if apart:                      # the counts under the checks, the coverage table on the next page
         s.add("text", (M, TOP + th + 0.15, CW, nh), paras=[counts], size=BODY_MIN, floor=BODY_MIN, color=INK2)
         slides.append(s)
+        for rows_ in more_:
+            s = Slide("Data confidence, continued", "The checks every figure went through, what each found and what the deck does with it",
+                      eyebrow=eyebrow)
+            s.add("table", (M, TOP, CW, min(BOT - TOP, table_height(head, rows_, widths, CW))), head=head, rows=rows_, widths=widths,
+                  numeric=[False] * 3, tight=True)
+            slides.append(s)
         # tx2 (R46, the live Release 45 Consumer retail deck: the coverage table ran past its page into the footer): a coverage table taller
         # than a page goes on over as many pages as it needs, each row whole
         cov_pages = table_pages(COVERAGE_HEAD, cov_rows, cov_w, CW, BOT - TOP)
