@@ -4,8 +4,6 @@ sub-themes), so L1-L9 run on real names, real lengths and real gaps. The display
 (1 dp for % and x, whole crore with grouping): what is tested is layout, not wording."""
 from __future__ import annotations
 
-import gzip
-import json
 import statistics
 from functools import lru_cache
 from pathlib import Path
@@ -28,7 +26,9 @@ else:                       # builder B's additive release-2 fields (lane-r2b 40
 
 @lru_cache(maxsize=32)
 def inputs(slug: str) -> dict:
-    return json.loads(gzip.open(GOLDEN / slug / "inputs.json.gz").read())
+    """The capture as tools.golden reads it (int163: either schema; an admin capture's company pages from its interim file until re-captured)."""
+    from tools import golden as G
+    return G.inputs(slug)
 
 
 def pct(v):
