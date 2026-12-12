@@ -35,8 +35,13 @@ def company_figures(region: str, symbol: str, piece: Piece, family: str = "", se
     lender = bounds.apply(parts["lender"], family)
     rate = parts["fx"].rate
     src = SourceRef(kind="page", ref=f"{region}:{symbol}", hash=piece.hash)
-    return CompanyFigures(symbol=symbol, region=region, piece_hash=piece.hash, fx=parts["fx"], figures=figs, history=parts["history"],
-                          quarters=quarters.quarters_of(piece.facts, rate), working_capital=working_capital.working_capital(piece.facts, src, str(row.get("unit") or "")),
+    # release 3: the kept Ratios table (working_capital), its days by year beside the yearly history, a US maker's filed inventory days
+    lend = bool(row.get("bank"))
+    wc = {**working_capital.working_capital(piece.facts, src, str(row.get("unit") or ""), lend, rate), **working_capital.extra(piece.facts, src, lend)}
+    wc = working_capital.us_fallback(wc, parts["us"]) if region == "US" else wc
+    history = {**parts["history"], **working_capital.history(piece.facts, src, lend)}
+    return CompanyFigures(symbol=symbol, region=region, piece_hash=piece.hash, fx=parts["fx"], figures=figs, history=history,
+                          quarters=quarters.quarters_of(piece.facts, rate), working_capital=wc,
                           lender=lender, insurer=parts["insurer"], us=parts["us"], ops=Ops(family=family or ""),
                           close=Close(price=row.get("price"), date=str(row.get("price_at") or "")[:10] or None),
                           legacy_row=_jsonable(row))

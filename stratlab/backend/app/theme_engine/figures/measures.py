@@ -1,0 +1,246 @@
+"""Release 3 (builder A): the stored operating measures a company files, in one shape, and the KPI each one is.
+
+Three stored sources, none read from the network here:
+- business updates (biz_updates, through theme_routes.business_reader's row: the headline figure and the latest of each measure, each read
+  from the company's exchange filing with its quote checked against the document): rank 0, a filed figure;
+- the sector operating measures read from the companies' presentations in the filings index (sector_ops: rule-read, the dive's "ops"): rank 1;
+- the measures of the company's document read (deepdive.stored(sym)["business"]["measures"]: the AI's copy of the industry measures its
+  investor presentation or calls state, each kept only when its quote is in the document): rank 2.
+
+Each becomes a Measure with its value as a number, its unit as filed, its period end (the period's last day, from the period the filing names,
+never its filing date: F8) and span, and its source. `pick(kpi, measures)` chooses the KPI's figure: the newest period that states it, the
+company's own total before a segment's, a filed figure before a read one; two different figures for the same period and rank, neither called
+the total, are kept in state "check" with both said, never one guessed."""
+from __future__ import annotations
+
+import re
+from calendar import monthrange
+from datetime import date, datetime
+from typing import NamedTuple
+
+from ..contracts import FigureValue, Period, SourceRef
+from . import kpi_catalog as K
+
+RANK_WORDS = {0: "the business update filed with the exchange", 1: "the investor presentation (sector measures)", 2: "the company's document read"}
+
+
+class Measure(NamedTuple):
+    name: str
+    segment: str | None
+    value: float
+    unit: str                   # as filed ("units", "₹ crore", "%", "₹", "million", "MW"...)
+    end: date | None            # the period's last day
+    span: str                   # "month" | "quarter" | "half" | "nine_months" | "year" | "point"
+    source: SourceRef
+    quote: str = ""
+    own: bool = True
+    rank: int = 0
+
+
+SPAN_MONTHS = {"month": 1, "quarter": 3, "half": 6, "nine_months": 9, "year": 12}
+
+
+def month_end(y: int, m: int) -> date:
+    return date(y, m, monthrange(y, m)[1])
+
+
+def period_of(m: Measure) -> Period:
+    if m.end is None:
+        return Period(label="")
+    mon = m.end.strftime("%b %Y")
+    label = {"quarter": f"Quarter to {mon}", "half": f"Six months to {mon}", "nine_months": f"Nine months to {mon}", "year": f"Year to {mon}"}.get(
+        m.span, mon)
+    return Period(label=label, end=m.end.isoformat(), months=SPAN_MONTHS.get(m.span))
+
+
+def _f(v) -> float | None:
+    if isinstance(v, bool):
+        return None
+    if isinstance(v, (int, float)):
+        return float(v) if v == v else None
+    try:
+        return float(str(v).replace(",", "").strip())
+    except (TypeError, ValueError):
+        return None
+
+
+# ---------- business updates ----------
+def _ym(period) -> date | None:
+    try:
+        d = datetime.strptime(str(period or "")[:7], "%Y-%m").date()
+    except ValueError:
+        return None
+    return month_end(d.year, d.month)
+
+
+def from_business_row(row: dict | None) -> list[Measure]:
+    """A business-update row (theme_routes.business_reader's shape) as measures: the headline first, then each measure's latest."""
+    if not isinstance(row, dict):
+        return []
+    out = []
+    items = [{"metric": row.get("metric"), "segment": None, "unit": row.get("unit"), "span": row.get("span"), "period": row.get("period"),
+              "value": row.get("value"), "filed": row.get("filed"), "url": row.get("url"), "page": row.get("page"), "quote": "", "own": None,
+              "_headline": True}] + list(row.get("measures") or [])
+    for m in items:
+        v, end = _f(m.get("value")), _ym(m.get("period"))
+        if v is None or not m.get("metric"):
+            continue
+        span = "quarter" if m.get("span") == "quarter" else "month"
+        src = SourceRef(kind="business_update", ref=str(m.get("url") or ""), as_of=str(m.get("filed") or "")[:10] or None)
+        own = m.get("own")
+        if m.get("_headline"):
+            twin = next((x for x in row.get("measures") or [] if x.get("metric") == m["metric"] and x.get("period") == m.get("period")), None)
+            own = (twin or {}).get("own")
+        out.append(Measure(str(m["metric"]), m.get("segment") or None, v, str(m.get("unit") or ""), end, span, src, str(m.get("quote") or ""),
+                           own is not False, 0))
+    return out
+
+
+# ---------- sector_ops figures (the dive's operating measures) ----------
+_SPAN_WORDS = (("Quarter to", "quarter"), ("Six months to", "half"), ("Nine months to", "nine_months"), ("Year to", "year"))
+
+
+def from_ops_figs(figs: dict | None) -> dict[str, Measure]:
+    """{measure id: Measure} from sector_ops' figures of one company ({id: {"v", "period", "as_of", "source", "quote", "url"}})."""
+    from ...intel import metric_registry as registry
+    out = {}
+    for k, f in (figs or {}).items():
+        if not isinstance(f, dict) or _f(f.get("v")) is None:
+            continue
+        words = str(f.get("period") or f.get("as_of") or "")
+        e = registry.period_end(words)
+        span = next((s for w, s in _SPAN_WORDS if words.startswith(w)), "point")
+        src = SourceRef(kind="sector_ops", ref=str(f.get("url") or f.get("source") or ""), as_of=e and month_end(e.year, e.month).isoformat())
+        out[k] = Measure(k, None, _f(f["v"]), "", month_end(e.year, e.month) if e else None, span, src, str(f.get("quote") or ""), True, 1)
+    return out
+
+
+# ---------- the document read's measures (deepdive) ----------
+def _doc_period(text: str) -> tuple[date | None, str]:
+    from ...intel import sector_ops
+    m = sector_ops.PERIOD.search(str(text or ""))
+    got = sector_ops.period_of(m) if m else None
+    if not got:
+        e = None
+        mm = re.search(r"\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s*['’]?\s*(\d{4}|\d{2})\b", str(text or ""), re.I)
+        if mm:
+            y = int(mm.group(2)) + (2000 if len(mm.group(2)) == 2 else 0)
+            e = month_end(y, sector_ops._MON[mm.group(1)[:3].lower()])
+        fy = re.search(r"\bFY\s?['’]?(\d{2}|\d{4})\b", str(text or ""), re.I)
+        if e is None and fy:
+            y = int(fy.group(1)[-2:]) + 2000
+            return month_end(y, 3), "year"
+        return e, "point"
+    d, span = got
+    return month_end(d.year, d.month), {"Q": "quarter", "H": "half", "9M": "nine_months", "Y": "year"}.get(span, "point")
+
+
+_VAL = re.compile(r"(?P<cur>₹|rs\.?|inr|\$|us\$|usd)?\s*(?P<n>-?\d[\d,]*(?:\.\d+)?)\s*(?P<unit>[^\d]*)$", re.I)
+
+
+def parse_value(text) -> tuple[float | None, str]:
+    """(number, unit as written, with "₹" for any rupee mark) from a stated value ("₹ 245", "Rs 1,050 per tonne", "52.3%", "433 million")."""
+    t = " ".join(str(text or "").replace("−", "-").split())
+    m = re.search(r"(₹|rs\.?|inr|us\$|\$|usd)?\s*(-?\d[\d,]*(?:\.\d+)?)\s*([^\d]*)", t, re.I)
+    if not m:
+        return None, ""
+    v = _f(m.group(2))
+    cur = m.group(1) or ""
+    unit = m.group(3).strip(" .;,()")
+    cur = "₹" if cur and cur.lower().rstrip(".") in ("₹", "rs", "inr") else ("$" if cur else "")
+    if not cur and re.match(r"(?:₹|rs\.?|inr)\b", unit, re.I):
+        cur, unit = "₹", re.sub(r"^(?:₹|rs\.?|inr)\s*", "", unit, flags=re.I)
+    return v, (f"{cur} {unit}".strip() if cur else unit)
+
+
+def from_document(business: dict | None) -> list[Measure]:
+    """The document read's measures ({"name", "value", "period", "quote", "source": {title, at, url, kind}}) as measures (rank 2). A measure
+    whose period the read does not name keeps no period end (it is never placed by its document's filing date)."""
+    out = []
+    for m in (business or {}).get("measures") or []:
+        if not isinstance(m, dict) or not m.get("name"):
+            continue
+        v, unit = parse_value(m.get("value"))
+        if v is None:
+            continue
+        end, span = _doc_period(m.get("period") or "")
+        s = m.get("source") or {}
+        src = SourceRef(kind="document_read", ref=str(s.get("url") or s.get("title") or ""), as_of=str(s.get("at") or "")[:10] or None)
+        out.append(Measure(str(m["name"]), None, v, unit, end, span, src, str(m.get("quote") or ""), True, 2))
+    return out
+
+
+# ---------- a measure's value in a KPI's unit ----------
+_SCALE = ((r"lakh crores?", 1e12), (r"crores?|\bcr\b", 1e7), (r"lakhs?|\blacs?\b", 1e5), (r"billions?|\bbn\b", 1e9), (r"millions?|\bmn\b|\bmio\b", 1e6),
+          (r"thousands?|\b000s\b|\bk\b", 1e3))
+
+
+def _scale(unit: str) -> float:
+    for rx, k in _SCALE:
+        if re.search(rx, unit, re.I):
+            return k
+    return 1.0
+
+
+def in_unit(kpi: K.Kpi, m: Measure) -> float | None:
+    """The measure's value in the KPI's unit, or None when its unit is not the KPI's kind (a count is never read as money, a share never as a
+    count)."""
+    u = m.unit or ""
+    pct = "%" in u or re.search(r"\bper ?cent\b|\bpct\b", u, re.I)
+    rupee = u.startswith("₹") or re.search(r"\b(?:rs|inr)\b", u, re.I)
+    if kpi.kind == "pct" or kpi.unit == "%":
+        return m.value if pct else None
+    if pct:
+        return None
+    if kpi.kind == "count":
+        if rupee or "$" in u:
+            return None
+        n = m.value * _scale(u)
+        return n / 1e6 if kpi.unit == "million" else n
+    if kpi.kind == "money":
+        if not rupee:
+            return None
+        return m.value * _scale(u) / 1e7                # ₹ crore
+    if kpi.kind == "rate_in":
+        if not rupee or _scale(u) != 1.0:
+            return None
+        return m.value
+    if kpi.kind == "mw":
+        if re.search(r"\bGW\b", u, re.I):
+            return m.value * 1000
+        return m.value if re.search(r"\bMW\b", u, re.I) else None
+    return m.value
+
+
+def _says(kpi: K.Kpi, m: Measure) -> bool:
+    name = f"{m.name}"
+    return bool(kpi.names and re.search(kpi.names, name, re.I) and not (kpi.not_names and re.search(kpi.not_names, name, re.I)))
+
+
+_TOTAL = re.compile(r"\b(?:total|overall|consolidated|company|reported)\b", re.I)
+
+
+def pick(kpi: K.Kpi, measures: list[Measure]) -> FigureValue | None:
+    """The KPI's figure from a company's measures (see the module's rule); None when none of them states it."""
+    got = [(m, v) for m in measures if _says(kpi, m) and m.own and (v := in_unit(kpi, m)) is not None]
+    if not got:
+        return None
+    dated = [x for x in got if x[0].end is not None]
+    if not dated:
+        m, v = min(got, key=lambda x: x[0].rank)
+        return K.checked(FigureValue(key=kpi.key, value=v, unit=kpi.unit, period=Period(label=""), state="check", source=m.source,
+                                     flags=[f"the period is not stated: read from {RANK_WORDS[m.rank]}"]))
+    end = max(m.end for m, _ in dated)
+    at = [x for x in dated if x[0].end == end]
+    for keep in (lambda x: not x[0].segment, lambda x: x[0].rank == min(y[0].rank for y in at), lambda x: bool(_TOTAL.search(x[0].name))):
+        if any(keep(x) for x in at):
+            at = [x for x in at if keep(x)]
+    vals = sorted({round(v, 6) for _, v in at})
+    m, v = at[0]
+    flags = [f"from {RANK_WORDS[m.rank]}" + (f" filed on {m.source.as_of}" if m.source.as_of and m.rank != 1 else "")]
+    state = "ok"
+    if len(vals) > 1:
+        state = "check"
+        flags.append("the sources state " + " and ".join(f"{x:g}" for x in vals) + f" for {period_of(m).label}: none is called the total")
+    return K.checked(FigureValue(key=kpi.key, value=round(v, 6), unit=kpi.unit, period=period_of(m), state=state, flags=flags,
+                                 basis="segment" if m.segment else "consolidated", source=m.source))

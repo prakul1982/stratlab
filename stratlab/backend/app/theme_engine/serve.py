@@ -48,8 +48,10 @@ def mode(region: str, tid: str, env: dict | None = None) -> str:
 def _readers(r: str, theme: str):
     from ..intel import theme_routes
     from .figures.facts import production_readers
+    from .figures.readers import attach
     page_facts, index_row = production_readers(r)
-    return theme_routes.sources(r, theme), page_facts, index_row
+    # r3a: the stored business-update and document-read readers the sector KPIs come from (figures/readers; stored reads only)
+    return attach(theme_routes.sources(r, theme), r), page_facts, index_row
 
 
 def build(r: str, theme: str, m: dict, dive: dict | None, store=None, readers=None):

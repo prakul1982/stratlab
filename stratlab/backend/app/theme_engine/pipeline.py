@@ -98,6 +98,7 @@ def run(region: str, theme: str, m: dict, v1_dive: dict | None, src, page_facts,
         if fam and sector_kpis.profile_for(fam) and callable(passages):
             for s, ops in sector_kpis.ops_for(fam, sorted(syms), region, passages).items():
                 figures[s] = fig_company.with_ops(figures[s], ops)
+    _sector_reads(region, mem, layer_family, comps, figures, src)
     if src is not None and hasattr(src, "results"):
         for s, evs in fig_events.events_of(sorted(figures), src).items():
             if evs:
@@ -108,6 +109,40 @@ def run(region: str, theme: str, m: dict, v1_dive: dict | None, src, page_facts,
     report = run_gates(mem, model, figures, pieces)
     mk = Store.key("model", [hashing.model_hash(model)])
     return Built(membership=mem, companies=comps, figures=figures, model=model, report=report, model_key=mk, pieces=pieces)
+
+
+def _sector_reads(region: str, mem: Membership, layer_family: dict, comps: dict[str, Company], figures: dict[str, CompanyFigures], src) -> None:
+    """Release 3 (builder A): each counted member's family KPIs from its stored business updates and document read (figures/sector_reads),
+    and a revenue split from a business update for a member with no stored segments (figures/segment_splits). Runs only when the sources
+    carry those readers (figures/readers.attach in production; a test's or a capture's own), so a build without them is as before."""
+    from .figures import kpi_catalog, sector_reads, segment_splits
+    business, documents = getattr(src, "business", None), getattr(src, "documents", None)
+    if not callable(business) and not callable(documents):
+        return
+    members = [d for d in mem.decisions if d.symbol in figures and d.role in ("core", "conglomerate_segment")]
+    syms = sorted({d.symbol for d in members})
+    for r in (business, documents):
+        if callable(getattr(r, "prime", None)):
+            try:
+                r.prime(syms)
+            except Exception as e:
+                print("theme engine: stored reads not prefetched:", type(e).__name__, str(e)[:100])
+    rows = sector_reads.rows_for(syms, business) if callable(business) else {}
+    for d in sorted(members, key=lambda x: x.symbol):
+        s, fam = d.symbol, layer_family.get(d.layer_id or "", "")
+        if s in comps and not comps[s].segments and rows.get(s):
+            split = segment_splits.from_business_row(rows[s])
+            if split and not segment_splits.checked(split)[1]:
+                comps[s] = comps[s].model_copy(update={"segments": split})
+        if not fam or not (kpi_catalog.for_family(fam) or sector_kpis.profile_for(fam)):
+            continue
+        doc = None
+        if callable(documents):
+            try:
+                doc = documents(s)
+            except Exception as e:
+                print("theme engine: document read not read:", s, type(e).__name__, str(e)[:100])
+        figures[s] = sector_reads.merged(figures[s], sector_reads.read_company(fam, s, region, rows.get(s), doc))
 
 
 def compat_json(x):

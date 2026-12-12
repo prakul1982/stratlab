@@ -36,8 +36,14 @@ def kpi_value(key: str, fig: dict, region: str) -> FigureValue:
     if v is not None and rule is not None and not (rule.lo <= v <= rule.hi):
         state, flags = "check", [f"F7: outside the measure's range {rule.lo:g} to {rule.hi:g}"]
     end = registry.period_end(fig.get("period")) or registry.period_end(fig.get("as_of"))
+    # r3a (F8): the period's last day, never the first day of its last month; and its months where the period's words say them
+    from .measures import SPAN_MONTHS, month_end
+    end = month_end(end.year, end.month) if end else None
+    words = str(fig.get("period") or "")
+    months = next((SPAN_MONTHS[s] for w, s in (("Quarter to", "quarter"), ("Six months to", "half"), ("Nine months to", "nine_months"),
+                                                 ("Year to", "year")) if words.startswith(w)), None)
     return FigureValue(key=key, value=v, unit={"pct": "%", "chg": "%", "x": "x"}.get(m.unit, m.unit) if m else "", period=Period(
-        label=str(fig.get("period") or fig.get("as_of") or ""), end=end.isoformat() if end else None), state=state, flags=flags,
+        label=str(fig.get("period") or fig.get("as_of") or ""), end=end.isoformat() if end else None, months=months), state=state, flags=flags,
         source=SourceRef(kind="sector_ops", ref=str(fig.get("url") or fig.get("source") or ""), as_of=end.isoformat() if end else None))
 
 
