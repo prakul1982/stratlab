@@ -90,3 +90,12 @@ def test_an_unplaced_company_goes_where_two_words_of_its_own_say_one_layers_work
     # one word is not enough: a claims administrator's "health" never makes it a health insurer, nor "Data-Tech" a data-centre operator
     assert _layer("insurance", "MEDIASSIST") == "Distribution and aggregation"
     assert _layer("it-services", "UNIFIED") != "Data centres, hosting and networks"
+
+
+# ---------- 6. a conglomerate in an adjacent layer ----------
+def test_a_conglomerate_in_an_adjacent_layer_is_listed_as_one_in_no_total():
+    d = _d("utilities")["SIEMENS"]
+    assert d.role == "conglomerate_segment" and d.confidence == "low" and not d.counted()
+    assert _layer("utilities", "SIEMENS") == "Power equipment and transformer makers (larger)"
+    assert any("a layer adjacent to the theme" in r for r in d.reasons)
+    assert any(g.symbol == "SIEMENS" and g.gap == "no_segments" for g in _gold("utilities").membership.data_gaps)

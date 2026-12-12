@@ -211,6 +211,15 @@ def verify(v: Verdict, c: Cand, f: dict, ctx: Ctx, must_sources=()) -> Verdict:
     if v.role in COUNTED and x is not None and x.role == "adjacent":
         if strong_core(f, x, ctx):
             v.reasons.append(f"its layer “{x.name}” is adjacent to the theme, but its own words name “{f.get('hit')}” as its principal business")
+        elif not c.segments and f.get("conglomerate"):
+            # r3m: a conglomerate in an adjacent layer is listed as the conglomerate it is (its segment of that layer's business is the
+            # part of it there), at low confidence: an adjacent layer's business enters no total, whole or by segment
+            v.role, v.confidence = "conglomerate_segment", "low"
+            if "no_segments" not in v.gaps:
+                v.gaps.append("no_segments")
+            v.reasons.append(f"a conglomerate ({f['conglomerate']}) in “{x.name}”, a layer adjacent to the theme: listed as one, by its "
+                             "segment of that layer's business, in no total")
+            return v
         else:
             v.role = "adjacent"
             v.reasons.append((ctx.layer_why.get(x.id) or f"its layer “{x.name}” is adjacent to the theme")
