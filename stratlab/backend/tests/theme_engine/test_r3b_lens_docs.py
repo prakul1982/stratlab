@@ -211,3 +211,13 @@ def test_the_lens_step_is_pure():
     model, _ = F.golden("telecom")
     again = _rebuild(model)
     assert again.lens == model.lens and again.aggregates == model.aggregates
+
+
+def test_rankings_compare_parts_of_one_lens_family():
+    from app.theme_engine.lens.insights import families_of, insights
+    model, _ = F.golden("automotive")
+    ranks = [i for i in insights(model) if i.kind == "ranking"]
+    assert ranks
+    for i in ranks:
+        fams = families_of(model, i)
+        assert len(fams) <= 1 and "power" not in fams and i.family != "power", i.id
