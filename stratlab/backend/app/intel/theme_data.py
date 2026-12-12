@@ -4113,7 +4113,7 @@ PRINCIPAL_KINDS = (
     ("measuring instruments and tools", r"\bgauges and tools\b|\bmeasuring (?:instruments?|tools?|equipment)\b|\bmetrology\b",
      r"\binstrument|\btools?\b|\bmachin|\bengineer|\bcapital goods|\bindustrial|\bequipment|\bprecision|\bautomation|\bmanufactur",
      r"\binstrument|\btools?\b|\bmachin|\bgauges?\b|\bmeasur|\bprecision|\bequipment"),
-    ("access and safety equipment", r"\b(?:access|height[- ]safety|fall[- ]protection) (?:and [\w-]+ )?equipment\b|\bscaffolding\b|\baerial work platforms?\b",
+    ("access and safety equipment", r"\b(?:access|height[- ]safety|fall[- ]protection)(?: and (?:height[- ]safety|safety|fall[- ]protection))? equipment\b|\bscaffolding\b|\baerial work platforms?\b",
      r"\bsafety|\bequipment|\bconstruct|\binfra|\bcapital goods|\bindustrial|\brental|\bmachin",
      r"\bsafety|\bequipment|\baccess|\bscaffold|\brental"),
     ("petroleum and metallurgical coke", r"\b(?:calcined )?petroleum coke\b|\bmet(?:allurgical)? coke\b|\b(?:low[- ]sul(?:ph|f)ur |low[- ]ash )+(?:metallurgical )?coke\b",
@@ -4143,9 +4143,9 @@ _OBJECT_OF = re.compile(r"\b(?:of|in|is|are|as|being|includes?|engaged)\b", re.I
 _FOR_WHOM = re.compile(r"\b(?:for|to|serving|serves?|customers?|clients?|used (?:in|by|for))\s+(?:(?:the|its|our|their|a|an)\s+)?(?:[\w-]+\s+){0,2}$", re.I)
 _DOING = re.compile(r"^(?:provid|manufactur|mak|design|build|produc|develop|suppl|sell|distribut)", re.I)
 _LEAD_OBJECT = re.compile(r"\b(?:is|are|engaged)\b", re.I)
-_VERB_RUN = re.compile(r"\b(?:provid|manufactur|mak|design|build|produc|develop|suppl|sell|distribut|market|export|trad|assembl|procur)\w*"
-                       r"(?:\s*(?:,|\band\b|&)\s*(?:the\s+)?(?:provid|manufactur|mak|design|build|produc|develop|suppl|sell|distribut|market|"
-                       r"export|trad|assembl|procur)\w*)+", re.I)
+_VERB_RUN = re.compile(r"\b(?:provid|manufactur|mak|design|build|produc|develop|suppl|sell|distribut|market|export|trad|assembl|procur|"
+                       r"sale|rent|leas)\w*(?:\s*(?:,\s*(?:and\s+)?|\band\b|&)\s*(?:the\s+)?(?:provid|manufactur|mak|design|build|produc|develop|suppl|sell|"
+                       r"distribut|market|export|trad|assembl|procur|sale|rent|leas)\w*)+", re.I)
 _DOING_END = re.compile(r"\b(?:provid|manufactur|mak|design|build|produc|develop|suppl|sell|distribut|market|export|trad|assembl)\w*\s*$", re.I)
 # fix187: a sentence's words before what it names that are only what it does ("manufacturing and supplying", "designs, makes and sells")
 _VERBS_ONLY = re.compile(r"(?:\s*(?:,|\band\b|&)?\s*(?:the\s+)?(?:provid|manufactur|mak|design|build|produc|develop|suppl|sell|distribut|market|"
@@ -4970,9 +4970,14 @@ def supplied_layer(theme: str, layer: str, description: str = "") -> dict | None
     """fix188: {"kind", "theme", "where", "text"} when a layer's own description says its products are sold or supplied to the theme's own
     industry (a word of the theme's name after "sold to", _SOLD_TO) and the layer's name shares no word with the theme's name; None else,
     and never for the theme's "Other" group."""
+    from .theme_base import NAME_GENERIC
     lay = _HALF_RX_D.sub("", str(layer or ""))
-    tw = _stems(str(theme or ""))
-    if not lay or lay.startswith("Other ") or not tw or not description or (_stems(lay) & tw):
+    # (the theme's words that name what it makes: never a buyer's word, "Consumer" of "Consumer retail"; a layer's name shares one when one
+    # word starts the other, "retailers" and "retail"; its buyers are the theme's makers only on the word itself: "selling mainly to textile
+    # makers" is no Textiles theme's word, the spinners are its own)
+    tw = {w for w in _stems(str(theme or "")) if w not in NAME_GENERIC and w + "s" not in NAME_GENERIC}
+    near = lambda ws: any(a.startswith(b) or b.startswith(a) for a in ws for b in tw)      # noqa: E731
+    if not lay or lay.startswith("Other ") or not tw or not description or near(_stems(lay)):
         return None
     for m in _SOLD_TO.finditer(str(description)):
         if _stems(m.group(1)) & tw:
@@ -5142,6 +5147,10 @@ def theme_business(about, segments, layer_words: set, kind_rx: str = "") -> dict
                 return {"business": str(x["name"]), "main": str(top["name"]), "basis": "segment"}
     t = str(about or "")
     m = MULTI_WORDS.search(t)
+    # fix188 (Alivus, "a subsidiary of Nirma Limited, a diversified conglomerate with interest in consumer products, cement, chemicals and
+    # pharmaceuticals", an API maker kept in Cement as a group of several businesses): the businesses its parent runs are not its own
+    if m and re.search(r"\b(?:subsidiary|subsidiaries|part|member|unit|arm|promoted by|owned by)\b(?:(?![.;]).){0,80}$", t[:m.start()], re.I):
+        return None
     if not m:
         return None
     sent = re.split(r"(?<=[.;])\s+", t[m.end():], maxsplit=1)[0]
