@@ -84,9 +84,9 @@
  "captured_at": "2026-12-12T05:16:11Z",
  "decisions": {
   "3CIT": [
-   "core",
-   "Mid-tier digital engineering and cloud services",
-   "high"
+   "customer",
+   null,
+   "medium"
   ],
   "3IINFOLTD": [
    "core",
@@ -1398,7 +1398,7 @@
   },
   {
    "id": "mid-tier-digital-engineering-and-cloud-services",
-   "members": 100,
+   "members": 99,
    "name": "Mid-tier digital engineering and cloud services",
    "role": "core"
   },

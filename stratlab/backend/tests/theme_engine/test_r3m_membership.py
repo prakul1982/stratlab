@@ -43,3 +43,14 @@ def test_a_kind_the_themes_name_homes_stays_in_the_theme():
         assert d[s].role == "adjacent" and _layer("utilities", s) == "Cable and wire makers", s
         assert not any("another kind than the theme's" in r for r in d[s].reasons), s
     assert _d("hospitals")["APOLLOHOSP"].counted()
+
+
+# ---------- 2. a retailer of the theme's product is a customer ----------
+def test_a_retailer_of_the_themes_product_is_a_customer():
+    d = _d("air-conditioners")
+    for s in ("EMIL", "AVL"):                    # consumer electronics retailers that sell ACs
+        assert d[s].role == "customer" and not d[s].counted(), s
+        assert any("a customer of the theme's makers" in r for r in d[s].reasons), s
+    f = _d("fmcg")
+    for s in ("DMART", "VMM"):                   # FMCG's supermarket chains are a core layer of the theme: retailing is its own work
+        assert f[s].counted() and _layer("fmcg", s) == "Value retail supermarket chains", s

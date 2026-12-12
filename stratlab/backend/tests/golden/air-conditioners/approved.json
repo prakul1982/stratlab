@@ -49,8 +49,8 @@
    "high"
   ],
   "AVL": [
-   "adjacent",
-   "Resale and distribution",
+   "customer",
+   null,
    "medium"
   ],
   "AXISOL": [
@@ -74,9 +74,9 @@
    "medium"
   ],
   "EMIL": [
-   "adjacent",
-   "Resale and distribution",
-   "high"
+   "customer",
+   null,
+   "medium"
   ],
   "EPACK": [
    "core",
@@ -172,12 +172,6 @@
    "members": 2,
    "name": "Electronics manufacturing services for appliances",
    "role": "core"
-  },
-  {
-   "id": "resale-and-distribution",
-   "members": 0,
-   "name": "Resale and distribution",
-   "role": "adjacent"
   }
  ],
  "membership_by": [
@@ -189,6 +183,6 @@
  "truth": {
   "layer": 0.667,
   "n": 32,
-  "role": 0.781
+  "role": 0.812
  }
 }

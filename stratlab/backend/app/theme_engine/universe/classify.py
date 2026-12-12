@@ -32,6 +32,7 @@ CONF = ("high", "medium", "low")
 MATERIALS = re.compile(r"\b(?:" + "|".join(re.escape(x) for x in RULES["materials"]) + r")\b", re.I)
 SUPPLIER_SAYS = re.compile(RULES["supplier_says"], re.I)
 CUSTOMER_SAYS = re.compile(RULES["customer_says"], re.I)
+RETAILER_SAYS = re.compile(r"\bretail(?:ers?|ing|s)?\b|\b(?:store|shop|showroom|outlet)s?\b", re.I)
 
 
 @dataclass
@@ -277,6 +278,8 @@ def features(c: Cand, ctx: Ctx) -> dict:
                 break
     f["kin_only"] = c.sources <= {"industry_kin", "description_index"} and "industry_kin" in c.sources
     f["other_kind"] = other_kind(c, ctx)
+    # r3m: a retailer: the map read its way of earning as retail (high or medium confidence) and its own opening sentence says so
+    f["retailer"] = c.map_model == "retail" and c.map_model_confidence in ("high", "medium") and bool(RETAILER_SAYS.search(opening))
     return f
 
 
@@ -365,7 +368,10 @@ def rule_verdict(c: Cand, f: dict, ctx: Ctx) -> Verdict:
         v.gaps += ["no_figures", "no_description"]
     seg = f["seg"]
     cust = CUSTOMER_SAYS.search(f["quote"]) if f["hit"] else None
-    if cust and not f["term_only"] and not own_work(cust.group(0), ctx):
+    # r3m: a retailer whose own words name the theme's product sells others' goods to consumers: a customer of the theme's makers, unless
+    # retailing is a core layer's own work (FMCG's supermarket chains)
+    shop = RETAILER_SAYS.search(f["opening"]) if f["hit"] and f.get("retailer") else None
+    if (cust or shop) and not f["term_only"] and not own_work((cust or shop).group(0), ctx):
         v.role, v.confidence, v.quote = "customer", "medium", f["quote"]
         v.reasons.append(f"its own words say it sells others' “{f['hit']}” (a retailer or distributor): a customer of the theme's makers")
     elif f["hit"] and f["principal"] and not f["term_only"]:
