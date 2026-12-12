@@ -1,0 +1,685 @@
+{
+ "aggregates": {
+  "Business process outsourcing": {
+   "ebitda": 11.2,
+   "listed": 3,
+   "n": 3,
+   "net": 1.8,
+   "revenue": 3648.0,
+   "roce": 12.2
+  },
+  "Data centres, hosting and networks": {
+   "ebitda": 49.6,
+   "listed": 3,
+   "n": 3,
+   "net": 16.4,
+   "revenue": 752.01,
+   "roce": 17.85
+  },
+  "Engineering R&D services": {
+   "ebitda": 14.35,
+   "listed": 10,
+   "n": 10,
+   "net": 9.0,
+   "revenue": 36250.0,
+   "roce": 18.35
+  },
+  "Healthcare and digital business process services": {
+   "ebitda": 11.0,
+   "listed": 6,
+   "n": 5,
+   "net": 6.2,
+   "revenue": 13184.0,
+   "roce": 16.4
+  },
+  "IT infrastructure, cloud and systems integration": {
+   "ebitda": 10.85,
+   "listed": 7,
+   "n": 6,
+   "net": 6.35,
+   "revenue": 9078.0,
+   "roce": 21.6
+  },
+  "Large-scale outsourcing and managed services": {
+   "ebitda": 19.2,
+   "listed": 9,
+   "n": 9,
+   "net": 13.6,
+   "revenue": 774420.0,
+   "roce": 23.1
+  },
+  "Makers of their own products": {
+   "ebitda": 6.85,
+   "listed": 2,
+   "n": 2,
+   "net": 5.7,
+   "revenue": 1416.0,
+   "roce": 26.15
+  },
+  "Mid-tier digital engineering and cloud services": {
+   "ebitda": 17.7,
+   "listed": 26,
+   "n": 26,
+   "net": 11.0,
+   "revenue": 97097.65,
+   "roce": 23.85
+  },
+  "Other IT service companies": {
+   "ebitda": 14.7,
+   "listed": 12,
+   "n": 12,
+   "net": 11.2,
+   "revenue": 14651.0,
+   "roce": 27.3
+  },
+  "Software product licences and platforms": {
+   "ebitda": 19.6,
+   "listed": 26,
+   "n": 25,
+   "net": 10.6,
+   "revenue": 30798.73,
+   "roce": 14.2
+  }
+ },
+ "captured_at": "2026-12-12T00:43:57Z",
+ "decisions": {
+  "63MOONS": [
+   "core",
+   "Software product licences and platforms",
+   "high"
+  ],
+  "ACCELYA": [
+   "core",
+   "Software product licences and platforms",
+   "high"
+  ],
+  "ACSTECH": [
+   "core",
+   "IT infrastructure, cloud and systems integration",
+   "high"
+  ],
+  "ADSL": [
+   "core",
+   "Large-scale outsourcing and managed services",
+   "high"
+  ],
+  "AFFLE": [
+   "core",
+   "Other IT service companies",
+   "high"
+  ],
+  "AMAGI": [
+   "core",
+   "Software product licences and platforms",
+   "high"
+  ],
+  "ARMEE": [
+   "core",
+   "Other IT service companies",
+   "medium"
+  ],
+  "ASMS": [
+   "core",
+   "Makers of their own products",
+   "high"
+  ],
+  "AURIONPRO": [
+   "core",
+   "Software product licences and platforms",
+   "high"
+  ],
+  "AURUM": [
+   "core",
+   "Software product licences and platforms",
+   "high"
+  ],
+  "AXISOL": [
+   "core",
+   "Other IT service companies",
+   "high"
+  ],
+  "BBOX": [
+   "core",
+   "IT infrastructure, cloud and systems integration",
+   "medium"
+  ],
+  "BCG": [
+   "core",
+   "Other IT service companies",
+   "high"
+  ],
+  "BLSE": [
+   "core",
+   "Healthcare and digital business process services",
+   "high"
+  ],
+  "BLUECLOUDS": [
+   "core",
+   "Software product licences and platforms",
+   "high"
+  ],
+  "BSOFT": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "high"
+  ],
+  "CAPILLARY": [
+   "core",
+   "Software product licences and platforms",
+   "high"
+  ],
+  "CEINSYS": [
+   "core",
+   "Other IT service companies",
+   "high"
+  ],
+  "COFORGE": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "high"
+  ],
+  "CSM": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "high"
+  ],
+  "CYBERTECH": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "high"
+  ],
+  "CYIENT": [
+   "core",
+   "Engineering R&D services",
+   "high"
+  ],
+  "DATAMATICS": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "high"
+  ],
+  "DIGISPICE": [
+   "core",
+   "Software product licences and platforms",
+   "high"
+  ],
+  "DIGITIDE": [
+   "core",
+   "Business process outsourcing",
+   "high"
+  ],
+  "DSSL": [
+   "core",
+   "Healthcare and digital business process services",
+   "high"
+  ],
+  "E2E": [
+   "core",
+   "Data centres, hosting and networks",
+   "high"
+  ],
+  "EMUDHRA": [
+   "core",
+   "Software product licences and platforms",
+   "high"
+  ],
+  "ESDS": [
+   "core",
+   "Data centres, hosting and networks",
+   "high"
+  ],
+  "EXATO": [
+   "core",
+   "Other IT service companies",
+   "high"
+  ],
+  "EXCELSOFT": [
+   "core",
+   "Software product licences and platforms",
+   "high"
+  ],
+  "EXPLEOSOL": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "high"
+  ],
+  "FRACTAL": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "high"
+  ],
+  "GENESYS": [
+   "core",
+   "IT infrastructure, cloud and systems integration",
+   "high"
+  ],
+  "HAPPSTMNDS": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "high"
+  ],
+  "HCLTECH": [
+   "core",
+   "Large-scale outsourcing and managed services",
+   "high"
+  ],
+  "HEXT": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "high"
+  ],
+  "HYPERSOFT": [
+   "core",
+   "Engineering R&D services",
+   "high"
+  ],
+  "IKS": [
+   "core",
+   "Healthcare and digital business process services",
+   "high"
+  ],
+  "INFINITY": [
+   "core",
+   "Software product licences and platforms",
+   "high"
+  ],
+  "INFOBEAN": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "high"
+  ],
+  "INFY": [
+   "core",
+   "Large-scale outsourcing and managed services",
+   "high"
+  ],
+  "INNOVANA": [
+   "core",
+   "Engineering R&D services",
+   "high"
+  ],
+  "INTELLECT": [
+   "core",
+   "Software product licences and platforms",
+   "high"
+  ],
+  "IRIS": [
+   "core",
+   "Software product licences and platforms",
+   "high"
+  ],
+  "IVALUE": [
+   "core",
+   "IT infrastructure, cloud and systems integration",
+   "high"
+  ],
+  "IZMO": [
+   "core",
+   "Software product licences and platforms",
+   "high"
+  ],
+  "KELLTONTEC": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "high"
+  ],
+  "KPITTECH": [
+   "core",
+   "Engineering R&D services",
+   "high"
+  ],
+  "KSOLVES": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "high"
+  ],
+  "KSSMART": [
+   "core",
+   "Makers of their own products",
+   "high"
+  ],
+  "LATENTVIEW": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "high"
+  ],
+  "LTM": [
+   "core",
+   "Large-scale outsourcing and managed services",
+   "medium"
+  ],
+  "LTTS": [
+   "core",
+   "Engineering R&D services",
+   "high"
+  ],
+  "MAPMYINDIA": [
+   "core",
+   "Software product licences and platforms",
+   "high"
+  ],
+  "MASTEK": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "high"
+  ],
+  "MCLOUD": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "high"
+  ],
+  "META": [
+   "core",
+   "Other IT service companies",
+   "high"
+  ],
+  "MINDTECK": [
+   "core",
+   "Engineering R&D services",
+   "high"
+  ],
+  "MOBAVENUE": [
+   "core",
+   "Other IT service companies",
+   "high"
+  ],
+  "MPHASIS": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "high"
+  ],
+  "NETWEB": [
+   "core",
+   "IT infrastructure, cloud and systems integration",
+   "high"
+  ],
+  "NEWGEN": [
+   "core",
+   "Software product licences and platforms",
+   "high"
+  ],
+  "NINSYS": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "high"
+  ],
+  "NUCLEUS": [
+   "core",
+   "Software product licences and platforms",
+   "high"
+  ],
+  "OFSS": [
+   "core",
+   "Software product licences and platforms",
+   "high"
+  ],
+  "ONWARDTEC": [
+   "core",
+   "Engineering R&D services",
+   "high"
+  ],
+  "ORIENTTECH": [
+   "core",
+   "IT infrastructure, cloud and systems integration",
+   "high"
+  ],
+  "PANACHE": [
+   "core",
+   "Other IT service companies",
+   "high"
+  ],
+  "PERSISTENT": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "high"
+  ],
+  "PRODOCS": [
+   "core",
+   "Business process outsourcing",
+   "high"
+  ],
+  "PROTEAN": [
+   "core",
+   "Healthcare and digital business process services",
+   "high"
+  ],
+  "QUICKHEAL": [
+   "core",
+   "Software product licences and platforms",
+   "high"
+  ],
+  "RAMCOSYS": [
+   "core",
+   "Software product licences and platforms",
+   "high"
+  ],
+  "RATEGAIN": [
+   "core",
+   "Software product licences and platforms",
+   "high"
+  ],
+  "RCCEMEN": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "RIDDHICORP": [
+   "core",
+   "Business process outsourcing",
+   "high"
+  ],
+  "RSYSTEMS": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "high"
+  ],
+  "SAGILITY": [
+   "core",
+   "Healthcare and digital business process services",
+   "high"
+  ],
+  "SAKSOFT": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "high"
+  ],
+  "SASKEN": [
+   "core",
+   "Engineering R&D services",
+   "high"
+  ],
+  "SIGMA": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "high"
+  ],
+  "SILVERTUC": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "high"
+  ],
+  "SOFTTECH": [
+   "core",
+   "Software product licences and platforms",
+   "high"
+  ],
+  "SONATSOFTW": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "high"
+  ],
+  "SRIT": [
+   "core",
+   "Other IT service companies",
+   "medium"
+  ],
+  "SUBEXLTD": [
+   "core",
+   "Other IT service companies",
+   "high"
+  ],
+  "TANLA": [
+   "core",
+   "Software product licences and platforms",
+   "high"
+  ],
+  "TATAELXSI": [
+   "core",
+   "Engineering R&D services",
+   "high"
+  ],
+  "TATATECH": [
+   "core",
+   "Engineering R&D services",
+   "high"
+  ],
+  "TCS": [
+   "core",
+   "Large-scale outsourcing and managed services",
+   "high"
+  ],
+  "TECHM": [
+   "core",
+   "Large-scale outsourcing and managed services",
+   "high"
+  ],
+  "TERASOFT": [
+   "core",
+   "IT infrastructure, cloud and systems integration",
+   "high"
+  ],
+  "TITANIN": [
+   "core",
+   "Data centres, hosting and networks",
+   "high"
+  ],
+  "UNIECOM": [
+   "core",
+   "Software product licences and platforms",
+   "high"
+  ],
+  "UNIFIED": [
+   "core",
+   "Other IT service companies",
+   "high"
+  ],
+  "VAKRANGEE": [
+   "core",
+   "Healthcare and digital business process services",
+   "high"
+  ],
+  "VEEFIN": [
+   "core",
+   "Software product licences and platforms",
+   "high"
+  ],
+  "WIPRO": [
+   "core",
+   "Large-scale outsourcing and managed services",
+   "high"
+  ],
+  "WITS": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "high"
+  ],
+  "WORKMATES": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "high"
+  ],
+  "XCHANGING": [
+   "core",
+   "Large-scale outsourcing and managed services",
+   "high"
+  ],
+  "XTRANET": [
+   "core",
+   "Mid-tier digital engineering and cloud services",
+   "high"
+  ],
+  "ZAGGLE": [
+   "core",
+   "Software product licences and platforms",
+   "high"
+  ],
+  "ZENSARTECH": [
+   "core",
+   "Large-scale outsourcing and managed services",
+   "high"
+  ]
+ },
+ "layers": [
+  {
+   "id": "large-scale-outsourcing-and-managed-services",
+   "members": 9,
+   "name": "Large-scale outsourcing and managed services",
+   "role": "core"
+  },
+  {
+   "id": "mid-tier-digital-engineering-and-cloud-services",
+   "members": 26,
+   "name": "Mid-tier digital engineering and cloud services",
+   "role": "core"
+  },
+  {
+   "id": "engineering-r-d-services",
+   "members": 10,
+   "name": "Engineering R&D services",
+   "role": "core"
+  },
+  {
+   "id": "software-product-licences-and-platforms",
+   "members": 26,
+   "name": "Software product licences and platforms",
+   "role": "core"
+  },
+  {
+   "id": "it-infrastructure-cloud-and-systems-integration",
+   "members": 7,
+   "name": "IT infrastructure, cloud and systems integration",
+   "role": "core"
+  },
+  {
+   "id": "healthcare-and-digital-business-process-services",
+   "members": 6,
+   "name": "Healthcare and digital business process services",
+   "role": "core"
+  },
+  {
+   "id": "business-process-outsourcing",
+   "members": 3,
+   "name": "Business process outsourcing",
+   "role": "core"
+  },
+  {
+   "id": "data-centres-hosting-and-networks",
+   "members": 3,
+   "name": "Data centres, hosting and networks",
+   "role": "core"
+  },
+  {
+   "id": "makers-of-their-own-products",
+   "members": 2,
+   "name": "Makers of their own products",
+   "role": "core"
+  },
+  {
+   "id": "other-it-service-companies",
+   "members": 12,
+   "name": "Other IT service companies",
+   "role": "core"
+  }
+ ],
+ "membership_by": [
+  "rule:v1-map"
+ ],
+ "slug": "it-services",
+ "source": "public",
+ "theme": "IT services",
+ "truth": {
+  "layer": 0.814,
+  "n": 43,
+  "role": 1.0
+ }
+}

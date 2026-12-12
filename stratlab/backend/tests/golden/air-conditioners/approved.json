@@ -1,0 +1,604 @@
+{
+ "aggregates": {
+  "Branded AC makers and marketers": {
+   "ebitda": 8.95,
+   "listed": 10,
+   "n": 10,
+   "net": 4.9,
+   "revenue": 67210.0,
+   "roce": 16.2
+  },
+  "Consumer electronics and appliance retailers": {
+   "ebitda": 7.35,
+   "listed": 4,
+   "n": 4,
+   "net": 3.9,
+   "revenue": 81256.0,
+   "roce": 21.0
+  },
+  "Contract manufacturers of complete AC units (larger)": {
+   "ebitda": 11.85,
+   "listed": 31,
+   "n": 30,
+   "net": 6.6,
+   "revenue": 201264.0,
+   "roce": 18.4
+  },
+  "Contract manufacturing": {
+   "ebitda": 7.1,
+   "listed": 3,
+   "n": 3,
+   "net": 1.8,
+   "revenue": 14904.0,
+   "roce": 9.5
+  },
+  "Other air conditioners (room ACs and cooling components) in India companies": {
+   "ebitda": 15.75,
+   "listed": 10,
+   "n": 10,
+   "net": 9.75,
+   "revenue": 73503.0,
+   "roce": 19.85
+  },
+  "Precision auto and engineered components makers": {
+   "ebitda": 14.0,
+   "listed": 42,
+   "n": 42,
+   "net": 7.7,
+   "revenue": 225264.0,
+   "roce": 17.75
+  }
+ },
+ "captured_at": "2026-12-12T01:17:26Z",
+ "decisions": {
+  "ACGL": [
+   "core",
+   "Other air conditioners (room ACs and cooling components) in India companies",
+   "medium"
+  ],
+  "ADROITIND": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "ALICON": [
+   "core",
+   "Precision auto and engineered components makers",
+   "high"
+  ],
+  "AMBER": [
+   "core",
+   "Contract manufacturing",
+   "high"
+  ],
+  "ARE&M": [
+   "core",
+   "Branded AC makers and marketers",
+   "medium"
+  ],
+  "ASAHIINDIA": [
+   "core",
+   "Other air conditioners (room ACs and cooling components) in India companies",
+   "medium"
+  ],
+  "ASAL": [
+   "core",
+   "Branded AC makers and marketers",
+   "high"
+  ],
+  "ASKAUTOLTD": [
+   "core",
+   "Contract manufacturers of complete AC units (larger)",
+   "medium"
+  ],
+  "AUTOAXLES": [
+   "core",
+   "Contract manufacturers of complete AC units (larger)",
+   "medium"
+  ],
+  "AVL": [
+   "core",
+   "Consumer electronics and appliance retailers",
+   "high"
+  ],
+  "AXISOL": [
+   "core",
+   "Other air conditioners (room ACs and cooling components) in India companies",
+   "medium"
+  ],
+  "BANCOINDIA": [
+   "core",
+   "Contract manufacturers of complete AC units (larger)",
+   "high"
+  ],
+  "BELRISE": [
+   "core",
+   "Contract manufacturers of complete AC units (larger)",
+   "medium"
+  ],
+  "BHARATFORG": [
+   "core",
+   "Precision auto and engineered components makers",
+   "high"
+  ],
+  "BHARATSE": [
+   "core",
+   "Contract manufacturers of complete AC units (larger)",
+   "high"
+  ],
+  "BLUESTARCO": [
+   "core",
+   "Precision auto and engineered components makers",
+   "high"
+  ],
+  "BOSCH-HCIL": [
+   "core",
+   "Branded AC makers and marketers",
+   "high"
+  ],
+  "BOSCHLTD": [
+   "core",
+   "Other air conditioners (room ACs and cooling components) in India companies",
+   "medium"
+  ],
+  "CARRARO": [
+   "core",
+   "Contract manufacturers of complete AC units (larger)",
+   "high"
+  ],
+  "CIEINDIA": [
+   "core",
+   "Contract manufacturers of complete AC units (larger)",
+   "medium"
+  ],
+  "CRAFTSMAN": [
+   "core",
+   "Precision auto and engineered components makers",
+   "high"
+  ],
+  "DHOOTTRANS": [
+   "core",
+   "Precision auto and engineered components makers",
+   "high"
+  ],
+  "DIVGIITTS": [
+   "core",
+   "Contract manufacturers of complete AC units (larger)",
+   "high"
+  ],
+  "DIXON": [
+   "core",
+   "Consumer electronics and appliance retailers",
+   "high"
+  ],
+  "EMIL": [
+   "core",
+   "Consumer electronics and appliance retailers",
+   "high"
+  ],
+  "ENDURANCE": [
+   "core",
+   "Precision auto and engineered components makers",
+   "high"
+  ],
+  "ENKEIWHEL": [
+   "core",
+   "Contract manufacturers of complete AC units (larger)",
+   "medium"
+  ],
+  "EPACK": [
+   "core",
+   "Contract manufacturing",
+   "high"
+  ],
+  "EXIDEIND": [
+   "core",
+   "Other air conditioners (room ACs and cooling components) in India companies",
+   "medium"
+  ],
+  "FIEMIND": [
+   "core",
+   "Precision auto and engineered components makers",
+   "high"
+  ],
+  "FMGOETZE": [
+   "core",
+   "Contract manufacturers of complete AC units (larger)",
+   "medium"
+  ],
+  "FRONTSP": [
+   "core",
+   "Contract manufacturers of complete AC units (larger)",
+   "high"
+  ],
+  "GABRIEL": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "GNA": [
+   "core",
+   "Precision auto and engineered components makers",
+   "high"
+  ],
+  "HAVELLS": [
+   "core",
+   "Consumer electronics and appliance retailers",
+   "medium"
+  ],
+  "HEROMOTORS": [
+   "core",
+   "Contract manufacturers of complete AC units (larger)",
+   "medium"
+  ],
+  "HITECHGEAR": [
+   "core",
+   "Precision auto and engineered components makers",
+   "high"
+  ],
+  "IFBIND": [
+   "core",
+   "Other air conditioners (room ACs and cooling components) in India companies",
+   "medium"
+  ],
+  "IGARASHI": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "IMPAL": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "INDNIPPON": [
+   "core",
+   "Precision auto and engineered components makers",
+   "high"
+  ],
+  "JAMNAAUTO": [
+   "core",
+   "Contract manufacturers of complete AC units (larger)",
+   "high"
+  ],
+  "JAYBARMARU": [
+   "core",
+   "Contract manufacturers of complete AC units (larger)",
+   "medium"
+  ],
+  "JBMA": [
+   "core",
+   "Precision auto and engineered components makers",
+   "high"
+  ],
+  "JTEKTINDIA": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "KINETICENG": [
+   "core",
+   "Contract manufacturers of complete AC units (larger)",
+   "medium"
+  ],
+  "KRN": [
+   "core",
+   "Branded AC makers and marketers",
+   "high"
+  ],
+  "KROSS": [
+   "core",
+   "Branded AC makers and marketers",
+   "high"
+  ],
+  "LGBBROSLTD": [
+   "core",
+   "Contract manufacturers of complete AC units (larger)",
+   "medium"
+  ],
+  "LGEINDIA": [
+   "core",
+   "Branded AC makers and marketers",
+   "high"
+  ],
+  "LUMAXIND": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "LUMAXTECH": [
+   "adjacent",
+   "Contract manufacturers of complete AC units (larger)",
+   "medium"
+  ],
+  "MENONBE": [
+   "core",
+   "Precision auto and engineered components makers",
+   "high"
+  ],
+  "MINDACORP": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "MMFL": [
+   "core",
+   "Precision auto and engineered components makers",
+   "high"
+  ],
+  "MOTHERSON": [
+   "core",
+   "Contract manufacturers of complete AC units (larger)",
+   "medium"
+  ],
+  "MSUMI": [
+   "core",
+   "Branded AC makers and marketers",
+   "medium"
+  ],
+  "MUNJALAU": [
+   "core",
+   "Contract manufacturers of complete AC units (larger)",
+   "high"
+  ],
+  "NDRAUTO": [
+   "core",
+   "Precision auto and engineered components makers",
+   "high"
+  ],
+  "NRBBEARING": [
+   "core",
+   "Precision auto and engineered components makers",
+   "high"
+  ],
+  "ONIDA": [
+   "core",
+   "Branded AC makers and marketers",
+   "high"
+  ],
+  "POLYCAB": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "PPEL": [
+   "core",
+   "Precision auto and engineered components makers",
+   "high"
+  ],
+  "PRADPME": [
+   "core",
+   "Contract manufacturers of complete AC units (larger)",
+   "high"
+  ],
+  "PRECAM": [
+   "core",
+   "Contract manufacturers of complete AC units (larger)",
+   "high"
+  ],
+  "PRICOLLTD": [
+   "core",
+   "Contract manufacturers of complete AC units (larger)",
+   "medium"
+  ],
+  "RACLGEAR": [
+   "core",
+   "Contract manufacturers of complete AC units (larger)",
+   "high"
+  ],
+  "RAJRATAN": [
+   "core",
+   "Contract manufacturers of complete AC units (larger)",
+   "medium"
+  ],
+  "RICOAUTO": [
+   "core",
+   "Precision auto and engineered components makers",
+   "high"
+  ],
+  "RKFORGE": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "RML": [
+   "core",
+   "Contract manufacturers of complete AC units (larger)",
+   "medium"
+  ],
+  "RNITAI": [
+   "core",
+   "Other air conditioners (room ACs and cooling components) in India companies",
+   "medium"
+  ],
+  "ROLEXRINGS": [
+   "core",
+   "Contract manufacturers of complete AC units (larger)",
+   "high"
+  ],
+  "SANDHAR": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "SANSERA": [
+   "core",
+   "Precision auto and engineered components makers",
+   "high"
+  ],
+  "SCHAEFFLER": [
+   "core",
+   "Precision auto and engineered components makers",
+   "high"
+  ],
+  "SEDEMAC": [
+   "core",
+   "Precision auto and engineered components makers",
+   "high"
+  ],
+  "SEKURITIND": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "SHARDAMOTR": [
+   "core",
+   "Precision auto and engineered components makers",
+   "high"
+  ],
+  "SHRIPISTON": [
+   "core",
+   "Precision auto and engineered components makers",
+   "high"
+  ],
+  "SJS": [
+   "core",
+   "Contract manufacturers of complete AC units (larger)",
+   "high"
+  ],
+  "SONACOMS": [
+   "core",
+   "Precision auto and engineered components makers",
+   "high"
+  ],
+  "SSWL": [
+   "core",
+   "Contract manufacturers of complete AC units (larger)",
+   "medium"
+  ],
+  "STUDDS": [
+   "core",
+   "Other air conditioners (room ACs and cooling components) in India companies",
+   "medium"
+  ],
+  "SUBROS": [
+   "core",
+   "Branded AC makers and marketers",
+   "high"
+  ],
+  "SUNCLAY": [
+   "core",
+   "Contract manufacturers of complete AC units (larger)",
+   "medium"
+  ],
+  "SUNDRMFAST": [
+   "core",
+   "Precision auto and engineered components makers",
+   "high"
+  ],
+  "SUPRAJIT": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "TALBROAUTO": [
+   "core",
+   "Contract manufacturers of complete AC units (larger)",
+   "medium"
+  ],
+  "TENNIND": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ],
+  "TIINDIA": [
+   "core",
+   "Other air conditioners (room ACs and cooling components) in India companies",
+   "medium"
+  ],
+  "UNIPARTS": [
+   "core",
+   "Precision auto and engineered components makers",
+   "high"
+  ],
+  "UNOMINDA": [
+   "core",
+   "Precision auto and engineered components makers",
+   "high"
+  ],
+  "VARROC": [
+   "core",
+   "Precision auto and engineered components makers",
+   "high"
+  ],
+  "VELJAN": [
+   "core",
+   "Other air conditioners (room ACs and cooling components) in India companies",
+   "high"
+  ],
+  "VOEPL": [
+   "core",
+   "Contract manufacturing",
+   "high"
+  ],
+  "VOLTAS": [
+   "core",
+   "Precision auto and engineered components makers",
+   "high"
+  ],
+  "WHEELS": [
+   "core",
+   "Contract manufacturers of complete AC units (larger)",
+   "high"
+  ],
+  "WHIRLPOOL": [
+   "core",
+   "Branded AC makers and marketers",
+   "high"
+  ],
+  "ZFCVINDIA": [
+   "core",
+   "Precision auto and engineered components makers",
+   "medium"
+  ]
+ },
+ "layers": [
+  {
+   "id": "branded-ac-makers-and-marketers",
+   "members": 10,
+   "name": "Branded AC makers and marketers",
+   "role": "core"
+  },
+  {
+   "id": "contract-manufacturers-of-complete-ac-units-larger",
+   "members": 30,
+   "name": "Contract manufacturers of complete AC units (larger)",
+   "role": "core"
+  },
+  {
+   "id": "precision-auto-and-engineered-components-makers",
+   "members": 42,
+   "name": "Precision auto and engineered components makers",
+   "role": "core"
+  },
+  {
+   "id": "consumer-electronics-and-appliance-retailers",
+   "members": 4,
+   "name": "Consumer electronics and appliance retailers",
+   "role": "core"
+  },
+  {
+   "id": "contract-manufacturing",
+   "members": 3,
+   "name": "Contract manufacturing",
+   "role": "core"
+  },
+  {
+   "id": "other-air-conditioners-room-acs-and-cooling-components-in-india-companies",
+   "members": 10,
+   "name": "Other air conditioners (room ACs and cooling components) in India companies",
+   "role": "core"
+  }
+ ],
+ "membership_by": [
+  "rule:v1-map"
+ ],
+ "slug": "air-conditioners",
+ "source": "public",
+ "theme": "Air conditioners (room ACs and cooling components) in India",
+ "truth": {
+  "layer": 0.444,
+  "n": 32,
+  "role": 0.156
+ }
+}

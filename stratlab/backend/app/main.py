@@ -594,6 +594,8 @@ app.include_router(public_themes.router)       # /themes, /themes/<in|us>/<slug>
 from . import investors  # noqa: E402  (feat108: public pages of individuals named above 1%)
 app.include_router(investors.router)           # /investors/in, /investors/in/<slug>: public investor pages
 app.include_router(investors.api_router)       # /invest/investors/<slug>: a listed person's spellings, for Follow this holder
+from . import golden_inputs  # noqa: E402  (r1c: the golden set's read-only capture of a theme's stored inputs)
+app.include_router(golden_inputs.router)        # /admin/theme-engine/golden-inputs
 app.include_router(theme_routes.admin_router)  # /admin/themes/industries/repick: the owner's switch to have the AI pick a theme's industries again (ex49)
 from .theme_engine import overrides as _engine_overrides  # noqa: E402
 app.include_router(_engine_overrides.router)   # /admin/theme-engine/overrides and /revalidate: the owner's membership overrides and re-validation reports (r1a)

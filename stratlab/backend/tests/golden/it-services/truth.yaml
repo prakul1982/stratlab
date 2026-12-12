@@ -1,0 +1,473 @@
+# r1c truth: the adjudicated role and layer of every company the v1 review names (source: review) and of the 30
+# largest by revenue in the captured dive (source: top30, the v1 placement, low confidence until reviewed).
+# The owner overrides an entry by editing it and setting decided_by: owner (kept when it is drafted again).
+theme: IT services
+region: IN
+slug: it-services
+captured_at: "2026-12-12T00:43:57Z"
+companies:
+- symbol: PERSISTENT
+  name: Persistent Systems Limited
+  match: Persistent
+  role: core
+  layer: Mid-tier digital engineering and cloud services
+  confidence: high
+  source: review
+  why: digital engineering services
+  v1_layer: Mid-tier digital engineering and cloud services
+  decided_by: r1c
+- symbol: SAGILITY
+  name: Sagility Ltd
+  match: Sagility
+  role: core
+  layer: Healthcare and digital business process services
+  confidence: high
+  source: review
+  why: healthcare payer and provider services
+  v1_layer: Healthcare and digital business process services
+  decided_by: r1c
+- symbol: KPITTECH
+  name: KPIT Technologies Limited
+  match: KPIT
+  role: core
+  layer: Engineering R&D services
+  confidence: high
+  source: review
+  why: automotive software and engineering
+  v1_layer: Engineering R&D services
+  decided_by: r1c
+- symbol: BBOX
+  name: Black Box Ltd
+  match: Black Box
+  role: core
+  layer: IT infrastructure, cloud and systems integration
+  confidence: high
+  source: review
+  why: network and data-centre integration
+  v1_layer: IT infrastructure, cloud and systems integration
+  decided_by: r1c
+- symbol: ZENSARTECH
+  name: Zensar Technologies Limited
+  match: Zensar
+  role: core
+  layer: Mid-tier digital engineering and cloud services
+  confidence: high
+  source: review
+  why: digital services
+  v1_layer: Large-scale outsourcing and managed services
+  decided_by: r1c
+- symbol: TATAELXSI
+  name: Tata Elxsi Limited
+  match: Tata Elxsi
+  role: core
+  layer: Engineering R&D services
+  confidence: high
+  source: review
+  why: design and engineering services
+  v1_layer: Engineering R&D services
+  decided_by: r1c
+- symbol: IKS
+  name: Inventurus Knowledge Solutions Ltd
+  match: Inventurus
+  role: core
+  layer: Healthcare and digital business process services
+  confidence: high
+  source: review
+  why: healthcare revenue-cycle services
+  v1_layer: Healthcare and digital business process services
+  decided_by: r1c
+- symbol: NETWEB
+  name: Netweb Technologies India Ltd
+  match: Netweb
+  role: core
+  layer: IT infrastructure, cloud and systems integration
+  confidence: medium
+  source: review
+  why: high-performance computing systems
+  v1_layer: IT infrastructure, cloud and systems integration
+  decided_by: r1c
+- symbol: DSSL
+  name: Dynacons Systems & Solutions Ltd
+  match: Dynacons Systems
+  role: core
+  layer: IT infrastructure, cloud and systems integration
+  confidence: high
+  source: review
+  why: systems integrator
+  v1_layer: Healthcare and digital business process services
+  decided_by: r1c
+- symbol: KSSMART
+  name: KS Smart Technlogies Limited
+  match: KS Smart
+  role: unconfirmed
+  layer: null
+  confidence: low
+  source: review
+  why: its description says nothing a layer can be read from
+  v1_layer: Makers of their own products
+  decided_by: r1c
+- symbol: BLSE
+  name: BLS E-Services Ltd
+  match: BLS E-Services
+  role: core
+  layer: Healthcare and digital business process services
+  also: ["Business process outsourcing"]
+  confidence: medium
+  source: review
+  why: assisted digital services
+  v1_layer: Healthcare and digital business process services
+  decided_by: r1c
+- symbol: IVALUE
+  name: Ivalue Infosolutions Ltd
+  match: Ivalue
+  role: core
+  layer: IT infrastructure, cloud and systems integration
+  confidence: high
+  source: review
+  why: enterprise IT solutions distribution and integration
+  v1_layer: IT infrastructure, cloud and systems integration
+  decided_by: r1c
+- symbol: PROTEAN
+  name: Protean eGov Technologies Ltd
+  match: Protean
+  role: core
+  layer: Healthcare and digital business process services
+  also: ["Business process outsourcing"]
+  confidence: medium
+  source: review
+  why: e-governance process services
+  v1_layer: Healthcare and digital business process services
+  decided_by: r1c
+- symbol: ORIENTTECH
+  name: Orient Technologies Ltd
+  match: Orient Technologies
+  role: core
+  layer: IT infrastructure, cloud and systems integration
+  confidence: high
+  source: review
+  why: IT infrastructure services
+  v1_layer: IT infrastructure, cloud and systems integration
+  decided_by: r1c
+- symbol: CEINSYS
+  name: Ceinsys Tech Ltd
+  match: Ceinsys
+  role: core
+  layer: IT infrastructure, cloud and systems integration
+  confidence: medium
+  source: review
+  why: geospatial services, the same business as Genesys
+  v1_layer: Other IT service companies
+  decided_by: r1c
+- symbol: GENESYS
+  name: Genesys International Corporation Ltd
+  match: Genesys
+  role: core
+  layer: IT infrastructure, cloud and systems integration
+  confidence: medium
+  source: review
+  why: geospatial mapping services
+  v1_layer: IT infrastructure, cloud and systems integration
+  decided_by: r1c
+- symbol: UNIFIED
+  name: Unified Data- Tech Solutions Ltd
+  match: Unified Data-Tech
+  role: core
+  layer: IT infrastructure, cloud and systems integration
+  confidence: high
+  source: review
+  why: IT infrastructure and systems integration
+  v1_layer: Other IT service companies
+  decided_by: r1c
+- symbol: SUBEXLTD
+  name: Subex Ltd
+  match: Subex
+  role: core
+  layer: Software product licences and platforms
+  confidence: high
+  source: review
+  why: telecom analytics software products
+  v1_layer: Other IT service companies
+  decided_by: r1c
+- symbol: ACSTECH
+  name: ACS Technologies Ltd
+  match: ACS Technologies
+  role: core
+  layer: IT infrastructure, cloud and systems integration
+  confidence: medium
+  source: review
+  why: IT infrastructure services
+  v1_layer: IT infrastructure, cloud and systems integration
+  decided_by: r1c
+- symbol: VAKRANGEE
+  name: Vakrangee Ltd
+  match: Vakrangee
+  role: core
+  layer: Business process outsourcing
+  also: ["Other IT service companies"]
+  confidence: low
+  source: review
+  why: rural service kiosks and banking-correspondent services
+  v1_layer: Healthcare and digital business process services
+  decided_by: r1c
+- symbol: TERASOFT
+  name: Tera Software Ltd
+  match: Tera Software
+  role: core
+  layer: IT infrastructure, cloud and systems integration
+  confidence: medium
+  source: review
+  why: e-governance systems integration
+  v1_layer: IT infrastructure, cloud and systems integration
+  decided_by: r1c
+- symbol: XCHANGING
+  name: Xchanging Solutions Ltd
+  match: Xchanging
+  role: core
+  layer: Mid-tier digital engineering and cloud services
+  also: ["Other IT service companies"]
+  confidence: low
+  source: review
+  why: IT services (DXC subsidiary)
+  v1_layer: Large-scale outsourcing and managed services
+  decided_by: r1c
+- symbol: ASMS
+  name: Avio Smart Market Stack Limited
+  match: Avio Smart
+  role: core
+  layer: IT infrastructure, cloud and systems integration
+  also: ["Other IT service companies"]
+  confidence: low
+  source: review
+  why: automatic identification and data capture solutions (formerly Bartronics India)
+  v1_layer: Makers of their own products
+  decided_by: r1c
+- symbol: TCS
+  name: Tata Consultancy Services Limited
+  match: Tata Consultancy Services Limited
+  role: core
+  layer: Large-scale outsourcing and managed services
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Large-scale outsourcing and managed services
+  decided_by: r1c
+- symbol: INFY
+  name: Infosys Limited
+  match: Infosys Limited
+  role: core
+  layer: Large-scale outsourcing and managed services
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Large-scale outsourcing and managed services
+  decided_by: r1c
+- symbol: HCLTECH
+  name: HCL Technologies Limited
+  match: HCL Technologies Limited
+  role: core
+  layer: Large-scale outsourcing and managed services
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Large-scale outsourcing and managed services
+  decided_by: r1c
+- symbol: WIPRO
+  name: Wipro Limited
+  match: Wipro Limited
+  role: core
+  layer: Large-scale outsourcing and managed services
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Large-scale outsourcing and managed services
+  decided_by: r1c
+- symbol: TECHM
+  name: Tech Mahindra Limited
+  match: Tech Mahindra Limited
+  role: core
+  layer: Large-scale outsourcing and managed services
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Large-scale outsourcing and managed services
+  decided_by: r1c
+- symbol: LTM
+  name: LTM Ltd
+  match: LTM Ltd
+  role: core
+  layer: Large-scale outsourcing and managed services
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Large-scale outsourcing and managed services
+  decided_by: r1c
+- symbol: COFORGE
+  name: Coforge Limited
+  match: Coforge Limited
+  role: core
+  layer: Mid-tier digital engineering and cloud services
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Mid-tier digital engineering and cloud services
+  decided_by: r1c
+- symbol: MPHASIS
+  name: MphasiS Limited
+  match: MphasiS Limited
+  role: core
+  layer: Mid-tier digital engineering and cloud services
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Mid-tier digital engineering and cloud services
+  decided_by: r1c
+- symbol: HEXT
+  name: Hexaware Technologies Ltd
+  match: Hexaware Technologies Ltd
+  role: core
+  layer: Mid-tier digital engineering and cloud services
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Mid-tier digital engineering and cloud services
+  decided_by: r1c
+- symbol: LTTS
+  name: L&T Technology Services Limited
+  match: L&T Technology Services Limited
+  role: core
+  layer: Engineering R&D services
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Engineering R&D services
+  decided_by: r1c
+- symbol: SONATSOFTW
+  name: Sonata Software Ltd
+  match: Sonata Software Ltd
+  role: core
+  layer: Mid-tier digital engineering and cloud services
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Mid-tier digital engineering and cloud services
+  decided_by: r1c
+- symbol: OFSS
+  name: Oracle Financial Services Software Limited
+  match: Oracle Financial Services Software Limited
+  role: core
+  layer: Software product licences and platforms
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Software product licences and platforms
+  decided_by: r1c
+- symbol: CYIENT
+  name: Cyient Limited
+  match: Cyient Limited
+  role: core
+  layer: Engineering R&D services
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Engineering R&D services
+  decided_by: r1c
+- symbol: BCG
+  name: Brightcom Group Ltd
+  match: Brightcom Group Ltd
+  role: unconfirmed
+  layer: Other IT service companies
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Other IT service companies
+  decided_by: r1c
+- symbol: TATATECH
+  name: Tata Technologies Ltd
+  match: Tata Technologies Ltd
+  role: core
+  layer: Engineering R&D services
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Engineering R&D services
+  decided_by: r1c
+- symbol: BSOFT
+  name: Birlasoft Ltd
+  match: Birlasoft Ltd
+  role: core
+  layer: Mid-tier digital engineering and cloud services
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Mid-tier digital engineering and cloud services
+  decided_by: r1c
+- symbol: TANLA
+  name: Tanla Platforms Ltd
+  match: Tanla Platforms Ltd
+  role: core
+  layer: Software product licences and platforms
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Software product licences and platforms
+  decided_by: r1c
+- symbol: MASTEK
+  name: Mastek Ltd
+  match: Mastek Ltd
+  role: core
+  layer: Mid-tier digital engineering and cloud services
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Mid-tier digital engineering and cloud services
+  decided_by: r1c
+- symbol: FRACTAL
+  name: Fractal Analytics Ltd
+  match: Fractal Analytics Ltd
+  role: core
+  layer: Mid-tier digital engineering and cloud services
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Mid-tier digital engineering and cloud services
+  decided_by: r1c
+- symbol: DIGITIDE
+  name: Digitide Solutions Ltd
+  match: Digitide Solutions Ltd
+  role: core
+  layer: Business process outsourcing
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Business process outsourcing
+  decided_by: r1c
+- symbol: INTELLECT
+  name: Intellect Design Arena Ltd
+  match: Intellect Design Arena Ltd
+  role: core
+  layer: Software product licences and platforms
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Software product licences and platforms
+  decided_by: r1c
+- symbol: AFFLE
+  name: Affle 3i Ltd
+  match: Affle 3i Ltd
+  role: unconfirmed
+  layer: Other IT service companies
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Other IT service companies
+  decided_by: r1c
+- symbol: HAPPSTMNDS
+  name: Happiest Minds Technologies Ltd
+  match: Happiest Minds Technologies Ltd
+  role: core
+  layer: Mid-tier digital engineering and cloud services
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Mid-tier digital engineering and cloud services
+  decided_by: r1c

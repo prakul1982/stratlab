@@ -1,0 +1,378 @@
+# r1c truth: the adjudicated role and layer of every company the v1 review names (source: review) and of the 30
+# largest by revenue in the captured dive (source: top30, the v1 placement, low confidence until reviewed).
+# The owner overrides an entry by editing it and setting decided_by: owner (kept when it is drafted again).
+theme: Air conditioners (room ACs and cooling components) in India
+region: IN
+slug: air-conditioners
+captured_at: "2026-12-12T01:17:26Z"
+companies:
+- symbol: MOTHERSON
+  name: Samvardhana Motherson International Ltd
+  match: Samvardhana Motherson
+  role: excluded
+  layer: null
+  confidence: high
+  source: review
+  why: "an auto-components maker: no AC business"
+  v1_layer: Contract manufacturers of complete AC units (larger)
+  decided_by: r1c
+- symbol: DIXON
+  name: Dixon Technologies (India) Limited
+  match: Dixon
+  role: supplier
+  layer: null
+  confidence: medium
+  source: review
+  why: "electronics manufacturing services; AC controls and components for brands"
+  v1_layer: Consumer electronics and appliance retailers
+  decided_by: r1c
+- symbol: POLYCAB
+  name: Polycab India Limited
+  match: Polycab
+  role: excluded
+  layer: null
+  confidence: high
+  source: review
+  why: cables and wires
+  v1_layer: Precision auto and engineered components makers
+  decided_by: r1c
+- symbol: LGEINDIA
+  name: LG Electronics India Ltd
+  match: LG Electronics India
+  role: core
+  layer: Room AC brands
+  also: ["Conditioning consumer AC sellers", "Branded AC makers and marketers"]
+  confidence: high
+  source: review
+  why: "sells room ACs (plan 8: must be core)"
+  v1_layer: Branded AC makers and marketers
+  decided_by: r1c
+- symbol: TIINDIA
+  name: Tube Investments of India Ltd
+  match: Tube Investments
+  role: excluded
+  layer: null
+  confidence: high
+  source: review
+  why: "an auto-components maker: no AC business"
+  v1_layer: Other air conditioners (room ACs and cooling components) in India companies
+  decided_by: r1c
+- symbol: HAVELLS
+  name: Havells India Limited
+  match: Havells
+  role: conglomerate_segment
+  layer: Room AC brands
+  also: ["Conditioning consumer AC sellers", "Branded AC makers and marketers"]
+  confidence: medium
+  source: review
+  why: "electricals and appliances; room ACs through Lloyd: its AC segment only"
+  v1_layer: Consumer electronics and appliance retailers
+  decided_by: r1c
+- symbol: UNOMINDA
+  name: Uno Minda Ltd
+  match: Uno Minda
+  role: excluded
+  layer: null
+  confidence: high
+  source: review
+  why: "an auto-components maker: no AC business"
+  v1_layer: Precision auto and engineered components makers
+  decided_by: r1c
+- symbol: EXIDEIND
+  name: Exide Industries Ltd
+  match: Exide
+  role: excluded
+  layer: null
+  confidence: high
+  source: review
+  why: "an auto-components maker: no AC business"
+  v1_layer: Other air conditioners (room ACs and cooling components) in India companies
+  decided_by: r1c
+- symbol: BHARATFORG
+  name: Bharat Forge Ltd
+  match: Bharat Forge
+  role: excluded
+  layer: null
+  confidence: high
+  source: review
+  why: "an auto-components maker: no AC business"
+  v1_layer: Precision auto and engineered components makers
+  decided_by: r1c
+- symbol: ENDURANCE
+  name: Endurance Technologies Ltd
+  match: Endurance Technologies
+  role: excluded
+  layer: null
+  confidence: high
+  source: review
+  why: "an auto-components maker: no AC business"
+  v1_layer: Precision auto and engineered components makers
+  decided_by: r1c
+- symbol: VOLTAS
+  name: Voltas Limited
+  match: Voltas
+  role: core
+  layer: Room AC brands
+  also: ["Conditioning consumer AC sellers", "Branded AC makers and marketers"]
+  confidence: high
+  source: review
+  why: India's largest room-AC brand
+  v1_layer: Precision auto and engineered components makers
+  decided_by: r1c
+- symbol: ARE&M
+  name: Amara Raja Energy & Mobility Ltd
+  match: Amara Raja
+  role: excluded
+  layer: null
+  confidence: high
+  source: review
+  why: "an auto-components maker: no AC business"
+  v1_layer: Branded AC makers and marketers
+  decided_by: r1c
+- symbol: BLUESTARCO
+  name: Blue Star Limited
+  match: Blue Star
+  role: core
+  layer: Room AC brands
+  also: ["Conditioning consumer AC sellers", "Branded AC makers and marketers"]
+  confidence: high
+  source: review
+  why: room and commercial ACs
+  v1_layer: Precision auto and engineered components makers
+  decided_by: r1c
+- symbol: AMBER
+  name: Amber Enterprises India Limited
+  match: Amber Enterprises
+  role: core
+  layer: Contract manufacturers and component makers
+  also: ["Contract manufacturers of complete AC units", "Contract manufacturing"]
+  confidence: high
+  source: review
+  why: AC contract manufacturer
+  v1_layer: Contract manufacturing
+  decided_by: r1c
+- symbol: MSUMI
+  name: Motherson Sumi Wiring India Ltd
+  match: Motherson Sumi Wiring
+  role: excluded
+  layer: null
+  confidence: high
+  source: review
+  why: "an auto-components maker: no AC business"
+  v1_layer: Branded AC makers and marketers
+  decided_by: r1c
+- symbol: SCHAEFFLER
+  name: Schaeffler India Ltd
+  match: Schaeffler
+  role: excluded
+  layer: null
+  confidence: high
+  source: review
+  why: "an auto-components maker: no AC business"
+  v1_layer: Precision auto and engineered components makers
+  decided_by: r1c
+- symbol: BELRISE
+  name: Belrise Industries Ltd
+  match: Belrise
+  role: excluded
+  layer: null
+  confidence: high
+  source: review
+  why: "an auto-components maker: no AC business"
+  v1_layer: Contract manufacturers of complete AC units (larger)
+  decided_by: r1c
+- symbol: CIEINDIA
+  name: CIE Automotive India Ltd
+  match: CIE Automotive
+  role: excluded
+  layer: null
+  confidence: high
+  source: review
+  why: "an auto-components maker: no AC business"
+  v1_layer: Contract manufacturers of complete AC units (larger)
+  decided_by: r1c
+- symbol: VARROC
+  name: Varroc Engineering Ltd
+  match: Varroc
+  role: excluded
+  layer: null
+  confidence: high
+  source: review
+  why: "an auto-components maker: no AC business"
+  v1_layer: Precision auto and engineered components makers
+  decided_by: r1c
+- symbol: CRAFTSMAN
+  name: Craftsman Automation Ltd
+  match: Craftsman Automation
+  role: excluded
+  layer: null
+  confidence: high
+  source: review
+  why: "an auto-components maker: no AC business"
+  v1_layer: Precision auto and engineered components makers
+  decided_by: r1c
+- symbol: WHIRLPOOL
+  name: Whirlpool of India Limited
+  match: Whirlpool
+  role: conglomerate_segment
+  layer: Room AC brands
+  also: ["Conditioning consumer AC sellers", "Branded AC makers and marketers"]
+  confidence: medium
+  source: review
+  why: "refrigerators and washing machines first; ACs a segment (or a reasoned recall gap)"
+  v1_layer: Branded AC makers and marketers
+  decided_by: r1c
+- symbol: EMIL
+  name: Electronics Mart India Ltd
+  match: Electronics Mart
+  role: customer
+  layer: null
+  confidence: high
+  source: review
+  why: "an electronics retailer: sells ACs, makes none"
+  v1_layer: Consumer electronics and appliance retailers
+  decided_by: r1c
+- symbol: SUNDRMFAST
+  name: Sundram Fasteners Ltd
+  match: Sundram Fasteners
+  role: excluded
+  layer: null
+  confidence: high
+  source: review
+  why: "an auto-components maker: no AC business"
+  v1_layer: Precision auto and engineered components makers
+  decided_by: r1c
+- symbol: MINDACORP
+  name: Minda Corporation Ltd
+  match: Minda Corporation
+  role: excluded
+  layer: null
+  confidence: high
+  source: review
+  why: "an auto-components maker: no AC business"
+  v1_layer: Precision auto and engineered components makers
+  decided_by: r1c
+- symbol: JBMA
+  name: JBM Auto Ltd
+  match: JBM Auto
+  role: excluded
+  layer: null
+  confidence: high
+  source: review
+  why: "an auto-components maker: no AC business"
+  v1_layer: Precision auto and engineered components makers
+  decided_by: r1c
+- symbol: IFBIND
+  name: IFB Industries Ltd
+  match: IFB Industries
+  role: conglomerate_segment
+  layer: Room AC brands
+  also: ["Branded AC makers and marketers"]
+  confidence: low
+  source: review
+  why: "appliances, ACs among them; also fine-blanking auto parts"
+  v1_layer: Other air conditioners (room ACs and cooling components) in India companies
+  decided_by: r1c
+- symbol: WHEELS
+  name: Wheels India Ltd
+  match: Wheels India
+  role: excluded
+  layer: null
+  confidence: high
+  source: review
+  why: "an auto-components maker: no AC business"
+  v1_layer: Contract manufacturers of complete AC units (larger)
+  decided_by: r1c
+- symbol: TENNIND
+  name: Tenneco Clean Air India Ltd
+  match: Tenneco
+  role: excluded
+  layer: null
+  confidence: high
+  source: review
+  why: "an auto-components maker: no AC business"
+  v1_layer: Precision auto and engineered components makers
+  decided_by: r1c
+- symbol: SSWL
+  name: Steel Strips Wheels Ltd
+  match: Steel Strips Wheels
+  role: excluded
+  layer: null
+  confidence: high
+  source: review
+  why: "an auto-components maker: no AC business"
+  v1_layer: Contract manufacturers of complete AC units (larger)
+  decided_by: r1c
+- symbol: BOSCH-HCIL
+  name: Bosch Home Comfort India Ltd
+  match: Bosch
+  role: excluded
+  layer: null
+  confidence: high
+  source: review
+  why: "an auto-components maker: no AC business"
+  v1_layer: Branded AC makers and marketers
+  decided_by: r1c
+- symbol: EPACK
+  name: EPACK Durable Limited
+  match: EPACK
+  role: core
+  layer: Contract manufacturers and component makers
+  also: ["Contract manufacturers of complete AC units", "Contract manufacturing"]
+  confidence: high
+  source: review
+  why: AC contract manufacturer
+  v1_layer: Contract manufacturing
+  decided_by: r1c
+- symbol: PGEL
+  name: PG Electroplast Limited
+  match: PG Electroplast
+  role: core
+  layer: Contract manufacturers and component makers
+  also: ["Contract manufacturers of complete AC units", "Contract manufacturing"]
+  confidence: high
+  source: review
+  why: AC contract manufacturer
+  v1_layer: null
+  decided_by: r1c
+- symbol: null
+  name: Johnson Controls
+  match: Johnson Controls
+  role: core
+  layer: Room AC brands
+  also: ["Conditioning consumer AC sellers", "Branded AC makers and marketers"]
+  confidence: medium
+  source: review
+  why: "room ACs and VRF; its page 404 is a data gap (plan 8)"
+  v1_layer: null
+  decided_by: r1c
+- symbol: null
+  name: Symphony
+  match: Symphony
+  role: adjacent
+  layer: Air coolers
+  confidence: low
+  source: review
+  why: air coolers, not ACs
+  v1_layer: null
+  decided_by: r1c
+- symbol: null
+  name: Hindalco
+  match: Hindalco
+  role: supplier
+  layer: null
+  confidence: high
+  source: review
+  why: aluminium supplier (plan 8)
+  v1_layer: null
+  decided_by: r1c
+- symbol: BOSCHLTD
+  name: Bosch Ltd
+  match: Bosch Ltd
+  role: unconfirmed
+  layer: Other air conditioners (room ACs and cooling components) in India companies
+  confidence: low
+  source: top30
+  why: the v1 placement, not reviewed one by one
+  v1_layer: Other air conditioners (room ACs and cooling components) in India companies
+  decided_by: r1c

@@ -1,0 +1,176 @@
+{
+ "aggregates": {
+  "Higher-risk growth and turnaround private banks": {
+   "ebitda": null,
+   "listed": 5,
+   "n": 5,
+   "net": 5.6,
+   "revenue": 153034.0,
+   "roce": null
+  },
+  "Large deposit-led universal banks": {
+   "ebitda": null,
+   "listed": 5,
+   "n": 5,
+   "net": 27.6,
+   "revenue": 775172.0,
+   "roce": null
+  },
+  "Regional and mid-sized banks (larger)": {
+   "ebitda": null,
+   "listed": 5,
+   "n": 5,
+   "net": 17.9,
+   "revenue": 70615.0,
+   "roce": null
+  },
+  "Regional and mid-sized banks (smaller)": {
+   "ebitda": null,
+   "listed": 5,
+   "n": 5,
+   "net": 14.1,
+   "revenue": 28247.0,
+   "roce": null
+  }
+ },
+ "captured_at": "2026-12-12T00:40:30Z",
+ "decisions": {
+  "AXISBANK": [
+   "core",
+   "Large deposit-led universal banks",
+   "medium"
+  ],
+  "BANDHANBNK": [
+   "core",
+   "Higher-risk growth and turnaround private banks",
+   "medium"
+  ],
+  "CSBBANK": [
+   "core",
+   "Regional and mid-sized banks (smaller)",
+   "medium"
+  ],
+  "CUB": [
+   "core",
+   "Regional and mid-sized banks (larger)",
+   "medium"
+  ],
+  "DCBBANK": [
+   "core",
+   "Regional and mid-sized banks (smaller)",
+   "medium"
+  ],
+  "DHANBANK": [
+   "core",
+   "Regional and mid-sized banks (smaller)",
+   "medium"
+  ],
+  "FEDERALBNK": [
+   "core",
+   "Regional and mid-sized banks (larger)",
+   "medium"
+  ],
+  "HDFCBANK": [
+   "core",
+   "Large deposit-led universal banks",
+   "high"
+  ],
+  "ICICIBANK": [
+   "core",
+   "Large deposit-led universal banks",
+   "medium"
+  ],
+  "IDBI": [
+   "core",
+   "Large deposit-led universal banks",
+   "medium"
+  ],
+  "IDFCFIRSTB": [
+   "core",
+   "Higher-risk growth and turnaround private banks",
+   "high"
+  ],
+  "INDUSINDBK": [
+   "core",
+   "Higher-risk growth and turnaround private banks",
+   "medium"
+  ],
+  "J&KBANK": [
+   "core",
+   "Regional and mid-sized banks (larger)",
+   "medium"
+  ],
+  "KARURVYSYA": [
+   "core",
+   "Regional and mid-sized banks (larger)",
+   "medium"
+  ],
+  "KOTAKBANK": [
+   "core",
+   "Large deposit-led universal banks",
+   "medium"
+  ],
+  "KTKBANK": [
+   "core",
+   "Regional and mid-sized banks (smaller)",
+   "medium"
+  ],
+  "RBLBANK": [
+   "core",
+   "Higher-risk growth and turnaround private banks",
+   "medium"
+  ],
+  "SOUTHBANK": [
+   "core",
+   "Regional and mid-sized banks (larger)",
+   "high"
+  ],
+  "TMB": [
+   "core",
+   "Regional and mid-sized banks (smaller)",
+   "high"
+  ],
+  "YESBANK": [
+   "core",
+   "Higher-risk growth and turnaround private banks",
+   "medium"
+  ]
+ },
+ "layers": [
+  {
+   "id": "large-deposit-led-universal-banks",
+   "members": 5,
+   "name": "Large deposit-led universal banks",
+   "role": "core"
+  },
+  {
+   "id": "regional-and-mid-sized-banks-larger",
+   "members": 5,
+   "name": "Regional and mid-sized banks (larger)",
+   "role": "core"
+  },
+  {
+   "id": "regional-and-mid-sized-banks-smaller",
+   "members": 5,
+   "name": "Regional and mid-sized banks (smaller)",
+   "role": "core"
+  },
+  {
+   "id": "higher-risk-growth-and-turnaround-private-banks",
+   "members": 5,
+   "name": "Higher-risk growth and turnaround private banks",
+   "role": "core"
+  }
+ ],
+ "membership_by": [
+  "rule:v1-map"
+ ],
+ "slug": "private-banks",
+ "source": "public",
+ "theme": "Private banks",
+ "truth": {
+  "layer": 0.95,
+  "n": 20,
+  "role": 1.0
+ }
+}

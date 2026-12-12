@@ -1,0 +1,628 @@
+{
+ "aggregates": {
+  "Chlor-alkali and soda ash producers": {
+   "ebitda": 12.4,
+   "listed": 8,
+   "n": 8,
+   "net": 2.2,
+   "revenue": 39579.0,
+   "roce": 9.9
+  },
+  "Custom synthesis and agrochemicals": {
+   "ebitda": 22.2,
+   "listed": 7,
+   "n": 7,
+   "net": 16.8,
+   "revenue": 16310.0,
+   "roce": 11.9
+  },
+  "Distribution and trading": {
+   "ebitda": 15.15,
+   "listed": 2,
+   "n": 2,
+   "net": 9.85,
+   "revenue": 5591.0,
+   "roce": 24.45
+  },
+  "Fluorochemicals and industrial gases": {
+   "ebitda": 24.0,
+   "listed": 7,
+   "n": 7,
+   "net": 11.6,
+   "revenue": 28112.0,
+   "roce": 14.6
+  },
+  "Organic intermediates and petrochemical derivatives": {
+   "ebitda": 10.25,
+   "listed": 8,
+   "n": 8,
+   "net": 6.05,
+   "revenue": 26658.0,
+   "roce": 7.05
+  },
+  "Other chemical companies": {
+   "ebitda": 11.4,
+   "listed": 5,
+   "n": 5,
+   "net": 6.2,
+   "revenue": 9350.0,
+   "roce": 10.8
+  },
+  "Specialty and performance chemicals (larger)": {
+   "ebitda": 12.75,
+   "listed": 64,
+   "n": 64,
+   "net": 7.0,
+   "revenue": 227088.0,
+   "roce": 14.1
+  }
+ },
+ "captured_at": "2026-12-12T00:54:15Z",
+ "decisions": {
+  "AARTIIND": [
+   "core",
+   "Organic intermediates and petrochemical derivatives",
+   "high"
+  ],
+  "ACI": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "high"
+  ],
+  "AETHER": [
+   "core",
+   "Custom synthesis and agrochemicals",
+   "high"
+  ],
+  "ALKYLAMINE": [
+   "core",
+   "Organic intermediates and petrochemical derivatives",
+   "medium"
+  ],
+  "ANDHRSUGAR": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "high"
+  ],
+  "ANURAS": [
+   "core",
+   "Custom synthesis and agrochemicals",
+   "high"
+  ],
+  "ASTEC": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "high"
+  ],
+  "ATUL": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "high"
+  ],
+  "BALAMINES": [
+   "core",
+   "Organic intermediates and petrochemical derivatives",
+   "high"
+  ],
+  "BASF": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "high"
+  ],
+  "BAYERCROP": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "high"
+  ],
+  "BEPL": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "medium"
+  ],
+  "BHAGCHEM": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "high"
+  ],
+  "BHAGERIA": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "high"
+  ],
+  "BHARATRAS": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "high"
+  ],
+  "BLACKROSE": [
+   "adjacent",
+   "Distribution and trading",
+   "high"
+  ],
+  "BLSPOLY": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "medium"
+  ],
+  "BODALCHEM": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "high"
+  ],
+  "CAMLINFINE": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "high"
+  ],
+  "CHEMFAB": [
+   "core",
+   "Chlor-alkali and soda ash producers",
+   "high"
+  ],
+  "CHEMPLASTS": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "high"
+  ],
+  "CLEAN": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "high"
+  ],
+  "CRYSTALCP": [
+   "core",
+   "Other chemical companies",
+   "high"
+  ],
+  "DCMSHRIRAM": [
+   "conglomerate_segment",
+   "Chlor-alkali and soda ash producers",
+   "high"
+  ],
+  "DCW": [
+   "core",
+   "Chlor-alkali and soda ash producers",
+   "high"
+  ],
+  "DDEVPLSTIK": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "medium"
+  ],
+  "DEEPAKFERT": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "high"
+  ],
+  "DEEPAKNTR": [
+   "core",
+   "Organic intermediates and petrochemical derivatives",
+   "high"
+  ],
+  "DHANUKA": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "high"
+  ],
+  "ELANTAS": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "medium"
+  ],
+  "ELLEN": [
+   "core",
+   "Fluorochemicals and industrial gases",
+   "high"
+  ],
+  "EPIGRAL": [
+   "core",
+   "Chlor-alkali and soda ash producers",
+   "medium"
+  ],
+  "EXCELINDUS": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "high"
+  ],
+  "FCL": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "high"
+  ],
+  "FINEORG": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "high"
+  ],
+  "FLUOROCHEM": [
+   "core",
+   "Fluorochemicals and industrial gases",
+   "medium"
+  ],
+  "FOSECOIND": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "medium"
+  ],
+  "GALAXYSURF": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "medium"
+  ],
+  "GHCL": [
+   "core",
+   "Chlor-alkali and soda ash producers",
+   "high"
+  ],
+  "GNFC": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "high"
+  ],
+  "GRAUWEIL": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "medium"
+  ],
+  "GSPCROP": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "high"
+  ],
+  "GUJALKALI": [
+   "core",
+   "Chlor-alkali and soda ash producers",
+   "high"
+  ],
+  "HSCL": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "high"
+  ],
+  "IGPL": [
+   "core",
+   "Organic intermediates and petrochemical derivatives",
+   "high"
+  ],
+  "INDOBORAX": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "high"
+  ],
+  "INDOKEM": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "high"
+  ],
+  "INOVSYNTH": [
+   "core",
+   "Other chemical companies",
+   "high"
+  ],
+  "INSECTICID": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "high"
+  ],
+  "IPL": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "high"
+  ],
+  "JGCHEM": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "high"
+  ],
+  "JUBLCPL": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "high"
+  ],
+  "JUBLINGREA": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "high"
+  ],
+  "JYOTIRES": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "medium"
+  ],
+  "KIRIINDUS": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "high"
+  ],
+  "LINDEINDIA": [
+   "core",
+   "Fluorochemicals and industrial gases",
+   "high"
+  ],
+  "LXCHEM": [
+   "core",
+   "Organic intermediates and petrochemical derivatives",
+   "high"
+  ],
+  "MANALIPETC": [
+   "core",
+   "Organic intermediates and petrochemical derivatives",
+   "high"
+  ],
+  "MOL": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "high"
+  ],
+  "NACLIND": [
+   "core",
+   "Custom synthesis and agrochemicals",
+   "medium"
+  ],
+  "NAVINFLUOR": [
+   "core",
+   "Fluorochemicals and industrial gases",
+   "high"
+  ],
+  "NEOGEN": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "high"
+  ],
+  "NITTAGELA": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "medium"
+  ],
+  "NOCIL": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "high"
+  ],
+  "OAL": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "high"
+  ],
+  "PAUSHAKLTD": [
+   "core",
+   "Custom synthesis and agrochemicals",
+   "high"
+  ],
+  "PIDILITIND": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "high"
+  ],
+  "PIIND": [
+   "core",
+   "Custom synthesis and agrochemicals",
+   "high"
+  ],
+  "PLATIND": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "medium"
+  ],
+  "PNTKYOR": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "PRASOLCHEM": [
+   "core",
+   "Other chemical companies",
+   "high"
+  ],
+  "PRIVISCL": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "medium"
+  ],
+  "PUNJABCHEM": [
+   "core",
+   "Custom synthesis and agrochemicals",
+   "high"
+  ],
+  "RAIN": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "medium"
+  ],
+  "RALLIS": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "high"
+  ],
+  "ROSSARI": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "high"
+  ],
+  "SHARDACROP": [
+   "adjacent",
+   "Distribution and trading",
+   "high"
+  ],
+  "SHK": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "medium"
+  ],
+  "SHREEPUSHK": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "high"
+  ],
+  "SPLPETRO": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "high"
+  ],
+  "SRF": [
+   "core",
+   "Fluorochemicals and industrial gases",
+   "high"
+  ],
+  "STALLION": [
+   "core",
+   "Fluorochemicals and industrial gases",
+   "high"
+  ],
+  "STEAMHOUSE": [
+   "core",
+   "Other chemical companies",
+   "medium"
+  ],
+  "STYRENIX": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "medium"
+  ],
+  "SUDARSCHEM": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "high"
+  ],
+  "SUMICHEM": [
+   "core",
+   "Custom synthesis and agrochemicals",
+   "high"
+  ],
+  "SWANCORP": [
+   "core",
+   "Other chemical companies",
+   "medium"
+  ],
+  "TANFACIND": [
+   "core",
+   "Fluorochemicals and industrial gases",
+   "high"
+  ],
+  "TATACHEM": [
+   "core",
+   "Chlor-alkali and soda ash producers",
+   "high"
+  ],
+  "TATVA": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "high"
+  ],
+  "TGVSL": [
+   "core",
+   "Chlor-alkali and soda ash producers",
+   "high"
+  ],
+  "TIRUMALCHM": [
+   "core",
+   "Organic intermediates and petrochemical derivatives",
+   "high"
+  ],
+  "TITANBIO": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "medium"
+  ],
+  "TNPETRO": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "high"
+  ],
+  "ULTRAMAR": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "medium"
+  ],
+  "UPL": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "high"
+  ],
+  "VALIANTORG": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "high"
+  ],
+  "VIDHIING": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "medium"
+  ],
+  "VIKRAMTH": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "medium"
+  ],
+  "VINATIORGA": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "high"
+  ],
+  "VISHNU": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "high"
+  ],
+  "YASHO": [
+   "core",
+   "Specialty and performance chemicals (larger)",
+   "high"
+  ]
+ },
+ "layers": [
+  {
+   "id": "chlor-alkali-and-soda-ash-producers",
+   "members": 7,
+   "name": "Chlor-alkali and soda ash producers",
+   "role": "core"
+  },
+  {
+   "id": "organic-intermediates-and-petrochemical-derivatives",
+   "members": 8,
+   "name": "Organic intermediates and petrochemical derivatives",
+   "role": "core"
+  },
+  {
+   "id": "fluorochemicals-and-industrial-gases",
+   "members": 7,
+   "name": "Fluorochemicals and industrial gases",
+   "role": "core"
+  },
+  {
+   "id": "custom-synthesis-and-agrochemicals",
+   "members": 7,
+   "name": "Custom synthesis and agrochemicals",
+   "role": "core"
+  },
+  {
+   "id": "specialty-and-performance-chemicals-larger",
+   "members": 64,
+   "name": "Specialty and performance chemicals (larger)",
+   "role": "core"
+  },
+  {
+   "id": "distribution-and-trading",
+   "members": 0,
+   "name": "Distribution and trading",
+   "role": "core"
+  },
+  {
+   "id": "other-chemical-companies",
+   "members": 5,
+   "name": "Other chemical companies",
+   "role": "core"
+  }
+ ],
+ "membership_by": [
+  "rule:v1-map"
+ ],
+ "slug": "chemicals-india",
+ "source": "public",
+ "theme": "Chemicals (India)",
+ "truth": {
+  "layer": 0.743,
+  "n": 35,
+  "role": 1.0
+ }
+}

@@ -1,0 +1,618 @@
+{
+ "aggregates": {
+  "Branded apparel companies": {
+   "ebitda": 16.0,
+   "listed": 11,
+   "n": 9,
+   "net": 8.5,
+   "revenue": 21734.0,
+   "roce": 14.0
+  },
+  "Garment contract manufacturers": {
+   "ebitda": 9.0,
+   "listed": 7,
+   "n": 7,
+   "net": 5.4,
+   "revenue": 11841.79,
+   "roce": 9.7
+  },
+  "Home textiles and fabric makers (larger)": {
+   "ebitda": 9.8,
+   "listed": 42,
+   "n": 42,
+   "net": 4.3,
+   "revenue": 71545.0,
+   "roce": 10.25
+  },
+  "Man-made fibre and yarn producers": {
+   "ebitda": 7.35,
+   "listed": 9,
+   "n": 9,
+   "net": 3.0,
+   "revenue": 190639.0,
+   "roce": 12.5
+  },
+  "Other textile companies": {
+   "ebitda": 2.8,
+   "listed": 2,
+   "n": 2,
+   "net": 4.2,
+   "revenue": 1611.0,
+   "roce": 7.55
+  },
+  "Resale and distribution": {
+   "ebitda": 20.0,
+   "listed": 3,
+   "n": 3,
+   "net": 12.9,
+   "revenue": 1825.0,
+   "roce": 26.8
+  },
+  "Spinning mills and yarn makers": {
+   "ebitda": 9.7,
+   "listed": 24,
+   "n": 24,
+   "net": 3.5,
+   "revenue": 43506.88,
+   "roce": 7.75
+  }
+ },
+ "captured_at": "2026-12-12T00:59:49Z",
+ "decisions": {
+  "AASTHA": [
+   "core",
+   "Spinning mills and yarn makers",
+   "high"
+  ],
+  "ABCIND": [
+   "core",
+   "Home textiles and fabric makers (larger)",
+   "high"
+  ],
+  "ABFRL": [
+   "core",
+   "Branded apparel companies",
+   "high"
+  ],
+  "ALOKINDS": [
+   "core",
+   "Home textiles and fabric makers (larger)",
+   "high"
+  ],
+  "AMBIKCO": [
+   "core",
+   "Spinning mills and yarn makers",
+   "high"
+  ],
+  "ARVIND": [
+   "core",
+   "Home textiles and fabric makers (larger)",
+   "high"
+  ],
+  "ASHIMASYN": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "AXITA": [
+   "core",
+   "Spinning mills and yarn makers",
+   "high"
+  ],
+  "AYMSYNTEX": [
+   "core",
+   "Spinning mills and yarn makers",
+   "high"
+  ],
+  "BANSWRAS": [
+   "core",
+   "Spinning mills and yarn makers",
+   "high"
+  ],
+  "BELLACASA": [
+   "core",
+   "Home textiles and fabric makers (larger)",
+   "high"
+  ],
+  "BIRLACOT": [
+   "core",
+   "Spinning mills and yarn makers",
+   "high"
+  ],
+  "BIZOTIC": [
+   "adjacent",
+   "Resale and distribution",
+   "high"
+  ],
+  "BOMDYEING": [
+   "core",
+   "Other textile companies",
+   "high"
+  ],
+  "BORANA": [
+   "core",
+   "Home textiles and fabric makers (larger)",
+   "high"
+  ],
+  "BRAHMVIRAT": [
+   "core",
+   "Garment contract manufacturers",
+   "high"
+  ],
+  "CANTABIL": [
+   "core",
+   "Branded apparel companies",
+   "high"
+  ],
+  "CENTENKA": [
+   "core",
+   "Man-made fibre and yarn producers",
+   "high"
+  ],
+  "CHEVIOT": [
+   "core",
+   "Home textiles and fabric makers (larger)",
+   "high"
+  ],
+  "DCMNVL": [
+   "core",
+   "Home textiles and fabric makers (larger)",
+   "high"
+  ],
+  "DCMSIL": [
+   "core",
+   "Home textiles and fabric makers (larger)",
+   "high"
+  ],
+  "DOLLAR": [
+   "core",
+   "Branded apparel companies",
+   "high"
+  ],
+  "DONEAR": [
+   "core",
+   "Home textiles and fabric makers (larger)",
+   "high"
+  ],
+  "FAZE3Q": [
+   "core",
+   "Home textiles and fabric makers (larger)",
+   "high"
+  ],
+  "FILATEX": [
+   "core",
+   "Man-made fibre and yarn producers",
+   "high"
+  ],
+  "GANECOS": [
+   "core",
+   "Man-made fibre and yarn producers",
+   "high"
+  ],
+  "GARFIBRES": [
+   "core",
+   "Home textiles and fabric makers (larger)",
+   "high"
+  ],
+  "GHCLTEXTIL": [
+   "core",
+   "Spinning mills and yarn makers",
+   "high"
+  ],
+  "GINNIFILA": [
+   "core",
+   "Spinning mills and yarn makers",
+   "high"
+  ],
+  "GLOSTERLTD": [
+   "core",
+   "Home textiles and fabric makers (larger)",
+   "high"
+  ],
+  "GOKEX": [
+   "core",
+   "Garment contract manufacturers",
+   "high"
+  ],
+  "GRASIM": [
+   "conglomerate_segment",
+   "Man-made fibre and yarn producers",
+   "high"
+  ],
+  "HIMATSEIDE": [
+   "core",
+   "Home textiles and fabric makers (larger)",
+   "high"
+  ],
+  "ICIL": [
+   "core",
+   "Home textiles and fabric makers (larger)",
+   "high"
+  ],
+  "INDORAMA": [
+   "core",
+   "Man-made fibre and yarn producers",
+   "high"
+  ],
+  "IRISDOREME": [
+   "core",
+   "Branded apparel companies",
+   "high"
+  ],
+  "JASCH": [
+   "core",
+   "Home textiles and fabric makers (larger)",
+   "high"
+  ],
+  "JINDWORLD": [
+   "core",
+   "Home textiles and fabric makers (larger)",
+   "high"
+  ],
+  "KITEX": [
+   "core",
+   "Garment contract manufacturers",
+   "high"
+  ],
+  "KKCL": [
+   "core",
+   "Branded apparel companies",
+   "high"
+  ],
+  "KPRMILL": [
+   "core",
+   "Home textiles and fabric makers (larger)",
+   "high"
+  ],
+  "KUSUMGAR": [
+   "core",
+   "Home textiles and fabric makers (larger)",
+   "high"
+  ],
+  "LAKSHMIMIL": [
+   "core",
+   "Spinning mills and yarn makers",
+   "high"
+  ],
+  "LEMERITE": [
+   "core",
+   "Garment contract manufacturers",
+   "high"
+  ],
+  "LUDLOWJUT": [
+   "core",
+   "Home textiles and fabric makers (larger)",
+   "high"
+  ],
+  "LUXIND": [
+   "core",
+   "Branded apparel companies",
+   "high"
+  ],
+  "MAFATIND": [
+   "core",
+   "Home textiles and fabric makers (larger)",
+   "high"
+  ],
+  "MANOMAY": [
+   "core",
+   "Home textiles and fabric makers (larger)",
+   "high"
+  ],
+  "MANYAVAR": [
+   "adjacent",
+   "Resale and distribution",
+   "high"
+  ],
+  "MARALOVER": [
+   "core",
+   "Home textiles and fabric makers (larger)",
+   "high"
+  ],
+  "MEEIND": [
+   "core",
+   "Other textile companies",
+   "high"
+  ],
+  "MONTECARLO": [
+   "core",
+   "Branded apparel companies",
+   "high"
+  ],
+  "NAHARINDUS": [
+   "core",
+   "Spinning mills and yarn makers",
+   "high"
+  ],
+  "NAHARSPING": [
+   "core",
+   "Spinning mills and yarn makers",
+   "high"
+  ],
+  "NDL": [
+   "core",
+   "Home textiles and fabric makers (larger)",
+   "high"
+  ],
+  "NITINSPIN": [
+   "core",
+   "Spinning mills and yarn makers",
+   "high"
+  ],
+  "ORBTEXP": [
+   "core",
+   "Home textiles and fabric makers (larger)",
+   "high"
+  ],
+  "PAGEIND": [
+   "core",
+   "Branded apparel companies",
+   "medium"
+  ],
+  "PASHUPATI": [
+   "core",
+   "Spinning mills and yarn makers",
+   "high"
+  ],
+  "PGIL": [
+   "core",
+   "Garment contract manufacturers",
+   "high"
+  ],
+  "PRECOT": [
+   "core",
+   "Spinning mills and yarn makers",
+   "high"
+  ],
+  "RAGHUSYN": [
+   "core",
+   "Home textiles and fabric makers (larger)",
+   "high"
+  ],
+  "RAJPALAYAM": [
+   "core",
+   "Spinning mills and yarn makers",
+   "high"
+  ],
+  "RAJRILTD": [
+   "core",
+   "Man-made fibre and yarn producers",
+   "high"
+  ],
+  "RAYMONDLSL": [
+   "core",
+   "Branded apparel companies",
+   "high"
+  ],
+  "RNBDENIMS": [
+   "core",
+   "Home textiles and fabric makers (larger)",
+   "high"
+  ],
+  "RSWM": [
+   "core",
+   "Spinning mills and yarn makers",
+   "high"
+  ],
+  "RUBYMILLS": [
+   "core",
+   "Spinning mills and yarn makers",
+   "high"
+  ],
+  "RUDRAECO": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "RUPA": [
+   "core",
+   "Branded apparel companies",
+   "high"
+  ],
+  "SANATHAN": [
+   "core",
+   "Spinning mills and yarn makers",
+   "high"
+  ],
+  "SANGAMIND": [
+   "core",
+   "Spinning mills and yarn makers",
+   "high"
+  ],
+  "SARLAPOLY": [
+   "core",
+   "Man-made fibre and yarn producers",
+   "high"
+  ],
+  "SHAHLON": [
+   "core",
+   "Home textiles and fabric makers (larger)",
+   "high"
+  ],
+  "SHRIDINE": [
+   "core",
+   "Spinning mills and yarn makers",
+   "high"
+  ],
+  "SIYSIL": [
+   "core",
+   "Home textiles and fabric makers (larger)",
+   "high"
+  ],
+  "SOMATEX": [
+   "core",
+   "Home textiles and fabric makers (larger)",
+   "high"
+  ],
+  "SONA": [
+   "core",
+   "Home textiles and fabric makers (larger)",
+   "high"
+  ],
+  "SPAL": [
+   "core",
+   "Garment contract manufacturers",
+   "high"
+  ],
+  "SPORTKING": [
+   "core",
+   "Spinning mills and yarn makers",
+   "high"
+  ],
+  "SSDL": [
+   "core",
+   "Branded apparel companies",
+   "high"
+  ],
+  "SUDTIND-B": [
+   "core",
+   "Home textiles and fabric makers (larger)",
+   "high"
+  ],
+  "SUMEETINDS": [
+   "core",
+   "Man-made fibre and yarn producers",
+   "high"
+  ],
+  "SUNRAKSHAK": [
+   "core",
+   "Home textiles and fabric makers (larger)",
+   "high"
+  ],
+  "SUPER": [
+   "core",
+   "Home textiles and fabric makers (larger)",
+   "high"
+  ],
+  "SUTLEJTEX": [
+   "core",
+   "Spinning mills and yarn makers",
+   "high"
+  ],
+  "SWARAJ": [
+   "core",
+   "Home textiles and fabric makers (larger)",
+   "high"
+  ],
+  "TEJASSVI": [
+   "core",
+   "Home textiles and fabric makers (larger)",
+   "medium"
+  ],
+  "THOMASCOTT": [
+   "core",
+   "Garment contract manufacturers",
+   "high"
+  ],
+  "TRADEUNO": [
+   "adjacent",
+   "Resale and distribution",
+   "high"
+  ],
+  "TRIDENT": [
+   "core",
+   "Home textiles and fabric makers (larger)",
+   "high"
+  ],
+  "UNITEDPOLY": [
+   "core",
+   "Home textiles and fabric makers (larger)",
+   "high"
+  ],
+  "VARDHACRLC": [
+   "core",
+   "Man-made fibre and yarn producers",
+   "high"
+  ],
+  "VARDMNPOLY": [
+   "core",
+   "Spinning mills and yarn makers",
+   "high"
+  ],
+  "VGL": [
+   "core",
+   "Home textiles and fabric makers (larger)",
+   "medium"
+  ],
+  "VISHAL": [
+   "core",
+   "Home textiles and fabric makers (larger)",
+   "high"
+  ],
+  "VOITHPAPR": [
+   "core",
+   "Home textiles and fabric makers (larger)",
+   "high"
+  ],
+  "VTL": [
+   "core",
+   "Spinning mills and yarn makers",
+   "high"
+  ],
+  "VTMLTD": [
+   "core",
+   "Home textiles and fabric makers (larger)",
+   "high"
+  ],
+  "WELSPUNLIV": [
+   "core",
+   "Home textiles and fabric makers (larger)",
+   "high"
+  ]
+ },
+ "layers": [
+  {
+   "id": "man-made-fibre-and-yarn-producers",
+   "members": 8,
+   "name": "Man-made fibre and yarn producers",
+   "role": "core"
+  },
+  {
+   "id": "spinning-mills-and-yarn-makers",
+   "members": 24,
+   "name": "Spinning mills and yarn makers",
+   "role": "core"
+  },
+  {
+   "id": "home-textiles-and-fabric-makers-larger",
+   "members": 42,
+   "name": "Home textiles and fabric makers (larger)",
+   "role": "core"
+  },
+  {
+   "id": "garment-contract-manufacturers",
+   "members": 7,
+   "name": "Garment contract manufacturers",
+   "role": "core"
+  },
+  {
+   "id": "branded-apparel-companies",
+   "members": 11,
+   "name": "Branded apparel companies",
+   "role": "core"
+  },
+  {
+   "id": "resale-and-distribution",
+   "members": 0,
+   "name": "Resale and distribution",
+   "role": "core"
+  },
+  {
+   "id": "other-textile-companies",
+   "members": 2,
+   "name": "Other textile companies",
+   "role": "core"
+  }
+ ],
+ "membership_by": [
+  "rule:v1-map"
+ ],
+ "slug": "textiles",
+ "source": "public",
+ "theme": "Textiles",
+ "truth": {
+  "layer": 0.912,
+  "n": 34,
+  "role": 0.941
+ }
+}

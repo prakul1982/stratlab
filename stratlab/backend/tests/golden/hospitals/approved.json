@@ -1,0 +1,622 @@
+{
+ "aggregates": {
+  "Contract research and life-science services": {
+   "ebitda": 15.9,
+   "listed": 9,
+   "n": 7,
+   "net": 9.2,
+   "revenue": 8916.54,
+   "roce": 13.9
+  },
+  "Diagnostic lab chains": {
+   "ebitda": 27.85,
+   "listed": 11,
+   "n": 10,
+   "net": 12.35,
+   "revenue": 7357.45,
+   "roce": 19.15
+  },
+  "Distribution and trading": {
+   "ebitda": 4.6,
+   "listed": 1,
+   "n": 1,
+   "net": 0.4,
+   "revenue": 62.92,
+   "roce": 4.4
+  },
+  "Large multi-specialty hospital networks": {
+   "ebitda": 21.8,
+   "listed": 6,
+   "n": 6,
+   "net": 9.7,
+   "revenue": 65604.0,
+   "roce": 14.05
+  },
+  "Medical device and consumables makers": {
+   "ebitda": 14.05,
+   "listed": 19,
+   "n": 18,
+   "net": 7.35,
+   "revenue": 6813.29,
+   "roce": 12.5
+  },
+  "Other hospital companies": {
+   "ebitda": 3.3,
+   "listed": 2,
+   "n": 2,
+   "net": 1.5,
+   "revenue": 1455.43,
+   "roce": 1.65
+  },
+  "Regional hospital groups": {
+   "ebitda": 19.7,
+   "listed": 23,
+   "n": 23,
+   "net": 10.7,
+   "revenue": 20432.77,
+   "roce": 14.5
+  },
+  "Speciality hospitals": {
+   "ebitda": 22.5,
+   "listed": 9,
+   "n": 9,
+   "net": 7.7,
+   "revenue": 9171.36,
+   "roce": 13.1
+  }
+ },
+ "captured_at": "2026-12-12T00:47:53Z",
+ "decisions": {
+  "3BBLACKBIO": [
+   "core",
+   "Medical device and consumables makers",
+   "high"
+  ],
+  "AASHKA": [
+   "core",
+   "Regional hospital groups",
+   "high"
+  ],
+  "ABATEAS": [
+   "core",
+   "Regional hospital groups",
+   "high"
+  ],
+  "ADESHWAR": [
+   "adjacent",
+   "Medical device and consumables makers",
+   "high"
+  ],
+  "ADSDIAG": [
+   "core",
+   "Diagnostic lab chains",
+   "high"
+  ],
+  "AGARWALEYE": [
+   "core",
+   "Speciality hospitals",
+   "high"
+  ],
+  "AMKAY": [
+   "adjacent",
+   "Medical device and consumables makers",
+   "high"
+  ],
+  "APOLLOHOSP": [
+   "core",
+   "Large multi-specialty hospital networks",
+   "high"
+  ],
+  "ARTEMISMED": [
+   "core",
+   "Regional hospital groups",
+   "high"
+  ],
+  "ASARFI": [
+   "core",
+   "Regional hospital groups",
+   "high"
+  ],
+  "ASHRAM": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "ASPIRA": [
+   "core",
+   "Diagnostic lab chains",
+   "high"
+  ],
+  "ASTERDM": [
+   "core",
+   "Large multi-specialty hospital networks",
+   "medium"
+  ],
+  "BANDARAM": [
+   "adjacent",
+   "Distribution and trading",
+   "medium"
+  ],
+  "BI": [
+   "adjacent",
+   "Contract research and life-science services",
+   "medium"
+  ],
+  "BOSTON": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "BROACH": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "CHOKSI": [
+   "adjacent",
+   "Medical device and consumables makers",
+   "medium"
+  ],
+  "CHOKSILA": [
+   "core",
+   "Contract research and life-science services",
+   "medium"
+  ],
+  "CMMHOSP": [
+   "core",
+   "Regional hospital groups",
+   "high"
+  ],
+  "CSURGSU": [
+   "adjacent",
+   "Medical device and consumables makers",
+   "high"
+  ],
+  "CTLLAB": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "DECCAN": [
+   "core",
+   "Other hospital companies",
+   "medium"
+  ],
+  "DLCL": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "DOLPHMED": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "DRAGARWQ": [
+   "core",
+   "Speciality hospitals",
+   "medium"
+  ],
+  "EARKART": [
+   "adjacent",
+   "Medical device and consumables makers",
+   "medium"
+  ],
+  "FABTECH": [
+   "adjacent",
+   "Contract research and life-science services",
+   "medium"
+  ],
+  "FAMILYCARE": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "FISCHER": [
+   "adjacent",
+   "Medical device and consumables makers",
+   "high"
+  ],
+  "FORTIS": [
+   "core",
+   "Large multi-specialty hospital networks",
+   "medium"
+  ],
+  "FORTISMLR": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "GAUDIUMIVF": [
+   "core",
+   "Speciality hospitals",
+   "medium"
+  ],
+  "GIANLIFE": [
+   "core",
+   "Diagnostic lab chains",
+   "high"
+  ],
+  "GKB": [
+   "adjacent",
+   "Medical device and consumables makers",
+   "medium"
+  ],
+  "GKSL": [
+   "core",
+   "Regional hospital groups",
+   "medium"
+  ],
+  "GLHRL": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "GPTHEALTH": [
+   "core",
+   "Regional hospital groups",
+   "high"
+  ],
+  "HANNAH": [
+   "core",
+   "Regional hospital groups",
+   "high"
+  ],
+  "HCG": [
+   "core",
+   "Speciality hospitals",
+   "high"
+  ],
+  "HEALTHX": [
+   "core",
+   "Other hospital companies",
+   "high"
+  ],
+  "HSIL": [
+   "adjacent",
+   "Medical device and consumables makers",
+   "high"
+  ],
+  "INDGN": [
+   "adjacent",
+   "Contract research and life-science services",
+   "high"
+  ],
+  "INDRAMEDCO": [
+   "core",
+   "Regional hospital groups",
+   "high"
+  ],
+  "JLHL": [
+   "core",
+   "Regional hospital groups",
+   "high"
+  ],
+  "JSTL": [
+   "adjacent",
+   "Contract research and life-science services",
+   "medium"
+  ],
+  "KIMS": [
+   "core",
+   "Regional hospital groups",
+   "medium"
+  ],
+  "KKSHL": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "KMCSHIL": [
+   "core",
+   "Regional hospital groups",
+   "high"
+  ],
+  "KMSMEDI": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "KOVAI": [
+   "core",
+   "Regional hospital groups",
+   "high"
+  ],
+  "KRSNAA": [
+   "core",
+   "Diagnostic lab chains",
+   "high"
+  ],
+  "LALPATHLAB": [
+   "core",
+   "Diagnostic lab chains",
+   "high"
+  ],
+  "LAXMIDENTL": [
+   "adjacent",
+   "Medical device and consumables makers",
+   "medium"
+  ],
+  "LOOKS": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "LOTUSEYE": [
+   "core",
+   "Speciality hospitals",
+   "high"
+  ],
+  "MANIPALHOS": [
+   "core",
+   "Large multi-specialty hospital networks",
+   "high"
+  ],
+  "MAXHEALTH": [
+   "core",
+   "Large multi-specialty hospital networks",
+   "high"
+  ],
+  "MDRC": [
+   "core",
+   "Diagnostic lab chains",
+   "high"
+  ],
+  "MEDANTA": [
+   "core",
+   "Regional hospital groups",
+   "high"
+  ],
+  "METROPOLIS": [
+   "core",
+   "Diagnostic lab chains",
+   "high"
+  ],
+  "MOLBIO": [
+   "adjacent",
+   "Medical device and consumables makers",
+   "high"
+  ],
+  "MOMSBELIEF": [
+   "core",
+   "Speciality hospitals",
+   "medium"
+  ],
+  "NEPHROPLUS": [
+   "core",
+   "Speciality hospitals",
+   "high"
+  ],
+  "NGIND": [
+   "core",
+   "Regional hospital groups",
+   "high"
+  ],
+  "NH": [
+   "core",
+   "Large multi-specialty hospital networks",
+   "medium"
+  ],
+  "NOVELIX": [
+   "adjacent",
+   "Contract research and life-science services",
+   "high"
+  ],
+  "NURECA": [
+   "adjacent",
+   "Medical device and consumables makers",
+   "medium"
+  ],
+  "ONEGLOBAL": [
+   "core",
+   "Regional hospital groups",
+   "high"
+  ],
+  "PARASHLTH": [
+   "core",
+   "Regional hospital groups",
+   "high"
+  ],
+  "PARKHOSPS": [
+   "core",
+   "Regional hospital groups",
+   "medium"
+  ],
+  "POLYMED": [
+   "adjacent",
+   "Medical device and consumables makers",
+   "high"
+  ],
+  "PREVEST": [
+   "adjacent",
+   "Medical device and consumables makers",
+   "medium"
+  ],
+  "QMSMEDI": [
+   "adjacent",
+   "Medical device and consumables makers",
+   "high"
+  ],
+  "RAINBOW": [
+   "core",
+   "Speciality hospitals",
+   "high"
+  ],
+  "ROYAL": [
+   "adjacent",
+   "Medical device and consumables makers",
+   "high"
+  ],
+  "SAMSRITA": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "SHALBY": [
+   "core",
+   "Speciality hospitals",
+   "high"
+  ],
+  "SHANMUGA": [
+   "core",
+   "Regional hospital groups",
+   "high"
+  ],
+  "SHARMEH": [
+   "core",
+   "Regional hospital groups",
+   "high"
+  ],
+  "SHREEPAC": [
+   "adjacent",
+   "Medical device and consumables makers",
+   "high"
+  ],
+  "SML": [
+   "core",
+   "Regional hospital groups",
+   "high"
+  ],
+  "SMT": [
+   "adjacent",
+   "Medical device and consumables makers",
+   "high"
+  ],
+  "STARIMAGIN": [
+   "core",
+   "Diagnostic lab chains",
+   "high"
+  ],
+  "SURAKSHA": [
+   "core",
+   "Diagnostic lab chains",
+   "high"
+  ],
+  "SUVEN": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "SYNGENE": [
+   "adjacent",
+   "Contract research and life-science services",
+   "medium"
+  ],
+  "TAKE": [
+   "adjacent",
+   "Contract research and life-science services",
+   "high"
+  ],
+  "TARSONS": [
+   "adjacent",
+   "Medical device and consumables makers",
+   "medium"
+  ],
+  "TEJNAKSH": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "THYROCARE": [
+   "core",
+   "Diagnostic lab chains",
+   "high"
+  ],
+  "TRABI": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "TRANSPACT": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "VANTABIO": [
+   "excluded",
+   null,
+   "high"
+  ],
+  "VIJAYA": [
+   "core",
+   "Diagnostic lab chains",
+   "high"
+  ],
+  "VIMTALABS": [
+   "adjacent",
+   "Contract research and life-science services",
+   "high"
+  ],
+  "YATHARTH": [
+   "core",
+   "Regional hospital groups",
+   "high"
+  ],
+  "ZDHJERK": [
+   "core",
+   "Regional hospital groups",
+   "high"
+  ]
+ },
+ "layers": [
+  {
+   "id": "large-multi-specialty-hospital-networks",
+   "members": 6,
+   "name": "Large multi-specialty hospital networks",
+   "role": "core"
+  },
+  {
+   "id": "regional-hospital-groups",
+   "members": 23,
+   "name": "Regional hospital groups",
+   "role": "core"
+  },
+  {
+   "id": "speciality-hospitals",
+   "members": 9,
+   "name": "Speciality hospitals",
+   "role": "core"
+  },
+  {
+   "id": "diagnostic-lab-chains",
+   "members": 11,
+   "name": "Diagnostic lab chains",
+   "role": "core"
+  },
+  {
+   "id": "medical-device-and-consumables-makers",
+   "members": 1,
+   "name": "Medical device and consumables makers",
+   "role": "core"
+  },
+  {
+   "id": "contract-research-and-life-science-services",
+   "members": 1,
+   "name": "Contract research and life-science services",
+   "role": "core"
+  },
+  {
+   "id": "distribution-and-trading",
+   "members": 0,
+   "name": "Distribution and trading",
+   "role": "core"
+  },
+  {
+   "id": "other-hospital-companies",
+   "members": 2,
+   "name": "Other hospital companies",
+   "role": "core"
+  }
+ ],
+ "membership_by": [
+  "rule:v1-map"
+ ],
+ "slug": "hospitals",
+ "source": "public",
+ "theme": "Hospitals",
+ "truth": {
+  "layer": 0.967,
+  "n": 34,
+  "role": 0.853
+ }
+}
