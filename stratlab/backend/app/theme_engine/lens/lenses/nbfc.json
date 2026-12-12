@@ -1,0 +1,314 @@
+{
+ "family": "nbfc",
+ "precedence": 1,
+ "name": "Non-bank lenders",
+ "names": "non-?bank|NBFCs?|lender|lending|finance|financier|microfinance|housing finance|gold loan",
+ "theme": "non-?bank|NBFCs?|lender|housing finance",
+ "vetoes": [
+  {
+   "says": "\\bbanks?\\b(?! lend)",
+   "why": "a bank has its own lens"
+  }
+ ],
+ "kpis": [
+  {
+   "id": "aum_growth",
+   "name": "Loan book growth",
+   "definition": "Assets under management (loans) at the quarter's end against a year before",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "aum_growth"
+    }
+   ],
+   "reader": "lender_presentation",
+   "range": [
+    -100,
+    500
+   ]
+  },
+  {
+   "id": "gnpa",
+   "name": "Gross NPA (stage three)",
+   "definition": "Stage-three loans over gross loans, at the quarter's end",
+   "unit": "%",
+   "direction": "lower",
+   "period": "quarter",
+   "source_kind": "sector_metrics",
+   "figure": [
+    {
+     "bucket": "lender",
+     "key": "gnpa"
+    }
+   ],
+   "range": [
+    0,
+    40
+   ]
+  },
+  {
+   "id": "nnpa",
+   "name": "Net NPA",
+   "definition": "Stage-three loans less provisions, over net loans",
+   "unit": "%",
+   "direction": "lower",
+   "period": "quarter",
+   "source_kind": "sector_metrics",
+   "figure": [
+    {
+     "bucket": "lender",
+     "key": "nnpa"
+    }
+   ],
+   "range": [
+    0,
+    30
+   ]
+  },
+  {
+   "id": "nii_assets",
+   "name": "NII / assets",
+   "definition": "Net interest income over total assets, the latest year (the lender's spread)",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "lender",
+     "key": "nii_assets"
+    }
+   ],
+   "range": [
+    0,
+    25
+   ]
+  },
+  {
+   "id": "roa",
+   "name": "ROA",
+   "definition": "Net profit over average total assets",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "sector_metrics",
+   "figure": [
+    {
+     "bucket": "lender",
+     "key": "roa"
+    }
+   ],
+   "range": [
+    -10,
+    15
+   ]
+  },
+  {
+   "id": "credit_cost",
+   "name": "Credit cost",
+   "definition": "Loan-loss provisions over average loans, annualised",
+   "unit": "%",
+   "direction": "lower",
+   "period": "quarter",
+   "source_kind": "sector_metrics",
+   "figure": [
+    {
+     "bucket": "lender",
+     "key": "credit_cost"
+    }
+   ],
+   "range": [
+    -5,
+    25
+   ]
+  },
+  {
+   "id": "cost_of_funds",
+   "name": "Cost of funds",
+   "definition": "Interest paid over average borrowings, annualised",
+   "unit": "%",
+   "direction": "lower",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "cost_of_funds"
+    }
+   ],
+   "reader": "lender_presentation",
+   "range": [
+    0,
+    20
+   ]
+  },
+  {
+   "id": "crar",
+   "name": "Capital adequacy",
+   "definition": "Tier-one and tier-two capital over risk-weighted assets",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "crar"
+    }
+   ],
+   "reader": "lender_presentation",
+   "range": [
+    0,
+    100
+   ]
+  },
+  {
+   "id": "roe",
+   "name": "ROE",
+   "definition": "Net profit over shareholders' equity, the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "roe"
+    }
+   ]
+  },
+  {
+   "id": "pb",
+   "name": "P/B",
+   "definition": "Market value over book value (the valuation basis for lenders and insurers)",
+   "unit": "x",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "pb"
+    }
+   ]
+  }
+ ],
+ "segments": [
+  {
+   "id": "vehicle_finance",
+   "name": "Vehicle finance",
+   "means": "Loans against new and used cars, trucks, tractors and two-wheelers",
+   "words": [
+    "vehicle",
+    "\\bauto\\b",
+    "truck",
+    "tractor",
+    "two-?wheeler",
+    "\\bcars?\\b",
+    "equipment finance"
+   ]
+  },
+  {
+   "id": "housing_finance",
+   "name": "Home loans",
+   "means": "Loans to buy or build homes, and loans against property",
+   "words": [
+    "housing",
+    "home loan",
+    "mortgage",
+    "against property",
+    "\\bLAP\\b",
+    "affordable"
+   ]
+  },
+  {
+   "id": "gold_loans",
+   "name": "Gold loans",
+   "means": "Loans against household gold",
+   "words": [
+    "gold"
+   ]
+  },
+  {
+   "id": "microfinance",
+   "name": "Microfinance",
+   "means": "Small group loans to low-income borrowers",
+   "words": [
+    "microfinance",
+    "micro-?credit",
+    "joint liability"
+   ]
+  },
+  {
+   "id": "business_loans",
+   "name": "Small business loans",
+   "means": "Secured and unsecured loans to small firms",
+   "words": [
+    "\\bSMEs?\\b",
+    "\\bMSMEs?\\b",
+    "business loan",
+    "small business",
+    "supply chain"
+   ]
+  },
+  {
+   "id": "consumer_loans",
+   "name": "Personal and consumer loans",
+   "means": "Personal loans, consumer durable loans and cards",
+   "words": [
+    "personal",
+    "consumer",
+    "retail",
+    "\\bcards?\\b",
+    "digital lend"
+   ]
+  },
+  {
+   "id": "infrastructure_finance",
+   "name": "Infrastructure and power finance",
+   "means": "Long loans to power, roads and other projects",
+   "words": [
+    "infrastructure",
+    "\\bpower\\b",
+    "project finance",
+    "\\binfra\\b"
+   ]
+  },
+  {
+   "id": "wholesale_lending",
+   "name": "Developer and wholesale loans",
+   "means": "Loans to property developers and companies",
+   "words": [
+    "developer",
+    "wholesale",
+    "corporate",
+    "real estate"
+   ]
+  },
+  {
+   "id": "investment_holding",
+   "name": "Investment and holding",
+   "means": "Holding stakes in group companies and investing",
+   "words": [
+    "holding",
+    "investment"
+   ]
+  },
+  {
+   "id": "fee_businesses",
+   "name": "Insurance, broking and fund arms",
+   "means": "Fee businesses: insurance, broking, asset management",
+   "words": [
+    "insurance",
+    "broking",
+    "asset management",
+    "wealth",
+    "capital markets"
+   ]
+  }
+ ]
+}

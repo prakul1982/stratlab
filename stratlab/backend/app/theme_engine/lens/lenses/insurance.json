@@ -1,0 +1,305 @@
+{
+ "family": "insurance",
+ "precedence": 2,
+ "name": "Insurers",
+ "names": "insur|underwrit|reinsur|life cover|general cover",
+ "theme": "insur",
+ "vetoes": [],
+ "kpis": [
+  {
+   "id": "vnb_margin",
+   "name": "VNB margin",
+   "definition": "Value of new business over annualised premium equivalent (life insurers)",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "insurer",
+     "key": "vnb_margin"
+    }
+   ],
+   "reader": "insurer_vnb_ape",
+   "range": [
+    -20,
+    60
+   ]
+  },
+  {
+   "id": "ape_growth",
+   "name": "APE growth",
+   "definition": "Annualised premium equivalent (new regular premiums plus a tenth of single premiums) against a year before",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "insurer",
+     "key": "ape_growth"
+    }
+   ],
+   "reader": "insurer_vnb_ape",
+   "range": [
+    -100,
+    300
+   ]
+  },
+  {
+   "id": "persistency_13",
+   "name": "Thirteenth-month persistency",
+   "definition": "Policies still paid in their thirteenth month over those sold (life insurers)",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "sector_metrics",
+   "figure": [
+    {
+     "bucket": "insurer",
+     "key": "persistency_13"
+    }
+   ],
+   "range": [
+    0,
+    100
+   ]
+  },
+  {
+   "id": "combined_ratio",
+   "name": "Combined ratio",
+   "definition": "Claims plus expenses over earned premium (general insurers); under a hundred per cent is an underwriting profit",
+   "unit": "%",
+   "direction": "lower",
+   "period": "quarter",
+   "source_kind": "sector_metrics",
+   "figure": [
+    {
+     "bucket": "insurer",
+     "key": "combined_ratio"
+    }
+   ],
+   "range": [
+    50,
+    200
+   ]
+  },
+  {
+   "id": "claims_ratio",
+   "name": "Claims ratio",
+   "definition": "Claims incurred over earned premium (general insurers)",
+   "unit": "%",
+   "direction": "lower",
+   "period": "quarter",
+   "source_kind": "sector_metrics",
+   "figure": [
+    {
+     "bucket": "insurer",
+     "key": "claims_ratio"
+    }
+   ],
+   "range": [
+    0,
+    200
+   ]
+  },
+  {
+   "id": "solvency",
+   "name": "Solvency ratio",
+   "definition": "Available solvency margin over the required margin; the regulator's floor is one and a half times",
+   "unit": "x",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "sector_metrics",
+   "figure": [
+    {
+     "bucket": "insurer",
+     "key": "solvency"
+    }
+   ],
+   "range": [
+    0,
+    10
+   ]
+  },
+  {
+   "id": "premium_growth",
+   "name": "Premium growth",
+   "definition": "Gross written premium against a year before",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "sector_metrics",
+   "figure": [
+    {
+     "bucket": "insurer",
+     "key": "premium_growth"
+    }
+   ]
+  },
+  {
+   "id": "roe",
+   "name": "ROE",
+   "definition": "Net profit over shareholders' equity, the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "roe"
+    }
+   ]
+  },
+  {
+   "id": "pb",
+   "name": "P/B",
+   "definition": "Market value over book value (the valuation basis for lenders and insurers)",
+   "unit": "x",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "pb"
+    }
+   ]
+  }
+ ],
+ "segments": [
+  {
+   "id": "protection",
+   "name": "Protection (term life)",
+   "means": "Pure life cover paid on death",
+   "words": [
+    "protection",
+    "\\bterm\\b"
+   ]
+  },
+  {
+   "id": "savings_par",
+   "name": "Participating savings",
+   "means": "Savings policies sharing in the insurer's profits",
+   "words": [
+    "participating",
+    "\\bpar\\b",
+    "savings"
+   ]
+  },
+  {
+   "id": "linked",
+   "name": "Unit-linked",
+   "means": "Savings policies invested in market-linked funds",
+   "words": [
+    "unit-?linked",
+    "\\bULIPs?\\b",
+    "linked"
+   ]
+  },
+  {
+   "id": "annuity_pension",
+   "name": "Annuity and pension",
+   "means": "Policies that pay an income in retirement",
+   "words": [
+    "annuit",
+    "pension",
+    "retirement"
+   ]
+  },
+  {
+   "id": "group",
+   "name": "Group business",
+   "means": "Cover and funds sold to employers and lenders",
+   "words": [
+    "\\bgroup\\b",
+    "credit life",
+    "employer"
+   ]
+  },
+  {
+   "id": "life_underwriting",
+   "name": "Life insurance",
+   "means": "Life insurance as a whole",
+   "words": [
+    "\\blife\\b"
+   ]
+  },
+  {
+   "id": "motor",
+   "name": "Motor",
+   "means": "Cover for vehicles: own damage and third party",
+   "words": [
+    "motor",
+    "vehicle"
+   ]
+  },
+  {
+   "id": "health",
+   "name": "Health",
+   "means": "Health and personal accident cover",
+   "words": [
+    "health",
+    "medical",
+    "accident"
+   ]
+  },
+  {
+   "id": "property_commercial",
+   "name": "Fire, property and commercial",
+   "means": "Fire, engineering, marine, liability and crop cover",
+   "words": [
+    "\\bfire\\b",
+    "property",
+    "commercial",
+    "engineering",
+    "marine",
+    "liability",
+    "\\bcrop\\b",
+    "travel"
+   ]
+  },
+  {
+   "id": "general_underwriting",
+   "name": "General insurance",
+   "means": "Non-life insurance as a whole",
+   "words": [
+    "general",
+    "non-?life",
+    "\\bP&C\\b",
+    "casualty"
+   ]
+  },
+  {
+   "id": "reinsurance",
+   "name": "Reinsurance",
+   "means": "Taking on part of other insurers' risk",
+   "words": [
+    "reinsur"
+   ]
+  },
+  {
+   "id": "distribution",
+   "name": "Distribution and broking",
+   "means": "Selling other insurers' policies for a commission",
+   "words": [
+    "distribut",
+    "broking",
+    "broker",
+    "aggregat",
+    "marketplace"
+   ]
+  },
+  {
+   "id": "investments",
+   "name": "Investments",
+   "means": "Income on the funds held against policies",
+   "words": [
+    "investment",
+    "shareholders' fund",
+    "treasury"
+   ]
+  }
+ ]
+}

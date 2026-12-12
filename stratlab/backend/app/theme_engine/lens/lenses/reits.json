@@ -1,0 +1,244 @@
+{
+ "family": "reits",
+ "precedence": 3,
+ "name": "Real estate investment trusts",
+ "names": "\\bREITs?\\b|landlords?|property owners?|propert(?:y|ies)|net lease|self-?storage|cold storage|data cent|towers?\\b",
+ "theme": "\\bREITs?\\b|real estate investment trust",
+ "vetoes": [],
+ "kpis": [
+  {
+   "id": "ffo_share",
+   "name": "FFO / revenue",
+   "definition": "Funds from operations (profit plus property depreciation) over revenue",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "sec_filing",
+   "figure": [
+    {
+     "bucket": "us",
+     "key": "ffo_share"
+    }
+   ]
+  },
+  {
+   "id": "affo_share",
+   "name": "AFFO / revenue",
+   "definition": "FFO less maintenance capital spending, over revenue (derived)",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "sec_filing",
+   "figure": [
+    {
+     "bucket": "us",
+     "key": "affo_share"
+    }
+   ]
+  },
+  {
+   "id": "p_ffo",
+   "name": "P/FFO",
+   "definition": "Market value over funds from operations (the valuation basis)",
+   "unit": "x",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "sec_filing",
+   "figure": [
+    {
+     "bucket": "us",
+     "key": "p_ffo"
+    }
+   ]
+  },
+  {
+   "id": "reit_occupancy",
+   "name": "Occupancy",
+   "definition": "Leased space over rentable space, at the quarter's end",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "reit_occupancy"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ]
+  },
+  {
+   "id": "ss_noi_growth",
+   "name": "Same-store NOI growth",
+   "definition": "Net operating income of properties held a year and more, against a year before",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "ss_noi_growth"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -100,
+    100
+   ]
+  },
+  {
+   "id": "div_yield",
+   "name": "Dividend yield",
+   "definition": "Dividends of the last year over the share price",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "div_yield"
+    }
+   ]
+  },
+  {
+   "id": "debt_ebitda",
+   "name": "Debt / EBITDA",
+   "definition": "Borrowings over EBITDA, the latest year",
+   "unit": "x",
+   "direction": "lower",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "debt_ebitda"
+    }
+   ]
+  }
+ ],
+ "segments": [
+  {
+   "id": "office",
+   "name": "Office",
+   "means": "Office buildings",
+   "words": [
+    "office"
+   ]
+  },
+  {
+   "id": "retail_net_lease",
+   "name": "Retail and net lease",
+   "means": "Shopping centres, malls and single-tenant buildings",
+   "words": [
+    "retail",
+    "net lease",
+    "\\bmalls?\\b",
+    "shopping"
+   ]
+  },
+  {
+   "id": "industrial",
+   "name": "Industrial and logistics",
+   "means": "Warehouses and distribution centres",
+   "words": [
+    "industrial",
+    "logistic",
+    "warehouse"
+   ]
+  },
+  {
+   "id": "self_storage",
+   "name": "Self-storage and cold storage",
+   "means": "Storage units and cold stores",
+   "words": [
+    "storage",
+    "cold"
+   ]
+  },
+  {
+   "id": "residential",
+   "name": "Residential",
+   "means": "Apartments and single-family homes rented",
+   "words": [
+    "residential",
+    "apartment",
+    "single-?family",
+    "manufactured hous",
+    "homes?\\b"
+   ]
+  },
+  {
+   "id": "healthcare",
+   "name": "Healthcare property",
+   "means": "Senior housing, medical offices and nursing buildings",
+   "words": [
+    "health",
+    "senior",
+    "medical",
+    "nursing",
+    "life science"
+   ]
+  },
+  {
+   "id": "data_centres",
+   "name": "Data centres",
+   "means": "Buildings that host servers",
+   "words": [
+    "data cent"
+   ]
+  },
+  {
+   "id": "towers",
+   "name": "Communications towers",
+   "means": "Towers rented to wireless carriers",
+   "words": [
+    "tower",
+    "communication"
+   ]
+  },
+  {
+   "id": "hotels",
+   "name": "Hotels and leisure",
+   "means": "Hotels, resorts and casinos",
+   "words": [
+    "hotel",
+    "lodging",
+    "resort",
+    "casino",
+    "leisure",
+    "gaming"
+   ]
+  },
+  {
+   "id": "mortgage",
+   "name": "Mortgage REITs",
+   "means": "Lending on property instead of owning it",
+   "words": [
+    "mortgage",
+    "loan",
+    "lend",
+    "credit"
+   ]
+  },
+  {
+   "id": "specialty",
+   "name": "Specialty",
+   "means": "Timber, farmland, billboards and other property",
+   "words": [
+    "specialty",
+    "timber",
+    "farmland",
+    "billboard",
+    "outdoor",
+    "niche",
+    "diversified"
+   ]
+  }
+ ]
+}

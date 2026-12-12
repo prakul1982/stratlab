@@ -1,0 +1,182 @@
+{
+ "family": "hotels",
+ "precedence": 18,
+ "name": "Hotels",
+ "names": "\\bhotels?\\b|hospitality|resort|lodging",
+ "theme": "\\bhotels?\\b|hospitality",
+ "vetoes": [
+  {
+   "says": "\\bREITs?\\b|property owners?",
+   "why": "a hotel REIT is the REITs lens"
+  }
+ ],
+ "kpis": [
+  {
+   "id": "room_occ",
+   "name": "Room occupancy",
+   "definition": "Rooms sold over rooms available",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "sector_ops",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "room_occ"
+    }
+   ],
+   "range": [
+    0,
+    100
+   ]
+  },
+  {
+   "id": "arr",
+   "name": "Average room rate",
+   "definition": "Room revenue over rooms sold",
+   "unit": "₹",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "sector_ops",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "arr"
+    },
+    {
+     "bucket": "ops",
+     "key": "adr"
+    }
+   ]
+  },
+  {
+   "id": "revpar",
+   "name": "RevPAR",
+   "definition": "Room revenue over rooms available",
+   "unit": "₹",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "sector_ops",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "revpar_in"
+    },
+    {
+     "bucket": "ops",
+     "key": "revpar_us"
+    }
+   ]
+  },
+  {
+   "id": "rooms",
+   "name": "Rooms in operation",
+   "definition": "Rooms open at the quarter's end",
+   "unit": "rooms",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "sector_ops",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "rooms"
+    }
+   ]
+  },
+  {
+   "id": "ebitda",
+   "name": "EBITDA margin",
+   "definition": "Earnings before interest, tax, depreciation and amortisation over revenue, the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "ebitda"
+    }
+   ],
+   "range": [
+    -100,
+    100
+   ]
+  },
+  {
+   "id": "sales_1y",
+   "name": "Revenue growth",
+   "definition": "Revenue of the latest year against the year before",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "sales_1y"
+    }
+   ]
+  },
+  {
+   "id": "ev_ebitda",
+   "name": "EV/EBITDA",
+   "definition": "Enterprise value over EBITDA (the valuation basis for capital-heavy businesses)",
+   "unit": "x",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "ev_ebitda"
+    }
+   ]
+  }
+ ],
+ "segments": [
+  {
+   "id": "owned_hotels",
+   "name": "Owned and leased hotels",
+   "means": "Hotels the company owns or leases",
+   "words": [
+    "owned",
+    "leased",
+    "\\bhotels?\\b"
+   ]
+  },
+  {
+   "id": "managed_franchised",
+   "name": "Managed and franchised",
+   "means": "Fees for running or branding others' hotels",
+   "words": [
+    "manage",
+    "franchis",
+    "fee"
+   ]
+  },
+  {
+   "id": "food_beverage",
+   "name": "Food and beverage",
+   "means": "Restaurants, banquets and catering",
+   "words": [
+    "food",
+    "beverage",
+    "\\bF&B\\b",
+    "catering",
+    "restaurant"
+   ]
+  },
+  {
+   "id": "leisure",
+   "name": "Resorts and leisure",
+   "means": "Resorts, clubs and timeshare",
+   "words": [
+    "resort",
+    "leisure",
+    "club",
+    "timeshare",
+    "vacation"
+   ]
+  }
+ ]
+}

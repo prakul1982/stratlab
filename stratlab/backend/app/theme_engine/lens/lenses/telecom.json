@@ -1,0 +1,296 @@
+{
+ "family": "telecom",
+ "precedence": 17,
+ "name": "Telecom",
+ "names": "telecom|wireless|tower|mobile|broadband|fib(?:re|er)|connectivity|network operators?|carriers?\\b|messaging|\\bCPaaS\\b",
+ "theme": "telecom|wireless|tower",
+ "vetoes": [
+  {
+   "says": "propert|landlord|\\bREITs?\\b",
+   "why": "a tower or data-centre landlord is the REITs lens"
+  }
+ ],
+ "kpis": [
+  {
+   "id": "arpu",
+   "name": "ARPU",
+   "definition": "Average revenue per user a month",
+   "unit": "₹ a month",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "arpu"
+    }
+   ],
+   "reader": "telecom_kpis",
+   "range": [
+    10,
+    5000
+   ]
+  },
+  {
+   "id": "subscribers",
+   "name": "Subscribers",
+   "definition": "Customers at the quarter's end",
+   "unit": "million",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "regulator",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "subscribers"
+    }
+   ],
+   "reader": "telecom_kpis"
+  },
+  {
+   "id": "subscriber_growth",
+   "name": "Subscriber growth",
+   "definition": "Customers at the quarter's end against a year before",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "regulator",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "subscriber_growth"
+    }
+   ],
+   "reader": "telecom_kpis",
+   "range": [
+    -100,
+    300
+   ]
+  },
+  {
+   "id": "data_per_user",
+   "name": "Data used per user",
+   "definition": "Mobile data a user uses a month",
+   "unit": "GB a month",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "data_per_user"
+    }
+   ],
+   "reader": "telecom_kpis",
+   "range": [
+    0,
+    200
+   ]
+  },
+  {
+   "id": "churn",
+   "name": "Monthly churn",
+   "definition": "Customers who leave in a month over customers",
+   "unit": "%",
+   "direction": "lower",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "churn"
+    }
+   ],
+   "reader": "telecom_kpis",
+   "range": [
+    0,
+    20
+   ]
+  },
+  {
+   "id": "tenancy",
+   "name": "Tenancy ratio",
+   "definition": "Operators renting space on each tower, on average",
+   "unit": "x",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "tenancy"
+    }
+   ],
+   "reader": "telecom_kpis",
+   "range": [
+    1,
+    5
+   ]
+  },
+  {
+   "id": "ebitda",
+   "name": "EBITDA margin",
+   "definition": "Earnings before interest, tax, depreciation and amortisation over revenue, the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "ebitda"
+    }
+   ],
+   "range": [
+    -100,
+    100
+   ]
+  },
+  {
+   "id": "debt_ebitda",
+   "name": "Debt / EBITDA",
+   "definition": "Borrowings over EBITDA, the latest year",
+   "unit": "x",
+   "direction": "lower",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "debt_ebitda"
+    }
+   ]
+  },
+  {
+   "id": "ev_ebitda",
+   "name": "EV/EBITDA",
+   "definition": "Enterprise value over EBITDA (the valuation basis for capital-heavy businesses)",
+   "unit": "x",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "ev_ebitda"
+    }
+   ]
+  }
+ ],
+ "segments": [
+  {
+   "id": "mobile",
+   "name": "Mobile services",
+   "means": "Voice and data on phones",
+   "words": [
+    "mobile",
+    "wireless",
+    "cellular",
+    "\\b[45]G\\b",
+    "prepaid",
+    "postpaid"
+   ]
+  },
+  {
+   "id": "home_broadband",
+   "name": "Home broadband and fibre",
+   "means": "Fixed internet to homes",
+   "words": [
+    "home",
+    "broadband",
+    "fib(?:re|er) to",
+    "\\bFTTH\\b",
+    "cable",
+    "fixed"
+   ]
+  },
+  {
+   "id": "enterprise",
+   "name": "Enterprise services",
+   "means": "Connectivity, cloud and managed networks for businesses",
+   "words": [
+    "enterprise",
+    "business",
+    "\\bB2B\\b",
+    "managed",
+    "connectivity",
+    "\\bVPN\\b"
+   ]
+  },
+  {
+   "id": "towers",
+   "name": "Towers and passive infrastructure",
+   "means": "Owning towers and renting space on them",
+   "words": [
+    "tower",
+    "passive",
+    "infrastructure"
+   ]
+  },
+  {
+   "id": "equipment",
+   "name": "Network equipment",
+   "means": "Radios, switches and network gear",
+   "words": [
+    "equipment",
+    "network gear",
+    "radio",
+    "switch",
+    "router",
+    "\\bmakers?\\b"
+   ]
+  },
+  {
+   "id": "optical_cables",
+   "name": "Optical fibre and cables",
+   "means": "Fibre and copper cable",
+   "words": [
+    "optic",
+    "fib(?:re|er) cable",
+    "\\bcables?\\b",
+    "\\bfib(?:re|er)\\b"
+   ]
+  },
+  {
+   "id": "network_services",
+   "name": "Network rollout and services",
+   "means": "Building and maintaining networks for operators",
+   "words": [
+    "\\bEPC\\b",
+    "rollout",
+    "install",
+    "maintenance",
+    "services"
+   ]
+  },
+  {
+   "id": "messaging",
+   "name": "Messaging and CPaaS",
+   "means": "Business messaging over networks",
+   "words": [
+    "messaging",
+    "\\bCPaaS\\b",
+    "\\bSMS\\b"
+   ]
+  },
+  {
+   "id": "data_centres",
+   "name": "Data centres",
+   "means": "Hosting servers",
+   "words": [
+    "data cent"
+   ]
+  },
+  {
+   "id": "media_dth",
+   "name": "Media and DTH",
+   "means": "Pay television and content",
+   "words": [
+    "\\bDTH\\b",
+    "media",
+    "television",
+    "digital TV"
+   ]
+  }
+ ]
+}

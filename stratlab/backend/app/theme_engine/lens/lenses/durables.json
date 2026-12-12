@@ -1,0 +1,304 @@
+{
+ "family": "durables",
+ "precedence": 11,
+ "name": "Consumer durables",
+ "names": "air condition|\\bACs?\\b|HVAC|appliance|durable|white goods|electronics manufactur|\\bEMS\\b|consumer electronics|cooling|refrigerat|compressor|\\bfans?\\b|lighting",
+ "theme": "air condition|\\bACs?\\b|HVAC|appliance|durable|white goods|consumer electronics|cooling",
+ "vetoes": [],
+ "kpis": [
+  {
+   "id": "volume_growth",
+   "name": "Volume growth",
+   "definition": "Growth in units or tonnes sold against the same period a year before (price left out)",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "volume_growth"
+    }
+   ],
+   "reader": "fmcg_durables_kpis",
+   "range": [
+    -100,
+    300
+   ]
+  },
+  {
+   "id": "import_content",
+   "name": "Import content",
+   "definition": "Imported parts and goods over the cost of materials",
+   "unit": "%",
+   "direction": "lower",
+   "period": "year",
+   "source_kind": "annual_report",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "import_content"
+    }
+   ],
+   "reader": "fmcg_durables_kpis",
+   "range": [
+    0,
+    100
+   ]
+  },
+  {
+   "id": "gross_margin",
+   "name": "Gross margin",
+   "definition": "Revenue less the cost of materials and goods bought, over revenue",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "results",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "gross_margin"
+    }
+   ],
+   "reader": "results_lines",
+   "range": [
+    -50,
+    100
+   ]
+  },
+  {
+   "id": "ad_share",
+   "name": "Advertising / revenue",
+   "definition": "Advertising and promotion spend over revenue",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "annual_report",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "ad_share"
+    }
+   ],
+   "reader": "fmcg_durables_kpis",
+   "range": [
+    0,
+    40
+   ]
+  },
+  {
+   "id": "ebitda",
+   "name": "EBITDA margin",
+   "definition": "Earnings before interest, tax, depreciation and amortisation over revenue, the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "ebitda"
+    }
+   ],
+   "range": [
+    -100,
+    100
+   ]
+  },
+  {
+   "id": "sales_1y",
+   "name": "Revenue growth",
+   "definition": "Revenue of the latest year against the year before",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "sales_1y"
+    }
+   ]
+  },
+  {
+   "id": "inventory_days",
+   "name": "Inventory days",
+   "definition": "Inventory over cost of goods sold, in days of a year",
+   "unit": "days",
+   "direction": "lower",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "working_capital",
+     "key": "inventory_days"
+    },
+    {
+     "bucket": "us",
+     "key": "inventory_days"
+    }
+   ],
+   "reader": "ratios_table",
+   "range": [
+    0,
+    720
+   ]
+  },
+  {
+   "id": "receivable_days",
+   "name": "Receivable days",
+   "definition": "Trade receivables over revenue, in days of a year",
+   "unit": "days",
+   "direction": "lower",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "working_capital",
+     "key": "receivable_days"
+    }
+   ],
+   "reader": "ratios_table",
+   "range": [
+    0,
+    720
+   ]
+  },
+  {
+   "id": "pe",
+   "name": "P/E",
+   "definition": "Market value over net profit of the latest year (the valuation basis)",
+   "unit": "x",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "pe"
+    }
+   ]
+  }
+ ],
+ "segments": [
+  {
+   "id": "room_ac",
+   "name": "Room air conditioners",
+   "means": "Split and window ACs for homes and shops",
+   "words": [
+    "room (?:air )?condition",
+    "room ACs?",
+    "\\bRAC\\b",
+    "split",
+    "window",
+    "air conditioner"
+   ]
+  },
+  {
+   "id": "commercial_hvac",
+   "name": "Commercial HVAC and projects",
+   "means": "Cooling plants, ducting and project work for buildings",
+   "words": [
+    "commercial",
+    "\\bHVAC\\b",
+    "project",
+    "central air",
+    "chiller",
+    "electro-?mechanical",
+    "\\bMEP\\b"
+   ]
+  },
+  {
+   "id": "refrigeration",
+   "name": "Commercial refrigeration",
+   "means": "Deep freezers, cold rooms and water coolers",
+   "words": [
+    "refrigerat",
+    "cold chain",
+    "freezer",
+    "cold room"
+   ]
+  },
+  {
+   "id": "components_ems",
+   "name": "Components and contract manufacturing",
+   "means": "Parts and contract assembly for appliance brands",
+   "words": [
+    "component",
+    "\\bEMS\\b",
+    "contract manufactur",
+    "\\bODM\\b",
+    "\\bOEM\\b",
+    "heat exchanger",
+    "sheet metal",
+    "\\bPCBs?\\b",
+    "motor",
+    "precision",
+    "engineered"
+   ]
+  },
+  {
+   "id": "compressors",
+   "name": "Compressors",
+   "means": "The pump at the heart of an AC or fridge",
+   "words": [
+    "compressor"
+   ]
+  },
+  {
+   "id": "home_appliances",
+   "name": "Home appliances",
+   "means": "Refrigerators, washing machines, kitchen appliances",
+   "words": [
+    "appliance",
+    "refrigerator",
+    "washing",
+    "kitchen",
+    "white goods"
+   ]
+  },
+  {
+   "id": "fans_lighting",
+   "name": "Fans, lighting and electricals",
+   "means": "Fans, lights, switches and wires",
+   "words": [
+    "\\bfans?\\b",
+    "light",
+    "electrical",
+    "switch",
+    "wire"
+   ]
+  },
+  {
+   "id": "air_coolers",
+   "name": "Air coolers",
+   "means": "Evaporative coolers",
+   "words": [
+    "cooler"
+   ]
+  },
+  {
+   "id": "consumer_electronics",
+   "name": "Consumer electronics",
+   "means": "Televisions, audio and phones",
+   "words": [
+    "electronic",
+    "television",
+    "\\bTVs?\\b",
+    "mobile",
+    "audio"
+   ]
+  },
+  {
+   "id": "retail_distribution",
+   "name": "Retail and distribution",
+   "means": "Stores and traders selling durables",
+   "words": [
+    "retail",
+    "store",
+    "distribut",
+    "trading"
+   ]
+  }
+ ]
+}

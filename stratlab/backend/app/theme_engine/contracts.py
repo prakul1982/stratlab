@@ -322,6 +322,11 @@ class Lens(Contract):
     capex_intensity: float | None = None
     operating_leverage: float | None = None
     family_ratios: dict[str, Any] = {}
+    # release 3 (additive; lens/library.py): the family each layer is read through, with its evidence ({layer id: {"family", "evidence",
+    # "layer_family"}}), and each family's KPIs with their status ({family: [{"id", "name", "definition", "unit", "direction", "period",
+    # "source_kind", "figure", "reader", "range", "ref", "status": populated | not_disclosed, "n", "of"}]})
+    layer_families: dict[str, Any] = {}
+    kpi_status: dict[str, list[dict[str, Any]]] = {}
 
 
 class Claims(Contract):

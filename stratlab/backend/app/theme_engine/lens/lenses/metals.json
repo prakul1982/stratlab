@@ -1,0 +1,246 @@
+{
+ "family": "metals",
+ "precedence": 16,
+ "name": "Metals and mining",
+ "names": "metal|alumin|steel|copper|zinc|mining|\\bores?\\b|iron|ferro|stainless|smelt",
+ "theme": "metal|alumin|steel|mining",
+ "vetoes": [
+  {
+   "says": "precision|auto",
+   "why": "metal parts makers are their customers' families"
+  }
+ ],
+ "kpis": [
+  {
+   "id": "ebitda_t",
+   "name": "EBITDA per tonne",
+   "definition": "EBITDA over tonnes sold, the latest quarter",
+   "unit": "₹ a tonne",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "ebitda_t"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -20000,
+    100000
+   ]
+  },
+  {
+   "id": "sales_volume",
+   "name": "Sales volume",
+   "definition": "Metal sold in the quarter",
+   "unit": "million tonnes",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "sales_volume"
+    }
+   ],
+   "reader": "presentations"
+  },
+  {
+   "id": "capacity_util",
+   "name": "Capacity use",
+   "definition": "Output over installed capacity, the latest period",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "capacity_util"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    120
+   ]
+  },
+  {
+   "id": "ebitda",
+   "name": "EBITDA margin",
+   "definition": "Earnings before interest, tax, depreciation and amortisation over revenue, the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "ebitda"
+    }
+   ],
+   "range": [
+    -100,
+    100
+   ]
+  },
+  {
+   "id": "debt_ebitda",
+   "name": "Debt / EBITDA",
+   "definition": "Borrowings over EBITDA, the latest year",
+   "unit": "x",
+   "direction": "lower",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "debt_ebitda"
+    }
+   ]
+  },
+  {
+   "id": "roce",
+   "name": "ROCE",
+   "definition": "Operating profit over capital employed (equity plus debt), the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "roce"
+    }
+   ]
+  },
+  {
+   "id": "inventory_days",
+   "name": "Inventory days",
+   "definition": "Inventory over cost of goods sold, in days of a year",
+   "unit": "days",
+   "direction": "lower",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "working_capital",
+     "key": "inventory_days"
+    },
+    {
+     "bucket": "us",
+     "key": "inventory_days"
+    }
+   ],
+   "reader": "ratios_table",
+   "range": [
+    0,
+    720
+   ]
+  },
+  {
+   "id": "ev_ebitda",
+   "name": "EV/EBITDA",
+   "definition": "Enterprise value over EBITDA (the valuation basis for capital-heavy businesses)",
+   "unit": "x",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "ev_ebitda"
+    }
+   ]
+  }
+ ],
+ "segments": [
+  {
+   "id": "steel",
+   "name": "Steel",
+   "means": "Flat and long steel",
+   "words": [
+    "steel",
+    "\\bflat\\b",
+    "\\blong\\b",
+    "\\bHRC\\b",
+    "rebar",
+    "\\bTMT\\b"
+   ]
+  },
+  {
+   "id": "stainless",
+   "name": "Stainless steel",
+   "means": "Stainless steel products",
+   "words": [
+    "stainless"
+   ]
+  },
+  {
+   "id": "aluminium",
+   "name": "Aluminium",
+   "means": "Aluminium metal and products",
+   "words": [
+    "alumin",
+    "bauxite",
+    "alumina"
+   ]
+  },
+  {
+   "id": "copper",
+   "name": "Copper",
+   "means": "Copper metal and products",
+   "words": [
+    "copper"
+   ]
+  },
+  {
+   "id": "zinc_lead",
+   "name": "Zinc, lead and silver",
+   "means": "Zinc, lead and silver",
+   "words": [
+    "zinc",
+    "\\blead\\b",
+    "silver"
+   ]
+  },
+  {
+   "id": "iron_ore",
+   "name": "Iron ore and mining",
+   "means": "Ore and coal mines",
+   "words": [
+    "\\bores?\\b",
+    "mining",
+    "\\bmines?\\b",
+    "\\bcoal\\b",
+    "minerals"
+   ]
+  },
+  {
+   "id": "ferro_alloys",
+   "name": "Ferro alloys",
+   "means": "Alloys added to steel",
+   "words": [
+    "ferro",
+    "alloy",
+    "manganese",
+    "chrome"
+   ]
+  },
+  {
+   "id": "pipes_products",
+   "name": "Pipes and downstream products",
+   "means": "Pipes, tubes, wires and sheets",
+   "words": [
+    "pipe",
+    "tube",
+    "wire",
+    "sheet",
+    "downstream",
+    "products"
+   ]
+  }
+ ]
+}

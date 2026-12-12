@@ -1,0 +1,285 @@
+{
+ "family": "power",
+ "precedence": 22,
+ "name": "Power and utilities",
+ "names": "\\bpower\\b|electricity|generation|renewable|solar|\\bwind\\b|hydro|thermal|transmission|grid|utilit(?:y|ies)(?! vehicle)|distribution compan|discom|transformer|cables? and wires?|city gas",
+ "theme": "\\bpower\\b|utilit(?:y|ies)|electricity|renewable",
+ "vetoes": [
+  {
+   "says": "financ|lend|semiconductor|chip|integrated device|vehicle",
+   "why": "power lenders, power chips and vehicles are other families"
+  }
+ ],
+ "kpis": [
+  {
+   "id": "cuf",
+   "name": "Plant load factor (PLF / CUF)",
+   "definition": "Electricity generated over what the capacity could make running all year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "sector_ops",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "cuf"
+    }
+   ],
+   "range": [
+    0,
+    100
+   ]
+  },
+  {
+   "id": "mw_installed",
+   "name": "Installed capacity",
+   "definition": "Generating capacity in operation",
+   "unit": "MW",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "sector_ops",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "mw_installed"
+    }
+   ]
+  },
+  {
+   "id": "generation",
+   "name": "Generation",
+   "definition": "Electricity generated in the quarter",
+   "unit": "GWh",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "sector_ops",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "generation"
+    }
+   ]
+  },
+  {
+   "id": "renewable_share",
+   "name": "Renewable share of capacity",
+   "definition": "Solar, wind and hydro capacity over installed capacity",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "renewable_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ]
+  },
+  {
+   "id": "receivable_days",
+   "name": "Receivable days",
+   "definition": "Trade receivables over revenue, in days of a year",
+   "unit": "days",
+   "direction": "lower",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "working_capital",
+     "key": "receivable_days"
+    }
+   ],
+   "reader": "ratios_table",
+   "range": [
+    0,
+    720
+   ]
+  },
+  {
+   "id": "ebitda",
+   "name": "EBITDA margin",
+   "definition": "Earnings before interest, tax, depreciation and amortisation over revenue, the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "ebitda"
+    }
+   ],
+   "range": [
+    -100,
+    100
+   ]
+  },
+  {
+   "id": "debt_ebitda",
+   "name": "Debt / EBITDA",
+   "definition": "Borrowings over EBITDA, the latest year",
+   "unit": "x",
+   "direction": "lower",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "debt_ebitda"
+    }
+   ]
+  },
+  {
+   "id": "roe",
+   "name": "ROE",
+   "definition": "Net profit over shareholders' equity, the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "roe"
+    }
+   ]
+  },
+  {
+   "id": "ev_ebitda",
+   "name": "EV/EBITDA",
+   "definition": "Enterprise value over EBITDA (the valuation basis for capital-heavy businesses)",
+   "unit": "x",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "ev_ebitda"
+    }
+   ]
+  }
+ ],
+ "segments": [
+  {
+   "id": "thermal",
+   "name": "Thermal generation",
+   "means": "Coal and gas power plants",
+   "words": [
+    "thermal",
+    "coal",
+    "gas-?based",
+    "conventional"
+   ]
+  },
+  {
+   "id": "hydro",
+   "name": "Hydro generation",
+   "means": "Power from dams and rivers",
+   "words": [
+    "hydro"
+   ]
+  },
+  {
+   "id": "renewables",
+   "name": "Renewable generation",
+   "means": "Solar and wind farms",
+   "words": [
+    "renewable",
+    "solar",
+    "\\bwind\\b",
+    "green",
+    "clean"
+   ]
+  },
+  {
+   "id": "generation",
+   "name": "Generation",
+   "means": "Making electricity, any source",
+   "words": [
+    "generation",
+    "power plants?",
+    "independent power"
+   ]
+  },
+  {
+   "id": "transmission",
+   "name": "Transmission",
+   "means": "High-voltage lines and substations",
+   "words": [
+    "transmission",
+    "grid",
+    "substation"
+   ]
+  },
+  {
+   "id": "distribution",
+   "name": "Distribution",
+   "means": "Selling electricity to homes and firms",
+   "words": [
+    "distribution",
+    "discom",
+    "supply",
+    "retail"
+   ]
+  },
+  {
+   "id": "trading",
+   "name": "Power trading",
+   "means": "Buying and selling electricity",
+   "words": [
+    "trading",
+    "exchange"
+   ]
+  },
+  {
+   "id": "gas_distribution",
+   "name": "City gas distribution",
+   "means": "Piped gas and CNG to homes, vehicles and firms",
+   "words": [
+    "city gas",
+    "\\bCNG\\b",
+    "piped gas",
+    "gas distribution"
+   ]
+  },
+  {
+   "id": "equipment",
+   "name": "Power equipment",
+   "means": "Transformers, turbines, switchgear and meters",
+   "words": [
+    "equipment",
+    "transformer",
+    "turbine",
+    "switchgear",
+    "meter"
+   ]
+  },
+  {
+   "id": "cables",
+   "name": "Cables and wires",
+   "means": "Power and other cables",
+   "words": [
+    "cable",
+    "wire",
+    "conductor"
+   ]
+  },
+  {
+   "id": "epc_services",
+   "name": "Power projects and services",
+   "means": "Building and running power projects for others",
+   "words": [
+    "\\bEPC\\b",
+    "construction",
+    "contract",
+    "services"
+   ]
+  }
+ ]
+}

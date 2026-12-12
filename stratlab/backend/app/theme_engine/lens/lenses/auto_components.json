@@ -1,0 +1,289 @@
+{
+ "family": "auto_components",
+ "precedence": 10,
+ "name": "Auto components",
+ "names": "auto ?component|auto parts|components? (?:and systems )?(?:makers|suppliers)|component and systems|\\btyres?\\b|\\btires?\\b|forging|casting|brak|drivetrain|transmission parts|wiring harness|piston|batter",
+ "theme": "auto ?component|auto parts",
+ "vetoes": [
+  {
+   "says": "\\bAC\\b|air condition|HVAC|appliance",
+   "why": "appliance components are the durables lens"
+  }
+ ],
+ "kpis": [
+  {
+   "id": "oem_share",
+   "name": "Sales to vehicle makers",
+   "definition": "Revenue from vehicle makers over revenue (the rest is replacement and export)",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "annual_report",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "oem_share"
+    }
+   ],
+   "reader": "segment_splits",
+   "range": [
+    0,
+    100
+   ]
+  },
+  {
+   "id": "export_share",
+   "name": "Export share",
+   "definition": "Revenue from customers outside the home country over revenue",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "annual_report",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "export_share"
+    }
+   ],
+   "reader": "segment_splits",
+   "range": [
+    0,
+    100
+   ]
+  },
+  {
+   "id": "ev_share",
+   "name": "Electric vehicle share of revenue",
+   "definition": "Revenue from parts for electric vehicles over revenue",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "ev_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ]
+  },
+  {
+   "id": "ebitda",
+   "name": "EBITDA margin",
+   "definition": "Earnings before interest, tax, depreciation and amortisation over revenue, the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "ebitda"
+    }
+   ],
+   "range": [
+    -100,
+    100
+   ]
+  },
+  {
+   "id": "sales_1y",
+   "name": "Revenue growth",
+   "definition": "Revenue of the latest year against the year before",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "sales_1y"
+    }
+   ]
+  },
+  {
+   "id": "roce",
+   "name": "ROCE",
+   "definition": "Operating profit over capital employed (equity plus debt), the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "roce"
+    }
+   ]
+  },
+  {
+   "id": "inventory_days",
+   "name": "Inventory days",
+   "definition": "Inventory over cost of goods sold, in days of a year",
+   "unit": "days",
+   "direction": "lower",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "working_capital",
+     "key": "inventory_days"
+    },
+    {
+     "bucket": "us",
+     "key": "inventory_days"
+    }
+   ],
+   "reader": "ratios_table",
+   "range": [
+    0,
+    720
+   ]
+  },
+  {
+   "id": "receivable_days",
+   "name": "Receivable days",
+   "definition": "Trade receivables over revenue, in days of a year",
+   "unit": "days",
+   "direction": "lower",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "working_capital",
+     "key": "receivable_days"
+    }
+   ],
+   "reader": "ratios_table",
+   "range": [
+    0,
+    720
+   ]
+  },
+  {
+   "id": "pe",
+   "name": "P/E",
+   "definition": "Market value over net profit of the latest year (the valuation basis)",
+   "unit": "x",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "pe"
+    }
+   ]
+  }
+ ],
+ "segments": [
+  {
+   "id": "powertrain",
+   "name": "Engine and powertrain",
+   "means": "Engine parts, pistons, fuel systems and exhausts",
+   "words": [
+    "engine",
+    "powertrain",
+    "piston",
+    "fuel",
+    "exhaust",
+    "turbo"
+   ]
+  },
+  {
+   "id": "drivetrain",
+   "name": "Transmission and drivetrain",
+   "means": "Gears, axles, clutches and shafts",
+   "words": [
+    "transmission",
+    "drivetrain",
+    "\\bgears?\\b",
+    "axle",
+    "clutch",
+    "shaft"
+   ]
+  },
+  {
+   "id": "chassis_braking",
+   "name": "Braking, suspension and steering",
+   "means": "Brakes, shock absorbers, steering systems",
+   "words": [
+    "brak",
+    "suspension",
+    "steering",
+    "chassis",
+    "shock absorber"
+   ]
+  },
+  {
+   "id": "electricals_electronics",
+   "name": "Electricals and electronics",
+   "means": "Wiring, sensors, lighting and control units",
+   "words": [
+    "electric",
+    "electronic",
+    "wiring",
+    "harness",
+    "sensor",
+    "lighting"
+   ]
+  },
+  {
+   "id": "tyres",
+   "name": "Tyres",
+   "means": "Tyres and tubes",
+   "words": [
+    "\\btyres?\\b",
+    "\\btires?\\b",
+    "tube"
+   ]
+  },
+  {
+   "id": "batteries",
+   "name": "Batteries",
+   "means": "Lead-acid and lithium batteries",
+   "words": [
+    "batter"
+   ]
+  },
+  {
+   "id": "forgings_castings",
+   "name": "Forgings and castings",
+   "means": "Forged and cast metal parts",
+   "words": [
+    "forg",
+    "cast",
+    "machin",
+    "precision",
+    "engineered"
+   ]
+  },
+  {
+   "id": "interiors_plastics",
+   "name": "Interiors, seating and plastics",
+   "means": "Seats, plastics, glass and trims",
+   "words": [
+    "interior",
+    "seat",
+    "plastic",
+    "glass",
+    "mould",
+    "trim"
+   ]
+  },
+  {
+   "id": "aftermarket",
+   "name": "Replacement and aftermarket",
+   "means": "Parts sold to owners and garages",
+   "words": [
+    "aftermarket",
+    "replacement",
+    "spares"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,274 @@
+{
+ "family": "autos",
+ "precedence": 9,
+ "name": "Automobiles",
+ "names": "two-?wheeler|motorcycle|scooter|\\bcars?\\b|vehicle|automobile|tractor|\\bSUVs?\\b|\\bEVs?\\b|electric vehicle|three-?wheeler|automotive|auto makers|carmakers",
+ "theme": "automo|automobile|\\bauto\\b|vehicle|two-?wheeler|\\bEVs?\\b",
+ "vetoes": [
+  {
+   "says": "\\bgas\\b|financ|lend|insur",
+   "why": "gas distribution, vehicle lenders and insurers are other families"
+  }
+ ],
+ "kpis": [
+  {
+   "id": "unit_sales",
+   "name": "Units sold",
+   "definition": "Vehicles sold in the latest month, home and export",
+   "unit": "units",
+   "direction": "higher",
+   "period": "month",
+   "source_kind": "monthly_filing",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "unit_sales"
+    }
+   ],
+   "reader": "auto_monthly_sales"
+  },
+  {
+   "id": "unit_sales_growth",
+   "name": "Unit sales growth",
+   "definition": "Vehicles sold in the latest month against the same month a year before",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "month",
+   "source_kind": "monthly_filing",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "unit_sales_growth"
+    }
+   ],
+   "reader": "auto_monthly_sales",
+   "range": [
+    -100,
+    500
+   ]
+  },
+  {
+   "id": "export_units_share",
+   "name": "Export share of units",
+   "definition": "Vehicles exported over vehicles sold, the latest month",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "month",
+   "source_kind": "monthly_filing",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "export_units_share"
+    }
+   ],
+   "reader": "auto_monthly_sales",
+   "range": [
+    0,
+    100
+   ]
+  },
+  {
+   "id": "ev_share",
+   "name": "Electric share of units",
+   "definition": "Electric vehicles sold over vehicles sold",
+   "unit": "%",
+   "direction": "higher",
+   "period": "month",
+   "source_kind": "monthly_filing",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "ev_share"
+    }
+   ],
+   "reader": "auto_monthly_sales",
+   "range": [
+    0,
+    100
+   ]
+  },
+  {
+   "id": "realisation",
+   "name": "Revenue per vehicle",
+   "definition": "Revenue over vehicles sold, the latest quarter",
+   "unit": "₹",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "results",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "realisation"
+    }
+   ],
+   "reader": "auto_monthly_sales"
+  },
+  {
+   "id": "ebitda",
+   "name": "EBITDA margin",
+   "definition": "Earnings before interest, tax, depreciation and amortisation over revenue, the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "ebitda"
+    }
+   ],
+   "range": [
+    -100,
+    100
+   ]
+  },
+  {
+   "id": "sales_1y",
+   "name": "Revenue growth",
+   "definition": "Revenue of the latest year against the year before",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "sales_1y"
+    }
+   ]
+  },
+  {
+   "id": "roce",
+   "name": "ROCE",
+   "definition": "Operating profit over capital employed (equity plus debt), the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "roce"
+    }
+   ]
+  },
+  {
+   "id": "pe",
+   "name": "P/E",
+   "definition": "Market value over net profit of the latest year (the valuation basis)",
+   "unit": "x",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "pe"
+    }
+   ]
+  }
+ ],
+ "segments": [
+  {
+   "id": "passenger_vehicles",
+   "name": "Passenger vehicles",
+   "means": "Cars, SUVs and vans for people",
+   "words": [
+    "passenger",
+    "\\bcars?\\b",
+    "\\bSUVs?\\b",
+    "utility vehicle",
+    "\\bPVs?\\b"
+   ]
+  },
+  {
+   "id": "two_wheelers",
+   "name": "Two-wheelers",
+   "means": "Motorcycles, scooters and mopeds",
+   "words": [
+    "two-?wheeler",
+    "motorcycle",
+    "scooter",
+    "moped",
+    "\\b2W\\b"
+   ]
+  },
+  {
+   "id": "three_wheelers",
+   "name": "Three-wheelers",
+   "means": "Auto-rickshaws and small carriers",
+   "words": [
+    "three-?wheeler",
+    "\\b3W\\b",
+    "rickshaw"
+   ]
+  },
+  {
+   "id": "commercial_vehicles",
+   "name": "Commercial vehicles",
+   "means": "Trucks and buses",
+   "words": [
+    "commercial vehicle",
+    "truck",
+    "\\bbus(?:es)?\\b",
+    "\\bCVs?\\b",
+    "\\bLCVs?\\b",
+    "\\bM&HCV\\b"
+   ]
+  },
+  {
+   "id": "tractors_farm",
+   "name": "Tractors and farm equipment",
+   "means": "Tractors, tillers and harvesters",
+   "words": [
+    "tractor",
+    "farm",
+    "tiller",
+    "harvester",
+    "agri"
+   ]
+  },
+  {
+   "id": "electric_vehicles",
+   "name": "Electric vehicles",
+   "means": "Battery-powered vehicles of any kind",
+   "words": [
+    "electric",
+    "\\bEVs?\\b"
+   ]
+  },
+  {
+   "id": "parts_aftermarket",
+   "name": "Parts, components and aftermarket",
+   "means": "Spare parts and components sold by vehicle makers or their arms",
+   "words": [
+    "component",
+    "\\bparts?\\b",
+    "spares",
+    "aftermarket",
+    "engine",
+    "battery",
+    "tyre"
+   ]
+  },
+  {
+   "id": "vehicle_finance",
+   "name": "Vehicle finance",
+   "means": "Loans to vehicle buyers from the maker's own arm",
+   "words": [
+    "financ",
+    "lend"
+   ]
+  },
+  {
+   "id": "software_other",
+   "name": "Software and other",
+   "means": "Software, services and other businesses",
+   "words": [
+    "software",
+    "subscription",
+    "others?\\b"
+   ]
+  }
+ ]
+}
