@@ -219,7 +219,11 @@ def test_fix20_the_us_deck_says_its_layer_based_abroad_and_its_names_without_art
     assert "SAP SE (based abroad)" in flat and "SAP SE (another business)" not in flat
     assert "In the layer's calculations (1 of 5): Wix.com" in flat or (flat.count("(based abroad)") >= 4 and "Wix.com" in flat)
     assert "is of listed in the US" not in flat and "based abroad 5" not in flat
-    assert deck.ADJACENT_NOTE_ABROAD not in flat and deck.ADJACENT_NOTE not in flat
+    # (changed on purpose, rel164, 12 Dec, owner approved: fix188 makes a layer named for IT services adjacent in a theme whose name states
+    # none, and this fixture's "Computer Programming Services" layer is named so) the note may now be said for that layer; the layer of
+    # 20-F filers (Software) is still no adjacent layer, and no note says a layer is adjacent for being based abroad
+    assert deck.ADJACENT_NOTE_ABROAD not in flat
+    assert {b["layer"] for b in v["layers"] if b.get("adjacent")} <= {"IT services"}
     names = {r["symbol"]: r["name"] for b in v["layers"] for r in b["companies"]}
     assert names["SCCO"] == "Southern Copper Corp" and names["ATI"] == "ATI Inc" and names["FCX"] == "Freeport-McMoRan Inc"
     assert names["BOKF"] == "BOK Financial Corp" and names["AMX"] == "America Movil SAB de CV"
