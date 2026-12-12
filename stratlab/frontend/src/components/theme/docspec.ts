@@ -1,0 +1,201 @@
+/* The v2 theme page's reading of the server's web DocSpec and scenes (theme engine release 2, app/theme_engine/serve_web.py). The server
+ * formats every figure and lays out every visual: this file only reads what it sent (display strings, model ids, scene primitives in
+ * inches) and turns a scene into SVG primitives in points, the way the server's own SVG renderer does (render/svg.py, render/canvas.py),
+ * so the page draws the same picture as the PDF. Nothing here computes a count, median, share or format of its own. */
+
+export type Span = { text: string; ref?: string; value?: unknown; kind?: string; fmt?: string; name?: string };
+export type CellObj = { text?: string; display?: string; ref?: string; name?: string; value?: unknown };
+export type Cell = string | number | null | undefined | CellObj;
+export type DocColumn = { id: string; label?: string; numeric?: boolean };
+export type Row = Record<string, unknown>;
+export type Block = {
+  kind: string; id?: string; title?: string; data_refs?: string[]; rows?: Row[]; columns?: DocColumn[]; meta?: Record<string, unknown>;
+  visual?: boolean; how_to_read?: string; excluded_note?: string; span?: number; priority?: number;
+};
+export type DocSection = { id: string; title?: string; kind?: string; headline?: string; headline_spans?: Span[]; blocks?: Block[] };
+export type DocSpecWeb = {
+  kind: "web"; theme_id: string; sections: DocSection[]; header?: Record<string, unknown>; counts?: Record<string, unknown>;
+  omitted?: { id?: string; section?: string; title?: string; why?: string }[];
+};
+export type WebHeader = {
+  theme_id: string; region: string; name: string; engine_version?: string; built_at?: string; prices_as_of?: string | null; figures_as_of?: string | null;
+};
+
+// ---------- scenes (layout/scene.py Scene.to_dict) ----------
+export type SceneItem =
+  | { t: "rect"; x: number; y: number; w: number; h: number; fill?: string | null; stroke?: string | null; stroke_w?: number; radius?: number; role?: string; tip?: string }
+  | { t: "line"; x1: number; y1: number; x2: number; y2: number; color?: string; width?: number; dash?: number[] | null; role?: string }
+  | { t: "poly"; points: [number, number][]; fill: string; role?: string }
+  | { t: "circle"; cx: number; cy: number; r: number; fill: string; stroke?: string | null; role?: string; tip?: string }
+  | { t: "text"; x: number; y: number; w: number; h: number; lines: string[]; size: number; color?: string; bold?: boolean; head?: boolean; align?: string; role?: string; widths?: number[] }
+  | { t: "group"; x: number; y: number; scene: SceneJSON };
+export type SceneJSON = {
+  w: number; h: number; kind?: string; id?: string; title?: string; how_to_read?: string; items: SceneItem[]; bg?: string | null;
+  dropped?: { member: string; why: string }[]; meta?: Record<string, unknown>;
+};
+export type SceneSet = { wide?: SceneJSON; narrow?: SceneJSON };
+export type WidthClass = "wide" | "narrow";
+
+/** What a dive carries under the engine's v2 mode (serve.py "v2"); absent otherwise, and then the page is the v1 page. */
+export type V2Page = { header?: WebHeader; docspec_web?: DocSpecWeb; scenes?: Record<string, SceneSet>; engine_mode?: string; web_grade?: string; engine_web_fallback?: string };
+
+export const DASH = "–";
+
+/** Whether a dive carries a v2 page to draw (a web DocSpec with at least one section): the page's one switch. */
+export function hasV2Page(dive: V2Page | null | undefined): boolean {
+  return !!dive?.docspec_web && Array.isArray(dive.docspec_web.sections) && dive.docspec_web.sections.length > 0;
+}
+const PT = 72;
+
+const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
+
+/** A cell's printed text: the server's display string, never a number formatted here (a bare number is printed as sent). */
+export function cellText(c: unknown): string {
+  if (c == null) return DASH;
+  if (typeof c === "string") return c;
+  if (typeof c === "number") return String(c);
+  if (isObj(c)) {
+    if (typeof c.text === "string") return c.text;
+    if (typeof c.display === "string") return c.display;
+  }
+  return DASH;
+}
+
+export function cellRef(c: unknown): string | undefined {
+  return isObj(c) && typeof c.ref === "string" && c.ref ? c.ref : undefined;
+}
+
+/** A section's headline as spans (each figure a span naming its model id); a plain headline is one span. */
+export function headlineSpans(s: DocSection): Span[] {
+  if (s.headline_spans && s.headline_spans.length) return s.headline_spans;
+  return s.headline ? [{ text: s.headline }] : [];
+}
+
+/** The key a block's scenes are sent under (serve_web.scenes_of): its id, else "<section id>:<kind>". */
+export function blockKey(s: DocSection, b: Block): string {
+  return b.id || `${s.id}:${b.kind}`;
+}
+
+/** A block's width on the 12-column grid of a wide screen: 12, 8, 6 or 4 (a phone shows every block across). */
+export function spanOf(b: Block): 12 | 8 | 6 | 4 {
+  const n = b.span ?? 12;
+  return n >= 12 ? 12 : n >= 8 ? 8 : n >= 6 ? 6 : 4;
+}
+
+export type BlockRole = "visual" | "tiles" | "table" | "text" | "list";
+
+const TILE_KINDS = new Set(["tiles", "kpi_tiles", "kpis", "stats"]);
+const TEXT_KINDS = new Set(["text", "how_to_read", "note", "paragraphs", "prose"]);
+
+/** How the page draws a block: its scene when the server sent one; tiles, a table (it has columns), text (rows of spans) or a plain list. */
+export function blockRole(b: Block, scene?: SceneSet | null): BlockRole {
+  if (scene && (scene.wide || scene.narrow)) return "visual";
+  const rows = b.rows ?? [];
+  if (TILE_KINDS.has(b.kind) || (rows.length > 0 && rows.every((r) => "label" in r && "value" in r))) return "tiles";
+  if ((b.columns ?? []).length > 0 || b.kind === "table") return "table";
+  if (TEXT_KINDS.has(b.kind) || (rows.length > 0 && rows.every((r) => Array.isArray(r.spans) || typeof r.text === "string"))) return "text";
+  return "list";
+}
+
+/** A table's columns: the block's own, else its first row's keys (a symbol or a raw value is not a column). */
+export function tableColumns(b: Block): DocColumn[] {
+  if (b.columns && b.columns.length) return b.columns;
+  const first = (b.rows ?? [])[0];
+  if (!first) return [];
+  return Object.keys(first).filter((k) => k !== "symbol" && !k.startsWith("_") && k !== "raw").map((k) => ({ id: k, label: k }));
+}
+
+export type Tile = { label: string; value: string; ref?: string; sub?: string };
+export function tiles(b: Block): Tile[] {
+  return (b.rows ?? []).map((r) => ({ label: cellText(r.label), value: cellText(r.value), ref: cellRef(r.value), sub: r.sub == null ? undefined : cellText(r.sub) }));
+}
+
+/** A text block's paragraphs, each a list of spans. */
+export function paragraphs(b: Block): Span[][] {
+  return (b.rows ?? []).map((r) => (Array.isArray(r.spans) ? (r.spans as Span[]) : [{ text: cellText(r.text ?? r) }]));
+}
+
+/** A plain list block's lines (rows the page has no richer reading of). */
+export function listLines(b: Block): string[] {
+  return (b.rows ?? []).map((r) => {
+    if (typeof r.text === "string") return r.text;
+    const vals = Object.entries(r).filter(([k]) => k !== "symbol" && !k.startsWith("_")).map(([, v]) => cellText(v));
+    return vals.join(" · ");
+  });
+}
+
+export function widthClass(phone: boolean): WidthClass {
+  return phone ? "narrow" : "wide";
+}
+
+/** The scene for the width class, the other one when the server sent only one. */
+export function pickScene(set: SceneSet | null | undefined, cls: WidthClass): SceneJSON | null {
+  if (!set) return null;
+  return set[cls] ?? set.wide ?? set.narrow ?? null;
+}
+
+// ---------- a scene as SVG primitives, in points (render/svg.py) ----------
+export type Prim =
+  | { t: "rect"; x: number; y: number; w: number; h: number; fill: string; stroke?: string; strokeW?: number; rx?: number; tip?: string }
+  | { t: "line"; x1: number; y1: number; x2: number; y2: number; stroke: string; width: number; dash?: string }
+  | { t: "poly"; points: string; fill: string }
+  | { t: "circle"; cx: number; cy: number; r: number; fill: string; stroke?: string; tip?: string }
+  | { t: "text"; x: number; y: number; text: string; size: number; fill: string; bold: boolean; head: boolean; anchor: "start" | "middle" | "end" };
+
+const pt = (v: number) => Math.round(v * PT * 100) / 100;
+export const color = (c: string | null | undefined) => (c ? `#${c}` : "none");
+const ANCHOR = { left: "start", center: "middle", right: "end" } as const;
+
+/** Every primitive of a scene, groups flattened, with page coordinates in points: a text's lines at their baselines, y + (i + 1) x line
+ *  height - 0.28 x size (layout/scene.py Text.baselines), anchored at the box's left, middle or right. `lineHeight` is the tokens' (1.25). */
+export function flatten(scene: SceneJSON, lineHeight: number, ox = 0, oy = 0, out: Prim[] = []): Prim[] {
+  for (const it of scene.items ?? []) {
+    if (it.t === "group") { flatten(it.scene, lineHeight, ox + it.x, oy + it.y, out); continue; }
+    if (it.t === "rect") out.push({ t: "rect", x: pt(it.x + ox), y: pt(it.y + oy), w: pt(it.w), h: pt(it.h), fill: color(it.fill), stroke: it.stroke ? color(it.stroke) : undefined,
+      strokeW: it.stroke ? it.stroke_w ?? 0.75 : undefined, rx: it.radius ? pt(it.radius) : undefined, tip: it.tip || undefined });
+    else if (it.t === "line") out.push({ t: "line", x1: pt(it.x1 + ox), y1: pt(it.y1 + oy), x2: pt(it.x2 + ox), y2: pt(it.y2 + oy), stroke: color(it.color ?? "D8CFBA"),
+      width: it.width ?? 0.75, dash: it.dash && it.dash.length ? it.dash.map(pt).join(" ") : undefined });
+    else if (it.t === "poly") out.push({ t: "poly", points: it.points.map(([x, y]) => `${pt(x + ox)},${pt(y + oy)}`).join(" "), fill: color(it.fill) });
+    else if (it.t === "circle") out.push({ t: "circle", cx: pt(it.cx + ox), cy: pt(it.cy + oy), r: pt(it.r), fill: color(it.fill), stroke: it.stroke ? color(it.stroke) : undefined, tip: it.tip || undefined });
+    else if (it.t === "text") {
+      const lh = (it.size * lineHeight) / PT;
+      const align = (it.align ?? "left") as keyof typeof ANCHOR;
+      const ax = it.x + ox + (align === "center" ? it.w / 2 : align === "right" ? it.w : 0);
+      it.lines.forEach((ln, i) => {
+        if (!ln) return;
+        out.push({ t: "text", x: pt(ax), y: pt(it.y + oy + (i + 1) * lh - (it.size * 0.28) / PT), text: ln, size: it.size, fill: color(it.color ?? "1D1B17"),
+          bold: !!it.bold, head: !!it.head, anchor: ANCHOR[align] ?? "start" });
+      });
+    }
+  }
+  return out;
+}
+
+/** The scene's own size in points (its viewBox). */
+export function sceneBox(scene: SceneJSON): { w: number; h: number } {
+  return { w: pt(scene.w), h: pt(scene.h) };
+}
+
+/** The words a scene shows, for its accessible name and its text alternative (the visual's title, then how to read it). */
+export function sceneLabel(scene: SceneJSON, block?: Block): string {
+  return [block?.title || scene.title, block?.how_to_read || scene.how_to_read].filter(Boolean).join(". ");
+}
+
+/** Every (model id, printed text) the page shows, in reading order: what the parity check reads (gates/parity.py does the same on the
+ *  server); a test reads the page's text against it. */
+export function printed(spec: DocSpecWeb): { ref: string; text: string }[] {
+  const out: { ref: string; text: string }[] = [];
+  const walk = (x: unknown) => {
+    if (Array.isArray(x)) { x.forEach(walk); return; }
+    if (!isObj(x)) return;
+    const ref = x.ref, text = typeof x.text === "string" ? x.text : typeof x.display === "string" ? x.display : undefined;
+    if (typeof ref === "string" && ref && text !== undefined) out.push({ ref, text });
+    for (const [k, v] of Object.entries(x)) if (k !== "ref" && k !== "text" && k !== "display") walk(v);
+  };
+  walk(spec.header ?? {});
+  for (const s of spec.sections ?? []) {
+    walk(s.headline_spans ?? []);
+    for (const b of s.blocks ?? []) { walk(b.rows ?? []); walk(b.meta ?? {}); }
+  }
+  return out;
+}
