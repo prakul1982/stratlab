@@ -14,6 +14,7 @@ it replays kept answers and decisions and otherwise uses the rules; revalidate.p
 theme data between builds."""
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -63,6 +64,23 @@ def _company(c: CA.Cand, region: str) -> Company:
                    industry_path=list(c.industry),
                    description_ref=SourceRef(kind="description", ref=f"{region}:{c.symbol}", hash=hashing.content_hash(str(c.about or ""))) if c.about else None,
                    segments=segs, parent=Parent(symbol=str(p.get("parent") or p.get("symbol")), pct=p.get("pct")) if p and (p.get("parent") or p.get("symbol")) else None)
+
+
+def industry_layers(cands: dict[str, CA.Cand], ctx: CL.Ctx) -> dict[str, str]:
+    """r1m: {official industry (normalised): layer id} where at least 2 of the map's companies of that industry are placed and more of them
+    are in that layer than in any other: a company the map placed in no layer of its own goes where the map put its industry's companies."""
+    from collections import Counter, defaultdict
+    by: dict = defaultdict(Counter)
+    for c in cands.values():
+        lid = CL.mapped_layer(c, ctx)
+        if lid and c.industry:
+            by[T.norm(c.industry[-1])][lid] += 1
+    out = {}
+    for ind, cnt in by.items():
+        top = cnt.most_common(2)
+        if top[0][1] >= 2 and (len(top) == 1 or top[0][1] > top[1][1]):
+            out[ind] = top[0][0]
+    return out
 
 
 def _order(cands: dict[str, CA.Cand]) -> list[str]:
@@ -129,8 +147,16 @@ def build(region: str, theme: str, m: dict, src=None, *, ask=None, answers: dict
     kin = sorted({c.industry[-1] for c in cands.values() if c.industry and (
         (c.about and (h := T.find_phrase(c.about, head_phrases)) and not T.list_item(c.about, h[1]))
         or (c.map_layer and not c.map_official and c.map_verified))})
+    from ...intel import theme_data as D
     ctx = CL.Ctx(region=region, theme=name, theme_id=tid, layers=layers, phrases=rc.phrases, theme_industries=list(info["industries"]),
-                 kin=kin, asker=asker, store=store, layers_hash=how.get("hash", ""))
+                 kin=kin, asker=asker, store=store, layers_hash=how.get("hash", ""), layer_why=dict(how.get("adjacent") or {}),
+                 theme_name=name, map_words=D._stems(" ".join(f"{v.get('layer') or ''} {v.get('was') or ''}" for v in m.get("value_chain") or []
+                                                              if not v.get("official"))) - D._stems("other companies group groups makers "
+                                                                                                    "operators providers services products"))
+    ctx.industry_layer = industry_layers(cands, ctx)
+    placed = [c for c in cands.values() if "map" in c.sources and c.industry]
+    common = Counter(w for c in placed for w in CL.work_stems(c.industry[-1]))
+    ctx.industry_common = {w for w, n in common.items() if placed and n * 3 >= len(placed)}
     feats = {s: CL.features(c, ctx) for s, c in cands.items()}
     # 4-5. classify, verify, the second pass, verify again on what it changed
     order = _order(cands)
