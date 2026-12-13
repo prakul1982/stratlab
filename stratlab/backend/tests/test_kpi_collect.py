@@ -326,8 +326,12 @@ def test_the_idle_turn_reads_one_company_at_a_time_largest_first_within_the_day_
     assert calls[-1] == "HDFCLIFE"                                                        # the next day, the next company
     # kept per document: looked at again after CHECK_HOURS, never read again while no newer document is filed
     for day in (15, 16):
+        n = kv.writes
         assert C.tick(at(day), st, _asker(calls), env) is None
+        assert kv.writes == n + 1                   # one write a turn (when each was looked at), never one a company
     assert len(calls) == 3
+    n = kv.writes
+    assert C.tick(at(16, 13), st, _asker(calls), env) is None and kv.writes == n     # all looked at within CHECK_HOURS: nothing written
     # a newer presentation filed: read again, once
     d = doc("HDFCBANK", "2026-12-10")
     st.save({**d, "url": d["url"].replace(".pdf", "_q3.pdf"), "region": "IN", "symbol": "HDFCBANK", "link": d["url"].replace(".pdf", "_q3.pdf")},

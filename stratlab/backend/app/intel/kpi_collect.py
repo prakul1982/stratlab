@@ -50,6 +50,7 @@ KEY = "kpiread:v1:"             # kpiread:v1:<SYMBOL>: the company's read (its d
 WANT_KEY = "kpiread:want"       # {"<SYMBOL>": {"fam", "rev", "rank", "seg", "themes", "day"}}: the companies the opened themes count
 DAY_KEY = "kpiread:day:"        # kpiread:day:<YYYY-MM-DD (IST)>: {"reads", "lookups"}
 STATUS_KEY = "kpiread:status"   # the last read, for Admin
+LOOKED_KEY = "kpiread:looked"   # {"<SYMBOL>": when its latest document was last looked for}: one read a turn, not one a company
 PER_DAY = 20                    # document reads (AI) a day; KPI_READS_PER_DAY overrides, 0 is off
 LOOKUPS_PER_DAY = 40            # exchange filing lists looked up a day (only for a company the index holds no recent document of)
 PER_TICK = 1                    # companies read in one idle turn
@@ -834,20 +835,26 @@ def tick(now: datetime | None = None, store=None, ask=None, env: dict | None = N
     now = now or datetime.now(timezone.utc)
     ts, today = now.timestamp(), now.astimezone(IST).date()
     want = load_want()
+    if used(now)["reads"] >= cap or not want:
+        return None
     ask = ask or _get(_wire.get("ask")) or _default_ask
+    try:
+        seen = json.loads(_db().get_setting(LOOKED_KEY) or "{}") or {}
+    except (ValueError, TypeError):
+        seen = {}
     done, looked = [], 0
     for sym, w in sorted(want.items(), key=lambda kv: order_key(kv[0], kv[1])):
         if len(done) >= PER_TICK or looked >= SCAN:
             break
-        if used(now)["reads"] >= cap:
-            break
-        rec = stored(sym) or {}
-        if ts - float(rec.get("looked_at") or 0) < CHECK_HOURS * 3600:
+        if ts - float(seen.get(sym) or 0) < CHECK_HOURS * 3600:
             continue
         looked += 1
+        seen[sym] = ts
         wanted = {it.key for it in items_for(w.get("fam"))} | ({"segments"} if w.get("seg") else set())
         if not wanted:
             continue
+        rec = stored(sym) or {}
+        before = json.dumps(rec, sort_keys=True)
         doc, st = indexed(sym, today, store)
         text, problems = "", []
         fresh = doc is not None and (_iso_day(doc.get("filed_at")) or today) >= today - timedelta(days=FRESH_DAYS)
@@ -857,50 +864,48 @@ def tick(now: datetime | None = None, store=None, ask=None, env: dict | None = N
             got, t = from_exchange(sym, today, problems)
             if got is not None and (doc is None or str(got["filed_at"]) > str(doc.get("filed_at") or "")):
                 doc, text = got, t
-        rec["looked_at"] = ts
+        url = str((doc or {}).get("link") or (doc or {}).get("url") or "")
         if doc is None:
             rec["none"] = "no investor presentation in the filings index" + (f" ({problems[0]})" if problems else "")
-            save(sym, rec)
-            continue
-        url = str(doc.get("link") or doc.get("url") or "")
-        if str((rec.get("doc") or {}).get("filed_at") or "") > str(doc.get("filed_at") or "")[:10]:
-            save(sym, rec)              # the read kept is of a newer document (the exchange's) than the index holds: never read backwards
-            continue
-        if not _due(rec, url, wanted, ts):
-            save(sym, rec)
-            continue
-        if not text:
-            try:
-                text = st.text(doc["id"], MAX_CHARS) if st is not None and doc.get("id") is not None else ""
-            except Exception as e:
-                print("sector figures: document text not read:", sym, type(e).__name__, str(e)[:100])
-                text = ""
-        if not text or not take("reads", cap, now):
-            save(sym, rec)
-            continue
-        rec.pop("none", None)
-        try:
-            got = read(sym, w.get("fam") or "", doc, text[:MAX_CHARS], ask, segments="segments" in wanted)
-        except Exception as e:                    # an AI or a parse failure: tried again later, the earlier figures kept
-            n = int((rec.get("tried") or {}).get("n") or 0) + 1 if (rec.get("tried") or {}).get("url") == url else 1
-            rec["tried"] = {"url": url, "n": n, "at": ts, "why": f"{type(e).__name__}: {str(e)[:120]}"}
-            save(sym, rec)
-            done.append({"symbol": sym, "outcome": "failed", "why": rec["tried"]["why"]})
-            continue
-        finally:
+        elif str((rec.get("doc") or {}).get("filed_at") or "") > str(doc.get("filed_at") or "")[:10]:
+            pass                        # the read kept is of a newer document (the exchange's) than the index holds: never read backwards
+        elif _due(rec, url, wanted, ts):
+            if not text:
+                try:
+                    text = st.text(doc["id"], MAX_CHARS) if st is not None and doc.get("id") is not None else ""
+                except Exception as e:
+                    print("sector figures: document text not read:", sym, type(e).__name__, str(e)[:100])
+            if text and take("reads", cap, now):
+                rec.pop("none", None)
+                done.append(_read_one(sym, w, doc, url, text[:MAX_CHARS], ask, wanted, rec, now))
             text = ""
-        rec.update({"v": VERSION, "family": w.get("fam") or "", "doc": {"url": url, "title": doc.get("title"), "filed_at": str(doc.get("filed_at"))[:10],
-                                                                       "kind": doc.get("kind") or "presentation"},
-                    "read_at": now.isoformat(timespec="seconds"), **got})
-        rec.pop("tried", None)
-        save(sym, rec)
-        done.append({"symbol": sym, "outcome": "read", "kept": len(got["measures"]), "segments": len(got["segments"]), "held": len(got["held"])})
+        if json.dumps(rec, sort_keys=True) != before:
+            save(sym, rec)
+    if looked:
+        _db().set_setting(LOOKED_KEY, json.dumps({k: v for k, v in seen.items() if k in want}, separators=(",", ":")))
     if done:
         try:
             _db().set_setting(STATUS_KEY, json.dumps({"at": now.isoformat(timespec="seconds"), "last": done, "want": len(want)}))
         except Exception as e:
             print("sector figures: status not kept:", type(e).__name__, str(e)[:100])
     return {"done": done} if done else None
+
+
+def _read_one(sym: str, w: dict, doc: dict, url: str, text: str, ask, wanted: set, rec: dict, now: datetime) -> dict:
+    """One company's document read into its record (`rec`, changed in place): its figures and split on success; on a failure (the AI's
+    or the reply's) the try counted and the earlier figures kept."""
+    ts = now.timestamp()
+    try:
+        got = read(sym, w.get("fam") or "", doc, text, ask, segments="segments" in wanted)
+    except Exception as e:                    # an AI or a parse failure: tried again later, the earlier figures kept
+        n = int((rec.get("tried") or {}).get("n") or 0) + 1 if (rec.get("tried") or {}).get("url") == url else 1
+        rec["tried"] = {"url": url, "n": n, "at": ts, "why": f"{type(e).__name__}: {str(e)[:120]}"}
+        return {"symbol": sym, "outcome": "failed", "why": rec["tried"]["why"]}
+    rec.update({"v": VERSION, "family": w.get("fam") or "", "doc": {"url": url, "title": doc.get("title"), "filed_at": str(doc.get("filed_at"))[:10],
+                                                                   "kind": doc.get("kind") or "presentation"},
+                "read_at": now.isoformat(timespec="seconds"), **got})
+    rec.pop("tried", None)
+    return {"symbol": sym, "outcome": "read", "kept": len(got["measures"]), "segments": len(got["segments"]), "held": len(got["held"])}
 
 
 def _default_ask(system: str, text: str) -> str:
