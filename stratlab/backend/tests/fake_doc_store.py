@@ -175,6 +175,16 @@ class MemoryDocStore:
         out = [r for r in out if seen.update({r["symbol"]: seen.get(r["symbol"], 0) + 1}) or seen[r["symbol"]] <= (per or limit)]
         return out[:limit]
 
+    def latest(self, region, symbol, kinds, since):
+        rows = [d for d in self.docs.values() if d["region"] == region and d["symbol"] == symbol and d["kind"] in kinds and d["filed_at"] >= since]
+        rows.sort(key=lambda d: (d["filed_at"], d["id"]), reverse=True)
+        return dict(rows[0]) if rows else None
+
+    def text(self, doc_id, max_chars):
+        self.texts_read = getattr(self, "texts_read", 0) + 1
+        body = "\n".join(c["body"] for (i, n), c in sorted(self.chunks.items()) if i == doc_id)
+        return body[:max_chars]
+
     def documents(self, ids):
         return {i: dict(self.docs[i]) for i in ids if i in self.docs}
 

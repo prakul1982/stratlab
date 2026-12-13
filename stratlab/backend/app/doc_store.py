@@ -235,6 +235,33 @@ class DocStore:
         return [{"symbol": s, "doc_id": int(d), "n": int(n), "page": p, "kind": k, "filed_at": _iso(f), "body": b, "link": ln, "title": ti}
                 for s, d, n, p, k, f, b, ln, ti in rows]
 
+    def latest(self, region: str, symbol: str, kinds: list[str], since: str) -> dict | None:
+        """Data lane (intel/kpi_collect): the company's newest document of these kinds filed since `since` (its details, never its text),
+        or None."""
+        with self._conn() as c:
+            row = c.execute(f"select {', '.join(DOC_COLS)} from doc_documents where region = %s and symbol = %s and kind = any(%s) "
+                            "and filed_at >= %s order by filed_at desc, id desc limit 1", (region, symbol, list(kinds), since)).fetchone()
+        if row is None:
+            return None
+        d = dict(zip(DOC_COLS, row))
+        d["filed_at"], d["indexed_at"] = _iso(d["filed_at"]), _iso(d["indexed_at"])
+        return d
+
+    def text(self, doc_id: int, max_chars: int) -> str:
+        """Data lane (intel/kpi_collect): one document's passages in order, joined, at most `max_chars` characters (read to check a quote
+        against the document; never served to a page)."""
+        out, total = [], 0
+        with self._conn() as c, c.transaction():
+            c.execute(f"set local statement_timeout = {int(TIMEOUT_MS)}")
+            rows = c.execute("select body from doc_chunks where doc_id = %s order by n limit %s",
+                             (int(doc_id), max(1, int(max_chars) // 1000))).fetchall()
+        for (body,) in rows:
+            if total >= max_chars:
+                break
+            out.append(body[: max_chars - total])
+            total += len(out[-1])
+        return "\n".join(out)
+
     def documents(self, ids: list[int]) -> dict[int, dict]:
         """The documents' details (never their text)."""
         if not ids:
