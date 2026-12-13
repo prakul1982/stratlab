@@ -109,7 +109,7 @@ def _blurbs(x, out: list):
 
 SCOPE_MIN = 2 / 3           # design round 3: a title citing a figure of fewer than this share of the companies it could cover says whose
 SCOPE_SAYS = re.compile(r"that (?:disclose|report|file)|with (?:the|a|that|those) (?:figure|figures|split|segment)|with a segment split|"
-                        r"every year|the same companies|with all three|that discloses|of the companies that|with three years", re.I)
+                        r"every year|the same companies|with all three|that discloses|of the companies that|with three years|maps onto a segment", re.I)
 ALL_SAYS = re.compile(r"\ball (?:the )?companies\b|\ball of (?:them|the companies)\b", re.I)
 MIX_KINDS = ("segment_mix", "treemap")
 

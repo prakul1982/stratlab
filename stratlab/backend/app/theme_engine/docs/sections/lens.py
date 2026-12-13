@@ -259,8 +259,10 @@ def _mix_headline(ctx: Ctx, mix_block: Block | None) -> list[dict]:
     if best and best.get("cell", {}).get("ref"):
         scope = (mix_block.meta.get("coverage") or []) if mix_block is not None else []
         if scope:            # design round 3: the title says whose split it is, never the whole family's from a subset
+            whose = (" with a segment split" if mix_block.meta.get("basis") == "reported" else
+                     " whose part maps onto a segment (no company's own split is stored)")
             return ([{"text": f"{best['name']} is the largest segment of the "}] + scope +
-                    [{"text": " with a segment split, at "}, best["cell"], {"text": " of their revenue"}])
+                    [{"text": f"{whose}, at "}, best["cell"], {"text": " of their revenue"}])
         return [{"text": f"{best['name']} is the largest segment of {family_name(m.lens.family).lower() or 'the business'}, with "},
                 best["cell"], {"text": " of its revenue"}]
     return H.for_section("sector_lens", m)

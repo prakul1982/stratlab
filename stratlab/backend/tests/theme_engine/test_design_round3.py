@@ -61,7 +61,7 @@ def test_a_mix_with_coverage_says_whose_split_it_is_when_some_companies_have_non
     if a.n < a.of:
         assert any(str(x.get("ref", "")).endswith("#n") for x in mix["meta"]["coverage"])
         head = "".join(x.get("text", "") for x in mix["meta"]["headline_spans"])
-        assert "with a segment split" in head, head
+        assert ("with a segment split" if mix["meta"]["basis"] == "reported" else "whose part maps onto a segment") in head, head
 
 
 def test_d8_fires_on_a_title_that_generalises_from_a_subset():
