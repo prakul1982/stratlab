@@ -29,7 +29,10 @@ ENTRY_MAX = 600 * 1024              # bytes: a result bigger than this isn't kep
 # ENTRY_MAX (Semiconductors 710 KB on 17 Nov, REITs 601 KB on 18 Nov), so each new dive was worked out and never kept, the re-check found
 # no dive and gave up, and every page was served the last dive that had fitted (Semiconductors 13 Nov, REITs 17 Nov). A kind whose results
 # are known to be larger keeps them up to its own bound
-KIND_MAX = {"theme:dive": 4 * 1024 * 1024}
+# ops20 (live 12 Dec 22:48 UTC: "computed: not kept (too big): engine:universe 1266572"): the theme engine's description index for a market,
+# already zlib-compressed by its store (theme_engine/store.py), outgrew ENTRY_MAX, so the nightly build was thrown away and every engine
+# build read every stored description again; its built models are of the same order. Both kept up to the dive's bound
+KIND_MAX = {"theme:dive": 4 * 1024 * 1024, "engine:universe": 4 * 1024 * 1024, "engine:model": 4 * 1024 * 1024}
 last_unkept: dict = {}              # kind -> the size of the last result not kept as too big (the re-check says why)
 
 
