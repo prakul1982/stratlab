@@ -11,6 +11,7 @@ shorten it by the paginator's order."""
 from __future__ import annotations
 
 import os
+import re
 import threading
 from contextlib import contextmanager
 from functools import lru_cache
@@ -94,10 +95,25 @@ def lh(size: float) -> float:
     return size * tk.LINE_HEIGHT / 72.0
 
 
+_UNIT_WORD = re.compile(r"^(?:cr|lakh|bn|tn|m|pts|x)[.,;:)]*$")
+
+
+def words(text) -> list[str]:
+    """The words of `text` as wrap breaks it: an amount and its unit stay one ("₹20,433 cr", "₹1.04 lakh cr"; round 4: "₹20,433" ended
+    one line and "cr" began the next)."""
+    out: list[str] = []
+    for word in str(text).split():
+        if out and _UNIT_WORD.match(word) and (re.search(r"\d[%x]?$", out[-1]) or out[-1].endswith(" lakh") or out[-1] == "lakh"):
+            out[-1] = f"{out[-1]} {word}"
+        else:
+            out.append(word)
+    return out
+
+
 def wrap(text, size: float, w: float, bold: bool = False, head: bool = False) -> list[str]:
     """Lines of at most `w` inches; a word wider than the line (a long link, a long name) is broken, never left sticking out."""
     lines, cur = [], ""
-    for word in str(text).split():
+    for word in words(text):
         while width(word, size, bold, head) > w and len(word) > 1:
             k = len(word) - 1
             while k > 1 and width(word[:k], size, bold, head) > w:
@@ -120,7 +136,7 @@ def wrap(text, size: float, w: float, bold: bool = False, head: bool = False) ->
 
 def breaks_words(text, size: float, w: float, bold: bool = False, head: bool = False) -> bool:
     """Whether some word of `text` is wider than `w` (wrap would have to break it: never acceptable for a name or a number)."""
-    return any(width(word, size, bold, head) > w for word in str(text).split())
+    return any(width(word, size, bold, head) > w for word in words(text))
 
 
 def text_height(paras: list[str], size: float, w: float, bold: bool = False, head: bool = False, gap: float = 0.35) -> float:

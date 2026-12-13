@@ -5,7 +5,8 @@ L1 (P0) nothing is cut off: every primitive inside its page, every text inside i
 L2 (P0) nothing below 11 pt.
 L3 (P0) numbers never wrap; names take at most 2 lines.
 L4 (P1) pages are at least 45% full (the appendix included).
-L5 (P0) no label collisions (text over text, and collisions a visual reported).
+L5 (P0) no label collisions (text over text, and collisions a visual reported); round 4: no label over a dot, no leader line through
+        another label and no two leader lines crossing.
 L6 (P1) every section page has a headline and leads with a visual.
 L7 (P1) consistent precision: numbers that share a group (a table column, an axis) and a unit form print the same number of decimals.
         The formatter's own rules make different unit forms ("₹4,512 cr" below a lakh crore, "₹2.34 lakh cr" from it; $ m and $ bn), so
@@ -20,7 +21,7 @@ import re
 from ..contracts import Finding
 from . import tokens as tk
 from .grid import Box
-from .scene import Circle, Poly, Rect, Scene, Text, label_overlaps
+from .scene import Circle, Poly, Rect, Scene, Text, label_overlaps, mark_overlaps
 
 SEVERITY = {"L1": "P0", "L2": "P0", "L3": "P0", "L4": "P1", "L5": "P0", "L6": "P1", "L7": "P1", "L8": "P1", "L9": "P1"}
 _NUM = re.compile(r"[-+−]?\d[\d,]*(?:\.(\d+))?")
@@ -63,6 +64,8 @@ def check_scene(sc: Scene, subject: str = "") -> list[Finding]:
         for msg in child.overflow:
             out.append(_f("L1", subject, msg))
         for msg in child.collisions:
+            out.append(_f("L5", subject, f"{child.id or child.kind}: {msg}"))
+        for msg in mark_overlaps(child):                # round 4: a label over a dot, a leader through a label, leaders crossing
             out.append(_f("L5", subject, f"{child.id or child.kind}: {msg}"))
     for it, ox, oy, owner in sc.walk():
         b = it.box()

@@ -255,3 +255,61 @@ def label_overlaps(scene: Scene, tol: float = 0.01) -> list[tuple[str, str]]:
             if a.overlaps(b, tol):
                 out.append((ta, tb))
     return out
+
+
+# ---------- round 4: labels over marks and leader lines (the coordinator: the scatter's dense centre) ----------
+def seg_hits_box(x1: float, y1: float, x2: float, y2: float, b: Box, tol: float = 0.01) -> bool:
+    """Whether the segment (x1, y1)-(x2, y2) passes through the inside of box `b` shrunk by `tol` (Liang-Barsky)."""
+    bx0, by0, bx1, by1 = b.x + tol, b.y + tol, b.right - tol, b.bottom - tol
+    if bx0 >= bx1 or by0 >= by1:
+        return False
+    t0, t1 = 0.0, 1.0
+    dx, dy = x2 - x1, y2 - y1
+    for p, q in ((-dx, x1 - bx0), (dx, bx1 - x1), (-dy, y1 - by0), (dy, by1 - y1)):
+        if abs(p) < 1e-12:
+            if q < 0:
+                return False
+        else:
+            r = q / p
+            if p < 0:
+                t0 = max(t0, r)
+            else:
+                t1 = min(t1, r)
+            if t0 > t1:
+                return False
+    return True
+
+
+def segs_cross(a: tuple, b: tuple) -> bool:
+    """Whether two segments ((x1, y1, x2, y2)) cross at a point inside both (touching ends do not count)."""
+    (x1, y1, x2, y2), (x3, y3, x4, y4) = a, b
+    d = (x2 - x1) * (y4 - y3) - (y2 - y1) * (x4 - x3)
+    if abs(d) < 1e-12:
+        return False
+    t = ((x3 - x1) * (y4 - y3) - (y3 - y1) * (x4 - x3)) / d
+    u = ((x3 - x1) * (y2 - y1) - (y3 - y1) * (x2 - x1)) / d
+    return 0.02 < t < 0.98 and 0.02 < u < 0.98
+
+
+def mark_overlaps(scene: Scene, tol: float = 0.01) -> list[str]:
+    """L5 (round 4) inside one visual's scene: a placed label over a dot, a leader line through another label, or two leader lines
+    crossing (the scatter's names in its dense centre)."""
+    labels = [it.ink() for it in scene.items if isinstance(it, Text) and it.role == "label" and any(ln.strip() for ln in it.lines)]
+    names = [" ".join(it.lines) for it in scene.items if isinstance(it, Text) and it.role == "label" and any(ln.strip() for ln in it.lines)]
+    dots = [it.box() for it in scene.items if isinstance(it, Circle)]
+    leaders = [(it.x1, it.y1, it.x2, it.y2) for it in scene.items if isinstance(it, Line) and it.role == "leader"]
+    if not dots:                       # the scatters and the lines (a bar chart's own label leaders are its placement's)
+        return []
+    out = []
+    for b, n in zip(labels, names):
+        if any(b.overlaps(d, tol) for d in dots):
+            out.append(f"label '{n[:40]}' covers a dot")
+    for i, ld in enumerate(leaders):
+        for b, n in zip(labels, names):
+            own = abs(min(max(ld[2], b.x), b.right) - ld[2]) < 0.02 and abs(min(max(ld[3], b.y), b.bottom) - ld[3]) < 0.02
+            if not own and seg_hits_box(*ld, b, tol):
+                out.append(f"a leader line runs through label '{n[:40]}'")
+        for other in leaders[i + 1:]:
+            if segs_cross(ld, other):
+                out.append("two leader lines cross")
+    return out

@@ -3,7 +3,8 @@
   shared scale (ratios, comparable across panels) or each on its own (amounts of very different sizes, said in the how-to-read);
 - scorecard: a heat table, a row a part and a column a measure, each cell shaded from light to the ink by where it stands among the
   rows (the measure's direction says which end is better), its figure printed in it;
-- treemap: a segment mix as rectangles whose areas are the shares (squarified), each named with its share when it fits, else in a key.
+- treemap: a segment mix as rectangles whose areas are the shares (squarified), each named with its share; round 4: the smallest folded into
+  one "Other (n)" tile, each of them named with its share in a line under the map (never a numbered tile with a key).
 
 Every figure printed is the display string it came with (the model's, C1/C2); nothing is cut: what does not fit is reported (L1)."""
 from __future__ import annotations
@@ -210,6 +211,25 @@ def _squarify(values: list[float], x: float, y: float, w: float, h: float) -> li
     return out
 
 
+def _ranked(sc: Scene, box: Box, shown: list[dict], size: float) -> Scene:
+    """A segment mix as ranked bars (round 4: three segments in a third of the page left two tiles too narrow to name): a row a segment,
+    largest first, its name over a bar as long as its share, the share at the bar's end; the largest in the accent colour."""
+    lab_h = ms.lh(size)
+    top = max(i["value"] for i in shown) or 1.0
+    row = min((box.h) / max(len(shown), 1), 2 * lab_h + 0.32)
+    vw = max(ms.width(show(i["value"], i.get("display")), size, True) for i in shown) + tk.S2
+    for k, it in enumerate(shown):
+        y = box.y + k * row
+        sc.text(box.x, y, box.w, it["name"], size, h=lab_h, max_lines=1, color=tk.C["ink"], role="name")
+        bw = max(0.02, (box.w - vw) * it["value"] / top)
+        sc.rect(box.x, y + lab_h + 0.03, bw, 0.2, tk.C["accent"] if k == 0 else tk.C["bar"], role="bar",
+                tip=f"{it['name']}: {show(it['value'], it.get('display'))}")
+        sc.text(box.x + bw + tk.S1, y + lab_h + 0.03 + 0.1 - lab_h / 2, vw, show(it["value"], it.get("display")), size, h=lab_h, max_lines=1,
+                bold=True, color=tk.C["ink"], role="value", group="treemap:values")
+    sc.meta["form"] = "ranked"
+    return sc
+
+
 def treemap(items: list[dict], *, w: float, h: float, title: str = "",
             how: str = "Each rectangle is a segment, its area its share of the revenue; the largest is in the accent colour.",
             vid: str = "treemap") -> Scene:
@@ -223,31 +243,32 @@ def treemap(items: list[dict], *, w: float, h: float, title: str = "",
         return sc
     size = tk.SMALL
     lab_h = ms.lh(size)
-    area = box
-    for _round in range(3):              # the rectangles, then a key line for each one too small for its name, the key's room taken off
-        rects = _squarify([i["value"] for i in shown], area.x, area.y, area.w, area.h)
-        key = []
-        for k, (it, (x, y, rw, rh)) in enumerate(zip(shown, rects)):
-            label = f"{it['name']} {show(it['value'], it.get('display'))}"
-            if not (rw > 0.5 and len(ms.wrap(label, size, rw - 0.12, True)) * lab_h + 0.1 <= rh
-                    and not ms.breaks_words(label, size, rw - 0.12, True)):
-                key.append(f"{k + 1}. {label}")
-        kh = ms.text_height(["   ".join(key)], size, box.w) + tk.S1 if key else 0.0
-        nxt = Box(box.x, box.y, box.w, box.h - kh)
-        if abs(nxt.h - area.h) < 1e-6:
+
+    def fits(label: str, rw: float, rh: float) -> bool:
+        return rw > 0.5 and len(ms.wrap(label, size, rw - 0.12, True)) * lab_h + 0.1 <= rh and not ms.breaks_words(label, size, rw - 0.12, True)
+
+    # round 4 (the coordinator: a tile too small for its label was numbered, with a key): every tile carries its own name and share; the
+    # smallest are folded into one "Other (n)" tile, each of them named with its share in a line under the map
+    for fold in [0] + list(range(2, len(shown) - 1)):          # at least two segments keep tiles of their own
+        keep, rest = (shown[:len(shown) - fold], shown[len(shown) - fold:]) if fold else (shown, [])
+        tiles = [(it, f"{it['name']} {show(it['value'], it.get('display'))}") for it in keep]
+        line = ""
+        if rest:
+            tiles.append(({"name": f"Other ({len(rest)})", "value": sum(i["value"] for i in rest), "other": True}, f"Other ({len(rest)})"))
+            line = f"Other ({len(rest)}): " + ", ".join(f"{i['name']} {show(i['value'], i.get('display'))}" for i in rest) + "."
+        kh = ms.text_height([line], size, box.w) + tk.S1 if line else 0.0
+        area = Box(box.x, box.y, box.w, box.h - kh)
+        rects = _squarify([it["value"] for it, _ in tiles], area.x, area.y, area.w, area.h)
+        if all(fits(lab, rw, rh) for (_it, lab), (_x, _y, rw, rh) in zip(tiles, rects)):
             break
-        area = nxt
-    for k, (it, (x, y, rw, rh)) in enumerate(zip(shown, rects)):
-        fill = tk.C["accent"] if k == 0 else _mix(tk.C["bar"], tk.C["chip"], min(0.75, 0.12 * k))
+    else:
+        return _ranked(sc, box, shown, size)            # too narrow a box for tiles: a ranked mix, every segment named on its own row
+    for k, ((it, label), (x, y, rw, rh)) in enumerate(zip(tiles, rects)):
+        fill = tk.C["accent"] if k == 0 else tk.C["rest"] if it.get("other") else _mix(tk.C["bar"], tk.C["chip"], min(0.75, 0.12 * k))
         sc.rect(x + 0.015, y + 0.015, max(rw - 0.03, 0.01), max(rh - 0.03, 0.01), fill, role="highlight" if k == 0 else "cell",
-                tip=f"{it['name']}: {show(it['value'], it.get('display'))}")
-        label = f"{it['name']} {show(it['value'], it.get('display'))}"
-        if f"{k + 1}. {label}" not in key:
-            sc.text(x + 0.06, y + 0.05, rw - 0.12, label, size, bold=True, color=text_on(fill), role="label")
-        elif rw > 0.25 and rh > lab_h:
-            sc.text(x + 0.03, y + 0.03, max(rw - 0.06, 0.2), str(k + 1), size, h=lab_h, max_lines=1, bold=True, color=text_on(fill),
-                    role="number")
-    if key:
-        sc.text(box.x, area.bottom + tk.S1, box.w, "   ".join(key), size, color=tk.C["ink2"], role="note")
-        sc.meta["key"] = key
+                tip=label)
+        sc.text(x + 0.06, y + 0.05, rw - 0.12, label, size, bold=True, color=text_on(fill), role="label")
+    if line:
+        sc.text(box.x, area.bottom + tk.S1, box.w, line, size, color=tk.C["ink2"], role="note")
+        sc.meta["other"] = [i["name"] for i in rest]
     return sc
