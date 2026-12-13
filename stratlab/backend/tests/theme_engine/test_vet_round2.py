@@ -102,5 +102,7 @@ def test_an_adjacent_company_under_the_floor_is_named_in_one_compact_line():
     assert small
     _m, docs = _docs("fmcg")
     ap = next(s for s in docs["analysis"]["sections"] if s["id"] == "appendix")
-    text = str(ap)
-    assert "adjacent, under the size and quality floor" in text
+    floor = next(b for b in ap["blocks"] if b["id"] == "listed_floor")
+    assert floor["rows"] and all(len([x for x in r["cells"]["names"] if x.get("name")]) >= 1 for r in floor["rows"])
+    listed = next((b for b in ap["blocks"] if b["id"] == "listed"), None)
+    assert listed is None or "under the size and quality floor" not in str(listed)     # never a row each in the dense list

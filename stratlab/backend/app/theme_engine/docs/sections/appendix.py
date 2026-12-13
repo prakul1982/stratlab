@@ -7,6 +7,8 @@ from ...contracts import DocSection
 from ...narrative import headlines as H
 from .. import spec as S
 from ...universe.roles import FLOOR_SAYS
+
+FLOOR_WHY = "adjacent, under the size and quality floor"
 from .base import NOTE_STATES, Ctx, by_revenue, is_lender_layer
 
 KEYS = ("revenue", "ebitda", "pe", "cap")
@@ -85,7 +87,7 @@ def appendix(ctx: Ctx) -> DocSection | None:
             if d.role == "conglomerate_segment" and s not in x.members:
                 why = "their theme segment is not attributed"
             elif d.role == "adjacent" and any(str(r).startswith(FLOOR_SAYS) for r in d.reasons):
-                why = "adjacent, under the size and quality floor"          # vet round 2: one compact line, after the others
+                why = FLOOR_WHY          # vet round 2: one compact line, after the others
             listed.setdefault(why, []).append(s)
         for why, syms in sorted(listed.items(), key=lambda t: "size and quality floor" in t[0]):
             listed_rows.append((f"{x.def_.name}: {why}", syms))
@@ -102,6 +104,10 @@ def appendix(ctx: Ctx) -> DocSection | None:
             update={"meta": {"appendix": True, "two_up": up > 1, "up": up}})
         marked = marked_cells(m, _DS(id="appendix", kind="appendix", blocks=[companies]))
         blocks.append(companies)
+    # vet round 2: the adjacent companies under the size and quality floor are named in one compact table, a line a part with the names
+    # along it, never a row each in the dense list
+    floor_rows = [(lab, syms) for lab, syms in listed_rows if lab.endswith(FLOOR_WHY)]
+    listed_rows = [(lab, syms) for lab, syms in listed_rows if not lab.endswith(FLOOR_WHY)]
     if listed_rows:            # design r2: the companies listed, not counted, their names grouped by part and why
         title = "Companies listed with a part but not counted: in no total, median or chart"
         if sum(len(syms) for _l, syms in listed_rows) <= LISTED_INLINE:      # a few: a line a part and why, the names along it
@@ -119,6 +125,15 @@ def appendix(ctx: Ctx) -> DocSection | None:
                 names += [S.row(f"listed:{i}:{sy}", {"name": S.name_cell(m, sy)}) for sy in syms]
             blocks.append(S.table("listed", title, [S.col("name", "Company")], names, appendix=True).model_copy(
                 update={"meta": {"appendix": True, "two_up": True, "up": 3}}))
+    if floor_rows:
+        grp = []
+        for i, (label, syms) in enumerate(floor_rows):
+            names: list[dict] = []
+            for k, sy in enumerate(syms):
+                names += ([{"text": ", "}] if k else []) + [S.name_cell(m, sy)]
+            grp.append(S.row(f"floor:{i}", {"group": S.text_cell(label[:-len(FLOOR_WHY)].rstrip(": ")), "names": names}))
+        blocks.append(S.table("listed_floor", "Smaller companies listed with a part, under the size and quality floor: in no total",
+                              [S.col("group", "Part"), S.col("names", "Companies")], grp, appendix=True))
     blocks.insert(0, notes_block(ctx, marked))
     return S.section("appendix", "appendix", "Appendix", H.for_section("appendix", m), blocks)
 
