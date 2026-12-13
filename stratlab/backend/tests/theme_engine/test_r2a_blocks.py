@@ -61,6 +61,17 @@ BLOCKS = {
     "icons": Block(kind="icons", id="icons", visual=True, rows=fx.ITEMS),
     "lanes": Block(kind="lanes", id="lanes", visual=True, rows=fx.LANES),
     "nodes": Block(kind="nodes", id="nodes", visual=True, rows=fx.ITEMS[:4]),
+    # design round 2: five-year small multiples, a heat scorecard and a treemap of segment shares
+    "small_multiples": Block(kind="small_multiples", id="trend", visual=True,
+                             rows=[{"group": g, "label": f"Mar {2021 + i}", "value": cellv(100.0 + i * k, f"{100 + i * k:,}")}
+                                   for g, k in (("Branded makers", 12), ("Contract makers", 7), ("Parts", 3)) for i in range(5)]),
+    "scorecard": Block(kind="scorecard", id="score", visual=True,
+                       rows=[{"name": f"Part {i}", "cells": {"m": cellv(10.0 + i, f"{10 + i:.1f}%"), "g": cellv(5.0 - i, f"{5 - i:.1f}%")}}
+                             for i in range(5)],
+                       meta={"cols": [{"id": "m", "label": "EBITDA margin", "better": "higher"}, {"id": "g", "label": "Sales growth", "better": "higher"}]}),
+    "treemap": Block(kind="treemap", id="tree", visual=True, span=6,
+                     rows=[{"name": n, "value": cellv(v, f"{v:.0f}%")} for n, v in (("Rooms", 44.0), ("Pharmacy", 21.0), ("Diagnostics", 14.0),
+                                                                                    ("Clinics", 11.0), ("Other", 10.0))]),
     "table": Block(kind="table", id="companies", splittable=True, priority=2,
                    columns=[{"id": "name", "label": "Company", "numeric": False}, {"id": "rev", "label": "Revenue ₹ cr", "numeric": True},
                             {"id": "m", "label": "EBITDA margin", "numeric": True}],

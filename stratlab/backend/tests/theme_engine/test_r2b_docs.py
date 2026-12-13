@@ -49,8 +49,11 @@ def test_every_synthetic_theme_shows_every_section_and_passes_every_check(i):
             "appendix"} | ({"layer"} if any(len(x.members) >= OWN_MIN for x in model.layers) else set())
     assert want <= kinds, (name, docs["analysis"].omitted)
     assert "findings" in {b.id for b in docs["analysis"].sections[0].blocks}
-    assert {"cover", "money_flow", "lanes", "earns", "numbers", "costs", "drivers", "rules", "industry_figures", "claims", "questions",
-            "glossary"} <= {s.kind for s in docs["guide"].sections}, (name, docs["guide"].omitted)
+    # (changed on purpose, design, 13 Dec, round 2: the guide at 12-15 chart-led pages: the rules are on the drivers' page, the glossary
+    # on the questions' page, each still shown)
+    assert {"cover", "money_flow", "lanes", "earns", "numbers", "costs", "drivers", "industry_figures", "claims", "questions"} <= \
+        {s.kind for s in docs["guide"].sections}, (name, docs["guide"].omitted)
+    assert {"rules", "glossary"} <= {b.id for s in docs["guide"].sections for b in s.blocks}, name
 
 
 @pytest.mark.parametrize("src", ["golden", "synthetic"])
@@ -96,7 +99,11 @@ def test_a_part_without_figures_and_a_document_without_a_primer_say_what_they_le
     model, about = F.golden(GOLDEN[0])
     g = guide.build(model, None, about)
     left = {o["kind"] for o in g.omitted}
-    assert {"money_flow", "earns", "costs", "drivers", "rules", "glossary"} <= left
+    # (changed on purpose, design, 13 Dec, round 2: where the money goes and what moves the industry lead with the model's own charts, the
+    # margin bridge and five years of revenue, so without a primer they are left out only when the model has no such chart either)
+    assert {"money_flow", "earns", "rules", "glossary"} <= left
+    shown = {s.kind for s in g.sections}
+    assert all(k in shown or k in left for k in ("costs", "drivers"))
     assert all(o["why"] for o in g.omitted)
 
 

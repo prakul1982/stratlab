@@ -8,7 +8,9 @@ from tests.theme_engine import r2b_fixtures as F
 
 A_KINDS = {"share_bars", "layer_bars", "seasonality", "kpi_tiles", "value_chain", "money_flow", "ownership", "valuation_dots", "time_lines",
            "icons", "lanes", "nodes", "segment_mix", "who_sells_what",
-           "margin_growth"}       # (changed on purpose, design, 13 Dec: a part's page shows where its companies stand, B's scatter)
+           "margin_growth",       # (changed on purpose, design, 13 Dec: a part's page shows where its companies stand, B's scatter)
+           "small_multiples", "scorecard", "treemap", "margin_waterfall"}  # (changed on purpose, design, 13 Dec, round 2: five-year trends, a
+# scorecard, a treemap, the margin bridge)
 
 
 def visuals():
