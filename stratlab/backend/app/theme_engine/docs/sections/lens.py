@@ -87,6 +87,8 @@ def kpi_table(ctx: Ctx, bid: str, defs: bool = True) -> Block | None:
     out = []
     for k in rows:
         ok = k["status"] == "populated" and refs.usable(m, k["ref"])
+        if not defs and not ok:
+            continue           # design round 2: a measure no company has stored is one honest line under the table, not a row of its own
         if defs:
             out.append(S.row(k["id"], {"kpi": S.text_cell(_measure(k)), "what": S.text_cell(k["definition"])}, status=k["status"]))
             continue
@@ -99,14 +101,19 @@ def kpi_table(ctx: Ctx, bid: str, defs: bool = True) -> Block | None:
     if defs:
         return S.table(bid + ":defs", f"{family_name(m.lens.family)}: what each measure of the lens means",
                        [S.col("kpi", "Measure"), S.col("what", "What it is")], out, priority=3, appendix=True)
-    nd = [k["name"] for k in rows if k["status"] != "populated"]
-    return S.table(bid, f"{family_name(m.lens.family)}: every measure of the lens",
+    nd = [_measure(k) for k in rows if not (k["status"] == "populated" and refs.usable(m, k["ref"]))]
+    if not out:
+        return None
+    return S.table(bid, f"{family_name(m.lens.family)}: the measures the companies disclose",
                    [S.col("kpi", "Measure"), S.col("value", "Median", True), S.col("n", "Disclosing", True), S.col("of", "Of", True),
                     S.col("period", "Period"), S.col("source", "Source")], out,
-                   "Each row is one of the family's measures: the median of the companies that disclose it; not disclosed when none of the "
-                   "companies counted has it in the data the engine reads. What each measure is: in the appendix.",
-                   excluded_note=("Not disclosed: " + ", ".join(nd) + ".") if nd else "", priority=2).model_copy(
-                       update={"meta": {"no_note": True}})           # its rows say "not disclosed" already: the note is not printed again
+                   "Each row is one of the family's measures: the median of the companies that disclose it. What each measure is: in the "
+                   "appendix.",
+                   excluded_note=("Not stored for any company counted (read from business updates and filed documents where a company "
+                                  "discloses it): " + ", ".join(nd) + ".") if nd else "", priority=2)
+
+
+TREEMAP_FROM = 6         # design round 2: segments from which the mix is a treemap
 
 
 def _seg_name(ctx: Ctx, tid: str) -> str:
@@ -129,8 +136,11 @@ def segment_blocks(ctx: Ctx, prefix: str) -> list[Block]:
                "family's segments." if seg["basis"] == "reported" else
                "No company's own segment split is stored: each bar is the revenue of the parts whose name maps onto a segment of the "
                "family, the companies counted, as a share of the family's revenue.")
-        out.append(S.visual("segment_mix", f"{prefix}segment_mix", f"Segment mix: {family_name(m.lens.family)}",
-                            {"items": items, "basis": seg["basis"], "family": m.lens.family}, how, priority=3, span=6))
+        # design round 2: many segments read better as areas (a treemap) than as a long list of thin bars
+        kind = "treemap" if len(items) >= TREEMAP_FROM else "segment_mix"
+        out.append(S.visual(kind, f"{prefix}segment_mix", f"Segment mix: {family_name(m.lens.family)}",
+                            {"items": items, "basis": seg["basis"], "family": m.lens.family},
+                            how.replace("Each bar is", "Each area is") if kind == "treemap" else how, priority=3, span=6))
     else:
         out.append(S.words(f"{prefix}segment_mix", [{"text": "Segment mix: " + NOT_DISCLOSED + ". No company of the family has a segment "
                                                              "split stored, and the parts do not map onto the family's segments."}],
@@ -261,7 +271,7 @@ def sector_lens(ctx: Ctx, ids: dict | None = None, title: str = "") -> list[DocS
     if seg_vis:
         blocks += [b.model_copy(update={"priority": 2}) for b in seg_vis]
         first = seg_vis[0]
-        if first.kind == "segment_mix":
+        if first.kind in ("segment_mix", "treemap"):
             spans = _mix_headline(ctx, first)
         else:                     # who sells what alone: led by the largest company it reads
             rows_ = first.meta.get("rows") or []

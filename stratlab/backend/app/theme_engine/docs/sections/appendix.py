@@ -50,6 +50,7 @@ def notes_block(ctx: Ctx, marked: list[tuple[str, str]] | None = None, listed: l
                    "in the deck and in the guide.", priority=3, appendix=True)
 
 
+LISTED_INLINE = 40     # design r2: up to this many companies listed, a line a part and why; more, a list of names three columns wide
 MANY_ROWS = 200        # from this many companies counted, three figures a company (revenue, margin, market value)
 
 
@@ -95,7 +96,24 @@ def appendix(ctx: Ctx) -> DocSection | None:
             update={"meta": {"appendix": True, "two_up": up > 1, "up": up}})
         marked = marked_cells(m, _DS(id="appendix", kind="appendix", blocks=[companies]))
         blocks.append(companies)
-    blocks.insert(0, notes_block(ctx, marked, listed_rows))
+    if listed_rows:            # design r2: the companies listed, not counted, their names grouped by part and why
+        title = "Companies listed with a part but not counted: in no total, median or chart"
+        if sum(len(syms) for _l, syms in listed_rows) <= LISTED_INLINE:      # a few: a line a part and why, the names along it
+            grp = []
+            for i, (label, syms) in enumerate(listed_rows):
+                names: list[dict] = []
+                for k, sy in enumerate(syms):
+                    names += ([{"text": ", "}] if k else []) + [S.name_cell(m, sy)]
+                grp.append(S.row(f"listed:{i}", {"group": S.text_cell(label), "names": names}))
+            blocks.append(S.table("listed", title, [S.col("group", "Part, and why"), S.col("names", "Companies")], grp, appendix=True))
+        else:                                                                  # many: a dense list of names, three columns to a page
+            names = [_band("band:listed", "Listed with a part, not counted: in no total, median or chart")]
+            for i, (label, syms) in enumerate(listed_rows):
+                names.append(_band(f"band:listed:{i}", label))
+                names += [S.row(f"listed:{i}:{sy}", {"name": S.name_cell(m, sy)}) for sy in syms]
+            blocks.append(S.table("listed", title, [S.col("name", "Company")], names, appendix=True).model_copy(
+                update={"meta": {"appendix": True, "two_up": True, "up": 3}}))
+    blocks.insert(0, notes_block(ctx, marked))
     return S.section("appendix", "appendix", "Appendix", H.for_section("appendix", m), blocks)
 
 

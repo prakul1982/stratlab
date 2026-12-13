@@ -119,7 +119,7 @@ def assemble(ctx: Ctx, builders) -> "S.DocSpec":
             if sec is not None:
                 sections.append(sec)
     sections = [with_mark_notes(ctx, sec) for sec in sections]
-    if ctx.kind in ("analysis", "web"):
+    if ctx.kind in ("analysis", "web", "guide"):      # design round 2: the guide too (D3 covers it)
         sections = varied(sections)
     header = {"name": m.header.name, "region": m.header.region, "theme_id": m.header.theme_id, "engine_version": m.header.engine_version}
     for k in ("prices_as_of", "figures_as_of", "built_at"):
@@ -128,7 +128,8 @@ def assemble(ctx: Ctx, builders) -> "S.DocSpec":
     return DocSpec(kind=ctx.kind, theme_id=m.header.theme_id, sections=sections, header=header, counts=S.counts(m), omitted=list(ctx.omitted))
 
 
-MOVABLE = frozenset({"economics", "size_valuation", "balance", "quarter", "events", "price", "ownership", "claims"})
+MOVABLE = frozenset({"economics", "size_valuation", "balance", "quarter", "events", "price", "ownership", "claims", "scorecard", "trend_revenue",
+                     "trend_margin", "growth_margin", "bridge", "family_kpis", "drivers", "costs", "industry_figures"})
 _FAMILY = {"share_bars": "bars", "layer_bars": "bars"}
 
 
