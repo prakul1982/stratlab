@@ -1,0 +1,446 @@
+# gold6 truth: the adjudicated role and layer of the 30 largest by revenue in the captured dive (source: top30) and of
+# companies at the theme's edge (source: boundary), each reviewed by hand from its stored description, official
+# industry and segments (tools/golden_truth.py REVIEWED); low confidence where the stored data cannot tell.
+# The owner overrides an entry by editing it and setting decided_by: owner (kept when it is drafted again).
+theme: real estate
+region: IN
+slug: real-estate
+captured_at: "2026-12-12T13:16:53Z"
+companies:
+- symbol: JSWSTEEL
+  name: JSW Steel Ltd
+  match: JSW Steel Ltd
+  role: supplier
+  layer: null
+  confidence: medium
+  source: top30
+  why: "iron and steel maker (its own words): a building-material supplier"
+  v1_layer: Other real estate companies
+  decided_by: r1c
+- symbol: TECHM
+  name: Tech Mahindra Ltd
+  match: Tech Mahindra Ltd
+  role: excluded
+  layer: null
+  confidence: high
+  source: top30
+  why: IT services and consulting (its own words)
+  v1_layer: Project and consulting services
+  decided_by: r1c
+- symbol: LICHSGFIN
+  name: LIC Housing Finance Limited
+  match: LIC Housing Finance Limited
+  role: adjacent
+  layer: Home loan lenders
+  confidence: high
+  source: top30
+  why: "housing finance company (its own words): a lender"
+  v1_layer: Home loan lenders
+  decided_by: r1c
+- symbol: LODHA
+  name: Lodha Developers Limited
+  match: Lodha Developers Limited
+  role: core
+  layer: Residential developers
+  confidence: high
+  source: top30
+  why: about 40 projects from luxury to affordable homes (its own words)
+  v1_layer: Residential developers (larger)
+  decided_by: r1c
+- symbol: NBCC
+  name: NBCC (India) Ltd
+  match: NBCC (India) Ltd
+  role: core
+  layer: Project and consulting services
+  also: ["Engineering and construction contracts"]
+  confidence: medium
+  source: top30
+  why: project management consultancy, EPC and real estate (its own words)
+  v1_layer: Project and consulting services
+  decided_by: r1c
+- symbol: PRESTIGE
+  name: Prestige Estates Projects Limited
+  match: Prestige Estates Projects Limited
+  role: core
+  layer: Residential developers
+  also: ["Rent-yielding commercial property trusts", "Mall owners and operators"]
+  confidence: high
+  source: top30
+  why: "residential, offices, retail, hotels and warehouses (its own words): homes first"
+  v1_layer: Residential developers (larger)
+  decided_by: r1c
+- symbol: PIRAMALFIN
+  name: Piramal Finance Ltd
+  match: Piramal Finance Ltd
+  role: adjacent
+  layer: Home loan lenders
+  confidence: medium
+  source: top30
+  why: "retail loans for homes and against property (its own words): a lender"
+  v1_layer: Home loan lenders
+  decided_by: r1c
+- symbol: DEEPAKFERT
+  name: Deepak Fertilisers & Petrochemicals Corp Ltd
+  match: Deepak Fertilisers & Petrochemicals Corp Ltd
+  role: excluded
+  layer: null
+  confidence: high
+  source: top30
+  why: "fertilisers, bulk and mining chemicals (its own words): real estate only a mention"
+  v1_layer: Makers of their own products
+  decided_by: r1c
+- symbol: NUVOCO
+  name: Nuvoco Vistas Corporation Ltd
+  match: Nuvoco Vistas Corporation Ltd
+  role: supplier
+  layer: null
+  confidence: high
+  source: top30
+  why: "cement and concrete maker (its own words): a building-material supplier"
+  v1_layer: Makers of their own products
+  decided_by: r1c
+- symbol: PNBHOUSING
+  name: PNB Housing Finance Limited
+  match: PNB Housing Finance Limited
+  role: adjacent
+  layer: Home loan lenders
+  confidence: high
+  source: top30
+  why: "home loans and loans against property (its own words): a lender"
+  v1_layer: Home loan lenders
+  decided_by: r1c
+- symbol: DLF
+  name: DLF Limited
+  match: DLF Limited
+  role: core
+  layer: Residential developers
+  also: ["Rent-yielding commercial property trusts"]
+  confidence: high
+  source: top30
+  why: real estate development from land to sale, with subsidiaries and JVs (its own words)
+  v1_layer: Residential developers (larger)
+  decided_by: r1c
+- symbol: IRB
+  name: IRB Infrastructure Developers Ltd
+  match: IRB Infrastructure Developers Ltd
+  role: excluded
+  layer: null
+  confidence: medium
+  source: top30
+  why: "roads and highways developer and builder (its own words): infrastructure, not real estate"
+  v1_layer: Engineering and construction contracts
+  decided_by: r1c
+- symbol: OBEROIRLTY
+  name: Oberoi Realty Limited
+  match: Oberoi Realty Limited
+  role: core
+  layer: Residential developers
+  also: ["Rent-yielding commercial property trusts", "Mall owners and operators"]
+  confidence: high
+  source: top30
+  why: residential, offices, retail and hotels (its own words)
+  v1_layer: Residential developers (larger)
+  decided_by: r1c
+- symbol: BRIGADE
+  name: Brigade Enterprises Ltd
+  match: Brigade Enterprises Ltd
+  role: core
+  layer: Residential developers
+  confidence: high
+  source: top30
+  why: real estate developer in South India (its own words)
+  v1_layer: Residential developers (larger)
+  decided_by: r1c
+- symbol: SOBHA
+  name: Sobha Ltd
+  match: Sobha Ltd
+  role: core
+  layer: Residential developers
+  confidence: high
+  source: top30
+  why: townships, housing and commercial premises (its own words)
+  v1_layer: Residential developers (larger)
+  decided_by: r1c
+- symbol: GODREJPROP
+  name: Godrej Properties Limited
+  match: Godrej Properties Limited
+  role: core
+  layer: Residential developers
+  confidence: high
+  source: top30
+  why: India's largest developer by homes sold (its own words)
+  v1_layer: Residential developers (larger)
+  decided_by: r1c
+- symbol: GALLANTT
+  name: Gallantt Ispat Ltd.
+  match: Gallantt Ispat Ltd.
+  role: supplier
+  layer: null
+  confidence: medium
+  source: top30
+  why: iron and steel maker (its own words)
+  v1_layer: Project and consulting services
+  decided_by: r1c
+- symbol: PHOENIXLTD
+  name: The Phoenix Mills Limited
+  match: The Phoenix Mills Limited
+  role: core
+  layer: Mall owners and operators
+  confidence: high
+  source: top30
+  why: operates and manages malls, with offices, homes and hotels (its own words)
+  v1_layer: Rent-yielding commercial property trusts
+  decided_by: r1c
+- symbol: PURVA
+  name: Puravankara Ltd
+  match: Puravankara Ltd
+  role: core
+  layer: Residential developers
+  confidence: high
+  source: top30
+  why: develops and sells real estate (its own words)
+  v1_layer: Residential developers (larger)
+  decided_by: r1c
+- symbol: KALPATARU
+  name: Kalpataru Ltd
+  match: Kalpataru Ltd
+  role: core
+  layer: Residential developers
+  confidence: high
+  source: top30
+  why: integrated real estate developer (its own words)
+  v1_layer: Residential developers (larger)
+  decided_by: r1c
+- symbol: NAUKRI
+  name: Info Edge (India) Ltd
+  match: Info Edge (India) Ltd
+  role: excluded
+  layer: null
+  confidence: high
+  source: top30
+  why: "online classifieds (its own words): a property portal among them, not property"
+  v1_layer: Other real estate companies
+  decided_by: r1c
+- symbol: RAYMONDREL
+  name: Raymond Realty Ltd
+  match: Raymond Realty Ltd
+  role: core
+  layer: Residential developers
+  confidence: high
+  source: top30
+  why: listed in July 2025 and focused solely on real estate (its own words)
+  v1_layer: Residential developers (larger)
+  decided_by: r1c
+- symbol: CHALET
+  name: Chalet Hotels Ltd
+  match: Chalet Hotels Ltd
+  role: excluded
+  layer: null
+  confidence: medium
+  source: top30
+  why: hotels first, with commercial, retail and residential property (its own words)
+  v1_layer: Other real estate companies
+  decided_by: r1c
+- symbol: RUSTOMJEE
+  name: Keystone Realtors Ltd
+  match: Keystone Realtors Ltd
+  role: core
+  layer: Residential developers
+  confidence: high
+  source: top30
+  why: real estate developer (its own words)
+  v1_layer: Residential developers (larger)
+  decided_by: r1c
+- symbol: SIGNATURE
+  name: SignatureGlobal India Ltd
+  match: SignatureGlobal India Ltd
+  role: core
+  layer: Residential developers
+  confidence: high
+  source: top30
+  why: affordable and mid-income homes in Delhi NCR (its own words)
+  v1_layer: Residential developers (larger)
+  decided_by: r1c
+- symbol: ANANTRAJ
+  name: Anant Raj Ltd
+  match: Anant Raj Ltd
+  role: core
+  layer: Residential developers
+  confidence: medium
+  source: top30
+  why: "official industry Residential, Commercial Projects; its stored words give only its history"
+  v1_layer: Residential developers (larger)
+  decided_by: r1c
+- symbol: RAYMOND
+  name: Raymond Ltd
+  match: Raymond Ltd
+  role: excluded
+  layer: null
+  confidence: low
+  source: top30
+  why: "its stored words describe a store network and its official industry is Industrial Products: its realty was demerged into Raymond Realty"
+  v1_layer: Makers of their own products
+  decided_by: r1c
+- symbol: IFCI
+  name: IFCI Ltd
+  match: IFCI Ltd
+  role: excluded
+  layer: null
+  confidence: high
+  source: top30
+  why: a development financial institution (its own words)
+  v1_layer: Project and consulting services
+  decided_by: r1c
+- symbol: ABSLAMC
+  name: Aditya Birla Sun Life AMC Ltd
+  match: Aditya Birla Sun Life AMC Ltd
+  role: excluded
+  layer: null
+  confidence: high
+  source: top30
+  why: mutual funds and portfolio management (its own words)
+  v1_layer: Other real estate companies
+  decided_by: r1c
+- symbol: RUNWALENTR
+  name: Runwal Enterprises Ltd
+  match: Runwal Enterprises Ltd
+  role: core
+  layer: Residential developers
+  confidence: high
+  source: top30
+  why: real estate developer focused on residential projects (its own words)
+  v1_layer: Residential developers (larger)
+  decided_by: r1c
+- symbol: EDELALTS
+  name: EAAA India Alternatives Ltd
+  match: EAAA India Alternatives Ltd
+  role: excluded
+  layer: null
+  confidence: high
+  source: boundary
+  why: "raises investment funds and invests them (its own words): a fund manager"
+  v1_layer: Other real estate companies
+  decided_by: r1c
+- symbol: PRANAV
+  name: Pranav Constructions Ltd
+  match: Pranav Constructions Ltd
+  role: unconfirmed
+  layer: null
+  confidence: low
+  source: boundary
+  why: "its stored words are a filing notice: no business to read"
+  v1_layer: Other real estate companies
+  decided_by: r1c
+- symbol: HORIZONIND
+  name: Horizon Industrial Parks Ltd
+  match: Horizon Industrial Parks Ltd
+  role: core
+  layer: Industrial and logistics parks
+  also: ["Rent-yielding commercial property trusts"]
+  confidence: medium
+  source: boundary
+  why: "industrial and logistics parks developer, owner and operator (its own words): not homes"
+  v1_layer: Residential developers (larger)
+  decided_by: r1c
+- symbol: ELPROINTL
+  name: Elpro International Ltd
+  match: Elpro International Ltd
+  role: conglomerate_segment
+  layer: Residential developers
+  confidence: low
+  source: boundary
+  why: "surge arresters, real estate and investments (its own words): its real estate only"
+  v1_layer: Residential developers (larger)
+  decided_by: r1c
+- symbol: ALEMBICLTD
+  name: Alembic Ltd
+  match: Alembic Ltd
+  role: conglomerate_segment
+  layer: Residential developers
+  confidence: low
+  source: boundary
+  why: "pharmaceuticals, real estate and power assets (its own words): its real estate only"
+  v1_layer: Other real estate companies
+  decided_by: r1c
+- symbol: BARODARY
+  name: Baroda Rayon Corporation Ltd
+  match: Baroda Rayon Corporation Ltd
+  role: core
+  layer: Residential developers
+  confidence: medium
+  source: boundary
+  why: currently engaged in real estate (its own words)
+  v1_layer: Other real estate companies
+  decided_by: r1c
+- symbol: COROENGG
+  name: Coromandel Engineering Company Ltd
+  match: Coromandel Engineering Company Ltd
+  role: core
+  layer: Engineering and construction contracts
+  also: ["Residential developers"]
+  confidence: medium
+  source: boundary
+  why: "civil construction and property development (its own words): not a trust"
+  v1_layer: Rent-yielding commercial property trusts
+  decided_by: r1c
+- symbol: PSPLATINA
+  name: Property Share Investment Trust- Propshare Platina
+  match: Property Share Investment Trust- Propshare Platina
+  role: core
+  layer: Rent-yielding commercial property trusts
+  confidence: high
+  source: boundary
+  why: a small and medium real estate investment trust (its own words)
+  v1_layer: Rent-yielding commercial property trusts
+  decided_by: r1c
+- symbol: EMBASSY-RR
+  name: Embassy Office Parks REIT
+  match: Embassy Office Parks REIT
+  role: core
+  layer: Rent-yielding commercial property trusts
+  confidence: high
+  source: boundary
+  why: "owns and operates rent-generating real estate (its own words): a REIT"
+  v1_layer: Rent-yielding commercial property trusts
+  decided_by: r1c
+- symbol: MINDSPACE-RR
+  name: Mindspace Business Parks REIT
+  match: Mindspace Business Parks REIT
+  role: core
+  layer: Rent-yielding commercial property trusts
+  confidence: high
+  source: boundary
+  why: a real estate investment trust (its own words)
+  v1_layer: Rent-yielding commercial property trusts
+  decided_by: r1c
+- symbol: BIRET-RR
+  name: Brookfield India Real Estate Trust - REIT
+  match: Brookfield India Real Estate Trust - REIT
+  role: core
+  layer: Rent-yielding commercial property trusts
+  confidence: high
+  source: boundary
+  why: a commercial real estate trust (its own words)
+  v1_layer: Rent-yielding commercial property trusts
+  decided_by: r1c
+- symbol: NXST-RR
+  name: Nexus Select Trust - REIT
+  match: Nexus Select Trust - REIT
+  role: core
+  layer: Mall owners and operators
+  also: ["Rent-yielding commercial property trusts"]
+  confidence: high
+  source: boundary
+  why: "owns consumption centres (its own words): a mall REIT"
+  v1_layer: Mall owners and operators
+  decided_by: r1c
+- symbol: GOLDENTOBC
+  name: Golden Tobacco Ltd
+  match: Golden Tobacco Ltd
+  role: excluded
+  layer: null
+  confidence: medium
+  source: boundary
+  why: "tobacco processing, cigarettes and packaging (its own words): no mall business stated"
+  v1_layer: Mall owners and operators
+  decided_by: r1c

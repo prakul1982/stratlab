@@ -1,4 +1,4 @@
-{"note": "r1c: the release-1 golden set (engine plan section 5). slug: the folder under tests/golden; q: what is asked of the theme library's suggest (or, for a user-made theme, the theme itself); name: the library's name once resolved; deck: the latest live v1 PDFs reviewed for BASELINE.md (scratchpad paths, not committed).",
+{"note": "r1c: the golden set (engine plan section 5): release 1's 15 themes, then gold6's 6 (cement, defence, real estate, metals and mining, capital goods, US software; the library has no steel theme, so \"metal\" resolves to Metals and mining). slug: the folder under tests/golden; q: what is asked of the theme library's suggest (or, for a user-made theme, the theme itself); name: the library's name once resolved; deck: the latest live v1 PDFs reviewed for BASELINE.md (scratchpad paths, not committed).",
  "themes": [
   {"slug": "private-banks", "region": "IN", "q": "private bank", "deck": "rand3/private_bank"},
   {"slug": "insurance", "region": "IN", "q": "insurance", "deck": "rand3/insurance"},
@@ -14,5 +14,11 @@
   {"slug": "nbfcs", "region": "IN", "q": "non bank lender", "deck": "rand5/nbfc"},
   {"slug": "air-conditioners", "region": "IN", "q": "Air conditioners (room ACs and cooling components) in India", "user_made": true, "deck": "ac/"},
   {"slug": "us-semiconductors", "region": "US", "q": "semiconductor"},
-  {"slug": "us-reits", "region": "US", "q": "real estate investment trust"}
+  {"slug": "us-reits", "region": "US", "q": "real estate investment trust"},
+  {"slug": "cement", "region": "IN", "q": "cement"},
+  {"slug": "defence", "region": "IN", "q": "defence"},
+  {"slug": "real-estate", "region": "IN", "q": "real estate"},
+  {"slug": "metals-mining", "region": "IN", "q": "metal"},
+  {"slug": "capital-goods", "region": "IN", "q": "capital goods"},
+  {"slug": "us-software", "region": "US", "q": "software"}
  ]}

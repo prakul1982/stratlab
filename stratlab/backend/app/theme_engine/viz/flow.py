@@ -16,9 +16,14 @@ NUM_BAND = 0.34          # a chevron that carries only its step's number (the na
 
 def value_chain(stages: list[dict], *, w: float, h: float, title: str = "",
                 how: str = "Each step hands its product to the next, in the order of the arrows; the words with a step say who is in it.",
-                vid: str = "value_chain") -> Scene:
-    """stages: [{"name", "text", "sub"}] in the order goods move; a stage without a name is dropped."""
+                vid: str = "value_chain", start: int = 0) -> Scene:
+    """stages: [{"name", "text", "sub"}] in the order goods move; a stage without a name is dropped. `start`: the stages before these
+    (rel164: a chain taller than a page is drawn in parts, bridge.split_tall; a later part numbers and colours its stages on from the
+    stages before it)."""
     sc, box = frame("value_chain", w, h, title, how, vid)
+    if start:
+        sc.meta["start"] = start
+    o = start
     shown = []
     for s in stages:
         if not str(s.get("name") or "").strip():
@@ -89,7 +94,7 @@ def value_chain(stages: list[dict], *, w: float, h: float, title: str = "",
         pts = [(x, y0), (x + cw - TIP, y0), (x + cw, (y0 + y1) / 2), (x + cw - TIP, y1), (x, y1)]
         if c:
             pts.append((x + TIP, (y0 + y1) / 2))
-        sc.poly(pts, tk.category(k), role=tk.role(k))
+        sc.poly(pts, tk.category(k + o), role=tk.role(k + o))
         tx, tw_ = x + (TIP if c else 0) + tk.S2, inner(cw, c)
         y = y1 + tk.S2
         bottom = y0 + rh
@@ -97,7 +102,7 @@ def value_chain(stages: list[dict], *, w: float, h: float, title: str = "",
             nh = len(ms.wrap(s["name"], size, tw_, True)) * ms.lh(size)
             sc.text(tx, y0 + (band - nh) / 2, tw_, s["name"], size, h=nh, max_lines=2, bold=True, color=tk.C["white"], role="name")
         else:
-            sc.text(tx, y0 + (band - ms.lh(tk.BODY)) / 2, tw_, str(k + 1), tk.BODY, h=ms.lh(tk.BODY), max_lines=1, bold=True,
+            sc.text(tx, y0 + (band - ms.lh(tk.BODY)) / 2, tw_, str(k + o + 1), tk.BODY, h=ms.lh(tk.BODY), max_lines=1, bold=True,
                     color=tk.C["white"], role="number")
             t = sc.text(x, y, cw - tk.S1, s["name"], size, max_lines=2, bold=True, color=tk.C["ink"], role="name")
             y += t.need_h() + tk.S1
@@ -111,6 +116,7 @@ def value_chain(stages: list[dict], *, w: float, h: float, title: str = "",
 def _value_chain_grid(sc: Scene, box, shown: list[dict], vid: str) -> Scene:
     """Too many stages, or too many words, for chevrons in rows: numbered cards in reading order, two to four across (the fewest rows
     whose cards fit; names whole on at most two lines, the words under them in full). Else the stages run down the page."""
+    o = sc.meta.get("start", 0)          # the stages drawn in the parts before this one
     size, d = tk.SMALL, 0.34
     gx = tk.S4
     best = None
@@ -147,8 +153,8 @@ def _value_chain_grid(sc: Scene, box, shown: list[dict], vid: str) -> Scene:
                 break
             s_ = shown[k]
             x = box.x + c * (cw + gx)
-            sc.circle(x + d / 2, y + d / 2, d / 2, tk.category(k), role=tk.role(k))
-            sc.text(x, y + (d - ms.lh(size)) / 2, d, str(k + 1), size, h=ms.lh(size), bold=True, color=tk.C["white"], align="center",
+            sc.circle(x + d / 2, y + d / 2, d / 2, tk.category(k + o), role=tk.role(k + o))
+            sc.text(x, y + (d - ms.lh(size)) / 2, d, str(k + o + 1), size, h=ms.lh(size), bold=True, color=tk.C["white"], align="center",
                     role="number")
             tx = x + d + tk.S2
             t = sc.text(tx, y, tw, s_["name"], size, max_lines=2, bold=True, color=tk.C["ink"], role="name")
@@ -215,6 +221,7 @@ def _chain_columns(shown: list[dict], box) -> tuple | None:
 
 def _value_chain_columns(sc: Scene, box, shown: list[dict], vid: str, plan: tuple) -> Scene:
     """The numbered cards down columns in reading order, each card as tall as its own words (a row of cards is as tall as its wordiest)."""
+    o = sc.meta.get("start", 0)          # the stages drawn in the parts before this one
     total, _cols, cw, tw, starts, hs = plan
     size, d, gx = tk.SMALL, 0.34, tk.S4
     if total > box.h + 0.01:
@@ -225,8 +232,8 @@ def _value_chain_columns(sc: Scene, box, shown: list[dict], vid: str, plan: tupl
         y = box.y
         for k in range(a, b):
             s_ = shown[k]
-            sc.circle(x + d / 2, y + d / 2, d / 2, tk.category(k), role=tk.role(k))
-            sc.text(x, y + (d - ms.lh(size)) / 2, d, str(k + 1), size, h=ms.lh(size), bold=True, color=tk.C["white"], align="center",
+            sc.circle(x + d / 2, y + d / 2, d / 2, tk.category(k + o), role=tk.role(k + o))
+            sc.text(x, y + (d - ms.lh(size)) / 2, d, str(k + o + 1), size, h=ms.lh(size), bold=True, color=tk.C["white"], align="center",
                     role="number")
             tx = x + d + tk.S2
             t = sc.text(tx, y, tw, s_["name"], size, max_lines=2, bold=True, color=tk.C["ink"], role="name")
@@ -243,6 +250,7 @@ def _value_chain_columns(sc: Scene, box, shown: list[dict], vid: str, plan: tupl
 
 def _value_chain_down(sc: Scene, box, shown: list[dict], vid: str) -> Scene:
     """The narrow class: the stages top to bottom, each a coloured box pointing down to the next with its lines beside it."""
+    o = sc.meta.get("start", 0)          # the stages drawn in the parts before this one
     size = tk.SMALL
     need_w = max(two_line_width(s["name"], tk.BODY, True) for s in shown) + 2 * tk.S2
     if need_w > box.w * 0.5:
@@ -265,7 +273,7 @@ def _value_chain_down(sc: Scene, box, shown: list[dict], vid: str) -> Scene:
         pts = [(box.x, y), (box.x + bw, y), (box.x + bw, y1)] + ([] if last else [(box.x + bw / 2, y1 + TIP)]) + [(box.x, y1)]
         if last:
             pts = [(box.x, y), (box.x + bw, y), (box.x + bw, y1 + TIP), (box.x, y1 + TIP)]
-        sc.poly(pts, tk.category(k), role=tk.role(k))
+        sc.poly(pts, tk.category(k + o), role=tk.role(k + o))
         nh = len(ms.wrap(s["name"], tk.BODY, bw - 2 * tk.S2, True)) * ms.lh(tk.BODY)
         sc.text(box.x + tk.S2, y + (y1 - y - nh) / 2, bw - 2 * tk.S2, s["name"], tk.BODY, h=nh, max_lines=2, bold=True,
                 color=tk.C["white"], role="name")
@@ -282,6 +290,7 @@ def _value_chain_down(sc: Scene, box, shown: list[dict], vid: str) -> Scene:
 def _value_chain_list(sc: Scene, box, shown: list[dict], vid: str) -> Scene:
     """Names too long for a box of half the width: each stage a numbered marker on a line down the left, its name in bold and its
     lines beside it at the full width."""
+    o = sc.meta.get("start", 0)          # the stages drawn in the parts before this one
     size, d = tk.SMALL, 0.36
     tw = box.w - d - tk.S3
     rows = []
@@ -298,8 +307,8 @@ def _value_chain_list(sc: Scene, box, shown: list[dict], vid: str) -> Scene:
                 role="spine")
     y = box.y
     for k, (s, rh) in enumerate(zip(shown, rows)):
-        sc.circle(box.x + d / 2, y + d / 2, d / 2, tk.category(k), role=tk.role(k))
-        sc.text(box.x, y + (d - ms.lh(tk.BODY)) / 2, d, str(k + 1), tk.BODY, h=ms.lh(tk.BODY), bold=True, color=tk.C["white"], align="center",
+        sc.circle(box.x + d / 2, y + d / 2, d / 2, tk.category(k + o), role=tk.role(k + o))
+        sc.text(box.x, y + (d - ms.lh(tk.BODY)) / 2, d, str(k + o + 1), tk.BODY, h=ms.lh(tk.BODY), bold=True, color=tk.C["white"], align="center",
                 role="number")
         t = sc.text(box.x + d + tk.S3, y, tw, s["name"], tk.BODY, max_lines=2, bold=True, color=tk.C["ink"], role="name")
         yy = y + t.need_h() + tk.S1

@@ -1,0 +1,396 @@
+{
+ "aggregates": {
+  "Branded cement with specialty products": {
+   "ebitda": 19.05,
+   "listed": 2,
+   "n": 2,
+   "net": 7.5,
+   "revenue": 28526.0,
+   "roce": 11.35
+  },
+  "Cement and ready-mix concrete": {
+   "ebitda": 11.2,
+   "listed": 4,
+   "n": 4,
+   "net": 4.3,
+   "revenue": 46428.0,
+   "roce": 9.1
+  },
+  "Cement integrated producers (larger)": {
+   "ebitda": 12.6,
+   "listed": 13,
+   "n": 13,
+   "net": 5.8,
+   "revenue": 48425.0,
+   "roce": 9.8
+  },
+  "Cement integrated producers (smaller)": {
+   "ebitda": 3.1,
+   "listed": 11,
+   "n": 11,
+   "net": -16.0,
+   "revenue": 4892.0,
+   "roce": -1.4
+  },
+  "Industrial equipment and components makers": {
+   "ebitda": 19.0,
+   "listed": 6,
+   "n": 6,
+   "net": 13.95,
+   "revenue": 18010.0,
+   "roce": 26.9
+  },
+  "Other cement companies": {
+   "ebitda": 7.35,
+   "listed": 7,
+   "n": 7,
+   "net": 4.8,
+   "revenue": null,
+   "roce": 6.9
+  },
+  "Pan-India integrated producers": {
+   "ebitda": 19.15,
+   "listed": 4,
+   "n": 4,
+   "net": 8.85,
+   "revenue": 123372.0,
+   "roce": 10.7
+  },
+  "Steel, coal and chemicals suppliers": {
+   "ebitda": 14.15,
+   "listed": 5,
+   "n": 3,
+   "net": 1.0,
+   "revenue": 200054.0,
+   "roce": 7.2
+  }
+ },
+ "captured_at": "2026-12-12T15:48:55Z",
+ "decisions": {
+  "ACC": [
+   "core",
+   "Cement and ready-mix concrete",
+   "medium"
+  ],
+  "ACL": [
+   "core",
+   "Cement integrated producers (smaller)",
+   "high"
+  ],
+  "AIAENG": [
+   "adjacent",
+   "Industrial equipment and components makers",
+   "medium"
+  ],
+  "ALIVUS": [
+   "core",
+   "Cement integrated producers (smaller)",
+   "medium"
+  ],
+  "AMBUJACEM": [
+   "core",
+   "Pan-India integrated producers",
+   "high"
+  ],
+  "APCL": [
+   "core",
+   "Cement integrated producers (smaller)",
+   "high"
+  ],
+  "BEML": [
+   "adjacent",
+   "Industrial equipment and components makers",
+   "medium"
+  ],
+  "BIGBLOC": [
+   "excluded",
+   null,
+   "medium"
+  ],
+  "BIRLACORPN": [
+   "core",
+   "Cement integrated producers (larger)",
+   "high"
+  ],
+  "BURNPUR": [
+   "core",
+   "Cement integrated producers (larger)",
+   "high"
+  ],
+  "BVCL": [
+   "core",
+   "Cement integrated producers (smaller)",
+   "high"
+  ],
+  "CEMPRO": [
+   "excluded",
+   null,
+   "medium"
+  ],
+  "COALINDIA": [
+   "adjacent",
+   "Steel, coal and chemicals suppliers",
+   "medium"
+  ],
+  "DALBHARAT": [
+   "core",
+   "Branded cement with specialty products",
+   "high"
+  ],
+  "DCMSHRIRAM": [
+   "conglomerate_segment",
+   "Steel, coal and chemicals suppliers",
+   "medium"
+  ],
+  "DECCANCE": [
+   "core",
+   "Cement integrated producers (larger)",
+   "high"
+  ],
+  "ESABINDIA": [
+   "adjacent",
+   "Industrial equipment and components makers",
+   "medium"
+  ],
+  "GRASIM": [
+   "conglomerate_segment",
+   "Cement integrated producers (larger)",
+   "low"
+  ],
+  "HEIDELBERG": [
+   "core",
+   "Cement integrated producers (larger)",
+   "medium"
+  ],
+  "INDIACEM": [
+   "core",
+   "Cement integrated producers (larger)",
+   "high"
+  ],
+  "JKCEMENT": [
+   "core",
+   "Branded cement with specialty products",
+   "high"
+  ],
+  "JKLAKSHMI": [
+   "core",
+   "Cement integrated producers (larger)",
+   "high"
+  ],
+  "JPPOWER": [
+   "adjacent",
+   "Steel, coal and chemicals suppliers",
+   "medium"
+  ],
+  "JSWCEMENT": [
+   "core",
+   "Pan-India integrated producers",
+   "high"
+  ],
+  "JSWSTEEL": [
+   "adjacent",
+   "Steel, coal and chemicals suppliers",
+   "medium"
+  ],
+  "KAKATCEM": [
+   "customer",
+   null,
+   "medium"
+  ],
+  "KCP": [
+   "core",
+   "Cement integrated producers (larger)",
+   "high"
+  ],
+  "KEERTHI": [
+   "core",
+   "Cement integrated producers (smaller)",
+   "medium"
+  ],
+  "KEIL": [
+   "core",
+   "Cement integrated producers (larger)",
+   "high"
+  ],
+  "KESORAMIND": [
+   "core",
+   "Cement integrated producers (smaller)",
+   "high"
+  ],
+  "KIRLPNU": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "MANGLMCEM": [
+   "core",
+   "Cement integrated producers (larger)",
+   "high"
+  ],
+  "NCLIND": [
+   "core",
+   "Cement and ready-mix concrete",
+   "high"
+  ],
+  "NUVOCO": [
+   "core",
+   "Cement and ready-mix concrete",
+   "high"
+  ],
+  "ORIENTCEM": [
+   "core",
+   "Cement integrated producers (larger)",
+   "high"
+  ],
+  "PANCM": [
+   "core",
+   "Cement integrated producers (smaller)",
+   "high"
+  ],
+  "PRSMJOHNSN": [
+   "core",
+   "Cement and ready-mix concrete",
+   "medium"
+  ],
+  "RAMCOCEM": [
+   "core",
+   "Cement integrated producers (larger)",
+   "high"
+  ],
+  "SAGCEM": [
+   "core",
+   "Cement integrated producers (larger)",
+   "high"
+  ],
+  "SAURASHCEM": [
+   "core",
+   "Cement integrated producers (larger)",
+   "high"
+  ],
+  "SCANPRO": [
+   "excluded",
+   null,
+   "medium"
+  ],
+  "SGMART": [
+   "unconfirmed",
+   null,
+   "low"
+  ],
+  "SHIVACEM": [
+   "core",
+   "Cement integrated producers (smaller)",
+   "high"
+  ],
+  "SHREDIGCEM": [
+   "core",
+   "Cement integrated producers (larger)",
+   "high"
+  ],
+  "SHREECEM": [
+   "core",
+   "Pan-India integrated producers",
+   "high"
+  ],
+  "SKCIL": [
+   "customer",
+   null,
+   "medium"
+  ],
+  "SKFINDIA": [
+   "adjacent",
+   "Industrial equipment and components makers",
+   "medium"
+  ],
+  "SRICC": [
+   "core",
+   "Cement integrated producers (smaller)",
+   "high"
+  ],
+  "STARCEMENT": [
+   "core",
+   "Cement integrated producers (larger)",
+   "high"
+  ],
+  "TATACHEM": [
+   "adjacent",
+   "Steel, coal and chemicals suppliers",
+   "medium"
+  ],
+  "TRITURBINE": [
+   "adjacent",
+   "Industrial equipment and components makers",
+   "medium"
+  ],
+  "ULTRACEMCO": [
+   "core",
+   "Pan-India integrated producers",
+   "high"
+  ],
+  "VAICC": [
+   "core",
+   "Cement integrated producers (smaller)",
+   "high"
+  ],
+  "VISAKAIND": [
+   "core",
+   "Cement integrated producers (larger)",
+   "high"
+  ]
+ },
+ "layers": [
+  {
+   "id": "pan-india-integrated-producers",
+   "members": 4,
+   "name": "Pan-India integrated producers",
+   "role": "core"
+  },
+  {
+   "id": "cement-integrated-producers-larger",
+   "members": 16,
+   "name": "Cement integrated producers (larger)",
+   "role": "core"
+  },
+  {
+   "id": "cement-integrated-producers-smaller",
+   "members": 10,
+   "name": "Cement integrated producers (smaller)",
+   "role": "core"
+  },
+  {
+   "id": "branded-cement-with-specialty-products",
+   "members": 2,
+   "name": "Branded cement with specialty products",
+   "role": "core"
+  },
+  {
+   "id": "cement-and-ready-mix-concrete",
+   "members": 4,
+   "name": "Cement and ready-mix concrete",
+   "role": "core"
+  },
+  {
+   "id": "industrial-equipment-and-components-makers",
+   "members": 0,
+   "name": "Industrial equipment and components makers",
+   "role": "adjacent"
+  },
+  {
+   "id": "steel-coal-and-chemicals-suppliers",
+   "members": 0,
+   "name": "Steel, coal and chemicals suppliers",
+   "role": "adjacent"
+  }
+ ],
+ "membership_by": [
+  "rule"
+ ],
+ "slug": "cement",
+ "source": "admin",
+ "theme": "cement",
+ "truth": {
+  "layer": 0.731,
+  "n": 40,
+  "role": 0.55
+ }
+}

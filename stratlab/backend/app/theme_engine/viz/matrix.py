@@ -60,8 +60,10 @@ def who_sells_what(rows: list[dict], cols: list[str], *, w: float, h: float, uni
     cw = (box.w - nw) / len(keep_cols)
     heads = [short.get(c, c) if short else c for c in keep_cols]
     head_lines = [ms.wrap(hd, size, cw - tk.S1, True) for hd in heads]
-    whole = all(len(hl) <= 3 and not ms.breaks_words(hd, size, cw - tk.S1, True) for hd, hl in zip(heads, head_lines))
-    mode = "heads" if whole and not (nar and max(len(hl) for hl in head_lines) > 2) else "key"
+    # rel164 (live Telecom's "Towers and passive infrastructure" over a column of the wide page: three lines, an L3 P0): a head is a name,
+    # and a name takes at most two lines (L3), at either width; a head that needs more puts the columns' names in a numbered key
+    whole = all(len(hl) <= 2 and not ms.breaks_words(hd, size, cw - tk.S1, True) for hd, hl in zip(heads, head_lines))
+    mode = "heads" if whole else "key"
     if mode == "key":
         key = " · ".join(f"{i + 1} {c}" for i, c in enumerate(keep_cols))
         box = note(sc, box, key)

@@ -57,7 +57,7 @@
    "roce": 8.6
   }
  },
- "captured_at": "2026-12-12T05:18:24Z",
+ "captured_at": "2026-12-12T15:38:56Z",
  "decisions": {
   "AANANDALAK": [
    "core",
@@ -415,8 +415,8 @@
    "medium"
   ],
   "EUROTEXIND": [
-   "core",
-   "Home textiles and fabric makers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "FAZE3Q": [
@@ -1415,9 +1415,9 @@
    "medium"
   ],
   "STCORP": [
-   "core",
-   "Home textiles and fabric makers (larger)",
-   "high"
+   "excluded",
+   null,
+   "medium"
   ],
   "SUBSM": [
    "core",
@@ -1505,8 +1505,8 @@
    "high"
   ],
   "SWADPOL": [
-   "core",
-   "Home textiles and fabric makers (larger)",
+   "excluded",
+   null,
    "medium"
   ],
   "SWANCORP": [
@@ -1770,13 +1770,13 @@
   },
   {
    "id": "home-textiles-and-fabric-makers-larger",
-   "members": 110,
+   "members": 108,
    "name": "Home textiles and fabric makers (larger)",
    "role": "core"
   },
   {
    "id": "home-textiles-and-fabric-makers-smaller",
-   "members": 91,
+   "members": 90,
    "name": "Home textiles and fabric makers (smaller)",
    "role": "core"
   },

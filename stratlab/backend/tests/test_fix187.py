@@ -71,7 +71,7 @@ def test_the_dive_writes_each_layers_line_without_a_cause():
     dive = D.build("IN", "Power equipment", m, D.Sources(TODAY, facts=f.get))
     lay = next(v for v in dive["layers"] if v["layer"] == "Transformer and switchgear makers")
     assert lay["description"] == "These companies make transformers and switchgear for utilities. They earn from equipment sales."
-    assert D.DIVE_TEXT == 69          # (changed on purpose, fix187, 12 Dec: dive text 69: every theme's figures worked out again)
+    assert D.DIVE_TEXT == 70          # (changed on purpose, fix188, 12 Dec: dive text 70: companies recalled on a word of their description, layers of financiers or of the theme's suppliers and other-principal members out of the core figures); (changed on purpose, fix187, 12 Dec: dive text 69: every theme's figures worked out again)
 
 
 # ---------- 3. a principal business of another kind than the theme's ----------

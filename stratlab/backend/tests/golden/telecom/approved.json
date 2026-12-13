@@ -1,20 +1,28 @@
 {
  "aggregates": {
-  "Enterprise connectivity and messaging": {
-   "ebitda": 17.15,
+  "Electrical and power equipment makers": {
+   "ebitda": 10.4,
    "listed": 4,
-   "n": 3,
-   "net": 6.05,
-   "revenue": 29394.0,
-   "roce": 18.7
+   "n": 4,
+   "net": 4.3,
+   "revenue": 25352.0,
+   "roce": 16.05
+  },
+  "Enterprise connectivity and messaging": {
+   "ebitda": 19.4,
+   "listed": 3,
+   "n": 2,
+   "net": 4.0,
+   "revenue": 25117.0,
+   "roce": 14.6
   },
   "Fibre and cable manufacturing": {
-   "ebitda": 13.7,
-   "listed": 2,
-   "n": 2,
-   "net": 3.9,
-   "revenue": 9694.0,
-   "roce": 9.25
+   "ebitda": 10.2,
+   "listed": 4,
+   "n": 4,
+   "net": 5.2,
+   "revenue": 36189.0,
+   "roce": 9.5
   },
   "Mobile and broadband operators": {
    "ebitda": 51.15,
@@ -28,17 +36,17 @@
    "ebitda": 6.5,
    "listed": 7,
    "n": 7,
-   "net": 11.45,
+   "net": 9.5,
    "revenue": 3703.61,
    "roce": 10.2
   },
   "Other telecom companies": {
-   "ebitda": 8.65,
-   "listed": 4,
-   "n": 4,
-   "net": 1.1,
-   "revenue": 23200.95,
-   "roce": 8.65
+   "ebitda": 6.1,
+   "listed": 8,
+   "n": 8,
+   "net": 1.95,
+   "revenue": 33723.95,
+   "roce": 6.4
   },
   "Telecom cable and equipment manufacturers": {
    "ebitda": 6.1,
@@ -50,22 +58,22 @@
   },
   "Telecom infrastructure services and EPC": {
    "ebitda": 2.5,
-   "listed": 5,
+   "listed": 6,
    "n": 4,
    "net": -6.5,
    "revenue": 1456.52,
    "roce": -0.8
   },
   "Tower infrastructure": {
-   "ebitda": 48.0,
-   "listed": 4,
-   "n": 2,
-   "net": 13.3,
-   "revenue": 56658.0,
-   "roce": 14.05
+   "ebitda": 41.2,
+   "listed": 5,
+   "n": 3,
+   "net": 8.1,
+   "revenue": 60935.0,
+   "roce": 19.5
   }
  },
- "captured_at": "2026-12-12T00:57:54Z",
+ "captured_at": "2026-12-12T15:36:27Z",
  "decisions": {
   "ADCINDIA": [
    "core",
@@ -80,6 +88,26 @@
   "ALTIUSINVIT": [
    "core",
    "Tower infrastructure",
+   "medium"
+  ],
+  "APARINDS": [
+   "core",
+   "Fibre and cable manufacturing",
+   "medium"
+  ],
+  "APOLLOPIPE": [
+   "excluded",
+   null,
+   "medium"
+  ],
+  "ASTRAMICRO": [
+   "excluded",
+   null,
+   "medium"
+  ],
+  "BBOX": [
+   "excluded",
+   null,
    "medium"
   ],
   "BHARTIARTL": [
@@ -102,6 +130,11 @@
    "Telecom infrastructure services and EPC",
    "high"
   ],
+  "BOSCH-HCIL": [
+   "excluded",
+   null,
+   "medium"
+  ],
   "CITYONLINE": [
    "core",
    "Mobile and broadband operators",
@@ -115,6 +148,16 @@
   "DIGIFIBRE": [
    "core",
    "Network equipment makers",
+   "medium"
+  ],
+  "EXICOM": [
+   "core",
+   "Electrical and power equipment makers",
+   "medium"
+  ],
+  "EXIDEIND": [
+   "core",
+   "Electrical and power equipment makers",
    "medium"
   ],
   "GTL": [
@@ -137,6 +180,11 @@
    "Mobile and broadband operators",
    "medium"
   ],
+  "IFCI": [
+   "excluded",
+   null,
+   "medium"
+  ],
   "INDUSTOWER": [
    "core",
    "Tower infrastructure",
@@ -145,7 +193,7 @@
   "ITI": [
    "core",
    "Network equipment makers",
-   "medium"
+   "high"
   ],
   "JPL": [
    "core",
@@ -155,7 +203,7 @@
   "MROTEK": [
    "core",
    "Network equipment makers",
-   "medium"
+   "high"
   ],
   "MTNL": [
    "core",
@@ -194,8 +242,8 @@
   ],
   "RAILTEL": [
    "core",
-   "Enterprise connectivity and messaging",
-   "medium"
+   "Tower infrastructure",
+   "high"
   ],
   "RCOM": [
    "core",
@@ -207,6 +255,16 @@
    "Enterprise connectivity and messaging",
    "medium"
   ],
+  "SHILCTECH": [
+   "core",
+   "Electrical and power equipment makers",
+   "high"
+  ],
+  "SKIPPER": [
+   "core",
+   "Electrical and power equipment makers",
+   "medium"
+  ],
   "STLNETWORK": [
    "core",
    "Telecom infrastructure services and EPC",
@@ -215,7 +273,7 @@
   "STLTECH": [
    "core",
    "Fibre and cable manufacturing",
-   "medium"
+   "high"
   ],
   "STML": [
    "core",
@@ -266,12 +324,17 @@
    "core",
    "Network equipment makers",
    "medium"
+  ],
+  "VINDHYATEL": [
+   "core",
+   "Fibre and cable manufacturing",
+   "medium"
   ]
  },
  "layers": [
   {
    "id": "fibre-and-cable-manufacturing",
-   "members": 2,
+   "members": 4,
    "name": "Fibre and cable manufacturing",
    "role": "core"
   },
@@ -283,7 +346,7 @@
   },
   {
    "id": "tower-infrastructure",
-   "members": 4,
+   "members": 5,
    "name": "Tower infrastructure",
    "role": "core"
   },
@@ -295,7 +358,7 @@
   },
   {
    "id": "enterprise-connectivity-and-messaging",
-   "members": 4,
+   "members": 3,
    "name": "Enterprise connectivity and messaging",
    "role": "core"
   },
@@ -303,6 +366,12 @@
    "id": "telecom-infrastructure-services-and-epc",
    "members": 7,
    "name": "Telecom infrastructure services and EPC",
+   "role": "core"
+  },
+  {
+   "id": "electrical-and-power-equipment-makers",
+   "members": 4,
+   "name": "Electrical and power equipment makers",
    "role": "core"
   },
   {
@@ -316,10 +385,10 @@
   "rule"
  ],
  "slug": "telecom",
- "source": "public",
- "theme": "Telecom",
+ "source": "admin",
+ "theme": "telecom",
  "truth": {
-  "layer": 0.931,
+  "layer": 0.897,
   "n": 29,
   "role": 1.0
  }

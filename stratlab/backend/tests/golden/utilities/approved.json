@@ -34,10 +34,10 @@
   },
   "Other utility companies": {
    "ebitda": 20.8,
-   "listed": 4,
-   "n": 4,
+   "listed": 5,
+   "n": 5,
    "net": 8.9,
-   "revenue": 11776.0,
+   "revenue": 11856.53,
    "roce": 19.7
   },
   "Power equipment and transformer makers (larger)": {
@@ -49,12 +49,12 @@
    "roce": 24.0
   },
   "Power equipment and transformer makers (smaller)": {
-   "ebitda": 14.55,
-   "listed": 15,
-   "n": 15,
-   "net": 9.1,
-   "revenue": 35921.84,
-   "roce": 18.5
+   "ebitda": 13.5,
+   "listed": 14,
+   "n": 14,
+   "net": 8.8,
+   "revenue": 35899.0,
+   "roce": 14.6
   },
   "Power transmission and grid networks": {
    "ebitda": 31.25,
@@ -81,7 +81,7 @@
    "roce": 6.6
   }
  },
- "captured_at": "2026-12-12T05:17:44Z",
+ "captured_at": "2026-12-12T15:34:15Z",
  "decisions": {
   "AARTECH": [
    "adjacent",
