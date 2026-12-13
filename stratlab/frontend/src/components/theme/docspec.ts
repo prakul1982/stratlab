@@ -75,6 +75,22 @@ export function cellRef(c: unknown): string | undefined {
   return isObj(c) && typeof c.ref === "string" && c.ref ? c.ref : undefined;
 }
 
+/** A block's own action title as spans (a block that opens a page of its own in the deck carries that page's finding, design round 2),
+ * none when it has none. */
+export function blockHeadlineSpans(b: Block): Span[] {
+  const h = b.meta?.headline_spans;
+  return Array.isArray(h) ? (h as Span[]).filter((x) => x && typeof x === "object" && typeof x.text === "string") : [];
+}
+
+/** The source line the deck prints at the foot of every page (gates/layout.py source_line), from the spec's header dates (the model's
+ * cells, printed as sent). */
+export function sourceLine(header: Record<string, unknown> | undefined): string {
+  const fy = cellText(header?.figures_as_of);
+  const px = cellText(header?.prices_as_of);
+  const parts = [fy ? `company filings (years to ${fy})` : "company filings", px ? `exchange closes of ${px}` : "exchange closes"];
+  return `Source: ${parts.join(" and ")}; StratLab analysis. Not investment advice.`;
+}
+
 /** A section's headline as spans (each figure a span naming its model id); a plain headline is one span. */
 export function headlineSpans(s: DocSection): Span[] {
   if (s.headline_spans && s.headline_spans.length) return s.headline_spans;

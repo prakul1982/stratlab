@@ -1,5 +1,5 @@
 import { Card, CardHead, usePhone } from "../kit";
-import { blockKey, blockRole, cellText, headlineSpans, spanOf, widthClass, type Block, type DocSection, type DocSpecWeb, type SceneSet, type WidthClass } from "./docspec";
+import { blockHeadlineSpans, blockKey, blockRole, cellText, headlineSpans, sourceLine, spanOf, widthClass, type Block, type DocSection, type DocSpecWeb, type SceneSet, type WidthClass } from "./docspec";
 import { Spans } from "./blocks/Spans";
 import { TableBlock } from "./blocks/TableBlock";
 import { ListBlock, TextBlock } from "./blocks/TextBlock";
@@ -19,8 +19,10 @@ function BlockView({ section, block, scenes, cls, region }: { section: DocSectio
     : role === "table" ? <TableBlock block={block} region={region} />
     : role === "text" ? <TextBlock block={block} region={region} />
     : <ListBlock block={block} />;
+  const action = blockHeadlineSpans(block);
   return (
     <div className="te-block" data-span={spanOf(block)} data-kind={block.kind} data-role={role}>
+      {action.length > 0 && <p className="te-action" data-testid="te-block-headline"><Spans spans={action} region={region} /></p>}
       {block.title && role !== "visual" && <h3 className="te-block-title">{block.title}</h3>}
       {body}
       {role !== "visual" && block.how_to_read && <p className="k-note">{block.how_to_read}</p>}
@@ -33,6 +35,7 @@ export function DocSpecView({ spec, scenes, region }: { spec: DocSpecWeb; scenes
   const cls = widthClass(usePhone());
   const sc = scenes ?? {};
   const asOf = spec.header?.prices_as_of;
+  const source = sourceLine(spec.header);
   return (
     <div className="te-page" data-testid="theme-v2" data-theme-id={spec.theme_id}>
       {asOf != null && <p className="k-note" data-testid="theme-v2-asof">Figures from the theme's model, prices to the {cellText(asOf)} close.</p>}
@@ -45,6 +48,7 @@ export function DocSpecView({ spec, scenes, region }: { spec: DocSpecWeb; scenes
             <div className="te-blocks">
               {(s.blocks ?? []).map((b, i) => <BlockView key={b.id || `${b.kind}-${i}`} section={s} block={b} scenes={sc} cls={cls} region={region} />)}
             </div>
+            <p className="te-source" data-testid="te-source">{source}</p>
           </Card>
         );
       })}
