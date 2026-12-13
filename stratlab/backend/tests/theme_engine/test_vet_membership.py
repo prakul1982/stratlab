@@ -158,3 +158,9 @@ def test_a_far_industrys_company_needs_two_words_of_its_layers_work():
     d = _d("defence")["LT"]                    # an engineering conglomerate: "infrastructure" alone is no defence layer's work
     assert not d.counted() or d.role == "conglomerate_segment"
     assert not _d("nbfcs")["POLICYBZR"].counted()       # an insurance and loans marketplace, no lender
+
+
+def test_goods_made_for_the_themes_makers_are_a_suppliers():
+    m = _d("fmcg")["MOLDTKPAC"]                # "injection-molded containers for lubes, paints, food and other products"
+    assert m.role == "supplier" and not m.counted() and any("only as what its goods are for" in r for r in m.reasons)
+    assert CL._blank_name("Mold-Tek Packaging is engaged in packaging", "Mold-Tek Packaging Ltd").startswith(" " * 18)

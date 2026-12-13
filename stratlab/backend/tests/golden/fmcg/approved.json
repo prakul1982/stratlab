@@ -687,8 +687,8 @@
    "medium"
   ],
   "MOLDTKPAC": [
-   "core",
-   "Branded packaged foods manufacturing (smaller)",
+   "supplier",
+   null,
    "medium"
   ],
   "NATRAJPR": [
@@ -1212,7 +1212,7 @@
   },
   {
    "id": "branded-packaged-foods-manufacturing-smaller",
-   "members": 31,
+   "members": 30,
    "name": "Branded packaged foods manufacturing (smaller)",
    "role": "core"
   },

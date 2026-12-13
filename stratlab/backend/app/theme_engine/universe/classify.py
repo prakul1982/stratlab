@@ -397,11 +397,21 @@ def features(c: Cand, ctx: Ctx) -> dict:
     if f["map_placed"] and mx is not None and about:
         lw = T.word_set(" ".join([mx.name, mx.definition] + list(mx.includes)))
         first, said = None, set()
-        for mm in re.finditer(r"[A-Za-z]{4,}", about[:T.DESCRIBED_HEAD]):
+        # vet: never a word of its own name where it says its name (Mold-Tek Packaging's "Packaging" is no "Branded packaged foods" work)
+        head = _blank_name(about[:T.DESCRIBED_HEAD], c.name)
+        for_others = []
+        for mm in re.finditer(r"[A-Za-z]{4,}", head):
             w = mm.group(0)
             if w.lower() not in T.GENERIC and w.lower() not in T.WIDE_WORDS and not _DOING.match(w) and not _NOT_WORK.match(w) and T.stem(w) in lw:
+                if not f["industry_theme"] and _FOR_OTHERS.search(head[max(0, head.rfind(".", 0, mm.start()) + 1):mm.start()]):
+                    # vet (Mold-Tek Packaging, "injection-molded containers for lubes, paints, food and other products", leading FMCG's
+                    # "Branded packaged foods manufacturing (smaller)"): the layer's work said only as what its own goods are for is its
+                    # customers' work: never its own, and it supplies them
+                    for_others.append(mm)
+                    continue
                 first = first or mm
                 said.add(T.stem(w))
+        f["for_others"] = T.quote_around(raw, for_others[0].start(), for_others[0].end()) if for_others and first is None else ""
         # r3m: in a theme no official industry is the core of, the map's word is all else that places a company, so one word of a layer's
         # prose is chance: two of its words say its work (an auto-seat maker's "complete" is no contract AC maker's work)
         # vet: so does one whose official industry is far from the theme's work (NCC, a builder filed as "Civil Construction", whose "end-to-end
@@ -413,6 +423,20 @@ def features(c: Cand, ctx: Ctx) -> dict:
     # r3m: a retailer: the map read its way of earning as retail (high or medium confidence) and its own opening sentence says so
     f["retailer"] = c.map_model == "retail" and c.map_model_confidence in ("high", "medium") and bool(RETAILER_SAYS.search(opening))
     return f
+
+
+_FOR_OTHERS = re.compile(r"\b(?:containers?|packaging|packs?|bottles?|cans|closures|caps|labels?|cartons?|boxes|films?|machinery|machines|"
+                         r"equipment|parts|components?|ingredients?|chemicals?|materials?)\b[^.;:]{0,30}\bfor\b(?:[^.;:]{0,80})$", re.I)
+_LEGAL = re.compile(r"^(?:ltd|limited|inc|corp|corporation|co|company|plc|llc|pvt|private|the)\.?$", re.I)
+
+
+def _blank_name(text: str, name: str) -> str:
+    """vet: `text` with each place it says the company's own name (its words, legal forms aside, in order) blanked to spaces, positions kept."""
+    ws = [w for w in re.findall(r"[A-Za-z0-9&'-]+", str(name or "")) if not _LEGAL.match(w)]
+    if not ws:
+        return text
+    rx = re.compile(r"\b" + r"\W+".join(re.escape(w) for w in ws) + r"\b", re.I)
+    return rx.sub(lambda mm: " " * len(mm.group(0)), text)
 
 
 def principal_kind(line: str, kinds) -> tuple[tuple, re.Match] | None:
@@ -595,6 +619,10 @@ def rule_verdict(c: Cand, f: dict, ctx: Ctx) -> Verdict:
         v.reasons.append(f"of the theme's official industry “{(c.industry or [''])[-1]}”, but the theme's map never placed it and "
                          + (f"its own words never name “{product}”" if c.about else "no words of its own are stored")
                          + ": listed, unconfirmed, in no figure")
+    elif f["map_placed"] and f.get("for_others"):
+        v.role, v.confidence, v.quote = "supplier", "medium", f["for_others"]
+        v.reasons.append(f"its own words name its map layer's work only as what its goods are for (“{f['for_others'][:120]}”): a supplier "
+                         "of the theme's makers, never counted")
     elif f["far"] and (f["material"] or f["supplier_says"]):
         v.role, v.confidence = "supplier", "medium"
         v.quote = f["material_quote"] or f["opening"]

@@ -313,14 +313,14 @@
    "high"
   ],
   "TATACHEM": [
-   "adjacent",
-   "Steel, coal and chemicals suppliers",
-   "medium"
+   "unconfirmed",
+   null,
+   "low"
   ],
   "TRITURBINE": [
-   "adjacent",
-   "Industrial equipment and components makers",
-   "medium"
+   "unconfirmed",
+   null,
+   "low"
   ],
   "ULTRACEMCO": [
    "core",
