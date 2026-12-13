@@ -55,14 +55,22 @@ Read this file first, then act. Do not re-derive state from the long handoff log
    - Ask the owner about a daily scheduled check: read the failure log, group by cause, fix the top causes through normal releases.
    - Shadow more themes in batches.
    - End state: v2 is the default for all themes, with the serving rule and fallback.
-4. **Open live findings:**
+4. **Company deck, full depth, one click** (owner asked, 13 Dec). Today's company deck (`app/deck.py` `build`/`build_pdf`) is thin.
+   - Goal: one click gives a complete deck for any listed stock, as deep as the theme decks.
+   - Do it the way the theme engine does it: the same staged pipeline, gates and grades (`app/theme_engine/`).
+   - Scope it after the theme switch (items 1–3), as its own plan in `stratlab/docs/engine/`, then build it phase by phase.
+   - Contents: the business and how it earns, segments, 10-year financials and ratios with charts, quarterly trend, peers and
+     valuation against them, cash flow and balance sheet quality, management and shareholding, risks and what moves the stock,
+     filings and events, and a method/sources page.
+   - Every figure is checked against its filing. One measure per chart. No empty or "continued" pages.
+5. **Open live findings:**
    - P&G Hygiene sits in packaged foods (should be personal care).
    - ITC's segments need a results-XBRL segment reader.
    - The Telecom map counts power-equipment makers (Exide, Shilchar, Skipper, Exicom).
    - MTAR is unconfirmed in defence.
    - Atul Auto's business update stopped arriving.
    - The insurance golden capture is a public one (14 body pages).
-5. **Other:**
+6. **Other:**
    - Meta ads end 15 Dec 23:59 IST (cap ₹2,500, about ₹979 left; never touch ad account 1941268029894819).
    - Creator outreach drafts need the owner's OK before sending.
    - Gmail BIMI needs a DNS record from the owner.
