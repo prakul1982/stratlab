@@ -49,8 +49,10 @@ def check_doc(kind: str, spec: Any) -> list[Finding]:
     """L1-L9 on one document's pages; each finding's subject names the document ("analysis:page 3"). The tables of an appendix-only
     section (laid out in A's appendix, no section page of their own) must each be on a page (L8)."""
     from ..layout import checks
+    from . import design
     pages, pg, required, appendix = laid_out(spec)
     out = [f.model_copy(update={"subject": f"{kind}:{f.subject}"}) for f in checks.check(pages, pg, required)]
+    out += design.page_checks(kind, pages, pg)          # design round 1: D1-D4
     placed = {pl.block for p in pg.pages for pl in p.placements}
     for bid in appendix:
         if bid not in placed:
