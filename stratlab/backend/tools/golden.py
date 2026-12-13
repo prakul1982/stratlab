@@ -281,6 +281,15 @@ class GoldenSource:
         if name == "documents" and isinstance(self.__dict__.get("data", {}).get("documents"), dict):
             docs = self.__dict__["data"]["documents"]
             return lambda sym: docs.get(sym)
+        # vet: the business-update rows the capture holds (theme_routes.business_of on the checked map: each row is business_reader()'s
+        # answer for its company, with its symbol) answer the engine's business reader, as production's figures/readers.attach does, so
+        # a bank's CASA ratio read from its business update reaches the golden build as it reaches the live one
+        if name == "business" and isinstance(self.__dict__.get("data", {}).get("business"), dict):
+            biz = self.__dict__["data"]["business"]
+            rows = {str(r["symbol"]): r for grp in (biz.get("layers") or []) + (biz.get("subs") or []) for r in grp.get("rows") or []
+                    if isinstance(r, dict) and r.get("symbol")}
+            if rows:
+                return lambda sym: rows.get(sym)
         raise AttributeError(name)
 
     def segments(self, sym):

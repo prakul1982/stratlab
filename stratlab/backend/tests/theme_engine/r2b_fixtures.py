@@ -35,7 +35,8 @@ def golden(slug: str):
                                      close=Close(price=r.get("price"), date=str(r.get("price_at") or "")[:10] or None))
     src = G.GoldenSource(d)
     figs.update(page_figures(d, mem, {}, src))
-    if callable(getattr(src, "documents", None)):      # design round 2: the stored document reads, where the capture holds them
+    # design round 2: the stored document reads, where the capture holds them; vet: and the business-update rows (production's readers)
+    if callable(getattr(src, "documents", None)) or callable(getattr(src, "business", None)):
         from app.theme_engine import pipeline
         pipeline._sector_reads(d["region"], mem, {x.id: x.family for x in mem.layers}, comps, figs, src)
     m = d.get("map") or {}
