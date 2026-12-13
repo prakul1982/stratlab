@@ -109,7 +109,11 @@ TEMPLATES: dict[str, list[str]] = {
 
 def headline(kind: str, model: ThemeModel, **params) -> list[dict]:
     """The section's headline as spans (text.fill): the first template whose every slot resolves; the slot-free last one otherwise."""
-    for t in TEMPLATES.get(kind, [kind.replace("_", " ").capitalize()]):
+    templates = TEMPLATES.get(kind, [kind.replace("_", " ").capitalize()])
+    from ..docs import refs
+    if kind == "claims" and refs.value(model, "claims:dated") == 0:
+        templates = [t.replace(", {agg:claims:dated} of them with a dated source", ", none with a dated source") for t in templates]  # not "0 of them"
+    for t in templates:
         got = T.fill(T.params(t, **params), model)
         if got and "<" not in T.joined(got) and not thin(model, got):
             return got

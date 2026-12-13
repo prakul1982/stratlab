@@ -54,8 +54,12 @@ def test_every_golden_theme_shows_its_lens_on_the_page_the_deck_and_the_guide(sl
         table = kpi_table(sec)
         # (changed on purpose, design, 13 Dec, round 2: a measure no company has stored is one honest line under the table, not a row
         # of "not disclosed": the table's rows are the measures disclosed, the line names every other one)
-        assert [r["key"] for r in table.rows] == [r["id"] for r in pop]
-        for r, k in zip(table.rows, pop):
+        # (changed on purpose, polish, 13 Dec 2026: in the guide, a table longer than its tiles lists the measures beyond them, the
+        # tiles printing the others; a bank's ten measures and its line ran off the page)
+        beyond = [r for r in pop if r["id"] not in {t["key"] for t in tiles}]
+        want = beyond if kind == "guide" and beyond and len(beyond) < len(pop) else pop
+        assert [r["key"] for r in table.rows] == [r["id"] for r in want]
+        for r, k in zip(table.rows, want):
             text = r["cells"]["value"]["text"]
             assert text, (slug, k["id"])                                               # never a blank
             assert r["cells"]["value"]["ref"] == k["ref"] and text == refs.display(model, k["ref"])

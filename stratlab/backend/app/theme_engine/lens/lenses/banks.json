@@ -92,12 +92,16 @@
   {
    "id": "nii_assets",
    "name": "NII / assets",
-   "definition": "Net interest income over total assets, the latest year (a margin read from the page)",
+   "definition": "Net interest income over total assets, annualised: the latest filed results where stored, else the latest year",
    "unit": "%",
    "direction": "higher",
-   "period": "year",
-   "source_kind": "page",
+   "period": "quarter",
+   "source_kind": "sector_metrics",
    "figure": [
+    {
+     "bucket": "lender",
+     "key": "nii_assets_f"
+    },
     {
      "bucket": "lender",
      "key": "nii_assets"
@@ -172,12 +176,16 @@
   {
    "id": "deposit_growth",
    "name": "Deposit growth",
-   "definition": "Deposits at the year's end against a year before",
+   "definition": "Deposits at the latest quarter's end against a year before: the latest filed results where stored, else the latest year",
    "unit": "% chg",
    "direction": "higher",
-   "period": "year",
-   "source_kind": "page",
+   "period": "quarter",
+   "source_kind": "sector_metrics",
    "figure": [
+    {
+     "bucket": "lender",
+     "key": "deposit_growth_f"
+    },
     {
      "bucket": "lender",
      "key": "deposit_growth"
@@ -196,6 +204,25 @@
     {
      "bucket": "lender",
      "key": "advances_growth"
+    }
+   ]
+  },
+  {
+   "id": "nii_growth",
+   "name": "NII growth",
+   "definition": "Net interest income in the latest quarter against the same quarter a year before",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "sector_metrics",
+   "figure": [
+    {
+     "bucket": "lender",
+     "key": "nii_growth_f"
+    },
+    {
+     "bucket": "lender",
+     "key": "nii_growth"
     }
    ]
   },

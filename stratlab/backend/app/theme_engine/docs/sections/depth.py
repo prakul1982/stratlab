@@ -18,6 +18,7 @@ from .base import Ctx, by_revenue, counted_layers, is_lender_layer, label, raw, 
 
 MULTIPLES = 9            # at most this many parts in a page of small multiples (the largest by revenue)
 SCATTER_MAX = 40         # the largest companies in the growth and margin scatter
+TOP_GROWERS = 10         # round 4: the title names the fastest grower of this many largest companies
 PROFILE_MIN, PROFILE_MAX = 2, 8
 
 
@@ -198,7 +199,7 @@ def trend_revenue(ctx: Ctx) -> DocSection | None:
             {"text": f" in {b['label']}"}]
     g3 = f"layer:{best['key']}:revenue_3y:growth"
     if usable(ctx, g3):
-        head += [{"text": ", up "}, S.ref_cell(m, g3), {"text": " a year over the last three"}]
+        head += [{"text": ", with growth of "}, S.ref_cell(m, g3), {"text": " a year over the last three"}]     # round 4: never "up +7.6%"
     blocks = [S.visual("small_multiples", "trend_revenue", "Revenue of each part, the same companies every year",
                        {"groups": groups, "shared": False, "dropped": gone},
                        "One small chart a part, each on its own scale: the revenue of the companies that report every year shown, oldest on "
@@ -235,6 +236,8 @@ def growth_margin(ctx: Ctx) -> DocSection | None:
     lname = {s: x.def_.name for x in counted_layers(ctx) for s in x.members}
     for s in by_revenue(ctx, counted)[:SCATTER_MAX]:
         xv, yv = raw(ctx, f"co:{s}:sales_3y"), raw(ctx, f"co:{s}:{yk}")
+        if not (usable(ctx, f"co:{s}:sales_3y") and usable(ctx, f"co:{s}:{yk}")):
+            xv = None                    # round 4: a figure that is not meaningful (n.m.) is not plotted ("Elitecon International, n.m.")
         if xv is None or yv is None:
             gone.append({"member": s, "why": "no three-year growth or margin figure"})
             continue
@@ -243,10 +246,15 @@ def growth_margin(ctx: Ctx) -> DocSection | None:
     if len(pts) < 5:
         ctx.omit("growth_margin", "fewer than five of the largest companies with both figures")
         return None
-    fast = max(pts, key=lambda p: p["x"])
-    head = ([{"text": "The companies together grew revenue "}, S.ref_cell(m, "theme:revenue_3y:growth"), {"text": " a year over three years; "}]
-            if usable(ctx, "theme:revenue_3y:growth") else []) + \
-        [S.name_cell(m, fast["key"]), {"text": " grew fastest of the largest, at "}, fast["cells"]["x"], {"text": " a year"}]
+    # round 4 (the coordinator's review: "Panyam Cements grew fastest of the largest", a ₹85 cr company): the fastest of the ten largest by
+    # revenue (pts are in revenue order); a signed growth figure is never put after "grew" ("grew +5.1%")
+    top = pts[:TOP_GROWERS]
+    fast = max(top, key=lambda p: p["x"])
+    head = ([{"text": "Revenue growth of the companies together was "}, S.ref_cell(m, "theme:revenue_3y:growth"),
+             {"text": " a year over three years; "}] if usable(ctx, "theme:revenue_3y:growth") else []) + \
+        [{"text": f"{'of' if usable(ctx, 'theme:revenue_3y:growth') else 'Of'} the {T.number_word(len(top))} largest, "},
+         S.name_cell(m, fast["key"]),
+         {"text": " grew fastest, at " if fast["x"] > 0 else " shrank least, at "}, fast["cells"]["x"], {"text": " a year"}]
     meta = {"points": pts, "x_label": "Revenue growth, 3 years a year", "y_label": label(yk), "unit": "%", "members": [p["key"] for p in pts],
             "dropped": gone}
     blocks = [S.visual("scatter", "growth_margin", f"Revenue growth against {label(yk)}, the largest companies", meta,
@@ -301,7 +309,9 @@ def family_kpis(ctx: Ctx) -> list[DocSection] | None:
         k, items = page[0]
         top = items[0]
         word = "highest" if k["direction"] != "lower" else "lowest"
-        head = [S.name_cell(m, top["key"]), {"text": f" has the {word} {k['name']} of the {family_name(fam).lower()} that disclose it, "},
+        fam_n = family_name(fam).lower()
+        fam_n = fam_n if T.plural(fam_n) else f"{fam_n} companies"        # round 4: never "of the software that disclose it"
+        head = [S.name_cell(m, top["key"]), {"text": f" has the {word} {k['name']} of the {fam_n} that disclose it, "},
                 top["cell"], {"text": "; the median of the "}, S.ref_cell(m, k["ref"] + "#n"), {"text": " that disclose it is "},
                 S.ref_cell(m, k["ref"])]
         blocks[-1] = blocks[-1].model_copy(update={"how_to_read": "Each bar is one company's value of the measure, as it discloses it, the "
@@ -372,15 +382,19 @@ def profile(ctx: Ctx, sym: str, i: int) -> DocSection | None:
         return None
     lid = mc.decision.layer_id
     tiles = []
-    for k, lab in (("revenue", "Revenue, latest year"), ("ebitda", "EBITDA margin"), ("roce", "ROCE"), ("roe", "ROE"), ("pe", "P/E"),
-                   ("cap", "Market value")):
-        if refs.usable(m, f"co:{sym}:{k}") and len(tiles) < 5:
+    # round 4: a bank's own measures on its page (its tiles were revenue, ROE, P/E and market value, beside an empty slot)
+    keys = ((("revenue", "Revenue, latest year"), ("roa", "ROA"), ("nii_assets", "NII / assets"), ("gnpa", "Gross NPA"), ("roe", "ROE"),
+             ("pb", "P/B"), ("pe", "P/E")) if _lender(ctx) else
+            (("revenue", "Revenue, latest year"), ("ebitda", "EBITDA margin"), ("roce", "ROCE"), ("roe", "ROE"), ("pe", "P/E"),
+             ("cap", "Market value")))
+    for k, lab in keys:
+        if refs.usable(m, f"co:{sym}:{k}") and len(tiles) < 6:
             tiles.append({"key": k, "label": lab, "value": S.ref_cell(m, f"co:{sym}:{k}"), "sub": []})
     trend = S.visual("small_multiples", f"profile:{sym}", "Five years", {"groups": groups, "shared": False, "cols": 2},
                      "Each small chart is one of the company's own filed figures over its last five years, each on its own scale; the first "
                      "and the latest year are printed.", min_h=2.4, span=8)
     tile_b = S.visual("kpi_tiles", f"profile_tiles:{sym}", "Its figures", {"tiles": tiles},
-                      "Each tile is one of the company's figures: the latest filed year, market value at the latest close.", min_h=1.4,
+                      "Each tile is one of the company's figures: its latest filed figure, market value at the latest close.", min_h=1.4,
                       span=4, priority=2) if tiles else None
     # the trend and the figures side by side, in turn the other way round, so no two pages in a row lead with the same picture
     blocks = [b for b in ((trend, tile_b) if i % 2 == 0 else (tile_b, trend)) if b is not None]
@@ -397,7 +411,8 @@ def profile(ctx: Ctx, sym: str, i: int) -> DocSection | None:
     if refs.usable(m, share):
         head += [{"text": ", with "}, S.ref_cell(m, share), {"text": " of the revenue of "}, S.layer_cell(m, lid), {"text": ","}]
     head += [{"text": " went from "}, rv[0]["cell"], {"text": f" in {rv[0]['label']} to "}, rv[-1]["cell"], {"text": f" in {rv[-1]['label']}"}]
-    return S.section(f"profile:{sym}", "profile", mc.company.name, head, blocks)
+    # round 4: the kicker is the company's printed name ("UltraTech Cement", not "UltraTech Cement Ltd"), as everywhere else
+    return S.section(f"profile:{sym}", "profile", S.name_cell(m, sym)["text"], head, blocks)
 
 
 def profiles(ctx: Ctx, n: int) -> list[DocSection]:

@@ -163,7 +163,9 @@ def size_valuation(ctx: Ctx) -> DocSection | None:
     if cap is not None and not cap.complete and blocks:        # said under the page's picture (it took a page of its own)
         b0 = blocks[0]
         note = "The market value total is incomplete: a large company has no market value stored, so no share of it is stated."
-        blocks[0] = b0.model_copy(update={"excluded_note": (b0.excluded_note + " " + note).strip()})
+        first = b0.excluded_note.strip()
+        first = first + "." if first and first[-1] not in ".!?" else first        # round 4: "no median P/E The market value ..." ran on
+        blocks[0] = b0.model_copy(update={"excluded_note": (first + " " + note).strip()})
     return S.section("size_valuation", "size_valuation", "Size and valuation", H.for_section("size_valuation", m), blocks)
 
 
@@ -202,13 +204,14 @@ def price(ctx: Ctx) -> DocSection | None:
     if len(rows) < 3 or not usable(ctx, "header:prices_as_of"):
         ctx.omit("price", "the model holds no price history, and too few closes")
         return None
-    dots = [{"key": r["key"], "group": "The largest", "name": r["cells"]["name"]["text"], "x": raw(ctx, f"co:{r['key']}:pe"),
+    # round 4: a row a company, named, its P/E printed at the row's end (one unnamed strip of twelve dots said nothing of whose they were)
+    dots = [{"key": r["key"], "group": r["cells"]["name"]["text"], "name": r["cells"]["name"]["text"], "x": raw(ctx, f"co:{r['key']}:pe"),
              "cell": r["cells"]["pe"]} for r in rows
             if refs.usable(m, f"co:{r['key']}:pe")]
     dropped = [{"member": r["key"], "why": "no P/E"} for r in rows if not refs.usable(m, f"co:{r['key']}:pe")]
     blocks = [S.visual("valuation_dots", "close_pe", "P/E at the latest close, the largest companies",
-                       {"dots": dots, "members": [d["key"] for d in dots], "dropped": dropped, "table": "closes"},
-                       "Each dot is one company's P/E at its latest close; a loss has no P/E.", span=6),
+                       {"dots": dots, "members": [d["key"] for d in dots], "dropped": dropped, "table": "closes", "each": True},
+                       "A row a company, its dot its P/E at its latest close, on a scale from zero; a loss has no P/E.", span=6),
               S.table("closes", "Latest closes, the largest by market value", [S.col("name", "Company"), S.col("close", "Close", True),
                                                                                 S.col("on", "On", True), S.col("pe", "P/E", True)], rows, span=6)]
     return S.section("price", "price", "Prices", H.for_section("price", m), blocks)

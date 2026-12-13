@@ -20,6 +20,13 @@ PE_RATIO = 1.5                   # a part's median P/E this many times its famil
 MARGIN_MOVE = 3.0                # points a same-companies margin moved, first year to last, that raise a question
 
 
+
+
+def _is(model, layer_id: str) -> str:
+    """"is" or "are" for a part by its name (round 4: "Why is Large deposit-led universal banks valued ...")."""
+    from ..narrative.text import plural
+    name = next((x.def_.name for x in model.layers if x.def_.id == layer_id), "")
+    return "are" if plural(name) else "is"
 def _metric(model: ThemeModel, layer_id: str) -> str:
     """The margin a layer is ranked on: EBITDA margin, or return on assets for lenders (they file no EBITDA)."""
     a = model.aggregates.get(f"layer:{layer_id}:ebitda:median")
@@ -146,7 +153,7 @@ def _questions(model: ThemeModel) -> list[Insight]:
         if pes[hi] >= PE_RATIO * pes[lo]:
             out.append(Insight(id=f"q:pe_spread:{fam or 'other'}", kind="question", question=True, family=fam,
                                data_refs=[f"layer:{hi}:pe:median", f"layer:{lo}:pe:median"],
-                               text="Why is {layer:" + hi + "} valued at a median P/E of {agg:layer:" + hi + ":pe:median}, against "
+                               text="Why " + _is(model, hi) + " {layer:" + hi + "} valued at a median P/E of {agg:layer:" + hi + ":pe:median}, against "
                                     "{agg:layer:" + lo + ":pe:median} for {layer:" + lo + "}, in the same line of business?"))
     s = model.series.get("theme:ebitda:series")
     pts = [p for p in (s.points if s else []) if p.value is not None]

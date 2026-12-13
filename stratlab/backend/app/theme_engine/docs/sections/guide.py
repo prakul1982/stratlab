@@ -116,7 +116,7 @@ def numbers(ctx: Ctx) -> list[DocSection] | None:
             items.append({"key": k["id"], "title": S.text_cell(k["name"]), "text": S.text_cell(k["definition"]),
                           "sub": [{"text": "Median "}, S.ref_cell(m, k["ref"])] if ok else [{"text": "Not disclosed by any company counted"}]})
         secs.append(S.section("numbers_means", "numbers", "The numbers that matter", H.headline("lens_means", m),
-                              [S.visual("icons", "numbers_means", "What each measure means", {"items": items, "cols": 3},
+                              [S.visual("icons", "numbers_means", "What each measure means", {"items": items, "cols": 3 if len(items) <= 9 else 4},
                                         "Each card is one measure the business is read by: what it is, and the median of the companies "
                                         "counted that disclose it.")]))
     kpis = (ctx.primer or {}).get("kpis") or []
@@ -129,7 +129,7 @@ def numbers(ctx: Ctx) -> list[DocSection] | None:
         blk = secs[-1].blocks[0]
         items = list(blk.meta["items"]) + [{"key": f"primer:{i}", "title": S.text_cell(k["name"], ai=True), "text": S.text_cell(k["means"], ai=True),
                                             "sub": [{"text": "In the industry's words"}]} for i, k in enumerate(extra)]
-        blk = blk.model_copy(update={"meta": {**blk.meta, "items": items[:MEANS_MAX]}})
+        blk = blk.model_copy(update={"meta": {**blk.meta, "items": items[:MEANS_MAX], "cols": 3 if len(items[:MEANS_MAX]) <= 9 else 4}})
         secs[-1] = secs[-1].model_copy(update={"blocks": [blk] + list(secs[-1].blocks[1:])})
         kpis = []
     if kpis:

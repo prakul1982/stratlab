@@ -175,6 +175,9 @@ class _Paginator:
                 self.blocks[b.id] = b
             self.section(sec)
         self.fill_rule()
+        for p in self.pages:            # round 4: a body page's pictures take the room left under them (a scatter, a waterfall or a
+            if p.kind != "appendix":    # scorecard sat in the top half of an otherwise empty page), up to each one's own maximum
+                self.grow(p, pictures_only=True)
         self.appendix_pages()
         return Pagination(self.pages, self.moves, self.blocks, self.problems)
 
@@ -331,8 +334,9 @@ class _Paginator:
         self.moves.append({"action": "compress", "page": self.pages.index(page), "by": round(deficit, 3)})
         return True
 
-    def grow(self, page: PagePlan):
-        """Let a page's visuals grow toward their maximum height (rows below shift down), while the page has room."""
+    def grow(self, page: PagePlan, pictures_only: bool = False):
+        """Let a page's visuals grow toward their maximum height (rows below shift down), while the page has room (`pictures_only`: not
+        a row of tiles, whose figures only spread apart)."""
         rows = page.rows
         spare = CONTENT.bottom - page.bottom()
         for ids in rows:
@@ -340,7 +344,7 @@ class _Paginator:
                 break
             pl = [p for p in page.placements if p.block in ids]
             blks = [self.blocks[i] for i in ids]
-            if all(b.kind in ("table", "text") for b in blks) or any(p.part for p in pl):
+            if all(b.kind in ("table", "text") for b in blks) or any(p.part for p in pl) or (pictures_only and any(b.kind == "tiles" for b in blks)):
                 continue
             # a visual beside a table grows with the row (design round 1); the table keeps its rows at the top of its box
             blks_v = [(b, p) for b, p in zip(blks, pl) if b.kind not in ("table", "text")]

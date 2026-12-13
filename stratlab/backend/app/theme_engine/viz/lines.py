@@ -50,6 +50,8 @@ def time_lines(series: list[dict], *, w: float, h: float, unit: str = "", dp: in
             continue
         for p in pts:
             if p.get("value") is None:
+                if len(series) == 1:          # round 4: one line's break is its own mark (the axis names the quarter; the caption says why)
+                    continue
                 drop(sc, f"{s['name']} {p['label']}", "no figure for the period")
                 gaps.append(f"{s['name']} {p['label']}")
         shown.append(s)
@@ -75,17 +77,29 @@ def time_lines(series: list[dict], *, w: float, h: float, unit: str = "", dp: in
     # names and last values at the lines' ends while they take at most a quarter of the width; else (the narrow class, long names)
     # in a legend over the chart, the headline's value still printed at its point
     keyed = narrow(w) or end_w > box.w * 0.25
-    if keyed:
+    if keyed and len(shown) > 1:          # round 4: one line needs no legend (the chart's title names it; its legend only repeated it)
         entries = [(t, tk.category(k)) for k, t in enumerate(ends_text)]
         lg = legend_height(entries, box.w)
         legend(sc, box, entries)
         box = box.below(lg, tk.S2)
+    if keyed:
         end_w = ms.width(sc.meta["headline"]["display"], size, True) + tk.S2 + 0.1
     sc.meta["ends"] = "legend" if keyed else "lines"
     # the category axis decides its rows first (they set the plot's height)
     guess_slot = (box.w - end_w - 0.5) / max(1, len(labels_x))
     ax = axis_labels(labels_x, guess_slot, size, short)
     ax_h = ax["rows"] * lab_h + (0.04 if ax["groups"] else 0.0) + tk.S1
+    # round 4: the y axis's tick width sets the slot, and the slot may want more label rows than were kept (a narrow page's year rows ran
+    # into the caption): the rows are worked out on a scratch scene until they agree, then drawn once
+    for _ in range(3):
+        px0, _Y, _d = y_axis(Scene(sc.w, sc.h), Box(box.x, box.y, box.w - end_w, box.h - ax_h), lo, hi, unit, vid)
+        slot = (box.right - end_w - px0) / max(1, len(labels_x))
+        ax2 = axis_labels(labels_x, slot, size, short)
+        h2 = ax2["rows"] * lab_h + (0.04 if ax2["groups"] else 0.0) + tk.S1
+        ax = ax2
+        if h2 <= ax_h + 1e-9:
+            break
+        ax_h = h2
     px0, Y, (lo, hi) = y_axis(sc, Box(box.x, box.y, box.w - end_w, box.h - ax_h), lo, hi, unit, vid)
     slot = (box.right - end_w - px0) / max(1, len(labels_x))
     if abs(slot - guess_slot) > 1e-6:

@@ -16,7 +16,13 @@ On the documents themselves (`docs`: DocSpecs or their JSON):
 - D8 (P1, round 3) a title that generalises from a subset: it cites a figure of under two thirds of the companies without saying whose,
   or says "all the companies" over a figure some lack;
 - D9 (P1, round 3) a thin-coverage page: a segment mix from fewer than three companies or under half the revenue, who sells what from
-  fewer than three companies or with a column not named; and (on the pages) its columns drawn as numbers."""
+  fewer than three companies or with a column not named; round 4: who sells what with fewer than three companies' own segment split (read
+  only from their parts, it restates them) or fewer than two segments; and (on the pages) its columns drawn as numbers;
+- D10 (P1, round 4: "Birla" for Birla Corporation) a company's printed name that does not name it unambiguously: a bare single word left
+  after dropping "Corporation" / "Corp" / "Company", another company's printed name, or a legal form left on (narrative/text.name_problem);
+  a profile page's kicker is its printed name too;
+- D11 (P1, round 4) a treemap tile with no name of its own in it (numbered with a key, or blank): the smallest are folded into "Other (n)"
+  and named in a line under the map instead."""
 from __future__ import annotations
 
 import re
@@ -47,6 +53,9 @@ def page_checks(kind: str, pages: list, pg) -> list[Finding]:
             out.append(_f("D2", subj, f"a continued page of '{plan.title}'"))
         if any(g.meta.get("heads") == "key" for g in _scenes(sc)):
             out.append(_f("D9", subj, "who sells what with its columns numbered, not named"))
+        for g in _scenes(sc):
+            if g.kind == "treemap" and (why := treemap_unlabelled(g)):
+                out.append(_f("D11", subj, why))
         lead = None
         if plan.kind == "section" and plan.placements:
             b = pg.blocks.get(plan.placements[0].block)
@@ -63,6 +72,17 @@ def page_checks(kind: str, pages: list, pg) -> list[Finding]:
     if lo and body < lo and (kind == "analysis" or primer):
         out.append(_f("D4", kind, f"{body} body pages, fewer than {lo}"))
     return out
+
+
+def treemap_unlabelled(g) -> str:
+    """D11 (round 4): a treemap tile drawn with no name of its own inside it (a number and a key, or nothing)."""
+    from ..layout.scene import Rect, Text
+    if g.meta.get("key"):
+        return f"a treemap with {len(g.meta['key'])} tiles numbered and named in a key"
+    tiles = [it.box() for it in g.items if isinstance(it, Rect) and it.role in ("highlight", "cell")]
+    names = [it for it in g.items if isinstance(it, Text) and it.role == "label" and any(ln.strip() for ln in it.lines)]
+    bare = [b for b in tiles if not any(b.contains(t.ink(), 0.02) and re.search(r"[A-Za-z]", " ".join(t.lines)) for t in names)]
+    return f"a treemap with {len(bare)} of {len(tiles)} tiles carrying no name" if bare else ""
 
 
 def _scenes(sc):
@@ -149,7 +169,7 @@ def scope_findings(model, subj: str, spans: list) -> list[Finding]:
 def coverage_findings(model, subj: str, blocks: list) -> list[Finding]:
     """D9 (design round 3): a segment mix is drawn only from at least three companies with a split and half the theme's revenue; who
     sells what from at least three companies, its columns named."""
-    from ..docs.sections.lens import MATRIX_MIN_ROWS, MIX_MIN_COMPANIES, MIX_MIN_REVENUE
+    from ..docs.sections.lens import MATRIX_MIN_COLS, MATRIX_MIN_ROWS, MIX_MIN_COMPANIES, MIX_MIN_REVENUE
     out = []
     for b in blocks:
         k = b.get("kind")
@@ -162,17 +182,54 @@ def coverage_findings(model, subj: str, blocks: list) -> list[Finding]:
                 out.append(_f("D9", f"{subj}.{b.get('id')}", f"a segment mix from {a.n if a else 0} companies and {share:.0%} of the revenue"))
         if k == "matrix":
             rows, cols = meta.get("rows") or [], meta.get("cols") or []
+            own = [r for r in rows if any(isinstance(v, dict) and v.get("basis") == "segment" for v in (r.get("marks") or {}).values())]
             if len(rows) < MATRIX_MIN_ROWS:
                 out.append(_f("D9", f"{subj}.{b.get('id')}", f"who sells what from {len(rows)} companies"))
+            elif len(own) < MATRIX_MIN_ROWS:          # round 4: read only from the parts, it restates them
+                out.append(_f("D9", f"{subj}.{b.get('id')}", f"who sells what with {len(own)} companies' own segment split"))
+            if len(cols) < MATRIX_MIN_COLS:
+                out.append(_f("D9", f"{subj}.{b.get('id')}", f"who sells what with {len(cols)} segment column"))
             if any(not str((c or {}).get("name") or "").strip() or str((c or {}).get("name")).strip().isdigit() for c in cols):
                 out.append(_f("D9", f"{subj}.{b.get('id')}", "who sells what with a column not named"))
     return out
 
 
+def _names(x, out: list):
+    if isinstance(x, dict):
+        if x.get("name") and isinstance(x.get("text"), str) and isinstance(x.get("name"), str):
+            out.append((x["name"], x["text"]))
+        for v in x.values():
+            _names(v, out)
+    elif isinstance(x, list):
+        for v in x:
+            _names(v, out)
+
+
+def name_findings(model, subj: str, section: dict, seen: set) -> list[Finding]:
+    """D10 (round 4): every company name printed in a section (a span or cell naming it, a profile's kicker) names it unambiguously."""
+    from ..narrative.text import name_problem
+    others = {s: mc.company.name or s for s, mc in model.companies.items()}
+    got: list = []
+    _names(section, got)
+    if section.get("kind") == "profile":
+        got.append((str(section.get("id") or "").split(":", 1)[-1], section.get("title") or ""))
+    out = []
+    for sym, text in got:
+        mc = model.companies.get(sym)
+        if mc is None or (sym, text) in seen:
+            continue
+        seen.add((sym, text))
+        why = name_problem(mc.company.name or sym, text, others)
+        if why:
+            out.append(_f("D10", f"{subj}:{sym}", f"a company's printed name is ambiguous ({why})"))
+    return out
+
+
 def doc_checks(model, docs: dict) -> list[Finding]:
-    """D5-D9 on each document."""
+    """D5-D10 on each document."""
     from ..narrative import blurbs as BL
     out: list[Finding] = []
+    named: set = set()
     for kind, spec in sorted((docs or {}).items()):
         if spec is None or isinstance(spec, str):
             continue
@@ -191,6 +248,7 @@ def doc_checks(model, docs: dict) -> list[Finding]:
                         if isinstance(it.get("text"), list):
                             out += scope_findings(model, f"{subj}.{b.get('id')}:{it.get('key')}", it["text"])
             out += coverage_findings(model, subj, blocks)
+            out += name_findings(model, subj, s, named)
             if s.get("kind") not in NO_FINDING_OK and not any(b.get("visual") or b.get("kind") == "table" for b in blocks):
                 out.append(_f("D7", subj, "an empty section: no picture and no table"))
             if s.get("kind") == "layer":

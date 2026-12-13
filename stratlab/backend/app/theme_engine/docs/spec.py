@@ -114,6 +114,11 @@ def words(bid: str, spans: list[dict], title: str = "", priority: int = 3, span:
                  priority=priority, span=span, min_h=0.4)
 
 
+def joined_text(spans: list[dict]) -> str:
+    """Spans as one plain text (a words block's line moved under a picture: round 4)."""
+    return "".join(str(x.get("text") or "") for x in spans or [] if isinstance(x, dict))
+
+
 def section(sid: str, kind: str, title: str, headline_spans: list[dict], blocks: list[Block]) -> DocSection:
     from ..narrative.text import joined
     return DocSection(id=sid, kind=kind, title=title, headline=joined(headline_spans), headline_spans=headline_spans, blocks=blocks)

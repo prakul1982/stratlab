@@ -78,7 +78,8 @@ def adapt(kind: str, meta: dict, title: str) -> tuple[str, list[dict], dict]:
         # a dot a company, in its part's row when it has one (design round 1: every company's P/E, the part's median marked)
         return kind, [{"group": txt(x.get("group")) or "All", "name": txt(x.get("name")), "value": num(x.get("x"), x.get("cell"))}
                       for x in meta.get("dots") or []], {**m, **({"medians": meta["medians"]} if meta.get("medians") else {}),
-                                                          **({"metric": meta["metric"]} if meta.get("metric") else {})}
+                                                          **({"metric": meta["metric"]} if meta.get("metric") else {}),
+                                                          **({"each": True} if meta.get("each") else {})}
     if kind == "seasonality":
         return kind, [{"label": txt(q.get("label")), "q": q.get("q"), "value": num(q.get("value"), q.get("cell"))}
                       for q in meta.get("quarters") or []], m
@@ -126,7 +127,8 @@ def adapt(kind: str, meta: dict, title: str) -> tuple[str, list[dict], dict]:
     if kind == "scatter":
         # design round 1: where a part's largest companies stand (docs/sections/chain): each dot's two figures as the model prints them
         return "margin_growth", [{"name": txt(p.get("name")), "x": num(p.get("x"), (p.get("cells") or {}).get("x")),
-                                  "y": num(p.get("y"), (p.get("cells") or {}).get("y")), "size": p.get("size")} for p in meta.get("points") or []], \
+                                  "y": num(p.get("y"), (p.get("cells") or {}).get("y")), "size": p.get("size"),
+                                  "group": p.get("group") or ""} for p in meta.get("points") or []], \
             {**m, **{k: meta[k] for k in ("x_label", "y_label", "unit", "label") if k in meta}}
     if kind == "icons":
         return kind, _items_rows(meta.get("items") or []), m

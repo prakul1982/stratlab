@@ -245,7 +245,8 @@ class Label:
     tag: str = ""                               # what the label belongs to (for the caller to name a label left off)
 
 
-def place_labels(sc: Scene, labels: list[Label], obstacles: list[Box] | None = None, area: Box | None = None) -> list[Label]:
+def place_labels(sc: Scene, labels: list[Label], obstacles: list[Box] | None = None, area: Box | None = None,
+                 lines: list[tuple] | None = None, near: int | None = None) -> list[Label]:
     """Each label at its first candidate position free of the labels already placed (in this call, and the scene's value labels), the
     obstacles and the area's edges; a leader line
     from its mark when it is not at its first position; a collision reported when none is free (drawn at its first position, kept
@@ -255,6 +256,7 @@ def place_labels(sc: Scene, labels: list[Label], obstacles: list[Box] | None = N
     placed: list[Box] = list(obstacles or []) + [it.ink() for it in sc.items if isinstance(it, Text) and any(ln.strip() for ln in it.lines)]
     area = area or Box(0, 0, sc.w, sc.h)
     skipped: list[Label] = []
+    leads: list[tuple] = []
     for lb in labels:
         w = ms.width(lb.text, lb.size, lb.bold)
         h = ms.lh(lb.size)
@@ -265,10 +267,18 @@ def place_labels(sc: Scene, labels: list[Label], obstacles: list[Box] | None = N
             return Box(x0, y, w, h)
 
         choice = None
-        for k, c in enumerate(lb.candidates):
-            b = box(c)
-            if area.contains(b) and not any(b.overlaps(p) for p in placed):
-                choice = (k, c, b)
+        cands = lb.candidates[:near] if near and lb.optional else lb.candidates
+        # round 4: with `lines`, a place clear of the lines and of other leaders first; a label asked for (not optional) then takes any
+        # place free of labels and dots, as before
+        tiers = ((lines, True), ([], True), (None, False)) if lines is not None and not lb.optional else \
+            (((lines, True),) if lines is not None else ((None, False),))
+        for rules, strict in tiers:         # clear of the rules and other leaders; then of other leaders only; then as before
+            for k, c in enumerate(cands):
+                b = box(c)
+                if area.contains(b) and not any(b.overlaps(p) for p in placed) and (not strict or _clear(lb.anchor, b, k, placed, rules, leads)):
+                    choice = (k, c, b)
+                    break
+            if choice is not None:
                 break
         if choice is None:
             if lb.optional:
@@ -283,11 +293,34 @@ def place_labels(sc: Scene, labels: list[Label], obstacles: list[Box] | None = N
         placed.append(b)
         if k > 0:
             ax, ay = lb.anchor
-            tx = min(max(ax, b.x), b.right)
-            ty = b.y if ay < b.y else min(ay, b.bottom)
+            tx, ty = _leader_end(lb.anchor, b)
             sc.line(ax, ay, tx, ty, tk.C["muted"], 0.5, role="leader")
+            leads.append((ax, ay, tx, ty))
         sc.text(b.x, b.y, w + 0.002, lb.text, lb.size, h=h, color=lb.color, bold=lb.bold, role=lb.role, group=lb.group)
     return skipped
+
+
+def _leader_end(anchor: tuple[float, float], b: Box) -> tuple[float, float]:
+    ax, ay = anchor
+    return min(max(ax, b.x), b.right), (b.y if ay < b.y else min(ay, b.bottom))
+
+
+def _clear(anchor: tuple[float, float], b: Box, k: int, placed: list[Box], lines: list[tuple], leads: list[tuple]) -> bool:
+    """Round 4 (`lines` given: the scatter): a label place is free only when its box crosses none of the visual's own lines (the medians)
+    and, away from its mark, its leader runs through no other label or dot (its own dot aside) and crosses no other leader."""
+    from ..layout.scene import seg_hits_box, segs_cross
+    if any(seg_hits_box(*ln, b, 0.0) for ln in lines):
+        return False
+    if k == 0:
+        return True
+    ax, ay = anchor
+    seg = (ax, ay, *_leader_end(anchor, b))
+    for p in placed:
+        if p.x - 0.01 <= ax <= p.right + 0.01 and p.y - 0.01 <= ay <= p.bottom + 0.01:
+            continue                                     # its own dot
+        if seg_hits_box(*seg, p, 0.0):
+            return False
+    return not any(segs_cross(seg, o) for o in leads)
 
 
 # ---------- value axes ----------

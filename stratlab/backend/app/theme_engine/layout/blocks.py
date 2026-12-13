@@ -141,7 +141,7 @@ def _dots(rows, meta, b):
         mv, md = cell(meds.get(g)) if g in meds else (None, None)
         out.append({"name": g, "members": [flat(r) for r in rs], "median": mv, "median_display": md})
     tv, td = cell(meta.get("theme_median"))
-    return points.valuation_dots, (out,), {**_opts(meta, "unit", "metric", "dp"), "theme_median": tv, "theme_display": td}
+    return points.valuation_dots, (out,), {**_opts(meta, "unit", "metric", "dp", "each"), "theme_median": tv, "theme_display": td}
 
 
 def _lines(rows, meta, b):

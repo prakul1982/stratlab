@@ -5,7 +5,7 @@ from ...contracts import DocSection
 from ...narrative import headlines as H
 from ...narrative import text as T
 from .. import spec as S
-from .base import Ctx, count_spans, shown_layers, usable
+from .base import Ctx, count_spans, shown_layers, theme_margin_key, usable
 
 
 def _tile(ctx: Ctx, ref: str, lab: str, sub: list[dict] | None = None, series_id: str = "") -> dict | None:
@@ -19,6 +19,8 @@ def _tile(ctx: Ctx, ref: str, lab: str, sub: list[dict] | None = None, series_id
 def kpi_tiles(ctx: Ctx, scope: str = "theme") -> list[dict]:
     m = "theme" if scope == "theme" else scope
     lender = f"{m}:nii_assets:median" in ctx.model.aggregates and not usable(ctx, f"{m}:ebitda:median")
+    if scope == "theme":           # round 4: the cover's margin is the one the parts are charted on (private banks' cover printed the
+        lender = theme_margin_key(ctx) == "roa"      # EBITDA margin of the one bank that files one, 34.5%, as the theme's median)
     tiles = [
         _tile(ctx, f"{m}:members:count", "Companies counted"),
         _tile(ctx, f"{m}:revenue:sum", "Revenue, latest year", count_spans(ctx, f"{m}:revenue:sum#n", "company", "companies")
