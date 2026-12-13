@@ -55,6 +55,7 @@ class Ctx:
     map_words: set = field(default_factory=set)        # the stems of the map's AI layers' names (v1's theme_business)
     unsaid: dict = field(default_factory=dict)         # r3m: layer id -> why the map's layer is not of the theme's work (unsaid_layers)
     vetted: dict = field(default_factory=dict)         # vet: layer id -> the other business its layer is of (vet.py: its kind)
+    branded: bool = False                              # vet round 2: the theme's companies earn on their brands (vet.branded_theme)
 
     @property
     def theme_words(self) -> set:
@@ -418,6 +419,11 @@ def features(c: Cand, ctx: Ctx) -> dict:
         # infrastructure solutions" placed it in IT services' "IT infrastructure, cloud and systems integration")
         if first is not None and len(said) >= (LAYER_WORDS_MAP_ONLY if not ctx.theme_industries or f["far"] else 1):
             f["layer_work"], f["layer_work_quote"] = first.group(0), T.quote_around(raw, first.start(), first.end())
+    # vet round 2: a commodity processor in a branded-goods theme (its own name or opening words say flour, peanuts, edible oil, sugar ...)
+    f["commodity"] = ""
+    if ctx.branded:
+        from .vet import commodity_processor
+        f["commodity"] = commodity_processor(c.name, c.about or c.map_what or "")
     f["kin_only"] = c.sources <= {"industry_kin", "description_index"} and "industry_kin" in c.sources
     f["other_kind"] = other_kind(c, ctx)
     # r3m: a retailer: the map read its way of earning as retail (high or medium confidence) and its own opening sentence says so

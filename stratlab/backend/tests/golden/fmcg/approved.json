@@ -97,7 +97,7 @@
    "medium"
   ],
   "ABRFL": [
-   "core",
+   "adjacent",
    "Branded packaged foods manufacturing (smaller)",
    "medium"
   ],
@@ -107,7 +107,7 @@
    "medium"
   ],
   "ADON": [
-   "core",
+   "adjacent",
    "Branded packaged foods manufacturing (smaller)",
    "medium"
   ],
@@ -162,8 +162,8 @@
    "medium"
   ],
   "ARTEMISADR": [
-   "excluded",
-   null,
+   "adjacent",
+   "Branded packaged foods manufacturing (smaller)",
    "medium"
   ],
   "ASHAI": [
@@ -357,7 +357,7 @@
    "medium"
   ],
   "ELFIN": [
-   "core",
+   "adjacent",
    "Branded packaged foods manufacturing (larger)",
    "medium"
   ],
@@ -452,7 +452,7 @@
    "medium"
   ],
   "GPAPL": [
-   "core",
+   "adjacent",
    "Branded packaged foods manufacturing (smaller)",
    "medium"
   ],
@@ -552,7 +552,7 @@
    "medium"
   ],
   "JAYSREETEA": [
-   "core",
+   "adjacent",
    "Bottled drinks, coffee and packaged foods",
    "medium"
   ],
@@ -582,7 +582,7 @@
    "medium"
   ],
   "KLRFM": [
-   "core",
+   "adjacent",
    "Branded packaged foods manufacturing (smaller)",
    "medium"
   ],
@@ -652,7 +652,7 @@
    "medium"
   ],
   "MEGASTAR": [
-   "core",
+   "adjacent",
    "Branded packaged foods manufacturing (larger)",
    "medium"
   ],
@@ -662,7 +662,7 @@
    "medium"
   ],
   "MISHTANN": [
-   "core",
+   "adjacent",
    "Branded packaged foods manufacturing (larger)",
    "medium"
   ],
@@ -677,7 +677,7 @@
    "medium"
   ],
   "MNFL": [
-   "core",
+   "adjacent",
    "Branded packaged foods manufacturing (larger)",
    "medium"
   ],
@@ -707,7 +707,7 @@
    "medium"
   ],
   "NGIL": [
-   "core",
+   "adjacent",
    "Branded packaged foods manufacturing (smaller)",
    "medium"
   ],
@@ -752,12 +752,12 @@
    "medium"
   ],
   "OCEANIC": [
-   "core",
+   "adjacent",
    "Branded packaged foods manufacturing (smaller)",
    "medium"
   ],
   "OCTAVIUSPL": [
-   "core",
+   "adjacent",
    "Bottled drinks, coffee and packaged foods",
    "medium"
   ],
@@ -772,7 +772,7 @@
    "medium"
   ],
   "PAJSON": [
-   "core",
+   "adjacent",
    "Branded packaged foods manufacturing (larger)",
    "medium"
   ],
@@ -812,7 +812,7 @@
    "medium"
   ],
   "PESHWA": [
-   "core",
+   "adjacent",
    "Branded packaged foods manufacturing (smaller)",
    "medium"
   ],
@@ -887,7 +887,7 @@
    "low"
   ],
   "RDGAIL": [
-   "core",
+   "adjacent",
    "Branded packaged foods manufacturing (larger)",
    "medium"
   ],
@@ -897,8 +897,8 @@
    "medium"
   ],
   "RFL": [
-   "excluded",
-   null,
+   "adjacent",
+   "Branded packaged foods manufacturing (smaller)",
    "medium"
   ],
   "RGRL": [
@@ -1022,7 +1022,7 @@
    "medium"
   ],
   "SWOJAS": [
-   "core",
+   "adjacent",
    "Branded packaged foods manufacturing (smaller)",
    "medium"
   ],
@@ -1062,13 +1062,13 @@
    "medium"
   ],
   "TIRUSTA": [
-   "core",
+   "adjacent",
    "Branded packaged foods manufacturing (smaller)",
    "medium"
   ],
   "TRANSFD": [
-   "excluded",
-   null,
+   "adjacent",
+   "Bottled drinks, coffee and packaged foods",
    "medium"
   ],
   "TRICOMFRU": [
@@ -1092,8 +1092,8 @@
    "medium"
   ],
   "UFMINDL": [
-   "excluded",
-   null,
+   "adjacent",
+   "Branded packaged foods manufacturing (smaller)",
    "medium"
   ],
   "UNITEDTEA": [
@@ -1152,7 +1152,7 @@
    "medium"
   ],
   "VISTARAMAR": [
-   "core",
+   "adjacent",
    "Branded packaged foods manufacturing (smaller)",
    "medium"
   ],
@@ -1206,13 +1206,13 @@
   },
   {
    "id": "branded-packaged-foods-manufacturing-larger",
-   "members": 51,
+   "members": 45,
    "name": "Branded packaged foods manufacturing (larger)",
    "role": "core"
   },
   {
    "id": "branded-packaged-foods-manufacturing-smaller",
-   "members": 30,
+   "members": 20,
    "name": "Branded packaged foods manufacturing (smaller)",
    "role": "core"
   },
@@ -1224,7 +1224,7 @@
   },
   {
    "id": "bottled-drinks-coffee-and-packaged-foods",
-   "members": 12,
+   "members": 10,
    "name": "Bottled drinks, coffee and packaged foods",
    "role": "core"
   },
@@ -1268,6 +1268,6 @@
  "truth": {
   "layer": 0.976,
   "n": 43,
-  "role": 0.953
+  "role": 0.977
  }
 }

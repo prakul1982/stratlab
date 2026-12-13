@@ -46,7 +46,37 @@ COMMODITY_ECONOMICS = re.compile(r"\bcommodit(?:y|ies)\b[^.]{0,40}\b(?:prices?|c
 BRANDED_THEME = re.compile(r"\bearn\w*\s+(?:\w+\s+){0,3}on\s+(?:their\s+)?brands?\b|\bbrand (?:strength|equity|power|loyalty)\b|"
                            r"\bestablished brands\b", re.I)
 COMMODITY = "commodity processors"
-OWN_WORDS_SHARE = 0.5        # more than this share of a layer's companies naming the theme's product as their business keeps it the theme's
+OWN_WORDS_SHARE = 0.5
+# vet round 2: a company's own principal words that say it processes or trades a commodity (flour, peanuts, edible oil, sugar, starch,
+# cashew kernels, grains, fishmeal, fruit pulp), and those that say its business is branded consumer goods
+COMMODITY_SAYS = re.compile(
+    r"\broller flour mills?\b|\bflour mills?\b|\b(?:wheat|maize|rice|dal|pulses?) milling\b|\bwheat flour\b|\batta\b|\bsolvent extraction\b|"
+    r"\b(?:edible |mustard |vegetable )?oil (?:extraction|refin\w*|mills?)\b|\brefin\w* (?:of )?(?:edible |vegetable )?oils?\b|\boilseeds?\b|"
+    r"\bpeanuts?\b|\bgroundnuts?\b|\braw cashew\b|\bcashew kernels?\b|\bstarch(?:es)?\b|\bliquid glucose\b|\bfood ?grains?\b|"
+    r"\bagri(?:cultural)? (?:produce|commodit\w*)\b|\bagro[- ]?(?:processing|commodit\w*)\b|\bagricultur\w* commodit\w*|\bsugar\b(?![- ]free)|"
+    r"\bfishmeal\b|\bfish oil\b|\bfruit pulps?\b|\bdehydrated vegetables\b|\bbasmati\b", re.I)
+BRANDED_SAYS = re.compile(r"\bbranded (?:consumer|packaged|foods?|products|snacks)\b|\bconsumer (?:products|goods|brands)\b|\bFMCG\b|\bfast[- ]moving consumer\b|"
+                          r"\bpackaged (?:foods?|food products|snacks)\b|\bbiscuits?\b|\bsnacks?\b|\bconfectioner\w*", re.I)
+
+
+def branded_theme(m: dict) -> bool:
+    """Whether the theme's definition says its companies earn on their brands (the map's summary)."""
+    return bool(BRANDED_THEME.search(" ".join(str((m or {}).get("summary") or "").split())))
+
+
+def commodity_processor(name: str, about: str) -> str:
+    """vet round 2: the words of a company's name or opening sentences that say it processes or trades a commodity, "" when none do or its
+    own words name branded consumer goods as its business (Gujarat Peanut & Agri Products, "the processing and export of peanuts and other
+    agricultural commodities"; Kovilpatti Lakshmi Roller Flour Mills, whose flour brand sells to hotels and restaurants: a brand of a
+    commodity is no consumer brand; never Bikaji, "one of India's largest ethnic snacks" makers)."""
+    text = " ".join(str(about or "").split())
+    a, b = T.sentence_at(text, 0) if text else (0, 0)
+    c, e = T.sentence_at(text, b + 1) if text and b < len(text) else (b, b)
+    head = text[a:max(b, e)][:500]
+    mm = COMMODITY_SAYS.search(f"{name or ''}. {head}")
+    if not mm or BRANDED_SAYS.search(head):
+        return ""
+    return mm.group(0)        # more than this share of a layer's companies naming the theme's product as their business keeps it the theme's
 
 
 @dataclass

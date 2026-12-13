@@ -168,6 +168,7 @@ def build(region: str, theme: str, m: dict, src=None, *, ask=None, answers: dict
         ctx.unsaid = {}
     # vet: every theme's core layers judged for whose business they are (r3m's question for every theme): one of another business is
     # adjacent, its companies listed with it, in no total (vet.py); never all of them (a theme keeps a core layer)
+    ctx.branded = VT.branded_theme(m)
     vetted = VT.vet(m, name, ctx.layers, cands, rc.phrases, info["industries"])
     adj = {k: v for k, v in vetted.items() if v.adjacent}
     if adj and any(x.role == "core" and x.id not in adj for x in ctx.layers):

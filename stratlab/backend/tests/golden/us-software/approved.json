@@ -599,7 +599,7 @@
   ],
   "CEVA": [
    "core",
-   "Ad-funded consumer platforms and games",
+   "Broad software platforms and cloud applications",
    "high"
   ],
   "CGNT": [
@@ -669,7 +669,7 @@
   ],
   "CNET": [
    "core",
-   "Ad-funded consumer platforms and games",
+   "Broad software platforms and cloud applications",
    "high"
   ],
   "COUR": [
@@ -974,7 +974,7 @@
   ],
   "EPAM": [
    "core",
-   "IT services and government contractors",
+   "Broad software platforms and cloud applications",
    "high"
   ],
   "ESTC": [
@@ -1469,7 +1469,7 @@
   ],
   "IPM": [
    "core",
-   "Media and content",
+   "Broad software platforms and cloud applications",
    "high"
   ],
   "IQMX": [
@@ -1553,7 +1553,7 @@
    "medium"
   ],
   "KNRX": [
-   "core",
+   "adjacent",
    "Ad-funded consumer platforms and games",
    "high"
   ],
@@ -2164,7 +2164,7 @@
   ],
   "PUBM": [
    "core",
-   "Ad-funded consumer platforms and games",
+   "Data and developer infrastructure software",
    "high"
   ],
   "PVIT": [
@@ -2379,7 +2379,7 @@
   ],
   "SAIC": [
    "core",
-   "IT services and government contractors",
+   "Enterprise application subscriptions",
    "high"
   ],
   "SAIL": [
@@ -3101,19 +3101,19 @@
  "layers": [
   {
    "id": "broad-software-platforms-and-cloud-applications",
-   "members": 195,
+   "members": 199,
    "name": "Broad software platforms and cloud applications",
    "role": "core"
   },
   {
    "id": "data-and-developer-infrastructure-software",
-   "members": 20,
+   "members": 21,
    "name": "Data and developer infrastructure software",
    "role": "core"
   },
   {
    "id": "enterprise-application-subscriptions",
-   "members": 40,
+   "members": 41,
    "name": "Enterprise application subscriptions",
    "role": "core"
   },
@@ -3131,13 +3131,13 @@
   },
   {
    "id": "it-services-and-government-contractors",
-   "members": 2,
+   "members": 0,
    "name": "IT services and government contractors",
    "role": "adjacent"
   },
   {
    "id": "ad-funded-consumer-platforms-and-games",
-   "members": 4,
+   "members": 0,
    "name": "Ad-funded consumer platforms and games",
    "role": "adjacent"
   },
@@ -3173,7 +3173,7 @@
   },
   {
    "id": "media-and-content",
-   "members": 1,
+   "members": 0,
    "name": "Media and content",
    "role": "adjacent"
   },

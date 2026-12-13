@@ -911,7 +911,7 @@
    "medium"
   ],
   "TATAELXSI": [
-   "core",
+   "adjacent",
    "Engineering and IT services providers",
    "high"
   ],
@@ -921,7 +921,7 @@
    "medium"
   ],
   "TECHM": [
-   "core",
+   "adjacent",
    "Engineering and IT services providers",
    "high"
   ],
@@ -1107,7 +1107,7 @@
   },
   {
    "id": "engineering-and-it-services-providers",
-   "members": 2,
+   "members": 0,
    "name": "Engineering and IT services providers",
    "role": "adjacent"
   },
