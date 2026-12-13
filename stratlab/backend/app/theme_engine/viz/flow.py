@@ -250,7 +250,6 @@ def _value_chain_columns(sc: Scene, box, shown: list[dict], vid: str, plan: tupl
 
 def _value_chain_down(sc: Scene, box, shown: list[dict], vid: str) -> Scene:
     """The narrow class: the stages top to bottom, each a coloured box pointing down to the next with its lines beside it."""
-    o = sc.meta.get("start", 0)          # the stages drawn in the parts before this one
     size = tk.SMALL
     need_w = max(two_line_width(s["name"], tk.BODY, True) for s in shown) + 2 * tk.S2
     if need_w > box.w * 0.5:
@@ -413,7 +412,6 @@ def money_flow(items: list[dict], flows: list[dict], *, w: float, h: float, titl
             nl = len(ms.wrap(name, tk.BODY, nw - 0.2, True))
             bh = max(0.5, nl * ms.lh(tk.BODY) + 0.22)
             top = box.y + k * slot + (slot - bh) / 2
-            ci = 1 + (k if s_ == "L" else len([j for j in range(1, n) if side[j] == "L"]) + k)
             sc.rect(nx, top, nw, bh, tk.C["chip"], radius=0.04, role="actor")
             th = nl * ms.lh(tk.BODY)
             sc.text(nx + 0.1, top + (bh - th) / 2, nw - 0.2, name, tk.BODY, h=th, max_lines=2, bold=True, color=tk.C["ink"],

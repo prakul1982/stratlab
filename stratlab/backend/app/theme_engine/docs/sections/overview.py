@@ -5,7 +5,7 @@ from ...contracts import DocSection
 from ...narrative import headlines as H
 from ...narrative import text as T
 from .. import spec as S
-from .base import Ctx, count_spans, raw, shown_layers, usable
+from .base import Ctx, count_spans, shown_layers, usable
 
 
 def _tile(ctx: Ctx, ref: str, lab: str, sub: list[dict] | None = None, series_id: str = "") -> dict | None:

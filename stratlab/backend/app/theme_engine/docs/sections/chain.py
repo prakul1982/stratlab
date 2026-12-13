@@ -12,7 +12,6 @@ from .. import refs
 from .. import spec as S
 from ...narrative import blurbs as BL
 from .base import Ctx, by_revenue, counted_layers, is_lender_layer, label, margin_key, raw, shown_layers, usable
-from .overview import stages
 
 TOP_N = 5            # the largest companies a part's page shows (all of them are in the appendix)
 OWN_MIN = 3          # a part has a page of its own from this many companies counted

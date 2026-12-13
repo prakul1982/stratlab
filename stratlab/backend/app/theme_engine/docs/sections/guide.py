@@ -9,8 +9,7 @@ from ...narrative import headlines as H
 from .. import spec as S
 from .base import Ctx, by_cap, count_spans, raw, shown_layers, usable
 from .figures import economics
-from .lens import family_name, kpi_table, seasonality_items, segment_blocks, tiles_block
-from .overview import _insight_item, kpi_tiles  # noqa: F401
+from .overview import _insight_item, kpi_tiles
 
 LARGEST = 3
 
