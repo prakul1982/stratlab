@@ -122,6 +122,32 @@ def _seg_name(ctx: Ctx, tid: str) -> str:
     return seg["name"] if seg else "Not mapped to a segment"
 
 
+TREEMAP_HOW = {"reported": "Each area is a segment's share of the revenue the companies with a split report, mapped onto the family's "
+                           "segments.",
+               "layers": "Each area is a segment's share of the family's revenue, from the parts whose name maps onto it (no company's own "
+                         "split is stored)."}
+MIX_MIN_COMPANIES = 3      # design round 3: a segment mix needs at least this many companies with a split
+MIX_MIN_REVENUE = 0.5      # ... and at least this share of the theme's revenue
+MATRIX_MIN_ROWS = 3        # who sells what: at least this many companies
+
+
+def coverage(ctx: Ctx) -> dict:
+    """design round 3: how much of the theme the segment mix covers: {"ok", "n", "of", "share", "spans"}: the companies whose revenue
+    the mix is made of (the family's segment total's members), out of those it could have been, and their share of the theme's revenue;
+    `spans` says it in the model's counts ("3 of 27 companies") for the title that opens the mix."""
+    m = ctx.model
+    fam = m.lens.family
+    ref = f"family:{fam}:seg:revenue:sum"
+    a = m.aggregates.get(ref)
+    tot = raw(ctx, "theme:revenue:sum")
+    if a is None or not a.value or not tot:
+        return {"ok": False, "n": 0, "of": 0, "share": 0.0, "spans": []}
+    share = a.value / tot
+    ok = a.n >= MIX_MIN_COMPANIES and share >= MIX_MIN_REVENUE
+    spans = [S.ref_cell(m, ref + "#n"), {"text": " of "}, S.ref_cell(m, ref + "#of"), {"text": " companies"}] if a.n < a.of else []
+    return {"ok": ok, "n": a.n, "of": a.of, "share": share, "spans": spans}
+
+
 def segment_blocks(ctx: Ctx, prefix: str) -> list[Block]:
     """The segment mix and who sells what, each a visual; either one the model cannot show says "not disclosed" and why."""
     m = ctx.model
@@ -130,7 +156,14 @@ def segment_blocks(ctx: Ctx, prefix: str) -> list[Block]:
         return []
     out: list[Block] = []
     mix = [x for x in seg.get("mix") or [] if refs.usable(m, x["share_ref"])]
-    if seg.get("basis") in ("reported", "layers") and mix:
+    cov = coverage(ctx)
+    if seg.get("basis") in ("reported", "layers") and mix and not cov["ok"]:
+        # design round 3: one company's split is not the family's mix: too few companies, or too little of the revenue, report segments
+        out.append(S.words(f"{prefix}segment_mix", [{"text": "Segment mix: not disclosed widely enough (fewer than three companies, or "
+                                                             "under half the revenue, have a split stored)."}],
+                           priority=3, span=6))
+        mix = []
+    elif seg.get("basis") in ("reported", "layers") and mix:
         items = [{"key": x["id"], "name": x["name"], "value": raw(ctx, x["share_ref"]), "cell": S.ref_cell(m, x["share_ref"]),
                   "amount": S.ref_cell(m, x["ref"])} for x in mix]
         how = ("Each bar is a segment's share of the revenue the companies report by segment, their segment names mapped onto the "
@@ -140,14 +173,18 @@ def segment_blocks(ctx: Ctx, prefix: str) -> list[Block]:
         # design round 2: many segments read better as areas (a treemap) than as a long list of thin bars
         kind = "treemap" if len(items) >= TREEMAP_FROM else "segment_mix"
         out.append(S.visual(kind, f"{prefix}segment_mix", f"Segment mix: {family_name(m.lens.family)}",
-                            {"items": items, "basis": seg["basis"], "family": m.lens.family},
-                            how.replace("Each bar is", "Each area is").replace("each bar is", "each area is") if kind == "treemap" else how, priority=3, span=6))
-    else:
+                            {"items": items, "basis": seg["basis"], "family": m.lens.family, "coverage": cov["spans"]},
+                            TREEMAP_HOW[seg["basis"]] if kind == "treemap" else how, priority=3, span=6))
+    elif not out:
         out.append(S.words(f"{prefix}segment_mix", [{"text": "Segment mix: " + NOT_DISCLOSED + ". No company of the family has a segment "
                                                              "split stored, and the parts do not map onto the family's segments."}],
                            priority=3, span=6))
     mx = seg.get("matrix") or {}
-    if mx.get("cols"):
+    if mx.get("cols") and len(mx.get("rows") or []) < MATRIX_MIN_ROWS:
+        out.append(S.words(f"{prefix}who_sells_what", [{"text": "Who sells what: not disclosed widely enough to compare (fewer than "
+                                                                "three companies)."}],
+                           priority=4, span=6))
+    elif mx.get("cols"):
         cols = [{"id": c, "name": _seg_name(ctx, c)} for c in mx["cols"]]
         rows = [{"key": r["symbol"], "name": S.name_cell(m, r["symbol"]),
                  "marks": {c: {"text": "●", "basis": r["marks"][c]["basis"]} for c in mx["cols"] if c in r["marks"]}} for r in mx["rows"]]
@@ -220,6 +257,10 @@ def _mix_headline(ctx: Ctx, mix_block: Block | None) -> list[dict]:
     named_ = [i for i in items if not str(i.get("name") or "").lower().startswith("not mapped")]
     best = max(named_, key=lambda i: i.get("value") or 0, default=None)
     if best and best.get("cell", {}).get("ref"):
+        scope = (mix_block.meta.get("coverage") or []) if mix_block is not None else []
+        if scope:            # design round 3: the title says whose split it is, never the whole family's from a subset
+            return ([{"text": f"{best['name']} is the largest segment of the "}] + scope +
+                    [{"text": " with a segment split, at "}, best["cell"], {"text": " of their revenue"}])
         return [{"text": f"{best['name']} is the largest segment of {family_name(m.lens.family).lower() or 'the business'}, with "},
                 best["cell"], {"text": " of its revenue"}]
     return H.for_section("sector_lens", m)
@@ -270,7 +311,11 @@ def sector_lens(ctx: Ctx, ids: dict | None = None, title: str = "") -> list[DocS
         if (t := kpi_table(ctx, ids["kpis"], defs=False)) is not None:
             blocks.append(t)
     if seg_vis:
-        blocks += [b.model_copy(update={"priority": 2}) for b in seg_vis]
+        # design round 3: who sells what alone takes the page's width, so its columns carry their segments' names
+        # with the mix beside it, the mix takes a third and who sells what two thirds (a treemap reads at any width; the matrix's columns
+        # need the room to be named)
+        blocks += [b.model_copy(update={"priority": 2, "span": 12 if len(seg_vis) == 1 else (8 if b.kind == "matrix" else 4)})
+                   for b in seg_vis]
         first = seg_vis[0]
         if first.kind in ("segment_mix", "treemap"):
             spans = _mix_headline(ctx, first)
@@ -279,7 +324,6 @@ def sector_lens(ctx: Ctx, ids: dict | None = None, title: str = "") -> list[DocS
             spans = ([{"text": "Who sells what among the largest companies, from "}, S.name_cell(m, rows_[0]["key"]),
                       {"text": " down"}] if rows_ else H.for_section("sector_lens", m))
         blocks[len(blocks) - len(seg_vis)] = _opens(blocks[len(blocks) - len(seg_vis)], spans)
-    blocks += [b.model_copy(update={"priority": 4, "span": 12}) for b in seg_words]
     if season:
         sb = S.visual("seasonality", ids["season"], "Each calendar quarter's share of a year's revenue",
                       {"quarters": season, "n": S.ref_cell(m, "lens:seasonality:n")},
@@ -289,9 +333,16 @@ def sector_lens(ctx: Ctx, ids: dict | None = None, title: str = "") -> list[DocS
         blocks.append(_opens(sb, H.headline("sector_lens", m, Q=q or "-")) if blocks else sb)
     if peers is not None:
         blocks.append(peers.model_copy(update={"priority": 3, "span": 6 if season else 12}))
+    # design round 3: the lines saying what is not shown stay on the lens page, after its pictures (alone at the back, or first on a
+    # page, they made a page 4% full or a page with no finding)
     wc = m.lens.working_capital or {}
-    if wc.get("state") == "unavailable":
-        blocks.append(S.words(ids["wc"], [{"text": "Working-capital days are not stored yet, so they are not shown."}], priority=7))
+    wc_line = {"key": ids["wc"], "spans": [{"text": "Working-capital days are not stored yet, so they are not shown."}]}
+    seg_words = [b.model_copy(update={"priority": 2, "span": 12 // max(len(seg_words), 1)}) for b in seg_words]     # side by side
+    if wc.get("state") == "unavailable" and seg_words:      # the lines stay together on the lens page, under its pictures
+        seg_words[-1] = seg_words[-1].model_copy(update={"rows": list(seg_words[-1].rows) + [wc_line]})
+    elif wc.get("state") == "unavailable":
+        seg_words = [S.words(ids["wc"], wc_line["spans"], priority=2)]
+    blocks += seg_words
     head = _lens_headline(ctx) if tiles is not None else H.headline("sector_lens", m, Q=H.busiest_quarter(m) or "-")
     sec = S.section(ids["sec"], ids["sec"], title, head, blocks)
     return [sec]
