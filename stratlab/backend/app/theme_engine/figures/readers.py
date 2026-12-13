@@ -71,7 +71,7 @@ def with_collected_segments(src, region: str):
             return None
     segments.collected = True
     try:
-        setattr(src, "segments", segments)
+        src.segments = segments
     except Exception as e:
         print("theme engine: segments reader not wrapped:", type(e).__name__, str(e)[:100])
     return src

@@ -377,10 +377,11 @@ def test_a_stale_index_is_looked_up_on_the_exchange_only_outside_the_quiet_hours
 
 
 def test_the_re_check_job_reads_sector_figures_in_its_idle_turn_only(monkeypatch):
-    from app.intel import theme_recheck as R, theme_routes
+    from app.intel import theme_recheck as R
+    from app.intel import theme_routes
     from app.theme_engine import nightly
     monkeypatch.setattr(R, "queue", lambda: 0)
-    monkeypatch.setattr(R, "_load", lambda: {})
+    monkeypatch.setattr(R, "_load", dict)
     monkeypatch.setattr(R, "_turn", lambda phase: nullcontext())
     monkeypatch.setattr(theme_routes, "refresh_sample", lambda who: None)
     monkeypatch.setattr(nightly, "due", lambda now: [])
