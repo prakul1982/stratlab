@@ -14,7 +14,7 @@ from ...narrative import blurbs as BL
 from ...narrative import text as T
 from .. import refs
 from .. import spec as S
-from .base import Ctx, by_revenue, counted_layers, is_lender_layer, label, raw, usable
+from .base import Ctx, by_revenue, counted_layers, is_lender_layer, label, raw, theme_margin_key, usable
 
 MULTIPLES = 9            # at most this many parts in a page of small multiples (the largest by revenue)
 SCATTER_MAX = 40         # the largest companies in the growth and margin scatter
@@ -133,6 +133,9 @@ LENDER_COLS = [("revenue_3y", "growth", "Income growth, 3 years a year", "higher
                ("roe", "median", "ROE", "higher"), ("pb", "median", "P/B", "lower")]
 
 
+TITLE_PREFER = ("roce", "roe", "nii_assets", "ebitda", "roa")      # vet round 2: the scorecard's title measure, in this order
+
+
 def scorecard(ctx: Ctx) -> DocSection | None:
     m = ctx.model
     parts = _largest_parts(ctx, 10)
@@ -150,7 +153,12 @@ def scorecard(ctx: Ctx) -> DocSection | None:
         lid = x.def_.id
         cells = {k: (S.ref_cell(m, f"layer:{lid}:{k}:{how}") if usable(ctx, f"layer:{lid}:{k}:{how}") else {"text": "–"}) for k, how, _l, _b in cols}
         rows.append({"key": lid, "name": x.def_.name, "cells": cells})
-    key, how_, lab, _b = cols[1] if len(cols) > 1 else cols[0]
+    # vet round 2 (live IT services: this page and "How the parts earn" both titled "Data centres ... 49.6%"): the title leads with a
+    # measure other than the margin the parts' chart is titled with, ROCE or ROE first
+    shown = theme_margin_key(ctx)
+    pick = [c for c in cols if c[1] == "median" and c[0] != shown and c[0] in TITLE_PREFER]
+    pick.sort(key=lambda c: TITLE_PREFER.index(c[0]))
+    key, how_, lab, _b = pick[0] if pick else (cols[1] if len(cols) > 1 else cols[0])
     def n_of(x):
         a = m.aggregates.get(f"layer:{x.def_.id}:{key}:{how_}")
         return a.n if a is not None else 0
@@ -186,12 +194,44 @@ def _groups(ctx: Ctx, metric: str) -> tuple[list[dict], list[dict]]:
     return groups, gone
 
 
+def _company_groups(ctx: Ctx, key: str = "sales") -> list[dict]:
+    """vet round 2: the largest counted companies' own yearly figures as small-multiple groups (a theme with fewer than two parts of three
+    companies or more has no part series to compare: Air conditioners, once a conglomerate with no stored segment stopped making its third
+    part); each with three years or more, up to MULTIPLES."""
+    m = ctx.model
+    out = []
+    for sym in by_revenue(ctx, [s for x in counted_layers(ctx) for s in x.members]):
+        mc = m.companies.get(sym)
+        if mc is None or mc.decision.role != "core" or mc.figures is None:
+            continue
+        pts = [h for h in (mc.figures.history or {}).get(key) or [] if h.value is not None and h.period is not None][-5:]
+        if len(pts) >= 3:
+            out.append({"key": sym, "name": S.name_cell(m, sym)["text"], "points": [{"label": h.period.label, "value": h.value,
+                                                                         "cell": S.ref_cell(m, f"co:{sym}:hist:{key}:{h.period.label}")}
+                                                                        for h in pts]})
+        if len(out) >= MULTIPLES:
+            break
+    return out
+
+
 def trend_revenue(ctx: Ctx) -> DocSection | None:
     m = ctx.model
     groups, gone = _groups(ctx, "sales")
     if len(groups) < 2:
-        ctx.omit("trend_revenue", "fewer than two parts with three years of the same companies' revenue")
-        return None
+        cos = _company_groups(ctx)
+        if len(cos) < 3:
+            ctx.omit("trend_revenue", "fewer than two parts, or three of the largest companies, with three years of revenue")
+            return None
+        best = max(cos, key=lambda g: g["points"][-1]["value"] / g["points"][0]["value"] if g["points"][0]["value"] else 0)
+        b = best["points"][-1]
+        head = [S.name_cell(m, best["key"]), {"text": f" grew fastest of the {T.number_word(len(cos))} largest companies over "
+                                                      f"{T.number_word(len(best['points']))} years, its revenue reaching "}, b["cell"],
+                {"text": f" in {b['label']}"}]
+        blocks = [S.visual("small_multiples", "trend_revenue", "Revenue of the largest companies, year by year",
+                           {"groups": cos, "shared": False, "dropped": gone},
+                           "One small chart a company, each on its own scale: its own filed revenue, oldest on the left; the first and the "
+                           "latest year are printed.", min_h=3.0)]
+        return S.section("trend_revenue", "trend_revenue", "Five years: revenue", head, blocks)
     best = max(groups, key=lambda g: g["points"][-1]["value"] / g["points"][0]["value"] if g["points"][0]["value"] else 0)
     b = best["points"][-1]
     head = [S.layer_cell(m, best["key"]), {"text": f" grew fastest over {T.number_word(len(best['points']))} years, the revenue of its companies "

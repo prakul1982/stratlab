@@ -188,7 +188,9 @@ def drivers(ctx: Ctx) -> DocSection | None:
     beside = len((ctx.primer or {}).get("drivers") or []) <= BESIDE_MAX
     chart = tr.blocks[0].model_copy(update={"id": "drivers_trend", "span": 8 if beside else 12, "priority": 1}) if tr else None
     cards = _card_block(ctx, "drivers", "What moves it", "drivers", "Each card is one thing that moves the industry, in general.",
-                        span=4 if chart and beside else 12, cols=1 if chart and beside else (4 if chart else None), priority=2 if chart else 1)
+                        span=4 if chart and beside else 12, cols=1 if chart and beside else 4, priority=2 if chart else 1)
+    # vet round 2: with no chart (fewer than two parts with five years of figures), the cards still take four columns, so the rules share
+    # their page (they had run onto a page of their own: two pages of cards in a row, D3)
     if cards is not None and chart is not None and not beside:   # under the chart, on a page of its own if it does not fit: its finding
         first = ((ctx.primer or {}).get("drivers") or [{}])[0].get("title", "")
         cards = cards.model_copy(update={"meta": {**cards.meta, "headline_spans": primer_headline(CARD_HEADS["drivers"][0], first)}})

@@ -6,6 +6,7 @@ from __future__ import annotations
 from ...contracts import DocSection
 from ...narrative import headlines as H
 from .. import spec as S
+from ...universe.roles import FLOOR_SAYS
 from .base import NOTE_STATES, Ctx, by_revenue, is_lender_layer
 
 KEYS = ("revenue", "ebitda", "pe", "cap")
@@ -83,8 +84,10 @@ def appendix(ctx: Ctx) -> DocSection | None:
             why = WHY.get(d.role, d.role) if d.role != "core" else WHY["core"]
             if d.role == "conglomerate_segment" and s not in x.members:
                 why = "their theme segment is not attributed"
+            elif d.role == "adjacent" and any(str(r).startswith(FLOOR_SAYS) for r in d.reasons):
+                why = "adjacent, under the size and quality floor"          # vet round 2: one compact line, after the others
             listed.setdefault(why, []).append(s)
-        for why, syms in listed.items():
+        for why, syms in sorted(listed.items(), key=lambda t: "size and quality floor" in t[0]):
             listed_rows.append((f"{x.def_.name}: {why}", syms))
     if not rows and not listed_rows:
         ctx.omit("appendix", "no company named")

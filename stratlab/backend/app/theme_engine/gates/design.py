@@ -22,7 +22,8 @@ On the documents themselves (`docs`: DocSpecs or their JSON):
   after dropping "Corporation" / "Corp" / "Company", another company's printed name, or a legal form left on (narrative/text.name_problem);
   a profile page's kicker is its printed name too;
 - D11 (P1, round 4) a treemap tile with no name of its own in it (numbered with a key, or blank): the smallest are folded into "Other (n)"
-  and named in a line under the map instead."""
+  and named in a line under the map instead.
+- D12 (P1, vet round 2) two titles of one document that state the same finding (the same two or more model figures cited)."""
 from __future__ import annotations
 
 import re
@@ -225,14 +226,46 @@ def name_findings(model, subj: str, section: dict, seen: set) -> list[Finding]:
     return out
 
 
+def finding_key(spans: list) -> frozenset:
+    """vet round 2 (D12): what a title states, as the model figures it cites (counts and the header's dates aside): two titles citing the
+    same figures state the same finding, however they are worded."""
+    refs_ = set()
+    for x in spans or []:
+        r = x.get("ref") if isinstance(x, dict) else None
+        if isinstance(r, str) and r and "#" not in r and not r.startswith(("header:", "model:", "claim")) and not r.endswith(":count"):
+            refs_.add(r.split("@")[0])
+    return frozenset(refs_)
+
+
+def repeat_findings(kind: str, spec) -> list[Finding]:
+    """D12 (vet round 2): no two titles of one document state the same finding (live IT services: "The parts side by side" and "How the
+    parts earn" both titled with the same part's 49.6% median EBITDA margin against 14.9%). Each section's title and each page-opening
+    block's title are read; a title citing a single figure is not compared (one figure is a fact many pages may lead with)."""
+    out, seen = [], {}
+    for s in _sections(spec):
+        titles = [(s.get("id") or "", s.get("headline_spans") or [])]
+        titles += [(f"{s.get('id')}.{b.get('id')}", (b.get("meta") or {}).get("headline_spans") or []) for b in s.get("blocks") or []
+                   if (b.get("meta") or {}).get("headline_spans")]
+        for where, spans in titles:
+            k = finding_key(spans)
+            if len(k) < 2:
+                continue
+            if k in seen and seen[k] != where.split(".")[0]:
+                out.append(_f("D12", f"{kind}:{where}", f"the title states the same finding as {kind}:{seen[k]}: "
+                                                           f"'{''.join(str(x.get('text') or '') for x in spans)[:90]}'"))
+            seen.setdefault(k, where.split(".")[0])
+    return out
+
+
 def doc_checks(model, docs: dict) -> list[Finding]:
-    """D5-D10 on each document."""
+    """D5-D10 and D12 on each document."""
     from ..narrative import blurbs as BL
     out: list[Finding] = []
     named: set = set()
     for kind, spec in sorted((docs or {}).items()):
         if spec is None or isinstance(spec, str):
             continue
+        out += repeat_findings(kind, spec)
         for s in _sections(spec):
             sid = s.get("id") or ""
             subj = f"{kind}:{sid}"
