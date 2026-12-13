@@ -642,6 +642,10 @@ def rows() -> list[dict]:
         from .theme_engine import nightly as N
         return N.admin_row()
     add("Theme engine description index", engine_index)
+    def sector_figures():
+        from .intel import kpi_collect as K
+        return K.admin_row()
+    add("Sector figures from filings", sector_figures)
 
     import contextvars
     from concurrent.futures import ThreadPoolExecutor

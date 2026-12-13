@@ -318,6 +318,10 @@ vix_job = vix.Job(lambda: filings_feed)
 rules_watch_job = rules_watch.Job(lambda: filings_feed, lambda subject, text: tell_admins(subject, text))   # official rate sources, daily
 # monthly and quarterly business updates read into numbers, and named holders above 1% (the exchange's filings)
 biz_updates.setup(lambda: filings_feed, lambda: deep_docs, lambda: (_gemini, _anthropic))
+# data lane: the sector figures the engine's lens pages read, from the companies' latest presentations (the re-check's idle turn; the AI is
+# ai_providers' own, as a background job)
+from .intel import kpi_collect  # noqa: E402
+kpi_collect.setup(feed=lambda: filings_feed, docs=lambda: deep_docs)
 # search inside filings and call transcripts: the nightly index (off until Admin turns it on) reads with the same sources
 from . import doc_index, doc_search  # noqa: E402
 doc_index.setup(lambda: filings_feed, lambda: sec_feed, lambda: deep_docs)

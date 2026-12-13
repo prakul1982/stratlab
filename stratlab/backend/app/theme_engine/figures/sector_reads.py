@@ -164,6 +164,35 @@ def _profile_from_business(family: str, symbol: str, region: str, row: dict | No
     return out
 
 
+# ---------- a profile's measures from the document read (data lane: intel/kpi_collect) ----------
+def _profile_from_document(family: str, region: str, document: dict | None) -> dict[str, FigureValue]:
+    """The sector_ops profile measures (metric_registry ids: operational beds, cement volume, capacity, utilisation, realisation...) a
+    document read states, each already checked where it was read (kpi_collect.check_figure: its quote in the document, its period's
+    column, its unit beside it) and kept with its registry id ("key") and its value in the registry's unit ("v"). The family's own
+    catalogue KPIs are read by M.pick, never here; the newest period of each measure is taken; the range is sector_ops.RULES' (F7)."""
+    from ...intel import sector_ops
+    from . import sector_kpis
+    pid = sector_kpis.profile_for(family)
+    if pid is None or not isinstance(document, dict):
+        return {}
+    keys = set(sector_ops.MEASURES.get(pid, ())) - set(K.BY_KEY)
+    out: dict[str, FigureValue] = {}
+    for m in document.get("measures") or []:
+        if not isinstance(m, dict) or m.get("key") not in keys or isinstance(m.get("v"), bool) or not isinstance(m.get("v"), (int, float)):
+            continue
+        s = m.get("source") or {}
+        fv = sector_kpis.kpi_value(m["key"], {"v": m["v"], "period": m.get("label") or "", "url": s.get("url")}, region)
+        if not fv.period.end:
+            continue
+        fv = fv.model_copy(update={"source": SourceRef(kind="document_read", ref=str(s.get("url") or s.get("title") or ""),
+                                                       as_of=str(s.get("at") or "")[:10] or None),
+                                   "flags": [*fv.flags, f"from {M.RANK_WORDS[2]}" + (f" filed on {str(s.get('at'))[:10]}" if s.get("at") else ""),
+                                             f"as stated: {m.get('stated') or m.get('value')}"]})
+        if _newer(fv, out.get(m["key"])):
+            out[m["key"]] = fv
+    return out
+
+
 # ---------- one company ----------
 def checked_in(row, document, ops_figs, segments=None) -> str:
     parts = [w for w, have in (("its business updates", bool(row)), ("the sector measures of its investor presentations", bool(ops_figs)),
@@ -198,6 +227,9 @@ def read_company(family: str, symbol: str, region: str = "IN", row: dict | None 
         out.setdefault(kpi.bucket, {})[kpi.key] = _best(found) or K.not_disclosed(kpi.key, where)
     for k, fv in _profile_from_business(fam, symbol, region, row).items():
         out.setdefault("ops", {}).setdefault(k, fv)
+    for k, fv in _profile_from_document(fam, region, document).items():
+        if _newer(fv, out.setdefault("ops", {}).get(k)):
+            out["ops"][k] = fv
     return out
 
 

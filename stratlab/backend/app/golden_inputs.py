@@ -46,7 +46,14 @@ def _documents(region: str, sym: str):
     """design round 2: the company's whole stored document read (deepdive.stored(...)["business"]: its segments and its industry measures,
     beds, occupancy, ARPOB, capacity...), exactly as the engine's documents reader (figures/readers.documents_reader) reads it in production."""
     from . import deepdive
-    return ((deepdive.stored(f"US:{sym}" if region == "US" else sym) or {}).get("business")) or None
+    b = ((deepdive.stored(f"US:{sym}" if region == "US" else sym) or {}).get("business")) or None
+    if region == "IN":                  # data lane: with the collector's figures beside the read's own, as the engine's reader merges them
+        from .intel import kpi_collect
+        try:
+            b = kpi_collect.with_collected(b, kpi_collect.stored(sym))
+        except Exception as e:          # the collected figures unread are a gap in the capture, never the document read lost
+            print("golden inputs: collected figures not read:", sym, type(e).__name__, str(e)[:100])
+    return b
 
 
 def collect(q: str, region: str, profile: dict) -> dict:
