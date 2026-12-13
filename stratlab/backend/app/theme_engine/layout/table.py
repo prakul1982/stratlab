@@ -54,6 +54,9 @@ class TableLayout:
     head_h: float
     row_h: list[float]
     problems: list[str]
+    # vet: a table too wide for its names split by its columns: each group's columns (the name column in every one) and its own layout,
+    # drawn one under another; head_h and row_h are the groups' together (plus the gaps), so height and height_of stay exact
+    groups: list[tuple[list[int], "TableLayout"]] = field(default_factory=list)
 
     @property
     def height(self) -> float:
@@ -113,7 +116,7 @@ def text_widths(t: TableSpec, cols: list[int], rest: float) -> list[float]:
     return [out[c] for c in cols]
 
 
-def measure_table(t: TableSpec, w: float) -> TableLayout:
+def _measure_one(t: TableSpec, w: float) -> TableLayout:
     s = t.size
     n = len(t.head)
     widths = [0.0] * n
@@ -149,8 +152,71 @@ def measure_table(t: TableSpec, w: float) -> TableLayout:
     return TableLayout(widths, head_h, row_h, problems)
 
 
+GROUP_GAP = 0.2            # vet: between the column groups of a table split by its columns
+
+
+def _trouble(lay: TableLayout) -> bool:
+    """Whether a layout has a name past two lines or a broken word, or numeric columns wider than the table (L1)."""
+    return any(p.startswith(("name '", "numeric columns need")) for p in lay.problems)
+
+
+def sub_table(t: TableSpec, cols: list[int]) -> TableSpec:
+    """The table with only `cols` (in order), its name column kept."""
+    return TableSpec([t.head[c] for c in cols], [[r[c] for c in cols] for r in t.rows], [t.numeric[c] for c in cols],
+                     cols.index(t.name_col) if t.name_col in cols else 0, t.short, t.size,
+                     [[tg[c] if c < len(tg) else "" for c in cols] for tg in t.tags] if t.tags else None, t.bands, t.pad_y)
+
+
+def column_groups(t: TableSpec, k: int) -> list[list[int]]:
+    """The table's columns as `k` groups: its numeric columns split in order as evenly as they go, each group led by the name column (the
+    other text columns in the first group only)."""
+    nums = [c for c in range(len(t.head)) if t.numeric[c]]
+    texts = [c for c in range(len(t.head)) if not t.numeric[c] and c != t.name_col]
+    out, i = [], 0
+    for g in range(k):
+        n = len(nums) // k + (1 if g < len(nums) % k else 0)
+        out.append(sorted([t.name_col] + (texts if g == 0 else []) + nums[i:i + n]))
+        i += n
+    return out
+
+
+def measure_table(t: TableSpec, w: float) -> TableLayout:
+    """The table measured at width `w`. vet (live IT services: the parts' table beside its chart left its name column 0.7 in, and
+    "IT infrastructure, cloud and systems integration" took 7 lines): when the measure columns leave the names no room for two lines,
+    the table is split by its columns into the fewest groups that do (each group the name column and some of the measures, one under
+    another), never a name past two lines; a table no split can help is measured whole and its problems reported."""
+    lay = _measure_one(t, w)
+    nums = sum(1 for x in t.numeric if x)
+    if not _trouble(lay) or t.name_col >= len(t.head) or t.numeric[t.name_col] or nums < 2:
+        return lay
+    for k in range(2, nums + 1):
+        subs = [(cols, _measure_one(sub_table(t, cols), w)) for cols in column_groups(t, k)]
+        if not any(_trouble(x) for _c, x in subs):
+            n = len(t.rows)
+            return TableLayout(widths=list(subs[0][1].widths), head_h=sum(x.head_h for _c, x in subs) + GROUP_GAP * (k - 1),
+                               row_h=[sum(x.row_h[i] for _c, x in subs) for i in range(n)],
+                               problems=[p for _c, x in subs for p in x.problems], groups=subs)
+    return lay
+
+
 def table_scene(t: TableSpec, w: float, tid: str = "table") -> Scene:
     lay = measure_table(t, w)
+    if lay.groups:              # vet: split by its columns: each group drawn as a table of its own, one under another
+        sc = Scene(w, lay.height, kind="table", id=tid)
+        y = 0.0
+        for cols, sub in lay.groups:
+            child = table_scene(sub_table(t, cols), w, tid)
+            for it in child.items:        # a cell's column group names its column in the whole table (L7 compares a column's cells)
+                g = str(getattr(it, "group", "") or "")
+                if g.startswith(f"{tid}:col"):
+                    c, _, tag = g[len(tid) + 4:].partition(":")
+                    if c.isdigit() and int(c) < len(cols):
+                        it.group = f"{tid}:col{cols[int(c)]}" + (f":{tag}" if tag else "")
+            sc.overflow.extend(child.overflow)
+            child.overflow = []
+            sc.place(0, y, child)
+            y += sub.height + GROUP_GAP
+        return sc
     s = t.size
     sc = Scene(w, lay.height, kind="table", id=tid)
     sc.overflow.extend(f"{tid}: {p}" for p in lay.problems)
