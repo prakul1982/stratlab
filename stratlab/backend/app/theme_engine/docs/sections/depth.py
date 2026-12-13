@@ -280,7 +280,7 @@ def family_kpis(ctx: Ctx) -> list[DocSection] | None:
     charts.sort(key=lambda c: -len(c[1]))          # the measures most companies disclose; the rest are in the lens table
     for p in range(0, min(len(charts), KPI_CHARTS), KPI_CHARTS):
         page = charts[p:p + KPI_CHARTS]
-        blocks = [S.visual("share_bars", f"kpi_bars:{k['id']}", _measure(k), {"items": items, "top_n": len(items), "unit": k["unit"]},
+        blocks = [S.visual("share_bars", f"kpi_bars:{k['id']}", _measure(k), {"items": items, "top_n": len(items), "unit": k["unit"], "keep_order": True},
                            f"Each bar is one company's {k['name']}, as it discloses it.",
                            span=12 // len(page), priority=1 if i == 0 else 2, min_h=1.8)
                   for i, (k, items) in enumerate(page)]

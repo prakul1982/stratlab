@@ -64,7 +64,7 @@ def _items_rows(items: list[dict]) -> list[dict]:
 
 def adapt(kind: str, meta: dict, title: str) -> tuple[str, list[dict], dict]:
     """(builder A's kind, its rows, its meta) for builder B's visual kind and meta."""
-    m = {k: v for k, v in meta.items() if k in ("top_n", "unit", "dp", "cols", "short", "headline_spans", "appendix_ok")}
+    m = {k: v for k, v in meta.items() if k in ("top_n", "unit", "dp", "cols", "short", "headline_spans", "appendix_ok", "keep_order")}
     if kind == "kpi_tiles":
         return kind, [{"label": txt(t.get("label")), "value": t.get("value"), "sub": txt(t.get("sub")), "series": t.get("series") or []}
                       for t in meta.get("tiles") or []], m

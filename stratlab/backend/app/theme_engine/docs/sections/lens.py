@@ -113,7 +113,8 @@ def kpi_table(ctx: Ctx, bid: str, defs: bool = True) -> Block | None:
                                   "discloses it): " + ", ".join(nd) + ".") if nd else "", priority=2)
 
 
-TREEMAP_FROM = 6         # design round 2: segments from which the mix is a treemap
+TREEMAP_FROM = 3         # design round 2: segments from which the mix is a treemap (it fills its box at any height; one
+#                          stacked bar sat in the middle of a tall box)
 
 
 def _seg_name(ctx: Ctx, tid: str) -> str:
@@ -140,7 +141,7 @@ def segment_blocks(ctx: Ctx, prefix: str) -> list[Block]:
         kind = "treemap" if len(items) >= TREEMAP_FROM else "segment_mix"
         out.append(S.visual(kind, f"{prefix}segment_mix", f"Segment mix: {family_name(m.lens.family)}",
                             {"items": items, "basis": seg["basis"], "family": m.lens.family},
-                            how.replace("Each bar is", "Each area is") if kind == "treemap" else how, priority=3, span=6))
+                            how.replace("Each bar is", "Each area is").replace("each bar is", "each area is") if kind == "treemap" else how, priority=3, span=6))
     else:
         out.append(S.words(f"{prefix}segment_mix", [{"text": "Segment mix: " + NOT_DISCLOSED + ". No company of the family has a segment "
                                                              "split stored, and the parts do not map onto the family's segments."}],

@@ -79,7 +79,7 @@ def _hbars(sc: Scene, box, rows: list[dict], unit: str, dp: int, size: float = t
 
 def share_bars(items: list[dict], *, w: float, h: float, top_n: int = 8, unit: str = "%", dp: int = 1, title: str = "",
                how: str = "Each bar is a company's share; the rest are summed in the last bar. Bars start at zero.",
-               rest_label: str = "Rest", vid: str = "share_bars") -> Scene:
+               rest_label: str = "Rest", vid: str = "share_bars", keep_order: bool = False) -> Scene:
     """items: [{"name", "value"}] (value None when not disclosed). The top `top_n` by value, then one bar for the rest; members with no
     value are dropped from the bars and named under them."""
     sc, box = frame("share_bars", w, h, title, how, vid)
@@ -87,7 +87,8 @@ def share_bars(items: list[dict], *, w: float, h: float, top_n: int = 8, unit: s
     missing = [i for i in items if i.get("value") is None]
     for m in missing:
         drop(sc, m["name"], "no figure disclosed")
-    have.sort(key=lambda i: -i["value"])
+    if not keep_order:          # design round 2: a measure where lower is better comes best (lowest) first, in the order given
+        have.sort(key=lambda i: -i["value"])
     top, rest = have[:top_n], have[top_n:]
     # design round 1: one ink for the bars, the accent only where it means something (the largest, the one the page is about)
     rows = [{"name": i["name"], "value": i["value"], "display": i.get("display"), "color": tk.category(0), "role": "cat:0",

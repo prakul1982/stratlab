@@ -167,7 +167,8 @@ def test_reported_segments_give_the_mix_and_who_sells_what():
     docs = three(after, None, F.primer_for(after))
     assert problems(after, docs) == []
     for sec in lens_sections(docs).values():
-        mix = next(b for b in sec.blocks if b.kind == "segment_mix")
+        # (changed on purpose, design, 13 Dec, round 2: three segments or more are drawn as a treemap, the same items)
+        mix = next(b for b in sec.blocks if b.kind in ("segment_mix", "treemap") and b.id.endswith("segment_mix"))
         assert mix.meta["basis"] == "reported" and [i["key"] for i in mix.meta["items"]] == ids
         mx = next(b for b in sec.blocks if b.kind == "matrix")
         assert {c["id"] for c in mx.meta["cols"]} >= {"mobile", "home_broadband", "enterprise"}

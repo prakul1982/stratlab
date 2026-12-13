@@ -96,7 +96,7 @@ def _opts(meta: dict, *names: str) -> dict:
 # ---------- one adapter a visual: (rows, meta, block) -> (viz function, its data args, its keyword args) ----------
 
 def _share(rows, meta, b):
-    return bars.share_bars, ([flat(r) for r in rows],), _opts(meta, "top_n", "unit", "dp", "rest_label")
+    return bars.share_bars, ([flat(r) for r in rows],), _opts(meta, "top_n", "unit", "dp", "rest_label", "keep_order")
 
 
 def _layers(rows, meta, b):
@@ -221,7 +221,7 @@ VISUALS: dict[str, tuple[Callable, str, float, float, float, float]] = {
     "treemap": (_treemap, "visual", 2.4, 0.0, 3.6, 4.8),
 }
 ALIASES = {"tiles": "kpi_tiles", "kpis": "kpi_tiles", "waterfall": "margin_waterfall", "valuation": "valuation_dots", "scatter": "margin_growth",
-           "lines": "time_lines", "timeline": "time_lines", "matrix": "who_sells_what", "treemap": "segment_mix", "chain": "value_chain",
+           "lines": "time_lines", "timeline": "time_lines", "matrix": "who_sells_what", "chain": "value_chain",
            "moneymap": "money_flow", "money_map": "money_flow", "shares": "share_bars", "peer_shares": "share_bars"}
 TABLES = {"table", "companies", "appendix_table"}
 TEXTS = {"text", "prose", "paras", "note"}
