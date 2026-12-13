@@ -12,6 +12,9 @@ from .figures import economics
 from .overview import _insight_item, kpi_tiles
 
 LARGEST = 3
+MEANS_MAX = 12        # design round 2: cards on the page of what each measure means
+BESIDE_MAX = 4        # design round 2: up to this many cards stand beside a chart, more go under it
+QUESTIONS_MAX, GLOSSARY_MAX = 5, 6    # design round 2: the questions and the words on one page
 
 
 def primer_headline(lead: str, words: str, tail: str = "") -> list[dict]:
@@ -118,6 +121,17 @@ def numbers(ctx: Ctx) -> list[DocSection] | None:
                                         "counted that disclose it.")]))
     kpis = (ctx.primer or {}).get("kpis") or []
     segs = (ctx.primer or {}).get("segments") or []
+    if kpis and rows and secs and secs[-1].id == "numbers_means":
+        # design round 2: with the lens's measures on this page, the industry's own measures it does not already read join them as cards
+        # (up to MEANS_MAX cards on the page), not a page of word cards of their own
+        seen = {str(k["name"]).lower() for k in rows} | {str(k["id"]).lower() for k in rows}
+        extra = [k for k in kpis if str(k.get("name") or "").lower() not in seen and str(k.get("figure") or "").lower() not in seen]
+        blk = secs[-1].blocks[0]
+        items = list(blk.meta["items"]) + [{"key": f"primer:{i}", "title": S.text_cell(k["name"], ai=True), "text": S.text_cell(k["means"], ai=True),
+                                            "sub": [{"text": "In the industry's words"}]} for i, k in enumerate(extra)]
+        blk = blk.model_copy(update={"meta": {**blk.meta, "items": items[:MEANS_MAX]}})
+        secs[-1] = secs[-1].model_copy(update={"blocks": [blk] + list(secs[-1].blocks[1:])})
+        kpis = []
     if kpis:
         items = [{"title": S.text_cell(k["name"], ai=True), "text": S.text_cell(k["means"], ai=True),
                   **({"how": S.text_cell(k["how"], ai=True)} if k.get("how") else {})} for k in kpis]
@@ -134,34 +148,74 @@ def numbers(ctx: Ctx) -> list[DocSection] | None:
     return secs
 
 
-def _cards(ctx: Ctx, kind: str, title: str, key: str, how: str) -> DocSection | None:
-    xs = (ctx.primer or {}).get(key) or []
-    if not xs:
-        _no_primer(ctx, kind, key)
-        return None
-    items = [{"title": S.text_cell(x["title"], ai=True), "text": S.text_cell(x["text"], ai=True),
-              **({"badge": x["kind"][:1].upper()} if x.get("kind") else {})} for x in xs]
-    blocks = [S.visual("icons", kind, title, {"items": items, "cols": 2 if len(items) <= 4 else 3}, how)]
-    lead, tail = CARD_HEADS.get(kind, ("", ""))
-    head = primer_headline(lead, xs[0]["title"], tail) if lead or tail else H.for_section(kind, ctx.model)
-    return S.section(kind, kind, title, head, blocks)
-
-
 CARD_HEADS = {"costs": ("A typical company's largest cost is ", ", of the costs listed here"),
               "drivers": ("What moves the industry most: ", ""),
               "rules": ("The first rule a company of this industry answers to: ", "")}
 
 
+def _card_block(ctx: Ctx, kind: str, title: str, key: str, how: str, span: int = 12, cols: int | None = None, priority: int = 1):
+    xs = (ctx.primer or {}).get(key) or []
+    if not xs:
+        return None
+    items = [{"title": S.text_cell(x["title"], ai=True), "text": S.text_cell(x["text"], ai=True),
+              **({"badge": x["kind"][:1].upper()} if x.get("kind") else {})} for x in xs]
+    return S.visual("icons", kind, title, {"items": items, "cols": cols or (2 if len(items) <= 4 else 3)}, how, span=span, priority=priority)
+
+
 def costs(ctx: Ctx) -> DocSection | None:
-    return _cards(ctx, "costs", "Where the money goes", "costs", "Each card is one of a typical company's main costs, the largest first.")
+    """design round 2: where the money goes leads with the model's margin bridge (a waterfall: of revenue, operating costs, EBITDA,
+    depreciation, interest and tax, net profit), the primer's costs as cards beside it; the cards alone when the model has no bridge."""
+    from .depth import bridge_block, bridge_headline
+    n = len((ctx.primer or {}).get("costs") or [])
+    beside = n <= BESIDE_MAX
+    fall = bridge_block(ctx, "costs_bridge", span=8 if beside else 12)
+    cards = _card_block(ctx, "costs", "The main costs, in words", "costs", "Each card is one of a typical company's main costs, the largest "
+                        "first.", span=4 if fall and beside else 12, cols=1 if fall and beside else (3 if fall else None),
+                        priority=2 if fall else 1)
+    if fall is None and cards is None:
+        _no_primer(ctx, "costs", "costs")
+        return None
+    lead, tail = CARD_HEADS["costs"]
+    head = bridge_headline(ctx) if fall else primer_headline(lead, ((ctx.primer or {}).get("costs") or [{}])[0].get("title", ""), tail)
+    return S.section("costs", "costs", "Where the money goes", head, [b for b in (fall, cards) if b is not None])
 
 
 def drivers(ctx: Ctx) -> DocSection | None:
-    return _cards(ctx, "drivers", "What moves the industry", "drivers", "Each card is one thing that moves the industry, in general.")
+    """design round 2: what moves the industry leads with the parts' five years of revenue (the same companies every year, the model's),
+    the primer's drivers beside it and the rules in force under them (one page, not three of word cards)."""
+    from .depth import trend_revenue
+    tr = trend_revenue(Ctx(ctx.model, ctx.kind, ctx.blurbs, ctx.layer_text, ctx.insights, ctx.primer, []))
+    beside = len((ctx.primer or {}).get("drivers") or []) <= BESIDE_MAX
+    chart = tr.blocks[0].model_copy(update={"id": "drivers_trend", "span": 8 if beside else 12, "priority": 1}) if tr else None
+    cards = _card_block(ctx, "drivers", "What moves it", "drivers", "Each card is one thing that moves the industry, in general.",
+                        span=4 if chart and beside else 12, cols=1 if chart and beside else (4 if chart else None), priority=2 if chart else 1)
+    if cards is not None and chart is not None and not beside:   # under the chart, on a page of its own if it does not fit: its finding
+        first = ((ctx.primer or {}).get("drivers") or [{}])[0].get("title", "")
+        cards = cards.model_copy(update={"meta": {**cards.meta, "headline_spans": primer_headline(CARD_HEADS["drivers"][0], first)}})
+    rules = _card_block(ctx, "rules", "Regulators and rules", "rules", "Each card is a regulator, law or rule in force on the document's day.",
+                        cols=4, priority=2)
+    if rules is not None:      # on a page of its own when it does not fit under the chart: that page's finding
+        first = ((ctx.primer or {}).get("rules") or [{}])[0].get("title", "")
+        rules = rules.model_copy(update={"meta": {**rules.meta, "headline_spans": primer_headline(CARD_HEADS["rules"][0], first)}})
+    blocks = [b for b in (chart, cards, rules) if b is not None]
+    if not blocks:
+        _no_primer(ctx, "drivers", "drivers")
+        return None
+    xs = (ctx.primer or {}).get("drivers") or []
+    head = primer_headline(CARD_HEADS["drivers"][0], xs[0]["title"]) if xs and (beside or chart is None) else tr.headline_spans
+    return S.section("drivers", "drivers", "What moves the industry", head, blocks)
 
 
 def rules(ctx: Ctx) -> DocSection | None:
-    return _cards(ctx, "rules", "Regulators and rules", "rules", "Each card is a regulator, law or rule in force on the document's day.")
+    """design round 2: the rules are on the drivers' page; a page of their own only when the primer has rules and no drivers."""
+    if (ctx.primer or {}).get("drivers"):
+        return None
+    b = _card_block(ctx, "rules", "Regulators and rules", "rules", "Each card is a regulator, law or rule in force on the document's day.")
+    if b is None:
+        _no_primer(ctx, "rules", "rules")
+        return None
+    xs = (ctx.primer or {}).get("rules") or []
+    return S.section("rules", "rules", "Regulators and rules", primer_headline(CARD_HEADS["rules"][0], xs[0]["title"]), [b])
 
 
 def industry_figures(ctx: Ctx) -> DocSection | None:
@@ -177,8 +231,10 @@ def industry_figures(ctx: Ctx) -> DocSection | None:
                                         "span": _span(ctx)})
                    for b in ec.blocks if b.kind == "layer_bars"]
     from .chain import chain_table
-    if (t := chain_table(ctx, compact=_span(ctx) == 6)) is not None:
-        blocks.append(t.model_copy(update={"priority": 2, "span": _span(ctx)}))
+    if (t := chain_table(ctx, compact=True)) is not None:
+        # design round 2: the parts' table beside their margins, compact, at any number of parts (under them it ran to a page half empty)
+        blocks = [b.model_copy(update={"span": 6}) for b in blocks]
+        blocks.append(t.model_copy(update={"priority": 2, "span": 6}))
     if not blocks:
         ctx.omit("industry_figures", "no part has a median margin or a size")
         return None
@@ -186,27 +242,33 @@ def industry_figures(ctx: Ctx) -> DocSection | None:
 
 
 def questions(ctx: Ctx) -> DocSection | None:
+    """design round 2: the questions to ask and the industry's own words on one page, side by side."""
     qs = [{"key": f"primer:{i}", "badge": "?", "text": [S.text_cell(q, ai=True)]} for i, q in enumerate((ctx.primer or {}).get("questions") or [])]
-    if not qs:          # design round 1: the figures' own questions are with the tailwinds and risks
-        ctx.omit("questions", "the primer holds no question (the figures' questions are with the tailwinds and risks)")
+    gs = (ctx.primer or {}).get("glossary") or []
+    if not qs and not gs:          # design round 1: the figures' own questions are with the tailwinds and risks
+        ctx.omit("questions", "the primer holds no question or glossary (the figures' questions are with the tailwinds and risks)")
         return None
-    qs += [i for i in (_insight_item(ctx, x) for x in ctx.insights if x.question) if i]
-    blocks = [S.visual("icons", "questions", "Questions to ask", {"items": qs[:8], "cols": 2},
-                       "Questions that help read a company of this industry; those from the figures name the figure that raises them.")]
+    blocks = []
+    if qs:
+        qs += [i for i in (_insight_item(ctx, x) for x in ctx.insights if x.question) if i]
+        blocks.append(S.visual("icons", "questions", "Questions to ask", {"items": qs[:QUESTIONS_MAX], "cols": 1},
+                               "Questions that help read a company of this industry; those from the figures name the figure that raises them.",
+                               span=6 if gs else 12))
+    if gs:
+        items = [{"title": S.text_cell(g["term"], ai=True), "text": S.text_cell(g["means"], ai=True)} for g in gs[:GLOSSARY_MAX]]
+        blocks.append(S.visual("icons", "glossary", "The industry's own words", {"items": items, "cols": 2 if qs else 3},
+                               "Each card is one word and what it means.", span=6 if qs else 12, priority=1 if not qs else 2))
     first = (ctx.primer or {}).get("questions") or []
-    head = primer_headline("The first question to ask of a company here: ", first[0]) if first else H.for_section("questions", ctx.model)
-    return S.section("questions", "questions", "Questions to ask", head, blocks)
+    head = (primer_headline("The first question to ask of a company here: ", first[0]) if first
+            else primer_headline("The industry's own words, ", gs[0]["term"], " first"))
+    return S.section("questions", "questions", "Questions to ask, and the words to know", head, blocks)
 
 
 def glossary(ctx: Ctx) -> DocSection | None:
-    gs = (ctx.primer or {}).get("glossary") or []
-    if not gs:
+    """design round 2: the glossary is on the questions' page; without one, it is said to be left out."""
+    if not (ctx.primer or {}).get("glossary"):
         _no_primer(ctx, "glossary", "a glossary")
-        return None
-    items = [{"title": S.text_cell(g["term"], ai=True), "text": S.text_cell(g["means"], ai=True)} for g in gs]
-    blocks = [S.visual("icons", "glossary", "The industry's own words", {"items": items, "cols": 3}, "Each card is one word and what it means.")]
-    head = primer_headline("The industry's own words, ", gs[0]["term"], " first") if gs else H.for_section("glossary", ctx.model)
-    return S.section("glossary", "glossary", "Glossary", head, blocks)
+    return None
 
 
 __all__ = ["money_flow", "lanes", "earns", "numbers", "costs", "drivers", "rules", "industry_figures", "questions", "glossary"]
