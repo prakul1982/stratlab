@@ -35,9 +35,20 @@ def golden(slug: str):
                                      close=Close(price=r.get("price"), date=str(r.get("price_at") or "")[:10] or None))
     src = G.GoldenSource(d)
     figs.update(page_figures(d, mem, {}, src))
+    if callable(getattr(src, "documents", None)):      # design round 2: the stored document reads, where the capture holds them
+        from app.theme_engine import pipeline
+        pipeline._sector_reads(d["region"], mem, {x.id: x.family for x in mem.layers}, comps, figs, src)
     m = d.get("map") or {}
     model = build_model(mem, comps, figs, WHEN, claims=Claims(tailwinds=list(m.get("tailwinds") or []), risks=list(m.get("risks") or [])))
     return model, {s: src.about(s) for s in model.companies}
+
+
+def golden_primer(slug: str) -> dict | None:
+    """The theme's stored primer as the admin capture holds it (design round 2: the guide's own sections are tested on the golden set where
+    production stores one); None when it stores none."""
+    from tools import golden as G
+    p = (G.inputs(slug) or {}).get("primer")
+    return p if isinstance(p, dict) and p else None
 
 
 def page_figures(d: dict, mem, have: dict, src) -> dict:

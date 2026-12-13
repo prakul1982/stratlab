@@ -156,6 +156,8 @@ def test_golden_inputs_returns_every_stored_input(monkeypatch):
     assert got["quarters"]["VOLTAS"] == {"cols": ["Sep 2026"]}
     assert got["closes"]["VOLTAS"] == {"price": 1300.0, "date": "2026-12-11", "market_cap": 43000}
     assert got["segments"]["VOLTAS"][0]["share_pct"] == 60 and got["primer"] == {"summary": "x"}
+    # design round 2: the whole stored document read (segments and industry measures), as the engine's documents reader reads it
+    assert got["documents"]["VOLTAS"] == {"segments": [{"name": "Unitary cooling", "share_pct": 60}]} and got["documents"]["HINDALCO"] is None
     assert got["facts"]["VOLTAS"]["industry"] == "Consumer Durables"
     # int163: the business-update figures as the public route gives them, so an admin capture holds what the public one held
     assert asked == [("IN", "Room ACs")] and got["business"]["layers"][0]["rows"][0]["symbol"] == "VOLTAS"

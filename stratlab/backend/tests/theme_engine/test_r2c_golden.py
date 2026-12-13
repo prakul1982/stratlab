@@ -25,7 +25,7 @@ def test_every_golden_themes_documents_agree_with_the_model_and_each_other(slug)
 @pytest.mark.parametrize("slug", GOLDEN)
 def test_every_golden_theme_lays_out_whole_every_visual_drawn_every_section_on_a_page(slug):
     model, about = F.golden(slug)
-    docs = {k: to_json(v) for k, v in web.all_three(model, about).items()}
+    docs = {k: to_json(v) for k, v in web.all_three(model, about, None, F.golden_primer(slug)).items()}   # design r2: with its primer
     scenes = serve_web.scenes_of(docs["web"])
     visuals = {b["id"] for s in docs["web"]["sections"] for b in s["blocks"] if b["visual"]}
     assert set(scenes) == visuals and all(set(v) == {"wide", "narrow"} for v in scenes.values())

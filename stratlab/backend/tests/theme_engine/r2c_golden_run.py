@@ -18,7 +18,7 @@ from tests.theme_engine import r2b_fixtures as F
 
 def report(slug: str, layout: bool = True) -> GateReport:
     model, about = F.golden(slug)
-    docs = {k: to_json(v) for k, v in web.all_three(model, about).items()}
+    docs = {k: to_json(v) for k, v in web.all_three(model, about, None, F.golden_primer(slug)).items()}     # design r2: with its primer
     if not layout:
         return run.run_docs(model, docs)
     return run.run_docs(model, docs, scenes=serve_web.scenes_of(docs["web"]), paged=("analysis", "guide"))

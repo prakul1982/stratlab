@@ -42,6 +42,13 @@ def _segments(sym: str):
     return (((deepdive.stored(sym) or {}).get("business") or {}).get("segments")) or None
 
 
+def _documents(region: str, sym: str):
+    """design round 2: the company's whole stored document read (deepdive.stored(...)["business"]: its segments and its industry measures,
+    beds, occupancy, ARPOB, capacity...), exactly as the engine's documents reader (figures/readers.documents_reader) reads it in production."""
+    from . import deepdive
+    return ((deepdive.stored(f"US:{sym}" if region == "US" else sym) or {}).get("business")) or None
+
+
 def collect(q: str, region: str, profile: dict) -> dict:
     from . import computed, guide_primer
     from .intel import sector_metrics, theme_library, theme_routes
@@ -64,6 +71,7 @@ def collect(q: str, region: str, profile: dict) -> dict:
             "index_rows": {s: idx.get(s) for s in syms},
             "metrics": {s: _quiet(sector_metrics.stored, r, s) for s in syms},
             "segments": {s: _quiet(_segments, s) for s in syms},
+            "documents": {s: _quiet(_documents, r, s) for s in syms},
             "facts": base.get("facts") or {}, "figures": base.get("figures") or {}, "evidence": base.get("evidence") or {},
             "primer": _quiet(guide_primer.stored, r, theme, m_),
             "business": _quiet(_business, r, theme, m) if r == "IN" else None}
