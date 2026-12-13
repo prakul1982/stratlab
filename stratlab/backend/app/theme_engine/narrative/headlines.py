@@ -13,16 +13,21 @@ from . import text as T
 
 N = "{agg:theme:members:count|company|companies}"
 P = "{agg:model:layers|part|parts}"
+PC = "{agg:model:layers:counted|part|parts}"      # vet: "122 companies counted in 6 parts", never in the parts of listed companies only
+# vet round 2: every page counts the parts one way, "10 parts make up FMCG, 6 with companies counted"; the clause is dropped when every part
+# shown has a company counted
+WITH = ", {agg:model:layers:counted} with companies counted"
 
 TEMPLATES: dict[str, list[str]] = {
-    "cover": [f"{{theme}}: {N} counted in {P}, with revenue of {{agg:theme:revenue:sum}} and a market value of {{agg:theme:cap:sum}}",
-              f"{{theme}}: {N} counted in {P}, with revenue of {{agg:theme:revenue:sum}}",
-              f"{{theme}}: {N} counted in {P}",
+    "cover": [f"{{theme}}: {P} make it up{WITH}; {N} counted, with revenue of {{agg:theme:revenue:sum}} and a market value of "
+              "{agg:theme:cap:sum}",
+              f"{{theme}}: {P} make it up{WITH}; {N} counted, with revenue of {{agg:theme:revenue:sum}}",
+              f"{{theme}}: {P} make it up{WITH}; {N} counted",
               "{theme}: the companies, the parts they make up and their figures"],
     "how_to_read": ["How to read this document: what is counted, what each mark means and the source of each figure"],
     "findings": ["What the figures show: the largest part, the margins, the valuation and the questions they raise"],
-    "value_chain": [f"{P} make up {{theme}}; the largest by revenue is {{layer:<L>}}, with {{agg:layer:<L>:revenue:sum}}",
-                    f"{P} make up {{theme}}, {N} counted",
+    "value_chain": [f"{P} make up {{theme}}{WITH}; the largest by revenue is {{layer:<L>}}, with {{agg:layer:<L>:revenue:sum}}",
+                    f"{P} make up {{theme}}{WITH}; {N} counted",
                     "The parts that make up the theme, in the order goods and services move"],
     "layer": ["In {layer:<L>}, {name:<S>} leads with {agg:co:<S>:share:<L>} of the part's {agg:layer:<L>:revenue:sum} revenue; its median "
               "EBITDA margin is {agg:layer:<L>:ebitda:median}",
@@ -84,7 +89,7 @@ TEMPLATES: dict[str, list[str]] = {
     "appendix": ["Every company's figures, as filed, with the state of each", "Appendix"],
     # the guide
     "money_flow": ["How money moves between the actors of {theme}", "How the money moves"],
-    "lanes": [f"{P} and the largest companies of each", "The parts and their largest companies"],
+    "lanes": [f"{P}{WITH}, and the largest companies of each", "The parts and their largest companies"],
     "earns": ["How each part earns, step by step", "How each part earns"],
     # the lens sections lead with how many of the family's measures the model holds (lens/library: C4, every surface prints these counts)
     "lens_some": ["The lens reads {agg:lens:kpis_populated:count#of|measure|measures}: {agg:lens:kpis_populated:count} disclosed, "
@@ -111,6 +116,8 @@ def headline(kind: str, model: ThemeModel, **params) -> list[dict]:
     """The section's headline as spans (text.fill): the first template whose every slot resolves; the slot-free last one otherwise."""
     templates = TEMPLATES.get(kind, [kind.replace("_", " ").capitalize()])
     from ..docs import refs
+    if refs.value(model, "model:layers") == refs.value(model, "model:layers:counted"):
+        templates = [t.replace(WITH, "") for t in templates]
     if kind == "claims" and refs.value(model, "claims:dated") == 0:
         templates = [t.replace(", {agg:claims:dated} of them with a dated source", ", none with a dated source") for t in templates]  # not "0 of them"
     for t in templates:

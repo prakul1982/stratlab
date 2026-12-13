@@ -18,8 +18,22 @@ from app.theme_engine.model.build import build_model
 WHEN = "2026-12-11T00:00:00+00:00"
 
 
+class _Unread:
+    """A capture's readers with its business-update rows hidden (golden(..., business=False))."""
+
+    def __init__(self, src):
+        self._src = src
+
+    def __getattr__(self, name):
+        if name == "business":
+            raise AttributeError(name)
+        return getattr(self._src, name)
+
+
 @lru_cache(maxsize=None)
-def golden(slug: str):
+def golden(slug: str, business: bool = True):
+    """The golden theme's model and its companies' words. vet: its stored business-update rows are read as production reads them
+    (`business=False`: the build before they are, the base the reader and plan-gate tests add them to)."""
     from tools import golden as G
     d = G.inputs(slug)
     mem, comps = G.membership_of(d)
@@ -33,9 +47,10 @@ def golden(slug: str):
             figs[s] = CompanyFigures(symbol=s, region=d["region"], piece_hash="golden:" + slug, fx=parts["fx"], figures=parts["figures"],
                                      lender=parts["lender"], insurer=parts["insurer"], us=parts["us"], history=parts["history"],
                                      close=Close(price=r.get("price"), date=str(r.get("price_at") or "")[:10] or None))
-    src = G.GoldenSource(d)
+    src = G.GoldenSource(d) if business else _Unread(G.GoldenSource(d))
     figs.update(page_figures(d, mem, {}, src))
-    if callable(getattr(src, "documents", None)):      # design round 2: the stored document reads, where the capture holds them
+    # design round 2: the stored document reads, where the capture holds them; vet: and the business-update rows (production's readers)
+    if callable(getattr(src, "documents", None)) or callable(getattr(src, "business", None)):
         from app.theme_engine import pipeline
         pipeline._sector_reads(d["region"], mem, {x.id: x.family for x in mem.layers}, comps, figs, src)
     m = d.get("map") or {}

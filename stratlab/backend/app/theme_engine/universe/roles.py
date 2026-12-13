@@ -126,6 +126,7 @@ def data_gaps(verdicts: dict[str, Verdict], decisions: list[MembershipDecision],
 
 # ---------- v1's size and quality floor (f4 round 2: the coordinator's decision) ----------
 FLOOR_ROLES = ("core", "conglomerate_segment")
+FLOOR_SAYS = "under the theme's size and quality floor"
 
 
 def floor_row(region: str, c: Cand | None) -> dict | None:
@@ -157,12 +158,16 @@ def size_floor(decisions: list[MembershipDecision], cands: dict[str, Cand], regi
     before the theme's own year, is in no table, median or total. It is left out ("excluded", as compat.membership_from_v1 states v1's
     too_small) with v1's reason, so the appendix lists it with why and no gate reads its figures as counted. The owner's decisions stand."""
     from ...intel import theme_data as D
-    rows = {d.symbol: r for d in decisions if d.role in FLOOR_ROLES and (r := floor_row(region, cands.get(d.symbol))) is not None}
+    rows = {d.symbol: r for d in decisions if d.role in FLOOR_ROLES + ("adjacent",) and (r := floor_row(region, cands.get(d.symbol))) is not None}
     period = D.theme_period([rows[d.symbol] for d in decisions if d.counted() and d.symbol in rows])
     out = []
     for d in decisions:
         why = D.dust_of(region, rows[d.symbol], period) if d.symbol in rows and d.decided_by != "owner" else ""
-        if why:
+        if why and d.role == "adjacent":
+            # vet round 2: an adjacent participant under the same floor stays listed with its layer, said so, and the appendix names
+            # it in one compact line with the others under the floor (it never pads the lists)
+            d = d.model_copy(update={"reasons": list(d.reasons) + [f"{FLOOR_SAYS}: {why}"]})
+        elif why:
             d = d.model_copy(update={"role": "excluded", "layer_id": None,
                                      "reasons": [f"under the theme's size and quality floor: {why}"] + list(d.reasons)})
         out.append(d)

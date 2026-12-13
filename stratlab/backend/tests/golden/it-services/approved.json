@@ -376,7 +376,7 @@
   "CTE": [
    "core",
    "Mid-tier digital engineering and cloud services",
-   "high"
+   "medium"
   ],
   "CURAA": [
    "excluded",
@@ -391,7 +391,7 @@
   "CYIENT": [
    "core",
    "Engineering R&D services",
-   "high"
+   "medium"
   ],
   "DATAKOSA": [
    "core",
@@ -436,7 +436,7 @@
   "DSSL": [
    "core",
    "IT infrastructure, cloud and systems integration",
-   "high"
+   "medium"
   ],
   "E2E": [
    "core",
@@ -636,7 +636,7 @@
   "IDREAM": [
    "core",
    "Mid-tier digital engineering and cloud services",
-   "high"
+   "medium"
   ],
   "IECEDU": [
    "excluded",
@@ -719,7 +719,7 @@
    "high"
   ],
   "ISTRNETWK": [
-   "adjacent",
+   "core",
    "Mid-tier digital engineering and cloud services",
    "medium"
   ],
@@ -869,9 +869,9 @@
    "medium"
   ],
   "NCC": [
-   "core",
-   "IT infrastructure, cloud and systems integration",
-   "high"
+   "unconfirmed",
+   null,
+   "low"
   ],
   "NETLINK": [
    "excluded",
@@ -1066,7 +1066,7 @@
   "RSSOFTWARE": [
    "core",
    "Mid-tier digital engineering and cloud services",
-   "high"
+   "medium"
   ],
   "RSYSTEMS": [
    "core",
@@ -1386,7 +1386,7 @@
   "ZENSARTECH": [
    "core",
    "Large-scale outsourcing and managed services",
-   "high"
+   "medium"
   ]
  },
  "layers": [
@@ -1398,7 +1398,7 @@
   },
   {
    "id": "mid-tier-digital-engineering-and-cloud-services",
-   "members": 80,
+   "members": 81,
    "name": "Mid-tier digital engineering and cloud services",
    "role": "core"
   },
@@ -1416,7 +1416,7 @@
   },
   {
    "id": "it-infrastructure-cloud-and-systems-integration",
-   "members": 16,
+   "members": 15,
    "name": "IT infrastructure, cloud and systems integration",
    "role": "core"
   },

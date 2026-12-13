@@ -56,8 +56,10 @@ def test_a_retailer_of_the_themes_product_is_a_customer():
         assert d[s].role == "customer" and not d[s].counted(), s
         assert any("a customer of the theme's makers" in r for r in d[s].reasons), s
     f = _d("fmcg")
-    for s in ("DMART", "VMM"):                   # FMCG's supermarket chains are a core layer of the theme: retailing is its own work
-        assert f[s].counted() and _layer("fmcg", s) == "Value retail supermarket chains", s
+    # (changed on purpose, vet, 13 Dec 2026: the coordinator's map vetting: FMCG's supermarket chains retail the theme's goods, another
+    # business than making them; the layer is adjacent and its chains listed with it, in no total)
+    for s in ("DMART", "VMM"):
+        assert f[s].role == "adjacent" and not f[s].counted() and _layer("fmcg", s) == "Value retail supermarket chains", s
 
 
 # ---------- 3. the layer's work, said in a company's own words ----------

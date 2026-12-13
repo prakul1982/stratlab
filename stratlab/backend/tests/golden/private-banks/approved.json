@@ -56,9 +56,9 @@
    "low"
   ],
   "CENTRUM": [
-   "core",
+   "adjacent",
    "Small finance banks",
-   "high"
+   "medium"
   ],
   "CSBBANK": [
    "core",
@@ -202,7 +202,7 @@
   },
   {
    "id": "small-finance-banks",
-   "members": 7,
+   "members": 6,
    "name": "Small finance banks",
    "role": "core"
   }

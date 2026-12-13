@@ -97,7 +97,7 @@
    "medium"
   ],
   "ABRFL": [
-   "core",
+   "adjacent",
    "Branded packaged foods manufacturing (smaller)",
    "medium"
   ],
@@ -107,33 +107,33 @@
    "medium"
   ],
   "ADON": [
-   "core",
+   "adjacent",
    "Branded packaged foods manufacturing (smaller)",
    "medium"
   ],
   "AEROPLANE": [
-   "core",
+   "adjacent",
    "Agri-processing, edible oil and rice",
    "medium"
   ],
   "AJANTSOY": [
-   "core",
+   "adjacent",
    "Agri-processing, edible oil and rice",
    "medium"
   ],
   "AMBARPIL": [
-   "core",
+   "adjacent",
    "Agri-processing, edible oil and rice",
    "medium"
   ],
   "AMBICAAGAR": [
-   "core",
+   "adjacent",
    "Hotels and resorts and education",
    "medium"
   ],
   "AMBOAGRI": [
    "core",
-   "Agri-processing, edible oil and rice",
+   "Branded packaged foods manufacturing (larger)",
    "medium"
   ],
   "ANDREWYU": [
@@ -142,7 +142,7 @@
    "medium"
   ],
   "ANJANIFOODS": [
-   "core",
+   "adjacent",
    "Value retail supermarket chains",
    "medium"
   ],
@@ -162,13 +162,13 @@
    "medium"
   ],
   "ARTEMISADR": [
-   "excluded",
-   null,
+   "adjacent",
+   "Branded packaged foods manufacturing (smaller)",
    "medium"
   ],
   "ASHAI": [
-   "excluded",
-   null,
+   "adjacent",
+   "Agri-processing, edible oil and rice",
    "medium"
   ],
   "ASTRONMULT": [
@@ -182,7 +182,7 @@
    "medium"
   ],
   "AWL": [
-   "core",
+   "adjacent",
    "Agri-processing, edible oil and rice",
    "medium"
   ],
@@ -197,8 +197,8 @@
    "medium"
   ],
   "BBTC": [
-   "core",
-   "Branded packaged foods manufacturing (larger)",
+   "adjacent",
+   "Farming and plantations",
    "medium"
   ],
   "BECTORFOOD": [
@@ -262,7 +262,7 @@
    "medium"
   ],
   "CIANAGRO": [
-   "core",
+   "adjacent",
    "Agri-processing, edible oil and rice",
    "medium"
   ],
@@ -277,7 +277,7 @@
    "medium"
   ],
   "CORAGRO": [
-   "core",
+   "adjacent",
    "Agri-processing, edible oil and rice",
    "medium"
   ],
@@ -302,8 +302,8 @@
    "medium"
   ],
   "DAVANGERE": [
-   "core",
-   "Branded packaged foods manufacturing (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "DFPL": [
@@ -312,8 +312,8 @@
    "medium"
   ],
   "DHARTI": [
-   "excluded",
-   null,
+   "adjacent",
+   "Agri-processing, edible oil and rice",
    "medium"
   ],
   "DIAMONDYD": [
@@ -327,12 +327,12 @@
    "medium"
   ],
   "DILIGENT": [
-   "core",
+   "adjacent",
    "Agri-processing, edible oil and rice",
    "medium"
   ],
   "DMART": [
-   "core",
+   "adjacent",
    "Value retail supermarket chains",
    "medium"
   ],
@@ -347,8 +347,8 @@
    "medium"
   ],
   "EIDPARRY": [
-   "core",
-   "Branded packaged foods manufacturing (larger)",
+   "excluded",
+   null,
    "medium"
   ],
   "EIFFL": [
@@ -357,7 +357,7 @@
    "medium"
   ],
   "ELFIN": [
-   "core",
+   "adjacent",
    "Branded packaged foods manufacturing (larger)",
    "medium"
   ],
@@ -382,7 +382,7 @@
    "medium"
   ],
   "FRESITA": [
-   "core",
+   "adjacent",
    "Agri-processing, edible oil and rice",
    "medium"
   ],
@@ -427,12 +427,12 @@
    "high"
   ],
   "GOKUL": [
-   "core",
+   "adjacent",
    "Agri-processing, edible oil and rice",
    "medium"
   ],
   "GOKULAGRO": [
-   "core",
+   "adjacent",
    "Agri-processing, edible oil and rice",
    "medium"
   ],
@@ -452,7 +452,7 @@
    "medium"
   ],
   "GPAPL": [
-   "core",
+   "adjacent",
    "Branded packaged foods manufacturing (smaller)",
    "medium"
   ],
@@ -517,7 +517,7 @@
    "medium"
   ],
   "IMAGICAA": [
-   "core",
+   "adjacent",
    "Hotels and resorts and education",
    "medium"
   ],
@@ -532,7 +532,7 @@
    "medium"
   ],
   "INTEGFD": [
-   "core",
+   "adjacent",
    "Agri-processing, edible oil and rice",
    "medium"
   ],
@@ -552,7 +552,7 @@
    "medium"
   ],
   "JAYSREETEA": [
-   "core",
+   "adjacent",
    "Bottled drinks, coffee and packaged foods",
    "medium"
   ],
@@ -582,7 +582,7 @@
    "medium"
   ],
   "KLRFM": [
-   "core",
+   "adjacent",
    "Branded packaged foods manufacturing (smaller)",
    "medium"
   ],
@@ -592,7 +592,7 @@
    "medium"
   ],
   "KNAGRI": [
-   "core",
+   "adjacent",
    "Agri-processing, edible oil and rice",
    "medium"
   ],
@@ -607,7 +607,7 @@
    "medium"
   ],
   "KRITINUT": [
-   "core",
+   "adjacent",
    "Agri-processing, edible oil and rice",
    "medium"
   ],
@@ -622,13 +622,13 @@
    "medium"
   ],
   "LTFOODS": [
-   "core",
+   "adjacent",
    "Agri-processing, edible oil and rice",
    "medium"
   ],
   "MADHUDIN": [
-   "excluded",
-   null,
+   "adjacent",
+   "Agri-processing, edible oil and rice",
    "medium"
   ],
   "MALTLAND": [
@@ -643,7 +643,7 @@
   ],
   "MARICO": [
    "core",
-   "Agri-processing, edible oil and rice",
+   "Branded home, personal care and FMCG",
    "medium"
   ],
   "MCLEODRUSS": [
@@ -652,7 +652,7 @@
    "medium"
   ],
   "MEGASTAR": [
-   "core",
+   "adjacent",
    "Branded packaged foods manufacturing (larger)",
    "medium"
   ],
@@ -662,12 +662,12 @@
    "medium"
   ],
   "MISHTANN": [
-   "core",
+   "adjacent",
    "Branded packaged foods manufacturing (larger)",
    "medium"
   ],
   "MKPL": [
-   "core",
+   "adjacent",
    "Agri-processing, edible oil and rice",
    "medium"
   ],
@@ -677,7 +677,7 @@
    "medium"
   ],
   "MNFL": [
-   "core",
+   "adjacent",
    "Branded packaged foods manufacturing (larger)",
    "medium"
   ],
@@ -687,12 +687,12 @@
    "medium"
   ],
   "MOLDTKPAC": [
-   "core",
-   "Branded packaged foods manufacturing (smaller)",
+   "supplier",
+   null,
    "medium"
   ],
   "NATRAJPR": [
-   "core",
+   "adjacent",
    "Agri-processing, edible oil and rice",
    "medium"
   ],
@@ -707,7 +707,7 @@
    "medium"
   ],
   "NGIL": [
-   "core",
+   "adjacent",
    "Branded packaged foods manufacturing (smaller)",
    "medium"
   ],
@@ -717,8 +717,8 @@
    "medium"
   ],
   "NKIND": [
-   "excluded",
-   null,
+   "adjacent",
+   "Agri-processing, edible oil and rice",
    "medium"
   ],
   "NORBTEAEXP": [
@@ -752,12 +752,12 @@
    "medium"
   ],
   "OCEANIC": [
-   "core",
+   "adjacent",
    "Branded packaged foods manufacturing (smaller)",
    "medium"
   ],
   "OCTAVIUSPL": [
-   "core",
+   "adjacent",
    "Bottled drinks, coffee and packaged foods",
    "medium"
   ],
@@ -772,7 +772,7 @@
    "medium"
   ],
   "PAJSON": [
-   "core",
+   "adjacent",
    "Branded packaged foods manufacturing (larger)",
    "medium"
   ],
@@ -787,7 +787,7 @@
    "medium"
   ],
   "PAOS": [
-   "core",
+   "adjacent",
    "Agri-processing, edible oil and rice",
    "medium"
   ],
@@ -802,7 +802,7 @@
    "medium"
   ],
   "PATANJALI": [
-   "core",
+   "adjacent",
    "Agri-processing, edible oil and rice",
    "medium"
   ],
@@ -812,7 +812,7 @@
    "medium"
   ],
   "PESHWA": [
-   "core",
+   "adjacent",
    "Branded packaged foods manufacturing (smaller)",
    "medium"
   ],
@@ -827,8 +827,8 @@
    "medium"
   ],
   "PIONAGR": [
-   "excluded",
-   null,
+   "adjacent",
+   "Agri-processing, edible oil and rice",
    "medium"
   ],
   "PKTEA": [
@@ -837,17 +837,17 @@
    "medium"
   ],
   "POONADAL": [
-   "core",
+   "adjacent",
    "Agri-processing, edible oil and rice",
    "medium"
   ],
   "PRIMAIN": [
-   "excluded",
-   null,
+   "adjacent",
+   "Agri-processing, edible oil and rice",
    "medium"
   ],
   "PRIMIND": [
-   "core",
+   "adjacent",
    "Agri-processing, edible oil and rice",
    "medium"
   ],
@@ -872,7 +872,7 @@
    "medium"
   ],
   "RAJCC": [
-   "core",
+   "adjacent",
    "Agri-processing, edible oil and rice",
    "medium"
   ],
@@ -887,7 +887,7 @@
    "low"
   ],
   "RDGAIL": [
-   "core",
+   "adjacent",
    "Branded packaged foods manufacturing (larger)",
    "medium"
   ],
@@ -897,8 +897,8 @@
    "medium"
   ],
   "RFL": [
-   "excluded",
-   null,
+   "adjacent",
+   "Branded packaged foods manufacturing (smaller)",
    "medium"
   ],
   "RGRL": [
@@ -947,8 +947,8 @@
    "medium"
   ],
   "SHANTI": [
-   "excluded",
-   null,
+   "adjacent",
+   "Agri-processing, edible oil and rice",
    "medium"
   ],
   "SHAQUAK": [
@@ -962,7 +962,7 @@
    "medium"
   ],
   "SIEL": [
-   "core",
+   "adjacent",
    "Agri-processing, edible oil and rice",
    "medium"
   ],
@@ -977,7 +977,7 @@
    "medium"
   ],
   "SOLVEX": [
-   "core",
+   "adjacent",
    "Agri-processing, edible oil and rice",
    "medium"
   ],
@@ -987,7 +987,7 @@
    "high"
   ],
   "SPECFOOD": [
-   "core",
+   "adjacent",
    "Hotels and resorts and education",
    "medium"
   ],
@@ -1012,7 +1012,7 @@
    "medium"
   ],
   "SVRL": [
-   "core",
+   "adjacent",
    "Agri-processing, edible oil and rice",
    "medium"
   ],
@@ -1022,7 +1022,7 @@
    "medium"
   ],
   "SWOJAS": [
-   "core",
+   "adjacent",
    "Branded packaged foods manufacturing (smaller)",
    "medium"
   ],
@@ -1062,13 +1062,13 @@
    "medium"
   ],
   "TIRUSTA": [
-   "core",
+   "adjacent",
    "Branded packaged foods manufacturing (smaller)",
    "medium"
   ],
   "TRANSFD": [
-   "excluded",
-   null,
+   "adjacent",
+   "Bottled drinks, coffee and packaged foods",
    "medium"
   ],
   "TRICOMFRU": [
@@ -1092,8 +1092,8 @@
    "medium"
   ],
   "UFMINDL": [
-   "excluded",
-   null,
+   "adjacent",
+   "Branded packaged foods manufacturing (smaller)",
    "medium"
   ],
   "UNITEDTEA": [
@@ -1117,12 +1117,12 @@
    "medium"
   ],
   "VANDAN": [
-   "core",
+   "adjacent",
    "Agri-processing, edible oil and rice",
    "medium"
   ],
   "VANDU": [
-   "core",
+   "adjacent",
    "Agri-processing, edible oil and rice",
    "medium"
   ],
@@ -1137,7 +1137,7 @@
    "medium"
   ],
   "VIJSOLX": [
-   "core",
+   "adjacent",
    "Agri-processing, edible oil and rice",
    "medium"
   ],
@@ -1152,17 +1152,17 @@
    "medium"
   ],
   "VISTARAMAR": [
-   "core",
+   "adjacent",
    "Branded packaged foods manufacturing (smaller)",
    "medium"
   ],
   "VMM": [
-   "core",
+   "adjacent",
    "Value retail supermarket chains",
    "medium"
   ],
   "VRCL": [
-   "core",
+   "adjacent",
    "Agri-processing, edible oil and rice",
    "medium"
   ],
@@ -1177,12 +1177,12 @@
    "medium"
   ],
   "WARRENTEA": [
-   "excluded",
-   null,
+   "adjacent",
+   "Hotels and resorts and education",
    "medium"
   ],
   "YASHHTEJ": [
-   "core",
+   "adjacent",
    "Agri-processing, edible oil and rice",
    "medium"
   ],
@@ -1200,31 +1200,31 @@
  "layers": [
   {
    "id": "agri-processing-edible-oil-and-rice",
-   "members": 31,
+   "members": 0,
    "name": "Agri-processing, edible oil and rice",
-   "role": "core"
+   "role": "adjacent"
   },
   {
    "id": "branded-packaged-foods-manufacturing-larger",
-   "members": 52,
+   "members": 45,
    "name": "Branded packaged foods manufacturing (larger)",
    "role": "core"
   },
   {
    "id": "branded-packaged-foods-manufacturing-smaller",
-   "members": 32,
+   "members": 20,
    "name": "Branded packaged foods manufacturing (smaller)",
    "role": "core"
   },
   {
    "id": "branded-home-personal-care-and-fmcg",
-   "members": 19,
+   "members": 20,
    "name": "Branded home, personal care and FMCG",
    "role": "core"
   },
   {
    "id": "bottled-drinks-coffee-and-packaged-foods",
-   "members": 12,
+   "members": 10,
    "name": "Bottled drinks, coffee and packaged foods",
    "role": "core"
   },
@@ -1236,9 +1236,9 @@
   },
   {
    "id": "value-retail-supermarket-chains",
-   "members": 3,
+   "members": 0,
    "name": "Value retail supermarket chains",
-   "role": "core"
+   "role": "adjacent"
   },
   {
    "id": "contract-manufacturing",
@@ -1254,9 +1254,9 @@
   },
   {
    "id": "hotels-and-resorts-and-education-and-courses",
-   "members": 3,
+   "members": 0,
    "name": "Hotels and resorts and education",
-   "role": "core"
+   "role": "adjacent"
   }
  ],
  "membership_by": [
@@ -1266,8 +1266,8 @@
  "source": "admin",
  "theme": "consumer staple",
  "truth": {
-  "layer": 0.952,
+  "layer": 0.976,
   "n": 43,
-  "role": 0.953
+  "role": 0.977
  }
 }

@@ -69,6 +69,28 @@ def vetoes_of(c: Cand, ctx: Ctx, layer_id) -> list[str]:
     return out
 
 
+def core_layer_for(c: Cand, ctx: Ctx, x0, quote: str = "") -> tuple[str, str] | None:
+    """vet round 2: (core layer id, why) for a company whose own words make it the theme's though its map layer is adjacent: the core layer
+    whose work its quote or opening says most (a word none of the adjacent layer's name says), else the core layer most of the map's
+    companies of its official industry are in; None when neither says one."""
+    bad = work_stems(" ".join([x0.name] + list(x0.includes))) if x0 is not None else set()
+    words = work_stems(f"{quote} {str(c.about or c.map_what or '')[:T.DESCRIBED_HEAD]}") - work_stems(c.name)
+    best = None
+    for y in ctx.layers:
+        if y.role != "core":
+            continue
+        hit = words & (work_stems(" ".join([y.name] + list(y.includes))) - bad - ctx.theme_words)
+        if hit and not vetoes_of(c, ctx, y.id) and (best is None or len(hit) > best[0]):
+            best = (len(hit), y.id, f"counted in “{y.name}”, whose work its own words say ({', '.join(sorted(hit))})")
+    if best:
+        return best[1], best[2]
+    lid = ctx.industry_layer.get(T.norm((c.industry or [""])[-1])) if c.industry else None
+    y = ctx.layer(lid) if lid else None
+    if y is not None and y.role == "core":
+        return y.id, f"counted in “{y.name}”, where the map puts most companies of its official industry (“{c.industry[-1]}”)"
+    return None
+
+
 def replace_vetoed(c: Cand, ctx: Ctx, vetoed: str | None, quote: str = "") -> tuple[str, str] | None:
     """r1m: (layer id, why) of the layer a vetoed company's own words place it in instead: no veto bars it there and its quote or opening
     says a word of that layer's work none of the vetoed layer's name says (a gas pipeline company the map put with the power distributors
@@ -132,6 +154,13 @@ def verify(v: Verdict, c: Cand, f: dict, ctx: Ctx, must_sources=()) -> Verdict:
         return v
     if v.role in COUNTED + ("adjacent",) and v.layer is None:
         v.layer = best_layer(c, ctx, v.quote)
+    # 2c. vet round 2: a commodity processor in a branded-goods theme (Gujarat Peanut & Agri Products, a roller flour mill, a sugar and
+    # ethanol maker) is an adjacent participant, listed with its layer, in no total, unless its own words name branded consumer goods
+    if f.get("commodity") and v.role in COUNTED:
+        v.role, v.confidence = "adjacent", "medium"
+        v.reasons.append(f"its own words say it processes or trades a commodity (“{f['commodity']}”), never branded consumer goods, in a "
+                         "theme whose companies earn on their brands: an adjacent participant, listed with its layer, in no total")
+        return v
     # 3. vetoes: a layer (or theme) of one kind never holds a company whose own words say another
     if v.role in COUNTED + ("adjacent",):
         vt = vetoes_of(c, ctx, v.layer)
@@ -211,8 +240,13 @@ def verify(v: Verdict, c: Cand, f: dict, ctx: Ctx, must_sources=()) -> Verdict:
         return v
     x = ctx.layer(v.layer)
     if v.role in COUNTED and x is not None and x.role == "adjacent":
-        if strong_core(f, x, ctx):
+        to = core_layer_for(c, ctx, x, v.quote) if strong_core(f, x, ctx) else None
+        if to:
+            # vet round 2: counted in the core layer its own words or its official industry say, never in the adjacent layer; one that no
+            # core layer's work fits stays the adjacent participant its layer makes it (below)
             v.reasons.append(f"its layer “{x.name}” is adjacent to the theme, but its own words name “{f.get('hit')}” as its principal business")
+            v.layer = to[0]
+            v.reasons.append(to[1])
         elif not c.segments and f.get("conglomerate"):
             # r3m: a conglomerate in an adjacent layer is listed as the conglomerate it is (its segment of that layer's business is the
             # part of it there), at low confidence: an adjacent layer's business enters no total, whole or by segment

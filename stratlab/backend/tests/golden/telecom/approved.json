@@ -156,9 +156,9 @@
    "medium"
   ],
   "EXIDEIND": [
-   "core",
-   "Electrical and power equipment makers",
-   "medium"
+   "unconfirmed",
+   null,
+   "low"
   ],
   "GTL": [
    "core",
@@ -370,7 +370,7 @@
   },
   {
    "id": "electrical-and-power-equipment-makers",
-   "members": 4,
+   "members": 3,
    "name": "Electrical and power equipment makers",
    "role": "core"
   },

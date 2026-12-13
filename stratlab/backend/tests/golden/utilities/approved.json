@@ -129,7 +129,7 @@
    "medium"
   ],
   "ANNU": [
-   "core",
+   "adjacent",
    "Engineering and construction contracts",
    "medium"
   ],
@@ -790,7 +790,7 @@
   },
   {
    "id": "engineering-and-construction-contracts",
-   "members": 5,
+   "members": 4,
    "name": "Engineering and construction contracts",
    "role": "core"
   }

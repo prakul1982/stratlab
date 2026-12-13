@@ -5,6 +5,25 @@ and what its artifacts now hold differently. A test checks that every current ve
 
 ## release 3
 
+- 2026-12-13: model 2 (vet round 2). A conglomerate with no stored segment of the theme's business is listed with its part, never one of
+  its members: in no count, share or leader (live FMCG printed "ITC leads with 85.8% of the part's ₹13,044 cr", ITC's whole revenue against
+  a total that left it out). A part's leaders' shares are of the revenue counted. Also (no further stage bump, membership 4 is unreleased):
+  a commodity processor in a branded-goods theme is adjacent unless its own words name branded consumer goods; a company of an adjacent
+  layer whose own words make it the theme's is counted in the core layer they say; an adjacent company under the size floor says so and
+  the appendix names those in one line; every page counts the parts one way ("10 parts make up FMCG, 6 with companies counted"); the
+  scorecard's title leads with a measure the parts' chart does not; new check D12: no two titles of a document state the same finding.
+- 2026-12-13: membership 4 (vet). Every theme's core map layers are vetted for whose business they are (universe/vet.py, r3m's question
+  for themes with official industries too): a layer of another business (retailers of the theme's goods, hotels and leisure, education,
+  media, contractors, v1's financiers, distributors and IT-services layers; commodity processors beside a branded-goods theme) is adjacent,
+  with the evidence kept in the build's `layers_how["vetted"]`, unless the theme's name or definition names that business, the map reads its
+  companies as earning the theme's own way, or most of its companies' own words name the theme's product. A branded maker among the
+  commodity processors moves to the core layer its own words name; a company never moves out of a vetted layer on its official industry
+  alone, and a move by official industry needs the head word of one of the industry's items. A map company naming the product only as one
+  item of a long list (an official industry none of the theme's), or only as a company it runs its business through, is adjacent; a
+  principal business of sugar is not FMCG's. A layer's phrase keeps an acronym the theme's name does not spell out ("IT infrastructure",
+  "small lending NBFCs", never "infrastructure" or "lending" alone), and a company of an official industry far from the theme's work needs
+  two words of its map layer's work, never a word of its own name, and one naming that work only as what its goods are for ("containers for
+  lubes, paints, food") is a supplier. Golden snapshots of 15 themes approved after review (vet-report.md).
 - 2026-12-12: membership 3 (r3m). A company whose own first business sentence names another kind of business than the theme's is excluded
   or a supplier; a retailer of the theme's product is a customer; weak words no longer count as a layer's work; map-named companies v1
   dropped are decided on their own words; an industry picked by matching words is re-checked; a company in an adjacent layer no longer

@@ -54,6 +54,8 @@ class Ctx:
     theme_name: str = ""                       # the name v1's predicates read (the map's own; theme_data.theme_name)
     map_words: set = field(default_factory=set)        # the stems of the map's AI layers' names (v1's theme_business)
     unsaid: dict = field(default_factory=dict)         # r3m: layer id -> why the map's layer is not of the theme's work (unsaid_layers)
+    vetted: dict = field(default_factory=dict)         # vet: layer id -> the other business its layer is of (vet.py: its kind)
+    branded: bool = False                              # vet round 2: the theme's companies earn on their brands (vet.branded_theme)
 
     @property
     def theme_words(self) -> set:
@@ -186,6 +188,41 @@ def _principal_words(c: Cand, quote: str = "") -> tuple[set, set]:
     return work_stems(f"{quote} {about[a:b][:400]}"), work_stems((c.industry or [""])[-1])
 
 
+def industry_heads(industry: str) -> set:
+    """vet: the work-word keys of the head of each item of an official industry's name (the last word of each item split at "&", "and",
+    commas, slashes and dashes): "Pesticides & Agrochemicals" -> pesticides, agrochemicals; "Computer Processing & Data Preparation" ->
+    processing, preparation; "Heavy Electrical Equipment" -> equipment."""
+    out = set()
+    for item in re.split(r"\s*(?:&|\band\b|,|/|\s-\s|-)\s*", str(industry or "")):
+        ws = _TOKEN.findall(item)
+        if ws:
+            out |= work_stems(ws[-1])
+    return out
+
+
+VT_COMMODITY = "commodity processors"       # vet.py's kind of a commodity processors' layer beside a branded-goods theme
+
+
+def words_move(c: Cand, ctx: "Ctx", x0: LayerDef, words: set, own: set) -> tuple[str, str] | None:
+    """vet: (core layer id, why) for a company the map put in a layer vetted as commodity processors (vet.py) whose own principal words say a
+    core layer's work and none of its map layer's: a branded maker among them (Marico, "one of India's leading consumer goods companies, operating across beauty,
+    personal care, wellness and foods", in FMCG's agri-processing part: into "Branded home, personal care and FMCG"); the words of its own
+    name aside. Never out of a layer of retailers, hotels, media or services: their words name the theme's goods as what they sell or
+    serve (DMart's "Foods, Non-Foods (FMCG)"), which makes no maker of them. None else."""
+    words = words - work_stems(c.name)
+    if not words or words & own:
+        return None
+    best = None
+    for x in ctx.layers:
+        if x.role != "core" or x.id == x0.id:
+            continue
+        hit = words & (layer_work(x, ctx) - own)
+        if hit and (best is None or len(hit) > best[0]):
+            best = (len(hit), x.id, f"its own words say “{x.name}”'s work ({', '.join(sorted(hit))}), not its map layer “{x0.name}”'s, a "
+                                    "layer of another business than the theme's: placed there")
+    return (best[1], best[2]) if best else None
+
+
 def clear_move(c: Cand, ctx: "Ctx", mapped: str, quote: str = "") -> tuple[str, str] | None:
     """(layer id, why) when the company's official industry clearly says another layer's work: a word of that layer's own work (none of its
     map layer's, and not a word most of the theme's companies' industries say, as "software" in IT services) that its own principal words
@@ -198,19 +235,30 @@ def clear_move(c: Cand, ctx: "Ctx", mapped: str, quote: str = "") -> tuple[str, 
         return None
     own = layer_work(x0, ctx)
     words, ind = _principal_words(c, quote)
+    if ctx.vetted.get(x0.id) == VT_COMMODITY:
+        got = words_move(c, ctx, x0, words, own)
+        if got:
+            return got
     ind -= ctx.industry_common
     if not ind or ind & own:
         return None
     best = None
     # r3m: a company whose own words v1 reads as an adjacent participant's kind (a tea grower in FMCG's "Farming and plantations", v1's c54)
     # belongs in the adjacent layer the map put it in: its official industry alone ("Tea & Coffee") never moves it into a core layer
-    up = x0.role == "adjacent" and not v1_adjacency(c, ctx)
+    # vet: a layer vetted as another business (universe/vet.py) holds its companies on their own words: its official industry alone never
+    # moves one into a core layer (the Software map's government contractors, filed under "Computer Integrated Systems Design", into
+    # "Design and engineering software licences"); its own words must say that layer's work too
+    up = x0.role == "adjacent" and x0.id not in ctx.vetted and not v1_adjacency(c, ctx)
+    heads = industry_heads((c.industry or [""])[-1])
     for x in ctx.layers:
         if x.id == mapped:
             continue
         w = layer_work(x, ctx) - own
         hit_w, hit_i = words & w, ind & w
-        if not hit_i:
+        # vet: the industry must say the layer's work by the word it is named for, the head of one of its items, never by a word that
+        # only qualifies it (ADP's "Computer Processing & Data Preparation" says no "Data and developer infrastructure software"; "Construction
+        # Vehicles" no "Engineering and construction contracts")
+        if not hit_i & heads:
             continue
         if not ((up and x.role == "core") or (hit_i & hit_w and not words & own)):
             continue
@@ -318,7 +366,9 @@ def features(c: Cand, ctx: Ctx) -> dict:
     f: dict = {"hit": None, "quote": "", "principal": False, "term_only": False}
     if hit:
         p, a, b = hit
-        f.update(hit=about[a:b], quote=T.quote_around(raw, a, b), principal=not T.list_item(raw, a), term_only=p not in ctx.evidence_phrases)
+        via = T.via_subsidiary(about, a)
+        f.update(hit=about[a:b], quote=T.quote_around(raw, a, b), principal=not T.list_item(raw, a) and not via,
+                 term_only=p not in ctx.evidence_phrases, via=via, long_list=T.long_list_item(raw, a))
     f["seg"] = theme_segment(c, ctx)
     f["largest"] = largest_segment(c)
     ind = (c.industry or [""])[-1]
@@ -348,20 +398,51 @@ def features(c: Cand, ctx: Ctx) -> dict:
     if f["map_placed"] and mx is not None and about:
         lw = T.word_set(" ".join([mx.name, mx.definition] + list(mx.includes)))
         first, said = None, set()
-        for mm in re.finditer(r"[A-Za-z]{4,}", about[:T.DESCRIBED_HEAD]):
+        # vet: never a word of its own name where it says its name (Mold-Tek Packaging's "Packaging" is no "Branded packaged foods" work)
+        head = _blank_name(about[:T.DESCRIBED_HEAD], c.name)
+        for_others = []
+        for mm in re.finditer(r"[A-Za-z]{4,}", head):
             w = mm.group(0)
             if w.lower() not in T.GENERIC and w.lower() not in T.WIDE_WORDS and not _DOING.match(w) and not _NOT_WORK.match(w) and T.stem(w) in lw:
+                if not f["industry_theme"] and _FOR_OTHERS.search(head[max(0, head.rfind(".", 0, mm.start()) + 1):mm.start()]):
+                    # vet (Mold-Tek Packaging, "injection-molded containers for lubes, paints, food and other products", leading FMCG's
+                    # "Branded packaged foods manufacturing (smaller)"): the layer's work said only as what its own goods are for is its
+                    # customers' work: never its own, and it supplies them
+                    for_others.append(mm)
+                    continue
                 first = first or mm
                 said.add(T.stem(w))
+        f["for_others"] = T.quote_around(raw, for_others[0].start(), for_others[0].end()) if for_others and first is None else ""
         # r3m: in a theme no official industry is the core of, the map's word is all else that places a company, so one word of a layer's
         # prose is chance: two of its words say its work (an auto-seat maker's "complete" is no contract AC maker's work)
-        if first is not None and len(said) >= (LAYER_WORDS_MAP_ONLY if not ctx.theme_industries else 1):
+        # vet: so does one whose official industry is far from the theme's work (NCC, a builder filed as "Civil Construction", whose "end-to-end
+        # infrastructure solutions" placed it in IT services' "IT infrastructure, cloud and systems integration")
+        if first is not None and len(said) >= (LAYER_WORDS_MAP_ONLY if not ctx.theme_industries or f["far"] else 1):
             f["layer_work"], f["layer_work_quote"] = first.group(0), T.quote_around(raw, first.start(), first.end())
+    # vet round 2: a commodity processor in a branded-goods theme (its own name or opening words say flour, peanuts, edible oil, sugar ...)
+    f["commodity"] = ""
+    if ctx.branded:
+        from .vet import commodity_processor
+        f["commodity"] = commodity_processor(c.name, c.about or c.map_what or "")
     f["kin_only"] = c.sources <= {"industry_kin", "description_index"} and "industry_kin" in c.sources
     f["other_kind"] = other_kind(c, ctx)
     # r3m: a retailer: the map read its way of earning as retail (high or medium confidence) and its own opening sentence says so
     f["retailer"] = c.map_model == "retail" and c.map_model_confidence in ("high", "medium") and bool(RETAILER_SAYS.search(opening))
     return f
+
+
+_FOR_OTHERS = re.compile(r"\b(?:containers?|packaging|packs?|bottles?|cans|closures|caps|labels?|cartons?|boxes|films?|machinery|machines|"
+                         r"equipment|parts|components?|ingredients?|chemicals?|materials?)\b[^.;:]{0,30}\bfor\b(?:[^.;:]{0,80})$", re.I)
+_LEGAL = re.compile(r"^(?:ltd|limited|inc|corp|corporation|co|company|plc|llc|pvt|private|the)\.?$", re.I)
+
+
+def _blank_name(text: str, name: str) -> str:
+    """vet: `text` with each place it says the company's own name (its words, legal forms aside, in order) blanked to spaces, positions kept."""
+    ws = [w for w in re.findall(r"[A-Za-z0-9&'-]+", str(name or "")) if not _LEGAL.match(w)]
+    if not ws:
+        return text
+    rx = re.compile(r"\b" + r"\W+".join(re.escape(w) for w in ws) + r"\b", re.I)
+    return rx.sub(lambda mm: " " * len(mm.group(0)), text)
 
 
 def principal_kind(line: str, kinds) -> tuple[tuple, re.Match] | None:
@@ -490,6 +571,21 @@ def rule_verdict(c: Cand, f: dict, ctx: Ctx) -> Verdict:
             v.role, v.confidence = "conglomerate_segment", "medium"
             v.evidence.append(("segment", f"{seg['name']}: {seg['pct']:g}% of revenue"))
             v.reasons.append(f"counted by its “{seg['name']}” segment ({seg['pct']:g}% of revenue) only")
+        elif f["map_placed"] and not f["term_only"] and f.get("via"):
+            # vet: a group that runs the theme's business through a company of its own (Centrum Capital's Unity Small Finance Bank) is
+            # not of it: an adjacent participant, whatever its map layer
+            v.role, v.confidence = "adjacent", "medium"
+            v.reasons.append(f"its own words name “{f['hit']}” only as a company it runs its business through; its own business is "
+                             "another: an adjacent participant, in no total")
+        elif (f["map_placed"] and not f["term_only"] and f.get("long_list") and ctx.theme_industries and c.industry and not f["industry_theme"]
+              and not f["conglomerate"]):
+            # vet (NVIDIA among us-software's "Data and developer infrastructure software": "hardware, systems, software, algorithms ..."):
+            # in a theme with official industries of its own, one item of a long list of what it brings together, from a company of none
+            # of them, is no member however the map placed it: an adjacent participant (a group of several businesses lists them all, and
+            # is read by the conglomerate rule instead)
+            v.role, v.confidence = "adjacent", "medium"
+            v.reasons.append(f"its own words name “{f['hit']}” only as one item of a long list, and its official industry "
+                             f"(“{(c.industry or [''])[-1]}”) is none of the theme's: an adjacent participant, in no total")
         elif f["map_placed"] and not f["term_only"]:
             v.role, v.confidence = "core", "medium"
             v.reasons.append(f"its own description names “{f['hit']}” and the theme's map places it in “{c.map_layer}”")
@@ -529,6 +625,10 @@ def rule_verdict(c: Cand, f: dict, ctx: Ctx) -> Verdict:
         v.reasons.append(f"of the theme's official industry “{(c.industry or [''])[-1]}”, but the theme's map never placed it and "
                          + (f"its own words never name “{product}”" if c.about else "no words of its own are stored")
                          + ": listed, unconfirmed, in no figure")
+    elif f["map_placed"] and f.get("for_others"):
+        v.role, v.confidence, v.quote = "supplier", "medium", f["for_others"]
+        v.reasons.append(f"its own words name its map layer's work only as what its goods are for (“{f['for_others'][:120]}”): a supplier "
+                         "of the theme's makers, never counted")
     elif f["far"] and (f["material"] or f["supplier_says"]):
         v.role, v.confidence = "supplier", "medium"
         v.quote = f["material_quote"] or f["opening"]

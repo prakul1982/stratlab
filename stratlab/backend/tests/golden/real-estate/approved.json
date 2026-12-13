@@ -173,7 +173,7 @@
    "medium"
   ],
   "ATALREAL": [
-   "core",
+   "adjacent",
    "Engineering and construction contracts",
    "medium"
   ],
@@ -218,7 +218,7 @@
    "high"
   ],
   "CCCL": [
-   "core",
+   "adjacent",
    "Engineering and construction contracts",
    "medium"
   ],
@@ -273,7 +273,7 @@
    "medium"
   ],
   "DHARAN": [
-   "core",
+   "adjacent",
    "Engineering and construction contracts",
    "high"
   ],
@@ -343,7 +343,7 @@
    "high"
   ],
   "GARNET": [
-   "core",
+   "adjacent",
    "Engineering and construction contracts",
    "high"
   ],
@@ -353,7 +353,7 @@
    "high"
   ],
   "GENCON": [
-   "core",
+   "adjacent",
    "Engineering and construction contracts",
    "medium"
   ],
@@ -423,7 +423,7 @@
    "medium"
   ],
   "IRB": [
-   "core",
+   "adjacent",
    "Engineering and construction contracts",
    "medium"
   ],
@@ -618,7 +618,7 @@
    "high"
   ],
   "NILAINFRA": [
-   "core",
+   "adjacent",
    "Engineering and construction contracts",
    "medium"
   ],
@@ -818,8 +818,8 @@
    "high"
   ],
   "RJSHAH": [
-   "excluded",
-   null,
+   "adjacent",
+   "Engineering and construction contracts",
    "medium"
   ],
   "RODIUM": [
@@ -888,7 +888,7 @@
    "high"
   ],
   "SHRADHA": [
-   "core",
+   "adjacent",
    "Engineering and construction contracts",
    "high"
   ],
@@ -1028,8 +1028,8 @@
    "high"
   ],
   "TVOLCON": [
-   "excluded",
-   null,
+   "adjacent",
+   "Engineering and construction contracts",
    "medium"
   ],
   "UNISHIRE": [
@@ -1048,7 +1048,7 @@
    "medium"
   ],
   "VASCONEQ": [
-   "core",
+   "adjacent",
    "Engineering and construction contracts",
    "medium"
   ],
@@ -1121,9 +1121,9 @@
   },
   {
    "id": "engineering-and-construction-contracts",
-   "members": 9,
+   "members": 0,
    "name": "Engineering and construction contracts",
-   "role": "core"
+   "role": "adjacent"
   },
   {
    "id": "project-and-consulting-services",

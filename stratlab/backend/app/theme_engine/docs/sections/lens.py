@@ -8,7 +8,9 @@ from __future__ import annotations
 
 from ...contracts import Block, DocSection
 from ...lens import library as LIB
+from ...gates.design import SCOPE_MIN
 from ...narrative import headlines as H
+from ...narrative import text as T
 from .. import refs
 from .. import spec as S
 from .base import Ctx, counted_layers, count_spans, raw, usable
@@ -19,6 +21,7 @@ FAMILY_NAMES = {"banks": "Banks", "nbfc": "Non-bank lenders", "insurance": "Insu
                 "metals": "Metals and mining", "capital_goods": "Capital goods", "cement": "Cement", "semiconductors": "Semiconductors",
                 "reits": "Real estate investment trusts", "software": "Software"}
 NOT_DISCLOSED = "not disclosed"
+LENS_TABLE_MAX = 8   # vet: the deck's lens table longer than this lists only the measures its tiles do not show
 TILES = 4            # one row of tiles (design round 1: two rows pushed the lens table off its page)
 PLAIN_UNITS = ("%", "% chg", "x", "₹ crore", "$ million")      # units the printed value already says
 
@@ -63,13 +66,19 @@ def generic_tiles(ctx: Ctx) -> list[dict]:
     return tiles
 
 
+def tile_order(m, pop: list[dict]) -> list[dict]:
+    """vet (live private banks: a "Net interest margin (median)" tile of 1 of 26 banks): the disclosed measures in the lens file's order,
+    those disclosed by at least BEST_MIN_N companies first."""
+    return sorted(pop, key=lambda k: _kpi_n(m, k["ref"])[0] < H.BEST_MIN_N)
+
+
 def lens_tiles(ctx: Ctx) -> list[dict]:
     """The family's KPI tiles: its disclosed measures in the lens file's order (the median and how many disclose it); with none disclosed,
     its first measures, each saying "not disclosed". A theme with no family gets the measures any family has."""
     rows = kpi_rows(ctx)
     if not rows:
         return generic_tiles(ctx)
-    pop = [k for k in rows if k["status"] == "populated"]
+    pop = tile_order(ctx.model, [k for k in rows if k["status"] == "populated"])
     if pop:
         return [{"key": k["id"], "label": _measure(k) + " (median)", "value": S.ref_cell(ctx.model, k["ref"]), "sub": _of_spans(ctx, k["ref"]),
                  "direction": k["direction"]} for k in pop[:TILES]]
@@ -280,18 +289,31 @@ def _lens_headline(ctx: Ctx) -> list[dict]:
     """The lens page's finding: its first two disclosed measures' medians, and how many of its measures no company discloses (else the
     lens counts' headline)."""
     m = ctx.model
-    pop = [k for k in kpi_rows(ctx) if k["status"] == "populated" and refs.usable(m, k["ref"])][:2]
+    # vet (live private banks: "Median CASA ratio 31.6% and net interest margin 3.3%" from 7 of 29 banks, D8): a measure leads the title only
+    # from a median of at least BEST_MIN_N companies, and one that fewer than two thirds of the companies disclose says whose it is
+    pop = [k for k in kpi_rows(ctx) if k["status"] == "populated" and refs.usable(m, k["ref"]) and _kpi_n(m, k["ref"])[0] >= H.BEST_MIN_N][:2]
     if not pop:
         return H.for_section("sector_lens", m)
+    fam_n = family_name(m.lens.family).lower()
+    fam_n = fam_n if fam_n and T.plural(fam_n) else f"{fam_n} companies".strip()
     spans: list[dict] = []
     for i, k in enumerate(pop):
         name = k["name"] if not i or k["name"][1:2].isupper() else k["name"][:1].lower() + k["name"][1:]
         spans += ([{"text": " and "}] if i else []) + [{"text": ("Median " if not i else "") + name + " "}, S.ref_cell(m, k["ref"])]
+        n, of = _kpi_n(m, k["ref"])
+        if of and n < of * SCOPE_MIN:
+            spans += [{"text": " (of the "}, S.ref_cell(m, k["ref"] + "#n"), {"text": f" {fam_n if not i else ''}".rstrip() + " that disclose it)"}]
     nd = refs.value(m, "lens:kpis_not_disclosed:count")
     if isinstance(nd, (int, float)) and nd:
         spans += [{"text": "; "}, S.ref_cell(m, "lens:kpis_not_disclosed:count"), {"text": " of the "},
                   S.ref_cell(m, "lens:kpis_populated:count#of"), {"text": " measures are not disclosed"}]
     return spans
+
+
+def _kpi_n(m, ref: str) -> tuple[int, int]:
+    """(companies a lens measure's median is of, companies it could cover); (0, 0) when the model holds no such aggregate."""
+    a = (m.aggregates or {}).get(str(ref).split("@")[0])
+    return (int(a.n or 0), int(a.of or 0)) if a is not None else (0, 0)
 
 
 def _opens(b: Block, spans: list[dict]) -> Block:
@@ -321,8 +343,10 @@ def sector_lens(ctx: Ctx, ids: dict | None = None, title: str = "") -> list[DocS
         if (t := kpi_table(ctx, ids["kpis"], defs=False)) is not None:
             shown = {x.get("key") for x in tiles.meta.get("tiles") or []}
             rest = [r for r in t.rows if r.get("key") not in shown]
-            if ids is NUMBERS_IDS and rest and len(rest) < len(t.rows):
-                # round 4: in the guide, the measures beyond the tiles (a bank's ten ran the table and its line off the page)
+            if rest and len(rest) < len(t.rows) and (ids is NUMBERS_IDS or len(t.rows) > LENS_TABLE_MAX):
+                # round 4: in the guide, the measures beyond the tiles (a bank's ten ran the table and its line off the page); vet: in the
+                # deck and the page too when the table is longer than LENS_TABLE_MAX rows (live private banks: the whole table of twelve, the
+                # tiles' four again, went to the appendix and left the tiles alone on a page 49% full); a short table stays whole beside them
                 t = t.model_copy(update={"rows": rest, "title": t.title.replace("the measures the companies disclose",
                                                                                 "the other measures the companies disclose")})
             blocks.append(t)

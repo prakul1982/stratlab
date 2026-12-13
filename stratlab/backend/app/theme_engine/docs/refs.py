@@ -9,7 +9,7 @@ Ids (what a cell's or span's "ref" holds):
   "co:<SYM>:<key>:note": the note of a marked figure, "co:<SYM>:close", "co:<SYM>:close_date",
   "co:<SYM>:share:<layer id>" (its share of its layer's revenue, model.lens.peer_shares);
 - "header:prices_as_of" | "header:figures_as_of": the model's dates;
-- "model:layers": the layers shown; "model:listed": members listed, never counted; "model:listed:<layer id>": those of one layer;
+- "model:layers": the layers shown; "model:layers:counted": those with a company counted; "model:listed": members listed, never counted; "model:listed:<layer id>": those of one layer;
 - "co:<SYM>:kpi:<family>:<kpi id>": one company's value of a lens measure (design round 2);
 - "co:<SYM>:hist:<metric>:<label>": one year of its stored history (sales, profit, ebitda %, net %, debt, cfo, capex_pct_sales);
 - "co:<SYM>:event:<i>:date": the date of its i-th event (model.events); "co:<SYM>:holding:<promoter|fii|dii|period_end>": its latest
@@ -151,6 +151,8 @@ def resolve(model: ThemeModel, ref: str) -> Resolved:
         return Resolved(v, "date")
     if ref == "model:layers":
         return Resolved(len([x for x in model.layers if x.members or x.adjacent]), "count")
+    if ref == "model:layers:counted":           # vet: the parts a company is counted in (a part of listed companies only is no such part)
+        return Resolved(len([x for x in model.layers if x.members]), "count")
     if ref == "model:listed":
         return Resolved(len({s for x in model.layers for s in x.adjacent}), "count")
     if ref.startswith("model:listed:"):

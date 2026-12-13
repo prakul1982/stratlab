@@ -911,17 +911,17 @@
    "medium"
   ],
   "TATAELXSI": [
-   "core",
+   "adjacent",
    "Engineering and IT services providers",
    "high"
   ],
   "TATATECH": [
-   "core",
+   "adjacent",
    "Engineering and IT services providers",
    "medium"
   ],
   "TECHM": [
-   "core",
+   "adjacent",
    "Engineering and IT services providers",
    "high"
   ],
@@ -1107,9 +1107,9 @@
   },
   {
    "id": "engineering-and-it-services-providers",
-   "members": 3,
+   "members": 0,
    "name": "Engineering and IT services providers",
-   "role": "core"
+   "role": "adjacent"
   },
   {
    "id": "software-products-and-subscriptions",
