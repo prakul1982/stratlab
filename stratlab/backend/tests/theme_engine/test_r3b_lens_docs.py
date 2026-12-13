@@ -57,7 +57,9 @@ def test_every_golden_theme_shows_its_lens_on_the_page_the_deck_and_the_guide(sl
         # (changed on purpose, polish, 13 Dec 2026: in the guide, a table longer than its tiles lists the measures beyond them, the
         # tiles printing the others; a bank's ten measures and its line ran off the page)
         beyond = [r for r in pop if r["id"] not in {t["key"] for t in tiles}]
-        want = beyond if kind == "guide" and beyond and len(beyond) < len(pop) else pop
+        # (changed on purpose, vet, 13 Dec 2026: the deck and the page too: live private banks' whole table, the tiles' four again, went
+        # to the appendix and left the tiles alone on a page 49% full)
+        want = beyond if beyond and len(beyond) < len(pop) else pop
         assert [r["key"] for r in table.rows] == [r["id"] for r in want]
         for r, k in zip(table.rows, want):
             text = r["cells"]["value"]["text"]
