@@ -94,8 +94,8 @@
    "medium"
   ],
   "4THGEN": [
-   "core",
-   "Software product licences and platforms",
+   "excluded",
+   null,
    "high"
   ],
   "63MOONS": [
@@ -114,8 +114,8 @@
    "medium"
   ],
   "ACCEDERE": [
-   "core",
-   "IT services",
+   "excluded",
+   null,
    "medium"
   ],
   "ACCEL": [
@@ -124,8 +124,8 @@
    "high"
   ],
   "ACCELERATE": [
-   "core",
-   "Mid-tier digital engineering and cloud services",
+   "excluded",
+   null,
    "medium"
   ],
   "ACCELYA": [
@@ -139,8 +139,8 @@
    "medium"
   ],
   "ACEENGITEC": [
-   "core",
-   "Mid-tier digital engineering and cloud services",
+   "excluded",
+   null,
    "high"
   ],
   "ACESOFT": [
@@ -154,8 +154,8 @@
    "medium"
   ],
   "ADJIA": [
-   "core",
-   "Software product licences and platforms",
+   "excluded",
+   null,
    "medium"
   ],
   "ADROITINFO": [
@@ -199,8 +199,8 @@
    "medium"
   ],
   "ARISINT": [
-   "core",
-   "Mid-tier digital engineering and cloud services",
+   "excluded",
+   null,
    "medium"
   ],
   "ARMEE": [
@@ -219,8 +219,8 @@
    "medium"
   ],
   "ATHENAGLO": [
-   "core",
-   "Mid-tier digital engineering and cloud services",
+   "excluded",
+   null,
    "medium"
   ],
   "ATISHAY": [
@@ -279,13 +279,13 @@
    "high"
   ],
   "BGLOBAL": [
-   "core",
-   "Mid-tier digital engineering and cloud services",
+   "excluded",
+   null,
    "high"
   ],
   "BITS": [
-   "core",
-   "Software product licences and platforms",
+   "excluded",
+   null,
    "medium"
   ],
   "BLSE": [
@@ -329,8 +329,8 @@
    "medium"
   ],
   "CLIOINFO": [
-   "core",
-   "Software product licences and platforms",
+   "excluded",
+   null,
    "high"
   ],
   "CNINFOTECH": [
@@ -344,13 +344,13 @@
    "medium"
   ],
   "CONTCHM": [
-   "core",
-   "Software product licences and platforms",
+   "excluded",
+   null,
    "high"
   ],
   "COSYN": [
-   "core",
-   "Engineering R&D services",
+   "excluded",
+   null,
    "medium"
   ],
   "COVANCE": [
@@ -359,13 +359,13 @@
    "medium"
   ],
   "CRANESSOFT": [
-   "core",
-   "Software product licences and platforms",
+   "excluded",
+   null,
    "medium"
   ],
   "CRSL": [
-   "core",
-   "Healthcare and digital business process services",
+   "excluded",
+   null,
    "medium"
   ],
   "CSM": [
@@ -379,8 +379,8 @@
    "high"
   ],
   "CURAA": [
-   "core",
-   "IT services",
+   "excluded",
+   null,
    "medium"
   ],
   "CYBERTECH": [
@@ -444,8 +444,8 @@
    "medium"
   ],
   "ECS": [
-   "core",
-   "Data centres, hosting and networks",
+   "excluded",
+   null,
    "medium"
   ],
   "EDVENSWA": [
@@ -459,8 +459,8 @@
    "medium"
   ],
   "EKENNIS": [
-   "core",
-   "Mid-tier digital engineering and cloud services",
+   "excluded",
+   null,
    "high"
   ],
   "ELNET": [
@@ -524,8 +524,8 @@
    "high"
   ],
   "FIRSTFIN": [
-   "core",
-   "Healthcare and digital business process services",
+   "excluded",
+   null,
    "high"
   ],
   "FRACTAL": [
@@ -579,8 +579,8 @@
    "medium"
   ],
   "GVPTECH": [
-   "core",
-   "IT infrastructure, cloud and systems integration",
+   "excluded",
+   null,
    "high"
   ],
   "HAPPSTMNDS": [
@@ -609,13 +609,13 @@
    "high"
   ],
   "HINDBIO": [
-   "core",
-   "Software product licences and platforms",
+   "excluded",
+   null,
    "medium"
   ],
   "HITKITGLO": [
-   "core",
-   "Software product licences and platforms",
+   "excluded",
+   null,
    "medium"
   ],
   "HYPERSOFT": [
@@ -629,8 +629,8 @@
    "high"
   ],
   "IDENTIXWEB": [
-   "core",
-   "Software product licences and platforms",
+   "excluded",
+   null,
    "high"
   ],
   "IDREAM": [
@@ -639,8 +639,8 @@
    "high"
   ],
   "IECEDU": [
-   "core",
-   "Software product licences and platforms",
+   "excluded",
+   null,
    "medium"
   ],
   "IKS": [
@@ -649,8 +649,8 @@
    "medium"
   ],
   "INDOCITY": [
-   "core",
-   "Software product licences and platforms",
+   "excluded",
+   null,
    "medium"
   ],
   "INFINITY": [
@@ -669,8 +669,8 @@
    "medium"
   ],
   "INFRONICS": [
-   "core",
-   "Software product licences and platforms",
+   "excluded",
+   null,
    "high"
   ],
   "INFY": [
@@ -689,8 +689,8 @@
    "high"
   ],
   "INTEGHIT": [
-   "core",
-   "Software product licences and platforms",
+   "excluded",
+   null,
    "medium"
   ],
   "INTELLECT": [
@@ -704,8 +704,8 @@
    "medium"
   ],
   "IPOWER": [
-   "core",
-   "Mid-tier digital engineering and cloud services",
+   "excluded",
+   null,
    "medium"
   ],
   "IRIS": [
@@ -734,13 +734,13 @@
    "medium"
   ],
   "JOINTECAED": [
-   "core",
-   "Mid-tier digital engineering and cloud services",
+   "excluded",
+   null,
    "high"
   ],
   "JUNE": [
-   "core",
-   "Mid-tier digital engineering and cloud services",
+   "excluded",
+   null,
    "medium"
   ],
   "KAYNES": [
@@ -779,8 +779,8 @@
    "medium"
   ],
   "LEENEE": [
-   "core",
-   "Healthcare and digital business process services",
+   "excluded",
+   null,
    "medium"
   ],
   "LOGICIEL": [
@@ -804,8 +804,8 @@
    "medium"
   ],
   "MAHAVEER": [
-   "core",
-   "Mid-tier digital engineering and cloud services",
+   "excluded",
+   null,
    "high"
   ],
   "MAPMYINDIA": [
@@ -824,8 +824,8 @@
    "high"
   ],
   "MELSTAR": [
-   "core",
-   "Mid-tier digital engineering and cloud services",
+   "excluded",
+   null,
    "high"
   ],
   "META": [
@@ -859,8 +859,8 @@
    "high"
   ],
   "MUDUNURU": [
-   "core",
-   "Mid-tier digital engineering and cloud services",
+   "excluded",
+   null,
    "high"
   ],
   "NBL": [
@@ -874,8 +874,8 @@
    "high"
   ],
   "NETLINK": [
-   "core",
-   "Software product licences and platforms",
+   "excluded",
+   null,
    "medium"
   ],
   "NETWEB": [
@@ -889,8 +889,8 @@
    "medium"
   ],
   "NEWMKTAVE": [
-   "core",
-   "Software product licences and platforms",
+   "excluded",
+   null,
    "medium"
   ],
   "NIHARINF": [
@@ -944,8 +944,8 @@
    "medium"
   ],
   "OMNIAX": [
-   "core",
-   "Software product licences and platforms",
+   "excluded",
+   null,
    "medium"
   ],
   "ONWARDTEC": [
@@ -954,8 +954,8 @@
    "medium"
   ],
   "OONE": [
-   "core",
-   "Software product licences and platforms",
+   "excluded",
+   null,
    "high"
   ],
   "ORCHASP": [
@@ -984,8 +984,8 @@
    "medium"
   ],
   "PCS": [
-   "core",
-   "Mid-tier digital engineering and cloud services",
+   "excluded",
+   null,
    "high"
   ],
   "PERSISTENT": [
@@ -994,8 +994,8 @@
    "medium"
   ],
   "PFLINFOTC": [
-   "core",
-   "Software product licences and platforms",
+   "excluded",
+   null,
    "medium"
   ],
   "PRARUH": [
@@ -1024,8 +1024,8 @@
    "medium"
   ],
   "QUINTEGRA": [
-   "core",
-   "Software product licences and platforms",
+   "excluded",
+   null,
    "medium"
   ],
   "RAMCOSYS": [
@@ -1044,8 +1044,8 @@
    "medium"
   ],
   "RCCEMEN": [
-   "core",
-   "Makers of their own products",
+   "excluded",
+   null,
    "medium"
   ],
   "REDINGTON": [
@@ -1114,13 +1114,13 @@
    "medium"
   ],
   "SENINFO": [
-   "core",
-   "IT services",
+   "excluded",
+   null,
    "medium"
   ],
   "SESHACHAL": [
-   "core",
-   "Software product licences and platforms",
+   "excluded",
+   null,
    "medium"
   ],
   "SGLRES": [
@@ -1139,8 +1139,8 @@
    "high"
   ],
   "SILICON": [
-   "core",
-   "Software product licences and platforms",
+   "excluded",
+   null,
    "medium"
   ],
   "SILVERTUC": [
@@ -1149,8 +1149,8 @@
    "high"
   ],
   "SOFCOM": [
-   "core",
-   "Mid-tier digital engineering and cloud services",
+   "excluded",
+   null,
    "medium"
   ],
   "SOFTTECH": [
@@ -1169,8 +1169,8 @@
    "medium"
   ],
   "SOUTHERNIN": [
-   "core",
-   "IT services",
+   "excluded",
+   null,
    "high"
   ],
   "SPACEINCUBA": [
@@ -1179,8 +1179,8 @@
    "medium"
   ],
   "SPAR": [
-   "core",
-   "Makers of their own products",
+   "excluded",
+   null,
    "medium"
   ],
   "SRIT": [
@@ -1189,8 +1189,8 @@
    "medium"
   ],
   "STARCOM": [
-   "core",
-   "Software product licences and platforms",
+   "excluded",
+   null,
    "medium"
   ],
   "SUBEXLTD": [
@@ -1199,8 +1199,8 @@
    "medium"
   ],
   "SVAMSOF": [
-   "core",
-   "Software product licences and platforms",
+   "excluded",
+   null,
    "medium"
   ],
   "SYLPH": [
@@ -1259,8 +1259,8 @@
    "high"
   ],
   "TRANWAY21": [
-   "core",
-   "Mid-tier digital engineering and cloud services",
+   "excluded",
+   null,
    "medium"
   ],
   "TREJHARA": [
@@ -1274,8 +1274,8 @@
    "high"
   ],
   "TSPIRITUAL": [
-   "core",
-   "Software product licences and platforms",
+   "excluded",
+   null,
    "medium"
   ],
   "UNIECOM": [
@@ -1289,18 +1289,18 @@
    "high"
   ],
   "UNITEDINT": [
-   "core",
-   "Mid-tier digital engineering and cloud services",
+   "excluded",
+   null,
    "high"
   ],
   "UPROTECH": [
-   "core",
-   "Mid-tier digital engineering and cloud services",
+   "excluded",
+   null,
    "high"
   ],
   "USGTECH": [
-   "core",
-   "Mid-tier digital engineering and cloud services",
+   "excluded",
+   null,
    "high"
   ],
   "VAKRANGEE": [
@@ -1319,8 +1319,8 @@
    "medium"
   ],
   "VIRGOGLOB": [
-   "core",
-   "Data centres, hosting and networks",
+   "excluded",
+   null,
    "medium"
   ],
   "VIRINCHI": [
@@ -1349,8 +1349,8 @@
    "high"
   ],
   "WOMENNET": [
-   "core",
-   "Software product licences and platforms",
+   "excluded",
+   null,
    "medium"
   ],
   "WORKMATES": [
@@ -1364,8 +1364,8 @@
    "medium"
   ],
   "XELPMOC": [
-   "core",
-   "Software product licences and platforms",
+   "excluded",
+   null,
    "medium"
   ],
   "XTGLOBAL": [
@@ -1398,37 +1398,37 @@
   },
   {
    "id": "mid-tier-digital-engineering-and-cloud-services",
-   "members": 98,
+   "members": 80,
    "name": "Mid-tier digital engineering and cloud services",
    "role": "core"
   },
   {
    "id": "engineering-r-d-services",
-   "members": 11,
+   "members": 10,
    "name": "Engineering R&D services",
    "role": "core"
   },
   {
    "id": "software-product-licences-and-platforms",
-   "members": 79,
+   "members": 53,
    "name": "Software product licences and platforms",
    "role": "core"
   },
   {
    "id": "it-infrastructure-cloud-and-systems-integration",
-   "members": 17,
+   "members": 16,
    "name": "IT infrastructure, cloud and systems integration",
    "role": "core"
   },
   {
    "id": "healthcare-and-digital-business-process-services",
-   "members": 11,
+   "members": 8,
    "name": "Healthcare and digital business process services",
    "role": "core"
   },
   {
    "id": "it-services",
-   "members": 5,
+   "members": 1,
    "name": "IT services",
    "role": "core"
   },
@@ -1440,13 +1440,13 @@
   },
   {
    "id": "data-centres-hosting-and-networks",
-   "members": 5,
+   "members": 3,
    "name": "Data centres, hosting and networks",
    "role": "core"
   },
   {
    "id": "makers-of-their-own-products",
-   "members": 5,
+   "members": 3,
    "name": "Makers of their own products",
    "role": "core"
   }

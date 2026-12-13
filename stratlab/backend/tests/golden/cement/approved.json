@@ -83,9 +83,9 @@
    "medium"
   ],
   "ALIVUS": [
-   "core",
-   "Cement integrated producers (smaller)",
-   "medium"
+   "unconfirmed",
+   null,
+   "low"
   ],
   "AMBUJACEM": [
    "core",
@@ -113,8 +113,8 @@
    "high"
   ],
   "BURNPUR": [
-   "core",
-   "Cement integrated producers (larger)",
+   "excluded",
+   null,
    "high"
   ],
   "BVCL": [
@@ -328,8 +328,8 @@
    "high"
   ],
   "VAICC": [
-   "core",
-   "Cement integrated producers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "VISAKAIND": [
@@ -347,13 +347,13 @@
   },
   {
    "id": "cement-integrated-producers-larger",
-   "members": 16,
+   "members": 15,
    "name": "Cement integrated producers (larger)",
    "role": "core"
   },
   {
    "id": "cement-integrated-producers-smaller",
-   "members": 10,
+   "members": 8,
    "name": "Cement integrated producers (smaller)",
    "role": "core"
   },
@@ -391,6 +391,6 @@
  "truth": {
   "layer": 0.731,
   "n": 40,
-  "role": 0.55
+  "role": 0.575
  }
 }

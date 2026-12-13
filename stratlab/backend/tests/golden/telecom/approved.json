@@ -136,13 +136,13 @@
    "medium"
   ],
   "CITYONLINE": [
-   "core",
-   "Mobile and broadband operators",
+   "excluded",
+   null,
    "medium"
   ],
   "CLENON": [
-   "core",
-   "Network equipment makers",
+   "excluded",
+   null,
    "medium"
   ],
   "DIGIFIBRE": [
@@ -301,13 +301,13 @@
    "medium"
   ],
   "TIKONA": [
-   "core",
-   "Telecom cable and equipment manufacturers",
+   "excluded",
+   null,
    "high"
   ],
   "TNTELE": [
-   "core",
-   "Telecom cable and equipment manufacturers",
+   "excluded",
+   null,
    "medium"
   ],
   "TTML": [
@@ -340,7 +340,7 @@
   },
   {
    "id": "network-equipment-makers",
-   "members": 10,
+   "members": 9,
    "name": "Network equipment makers",
    "role": "core"
   },
@@ -352,7 +352,7 @@
   },
   {
    "id": "mobile-and-broadband-operators",
-   "members": 8,
+   "members": 7,
    "name": "Mobile and broadband operators",
    "role": "core"
   },
@@ -376,7 +376,7 @@
   },
   {
    "id": "telecom-cable-and-equipment-manufacturers",
-   "members": 5,
+   "members": 3,
    "name": "Telecom cable and equipment manufacturers",
    "role": "core"
   }

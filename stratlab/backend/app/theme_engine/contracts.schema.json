@@ -642,6 +642,16 @@
       "title": "Key",
       "type": "string"
      },
+     "mark": {
+      "default": "",
+      "title": "Mark",
+      "type": "string"
+     },
+     "note": {
+      "default": "",
+      "title": "Note",
+      "type": "string"
+     },
      "period": {
       "$ref": "#/$defs/Period",
       "default": {
@@ -1825,6 +1835,16 @@
    },
    "key": {
     "title": "Key",
+    "type": "string"
+   },
+   "mark": {
+    "default": "",
+    "title": "Mark",
+    "type": "string"
+   },
+   "note": {
+    "default": "",
+    "title": "Note",
     "type": "string"
    },
    "period": {
@@ -3357,6 +3377,16 @@
       "title": "Key",
       "type": "string"
      },
+     "mark": {
+      "default": "",
+      "title": "Mark",
+      "type": "string"
+     },
+     "note": {
+      "default": "",
+      "title": "Note",
+      "type": "string"
+     },
      "period": {
       "$ref": "#/$defs/Period",
       "default": {
@@ -4167,6 +4197,16 @@
      },
      "key": {
       "title": "Key",
+      "type": "string"
+     },
+     "mark": {
+      "default": "",
+      "title": "Mark",
+      "type": "string"
+     },
+     "note": {
+      "default": "",
+      "title": "Note",
       "type": "string"
      },
      "period": {
@@ -5352,6 +5392,16 @@
      },
      "key": {
       "title": "Key",
+      "type": "string"
+     },
+     "mark": {
+      "default": "",
+      "title": "Mark",
+      "type": "string"
+     },
+     "note": {
+      "default": "",
+      "title": "Note",
       "type": "string"
      },
      "period": {

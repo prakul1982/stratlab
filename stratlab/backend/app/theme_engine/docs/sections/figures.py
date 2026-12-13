@@ -7,7 +7,7 @@ from ...contracts import DocSection
 from ...narrative import headlines as H
 from .. import refs
 from .. import spec as S
-from .base import Ctx, by_cap, counted_layers, is_lender_layer, label, layer_name, margin_key, raw, usable
+from .base import Ctx, by_cap, counted_layers, is_lender_layer, label, layer_name, margin_key, raw, theme_margin_key, usable
 
 
 def _bars(ctx: Ctx, metric_of, table_id: str) -> tuple[list[dict], list[str], list[dict]]:
@@ -59,27 +59,42 @@ COLS = {"ebitda": "EBITDA margin", "net": "Net margin", "roce": "ROCE", "roe": "
         "above_1": "Debt above equity", "weighted": "Together"}
 
 
+SIDE_BY_SIDE = 6       # design round 1: from this many parts a chart and its table sit side by side, else the table under the chart
+MANY = 10              # from this many parts the chart takes the page and the table goes to the appendix when it does not fit
+DOT_PARTS = 4          # side by side, the P/E dots show the four largest parts (the table beside them has every part's median)
+
+
+def _span(ctx: Ctx) -> int:
+    n = len(counted_layers(ctx))
+    return 6 if SIDE_BY_SIDE <= n < MANY else 12
+
+
+def _tprio(ctx: Ctx) -> int:
+    return 3 if len(counted_layers(ctx)) >= MANY else 2
+
+
 def _cols(keys) -> list[dict]:
     return [S.col("part", "Part")] + [S.col(k, COLS.get(k, label(k)), True) for k in keys]
 
 
 def economics(ctx: Ctx) -> DocSection | None:
     m = ctx.model
-    items, members, dropped = _bars(ctx, lambda lid: margin_key(ctx, lid), "economics_table")
+    mk = theme_margin_key(ctx)          # design round 3: one measure for every bar
+    items, members, dropped = _bars(ctx, lambda lid: mk, "economics_table")
     if not items:
-        ctx.omit("economics", "no part has a median margin")
+        ctx.omit("economics", f"no part has a median {label(mk)}")
         return None
-    blocks = [S.visual("layer_bars", "margins", "Median margin, part by part",
+    blocks = [S.visual("layer_bars", "margins", f"Median {label(mk)}, part by part",
                        {"layers": items, "members": members, "dropped": dropped, "table": "economics_table"},
                        "Each bar is a part's median company; the line spans its lowest to its highest, and n is how many companies have the "
-                       "figure. A lender's bar is its return on assets.",
-                       excluded_note="; ".join(f"{layer_name(ctx, d['member'])}: {d['why']}" for d in dropped))]
+                       "figure.",
+                       excluded_note="; ".join(f"{layer_name(ctx, d['member'])}: {d['why']}" for d in dropped), span=_span(ctx))]
     pts = _series_points(ctx, "theme:ebitda:series")
     if len(pts) >= 2:
         blocks.append(S.visual("time_line", "margin_years", "The same companies' EBITDA margin together, year by year",
                                {"points": pts, "headline": pts[-1]["cell"], "n": S.ref_cell(m, "theme:ebitda:median#n")},
                                "One line: the companies with every year's figures, their EBITDA over their revenue; the last point is the latest year.",
-                               priority=2, span=6))
+                               priority=3, span=12))
 
     def keys(lid):
         if is_lender_layer(ctx, lid):
@@ -88,8 +103,9 @@ def economics(ctx: Ctx) -> DocSection | None:
         return [("ebitda", f"layer:{lid}:ebitda:median"), ("weighted", f"layer:{lid}:ebitda:weighted"), ("net", f"layer:{lid}:net:median"),
                 ("roce", f"layer:{lid}:roce:median"), ("roe", f"layer:{lid}:roe:median")]
     rows, ks = _layer_table(ctx, "economics_table", "", keys, "")
-    blocks.append(S.table("economics_table", "Margins and returns, part by part", _cols(ks), rows,
-                          "Medians of each part's companies; Together is the part's EBITDA over its revenue."))
+    blocks.insert(1, S.table("economics_table", "Margins and returns, part by part", _cols(ks), rows,
+                             "Medians of each part's companies; Together is the part's EBITDA over its revenue.", span=_span(ctx),
+                             priority=_tprio(ctx)))
     return S.section("economics", "economics", "How the parts earn", H.for_section("economics", m), blocks)
 
 
@@ -116,22 +132,38 @@ def size_valuation(ctx: Ctx) -> DocSection | None:
         return None
     blocks = []
     if items:
-        blocks.append(S.visual("valuation_dots", "pe_dots", "P/E, part by part", {"layers": items, "members": members, "dropped": dropped,
-                                                                                  "table": "valuation_table"},
-                               "Each dot is a part's median P/E; the line spans its lowest to its highest company. A loss has no P/E.",
-                               excluded_note="; ".join(f"{layer_name(ctx, d['member'])}: {d['why']}" for d in dropped)))
-    if caps:
+        # design round 1: every company's P/E as a dot in its part's row, the part's median marked (a dot plot, not one more bar chart)
+        from .chain import OWN_MAX
+        dots, meds, gone = [], {}, []
+        big = sorted(items, key=lambda it: -(raw(ctx, f"layer:{it['key']}:revenue:sum") or 0.0))[:DOT_PARTS if _span(ctx) == 6 else OWN_MAX]
+        for it in [it for it in items if it in big]:     # the largest parts (the others' medians are in the table beside it)
+            lid, name = it["key"], it["name"]
+            meds[name] = it["cells"]["median"]
+            for s_ in by_cap(ctx, next(x for x in counted_layers(ctx) if x.def_.id == lid).members):
+                v = raw(ctx, f"co:{s_}:pe")
+                if v is None or v <= 0:
+                    gone.append({"member": s_, "why": "no P/E (a loss, or not meaningful)"})
+                    continue
+                dots.append({"key": s_, "group": name, "name": S.name_cell(m, s_)["text"], "x": v, "cell": S.ref_cell(m, f"co:{s_}:pe")})
+        blocks.append(S.visual("valuation_dots", "pe_dots", "P/E of every company, part by part",
+                               {"dots": dots, "medians": meds, "metric": "P/E", "members": [d["key"] for d in dots], "dropped": gone},
+                               "A dot a company's P/E at the latest close, in its part's row; the dark mark is the part's median, printed on the "
+                               "right with n. A loss has no P/E.",
+                               excluded_note="; ".join(f"{layer_name(ctx, d['member'])}: {d['why']}" for d in dropped), span=_span(ctx)))
+    if caps and not items:
         blocks.append(S.visual("share_bars", "cap_bars", "Market value, part by part", {"items": caps, "top_n": len(caps)},
-                               "Each bar is a part's market value at the latest close, its companies counted only.", priority=2, span=6))
+                               "Each bar is a part's market value at the latest close, its companies counted only.", priority=1, span=_span(ctx)))
     rows, ks = _layer_table(ctx, "valuation_table", "", lambda lid: [
         ("cap", f"layer:{lid}:cap:sum"), ("top3", f"layer:{lid}:cap:top3"), ("pe", f"layer:{lid}:pe:median"),
         ("pb", f"layer:{lid}:pb:median"), ("ev_ebitda", f"layer:{lid}:ev_ebitda:median")], "")
     blocks.append(S.table("valuation_table", "Size and valuation, part by part", _cols(ks), rows,
-                          "Market value at the latest close; P/E, P/B and EV/EBITDA are the part's medians."))
+                          "Market value at the latest close; P/E, P/B and EV/EBITDA are the part's medians.", span=_span(ctx),
+                          priority=_tprio(ctx)))
     cap = m.aggregates.get("theme:cap:sum")
-    if cap is not None and not cap.complete:
-        blocks.append(S.words("cap_incomplete", [{"text": "The market value total is incomplete: a large company has no market value stored, so "
-                                                          "no share of it is stated."}], priority=2))
+    if cap is not None and not cap.complete and blocks:        # said under the page's picture (it took a page of its own)
+        b0 = blocks[0]
+        note = "The market value total is incomplete: a large company has no market value stored, so no share of it is stated."
+        blocks[0] = b0.model_copy(update={"excluded_note": (b0.excluded_note + " " + note).strip()})
     return S.section("size_valuation", "size_valuation", "Size and valuation", H.for_section("size_valuation", m), blocks)
 
 
@@ -149,13 +181,14 @@ def balance(ctx: Ctx) -> DocSection | None:
     blocks = [S.visual("layer_bars", "debt_bars", "Debt to equity, part by part",
                        {"layers": items, "members": members, "dropped": dropped, "table": "balance_table"},
                        "Each bar is a part's median debt to equity; the line spans its lowest to its highest company.",
-                       excluded_note="; ".join(f"{layer_name(ctx, d['member'])}: {d['why']}" for d in dropped))]
+                       excluded_note="; ".join(f"{layer_name(ctx, d['member'])}: {d['why']}" for d in dropped), span=_span(ctx))]
     rows, ks = _layer_table(ctx, "balance_table", "", lambda lid: [
         ("debt_equity", f"layer:{lid}:debt_equity:median"), ("debt_ebitda", f"layer:{lid}:debt_ebitda:median"),
         ("interest_cover", f"layer:{lid}:interest_cover:median"), ("cfo_to_profit", f"layer:{lid}:cfo_to_profit:median"),
         ("above_1", f"layer:{lid}:debt_equity_above_1:count")] if makers(lid) else [], "")
     blocks.append(S.table("balance_table", "Balance sheets, part by part", _cols(ks), rows,
-                          "Medians of each part's companies; Debt above equity counts those whose debt is larger than their equity."))
+                          "Medians of each part's companies; Debt above equity counts those whose debt is larger than their equity.",
+                          span=_span(ctx), priority=_tprio(ctx)))
     return S.section("balance", "balance", "Balance sheets", H.for_section("balance", m), blocks)
 
 
@@ -169,14 +202,15 @@ def price(ctx: Ctx) -> DocSection | None:
     if len(rows) < 3 or not usable(ctx, "header:prices_as_of"):
         ctx.omit("price", "the model holds no price history, and too few closes")
         return None
-    dots = [{"key": r["key"], "name": r["cells"]["name"]["text"], "x": raw(ctx, f"co:{r['key']}:pe"), "cell": r["cells"]["pe"]} for r in rows
+    dots = [{"key": r["key"], "group": "The largest", "name": r["cells"]["name"]["text"], "x": raw(ctx, f"co:{r['key']}:pe"),
+             "cell": r["cells"]["pe"]} for r in rows
             if refs.usable(m, f"co:{r['key']}:pe")]
     dropped = [{"member": r["key"], "why": "no P/E"} for r in rows if not refs.usable(m, f"co:{r['key']}:pe")]
     blocks = [S.visual("valuation_dots", "close_pe", "P/E at the latest close, the largest companies",
                        {"dots": dots, "members": [d["key"] for d in dots], "dropped": dropped, "table": "closes"},
-                       "Each dot is one company's P/E at its latest close; a loss has no P/E."),
+                       "Each dot is one company's P/E at its latest close; a loss has no P/E.", span=6),
               S.table("closes", "Latest closes, the largest by market value", [S.col("name", "Company"), S.col("close", "Close", True),
-                                                                                S.col("on", "On", True), S.col("pe", "P/E", True)], rows)]
+                                                                                S.col("on", "On", True), S.col("pe", "P/E", True)], rows, span=6)]
     return S.section("price", "price", "Prices", H.for_section("price", m), blocks)
 
 

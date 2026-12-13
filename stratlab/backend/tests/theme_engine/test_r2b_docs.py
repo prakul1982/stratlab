@@ -42,10 +42,18 @@ def test_every_synthetic_theme_shows_every_section_and_passes_every_check(i):
     docs = three(model, None, F.primer_for(model))
     assert _all_problems(model, docs) == [], name
     kinds = {s.kind for s in docs["analysis"].sections}
-    assert {"cover", "how_to_read", "findings", "value_chain", "layer", "sector_lens", "economics", "size_valuation", "quarter", "balance",
-            "price", "ownership", "claims", "events", "appendix"} <= kinds, (name, docs["analysis"].omitted)
-    assert {"cover", "money_flow", "lanes", "earns", "numbers", "costs", "drivers", "rules", "industry_figures", "claims", "questions",
-            "glossary"} <= {s.kind for s in docs["guide"].sections}, (name, docs["guide"].omitted)
+    # (changed on purpose, design, 13 Dec: the findings open the deck on the cover, the legend is in the appendix and the questions are with
+    # the claims, so there is no how-to-read or findings page; a part has a page of its own from OWN_MIN companies counted)
+    from app.theme_engine.docs.sections.chain import OWN_MIN
+    want = {"cover", "value_chain", "sector_lens", "economics", "size_valuation", "quarter", "balance", "price", "ownership", "claims", "events",
+            "appendix"} | ({"layer"} if any(len(x.members) >= OWN_MIN for x in model.layers) else set())
+    assert want <= kinds, (name, docs["analysis"].omitted)
+    assert "findings" in {b.id for b in docs["analysis"].sections[0].blocks}
+    # (changed on purpose, design, 13 Dec, round 2: the guide at 12-15 chart-led pages: the rules are on the drivers' page, the glossary
+    # on the questions' page, each still shown)
+    assert {"cover", "money_flow", "lanes", "earns", "numbers", "costs", "drivers", "industry_figures", "claims", "questions"} <= \
+        {s.kind for s in docs["guide"].sections}, (name, docs["guide"].omitted)
+    assert {"rules", "glossary"} <= {b.id for s in docs["guide"].sections for b in s.blocks}, name
 
 
 @pytest.mark.parametrize("src", ["golden", "synthetic"])
@@ -91,7 +99,11 @@ def test_a_part_without_figures_and_a_document_without_a_primer_say_what_they_le
     model, about = F.golden(GOLDEN[0])
     g = guide.build(model, None, about)
     left = {o["kind"] for o in g.omitted}
-    assert {"money_flow", "earns", "costs", "drivers", "rules", "glossary"} <= left
+    # (changed on purpose, design, 13 Dec, round 2: where the money goes and what moves the industry lead with the model's own charts, the
+    # margin bridge and five years of revenue, so without a primer they are left out only when the model has no such chart either)
+    assert {"money_flow", "earns", "rules", "glossary"} <= left
+    shown = {s.kind for s in g.sections}
+    assert all(k in shown or k in left for k in ("costs", "drivers"))
     assert all(o["why"] for o in g.omitted)
 
 
@@ -187,6 +199,7 @@ def test_n5_and_n7_catch_an_unlisted_source_and_unbalanced_claims_and_l6_a_secti
     assert "C4" in codes(model, bad)
     bad = spec.model_copy(deep=True)
     sec = next(s for s in bad.sections if s.kind == "economics")
-    sec.blocks = sec.blocks[::-1]
+    # (changed on purpose, design, 13 Dec: the economics page may end on a picture; its table is put first to make it lead without one)
+    sec.blocks = [b for b in sec.blocks if not b.visual] + [b for b in sec.blocks if b.visual]
     assert "L6" in codes(model, bad)
     assert CL.balance_problem([1, 2, 3], [1], {"tailwinds": 6, "risks": 5})

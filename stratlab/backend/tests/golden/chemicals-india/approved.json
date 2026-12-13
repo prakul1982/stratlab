@@ -93,8 +93,8 @@
    "high"
   ],
   "ADARSHPL": [
-   "core",
-   "Custom synthesis and agrochemicals",
+   "excluded",
+   null,
    "medium"
   ],
   "ADVANCE": [
@@ -148,14 +148,14 @@
    "medium"
   ],
   "ALCHCORP": [
-   "core",
-   "Specialty and performance chemicals (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "ALIVUS": [
-   "core",
-   "Parts, component and ingredient makers",
-   "medium"
+   "unconfirmed",
+   null,
+   "low"
   ],
   "ALKALI": [
    "core",
@@ -298,13 +298,13 @@
    "high"
   ],
   "BHAGGAS": [
-   "core",
-   "Fluorochemicals and industrial gases",
+   "excluded",
+   null,
    "medium"
   ],
   "BHAGWOX": [
-   "core",
-   "Specialty and performance chemicals (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "BHARATFORG": [
@@ -353,8 +353,8 @@
    "high"
   ],
   "CAPRO": [
-   "core",
-   "Specialty and performance chemicals (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "CHEMBOND": [
@@ -433,8 +433,8 @@
    "high"
   ],
   "DAIKAFFI": [
-   "core",
-   "Specialty and performance chemicals (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "DCMSHRIRAM": [
@@ -533,8 +533,8 @@
    "medium"
   ],
   "EMMESSA": [
-   "core",
-   "Specialty and performance chemicals (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "EPIGRAL": [
@@ -573,8 +573,8 @@
    "medium"
   ],
   "GAGAN": [
-   "core",
-   "Fluorochemicals and industrial gases",
+   "excluded",
+   null,
    "medium"
   ],
   "GALAXYSURF": [
@@ -583,8 +583,8 @@
    "medium"
   ],
   "GAYATRIBI": [
-   "core",
-   "Specialty and performance chemicals (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "GEMAROMA": [
@@ -593,8 +593,8 @@
    "medium"
   ],
   "GENUSPRIME": [
-   "core",
-   "Specialty and performance chemicals (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "GHCL": [
@@ -633,8 +633,8 @@
    "medium"
   ],
   "HARDCAS": [
-   "core",
-   "Specialty and performance chemicals (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "HARLETH": [
@@ -648,8 +648,8 @@
    "medium"
   ],
   "HILLTONE": [
-   "core",
-   "Fluorochemicals and industrial gases",
+   "excluded",
+   null,
    "medium"
   ],
   "HINDCON": [
@@ -713,8 +713,8 @@
    "high"
   ],
   "INDOEURO": [
-   "core",
-   "Specialty and performance chemicals (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "INDOKEM": [
@@ -833,8 +833,8 @@
    "medium"
   ],
   "LIMECHM": [
-   "core",
-   "Specialty and performance chemicals (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "LINDEINDIA": [
@@ -883,13 +883,13 @@
    "medium"
   ],
   "MIDAAS": [
-   "core",
-   "Specialty and performance chemicals (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "MIDPOLY": [
-   "core",
-   "Specialty and performance chemicals (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "MOL": [
@@ -908,8 +908,8 @@
    "medium"
   ],
   "NATURAL": [
-   "core",
-   "Custom synthesis and agrochemicals",
+   "excluded",
+   null,
    "medium"
   ],
   "NAVINFLUOR": [
@@ -963,8 +963,8 @@
    "medium"
   ],
   "OMKARPH": [
-   "core",
-   "Specialty and performance chemicals (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "ORGCOAT": [
@@ -998,8 +998,8 @@
    "high"
   ],
   "PHYTO": [
-   "core",
-   "Custom synthesis and agrochemicals",
+   "excluded",
+   null,
    "medium"
   ],
   "PIDILITIND": [
@@ -1108,13 +1108,13 @@
    "high"
   ],
   "SEYAIND": [
-   "core",
-   "Specialty and performance chemicals (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "SFPIL": [
-   "core",
-   "Specialty and performance chemicals (larger)",
+   "excluded",
+   null,
    "medium"
   ],
   "SHARDACROP": [
@@ -1208,8 +1208,8 @@
    "high"
   ],
   "STDSHOE": [
-   "core",
-   "Specialty and performance chemicals (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "STEAMHOUSE": [
@@ -1293,8 +1293,8 @@
    "high"
   ],
   "TECILCHEM": [
-   "core",
-   "Specialty and performance chemicals (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "TGVSL": [
@@ -1328,8 +1328,8 @@
    "high"
   ],
   "TULASEEBIOE": [
-   "core",
-   "Specialty and performance chemicals (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "TUTIALKA": [
@@ -1363,13 +1363,13 @@
    "high"
   ],
   "VELLORA": [
-   "core",
-   "Specialty and performance chemicals (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "VENLONENT": [
-   "core",
-   "Specialty and performance chemicals (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "VIDHIING": [
@@ -1433,8 +1433,8 @@
    "high"
   ],
   "ZR2": [
-   "core",
-   "Specialty and performance chemicals (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "ZSOUTGAS": [
@@ -1458,25 +1458,25 @@
   },
   {
    "id": "fluorochemicals-and-industrial-gases",
-   "members": 13,
+   "members": 10,
    "name": "Fluorochemicals and industrial gases",
    "role": "core"
   },
   {
    "id": "custom-synthesis-and-agrochemicals",
-   "members": 39,
+   "members": 36,
    "name": "Custom synthesis and agrochemicals",
    "role": "core"
   },
   {
    "id": "specialty-and-performance-chemicals-larger",
-   "members": 71,
+   "members": 70,
    "name": "Specialty and performance chemicals (larger)",
    "role": "core"
   },
   {
    "id": "specialty-and-performance-chemicals-smaller",
-   "members": 101,
+   "members": 81,
    "name": "Specialty and performance chemicals (smaller)",
    "role": "core"
   },
@@ -1488,7 +1488,7 @@
   },
   {
    "id": "parts-component-and-ingredient-makers",
-   "members": 2,
+   "members": 1,
    "name": "Parts, component and ingredient makers",
    "role": "core"
   }

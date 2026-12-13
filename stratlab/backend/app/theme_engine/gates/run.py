@@ -81,12 +81,21 @@ def run_docs(model: ThemeModel, docs: dict, scenes: dict | None = None, pages: l
     from . import layout as L
     from . import parity as P
     findings = C.check(model, docs, resolver) + P.check(model, docs, resolver)       # no resolver: builder B's spec checks (consistency)
+    findings += F.f4_docs(model, {k: v for k, v in docs.items() if v is not None and not isinstance(v, str)}) if _has_docs(docs) else []
+    if _has_docs(docs):                                  # design round 1: D5-D7 (titles that state a finding, company lines, empty sections)
+        from . import design
+        findings += design.doc_checks(model, {k: v for k, v in docs.items() if v is not None and not isinstance(v, str)})
     findings += L.check(pages, pagination, required, scenes, {k: docs.get(k) for k in paged if docs.get(k) is not None})
     notes = C.incomplete_notes(resolver or C.Resolver())
     if scenes or pages is not None or paged:
         notes += L.incomplete_notes()
     r = grade(_sorted(findings), notes)
     return r.model_copy(update={"stage": "docs", "input_hash": hashing.model_hash(model)})
+
+
+def _has_docs(docs: dict) -> bool:
+    """Whether the documents are DocSpecs (or their JSON): F4's documents' half reads their sections."""
+    return any(isinstance(v, dict) and "sections" in v or hasattr(v, "sections") for v in (docs or {}).values())
 
 
 def combined(*reports: GateReport) -> GateReport:

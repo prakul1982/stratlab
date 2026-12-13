@@ -43,7 +43,8 @@ def kpi_tiles(tiles: list[dict], *, w: float, h: float, title: str = "",
         x = box.x + c * (tw + gap)
         top = box.y + r * (th + gap)
         bottom = top + th
-        sc.rect(x, top, tw, th, tk.C["card"], stroke=tk.C["line"], radius=0.06, role="tile")
+        # design round 1: no box; a rule over each tile, the figure in navy
+        sc.line(x, top, x + tw, top, tk.C["ink"], 1.5, role="tile")
         y = top + pad
         lab = sc.text(x + pad, y, tw - 2 * pad, t["label"], tk.SMALL, max_lines=2, color=tk.C["muted"], role="label")
         y += lab.need_h() + tk.S1

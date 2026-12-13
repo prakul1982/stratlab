@@ -28,8 +28,10 @@ def test_bars_start_at_zero_and_rest_is_one_bar():
     sc = VISUALS["share_bars"](w=8, h=4)
     zero = [it for it, *_ in sc.walk() if isinstance(it, Line) and it.role == "zero"]
     assert len(zero) == 1
-    bars_ = [it for it, *_ in sc.walk() if isinstance(it, Rect) and (it.role.startswith("cat:") or it.role == "rest")]
+    # (changed on purpose, design, 13 Dec: the largest bar is drawn in the accent, its role "highlight"; the other bars in one ink)
+    bars_ = [it for it, *_ in sc.walk() if isinstance(it, Rect) and (it.role.startswith("cat:") or it.role in ("rest", "highlight"))]
     assert len(bars_) == 9 and all(abs(b.x - zero[0].x1) < 1e-6 for b in bars_)
+    assert sum(1 for b in bars_ if b.role == "highlight") == 1
     assert any("Rest (6)" in " ".join(t.lines) for t, *_ in sc.walk() if isinstance(t, Text))
     assert any("No figure: Quiet Ltd" in " ".join(t.lines) for t, *_ in sc.walk() if isinstance(t, Text))
     assert zero_domain([5, 9]) == (0.0, 9) and zero_domain([-3, 4]) == (-3, 4)

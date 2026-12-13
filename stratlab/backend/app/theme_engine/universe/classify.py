@@ -312,22 +312,23 @@ def largest_segment(c: Cand) -> dict | None:
 
 def features(c: Cand, ctx: Ctx) -> dict:
     """A company's features, the inputs of its rule verdict and of verify.py (each read from its own stored words and data)."""
-    about = c.about or ""
+    raw = c.about or ""
+    about = T.own_words(raw)    # design r2: a parent's or group's businesses are not its own words (quotes stay verbatim, from `raw`)
     hit = (T.find_phrase(about, ctx.evidence_phrases) or T.find_phrase(about, ctx.phrases)) if about else None
     f: dict = {"hit": None, "quote": "", "principal": False, "term_only": False}
     if hit:
         p, a, b = hit
-        f.update(hit=about[a:b], quote=T.quote_around(about, a, b), principal=not T.list_item(about, a), term_only=p not in ctx.evidence_phrases)
+        f.update(hit=about[a:b], quote=T.quote_around(raw, a, b), principal=not T.list_item(raw, a), term_only=p not in ctx.evidence_phrases)
     f["seg"] = theme_segment(c, ctx)
     f["largest"] = largest_segment(c)
     ind = (c.industry or [""])[-1]
     f["industry"] = " > ".join(c.industry)
     f["industry_theme"] = bool(ind) and any(T.norm(ind) == T.norm(i) for i in ctx.theme_industries)
     f["far"] = bool(c.industry) and T.industry_far(c.industry, ctx.theme, ctx.layer_names, ctx.kin)
-    opening = T.quote_around(about, 0, 1, 400) if about else ""
+    opening = T.quote_around(raw, 0, 1, 400) if about else ""
     mat = MATERIALS.search(about[:T.DESCRIBED_HEAD]) if about else None
     f["material"] = mat.group(0) if mat else ""
-    f["material_quote"] = T.quote_around(about, mat.start(), mat.end()) if mat else ""
+    f["material_quote"] = T.quote_around(raw, mat.start(), mat.end()) if mat else ""
     f["supplier_says"] = bool(SUPPLIER_SAYS.search(about[:T.DESCRIBED_HEAD])) if about else False
     f["opening"] = opening
     f["map_placed"] = bool(c.map_layer) and not c.map_official and layer_id(c.map_layer) not in ctx.unsaid
@@ -355,7 +356,7 @@ def features(c: Cand, ctx: Ctx) -> dict:
         # r3m: in a theme no official industry is the core of, the map's word is all else that places a company, so one word of a layer's
         # prose is chance: two of its words say its work (an auto-seat maker's "complete" is no contract AC maker's work)
         if first is not None and len(said) >= (LAYER_WORDS_MAP_ONLY if not ctx.theme_industries else 1):
-            f["layer_work"], f["layer_work_quote"] = first.group(0), T.quote_around(about, first.start(), first.end())
+            f["layer_work"], f["layer_work_quote"] = first.group(0), T.quote_around(raw, first.start(), first.end())
     f["kin_only"] = c.sources <= {"industry_kin", "description_index"} and "industry_kin" in c.sources
     f["other_kind"] = other_kind(c, ctx)
     # r3m: a retailer: the map read its way of earning as retail (high or medium confidence) and its own opening sentence says so

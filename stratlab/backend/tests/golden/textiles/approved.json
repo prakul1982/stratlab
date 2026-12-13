@@ -60,8 +60,8 @@
  "captured_at": "2026-12-12T15:38:56Z",
  "decisions": {
   "AANANDALAK": [
-   "core",
-   "Home textiles and fabric makers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "AARNAV": [
@@ -110,13 +110,13 @@
    "medium"
   ],
   "ADDIND": [
-   "core",
-   "Garment contract manufacturers",
+   "excluded",
+   null,
    "high"
   ],
   "ADINATH": [
-   "core",
-   "Home textiles and fabric makers (larger)",
+   "excluded",
+   null,
    "high"
   ],
   "ADITYASP": [
@@ -125,8 +125,8 @@
    "high"
   ],
   "ADVLIFE": [
-   "core",
-   "Home textiles and fabric makers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "AICHAMP": [
@@ -170,8 +170,8 @@
    "medium"
   ],
   "ANIRIT": [
-   "core",
-   "Home textiles and fabric makers (larger)",
+   "excluded",
+   null,
    "high"
   ],
   "ANJANI": [
@@ -350,8 +350,8 @@
    "medium"
   ],
   "DAVIN": [
-   "core",
-   "Garment contract manufacturers",
+   "excluded",
+   null,
    "medium"
   ],
   "DCMNVL": [
@@ -470,13 +470,13 @@
    "medium"
   ],
   "GARWAMAR": [
-   "core",
-   "Home textiles and fabric makers (larger)",
+   "excluded",
+   null,
    "medium"
   ],
   "GEMSPIN": [
-   "core",
-   "Home textiles and fabric makers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "GHCLTEXTIL": [
@@ -485,8 +485,8 @@
    "high"
   ],
   "GHUSHINE": [
-   "core",
-   "Home textiles and fabric makers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "GINNIFILA": [
@@ -535,8 +535,8 @@
    "high"
   ],
   "GTNTEX": [
-   "core",
-   "Home textiles and fabric makers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "GUJCOTEX": [
@@ -550,8 +550,8 @@
    "medium"
   ],
   "HARIAAPL": [
-   "core",
-   "Home textiles and fabric makers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "HARIKANTA": [
@@ -570,8 +570,8 @@
    "high"
   ],
   "HINDMILL": [
-   "core",
-   "Home textiles and fabric makers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "HISARSP": [
@@ -595,8 +595,8 @@
    "high"
   ],
   "IMPERA": [
-   "core",
-   "Home textiles and fabric makers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "INDIANCARD": [
@@ -620,13 +620,13 @@
    "medium"
   ],
   "JAGJANANI": [
-   "core",
-   "Home textiles and fabric makers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "JAIHIND": [
-   "core",
-   "Home textiles and fabric makers (larger)",
+   "excluded",
+   null,
    "high"
   ],
   "JAIPURKURT": [
@@ -670,13 +670,13 @@
    "high"
   ],
   "KANDAGIRI": [
-   "core",
-   "Home textiles and fabric makers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "KATRSPG": [
-   "core",
-   "Home textiles and fabric makers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "KGDENIM": [
@@ -695,8 +695,8 @@
    "medium"
   ],
   "KIRANSY-B": [
-   "core",
-   "Home textiles and fabric makers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "KITEX": [
@@ -725,8 +725,8 @@
    "medium"
   ],
   "KOIYAIN": [
-   "core",
-   "Garment contract manufacturers",
+   "excluded",
+   null,
    "medium"
   ],
   "KPRMILL": [
@@ -870,8 +870,8 @@
    "high"
   ],
   "MISHDESIGN": [
-   "core",
-   "Garment contract manufacturers",
+   "excluded",
+   null,
    "medium"
   ],
   "MITTAL": [
@@ -945,8 +945,8 @@
    "medium"
   ],
   "OMKAR": [
-   "core",
-   "Home textiles and fabric makers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "OMNITEX": [
@@ -960,13 +960,13 @@
    "high"
   ],
   "OSIAJEE": [
-   "core",
-   "Home textiles and fabric makers (larger)",
+   "excluded",
+   null,
    "high"
   ],
   "OXFORDIN": [
-   "core",
-   "Home textiles and fabric makers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "PADAMCO": [
@@ -995,8 +995,8 @@
    "medium"
   ],
   "PASARI": [
-   "core",
-   "Home textiles and fabric makers (larger)",
+   "excluded",
+   null,
    "high"
   ],
   "PASHUPATI": [
@@ -1040,8 +1040,8 @@
    "high"
   ],
   "POPEES": [
-   "core",
-   "Home textiles and fabric makers (larger)",
+   "excluded",
+   null,
    "high"
   ],
   "PRABHHANS": [
@@ -1050,8 +1050,8 @@
    "medium"
   ],
   "PRAGBOS": [
-   "core",
-   "Branded apparel companies",
+   "excluded",
+   null,
    "medium"
   ],
   "PRECOT": [
@@ -1065,18 +1065,18 @@
    "medium"
   ],
   "PREMSYN": [
-   "core",
-   "Home textiles and fabric makers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "PRSNTIN": [
-   "core",
-   "Home textiles and fabric makers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "PUSHPIN": [
-   "core",
-   "Home textiles and fabric makers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "PWASML": [
@@ -1095,8 +1095,8 @@
    "high"
   ],
   "RAJKSYN": [
-   "core",
-   "Home textiles and fabric makers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "RAJPALAYAM": [
@@ -1110,8 +1110,8 @@
    "medium"
   ],
   "RAJSPTR": [
-   "core",
-   "Home textiles and fabric makers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "RAJVIR": [
@@ -1150,8 +1150,8 @@
    "medium"
   ],
   "RLF": [
-   "core",
-   "Home textiles and fabric makers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "RNBDENIMS": [
@@ -1165,8 +1165,8 @@
    "high"
   ],
   "RSCINT": [
-   "core",
-   "Home textiles and fabric makers (larger)",
+   "excluded",
+   null,
    "medium"
   ],
   "RSWM": [
@@ -1200,8 +1200,8 @@
    "high"
   ],
   "SAMTEX": [
-   "core",
-   "Garment contract manufacturers",
+   "excluded",
+   null,
    "medium"
   ],
   "SANATHAN": [
@@ -1305,8 +1305,8 @@
    "high"
   ],
   "SHRAJSYNQ": [
-   "core",
-   "Home textiles and fabric makers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "SHRIDINE": [
@@ -1315,8 +1315,8 @@
    "high"
   ],
   "SHRMFGC": [
-   "core",
-   "Home textiles and fabric makers (larger)",
+   "excluded",
+   null,
    "high"
   ],
   "SHUBHAM": [
@@ -1330,8 +1330,8 @@
    "high"
   ],
   "SIMPLXMIL": [
-   "core",
-   "Home textiles and fabric makers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "SIYSIL": [
@@ -1340,8 +1340,8 @@
    "high"
   ],
   "SKYBIOTECH": [
-   "core",
-   "Home textiles and fabric makers (larger)",
+   "excluded",
+   null,
    "high"
   ],
   "SKYIND": [
@@ -1365,13 +1365,13 @@
    "high"
   ],
   "SOURCEIND": [
-   "core",
-   "Home textiles and fabric makers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "SOUTLAT": [
-   "core",
-   "Home textiles and fabric makers (larger)",
+   "excluded",
+   null,
    "medium"
   ],
   "SPAL": [
@@ -1420,8 +1420,8 @@
    "medium"
   ],
   "SUBSM": [
-   "core",
-   "Home textiles and fabric makers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "SUDTIND-B": [
@@ -1430,8 +1430,8 @@
    "high"
   ],
   "SUERYAAKNI": [
-   "core",
-   "Home textiles and fabric makers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "SUMEETINDS": [
@@ -1440,8 +1440,8 @@
    "medium"
   ],
   "SUNCITYSY": [
-   "core",
-   "Home textiles and fabric makers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "SUNRAKSHAK": [
@@ -1455,8 +1455,8 @@
    "medium"
   ],
   "SUPERSPIN": [
-   "core",
-   "Home textiles and fabric makers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "SUPERTEX": [
@@ -1490,8 +1490,8 @@
    "high"
   ],
   "SURYVANSP": [
-   "core",
-   "Home textiles and fabric makers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "SUTLEJTEX": [
@@ -1500,8 +1500,8 @@
    "high"
   ],
   "SVPGLOB": [
-   "core",
-   "Home textiles and fabric makers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "SWADPOL": [
@@ -1575,8 +1575,8 @@
    "high"
   ],
   "TUSALDAH": [
-   "core",
-   "Home textiles and fabric makers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "TYPHOON": [
@@ -1600,18 +1600,18 @@
    "medium"
   ],
   "UNITEDTE": [
-   "core",
-   "Home textiles and fabric makers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "UNIWSEC": [
-   "core",
-   "Home textiles and fabric makers (larger)",
+   "excluded",
+   null,
    "medium"
   ],
   "UNTTEMI": [
-   "core",
-   "Home textiles and fabric makers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "VALSONQ": [
@@ -1630,18 +1630,18 @@
    "medium"
   ],
   "VASHISHTHA": [
-   "core",
-   "Garment contract manufacturers",
+   "excluded",
+   null,
    "medium"
   ],
   "VCL": [
-   "core",
-   "Garment contract manufacturers",
+   "excluded",
+   null,
    "medium"
   ],
   "VENTURA": [
-   "core",
-   "Home textiles and fabric makers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "VGL": [
@@ -1680,8 +1680,8 @@
    "medium"
   ],
   "VIVIDHA": [
-   "core",
-   "Garment contract manufacturers",
+   "excluded",
+   null,
    "high"
   ],
   "VMART": [
@@ -1745,8 +1745,8 @@
    "medium"
   ],
   "ZGAEKWAR": [
-   "core",
-   "Home textiles and fabric makers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "ZODIACLOTH": [
@@ -1770,25 +1770,25 @@
   },
   {
    "id": "home-textiles-and-fabric-makers-larger",
-   "members": 108,
+   "members": 96,
    "name": "Home textiles and fabric makers (larger)",
    "role": "core"
   },
   {
    "id": "home-textiles-and-fabric-makers-smaller",
-   "members": 90,
+   "members": 56,
    "name": "Home textiles and fabric makers (smaller)",
    "role": "core"
   },
   {
    "id": "garment-contract-manufacturers",
-   "members": 32,
+   "members": 24,
    "name": "Garment contract manufacturers",
    "role": "core"
   },
   {
    "id": "branded-apparel-companies",
-   "members": 27,
+   "members": 26,
    "name": "Branded apparel companies",
    "role": "core"
   },

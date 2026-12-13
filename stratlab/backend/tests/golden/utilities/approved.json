@@ -119,13 +119,13 @@
    "high"
   ],
   "AMPVOLTS": [
-   "core",
-   "City gas distribution",
+   "excluded",
+   null,
    "medium"
   ],
   "AMTL": [
-   "core",
-   "Thermal and hydro generation",
+   "excluded",
+   null,
    "medium"
   ],
   "ANNU": [
@@ -269,13 +269,13 @@
    "high"
   ],
   "GITARENEW": [
-   "core",
-   "Renewable power producers",
+   "excluded",
+   null,
    "high"
   ],
   "GLOBUSCON": [
-   "core",
-   "Thermal and hydro generation",
+   "excluded",
+   null,
    "high"
   ],
   "GMRP&UI": [
@@ -329,8 +329,8 @@
    "high"
   ],
   "INDRENEW": [
-   "core",
-   "Renewable power producers",
+   "excluded",
+   null,
    "high"
   ],
   "INOXWIND": [
@@ -394,8 +394,8 @@
    "medium"
   ],
   "KARMAENG": [
-   "core",
-   "Renewable power producers",
+   "excluded",
+   null,
    "high"
   ],
   "KEI": [
@@ -574,8 +574,8 @@
    "medium"
   ],
   "SRMENERGY": [
-   "core",
-   "Thermal and hydro generation",
+   "excluded",
+   null,
    "high"
   ],
   "STARDELTA": [
@@ -704,8 +704,8 @@
    "high"
   ],
   "VEERENRGY": [
-   "core",
-   "Renewable power producers",
+   "excluded",
+   null,
    "medium"
   ],
   "VIVIANA": [
@@ -724,8 +724,8 @@
    "high"
   ],
   "WAAREE": [
-   "core",
-   "Thermal and hydro generation",
+   "excluded",
+   null,
    "medium"
   ],
   "WAAREEINDO": [
@@ -742,13 +742,13 @@
  "layers": [
   {
    "id": "thermal-and-hydro-generation",
-   "members": 21,
+   "members": 17,
    "name": "Thermal and hydro generation",
    "role": "core"
   },
   {
    "id": "renewable-power-producers",
-   "members": 17,
+   "members": 13,
    "name": "Renewable power producers",
    "role": "core"
   },
@@ -766,7 +766,7 @@
   },
   {
    "id": "city-gas-distribution",
-   "members": 5,
+   "members": 4,
    "name": "City gas distribution",
    "role": "core"
   },

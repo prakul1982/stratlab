@@ -5,10 +5,13 @@ Ids (what a cell's or span's "ref" holds):
 - an aggregate id, as model/aggregates.py writes it: "theme:ebitda:median", "layer:<id>:revenue:sum", "theme:cap:top3";
   "<aggregate id>#n" | "#of" | "#min" | "#max" | "#p10" | "#p90" | "#cover" for its counts and extra values;
 - "<series id>@<label>": one point of a series ("theme:ebitda:series@Mar 2026");
-- "co:<SYM>:<key>": one company's figure as the model holds it (its state prints: n.m., n.a., n.c.), "co:<SYM>:close", "co:<SYM>:close_date",
+- "co:<SYM>:<key>": one company's figure as the model holds it (its state prints: n.m., n.a., n.c.; its mark after it: figures/marks),
+  "co:<SYM>:<key>:note": the note of a marked figure, "co:<SYM>:close", "co:<SYM>:close_date",
   "co:<SYM>:share:<layer id>" (its share of its layer's revenue, model.lens.peer_shares);
 - "header:prices_as_of" | "header:figures_as_of": the model's dates;
 - "model:layers": the layers shown; "model:listed": members listed, never counted; "model:listed:<layer id>": those of one layer;
+- "co:<SYM>:kpi:<family>:<kpi id>": one company's value of a lens measure (design round 2);
+- "co:<SYM>:hist:<metric>:<label>": one year of its stored history (sales, profit, ebitda %, net %, debt, cfo, capex_pct_sales);
 - "co:<SYM>:event:<i>:date": the date of its i-th event (model.events); "co:<SYM>:holding:<promoter|fii|dii|period_end>": its latest
   shareholding;
 - "claims:tailwinds" | "claims:risks" | "claims:dated" | "claims:shown": how many the documents show, and how many of those with a dated
@@ -32,6 +35,7 @@ class Resolved:
     state: str = "ok"
     unit: str = ""
     whole: bool = False
+    mark: str = ""                       # the figure's mark glyph (figures/marks)
 
 
 class UnknownRef(KeyError):
@@ -107,15 +111,41 @@ def resolve(model: ThemeModel, ref: str) -> Resolved:
                 raise UnknownRef(ref)
             v = getattr(hs[-1], part)
             return Resolved(v, "month" if part == "period_end" else "pct")
+        if key.startswith("hist:"):                  # design round 2: one year of a company's stored history ("co:<SYM>:hist:sales:Mar 2026")
+            _, metric, lab = (key.split(":", 2) + ["", ""])[:3]
+            h = next((x for x in ((f.history or {}).get(metric) or [] if f else []) if x.period and x.period.label == lab), None)
+            if h is None:
+                raise UnknownRef(ref)
+            pct = metric in ("ebitda", "net", "capex_pct_sales")
+            return Resolved(h.value, "pct" if pct else "amt", h.state, None if pct else _amount_unit(model),
+                            whole=metric == "ebitda" and _whole([h.value]))
+        if key.startswith("kpi:"):                   # design round 2: one company's value of a lens measure ("co:<SYM>:kpi:<family>:<kpi id>")
+            from ..lens import library as LIB
+            _, fam, kid = (key.split(":", 2) + ["", ""])[:3]
+            sp = LIB.get(fam)
+            k = next((x for x in (sp.kpis if sp else ()) if x.id == kid), None)
+            if k is None:
+                raise UnknownRef(ref)
+            fv = LIB.figure_of(f, k)
+            kind = fmt.kind_of(kid, "", k.unit)
+            if fv is None:
+                return Resolved(None, kind, "unavailable")
+            return Resolved(fv.value, kind, fv.state, k.unit)          # printed as the family's median of it prints
         if key.startswith("share:"):
             lid = key.split(":", 1)[1]
             got = next((x["share"] for x in model.lens.peer_shares.get(lid) or [] if x.get("symbol") == sym), None)
             return Resolved(got, "pct")
+        from ..figures import marks
+        if key.endswith(":note"):                   # f4 round 2: the note printed with a marked figure ("co:<SYM>:<key>:note")
+            fv = company_figure(model, sym, key[:-5])
+            if fv is None or not marks.mark_of(fv):
+                raise UnknownRef(ref)
+            return Resolved(marks.note_of(fv), "text")
         fv = company_figure(model, sym, key)
         if fv is None:
             return Resolved(None, fmt.kind_of(key), "unavailable")
         kind = fmt.kind_of(key, unit=fv.unit)
-        return Resolved(fv.value, kind, fv.state, fv.unit, whole=key == "ebitda" and _whole([fv.value]))
+        return Resolved(fv.value, kind, fv.state, fv.unit, whole=key == "ebitda" and _whole([fv.value]), mark=marks.glyph(marks.mark_of(fv)))
     if ref.startswith("header:"):
         v = getattr(model.header, ref.split(":", 1)[1], None)
         return Resolved(v, "date")
@@ -163,7 +193,7 @@ def _amount_unit(model: ThemeModel) -> str:
 
 def display(model: ThemeModel, ref: str) -> str:
     r = resolve(model, ref)
-    return fmt.show(r.value, r.kind, r.state, r.unit or (_amount_unit(model) if r.kind == "amt" else ""), r.whole)
+    return fmt.show(r.value, r.kind, r.state, r.unit or (_amount_unit(model) if r.kind == "amt" else ""), r.whole, r.mark)
 
 
 def value(model: ThemeModel, ref: str):

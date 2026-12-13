@@ -8,7 +8,8 @@ Rules (the owner's, plan release 2 builder B):
   lakh the two groupings agree); dollar amounts in million: "$450 m", "$12.3 bn", "$1.23 tn";
 - dates "11 Dec 2026", periods "Sep 2026";
 - a figure that is not a plain value prints its state, never a number: n.m. (not meaningful), n.a. (not applicable), n.c. (not comparable),
-  "–" (not stored); a one-off prints its value with "*", a figure under check with "‡";
+  "–" (not stored); a marked figure prints its mark after its value or state (figures/marks: ‡ a covered gain, † not reconciled, § under
+  check, ◊ unusual and kept; "n.m.‡" a covered gain beyond ±100%), the mark decided once in the figures stage, never here;
 - one minus sign, the real one ("−"); a value that rounds to zero has no sign.
 Nothing here reads a model: docs/refs.py resolves an id to (value, kind) and calls `show`."""
 from __future__ import annotations
@@ -20,7 +21,6 @@ from decimal import ROUND_HALF_UP, Decimal
 MINUS = "−"
 DASH = "–"
 STATE_TEXT = {"not_meaningful": "n.m.", "n.a.": "n.a.", "not_comparable": "n.c.", "unavailable": DASH}
-MARK = {"one_off": "*", "check": "‡"}
 LAKH = 1e5                                   # crore in a lakh crore
 
 # what a metric is, for printing: pct (12.3%), chg (+12.3%), x (2.4x), amt (₹ / $), count (12), pts (+1.2 pts)
@@ -177,12 +177,15 @@ def month(iso) -> str:
     return f"{date(2000, int(m.group(2)), 1).strftime('%b')} {m.group(1)}"
 
 
-def show(value, kind: str, state: str = "ok", unit: str = "", whole: bool = False) -> str:
-    """The display string of one value of `kind` (pct | chg | x | amt | count | whole | pts | price | num | date | month) in `state`."""
+def show(value, kind: str, state: str = "ok", unit: str = "", whole: bool = False, mark: str = "") -> str:
+    """The display string of one value of `kind` (pct | chg | x | amt | count | whole | pts | price | num | date | month | text) in `state`,
+    with its `mark` (the glyph figures/marks gives the figure) after it."""
     if state in STATE_TEXT:
-        return STATE_TEXT[state]
+        return STATE_TEXT[state] + (mark if state != "unavailable" else "")
+    if kind == "text":
+        return str(value or "")
     if value is None:
-        return DASH
+        return DASH + mark                  # a figure held out of its row ("–") keeps its mark: its note says why
     if kind == "date":
         return day(value)
     if kind == "month":
@@ -191,7 +194,7 @@ def show(value, kind: str, state: str = "ok", unit: str = "", whole: bool = Fals
     text = {"pct": lambda: pct(v, whole=whole), "chg": lambda: chg(v), "x": lambda: times(v), "amt": lambda: amount(v, unit),
             "count": lambda: count(v), "whole": lambda: count(v), "pts": lambda: pts(v),
             "price": lambda: _signed(f"{unit or ''}{_group(_half_up(abs(v), 2), 2)}", v < 0, False)}.get(kind, lambda: _signed(_group(_half_up(abs(v), 1), 1), v < 0, False))()
-    return text + MARK.get(state, "")
+    return text + mark
 
 
 # a printed figure, as the checks find one in text: ₹/$ amounts, %, x, pts, counts and dates

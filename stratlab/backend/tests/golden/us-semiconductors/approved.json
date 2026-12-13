@@ -534,8 +534,8 @@
    "medium"
   ],
   "SMTK": [
-   "core",
-   "Fabless chip design",
+   "excluded",
+   null,
    "high"
   ],
   "SNDK": [
@@ -638,7 +638,7 @@
   },
   {
    "id": "fabless-chip-design",
-   "members": 28,
+   "members": 27,
    "name": "Fabless chip design",
    "role": "core"
   },

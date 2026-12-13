@@ -7,8 +7,7 @@ from ...narrative import headlines as H
 from .. import spec as S
 from .base import Ctx, counted_layers
 
-NOTE = ("Dated source: a dated headline or filing from a listed outlet mentions it; it is not a check of the claim. General background: "
-        "written by AI from general knowledge, with no dated source.")
+NOTE = "Dated source: a dated headline or filing from a listed outlet mentions it (not a check of it). General background: AI, no source."
 EVENT_WORDS = {"results_due": "Results due", "results_filed": "Results filed", "action": "Corporate action", "red_flag": "Red flag",
                "fund_raise": "Fund raise", "insider_buy": "Insider buying", "pledge": "Pledge"}
 
@@ -23,10 +22,7 @@ def claim_items(ctx: Ctx) -> list[dict]:
             item = {"key": f"{key}:{i}", "side": side, "claim": S.text_cell(c["text"], ai=True),
                     "tag": S.text_cell("Dated source" if src else "General background")}
             if src:
-                cite = []
-                head = str(src.get("headline") or "").strip()
-                if head and not S.numbers_in(head):
-                    cite.append({"text": head + " · "})
+                cite = []          # design round 1: the date and the outlet (the headline itself ran the page over)
                 if src.get("at"):
                     cite.append(S.ref_cell(m, f"claim:{key}:{i}:at"))
                 if src.get("outlet"):
@@ -46,12 +42,24 @@ def claim_items(ctx: Ctx) -> list[dict]:
 
 
 def claims(ctx: Ctx) -> DocSection | None:
+    """Tailwinds and risks; in the analysis deck and on the page, with the questions the figures raise (design round 1: they had a page of
+    their own beside the findings, now on the cover)."""
+    from .overview import question_items
     items = claim_items(ctx)
+    asks = question_items(ctx) if ctx.kind != "guide" else []       # the guide asks its questions on a page of its own (with a primer)
     if not items:
         ctx.omit("claims", "the map names no tailwind or risk that passes the checks")
         return None
     blocks = [S.visual("icons", "claims", "Tailwinds and risks", {"claims": True, "items": items, "cols": 2},
                        "Tailwinds on the left, risks on the right, those with a dated source first.", excluded_note=NOTE, min_h=3.0)]
+    if asks:            # the questions as lines under the claims (each comes from a figure that stands out; the figures do not answer it)
+        from ...contracts import Block
+        head = "A question the figures raise, which they do not answer:" if len(asks) == 1 else \
+            "Questions the figures raise, which they do not answer:"
+        rows = [{"key": "questions_raised:head", "spans": [{"text": head}]}]
+        rows += [{"key": a["key"], "spans": list(a["text"])} for a in asks]
+        blocks.append(Block(kind="text", id="questions_raised", title="Questions the figures raise", rows=rows,
+                            data_refs=[sp["ref"] for r in rows for sp in r["spans"] if sp.get("ref")], priority=3, min_h=0.4))
     return S.section("claims", "claims", "Tailwinds and risks", H.for_section("claims", ctx.model), blocks)
 
 

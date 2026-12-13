@@ -11,6 +11,7 @@ from .sections.base import Ctx, assemble, ctx_for
 def build(model: ThemeModel, about: dict | None = None, ai_blurbs: dict | None = None, ctx: Ctx | None = None) -> DocSpec:
     ctx = ctx or ctx_for(model, "web", about, ai_blurbs)
     ctx.kind = "web"
+    ctx.profile_n = analysis.profile_count(ctx)
     return assemble(ctx, analysis.SECTIONS)
 
 

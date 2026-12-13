@@ -22,7 +22,7 @@ export function VisualBlock({ block, scenes, cls }: { block: Block; scenes: Scen
               case "line": return <line key={i} x1={p.x1} y1={p.y1} x2={p.x2} y2={p.y2} stroke={p.stroke} strokeWidth={p.width} strokeDasharray={p.dash} />;
               case "poly": return <polygon key={i} points={p.points} fill={p.fill} />;
               case "circle": return <circle key={i} cx={p.cx} cy={p.cy} r={p.r} fill={p.fill} stroke={p.stroke}>{p.tip && <title>{p.tip}</title>}</circle>;
-              default: return <text key={i} x={p.x} y={p.y} fontSize={p.size} fontFamily={p.head ? FAM.serif : FAM.sans} fontWeight={p.bold || p.head ? 600 : undefined}
+              default: return <text key={i} x={p.x} y={p.y} fontSize={p.size} fontFamily={FAM.sans} fontWeight={p.bold || p.head ? 600 : undefined}
                 fill={p.fill} textAnchor={p.anchor}>{p.text}</text>;
             }
           })}

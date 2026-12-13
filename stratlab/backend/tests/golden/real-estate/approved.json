@@ -68,8 +68,8 @@
  "captured_at": "2026-12-12T15:53:04Z",
  "decisions": {
   "ABHIINFRA": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "ABREL": [
@@ -83,8 +83,8 @@
    "medium"
   ],
   "ADHBHUTIN": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "AGIIL": [
@@ -138,8 +138,8 @@
    "medium"
   ],
   "ANTARIKSH": [
-   "core",
-   "Residential developers (larger)",
+   "excluded",
+   null,
    "high"
   ],
   "ARIHANT": [
@@ -178,8 +178,8 @@
    "medium"
   ],
   "ATHCON": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "BARODARY": [
@@ -188,13 +188,13 @@
    "high"
   ],
   "BHANDERI": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "BHUDEVI": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "BIRET-RR": [
@@ -203,8 +203,8 @@
    "high"
   ],
   "BOMBPOT": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "BRIGADE": [
@@ -223,8 +223,8 @@
    "medium"
   ],
   "CEMAINFRA": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "CHALET": [
@@ -238,8 +238,8 @@
    "high"
   ],
   "CITADEL": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "COROENGG": [
@@ -253,13 +253,13 @@
    "high"
   ],
   "CRANEINFRA": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "CROISSANCE": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "DBREALTY": [
@@ -288,8 +288,8 @@
    "high"
   ],
   "EASTBUILD": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "EDELALTS": [
@@ -323,8 +323,8 @@
    "high"
   ],
   "EPSOMPRO": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "GALLANTT": [
@@ -333,8 +333,8 @@
    "medium"
   ],
   "GALLOPENT": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "GANESHHOU": [
@@ -373,13 +373,13 @@
    "high"
   ],
   "GYANDEV": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "HAMPTON": [
-   "core",
-   "Residential developers (larger)",
+   "excluded",
+   null,
    "high"
   ],
   "HARCR": [
@@ -418,8 +418,8 @@
    "low"
   ],
   "IITLPROJ": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "IRB": [
@@ -428,13 +428,13 @@
    "medium"
   ],
   "JAMSHRI": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "JETSOLAR": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "JSWSTEEL": [
@@ -453,8 +453,8 @@
    "high"
   ],
   "KAMANWALA": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "KESAR": [
@@ -463,8 +463,8 @@
    "medium"
   ],
   "KMFBLDR": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "KOLTEPATIL": [
@@ -473,13 +473,13 @@
    "medium"
   ],
   "KRETTOSYS": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "KRISHNA": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "LADDU": [
@@ -488,8 +488,8 @@
    "medium"
   ],
   "LAHL": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "LANCORHOL": [
@@ -513,18 +513,18 @@
    "medium"
   ],
   "LPDC": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "MADALA": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "MAHESH": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "MAHLIFE": [
@@ -533,8 +533,8 @@
    "high"
   ],
   "MANAS": [
-   "core",
-   "Residential developers (larger)",
+   "excluded",
+   null,
    "medium"
   ],
   "MARATHON": [
@@ -543,8 +543,8 @@
    "high"
   ],
   "MARBU": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "MAXESTATES": [
@@ -553,8 +553,8 @@
    "high"
   ],
   "MAXHEIGHTS": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "MIIL": [
@@ -573,8 +573,8 @@
    "medium"
   ],
   "MODIPON": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "MODIS": [
@@ -583,8 +583,8 @@
    "high"
   ],
   "MOUNT": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "MPDL": [
@@ -593,8 +593,8 @@
    "high"
   ],
   "NARPROP": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "NATIONSTD": [
@@ -613,8 +613,8 @@
    "medium"
   ],
   "NEOINFRA": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "NILAINFRA": [
@@ -658,8 +658,8 @@
    "high"
   ],
   "PARSHWANA": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "PARSVNATH": [
@@ -668,13 +668,13 @@
    "high"
   ],
   "PATIDAR": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "PEIL": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "PENINLAND": [
@@ -713,8 +713,8 @@
    "medium"
   ],
   "PRERINFRA": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "PRESTIGE": [
@@ -728,8 +728,8 @@
    "high"
   ],
   "PRIMEURB": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "PROZONER": [
@@ -753,8 +753,8 @@
    "medium"
   ],
   "PUROHITCON": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "PURVA": [
@@ -768,13 +768,13 @@
    "medium"
   ],
   "RADHEDE": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "RAGHUTOB": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "RAINBOWF": [
@@ -788,8 +788,8 @@
    "high"
   ],
   "RAMSONS": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "RAP": [
@@ -818,8 +818,8 @@
    "high"
   ],
   "RJSHAH": [
-   "core",
-   "Engineering and construction contracts",
+   "excluded",
+   null,
    "medium"
   ],
   "RODIUM": [
@@ -848,13 +848,13 @@
    "high"
   ],
   "SAMINDUS": [
-   "core",
-   "Rent-yielding commercial property trusts",
+   "excluded",
+   null,
    "high"
   ],
   "SAMOR": [
-   "core",
-   "Residential developers (larger)",
+   "excluded",
+   null,
    "high"
   ],
   "SBGLP": [
@@ -868,13 +868,13 @@
    "high"
   ],
   "SEL": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "SHAHCON": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "SHERVANI": [
@@ -893,8 +893,8 @@
    "high"
   ],
   "SHRICON": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "SHRIKRISH": [
@@ -913,8 +913,8 @@
    "high"
   ],
   "SICL": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "SIGNATURE": [
@@ -928,8 +928,8 @@
    "medium"
   ],
   "SIMPLXREA": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "SISL": [
@@ -938,8 +938,8 @@
    "medium"
   ],
   "SKIFL": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "SKILVEN": [
@@ -948,8 +948,8 @@
    "medium"
   ],
   "SKYLMILAR": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "SOBHA": [
@@ -963,8 +963,8 @@
    "high"
   ],
   "STLSTRINF": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "SUMIT": [
@@ -978,8 +978,8 @@
    "high"
   ],
   "SUPREME": [
-   "core",
-   "Residential developers (larger)",
+   "excluded",
+   null,
    "medium"
   ],
   "SURAJEST": [
@@ -988,8 +988,8 @@
    "high"
   ],
   "SVGLOBAL": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "SVS": [
@@ -1003,8 +1003,8 @@
    "high"
   ],
   "TATIAGLOB": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "TECHM": [
@@ -1028,8 +1028,8 @@
    "high"
   ],
   "TVOLCON": [
-   "core",
-   "Engineering and construction contracts",
+   "excluded",
+   null,
    "medium"
   ],
   "UNISHIRE": [
@@ -1043,8 +1043,8 @@
    "high"
   ],
   "UTLINDS": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "VASCONEQ": [
@@ -1053,8 +1053,8 @@
    "medium"
   ],
   "VASINFRA": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "high"
   ],
   "VEEGALAND": [
@@ -1063,8 +1063,8 @@
    "high"
   ],
   "VGIL": [
-   "core",
-   "Rent-yielding commercial property trusts",
+   "excluded",
+   null,
    "medium"
   ],
   "VICTMILL": [
@@ -1078,8 +1078,8 @@
    "high"
   ],
   "VIRYA": [
-   "core",
-   "Residential developers (larger)",
+   "excluded",
+   null,
    "medium"
   ],
   "VIVIDM": [
@@ -1097,19 +1097,19 @@
   },
   {
    "id": "residential-developers-larger",
-   "members": 85,
+   "members": 79,
    "name": "Residential developers (larger)",
    "role": "core"
   },
   {
    "id": "residential-developers-smaller",
-   "members": 79,
+   "members": 27,
    "name": "Residential developers (smaller)",
    "role": "core"
   },
   {
    "id": "rent-yielding-commercial-property-trusts",
-   "members": 10,
+   "members": 8,
    "name": "Rent-yielding commercial property trusts",
    "role": "core"
   },
@@ -1121,7 +1121,7 @@
   },
   {
    "id": "engineering-and-construction-contracts",
-   "members": 11,
+   "members": 9,
    "name": "Engineering and construction contracts",
    "role": "core"
   },

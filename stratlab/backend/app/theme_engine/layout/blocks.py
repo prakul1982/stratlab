@@ -36,7 +36,7 @@ from collections.abc import Callable
 from functools import partial
 from typing import Any
 
-from ..viz import bars, diagram, flow, lines, matrix, mix, points, tiles, waterfall
+from ..viz import bars, diagram, flow, lines, matrix, mix, multiples, points, tiles, waterfall
 from . import measure as ms
 from . import tokens as tk
 from .paginate import LayoutBlock, SectionSpec
@@ -44,6 +44,7 @@ from .scene import Scene
 from .table import TableSpec
 
 DISPLAY_OF = {"value": "display", "x": "display_x", "y": "display_y", "median": "display"}
+DENSE_PAD = 0.035              # design round 1: the appendix's companies table, two to a page, rows set closer
 ROW_H = 0.3                    # a row chart's height per row
 
 
@@ -95,7 +96,7 @@ def _opts(meta: dict, *names: str) -> dict:
 # ---------- one adapter a visual: (rows, meta, block) -> (viz function, its data args, its keyword args) ----------
 
 def _share(rows, meta, b):
-    return bars.share_bars, ([flat(r) for r in rows],), _opts(meta, "top_n", "unit", "dp", "rest_label")
+    return bars.share_bars, ([flat(r) for r in rows],), _opts(meta, "top_n", "unit", "dp", "rest_label", "keep_order")
 
 
 def _layers(rows, meta, b):
@@ -170,6 +171,21 @@ def _matrix(rows, meta, b):
     return matrix.who_sells_what, (rs, cols), _opts(meta, "unit", "dp", "short")
 
 
+def _multiples(rows, meta, b):
+    groups = [{"name": g, "points": [flat(r) for r in rs]} for g, rs in _grouped(rows, "group", "?")]
+    return multiples.small_multiples, (groups,), _opts(meta, "shared", "unit", "cols")
+
+
+def _scorecard(rows, meta, b):
+    rs = [{"name": text_of(r.get("name")), "cells": {k: {"value": cell(v)[0], "display": cell(v)[1]} for k, v in (r.get("cells") or {}).items()}}
+          for r in rows]
+    return multiples.scorecard, (rs, list(meta.get("cols") or [])), {}
+
+
+def _treemap(rows, meta, b):
+    return multiples.treemap, ([flat(r) for r in rows],), {}
+
+
 def _icons(rows, meta, b):
     return diagram.icons, ([flat(r) for r in rows],), _opts(meta, "cols")
 
@@ -192,17 +208,20 @@ VISUALS: dict[str, tuple[Callable, str, float, float, float, float]] = {
     "money_flow": (_money, "visual", 3.6, 0.0, 4.4, 5.2),
     "segment_mix": (_mix, "visual", 1.6, 0.45, 3.0, 4.6),
     "ownership": (_own, "visual", 1.6, 0.45, 3.0, 4.6),
-    "margin_growth": (_scatter, "visual", 3.2, 0.0, 4.2, 5.2),
+    "margin_growth": (_scatter, "visual", 2.4, 0.0, 3.6, 5.2),
     "valuation_dots": (_dots, "visual", 1.4, 0.3, 3.0, 4.6),
     "time_lines": (_lines, "visual", 2.4, 0.0, 3.2, 4.2),
     "margin_waterfall": (_fall, "visual", 2.6, 0.0, 3.4, 4.4),
     "who_sells_what": (_matrix, "visual", 1.4, 0.3, 3.0, 5.0),
-    "icons": (_icons, "visual", 2.0, 0.0, 3.0, 4.6),
+    "icons": (_icons, "visual", 1.0, 0.0, 3.0, 4.6),
     "lanes": (_lanes, "visual", 2.4, 0.0, 3.6, 5.2),
     "nodes": (_nodes, "visual", 2.0, 0.0, 2.8, 3.8),
+    "small_multiples": (_multiples, "visual", 2.4, 0.0, 3.8, 5.2),
+    "scorecard": (_scorecard, "visual", 1.6, 0.32, 3.6, 5.2),
+    "treemap": (_treemap, "visual", 2.4, 0.0, 3.6, 4.8),
 }
 ALIASES = {"tiles": "kpi_tiles", "kpis": "kpi_tiles", "waterfall": "margin_waterfall", "valuation": "valuation_dots", "scatter": "margin_growth",
-           "lines": "time_lines", "timeline": "time_lines", "matrix": "who_sells_what", "treemap": "segment_mix", "chain": "value_chain",
+           "lines": "time_lines", "timeline": "time_lines", "matrix": "who_sells_what", "chain": "value_chain",
            "moneymap": "money_flow", "money_map": "money_flow", "shares": "share_bars", "peer_shares": "share_bars"}
 TABLES = {"table", "companies", "appendix_table"}
 TEXTS = {"text", "prose", "paras", "note"}
@@ -276,7 +295,9 @@ def table_spec(block) -> TableSpec:
     rows = [[text_of(r.get(c.get("id"))) for c in cols] for r in block.rows or []]
     tags = [[precision_tag(r.get(c.get("id"))) for c in cols] for r in block.rows or []]
     name_col = meta.get("name_col", next((i for i, n in enumerate(numeric) if not n), 0))
-    return TableSpec(head, rows, numeric, name_col, dict(meta.get("short") or {}), tags=tags if any(any(t) for t in tags) else None)
+    bands = [bool(isinstance(r, dict) and r.get("__band")) for r in block.rows or []]
+    return TableSpec(head, rows, numeric, name_col, dict(meta.get("short") or {}), tags=tags if any(any(t) for t in tags) else None,
+                     bands=bands if any(bands) else None, pad_y=DENSE_PAD if meta.get("two_up") or meta.get("appendix") else 0.05)
 
 
 def precision_tag(v: Any) -> str:
@@ -354,9 +375,11 @@ def to_layout_block(block) -> LayoutBlock:
     k = kind_of(block)
     meta = dict(field(block, "meta", {}))
     common = {"id": block.id or k, "priority": _priority(block.priority), "span": _span(block.span), "title": field(block, "title", ""),
-              "appendix": bool(meta.get("appendix")), "appendix_ok": bool(meta.get("appendix_ok", True))}
+              "appendix": bool(meta.get("appendix")), "appendix_ok": bool(meta.get("appendix_ok", True)),
+              "headline": "".join(str(x.get("text") or "") for x in meta.get("headline_spans") or [] if isinstance(x, dict))}
     if k in TABLES:
-        return LayoutBlock(kind="table", table=table_spec(block), splittable=bool(block.splittable), min_h=float(block.min_h or 0.5), **common)
+        return LayoutBlock(kind="table", table=table_spec(block), splittable=bool(block.splittable), min_h=float(block.min_h or 0.5),
+                           two_up=bool(meta.get("two_up")), up=int(meta.get("up") or 2), **common)
     if k in TEXTS:
         paras = [text_of(r.get("text")) for r in block.rows or [] if text_of(r.get("text")).strip()] or list(meta.get("paras") or [])
         return LayoutBlock(kind="text", paras=paras, min_h=float(block.min_h or 0.3), splittable=False, **common)
@@ -365,7 +388,7 @@ def to_layout_block(block) -> LayoutBlock:
         build = visual_builder(block)
         ok = checker(build)
         return LayoutBlock(kind=VISUALS[k][1], build=build, min_h=lo, ideal_h=ideal, max_h=most, splittable=False, fit=fitter(build, lo, ok),
-                           ok=ok, **common)
+                           ok=ok, vkind=k, **common)
     return LayoutBlock(kind="visual", build=_unknown(k, block.id or k), min_h=float(block.min_h or 1.0), splittable=False, **common)
 
 
@@ -375,7 +398,7 @@ def to_section(section, required: bool = True, mergeable: bool = False) -> Secti
     for b in section.blocks:
         lb = to_layout_block(b)
         blocks.append(lb)
-        if lb.kind == "table" and b.excluded_note:
+        if lb.kind == "table" and b.excluded_note and not field(b, "meta", {}).get("no_note"):
             blocks.append(LayoutBlock(f"{lb.id}:note", kind="text", priority=3, paras=[b.excluded_note], min_h=0.3, splittable=False))
     return SectionSpec(section.id, section.title or section.id, field(section, "headline", ""), blocks, required, mergeable)
 

@@ -91,6 +91,11 @@ def test_a_secondary_block_left_alone_folds_onto_the_next_page():
     sec = SectionSpec("s", "S", "H.", [big, _dates()])
     nxt = SectionSpec("n", "N", "H.", [LayoutBlock("w", priority=1, min_h=2.5, build=fx.VISUALS["seasonality"])])
     pg = paginate([sec, nxt])
+    # (changed on purpose, design, 13 Dec: a secondary block (priority 3) that does not fit goes to the appendix, never onto another
+    # section's page or a page of its own; a line of priority 4 or more still folds onto the next page's lead visual)
+    assert [p.kind for p in pg.pages] == ["section", "section", "appendix"] and ("appendix", "cover_dates") in [
+        (m["action"], m.get("block")) for m in pg.moves]
+    pg = paginate([SectionSpec("s", "S", "H.", [big, LayoutBlock("cover_dates", kind="text", priority=4, paras=_dates().paras, min_h=0.2)]), nxt])
     assert len(pg.pages) == 2 and all(p.fill() >= tk.MIN_FILL for p in pg.pages)
     assert any(m["action"] == "fold" for m in pg.moves)
     assert [pl.block for pl in pg.pages[1].placements] == ["w", "cover_dates"]       # under the next page's lead visual (L6 kept)

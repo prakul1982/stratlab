@@ -274,6 +274,15 @@ class GoldenSource:
     def about(self, sym):
         return self._about.get(sym)
 
+    def __getattr__(self, name):
+        # design round 2: a capture that holds the members' stored document reads (the admin route's "documents", from the release that
+        # added it) answers the engine's documents reader with them, so the family's own measures (beds, occupancy, ARPOB, capacity...)
+        # are read as production reads them; an older capture has no such reader and the build is as before
+        if name == "documents" and isinstance(self.__dict__.get("data", {}).get("documents"), dict):
+            docs = self.__dict__["data"]["documents"]
+            return lambda sym: docs.get(sym)
+        raise AttributeError(name)
+
     def segments(self, sym):
         return (self.data.get("segments") or {}).get(sym)
 

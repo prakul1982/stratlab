@@ -1,8 +1,8 @@
 """Release 2 builder B: the models the narrative, insight and document tests run on.
 
 - golden(slug): a golden theme's model offline: its membership as the engine makes it (pipeline.membership_for, through tools.golden), and
-  each member's figures from the capture's dive rows (figures/rows.figures_of: the captures hold the validated v1 rows, not the page facts),
-  its tailwinds and risks from the map; the companies' stored words from the capture (golden.GoldenSource.about).
+  each member's figures as production reads them, from the admin capture's stored page facts (page_figures; f4), or, in a public capture
+  (no page facts), from the capture's dive rows (figures/rows.figures_of: the validated v1 rows), its tailwinds and risks from the map; the companies' stored words from the capture (golden.GoldenSource.about).
 - synthetic(): every synthetic theme (tests/synthetic_themes_r27) through pipeline.run, then given what the synthetic pages lack (eight
   quarters, a shareholding, dated events, tailwinds and risks) and rebuilt with model/build, so every section has data.
 - PRIMER: an industry primer answer in the AI's shape, with a flow that does not touch the centre, an ended scheme and products."""
@@ -33,10 +33,52 @@ def golden(slug: str):
             figs[s] = CompanyFigures(symbol=s, region=d["region"], piece_hash="golden:" + slug, fx=parts["fx"], figures=parts["figures"],
                                      lender=parts["lender"], insurer=parts["insurer"], us=parts["us"], history=parts["history"],
                                      close=Close(price=r.get("price"), date=str(r.get("price_at") or "")[:10] or None))
+    src = G.GoldenSource(d)
+    figs.update(page_figures(d, mem, {}, src))
+    if callable(getattr(src, "documents", None)):      # design round 2: the stored document reads, where the capture holds them
+        from app.theme_engine import pipeline
+        pipeline._sector_reads(d["region"], mem, {x.id: x.family for x in mem.layers}, comps, figs, src)
     m = d.get("map") or {}
     model = build_model(mem, comps, figs, WHEN, claims=Claims(tailwinds=list(m.get("tailwinds") or []), risks=list(m.get("risks") or [])))
-    src = G.GoldenSource(d)
     return model, {s: src.about(s) for s in model.companies}
+
+
+def golden_primer(slug: str) -> dict | None:
+    """The theme's stored primer as the admin capture holds it (design round 2: the guide's own sections are tested on the golden set where
+    production stores one); None when it stores none."""
+    from tools import golden as G
+    p = (G.inputs(slug) or {}).get("primer")
+    return p if isinstance(p, dict) and p else None
+
+
+def page_figures(d: dict, mem, have: dict, src) -> dict:
+    """f4 (lanes20: int163's "incomplete" verdicts, "151 of the 246 counted members have no revenue figure"): the figures of each member the
+    engine keeps (not excluded, and not in `have`) read from the admin capture's stored page facts the way production reads them
+    (pipeline.run: facts.read_piece on the page facts and the index row, then figures/company.company_figures with the layer's family, the
+    stored sector figures and the stored words: the family bounds, F4's flags, the yearly history), so the golden verdicts are a live
+    build's. golden() passes no `have`: every member with a stored page is read from it, as production reads it, and the dive's row stands
+    in only for a member with no stored page in the capture. A public capture keeps no page facts, so it is as before."""
+    from app.intel import sector_metrics
+    from app.theme_engine.figures import company as fig_company
+    from app.theme_engine.figures.facts import read_piece
+    from app.theme_engine.figures.rows import row_of
+    pf, idx, metrics = d.get("page_facts") or {}, d.get("index_rows") or {}, d.get("metrics") or {}
+    if not pf:
+        return {}
+    region = d["region"]
+    fam = {x.id: x.family for x in mem.layers}
+    out = {}
+    for x in mem.decisions:
+        s = x.symbol
+        if x.role == "excluded" or s in have or not pf.get(s):
+            continue
+        piece = read_piece(region, s, pf.get, idx.get)
+        sector_piece = None
+        r0 = row_of(region, s, piece.facts) if piece.facts else None
+        if r0 and sector_metrics.family_of(region, r0):
+            sector_piece = metrics.get(s)
+        out[s] = fig_company.company_figures(region, s, piece, fam.get(x.layer_id or "", ""), sector_piece, src.about(s), idx.get(s))
+    return out
 
 
 def golden_slugs() -> list[str]:

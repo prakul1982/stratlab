@@ -108,6 +108,27 @@ def weighted(scope: str, metric: str, weights: dict[str, float | None], values: 
                      members=sorted(pairs), excluded=out, scope=scope, unit="%")
 
 
+BRIDGE = ("bridge_revenue", "bridge_costs", "bridge_ebitda", "bridge_below", "bridge_net")
+
+
+def bridge(scope: str, weights: dict[str, float | None], ebitda: dict[str, FigureValue | None], net: dict[str, FigureValue | None]
+           ) -> list[Aggregate]:
+    """design round 2: the margin bridge of members together, of each 100 of revenue: operating costs, EBITDA, what lies between EBITDA and
+    net profit (depreciation, interest and tax, net of other income) and net profit, each weighted by revenue over the same members (those
+    with revenue, a usable EBITDA margin and a usable net margin), so the steps add up: 100 - costs = EBITDA, EBITDA - below = net (revenue
+    itself, 100, is an aggregate too, so the chart's first bar prints a model figure)."""
+    e_ok, _ = _split(ebitda)
+    n_ok, _ = _split(net)
+    both = sorted(s for s in e_ok if s in n_ok and weights.get(s) and weights[s] > 0)
+    out = [Excluded(symbol=s, why="no revenue, EBITDA margin or net margin") for s in sorted(set(ebitda) | set(net)) if s not in both]
+    tot = sum(weights[s] for s in both)
+    e = round(sum(weights[s] * e_ok[s] for s in both) / tot, 1) if both and tot > 0 else None
+    n = round(sum(weights[s] * n_ok[s] for s in both) / tot, 1) if both and tot > 0 else None
+    vals = dict(zip(BRIDGE, (100.0, round(100 - e, 1), e, round(e - n, 1), n) if e is not None and n is not None else (None,) * 5))
+    return [Aggregate(id=agg_id(scope, k, "weighted"), metric=k, method="weighted", value=v, n=len(both), of=len(set(ebitda) | set(net)),
+                      members=both, excluded=out, scope=scope, unit="%") for k, v in vals.items()]
+
+
 def _year_n(label: str) -> int | None:
     e = period_end(label)
     return int(e[:4]) * 12 + int(e[5:7]) if e else None
@@ -143,24 +164,76 @@ def growth(scope: str, metric: str, history: dict[str, list[FigureValue]], back:
 
 
 def margin_series(scope: str, metric: str, sales: dict[str, list[FigureValue]], margins: dict[str, list[FigureValue]]) -> Series:
-    """The members' margin together for each year that every member with a history reports (the same companies every year: v1
-    layer_history), as sum(sales x margin) / sum(sales)."""
+    """The members' margin together for each year (the same companies every year: v1 layer_history), as sum(sales x margin) / sum(sales);
+    design round 2: the years are the latest fiscal years most members report (`same_companies`), a member's year matched by its fiscal
+    year (a year to Mar 2026 and one to Dec 2025 are the same year)."""
     by: dict[str, dict[str, tuple[float, float]]] = {}
     for s in sorted(margins):
         sv = {h.period.label: h.value for h in sales.get(s) or [] if h.value is not None and h.value > 0}
         for h in margins[s]:
             if h.value is not None and h.period.label in sv:
                 by.setdefault(s, {})[h.period.label] = (sv[h.period.label], h.value)
-    members = sorted(by)
+    members, years, at = same_companies(by)
     if len(members) < SERIES_MIN:
         return Series(id=f"{scope}:{metric}:series", metric=metric, scope=scope, unit="%")
-    years = sorted(set.intersection(*(set(by[s]) for s in members)), key=lambda y: _year_n(y) or 0)
     pts = []
-    for y in years:
-        tot = sum(by[s][y][0] for s in members)
-        pts.append(SeriesPoint(label=y, end=period_end(y),
-                               value=round(sum(by[s][y][0] * by[s][y][1] for s in members) / tot, 1) if tot else None))
+    for k, lab in years:
+        tot = sum(at[s][k][0] for s in members)
+        pts.append(SeriesPoint(label=lab, end=period_end(lab),
+                               value=round(sum(at[s][k][0] * at[s][k][1] for s in members) / tot, 1) if tot else None))
     return Series(id=f"{scope}:{metric}:series", metric=metric, points=pts, n=len(members), members=members, scope=scope, unit="%")
+
+
+def sum_series(scope: str, metric: str, values: dict[str, list[FigureValue]]) -> Series:
+    """The members' yearly sum for each of the latest fiscal years most members report (the same companies every year), e.g. their revenue
+    over five years (design round 2: the trend pages' small multiples); its unit is the model's amount unit."""
+    by: dict[str, dict[str, float]] = {}
+    for s in sorted(values):
+        for h in values[s] or []:
+            if h.value is not None and h.value > 0 and h.period is not None:
+                by.setdefault(s, {})[h.period.label] = h.value
+    members, years, at = same_companies(by)
+    if len(members) < SERIES_MIN:
+        return Series(id=f"{scope}:{metric}:series", metric=metric, scope=scope)
+    pts = [SeriesPoint(label=lab, end=period_end(lab), value=round(sum(at[s][k] for s in members), 4)) for k, lab in years]
+    return Series(id=f"{scope}:{metric}:series", metric=metric, points=pts, n=len(members), members=members, scope=scope)
+
+
+WINDOW_COVER = 0.5           # a trend's years: the longest run of latest fiscal years that at least this share of the members report
+
+
+def fiscal_year(label: str) -> int | None:
+    """The fiscal year a period label belongs to: the calendar year holding most of its twelve months (Mar 2026 and Dec 2025 are 2025)."""
+    n = _year_n(label)
+    return (n - 7) // 12 if n else None
+
+
+def same_companies(by: dict[str, dict[str, object]]) -> tuple[list[str], list[tuple[int, str]], dict[str, dict[int, object]]]:
+    """(members, [(fiscal year, label)], {member: {fiscal year: value}}) of a same-companies series (design round 2): the latest fiscal
+    years, as many as at least WINDOW_COVER of the members report every one of (from five down to two), and the members that do; a year's
+    label is the one most of them file it under; a member short of a year is left out, never filled in."""
+    at: dict[str, dict[int, object]] = {}
+    labs: dict[int, dict[str, int]] = {}
+    for s, d in by.items():
+        for lab, v in d.items():
+            k = fiscal_year(lab)
+            if k is None:
+                continue
+            at.setdefault(s, {})[k] = v
+            labs.setdefault(k, {})[lab] = labs.setdefault(k, {}).get(lab, 0) + 1
+    if not at:
+        return [], [], {}
+    keys = sorted(labs)
+    need = max(SERIES_MIN, int(WINDOW_COVER * len(at) + 0.999))
+    for end in keys[::-1][:2]:            # ending on the latest fiscal year, else the one before (a few early filers of the next)
+        for n in range(5, 1, -1):
+            win = list(range(end - n + 1, end + 1))
+            if not all(k in labs for k in win):
+                continue
+            mem = sorted(s for s, d in at.items() if all(y in d for y in win))
+            if len(mem) >= need:
+                return mem, [(k, max(sorted(labs[k]), key=lambda lab: labs[k][lab])) for k in win], at
+    return [], [], {}
 
 
 def quarter_series(scope: str, metric: str, quarters: dict[str, list[Quarter]], key: str = "sales") -> Series:

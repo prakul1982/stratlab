@@ -103,8 +103,8 @@
    "medium"
   ],
   "ADLINE": [
-   "core",
-   "Export-focused generic formulation makers",
+   "excluded",
+   null,
    "medium"
   ],
   "ADVENZYMES": [
@@ -113,8 +113,8 @@
    "medium"
   ],
   "ADVIKLA": [
-   "core",
-   "Export-focused generic formulation makers",
+   "excluded",
+   null,
    "medium"
   ],
   "AHCL": [
@@ -233,8 +233,8 @@
    "high"
   ],
   "BACPHAR": [
-   "core",
-   "Pharmaceuticals",
+   "excluded",
+   null,
    "high"
   ],
   "BAFNAPH": [
@@ -348,8 +348,8 @@
    "medium"
   ],
   "COLINZ": [
-   "core",
-   "Export-focused generic formulation makers",
+   "excluded",
+   null,
    "medium"
   ],
   "CONCORD": [
@@ -373,8 +373,8 @@
    "medium"
   ],
   "CRESANTO": [
-   "core",
-   "Pharmaceuticals",
+   "excluded",
+   null,
    "medium"
   ],
   "DCAL": [
@@ -383,8 +383,8 @@
    "medium"
   ],
   "DECIPHER": [
-   "core",
-   "Pharmaceuticals",
+   "excluded",
+   null,
    "high"
   ],
   "DENISCHEM": [
@@ -393,8 +393,8 @@
    "medium"
   ],
   "DESHRAK": [
-   "core",
-   "Export-focused generic formulation makers",
+   "excluded",
+   null,
    "medium"
   ],
   "DIVISLAB": [
@@ -463,8 +463,8 @@
    "medium"
   ],
   "GANGAPHARM": [
-   "core",
-   "Export-focused generic formulation makers",
+   "excluded",
+   null,
    "medium"
   ],
   "GENNEX": [
@@ -523,8 +523,8 @@
    "medium"
   ],
   "GVBL": [
-   "core",
-   "Project and consulting services",
+   "excluded",
+   null,
    "medium"
   ],
   "HALEOSLABS": [
@@ -578,8 +578,8 @@
    "medium"
   ],
   "ISHITADR": [
-   "core",
-   "Export-focused generic formulation makers",
+   "excluded",
+   null,
    "medium"
   ],
   "JAGSNPHARM": [
@@ -688,8 +688,8 @@
    "medium"
   ],
   "MEDICAPQ": [
-   "core",
-   "Export-focused generic formulation makers",
+   "excluded",
+   null,
    "high"
   ],
   "MEDICO": [
@@ -718,8 +718,8 @@
    "high"
   ],
   "NECLIFE": [
-   "core",
-   "Active ingredient and intermediate makers",
+   "excluded",
+   null,
    "medium"
   ],
   "NEOGEN": [
@@ -753,8 +753,8 @@
    "high"
   ],
   "ORTINGLOBE": [
-   "core",
-   "Export-focused generic formulation makers",
+   "excluded",
+   null,
    "medium"
   ],
   "OXYGENTAPH": [
@@ -778,8 +778,8 @@
    "medium"
   ],
   "PARMAX": [
-   "core",
-   "Export-focused generic formulation makers",
+   "excluded",
+   null,
    "high"
   ],
   "PARNAXLAB": [
@@ -913,8 +913,8 @@
    "medium"
   ],
   "SHYAMACOMP": [
-   "core",
-   "Project and consulting services",
+   "excluded",
+   null,
    "medium"
   ],
   "SIGACHI": [
@@ -958,8 +958,8 @@
    "high"
   ],
   "STARSOURCE": [
-   "core",
-   "Pharmaceuticals",
+   "excluded",
+   null,
    "medium"
   ],
   "SUDEEPPHRM": [
@@ -1023,8 +1023,8 @@
    "medium"
   ],
   "TRIPR": [
-   "core",
-   "Export-focused generic formulation makers",
+   "excluded",
+   null,
    "medium"
   ],
   "TYCHE": [
@@ -1058,8 +1058,8 @@
    "high"
   ],
   "VENMAX": [
-   "core",
-   "Export-focused generic formulation makers",
+   "excluded",
+   null,
    "high"
   ],
   "VENUSREM": [
@@ -1073,13 +1073,13 @@
    "medium"
   ],
   "VINRKLB": [
-   "core",
-   "Export-focused generic formulation makers",
+   "excluded",
+   null,
    "medium"
   ],
   "VISTAPH": [
-   "core",
-   "Export-focused generic formulation makers",
+   "excluded",
+   null,
    "medium"
   ],
   "VIVANZA": [
@@ -1128,8 +1128,8 @@
    "medium"
   ],
   "ZENITHHE": [
-   "core",
-   "Export-focused generic formulation makers",
+   "excluded",
+   null,
    "high"
   ],
   "ZENOTECH": [
@@ -1161,7 +1161,7 @@
  "layers": [
   {
    "id": "active-ingredient-and-intermediate-makers",
-   "members": 43,
+   "members": 42,
    "name": "Active ingredient and intermediate makers",
    "role": "core"
   },
@@ -1173,7 +1173,7 @@
   },
   {
    "id": "export-focused-generic-formulation-makers",
-   "members": 91,
+   "members": 77,
    "name": "Export-focused generic formulation makers",
    "role": "core"
   },
@@ -1191,7 +1191,7 @@
   },
   {
    "id": "pharmaceuticals",
-   "members": 7,
+   "members": 3,
    "name": "Pharmaceuticals",
    "role": "core"
   },
@@ -1200,12 +1200,6 @@
    "members": 0,
    "name": "Distribution and trading",
    "role": "adjacent"
-  },
-  {
-   "id": "project-and-consulting-services",
-   "members": 2,
-   "name": "Project and consulting services",
-   "role": "core"
   }
  ],
  "membership_by": [

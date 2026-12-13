@@ -143,8 +143,8 @@
    "medium"
   ],
   "ADVI": [
-   "core",
-   "Broad software platforms and cloud applications",
+   "excluded",
+   null,
    "high"
   ],
   "AEYE": [
@@ -173,8 +173,8 @@
    "medium"
   ],
   "AIFF": [
-   "core",
-   "Broad software platforms and cloud applications",
+   "excluded",
+   null,
    "medium"
   ],
   "AIJTY": [
@@ -233,13 +233,13 @@
    "high"
   ],
   "AMST": [
-   "core",
-   "Broad software platforms and cloud applications",
+   "excluded",
+   null,
    "medium"
   ],
   "ANKM": [
-   "core",
-   "Broad software platforms and cloud applications",
+   "excluded",
+   null,
    "medium"
   ],
   "ANT": [
@@ -263,8 +263,8 @@
    "medium"
   ],
   "APLR": [
-   "core",
-   "Enterprise application subscriptions",
+   "excluded",
+   null,
    "medium"
   ],
   "APP": [
@@ -308,8 +308,8 @@
    "medium"
   ],
   "ASFT": [
-   "core",
-   "Broad software platforms and cloud applications",
+   "excluded",
+   null,
    "medium"
   ],
   "ASUR": [
@@ -333,8 +333,8 @@
    "medium"
   ],
   "ATHR": [
-   "core",
-   "Broad software platforms and cloud applications",
+   "excluded",
+   null,
    "medium"
   ],
   "AUID": [
@@ -348,13 +348,13 @@
    "medium"
   ],
   "AUUD": [
-   "core",
-   "Broad software platforms and cloud applications",
+   "excluded",
+   null,
    "medium"
   ],
   "AVAI": [
-   "core",
-   "Broad software platforms and cloud applications",
+   "excluded",
+   null,
    "medium"
   ],
   "AVGO": [
@@ -393,8 +393,8 @@
    "medium"
   ],
   "BBLR": [
-   "core",
-   "Data and developer infrastructure software",
+   "excluded",
+   null,
    "medium"
   ],
   "BFLR": [
@@ -523,8 +523,8 @@
    "high"
   ],
   "BTLN": [
-   "core",
-   "Broad software platforms and cloud applications",
+   "excluded",
+   null,
    "high"
   ],
   "BTQ": [
@@ -608,8 +608,8 @@
    "high"
   ],
   "CHGA": [
-   "core",
-   "Data and developer infrastructure software",
+   "excluded",
+   null,
    "medium"
   ],
   "CHKP": [
@@ -643,8 +643,8 @@
    "high"
   ],
   "CLOQ": [
-   "core",
-   "Broad software platforms and cloud applications",
+   "excluded",
+   null,
    "high"
   ],
   "CLPS": [
@@ -678,8 +678,8 @@
    "medium"
   ],
   "CRCW": [
-   "core",
-   "Education and courses",
+   "excluded",
+   null,
    "medium"
   ],
   "CREX": [
@@ -753,8 +753,8 @@
    "medium"
   ],
   "CYAB": [
-   "core",
-   "Broad software platforms and cloud applications",
+   "excluded",
+   null,
    "medium"
   ],
   "CYCU": [
@@ -763,8 +763,8 @@
    "medium"
   ],
   "CYN": [
-   "core",
-   "Broad software platforms and cloud applications",
+   "excluded",
+   null,
    "high"
   ],
   "DAIC": [
@@ -858,8 +858,8 @@
    "medium"
   ],
   "DPLS": [
-   "core",
-   "Makers of their own products",
+   "excluded",
+   null,
    "medium"
   ],
   "DRTTF": [
@@ -908,8 +908,8 @@
    "medium"
   ],
   "DTST": [
-   "core",
-   "Data centres, hosting and networks",
+   "excluded",
+   null,
    "medium"
   ],
   "DUOL": [
@@ -1058,8 +1058,8 @@
    "medium"
   ],
   "FMHS": [
-   "core",
-   "Data and developer infrastructure software",
+   "excluded",
+   null,
    "medium"
   ],
   "FMTOF": [
@@ -1113,8 +1113,8 @@
    "medium"
   ],
   "GCGJ": [
-   "core",
-   "Data and developer infrastructure software",
+   "excluded",
+   null,
    "medium"
   ],
   "GCL": [
@@ -1133,8 +1133,8 @@
    "medium"
   ],
   "GDLG": [
-   "core",
-   "Broad software platforms and cloud applications",
+   "excluded",
+   null,
    "medium"
   ],
   "GDRX": [
@@ -1163,8 +1163,8 @@
    "medium"
   ],
   "GHST": [
-   "core",
-   "Broad software platforms and cloud applications",
+   "excluded",
+   null,
    "medium"
   ],
   "GIBO": [
@@ -1213,8 +1213,8 @@
    "medium"
   ],
   "GMER": [
-   "core",
-   "Broad software platforms and cloud applications",
+   "excluded",
+   null,
    "medium"
   ],
   "GMHS": [
@@ -1243,8 +1243,8 @@
    "medium"
   ],
   "GRHI": [
-   "core",
-   "Broad software platforms and cloud applications",
+   "excluded",
+   null,
    "medium"
   ],
   "GRND": [
@@ -1283,8 +1283,8 @@
    "medium"
   ],
   "GXAI": [
-   "core",
-   "Broad software platforms and cloud applications",
+   "excluded",
+   null,
    "medium"
   ],
   "GYGY": [
@@ -1318,8 +1318,8 @@
    "medium"
   ],
   "HLSQ": [
-   "core",
-   "Design and engineering software licences",
+   "excluded",
+   null,
    "medium"
   ],
   "HMELF": [
@@ -1483,8 +1483,8 @@
    "medium"
   ],
   "ITOX": [
-   "core",
-   "Broad software platforms and cloud applications",
+   "excluded",
+   null,
    "high"
   ],
   "IVDA": [
@@ -1498,8 +1498,8 @@
    "medium"
   ],
   "JFIL": [
-   "core",
-   "Broad software platforms and cloud applications",
+   "excluded",
+   null,
    "medium"
   ],
   "JG": [
@@ -1568,8 +1568,8 @@
    "medium"
   ],
   "KWIK": [
-   "core",
-   "IT services and government contractors",
+   "excluded",
+   null,
    "medium"
   ],
   "LAW": [
@@ -1638,8 +1638,8 @@
    "medium"
   ],
   "LOTT": [
-   "core",
-   "Broad software platforms and cloud applications",
+   "excluded",
+   null,
    "medium"
   ],
   "LSPD": [
@@ -1728,8 +1728,8 @@
    "medium"
   ],
   "MITI": [
-   "core",
-   "Data centres, hosting and networks",
+   "excluded",
+   null,
    "medium"
   ],
   "MKTW": [
@@ -1983,8 +1983,8 @@
    "high"
   ],
   "ONEI": [
-   "core",
-   "Business process outsourcing",
+   "excluded",
+   null,
    "medium"
   ],
   "ONFO": [
@@ -2168,13 +2168,13 @@
    "high"
   ],
   "PVIT": [
-   "core",
-   "Broad software platforms and cloud applications",
+   "excluded",
+   null,
    "high"
   ],
   "PWDY": [
-   "core",
-   "Makers of their own products",
+   "excluded",
+   null,
    "medium"
   ],
   "QBTS": [
@@ -2413,8 +2413,8 @@
    "high"
   ],
   "SEGG": [
-   "core",
-   "Broad software platforms and cloud applications",
+   "excluded",
+   null,
    "medium"
   ],
   "SEII": [
@@ -2463,8 +2463,8 @@
    "medium"
   ],
   "SKTG": [
-   "core",
-   "Broad software platforms and cloud applications",
+   "excluded",
+   null,
    "medium"
   ],
   "SLE": [
@@ -2588,8 +2588,8 @@
    "medium"
   ],
   "STWI": [
-   "core",
-   "Broad software platforms and cloud applications",
+   "excluded",
+   null,
    "medium"
   ],
   "SVCO": [
@@ -2663,8 +2663,8 @@
    "medium"
   ],
   "TEGO": [
-   "core",
-   "Broad software platforms and cloud applications",
+   "excluded",
+   null,
    "medium"
   ],
   "TEM": [
@@ -2698,8 +2698,8 @@
    "high"
   ],
   "TPTI": [
-   "core",
-   "Broad software platforms and cloud applications",
+   "excluded",
+   null,
    "medium"
   ],
   "TRAK": [
@@ -2788,8 +2788,8 @@
    "medium"
   ],
   "UPYY": [
-   "core",
-   "Broad software platforms and cloud applications",
+   "excluded",
+   null,
    "medium"
   ],
   "USDW": [
@@ -2798,8 +2798,8 @@
    "medium"
   ],
   "VEEA": [
-   "core",
-   "Data centres, hosting and networks",
+   "excluded",
+   null,
    "medium"
   ],
   "VEEV": [
@@ -2833,8 +2833,8 @@
    "medium"
   ],
   "VISM": [
-   "core",
-   "Security software subscriptions",
+   "excluded",
+   null,
    "medium"
   ],
   "VNET": [
@@ -2883,8 +2883,8 @@
    "high"
   ],
   "VWAV": [
-   "core",
-   "Broad software platforms and cloud applications",
+   "excluded",
+   null,
    "medium"
   ],
   "WAY": [
@@ -2968,8 +2968,8 @@
    "medium"
   ],
   "XESP": [
-   "core",
-   "Broad software platforms and cloud applications",
+   "excluded",
+   null,
    "medium"
   ],
   "XLAB": [
@@ -3101,37 +3101,37 @@
  "layers": [
   {
    "id": "broad-software-platforms-and-cloud-applications",
-   "members": 224,
+   "members": 195,
    "name": "Broad software platforms and cloud applications",
    "role": "core"
   },
   {
    "id": "data-and-developer-infrastructure-software",
-   "members": 28,
+   "members": 24,
    "name": "Data and developer infrastructure software",
    "role": "core"
   },
   {
    "id": "enterprise-application-subscriptions",
-   "members": 40,
+   "members": 39,
    "name": "Enterprise application subscriptions",
    "role": "core"
   },
   {
    "id": "security-software-subscriptions",
-   "members": 22,
+   "members": 21,
    "name": "Security software subscriptions",
    "role": "core"
   },
   {
    "id": "design-and-engineering-software-licences",
-   "members": 12,
+   "members": 11,
    "name": "Design and engineering software licences",
    "role": "core"
   },
   {
    "id": "it-services-and-government-contractors",
-   "members": 7,
+   "members": 6,
    "name": "IT services and government contractors",
    "role": "core"
   },
@@ -3143,13 +3143,13 @@
   },
   {
    "id": "data-centres-hosting-and-networks",
-   "members": 9,
+   "members": 6,
    "name": "Data centres, hosting and networks",
    "role": "core"
   },
   {
    "id": "business-process-outsourcing",
-   "members": 4,
+   "members": 3,
    "name": "Business process outsourcing",
    "role": "core"
   },
@@ -3161,13 +3161,13 @@
   },
   {
    "id": "education-and-courses",
-   "members": 3,
+   "members": 2,
    "name": "Education and courses",
    "role": "core"
   },
   {
    "id": "makers-of-their-own-products",
-   "members": 14,
+   "members": 12,
    "name": "Makers of their own products",
    "role": "core"
   },

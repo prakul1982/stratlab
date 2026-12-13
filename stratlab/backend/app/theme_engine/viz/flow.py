@@ -94,7 +94,7 @@ def value_chain(stages: list[dict], *, w: float, h: float, title: str = "",
         pts = [(x, y0), (x + cw - TIP, y0), (x + cw, (y0 + y1) / 2), (x + cw - TIP, y1), (x, y1)]
         if c:
             pts.append((x + TIP, (y0 + y1) / 2))
-        sc.poly(pts, tk.category(k + o), role=tk.role(k + o))
+        sc.poly(pts, tk.C["bar"], role="step")             # design round 1: one ink; the order is the arrows'
         tx, tw_ = x + (TIP if c else 0) + tk.S2, inner(cw, c)
         y = y1 + tk.S2
         bottom = y0 + rh
@@ -153,7 +153,7 @@ def _value_chain_grid(sc: Scene, box, shown: list[dict], vid: str) -> Scene:
                 break
             s_ = shown[k]
             x = box.x + c * (cw + gx)
-            sc.circle(x + d / 2, y + d / 2, d / 2, tk.category(k + o), role=tk.role(k + o))
+            sc.circle(x + d / 2, y + d / 2, d / 2, tk.C["bar"], role="step")
             sc.text(x, y + (d - ms.lh(size)) / 2, d, str(k + o + 1), size, h=ms.lh(size), bold=True, color=tk.C["white"], align="center",
                     role="number")
             tx = x + d + tk.S2
@@ -232,7 +232,7 @@ def _value_chain_columns(sc: Scene, box, shown: list[dict], vid: str, plan: tupl
         y = box.y
         for k in range(a, b):
             s_ = shown[k]
-            sc.circle(x + d / 2, y + d / 2, d / 2, tk.category(k + o), role=tk.role(k + o))
+            sc.circle(x + d / 2, y + d / 2, d / 2, tk.C["bar"], role="step")
             sc.text(x, y + (d - ms.lh(size)) / 2, d, str(k + o + 1), size, h=ms.lh(size), bold=True, color=tk.C["white"], align="center",
                     role="number")
             tx = x + d + tk.S2
@@ -250,7 +250,6 @@ def _value_chain_columns(sc: Scene, box, shown: list[dict], vid: str, plan: tupl
 
 def _value_chain_down(sc: Scene, box, shown: list[dict], vid: str) -> Scene:
     """The narrow class: the stages top to bottom, each a coloured box pointing down to the next with its lines beside it."""
-    o = sc.meta.get("start", 0)          # the stages drawn in the parts before this one
     size = tk.SMALL
     need_w = max(two_line_width(s["name"], tk.BODY, True) for s in shown) + 2 * tk.S2
     if need_w > box.w * 0.5:
@@ -273,7 +272,7 @@ def _value_chain_down(sc: Scene, box, shown: list[dict], vid: str) -> Scene:
         pts = [(box.x, y), (box.x + bw, y), (box.x + bw, y1)] + ([] if last else [(box.x + bw / 2, y1 + TIP)]) + [(box.x, y1)]
         if last:
             pts = [(box.x, y), (box.x + bw, y), (box.x + bw, y1 + TIP), (box.x, y1 + TIP)]
-        sc.poly(pts, tk.category(k + o), role=tk.role(k + o))
+        sc.poly(pts, tk.C["bar"], role="step")             # design round 1: one ink; the order is the arrows'
         nh = len(ms.wrap(s["name"], tk.BODY, bw - 2 * tk.S2, True)) * ms.lh(tk.BODY)
         sc.text(box.x + tk.S2, y + (y1 - y - nh) / 2, bw - 2 * tk.S2, s["name"], tk.BODY, h=nh, max_lines=2, bold=True,
                 color=tk.C["white"], role="name")
@@ -307,7 +306,7 @@ def _value_chain_list(sc: Scene, box, shown: list[dict], vid: str) -> Scene:
                 role="spine")
     y = box.y
     for k, (s, rh) in enumerate(zip(shown, rows)):
-        sc.circle(box.x + d / 2, y + d / 2, d / 2, tk.category(k + o), role=tk.role(k + o))
+        sc.circle(box.x + d / 2, y + d / 2, d / 2, tk.C["bar"], role="step")
         sc.text(box.x, y + (d - ms.lh(tk.BODY)) / 2, d, str(k + o + 1), tk.BODY, h=ms.lh(tk.BODY), bold=True, color=tk.C["white"], align="center",
                 role="number")
         t = sc.text(box.x + d + tk.S3, y, tw, s["name"], tk.BODY, max_lines=2, bold=True, color=tk.C["ink"], role="name")
@@ -349,10 +348,10 @@ def _money_list(sc: Scene, box, items: list[dict], flows: list[dict], vid: str) 
     y = box.y
     for f, ch, th in plan:
         for k, (i, x) in enumerate(((f["a"], box.x), (f["b"], box.x + cw + aw + 2 * tk.S1))):
-            col = tk.category(i)
-            sc.rect(x, y, cw, ch, col, radius=0.06, role=tk.role(i))
+            hub = i == 0              # design round 1: the industry in navy, the others it pays or is paid by in a light chip
+            sc.rect(x, y, cw, ch, tk.C["bar"] if hub else tk.C["chip"], radius=0.04, role="actor")
             sc.text(x + tk.S1, y + tk.S1, cw - 2 * tk.S1, items[i]["title"], size, h=ch - 2 * tk.S1, max_lines=2, bold=True,
-                    color=tk.C["white"], align="center", role="name")
+                    color=tk.C["white"] if hub else tk.C["ink"], align="center", role="name")
         _arrow(sc, box.x + cw + tk.S1, y + ch / 2, box.x + cw + tk.S1 + aw, y + ch / 2, tk.C["ink2"])
         sc.text(box.x, y + ch + tk.S1, box.w, f["text"], size, h=th, color=tk.C["ink2"], role="label")
         y += ch + tk.S1 + th + gap
@@ -398,7 +397,7 @@ def money_flow(items: list[dict], flows: list[dict], *, w: float, h: float, titl
     nw, hw = min(2.2, box.w * 0.21), min(2.4, box.w * 0.22)
     g = (box.w - 2 * nw - hw) / 2
     hx = box.x + nw + g
-    hub = sc.rect(hx, box.y, hw, H, tk.category(0), radius=0.1, role="cat:0")
+    hub = sc.rect(hx, box.y, hw, H, tk.C["bar"], radius=0.04, role="actor")
     head = tk.HEADING
     nh = len(ms.wrap(items[0]["title"], head, hw - 0.24, True)) * ms.lh(head)
     sc.text(hx + 0.12, box.y + H / 2 - nh / 2, hw - 0.24, items[0]["title"], head, h=nh, max_lines=3, bold=True, color=tk.C["white"],
@@ -413,10 +412,9 @@ def money_flow(items: list[dict], flows: list[dict], *, w: float, h: float, titl
             nl = len(ms.wrap(name, tk.BODY, nw - 0.2, True))
             bh = max(0.5, nl * ms.lh(tk.BODY) + 0.22)
             top = box.y + k * slot + (slot - bh) / 2
-            ci = 1 + (k if s_ == "L" else len([j for j in range(1, n) if side[j] == "L"]) + k)
-            sc.rect(nx, top, nw, bh, tk.category(ci), radius=0.08, role=tk.role(ci))
+            sc.rect(nx, top, nw, bh, tk.C["chip"], radius=0.04, role="actor")
             th = nl * ms.lh(tk.BODY)
-            sc.text(nx + 0.1, top + (bh - th) / 2, nw - 0.2, name, tk.BODY, h=th, max_lines=2, bold=True, color=tk.C["white"],
+            sc.text(nx + 0.1, top + (bh - th) / 2, nw - 0.2, name, tk.BODY, h=th, max_lines=2, bold=True, color=tk.C["ink"],
                     align="center", role="name")
             fl = hub_fl.get(i, [])
             cy = top + bh / 2

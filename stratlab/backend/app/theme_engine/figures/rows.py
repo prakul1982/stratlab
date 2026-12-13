@@ -66,6 +66,12 @@ def _unit(key: str, row: dict) -> str:
     return {"pct": "%", "chg": "%", "x": "x", "days": "days"}.get(u, str(row.get("unit") or ""))
 
 
+GAIN_NOTE = ("a gain outside the business: a net margin above the EBITDA margin that the year's filed lines cover (other income, an exceptional "
+             "gain, a tax credit or a share of associates); verified, out of the net margin's median and range")
+GAIN_ROE_NOTE = ("worked out on a net profit that a gain outside the business lifts (its net margin is marked so); out of the ROE's median "
+                 "and range")
+
+
 def _state(key: str, row: dict) -> tuple[str, float | None, list[str]]:
     """(state, value, flags) of one row figure: the one rule every surface obeys."""
     from ...intel import theme_data as D
@@ -87,7 +93,17 @@ def _state(key: str, row: dict) -> tuple[str, float | None, list[str]]:
             return "check", None, [str(row["cap_excluded"])]
         return "unavailable", None, []
     flags = ["verified against its own filed figures"] if rec else []
-    if key == "net" and (row.get("one_off") or row.get("gain")):
+    # f4 (lanes20): a gain outside the business said as v1 says its ‡ (deck.GAIN_NOTE), never as "not explained": theme_data.verify_net
+    # sets `gain` only on a net margin the year's filed lines cover; beyond ±100% it is n.m. whatever explains it, keeping that note (v1's
+    # deck181, RC5: "n.m.‡", never "662.7%‡" on a layer page); and the ROE of that year, worked out on the same net profit, is lifted by
+    # the same gain, so it is marked a one-off and kept out of the ROE's median and range too (theme_data.in_median keeps it; v2 does not)
+    if key == "net" and row.get("gain"):
+        if D.beyond_margin(v):
+            return "not_meaningful", v, flags + ["beyond ±100% of revenue", GAIN_NOTE]
+        return "one_off", v, flags + [GAIN_NOTE]
+    if key == "roe" and row.get("gain") and not row.get("bank"):
+        return "one_off", v, flags + [GAIN_ROE_NOTE]
+    if key == "net" and row.get("one_off"):
         return "one_off", v, flags + ["net margin above the EBITDA margin, not explained by its filed lines"]
     if key in D.DEVELOPER_KEYS and D.beyond_margin(v):
         return "not_meaningful", v, flags + ["beyond ±100% of revenue"]

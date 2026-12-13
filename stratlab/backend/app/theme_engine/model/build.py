@@ -83,6 +83,8 @@ def _figure_aggs(p: _Pool, lender: bool) -> list[Aggregate]:
     out.append(A.median(p.scope, "net_all", net_all))
     out += _counts(p)
     out.append(A.weighted(p.scope, "ebitda", {s: _value(p.figs.get(s), "revenue") for s in p.whole}, {s: _fv(p.figs.get(s), "ebitda") for s in p.whole}))
+    out += A.bridge(p.scope, {s: _value(p.figs.get(s), "revenue") for s in p.whole}, {s: _fv(p.figs.get(s), "ebitda") for s in p.whole},
+                    {s: _fv(p.figs.get(s), "net") for s in p.whole})     # design round 2: the margin bridge (a waterfall)
     sales_h = {s: (p.figs[s].history.get("sales") or []) for s in p.whole if p.figs.get(s)}
     profit_h = {s: (p.figs[s].history.get("profit") or []) for s in p.whole if p.figs.get(s)}
     for back in (1, 3):
@@ -153,6 +155,8 @@ def build_model(membership: Membership, companies: dict[str, Company], figures: 
             n_ = A.margin_series(scope, "net", {s: figs[s].history.get("sales") or [] for s in whole if s in figs},
                                  {s: figs[s].history.get("net") or [] for s in whole if s in figs})
             series[n_.id] = n_
+            r_ = A.sum_series(scope, "sales", {s: figs[s].history.get("sales") or [] for s in whole if s in figs})
+            series[r_.id] = r_
         else:
             aggs[ids[0]].extra["list_only"] = True          # M5: below the floor, a list
         model_layers.append(ModelLayer(**{"def": x}, members=whole + seg, adjacent=listed, aggregate_ids=ids))
@@ -169,6 +173,8 @@ def build_model(membership: Membership, companies: dict[str, Company], figures: 
     n_ = A.margin_series(scope, "net", {s: figs[s].history.get("sales") or [] for s in whole if s in figs},
                          {s: figs[s].history.get("net") or [] for s in whole if s in figs})
     series[n_.id] = n_
+    r_ = A.sum_series(scope, "sales", {s: figs[s].history.get("sales") or [] for s in whole if s in figs})
+    series[r_.id] = r_
     q = A.quarter_series(scope, "quarter_sales", {s: figs[s].quarters for s in whole if s in figs}, "sales")
     series[q.id] = q
 

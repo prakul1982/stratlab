@@ -12,7 +12,8 @@ from .r2a_fixtures import VISUALS, stress_sections, table
 
 def test_tokens_match_the_plan_and_palette_is_colour_blind_safe():
     assert (tk.PAGE_W, tk.PAGE_H, tk.MARGIN, tk.COLUMNS, tk.GUTTER) == (13.333, 7.5, 0.6, 12, 0.2)
-    assert [tk.DISPLAY, tk.TITLE, tk.HEADING, tk.BODY, tk.SMALL, tk.FLOOR] == [30, 22, 15, 12, 11, 11]
+    # (changed on purpose, design, 13 Dec: the action title is a sentence on up to two lines, set at 20 pt, display 28 pt)
+    assert [tk.DISPLAY, tk.TITLE, tk.HEADING, tk.BODY, tk.SMALL, tk.FLOOR] == [28, 20, 15, 12, 11, 11]
     assert abs(tk.BASELINE * 72 - 6) < 1e-9 and tk.T["space_pt"] == [4, 8, 12, 16, 24, 32]
     rep = tk.palette_report()
     assert rep["ok"], rep
@@ -66,7 +67,9 @@ def test_stress_document_paginates_cleanly():
     heads = [[" ".join(t.lines) for t, *_ in (x for x in s.walk()) if getattr(t, "role", "") == "head"] for s in pages]
     assert sum(1 for h in heads if "Company" in h) == len(parts)
     assert all(p.meta["fill"] >= tk.MIN_FILL for p in pages)
-    assert [p.meta["template"] for p in pages][:3] == ["tiles_visual", "split_8_4", "visual_table"]
+    # (changed on purpose, design, 13 Dec: a table that does not fit beside its picture goes to the appendix, so the third page is the
+    # picture alone, full width)
+    assert [p.meta["template"] for p in pages][:3] == ["tiles_visual", "split_8_4", "full"]
 
 
 def test_a_table_never_leaves_fewer_than_five_rows_on_a_page():
@@ -89,7 +92,7 @@ def test_overflow_order_secondary_then_short_labels_then_appendix():
     ])]
     pg = paginate(secs)
     acts = [(m["action"], m.get("block")) for m in pg.moves]
-    assert ("continue", "aside") in acts
+    assert ("appendix", "aside") in acts      # (changed on purpose, design, 13 Dec: a secondary block past its page goes to the appendix)
     assert ("shorten", "names") in acts
     assert ("appendix", "huge") in acts
     app = [p for p in pg.pages if p.kind == "appendix"]

@@ -161,8 +161,8 @@
    "medium"
   ],
   "AUTOPRD": [
-   "core",
-   "Component and systems suppliers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "BAJAJ-AUTO": [
@@ -251,13 +251,13 @@
    "medium"
   ],
   "COCHMAL": [
-   "core",
-   "Tyre manufacturers",
+   "excluded",
+   null,
    "medium"
   ],
   "CRAFTROOT": [
-   "core",
-   "Component and systems suppliers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "CRAFTSMAN": [
@@ -771,8 +771,8 @@
    "high"
   ],
   "SAPL": [
-   "core",
-   "Component and systems suppliers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "SCHAEFFLER": [
@@ -1021,8 +1021,8 @@
    "medium"
   ],
   "VOLKAI": [
-   "core",
-   "Software products and subscriptions",
+   "excluded",
+   null,
    "medium"
   ],
   "VSTTILLERS": [
@@ -1065,13 +1065,13 @@
   },
   {
    "id": "component-and-systems-suppliers-smaller",
-   "members": 67,
+   "members": 64,
    "name": "Component and systems suppliers (smaller)",
    "role": "core"
   },
   {
    "id": "tyre-manufacturers",
-   "members": 18,
+   "members": 17,
    "name": "Tyre manufacturers",
    "role": "core"
   },
@@ -1113,7 +1113,7 @@
   },
   {
    "id": "software-products-and-subscriptions",
-   "members": 2,
+   "members": 1,
    "name": "Software products and subscriptions",
    "role": "core"
   }

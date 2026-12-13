@@ -8,7 +8,8 @@ from .sections import guide as G
 from .sections import overview, stories
 from .sections.base import Ctx, assemble, ctx_for
 
-SECTIONS = (overview.cover, G.money_flow, G.lanes, G.earns, G.numbers, G.costs, G.drivers, G.rules, G.industry_figures, stories.claims,
+# design round 2: the tailwinds and risks follow the costs, so no two pages of cards stand in a row (D3 reads word cards too)
+SECTIONS = (overview.cover, G.money_flow, G.lanes, G.earns, G.numbers, G.costs, stories.claims, G.drivers, G.rules, G.industry_figures,
             G.questions, G.glossary)
 
 

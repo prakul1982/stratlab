@@ -117,12 +117,12 @@
   "ABCAPITAL": [
    "adjacent",
    "Capital markets and asset management",
-   "high"
+   "medium"
   ],
   "ABSLAMC": [
    "adjacent",
    "Capital markets and asset management",
-   "high"
+   "medium"
   ],
   "ACCORDTS": [
    "core",
@@ -300,8 +300,8 @@
    "medium"
   ],
   "BENARA": [
-   "core",
-   "Industrial machinery and engines makers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "BHEL": [
@@ -340,8 +340,8 @@
    "medium"
   ],
   "CFL": [
-   "core",
-   "Industrial machinery and engines makers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "CGPOWER": [
@@ -375,8 +375,8 @@
    "medium"
   ],
   "CONTICON": [
-   "core",
-   "Bearings, abrasives and small electrical makers",
+   "excluded",
+   null,
    "medium"
   ],
   "COSMOFE": [
@@ -477,7 +477,7 @@
   "EDELWEISS": [
    "adjacent",
    "Capital markets and asset management",
-   "high"
+   "medium"
   ],
   "EIMCOELECO": [
    "core",
@@ -500,8 +500,8 @@
    "medium"
   ],
   "EMAINDIA": [
-   "core",
-   "Industrial machinery and engines makers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "EMMVEE": [
@@ -515,8 +515,8 @@
    "medium"
   ],
   "ENVAIREL": [
-   "core",
-   "Industrial machinery and engines makers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "EPACKPEB": [
@@ -560,13 +560,13 @@
    "medium"
   ],
   "GALADA": [
-   "core",
-   "Bearings, abrasives and small electrical makers",
+   "excluded",
+   null,
    "medium"
   ],
   "GALAGEX": [
-   "core",
-   "Industrial machinery and engines makers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "GALAPREC": [
@@ -590,8 +590,8 @@
    "medium"
   ],
   "GGDPROP": [
-   "core",
-   "Industrial machinery and engines makers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "GMMPFAUDLR": [
@@ -680,8 +680,8 @@
    "medium"
   ],
   "HITTCO": [
-   "core",
-   "Industrial machinery and engines makers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "HLEGLAS": [
@@ -730,9 +730,9 @@
    "medium"
   ],
   "IGL": [
-   "core",
-   "Industrial machinery and engines makers (larger)",
-   "high"
+   "excluded",
+   null,
+   "medium"
   ],
   "IIFL": [
    "adjacent",
@@ -740,8 +740,8 @@
    "medium"
   ],
   "IKOMA": [
-   "core",
-   "Industrial machinery and engines makers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "INCAP": [
@@ -750,8 +750,8 @@
    "medium"
   ],
   "INCON": [
-   "core",
-   "Industrial machinery and engines makers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "INDOFARM": [
@@ -795,8 +795,8 @@
    "medium"
   ],
   "INTEGSW": [
-   "core",
-   "Bearings, abrasives and small electrical makers",
+   "excluded",
+   null,
    "medium"
   ],
   "INTLCOMBQ": [
@@ -820,8 +820,8 @@
    "medium"
   ],
   "IYKOTHITE": [
-   "core",
-   "Industrial machinery and engines makers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "JASH": [
@@ -917,7 +917,7 @@
   "KECL": [
    "core",
    "Cables, transformers and electrical equipment makers",
-   "high"
+   "medium"
   ],
   "KENNAMET": [
    "core",
@@ -985,8 +985,8 @@
    "medium"
   ],
   "LAKSHMIEW": [
-   "core",
-   "Industrial machinery and engines makers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "LATTEYS": [
@@ -1005,8 +1005,8 @@
    "medium"
   ],
   "LIPPISYS": [
-   "core",
-   "Industrial machinery and engines makers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "LLOYDSENGG": [
@@ -1040,8 +1040,8 @@
    "medium"
   ],
   "LYNMC": [
-   "core",
-   "Industrial machinery and engines makers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "MACPOWER": [
@@ -1110,8 +1110,8 @@
    "medium"
   ],
   "MIVENMACH": [
-   "core",
-   "Industrial machinery and engines makers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "MODINSU": [
@@ -1130,8 +1130,8 @@
    "medium"
   ],
   "MPCOSEMB": [
-   "core",
-   "Industrial machinery and engines makers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "MRTX": [
@@ -1165,14 +1165,14 @@
    "medium"
   ],
   "PANELEC": [
-   "core",
-   "Industrial machinery and engines makers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "PATELSAI": [
    "core",
    "Industrial machinery and engines makers (smaller)",
-   "high"
+   "medium"
   ],
   "PAYTM": [
    "unconfirmed",
@@ -1232,11 +1232,11 @@
   "PREMCAP": [
    "adjacent",
    "Banks and lending finance companies",
-   "high"
+   "medium"
   ],
   "PREMIER": [
-   "core",
-   "Parts, component and ingredient makers",
+   "excluded",
+   null,
    "medium"
   ],
   "PREMIERENE": [
@@ -1300,8 +1300,8 @@
    "medium"
   ],
   "RCCL": [
-   "core",
-   "Industrial machinery and engines makers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "RELICAB": [
@@ -1382,7 +1382,7 @@
   "SAMMAANCAP": [
    "adjacent",
    "Banks and lending finance companies",
-   "high"
+   "medium"
   ],
   "SATANIBRG": [
    "core",
@@ -1420,8 +1420,8 @@
    "medium"
   ],
   "SGNTE": [
-   "core",
-   "Bearings, abrasives and small electrical makers",
+   "excluded",
+   null,
    "medium"
   ],
   "SHAKTIPUMP": [
@@ -1430,8 +1430,8 @@
    "medium"
   ],
   "SHANTAI": [
-   "core",
-   "Industrial machinery and engines makers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "SHANTIGEAR": [
@@ -1460,9 +1460,9 @@
    "medium"
   ],
   "SIGNATURE": [
-   "core",
-   "Power and transmission project contractors",
-   "high"
+   "excluded",
+   null,
+   "medium"
   ],
   "SJP": [
    "core",
@@ -1532,7 +1532,7 @@
   "STOVACQ": [
    "core",
    "Industrial machinery and engines makers (smaller)",
-   "high"
+   "medium"
   ],
   "SUGSLLOYD": [
    "core",
@@ -1575,8 +1575,8 @@
    "medium"
   ],
   "TARAPUR": [
-   "core",
-   "Cables, transformers and electrical equipment makers",
+   "excluded",
+   null,
    "medium"
   ],
   "TARIL": [
@@ -1587,7 +1587,7 @@
   "TATACAP": [
    "adjacent",
    "Banks and lending finance companies",
-   "high"
+   "medium"
   ],
   "TDPOWERSYS": [
    "core",
@@ -1610,8 +1610,8 @@
    "medium"
   ],
   "THAKRAL": [
-   "core",
-   "Industrial machinery and engines makers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "THEJO": [
@@ -1655,8 +1655,8 @@
    "medium"
   ],
   "TMTIND-B1": [
-   "core",
-   "Industrial machinery and engines makers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "TOTEM": [
@@ -1777,7 +1777,7 @@
   "YUKEN": [
    "core",
    "Industrial machinery and engines makers (larger)",
-   "high"
+   "medium"
   ],
   "ZETWERK": [
    "core",
@@ -1785,39 +1785,39 @@
    "medium"
   ],
   "ZHINUDYP": [
-   "core",
-   "Industrial machinery and engines makers (smaller)",
+   "excluded",
+   null,
    "medium"
   ]
  },
  "layers": [
   {
    "id": "bearings-abrasives-and-small-electrical-makers",
-   "members": 21,
+   "members": 17,
    "name": "Bearings, abrasives and small electrical makers",
    "role": "core"
   },
   {
    "id": "cables-transformers-and-electrical-equipment-makers",
-   "members": 57,
+   "members": 56,
    "name": "Cables, transformers and electrical equipment makers",
    "role": "core"
   },
   {
    "id": "industrial-machinery-and-engines-makers-larger",
-   "members": 79,
+   "members": 78,
    "name": "Industrial machinery and engines makers (larger)",
    "role": "core"
   },
   {
    "id": "industrial-machinery-and-engines-makers-smaller",
-   "members": 95,
+   "members": 74,
    "name": "Industrial machinery and engines makers (smaller)",
    "role": "core"
   },
   {
    "id": "power-and-transmission-project-contractors",
-   "members": 19,
+   "members": 18,
    "name": "Power and transmission project contractors",
    "role": "core"
   },
@@ -1847,7 +1847,7 @@
   },
   {
    "id": "parts-component-and-ingredient-makers",
-   "members": 4,
+   "members": 3,
    "name": "Parts, component and ingredient makers",
    "role": "core"
   },
@@ -1879,6 +1879,6 @@
  "truth": {
   "layer": 0.905,
   "n": 39,
-  "role": 0.564
+  "role": 0.615
  }
 }

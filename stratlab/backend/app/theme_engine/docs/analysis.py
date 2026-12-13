@@ -4,15 +4,45 @@ in; layout is builder A's (layout/paginate), mapping is builder C's."""
 from __future__ import annotations
 
 from ..contracts import DocSpec, ThemeModel
-from .sections import appendix, chain, figures, lens, overview, stories
+from .sections import appendix, chain, depth, figures, lens, overview, stories
 from .sections.base import Ctx, assemble, ctx_for
 
-SECTIONS = (overview.cover, overview.how_to_read, overview.findings, chain.value_chain, chain.layers, lens.sector_lens, figures.economics,
-            figures.size_valuation, lens.quarter, figures.balance, figures.price, figures.ownership, stories.claims, stories.events,
-            appendix.appendix)
+# design round 1: the findings open the deck on the cover (the how-to-read legend is in the appendix, the questions with the tailwinds and
+# risks); the pages are ordered so that no two in a row lead with the same kind of picture (bars, dots, bars, a line, events, dots, ...).
+# Round 2: depth pages (how the money moves, five years of revenue and margin, the parts side by side, who grows and who earns, and the
+# largest companies a page each, as many as bring the body to about TARGET_BODY pages).
+TARGET_BODY = 24
+
+
+def _profiles(ctx: Ctx):
+    return depth.profiles(ctx, getattr(ctx, "profile_n", depth.PROFILE_MIN))
+
+
+SECTIONS = (overview.cover, chain.value_chain, depth.money, chain.layers, depth.trend_revenue, depth.scorecard, figures.economics, depth.bridge,
+            depth.trend_margin, depth.growth_margin, lens.sector_lens, depth.family_kpis, figures.size_valuation, figures.balance, lens.quarter, stories.events,
+            figures.price, figures.ownership, _profiles, stories.claims, appendix.appendix)
+
+
+def body_estimate(spec: DocSpec) -> int:
+    """About how many body pages a document's sections take: a page a section, the sector lens a page a picture that opens one."""
+    n = 0
+    for s in spec.sections:
+        if s.kind == "appendix":
+            continue
+        n += 1 + sum(1 for b in s.blocks[1:] if b.visual and b.meta.get("headline_spans"))
+    return n
+
+
+def profile_count(ctx: Ctx) -> int:
+    """The largest companies a page each: as many as bring the body to TARGET_BODY pages, from PROFILE_MIN to PROFILE_MAX."""
+    probe = Ctx(ctx.model, ctx.kind, ctx.blurbs, ctx.layer_text, ctx.insights, ctx.primer, [])
+    probe.profile_n = 0
+    est = body_estimate(assemble(probe, SECTIONS))
+    return max(depth.PROFILE_MIN, min(depth.PROFILE_MAX, TARGET_BODY - est))
 
 
 def build(model: ThemeModel, about: dict | None = None, ai_blurbs: dict | None = None, ctx: Ctx | None = None) -> DocSpec:
     ctx = ctx or ctx_for(model, "analysis", about, ai_blurbs)
     ctx.kind = "analysis"
+    ctx.profile_n = profile_count(ctx)
     return assemble(ctx, SECTIONS)

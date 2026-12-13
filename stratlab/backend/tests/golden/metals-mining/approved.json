@@ -136,8 +136,8 @@
    "medium"
   ],
   "CHROME": [
-   "core",
-   "Ferro alloy producers",
+   "excluded",
+   null,
    "medium"
   ],
   "CMLL": [
@@ -151,8 +151,8 @@
    "medium"
   ],
   "FACORALL": [
-   "core",
-   "Ferro alloy producers",
+   "excluded",
+   null,
    "medium"
   ],
   "FFPL": [
@@ -181,8 +181,8 @@
    "medium"
   ],
   "HINDALUMI": [
-   "core",
-   "Aluminium",
+   "excluded",
+   null,
    "medium"
   ],
   "HINDCOPPER": [
@@ -201,8 +201,8 @@
    "medium"
   ],
   "IMPEXFERRO": [
-   "core",
-   "Ferro alloy producers",
+   "excluded",
+   null,
    "medium"
   ],
   "INDSILHYD": [
@@ -236,8 +236,8 @@
    "medium"
   ],
   "KACHCHH": [
-   "core",
-   "Mining of coal and iron ore",
+   "excluded",
+   null,
    "medium"
   ],
   "KANISHK": [
@@ -311,8 +311,8 @@
    "medium"
   ],
   "NDMETAL": [
-   "core",
-   "Ferro alloy producers",
+   "excluded",
+   null,
    "medium"
   ],
   "NILE": [
@@ -386,8 +386,8 @@
    "medium"
   ],
   "SOUTHMG": [
-   "core",
-   "Mining of coal and iron ore",
+   "excluded",
+   null,
    "medium"
   ],
   "SUDAI": [
@@ -424,7 +424,7 @@
  "layers": [
   {
    "id": "mining-of-coal-and-iron-ore",
-   "members": 15,
+   "members": 13,
    "name": "Mining of coal and iron ore",
    "role": "core"
   },
@@ -454,7 +454,7 @@
   },
   {
    "id": "ferro-alloy-producers",
-   "members": 11,
+   "members": 7,
    "name": "Ferro alloy producers",
    "role": "core"
   },
@@ -466,7 +466,7 @@
   },
   {
    "id": "aluminium",
-   "members": 13,
+   "members": 12,
    "name": "Aluminium",
    "role": "core"
   }

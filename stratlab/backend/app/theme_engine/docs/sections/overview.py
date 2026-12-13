@@ -5,7 +5,7 @@ from ...contracts import DocSection
 from ...narrative import headlines as H
 from ...narrative import text as T
 from .. import spec as S
-from .base import Ctx, count_spans, raw, shown_layers, usable
+from .base import Ctx, count_spans, shown_layers, usable
 
 
 def _tile(ctx: Ctx, ref: str, lab: str, sub: list[dict] | None = None, series_id: str = "") -> dict | None:
@@ -45,6 +45,8 @@ def stages(ctx: Ctx) -> list[dict]:
 
 
 def cover(ctx: Ctx) -> DocSection | None:
+    """The opening page (design round 1): the theme in figures and what the figures show, under the theme's headline. The value chain has
+    its own page (it was drawn here and again on that page); the dates are in every page's source line."""
     m = ctx.model
     tiles = kpi_tiles(ctx)
     if not tiles:
@@ -53,26 +55,24 @@ def cover(ctx: Ctx) -> DocSection | None:
     blocks = [S.visual("kpi_tiles", "cover_tiles", "The theme in figures", {"tiles": tiles},
                        "Each tile is one figure of the companies counted; the line under a margin is the same companies' margin over the years.",
                        min_h=1.6)]
-    st = stages(ctx)
-    if st:
-        blocks.append(S.visual("value_chain", "cover_chain", "The value chain", {"stages": st, "members": [s["key"] for s in st]},
-                               "The parts in the order goods and services move; under each, its companies counted and listed.", priority=2))
-    dates = [{"text": "Prices at the close of "}, S.ref_cell(m, "header:prices_as_of")] if usable(ctx, "header:prices_as_of") else []
-    if usable(ctx, "header:figures_as_of"):
-        dates += ([{"text": "; "}] if dates else []) + [{"text": "latest yearly figures to "}, S.ref_cell(m, "header:figures_as_of")]
-    if dates:
-        blocks.append(S.words("cover_dates", dates + [{"text": "."}], priority=4))
+    facts = finding_items(ctx)
+    if facts:
+        blocks.append(S.visual("icons", "findings", "What the figures show", {"items": facts, "cols": 2},
+                               "Each finding compares like with like: companies within one part, or parts of one line of business.",
+                               priority=2, min_h=2.0))
+    # the dates are said at the foot of every page, in the source line (gates/layout.source_line), from the document header's cells
     return S.section("cover", "cover", m.header.name, H.for_section("cover", m), blocks)
 
 
-LEGEND = [("Counted", "A confirmed member of the theme at high or medium confidence: in every total, median and series."),
-          ("Listed", "A company named with a part but not counted: adjacent, a supplier, or under review."),
-          ("n.m.", "Not meaningful: outside its business family's bounds, so left out of medians."),
-          ("n.a.", "Not applicable: a lender files no EBITDA margin; a loss has no P/E."),
-          ("n.c.", "Not comparable: filed on another basis than its part's."),
-          ("–", "Not stored: the figure is missing, never a zero."),
-          ("*", "A one-off moves this figure; it stays out of medians."),
-          ("‡", "Under check: the figure did not reconcile with the company's own filing.")]
+def _legend() -> list[tuple[str, str]]:
+    """The marks used in this document: who is counted, the states printed for a value and figures/marks' marks (one table, f4 round 2)."""
+    from ...figures import marks
+    return ([("Counted", "A confirmed member of the theme at high or medium confidence: in every total, median and series."),
+             ("Listed", "A company named with a part but not counted: adjacent, a supplier, under review, or under the size floor.")]
+            + [(t, S.sentence(m)) for t, m in marks.STATES] + [(g, S.sentence(m)) for g, m in marks.MARKS.values()])
+
+
+LEGEND = _legend()
 
 
 def how_to_read(ctx: Ctx) -> DocSection:
@@ -88,12 +88,29 @@ def _insight_item(ctx: Ctx, ins) -> dict | None:
     spans = T.fill(ins.text, ctx.model)
     if not spans:
         return None
-    return {"key": ins.id, "badge": "?" if ins.question else "•", "kind": ins.kind, "family": ins.family, "text": spans}
+    from ...narrative.headlines import thin
+    if thin(ctx.model, spans):           # design round 3 (D8): a finding never generalises from a few of the companies
+        return None
+    # design round 1: no decorative mark; a question keeps its "?" (it says what the line is)
+    return {"key": ins.id, "badge": "?" if ins.question else "", "kind": ins.kind, "family": ins.family, "text": spans}
+
+
+FINDINGS = 6
+QUESTIONS = 1        # the first question the figures raise, under the tailwinds and risks (more ran past the page)
+
+
+def finding_items(ctx: Ctx) -> list[dict]:
+    return [i for i in (_insight_item(ctx, x) for x in ctx.insights if not x.question) if i][:FINDINGS]
+
+
+def question_items(ctx: Ctx) -> list[dict]:
+    return [i for i in (_insight_item(ctx, x) for x in ctx.insights if x.question) if i][:QUESTIONS]
 
 
 def findings(ctx: Ctx) -> DocSection | None:
-    facts = [i for i in (_insight_item(ctx, x) for x in ctx.insights if not x.question) if i][:6]
-    asks = [i for i in (_insight_item(ctx, x) for x in ctx.insights if x.question) if i][:4]
+    """(design round 1: the findings are on the cover and the questions with the tailwinds and risks; kept for a document that wants them
+    as a page of their own)"""
+    facts, asks = finding_items(ctx), question_items(ctx)
     if not facts and not asks:
         ctx.omit("findings", "the figures give no ranking or question")
         return None
