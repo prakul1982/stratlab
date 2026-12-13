@@ -119,7 +119,13 @@ def product_phrases(theme: str, layers=(), terms=()) -> list[dict]:
         k = (tuple(st), acr)
         if k not in seen and (st or acr):
             seen.add(k)
-            out.append({"words": st, "said": " ".join(words), "acronym": (acr + "s") if acr and spelled else acr, "of": of})
+            p = {"words": st, "said": " ".join(words), "acronym": (acr + "s") if acr and spelled else acr, "of": of}
+            if acr and not spelled and st:
+                # vet (NCC, "turnkey EPC contracts ... end-to-end infrastructure solutions", counted in IT services' "IT infrastructure,
+                # cloud and systems integration"): an acronym the theme's name does not spell out stays part of its phrase, said where the
+                # item says it ("IT infrastructure", "small lending NBFCs"), never the other words alone
+                p["lead" if words[0].rstrip("s") == acr else "trail"] = acr
+            out.append(p)
 
     for item in [head] + [p for x in inside for p in re.split(r"\band\b|,|/|&", x)]:
         add(item, "theme")
@@ -146,6 +152,10 @@ def find_phrase(text: str, phrases: list[dict], head: int = DESCRIBED_HEAD) -> t
         if st:
             for i in range(len(ws) - len(st) + 1):
                 if [w for w, _a, _b in ws[i:i + len(st)]] == st:
+                    if p.get("lead") and not re.search(r"\b" + re.escape(p["lead"]) + r"s?[\s-]*$", t[:ws[i][1]]):
+                        continue
+                    if p.get("trail") and not re.match(r"[\s-]*" + re.escape(p["trail"]) + r"s?\b", t[ws[i + len(st) - 1][2]:]):
+                        continue
                     if best is None or ws[i][1] < best[1]:
                         best = (p, ws[i][1], ws[i + len(st) - 1][2])
                     break

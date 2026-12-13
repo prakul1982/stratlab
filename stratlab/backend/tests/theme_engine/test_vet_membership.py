@@ -141,3 +141,20 @@ def test_a_long_list_is_told_from_a_few_businesses():
     assert T.list_item(nb, nb.index("Real Estate")) and not T.long_list_item(nb, nb.index("Real Estate"))
     vt = "Vindhya Telelinks Ltd, an MP Birla Group company, manufactures telecom, railway, solar and specialty cables"
     assert not T.long_list_item(vt, vt.index("telecom"))
+
+
+def test_an_acronym_the_theme_does_not_spell_stays_in_its_phrase():
+    ph = T.product_phrases("IT services", ["IT infrastructure, cloud and systems integration", "Vehicle finance and small lending NBFCs"])
+    ncc = "NCC Limited undertakes turnkey EPC contracts. The company offers end-to-end infrastructure solutions across roads"
+    assert T.find_phrase(ncc, ph) is None or T.find_phrase(ncc, ph)[0]["said"] == "IT"
+    it = "Dynacons provides IT infrastructure management services"
+    assert T.find_phrase(it, ph)[0]["said"] in ("IT", "IT infrastructure")
+    pb = "PB Fintech is an online platform for insurance and lending products"
+    assert T.find_phrase(pb, ph) is None                 # "lending" alone is not "small lending NBFCs"
+    assert T.find_phrase("a deposit-taking small lending NBFC in Kerala", ph)[0]["said"].endswith("lending NBFCs")
+
+
+def test_a_far_industrys_company_needs_two_words_of_its_layers_work():
+    d = _d("defence")["LT"]                    # an engineering conglomerate: "infrastructure" alone is no defence layer's work
+    assert not d.counted() or d.role == "conglomerate_segment"
+    assert not _d("nbfcs")["POLICYBZR"].counted()       # an insurance and loans marketplace, no lender

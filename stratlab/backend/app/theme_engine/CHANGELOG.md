@@ -13,7 +13,9 @@ and what its artifacts now hold differently. A test checks that every current ve
   commodity processors moves to the core layer its own words name; a company never moves out of a vetted layer on its official industry
   alone, and a move by official industry needs the head word of one of the industry's items. A map company naming the product only as one
   item of a long list (an official industry none of the theme's), or only as a company it runs its business through, is adjacent; a
-  principal business of sugar is not FMCG's. Golden snapshots of 8 themes approved after review (vet-report.md).
+  principal business of sugar is not FMCG's. A layer's phrase keeps an acronym the theme's name does not spell out ("IT infrastructure",
+  "small lending NBFCs", never "infrastructure" or "lending" alone), and a company of an official industry far from the theme's work needs
+  two words of its map layer's work. Golden snapshots of 15 themes approved after review (vet-report.md).
 - 2026-12-12: membership 3 (r3m). A company whose own first business sentence names another kind of business than the theme's is excluded
   or a supplier; a retailer of the theme's product is a customer; weak words no longer count as a layer's work; map-named companies v1
   dropped are decided on their own words; an industry picked by matching words is re-checked; a company in an adjacent layer no longer

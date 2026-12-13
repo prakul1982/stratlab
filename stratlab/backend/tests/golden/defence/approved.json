@@ -246,9 +246,9 @@
    "medium"
   ],
   "LT": [
-   "core",
-   "Project and consulting services",
-   "medium"
+   "unconfirmed",
+   null,
+   "low"
   ],
   "M&M": [
    "conglomerate_segment",
@@ -411,7 +411,7 @@
   },
   {
    "id": "project-and-consulting-services",
-   "members": 3,
+   "members": 2,
    "name": "Project and consulting services",
    "role": "core"
   }

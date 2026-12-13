@@ -404,7 +404,9 @@ def features(c: Cand, ctx: Ctx) -> dict:
                 said.add(T.stem(w))
         # r3m: in a theme no official industry is the core of, the map's word is all else that places a company, so one word of a layer's
         # prose is chance: two of its words say its work (an auto-seat maker's "complete" is no contract AC maker's work)
-        if first is not None and len(said) >= (LAYER_WORDS_MAP_ONLY if not ctx.theme_industries else 1):
+        # vet: so does one whose official industry is far from the theme's work (NCC, a builder filed as "Civil Construction", whose "end-to-end
+        # infrastructure solutions" placed it in IT services' "IT infrastructure, cloud and systems integration")
+        if first is not None and len(said) >= (LAYER_WORDS_MAP_ONLY if not ctx.theme_industries or f["far"] else 1):
             f["layer_work"], f["layer_work_quote"] = first.group(0), T.quote_around(raw, first.start(), first.end())
     f["kin_only"] = c.sources <= {"industry_kin", "description_index"} and "industry_kin" in c.sources
     f["other_kind"] = other_kind(c, ctx)

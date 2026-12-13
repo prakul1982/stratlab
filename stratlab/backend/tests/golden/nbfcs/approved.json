@@ -235,7 +235,7 @@
   "ARNOLD": [
    "core",
    "Diversified consumer and SME lending",
-   "high"
+   "medium"
   ],
   "ARYAMAN": [
    "core",
@@ -285,7 +285,7 @@
   "BAJFINANCE": [
    "core",
    "Diversified consumer and SME lending",
-   "high"
+   "medium"
   ],
   "BAMPSL": [
    "core",
@@ -360,7 +360,7 @@
   "CAPTRUST": [
    "core",
    "Vehicle finance and small lending NBFCs",
-   "high"
+   "medium"
   ],
   "CEEJAY": [
    "core",
@@ -385,7 +385,7 @@
   "CIFL": [
    "core",
    "Diversified consumer and SME lending",
-   "high"
+   "medium"
   ],
   "CILSEC": [
    "excluded",
@@ -450,7 +450,7 @@
   "CUBIFIN": [
    "excluded",
    null,
-   "high"
+   "medium"
   ],
   "DAL": [
    "excluded",
@@ -495,7 +495,7 @@
   "DYNAMICP": [
    "excluded",
    null,
-   "high"
+   "medium"
   ],
   "EASUN": [
    "excluded",
@@ -560,7 +560,7 @@
   "FRANKLIN": [
    "excluded",
    null,
-   "high"
+   "medium"
   ],
   "FUSION": [
    "core",
@@ -590,7 +590,7 @@
   "GBFL": [
    "core",
    "Diversified consumer and SME lending",
-   "high"
+   "medium"
   ],
   "GDLLEAS": [
    "excluded",
@@ -615,12 +615,12 @@
   "GKCONS": [
    "excluded",
    null,
-   "high"
+   "medium"
   ],
   "GLANCE": [
    "core",
    "Vehicle finance and small lending NBFCs",
-   "high"
+   "medium"
   ],
   "GLOBALCA": [
    "excluded",
@@ -630,7 +630,7 @@
   "GOLDLEG": [
    "core",
    "Diversified consumer and SME lending",
-   "high"
+   "medium"
   ],
   "GOWRALE": [
    "excluded",
@@ -665,7 +665,7 @@
   "GUJSTATFIN": [
    "core",
    "Diversified consumer and SME lending",
-   "high"
+   "medium"
   ],
   "HARAFIN": [
    "core",
@@ -695,7 +695,7 @@
   "HELPAGE": [
    "excluded",
    null,
-   "high"
+   "medium"
   ],
   "HIKLASS": [
    "core",
@@ -880,7 +880,7 @@
   "KENFIN": [
    "excluded",
    null,
-   "high"
+   "medium"
   ],
   "KEYCORP": [
    "excluded",
@@ -915,7 +915,7 @@
   "KREONFIN": [
    "core",
    "Diversified consumer and SME lending",
-   "high"
+   "medium"
   ],
   "KRISHNACAP": [
    "excluded",
@@ -1025,7 +1025,7 @@
   "MANTRA": [
    "core",
    "Diversified consumer and SME lending",
-   "high"
+   "medium"
   ],
   "MARGOFIN": [
    "excluded",
@@ -1045,7 +1045,7 @@
   "MEGACOR": [
    "excluded",
    null,
-   "high"
+   "medium"
   ],
   "MEHIF": [
    "excluded",
@@ -1130,7 +1130,7 @@
   "MUKESHB": [
    "core",
    "Diversified consumer and SME lending",
-   "high"
+   "medium"
   ],
   "MUTHOOTCAP": [
    "core",
@@ -1263,9 +1263,9 @@
    "high"
   ],
   "POLICYBZR": [
-   "core",
-   "Vehicle finance and small lending NBFCs",
-   "high"
+   "excluded",
+   null,
+   "medium"
   ],
   "POLYTEX": [
    "excluded",
@@ -1305,7 +1305,7 @@
   "PURSHOTTAM": [
    "excluded",
    null,
-   "high"
+   "medium"
   ],
   "PYXISFIN": [
    "excluded",
@@ -1430,7 +1430,7 @@
   "SARVOTTAM": [
    "excluded",
    null,
-   "high"
+   "medium"
   ],
   "SATIN": [
    "core",
@@ -1460,7 +1460,7 @@
   "SERA": [
    "core",
    "Diversified consumer and SME lending",
-   "high"
+   "medium"
   ],
   "SGFIN": [
    "adjacent",
@@ -1525,7 +1525,7 @@
   "SMARTFIN": [
    "excluded",
    null,
-   "high"
+   "medium"
   ],
   "SMCREDT": [
    "excluded",
@@ -1575,7 +1575,7 @@
   "STARTECK": [
    "core",
    "Diversified consumer and SME lending",
-   "high"
+   "medium"
   ],
   "STDBAT": [
    "excluded",
@@ -1600,7 +1600,7 @@
   "SULABEN": [
    "excluded",
    null,
-   "high"
+   "medium"
   ],
   "SUNDARMFIN": [
    "core",
@@ -1615,7 +1615,7 @@
   "SUPERIOR": [
    "excluded",
    null,
-   "high"
+   "medium"
   ],
   "SUPRAPFSL": [
    "core",
@@ -1695,7 +1695,7 @@
   "TRU": [
    "core",
    "Vehicle finance and small lending NBFCs",
-   "high"
+   "medium"
   ],
   "TRUSTWAVE": [
    "excluded",
@@ -1715,7 +1715,7 @@
   "UGROCAP": [
    "core",
    "Diversified consumer and SME lending",
-   "high"
+   "medium"
   ],
   "UNIONBANK": [
    "core",
@@ -1765,7 +1765,7 @@
   "VGCL": [
    "core",
    "Gold loan lenders and small NBFCs",
-   "high"
+   "medium"
   ],
   "VIJIFIN": [
    "excluded",
@@ -1795,7 +1795,7 @@
   "WINROC": [
    "excluded",
    null,
-   "high"
+   "medium"
   ],
   "YOGI": [
    "core",
@@ -1815,7 +1815,7 @@
   "ZSARACOM": [
    "core",
    "Investment and holding finance companies",
-   "high"
+   "medium"
   ]
  },
  "layers": [
@@ -1833,7 +1833,7 @@
   },
   {
    "id": "vehicle-finance-and-small-lending-nbfcs",
-   "members": 22,
+   "members": 21,
    "name": "Vehicle finance and small lending NBFCs",
    "role": "core"
   },
