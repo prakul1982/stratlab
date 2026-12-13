@@ -407,7 +407,9 @@ def test_golden_themes_disclose_more_of_their_lens_once_the_readers_fill_it(slug
     from app.theme_engine.lens import library as L
     from app.theme_engine.model.build import build_model
     from tests.theme_engine import r2b_fixtures as F
-    model = F.golden(slug)[0]
+    # (changed on purpose, vet, 13 Dec 2026: F.golden now reads the capture's business updates as production does; this test starts from
+    # the build before they are read, as it always did)
+    model = F.golden(slug, business=False)[0]
     reads, splits = golden_reads(slug)
     figs = {s: sector_reads.merged(mc.figures, reads[s]) if s in reads else mc.figures for s, mc in model.companies.items() if mc.figures}
     comps = {s: (mc.company.model_copy(update={"segments": splits[s]}) if s in splits and not mc.company.segments else mc.company)

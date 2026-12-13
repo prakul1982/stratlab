@@ -56,7 +56,9 @@ def test_the_plan_rule_is_v1s_business_updates_rule():
 
 
 def test_a_viewer_without_business_updates_gets_the_model_without_those_figures_on_every_surface():
-    base, _ = F.golden("private-banks")
+    # (changed on purpose, vet, 13 Dec 2026: F.golden now reads the capture's business updates as production does; this test starts from
+    # the build before they are read, as it always did)
+    base, _ = F.golden("private-banks", business=False)
     full, counted = with_business(base)
     assert plan_gate.has_gated(full) and not plan_gate.has_gated(base)
     assert kpi(full, "casa")["status"] == "populated" and kpi(full, "casa")["n"] == 4
@@ -73,7 +75,9 @@ def test_a_viewer_without_business_updates_gets_the_model_without_those_figures_
 
 
 def test_document_reads_are_gated_the_same_way_and_the_gated_model_is_built_once_a_model():
-    base, _ = F.golden("private-banks")
+    # (changed on purpose, vet, 13 Dec 2026: F.golden now reads the capture's business updates as production does; this test starts from
+    # the build before they are read, as it always did)
+    base, _ = F.golden("private-banks", business=False)
     full, _ = with_business(base, kind="document_read")
     st = store.Store(store.MemoryBackend())
     a = plan_gate.for_viewer(full, False, st)
