@@ -21,6 +21,7 @@ environment's alone. Each shadow build is graded against v1 there (switch.after_
 """
 from __future__ import annotations
 
+import collections
 import os
 import threading
 import time
@@ -216,7 +217,8 @@ def shadow(r: str, theme: str, m: dict, dive: dict, store=None, readers=None, wa
             return
     pool_max = theme_routes.POOL_MAX.get("engine-shadow", 1)
     if theme_routes.running("engine-shadow") >= pool_max:
-        _skip(r, tid, "another shadow build is running", now)
+        _queue(r, theme, m, dive, store, readers)
+        _skip(r, tid, "another shadow build is running (queued: it starts when that one ends)", now)
         return
     if not _shadow_allowed(now):
         _skip(r, tid, f"{SHADOW_PER_HOUR} shadow builds started this hour already", now)
@@ -250,9 +252,46 @@ def shadow(r: str, theme: str, m: dict, dive: dict, store=None, readers=None, wa
         line = f"built in {time.monotonic() - began:.0f}s: {_outcome(rec, b)}" + (f"; not kept as too big: {', '.join(big)}" if big else "")
         print(f"theme engine shadow: {r} {tid}: {line}")
         _note(r, tid, "built", line)
-    j = theme_routes.later(key, work, wait=wait)
+    def work_then_next():
+        try:
+            work()
+        finally:
+            # the next queued theme starts once this job is marked finished (later() marks it after work returns)
+            t_ = threading.Timer(1.0, _drain)
+            t_.daemon = True
+            t_.start()
+
+    j = theme_routes.later(key, work_then_next, wait=wait)
     if isinstance(j, dict) and j.get("code") == "busy":
-        _skip(r, tid, "another shadow build is running", now)
+        _queue(r, theme, m, dive, store, readers)
+        _skip(r, tid, "another shadow build is running (queued: it starts when that one ends)", now)
+
+
+# a shadow build asked for while another runs waits here (one entry a theme, the newest read; at most PENDING_MAX themes, the oldest
+# dropped first) and starts when the running one ends: shadow builds stay one at a time, and a theme opened meanwhile is never lost
+PENDING_MAX = 4
+_pending: "collections.OrderedDict[tuple, tuple]" = collections.OrderedDict()
+
+
+def _queue(r: str, theme: str, m: dict, dive: dict, store=None, readers=None) -> None:
+    k = (r, theme_id(theme, m))
+    with _shadow_lock:
+        _pending.pop(k, None)
+        _pending[k] = (r, theme, m, dive, store, readers)
+        while len(_pending) > PENDING_MAX:
+            _pending.popitem(last=False)
+
+
+def _drain() -> None:
+    """Start the oldest queued shadow build, if any (it re-queues itself if the pool is somehow still busy)."""
+    with _shadow_lock:
+        if not _pending:
+            return
+        _k, args = _pending.popitem(last=False)
+    try:
+        shadow(*args)
+    except Exception as e:                  # never breaks the thread that drains
+        print("theme engine shadow: queued build not started:", type(e).__name__, str(e)[:160])
 
 
 def dive_for(r: str, theme: str, m: dict, dive: dict, store=None, readers=None, env: dict | None = None, profile: dict | None = None) -> dict:
