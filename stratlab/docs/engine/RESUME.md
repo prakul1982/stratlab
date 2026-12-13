@@ -80,7 +80,7 @@ Read this file first, then act. Do not re-derive state from the long handoff log
      - Business updates the market overlooks: capacity additions, new approvals or licences, regulatory notices.
      Themes also get theme-level hidden trends: capacity coming on stream across the theme, margin pressure showing first in the
      smaller players, and where working capital is stretching.
-   - **One-stop research: suggestions put to the owner, 13 Dec (awaiting his pick; don't build before he picks).**
+   - **One-stop research: suggestions put to the owner, 13 Dec (awaiting his pick after the researcher below; don't build before he picks).**
      End state: 3 full decks for every user (theme analysis, industry guide, company deck). Suggested additions:
      - Recommended first:
        - "What changed": after each result or filing, a short update to the deck saying what's new, plus an alert for watchlists.
@@ -94,6 +94,14 @@ Read this file first, then act. Do not re-derive state from the long handoff log
        - ask questions of the deck, answered with filing citations;
        - an Excel model download with every number sourced;
        - links from a theme deck to each company's deck.
+   - **Researcher before choosing (owner, 13 Dec):** before building any of the suggestions above, run one research agent (one at a
+     time, read-only, web and our own data) to find the best things to build for a one-stop stock and theme research product:
+     - what Indian investors pay for and complain about;
+     - what competitors offer and miss (Screener, Tijori, Trendlyne, Tickertape, Smallcase, Value Research, global tools);
+     - which filing-based insights matter most;
+     - what our PostHog usage says people use.
+     Output: a ranked list (impact, effort, fit with the three decks), merged with the suggestions above, in
+     `stratlab/docs/engine/research-picks.md`. Then put the ranked list to the owner to pick.
 5. **Open live findings:**
    - P&G Hygiene sits in packaged foods (should be personal care).
    - ITC's segments need a results-XBRL segment reader.
