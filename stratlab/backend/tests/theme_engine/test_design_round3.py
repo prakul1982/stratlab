@@ -15,7 +15,7 @@ def _doc(slug):
 
 
 def test_c7_fires_on_a_chart_that_mixes_measures_and_the_parts_chart_is_one_measure():
-    model, docs = _doc("private-banks")
+    _model, docs = _doc("private-banks")
     d = docs["analysis"]
     eco = next(s for s in d.sections if s.kind == "economics")
     bars = eco.blocks[0]
