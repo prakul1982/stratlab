@@ -19,7 +19,7 @@ FAMILY_NAMES = {"banks": "Banks", "nbfc": "Non-bank lenders", "insurance": "Insu
                 "metals": "Metals and mining", "capital_goods": "Capital goods", "cement": "Cement", "semiconductors": "Semiconductors",
                 "reits": "Real estate investment trusts", "software": "Software"}
 NOT_DISCLOSED = "not disclosed"
-TILES = 6
+TILES = 4            # one row of tiles (design round 1: two rows pushed the lens table off its page)
 PLAIN_UNITS = ("%", "% chg", "x", "₹ crore", "$ million")      # units the printed value already says
 
 
@@ -101,11 +101,12 @@ def kpi_table(ctx: Ctx, bid: str, defs: bool = True) -> Block | None:
                        [S.col("kpi", "Measure"), S.col("what", "What it is")], out, priority=3, appendix=True)
     nd = [k["name"] for k in rows if k["status"] != "populated"]
     return S.table(bid, f"{family_name(m.lens.family)}: every measure of the lens",
-                   [S.col("kpi", "Measure"), S.col("value", "Median", True), S.col("n", "Disclosed by", True), S.col("of", "Companies", True),
+                   [S.col("kpi", "Measure"), S.col("value", "Median", True), S.col("n", "Disclosing", True), S.col("of", "Of", True),
                     S.col("period", "Period"), S.col("source", "Source")], out,
                    "Each row is one of the family's measures: the median of the companies that disclose it; not disclosed when none of the "
                    "companies counted has it in the data the engine reads. What each measure is: in the appendix.",
-                   excluded_note=("Not disclosed: " + ", ".join(nd) + ".") if nd else "", priority=2)
+                   excluded_note=("Not disclosed: " + ", ".join(nd) + ".") if nd else "", priority=2).model_copy(
+                       update={"meta": {"no_note": True}})           # its rows say "not disclosed" already: the note is not printed again
 
 
 def _seg_name(ctx: Ctx, tid: str) -> str:
@@ -175,8 +176,11 @@ NUMBERS_IDS = {"sec": "numbers", "mix": "numbers_mix", "season_sec": "numbers_se
 def _peers(ctx: Ctx, bid: str = "peer_shares") -> Block | None:
     """Who leads each part: its largest companies' share of its revenue, part by part under a band (design round 1: the part's name on
     every row ran the table off its page); three a part, two from three parts, one from five."""
+    from .chain import own_page_layers
     m = ctx.model
     parts = counted_layers(ctx)
+    if len(parts) > 6:                   # many parts: the largest, those with a page of their own
+        parts = own_page_layers(ctx) or parts[:6]
     per = 3 if len(parts) <= 2 else 2 if len(parts) <= 4 else 1
     peers = []
     for x in parts:
@@ -202,7 +206,8 @@ def _mix_headline(ctx: Ctx, mix_block: Block | None) -> list[dict]:
     """"<segment> is the largest segment, with <share> of the family's revenue" from the mix's own cells; else the lens headline."""
     m = ctx.model
     items = (mix_block.meta.get("items") if mix_block is not None and mix_block.visual else None) or []
-    best = max(items, key=lambda i: i.get("value") or 0, default=None)
+    named_ = [i for i in items if not str(i.get("name") or "").lower().startswith("not mapped")]
+    best = max(named_, key=lambda i: i.get("value") or 0, default=None)
     if best and best.get("cell", {}).get("ref"):
         return [{"text": f"{best['name']} is the largest segment of {family_name(m.lens.family).lower() or 'the business'}, with "},
                 best["cell"], {"text": " of its revenue"}]

@@ -119,11 +119,40 @@ def assemble(ctx: Ctx, builders) -> "S.DocSpec":
             if sec is not None:
                 sections.append(sec)
     sections = [with_mark_notes(ctx, sec) for sec in sections]
+    if ctx.kind in ("analysis", "web"):
+        sections = varied(sections)
     header = {"name": m.header.name, "region": m.header.region, "theme_id": m.header.theme_id, "engine_version": m.header.engine_version}
     for k in ("prices_as_of", "figures_as_of", "built_at"):
         if usable(ctx, f"header:{k}"):
             header[k] = S.ref_cell(m, f"header:{k}")
     return DocSpec(kind=ctx.kind, theme_id=m.header.theme_id, sections=sections, header=header, counts=S.counts(m), omitted=list(ctx.omitted))
+
+
+MOVABLE = frozenset({"economics", "size_valuation", "balance", "quarter", "events", "price", "ownership", "claims"})
+_FAMILY = {"share_bars": "bars", "layer_bars": "bars"}
+
+
+def _lead(sec) -> str:
+    b = sec.blocks[0] if sec.blocks else None
+    if b is None or not b.visual:
+        return ""
+    k = "layer_bars" if b.kind == "valuation_dots" and b.meta.get("layers") else b.kind      # B's dots by part are drawn as bars
+    return _FAMILY.get(k, k)
+
+
+def varied(sections: list) -> list:
+    """The figures pages reordered so that no two in a row lead with the same kind of picture (design round 1, D3): a page that would
+    follow one of its own kind swaps with the next page that does not; the story's own order (cover, chain, parts, lens) is kept."""
+    out = list(sections)
+    for i in range(1, len(out)):
+        if out[i].kind not in MOVABLE or not _lead(out[i]) or _lead(out[i]) != _lead(out[i - 1]):
+            continue
+        for j in range(i + 1, len(out)):
+            if out[j].kind in MOVABLE and _lead(out[j]) != _lead(out[i - 1]) and (j + 1 >= len(out) or _lead(out[i]) != _lead(out[j + 1])
+                                                                                  or j > i + 1):
+                out.insert(i, out.pop(j))
+                break
+    return out
 
 
 def marked_cells(model: ThemeModel, sec) -> list[tuple[str, str]]:

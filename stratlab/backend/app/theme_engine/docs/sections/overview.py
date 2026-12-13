@@ -46,7 +46,7 @@ def stages(ctx: Ctx) -> list[dict]:
 
 def cover(ctx: Ctx) -> DocSection | None:
     """The opening page (design round 1): the theme in figures and what the figures show, under the theme's headline. The value chain has
-    its own page (it was drawn here and again on that page); the dates line closes the page."""
+    its own page (it was drawn here and again on that page); the dates are in every page's source line."""
     m = ctx.model
     tiles = kpi_tiles(ctx)
     if not tiles:
@@ -60,11 +60,7 @@ def cover(ctx: Ctx) -> DocSection | None:
         blocks.append(S.visual("icons", "findings", "What the figures show", {"items": facts, "cols": 2},
                                "Each finding compares like with like: companies within one part, or parts of one line of business.",
                                priority=2, min_h=2.0))
-    dates = [{"text": "Prices at the close of "}, S.ref_cell(m, "header:prices_as_of")] if usable(ctx, "header:prices_as_of") else []
-    if usable(ctx, "header:figures_as_of"):
-        dates += ([{"text": "; "}] if dates else []) + [{"text": "latest yearly figures to "}, S.ref_cell(m, "header:figures_as_of")]
-    if dates:
-        blocks.append(S.words("cover_dates", dates + [{"text": "."}], priority=4))
+    # the dates are said at the foot of every page, in the source line (gates/layout.source_line), from the document header's cells
     return S.section("cover", "cover", m.header.name, H.for_section("cover", m), blocks)
 
 
@@ -97,7 +93,7 @@ def _insight_item(ctx: Ctx, ins) -> dict | None:
 
 
 FINDINGS = 6
-QUESTIONS = 4
+QUESTIONS = 1        # the first question the figures raise, under the tailwinds and risks (more ran past the page)
 
 
 def finding_items(ctx: Ctx) -> list[dict]:

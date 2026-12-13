@@ -172,12 +172,14 @@ def industry_figures(ctx: Ctx) -> DocSection | None:
         return None
     blocks = []
     ec = economics(Ctx(ctx.model, ctx.kind, ctx.blurbs, ctx.layer_text, ctx.insights, ctx.primer, []))
+    from .figures import _span
     if ec:
-        blocks += [b.model_copy(update={"id": "industry_" + b.id, "meta": {k: v for k, v in b.meta.items() if k != "table"}, "priority": 1})
+        blocks += [b.model_copy(update={"id": "industry_" + b.id, "meta": {k: v for k, v in b.meta.items() if k != "table"}, "priority": 1,
+                                        "span": _span(ctx)})
                    for b in ec.blocks if b.kind == "layer_bars"]
     from .chain import chain_table
-    if (t := chain_table(ctx)) is not None:
-        blocks.append(t.model_copy(update={"priority": 2}))
+    if (t := chain_table(ctx, compact=_span(ctx) == 6)) is not None:
+        blocks.append(t.model_copy(update={"priority": 2, "span": _span(ctx)}))
     if not blocks:
         ctx.omit("industry_figures", "no part has a median margin or a size")
         return None

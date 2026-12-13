@@ -15,7 +15,7 @@ from .base import Ctx, by_revenue, counted_layers, is_lender_layer, label, margi
 from .overview import stages
 
 TOP_N = 5            # the largest companies a part's page shows (all of them are in the appendix)
-OWN_MIN = 5          # a part has a page of its own from this many companies counted
+OWN_MIN = 3          # a part has a page of its own from this many companies counted
 OWN_MAX = 6          # at most this many parts have a page of their own, the largest by revenue
 LARGEST = 3          # the largest companies the value chain names under each part
 DOES = 3             # the largest companies whose own line a part's page prints
@@ -73,13 +73,14 @@ def value_chain(ctx: Ctx) -> DocSection | None:
     return S.section("value_chain", "value_chain", "The value chain", H.for_section("value_chain", m), blocks)
 
 
-def chain_table(ctx: Ctx) -> "S.Block | None":
-    """Each part's size: companies counted (and listed), revenue, market value and median margin, a row a part with a company counted."""
+def chain_table(ctx: Ctx, compact: bool = False) -> "S.Block | None":
+    """Each part's size: companies counted (and listed), revenue, market value and median margin, a row a part with a company counted;
+    `compact` (half a page wide, beside a chart): counted, revenue and median margin only, so a part's name keeps to two lines."""
     m = ctx.model
     shown = counted_shown(ctx)
     if not shown:
         return None
-    any_listed = any(x.adjacent for x in shown)
+    any_listed = any(x.adjacent for x in shown) and not compact
     cols = [S.col("part", "Part"), S.col("n", "Companies counted", True)] + \
         ([S.col("listed", "Listed, not counted", True)] if any_listed else []) + \
         [S.col("revenue", "Revenue", True), S.col("cap", "Market value", True), S.col("margin", "Median margin", True)]
@@ -92,7 +93,11 @@ def chain_table(ctx: Ctx) -> "S.Block | None":
             cells["listed"] = S.ref_cell(m, f"model:listed:{lid}")
         cells.update({"revenue": S.safe_cell(m, f"layer:{lid}:revenue:sum"), "cap": S.safe_cell(m, f"layer:{lid}:cap:sum"),
                       "margin": S.safe_cell(m, f"layer:{lid}:{mk}:median")})
+        if compact:
+            cells.pop("cap")
         rows.append(S.row(lid, cells, note=label(mk)))
+    if compact:
+        cols = [c for c in cols if c["id"] != "cap"]
     return S.table("chain_table", "Each part's size", cols, rows, "A part below its floor of companies is a list: it has no median.")
 
 

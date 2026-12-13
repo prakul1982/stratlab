@@ -137,8 +137,10 @@ def a_block(block: dict):
 
 def _table_rows(rows: list[dict]) -> list[dict]:
     """A table's rows as their cells; a band row (a group's name across the table, design round 1) keeps its mark."""
-    return [{**r["cells"], **({"__band": True} if r.get("band") else {})} if isinstance(r, dict) and isinstance(r.get("cells"), dict) else r
-            for r in rows]
+    def flat(c):                    # a cell that is a run of spans (names in a line) prints as their joined text
+        return {"text": txt(c)} if isinstance(c, list) else c
+    return [{**{k: flat(v) for k, v in r["cells"].items()}, **({"__band": True} if r.get("band") else {})}
+            if isinstance(r, dict) and isinstance(r.get("cells"), dict) else r for r in rows]
 
 
 def _text_rows(rows: list[dict]) -> list[dict]:

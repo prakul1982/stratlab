@@ -46,7 +46,7 @@ def claims(ctx: Ctx) -> DocSection | None:
     their own beside the findings, now on the cover)."""
     from .overview import question_items
     items = claim_items(ctx)
-    asks = question_items(ctx) if ctx.kind != "guide" or not (ctx.primer or {}).get("questions") else []
+    asks = question_items(ctx) if ctx.kind != "guide" else []       # the guide asks its questions on a page of its own (with a primer)
     if not items:
         ctx.omit("claims", "the map names no tailwind or risk that passes the checks")
         return None
@@ -54,7 +54,9 @@ def claims(ctx: Ctx) -> DocSection | None:
                        "Tailwinds on the left, risks on the right, those with a dated source first.", excluded_note=NOTE, min_h=3.0)]
     if asks:            # the questions as lines under the claims (each comes from a figure that stands out; the figures do not answer it)
         from ...contracts import Block
-        rows = [{"key": "questions_raised:head", "spans": [{"text": "Questions the figures raise, which they do not answer:"}]}]
+        head = "A question the figures raise, which they do not answer:" if len(asks) == 1 else \
+            "Questions the figures raise, which they do not answer:"
+        rows = [{"key": "questions_raised:head", "spans": [{"text": head}]}]
         rows += [{"key": a["key"], "spans": list(a["text"])} for a in asks]
         blocks.append(Block(kind="text", id="questions_raised", title="Questions the figures raise", rows=rows,
                             data_refs=[sp["ref"] for r in rows for sp in r["spans"] if sp.get("ref")], priority=3, min_h=0.4))

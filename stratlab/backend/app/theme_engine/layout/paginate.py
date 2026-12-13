@@ -220,6 +220,11 @@ class _Paginator:
                 for b, t in zip(row, tables):
                     self.appendix.append((b, t))
                     self.moves.append({"action": "appendix", "block": b.id, "why": f"needs {max(needs):.2f} in, the page has {room:.2f}"})
+                    # a table's note goes with it
+                    if queue and len(queue[0][0]) == 1 and queue[0][0][0].id == f"{b.id}:note":
+                        nb = queue.pop(0)[0][0]
+                        self.appendix.append((nb, None))
+                        self.moves.append({"action": "appendix", "block": nb.id, "why": f"the note of {b.id}"})
                 continue
             # 1. split a table: >= 5 rows a part, header repeated
             if len(row) == 1 and blk.kind == "table" and blk.splittable:
@@ -557,7 +562,12 @@ class _Paginator:
         page = None
         # the two-up tables first; the others tallest first onto the first page with room, under a two-up table's halves too (first fit
         # decreasing: fewer, fuller pages)
-        order = sorted(self.appendix, key=lambda bt: (not bt[0].two_up, -bt[0].need(CONTENT.w, bt[1])))
+        def tall(bt):
+            b, t = bt
+            return b.kind == "table" and t is not None and b.splittable and not b.two_up and b.need(CONTENT.w, t) > CONTENT.h + 1e-6
+        # the two-up tables, then the blocks that fit a page (tallest first, first fit), then the tables taller than a page, which start
+        # in the room the others left (design round 1: a short block left over at the end sat on a page of its own)
+        order = sorted(self.appendix, key=lambda bt: (0 if bt[0].two_up else 2 if tall(bt) else 1, -bt[0].need(CONTENT.w, bt[1])))
         for b, t in order:
             if t is not None:
                 self.tables[b.id] = t
@@ -579,8 +589,26 @@ class _Paginator:
                 continue
             need = b.need(CONTENT.w, t)
             if need > CONTENT.h + 1e-6 and b.kind == "table" and t is not None and b.splittable:
-                # a table taller than a page: a part a page, each part as many rows as fit (header repeated), never under 5
-                for start, k, hh in self.even_parts(t, CONTENT.w):
+                # a table taller than a page: its first rows in the room left on the appendix page with the most room (5 rows or more),
+                # then a part a page, each part as many rows as fit (header repeated), never under 5, as even as they can be
+                lay = measure_table(t, CONTENT.w)
+                hosts = sorted((q for q in self.pages if q.kind == "appendix" and q.section == "appendix" and q.placements
+                                and not any(pl.part and self.blocks.get(pl.block) is not None and self.blocks[pl.block].two_up
+                                            for pl in q.placements)), key=lambda q: -self.room(q))
+                off = 0
+                if hosts:
+                    q = hosts[0]
+                    room = self.room(q)
+                    k = 0
+                    while k < len(t.rows) and lay.height_of(0, k + 1) <= room + 1e-6:
+                        k += 1
+                    k = min(k, len(t.rows) - tk.MIN_PART_ROWS)
+                    if k >= tk.MIN_PART_ROWS:
+                        self.place_row(q, [b], [lay.height_of(0, k)], parts=[(0, k)])
+                        self.moves.append({"action": "split", "block": b.id, "page": self.pages.index(q), "rows": [0, k]})
+                        off = k
+                rest = t.part(off, len(t.rows)) if off else t
+                for start, k, hh in [(a + off, e + off, h) for a, e, h in self.even_parts(rest, CONTENT.w)]:
                     page = self.new_page(sec, "appendix")
                     self.place_row(page, [b], [hh], parts=[(start, k)])
                     self.moves.append({"action": "split", "block": b.id, "page": len(self.pages) - 1, "rows": [start, k]})

@@ -23,7 +23,7 @@ def _band(key: str, text: str) -> dict:
     return S.row(key, {"name": S.text_cell(text)}, band=True)
 
 
-def notes_block(ctx: Ctx, marked: list[tuple[str, str]] | None = None):
+def notes_block(ctx: Ctx, marked: list[tuple[str, str]] | None = None, listed: list[tuple[str, list[str]]] | None = None):
     """The marks a figure may carry, who is counted, and what each measure of the lens means (the how-to-read page's legend, design round
     1: kept, as one table here, two to a page)."""
     from .lens import kpi_rows
@@ -38,13 +38,19 @@ def notes_block(ctx: Ctx, marked: list[tuple[str, str]] | None = None):
         rows.append(_band("band:marked", "Figures that carry a mark, and what it says"))
         rows += [S.row(f"marked:{sym}:{k}", {"mark": {"text": f"{S.name_cell(ctx.model, sym)['text']}, {S.fmt.label(k).lower()}", "name": sym},
                                              "means": S.ref_cell(ctx.model, f"co:{sym}:{k}:note")}) for sym, k in marked]
-    return S.table("notes", "Marks and measures", [S.col("mark", "Mark or measure"), S.col("means", "What it means")], rows,
+    if listed:                 # the companies listed with a part, not counted: by name, a line for each part and why (design round 1)
+        rows.append(_band("band:listed", "Companies listed with a part but not counted: in no total, median or chart"))
+        for i, (label, syms) in enumerate(listed):
+            names: list[dict] = []
+            for k, sy in enumerate(syms):
+                names += ([{"text": ", "}] if k else []) + [S.name_cell(ctx.model, sy)]
+            rows.append(S.row(f"listed:{i}", {"mark": S.text_cell(label), "means": names}))
+    return S.table("notes", "Marks, measures and the companies listed", [S.col("mark", "Mark or measure"), S.col("means", "What it means")], rows,
                    "Every total, median and count is worked out once, from the companies counted, and printed the same way on the page, "
                    "in the deck and in the guide.", priority=3, appendix=True)
 
 
 MANY_ROWS = 200        # from this many companies counted, three figures a company (revenue, margin, market value)
-NAMES_ACROSS = 4       # the companies listed, not counted: names only, four across
 
 
 def appendix(ctx: Ctx) -> DocSection | None:
@@ -75,9 +81,7 @@ def appendix(ctx: Ctx) -> DocSection | None:
                 why = "their theme segment is not attributed"
             listed.setdefault(why, []).append(s)
         for why, syms in listed.items():
-            listed_rows.append(S.row(f"band:{lid}:{why}", {"c0": S.text_cell(f"{x.def_.name}: {why}")}, band=True))
-            for i in range(0, len(syms), NAMES_ACROSS):
-                listed_rows.append(S.row(f"{lid}:{why}:{i}", {f"c{j}": S.name_cell(m, sy) for j, sy in enumerate(syms[i:i + NAMES_ACROSS])}))
+            listed_rows.append((f"{x.def_.name}: {why}", syms))
     if not rows and not listed_rows:
         ctx.omit("appendix", "no company named")
         return None
@@ -91,11 +95,7 @@ def appendix(ctx: Ctx) -> DocSection | None:
             update={"meta": {"appendix": True, "two_up": up > 1, "up": up}})
         marked = marked_cells(m, _DS(id="appendix", kind="appendix", blocks=[companies]))
         blocks.append(companies)
-    blocks.insert(0, notes_block(ctx, marked))
-    if listed_rows:
-        blocks.append(S.table("listed", "Every company listed with a part but not counted", [S.col(f"c{j}", "Company" if not j else "")
-                                                                                             for j in range(NAMES_ACROSS)], listed_rows,
-                              "Named with a part, never in its totals, medians or charts; why is in each band.", appendix=True))
+    blocks.insert(0, notes_block(ctx, marked, listed_rows))
     return S.section("appendix", "appendix", "Appendix", H.for_section("appendix", m), blocks)
 
 

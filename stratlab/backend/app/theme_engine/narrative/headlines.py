@@ -148,7 +148,7 @@ def layer_leader(model: ThemeModel, lid: str) -> str | None:
 
 def best_layer(model: ThemeModel) -> str | None:
     """The part with a page of its own's widest median EBITDA margin (else return on assets), among parts with a median."""
-    for k in ("ebitda", "roa"):
+    for k in (("roa", "ebitda") if "theme:nii_assets:median" in model.aggregates else ("ebitda", "roa")):     # a lender theme: its return on assets
         best = None
         for x in model.layers:
             v = refs.value(model, f"layer:{x.def_.id}:{k}:median") if f"layer:{x.def_.id}:{k}:median" in model.aggregates else None

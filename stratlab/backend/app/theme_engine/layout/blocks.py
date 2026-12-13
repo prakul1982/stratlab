@@ -380,7 +380,7 @@ def to_section(section, required: bool = True, mergeable: bool = False) -> Secti
     for b in section.blocks:
         lb = to_layout_block(b)
         blocks.append(lb)
-        if lb.kind == "table" and b.excluded_note:
+        if lb.kind == "table" and b.excluded_note and not field(b, "meta", {}).get("no_note"):
             blocks.append(LayoutBlock(f"{lb.id}:note", kind="text", priority=3, paras=[b.excluded_note], min_h=0.3, splittable=False))
     return SectionSpec(section.id, section.title or section.id, field(section, "headline", ""), blocks, required, mergeable)
 

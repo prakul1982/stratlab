@@ -42,7 +42,23 @@ def laid_out(spec: Any):
     from ..layout.paginate import compose, paginate
     sp = a_spec(spec)
     pg = paginate(blocks.to_sections(sp))
-    return compose(pg), pg, list(sp.required), list(sp.appendix_blocks)
+    return compose(pg, source_line(spec)), pg, list(sp.required), list(sp.appendix_blocks)
+
+
+def source_line(spec: Any) -> str:
+    """The source line at the foot of every page (design round 1): where the figures come from and the dates they are as of, the
+    document header's own strings (the model's cells), so every page states its period."""
+    from ..contracts import Contract, to_json
+    from ..layout.paginate import SOURCE
+    d = to_json(spec) if isinstance(spec, Contract) else dict(spec or {})
+    h = d.get("header") or {}
+
+    def txt(k):
+        c = h.get(k)
+        return str(c.get("text") or "") if isinstance(c, dict) else ""
+    fy, px = txt("figures_as_of"), txt("prices_as_of")
+    parts = [f"company filings (years to {fy})" if fy else "company filings", f"exchange closes of {px}" if px else "exchange closes"]
+    return f"Source: {' and '.join(parts)}; StratLab analysis. Not investment advice." if (fy or px) else SOURCE
 
 
 def check_doc(kind: str, spec: Any) -> list[Finding]:
