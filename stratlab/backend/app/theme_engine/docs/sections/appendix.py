@@ -19,8 +19,10 @@ WHY = {"adjacent": "adjacent to the theme", "supplier": "suppliers", "customer":
        "conglomerate_segment": "their theme segment is not counted", "core": "under review (low confidence)", "excluded": "left out"}
 
 
-def _band(key: str, text: str) -> dict:
-    return S.row(key, {"name": S.text_cell(text)}, band=True)
+def _band(key: str, text: str, col: str = "name") -> dict:
+    """A band row naming what follows, in the table's first column `col` (round 4: the notes table's bands were keyed "name", a column it
+    does not have, and printed as empty grey rows)."""
+    return S.row(key, {col: S.text_cell(text)}, band=True)
 
 
 def notes_block(ctx: Ctx, marked: list[tuple[str, str]] | None = None, listed: list[tuple[str, list[str]]] | None = None):
@@ -28,18 +30,19 @@ def notes_block(ctx: Ctx, marked: list[tuple[str, str]] | None = None, listed: l
     1: kept, as one table here, two to a page)."""
     from .lens import kpi_rows
     from .overview import LEGEND
-    rows = [_band("band:marks", "Marks used in this document")]
+    from ...narrative.blurbs import plain
+    rows = [_band("band:marks", "Marks used in this document", "mark")]
     rows += [S.row(f"mark:{i}", {"mark": S.text_cell(b), "means": S.text_cell(t)}) for i, (b, t) in enumerate(LEGEND)]
     kpis = kpi_rows(ctx)
     if kpis:
-        rows.append(_band("band:measures", "What each measure of the lens means"))
+        rows.append(_band("band:measures", "What each measure of the lens means", "mark"))
         rows += [S.row(f"kpi:{k['id']}", {"mark": S.text_cell(k["name"]), "means": S.text_cell(k["definition"])}) for k in kpis]
     if marked:                 # each marked figure of the companies' table, with what its mark says (f4 round 2's notes)
-        rows.append(_band("band:marked", "Figures that carry a mark, and what it says"))
-        rows += [S.row(f"marked:{sym}:{k}", {"mark": {"text": f"{S.name_cell(ctx.model, sym)['text']}, {S.fmt.label(k).lower()}", "name": sym},
+        rows.append(_band("band:marked", "Figures that carry a mark, and what it says", "mark"))
+        rows += [S.row(f"marked:{sym}:{k}", {"mark": {"text": f"{S.name_cell(ctx.model, sym)['text']}, {plain(S.fmt.label(k))}", "name": sym},
                                              "means": S.ref_cell(ctx.model, f"co:{sym}:{k}:note")}) for sym, k in marked]
     if listed:                 # the companies listed with a part, not counted: by name, a line for each part and why (design round 1)
-        rows.append(_band("band:listed", "Companies listed with a part but not counted: in no total, median or chart"))
+        rows.append(_band("band:listed", "Companies listed with a part but not counted: in no total, median or chart", "mark"))
         for i, (label, syms) in enumerate(listed):
             names: list[dict] = []
             for k, sy in enumerate(syms):

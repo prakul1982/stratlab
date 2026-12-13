@@ -41,7 +41,7 @@ UNIT_KIND = {"%": "pct", "% chg": "chg", "x": "x", "₹ crore": "amt", "$ millio
              "million sq ft": "num"}
 DIRECTIONS = ("higher", "lower", "neutral")
 PERIODS = ("quarter", "year", "month", "ttm")
-SOURCE_KINDS = {"page": "Stock page", "sector_metrics": "Filed sector figures", "sector_ops": "Filings (operating figures)",
+SOURCE_KINDS = {"page": "Filed accounts", "sector_metrics": "Filed sector figures", "sector_ops": "Filings (operating figures)",
                 "results": "Quarterly results", "annual_report": "Annual report", "presentation": "Investor presentation",
                 "monthly_filing": "Monthly sales filing", "regulator": "Regulator's data", "sec_filing": "SEC filing"}
 BUCKETS = ("figures", "lender", "insurer", "us", "working_capital", "ops")

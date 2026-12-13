@@ -128,7 +128,8 @@ TREEMAP_HOW = {"reported": "Each area is a segment's share of the revenue the co
                          "split is stored)."}
 MIX_MIN_COMPANIES = 3      # design round 3: a segment mix needs at least this many companies with a split
 MIX_MIN_REVENUE = 0.5      # ... and at least this share of the theme's revenue
-MATRIX_MIN_ROWS = 3        # who sells what: at least this many companies
+MATRIX_MIN_ROWS = 3        # who sells what: at least this many companies (round 4: with their own segment split stored)
+MATRIX_MIN_COLS = 2        # ... and at least two segments to tell them apart
 
 
 def coverage(ctx: Ctx) -> dict:
@@ -180,7 +181,14 @@ def segment_blocks(ctx: Ctx, prefix: str) -> list[Block]:
                                                              "split stored, and the parts do not map onto the family's segments."}],
                            priority=3, span=6))
     mx = seg.get("matrix") or {}
-    if mx.get("cols") and len(mx.get("rows") or []) < MATRIX_MIN_ROWS:
+    own = [r for r in mx.get("rows") or [] if any((v or {}).get("basis") == "segment" for v in (r.get("marks") or {}).values())]
+    if mx.get("cols") and (len(mx["cols"]) < MATRIX_MIN_COLS or len(own) < MATRIX_MIN_ROWS):
+        # round 4: a matrix read only from the parts the companies are counted in restates the parts' pages (cement's showed ACC selling no
+        # grey cement and left UltraTech out; software's had one column, every row marked)
+        out.append(S.words(f"{prefix}who_sells_what", [{"text": "Who sells what: not disclosed widely enough to compare (fewer than "
+                                                                "three companies have a split of their own)."}],
+                           priority=4, span=6))
+    elif mx.get("cols") and len(mx.get("rows") or []) < MATRIX_MIN_ROWS:
         out.append(S.words(f"{prefix}who_sells_what", [{"text": "Who sells what: not disclosed widely enough to compare (fewer than "
                                                                 "three companies)."}],
                            priority=4, span=6))
@@ -311,6 +319,12 @@ def sector_lens(ctx: Ctx, ids: dict | None = None, title: str = "") -> list[DocS
     if tiles is not None:
         blocks.append(tiles)
         if (t := kpi_table(ctx, ids["kpis"], defs=False)) is not None:
+            shown = {x.get("key") for x in tiles.meta.get("tiles") or []}
+            rest = [r for r in t.rows if r.get("key") not in shown]
+            if ids is NUMBERS_IDS and rest and len(rest) < len(t.rows):
+                # round 4: in the guide, the measures beyond the tiles (a bank's ten ran the table and its line off the page)
+                t = t.model_copy(update={"rows": rest, "title": t.title.replace("the measures the companies disclose",
+                                                                                "the other measures the companies disclose")})
             blocks.append(t)
     if seg_vis:
         # design round 3: who sells what alone takes the page's width, so its columns carry their segments' names
@@ -344,10 +358,42 @@ def sector_lens(ctx: Ctx, ids: dict | None = None, title: str = "") -> list[DocS
         seg_words[-1] = seg_words[-1].model_copy(update={"rows": list(seg_words[-1].rows) + [wc_line]})
     elif wc.get("state") == "unavailable":
         seg_words = [S.words(ids["wc"], wc_line["spans"], priority=2)]
+    # round 4: one mix and its lines side by side (the mix alone took the page's width and pushed the lines to a page of their own)
+    mixes = [i for i, b in enumerate(blocks) if b.kind in ("segment_mix", "treemap")]
+    if len(seg_vis) == 1 and mixes and seg_words:
+        i = mixes[0]
+        words = seg_words[0]
+        for extra in seg_words[1:]:
+            words = words.model_copy(update={"rows": list(words.rows) + list(extra.rows)})
+        blocks[i] = blocks[i].model_copy(update={"span": 6})
+        blocks.insert(i + 1, words.model_copy(update={"span": 6}))
+        seg_words = []
     blocks += seg_words
     head = _lens_headline(ctx) if tiles is not None else H.headline("sector_lens", m, Q=H.busiest_quarter(m) or "-")
     sec = S.section(ids["sec"], ids["sec"], title, head, blocks)
     return [sec]
+
+
+_MON = {m: i for i, m in enumerate(("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"))}
+
+
+def _month(label: str) -> int | None:
+    mo, _, yr = str(label).partition(" ")
+    return int(yr) * 12 + _MON[mo[:3]] if mo[:3] in _MON and yr.isdigit() else None
+
+
+def _gaps(labels: list[str]) -> list[str]:
+    """The quarters missing between the labels ("Dec 2025" between "Sep 2025" and "Mar 2026"), in order with them (round 4: the line was
+    drawn as one step across the missing quarter, the axis spacing the two as if consecutive)."""
+    out: list[str] = []
+    for lb in labels:
+        if out and _month(out[-1]) is not None and _month(lb) is not None:
+            k = _month(out[-1]) + 3
+            while k < _month(lb) and len(out) < 40:
+                out.append(f"{list(_MON)[k % 12]} {k // 12}")
+                k += 3
+        out.append(lb)
+    return out
 
 
 def quarter(ctx: Ctx) -> DocSection | None:
@@ -359,9 +405,14 @@ def quarter(ctx: Ctx) -> DocSection | None:
         ctx.omit("quarter", "too few quarters reported by the same companies")
         return None
     items = [{"label": p.label, "value": p.value, "cell": S.ref_cell(m, f"{sid}@{p.label}")} for p in pts]
+    have = {it["label"]: it for it in items}
+    every = _gaps([it["label"] for it in items])
+    missing = [lb for lb in every if lb not in have]
+    line_items = [have.get(lb) or {"label": lb, "value": None, "cell": None} for lb in every]     # a gap breaks the line
     blocks = [S.visual("time_line", "quarters", "Revenue of the same companies, quarter by quarter",
-                       {"points": items, "headline": items[-1]["cell"], "members": list(s.members)},
-                       "One line: the companies that report every quarter shown, their revenue added; labelled by the quarter's last month.")]
+                       {"points": line_items, "headline": items[-1]["cell"], "members": list(s.members)},
+                       "One line: the companies that report every quarter shown, their revenue added; labelled by the quarter's last month"
+                       + ("; a break in the line is a quarter not every one of them reports." if missing else "."))]
     blocks.append(S.table("quarter_table", "Quarterly revenue", [S.col("q", "Quarter to"), S.col("sales", "Revenue", True)],
                           [S.row(p["label"], {"q": S.text_cell(p["label"]), "sales": p["cell"]}) for p in items]))
     return S.section("quarter", "quarter", "The latest quarters", H.for_section("quarter", m), blocks)

@@ -49,7 +49,8 @@ def test_a_segment_mix_from_one_bank_is_not_drawn_and_d9_fires_if_it_is():
     rows = [{"key": "HDFCBANK", "marks": {}}]
     bad2 = {"kind": "matrix", "id": "lens_who_sells_what", "visual": True, "meta": {"rows": rows, "cols": [{"id": "a", "name": "1"}]}}
     found = D.coverage_findings(model, "analysis:sector_lens", [bad, bad2])
-    assert [f.code for f in found] == ["D9", "D9", "D9"]
+    # (changed on purpose, polish, 13 Dec 2026: D9 also fires on who sells what with a single segment column, as this one has)
+    assert [f.code for f in found] == ["D9", "D9", "D9", "D9"]
 
 
 def test_a_mix_with_coverage_says_whose_split_it_is_when_some_companies_have_none():
