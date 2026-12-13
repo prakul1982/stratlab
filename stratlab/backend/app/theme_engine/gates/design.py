@@ -12,9 +12,14 @@ On the documents themselves (`docs`: DocSpecs or their JSON):
 - D5 (P1) a page title that states no finding: a section's headline with no figure, company, part or primer statement in it (the
   appendix aside): a label ("Ownership") or a template's words alone;
 - D6 (P1) a weak company line printed: a person's biography, a name or a list, boilerplate, cut text (narrative/blurbs.weak);
-- D7 (P1) an empty section: no picture and no table, or the page of a part with no company counted."""
+- D7 (P1) an empty section: no picture and no table, or the page of a part with no company counted;
+- D8 (P1, round 3) a title that generalises from a subset: it cites a figure of under two thirds of the companies without saying whose,
+  or says "all the companies" over a figure some lack;
+- D9 (P1, round 3) a thin-coverage page: a segment mix from fewer than three companies or under half the revenue, who sells what from
+  fewer than three companies or with a column not named; and (on the pages) its columns drawn as numbers."""
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from ..contracts import Finding
@@ -40,6 +45,8 @@ def page_checks(kind: str, pages: list, pg) -> list[Finding]:
             out.append(_f("D1", subj, f"{fill:.0%} full, under {MIN_FILL:.0%}"))
         if plan.kind == "continuation" or "continued" in f"{plan.title} {plan.headline}".lower():
             out.append(_f("D2", subj, f"a continued page of '{plan.title}'"))
+        if any(g.meta.get("heads") == "key" for g in _scenes(sc)):
+            out.append(_f("D9", subj, "who sells what with its columns numbered, not named"))
         lead = None
         if plan.kind == "section" and plan.placements:
             b = pg.blocks.get(plan.placements[0].block)
@@ -56,6 +63,15 @@ def page_checks(kind: str, pages: list, pg) -> list[Finding]:
     if lo and body < lo and (kind == "analysis" or primer):
         out.append(_f("D4", kind, f"{body} body pages, fewer than {lo}"))
     return out
+
+
+def _scenes(sc):
+    """Every scene drawn on a page (its blocks' scenes, nested in groups)."""
+    for it in getattr(sc, "items", []) or []:
+        inner = getattr(it, "scene", None)
+        if inner is not None:
+            yield inner
+            yield from _scenes(inner)
 
 
 BARS = frozenset({"share_bars", "layer_bars"})        # one family to the eye: "no two plain bar charts in a row"
@@ -91,8 +107,70 @@ def _blurbs(x, out: list):
             _blurbs(v, out)
 
 
+SCOPE_MIN = 2 / 3           # design round 3: a title citing a figure of fewer than this share of the companies it could cover says whose
+SCOPE_SAYS = re.compile(r"that (?:disclose|report|file)|with (?:the|a|that|those) (?:figure|figures|split|segment)|with a segment split|"
+                        r"every year|the same companies|with all three|that discloses|of the companies that|with three years", re.I)
+ALL_SAYS = re.compile(r"\ball (?:the )?companies\b|\ball of (?:them|the companies)\b", re.I)
+MIX_KINDS = ("segment_mix", "treemap")
+
+
+def _partial(model, ref: str):
+    """The aggregate a ref cites when it covers only part of the companies it could ((n, of) with n < of), else None."""
+    if not isinstance(ref, str) or "#" in ref or ref.startswith(("co:", "header:", "model:", "claim")):
+        return None
+    a = (model.aggregates or {}).get(ref.split("@")[0])
+    if a is None or a.method in ("count", "share") or not a.of:
+        return None
+    return (a.n, a.of) if a.n < a.of else None
+
+
+def scope_findings(model, subj: str, spans: list) -> list[Finding]:
+    """D8 (design round 3): a title must describe the companies its figures cover: one citing a figure of under two thirds of the
+    companies it could cover says whose ("that disclose it", "with a segment split", "3 of 27 companies"), and none says "all the
+    companies" over a figure some of them lack."""
+    spans = [x for x in spans or [] if isinstance(x, dict)]
+    text = "".join(str(x.get("text") or "") for x in spans)
+    part = [(x.get("ref"), _partial(model, x.get("ref"))) for x in spans]
+    part = [(r, p) for r, p in part if p]
+    if not part:
+        return []
+    out = []
+    scoped = bool(SCOPE_SAYS.search(text)) or any(str(x.get("ref") or "").endswith(("#n", "#of")) for x in spans)
+    thin = [(r, p) for r, p in part if p[0] < p[1] * SCOPE_MIN]
+    if thin and not scoped:
+        r, (n, of) = thin[0]
+        out.append(_f("D8", subj, f"the title generalises from {n} of {of} companies ({r}) without saying whose: '{text[:90]}'"))
+    if ALL_SAYS.search(text):
+        r, (n, of) = part[0]
+        out.append(_f("D8", subj, f"the title says all the companies over a figure {n} of {of} have ({r}): '{text[:90]}'"))
+    return out
+
+
+def coverage_findings(model, subj: str, blocks: list) -> list[Finding]:
+    """D9 (design round 3): a segment mix is drawn only from at least three companies with a split and half the theme's revenue; who
+    sells what from at least three companies, its columns named."""
+    from ..docs.sections.lens import MATRIX_MIN_ROWS, MIX_MIN_COMPANIES, MIX_MIN_REVENUE
+    out = []
+    for b in blocks:
+        k = b.get("kind")
+        meta = b.get("meta") or {}
+        if k in MIX_KINDS and meta.get("family"):
+            a = (model.aggregates or {}).get(f"family:{meta['family']}:seg:revenue:sum")
+            tot = (model.aggregates or {}).get("theme:revenue:sum")
+            share = (a.value / tot.value) if a is not None and a.value and tot is not None and tot.value else 0.0
+            if a is None or a.n < MIX_MIN_COMPANIES or share < MIX_MIN_REVENUE:
+                out.append(_f("D9", f"{subj}.{b.get('id')}", f"a segment mix from {a.n if a else 0} companies and {share:.0%} of the revenue"))
+        if k == "matrix":
+            rows, cols = meta.get("rows") or [], meta.get("cols") or []
+            if len(rows) < MATRIX_MIN_ROWS:
+                out.append(_f("D9", f"{subj}.{b.get('id')}", f"who sells what from {len(rows)} companies"))
+            if any(not str((c or {}).get("name") or "").strip() or str((c or {}).get("name")).strip().isdigit() for c in cols):
+                out.append(_f("D9", f"{subj}.{b.get('id')}", "who sells what with a column not named"))
+    return out
+
+
 def doc_checks(model, docs: dict) -> list[Finding]:
-    """D5-D7 on each document."""
+    """D5-D9 on each document."""
     from ..narrative import blurbs as BL
     out: list[Finding] = []
     for kind, spec in sorted((docs or {}).items()):
@@ -104,6 +182,15 @@ def doc_checks(model, docs: dict) -> list[Finding]:
             if s.get("kind") not in NO_FINDING_OK and not states_finding(s.get("headline_spans") or []):
                 out.append(_f("D5", subj, f"the title states no finding: '{s.get('headline') or s.get('title')}'"))
             blocks = s.get("blocks") or []
+            out += scope_findings(model, subj, s.get("headline_spans") or [])
+            for b in blocks:
+                if (b.get("meta") or {}).get("headline_spans"):
+                    out += scope_findings(model, f"{subj}.{b.get('id')}", b["meta"]["headline_spans"])
+                if b.get("id") in ("findings", "questions", "questions_raised"):        # the figures' own findings are titles too
+                    for it in (b.get("meta") or {}).get("items") or []:
+                        if isinstance(it.get("text"), list):
+                            out += scope_findings(model, f"{subj}.{b.get('id')}:{it.get('key')}", it["text"])
+            out += coverage_findings(model, subj, blocks)
             if s.get("kind") not in NO_FINDING_OK and not any(b.get("visual") or b.get("kind") == "table" for b in blocks):
                 out.append(_f("D7", subj, "an empty section: no picture and no table"))
             if s.get("kind") == "layer":

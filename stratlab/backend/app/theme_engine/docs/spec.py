@@ -350,9 +350,63 @@ def claims_checks(spec: DocSpec, model: ThemeModel) -> list[Finding]:
     return out
 
 
+# ---------- C7 (design round 3): one chart, one measure ----------
+# visuals whose values are different measures by design: tiles, a bridge's steps, a flow's arrows, cards
+C7_EXEMPT = frozenset({"kpi_tiles", "waterfall", "money_flow", "value_chain", "icons", "lanes", "nodes", "event_line", "matrix"})
+C7_OWN_PANEL = frozenset({"groups"})       # small multiples: each panel is its own chart (a profile's revenue beside its margin)
+
+
+def measure_of(ref: str) -> str:
+    """The measure a model id is a value of: an aggregate's metric and method ("ebitda:median", whatever its scope), a company's figure
+    ("roa"), its lens measure ("gnpa"), a year of its history ("sales"), its share of its part ("share")."""
+    base = str(ref).split("#")[0].split("@")[0]
+    p = base.split(":")
+    if p[0] == "co" and len(p) >= 3:
+        if p[2] == "kpi" and len(p) >= 5:
+            return p[4]
+        if p[2] == "hist" and len(p) >= 4:
+            return p[3]
+        return p[2]
+    if len(p) >= 2 and re.fullmatch(r"Q[1-4]|FY\d{2,4}|[A-Z][a-z]{2} \d{4}|\d{4}", p[-1]):      # one period of a measure
+        return p[-2]
+    return ":".join(p[-2:]) if len(p) >= 3 else base
+
+
+def _slots(x, path: str, out: dict):
+    if isinstance(x, dict):
+        if isinstance(x.get("ref"), str) and x.get("ref"):
+            out.setdefault(path, set()).add(measure_of(x["ref"]))
+            return
+        for k, v in x.items():
+            if k in ("coverage", "headline_spans", "headline", "n", "sub"):
+                continue
+            _slots(v, f"{path}.{k}", out)
+    elif isinstance(x, list):
+        own = path.rsplit(".", 1)[-1] in C7_OWN_PANEL
+        for i, v in enumerate(x):
+            _slots(v, f"{path}[{i if own else ''}]", out)
+
+
+def c7(spec: DocSpec) -> list[Finding]:
+    """C7 (P0): a chart whose plotted values (the cells in one place of its data: every bar's median, every dot's x) are of more than one
+    measure (an EBITDA margin drawn beside returns on assets): one chart is one measure; a part with another is left out with a note."""
+    out = []
+    for s in spec.sections:
+        for b in s.blocks:
+            if not b.visual or b.kind in C7_EXEMPT:
+                continue
+            slots: dict[str, set] = {}
+            _slots(b.meta, "", slots)
+            for path, ms_ in slots.items():
+                if len(ms_) > 1:
+                    out.append(_f("C7", "P0", f"{s.id}.{b.id}", f"one chart, several measures at {path or 'its values'}: {', '.join(sorted(ms_))}"))
+    return out
+
+
 def check(spec: DocSpec, model: ThemeModel) -> list[Finding]:
     """Every check one DocSpec answers to on its own."""
-    return c1(spec, model) + c3(spec, model) + c4(spec, model) + c5(spec) + narrative(spec, model) + claims_checks(spec, model) + lead_visuals(spec)
+    return (c1(spec, model) + c3(spec, model) + c4(spec, model) + c5(spec) + c7(spec) + narrative(spec, model) + claims_checks(spec, model)
+            + lead_visuals(spec))
 
 
 def parity(specs: list[DocSpec]) -> list[Finding]:
