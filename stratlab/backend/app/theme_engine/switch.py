@@ -24,6 +24,7 @@ recent builds and its streak; bounded) and AUDIT (who changed what, when and why
 for TTL seconds, so serving a theme costs at most one settings read a TTL. Every change is the owner's (admin_profile) and audited."""
 from __future__ import annotations
 
+import functools
 import json
 import os
 import re
@@ -136,7 +137,7 @@ def base_mode(r: str, tid: str, env: dict | None = None, cfg: dict | None = None
     cfg = stored() if cfg is None else cfg
     if cfg.get("rollback_all"):
         return "v1", "rollback_all"
-    t = (cfg.get("themes") or {}).get(f"{r}:{tid}")
+    t = stored_for(cfg.get("themes") or {}, r, tid)
     if isinstance(t, dict) and t.get("mode") in MODES:
         return t["mode"], "theme"
     e = overrides(env).get(f"{r}:{tid}")
@@ -149,6 +150,50 @@ def base_mode(r: str, tid: str, env: dict | None = None, cfg: dict | None = None
     if default in MODES:
         return default, "env"
     return "v1", "default"
+
+
+# ops20 (live 12 Dec 22:41 UTC: the owner put "IN:hospitals", "IN:private-banks" and "IN:it-services" in shadow; their pages' ids are the
+# library's names, "hospital", "private-bank" and "it-service" (serve.theme_id), so no page was ever served in shadow and no build ran): a
+# theme's id as the owner gives it is the library theme it names (`library_id`, when the choice is made), and a stored choice under another
+# spelling of the same theme (plurals, filler and market words, the library's own spellings: theme_library.normalise) is that theme's
+# (`stored_for`), the newest of them winning, so a choice already stored under such an id holds without being made again.
+@functools.lru_cache(maxsize=1024)
+def canon(r: str, tid: str) -> str:
+    """A theme id as the library compares names: "hospitals", "hospital" and "india-hospitals" are one theme."""
+    try:
+        from ..intel import theme_data, theme_library
+        return theme_data.slug(theme_library.normalise(str(tid or "").replace("-", " "), r)) or str(tid or "")
+    except Exception:
+        return str(tid or "")
+
+
+def stored_for(themes: dict, r: str, tid: str) -> dict | None:
+    """The owner's stored choice for a theme: under its id, or under another spelling of it (`canon`); the newest when there are several."""
+    from .serve import MODES
+    k = f"{r}:{tid}"
+    t = themes.get(k)
+    c = canon(r, tid)
+    same = [v for x, v in themes.items() if x != k and isinstance(v, dict) and v.get("mode") in MODES and x.startswith(f"{r}:")
+            and canon(r, x[len(r) + 1:]) == c]
+    if not same:
+        return t
+    return max(([t] if isinstance(t, dict) and t.get("mode") in MODES else []) + same, key=lambda v: str(v.get("at") or ""))
+
+
+def library_id(r: str, tid: str) -> str:
+    """The id of the library theme an id or name given by the owner names (the id its pages are served under: serve.theme_id of the library
+    entry's name), else the id as given."""
+    try:
+        from ..intel import theme_library
+        from .serve import theme_id
+        hit = theme_library.find(r, str(tid or "").replace("-", " "))
+        if hit and hit.get("name"):
+            got = theme_id(hit["name"], {"_library": hit["name"]})
+            if _ID.match(got):
+                return got
+    except Exception as e:
+        print("theme engine: theme id not looked up in the library:", type(e).__name__, str(e)[:100])
+    return tid
 
 
 def promoted(rec: dict | None, on: bool, n: int) -> bool:
@@ -244,12 +289,15 @@ def set_mode(scope: str, mode: str, region: str = "", theme_id: str = "", by: st
     reason = " ".join(str(reason or "").split())[:300]
     entry = {"mode": mode, "by": by, "at": _now_iso(), "reason": reason}
     if scope == "theme":
-        r, tid = _check_theme(region, theme_id)
+        r, asked = _check_theme(region, theme_id)
+        tid = library_id(r, asked)
         k = f"{r}:{tid}"
 
         def fn(d):
             themes = d.setdefault("themes", {})
-            was = (themes.get(k) or {}).get("mode")
+            was = (stored_for(themes, r, tid) or {}).get("mode")
+            for x in [x for x in themes if x != k and x.startswith(f"{r}:") and canon(r, x[len(r) + 1:]) == canon(r, tid)]:
+                themes.pop(x, None)             # ops20: a choice stored under another spelling of the theme is replaced by this one
             if mode == "default":
                 themes.pop(k, None)
             else:
@@ -258,7 +306,8 @@ def set_mode(scope: str, mode: str, region: str = "", theme_id: str = "", by: st
         was = _change(SETTING, fn)
         if mode in ("default", "v1", "v2data", "v2"):
             reset(r, tid)                       # a theme taken out of shadow by hand starts its streak again when it comes back
-        return audit({"by": by, "action": action, "scope": "theme", "region": r, "theme_id": tid, "from": was, "to": mode, "reason": reason})
+        return audit({"by": by, "action": action, "scope": "theme", "region": r, "theme_id": tid, "from": was, "to": mode, "reason": reason,
+                      **({"asked": asked} if asked != tid else {})})
     if scope == "all":
         def fn(d):
             was = (d.get("all") or {}).get("mode")
@@ -632,8 +681,11 @@ def switch_route(region: str, theme_id: str, _=Depends(_admin())):
         r, tid = _check_theme(region, theme_id)
     except ValueError as e:
         _bad(e)
+    tid = library_id(r, tid)
     forget()
     cfg, st = stored(), states()
     st_ = Store()
+    from .serve import shadow_status
     return {**row(f"{r}:{tid}", st.get(f"{r}:{tid}"), cfg, None, st), "findings": {"v1": kept_findings(st_, r, tid, "v1"),
-                                                                                "v2": kept_findings(st_, r, tid, "v2")}}
+                                                                                "v2": kept_findings(st_, r, tid, "v2")},
+            "shadow_last": shadow_status(r, tid)}         # ops20: this process's last shadow attempt for the theme, and what came of it
