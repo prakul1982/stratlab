@@ -116,6 +116,20 @@ def keep(built, store, r: str, tid: str) -> None:
         store.publish(r, tid, built.model_key, hashing.model_hash(built.model), built.report.grade)
 
 
+# ops20 (live 12 Dec 22:41 UTC: IN hospitals, private-banks and it-services put in shadow, nothing recorded for hours): a shadow build was
+# handed to theme_routes.later, which refused to start it, silently, while JOBS_MAX of the people's AI parts ran (the nightly re-check kept
+# them busy), after an hourly slot had been taken for it; and a build that failed said only "theme: AI part failed". Now the shadow builds
+# have a pool of their own (theme_routes.POOL_MAX: one at a time, in the memory guard's turn), a slot is taken only for a build that starts,
+# a build that finished is not started again for the same map within SHADOW_AGAIN (one that failed, SHADOW_RETRY), and every attempt says
+# in one line what came of it.
+SHADOW_AGAIN = 3600.0           # seconds before a finished build of the same theme and map is started again
+SHADOW_RETRY = 600.0            # seconds before a failed one is
+SKIP_SAY = 600.0                # seconds between two lines saying a theme's build was not started for the same reason
+LAST_KEPT = 100                 # themes whose last shadow attempt is kept in the process (Admin's switch row shows it)
+_said: dict = {}                # (region, theme id, why) -> when it was last said
+_last: dict = {}                # (region, theme id) -> {"at", "outcome", "line"}
+
+
 def _shadow_allowed(now: float | None = None) -> bool:
     now = time.time() if now is None else now
     with _shadow_lock:
@@ -126,25 +140,106 @@ def _shadow_allowed(now: float | None = None) -> bool:
         return True
 
 
+def _note(r: str, tid: str, outcome: str, line: str, now: float | None = None) -> None:
+    now = time.time() if now is None else now
+    with _shadow_lock:
+        _last.pop((r, tid), None)
+        _last[(r, tid)] = {"at": now, "outcome": outcome, "line": line}
+        while len(_last) > LAST_KEPT:
+            _last.pop(next(iter(_last)))
+
+
+def shadow_status(r: str, tid: str) -> dict | None:
+    """The theme's last shadow attempt in this process ({"at", "outcome", "line"}), or None."""
+    got = _last.get((r, tid))
+    return dict(got) if got else None
+
+
+def _skip(r: str, tid: str, why: str, now: float | None = None) -> None:
+    """A build not started: said once per SKIP_SAY for the same theme and reason (a page viewed often says it once)."""
+    now = time.time() if now is None else now
+    k = (r, tid, why)
+    with _shadow_lock:
+        if now - _said.get(k, 0.0) < SKIP_SAY:
+            return
+        if len(_said) > 500:
+            _said.clear()
+        _said[k] = now
+    print(f"theme engine shadow: {r} {tid}: not started: {why}")
+    _note(r, tid, "skipped", why, now)
+
+
+def _outcome(rec: dict | None, b) -> str:
+    """What a graded build came to, in words, from the switch's record (switch.after_build)."""
+    key = str(getattr(b, "model_key", "") or "")[:19]
+    if not rec:
+        return f"model {key}, not graded (the switch's line says why)"
+    v1, v2 = rec.get("v1") or {}, rec.get("v2") or {}
+    verdict = {True: "passed", False: "not passed"}.get(rec.get("last_ok"), "undecided")
+    why = rec.get("last_why") or ""
+    return (f"model {key}, v2 {v2.get('grade') or '?'} ({v2.get('score')}) against v1 {v1.get('grade') or '?'}: {verdict}"
+            + (f" ({why})" if why else "") + f"; streak {rec.get('streak', 0)}")
+
+
+def _where(e: BaseException) -> str:
+    import traceback
+    tb = traceback.extract_tb(e.__traceback__)
+    if not tb:
+        return ""
+    f = tb[-1]
+    return f" at {os.path.basename(f.filename)}:{f.lineno}"
+
+
 def shadow(r: str, theme: str, m: dict, dive: dict, store=None, readers=None, wait: float = 0.0) -> None:
     tid = theme_id(theme, m)
-    if not _shadow_allowed():
-        return
     from ..intel import theme_routes
+    key = ("engine-shadow", r, tid, int(float(m.get("generated_at") or 0)))
+    now = time.time()
+    j = theme_routes.job_of(key)
+    if j is not None:
+        if j["state"] == "running":
+            return                                          # this build is under way: the page joins it
+        if j["state"] == "done" and now - float(j.get("at") or 0) < SHADOW_AGAIN:
+            return                                          # built from this map within the hour: nothing new to grade
+        if j["state"] == "failed" and now - float(j.get("at") or 0) < SHADOW_RETRY:
+            return
+    pool_max = theme_routes.POOL_MAX.get("engine-shadow", 1)
+    if theme_routes.running("engine-shadow") >= pool_max:
+        _skip(r, tid, "another shadow build is running", now)
+        return
+    if not _shadow_allowed(now):
+        _skip(r, tid, f"{SHADOW_PER_HOUR} shadow builds started this hour already", now)
+        return
     from .store import Store
     store = store if store is not None else Store()
 
     def work():
-        rd = readers or _readers(r, theme)
-        b = build(r, theme, m, dive, store, rd, asker=lens_asker(store, live=True))
-        keep(b, store, r, tid)
-        from .contracts import to_json
-        store.put("gates", [f"shadow:{r}:{tid}"], {"report": to_json(b.report), "model_key": b.model_key}, label=tid, region=r)
-        # release 3: the build graded against v1 (the whole gate, v1's deck reviewed), its streak towards v2, a stricter rebuild on a
-        # failure and the admins told when that fails too (switch.py); never raises
-        from . import switch
-        switch.after_build(r, theme, m, dive, b, store, rd, base=switch.base_mode(r, tid)[0])
-    theme_routes.later(("engine-shadow", r, tid, int(float(m.get("generated_at") or 0))), work, wait=wait)
+        from .. import computed, memguard
+        began = time.monotonic()
+        unkept = {k: v for k, v in computed.last_unkept.items() if k.startswith("engine:")}
+        try:
+            with memguard.heavy(f"theme engine: shadow build {r} {tid}", force_release=True):
+                rd = readers or _readers(r, theme)
+                b = build(r, theme, m, dive, store, rd, asker=lens_asker(store, live=True))
+                keep(b, store, r, tid)
+                from .contracts import to_json
+                store.put("gates", [f"shadow:{r}:{tid}"], {"report": to_json(b.report), "model_key": b.model_key}, label=tid, region=r)
+                # release 3: the build graded against v1 (the whole gate, v1's deck reviewed), its streak towards v2, a stricter rebuild on
+                # a failure and the admins told when that fails too (switch.py); never raises
+                from . import switch
+                rec = switch.after_build(r, theme, m, dive, b, store, rd, base=switch.base_mode(r, tid)[0])
+        except Exception as e:
+            line = f"failed after {time.monotonic() - began:.0f}s: {type(e).__name__}: {str(e)[:160]}{_where(e)}"
+            print(f"theme engine shadow: {r} {tid}: {line}")
+            _note(r, tid, "failed", line)
+            raise theme_routes.Logged(line) from e
+        big = [f"{k} {v:,} bytes" for k, v in computed.last_unkept.items() if k.startswith("engine:") and unkept.get(k) != v]
+        line = f"built in {time.monotonic() - began:.0f}s: {_outcome(rec, b)}" + (f"; not kept as too big: {', '.join(big)}" if big else "")
+        print(f"theme engine shadow: {r} {tid}: {line}")
+        _note(r, tid, "built", line)
+    j = theme_routes.later(key, work, wait=wait)
+    if isinstance(j, dict) and j.get("code") == "busy":
+        _skip(r, tid, "another shadow build is running", now)
 
 
 def dive_for(r: str, theme: str, m: dict, dive: dict, store=None, readers=None, env: dict | None = None, profile: dict | None = None) -> dict:

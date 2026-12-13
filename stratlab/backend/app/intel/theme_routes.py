@@ -638,8 +638,25 @@ def held_industries(region: str, theme: str, m: dict, dropped: list[str], rows: 
 THEME_WAIT = 2.5            # seconds a request waits for an AI part that is quick (a cached answer); a slower one fills in after
 FAIL_WAIT = 60.0            # a failed AI part is tried again by a request after this long, not on every poll
 JOBS_MAX = 6                # AI parts being written at once, across every theme; past this a request serves what it has
+# ops20 (live 12 Dec: three themes put in shadow recorded no build for hours while the nightly re-check kept AI parts running): a kind of
+# background work with a pool of its own runs at most that many at once, apart from JOBS_MAX: it neither waits behind the people's AI parts
+# nor takes one of their places
+POOL_MAX = {"engine-shadow": 1}
 _jobs: dict = {}            # (part, market, theme, ...) -> {"state": "running" | "done" | "failed", "message", "code", "at", "done": Event}
 _jobs_lock = threading.Lock()
+
+
+class Logged(Exception):
+    """A background part that failed and has already said why, in its own line: marked failed, nothing printed again."""
+
+
+def _pool(key) -> str | None:
+    return key[0] if isinstance(key, tuple) and key and key[0] in POOL_MAX else None
+
+
+def running(pool: str | None = None) -> int:
+    """How many jobs of a pool (None: the AI parts JOBS_MAX bounds) are running now."""
+    return sum(1 for k, x in list(_jobs.items()) if x["state"] == "running" and _pool(k) == pool)
 
 
 def _job_run(j: dict, work) -> None:
@@ -647,6 +664,8 @@ def _job_run(j: dict, work) -> None:
     try:
         work()
         j["state"] = "done"
+    except Logged as e:
+        j.update(state="failed", message=str(e)[:200], code="failed")
     except HTTPException as e:                    # the person's daily AI limit, every provider busy, an answer that failed
         d = e.detail if isinstance(e.detail, dict) else {"message": str(e.detail)}
         j.update(state="failed", message=str(d.get("message") or ""), code=str(d.get("code") or ""))
@@ -666,8 +685,9 @@ def later(key: tuple, work, wait: float | None = None) -> dict:
     with _jobs_lock:
         j = _jobs.get(key)
         again = j is None or j["state"] == "done" or (j["state"] == "failed" and now - j["at"] >= FAIL_WAIT)
-        if again and sum(1 for x in _jobs.values() if x["state"] == "running") >= JOBS_MAX:
-            return j or {"state": "running", "message": "", "code": "", "at": now, "done": threading.Event()}
+        pool = _pool(key)
+        if again and sum(1 for k, x in _jobs.items() if x["state"] == "running" and _pool(k) == pool) >= POOL_MAX.get(pool, JOBS_MAX):
+            return j or {"state": "running", "message": "", "code": "busy", "at": now, "done": threading.Event()}
         if again:
             j = {"state": "running", "message": "", "code": "", "at": now, "done": threading.Event()}
             _jobs[key] = j
