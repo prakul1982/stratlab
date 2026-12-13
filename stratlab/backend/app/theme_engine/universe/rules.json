@@ -19,7 +19,10 @@
  "kinds": [
   ["chemicals and fuels", "\\b(?:bio-?based |industrial |specialty |speciality |performance |fine )?chemicals\\b|\\bethanol\\b|\\bsurfactants?\\b|\\bpetrochemicals?\\b",
    "\\bchemical|\\bpetro|\\bfuel|\\benerg|\\bethanol|\\bsugar|\\bagro|\\bfertili|\\bpharma|\\bmaterial|\\bplastic|\\bpolymer|\\boil\\b|\\bgas\\b|\\bpaint|\\btextile|\\bfib(?:re|er)",
-   "\\bchemical|\\bpetro|\\bfuel|\\bethanol|\\bsurfact|\\bingredient|\\bintermediate"]
+   "\\bchemical|\\bpetro|\\bfuel|\\bethanol|\\bsurfact|\\bingredient|\\bintermediate"],
+  ["sugar and ethanol", "\\bsugar\\b(?![- ](?:free|confection\\w*|boiled|candy|candies|coated|syrups?|substitutes?))",
+   "\\bsugar|\\bagri|\\bcommodit|\\bethanol|\\bfuel|\\benerg|\\bchemical|\\bbio",
+   "\\bsugar|\\bethanol"]
  ],
  "vetoes": [
   {"layer": "gas (?:transmission|distribution|pipeline)", "company": "\\bpower distribution\\b|\\belectricity distribution\\b", "why": "an electricity distributor is not a gas transmission or distribution business"},

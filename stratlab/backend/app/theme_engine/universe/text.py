@@ -211,6 +211,32 @@ def quote_around(text: str, a: int, b: int, most: int = QUOTE_MAX) -> str:
     return text[lo:hi].strip()
 
 
+_VIA = re.compile(r"\b(?:through|via)\s+(?:its\s+|the\s+)?(?:(?:wholly[- ]owned|listed|unlisted|step[- ]down|banking|bank|insurance|"
+                  r"lending|subsidiary|associate|arm|company|group)\s+){0,3}(?:[A-Z][\w&.'-]*\s+){1,4}$")
+
+
+def via_subsidiary(text: str, a: int) -> bool:
+    """vet (Centrum Capital, "a diversified financial-services group operating across banking through Unity Small Finance Bank, investment
+    banking, ...", counted among the small finance banks): whether the phrase at `a` is the name of a company it runs its business
+    "through" (a subsidiary or an associate, named in capitals right before the phrase), not its own business."""
+    s, _e = sentence_at(text, a)
+    return bool(_VIA.search(str(text or "")[s:a]))
+
+
+_ASIDE = re.compile(r",\s+(?:an?|the)\s+[^,]{0,60}\b(?:company|group|subsidiary|enterprise|venture)\b[^,]{0,20},", re.I)
+LONG_LIST = 4             # vet: commas in a sentence that make its list one of many things (NVIDIA's "hardware, systems, software, ...")
+
+
+def long_list_item(text: str, a: int) -> bool:
+    """vet: whether the phrase at `a` is one item of a long list (a sentence of LONG_LIST commas or more): one of many things a company
+    brings together, not one of its few businesses (NBCC's "Project Management Consultancy, Engineering Procurement & Construction, and
+    Real Estate" is three)."""
+    s, e = sentence_at(text, a)
+    # an aside naming whose company it is (", an MP Birla Group company,") is no item of its list
+    said = _ASIDE.sub(",", str(text or "")[s:e])
+    return list_item(text, a) and said.count(",") >= LONG_LIST
+
+
 def list_item(text: str, a: int) -> bool:
     """Whether the phrase at position `a` is one item of a list of products in its sentence (two commas or more before it in that
     sentence): "washing machines, refrigerators, panel televisions, inverter air conditioners" says ACs as one product among many."""

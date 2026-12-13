@@ -27,6 +27,7 @@ from . import recall as RC
 from . import roles as RO
 from . import text as T
 from . import verify as VE
+from . import vet as VT
 from .answers import BUDGET, Asker
 
 SOURCES = ("map", "must_list", "index_list", "segment_recall", "description_recall", "description_index", "industry_kin", "industry")
@@ -81,6 +82,12 @@ def industry_layers(cands: dict[str, CA.Cand], ctx: CL.Ctx) -> dict[str, str]:
         if top[0][1] >= 2 and (len(top) == 1 or top[0][1] > top[1][1]):
             out[ind] = top[0][0]
     return out
+
+
+def Vetted_kept(v):
+    """A vetted layer kept the theme's: every core layer of the theme read as another business, so none is made adjacent."""
+    return VT.Vetted(layer=v.layer, kind=v.kind, evidence=v.evidence, adjacent=False,
+                     why=v.why + "; every core layer of the theme read so, so none is made adjacent")
 
 
 def _order(cands: dict[str, CA.Cand]) -> list[str]:
@@ -159,6 +166,19 @@ def build(region: str, theme: str, m: dict, src=None, *, ask=None, answers: dict
         how["unsaid"] = dict(ctx.unsaid)
     else:
         ctx.unsaid = {}
+    # vet: every theme's core layers judged for whose business they are (r3m's question for every theme): one of another business is
+    # adjacent, its companies listed with it, in no total (vet.py); never all of them (a theme keeps a core layer)
+    vetted = VT.vet(m, name, ctx.layers, cands, rc.phrases, info["industries"])
+    adj = {k: v for k, v in vetted.items() if v.adjacent}
+    if adj and any(x.role == "core" and x.id not in adj for x in ctx.layers):
+        ctx.layers = [x.model_copy(update={"role": "adjacent"}) if x.id in adj else x for x in ctx.layers]
+        layers = [x.model_copy(update={"role": "adjacent"}) if x.id in adj else x for x in layers]
+        ctx.layer_why.update({k: v.why for k, v in adj.items()})
+        ctx.vetted = {k: v.kind for k, v in adj.items()}
+    elif adj:
+        vetted = {k: Vetted_kept(v) for k, v in vetted.items()}
+    if vetted:
+        how["vetted"] = {k: {**v.evidence, "adjacent": v.adjacent, "why": v.why} for k, v in vetted.items()}
     ctx.industry_layer = industry_layers(cands, ctx)
     placed = [c for c in cands.values() if "map" in c.sources and c.industry]
     common = Counter(w for c in placed for w in CL.work_stems(c.industry[-1]))
