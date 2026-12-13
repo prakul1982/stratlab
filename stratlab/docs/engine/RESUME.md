@@ -80,6 +80,20 @@ Read this file first, then act. Do not re-derive state from the long handoff log
      - Business updates the market overlooks: capacity additions, new approvals or licences, regulatory notices.
      Themes also get theme-level hidden trends: capacity coming on stream across the theme, margin pressure showing first in the
      smaller players, and where working capital is stretching.
+   - **One-stop research: suggestions put to the owner, 13 Dec (awaiting his pick; don't build before he picks).**
+     End state: 3 full decks for every user (theme analysis, industry guide, company deck). Suggested additions:
+     - Recommended first:
+       - "What changed": after each result or filing, a short update to the deck saying what's new, plus an alert for watchlists.
+       - Promise tracker: what management said on calls and in reports against what was delivered.
+       - "What the price assumes": a reverse valuation, plus bull, base and bear cases.
+     - Others:
+       - head-to-head comparison deck for 2–3 companies;
+       - results-day note within hours of results;
+       - who's buying and selling (funds, FIIs, bulk and block deals);
+       - portfolio X-ray: a user's holdings, their theme exposure and flags across them;
+       - ask questions of the deck, answered with filing citations;
+       - an Excel model download with every number sourced;
+       - links from a theme deck to each company's deck.
 5. **Open live findings:**
    - P&G Hygiene sits in packaged foods (should be personal care).
    - ITC's segments need a results-XBRL segment reader.
