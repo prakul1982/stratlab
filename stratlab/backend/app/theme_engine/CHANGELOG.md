@@ -5,6 +5,13 @@ and what its artifacts now hold differently. A test checks that every current ve
 
 ## release 3
 
+- 2026-12-13: model 2 (vet round 2). A conglomerate with no stored segment of the theme's business is listed with its part, never one of
+  its members: in no count, share or leader (live FMCG printed "ITC leads with 85.8% of the part's ₹13,044 cr", ITC's whole revenue against
+  a total that left it out). A part's leaders' shares are of the revenue counted. Also (no further stage bump, membership 4 is unreleased):
+  a commodity processor in a branded-goods theme is adjacent unless its own words name branded consumer goods; a company of an adjacent
+  layer whose own words make it the theme's is counted in the core layer they say; an adjacent company under the size floor says so and
+  the appendix names those in one line; every page counts the parts one way ("10 parts make up FMCG, 6 with companies counted"); the
+  scorecard's title leads with a measure the parts' chart does not; new check D12: no two titles of a document state the same finding.
 - 2026-12-13: membership 4 (vet). Every theme's core map layers are vetted for whose business they are (universe/vet.py, r3m's question
   for themes with official industries too): a layer of another business (retailers of the theme's goods, hotels and leisure, education,
   media, contractors, v1's financiers, distributors and IT-services layers; commodity processors beside a branded-goods theme) is adjacent,

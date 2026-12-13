@@ -125,6 +125,10 @@ def build_model(membership: Membership, companies: dict[str, Company], figures: 
     comps = {s: companies.get(s) or Company(symbol=s, region=membership.region, name=s) for s in decisions}
     attrs = {s: segments.attribute(comps[s], decisions[s], by_id.get(decisions[s].layer_id), _value(figures.get(s), "revenue"),
                                    theme_words or membership.name) for s in seg_members}
+    # vet (live FMCG: "ITC leads with 85.8% of the part's ₹13,044 cr", its whole ₹78,868 cr against a total that leaves it out; TTK
+    # Healthcare leading branded packaged foods the same way): a conglomerate with no stored segment of the theme's business is listed,
+    # not counted (as this module's note says): never a member of its part, in no count, share or leader
+    seg_members = {s for s in seg_members if attrs[s].state == "ok"}
     link = consolidation.links(comps, counted | seg_members)
     all_rev = {s: _value(figures.get(s), "revenue") for s in counted}
     all_rev.update({s: attrs[s].revenue for s in seg_members if attrs[s].state == "ok"})
@@ -188,7 +192,7 @@ def build_model(membership: Membership, companies: dict[str, Company], figures: 
     keep([capex])
     peer = {}
     for x in layers:
-        rev = {s: _value(figs.get(s), "revenue") for s in next(m.members for m in model_layers if m.def_.id == x.id)}
+        rev = {s: all_rev.get(s) for s in next(m.members for m in model_layers if m.def_.id == x.id)}    # vet: counted revenue only
         tot = sum(v for v in rev.values() if v)
         if tot:
             peer[x.id] = [{"symbol": s, "share": round(v / tot * 100, 1)} for s, v in sorted(rev.items(), key=lambda t: -(t[1] or 0))[:5] if v]
