@@ -24,20 +24,30 @@ TEMPLATES: dict[str, list[str]] = {
     "value_chain": [f"{P} make up {{theme}}; the largest by revenue is {{layer:<L>}}, with {{agg:layer:<L>:revenue:sum}}",
                     f"{P} make up {{theme}}, {N} counted",
                     "The parts that make up the theme, in the order goods and services move"],
-    "layer": ["{layer:<L>}: {agg:layer:<L>:members:count|company|companies}, revenue {agg:layer:<L>:revenue:sum}, median EBITDA margin "
+    "layer": ["In {layer:<L>}, {name:<S>} leads with {agg:co:<S>:share:<L>} of the part's {agg:layer:<L>:revenue:sum} revenue; its median "
+              "EBITDA margin is {agg:layer:<L>:ebitda:median}",
+              "In {layer:<L>}, {name:<S>} leads with {agg:co:<S>:share:<L>} of the part's {agg:layer:<L>:revenue:sum} revenue; its median "
+              "return on assets is {agg:layer:<L>:roa:median}",
+              "{layer:<L>}: {agg:layer:<L>:members:count|company|companies}, revenue {agg:layer:<L>:revenue:sum}, median EBITDA margin "
               "{agg:layer:<L>:ebitda:median}",
               "{layer:<L>}: {agg:layer:<L>:members:count|company|companies}, revenue {agg:layer:<L>:revenue:sum}, median return on assets "
               "{agg:layer:<L>:roa:median}",
               "{layer:<L>}: {agg:layer:<L>:members:count|company|companies}, revenue {agg:layer:<L>:revenue:sum}",
               "{layer:<L>}: {agg:layer:<L>:members:count|company|companies}",
               "{layer:<L>}: its companies"],
-    "economics": ["The same companies' EBITDA margin together was {agg:theme:ebitda:series@<LAST>} in <LAST>; the median company's is "
+    "economics": ["The widest margin is in {layer:<B>}: a median EBITDA margin of {agg:layer:<B>:ebitda:median} against "
+                  "{agg:theme:ebitda:median} for all the companies counted",
+                  "The best return on assets is in {layer:<B>}: a median of {agg:layer:<B>:roa:median} against "
+                  "{agg:theme:roa:median} for all the companies counted",
+                  "The same companies' EBITDA margin together was {agg:theme:ebitda:series@<LAST>} in <LAST>; the median company's is "
                   "{agg:theme:ebitda:median}",
                   "Median EBITDA margin {agg:theme:ebitda:median}; the companies together earn {agg:theme:ebitda:weighted} of revenue",
                   "Median EBITDA margin {agg:theme:ebitda:median}",
                   "Median net margin {agg:theme:net:median}",
                   "How the parts earn: margins and returns, part by part"],
-    "size_valuation": ["Market value {agg:theme:cap:sum}; the three largest hold {agg:theme:cap:top3} of it; median P/E {agg:theme:pe:median}",
+    "size_valuation": ["The three largest companies hold {agg:theme:cap:top3} of the {agg:theme:cap:sum} market value; the median P/E is "
+                       "{agg:theme:pe:median}",
+                       "Market value {agg:theme:cap:sum}; the three largest hold {agg:theme:cap:top3} of it; median P/E {agg:theme:pe:median}",
                        "Market value {agg:theme:cap:sum}; median P/E {agg:theme:pe:median}",
                        "Median P/E {agg:theme:pe:median}",
                        "Size and valuation, part by part"],
@@ -46,6 +56,10 @@ TEMPLATES: dict[str, list[str]] = {
     "sector_lens": ["The busiest quarter is <Q>, with {agg:lens:seasonality:<Q>} of a year's revenue for the median of "
                     "{agg:lens:seasonality:n|company|companies}",
                     "Capital spending takes {agg:lens:capex_intensity} of revenue for the median company",
+                    "The three largest companies hold {agg:theme:cap:top3} of the market value; the median ROCE is {agg:theme:roce:median}",
+                    "The median ROCE is {agg:theme:roce:median} and the median company turns {agg:theme:cfo_to_profit:median} of its "
+                    "profit into cash",
+                    "The median return on assets is {agg:theme:roa:median} and the median gross NPA {agg:theme:gnpa:median}",
                     "The measures of this business: seasonality, capital spending and who leads each part"],
     "balance": ["{agg:theme:debt_equity_above_1:count|company owes|companies owe} more than their equity, of "
                 "{agg:theme:debt_equity_above_1:count#of} with the figure; median debt to equity {agg:theme:debt_equity:median}",
@@ -55,11 +69,15 @@ TEMPLATES: dict[str, list[str]] = {
                      "debt to equity {agg:theme:debt_equity:median}",
                      "Median debt to equity {agg:theme:debt_equity:median}",
                      "Balance sheets: debt, interest cover and cash from operations"],
-    "price": ["Prices at the close of {agg:header:prices_as_of}", "Prices"],
-    "ownership": ["Who owns the companies: promoters, foreign and domestic institutions", "Ownership"],
+    "price": ["At the close of {agg:header:prices_as_of}, the largest company by market value, {name:<S>}, trades at {agg:co:<S>:pe} its "
+              "earnings",
+              "Prices at the close of {agg:header:prices_as_of}", "Prices"],
+    "ownership": ["Promoters hold {agg:co:<S>:holding:promoter} of {name:<S>}, the largest company by market value",
+                  "Who owns the companies: promoters, foreign and domestic institutions", "Ownership"],
     "claims": ["{agg:claims:tailwinds|tailwind|tailwinds} and {agg:claims:risks|risk|risks}, {agg:claims:dated} of them with a dated source",
                "Tailwinds and risks"],
-    "events": ["Results due and filed, and other dated events of the companies counted", "Events"],
+    "events": ["The first dated event of the companies counted: {name:<S>} on {agg:co:<S>:event:<I>:date}",
+               "Results due and filed, and other dated events of the companies counted", "Events"],
     "appendix": ["Every company's figures, as filed, with the state of each", "Appendix"],
     # the guide
     "money_flow": ["How money moves between the actors of {theme}", "How the money moves"],
@@ -71,6 +89,9 @@ TEMPLATES: dict[str, list[str]] = {
     "lens_all": ["The lens reads {agg:lens:kpis_populated:count#of|measure|measures}, every one disclosed"],
     "lens_none": ["The lens reads {agg:lens:kpis_populated:count#of|measure|measures}, none of them disclosed yet"],
     "numbers": ["The measures that matter for this business, and where the companies stand", "The numbers that matter"],
+    "lens_means": ["What each of the {agg:lens:kpis_populated:count#of|measure|measures} means; the companies counted disclose "
+                   "{agg:lens:kpis_populated:count} of them",
+                   "What each measure of the business means"],
     "costs": ["Where the money goes: the main costs of a typical company", "Costs"],
     "drivers": ["What moves the industry, in general", "Drivers"],
     "rules": ["Regulators and rules in force on {agg:header:built_at}", "Regulators and rules"],
@@ -113,14 +134,66 @@ def largest_layer(model: ThemeModel) -> str | None:
     return best[1] if best else None
 
 
+def _counted(model: ThemeModel) -> list[str]:
+    return [s for x in model.layers for s in x.members]
+
+
+def layer_leader(model: ThemeModel, lid: str) -> str | None:
+    """The company with the largest share of a part's revenue (lens peer shares), when its share is a plain value."""
+    for p in (model.lens.peer_shares.get(lid) or [])[:1]:
+        if isinstance(refs.value(model, f"co:{p['symbol']}:share:{lid}"), (int, float)):
+            return p["symbol"]
+    return None
+
+
+def best_layer(model: ThemeModel) -> str | None:
+    """The part with a page of its own's widest median EBITDA margin (else return on assets), among parts with a median."""
+    for k in ("ebitda", "roa"):
+        best = None
+        for x in model.layers:
+            v = refs.value(model, f"layer:{x.def_.id}:{k}:median") if f"layer:{x.def_.id}:{k}:median" in model.aggregates else None
+            if isinstance(v, (int, float)) and (best is None or v > best[0]):
+                best = (v, x.def_.id)
+        if best:
+            return best[1]
+    return None
+
+
+def largest_company(model: ThemeModel, key: str) -> str | None:
+    """The largest counted company by market value that has `key` as a plain value."""
+    def cap(s):
+        v = refs.value(model, f"co:{s}:cap") if refs.usable(model, f"co:{s}:cap") else None
+        return v if isinstance(v, (int, float)) else -1.0
+    for s in sorted(_counted(model), key=lambda s: (-cap(s), s)):
+        if refs.usable(model, f"co:{s}:{key}") and isinstance(refs.value(model, f"co:{s}:{key}"), (int, float)) and cap(s) >= 0:
+            return s
+    return None
+
+
+def first_event(model: ThemeModel) -> tuple[str, int] | None:
+    counted = set(_counted(model))
+    got = sorted((e.get("date"), s, i) for s in model.events if s in counted for i, e in enumerate(model.events[s]) if e.get("date"))
+    return (got[0][1], got[0][2]) if got else None
+
+
 def for_section(kind: str, model: ThemeModel, layer_id: str | None = None) -> list[dict]:
     """The headline of one section kind, its <NAME> tokens worked out from the model."""
     p: dict = {}
     if kind == "layer" and layer_id:
         p["L"] = layer_id
+        p["S"] = layer_leader(model, layer_id) or "-"
+    elif kind == "economics":
+        p["B"] = best_layer(model) or "-"
+    elif kind == "price":
+        p["S"] = largest_company(model, "pe") or "-"
+    elif kind == "ownership":
+        p["S"] = largest_company(model, "holding:promoter") or "-"
+    elif kind == "events":
+        ev = first_event(model)
+        p["S"], p["I"] = ev if ev else ("-", "-")
     elif kind == "value_chain":
         p["L"] = largest_layer(model) or "-"
-    elif kind == "economics":
+    if kind == "economics":
         p["LAST"] = last_label(model, "theme:ebitda:series") or "-"
     elif kind == "quarter":
         p["LAST"] = last_label(model, "theme:quarter_sales:series") or "-"

@@ -45,6 +45,8 @@ def stages(ctx: Ctx) -> list[dict]:
 
 
 def cover(ctx: Ctx) -> DocSection | None:
+    """The opening page (design round 1): the theme in figures and what the figures show, under the theme's headline. The value chain has
+    its own page (it was drawn here and again on that page); the dates line closes the page."""
     m = ctx.model
     tiles = kpi_tiles(ctx)
     if not tiles:
@@ -53,10 +55,11 @@ def cover(ctx: Ctx) -> DocSection | None:
     blocks = [S.visual("kpi_tiles", "cover_tiles", "The theme in figures", {"tiles": tiles},
                        "Each tile is one figure of the companies counted; the line under a margin is the same companies' margin over the years.",
                        min_h=1.6)]
-    st = stages(ctx)
-    if st:
-        blocks.append(S.visual("value_chain", "cover_chain", "The value chain", {"stages": st, "members": [s["key"] for s in st]},
-                               "The parts in the order goods and services move; under each, its companies counted and listed.", priority=2))
+    facts = finding_items(ctx)
+    if facts:
+        blocks.append(S.visual("icons", "findings", "What the figures show", {"items": facts, "cols": 2},
+                               "Each finding compares like with like: companies within one part, or parts of one line of business.",
+                               priority=2, min_h=2.0))
     dates = [{"text": "Prices at the close of "}, S.ref_cell(m, "header:prices_as_of")] if usable(ctx, "header:prices_as_of") else []
     if usable(ctx, "header:figures_as_of"):
         dates += ([{"text": "; "}] if dates else []) + [{"text": "latest yearly figures to "}, S.ref_cell(m, "header:figures_as_of")]
@@ -89,12 +92,26 @@ def _insight_item(ctx: Ctx, ins) -> dict | None:
     spans = T.fill(ins.text, ctx.model)
     if not spans:
         return None
-    return {"key": ins.id, "badge": "?" if ins.question else "•", "kind": ins.kind, "family": ins.family, "text": spans}
+    # design round 1: no decorative mark; a question keeps its "?" (it says what the line is)
+    return {"key": ins.id, "badge": "?" if ins.question else "", "kind": ins.kind, "family": ins.family, "text": spans}
+
+
+FINDINGS = 6
+QUESTIONS = 4
+
+
+def finding_items(ctx: Ctx) -> list[dict]:
+    return [i for i in (_insight_item(ctx, x) for x in ctx.insights if not x.question) if i][:FINDINGS]
+
+
+def question_items(ctx: Ctx) -> list[dict]:
+    return [i for i in (_insight_item(ctx, x) for x in ctx.insights if x.question) if i][:QUESTIONS]
 
 
 def findings(ctx: Ctx) -> DocSection | None:
-    facts = [i for i in (_insight_item(ctx, x) for x in ctx.insights if not x.question) if i][:6]
-    asks = [i for i in (_insight_item(ctx, x) for x in ctx.insights if x.question) if i][:4]
+    """(design round 1: the findings are on the cover and the questions with the tailwinds and risks; kept for a document that wants them
+    as a page of their own)"""
+    facts, asks = finding_items(ctx), question_items(ctx)
     if not facts and not asks:
         ctx.omit("findings", "the figures give no ranking or question")
         return None

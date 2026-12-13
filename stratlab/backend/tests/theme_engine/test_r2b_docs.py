@@ -42,8 +42,13 @@ def test_every_synthetic_theme_shows_every_section_and_passes_every_check(i):
     docs = three(model, None, F.primer_for(model))
     assert _all_problems(model, docs) == [], name
     kinds = {s.kind for s in docs["analysis"].sections}
-    assert {"cover", "how_to_read", "findings", "value_chain", "layer", "sector_lens", "economics", "size_valuation", "quarter", "balance",
-            "price", "ownership", "claims", "events", "appendix"} <= kinds, (name, docs["analysis"].omitted)
+    # (changed on purpose, design, 13 Dec: the findings open the deck on the cover, the legend is in the appendix and the questions are with
+    # the claims, so there is no how-to-read or findings page; a part has a page of its own from OWN_MIN companies counted)
+    from app.theme_engine.docs.sections.chain import OWN_MIN
+    want = {"cover", "value_chain", "sector_lens", "economics", "size_valuation", "quarter", "balance", "price", "ownership", "claims", "events",
+            "appendix"} | ({"layer"} if any(len(x.members) >= OWN_MIN for x in model.layers) else set())
+    assert want <= kinds, (name, docs["analysis"].omitted)
+    assert "findings" in {b.id for b in docs["analysis"].sections[0].blocks}
     assert {"cover", "money_flow", "lanes", "earns", "numbers", "costs", "drivers", "rules", "industry_figures", "claims", "questions",
             "glossary"} <= {s.kind for s in docs["guide"].sections}, (name, docs["guide"].omitted)
 
@@ -187,6 +192,7 @@ def test_n5_and_n7_catch_an_unlisted_source_and_unbalanced_claims_and_l6_a_secti
     assert "C4" in codes(model, bad)
     bad = spec.model_copy(deep=True)
     sec = next(s for s in bad.sections if s.kind == "economics")
-    sec.blocks = sec.blocks[::-1]
+    # (changed on purpose, design, 13 Dec: the economics page may end on a picture; its table is put first to make it lead without one)
+    sec.blocks = [b for b in sec.blocks if not b.visual] + [b for b in sec.blocks if b.visual]
     assert "L6" in codes(model, bad)
     assert CL.balance_problem([1, 2, 3], [1], {"tailwinds": 6, "risks": 5})

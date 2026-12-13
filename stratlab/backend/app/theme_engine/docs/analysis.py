@@ -7,9 +7,10 @@ from ..contracts import DocSpec, ThemeModel
 from .sections import appendix, chain, figures, lens, overview, stories
 from .sections.base import Ctx, assemble, ctx_for
 
-SECTIONS = (overview.cover, overview.how_to_read, overview.findings, chain.value_chain, chain.layers, lens.sector_lens, figures.economics,
-            figures.size_valuation, lens.quarter, figures.balance, figures.price, figures.ownership, stories.claims, stories.events,
-            appendix.appendix)
+# design round 1: the findings open the deck on the cover (the how-to-read legend is in the appendix, the questions with the tailwinds and
+# risks); the pages are ordered so that no two in a row lead with the same kind of picture (bars, dots, bars, a line, events, dots, ...)
+SECTIONS = (overview.cover, chain.value_chain, chain.layers, lens.sector_lens, figures.economics, figures.size_valuation, figures.balance,
+            lens.quarter, stories.events, figures.price, figures.ownership, stories.claims, appendix.appendix)
 
 
 def build(model: ThemeModel, about: dict | None = None, ai_blurbs: dict | None = None, ctx: Ctx | None = None) -> DocSpec:

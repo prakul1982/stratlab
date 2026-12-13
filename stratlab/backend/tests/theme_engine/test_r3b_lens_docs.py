@@ -73,7 +73,9 @@ def test_every_golden_theme_shows_its_lens_on_the_page_the_deck_and_the_guide(sl
     assert counts[0] == counts[1] == counts[2]
     assert (counts[0]["lens_disclosed"]["value"], counts[0]["lens_not_disclosed"]["value"], counts[0]["lens_kpis"]["value"]) == \
         (len(pop), len(nd), len(rows))
-    assert secs["analysis"].headline.startswith("The lens reads ")
+    # (changed on purpose, design, 13 Dec: the page's title is its finding, the first disclosed measures' medians and how many are not
+    # disclosed, not the count of measures read)
+    assert secs["analysis"].headline.startswith("Median ") and any(sp.get("ref") for sp in secs["analysis"].headline_spans)
 
 
 def test_the_golden_lenses_are_the_themes_own_families():

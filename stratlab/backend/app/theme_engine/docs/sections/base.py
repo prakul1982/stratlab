@@ -152,6 +152,8 @@ def with_mark_notes(ctx: Ctx, sec):
     their pages, L1/L5.)"""
     from ...figures import marks
     m = ctx.model
+    if sec.kind == "appendix" and any(b.id == "notes" for b in sec.blocks):
+        return sec                 # design round 1: the appendix says its marked figures in its notes table (docs/sections/appendix)
     got = marked_cells(m, sec)
     if not got:
         return sec
@@ -161,8 +163,6 @@ def with_mark_notes(ctx: Ctx, sec):
     cols = [S.col("name", "Company"), S.col("figure", "Figure"), S.col("value", "As printed", True), S.col("note", "What its mark says")]
     note = S.table(f"marks:{sec.id}", "Marked figures", cols, rows, S.sentence(marks.legend_text(used)), priority=3,
                    appendix=sec.kind == "appendix")
-    # placed before the section's first table (the members' table runs to the foot of its pages, and a short table after it would sit
-    # on a page of its own, L4), else last
-    bl = list(sec.blocks)
-    at = next((i for i, b in enumerate(bl) if b.kind == "table"), len(bl))
-    return sec.model_copy(update={"blocks": bl[:at] + [note] + bl[at:]})
+    # design round 1: placed last (a secondary table: under the page's blocks where there is room, else in the appendix); placed before
+    # the section's first table it broke a part's page, its picture beside its table
+    return sec.model_copy(update={"blocks": list(sec.blocks) + [note]})

@@ -140,15 +140,150 @@ def from_ai(answer, name: str, model: ThemeModel | None = None, limit: int = LIM
     return _sentences_ok(t, name, model, limit)
 
 
+# ---------- weak lines (design round 1: the owner saw a person's biography as Apollo Hospitals' line) ----------
+_HONORIFIC = re.compile(r"^(?:Mr|Mrs|Ms|Dr|Shri|Smt|Sri|Late|Prof|Sir)\.?\s", re.I)
+_PERSON = re.compile(r"\b(?:renowned|visionary|founder|co-founder|founded by|chairman|chairperson|chairwoman|promoter of|born|architect of|"
+                     r"pioneer of|his|her|he|she|himself|herself|son of|daughter of)\b", re.I)
+_BOILER = re.compile(r"\b(?:(?:is|are)\s+(?:primarily\s+|mainly\s+)?(?:engaged\s+)?in\s+the\s+business\s+of|engaged\s+in\s+the\s+business|"
+                     r"carries\s+on\s+(?:the\s+)?business|is\s+a\s+company\s+engaged\s+in|business\s+overview|company\s+overview|"
+                     r"(?:is|are)\s+in\s+the\s+business)\b", re.I)
+_VERBS = re.compile(r"\b(?:is|are|was|has|have|makes?|manufactures?|provides?|offers?|operates?|runs?|owns?|develops?|designs?|sells?|"
+                    r"supplies|supply|produces?|builds?|trades?|deals?|distributes?|engaged|speciali[sz]es?|serves?|focuses|imports?|exports?|"
+                    r"invests?|lends?|insures?|generates?|transmits?|mines?|refines?|processes|delivers?|manages?|holds?|leases?|rents?|"
+                    r"acquires?|markets?|explores?|brews?|retails?|prints?|ships?|carries|transports?|treats?|tests?|grows?|processes|"
+                    r"constructs?|executes?|installs?|maintains?|licenses?|publishes?|broadcasts?|hosts?|connects?|caters?|underwrites?)\b", re.I)
+_SHORT_WORDS = 5
+
+
+def weak(line: str, name: str = "") -> str:
+    """Why a company's line is too weak to print ("" when it is a plain sentence on what the company does): a person's biography (an
+    honorific, a person's role or pronoun, or an opening subject that is a person's name and not the company), a name or a list with no
+    sentence (too few words, or no verb saying what it does), boilerplate ("is in the business of", "Business Overview:"), cut text, or
+    a line that never says whose it is ("The company ...")."""
+    t = re.sub(r"\s+", " ", str(line or "")).strip()
+    if not t:
+        return "no line"
+    bare = _without_name(t, name).strip(" ,.")         # an honorific or an abbreviation inside the company's own name is its name
+    lead = " ".join((T.split_sentences(bare) or [bare])[:2])
+    hon = _HONORIFIC.match(bare)
+    nxt = _words(re.sub(r"['’]s\b", "", bare[hon.end():] if hon else "").split(" ")[0])
+    if hon and any(a.startswith(b) or b.startswith(a) for a in nxt for b in _words(name) if len(a) > 2 and len(b) > 2):
+        hon = None                                       # "Dr. Agarwal's Health Care" is the company's name, not a person's title
+    if hon or _PERSON.search(lead):
+        return "a person's biography, not what the company does"
+    m = re.match(r"^((?:[A-Z][a-z]+\.?\s){1,3}[A-Z][a-z]+),", t)
+    if m and not (_words(m.group(1)) & _words(name)):
+        return "opens on a person's name, not the company's"
+    if len(re.findall(r"[A-Za-z]+", bare)) < 3 or not _VERBS.search(bare):
+        return "a name or a list, not a sentence on what the company does"
+    if _BOILER.search(t):
+        return "boilerplate ('in the business of'), not what the company does"
+    if t[-1:] not in ".!?" or "…" in t or re.search(r"\b(?:etc|e\.g|i\.e)\.?$", t):
+        return "cut or unfinished text"
+    if re.match(r"^The\s+(?:company|group|firm|entity)\b", t, re.I) or re.match(r"^The\s+\w+\s+(?:verticals?|business(?:es)?)\s+of\s+the\s+company",
+                                                                               t, re.I):
+        return "never says whose line it is"
+    return ""
+
+
+_THE_COMPANY = re.compile(r"^The\s+(?:Company|company|Group|group)(?:['’]s)?\b")
+
+
+def named(line: str, name: str) -> str:
+    """A line that opens on "The Company" with the company's short name in its place (its own words, said of it by name)."""
+    t = str(line or "").strip()
+    m = _THE_COMPANY.match(t)
+    if not m or not name:
+        return t
+    short = T.short_name(name)
+    return short + ("'s" if m.group(0).endswith(("'s", "’s")) else "") + t[m.end():]
+
+
+def _a(word: str) -> str:
+    return "an" if word[:1].lower() in "aeiou" else "a"
+
+
+_NOUNS = ("provider", "providers", "manufacturer", "maker", "bank", "company", "producer", "operator", "distributor", "trader", "developer",
+          "insurer", "lender", "reit", "trust", "retailer", "hospital", "hospitals", "fund", "exchange", "broker", "utility")
+
+
+def plain(word: str) -> str:
+    """A name in running text, in lower case but for its acronyms ("IT services", "private sector bank")."""
+    return " ".join(x if len(x) > 1 and x.isupper() else x.lower() for x in str(word or "").strip().split())
+
+
+def fallback(model: ThemeModel, sym: str) -> str:
+    """A plain line from what the model holds for a company with no line of its own that is strong enough: its listed industry and its
+    largest reported segment ("Apollo Hospitals Enterprise is a hospital company."); "" with no industry stored. No figure, its current
+    name, never invented (the part it is in is said by the page it is printed on)."""
+    mc = model.companies.get(sym)
+    if mc is None:
+        return ""
+    short = T.short_name(mc.company.name or sym)
+    ind = mc.company.industry_path[-1] if mc.company.industry_path else ""
+    ind = plain(re.sub(r"^(?:Services|Retail|Wholesale)-|^Other\s+|\s*\(.*\)$", "", ind).replace("-", " ").strip())
+    what = (f"{_a(ind)} {ind}" if ind.split()[-1:] and ind.split()[-1].lower() in _NOUNS else f"{_a(ind)} {ind} company") if ind else "a listed company"
+    if not ind:
+        return ""
+    out = f"{short} is {what}"
+    segs = [g for g in mc.company.segments if g.name and g.share_pct is not None]
+    if segs:
+        out += f"; its largest segment is {plain(max(segs, key=lambda g: g.share_pct).name)}"
+    out += "."
+    return out if not re.search(r"\d", _without_name(out, mc.company.name or sym)) and not T.placeholder(out) else ""
+
+
 def blurbs(model: ThemeModel, about: dict[str, str] | None = None, ai: dict[str, str] | None = None, limit: int = LIMIT) -> dict[str, str]:
-    """{symbol: line} for every company in the model: its own words first, else its AI line, else ""."""
+    """{symbol: line} for every company in the model: its own words first, else its AI line, each only when it is not weak (`weak`); else
+    the plain line from its industry (`fallback`); else ""."""
     about, ai = about or {}, ai or {}
     out = {}
     for s, mc in sorted(model.companies.items()):
         name = mc.company.name or s
-        got = from_words(about.get(s), name, model, limit) or from_ai(ai.get(s), name, model, limit)
-        out[s] = got
+        got = ""
+        for cand in (from_words(about.get(s), name, model, limit), from_ai(ai.get(s), name, model, limit), *_each(about.get(s), name, model, limit)):
+            cand = named(cand, name)
+            if cand and not weak(cand, name) and not problems(cand, model, name):
+                got = cand
+                break
+        fb = "" if got else fallback(model, s)
+        out[s] = got or (fb if fb and not problems(fb, model, name) else "")
     return out
+
+
+_ABBR = re.compile(r"(?:\b(?:Dr|Mr|Mrs|Ms|Ltd|Inc|Co|Corp|No|Nos|St|Pvt|Bros|Jr|Sr|vs|approx|U\.S|e\.g|i\.e)|\b[A-Z])\.$")
+
+
+def first_sentence(t: str) -> str:
+    """The first sentence of `t`, an abbreviation's or an initial's full stop ("Dr.", "Ltd.", "C.") not taken for its end."""
+    t = re.sub(r"\s+", " ", str(t or "")).strip()
+    for m in re.finditer(r"[.!?](?=\s+[A-Z“\"(])", t):
+        if not _ABBR.search(t[:m.end()]):
+            return t[:m.end()]
+    return t
+
+
+def _each(about, name: str, model, limit: int) -> list[str]:
+    """Each sentence of the company's own words that passes the checks on its own, in order (the first line may be a biography and the
+    second say what the company does)."""
+    t = _text_of(about)
+    if not t.strip() or t.startswith("From its own filings:"):
+        return []
+    out = []
+    for sent in T.split_sentences(t)[:6]:
+        got = _sentences_ok(sent, name, model, limit)
+        if got:
+            out.append(got)
+    return out
+
+
+def short(line: str, most: int = 170) -> str:
+    """A line's first sentence when it is at most `most` characters, else the whole line when it is; "" otherwise (never cut)."""
+    t = str(line or "").strip()
+    first = first_sentence(t)
+    if first and len(first) <= most:
+        return first if first[-1:] in ".!?" else first + "."
+    return t if len(t) <= most else ""
 
 
 def problems(line: str, model: ThemeModel | None = None, name: str = "") -> list[str]:
