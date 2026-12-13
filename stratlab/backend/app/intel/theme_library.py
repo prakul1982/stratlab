@@ -101,7 +101,44 @@ def find(region: str, q: str) -> dict | None:
             return {"id": hk, "name": (e.get("meta") or {}).get("q"), **e}
         if len(got) > 1:            # two stored themes alike: none is served rather than the wrong one
             return None
-    return None
+    return renamed(region, n, ix, mine)
+
+
+def _older_named(region: str, n: str, ix: dict) -> list[dict]:
+    """The entries kept under rules older than today's that a normalised search names: by their name, else by one of their aliases."""
+    old = [e for e in ix.values() if e.get("region") == region and isinstance((e.get("meta") or {}).get("rules"), int)
+           and (e.get("meta") or {})["rules"] < theme_base.RULES and (e.get("meta") or {}).get("q")]
+    return [e for e in old if (e.get("meta") or {}).get("q") == n] or [e for e in old if n in ((e.get("meta") or {}).get("aliases") or [])]
+
+
+def older_name(region: str, q: str, ix: dict | None = None) -> str | None:
+    """The name of the one theme kept only under older rules that a search names, or None (none, or two alike)."""
+    n = normalise(q, region)
+    names = {(e.get("meta") or {})["q"] for e in _older_named(region, n, computed.index(KIND)["entries"] if ix is None else ix)} if n else set()
+    return names.pop() if len(names) == 1 else None
+
+
+# ops20 (live 13 Dec: "theme re-check: IN non bank lender: stopped, failed the same way twice: its read is not kept under today's rules",
+# and the NBFC page served its 10 Dec read with BHEL in a core layer): the theme was kept as "non bank lender" (its aliases naming "non bank
+# lender nbfc and housing finance") up to rules 81; the first read under rules 82 was kept from its label's search, which matched no entry
+# under those rules, so under a new name, "non bank lender nbfc and housing finance", that carried none of the old name's aliases. From then
+# on "non bank lender" found nothing under today's rules: its pages were served its older read, and its re-check kept each new read under
+# the other name. A theme kept under older rules whose own aliases name a theme kept under today's rules by the same label is that theme
+# renamed (`renamed`), and a new read is kept under the older name its search matches (`keep`), so a theme keeps its name across rules.
+def renamed(region: str, n: str, ix: dict, mine: list) -> dict | None:
+    """The theme kept under today's rules that an older-rules theme named by the search was renamed to: one whose name is among the older
+    entries' names and aliases and whose label is theirs; None when there is none, or more than one."""
+    olds = _older_named(region, n, ix)
+    if not olds:
+        return None
+    links = {str((e.get("meta") or {}).get("q") or "") for e in olds} | {str(a) for e in olds for a in (e.get("meta") or {}).get("aliases") or []}
+    labels = {" ".join(str(e.get("label") or "").lower().split()) for e in olds} - {""}
+    got = [(hk, e) for hk, e in mine if (e.get("meta") or {}).get("q") in links and (e.get("meta") or {}).get("q") != n
+           and " ".join(str(e.get("label") or "").lower().split()) in labels]
+    if len({(e.get("meta") or {}).get("q") for _, e in got}) != 1:
+        return None
+    hk, e = max(got, key=lambda x: float(x[1].get("at") or 0))
+    return {"id": hk, "name": (e.get("meta") or {}).get("q"), **e}
 
 
 def older(region: str, q: str) -> dict | None:
@@ -235,12 +272,16 @@ def gate_why(meta: dict, pub: dict | None, payload: dict | None = None, unchecke
     return ""
 
 
-def keep(region: str, q: str, payload: dict, by: str | None = None) -> bool:
-    """Keep a finished read for everyone, under the stored theme the search matched (so its aliases grow) or a new one."""
+def keep(region: str, q: str, payload: dict, by: str | None = None, name: str | None = None) -> bool:
+    """Keep a finished read for everyone, under the stored theme the search matched (so its aliases grow), else the theme kept under older
+    rules it names (ops20: a theme keeps its name across rules), else a new one. `name`: under that theme's name, whatever the search
+    matches (the re-check making that theme current)."""
     if not complete(payload):
         return False
-    e = find(region, q)
-    name = e["name"] if e else normalise(q, region)
+    e = find(region, name or q)
+    if name and e and e["name"] != name:
+        e = None
+    name = name or (e["name"] if e else older_name(region, q) or normalise(q, region))
     if not name:
         return False
     busy = refreshing(region, name)

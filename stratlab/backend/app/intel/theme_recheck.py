@@ -226,7 +226,10 @@ def rebuild(region: str, name: str) -> None:
             raise NotDone("its AI map is not stored, so it is checked again when someone opens it", final=True)
         with _turn("check"):
             payload = R.sector_payload(SYSTEM, region, q, False, wait=True)
-            if not theme_library.keep(region, q, payload):
+            # ops20 (live 13 Dec, "IN non bank lender: stopped, failed the same way twice: its read is not kept under today's rules"): the
+            # read worked out from the theme's own search is kept under the theme's own name; kept under whatever theme the search matched
+            # (the label's search matched "non bank lender nbfc and housing finance"), this theme never had a read under today's rules
+            if not theme_library.keep(region, q, payload, name=name):
                 raise NotDone("its checks are not finished yet", later=True)
     r, theme, m, _ = R.theme_map(SYSTEM, region, name)
     if not m.get("_library") or m.get("_older"):
