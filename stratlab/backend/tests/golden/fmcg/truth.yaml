@@ -19,14 +19,14 @@ companies:
 - symbol: AWL
   name: AWL Agri Business Limited
   match: AWL Agri
-  role: core
+  role: adjacent
   layer: Agri-processing, edible oil and rice
   confidence: high
   source: review
-  why: "r3m (12 Dec 2026, coordinator's decision): “Oilseed crushing, edible oil and staples” is no layer, former name or aka of the captured map; its edible-oil work is in “Agri-processing, edible oil and rice” (was “Agri-processing and edible oil refining”)"
+  why: "vet (13 Dec 2026, coordinator's decision): a commodity processor beside a branded-goods theme, adjacent: the map's own text for “Agri-processing, edible oil and rice” says these companies “crush and refine oilseeds and mill, age and pack rice … selling bulk and branded products” and “earn thin margins tied to commodity prices”, while FMCG's companies “earn on brand strength”; its own words: “deals in edible oil and food and other FMCG products”, edible oil first"
   v1_layer: Branded packaged foods manufacturing
-  decided_by: r3m
-  was: "core / Oilseed crushing, edible oil and staples (review, high, decided_by r1c): India's largest edible-oil company (Adani Wilmar)"
+  decided_by: vet
+  was: "core / Agri-processing, edible oil and rice (review, high, decided_by r3m)"
 - symbol: HINDUNILVR
   name: Hindustan Unilever Limited
   match: Hindustan Unilever
@@ -220,35 +220,36 @@ companies:
 - symbol: PATANJALI
   name: Patanjali Foods Limited
   match: Patanjali Foods Limited
-  role: core
+  role: adjacent
   layer: Agri-processing, edible oil and rice
   confidence: low
   source: top30
-  why: "r3m (12 Dec 2026, coordinator's decision): “Oilseed crushing, edible oil and staples” is no layer, former name or aka of the captured map; its edible-oil work is in “Agri-processing, edible oil and rice” (was “Agri-processing and edible oil refining”)"
+  why: "vet (13 Dec 2026, coordinator's decision): a commodity processor beside a branded-goods theme, adjacent: the map's own text for “Agri-processing, edible oil and rice” says these companies “crush and refine oilseeds and mill, age and pack rice … selling bulk and branded products” and “earn thin margins tied to commodity prices”, while FMCG's companies “earn on brand strength”; an edible-oil refiner first"
   v1_layer: Oilseed crushing, edible oil and staples
-  decided_by: r3m
-  was: "core / Oilseed crushing, edible oil and staples (top30, low, decided_by r1c): the v1 placement, not reviewed one by one"
+  decided_by: vet
+  was: "core / Agri-processing, edible oil and rice (top30, low, decided_by r3m)"
 - symbol: EIDPARRY
   name: EID Parry (India) Ltd
   match: EID Parry (India) Ltd
-  role: core
-  layer: Branded packaged foods manufacturing
+  role: excluded
+  layer: null
   confidence: low
   source: top30
-  why: the v1 placement, not reviewed one by one
+  why: "vet (13 Dec 2026, coordinator's decision): its own words: “EID Parry is engaged in Sugar, Nutraceuticals and ethanol production”: a sugar and ethanol maker, not of FMCG, as Godavari Biorefineries (“sugar, ethanol and chemicals”) is excluded"
   v1_layer: Branded packaged foods manufacturing
-  decided_by: r1c
+  decided_by: vet
+  was: "core / Branded packaged foods manufacturing (top30, low, decided_by r1c)"
 - symbol: GOKULAGRO
   name: Gokul Agro Resources Ltd
   match: Gokul Agro Resources Ltd
-  role: core
+  role: adjacent
   layer: Agri-processing, edible oil and rice
   confidence: low
   source: top30
-  why: "r3m (12 Dec 2026, coordinator's decision): “Oilseed crushing, edible oil and staples” is no layer, former name or aka of the captured map; its edible-oil work is in “Agri-processing, edible oil and rice” (was “Agri-processing and edible oil refining”)"
+  why: "vet (13 Dec 2026, coordinator's decision): a commodity processor beside a branded-goods theme, adjacent: the map's own text for “Agri-processing, edible oil and rice” says these companies “crush and refine oilseeds and mill, age and pack rice … selling bulk and branded products” and “earn thin margins tied to commodity prices”, while FMCG's companies “earn on brand strength”; an edible-oil refiner"
   v1_layer: Oilseed crushing, edible oil and staples
-  decided_by: r3m
-  was: "core / Oilseed crushing, edible oil and staples (top30, low, decided_by r1c): the v1 placement, not reviewed one by one"
+  decided_by: vet
+  was: "core / Agri-processing, edible oil and rice (top30, low, decided_by r3m)"
 - symbol: VBL
   name: Varun Beverages Limited
   match: Varun Beverages Limited
@@ -284,13 +285,13 @@ companies:
   name: Marico Limited
   match: Marico Limited
   role: core
-  layer: Agri-processing, edible oil and rice
+  layer: Branded home, personal care and FMCG
   confidence: low
   source: top30
-  why: "r3m (12 Dec 2026, coordinator's decision): the v1 placement, not reviewed one by one, refreshed to the captured v1 dive's layer (placement.moved_before: Branded home, personal care and FMCG -> Agri-processing, edible oil and rice)"
+  why: "vet (13 Dec 2026, coordinator's decision): its own words: “one of India's leading consumer goods companies, operating across beauty, personal care, wellness and foods”: a branded maker, in the personal care part, never with the commodity processors"
   v1_layer: Agri-processing, edible oil and rice
-  decided_by: r3m
-  was: "core / Branded home, personal care and FMCG (top30, low, decided_by r1c): the v1 placement, not reviewed one by one"
+  decided_by: vet
+  was: "core / Agri-processing, edible oil and rice (top30, low, decided_by r3m)"
 - symbol: DABUR
   name: Dabur India Limited
   match: Dabur India Limited
@@ -384,14 +385,14 @@ companies:
 - symbol: GOKUL
   name: Gokul Refoils and Solvent Ltd
   match: Gokul Refoils and Solvent Ltd
-  role: core
+  role: adjacent
   layer: Agri-processing, edible oil and rice
   confidence: low
   source: top30
-  why: "r3m (12 Dec 2026, coordinator's decision): “Oilseed crushing, edible oil and staples” is no layer, former name or aka of the captured map; its edible-oil work is in “Agri-processing, edible oil and rice” (was “Agri-processing and edible oil refining”)"
+  why: "vet (13 Dec 2026, coordinator's decision): a commodity processor beside a branded-goods theme, adjacent: the map's own text for “Agri-processing, edible oil and rice” says these companies “crush and refine oilseeds and mill, age and pack rice … selling bulk and branded products” and “earn thin margins tied to commodity prices”, while FMCG's companies “earn on brand strength”; an edible-oil refiner (Gokul Refoils and Solvent)"
   v1_layer: Oilseed crushing, edible oil and staples
-  decided_by: r3m
-  was: "core / Oilseed crushing, edible oil and staples (top30, low, decided_by r1c): the v1 placement, not reviewed one by one"
+  decided_by: vet
+  was: "core / Agri-processing, edible oil and rice (top30, low, decided_by r3m)"
 - symbol: ZYDUSWELL
   name: Zydus Wellness Ltd
   match: Zydus Wellness Ltd
