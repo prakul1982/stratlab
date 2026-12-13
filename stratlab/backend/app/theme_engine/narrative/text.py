@@ -162,10 +162,115 @@ def clean_ai(text, limit: int) -> str:
 
 
 # ---------- slots ----------
+_LEGAL_FORM = re.compile(r"[\s,]+(?:ltd|limited|inc|incorporated|plc|llc|l\.?l\.?c|pvt|private|"
+                         r"(?-i:N\.?V|S\.?A|S\.?E|A\.?G|S\.?p\.?A|GmbH|B\.?V|AB|ASA|Oyj|KGaA|Tbk|Bhd|L\.?P))\.?,?$", re.I)
+_CORP_WORD = re.compile(r"[\s,]+(corporation|corp|company|co)\.?,?$", re.I)
+_SMALL = {"and", "of", "the", "for", "in", "on", "at", "to", "&"}
+
+
+def _cased(name: str) -> str:
+    """A name filed all in capitals in ordinary case ("MICROSOFT CORP" -> "Microsoft Corp"); short words that are acronyms (KLA, NVE, IBM)
+    and any name with a lower-case letter stay as filed."""
+    if re.search(r"[a-z]", name):
+        return name
+    out = []
+    for i, w in enumerate(name.split(" ")):
+        core = re.sub(r"[^A-Za-z]", "", w)
+        if i and core.lower() in _SMALL:
+            out.append(w.lower())
+        elif i and core.lower() in ("inc", "ltd", "corp", "co", "llc", "plc"):
+            out.append(w[:1] + w[1:].lower())
+        elif len(core) >= 4 and core.isalpha() and re.search(r"[AEIOU]", core[1:]):     # "DATA", "NVIDIA"; "HDFC", "IBM" stay
+            out.append(w[:1] + w[1:].lower())
+        else:
+            out.append(w)
+    return " ".join(out)
+
+
+def _wordy(t: str) -> int:
+    """How many words of two letters or more `t` has."""
+    return len(re.findall(r"[^\W\d_]{2,}|\w*\d\w*", t))
+
+
 def short_name(name: str) -> str:
-    """A company's name with its legal ending left off ("Voltas", "Blue Star"), as filed otherwise."""
-    from ... import guide_deck
-    return guide_deck.brief_name({"name": name})
+    """A company's name as the pages print it (round 4, the coordinator: "Birla" for Birla Corporation): its legal form left off ("Ltd",
+    "Inc", "N.V."), "Corporation", "Corp" or "Company" left off only when at least two words of the name remain ("Indian Oil", never a bare
+    family or group name: "Birla Corporation", "Welspun Corp", "Crypto Co" stay whole), or for a US-style filer whose one word is no
+    ordinary English word ("Microsoft Corp" -> "Microsoft"; `_bare_ok`), initials closed up ("K C P Ltd" -> "KCP"), a name
+    filed in capitals in ordinary case. Unambiguous by construction: never shorter than the words that name the company."""
+    from ... import deck as D
+    full = re.sub(r"\s+", " ", D.clean_name(name or "")).strip()
+    t = full
+    while True:
+        nxt = _LEGAL_FORM.sub("", t).strip(" ,")
+        if nxt != t and _plain_word(nxt):
+            break                                                  # "People Inc", "Premier Ltd", "Strategy Inc": a word alone names nothing
+        if nxt == t:
+            m = _CORP_WORD.search(t)
+            if m and (_wordy(t[:m.start()]) >= 2 or _bare_ok(t[:m.start()].strip(" ,"), full)):
+                nxt = t[:m.start()].strip(" ,")
+            elif m and m.group(0) != " " + m.group(1):         # "Corp." / "Co.," -> "Corp" / "Co"
+                nxt = t[:m.start()] + " " + m.group(1)
+        if nxt == t or not nxt:
+            break
+        t = nxt
+    t = t.strip(" ,;:-–&")
+    if not _wordy(t):
+        letters = re.sub(r"[\s.]", "", t)
+        if re.fullmatch(r"[A-Z]{3,}", letters):              # "K C P" -> "KCP"
+            t = letters
+        else:
+            t = full                                          # "T T Ltd", "B & A Ltd": its initials alone name nothing plain
+    return _cased(t) or full
+
+
+_INDIAN_FORM = re.compile(r"\b(?:ltd|limited|pvt|private)\b\.?", re.I)
+
+
+def common_words() -> frozenset:
+    """Ordinary English words (narrative/common_words.txt, read from the golden themes' stored words)."""
+    global _COMMON_WORDS
+    try:
+        return _COMMON_WORDS
+    except NameError:
+        import os
+        with open(os.path.join(os.path.dirname(__file__), "common_words.txt"), encoding="utf-8") as fh:
+            _COMMON_WORDS = frozenset(w.strip() for w in fh if w.strip() and not w.startswith("#"))
+        return _COMMON_WORDS
+
+
+def _plain_word(t: str) -> bool:
+    """Whether `t` is one ordinary English word ("People", "Premier", "Take"), which alone names no company."""
+    core = re.sub(r"[^A-Za-z]", "", t).lower()
+    return _wordy(t) == 1 and core in common_words()
+
+
+def _bare_ok(word: str, full: str) -> bool:
+    """Whether "Corp" / "Company" may be left off to leave this one word: a filer whose legal form is only "Corp" or "Inc" (a US filer:
+    "Microsoft Corp" -> "Microsoft"), the word no ordinary English word ("Crypto Co", "Perfect Corp", "Key Corp" stay whole); never a name
+    with "Ltd" or "Limited", where "Corporation" is part of the name ("Birla Corporation Ltd", "Welspun Corp Ltd", "Quess Corp Ltd")."""
+    core = re.sub(r"[^A-Za-z]", "", word).lower()
+    return bool(core) and len(core) >= 3 and not _INDIAN_FORM.search(full) and core not in common_words()
+
+
+def name_problem(full: str, short: str, others: dict[str, str] | None = None) -> str:
+    """Why a printed short name does not name its company unambiguously ("" when it does): it is a single word left after dropping
+    "Corporation" / "Corp" / "Company" / "Co" (a bare family, group or common word: "Birla", "Welspun", "Crypto"), it is another company's
+    printed name in the same document (`others`: {symbol: full name}), or it still ends on a legal form it could drop."""
+    s, f = str(short or "").strip(), re.sub(r"\s+", " ", str(full or "")).strip()
+    if not s:
+        return "no name printed"
+    rest = f[len(s):] if f.lower().startswith(s.lower()) else ""
+    if rest.strip(" ,.") and _plain_word(s):
+        return f"'{s}' is an ordinary word left after dropping '{rest.strip(' ,.')}'"
+    if _wordy(s) < 2 and re.match(r"^[\s,]+(?:corporation|corp|company|co)\b", rest, re.I) and not _bare_ok(s, f):
+        return f"'{s}' drops '{rest.strip(' ,.')}' and leaves a bare name"
+    for o_full in (others or {}).values():
+        if o_full and o_full != f and short_name(o_full).lower() == s.lower():
+            return f"'{s}' is also how {o_full} is printed"
+    if _LEGAL_FORM.search(s) and _wordy(_LEGAL_FORM.sub("", s)) and not _plain_word(_LEGAL_FORM.sub("", s).strip(" ,")):
+        return f"'{s}' keeps its legal form"
+    return ""
 
 
 def fill(template: str, model: ThemeModel) -> list[dict] | None:

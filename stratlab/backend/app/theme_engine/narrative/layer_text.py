@@ -17,8 +17,13 @@ from . import text as T
 LIMIT = 220
 
 
+# round 4: a part's words that say it is empty ("No companies are placed here.", printed on a page of seven banks) or speak of one company
+# ("This company makes cement ...", on a page of four) describe no part
+_NOT_A_PART = re.compile(r"^(?:No|Not any|There (?:are|is) no)\s+(?:companies|company|members?)\b|^(?:This|The) (?:company|firm)\b|\bplaced here\b", re.I)
+
+
 def _ok(s: str, model: ThemeModel) -> bool:
-    return bool(s) and not T.problems(s, model, theme=model.header.name)
+    return bool(s) and not _NOT_A_PART.search(s) and not T.problems(s, model, theme=model.header.name)
 
 
 def _sentences(t: str, model: ThemeModel, limit: int = LIMIT) -> str:

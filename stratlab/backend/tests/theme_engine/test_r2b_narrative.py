@@ -66,8 +66,10 @@ def test_a_blurb_is_the_companys_own_whole_words_with_no_digit_no_other_name_and
     _, model = F.synthetic()[0]
     sym = sorted(model.companies)[0]
     name = model.companies[sym].company.name
+    # (changed on purpose, polish, 13 Dec 2026: the line names the company by its printed short name, its legal form left off, as every
+    # other place on the page does; it was the filed name)
     assert blurbs.from_words(f"{name} makes speciality chemicals for paints and inks. It was set up in 1995.", name, model) == \
-        f"{name} makes speciality chemicals for paints and inks."
+        f"{T.short_name(name)} makes speciality chemicals for paints and inks."
     assert blurbs.from_words(f"{name} makes speciality chemicals for paints, inks and…", name, model) == ""
     assert blurbs.from_words("Vornado Realty is a REIT that owns offices.", name, model) == ""
     assert blurbs.from_words("It also makes dyes.", name, model) == ""
