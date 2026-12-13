@@ -1,0 +1,46 @@
+SECTION 4 
+ 
+OPERATING HIGHLIGHTS 
+ 
+ 
+The financial figures used for computing ARPU, Revenue per Site, Gross revenue per employee per month, Personnel cost per emp loyee per 
+month are based on Ind-AS. 
+ 
+ 
+4.1   Customers - Consolidated 
+ 
+Parameters Unit Sep-25 Jun-25 Q-on-Q Growth Sep-24 Y-on-Y Growth
+India  000's 449,738 436,096 3.1% 406,528 10.6%
+Africa  000's 173,816 169,389 2.6% 156,642 11.0%
+Total 000's 623,554 605,485 3.0% 563,170 10.7%
+ 
+ 
+ 
+4.2   Mobile Services India 
+ 
+Parameters Unit Sep-25 Jun-25 Q-on-Q Growth Sep-24 Y-on-Y Growth
+Customer Base 000's 364,192 362,796 0.4% 351,640 3.6%
+Net Additions  000's 1,396 1,203 (2,875)
+Postpaid Base (reported as part of Mobile Services India 
+segment)
+ 000's 27,523 26,570 3.6% 24,667 11.6%
+Postpaid Base (including IoT / M2M connections reported 
+as part of Airtel Business segment)
+ 000's 83,850 71,239 17.7% 53,110 57.9%
+Pre-Paid (as % of total Customer Base) % 92.4% 92.7% 93.0%
+Monthly Churn % 2.9% 2.7% 3.2%
+Average Revenue Per User (ARPU) Rs 256 250 2.2% 233 9.8%
+Average Revenue Per User (ARPU) US$ 2.9 2.9 0.0% 2.8 5.3%
+Revenue per tower per month Rs 272,510 267,276 2.0% 251,029 8.6%
+Voice
+Minutes on the network Mn 1,248,798 1,241,763 0.6% 1,199,795 4.1%
+Voice Usage per customer per month min 1,145 1,143 0.2% 1,135 0.9%
+Data
+Data Customer Base 000's 289,433 284,751 1.6% 271,163 6.7%
+                Of w hich 4G/5G data customers 000's 285,823 280,692 1.8% 263,636 8.4%
+As % of Customer Base % 79.5% 78.5% 77.1%
+Total GBs on the network Mn GBs 24,446 22,840 7.0% 19,311 26.6%
+Data Usage per customer per month GBs 28.3 26.9 5.3% 23.9 18.6%
+ 
+ 
+ 

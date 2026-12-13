@@ -391,6 +391,19 @@ class Job:
                 pass
             except Exception as e:
                 print("theme re-check: engine description index not built:", type(e).__name__, str(e)[:120])
+            # data lane: one company's sector figures from its latest presentation (intel/kpi_collect), for the themes opened on the engine,
+            # within the day's cap of document reads; nothing while the list is empty or the day's reads are spent
+            try:
+                from . import kpi_collect
+                if kpi_collect.due():
+                    with _turn("sector figures"):
+                        got = kpi_collect.tick()
+                    for x in (got or {}).get("done") or []:
+                        print(f"theme re-check: sector figures: {x}")
+            except Yielded:
+                pass
+            except Exception as e:
+                print("theme re-check: sector figures not read:", type(e).__name__, str(e)[:120])
             return None
         # r69e: no turn held around the whole theme: each phase of the rebuild takes the memory guard's turn only when no other job holds
         # or waits for it (_turn), so a page's price job never waits behind the re-check

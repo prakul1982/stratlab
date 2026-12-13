@@ -5,6 +5,12 @@ and what its artifacts now hold differently. A test checks that every current ve
 
 ## release 3
 
+- 2026-12-13: no stage bump (data lane). The sector figures collector (intel/kpi_collect) reads the counted companies' latest
+  presentations and keeps each figure with its period, unit, quote and source; the documents reader (figures/readers) hands them to the
+  sector readers beside the document read's own measures, and a sector_ops profile measure a document read states (operational beds,
+  cement volume, capacity, utilisation, realisation) is now read from it too (sector_reads._profile_from_document), the newest period
+  winning. The stored figures artifacts are unchanged (the readers run after them), so no stage version moves; a model holding the new
+  figures hashes differently by its content.
 - 2026-12-13: model 2 (vet round 2). A conglomerate with no stored segment of the theme's business is listed with its part, never one of
   its members: in no count, share or leader (live FMCG printed "ITC leads with 85.8% of the part's ₹13,044 cr", ITC's whole revenue against
   a total that left it out). A part's leaders' shares are of the revenue counted. Also (no further stage bump, membership 4 is unreleased):

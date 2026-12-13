@@ -1,0 +1,74 @@
+# RESUME HERE
+
+Kept in the repository (stratlab/docs/engine/) so it survives a machine restart. The scratchpad copies of the reports may be gone after a restart; this file, the engine plan and the design brief beside it are the durable ones. The production sign-in kit is machine-local and holds a secret, so it is NOT in the repository: after a restart, ask the owner how to sign in again (never guess credentials).
+ (written 13 Dec 2026 ~09:40 UTC, before the usage pause until Wed 16 Dec 10:30 IST)
+
+Read this file first, then act. Do not re-derive state from the long handoff log; it is history only.
+
+## 1. Check state first (GET only, nothing else)
+- `curl -s --cacert /root/.ccr/ca-bundle.crt https://stratlab-production-ca25.up.railway.app/health`: note the version.
+- `gh api repos/prakul1982/stratlab/pulls/525 --jq '.state,.merged'`: Release 169 (sector KPI collector `app/intel/kpi_collect.py` +
+  shadow build queue). Expected: merged and live.
+  - If not merged: read its check runs (`gh api "repos/prakul1982/stratlab/commits/<head>/check-runs?per_page=100"`), fix the real cause,
+    or use the one allowed re-run for a one-off browser failure.
+  - Then ship with `scratchpad/ship160.sh`: set `SHA=<head>; PR=525`; it merges on green, never between 02:00 and 03:00 UTC, and waits
+    for /health.
+- Shadow grades: `python3 scratchpad/shadowcheck.py` (opens the hospital, private bank and it service pages, then reads
+  /admin/theme-engine/switch/IN/<id>). Shadow themes (owner approved): IN hospital, private-bank, it-service, cement, insurance, telecom.
+  - Last known (13 Dec 09:00 UTC): hospital A97, streak 2; private-bank A97, streak 1; it-service F (old build); the rest not built yet.
+  - A theme needs 3 passing builds in a row.
+- If the machine was replaced, the scratchpad is gone: everything is on GitHub (branch `claude/repo-setup-tdvo6x`, main).
+  - The prod sign-in kit (`scratchpad/prod-kit/token.sh`) would be gone too. Ask the owner how to sign in again; never guess
+    credentials.
+
+## 2. Rules (owner's, unchanged)
+- ONE builder (subagent) at a time; watch usage; the owner says when to stop.
+- Every fix global, never per theme or company.
+- Never weaken or skip a test. A test-expectation change needs the owner's explicit OK when the safety check asks.
+- Production writes only with the owner's OK. Reads are GET only.
+- Push only to `claude/repo-setup-tdvo6x`, fast-forward only. The Railway budget is $20/month: no always-on work.
+- Commit trailer, exactly these two lines:
+  - `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`
+  - `Claude-Session: https://claude.ai/code/session_01QCGeNSveSSmNFs12Q4F29N`
+- PR bodies end with the 🤖 Generated line, a blank line, then the session link.
+
+## 3. Next work, in order
+1. **Builder "serve"** (owner asked, 13 Dec). Branch from origin/main. Two parts:
+   - **Best version served.** On every build, grade the candidates with the same checks: the new v2 build, the last good v2 build, and
+     v1's deck (`theme_engine/v1_grade.py`).
+     - Serve the candidate with no P0 and the highest score.
+     - If every candidate has a P0, serve the one with the fewest P0, then the highest score, and flag the theme urgent in Admin.
+     - v1 is served only when it genuinely grades better. Today v1 is F on almost every theme.
+     - Grades: any P0 is F; score = 100 − 3×P1 − P2; A ≥ 95, B ≥ 85, C ≥ 70.
+   - **Known-issues notice.** Shown whenever the served version has any P0:
+     - deck cover (PDF and PPTX): "Under review: N known issues, listed on the last page";
+     - a last page "Known issues": each P0 in plain words, with its page;
+     - web page: a notice at the top, plus a "See known issues" list.
+     - P1 never triggers it. It disappears by itself when a passing build is served.
+     - Admin lists the themes serving with known issues, worst first.
+2. **Read the live v2 decks myself**: hospital and private-bank (deck, guide and web page, via
+   `/admin/theme-engine/compare?q=...&region=IN`), every page.
+   - Fix anything wrong globally.
+   - Then ask the owner to switch them to v2: `PUT /admin/theme-engine/mode` with `{"scope":"theme","mode":"v2",...}`.
+   - Rollback is one click.
+3. **Then:**
+   - Ask the owner about a daily scheduled check: read the failure log, group by cause, fix the top causes through normal releases.
+   - Shadow more themes in batches.
+   - End state: v2 is the default for all themes, with the serving rule and fallback.
+4. **Open live findings:**
+   - P&G Hygiene sits in packaged foods (should be personal care).
+   - ITC's segments need a results-XBRL segment reader.
+   - The Telecom map counts power-equipment makers (Exide, Shilchar, Skipper, Exicom).
+   - MTAR is unconfirmed in defence.
+   - Atul Auto's business update stopped arriving.
+   - The insurance golden capture is a public one (14 body pages).
+5. **Other:**
+   - Meta ads end 15 Dec 23:59 IST (cap ₹2,500, about ₹979 left; never touch ad account 1941268029894819).
+   - Creator outreach drafts need the owner's OK before sending.
+   - Gmail BIMI needs a DNS record from the owner.
+
+## 4. Key files
+- Engine plan: `stratlab/docs/engine/engine-plan.md`.
+- Design brief: `stratlab/docs/engine/design-brief.md`.
+- Reports: `scratchpad/lanes20/*-report.md` (design, vet, ops, data, f4).
+- v2 sample decks: `scratchpad/v2deck/round6/` (fmcg, it-services, private-banks), built from live captures.

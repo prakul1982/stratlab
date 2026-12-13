@@ -21,6 +21,7 @@ environment's alone. Each shadow build is graded against v1 there (switch.after_
 """
 from __future__ import annotations
 
+import collections
 import os
 import threading
 import time
@@ -66,10 +67,21 @@ def served_mode(r: str, tid: str, env: dict | None = None) -> str:
 def _readers(r: str, theme: str):
     from ..intel import theme_routes
     from .figures.facts import production_readers
-    from .figures.readers import attach
+    from .figures.readers import attach, with_collected_segments
     page_facts, index_row = production_readers(r)
-    # r3a: the stored business-update and document-read readers the sector KPIs come from (figures/readers; stored reads only)
-    return attach(theme_routes.sources(r, theme), r), page_facts, index_row
+    # r3a: the stored business-update and document-read readers the sector KPIs come from (figures/readers; stored reads only); data lane:
+    # the segments reader falls back to the collector's checked split (intel/kpi_collect), for the engine only (v1's reader is unchanged)
+    return with_collected_segments(attach(theme_routes.sources(r, theme), r), r), page_facts, index_row
+
+
+def note_opened(r: str, theme: str, built) -> None:
+    """Data lane: a build of a theme someone opened puts its largest counted members on the sector-figure collector's list
+    (intel/kpi_collect.note_theme, read in the theme re-check's idle turn). Production builds only; never raises."""
+    try:
+        from ..intel import kpi_collect
+        kpi_collect.note_theme(r, theme, built)
+    except Exception as e:
+        print("theme engine: companies not noted for their sector figures:", type(e).__name__, str(e)[:120])
 
 
 LENS_BUDGET = 3        # live calls a lens mapping may make in one build (about one per family; the theme's AI calls are budgeted the same way)
@@ -205,7 +217,8 @@ def shadow(r: str, theme: str, m: dict, dive: dict, store=None, readers=None, wa
             return
     pool_max = theme_routes.POOL_MAX.get("engine-shadow", 1)
     if theme_routes.running("engine-shadow") >= pool_max:
-        _skip(r, tid, "another shadow build is running", now)
+        _queue(r, theme, m, dive, store, readers)
+        _skip(r, tid, "another shadow build is running (queued: it starts when that one ends)", now)
         return
     if not _shadow_allowed(now):
         _skip(r, tid, f"{SHADOW_PER_HOUR} shadow builds started this hour already", now)
@@ -222,6 +235,8 @@ def shadow(r: str, theme: str, m: dict, dive: dict, store=None, readers=None, wa
                 rd = readers or _readers(r, theme)
                 b = build(r, theme, m, dive, store, rd, asker=lens_asker(store, live=True))
                 keep(b, store, r, tid)
+                if readers is None:
+                    note_opened(r, tid, b)
                 from .contracts import to_json
                 store.put("gates", [f"shadow:{r}:{tid}"], {"report": to_json(b.report), "model_key": b.model_key}, label=tid, region=r)
                 # release 3: the build graded against v1 (the whole gate, v1's deck reviewed), its streak towards v2, a stricter rebuild on
@@ -237,9 +252,46 @@ def shadow(r: str, theme: str, m: dict, dive: dict, store=None, readers=None, wa
         line = f"built in {time.monotonic() - began:.0f}s: {_outcome(rec, b)}" + (f"; not kept as too big: {', '.join(big)}" if big else "")
         print(f"theme engine shadow: {r} {tid}: {line}")
         _note(r, tid, "built", line)
-    j = theme_routes.later(key, work, wait=wait)
+    def work_then_next():
+        try:
+            work()
+        finally:
+            # the next queued theme starts once this job is marked finished (later() marks it after work returns)
+            t_ = threading.Timer(1.0, _drain)
+            t_.daemon = True
+            t_.start()
+
+    j = theme_routes.later(key, work_then_next, wait=wait)
     if isinstance(j, dict) and j.get("code") == "busy":
-        _skip(r, tid, "another shadow build is running", now)
+        _queue(r, theme, m, dive, store, readers)
+        _skip(r, tid, "another shadow build is running (queued: it starts when that one ends)", now)
+
+
+# a shadow build asked for while another runs waits here (one entry a theme, the newest read; at most PENDING_MAX themes, the oldest
+# dropped first) and starts when the running one ends: shadow builds stay one at a time, and a theme opened meanwhile is never lost
+PENDING_MAX = 4
+_pending: "collections.OrderedDict[tuple, tuple]" = collections.OrderedDict()
+
+
+def _queue(r: str, theme: str, m: dict, dive: dict, store=None, readers=None) -> None:
+    k = (r, theme_id(theme, m))
+    with _shadow_lock:
+        _pending.pop(k, None)
+        _pending[k] = (r, theme, m, dive, store, readers)
+        while len(_pending) > PENDING_MAX:
+            _pending.popitem(last=False)
+
+
+def _drain() -> None:
+    """Start the oldest queued shadow build, if any (it re-queues itself if the pool is somehow still busy)."""
+    with _shadow_lock:
+        if not _pending:
+            return
+        _k, args = _pending.popitem(last=False)
+    try:
+        shadow(*args)
+    except Exception as e:                  # never breaks the thread that drains
+        print("theme engine shadow: queued build not started:", type(e).__name__, str(e)[:160])
 
 
 def dive_for(r: str, theme: str, m: dict, dive: dict, store=None, readers=None, env: dict | None = None, profile: dict | None = None) -> dict:
@@ -258,11 +310,14 @@ def dive_for(r: str, theme: str, m: dict, dive: dict, store=None, readers=None, 
         from .contracts import ThemeModel
         from .store import Store
         store = store if store is not None else Store()
+        live = readers is None
         readers = readers or _readers(r, theme)
         ok = plan_gate.allowed(profile)
         asker = lens_asker(store)
         b = build(r, theme, m, dive, store, readers, asker=asker)
         keep(b, store, r, tid)
+        if live:
+            note_opened(r, tid, b)
         if asker.skipped and hasattr(readers[0], "pieces"):
             # names the lens rules left and no kept answer maps: asked behind the page (the app's own sources only, as universe/ does:
             # theme_routes.sources marks them with `pieces`), within the background builds' hourly budget and the lens's call budget

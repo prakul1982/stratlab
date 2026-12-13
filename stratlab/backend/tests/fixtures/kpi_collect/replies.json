@@ -1,0 +1,42 @@
+{
+  "HDFCBANK": {"figures": [
+    {"key": "casa", "value": "38", "unit": "%", "period": "Q1 FY27", "change": null, "quote": "CASA ratio 38% 38% 35% 34% 34% 32%"},
+    {"key": "casa", "value": "32", "unit": "%", "period": "Q1 FY27", "change": null, "quote": "CASA ratio 38% 38% 35% 34% 34% 32%"},
+    {"key": "nim", "value": "3.26", "unit": "%", "period": "Q1 FY27", "change": null, "quote": "Net interest margin ^ (NIM) of 3.26%"}
+  ], "segments": []},
+  "APOLLOHOSP": {"figures": [
+    {"key": "beds_op", "value": "8,522", "unit": "beds", "period": "Q2FY27", "change": "6%", "quote": "Operating beds 8,522 8,050 6% 8,522 8,050 6%"},
+    {"key": "occupancy", "value": "71", "unit": "%", "period": "Q2FY27", "change": null, "quote": "Occupancy 73% 69% 71% 67%"},
+    {"key": "occupancy", "value": "73", "unit": "%", "period": "Q2FY27", "change": null, "quote": "Occupancy 73% 69% 71% 67%"},
+    {"key": "arpob", "value": "186,880", "unit": "Rs", "period": "Q2FY27", "change": "8%", "quote": "Avg revenue per In Patient (`) 186,880 173,258 8% 186,760 172,810 8%"},
+    {"key": "alos", "value": "3.07", "unit": "days", "period": "Q2FY27", "change": null, "quote": "Inpatient ALOS (days) 3.07 3.14 -2.3% 3.08 3.14 -1.7%"}
+  ], "segments": []},
+  "ULTRACEMCO": {"figures": [
+    {"key": "ebitda_q", "value": "3,094", "unit": "Rs crore", "period": "Q2 FY26", "change": null, "quote": "UltraTech Consolidated 33.85 3,094 914"},
+    {"key": "cem_volume", "value": "33.85", "unit": "Mnt", "period": "Q2 FY26", "change": "6.9%", "quote": "Consolidated Sales Volumes* 33.85 6.9%"},
+    {"key": "ebitda_t_stated", "value": "914", "unit": "Rs/Mt", "period": "Q2 FY26", "change": null, "quote": "UltraTech Consolidated 33.85 3,094 914"},
+    {"key": "cem_capacity", "value": "166.76", "unit": "Mtpa", "period": "Q2 FY26", "change": null, "quote": "UltraTech existing assets – 166.76 Mtpa"},
+    {"key": "cem_realisation", "value": "5,088", "unit": "Rs/Mt", "period": "Q2FY26", "change": null, "quote": "5,088\nQ2FY25 Q1FY26 Q2FY26\nGrey Cement Realisation (Domestic) (₹/Mt)"},
+    {"key": "cem_util", "value": "85", "unit": "%", "period": "Q2 FY26", "change": null, "quote": "Capacity utilisation of 85% in the quarter"}
+  ], "segments": []},
+  "BHARTIARTL": {"figures": [
+    {"key": "arpu", "value": "2.9", "unit": "US$", "period": "Sep-25", "change": null, "quote": "Average Revenue Per User (ARPU) US$ 2.9 2.9 0.0% 2.8 5.3%"},
+    {"key": "arpu", "value": "256", "unit": "Rs", "period": "Sep-25", "change": "9.8%", "quote": "Average Revenue Per User (ARPU) Rs 256 250 2.2% 233 9.8%"},
+    {"key": "subscribers", "value": "364,192", "unit": "000's", "period": "Sep-25", "change": "3.6% YoY", "quote": "Customer Base 000's 364,192 362,796 0.4% 351,640 3.6%"},
+    {"key": "churn", "value": "2.9", "unit": "%", "period": "Sep-25", "change": null, "quote": "Monthly Churn % 2.9% 2.7% 3.2%"},
+    {"key": "data_per_user", "value": "28.3", "unit": "GBs", "period": "Sep-25", "change": "18.6%", "quote": "Data Usage per customer per month GBs 28.3 26.9 5.3% 23.9 18.6%"}
+  ], "segments": []},
+  "HDFCLIFE": {"figures": [
+    {"key": "ape", "value": "11,387", "unit": "Rs crore", "period": "9M FY26", "change": "11% YoY", "quote": "Total APE 11,387 10,293 11%"},
+    {"key": "vnb_margin", "value": "24.4", "unit": "%", "period": "9M FY26", "change": null, "quote": "New Business Margins 24.4% 25.1%"},
+    {"key": "vnb", "value": "2,773", "unit": "Rs crore", "period": "9M FY26", "change": "7%", "quote": "Value of new business 2,773 2,586 7%"}
+  ], "segments": []},
+  "ITC": {"figures": [], "segments": [
+    {"name": "FMCG - Cigarettes", "value": "9,412.18", "unit": "Rs crore", "period": "Q2 FY27", "quote": "a) FMCG - Cigarettes 9,412.18 9,102.55 8,804.03"},
+    {"name": "FMCG - Others", "value": "6,210.40", "unit": "Rs crore", "period": "Q2 FY27", "quote": "- Others 6,210.40 5,987.12 5,778.91"},
+    {"name": "FMCG", "value": "15,622.58", "unit": "Rs crore", "period": "Q2 FY27", "quote": "Total FMCG 15,622.58 15,089.67 14,582.94"},
+    {"name": "Agri Business", "value": "4,912.75", "unit": "Rs crore", "period": "Q2 FY27", "quote": "b) Agri Business 4,912.75 6,812.30 4,388.40"},
+    {"name": "Paperboards, Paper & Packaging", "value": "2,201.66", "unit": "Rs crore", "period": "Q2 FY27", "quote": "c) Paperboards, Paper & Packaging 2,201.66 2,180.04 2,130.79"},
+    {"name": "Less: Inter-segment revenue", "value": "1,012.42", "unit": "Rs crore", "period": "Q2 FY27", "quote": "Less : Inter-segment revenue 1,012.42 1,104.88 960.17"}
+  ]}
+}

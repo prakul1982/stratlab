@@ -1,0 +1,19 @@
+Redrawn for the tests: the layout of the segment table Indian companies file with their quarterly results (SEBI's format), with
+illustrative figures. No ITC presentation was in the filings index to record.
+STATEMENT OF STANDALONE UNAUDITED SEGMENT REVENUE, RESULTS, ASSETS AND LIABILITIES
+(Rs. in Crores)
+Particulars 3 months ended 30.09.2026 30.06.2026 30.09.2025
+1. Segment Revenue
+a) FMCG - Cigarettes 9,412.18 9,102.55 8,804.03
+- Others 6,210.40 5,987.12 5,778.91
+Total FMCG 15,622.58 15,089.67 14,582.94
+b) Agri Business 4,912.75 6,812.30 4,388.40
+c) Paperboards, Paper & Packaging 2,201.66 2,180.04 2,130.79
+Total 22,736.99 24,082.01 21,102.13
+Less : Inter-segment revenue 1,012.42 1,104.88 960.17
+Gross Revenue from sale of products and services 21,724.57 22,977.13 20,141.96
+2. Segment Results
+a) FMCG - Cigarettes 5,301.12 5,190.20 5,024.66
+- Others 512.30 488.74 470.12
+b) Agri Business 401.55 512.62 380.02
+c) Paperboards, Paper & Packaging 260.41 255.90 301.77
