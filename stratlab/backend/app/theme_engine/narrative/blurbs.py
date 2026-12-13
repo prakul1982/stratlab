@@ -153,6 +153,8 @@ _VERBS = re.compile(r"\b(?:is|are|was|has|have|makes?|manufactures?|provides?|of
                     r"acquires?|markets?|explores?|brews?|retails?|prints?|ships?|carries|transports?|treats?|tests?|grows?|processes|"
                     r"constructs?|executes?|installs?|maintains?|licenses?|publishes?|broadcasts?|hosts?|connects?|caters?|underwrites?)\b", re.I)
 _SHORT_WORDS = 5
+# round 2 (the coordinator: "Fortis Healthcare is a hospital." is not a line): "<name> is a(n) <kind> (company)" and nothing more
+_ONLY_KIND = re.compile(r"(?:is|are)\s+(?:an?|the|one of the)\s+(?:[\w&'’\-]+\s*,?\s*){1,7}", re.I)
 
 
 def weak(line: str, name: str = "") -> str:
@@ -174,6 +176,8 @@ def weak(line: str, name: str = "") -> str:
     m = re.match(r"^((?:[A-Z][a-z]+\.?\s){1,3}[A-Z][a-z]+),", t)
     if m and not (_words(m.group(1)) & _words(name)):
         return "opens on a person's name, not the company's"
+    if _ONLY_KIND.fullmatch(bare.strip(" .")) and len(re.findall(r"[A-Za-z&]+", bare)) <= 9:
+        return "only restates its industry, not what it runs or sells"
     if len(re.findall(r"[A-Za-z]+", bare)) < 3 or not _VERBS.search(bare):
         return "a name or a list, not a sentence on what the company does"
     if _BOILER.search(t):
@@ -234,8 +238,8 @@ def fallback(model: ThemeModel, sym: str) -> str:
 
 
 def blurbs(model: ThemeModel, about: dict[str, str] | None = None, ai: dict[str, str] | None = None, limit: int = LIMIT) -> dict[str, str]:
-    """{symbol: line} for every company in the model: its own words first, else its AI line, each only when it is not weak (`weak`); else
-    the plain line from its industry (`fallback`); else ""."""
+    """{symbol: line} for every company in the model: its own words first (each sentence in turn), else its AI line, each only when it is
+    not weak (`weak`); else "" (round 2: a line that only restates the industry is weak, so `fallback` is no longer printed)."""
     about, ai = about or {}, ai or {}
     out = {}
     for s, mc in sorted(model.companies.items()):
@@ -246,8 +250,7 @@ def blurbs(model: ThemeModel, about: dict[str, str] | None = None, ai: dict[str,
             if cand and not weak(cand, name) and not problems(cand, model, name):
                 got = cand
                 break
-        fb = "" if got else fallback(model, s)
-        out[s] = got or (fb if fb and not problems(fb, model, name) else "")
+        out[s] = got        # round 2: no stand-in line from the industry (it only restated it); the page drops the card instead
     return out
 
 
