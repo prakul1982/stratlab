@@ -236,6 +236,8 @@ def growth_margin(ctx: Ctx) -> DocSection | None:
     lname = {s: x.def_.name for x in counted_layers(ctx) for s in x.members}
     for s in by_revenue(ctx, counted)[:SCATTER_MAX]:
         xv, yv = raw(ctx, f"co:{s}:sales_3y"), raw(ctx, f"co:{s}:{yk}")
+        if not (usable(ctx, f"co:{s}:sales_3y") and usable(ctx, f"co:{s}:{yk}")):
+            xv = None                    # round 4: a figure that is not meaningful (n.m.) is not plotted ("Elitecon International, n.m.")
         if xv is None or yv is None:
             gone.append({"member": s, "why": "no three-year growth or margin figure"})
             continue

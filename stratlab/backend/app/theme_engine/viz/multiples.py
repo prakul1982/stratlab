@@ -9,6 +9,8 @@
 Every figure printed is the display string it came with (the model's, C1/C2); nothing is cut: what does not fit is reported (L1)."""
 from __future__ import annotations
 
+import re
+
 from ..layout import measure as ms
 from ..layout import tokens as tk
 from ..layout.grid import Box
@@ -60,7 +62,8 @@ def small_multiples(groups: list[dict], *, w: float, h: float, shared: bool = Tr
         lo, hi = (glo, ghi) if shared else span_domain([p["value"] for p in pts], 0.15)
         first, last = show(pts[0]["value"], pts[0].get("display")), show(pts[-1]["value"], pts[-1].get("display"))
         lw = max(ms.width(first, size), ms.width(last, size, True)) + tk.S1
-        px0, px1 = x0 + lw, x0 + pw - lw
+        pad = 0.05 if pw - 2 * lw >= 0.8 else 0.0            # round 4: the first and last figures clear of the line's end dots, with room
+        px0, px1 = x0 + lw + pad, x0 + pw - lw - pad
         py0, py1 = top + lab_h / 2 + 0.02, y0 + ph - lab_h - tk.S1
         if py1 - py0 < 0.25 or px1 - px0 < 0.4:
             sc.overflow.append(f"{vid}: the panel of '{g['name']}' is too small ({pw:.2f} x {ph:.2f} in)")
@@ -235,7 +238,9 @@ def treemap(items: list[dict], *, w: float, h: float, title: str = "",
             vid: str = "treemap") -> Scene:
     """items: [{"name", "value", "display"}] (shares); an item with no value is dropped and named."""
     sc, box = frame("treemap", w, h, title, how, vid)
-    shown = sorted([i for i in items if isinstance(i.get("value"), (int, float)) and i["value"] > 0], key=lambda i: -i["value"])
+    # round 4: "Not mapped to a segment" is no segment: it goes last, in the rest colour, never in the accent the largest segment takes
+    rest_name = lambda i: bool(re.match(r"^(?:Not mapped|Other|Others|Unallocated)\b", str(i.get("name") or ""), re.I))   # noqa: E731
+    shown = sorted([i for i in items if isinstance(i.get("value"), (int, float)) and i["value"] > 0], key=lambda i: (rest_name(i), -i["value"]))
     for i in items:
         if not (isinstance(i.get("value"), (int, float)) and i["value"] > 0):
             drop(sc, i.get("name", "?"), "no share")
@@ -264,7 +269,8 @@ def treemap(items: list[dict], *, w: float, h: float, title: str = "",
     else:
         return _ranked(sc, box, shown, size)            # too narrow a box for tiles: a ranked mix, every segment named on its own row
     for k, ((it, label), (x, y, rw, rh)) in enumerate(zip(tiles, rects)):
-        fill = tk.C["accent"] if k == 0 else tk.C["rest"] if it.get("other") else _mix(tk.C["bar"], tk.C["chip"], min(0.75, 0.12 * k))
+        fill = tk.C["rest"] if it.get("other") or rest_name(it) else tk.C["accent"] if k == 0 else \
+            _mix(tk.C["bar"], tk.C["chip"], min(0.75, 0.12 * k))
         sc.rect(x + 0.015, y + 0.015, max(rw - 0.03, 0.01), max(rh - 0.03, 0.01), fill, role="highlight" if k == 0 else "cell",
                 tip=label)
         sc.text(x + 0.06, y + 0.05, rw - 0.12, label, size, bold=True, color=text_on(fill), role="label")

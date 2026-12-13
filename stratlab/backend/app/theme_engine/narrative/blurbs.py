@@ -122,7 +122,7 @@ def _only_kind(bare: str) -> bool:
     what it makes or serves ("is a manufacturer of polyester yarns and fibres") is more than its kind (round 4)."""
     m = _ONLY_KIND.fullmatch(bare)
     puff = re.match(r"^(?:is|are)\s+(?:one of|amongst|among)\s+(?:the|India['’]s|its)\b", bare, re.I)
-    if not m or len(re.findall(r"[A-Za-z&]+", bare)) > (14 if puff else 9):
+    if not (m or puff) or len(re.findall(r"[A-Za-z&]+", bare)) > (14 if puff else 9):
         return False
     pred = re.sub(r"^(?:is|are)\s+(?:(?:one of|amongst|among)\s+(?:the|India['’]s|its)|an?|the)\s+", "", bare, flags=re.I)
     return not re.search(r"\bof\s+(?!India\b|the country\b)\w|\b(?:that|which|who)\s+\w", pred)
@@ -141,6 +141,8 @@ def _not_a_fact(s: str, name: str) -> str:
         return "only says who owns it"
     if _HISTORY.search(bare):
         return "its history, not what it does"
+    if re.match(r"^(?:is|are|has|have)\s+also\b", bare, re.I):
+        return "leans on a line before it ('is also')"
     if _BOILER.search(s) or _ENGAGED.search(s):
         return "boilerplate"
     if re.match(r"^We\b", s) or re.search(r"\b(?:we|us|we're|we've)\b", s[1:]):
@@ -195,7 +197,7 @@ _SHORT_WORDS = 5
 # round 4: a line on the company's past ("was the first 'scheduled bank' in Kerala", "before acquiring its licence, operated as ...")
 _HISTORY = re.compile(r"^(?:was|were)\s+(?:the\s+first|established|incorporated|founded|set up|formed|originally|earlier|formerly)\b|"
                       r"\bbefore\s+(?:acquiring|becoming|converting|getting|receiving)\b|^(?:went into|was declared|has been granted)\b", re.I)
-_ENGAGED = re.compile(r"\b(?:is|are)\s+(?:primarily\s+|mainly\s+|principally\s+|also\s+|chiefly\s+)?engaged\s+in\b", re.I)
+_ENGAGED = re.compile(r"\b(?:is|are)\s+(?:primarily\s+|mainly\s+|principally\s+|also\s+|chiefly\s+)?(?:engaged|involved)\s+in\b", re.I)
 # round 2 (the coordinator: "Fortis Healthcare is a hospital." is not a line): "<name> is a(n) <kind> (company)" and nothing more
 _ONLY_KIND = re.compile(r"(?:is|are)\s+(?:an?|the|(?:one of|among|amongst) (?:the|India['’]s|its))\s+(?:[\w&'’\-]+\s*,?\s*){1,7}", re.I)
 
@@ -367,7 +369,7 @@ _ACTS = {
     "brewing": "brews", "exploration": "explores", "exploring": "explores", "owning": "owns", "running": "runs", "offering": "offers",
     "treating": "treats", "recycling": "recycles", "packaging": "packages", "converting": "converts", "engineering": "engineers",
     "maintenance": "maintains", "maintaining": "maintains", "procurement": "procures", "storage": "stores", "transportation": "transports",
-    "transporting": "transports", "acquisition": "acquires", "acquiring": "acquires", "management": "manages", "managing": "manages",
+    "transporting": "transports", "transmission": "transmits", "transmitting": "transmits", "acquisition": "acquires", "acquiring": "acquires", "management": "manages", "managing": "manages",
 }
 _ACT = "(?:" + "|".join(sorted(map(re.escape, _ACTS), key=len, reverse=True)) + ")"
 _ACT_LIST = re.compile(rf"^(?:the\s+)?({_ACT}(?:(?:\s*,\s*(?:and\s+)?|\s+and\s+|\s*&\s*)(?:the\s+)?{_ACT})*)\b(\s+of\s+(?:the\s+)?)?", re.I)
@@ -390,7 +392,7 @@ _GARBLED = (
     (re.compile(r",\s+(?:the (?:group|company)|it|they)\s+(?:has|have|is|was|are)\b", re.I), "two sentences joined by a comma"),
     (re.compile(r"\s[A-Z]\.$"), "ends on a person's initial"),
 )
-_OWNED = re.compile(r"^(?:is|are)\s+(?:a\s+|the\s+)?(?:part|member|subsidiary|unit|division|company|flagship|associate)\s+(?:company\s+)?(?:of|in)\s+"
+_OWNED = re.compile(r"(?:^|\s)(?:is|are)\s+(?:a\s+|the\s+)?(?:part|member|subsidiary|unit|division|company|flagship|associate)\s+(?:company\s+)?(?:of|in)\s+"
                     r"(?:the\s+)?[A-Z][\w.&\- ]*(?:Group|group|Limited|Ltd|Inc|Corporation)\b\.?$|^(?:belongs|is\s+owned|is\s+promoted)\b", re.I)
 
 
@@ -478,6 +480,11 @@ def rewrite(sentence: str, name: str) -> str:
     t = re.sub(r"\s*\((?:also known as|popularly known as|known as|hereinafter)\b[^()]*\)", "", t, flags=re.I)   # "(also known as HDFC)"   # "(NVCL)", "(J&K Bank)", (the "Company")
     t = re.sub(r"\s+,", ",", t)
     t = re.sub(r"^(?:Incorporated|Established|Founded|Set up|Formed)\s+in\s+[^,]{2,40},\s*", "", t)   # "Incorporated in 1986, ..."
+    head = re.match(r"^(.{2,140}?)\s(?=(?:is|are)\s)", t)
+    if head:                     # "NTPC (National Thermal Power Corporation) Ltd along with its subsidiaries/ associates & JVs is ..."
+        h = re.sub(r"\s*\([^()]{2,60}\)", "", head.group(1))
+        h = re.sub(r"\s+(?:along\s+with|together\s+with|and)\s+its\s+(?:subsidiaries|group companies|associates)\b.*$", "", h)
+        t = h + t[head.end(1):]
     if re.match(r"^(?:is|are|was|has|have)\b", t):
         return ""                                                # a fragment cut from its subject
     fig = re.search(r"\d", t)

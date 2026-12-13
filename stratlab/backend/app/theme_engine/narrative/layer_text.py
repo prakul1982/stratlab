@@ -32,8 +32,8 @@ def _sentences(t: str, model: ThemeModel, limit: int = LIMIT) -> str:
         s = s.strip()
         s = s if s[-1:] in ".!?" else s + "."
         s = s[:1].upper() + s[1:]
-        if not _ok(s, model):
-            continue
+        if not _ok(s, model) or (not out and re.match(r"^(?:It|Its)\b", s)):
+            continue                         # round 4: a first line leaning on one left out ("It is set apart by ...") says nothing
         nxt = (out + " " + s).strip()
         if len(nxt) > limit:
             break

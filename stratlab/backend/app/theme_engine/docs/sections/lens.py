@@ -408,6 +408,10 @@ def quarter(ctx: Ctx) -> DocSection | None:
     have = {it["label"]: it for it in items}
     every = _gaps([it["label"] for it in items])
     missing = [lb for lb in every if lb not in have]
+    if sum(1 for a, b in zip(every, every[1:]) if a in have and b in have) < 2:
+        # round 4: with every other quarter missing (air conditioners: Sep 2025, Mar 2026, Sep 2026) the line is three lone dots
+        ctx.omit("quarter", "too few consecutive quarters reported by the same companies")
+        return None
     line_items = [have.get(lb) or {"label": lb, "value": None, "cell": None} for lb in every]     # a gap breaks the line
     blocks = [S.visual("time_line", "quarters", "Revenue of the same companies, quarter by quarter",
                        {"points": line_items, "headline": items[-1]["cell"], "members": list(s.members)},

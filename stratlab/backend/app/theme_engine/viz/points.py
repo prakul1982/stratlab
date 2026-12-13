@@ -82,7 +82,7 @@ def _fence(vals: list[float]) -> tuple[float, float]:
 def margin_growth(points: list[dict], *, w: float, h: float, x_label: str = "Revenue growth, 3-year a year", y_label: str = "EBITDA margin",
                   unit: str = "%", label: list[str] | None = None, most: int = 8, medians: bool = True, title: str = "",
                   how: str = "A dot a company: further right grew faster, higher earns more on each rupee of sales; dashed lines are the medians.",
-                  vid: str = "margin_growth") -> Scene:
+                  vid: str = "margin_growth", _reserve: bool = False) -> Scene:
     """points: [{"name", "x" (growth), "y" (margin), "group" (layer), "size" (revenue, for which to name), "display_x", "display_y"}].
     `label`: the names to print (default: the largest and the extremes, at most `most`)."""
     sc, box = frame("margin_growth", w, h, title, how, vid)
@@ -103,8 +103,8 @@ def margin_growth(points: list[dict], *, w: float, h: float, x_label: str = "Rev
     # leader (the room for that line is kept now, the line written once the names are placed)
     asked = [p["name"] for p in shown if label is not None and p["name"] in label]
     left_room = None
-    if asked:
-        lh_ = ms.text_height([LEFT_OFF + ", ".join(asked) + "."], tk.SMALL, box.w)
+    if asked and _reserve:
+        lh_ = ms.lh(tk.SMALL)               # one line: the names left off, the rest counted ("and 2 more")
         left_room = Box(box.x, box.bottom - lh_, box.w, lh_)
         box = box.top(box.h - lh_ - tk.S2)
     xs, ys = [p["x"] for p in shown], [p["y"] for p in shown]
@@ -182,8 +182,16 @@ def margin_growth(points: list[dict], *, w: float, h: float, x_label: str = "Rev
     left = place_labels(sc, labels, obstacles=dots, area=Box(px0, plot.y, plot.right - px0, py1 - plot.y), lines=rules, near=16)
     off_names = {lb.text for lb in left}
     gone = [n for n in asked if n in off_names]
+    if gone and left_room is None:          # drawn again with a line kept for the names it leaves off (no blank line otherwise)
+        return margin_growth(points, w=w, h=h, x_label=x_label, y_label=y_label, unit=unit, label=label, most=most, medians=medians,
+                             title=title, how=how, vid=vid, _reserve=True)
     if gone and left_room is not None:
-        sc.text(left_room.x, left_room.y, left_room.w, LEFT_OFF + ", ".join(gone) + ".", tk.SMALL, h=left_room.h, color=tk.C["muted"],
+        for k in range(len(gone), -1, -1):
+            line = (LEFT_OFF + ", ".join(gone[:k]) + (f" and {len(gone) - k} more" if k < len(gone) else "") + "." if k else
+                    f"{len(gone)} {'dot' if len(gone) == 1 else 'dots'} not named (no clear room); see the table.")
+            if ms.width(line, tk.SMALL) <= left_room.w:
+                break
+        sc.text(left_room.x, left_room.y, left_room.w, line, tk.SMALL, h=left_room.h, max_lines=1, color=tk.C["muted"],
                 role="note")
     sc.meta["named"] = [p["name"] for p in named if p["name"] not in off_names]
     return sc
@@ -222,6 +230,13 @@ def valuation_dots(rows: list[dict], *, w: float, h: float, unit: str = "x", met
     if each:
         shown.sort(key=lambda r: -r["members"][0]["value"])
     allv = [m["value"] for r in shown for m in r["members"]] + ([theme_median] if theme_median else [])
+    # round 4 (FMCG: one part's 58.6x median beside a company at 700x pressed every other dot into a tenth of the scale): a value far
+    # beyond the rest is a hollow dot on the scale's right edge
+    top = _fence(allv)[1]
+    far = max(allv) > top
+    if far:
+        box = note(sc, box, "A hollow dot on the right edge is off the scale (its figure is in the hover text and the tables).")
+        allv = [min(v, top) for v in allv]
     lo, hi = span_domain(allv, zero=True)
     # `each` (round 4): a row is one company, its own figure printed at the row's end, with no median mark
     med_txt = [show(r["members"][0]["value"], r["members"][0].get("display"), unit, dp) if each else
@@ -246,9 +261,11 @@ def valuation_dots(rows: list[dict], *, w: float, h: float, unit: str = "x", met
             sc.text(box.x, cy - nh / 2, nw - tk.S1, r["name"], size, h=nh, max_lines=2, color=tk.C["ink"], role="name")
         sc.line(X(lo), cy, plot.right, cy, tk.C["line"], 0.5, role="row")
         for m in r["members"]:
-            sc.circle(X(m["value"]), cy, DOT, tk.category(0), stroke=tk.C["card"], role="cat:0",
+            out_ = far and m["value"] > hi
+            sc.circle(X(min(m["value"], hi)), cy, DOT, tk.C["card"] if out_ else tk.category(0),
+                      stroke=tk.category(0) if out_ else tk.C["card"], role="offscale" if out_ else "cat:0",
                       tip=f"{m['name']}: {show(m['value'], m.get('display'), unit, dp)}")
-        mx = X(r["median"])
+        mx = X(min(r["median"], hi))
         if not each:
             sc.line(mx, cy - 0.12, mx, cy + 0.12, tk.C["ink"], 2.0, role="median")
         sc.text(plot.right + tk.S2, cy - lab_h / 2, rw - tk.S2, med_txt[i], size, h=lab_h, max_lines=1, bold=True, color=tk.C["ink"],

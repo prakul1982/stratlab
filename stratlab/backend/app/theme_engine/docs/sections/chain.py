@@ -187,7 +187,7 @@ def layer(ctx: Ctx, x, scatter: bool = False) -> DocSection | None:
     if lines:
         blocks.append(S.visual("icons", f"does:{lid}", "What the largest do",
                                {"items": [{"key": s_, "title": S.name_cell(m, s_), "text": S.blurb_cell(m, s_, t)} for s_, t in lines],
-                                "cols": 3}, "Each company in its own words, or, where those say nothing plain, its listed industry.",
+                                "cols": 3}, "Each company in its own words, said of it by name; a company whose words say nothing plain has no line here.",
                                priority=2, min_h=1.2))
     what = [t for t in (LT.what(m, lid), LT.scope(m, lid), LT.role_line(m, lid)) if t]
     if x.adjacent:
