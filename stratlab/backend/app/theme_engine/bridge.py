@@ -49,6 +49,11 @@ def _items_rows(items: list[dict]) -> list[dict]:
     (else the side) as the title, the claim, its citation under it."""
     out = []
     for i in items:
+        if i.get("claim") is not None and i.get("title") is None:
+            # a claim (design round 1): the claim itself, and under it its tag with its date and outlet on one line (no title line)
+            sub = txt(i.get("tag")) + (": " + txt(i.get("cite")) if txt(i.get("cite")) else "")
+            out.append({"title": "", "text": txt(i.get("claim")), "sub": sub, "badge": _badge(i.get("badge"))})
+            continue
         title = i.get("title") if i.get("title") is not None else i.get("tag")
         if not txt(title) and i.get("side"):
             title = str(i["side"]).capitalize()
@@ -59,7 +64,7 @@ def _items_rows(items: list[dict]) -> list[dict]:
 
 def adapt(kind: str, meta: dict, title: str) -> tuple[str, list[dict], dict]:
     """(builder A's kind, its rows, its meta) for builder B's visual kind and meta."""
-    m = {k: v for k, v in meta.items() if k in ("top_n", "unit", "dp", "cols", "short")}
+    m = {k: v for k, v in meta.items() if k in ("top_n", "unit", "dp", "cols", "short", "headline_spans", "appendix_ok")}
     if kind == "kpi_tiles":
         return kind, [{"label": txt(t.get("label")), "value": t.get("value"), "sub": txt(t.get("sub")), "series": t.get("series") or []}
                       for t in meta.get("tiles") or []], m
@@ -70,7 +75,10 @@ def adapt(kind: str, meta: dict, title: str) -> tuple[str, list[dict], dict]:
     if kind == "layer_bars" or (kind == "valuation_dots" and meta.get("layers")):
         return "layer_bars", _range_rows(meta.get("layers") or []), m
     if kind == "valuation_dots":
-        return kind, [{"group": "All", "name": txt(x.get("name")), "value": num(x.get("x"), x.get("cell"))} for x in meta.get("dots") or []], m
+        # a dot a company, in its part's row when it has one (design round 1: every company's P/E, the part's median marked)
+        return kind, [{"group": txt(x.get("group")) or "All", "name": txt(x.get("name")), "value": num(x.get("x"), x.get("cell"))}
+                      for x in meta.get("dots") or []], {**m, **({"medians": meta["medians"]} if meta.get("medians") else {}),
+                                                          **({"metric": meta["metric"]} if meta.get("metric") else {})}
     if kind == "seasonality":
         return kind, [{"label": txt(q.get("label")), "q": q.get("q"), "value": num(q.get("value"), q.get("cell"))}
                       for q in meta.get("quarters") or []], m
@@ -102,6 +110,11 @@ def adapt(kind: str, meta: dict, title: str) -> tuple[str, list[dict], dict]:
         cols = [{"id": c.get("id"), "label": txt(c.get("name") if c.get("name") is not None else c.get("label"))} for c in meta.get("cols") or []]
         return "who_sells_what", [{"name": txt(r.get("name")), "cells": {k: True for k, v in (r.get("marks") or {}).items() if v}}
                                   for r in meta.get("rows") or []], {**m, "columns": cols}
+    if kind == "scatter":
+        # design round 1: where a part's largest companies stand (docs/sections/chain): each dot's two figures as the model prints them
+        return "margin_growth", [{"name": txt(p.get("name")), "x": num(p.get("x"), (p.get("cells") or {}).get("x")),
+                                  "y": num(p.get("y"), (p.get("cells") or {}).get("y")), "size": p.get("size")} for p in meta.get("points") or []], \
+            {**m, **{k: meta[k] for k in ("x_label", "y_label", "unit", "label") if k in meta}}
     if kind == "icons":
         return kind, _items_rows(meta.get("items") or []), m
     return kind, [], m
@@ -123,7 +136,9 @@ def a_block(block: dict):
 
 
 def _table_rows(rows: list[dict]) -> list[dict]:
-    return [dict(r["cells"]) if isinstance(r, dict) and isinstance(r.get("cells"), dict) else r for r in rows]
+    """A table's rows as their cells; a band row (a group's name across the table, design round 1) keeps its mark."""
+    return [{**r["cells"], **({"__band": True} if r.get("band") else {})} if isinstance(r, dict) and isinstance(r.get("cells"), dict) else r
+            for r in rows]
 
 
 def _text_rows(rows: list[dict]) -> list[dict]:
@@ -152,12 +167,13 @@ def any_block(block: dict):
 SPLIT_KINDS = ("lanes", "icons", "nodes", "value_chain")       # drawn in parts when one picture is taller than a page
 # rel164 (live Capital goods, 13 parts, and Software (US), 16): a value chain whose numbered cards need more than a page (5.31 and 5.23 in
 # of 4.53) ran off it (L1) and into its how-to-read line (L5); it is drawn in parts like the lanes, each later part numbering on
-PAGE_ROOM = 0.85     # of the content height: what a section page has left under its headline (4.53 of 5.15 in on the golden decks)
+PAGE_ROOM = 0.99     # of the content height (design round 1: the headline is the page title, above the content area; a visual that
+                     # needs the whole content height is one the fitter could not fit, and is drawn in parts)
 
 
 def split_tall(ab) -> list:
     """A lanes, icons, nodes or value-chain visual taller than a page's content (A's measured need at full width) as consecutive parts that each fit,
-    the later ones titled "..., continued"; any other block as it is. (A's paginator places a visual whole: one taller than a page ran
+    the later ones untitled; any other block as it is. (A's paginator places a visual whole: one taller than a page ran
     off it, L1, and its labels collided, L5.)"""
     if ab.kind not in SPLIT_KINDS or len(ab.rows) < 2:
         return [ab]
@@ -168,8 +184,8 @@ def split_tall(ab) -> list:
     half = (len(ab.rows) + 1) // 2
     first = SimpleNamespace(**{**vars(ab), "rows": ab.rows[:half]})
     meta = {**ab.meta, "start": int(ab.meta.get("start") or 0) + half} if ab.kind == "value_chain" else ab.meta
-    rest = SimpleNamespace(**{**vars(ab), "rows": ab.rows[half:], "id": f"{ab.id}:more", "meta": meta,
-                              "title": f"{ab.title}, continued" if ab.title else ab.title, "how_to_read": ""})
+    # design round 1: the later part has no title of its own (never "continued"); it carries on under the first
+    rest = SimpleNamespace(**{**vars(ab), "rows": ab.rows[half:], "id": f"{ab.id}:more", "meta": meta, "title": "", "how_to_read": ""})
     return split_tall(first) + split_tall(rest)
 
 

@@ -44,6 +44,7 @@ from .scene import Scene
 from .table import TableSpec
 
 DISPLAY_OF = {"value": "display", "x": "display_x", "y": "display_y", "median": "display"}
+DENSE_PAD = 0.035              # design round 1: the appendix's companies table, two to a page, rows set closer
 ROW_H = 0.3                    # a row chart's height per row
 
 
@@ -192,12 +193,12 @@ VISUALS: dict[str, tuple[Callable, str, float, float, float, float]] = {
     "money_flow": (_money, "visual", 3.6, 0.0, 4.4, 5.2),
     "segment_mix": (_mix, "visual", 1.6, 0.45, 3.0, 4.6),
     "ownership": (_own, "visual", 1.6, 0.45, 3.0, 4.6),
-    "margin_growth": (_scatter, "visual", 3.2, 0.0, 4.2, 5.2),
+    "margin_growth": (_scatter, "visual", 2.4, 0.0, 3.6, 5.2),
     "valuation_dots": (_dots, "visual", 1.4, 0.3, 3.0, 4.6),
     "time_lines": (_lines, "visual", 2.4, 0.0, 3.2, 4.2),
     "margin_waterfall": (_fall, "visual", 2.6, 0.0, 3.4, 4.4),
     "who_sells_what": (_matrix, "visual", 1.4, 0.3, 3.0, 5.0),
-    "icons": (_icons, "visual", 2.0, 0.0, 3.0, 4.6),
+    "icons": (_icons, "visual", 1.0, 0.0, 3.0, 4.6),
     "lanes": (_lanes, "visual", 2.4, 0.0, 3.6, 5.2),
     "nodes": (_nodes, "visual", 2.0, 0.0, 2.8, 3.8),
 }
@@ -276,7 +277,9 @@ def table_spec(block) -> TableSpec:
     rows = [[text_of(r.get(c.get("id"))) for c in cols] for r in block.rows or []]
     tags = [[precision_tag(r.get(c.get("id"))) for c in cols] for r in block.rows or []]
     name_col = meta.get("name_col", next((i for i, n in enumerate(numeric) if not n), 0))
-    return TableSpec(head, rows, numeric, name_col, dict(meta.get("short") or {}), tags=tags if any(any(t) for t in tags) else None)
+    bands = [bool(isinstance(r, dict) and r.get("__band")) for r in block.rows or []]
+    return TableSpec(head, rows, numeric, name_col, dict(meta.get("short") or {}), tags=tags if any(any(t) for t in tags) else None,
+                     bands=bands if any(bands) else None, pad_y=DENSE_PAD if meta.get("two_up") or meta.get("appendix") else 0.05)
 
 
 def precision_tag(v: Any) -> str:
@@ -354,9 +357,11 @@ def to_layout_block(block) -> LayoutBlock:
     k = kind_of(block)
     meta = dict(field(block, "meta", {}))
     common = {"id": block.id or k, "priority": _priority(block.priority), "span": _span(block.span), "title": field(block, "title", ""),
-              "appendix": bool(meta.get("appendix")), "appendix_ok": bool(meta.get("appendix_ok", True))}
+              "appendix": bool(meta.get("appendix")), "appendix_ok": bool(meta.get("appendix_ok", True)),
+              "headline": "".join(str(x.get("text") or "") for x in meta.get("headline_spans") or [] if isinstance(x, dict))}
     if k in TABLES:
-        return LayoutBlock(kind="table", table=table_spec(block), splittable=bool(block.splittable), min_h=float(block.min_h or 0.5), **common)
+        return LayoutBlock(kind="table", table=table_spec(block), splittable=bool(block.splittable), min_h=float(block.min_h or 0.5),
+                           two_up=bool(meta.get("two_up")), up=int(meta.get("up") or 2), **common)
     if k in TEXTS:
         paras = [text_of(r.get("text")) for r in block.rows or [] if text_of(r.get("text")).strip()] or list(meta.get("paras") or [])
         return LayoutBlock(kind="text", paras=paras, min_h=float(block.min_h or 0.3), splittable=False, **common)
@@ -365,7 +370,7 @@ def to_layout_block(block) -> LayoutBlock:
         build = visual_builder(block)
         ok = checker(build)
         return LayoutBlock(kind=VISUALS[k][1], build=build, min_h=lo, ideal_h=ideal, max_h=most, splittable=False, fit=fitter(build, lo, ok),
-                           ok=ok, **common)
+                           ok=ok, vkind=k, **common)
     return LayoutBlock(kind="visual", build=_unknown(k, block.id or k), min_h=float(block.min_h or 1.0), splittable=False, **common)
 
 

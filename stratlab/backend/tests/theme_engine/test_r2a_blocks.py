@@ -178,8 +178,11 @@ def test_a_long_table_that_cannot_split_in_the_room_left_splits_from_the_next_pa
     sec = SectionSpec("s", "S", "H.", [LayoutBlock("season", priority=1, min_h=3.0, build=fx.VISUALS["seasonality"]),
                                        LayoutBlock("tbl", kind="table", table=fx.table(24))])
     pg = paginate([sec])
-    assert not any(m["action"] == "appendix" for m in pg.moves)
-    parts = [pl.part for p in pg.pages for pl in p.placements if pl.block == "tbl"]
+    # (changed on purpose, design, 13 Dec: no "continued" pages; a table that does not fit beside its section's picture goes to the
+    # appendix whole and is split there, each part a page of its own that fits, header repeated)
+    assert ("appendix", "tbl") in [(m["action"], m.get("block")) for m in pg.moves]
+    assert not any(p.kind == "continuation" for p in pg.pages)
+    parts = [pl.part or (0, 24) for p in pg.pages for pl in p.placements if pl.block == "tbl"]
     assert parts[0][0] == 0 and parts[-1][1] == 24 and all(b - a >= 5 for a, b in parts)
     assert checks.check(compose(pg), pagination=pg) == []
 

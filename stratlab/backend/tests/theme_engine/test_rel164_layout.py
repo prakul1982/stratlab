@@ -53,7 +53,7 @@ def test_a_chain_taller_than_a_page_is_drawn_in_parts_that_each_fit_numbered_on(
     assert bl.to_layout_block(whole).need(CONTENT.w) > CONTENT.h * bridge.PAGE_ROOM          # the shape that failed: one picture
     parts = bridge.split_tall(whole)
     assert len(parts) >= 2 and parts[0].id == "chain" and all(p.id.startswith("chain:more") for p in parts[1:])
-    assert all(p.title.endswith(", continued") and not p.how_to_read for p in parts[1:])
+    assert all(p.title == "" and not p.how_to_read for p in parts[1:])        # (changed on purpose, design, 13 Dec: never "continued")
     numbers = []
     for p in parts:
         lb = bl.to_layout_block(p)

@@ -7,7 +7,8 @@ from app.theme_engine.docs import web
 from tests.theme_engine import r2b_fixtures as F
 
 A_KINDS = {"share_bars", "layer_bars", "seasonality", "kpi_tiles", "value_chain", "money_flow", "ownership", "valuation_dots", "time_lines",
-           "icons", "lanes", "nodes", "segment_mix", "who_sells_what"}            # layout/blocks.VISUALS (builder A)
+           "icons", "lanes", "nodes", "segment_mix", "who_sells_what",
+           "margin_growth"}       # (changed on purpose, design, 13 Dec: a part's page shows where its companies stand, B's scatter)
 
 
 def visuals():
@@ -45,8 +46,12 @@ def test_every_visual_b_makes_becomes_one_of_as_with_rows_and_the_models_strings
                     assert v.get("text") in texts, (b["id"], v)         # a plotted number prints its cell's text, never A's format
         assert ab.title == b["title"] and ab.how_to_read == b["how_to_read"]
     # every kind B's documents make here is mapped (the synthetic themes with a primer show every section)
-    assert {"kpi_tiles", "value_chain", "share_bars", "layer_bars", "valuation_dots", "seasonality", "time_line", "ownership_bars", "icons",
+    # (changed on purpose, design, 13 Dec: a part has a page of its own from OWN_MIN companies counted and the synthetic themes' parts are
+    # smaller, so their documents draw no share bars; share bars are still mapped, as below)
+    assert {"kpi_tiles", "value_chain", "layer_bars", "valuation_dots", "seasonality", "time_line", "ownership_bars", "icons",
             "event_line", "money_flow", "lanes", "nodes"} <= kinds
+    k, rows, _ = W._adapt("share_bars", {"items": [{"name": "A", "value": 2.0, "cell": {"text": "₹2 cr", "ref": "r", "value": 2.0}}]}, "")
+    assert (k, rows) == ("share_bars", [{"name": "A", "value": {"value": 2.0, "text": "₹2 cr"}}])
 
 
 def test_the_mapping_by_kind():
@@ -61,14 +66,16 @@ def test_the_mapping_by_kind():
     assert (k, rows, meta["flows"]) == ("money_flow", [{"title": "Buyers", "text": "They buy."}], [{"a": 0, "b": 1, "text": "Goods"}])
     k, rows, _ = W._adapt("icons", {"claims": True, "items": [{"side": "risk", "claim": {"text": "Rates rise."}, "tag": "Rates",
                                                                 "cite": [{"text": "RBI, "}, {"text": "5 Dec 2026", "ref": "d"}]}]}, "")
-    assert rows == [{"title": "Rates", "text": "Rates rise.", "sub": "RBI, 5 Dec 2026", "badge": ""}]
+    # (changed on purpose, design, 13 Dec: a claim has no title line; its tag leads the line under it, with the date and outlet)
+    assert rows == [{"title": "", "text": "Rates rise.", "sub": "Rates: RBI, 5 Dec 2026", "badge": ""}]
     # a badge is a number or a short mark in builder A's round badge, never a word (a word would not fit it: L1, L3)
     _k, rows, _ = W._adapt("icons", {"items": [{"badge": "Counted", "title": {"text": "Counted"}, "text": {"text": "In every total."}},
                                                {"badge": "n.m.", "title": {"text": "n.m."}, "text": {"text": "Not meaningful."}},
                                                {"badge": "1", "title": {"text": "One"}, "text": {"text": "x"}}]}, "")
     assert [r["badge"] for r in rows] == ["", "", "1"]
     _k, rows, _ = W._adapt("icons", {"claims": True, "items": [{"side": "tailwind", "claim": {"text": "Demand grows."}, "cite": []}]}, "")
-    assert rows[0]["title"] == "Tailwind" and rows[0]["badge"] == ""
+    # (changed on purpose, design, 13 Dec: a claim has no title line; the side is the column it is in)
+    assert rows[0]["title"] == "" and rows[0]["text"] == "Demand grows." and rows[0]["badge"] == ""
     _k, rows, _ = W._adapt("event_line", {"items": [{"date": {"text": "5 Dec 2026", "ref": "d"}, "name": {"text": "A", "name": "A"},
                                                      "kind": {"text": "Corporate action"}}]}, "")
     assert rows == [{"title": "5 Dec 2026", "text": "A", "sub": "Corporate action", "badge": ""}]
@@ -96,7 +103,8 @@ def test_a_document_as_as_layout_reads_it_tables_text_appendix_and_tall_visuals_
     ids = [b.id for b in sp.sections[0].blocks]
     parts = [b for b in sp.sections[0].blocks if b.kind == "lanes"]
     assert len(parts) > 1 and ids[0] == "lanes" and all(i.startswith("lanes") for i in ids[:len(parts)])          # 30 lanes: in parts
-    assert sum(len(p.rows) for p in parts) == 30 and parts[1].title == "Lanes, continued"
+    # (changed on purpose, design, 13 Dec: no "continued" anywhere; the later parts carry on untitled)
+    assert sum(len(p.rows) for p in parts) == 30 and parts[1].title == ""
     assert parts[0].rows[0] == {"title": "Part 0", "sub": "Co 00, Co 01, Co 02", "steps": []}
     t = next(b for b in sp.sections[0].blocks if b.id == "t")
     assert t.rows == [{"n": {"text": "5", "ref": "r", "value": 5}}] and not t.visual

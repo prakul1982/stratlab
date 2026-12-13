@@ -46,6 +46,10 @@ class LayoutBlock:
     title: str = ""
     fit: Callable[[float], float] | None = None   # visuals: the least height the visual draws whole in at width w (measured)
     ok: Callable[[float, float], bool] | None = None   # visuals: whether it draws whole at (w, h) (a layout may change with height)
+    two_up: bool = False                   # an appendix table laid out two parts to a page, side by side (design round 1)
+    up: int = 2                            # how many parts side by side (two, or three narrower ones)
+    headline: str = ""                     # a block that may open a page of its own carries that page's action title (design round 1)
+    vkind: str = ""                        # a visual's kind (share_bars, scatter, ...), for the design gate (gates/design D3)
 
     def need(self, w: float, table: TableSpec | None = None) -> float:
         if self.kind == "table":
@@ -148,12 +152,14 @@ class _Paginator:
         self.tables: dict[str, TableSpec] = {}       # the table as moved to the appendix (shortened or a remaining part)
 
     def new_page(self, sec: SectionSpec, kind: str) -> PagePlan:
-        p = PagePlan(sec.id, sec.title if kind != "continuation" else f"{sec.title} (continued)", sec.headline if kind == "section" else "",
-                     kind, sections=[sec.id])
+        # design round 1: a page is never titled "continued"; a page the section could not fit on one (a continuation) is a gate finding
+        p = PagePlan(sec.id, sec.title, sec.headline if kind == "section" else "", kind, sections=[sec.id])
         self.pages.append(p)
         return p
 
     def place_row(self, page: PagePlan, row, hs, tables=None, parts=None, short=None):
+        if page.kind == "continuation" and not page.placements and row[0].headline and not (parts and parts[0]):
+            page.kind, page.headline = "section", row[0].headline       # a page of its own with its own finding, not a continuation
         y = page.bottom() + (ROW_GAP if page.placements else 0.0)
         for k, (blk, (c0, n), h) in enumerate(zip(row, _widths(row), hs)):
             c = columns(c0, n)
@@ -200,6 +206,21 @@ class _Paginator:
             if self.compress(page, max(needs) - room):
                 queue.insert(0, (row, st))
                 continue
+            # shorten names with the short-label dictionary first (step 3 below, taken early: a shortened table may fit here)
+            if len(row) == 1 and blk.kind == "table" and tables[0].short and not st.get("short"):
+                t2 = tables[0].shortened()
+                if measure_table(t2, ws[0]).height < measure_table(tables[0], ws[0]).height - 1e-6:
+                    self.moves.append({"action": "shorten", "block": blk.id})
+                    queue.insert(0, (row, {**st, "table": t2, "short": True}))
+                    continue
+            # design round 1 (no "continued" pages): a table, or a secondary block (priority 3), that does not fit what is left of a page
+            # holding the section's picture goes to the appendix whole, never on to a page of its own; a line of priority 4 or more (a dates
+            # line) still folds onto a page near it
+            if page.placements and all((b.kind == "table" or b.priority == 3) and b.appendix_ok for b in row) and not st.get("part"):
+                for b, t in zip(row, tables):
+                    self.appendix.append((b, t))
+                    self.moves.append({"action": "appendix", "block": b.id, "why": f"needs {max(needs):.2f} in, the page has {room:.2f}"})
+                continue
             # 1. split a table: >= 5 rows a part, header repeated
             if len(row) == 1 and blk.kind == "table" and blk.splittable:
                 t = tables[0]
@@ -210,10 +231,10 @@ class _Paginator:
                 k = min(k, len(t.rows) - tk.MIN_PART_ROWS)
                 # the rest, when it ends on a page of its own, takes enough rows to fill that page to the fill rule (never leaving this
                 # page under it, never under 5 rows a part)
-                target = tk.MIN_FILL * CONTENT.h + 0.01
+                target = tk.TARGET_FILL * CONTENT.h + 0.01
                 while (k - 1 >= tk.MIN_PART_ROWS and lay.height_of(k, len(t.rows)) < target
                        and lay.height_of(k - 1, len(t.rows)) <= CONTENT.h
-                       and (page.used() + ws[0] * lay.height_of(0, k - 1)) / CONTENT.area >= tk.MIN_FILL):
+                       and (page.used() + ws[0] * lay.height_of(0, k - 1)) / CONTENT.area >= tk.TARGET_FILL):
                     k -= 1
                 if k >= tk.MIN_PART_ROWS:
                     base = (st.get("part") or (0, len(t.rows)))[0]
@@ -265,9 +286,10 @@ class _Paginator:
         for ids in page.rows:
             pl = [p for p in page.placements if p.block in ids]
             blks = [self.blocks[i] for i in ids]
-            if any(b.kind in ("table", "text") for b in blks) or not pl:
+            if all(b.kind in ("table", "text") for b in blks) or not pl or any(p.part for p in pl):
                 spare.append(0.0)
                 continue
+            # a visual beside a table (a part's page, design round 1): the row gives back down to the taller of what each needs
             need = max(b.need(p.box.w) for b, p in zip(blks, pl))
             spare.append(max(0.0, pl[0].box.h - need))
         tight = (ROW_GAP - TIGHT_GAP) * (len(page.rows) - 1)
@@ -313,12 +335,14 @@ class _Paginator:
                 break
             pl = [p for p in page.placements if p.block in ids]
             blks = [self.blocks[i] for i in ids]
-            if any(b.kind in ("table", "text") for b in blks):
+            if all(b.kind in ("table", "text") for b in blks) or any(p.part for p in pl):
                 continue
+            # a visual beside a table grows with the row (design round 1); the table keeps its rows at the top of its box
+            blks_v = [(b, p) for b, p in zip(blks, pl) if b.kind not in ("table", "text")]
             cur = pl[0].box.h
-            most = min(b.most(p.box.w) for b, p in zip(blks, pl))
+            most = min(b.most(p.box.w) for b, p in blks_v)
             add = min(spare, max(0.0, most - cur))
-            while add > 0.05 and not all(b.draws(p.box.w, cur + add) for b, p in zip(blks, pl)):
+            while add > 0.05 and not all(b.draws(p.box.w, cur + add) for b, p in blks_v):
                 add /= 2                      # a height at which every visual of the row still draws whole
             if add <= 0.05:
                 continue
@@ -332,14 +356,14 @@ class _Paginator:
 
     def fill_rule(self):
         for p in self.pages:
-            if p.fill() < tk.MIN_FILL:
+            if p.fill() < tk.TARGET_FILL:
                 self.grow(p)
         i = 0
         while i < len(self.pages) - 1:
             a, b = self.pages[i], self.pages[i + 1]
             same = b.kind == "continuation" and b.section == a.section
             both = self.section_of(a.section).mergeable and self.section_of(b.section).mergeable and b.kind == "section"
-            if (a.fill() < tk.MIN_FILL or b.fill() < tk.MIN_FILL) and (same or both):
+            if (a.fill() < tk.TARGET_FILL or b.fill() < tk.TARGET_FILL) and (same or both):
                 h_a = a.bottom() - CONTENT.y
                 h_b = b.bottom() - min(pl.box.y for pl in b.placements) if b.placements else 0
                 if h_a + ROW_GAP + h_b <= CONTENT.h + 1e-6:
@@ -361,7 +385,7 @@ class _Paginator:
         """A page under the fill rule takes the secondary rows (priority 3 and up: a dates line, a note) that follow it in its section
         on later pages, when they fit in its room (e.g. the cover keeps its dates line when its value chain needs a page of its own)."""
         for i, a in enumerate(self.pages):
-            if a.fill() >= tk.MIN_FILL or a.kind == "appendix":
+            if a.fill() >= tk.TARGET_FILL or a.kind == "appendix":
                 continue
             for j in range(i + 1, len(self.pages)):
                 b = self.pages[j]
@@ -387,9 +411,9 @@ class _Paginator:
                         if pl.box.y > top + 1e-6:
                             pl.box = Box(pl.box.x, pl.box.y - h - ROW_GAP, pl.box.w, pl.box.h)
                     self.moves.append({"action": "float_back", "blocks": ids, "from": j, "to": i})
-                    if a.fill() >= tk.MIN_FILL:
+                    if a.fill() >= tk.TARGET_FILL:
                         break
-                if a.fill() >= tk.MIN_FILL:
+                if a.fill() >= tk.TARGET_FILL:
                     break
         self.pages = [p for p in self.pages if p.placements or p.kind == "section"]
 
@@ -400,7 +424,7 @@ class _Paginator:
         i = 1
         while i < len(self.pages):
             p = self.pages[i]
-            if p.kind != "continuation" or p.fill() >= tk.MIN_FILL or not p.placements:
+            if p.kind != "continuation" or p.fill() >= tk.TARGET_FILL or not p.placements:
                 i += 1
                 continue
             h_p = p.bottom() - min(pl.box.y for pl in p.placements)
@@ -448,7 +472,7 @@ class _Paginator:
                 break
             q_fill = (q.used() - pl.box.w * (pl.box.h - hq)) / CONTENT.area
             p_fill = (p.used() + pl.box.w * hp) / CONTENT.area
-            if q_fill >= tk.MIN_FILL and p_fill >= tk.MIN_FILL:
+            if q_fill >= tk.TARGET_FILL and p_fill >= tk.TARGET_FILL:
                 pl.part, pl.box = (a, e - k), Box(pl.box.x, pl.box.y, pl.box.w, hq)
                 dy = CONTENT.y + hp + ROW_GAP - top
                 for x in p.placements:
@@ -476,9 +500,9 @@ class _Paginator:
                 break
             q_fill = (q.used() - pl.box.w * (pl.box.h - hq)) / CONTENT.area
             p_fill = (p.used() + nx.box.w * grow) / CONTENT.area
-            if q_fill < tk.MIN_FILL:
+            if q_fill < tk.TARGET_FILL:
                 break
-            if p_fill >= tk.MIN_FILL:
+            if p_fill >= tk.TARGET_FILL:
                 pl.part, pl.box = (a, e - k), Box(pl.box.x, pl.box.y, pl.box.w, hq)
                 for x in p.placements:
                     if x is not nx and x.box.y > nx.box.y + 1e-6:
@@ -513,9 +537,9 @@ class _Paginator:
                 start = k
             fits = all(hh <= CONTENT.h + 1e-6 for _a, _b, hh in parts)
             worst = min(hh for _a, _b, hh in parts) / CONTENT.h
-            if fits and (best is None or (worst >= tk.MIN_FILL) > (best[0] >= tk.MIN_FILL) or len(parts) < len(best[1]) and worst >= tk.MIN_FILL):
+            if fits and (best is None or (worst >= tk.TARGET_FILL) > (best[0] >= tk.TARGET_FILL) or len(parts) < len(best[1]) and worst >= tk.TARGET_FILL):
                 best = (worst, parts)
-            if fits and worst >= tk.MIN_FILL:
+            if fits and worst >= tk.TARGET_FILL:
                 break
         return best[1] if best else [(0, n_rows, lay.height)]
 
@@ -523,17 +547,37 @@ class _Paginator:
         return next(s for s in self.sections if s.id == sid)
 
     def appendix_pages(self):
-        """Blocks moved to the appendix, each table on its own page; tables of 1-3 rows combined on one page while they fit."""
+        """Blocks moved to the appendix: tables and notes one after another on a page while they fit (design round 1: a page each left
+        most appendix pages half empty); a table taller than a page in parts a page each, as even as they can be, header repeated; a
+        two-up table (the companies) in even parts two to a page, side by side."""
         if not self.appendix:
             return
         sec = SectionSpec("appendix", "Appendix", "")
         self.sections.append(sec)
-        page, page_small = None, False
-        for b, t in self.appendix:
-            need = b.need(CONTENT.w, t)
-            small = b.kind == "table" and t is not None and len(t.rows) <= tk.APPENDIX_COMBINE_ROWS
+        page = None
+        # the two-up tables first; the others tallest first onto the first page with room, under a two-up table's halves too (first fit
+        # decreasing: fewer, fuller pages)
+        order = sorted(self.appendix, key=lambda bt: (not bt[0].two_up, -bt[0].need(CONTENT.w, bt[1])))
+        for b, t in order:
             if t is not None:
                 self.tables[b.id] = t
+            if b.two_up and b.kind == "table" and t is not None and len(t.rows) >= 2 * tk.MIN_PART_ROWS:
+                up = max(2, min(3, b.up))
+                span = 12 // up
+                parts = self.two_up_parts(t, columns(0, span).w, up)
+                pages = -(-len(parts) // up)
+                for k in range(0, len(parts), up):
+                    page = self.new_page(SectionSpec("appendix", "Appendix", f"{b.title} ({k // up + 1} of {pages})" if pages > 1 else b.title),
+                                         "appendix")
+                    page.headline = f"{b.title} ({k // up + 1} of {pages})" if pages > 1 else b.title
+                    for j, (start, end, hh) in enumerate(parts[k:k + up]):
+                        c = columns(span * j, span)
+                        page.placements.append(Placement(b.id, Box(c.x, CONTENT.y, c.w, min(hh, CONTENT.h)), (start, end)))
+                        self.moves.append({"action": "split", "block": b.id, "page": len(self.pages) - 1, "rows": [start, end]})
+                    page.rows.append([b.id])
+                page = None
+                continue
+            need = b.need(CONTENT.w, t)
             if need > CONTENT.h + 1e-6 and b.kind == "table" and t is not None and b.splittable:
                 # a table taller than a page: a part a page, each part as many rows as fit (header repeated), never under 5
                 for start, k, hh in self.even_parts(t, CONTENT.w):
@@ -542,14 +586,44 @@ class _Paginator:
                     self.moves.append({"action": "split", "block": b.id, "page": len(self.pages) - 1, "rows": [start, k]})
                     if hh > CONTENT.h + 1e-6:
                         self.problems.append({"code": "L1", "page": len(self.pages) - 1, "block": b.id, "why": "a part taller than a page"})
-                page, page_small = None, False
+                page = None
                 continue
-            if page is None or not (small and page_small) or need > self.room(page) + 1e-6:
-                page = self.new_page(sec, "appendix")
-                page_small = small
+            fits = [q for q in self.pages if q.kind == "appendix" and q.section == "appendix" and need <= self.room(q) + 1e-6]
+            page = fits[0] if fits else self.new_page(sec, "appendix")     # the first appendix page with room (first fit)
             self.place_row(page, [b], [min(need, CONTENT.h)])
             if need > CONTENT.h + 1e-6:
                 self.problems.append({"code": "L1", "page": len(self.pages) - 1, "block": b.id, "why": "taller than a page"})
+
+    @staticmethod
+    def two_up_parts(t: TableSpec, w: float, up: int = 2) -> list[tuple[int, int, float]]:
+        """A table in an even number of parts (two to a page), each under a page's height, the rows shared out so the parts are as tall
+        as each other; a band row opens a part, never closes one; no part under 5 rows."""
+        lay = measure_table(t, w)
+        n_rows = len(t.rows)
+        body = sum(lay.row_h)
+        band_h = max([h for i, h in enumerate(lay.row_h) if t.band(i)] or [0.0])
+        room = CONTENT.h - lay.head_h - band_h          # a part that opens inside a group repeats the group's band
+        n = max(1, -(-int(body * 1000) // int(room * 1000)))
+        n += (-n) % up if n > 1 else 0
+        while True:
+            target = body / n
+            parts, start, acc_all = [], 0, 0.0
+            for p in range(n):
+                goal = target * (p + 1)
+                k, acc = start, acc_all
+                while k < n_rows and (p == n - 1 or acc + lay.row_h[k] / 2 <= goal or k - start < tk.MIN_PART_ROWS):
+                    acc += lay.row_h[k]
+                    k += 1
+                if p < n - 1 and k < n_rows and t.band(k - 1) and k - 1 > start:
+                    k -= 1                      # a band starts the next part, never ends this one
+                    acc -= lay.row_h[k]
+                parts.append((start, k, lay.height_of(start, k) + (band_h if start and not t.band(start) else 0.0)))
+                start, acc_all = k, acc
+                if start >= n_rows:
+                    break
+            if all(h <= CONTENT.h + 1e-6 for _a, _b, h in parts) or n > 400:
+                return [p for p in parts if p[1] > p[0]]
+            n += up
 
 
 def paginate(sections: list[SectionSpec]) -> Pagination:
@@ -561,12 +635,33 @@ def paginate(sections: list[SectionSpec]) -> Pagination:
 
 # ---------- pages as scenes ----------
 
+KICKER_Y = 0.36            # the section's name, small, over the page's action title
+TITLE_Y = KICKER_Y + 0.26
+SOURCE = "Source: the companies' filed figures and exchange closes; StratLab analysis. Not investment advice."
+
+
+def title_size(text: str, w: float = tk.CONTENT_W, lines: int = 2) -> float:
+    """The action title's size: the title size, stepped down a point at a time to TITLE_MIN, the first at which it takes `lines` lines
+    with its words whole (a longer title is set at TITLE_MIN and reported by the scene: never cut)."""
+    s = float(tk.TITLE)
+    while s > tk.TITLE_MIN and not ms.fit_lines(text, s, w, lines, True)[1]:
+        s -= 1.0
+    return s
+
+
 def _frame(page: PagePlan, n: int, of: int, footer: str) -> Scene:
+    """A page's frame (design round 1): white paper; the section's name small in the accent over the page's action title (its finding in
+    one sentence, with its figure: the section's headline), in navy, on up to two lines; a hairline and the source line at the foot,
+    the page number on the right. No band, no box, no ornament."""
     sc = Scene(tk.PAGE_W, tk.PAGE_H, kind="page", id=f"page{n}", bg=tk.C["paper"])
-    sc.text(tk.MARGIN, tk.MARGIN, tk.CONTENT_W, page.title, tk.TITLE, max_lines=1, h=ms.lh(tk.TITLE), head=True, role="title")
-    if page.headline:
-        sc.text(tk.MARGIN, tk.MARGIN + ms.lh(tk.TITLE) + 0.04, tk.CONTENT_W, page.headline, tk.BODY, max_lines=2, color=tk.C["ink2"],
-                h=min(tk.TITLE_BAND - ms.lh(tk.TITLE) - 0.04, 2 * ms.lh(tk.BODY)), role="headline")
+    kicker = page.title if page.headline else ""
+    title = page.headline or page.title
+    if kicker:
+        sc.text(tk.MARGIN, KICKER_Y, tk.CONTENT_W, kicker, tk.KICKER, max_lines=1, h=ms.lh(tk.KICKER), bold=True, color=tk.C["accent"],
+                role="kicker")
+    size = title_size(title)
+    sc.text(tk.MARGIN, TITLE_Y, tk.CONTENT_W, title, size, max_lines=2, h=min(2 * ms.lh(size), tk.CONTENT_Y - TITLE_Y - tk.S2), head=True,
+            color=tk.C["ink"], role="title")
     fy = tk.PAGE_H - tk.MARGIN / 2 - tk.FOOTER
     sc.line(tk.MARGIN, fy, tk.PAGE_W - tk.MARGIN, fy, tk.C["line"], 0.6, role="rule")
     sc.text(tk.MARGIN, fy + 0.06, tk.CONTENT_W - 1.0, footer, tk.SMALL, max_lines=1, color=tk.C["muted"], role="footer")
@@ -575,7 +670,20 @@ def _frame(page: PagePlan, n: int, of: int, footer: str) -> Scene:
     return sc
 
 
-def compose(pg: Pagination, footer: str = "Reported figures. Not investment advice.") -> list[Scene]:
+def with_band(t: TableSpec, start: int, end: int) -> TableSpec:
+    """Rows start..end of a banded table, the band of the group they open inside repeated on top (its name, never "continued")."""
+    part = t.part(start, end)
+    if not t.bands or t.band(start):
+        return part
+    b = next((i for i in range(start - 1, -1, -1) if t.band(i)), None)
+    if b is None:
+        return part
+    return TableSpec(t.head, [t.rows[b]] + part.rows, t.numeric, t.name_col, t.short, t.size,
+                     ([t.tags[b]] + part.tags) if t.tags and part.tags else None, [True] + list(part.bands or [False] * len(part.rows)),
+                     t.pad_y)
+
+
+def compose(pg: Pagination, footer: str = SOURCE) -> list[Scene]:
     """The pages as scenes: title band, headline, footer and each placed block (visuals built at their box's size, tables drawn from
     their rows on this page, header repeated)."""
     out = []
@@ -590,7 +698,7 @@ def compose(pg: Pagination, footer: str = "Reported figures. Not investment advi
                 if page.kind == "appendix" and b.id in pg.tables:
                     t = pg.tables[b.id]
                 if pl.part:
-                    t = t.part(*pl.part)
+                    t = with_band(t, *pl.part) if b.two_up else t.part(*pl.part)
                 child = table_scene(t, pl.box.w, b.id)
             elif b.kind == "text":
                 child = Scene(pl.box.w, pl.box.h, kind="text", id=b.id)
