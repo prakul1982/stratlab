@@ -11,7 +11,7 @@ from ...narrative import layer_text as LT
 from .. import refs
 from .. import spec as S
 from ...narrative import blurbs as BL
-from .base import Ctx, by_revenue, counted_layers, is_lender_layer, label, margin_key, raw, shown_layers, usable
+from .base import Ctx, by_revenue, counted_layers, is_lender_layer, label, margin_key, raw, shown_layers, theme_margin_key, usable
 
 TOP_N = 5            # the largest companies a part's page shows (all of them are in the appendix)
 OWN_MIN = 3          # a part has a page of its own from this many companies counted
@@ -82,11 +82,11 @@ def chain_table(ctx: Ctx, compact: bool = False) -> "S.Block | None":
     any_listed = any(x.adjacent for x in shown) and not compact
     cols = [S.col("part", "Part"), S.col("n", "Companies counted", True)] + \
         ([S.col("listed", "Listed, not counted", True)] if any_listed else []) + \
-        [S.col("revenue", "Revenue", True), S.col("cap", "Market value", True), S.col("margin", "Median margin", True)]
+        [S.col("revenue", "Revenue", True), S.col("cap", "Market value", True), S.col("margin", f"Median {label(theme_margin_key(ctx))}", True)]
     rows = []
     for x in shown:
         lid = x.def_.id
-        mk = margin_key(ctx, lid)
+        mk = theme_margin_key(ctx)        # design round 3: one measure down the column
         cells = {"part": S.layer_cell(m, lid), "n": S.ref_cell(m, f"layer:{lid}:members:count")}
         if any_listed:
             cells["listed"] = S.ref_cell(m, f"model:listed:{lid}")

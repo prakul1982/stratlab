@@ -46,6 +46,13 @@ def is_lender_layer(ctx: Ctx, layer_id: str) -> bool:
     return f"layer:{layer_id}:nii_assets:median" in ctx.model.aggregates
 
 
+def theme_margin_key(ctx: Ctx) -> str:
+    """design round 3: the one margin a chart of every part shows: the one more parts have a median of (EBITDA margin, or a lender's
+    return on assets); a part whose companies file the other is left out of that chart with a note, never drawn beside it."""
+    from ...narrative.headlines import chart_margin
+    return chart_margin(ctx.model)
+
+
 def margin_key(ctx: Ctx, layer_id: str) -> str:
     """The margin a layer is shown with: EBITDA margin, or return on assets for a lender."""
     if usable(ctx, f"layer:{layer_id}:ebitda:median"):

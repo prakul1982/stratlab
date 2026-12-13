@@ -88,6 +88,9 @@ def _insight_item(ctx: Ctx, ins) -> dict | None:
     spans = T.fill(ins.text, ctx.model)
     if not spans:
         return None
+    from ...narrative.headlines import thin
+    if thin(ctx.model, spans):           # design round 3 (D8): a finding never generalises from a few of the companies
+        return None
     # design round 1: no decorative mark; a question keeps its "?" (it says what the line is)
     return {"key": ins.id, "badge": "?" if ins.question else "", "kind": ins.kind, "family": ins.family, "text": spans}
 

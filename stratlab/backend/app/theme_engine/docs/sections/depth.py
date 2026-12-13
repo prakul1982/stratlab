@@ -68,8 +68,15 @@ def _maker_flow(ctx: Ctx):
              {"a": 0, "b": 4, "text": [{"text": "tax and dividends, from a median net margin of "}] + _cell(ctx, "theme:net:median", "the profit")}]
     head = ([{"text": "Customers pay the companies "}, S.ref_cell(m, "theme:revenue:sum"), {"text": " a year; "}] +
             ([S.ref_cell(m, "theme:ebitda:weighted"), {"text": " of it is left after running costs"}] if usable(ctx, "theme:ebitda:weighted")
-             else [{"text": "the rest pays suppliers, staff, lenders and the state"}]))
+             and not _thin(ctx, "theme:ebitda:weighted") else [{"text": "the rest pays suppliers, staff, lenders and the state"}]))
     return items, flows, head
+
+
+def _thin(ctx: Ctx, ref: str) -> bool:
+    """design round 3: a figure of under two thirds of the companies it could cover (a title citing it must say whose)."""
+    from ...gates.design import SCOPE_MIN, _partial
+    p = _partial(ctx.model, ref)
+    return bool(p) and p[0] < p[1] * SCOPE_MIN
 
 
 def _family(ctx: Ctx) -> str:
@@ -93,8 +100,8 @@ def _insurer_flow(ctx: Ctx):
              {"a": 0, "b": 4, "text": [{"text": "tax and dividends, from a median return on equity of "}] + _cell(ctx, f"{f}:roe:median", "the profit")}]
     head = [{"text": "Policyholders and investments bring the insurers "}, S.ref_cell(m, "theme:revenue:sum"), {"text": " a year"}]
     if usable(ctx, f"{f}:combined_ratio:median"):
-        head += [{"text": "; the median insurer pays out "}, S.ref_cell(m, f"{f}:combined_ratio:median"),
-                 {"text": " of its premiums in claims and costs"}]
+        head += [{"text": "; the median of the "}, S.ref_cell(m, f"{f}:combined_ratio:median#n"), {"text": " that disclose it pays out "},
+                 S.ref_cell(m, f"{f}:combined_ratio:median"), {"text": " of its premiums in claims and costs"}]
     return items, flows, head
 
 
@@ -143,12 +150,18 @@ def scorecard(ctx: Ctx) -> DocSection | None:
         cells = {k: (S.ref_cell(m, f"layer:{lid}:{k}:{how}") if usable(ctx, f"layer:{lid}:{k}:{how}") else {"text": "–"}) for k, how, _l, _b in cols}
         rows.append({"key": lid, "name": x.def_.name, "cells": cells})
     key, how_, lab, _b = cols[1] if len(cols) > 1 else cols[0]
-    best = max((x for x in parts if usable(ctx, f"layer:{x.def_.id}:{key}:{how_}")), key=lambda x: raw(ctx, f"layer:{x.def_.id}:{key}:{how_}") or 0)
+    def n_of(x):
+        a = m.aggregates.get(f"layer:{x.def_.id}:{key}:{how_}")
+        return a.n if a is not None else 0
+    cand = [x for x in parts if usable(ctx, f"layer:{x.def_.id}:{key}:{how_}")]
+    # design round 3: the part a title names leads on a median of three companies or more where any part has one
+    cand = [x for x in cand if n_of(x) >= 3] or cand
+    best = max(cand, key=lambda x: raw(ctx, f"layer:{x.def_.id}:{key}:{how_}") or 0)
     theme_ref = f"theme:{key}:{how_}"
     head = [S.layer_cell(m, best.def_.id), {"text": f" leads the parts on {lab.lower() if not lab[:2].isupper() else lab}, a median of "},
             S.ref_cell(m, f"layer:{best.def_.id}:{key}:{how_}")]
     if usable(ctx, theme_ref):
-        head += [{"text": " against "}, S.ref_cell(m, theme_ref), {"text": " for all the companies counted"}]
+        head += [{"text": " against "}, S.ref_cell(m, theme_ref), {"text": " for the companies counted that file it"}]
     blocks = [S.visual("scorecard", "scorecard", "The parts side by side", {"rows": rows, "cols": [{"id": k, "label": l_, "better": b}
                                                                                                     for k, _h, l_, b in cols]},
                        "A row a part, a column a measure, each the part's median (growth: its companies together); the darker the cell, the "
@@ -180,7 +193,8 @@ def trend_revenue(ctx: Ctx) -> DocSection | None:
         return None
     best = max(groups, key=lambda g: g["points"][-1]["value"] / g["points"][0]["value"] if g["points"][0]["value"] else 0)
     b = best["points"][-1]
-    head = [S.layer_cell(m, best["key"]), {"text": f" grew fastest over {T.number_word(len(best['points']))} years, its companies' revenue reaching "}, b["cell"],
+    head = [S.layer_cell(m, best["key"]), {"text": f" grew fastest over {T.number_word(len(best['points']))} years, the revenue of its companies "
+                                                   "that report every year reaching "}, b["cell"],
             {"text": f" in {b['label']}"}]
     g3 = f"layer:{best['key']}:revenue_3y:growth"
     if usable(ctx, g3):
@@ -288,7 +302,8 @@ def family_kpis(ctx: Ctx) -> list[DocSection] | None:
         top = items[0]
         word = "highest" if k["direction"] != "lower" else "lowest"
         head = [S.name_cell(m, top["key"]), {"text": f" has the {word} {k['name']} of the {family_name(fam).lower()} that disclose it, "},
-                top["cell"], {"text": "; the median is "}, S.ref_cell(m, k["ref"])]
+                top["cell"], {"text": "; the median of the "}, S.ref_cell(m, k["ref"] + "#n"), {"text": " that disclose it is "},
+                S.ref_cell(m, k["ref"])]
         blocks[-1] = blocks[-1].model_copy(update={"how_to_read": "Each bar is one company's value of the measure, as it discloses it, the "
                                                                   "best first (the lowest where lower is better), up to six companies a measure."})
         out.append(S.section(f"family_kpis{'' if p == 0 else '_2'}", "family_kpis", f"{family_name(fam)}: their own measures", head, blocks))
@@ -299,6 +314,7 @@ GENERIC_KPIS = frozenset({"ebitda", "roce", "roe", "pb", "pe", "ev_ebitda", "sal
 
 
 # ---------- of each 100 of revenue: the margin bridge ----------
+BRIDGE_COVER = 0.5       # design round 3: the bridge is drawn when at least half the companies have all three figures
 BRIDGE_STEPS = (("bridge_revenue", "Revenue", "total", 1), ("bridge_costs", "Operating costs", "delta", -1), ("bridge_ebitda", "EBITDA", "total", 1),
                 ("bridge_below", "Depreciation, interest, tax", "delta", -1), ("bridge_net", "Net profit", "total", 1))
 
@@ -308,6 +324,9 @@ def bridge_block(ctx: Ctx, bid: str = "bridge", span: int = 12, priority: int = 
     between EBITDA and net profit, net profit, each of revenue; None for a lenders' theme (no EBITDA) or when the bridge is not in the model."""
     m = ctx.model
     if _lender(ctx) or not all(usable(ctx, f"theme:{k}:weighted") for k, *_ in BRIDGE_STEPS):
+        return None
+    a = m.aggregates.get("theme:bridge_net:weighted")
+    if a is None or a.n < 3 or a.n < a.of * BRIDGE_COVER:      # design round 3: a bridge of a few companies is not the theme's
         return None
     steps = []
     for k, name, kind, sign in BRIDGE_STEPS:
@@ -329,7 +348,8 @@ def bridge(ctx: Ctx) -> DocSection | None:
 
 def bridge_headline(ctx: Ctx) -> list[dict]:
     m = ctx.model
-    return [{"text": "The companies counted keep "}, S.ref_cell(m, "theme:bridge_net:weighted"), {"text": " of revenue as net profit: "},
+    return [{"text": "The "}, S.ref_cell(m, "theme:bridge_net:weighted#n"), {"text": " companies with all three figures (revenue, EBITDA and "
+            "net margins) keep "}, S.ref_cell(m, "theme:bridge_net:weighted"), {"text": " of revenue as net profit: "},
             S.ref_cell(m, "theme:bridge_costs:weighted"), {"text": " goes on operating costs and "}, S.ref_cell(m, "theme:bridge_below:weighted"),
             {"text": " on depreciation, interest and tax"}]
 

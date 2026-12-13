@@ -36,20 +36,23 @@ TEMPLATES: dict[str, list[str]] = {
               "{layer:<L>}: {agg:layer:<L>:members:count|company|companies}",
               "{layer:<L>}: its companies"],
     "economics": ["The widest margin is in {layer:<B>}: a median EBITDA margin of {agg:layer:<B>:ebitda:median} against "
-                  "{agg:theme:ebitda:median} for all the companies counted",
+                  "{agg:theme:ebitda:median} for the companies counted that file it",
                   "The best return on assets is in {layer:<B>}: a median of {agg:layer:<B>:roa:median} against "
-                  "{agg:theme:roa:median} for all the companies counted",
+                  "{agg:theme:roa:median} for the companies counted that file it",
                   "The same companies' EBITDA margin together was {agg:theme:ebitda:series@<LAST>} in <LAST>; the median company's is "
                   "{agg:theme:ebitda:median}",
                   "Median EBITDA margin {agg:theme:ebitda:median}; the companies together earn {agg:theme:ebitda:weighted} of revenue",
                   "Median EBITDA margin {agg:theme:ebitda:median}",
                   "Median net margin {agg:theme:net:median}",
                   "How the parts earn: margins and returns, part by part"],
-    "size_valuation": ["The three largest companies hold {agg:theme:cap:top3} of the {agg:theme:cap:sum} market value; the median P/E is "
-                       "{agg:theme:pe:median}",
-                       "Market value {agg:theme:cap:sum}; the three largest hold {agg:theme:cap:top3} of it; median P/E {agg:theme:pe:median}",
-                       "Market value {agg:theme:cap:sum}; median P/E {agg:theme:pe:median}",
-                       "Median P/E {agg:theme:pe:median}",
+    "size_valuation": ["The three largest companies hold {agg:theme:cap:top3} of the {agg:theme:cap:sum} market value; the "
+                       "{agg:theme:pe:median#n|company|companies} with a P/E have a median of {agg:theme:pe:median}",
+                       "Market value {agg:theme:cap:sum}; the three largest hold {agg:theme:cap:top3} of it; median P/E "
+                       "{agg:theme:pe:median} of the {agg:theme:pe:median#n|company|companies} with one",
+                       "Market value {agg:theme:cap:sum}; median P/E {agg:theme:pe:median} of the {agg:theme:pe:median#n|company|companies} "
+                       "with one",
+                       "The three largest companies hold {agg:theme:cap:top3} of the {agg:theme:cap:sum} market value",
+                       "Median P/E {agg:theme:pe:median} of the {agg:theme:pe:median#n|company|companies} with one",
                        "Size and valuation, part by part"],
     "quarter": ["Revenue of the same companies was {agg:theme:quarter_sales:series@<LAST>} in the quarter to <LAST>",
                 "The latest quarters of the same companies"],
@@ -108,9 +111,16 @@ def headline(kind: str, model: ThemeModel, **params) -> list[dict]:
     """The section's headline as spans (text.fill): the first template whose every slot resolves; the slot-free last one otherwise."""
     for t in TEMPLATES.get(kind, [kind.replace("_", " ").capitalize()]):
         got = T.fill(T.params(t, **params), model)
-        if got and "<" not in T.joined(got):
+        if got and "<" not in T.joined(got) and not thin(model, got):
             return got
     return [{"text": kind.replace("_", " ").capitalize()}]
+
+
+def thin(model: ThemeModel, spans: list[dict]) -> bool:
+    """design round 3 (D8): whether a filled headline generalises from a subset: it cites a figure of under two thirds of the companies
+    it could cover and says nowhere whose it is, or says "all the companies" over a figure some lack."""
+    from ..gates.design import scope_findings
+    return bool(scope_findings(model, "", spans))
 
 
 def last_label(model: ThemeModel, series_id: str) -> str | None:
@@ -146,13 +156,29 @@ def layer_leader(model: ThemeModel, lid: str) -> str | None:
     return None
 
 
+BEST_MIN_N = 3          # design round 3: companies a part's median needs to lead a title
+
+
+def chart_margin(model: ThemeModel) -> str:
+    """design round 3: the one margin the parts' chart shows: the one more counted parts have a median of; a tie goes to the return on
+    assets when any part is a lender's."""
+    def n(k):
+        return sum(1 for x in model.layers if x.members and isinstance(refs.value(model, f"layer:{x.def_.id}:{k}:median")
+                                                                       if f"layer:{x.def_.id}:{k}:median" in model.aggregates else None, (int, float)))
+    e, r = n("ebitda"), n("roa")
+    lender = any(f"layer:{x.def_.id}:nii_assets:median" in model.aggregates for x in model.layers if x.members)
+    return "roa" if r > e or (r == e and r and lender) else "ebitda"
+
+
 def best_layer(model: ThemeModel) -> str | None:
     """The part with a page of its own's widest median EBITDA margin (else return on assets), among parts with a median."""
-    for k in (("roa", "ebitda") if "theme:nii_assets:median" in model.aggregates else ("ebitda", "roa")):     # a lender theme: its return on assets
+    for k in (chart_margin(model),):          # design round 3: the measure the parts' chart shows
         best = None
         for x in model.layers:
-            v = refs.value(model, f"layer:{x.def_.id}:{k}:median") if f"layer:{x.def_.id}:{k}:median" in model.aggregates else None
-            if isinstance(v, (int, float)) and (best is None or v > best[0]):
+            a = model.aggregates.get(f"layer:{x.def_.id}:{k}:median")
+            v = refs.value(model, a.id) if a is not None else None
+            # design round 3: a part's median of one or two companies is no finding about the part
+            if isinstance(v, (int, float)) and a.n >= BEST_MIN_N and (best is None or v > best[0]):
                 best = (v, x.def_.id)
         if best:
             return best[1]

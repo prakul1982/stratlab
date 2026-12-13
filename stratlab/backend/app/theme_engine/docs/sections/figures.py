@@ -7,7 +7,7 @@ from ...contracts import DocSection
 from ...narrative import headlines as H
 from .. import refs
 from .. import spec as S
-from .base import Ctx, by_cap, counted_layers, is_lender_layer, label, layer_name, margin_key, raw, usable
+from .base import Ctx, by_cap, counted_layers, is_lender_layer, label, layer_name, margin_key, raw, theme_margin_key, usable
 
 
 def _bars(ctx: Ctx, metric_of, table_id: str) -> tuple[list[dict], list[str], list[dict]]:
@@ -79,14 +79,15 @@ def _cols(keys) -> list[dict]:
 
 def economics(ctx: Ctx) -> DocSection | None:
     m = ctx.model
-    items, members, dropped = _bars(ctx, lambda lid: margin_key(ctx, lid), "economics_table")
+    mk = theme_margin_key(ctx)          # design round 3: one measure for every bar
+    items, members, dropped = _bars(ctx, lambda lid: mk, "economics_table")
     if not items:
-        ctx.omit("economics", "no part has a median margin")
+        ctx.omit("economics", f"no part has a median {label(mk)}")
         return None
-    blocks = [S.visual("layer_bars", "margins", "Median margin, part by part",
+    blocks = [S.visual("layer_bars", "margins", f"Median {label(mk)}, part by part",
                        {"layers": items, "members": members, "dropped": dropped, "table": "economics_table"},
                        "Each bar is a part's median company; the line spans its lowest to its highest, and n is how many companies have the "
-                       "figure. A lender's bar is its return on assets.",
+                       "figure.",
                        excluded_note="; ".join(f"{layer_name(ctx, d['member'])}: {d['why']}" for d in dropped), span=_span(ctx))]
     pts = _series_points(ctx, "theme:ebitda:series")
     if len(pts) >= 2:
