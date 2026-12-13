@@ -21,6 +21,7 @@ FAMILY_NAMES = {"banks": "Banks", "nbfc": "Non-bank lenders", "insurance": "Insu
                 "metals": "Metals and mining", "capital_goods": "Capital goods", "cement": "Cement", "semiconductors": "Semiconductors",
                 "reits": "Real estate investment trusts", "software": "Software"}
 NOT_DISCLOSED = "not disclosed"
+LENS_TABLE_MAX = 8   # vet: the deck's lens table longer than this lists only the measures its tiles do not show
 TILES = 4            # one row of tiles (design round 1: two rows pushed the lens table off its page)
 PLAIN_UNITS = ("%", "% chg", "x", "₹ crore", "$ million")      # units the printed value already says
 
@@ -65,13 +66,19 @@ def generic_tiles(ctx: Ctx) -> list[dict]:
     return tiles
 
 
+def tile_order(m, pop: list[dict]) -> list[dict]:
+    """vet (live private banks: a "Net interest margin (median)" tile of 1 of 26 banks): the disclosed measures in the lens file's order,
+    those disclosed by at least BEST_MIN_N companies first."""
+    return sorted(pop, key=lambda k: _kpi_n(m, k["ref"])[0] < H.BEST_MIN_N)
+
+
 def lens_tiles(ctx: Ctx) -> list[dict]:
     """The family's KPI tiles: its disclosed measures in the lens file's order (the median and how many disclose it); with none disclosed,
     its first measures, each saying "not disclosed". A theme with no family gets the measures any family has."""
     rows = kpi_rows(ctx)
     if not rows:
         return generic_tiles(ctx)
-    pop = [k for k in rows if k["status"] == "populated"]
+    pop = tile_order(ctx.model, [k for k in rows if k["status"] == "populated"])
     if pop:
         return [{"key": k["id"], "label": _measure(k) + " (median)", "value": S.ref_cell(ctx.model, k["ref"]), "sub": _of_spans(ctx, k["ref"]),
                  "direction": k["direction"]} for k in pop[:TILES]]
@@ -336,10 +343,10 @@ def sector_lens(ctx: Ctx, ids: dict | None = None, title: str = "") -> list[DocS
         if (t := kpi_table(ctx, ids["kpis"], defs=False)) is not None:
             shown = {x.get("key") for x in tiles.meta.get("tiles") or []}
             rest = [r for r in t.rows if r.get("key") not in shown]
-            if rest and len(rest) < len(t.rows):
+            if rest and len(rest) < len(t.rows) and (ids is NUMBERS_IDS or len(t.rows) > LENS_TABLE_MAX):
                 # round 4: in the guide, the measures beyond the tiles (a bank's ten ran the table and its line off the page); vet: in the
-                # deck too (live private banks: the whole table, the tiles' four again, went to the appendix and left the tiles alone on
-                # a page 49% full)
+                # deck and the page too when the table is longer than LENS_TABLE_MAX rows (live private banks: the whole table of twelve, the
+                # tiles' four again, went to the appendix and left the tiles alone on a page 49% full); a short table stays whole beside them
                 t = t.model_copy(update={"rows": rest, "title": t.title.replace("the measures the companies disclose",
                                                                                 "the other measures the companies disclose")})
             blocks.append(t)

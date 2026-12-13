@@ -50,16 +50,19 @@ def test_every_golden_theme_shows_its_lens_on_the_page_the_deck_and_the_guide(sl
     for kind, sec in secs.items():
         assert sec.blocks[0].kind == "kpi_tiles" and sec.blocks[0].meta["family"] == fam, (slug, kind)
         tiles = sec.blocks[0].meta["tiles"]
-        assert [t["key"] for t in tiles] == [r["id"] for r in pop][:len(tiles)] and len(tiles) >= min(3, len(pop))
+        # (changed on purpose, vet, 13 Dec 2026: the measures disclosed by at least three companies first; a median of one bank was a tile)
+        from app.theme_engine.docs.sections.lens import tile_order
+        assert [t["key"] for t in tiles] == [r["id"] for r in tile_order(model, pop)][:len(tiles)] and len(tiles) >= min(3, len(pop))
         table = kpi_table(sec)
         # (changed on purpose, design, 13 Dec, round 2: a measure no company has stored is one honest line under the table, not a row
         # of "not disclosed": the table's rows are the measures disclosed, the line names every other one)
         # (changed on purpose, polish, 13 Dec 2026: in the guide, a table longer than its tiles lists the measures beyond them, the
         # tiles printing the others; a bank's ten measures and its line ran off the page)
         beyond = [r for r in pop if r["id"] not in {t["key"] for t in tiles}]
-        # (changed on purpose, vet, 13 Dec 2026: the deck and the page too: live private banks' whole table, the tiles' four again, went
-        # to the appendix and left the tiles alone on a page 49% full)
-        want = beyond if beyond and len(beyond) < len(pop) else pop
+        # (changed on purpose, vet, 13 Dec 2026: the deck and the page too when the table is longer than eight rows: live private banks'
+        # whole table, the tiles' four again, went to the appendix and left the tiles alone on a page 49% full)
+        from app.theme_engine.docs.sections.lens import LENS_TABLE_MAX
+        want = beyond if beyond and len(beyond) < len(pop) and (kind == "guide" or len(pop) > LENS_TABLE_MAX) else pop
         assert [r["key"] for r in table.rows] == [r["id"] for r in want]
         for r, k in zip(table.rows, want):
             text = r["cells"]["value"]["text"]

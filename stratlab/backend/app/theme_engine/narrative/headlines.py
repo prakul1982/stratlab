@@ -13,11 +13,12 @@ from . import text as T
 
 N = "{agg:theme:members:count|company|companies}"
 P = "{agg:model:layers|part|parts}"
+PC = "{agg:model:layers:counted|part|parts}"      # vet: "122 companies counted in 6 parts", never in the parts of listed companies only
 
 TEMPLATES: dict[str, list[str]] = {
-    "cover": [f"{{theme}}: {N} counted in {P}, with revenue of {{agg:theme:revenue:sum}} and a market value of {{agg:theme:cap:sum}}",
-              f"{{theme}}: {N} counted in {P}, with revenue of {{agg:theme:revenue:sum}}",
-              f"{{theme}}: {N} counted in {P}",
+    "cover": [f"{{theme}}: {N} counted in {PC}, with revenue of {{agg:theme:revenue:sum}} and a market value of {{agg:theme:cap:sum}}",
+              f"{{theme}}: {N} counted in {PC}, with revenue of {{agg:theme:revenue:sum}}",
+              f"{{theme}}: {N} counted in {PC}",
               "{theme}: the companies, the parts they make up and their figures"],
     "how_to_read": ["How to read this document: what is counted, what each mark means and the source of each figure"],
     "findings": ["What the figures show: the largest part, the margins, the valuation and the questions they raise"],
