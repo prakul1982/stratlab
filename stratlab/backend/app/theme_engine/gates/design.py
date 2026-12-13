@@ -4,7 +4,8 @@ every figure is right. Each is a finding, so the whole gate grades it and the go
 On a document's laid-out pages (`pages`: the analysis deck and the guide, as gates/layout lays them out):
 - D1 (P1) a page under 60% full (the brief: "none under about 60% full"; L4 keeps its own 45% floor);
 - D2 (P1) a "continued" page: a page a section could not fit on one and that has no finding of its own (or a title saying "continued");
-- D3 (P1) the same kind of picture leading two pages in a row ("no two plain bar charts in a row");
+- D3 (P1) the same kind of chart leading two pages in a row ("no two plain bar charts in a row"); pages of word cards (icons, lanes,
+  nodes: the guide's costs, drivers, rules, glossary) are not charts and are left to round 2's chart variety;
 - D4 (P1) more pages than the document's ceiling: the analysis deck 32, the guide 18.
 On the documents themselves (`docs`: DocSpecs or their JSON):
 - D5 (P1) a page title that states no finding: a section's headline with no figure, company, part or primer statement in it (the
@@ -42,7 +43,7 @@ def page_checks(kind: str, pages: list, pg) -> list[Finding]:
             b = pg.blocks.get(plan.placements[0].block)
             if b is not None and b.kind in ("visual", "tiles"):
                 lead = _visual_kind(b)
-        if lead and lead == prev:
+        if lead and lead == prev and lead not in WORD_CARDS:
             out.append(_f("D3", subj, f"leads with a {lead}, as the page before it does"))
         prev = lead if plan.kind == "section" else None
     most = MAX_PAGES.get(kind)
@@ -52,6 +53,7 @@ def page_checks(kind: str, pages: list, pg) -> list[Finding]:
 
 
 BARS = frozenset({"share_bars", "layer_bars"})        # one family to the eye: "no two plain bar charts in a row"
+WORD_CARDS = frozenset({"icons", "lanes", "nodes"})   # word cards, not charts (D3 reads charts)
 
 
 def _visual_kind(b) -> str:

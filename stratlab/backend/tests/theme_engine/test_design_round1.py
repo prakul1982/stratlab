@@ -100,3 +100,12 @@ def test_the_hospitals_deck_has_no_continued_page_and_no_empty_part():
     assert not [x for x in model.layers if not x.members and f"layer:{x.def_.id}" in shown]
     assert all(sc.meta["fill"] >= D.MIN_FILL for sc in pages), [round(sc.meta["fill"], 2) for sc in pages]
     assert len(pages) <= D.MAX_PAGES["analysis"]
+
+
+def test_a_guide_with_its_primer_states_a_finding_on_every_page_and_has_no_continued_page():
+    name, model = F.synthetic()[0]
+    docs = {k: to_json(v) for k, v in web.all_three(model, None, None, F.primer_for(model)).items()}
+    assert D.doc_checks(model, docs) == [], name
+    found = GL.check_doc("guide", docs["guide"])
+    assert not [f for f in found if f.code in ("D1", "D2", "D3", "D4") or f.severity == "P0"], [(f.code, f.subject, f.message) for f in found]
+    assert 12 <= len(GL.laid_out(docs["guide"])[0]) <= D.MAX_PAGES["guide"]

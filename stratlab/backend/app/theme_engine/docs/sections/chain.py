@@ -182,7 +182,9 @@ def layer(ctx: Ctx, x, scatter: bool = False) -> DocSection | None:
                           "Figures are each company's latest filed year; market value is at the latest close." +
                           (" Every company of the part, with its figures, is in the appendix." if more else ""), span=6))
     lines = [(s_, BL.short(ctx.blurbs.get(s_, ""), 130)) for s_ in top]
-    lines = [(s_, t) for s_, t in lines if t][:DOES]
+    own = [(s_, t) for s_, t in lines if t and ctx.blurbs.get(s_) != BL.fallback(m, s_)]       # their own words first, by revenue
+    lines = (own + [(s_, t) for s_, t in lines if t and (s_, t) not in own])[:DOES]
+    lines.sort(key=lambda st: top.index(st[0]))
     if lines:
         blocks.append(S.visual("icons", f"does:{lid}", "What the largest do",
                                {"items": [{"key": s_, "title": S.name_cell(m, s_), "text": S.blurb_cell(m, s_, t)} for s_, t in lines],
