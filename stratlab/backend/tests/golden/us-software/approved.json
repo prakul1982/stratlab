@@ -134,7 +134,7 @@
   ],
   "ADP": [
    "core",
-   "Data and developer infrastructure software",
+   "Enterprise application subscriptions",
    "medium"
   ],
   "ADSK": [
@@ -543,7 +543,7 @@
    "medium"
   ],
   "CACI": [
-   "core",
+   "adjacent",
    "IT services and government contractors",
    "medium"
   ],
@@ -628,7 +628,7 @@
    "medium"
   ],
   "CIEN": [
-   "core",
+   "adjacent",
    "Broad software platforms and cloud applications",
    "medium"
   ],
@@ -673,17 +673,17 @@
    "high"
   ],
   "COUR": [
-   "core",
+   "adjacent",
    "Education and courses",
    "medium"
   ],
   "CRCW": [
-   "excluded",
-   null,
+   "adjacent",
+   "Education and courses",
    "medium"
   ],
   "CREX": [
-   "core",
+   "adjacent",
    "Media and content",
    "medium"
   ],
@@ -728,7 +728,7 @@
    "medium"
   ],
   "CTSH": [
-   "core",
+   "adjacent",
    "IT services and government contractors",
    "medium"
   ],
@@ -913,7 +913,7 @@
    "medium"
   ],
   "DUOL": [
-   "core",
+   "adjacent",
    "Education and courses",
    "medium"
   ],
@@ -1009,7 +1009,7 @@
   ],
   "FA": [
    "core",
-   "Data and developer infrastructure software",
+   "Broad software platforms and cloud applications",
    "high"
   ],
   "FATN": [
@@ -1388,7 +1388,7 @@
    "medium"
   ],
   "IBEX": [
-   "core",
+   "adjacent",
    "Business process outsourcing",
    "medium"
   ],
@@ -1419,7 +1419,7 @@
   ],
   "INFQ": [
    "core",
-   "Data and developer infrastructure software",
+   "Makers of their own products",
    "medium"
   ],
   "INFY": [
@@ -1433,7 +1433,7 @@
    "high"
   ],
   "INOD": [
-   "core",
+   "adjacent",
    "Business process outsourcing",
    "medium"
   ],
@@ -1568,8 +1568,8 @@
    "medium"
   ],
   "KWIK": [
-   "excluded",
-   null,
+   "adjacent",
+   "IT services and government contractors",
    "medium"
   ],
   "LAW": [
@@ -1588,7 +1588,7 @@
    "high"
   ],
   "LDOS": [
-   "core",
+   "adjacent",
    "IT services and government contractors",
    "medium"
   ],
@@ -1933,7 +1933,7 @@
    "high"
   ],
   "NVDA": [
-   "core",
+   "adjacent",
    "Data and developer infrastructure software",
    "medium"
   ],
@@ -1983,8 +1983,8 @@
    "high"
   ],
   "ONEI": [
-   "excluded",
-   null,
+   "adjacent",
+   "Business process outsourcing",
    "medium"
   ],
   "ONFO": [
@@ -2128,7 +2128,7 @@
    "medium"
   ],
   "PODC": [
-   "core",
+   "adjacent",
    "Media and content",
    "medium"
   ],
@@ -2148,7 +2148,7 @@
    "high"
   ],
   "PSN": [
-   "core",
+   "adjacent",
    "IT services and government contractors",
    "medium"
   ],
@@ -2468,7 +2468,7 @@
    "medium"
   ],
   "SLE": [
-   "core",
+   "adjacent",
    "Media and content",
    "medium"
   ],
@@ -2493,7 +2493,7 @@
    "high"
   ],
   "SNAL": [
-   "core",
+   "adjacent",
    "Media and content",
    "medium"
   ],
@@ -2628,7 +2628,7 @@
    "high"
   ],
   "TASK": [
-   "core",
+   "adjacent",
    "Business process outsourcing",
    "medium"
   ],
@@ -3107,13 +3107,13 @@
   },
   {
    "id": "data-and-developer-infrastructure-software",
-   "members": 24,
+   "members": 20,
    "name": "Data and developer infrastructure software",
    "role": "core"
   },
   {
    "id": "enterprise-application-subscriptions",
-   "members": 39,
+   "members": 40,
    "name": "Enterprise application subscriptions",
    "role": "core"
   },
@@ -3131,9 +3131,9 @@
   },
   {
    "id": "it-services-and-government-contractors",
-   "members": 6,
+   "members": 2,
    "name": "IT services and government contractors",
-   "role": "core"
+   "role": "adjacent"
   },
   {
    "id": "ad-funded-consumer-platforms-and-games",
@@ -3149,9 +3149,9 @@
   },
   {
    "id": "business-process-outsourcing",
-   "members": 3,
+   "members": 0,
    "name": "Business process outsourcing",
-   "role": "core"
+   "role": "adjacent"
   },
   {
    "id": "payment-networks-and-processors",
@@ -3161,21 +3161,21 @@
   },
   {
    "id": "education-and-courses",
-   "members": 2,
+   "members": 0,
    "name": "Education and courses",
-   "role": "core"
+   "role": "adjacent"
   },
   {
    "id": "makers-of-their-own-products",
-   "members": 12,
+   "members": 13,
    "name": "Makers of their own products",
    "role": "core"
   },
   {
    "id": "media-and-content",
-   "members": 5,
+   "members": 1,
    "name": "Media and content",
-   "role": "core"
+   "role": "adjacent"
   },
   {
    "id": "financial-fees-and-commissions",
@@ -3203,8 +3203,8 @@
  "source": "admin",
  "theme": "software",
  "truth": {
-  "layer": 0.875,
+  "layer": 0.906,
   "n": 44,
-  "role": 0.659
+  "role": 0.727
  }
 }

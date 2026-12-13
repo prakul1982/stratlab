@@ -131,7 +131,7 @@
   ],
   "ACE": [
    "core",
-   "Engineering and construction contracts",
+   "Industrial machinery and engines makers (larger)",
    "medium"
   ],
   "ADMACH": [
@@ -1636,7 +1636,7 @@
   ],
   "TIL": [
    "core",
-   "Engineering and construction contracts",
+   "Industrial machinery and engines makers (larger)",
    "medium"
   ],
   "TIMKEN": [
@@ -1805,7 +1805,7 @@
   },
   {
    "id": "industrial-machinery-and-engines-makers-larger",
-   "members": 78,
+   "members": 80,
    "name": "Industrial machinery and engines makers (larger)",
    "role": "core"
   },
@@ -1865,7 +1865,7 @@
   },
   {
    "id": "engineering-and-construction-contracts",
-   "members": 7,
+   "members": 5,
    "name": "Engineering and construction contracts",
    "role": "core"
   }
@@ -1877,7 +1877,7 @@
  "source": "admin",
  "theme": "capital good",
  "truth": {
-  "layer": 0.905,
+  "layer": 0.952,
   "n": 39,
   "role": 0.615
  }

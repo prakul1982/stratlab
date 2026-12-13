@@ -916,7 +916,7 @@
    "high"
   ],
   "TATATECH": [
-   "core",
+   "adjacent",
    "Engineering and IT services providers",
    "medium"
   ],
@@ -1107,9 +1107,9 @@
   },
   {
    "id": "engineering-and-it-services-providers",
-   "members": 3,
+   "members": 2,
    "name": "Engineering and IT services providers",
-   "role": "core"
+   "role": "adjacent"
   },
   {
    "id": "software-products-and-subscriptions",
