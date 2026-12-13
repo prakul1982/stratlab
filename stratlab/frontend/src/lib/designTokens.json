@@ -1,13 +1,13 @@
 {
-  "version": 1,
+  "version": 2,
   "unit": "in",
   "page": {
     "w": 13.333,
     "h": 7.5,
     "margin": 0.6,
-    "title_band": 0.95,
+    "title_band": 0.85,
     "footer": 0.35,
-    "gap_below_title": 0.15
+    "gap_below_title": 0.12
   },
   "grid": {
     "columns": 12,
@@ -15,8 +15,8 @@
     "baseline_pt": 6
   },
   "type": {
-    "display": 30,
-    "title": 22,
+    "display": 28,
+    "title": 20,
     "heading": 15,
     "body": 12,
     "small": 11,
@@ -26,19 +26,17 @@
     "faces": {
       "sans": "IBMPlexSans-Regular.ttf",
       "sans_bold": "IBMPlexSans-SemiBold.ttf",
-      "serif": "Fraunces-SemiBold.ttf",
       "fallback": "DejaVuSans.ttf",
-      "fallback_bold": "DejaVuSans-Bold.ttf",
-      "fallback_serif": "DejaVuSerif.ttf"
+      "fallback_bold": "DejaVuSans-Bold.ttf"
     },
     "web_families": {
-      "sans": "'IBM Plex Sans', 'DejaVu Sans', sans-serif",
-      "serif": "'Fraunces', 'DejaVu Serif', Georgia, serif"
+      "sans": "'IBM Plex Sans', 'DejaVu Sans', Arial, sans-serif"
     },
     "pptx_families": {
-      "sans": "Calibri",
-      "serif": "Georgia"
-    }
+      "sans": "Calibri"
+    },
+    "kicker": 11,
+    "title_min": 16
   },
   "space_pt": [
     4,
@@ -49,33 +47,36 @@
     32
   ],
   "color": {
-    "paper": "F5F1E8",
-    "paper2": "EFE9DC",
-    "card": "FFFDF8",
-    "ink": "1D1B17",
-    "ink2": "2E2B25",
-    "muted": "5C574D",
-    "line": "E2DAC8",
-    "line2": "D8CFBA",
-    "chip": "ECE6D8",
+    "paper": "FFFFFF",
+    "paper2": "F4F6F9",
+    "card": "F4F6F9",
+    "ink": "0E2240",
+    "ink2": "333B47",
+    "muted": "6B7380",
+    "line": "E3E7ED",
+    "line2": "C5CCD6",
+    "chip": "EDF1F6",
     "white": "FFFFFF",
-    "up": "0F7452",
-    "down": "B23B3B",
-    "up_soft": "DDF1E8",
-    "down_soft": "F6E0DE",
-    "accent": "1F4FB5",
-    "accent_soft": "E4EAF7",
-    "rest": "B9B1A0",
-    "missing": "FFFDF8"
+    "up": "17804F",
+    "down": "C0392B",
+    "up_soft": "E1F2E9",
+    "down_soft": "F8E3E0",
+    "accent": "E0592A",
+    "accent_soft": "FCE9E1",
+    "bar": "2B4A74",
+    "bar_soft": "A9B7CB",
+    "rest": "C9CFD8",
+    "missing": "FFFFFF",
+    "navy": "0E2240"
   },
   "categorical": [
-    "0B34C8",
+    "2B4A74",
     "D54304",
     "01876B",
     "C395AB",
     "2FB5FE",
     "F18210",
-    "3F2967",
+    "8E5BB5",
     "7B361B"
   ],
   "palette_rules": {
@@ -91,7 +92,8 @@
   "fill": {
     "min_page_fill": 0.45,
     "min_table_part_rows": 5,
-    "appendix_combine_max_rows": 3
+    "appendix_combine_max_rows": 3,
+    "target_page_fill": 0.62
   },
   "width_classes": {
     "wide": 12.133,

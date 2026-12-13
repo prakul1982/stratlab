@@ -1,6 +1,6 @@
 """PowerPoint from the same scenes with python-pptx (v1 deck.py PptxRenderer's primitives). Text is placed a line at a time in a box the
-measured size of the line (no wrapping, no autofit by PowerPoint), in Calibri and Georgia, which are narrower than the faces the layout
-measured with, so every line fits where the PDF puts it."""
+measured size of the line (no wrapping, no autofit by PowerPoint), in one sans family, Calibri, which is narrower than the Plex Sans the
+layout measured with, so every line fits where the PDF puts it."""
 from __future__ import annotations
 
 import io
@@ -100,7 +100,8 @@ class PptxRenderer(Canvas):
         r.text = text
         f = r.font
         f.size, f.bold = Pt(size), bool(bold)
-        f.name = tk.TYPE["pptx_families"]["serif" if head else "sans"]
+        f.name = tk.TYPE["pptx_families"]["sans"]
+        f.bold = bool(bold or head)
         f.color.rgb = self.rgb(color)
 
     def bytes(self) -> bytes:

@@ -1,5 +1,6 @@
 """Diagrams for the guide (ported in spirit from v1 deck.py icons_layout / lanes_layout and guide_deck.py _b_nodes, drawn as scenes):
-- icons: items in a grid, each a round numbered badge, its name in bold and its plain line;
+- icons: items in a grid, each its name in bold and its plain line beside a short accent rule; a mark (a badge the item brings: "n.m.",
+  "‡") is set as text where the rule would be; numbers only when the order is the point (`numbered`): no decorative numbered circles;
 - lanes: how each part of an industry earns, a lane a part, its steps as chevrons to the right;
 - nodes: the parts in their order as numbered stops on one line.
 
@@ -34,7 +35,7 @@ def _fits(sc: Scene, vid: str, need: float, box: Box) -> None:
         sc.overflow.append(f"{vid}: needs {need:.2f} in, has {box.h:.2f}")
 
 
-def _item_h(it: dict, tw: float, size: float) -> float:
+def _item_h(it: dict, tw: float, size: float) -> float:  # noqa: D103
     hh = len(ms.wrap(it["title"], size, tw, True)) * ms.lh(size) if it.get("title") else 0.0
     hh += (tk.S1 + len(ms.wrap(it["text"], size, tw)) * ms.lh(size)) if it.get("text") else 0.0
     hh += (tk.S1 + len(ms.wrap(it["sub"], tk.SMALL, tw)) * ms.lh(tk.SMALL)) if it.get("sub") else 0.0
@@ -42,7 +43,8 @@ def _item_h(it: dict, tw: float, size: float) -> float:
 
 
 def icons(items: list[dict], *, w: float, h: float, cols: int = 2, size: float = tk.BODY, title: str = "",
-          how: str = "Each numbered item is one part; its first line names it, the next says what it does.", vid: str = "icons") -> Scene:
+          how: str = "Each item is one part; its first line names it, the next says what it does.", vid: str = "icons",
+          numbered: bool = False) -> Scene:
     """items: [{"badge", "title", "text", "sub", "color"}]; `cols` columns at the wide class, one at the narrow class."""
     sc, box = frame("icons", w, h, title, how, vid)
     shown = _usable(sc, items)
@@ -51,7 +53,9 @@ def icons(items: list[dict], *, w: float, h: float, cols: int = 2, size: float =
     cols = 1 if narrow(w) else max(1, min(cols, len(shown)))
     gx = tk.S5
     cw = (box.w - gx * (cols - 1)) / cols
-    tw = cw - BADGE - tk.S2
+    marks = numbered or any(str(it.get("badge") or "") for it in shown)
+    lead = BADGE if marks else 0.04 + tk.S1
+    tw = cw - lead - tk.S2
     rows = -(-len(shown) // cols)
     rh = [max(_item_h(it, tw, size) for it in shown[r * cols:(r + 1) * cols]) for r in range(rows)]
     gap = tk.S3 if rows < 2 else min(tk.S6, max(tk.S3, (box.h - sum(rh)) / (rows - 1)))
@@ -64,12 +68,12 @@ def icons(items: list[dict], *, w: float, h: float, cols: int = 2, size: float =
                 break
             it = shown[k]
             x = box.x + c * (cw + gx)
-            col = it.get("color") or tk.category(k)
-            sc.circle(x + BADGE / 2, y + BADGE / 2, BADGE / 2, col, role=tk.role(k) if not it.get("color") else "badge")
-            badge = str(it.get("badge") or k + 1)
-            sc.text(x, y + (BADGE - ms.lh(tk.BODY)) / 2, BADGE, badge, tk.BODY, h=ms.lh(tk.BODY), max_lines=1, bold=True,
-                    color=text_on(col), align="center", role="number")
-            tx = x + BADGE + tk.S2
+            badge = str(it.get("badge") or (k + 1 if numbered else ""))
+            if badge:                 # a mark or an order: the badge as bold text in the accent, no circle
+                sc.text(x, y, BADGE, badge, tk.BODY, h=ms.lh(tk.BODY), max_lines=1, bold=True, color=tk.C["accent"], role="number")
+            else:                     # design round 1: a short rule in the accent, no decorative numbered circle
+                sc.rect(x, y + 0.03, 0.04, max(ms.lh(size), _item_h(it, tw, size) - 0.06), tk.C["accent"], role="rule")
+            tx = x + lead + tk.S2
             yy = y
             if it.get("title"):
                 t = sc.text(tx, yy, tw, it["title"], size, bold=True, color=tk.C["ink"], role="label")
@@ -128,8 +132,8 @@ def lanes(items: list[dict], *, w: float, h: float, size: float = tk.SMALL, titl
         gap = tk.S2 if len(plan) < 2 else min(tk.S5, max(tk.S2, (box.h - sum(p[1] for p in plan)) / (len(plan) - 1)))
         y = box.y
         for i, (ln, lh_, cells) in enumerate(plan):
-            col = ln.get("color") or tk.category(i)
-            sc.rect(box.x, y, lw, lh_, col, radius=0.08, role=tk.role(i))
+            col = ln.get("color") or tk.C["chip"]          # design round 1: one light band, navy words
+            sc.rect(box.x, y, lw, lh_, col, radius=0.04, role="band")
             th = len(ms.wrap(ln["title"], lab, lw - 2 * tk.S2, True)) * ms.lh(lab)
             beside = bool(ln.get("sub")) and not ln.get("steps")
             sh = len(ms.wrap(ln["sub"], tk.SMALL, lw - 2 * tk.S2)) * ms.lh(tk.SMALL) if ln.get("sub") and not beside else 0.0
@@ -166,8 +170,8 @@ def lanes(items: list[dict], *, w: float, h: float, size: float = tk.SMALL, titl
         need += hh + tk.S2
     _fits(sc, vid, need - tk.S2, box)
     for i, (ln, th, steps, hh) in enumerate(blocks):
-        col = ln.get("color") or tk.category(i)
-        sc.rect(box.x, y, box.w, th, col, radius=0.06, role=tk.role(i))
+        col = ln.get("color") or tk.C["chip"]
+        sc.rect(box.x, y, box.w, th, col, radius=0.04, role="band")
         sc.text(box.x + tk.S2, y + tk.S1, box.w - 2 * tk.S2, ln["title"], lab, bold=True, color=text_on(col), role="name", max_lines=2)
         yy = y + th + tk.S1
         if ln.get("sub"):
@@ -207,8 +211,8 @@ def nodes(items: list[dict], *, w: float, h: float, title: str = "",
         need = 0.0
         for i, it in enumerate(shown):
             cx = box.x + i * cw + cw / 2
-            col = tk.category(i)
-            sc.circle(cx, cy, d / 2, col, role=tk.role(i))
+            col = tk.C["bar"]                           # numbered stops: the order is the point; one ink
+            sc.circle(cx, cy, d / 2, col, role="step")
             sc.text(cx - d / 2, cy - ms.lh(tk.BODY) / 2, d, str(i + 1), tk.BODY, h=ms.lh(tk.BODY), bold=True, color=text_on(col),
                     align="center", role="number")
             iw = cw - tk.S2
@@ -235,8 +239,8 @@ def nodes(items: list[dict], *, w: float, h: float, title: str = "",
         sc.line(box.x + d / 2, box.y + d / 2, box.x + d / 2, last_y, tk.C["line2"], 2.0, role="spine")
     y = box.y
     for i, (it, rh) in enumerate(zip(shown, rows)):
-        col = tk.category(i)
-        sc.circle(box.x + d / 2, y + d / 2, d / 2, col, role=tk.role(i))
+        col = tk.C["bar"]
+        sc.circle(box.x + d / 2, y + d / 2, d / 2, col, role="step")
         sc.text(box.x, y + (d - ms.lh(tk.BODY)) / 2, d, str(i + 1), tk.BODY, h=ms.lh(tk.BODY), bold=True, color=text_on(col), align="center",
                 role="number")
         t = sc.text(box.x + d + tk.S3, y, tw, it.get("title") or "", tk.BODY, bold=True, color=tk.C["ink"], role="name", max_lines=2)

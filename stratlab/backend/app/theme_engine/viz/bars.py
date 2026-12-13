@@ -56,7 +56,9 @@ def _hbars(sc: Scene, box, rows: list[dict], unit: str, dp: int, size: float = t
             sc.text(box.x, cy - nh / 2, nw - tk.S1, r["name"], size, h=nh, max_lines=2, color=tk.C["ink"], role="name")
         y += slot
         x0, x1 = sorted((X(0), X(r["value"])))
-        sc.rect(x0, cy - bar_h / 2, max(x1 - x0, 0.002), bar_h, r.get("color") or tk.category(0), role=r.get("role", "cat:0"),
+        hl = bool(r.get("highlight"))
+        sc.rect(x0, cy - bar_h / 2, max(x1 - x0, 0.002), bar_h, tk.C["accent"] if hl else r.get("color") or tk.category(0),
+                role="highlight" if hl else r.get("role", "cat:0"),
                 tip=f"{r['name']}: {show(r['value'], r.get('display'), unit, dp)}")
         if r.get("lo") is not None and r.get("hi") is not None:
             a, b = X(r["lo"]), X(r["hi"])
@@ -85,7 +87,9 @@ def share_bars(items: list[dict], *, w: float, h: float, top_n: int = 8, unit: s
         drop(sc, m["name"], "no figure disclosed")
     have.sort(key=lambda i: -i["value"])
     top, rest = have[:top_n], have[top_n:]
-    rows = [{"name": i["name"], "value": i["value"], "display": i.get("display"), "color": tk.category(0), "role": "cat:0"} for i in top]
+    # design round 1: one ink for the bars, the accent only where it means something (the largest, the one the page is about)
+    rows = [{"name": i["name"], "value": i["value"], "display": i.get("display"), "color": tk.category(0), "role": "cat:0",
+             "highlight": k == 0 and len(top) > 1} for k, i in enumerate(top)]
     if rest:
         rows.append({"name": f"{rest_label} ({len(rest)})", "value": sum(i["value"] for i in rest), "color": tk.C["rest"], "role": "rest"})
     box = note(sc, box, names_note("No figure", [m["name"] for m in missing]))
@@ -106,13 +110,16 @@ def layer_bars(layers: list[dict], *, w: float, h: float, unit: str = "%", dp: i
         rows.append({"name": l["name"], "value": l["median"], "display": l.get("display"), "lo": l.get("lo"), "hi": l.get("hi"),
                      "note": f"n={l.get('n', 0)}",
                      "color": tk.category(0), "role": "cat:0"})          # one colour: each bar is named, and a theme may have 9+ layers
+    if len(rows) > 1:                      # the highest median in the accent
+        top = max(range(len(rows)), key=lambda k: rows[k]["value"])
+        rows[top]["highlight"] = True
     box = note(sc, box, names_note("No member with a figure", [d.member for d in sc.dropped]))
     _hbars(sc, box, rows, unit, dp, vid=vid)
     return sc
 
 
 def seasonality(quarters: list[dict], *, w: float, h: float, unit: str = "cr", dp: int = 0, title: str = "",
-                how: str = "Each column is a quarter's revenue, oldest first; the same quarter a year apart shares a colour.",
+                how: str = "Each column is a quarter's revenue, oldest first; the largest is in the accent colour.",
                 short: dict[str, str] | None = None, vid: str = "seasonality") -> Scene:
     """quarters: [{"label", "value", "q", "display"}] oldest first (up to the 8 kept quarters); q 1-4 picks the colour. Columns start at
     zero. At a narrow width the quarter labels group by year ("Q1 Q2 Q3 Q4" over one "FY24") or stack, every label still whole."""
@@ -124,6 +131,8 @@ def seasonality(quarters: list[dict], *, w: float, h: float, unit: str = "cr", d
     box = note(sc, box, names_note("No figure", [q["label"] for q in quarters if q.get("value") is None]))
     if not qs:
         return sc
+    # design round 1: one ink; the largest quarter in the accent (four quarter shares: the season's peak; eight quarters: the largest)
+    busiest = max(qs, key=lambda q: q["value"]) if len(qs) > 1 else None
     lo, hi = zero_domain([q["value"] for q in qs])
     ticks = nice_ticks(lo, hi, 4)
     lo, hi = min(lo, ticks[0]), max(hi, ticks[-1])
@@ -138,7 +147,8 @@ def seasonality(quarters: list[dict], *, w: float, h: float, unit: str = "cr", d
         rows = []
         for i, q in enumerate(qs):
             qi = int(q.get("q") or (i % 4) + 1) - 1
-            rows.append({"name": q["label"], "value": q["value"], "display": vtexts[i], "color": tk.category(qi), "role": f"cat:{qi}"})
+            rows.append({"name": q["label"], "value": q["value"], "display": vtexts[i], "color": tk.category(0), "role": "cat:0",
+                         "highlight": q is busiest})
         _hbars(sc, box, rows, unit, dp, vid=vid)
         sc.meta["axis"] = "rows"
         return sc
@@ -156,7 +166,9 @@ def seasonality(quarters: list[dict], *, w: float, h: float, unit: str = "cr", d
         top, base = Y(max(q["value"], 0)), Y(min(q["value"], 0))
         qi = int(q.get("q") or (i % 4) + 1) - 1
         v = show(q["value"], q.get("display"), "", dp)
-        sc.rect(cx - bw / 2, top, bw, max(base - top, 0.002), tk.category(qi), role=f"cat:{qi}", tip=f"{q['label']}: {v}")
+        hl = q is busiest
+        sc.rect(cx - bw / 2, top, bw, max(base - top, 0.002), tk.C["accent"] if hl else tk.category(0), role="highlight" if hl else "cat:0",
+                tip=f"{q['label']}: {v}")
         labels.append(Label(v, size, (cx, top), [(cx, top - lab_h, "center"), (cx, top - 2 * lab_h, "center")], role="value",
                             group=f"{vid}:values"))
     draw_axis_labels(sc, ax, px0, slot, py1 + tk.S1, size, vid)

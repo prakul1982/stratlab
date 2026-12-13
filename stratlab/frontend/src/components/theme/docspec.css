@@ -10,12 +10,12 @@
 .te-block-title { margin: 0 0 var(--s2, 8px); font-size: 15px; font-weight: 600; }
 .te-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .te-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--s3, 12px); margin: 0; padding: 0; list-style: none; }
-.te-tile { border: 1px solid var(--line); border-radius: 10px; padding: var(--s3, 12px); background: var(--card); }
+.te-tile { border-top: 2px solid var(--line-2); padding: var(--s3, 12px) 0 0; background: transparent; }
 .te-tile-label { font-size: 13px; color: var(--muted); }
 .te-tile-value { display: block; font-size: 22px; font-weight: 600; margin-top: 4px; }
 .te-tile-sub { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
 .te-visual { margin: 0; }
-.te-visual-art { background: #FFFDF8; border-radius: 10px; padding: 8px; overflow: hidden; }
+.te-visual-art { background: #FFFFFF; border-radius: 10px; padding: 8px; overflow: hidden; }
 .te-visual-art svg { display: block; width: 100%; height: auto; font-variant-numeric: tabular-nums; }
 .te-visual figcaption { margin-top: var(--s2, 8px); }
 .te-list { margin: 0; padding-left: 1.2em; }
