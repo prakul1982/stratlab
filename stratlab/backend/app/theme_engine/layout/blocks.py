@@ -36,7 +36,7 @@ from collections.abc import Callable
 from functools import partial
 from typing import Any
 
-from ..viz import bars, diagram, flow, lines, matrix, mix, points, tiles, waterfall
+from ..viz import bars, diagram, flow, lines, matrix, mix, multiples, points, tiles, waterfall
 from . import measure as ms
 from . import tokens as tk
 from .paginate import LayoutBlock, SectionSpec
@@ -171,6 +171,21 @@ def _matrix(rows, meta, b):
     return matrix.who_sells_what, (rs, cols), _opts(meta, "unit", "dp", "short")
 
 
+def _multiples(rows, meta, b):
+    groups = [{"name": g, "points": [flat(r) for r in rs]} for g, rs in _grouped(rows, "group", "?")]
+    return multiples.small_multiples, (groups,), _opts(meta, "shared", "unit", "cols")
+
+
+def _scorecard(rows, meta, b):
+    rs = [{"name": text_of(r.get("name")), "cells": {k: {"value": cell(v)[0], "display": cell(v)[1]} for k, v in (r.get("cells") or {}).items()}}
+          for r in rows]
+    return multiples.scorecard, (rs, list(meta.get("cols") or [])), {}
+
+
+def _treemap(rows, meta, b):
+    return multiples.treemap, ([flat(r) for r in rows],), {}
+
+
 def _icons(rows, meta, b):
     return diagram.icons, ([flat(r) for r in rows],), _opts(meta, "cols")
 
@@ -201,6 +216,9 @@ VISUALS: dict[str, tuple[Callable, str, float, float, float, float]] = {
     "icons": (_icons, "visual", 1.0, 0.0, 3.0, 4.6),
     "lanes": (_lanes, "visual", 2.4, 0.0, 3.6, 5.2),
     "nodes": (_nodes, "visual", 2.0, 0.0, 2.8, 3.8),
+    "small_multiples": (_multiples, "visual", 2.4, 0.0, 3.8, 5.2),
+    "scorecard": (_scorecard, "visual", 1.6, 0.32, 3.6, 5.2),
+    "treemap": (_treemap, "visual", 2.4, 0.0, 3.6, 4.8),
 }
 ALIASES = {"tiles": "kpi_tiles", "kpis": "kpi_tiles", "waterfall": "margin_waterfall", "valuation": "valuation_dots", "scatter": "margin_growth",
            "lines": "time_lines", "timeline": "time_lines", "matrix": "who_sells_what", "treemap": "segment_mix", "chain": "value_chain",

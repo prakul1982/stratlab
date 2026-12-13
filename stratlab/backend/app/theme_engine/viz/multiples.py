@@ -1,0 +1,253 @@
+"""Design round 2 visuals:
+- small multiples: one small line chart a group (a part of the theme) over the same years, its first and latest figures printed, on a
+  shared scale (ratios, comparable across panels) or each on its own (amounts of very different sizes, said in the how-to-read);
+- scorecard: a heat table, a row a part and a column a measure, each cell shaded from light to the ink by where it stands among the
+  rows (the measure's direction says which end is better), its figure printed in it;
+- treemap: a segment mix as rectangles whose areas are the shares (squarified), each named with its share when it fits, else in a key.
+
+Every figure printed is the display string it came with (the model's, C1/C2); nothing is cut: what does not fit is reported (L1)."""
+from __future__ import annotations
+
+from ..layout import measure as ms
+from ..layout import tokens as tk
+from ..layout.grid import Box
+from ..layout.scene import Scene
+from .base import drop, frame, names_note, narrow, note, show, span_domain
+from .mix import text_on
+
+PANEL_GAP = 0.22
+
+
+def _mix(a: str, b: str, t: float) -> str:
+    """The colour t of the way from a to b (hex)."""
+    ca, cb = [int(a[i:i + 2], 16) for i in (0, 2, 4)], [int(b[i:i + 2], 16) for i in (0, 2, 4)]
+    return "".join(f"{round(x + (y - x) * t):02X}" for x, y in zip(ca, cb))
+
+
+def small_multiples(groups: list[dict], *, w: float, h: float, shared: bool = True, unit: str = "", title: str = "", cols: int | None = None,
+                    how: str = "One small chart a part, oldest year on the left; the first and latest figures are printed.",
+                    vid: str = "small_multiples") -> Scene:
+    """groups: [{"name", "points": [{"label", "value", "display"}]}] in the order to draw; a group with under two points is dropped and
+    named. `shared`: one value scale for every panel."""
+    sc, box = frame("small_multiples", w, h, title, how, vid)
+    shown = []
+    for g in groups:
+        pts = [p for p in g.get("points") or [] if p.get("value") is not None]
+        if len(pts) < 2:
+            drop(sc, g.get("name", "?"), "fewer than two years")
+        else:
+            shown.append({**g, "points": pts})
+    box = note(sc, box, names_note("Fewer than two years", [d.member for d in sc.dropped]))
+    if not shown:
+        return sc
+    n = len(shown)
+    cols = cols or (1 if narrow(w) else min(n, 4 if n > 6 else 3 if n > 2 else n))
+    rows = -(-n // cols)
+    pw = (box.w - PANEL_GAP * (cols - 1)) / cols
+    ph = (box.h - PANEL_GAP * (rows - 1)) / rows
+    size = tk.SMALL
+    lab_h = ms.lh(size)
+    allv = [p["value"] for g in shown for p in g["points"]]
+    glo, ghi = span_domain(allv, 0.15)
+    sc.meta.update({"panels": n, "cols": cols, "shared": shared})
+    for i, g in enumerate(shown):
+        r, c = divmod(i, cols)
+        x0, y0 = box.x + c * (pw + PANEL_GAP), box.y + r * (ph + PANEL_GAP)
+        t = sc.text(x0, y0, pw, g["name"], size, bold=True, max_lines=2, color=tk.C["ink"], role="name")
+        top = y0 + t.need_h() + tk.S1
+        pts = g["points"]
+        lo, hi = (glo, ghi) if shared else span_domain([p["value"] for p in pts], 0.15)
+        first, last = show(pts[0]["value"], pts[0].get("display")), show(pts[-1]["value"], pts[-1].get("display"))
+        lw = max(ms.width(first, size), ms.width(last, size, True)) + tk.S1
+        px0, px1 = x0 + lw, x0 + pw - lw
+        py0, py1 = top + lab_h / 2 + 0.02, y0 + ph - lab_h - tk.S1
+        if py1 - py0 < 0.25 or px1 - px0 < 0.4:
+            sc.overflow.append(f"{vid}: the panel of '{g['name']}' is too small ({pw:.2f} x {ph:.2f} in)")
+            continue
+        X = lambda k, px0=px0, px1=px1, n_=len(pts): px0 + k / (n_ - 1) * (px1 - px0)
+        Y = lambda v, lo=lo, hi=hi, py0=py0, py1=py1: py1 - (v - lo) / (hi - lo) * (py1 - py0)
+        sc.line(px0, py1, px1, py1, tk.C["line"], 0.5, role="grid")
+        for k in range(len(pts) - 1):
+            sc.line(X(k), Y(pts[k]["value"]), X(k + 1), Y(pts[k + 1]["value"]), tk.C["bar"], 1.6, role="series")
+        sc.circle(X(0), Y(pts[0]["value"]), 0.03, tk.C["bar_soft"], role="mark")
+        sc.circle(X(len(pts) - 1), Y(pts[-1]["value"]), 0.045, tk.C["accent"], role="highlight",
+                  tip=f"{g['name']}: {last} in {pts[-1].get('label', '')}")
+        yf = min(max(Y(pts[0]["value"]) - lab_h / 2, top), py1 - lab_h - 0.02)      # above the year labels, never on them
+        yl = min(max(Y(pts[-1]["value"]) - lab_h / 2, top), py1 - lab_h - 0.02)
+        sc.text(x0, yf, lw - tk.S1 / 2, first, size, h=lab_h, max_lines=1, align="right", color=tk.C["muted"], role="number",
+                group=f"{vid}:{g['name']}:first" if not shared else f"{vid}:first")
+        sc.text(px1 + tk.S1 / 2, yl, lw - tk.S1 / 2, last, size, h=lab_h, max_lines=1, bold=True, color=tk.C["ink"], role="number",
+                group=f"{vid}:{g['name']}:last" if not shared else f"{vid}:last")
+        a, b = str(pts[0].get("label", "")), str(pts[-1].get("label", ""))
+        wa, wb = ms.width(a, size) + 0.02, ms.width(b, size) + 0.02
+        if px0 + wa + tk.S2 < px1 - wb:      # the first year under the line's start when there is room beside the latest
+            sc.text(px0, py1 + tk.S1 / 2, wa, a, size, h=lab_h, max_lines=1, color=tk.C["muted"], role="tick")
+        sc.text(px1 - wb, py1 + tk.S1 / 2, wb, b, size, h=lab_h, max_lines=1, align="right", color=tk.C["muted"], role="tick")
+    return sc
+
+
+def scorecard(rows: list[dict], cols: list[dict], *, w: float, h: float, title: str = "",
+              how: str = "A row a part, a column a measure: the darker the cell, the better the part stands on it among the parts shown.",
+              vid: str = "scorecard") -> Scene:
+    """rows: [{"name", "cells": {col id: {"value", "display"}}}]; cols: [{"id", "label", "better": "higher" | "lower"}]. A cell with no
+    value prints "–" on paper."""
+    sc, box = frame("scorecard", w, h, title, how, vid)
+    if not rows or not cols:
+        return sc
+    size = tk.SMALL
+    lab_h = ms.lh(size)
+    over = narrow(w) or (box.w * 0.66 / len(cols) < max([ms.width(show(c2.get("value"), c2.get("display")), size)
+                                                          for r in rows for c2 in r["cells"].values()] + [0.3]) + 0.1)
+    if over:                             # the names over their rows, the measures across the full width
+        return _scorecard_over(sc, box, rows, cols, size, lab_h, vid)
+    name_w = min(max(ms.width(r["name"], size, True) for r in rows) + tk.S2, box.w * (0.34 if not narrow(w) else 0.4))
+    cw = (box.w - name_w) / len(cols)
+    head_h = max(len(ms.wrap(c["label"], size, cw - tk.S1, True)) for c in cols) * lab_h + tk.S1
+    rh = (box.h - head_h) / len(rows)
+    name_lines = max(len(ms.wrap(r["name"], size, name_w - tk.S1, True)) for r in rows)
+    if rh < max(lab_h * min(name_lines, 2), lab_h) + 0.08:
+        sc.overflow.append(f"{vid}: rows {rh:.2f} in high, the names need {lab_h * min(name_lines, 2) + 0.08:.2f}")
+        rh = max(rh, lab_h * 2 + 0.08)
+    for j, c in enumerate(cols):
+        sc.text(box.x + name_w + j * cw, box.y, cw - tk.S1, c["label"], size, bold=True, color=tk.C["muted"], align="center", role="head")
+    y = box.y + head_h
+    sc.line(box.x, y, box.right, y, tk.C["ink"], 1.0, role="rule")
+    ranks = {}
+    for c in cols:
+        vals = sorted({r["cells"].get(c["id"], {}).get("value") for r in rows if isinstance(r["cells"].get(c["id"], {}).get("value"), (int, float))})
+        ranks[c["id"]] = vals
+    for r in rows:
+        nh = min(len(ms.wrap(r["name"], size, name_w - tk.S1, True)), 2) * lab_h
+        sc.text(box.x, y + (rh - nh) / 2, name_w - tk.S1, r["name"], size, h=nh, max_lines=2, bold=True, color=tk.C["ink"], role="name")
+        for j, c in enumerate(cols):
+            cell = r["cells"].get(c["id"]) or {}
+            v = cell.get("value")
+            x = box.x + name_w + j * cw
+            vals = ranks[c["id"]]
+            if isinstance(v, (int, float)) and len(vals) > 1:
+                t = vals.index(v) / (len(vals) - 1)
+                t = t if c.get("better", "higher") == "higher" else 1 - t
+                fill = _mix(tk.C["chip"], tk.C["bar"], 0.12 + 0.88 * t)
+            else:
+                fill = tk.C["paper"] if not isinstance(v, (int, float)) else tk.C["chip"]
+            sc.rect(x + 0.02, y + 0.02, cw - 0.04, rh - 0.04, fill, role="cell")
+            txt = show(v, cell.get("display")) if v is not None else (cell.get("display") or "–")
+            sc.text(x, y + (rh - lab_h) / 2, cw, txt, size, h=lab_h, max_lines=1, align="center", color=text_on(fill), role="number",
+                    group=f"{vid}:{c['id']}")
+        y += rh
+    return sc
+
+
+def _shade(rows, c, v):
+    vals = sorted({r["cells"].get(c["id"], {}).get("value") for r in rows if isinstance(r["cells"].get(c["id"], {}).get("value"), (int, float))})
+    if not isinstance(v, (int, float)) or len(vals) < 2:
+        return tk.C["paper"] if not isinstance(v, (int, float)) else tk.C["chip"]
+    t = vals.index(v) / (len(vals) - 1)
+    t = t if c.get("better", "higher") == "higher" else 1 - t
+    return _mix(tk.C["chip"], tk.C["bar"], 0.12 + 0.88 * t)
+
+
+def _scorecard_over(sc, box, rows, cols, size, lab_h, vid):
+    cw = box.w / len(cols)
+    head_h = max(len(ms.wrap(c["label"], size, cw - tk.S1, True)) for c in cols) * lab_h + tk.S1
+    for j, c in enumerate(cols):
+        sc.text(box.x + j * cw, box.y, cw - tk.S1, c["label"], size, bold=True, color=tk.C["muted"], align="center", role="head")
+    y = box.y + head_h
+    sc.line(box.x, y, box.right, y, tk.C["ink"], 1.0, role="rule")
+    nh = [len(ms.wrap(r["name"], size, box.w, True)) * lab_h for r in rows]
+    need = head_h + sum(n_ + lab_h + 0.14 for n_ in nh)
+    if need > box.h + 0.01:
+        sc.overflow.append(f"{vid}: needs {need:.2f} in, has {box.h:.2f}")
+    for r, n_ in zip(rows, nh):
+        sc.text(box.x, y + 0.03, box.w, r["name"], size, h=n_, max_lines=2, bold=True, color=tk.C["ink"], role="name")
+        y += n_ + 0.04
+        for j, c in enumerate(cols):
+            cell = r["cells"].get(c["id"]) or {}
+            v = cell.get("value")
+            fill = _shade(rows, c, v)
+            sc.rect(box.x + j * cw + 0.02, y, cw - 0.04, lab_h + 0.06, fill, role="cell")
+            txt = show(v, cell.get("display")) if v is not None else (cell.get("display") or "–")
+            sc.text(box.x + j * cw, y + 0.03, cw, txt, size, h=lab_h, max_lines=1, align="center", color=text_on(fill), role="number",
+                    group=f"{vid}:{c['id']}")
+        y += lab_h + 0.1
+    sc.meta["layout"] = "over"
+    return sc
+
+
+def _squarify(values: list[float], x: float, y: float, w: float, h: float) -> list[tuple[float, float, float, float]]:
+    """Rectangles with areas proportional to `values` (sorted large first), squarified (Bruls, Huizing and van Wijk)."""
+    out: list[tuple[float, float, float, float]] = []
+    vals = list(values)
+    tot = sum(vals) or 1.0
+    scale = w * h / tot
+    areas = [v * scale for v in vals]
+
+    def worst(row, side):
+        s = sum(row)
+        return max(max(side * side * a / (s * s), (s * s) / (side * side * a)) for a in row) if s and side else float("inf")
+    while areas:
+        side = min(w, h)
+        row = [areas.pop(0)]
+        while areas and worst(row + [areas[0]], side) <= worst(row, side):
+            row.append(areas.pop(0))
+        s = sum(row)
+        if w >= h:                       # a column on the left
+            cw = s / h if h else 0
+            yy = y
+            for a in row:
+                rh = a / cw if cw else 0
+                out.append((x, yy, cw, rh))
+                yy += rh
+            x, w = x + cw, w - cw
+        else:                            # a row on top
+            rh = s / w if w else 0
+            xx = x
+            for a in row:
+                rw = a / rh if rh else 0
+                out.append((xx, y, rw, rh))
+                xx += rw
+            y, h = y + rh, h - rh
+    return out
+
+
+def treemap(items: list[dict], *, w: float, h: float, title: str = "",
+            how: str = "Each rectangle is a segment, its area its share of the revenue; the largest is in the accent colour.",
+            vid: str = "treemap") -> Scene:
+    """items: [{"name", "value", "display"}] (shares); an item with no value is dropped and named."""
+    sc, box = frame("treemap", w, h, title, how, vid)
+    shown = sorted([i for i in items if isinstance(i.get("value"), (int, float)) and i["value"] > 0], key=lambda i: -i["value"])
+    for i in items:
+        if not (isinstance(i.get("value"), (int, float)) and i["value"] > 0):
+            drop(sc, i.get("name", "?"), "no share")
+    if not shown:
+        return sc
+    size = tk.SMALL
+    lab_h = ms.lh(size)
+    area = box
+    for _round in range(3):              # the rectangles, then a key line for each one too small for its name, the key's room taken off
+        rects = _squarify([i["value"] for i in shown], area.x, area.y, area.w, area.h)
+        key = []
+        for k, (it, (x, y, rw, rh)) in enumerate(zip(shown, rects)):
+            label = f"{it['name']} {show(it['value'], it.get('display'))}"
+            if not (rw > 0.5 and len(ms.wrap(label, size, rw - 0.12, True)) * lab_h + 0.1 <= rh
+                    and not ms.breaks_words(label, size, rw - 0.12, True)):
+                key.append(f"{k + 1}. {label}")
+        kh = ms.text_height(["   ".join(key)], size, box.w) + tk.S1 if key else 0.0
+        nxt = Box(box.x, box.y, box.w, box.h - kh)
+        if abs(nxt.h - area.h) < 1e-6:
+            break
+        area = nxt
+    for k, (it, (x, y, rw, rh)) in enumerate(zip(shown, rects)):
+        fill = tk.C["accent"] if k == 0 else _mix(tk.C["bar"], tk.C["chip"], min(0.75, 0.12 * k))
+        sc.rect(x + 0.015, y + 0.015, max(rw - 0.03, 0.01), max(rh - 0.03, 0.01), fill, role="highlight" if k == 0 else "cell",
+                tip=f"{it['name']}: {show(it['value'], it.get('display'))}")
+        label = f"{it['name']} {show(it['value'], it.get('display'))}"
+        if f"{k + 1}. {label}" not in key:
+            sc.text(x + 0.06, y + 0.05, rw - 0.12, label, size, bold=True, color=text_on(fill), role="label")
+        elif rw > 0.25 and rh > lab_h:
+            sc.text(x + 0.03, y + 0.03, max(rw - 0.06, 0.2), str(k + 1), size, h=lab_h, max_lines=1, bold=True, color=text_on(fill),
+                    role="number")
+    if key:
+        sc.text(box.x, area.bottom + tk.S1, box.w, "   ".join(key), size, color=tk.C["ink2"], role="note")
+        sc.meta["key"] = key
+    return sc

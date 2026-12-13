@@ -568,6 +568,7 @@ class _Paginator:
         # the two-up tables, then the blocks that fit a page (tallest first, first fit), then the tables taller than a page, which start
         # in the room the others left (design round 1: a short block left over at the end sat on a page of its own)
         order = sorted(self.appendix, key=lambda bt: (0 if bt[0].two_up else 2 if tall(bt) else 1, -bt[0].need(CONTENT.w, bt[1])))
+        late = []           # design round 2: a multi-column list that takes less than a page goes under another appendix page's tables
         for b, t in order:
             if t is not None:
                 self.tables[b.id] = t
@@ -576,6 +577,9 @@ class _Paginator:
                 span = 12 // up
                 parts = self.two_up_parts(t, columns(0, span).w, up)
                 pages = -(-len(parts) // up)
+                if pages == 1 and b.up >= 3 and max(hh for _a, _e, hh in parts) < CONTENT.h * tk.TARGET_FILL:
+                    late.append((b, parts, up, span))
+                    continue
                 for k in range(0, len(parts), up):
                     page = self.new_page(SectionSpec("appendix", "Appendix", f"{b.title} ({k // up + 1} of {pages})" if pages > 1 else b.title),
                                          "appendix")
@@ -603,8 +607,23 @@ class _Paginator:
                     while k < len(t.rows) and lay.height_of(0, k + 1) <= room + 1e-6:
                         k += 1
                     k = min(k, len(t.rows) - tk.MIN_PART_ROWS)
+                    # flow fewer rows when that leaves the rest as fuller pages (the last page never thin)
+                    def worst(k_):
+                        parts_ = self.even_parts(t.part(k_, len(t.rows)), CONTENT.w)
+                        return min(h for _a, _e, h in parts_) / CONTENT.h, len(parts_)
+                    best_k, best = k, worst(k) if k >= tk.MIN_PART_ROWS else (0.0, 99)
+                    kk = k - 1
+                    while best[0] < tk.TARGET_FILL and kk >= tk.MIN_PART_ROWS:
+                        w_ = worst(kk)
+                        if w_[0] > best[0] and w_[1] <= best[1]:
+                            best_k, best = kk, w_
+                        kk -= 1
+                    k = best_k
+                    # design round 2: the part is drawn as a table of its own (its columns from its own rows), so it is measured so too
+                    while k >= tk.MIN_PART_ROWS and measure_table(t.part(0, k), CONTENT.w).height > room + 1e-6:
+                        k -= 1
                     if k >= tk.MIN_PART_ROWS:
-                        self.place_row(q, [b], [lay.height_of(0, k)], parts=[(0, k)])
+                        self.place_row(q, [b], [measure_table(t.part(0, k), CONTENT.w).height], parts=[(0, k)])
                         self.moves.append({"action": "split", "block": b.id, "page": self.pages.index(q), "rows": [0, k]})
                         off = k
                 rest = t.part(off, len(t.rows)) if off else t
@@ -621,6 +640,20 @@ class _Paginator:
             self.place_row(page, [b], [min(need, CONTENT.h)])
             if need > CONTENT.h + 1e-6:
                 self.problems.append({"code": "L1", "page": len(self.pages) - 1, "block": b.id, "why": "taller than a page"})
+        for b, parts, up, span in late:
+            hh = max(h for _a, _e, h in parts)
+            hosts = [q for q in self.pages if q.kind == "appendix" and q.section == "appendix" and q.placements and hh <= self.room(q) + 1e-6
+                     and not any(pl.part and self.blocks.get(pl.block) is not None and self.blocks[pl.block].two_up for pl in q.placements)]
+            q = min(hosts, key=self.room) if hosts else None          # the fullest page it still fits under
+            if q is None:
+                q = self.new_page(SectionSpec("appendix", "Appendix", b.title), "appendix")
+                q.headline = b.title
+            y = q.bottom() + (ROW_GAP if q.placements else 0.0)
+            for j, (start, end, h) in enumerate(parts):
+                c = columns(span * j, span)
+                q.placements.append(Placement(b.id, Box(c.x, y, c.w, min(h, CONTENT.h)), (start, end)))
+                self.moves.append({"action": "split", "block": b.id, "page": self.pages.index(q), "rows": [start, end]})
+            q.rows.append([b.id])
 
     @staticmethod
     def two_up_parts(t: TableSpec, w: float, up: int = 2) -> list[tuple[int, int, float]]:

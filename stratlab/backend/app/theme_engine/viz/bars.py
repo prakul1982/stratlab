@@ -34,6 +34,8 @@ def _hbars(sc: Scene, box, rows: list[dict], unit: str, dp: int, size: float = t
         nw = 0.0
     vals = [r["value"] for r in rows] + [r.get("lo") for r in rows if r.get("lo") is not None] + [r.get("hi") for r in rows if r.get("hi") is not None]
     lo, hi = zero_domain(vals)
+    if lo < 0 and any(r.get("lo") is not None for r in rows):
+        lo -= (hi - lo) * 0.06      # design round 2: a whisker that reaches below zero starts at its own end cap, clear of the plot's edge
     texts = [show(r["value"], r.get("display"), unit, dp) + (f"  {r['note']}" if r.get("note") else "") for r in rows]
     label_room = max(ms.width(t, size) for t in texts) + tk.S2
     px0, px1 = box.x + (nw + tk.S2 if nw else 0.0), box.right - label_room

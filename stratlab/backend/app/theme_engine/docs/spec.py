@@ -31,7 +31,7 @@ from . import fmt, refs
 
 VISUAL_KINDS = frozenset({
     "kpi_tiles", "value_chain", "share_bars", "layer_bars", "seasonality", "money_flow", "time_line", "scatter", "segment_mix", "matrix",
-    "waterfall", "ownership_bars", "valuation_dots", "icons", "lanes", "nodes", "event_line"})
+    "waterfall", "ownership_bars", "valuation_dots", "icons", "lanes", "nodes", "event_line", "small_multiples", "scorecard", "treemap"})
 NO_LEAD_VISUAL = frozenset({"appendix"})
 _PERIOD = re.compile(r"\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? (?:19|20)\d{2}\b")
 _YEAR = re.compile(r"\b(?:19|20)\d{2}\b")
@@ -166,7 +166,7 @@ def sentence(t: str) -> str:
 def _span_texts(x, where: str) -> Iterator[tuple[str, str]]:
     """(where, words) of a block's rows or meta, a list of spans joined into one text (checked whole, never as fragments); names left out."""
     if isinstance(x, list) and x and all(isinstance(v, dict) and isinstance(v.get("text"), str) and not set(v) - {"text", "ref", "value", "kind",
-                                                                                                             "state", "name", "layer"}
+                                                                                                             "state", "name", "layer", "ai"}
                                          for v in x):
         yield where, "".join("" if (v.get("ref") or any(k in v for k in PROPER)) else v["text"] for v in x)
         return
@@ -190,7 +190,7 @@ def printed(spec: DocSpec) -> Iterator[tuple[str, str, str | None, dict]]:
         if isinstance(c, dict):
             yield f"header.{k}", c.get("text", ""), c.get("ref"), c
     for si, s in enumerate(spec.sections):
-        yield f"{s.id}.title", s.title, "name:" if s.kind == "layer" else None, {}
+        yield f"{s.id}.title", s.title, "name:" if s.kind in ("layer", "profile") else None, {}   # design r2: a profile is titled by its company
         for i, sp in enumerate(s.headline_spans):
             yield f"{s.id}.headline[{i}]", sp.get("text", ""), sp.get("ref") or ("name:" if any(k in sp for k in PROPER) else None), sp
         for b in s.blocks:

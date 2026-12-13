@@ -110,6 +110,19 @@ def adapt(kind: str, meta: dict, title: str) -> tuple[str, list[dict], dict]:
         cols = [{"id": c.get("id"), "label": txt(c.get("name") if c.get("name") is not None else c.get("label"))} for c in meta.get("cols") or []]
         return "who_sells_what", [{"name": txt(r.get("name")), "cells": {k: True for k, v in (r.get("marks") or {}).items() if v}}
                                   for r in meta.get("rows") or []], {**m, "columns": cols}
+    if kind == "small_multiples":       # design round 2: a small line chart a part
+        return kind, [{"group": txt(g.get("name")), "label": txt(p.get("label")), "value": num(p.get("value"), p.get("cell"))}
+                      for g in meta.get("groups") or [] for p in g.get("points") or []], {**m, "shared": bool(meta.get("shared", True)),
+                                                                                       **({"cols": meta["cols"]} if meta.get("cols") else {})}
+    if kind == "scorecard":             # design round 2: a part a row, a measure a column, each cell shaded by where it stands
+        return kind, [{"name": txt(r.get("name")), "cells": {k: num((c or {}).get("value"), c) for k, c in (r.get("cells") or {}).items()}}
+                      for r in meta.get("rows") or []], {**m, "cols": [{"id": c["id"], "label": txt(c.get("label")),
+                                                                         "better": c.get("better", "higher")} for c in meta.get("cols") or []]}
+    if kind == "waterfall":             # design round 2: the margin bridge, each step a model cell (a cost step drawn down)
+        return "margin_waterfall", [{"name": txt(x.get("name")), "kind": x.get("kind") or "delta",
+                                     "value": num(x.get("value"), x.get("cell"))} for x in meta.get("steps") or []], m
+    if kind == "treemap":               # design round 2: a segment mix with many segments
+        return kind, [{"name": txt(x.get("name")), "value": num(x.get("value"), x.get("cell"))} for x in meta.get("items") or []], m
     if kind == "scatter":
         # design round 1: where a part's largest companies stand (docs/sections/chain): each dot's two figures as the model prints them
         return "margin_growth", [{"name": txt(p.get("name")), "x": num(p.get("x"), (p.get("cells") or {}).get("x")),
