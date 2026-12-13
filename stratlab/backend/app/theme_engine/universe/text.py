@@ -114,6 +114,8 @@ def product_phrases(theme: str, layers=(), terms=()) -> list[dict]:
             return          # a layer's item: two words or more, one of them the theme's, or an acronym
         if of == "theme" and len(st) == 1 and len(st[0]) < 4 and not acr:
             return
+        if of in ("theme", "term") and len(st) == 1 and not acr and words[0].lower() in INDUSTRY_PLAIN:
+            return          # design r2: a lone word that says no business ("Capital" of "Capital goods") is no product of its own
         k = (tuple(st), acr)
         if k not in seen and (st or acr):
             seen.add(k)
@@ -173,6 +175,25 @@ def sentence_at(text: str, pos: int) -> tuple[int, int]:
         else:
             return start, m.start()
     return start, len(text.rstrip())
+
+
+# design r2: a clause that describes another company (a parent or group: "a subsidiary of Nirma Limited, a diversified conglomerate with
+# interest in consumer products, cement, ..."): its words name that company's businesses, never this one's
+_OTHER_CO = re.compile(r"\b(?:subsidiary|part|unit|arm|member|division) of\b|\b(?:promoted|owned|controlled) by\b|\bits parent\b", re.I)
+_OTHER_SAYS = re.compile(r"\bconglomerate\b|\binterests? (?:in|across|spanning)\b|\bpresence (?:in|across)\b|\bbusinesses (?:in|across|of)\b",
+                         re.I)
+
+
+def own_words(text: str) -> str:
+    """`text` with each clause that describes another company (its parent or group: a marker such as "a subsidiary of", then that company's
+    interests) blanked to spaces, so positions keep; the rest of the sentence before the marker stays."""
+    t = str(text or "")
+    out = list(t)
+    for m in _OTHER_CO.finditer(t):
+        _s, e = sentence_at(t, m.start())
+        if _OTHER_SAYS.search(t, m.end(), e):
+            out[m.start():e] = " " * (e - m.start())
+    return "".join(out)
 
 
 def quote_around(text: str, a: int, b: int, most: int = QUOTE_MAX) -> str:

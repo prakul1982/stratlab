@@ -117,12 +117,12 @@
   "ABCAPITAL": [
    "adjacent",
    "Capital markets and asset management",
-   "high"
+   "medium"
   ],
   "ABSLAMC": [
    "adjacent",
    "Capital markets and asset management",
-   "high"
+   "medium"
   ],
   "ACCORDTS": [
    "core",
@@ -477,7 +477,7 @@
   "EDELWEISS": [
    "adjacent",
    "Capital markets and asset management",
-   "high"
+   "medium"
   ],
   "EIMCOELECO": [
    "core",
@@ -730,9 +730,9 @@
    "medium"
   ],
   "IGL": [
-   "core",
-   "Industrial machinery and engines makers (larger)",
-   "high"
+   "excluded",
+   null,
+   "medium"
   ],
   "IIFL": [
    "adjacent",
@@ -917,7 +917,7 @@
   "KECL": [
    "core",
    "Cables, transformers and electrical equipment makers",
-   "high"
+   "medium"
   ],
   "KENNAMET": [
    "core",
@@ -1172,7 +1172,7 @@
   "PATELSAI": [
    "core",
    "Industrial machinery and engines makers (smaller)",
-   "high"
+   "medium"
   ],
   "PAYTM": [
    "unconfirmed",
@@ -1232,7 +1232,7 @@
   "PREMCAP": [
    "adjacent",
    "Banks and lending finance companies",
-   "high"
+   "medium"
   ],
   "PREMIER": [
    "excluded",
@@ -1382,7 +1382,7 @@
   "SAMMAANCAP": [
    "adjacent",
    "Banks and lending finance companies",
-   "high"
+   "medium"
   ],
   "SATANIBRG": [
    "core",
@@ -1460,9 +1460,9 @@
    "medium"
   ],
   "SIGNATURE": [
-   "core",
-   "Power and transmission project contractors",
-   "high"
+   "excluded",
+   null,
+   "medium"
   ],
   "SJP": [
    "core",
@@ -1532,7 +1532,7 @@
   "STOVACQ": [
    "core",
    "Industrial machinery and engines makers (smaller)",
-   "high"
+   "medium"
   ],
   "SUGSLLOYD": [
    "core",
@@ -1587,7 +1587,7 @@
   "TATACAP": [
    "adjacent",
    "Banks and lending finance companies",
-   "high"
+   "medium"
   ],
   "TDPOWERSYS": [
    "core",
@@ -1777,7 +1777,7 @@
   "YUKEN": [
    "core",
    "Industrial machinery and engines makers (larger)",
-   "high"
+   "medium"
   ],
   "ZETWERK": [
    "core",
@@ -1805,7 +1805,7 @@
   },
   {
    "id": "industrial-machinery-and-engines-makers-larger",
-   "members": 79,
+   "members": 78,
    "name": "Industrial machinery and engines makers (larger)",
    "role": "core"
   },
@@ -1817,7 +1817,7 @@
   },
   {
    "id": "power-and-transmission-project-contractors",
-   "members": 19,
+   "members": 18,
    "name": "Power and transmission project contractors",
    "role": "core"
   },
@@ -1879,6 +1879,6 @@
  "truth": {
   "layer": 0.905,
   "n": 39,
-  "role": 0.564
+  "role": 0.615
  }
 }

@@ -153,9 +153,9 @@
    "medium"
   ],
   "ALIVUS": [
-   "core",
-   "Parts, component and ingredient makers",
-   "medium"
+   "unconfirmed",
+   null,
+   "low"
   ],
   "ALKALI": [
    "core",
@@ -1488,7 +1488,7 @@
   },
   {
    "id": "parts-component-and-ingredient-makers",
-   "members": 2,
+   "members": 1,
    "name": "Parts, component and ingredient makers",
    "role": "core"
   }

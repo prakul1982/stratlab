@@ -83,9 +83,9 @@
    "medium"
   ],
   "ALIVUS": [
-   "core",
-   "Cement integrated producers (smaller)",
-   "medium"
+   "unconfirmed",
+   null,
+   "low"
   ],
   "AMBUJACEM": [
    "core",
@@ -353,7 +353,7 @@
   },
   {
    "id": "cement-integrated-producers-smaller",
-   "members": 9,
+   "members": 8,
    "name": "Cement integrated producers (smaller)",
    "role": "core"
   },
