@@ -63,6 +63,23 @@ Read this file first, then act. Do not re-derive state from the long handoff log
      valuation against them, cash flow and balance sheet quality, management and shareholding, risks and what moves the stock,
      filings and events, and a method/sources page.
    - Every figure is checked against its filing. One measure per chart. No empty or "continued" pages.
+   - **"What most investors miss"** section (owner, 13 Dec): the point is real research in one click, including things buried in filings.
+     For companies, and rolled up for themes ("which companies in this theme carry these"). Each flag is a fact with its filing,
+     year and page, and what it means in plain words. Facts only, never an accusation. The gate holds any flag it can't source.
+     Candidates, each read from annual reports, results, exchange filings and rating reports:
+     - Related-party dealings growing faster than sales; loans, guarantees or investments into promoter-group companies.
+     - Contingent liabilities and guarantees against net worth; large pending tax or legal disputes.
+     - Auditor's report: qualifications, emphasis of matter, key audit matters, CARO remarks; an auditor resigning or changing.
+     - Promoter pledge, and changes to it; insider and promoter selling; preferential issues and warrants; ESOP dilution.
+     - Profit not turning into cash: operating cash flow against profit, receivable and inventory days rising faster than sales.
+     - Capital work in progress stuck for years; interest or costs capitalised; depreciation or accounting policy changes.
+     - Other income or one-off "exceptional" items that recur; tax rate oddities.
+     - Standalone against consolidated gap (losses parked in subsidiaries); segment numbers reclassified.
+     - CFO, company secretary or independent director exits; key managers' pay against profit.
+     - Credit rating actions and their wording; customer or government concentration; order book quality.
+     - Business updates the market overlooks: capacity additions, new approvals or licences, regulatory notices.
+     Themes also get theme-level hidden trends: capacity coming on stream across the theme, margin pressure showing first in the
+     smaller players, and where working capital is stretching.
 5. **Open live findings:**
    - P&G Hygiene sits in packaged foods (should be personal care).
    - ITC's segments need a results-XBRL segment reader.
