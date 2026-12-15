@@ -112,6 +112,9 @@ Read this file first, then act. Do not re-derive state from the long handoff log
    - Memory since Release 169: Railway showed 1.57 GB, with an hourly peak of 1.85 GB, on 14 Dec 00:15 UTC. /admin/memory: rss 1318 MB,
      caches 155 of 256 MB, 464k lists (52 MB). Find what holds it (likely the KPI collector or the shadow builds' stores) and bound it.
      Restart only past 2.0 GB.
+     15 Dec 00:15 UTC: Railway showed 1.75 GB but the process held only 1376 MB. The gap, about 380 MB and growing by about 130 MB a day, is
+     outside the Python process. Look at files the app writes to the container's /tmp (temporary files count as memory there) and at
+     page cache. /admin/memory does not report either yet; add them.
 6. **Other:**
    - Meta ads end 15 Dec 23:59 IST (cap ₹2,500, about ₹979 left; never touch ad account 1941268029894819).
    - Creator outreach drafts need the owner's OK before sending.
