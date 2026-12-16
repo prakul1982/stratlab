@@ -146,7 +146,16 @@ discretionary option trading without a drawdown rule, and why the bot halves siz
     swings are so frequent that the date method has no skill.
   - The first 5 trading days of August after an up trend averaged **+0.22%** (down only 36% of the time).
   - That is the opposite of the claim. No month stands out beyond chance with 18–19 years each.
-- **Verdict:** rejected.
+- **The wider principle, tested too (`analog_bt.py`):** the session's core idea is "what happened before will happen
+  again: read the chart's history and keep what repeats". Dates and the August pattern are only his two examples.
+  - **The test:** for every day since 2013, find the 20 past stretches whose last 10, 20 or 40 days looked most like
+    the latest ones. Use only data available at the time, and predict the next 5 or 10 days from what followed them.
+  - **Result:** Nifty 50–52% right, Bank Nifty 49–51%, gold 50–51%. Always guessing "up" scored 54–59%, so the matched
+    "history" added nothing.
+- **Verdict:** rejected. What does repeat, and is measurable, is what the bot already uses:
+  - trends persisting (the daily trend filters)
+  - option sellers being paid for volatility (the spreads)
+  - a close at the week's high being followed by more strength (the Weekly Rule finding)
 
 **D-17 (behavioural analysis, gold).**
 - **The method:** Box each day on a 15-minute XAUUSD chart in IST, draw lines at clock times and keep the times where
