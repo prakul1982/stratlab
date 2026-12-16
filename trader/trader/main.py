@@ -37,22 +37,27 @@ def outbound_ip() -> str:
         return f"unknown ({e})"
 
 
-def sample_trade(kite, broker, store, nfo, now) -> None:
-    """One-off check of the whole order path: buy 1 lot of the nearest-weekly at-the-money Nifty put, sell it straight
-    back, and log how long each step took. Runs once on the date in the control row, between 9:20 and 15:00."""
+def sample_trade(kite, broker, store, nfo, now, commodity: bool = False) -> None:
+    """One-off check of the whole order path: buy 1 lot and sell it straight back, logging how long each step took.
+    Options: the nearest-weekly at-the-money Nifty put, 9:20-15:00. commodity=True: 1 lot of Gold Petal (nfo is then
+    the MCX list), 9:05-23:00. Runs once on the date in the control row."""
     from datetime import time as dtime
-    from .strategies import NiftyIntraday, _best, _slim
-    if store.get("sample_done") == now.date().isoformat() or not (dtime(9, 20) <= now.time() <= dtime(15, 0)):
+    from .strategies import GoldPetal, NiftyIntraday, _best, _slim
+    flag, window = ("sample_mcx_done", (dtime(9, 5), dtime(23, 0))) if commodity else ("sample_done", (dtime(9, 20), dtime(15, 0)))
+    if store.get(flag) == now.date().isoformat() or not (window[0] <= now.time() <= window[1]):
         return
-    store.put("sample_done", now.date().isoformat())
+    store.put(flag, now.date().isoformat())
     t0 = time.monotonic()
-    spot = float(kite.ltp(["NSE:NIFTY 50"])["NSE:NIFTY 50"]["last_price"])
-    exp = NiftyIntraday.pick_expiry(nfo, now.date())
-    inst = _slim(NiftyIntraday.atm(nfo, exp, spot, "down"))
-    key = f"NFO:{inst['tradingsymbol']}"
+    if commodity:
+        inst = _slim(GoldPetal.pick_contract(nfo, now.date()))
+    else:
+        spot = float(kite.ltp(["NSE:NIFTY 50"])["NSE:NIFTY 50"]["last_price"])
+        exp = NiftyIntraday.pick_expiry(nfo, now.date())
+        inst = _slim(NiftyIntraday.atm(nfo, exp, spot, "down"))
+    key = f"{inst['exchange']}:{inst['tradingsymbol']}"
     q = kite.quote([key])[key]
     t_quote = time.monotonic() - t0
-    ask, lot = _best(q, "sell"), int(inst["lot_size"])
+    ask, lot = _best(q, "sell"), (1 if commodity else int(inst["lot_size"]))     # MCX quantity is in lots
     paid = None
     try:
         t1 = time.monotonic()
@@ -63,7 +68,7 @@ def sample_trade(kite, broker, store, nfo, now) -> None:
         got = broker.sell(inst, lot, _best(q, "buy") or float(q["last_price"]), "MIS", "sample")
         t_sell = time.monotonic() - t2
         store.log("sample_trade", "sample", symbol=inst["tradingsymbol"], qty=lot, bought=paid, sold=got,
-                  pnl_before_costs=round((got - paid) * lot, 2), quote_s=round(t_quote, 2), buy_fill_s=round(t_buy, 1),
+                  pnl_before_costs=round((got - paid) * lot * (GoldPetal.MULT if commodity else 1), 2), quote_s=round(t_quote, 2), buy_fill_s=round(t_buy, 1),
                   sell_fill_s=round(t_sell, 1), ok=True)
     except Exception as e:
         kind = "ALERT_sample_left_open" if paid is not None else "sample_trade"     # MIS: Zerodha squares off by 15:20
@@ -113,6 +118,8 @@ def main() -> None:
                     control = store.mirror.control()
                     if control.get("sample_trade") == now.date().isoformat():
                         sample_trade(kite, broker, store, nfo, now)
+                    if control.get("sample_commodity") == now.date().isoformat():
+                        sample_trade(kite, broker, store, mcx, now, commodity=True)
                     if control.get("pause"):
                         if store.get("paused_day") != now.date().isoformat():
                             store.put("paused_day", now.date().isoformat())

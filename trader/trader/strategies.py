@@ -51,6 +51,24 @@ def _candles(kite, token: int, days: int, now: datetime, continuous: bool = Fals
 ALL_NAMES = ("nifty_spread", "banknifty_spread", "nifty_intraday", "gold_petal", "crude_mini", "usdinr")
 
 
+def budget(store, strategy: str, base: float) -> float:
+    """The strategy's risk budget, adapted to its own live results (in R = profit / risk taken at entry).
+
+    Fewer than 10 trades: base. Then by the mean R of its last 20 trades: below 0 -> half; above 0.25 -> 1.25x;
+    above 0.5 -> 1.5x. After 20+ trades with mean R below -0.25 it is benched (0) until a person or the weekly
+    review clears 'benched'. Small samples are noisy, so the steps are coarse and capped at 1.5x."""
+    s = ((store.get("stats") or {}).get(strategy) or {})
+    if s.get("benched"):
+        return 0.0
+    rs = s.get("recent_r") or []
+    if len(rs) < 10:
+        return base
+    m = sum(rs[-20:]) / len(rs[-20:])
+    if len(rs) >= 20 and m < -0.25:
+        return 0.0
+    return base * (0.5 if m < 0 else 1.5 if m > 0.5 else 1.25 if m > 0.25 else 1.0)
+
+
 def open_risk(store) -> float:
     return sum(float((store.get(n) or {}).get("risk") or 0) for n in ALL_NAMES if (store.get(n) or {}).get("open"))
 
@@ -148,6 +166,10 @@ class NiftyCredit:
         dte = (expiry - now.date()).days
         em = self.expected_move(spot, vix, dte)
         chosen = None
+        cap = budget(self.store, self.name, config.MAX_LOSS_PER_SPREAD)
+        if cap <= 0:
+            self.store.log("benched", self.name)
+            return
         for short_i, long_i, width in reversed(self.candidates(nfo, expiry, spot, em, direction)):
             short_i, long_i = _slim(short_i), _slim(long_i)
             S, L = f"NFO:{short_i['tradingsymbol']}", f"NFO:{long_i['tradingsymbol']}"
@@ -158,14 +180,14 @@ class NiftyCredit:
             credit, lot = bid_short - ask_long, int(short_i["lot_size"])
             max_loss = (width - credit) * lot
             cheap = self.COST_PER_SPREAD <= self.MAX_COST_FRAC * credit * lot
-            if credit >= self.MIN_CREDIT_FRAC * width and max_loss <= config.MAX_LOSS_PER_SPREAD and cheap:
+            if credit >= self.MIN_CREDIT_FRAC * width and max_loss <= cap and cheap:
                 chosen = (short_i, long_i, width, bid_short, ask_long, credit, lot, max_loss)
                 break
             self.store.log("skip_width", self.name, width=width, credit=round(credit, 2), max_loss=round(max_loss))
         if not chosen:
             return
         short_i, long_i, width, bid_short, ask_long, credit, lot, max_loss = chosen
-        if not risk.can_open(self.kite, self.store, self.name, max_loss, open_risk(self.store), cap=config.MAX_LOSS_PER_SPREAD):
+        if not risk.can_open(self.kite, self.store, self.name, max_loss, open_risk(self.store), cap=cap):
             return
         try:     # the bought leg first: the account never holds a naked short option, and margin is lower
             paid = self.broker.buy(long_i, lot, ask_long, "NRML", self.name)
@@ -220,9 +242,10 @@ class NiftyCredit:
             self.store.log("ALERT_exit_failed", self.name, reason=why, error=str(e))
             return
         pnl = round((credit - (paid - got)) * qty, 2)
+        risk0 = float(st.get("risk") or 0)
         st.update({"open": False, "closed": now.isoformat(), "last_pnl": pnl, "risk": 0})
         self.store.put(self.name, st)
-        record_result(self.store, self.name, pnl)
+        record_result(self.store, self.name, pnl, risk0)
         self.store.log("closed", self.name, reason=why, pnl=pnl)
 
 
@@ -308,11 +331,15 @@ class NiftyIntraday:
         lot = int(inst["lot_size"])
         if not ask:
             return
-        stop_pts = min(self.STOP_FRAC * ask, config.MAX_RISK_PER_TRADE / lot)
+        cap = budget(self.store, self.name, config.MAX_RISK_PER_TRADE)
+        if cap <= 0:
+            self.store.log("benched", self.name)
+            return
+        stop_pts = min(self.STOP_FRAC * ask, cap / lot)
         if stop_pts < self.MIN_STOP_FRAC * ask:
             self.store.log("skip", self.name, reason="premium too high for the risk limit", ask=ask)
             return
-        if not risk.can_open(self.kite, self.store, self.name, stop_pts * lot, open_risk(self.store)):
+        if not risk.can_open(self.kite, self.store, self.name, stop_pts * lot, open_risk(self.store), cap=cap + 0.01):
             return
         try:
             fill = self.broker.buy(inst, lot, ask, "MIS", self.name)
@@ -356,7 +383,7 @@ class NiftyIntraday:
         pnl = round((got - st["entry"]) * int(st["qty"]), 2)
         st.update({"open": False, "closed": now.isoformat(), "last_pnl": pnl, "risk": 0})
         self.store.put(self.name, st)
-        record_result(self.store, self.name, pnl)
+        record_result(self.store, self.name, pnl, float(st["r"]) * int(st["qty"]))
         self.store.log("closed", self.name, reason=why, pnl=pnl)
 
 
@@ -369,11 +396,17 @@ def bar_changed(st: dict, now: datetime) -> bool:
     return True
 
 
-def record_result(store, strategy: str, pnl: float) -> None:
+def record_result(store, strategy: str, pnl: float, risk0: float = 0.0) -> None:
     """Running win rate and average win/loss per strategy, as the guide asks: the edge is unproven until n is large."""
     stats = store.get("stats") or {}
     s = stats.get(strategy) or {"n": 0, "wins": 0, "win_sum": 0.0, "loss_sum": 0.0}
     s["n"] += 1
+    if risk0 > 0:
+        s["recent_r"] = ((s.get("recent_r") or []) + [round(pnl / risk0, 3)])[-50:]
+        rs = s["recent_r"][-20:]
+        if len(s["recent_r"]) >= 20 and sum(rs) / len(rs) < -0.25 and not s.get("benched"):
+            s["benched"] = True
+            store.log("strategy_benched", strategy, mean_r_last_20=round(sum(rs) / len(rs), 3))
     if pnl > 0:
         s["wins"] += 1
         s["win_sum"] += pnl
@@ -411,9 +444,10 @@ class TrendFuture:
         return next((i for i in futs if (_day(i["expiry"]) - today).days >= cls.MIN_DAYS), None)
 
     @classmethod
-    def size(cls, atr: float) -> int:
+    def size(cls, atr: float, cap: float | None = None) -> int:
         per_lot = cls.STOP_ATR * atr * cls.MULT
-        return min(cls.MAX_LOTS, math.floor(config.MAX_RISK_PER_TRADE / per_lot)) if per_lot > 0 else 0
+        cap = config.MAX_RISK_PER_TRADE if cap is None else cap
+        return min(cls.MAX_LOTS, math.floor(cap / per_lot)) if per_lot > 0 else 0
 
     def step(self, now: datetime, mcx: list[dict]) -> None:
         st = self.store.get(self.name) or {}
@@ -444,7 +478,11 @@ class TrendFuture:
         if direction is None or not atr:
             self.store.log("no_signal", self.name)
             return
-        lots = self.size(atr)
+        cap = budget(self.store, self.name, config.MAX_RISK_PER_TRADE)
+        if cap <= 0:
+            self.store.log("benched", self.name)
+            return
+        lots = self.size(atr, cap)
         if lots < 1:
             self.store.log("too_volatile", self.name, atr=atr)
             return
@@ -454,7 +492,7 @@ class TrendFuture:
         side_px = _best(q, "sell" if direction == "up" else "buy") or ltp
         stop_dist = self.STOP_ATR * atr
         trade_risk = stop_dist * self.MULT * lots
-        if not risk.can_open(self.kite, self.store, self.name, trade_risk, open_risk(self.store)):
+        if not risk.can_open(self.kite, self.store, self.name, trade_risk, open_risk(self.store), cap=cap + 0.01):
             return
         try:
             if direction == "up":
@@ -472,7 +510,7 @@ class TrendFuture:
             gtt = None
         st = self.store.get(self.name) or {}
         st.update({"open": True, "direction": direction, "inst": inst, "qty": lots, "entry": fill, "stop": stop,
-                   "gtt": gtt, "risk": round(trade_risk, 2), "opened": now.isoformat(), "last_day": now.date().isoformat()})
+                   "gtt": gtt, "risk": round(trade_risk, 2), "risk0": round(trade_risk, 2), "opened": now.isoformat(), "last_day": now.date().isoformat()})
         self.store.put(self.name, st)
         self.store.log("opened", self.name, direction=direction, symbol=inst["tradingsymbol"], lots=lots, entry=fill,
                        stop=round(stop, 2), risk=round(trade_risk, 2))
@@ -526,7 +564,7 @@ class TrendFuture:
         pnl = round((fill - st["entry"]) * (1 if up else -1) * int(st["qty"]) * self.MULT, 2)
         st.update({"open": False, "closed": now.isoformat(), "last_pnl": pnl, "risk": 0})
         self.store.put(self.name, st)
-        record_result(self.store, self.name, pnl)
+        record_result(self.store, self.name, pnl, float(st.get("risk0") or 0))
         self.store.log("closed", self.name, reason=why, pnl=pnl)
         return True
 

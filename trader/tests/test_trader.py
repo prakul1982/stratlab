@@ -306,3 +306,27 @@ def test_sample_trade_paper():
     assert ev["ok"] and ev["symbol"] == pe and ev["pnl_before_costs"] == pytest.approx(-65)
     sample_trade(kite, Broker(kite, store, live=False), store, chain(), datetime(2026, 12, 17, 9, 30))
     assert len([e for e in store.events if e["kind"] == "sample_trade"]) == 1         # once a day
+
+
+def test_budget_adapts_to_results():
+    from trader.strategies import budget, record_result
+    store = Store(None, "paper")
+    assert budget(store, "x", 2500) == 2500
+    for _ in range(10):
+        record_result(store, "x", 1500, 2500)                    # +0.6 R each
+    assert budget(store, "x", 2500) == 2500 * 1.5
+    for _ in range(30):
+        record_result(store, "x", -2500, 2500)                   # -1 R each: halved, then benched
+    assert budget(store, "x", 2500) == 0
+    assert any(e["kind"] == "strategy_benched" for e in store.events)
+
+
+def test_sample_trade_commodity():
+    from trader.main import sample_trade
+    kite, store = FakeKite(), Store(None, "paper")
+    mcx = [{"name": "GOLDPETAL", "segment": "MCX-FUT", "expiry": date(2027, 1, 30), "tradingsymbol": "GOLDPETAL27JANFUT",
+            "exchange": "MCX", "lot_size": 1, "tick_size": 1.0, "instrument_token": 1}]
+    kite.prices = {"GOLDPETAL27JANFUT": (12672, 12674)}
+    sample_trade(kite, Broker(kite, store, live=False), store, mcx, datetime(2026, 12, 16, 16, 0), commodity=True)
+    ev = [e for e in store.events if e["kind"] == "sample_trade"][0]["detail"]
+    assert ev["ok"] and ev["qty"] == 1 and ev["pnl_before_costs"] == -2
