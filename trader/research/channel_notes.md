@@ -118,3 +118,39 @@ straddle is rich. It is a long-volatility intraday trade, and the claimed win ra
 means: being short options into expiry-day afternoons is what this crowd attacks — which the 21-DTE exit already avoids.
 His own 2023 account (D-1 photo): +1.51 Cr to -67.65L in about 10 weeks, with charges of 17.7L. That is the risk of
 discretionary option trading without a drawdown rule, and why the bot halves size in a drawdown.
+
+### Session videos, read with a frame every 10 s (speech translated from Hindi)
+**D-10 "Big Money" (accumulation zones).**
+- **The method:** On expiry day, buy an OTM weekly option when it falls back to the price band it sat in before an
+  earlier 3x–11x rally on its own chart. The stop is 20–35% of the premium, the target 1:2 to 1:5. At most 2 a day,
+  and the risk is 5% of capital. He claims about 65% winners.
+- **Daily-bar test (`bigmoney.py`):** NSE index options 2023–2026. 85% of setups touched both the stop and the target
+  on expiry day, so daily bars cannot tell which came first. The result lies anywhere between -0.8R and +1.8R a trade.
+  Not decidable without intraday option history.
+- **Action:** added as `expiry_zone` in **shadow mode** on Nifty expiry days. It builds its own record with real
+  quotes and simulated fills.
+
+**D-13 / the D-06 video: "value adjustments".**
+- **The method:** On expiry day from 10:00, fair value for an OTM option is the price of the opposite option the same
+  distance from spot. He buys when the option is ≥40% under that and the market is moving its way. Stop about 20%,
+  booked at or just past fair value. A late-day variant (about 14:50, "3PM adjustment") caps the target at 2x.
+- **The catch:** OTM puts are normally richer than equidistant calls (skew), so a plain mirror comparison calls nearly
+  every OTM call "cheap". A test needs minute option quotes and a skew-adjusted baseline.
+- **Action:** not added yet; a candidate for a second shadow strategy once `expiry_zone` has a record.
+
+**D-14 "A mystery revealed": calendar seasonality.**
+- **The claims:** turning points repeat on the same calendar dates (±2 days) across past years, and the first week of
+  August falls when the market is trending up into it.
+- **Tested on Nifty 2008–2026 (`season_bt.py`):**
+  - Projected "reversal dates" were followed by a swing within ±2 days 69–72% of the time. Any random day gives 71%:
+    swings are so frequent that the date method has no skill.
+  - The first 5 trading days of August after an up trend averaged **+0.22%** (down only 36% of the time).
+  - That is the opposite of the claim. No month stands out beyond chance with 18–19 years each.
+- **Verdict:** rejected.
+
+**D-17 part 1 (behavioural analysis):** an introduction only. Study time-of-day behaviour, typical moves and repeating
+traits, and keep a trait only if it repeats. Part 2 (74 min) is still being read.
+
+**D-16 (psychology):** the rules a bot can use are the ones it already has: no size increase after losses, fewer trades in
+a drawdown, stop at a hard loss level and review. He describes three stages, normal → negative → destructive, with
+"one big trade to recover" as the last.
