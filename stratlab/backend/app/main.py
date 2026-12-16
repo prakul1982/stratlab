@@ -3414,6 +3414,15 @@ DEEP_BUSY = ("The company's figures are being read: the source is taking request
 _deep_pool = ThreadPoolExecutor(max_workers=12, thread_name_prefix="deep-dive")   # the deep dive's sources, read side by side
 
 
+def _keep_long(sym: str, source_sym: str, p: dict) -> None:
+    """The company engine's long piece of one whole Screener read (company_engine/figures/keep.py); never raises."""
+    try:
+        from .company_engine.figures import keep as company_keep
+        company_keep.keep("IN", sym, p, research_hub.screener, source_sym)
+    except Exception as e:
+        print("company long: not kept:", sym, type(e).__name__, str(e)[:100])
+
+
 def deep_base(sym: str, region: str = "IN", years: int = 2, trades: bool = True) -> dict:
     """Numbers and the list of readable documents for one company (no AI), documents from the last `years` years.
     `trades`: also read its insider-trading disclosures, for the checklist (the market audit leaves them out)."""
@@ -3447,6 +3456,10 @@ def deep_base(sym: str, region: str = "IN", years: int = 2, trades: bool = True)
             p = research_hub.screener.with_capex(p)
         except Exception:
             pass
+    if (p.get("pl") or {}).get("cols"):
+        # cdeck1a (company plan 3.4): the whole read kept as the company's long piece (10 years, both bases when the other page is in the
+        # source's cache), on this pool so the request never waits on the store; one entry a company, no read of its own
+        _deep_pool.submit(_keep_long, sym, code or sym, p)
     try:
         items = ahead["items"].result()
         doc_note, fsum = None, filings.summarise(items)
