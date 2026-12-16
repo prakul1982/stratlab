@@ -98,6 +98,12 @@ class CompanyHeader(Contract):
     unit: str = ""                       # "₹ crore", "$ million"
     listed_on: str | None = None
     demerger_on: str | None = None
+    # phase 1 (additive): segments in 2 or more families, none above 60% (family.py, plan 3.5): the largest segment's family is kept and
+    # the family KPIs that need one business are off
+    diversified: bool = False
+    # phase 1 (additive, K9): the date of a results filing the statements predate (stock_pages.annual_behind); the cover says "figures
+    # before the <date> results". None when the statements are of the latest filed year
+    figures_before: str | None = None
     engine_version: str = ""
     built_at: str = ""                   # ISO; not part of the model's content hash (hashing.model_hash)
     prices_as_of: str | None = None
@@ -138,6 +144,7 @@ class NotComparable(Contract):
 
 
 class Statements(Contract):
+    basis: StatementBasis = "consolidated"             # phase 1 (additive, K2): the one basis of `lines` (`standalone` is the other one)
     years: list[YearCol] = []
     lines: dict[str, list[FigureValue]] = {}           # line id (STATEMENT_LINES) -> a FigureValue a year, in `years` order
     capex_reported: list[bool] = []                    # a year's capex as reported (True) or estimated from the balance sheet
@@ -180,6 +187,8 @@ class Seasonality(Contract):
 
 
 class Quarterly(Contract):
+    basis: StatementBasis = "consolidated"             # phase 1 (additive, K2)
+    source: SourceRef | None = None                    # phase 1 (additive)
     quarters: list[CompanyQuarter] = Field(default=[], max_length=13)
     seasonality: Seasonality = Seasonality()
 
@@ -203,6 +212,14 @@ class LensKpi(Contract):
     values: list[FigureValue] = []       # by period
     family_median: FigureValue | None = None
     status: KpiStatus = "not_disclosed"
+    # phase 1 (additive, figures/sector.py): the lens file's own words for the measure, and why a KPI with no value has none: "not_read_yet"
+    # (printed "not stored yet": none of the sources it is read from is stored for the company), "not_disclosed" (the stored sources were
+    # looked in and none states it), "source_unavailable" (the measure does not apply here, e.g. a diversified company's one-business KPI)
+    definition: str = ""
+    direction: str = ""                  # higher | lower | neutral (the lens file's)
+    period: str = ""                     # quarter | year | month | ttm (the lens file's)
+    source_kind: str = ""                # the lens file's source kind ("sector_metrics", "presentation", "page", ...)
+    gap: GapWhy | None = None
 
 
 class CompanyLens(Contract):
@@ -210,6 +227,11 @@ class CompanyLens(Contract):
     kpis: list[LensKpi] = []
     valuation_basis: ValuationBasis = "pe"
     pages: list[str] = []                # the lens file's "company" block (theme_engine/lens/library.company_block)
+    # phase 1 (additive): the rest of the family's "company" block (standard pages it skips, its peer scatter's two measures), and the
+    # stored sources its KPIs were looked for in ("" when none is stored)
+    skip: list[str] = []
+    peer_scatter: list[str] = []
+    checked_in: str = ""
 
 
 class SegmentRow(Contract):
@@ -234,12 +256,16 @@ class Segments(Contract):
 class PeerMember(Contract):
     symbol: str
     name: str = ""
+    family: str = ""                     # phase 1 (additive, K6): the member's own lens family ("" when unknown: not in the median)
     figures: dict[str, FigureValue] = {}
     source: SourceRef | None = None
 
 
 class Peers(Contract):
     basis: str = ""                      # "theme:<id>/layer:<id>" | "industry:<name>"
+    family: str = ""                     # phase 1 (additive, K6): the family every counted peer shares with the company
+    min_peers: int = 4                   # phase 1 (additive, K6): peers with figures a median needs
+    enough: bool = False                 # phase 1 (additive, K6): min_peers or more same-family peers with figures; else "too few peers"
     members: list[PeerMember] = []
     aggregates: dict[str, Aggregate] = {}
     self_excluded: bool = True           # the company is never in its own peers' median (K6)

@@ -1,0 +1,159 @@
+"""F: the company deck's closing pages (company plan section 4): 22 method and sources, and the appendix (the statements year by year on
+the company's basis, standalone beside consolidated, the quarters and the full peer table)."""
+from __future__ import annotations
+
+from ....theme_engine.docs import spec as S
+from ...narrative import headlines as H
+from .. import refs as R
+from .base import AI_USE, DISCLAIMER, Ctx, cell, quoted, safe, section, text, usable, year_table
+
+GAP_WORDS = {"not_disclosed": "not disclosed by the company", "not_read_yet": "not read yet", "not_filed_in_market": "not filed in this market",
+             "source_unavailable": "its source could not be read", "too_few_peers": "too few peers to compare"}
+SECTION_WORDS = {"cover": "Cover", "findings": "What the filings show", "business": "The business and how it earns",
+                 "financials": "Sales and profit over the years", "margins": "Margins and returns", "cash": "Profit into cash",
+                 "working_capital": "Working capital", "balance": "Balance sheet", "quarters": "The quarters", "peers": "Peers and valuation",
+                 "ownership": "Who owns it", "events": "Filings and events", "segments": "Segments", "lens": "The industry's own measures",
+                 "valuation": "Valuation over time", "management": "Management: said and done", "trades": "Who is buying and selling",
+                 "risks": "What moves the stock", "flags": "What most investors miss"}
+LATER = [("segments", "Segments by year: a later release"), ("valuation", "The multiple over the years: a later release"), ("management", "Management, said and done: a later release"),
+         ("trades", "Insider and promoter trades: a later release"), ("risks", "What moves the stock: a later release")]
+
+
+def method(ctx: Ctx):
+    m = ctx.model
+    parts = [{"name": text("Stored filings"), "what": text("The company's statements, quarters, shareholding and filings as the exchange "
+                                                         "and the company filed them, and the closing prices."), "products": []},
+             {"name": text("One company model"), "what": text("Every figure read once with its source and period; every ratio and growth "
+                                                            "rate worked out once."), "products": []},
+             {"name": text("Checks"), "what": text("Figures reproduce their source; every printed number names its figure; facts, not "
+                                                  "advice."), "products": []},
+             {"name": text("This deck"), "what": text("Each page leads with one picture of one measure, with its source line."),
+              "products": []}]
+    blocks = [S.visual("nodes", "how_made", "How this deck is made", {"parts": parts},
+                       "From the stored filings to this deck: nothing is read live and no figure is written by AI.", min_h=1.8)]
+    rows = []
+    h = m.header
+    rows.append(S.row("basis", {"what": text("Basis"), "text": text(f"{h.basis.capitalize()} statements" + (f": {h.basis_note}" if h.basis_note
+                                                                                                         and not _digits(h.basis_note) else "")
+                                                                   + ", in " + R.amount_unit(m) + ".")}))
+    if ctx.family:
+        ev = next((e for e in h.family_evidence if e.text and not _digits(e.text)), None)
+        rows.append(S.row("family", {"what": text("Family"), "text": text(f"Read as a company of the {ctx.family.replace('_', ' ')} family"
+                                                                          + (f", from {_evidence(ev.kind)}: {ev.text}" if ev else "") + ".")}))
+    if m.peers.basis:
+        rows.append(S.row("peers", {"what": text("Peers"), "text": text(_peer_words(m.peers.basis))}))
+    rows.append(S.row("growth", {"what": text("Growth rates"), "text": text("Compound growth a year between the first and the last year "
+                                                                            "named; n.m. where the first year's base is too small.")}))
+    rows.append(S.row("labels", {"what": text("Periods"), "text": text("Years and quarters are labelled by the month they end in, from "
+                                                                       "the period's end date, never from a filing date.")}))
+    rows.append(S.row("marks", {"what": text("Marks"), "text": text("A figure marked n.m. is not meaningful, n.a. not applicable, – not stored "
+                                                                    "(never a zero), and few: too few peers for a median.")}))
+    rows.append(S.row("ai", {"what": text("AI"), "text": text(AI_USE)}))
+    rows.append(S.row("disclaimer", {"what": text("Please note"), "text": text(DISCLAIMER)}))
+    blocks.append(S.table("definitions", "Definitions and sources", [S.col("what", "Term"), S.col("text", "What it means here")], rows, priority=2))
+    gaps = []
+    seen = set()
+    for g in m.data_gaps:
+        k = (g.section, g.what)
+        what = _plain(g.what)
+        if k in seen or not what:
+            continue
+        seen.add(k)
+        gaps.append(S.row(f"gap:{len(gaps)}", {"where": text(SECTION_WORDS.get(g.section, g.section.replace('_', ' ').capitalize())),
+                                               "what": text(f"{what[:1].upper()}{what[1:]}: {GAP_WORDS.get(g.why, g.why)}.")}))
+    for o in ctx.omitted:
+        if o["id"] in seen or _digits(o["why"]):
+            continue
+        seen.add(o["id"])
+        gaps.append(S.row(f"left:{o['id']}", {"where": text(SECTION_WORDS.get(o["id"], o["id"].replace("_", " ").capitalize())),
+                                              "what": text(f"Not drawn: {o['why']}.")}))
+    for sid, words in LATER:
+        gaps.append(S.row(f"later:{sid}", {"where": text(SECTION_WORDS[sid]), "what": text(words + ".")}))
+    blocks.append(S.table("gaps", "What this deck does not show, and why", [S.col("where", "Page"), S.col("what", "Why")], gaps,
+                          "A page with no figure to show is left out and named here, never drawn empty.", priority=3))
+    return section("method", "method", "Method and sources", H.method(m, ctx.sym), blocks)
+
+
+PLAIN_WORDS = {"targets": "goals", "target": "goal"}      # the gaps' words said without the advice line's banned words (S1)
+
+
+def _plain(t: str) -> str:
+    """A model's gap in words this page may print: its words with no figure (C1) and none of the banned words (S1), else ""."""
+    import re
+
+    from ...gates.advice import banned_in
+    t = " ".join(str(t or "").split())
+    for w, x in PLAIN_WORDS.items():
+        t = re.sub(rf"\b{w}\b", x, t)
+    return "" if not t or _digits(t) or banned_in(t) else t
+
+
+def _digits(t: str) -> bool:
+    return any(ch.isdigit() for ch in str(t or ""))
+
+
+def _evidence(kind: str) -> str:
+    return {"theme_layer": "the theme it is counted in", "industry": "its exchange industry", "words": "its own description"}.get(kind, kind)
+
+
+def _peer_words(basis: str) -> str:
+    kind, _, what = basis.partition(":")
+    if kind == "industry" and what and not _digits(what):
+        return f"Companies of the same industry ({what}), the company itself left out of every median; four peers with figures are needed."
+    if kind == "theme":
+        return "Companies counted in the same part of its theme, the company itself left out of every median; four are needed."
+    return "Companies of the same industry, the company itself left out of every median; four peers with figures are needed."
+
+
+PL = [("Sales", "st:sales"), ("Operating costs", "st:expenses"), ("EBITDA", "st:ebitda"), ("Operating margin", "st:opm"),
+      ("Other income", "st:other_income"), ("Interest", "st:interest"), ("Depreciation", "st:dep"), ("Profit before tax", "st:pbt"),
+      ("Tax rate", "st:tax_pct"), ("Net profit", "st:profit"), ("Earnings a share", "st:eps"), ("Dividend payout", "st:dividend_payout")]
+BS = [("Equity capital", "st:equity_capital"), ("Reserves", "st:reserves"), ("Net worth", "st:net_worth"), ("Borrowings", "st:borrowings"),
+      ("Other liabilities", "st:other_liabilities"), ("Fixed assets", "st:fixed_assets"), ("Capital work in progress", "st:cwip"),
+      ("Investments", "st:investments"), ("Other assets", "st:other_assets"), ("Cash", "st:cash")]
+CF = [("Cash from operations", "st:cfo"), ("Cash from investing", "st:cfi"), ("Cash from financing", "st:cff"), ("Capex", "st:capex"),
+      ("Free cash flow", "st:fcf"), ("Receivable days", "st:receivable_days"), ("Inventory days", "st:inventory_days"),
+      ("Payable days", "st:payable_days"), ("Cash conversion cycle", "st:ccc"), ("ROCE", "st:roce"), ("ROE", "st:roe")]
+LENDER_OUT = {"st:ebitda", "st:opm", "st:receivable_days", "st:inventory_days", "st:payable_days", "st:ccc", "st:roce"}
+CHUNK = 5
+
+
+def appendix(ctx: Ctx):
+    m = ctx.model
+    years = ctx.years[-10:]
+    chunks = [years[i:i + CHUNK] for i in range(0, len(years), CHUNK)] if len(years) > CHUNK else [years]
+    blocks = []
+    basis = m.header.basis
+    for what, rows_def, bid in (("Profit and loss", PL, "pl"), ("Balance sheet", BS, "bs"), ("Cash flow and ratios", CF, "cf")):
+        rd = [(lab, p) for lab, p in rows_def if not ((ctx.lender or ctx.insurer) and p in LENDER_OUT)]
+        for k, ch in enumerate(chunks):
+            span = f"{ch[0]} to {ch[-1]}" if len(ch) > 1 else ch[0]
+            t = year_table(ctx, f"app:{bid}:{k}", f"{what}, {basis}, {span}", ch, rd, appendix=True, priority=3)
+            if t is not None:
+                blocks.append(t)
+    sa = [(lab, p) for lab, p in (("Sales, standalone", "sa:sales"), ("Sales, consolidated", "st:sales"), ("Net profit, standalone", "sa:profit"),
+                                  ("Net profit, consolidated", "st:profit"), ("Net worth, standalone", "sa:net_worth"),
+                                  ("Borrowings, standalone", "sa:borrowings"))]
+    if any(usable(ctx, f"sa:{x}@{y}") for x in ("sales", "profit") for y in years):
+        t = year_table(ctx, "app:standalone", "Standalone beside consolidated", years[-5:], sa, "The standalone company alone, beside the "
+                       "group as consolidated.", appendix=True, priority=3)
+        if t is not None:
+            blocks.append(t)
+    rest = []
+    for i, r in enumerate(m.statements.restated):
+        if usable(ctx, f"restated:{i}:now"):
+            rest.append(S.row(f"r{i}", {"year": text(r.year), "line": text(r.line.replace("_", " ")), "before": cell(ctx, f"restated:{i}:before"),
+                                        "now": cell(ctx, f"restated:{i}:now")}))
+    if rest:
+        blocks.append(S.table("app:restated", "Years the company restated", [S.col("year", "Year"), S.col("line", "Line"),
+                              S.col("before", "As first filed", True), S.col("now", "As restated", True)], rest, appendix=True, priority=3))
+    qs = [q for q in ctx.quarters if usable(ctx, f"q:sales@{q}")][-13:]
+    if qs:
+        rows = [S.row(q, {"q": text(q), **{f: safe(ctx, f"q:{f}@{q}") for f in ("sales", "profit", "opm", "other_income", "eps")}}) for q in qs]
+        blocks.append(S.table("app:quarters", "Every quarter stored", [S.col("q", "Quarter"), S.col("sales", "Sales", True),
+                              S.col("profit", "Net profit", True), S.col("opm", "Operating margin", True), S.col("other_income", "Other income", True),
+                              S.col("eps", "Earnings a share", True)], rows, appendix=True, priority=3))
+    if not blocks:
+        return None
+    return section("appendix", "appendix", "Appendix", H.first(m, ["The statements behind this deck: ", H.Ref("model:years"),
+                                                                    " years, on the ", basis, " basis"]), blocks)

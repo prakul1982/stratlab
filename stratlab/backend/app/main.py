@@ -602,6 +602,8 @@ from . import golden_inputs  # noqa: E402  (r1c: the golden set's read-only capt
 app.include_router(golden_inputs.router)        # /admin/theme-engine/golden-inputs
 from .company_engine import inputs as company_inputs  # noqa: E402  (cdeck0: the company golden set's read-only capture of one company)
 app.include_router(company_inputs.router)       # /admin/company-engine/inputs/{region}/{symbol}
+from .company_engine import serve as company_serve, switch as company_switch  # noqa: E402  (cdeck1b: the company deck's modes)
+app.include_router(company_switch.router)       # /admin/company-engine/modes, /mode, /rollback, /known-issues, /compare
 app.include_router(theme_routes.admin_router)  # /admin/themes/industries/repick: the owner's switch to have the AI pick a theme's industries again (ex49)
 from .theme_engine import overrides as _engine_overrides  # noqa: E402
 app.include_router(_engine_overrides.router)   # /admin/theme-engine/overrides and /revalidate: the owner's membership overrides and re-validation reports (r1a)
@@ -3412,6 +3414,15 @@ DEEP_BUSY = ("The company's figures are being read: the source is taking request
 _deep_pool = ThreadPoolExecutor(max_workers=12, thread_name_prefix="deep-dive")   # the deep dive's sources, read side by side
 
 
+def _keep_long(sym: str, source_sym: str, p: dict) -> None:
+    """The company engine's long piece of one whole Screener read (company_engine/figures/keep.py); never raises."""
+    try:
+        from .company_engine.figures import keep as company_keep
+        company_keep.keep("IN", sym, p, research_hub.screener, source_sym)
+    except Exception as e:
+        print("company long: not kept:", sym, type(e).__name__, str(e)[:100])
+
+
 def deep_base(sym: str, region: str = "IN", years: int = 2, trades: bool = True) -> dict:
     """Numbers and the list of readable documents for one company (no AI), documents from the last `years` years.
     `trades`: also read its insider-trading disclosures, for the checklist (the market audit leaves them out)."""
@@ -3445,6 +3456,10 @@ def deep_base(sym: str, region: str = "IN", years: int = 2, trades: bool = True)
             p = research_hub.screener.with_capex(p)
         except Exception:
             pass
+    if (p.get("pl") or {}).get("cols"):
+        # cdeck1a (company plan 3.4): the whole read kept as the company's long piece (10 years, both bases when the other page is in the
+        # source's cache), on this pool so the request never waits on the store; one entry a company, no read of its own
+        _deep_pool.submit(_keep_long, sym, code or sym, p)
     try:
         items = ahead["items"].result()
         doc_note, fsum = None, filings.summarise(items)
@@ -5044,11 +5059,29 @@ def deep_dive_deck(symbol: str, region: str = "IN", format: str = "pptx", profil
             db.add_usage(profile["id"], k)
             db.add_usage(profile["id"], mark)
     # cdeck186: and what the company page shows besides the deep dive (price, holders, peers, the AI read, events), from what is stored
+    # cdeck1b (company plan 6.1): the company's mode. v1 (the default): today's deck, exactly as before. shadow: today's deck, and the
+    # engine's build queued behind it and graded. v2: the best graded version, 202 while its build runs (DeepDive.tsx asks again).
+    md = company_serve.served_mode(region, sym)
+    fmt_ = "pdf" if format == "pdf" else "pptx"
+    name = (base.get("p") or {}).get("name") or sym
+    if md == "v2":
+        got = company_serve.v2_file(region, sym, fmt_, name)
+        if isinstance(got, dict):
+            return JSONResponse(status_code=202, content=got, headers={"Retry-After": str(got.get("retry_after") or 10)})
+        if isinstance(got, bytes):
+            return Response(got, media_type=company_serve.MIME[fmt_],
+                            headers={"Content-Disposition": f'attachment; filename="{sym}-deep-dive.{fmt_}"'})
     view = {**deep_view(sym, base), "cover": deck_cover(sym, base), "company": company_deck.gather(sym, region, base)}
     if format == "pdf":
-        return Response(deck.build_pdf(view), media_type="application/pdf",
+        body = deck.build_pdf(view)
+        if md == "shadow":
+            company_serve.shadow(region, sym, name, pdf=body, view=view)
+        return Response(body, media_type="application/pdf",
                         headers={"Content-Disposition": f'attachment; filename="{sym}-deep-dive.pdf"'})
-    return Response(deck.build(view), media_type="application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    body = deck.build(view)
+    if md == "shadow":
+        company_serve.shadow(region, sym, name, view=view)
+    return Response(body, media_type="application/vnd.openxmlformats-officedocument.presentationml.presentation",
                     headers={"Content-Disposition": f'attachment; filename="{sym}-deep-dive.pptx"'})
 
 
