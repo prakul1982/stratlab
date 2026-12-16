@@ -36,11 +36,12 @@ def annual_printed(model, audience: str = "") -> bool:
     return allowed(audience) and any(fa.source.kind == "annual_report" for f in list(model.flags) + list(model.positives) for fa in f.facts)
 
 
-def ai_use(model, audience: str = "") -> str:
+def ai_use(model, audience: str | None = None) -> str:
     """The AI-use line (S3: on the cover and the method page): AI_USE, and the rating letters' read when a rating of the model came from one
-    (source_ref.kind "rating_letter_ai"), and the annual report's read when a check this reader gets rests on it."""
+    (source_ref.kind "rating_letter_ai"). The method page (`audience` given) adds the annual report's read when a check this reader gets
+    rests on it; the cover keeps its line as it was (a longer cover line moves the paginator, cdeck3b)."""
     read = any(getattr(r.source_ref, "kind", "") == LETTER_KIND for r in getattr(model, "ratings", []) or [] if r.source_ref is not None)
-    return AI_USE + (AI_LETTERS if read else "") + (AI_ANNUAL if annual_printed(model, audience) else "")
+    return AI_USE + (AI_LETTERS if read else "") + (AI_ANNUAL if audience is not None and annual_printed(model, audience) else "")
 
 
 @dataclass

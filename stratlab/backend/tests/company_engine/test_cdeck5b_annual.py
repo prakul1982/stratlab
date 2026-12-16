@@ -426,3 +426,37 @@ def test_the_admin_deck_with_the_report_grades_as_without_it_and_the_served_deck
     pub_b = deck.build(without.model, audience="")
     assert [s.kind for s in pub_a.sections] == [s.kind for s in pub_b.sections]
     assert GR.whole(with_ar, pub_a).grade == GR.whole(without, pub_b).grade
+
+
+def test_the_cover_keeps_its_ai_line_and_the_method_page_says_the_annual_read(built, monkeypatch):
+    monkeypatch.delenv("COMPANY_FLAGS_AUDIENCE", raising=False)
+    sp = deck.build(built[0].model, audience="admin")
+    cover = next(s for s in sp.sections if s.kind == "cover")
+    ai = next(r["cells"]["text"]["text"] for b in cover.blocks if b.kind == "table" for r in b.rows if r["key"] == "ai")
+    assert ai == DB.AI_USE                        # a longer cover line would move the paginator (cdeck3b); the method page carries it
+
+
+GOLDEN_AR = ("hdfcbank", "hdfclife", "ultracemco", "tcs", "itc", "gensoleng")
+
+
+@pytest.mark.parametrize("slug", GOLDEN_AR)
+def test_golden_companies_with_a_read_annual_report_draw_with_no_p0_grade_b_and_every_v2_fact_on_its_page(slug, monkeypatch):
+    """The made-up report put on golden companies of six families (bank, insurer, cement, IT, conglomerate, the Gensol recall): the
+    admin deck draws with zero P0 and grade B or better, and every annual-report fact it prints names its page (the frozen goldens
+    themselves have no report read and keep their grades: test_cdeck3b_golden)."""
+    from tests.company_engine import cdeck1a_fixtures as FX
+    monkeypatch.delenv("COMPANY_FLAGS_AUDIENCE", raising=False)
+    c = FX.companies()[slug]
+    b = serve.build(c["region"], c["symbol"], built_at=F3.BUILT_AT, inputs=FX.golden(slug), readers=MB.Readers(), annual=F5.report())
+    assert b.flags == []                          # nothing held by gate X
+    spec = deck.build(b.model, audience="admin")
+    rep = GR.whole(b, spec)
+    assert not [f for f in rep.findings if f.severity == "P0"] and rep.grade in ("A", "B"), (rep.grade, rep.score)
+    v2 = [f for f in b.model.flags if any(fa.source.kind == "annual_report" for fa in f.facts)]
+    assert {f.id for f in v2} >= {"auditor_remarks", "concentration"}
+    lender = c.get("family") in ("banks", "nbfc", "insurance")
+    assert ("contingent_liabilities" in {f.id for f in v2}) is not lender
+    sec = next(s for s in spec.sections if s.kind == "flags")
+    rows = [r for bl in sec.blocks if bl.id.startswith("flags_annual") for r in bl.rows]
+    assert len(rows) == sum(1 for f in v2 for fa in f.facts if fa.source.kind == "annual_report")
+    assert all(RF.usable(b.model, r["cells"]["page"]["ref"]) for r in rows)

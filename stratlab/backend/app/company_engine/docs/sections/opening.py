@@ -83,7 +83,7 @@ def cover(ctx: Ctx):
     if dates:
         lines.append(S.row("dates", {"what": text("Dates"), "text": dates}))
     lines.append(S.row("disclaimer", {"what": text("Please note"), "text": text(DISCLAIMER)}))
-    lines.append(S.row("ai", {"what": text("AI"), "text": text(ai_use(ctx.model, ctx.audience))}))
+    lines.append(S.row("ai", {"what": text("AI"), "text": text(ai_use(ctx.model))}))
     blocks.append(S.table("about", "About this deck", [S.col("what", "About"), S.col("text", "What it says")], lines, priority=2))
     return section("cover", "cover", m.header.name, H.cover(m, sym, ctx.Y), blocks)
 
