@@ -207,3 +207,23 @@ def test_page_thirteen_is_in_the_served_file_only_for_its_audience(settings, mon
     assert isinstance(plain, bytes) and isinstance(wide, bytes) and plain != wide and pro == plain
     assert len(drawn) == 2 and "assumes" not in drawn[0] and "assumes" in drawn[1]
     assert serve.wide("admin") and not serve.wide("pro") and not serve.wide("")
+
+
+# ---------- today's deck reviewed from memory ----------
+def test_todays_deck_is_reviewed_from_memory_with_the_same_result_and_no_file(monkeypatch):
+    import tempfile
+
+    from app.company_engine import v1_grade
+    from app.theme_engine.contracts import to_json
+    from app.theme_engine.v1_grade import review_pdf as theme_review
+    pdf = serve.draw(to_json(deck.build(F.cement())), "pdf", "Acme")
+    want = theme_review(pdf, "acme")
+
+    def no_files(*a, **k):
+        raise AssertionError("a file was asked for")
+    for fn in ("TemporaryDirectory", "NamedTemporaryFile", "mkdtemp", "mkstemp"):
+        monkeypatch.setattr(tempfile, fn, no_files)
+    got = v1_grade.review_pdf(pdf, "acme")
+    assert got == want and got["pages"] > 10
+    monkeypatch.setattr(v1_grade, "PDF_MAX_BYTES", 10)
+    assert v1_grade.review_pdf(pdf, "acme")["grade"] == "incomplete"
