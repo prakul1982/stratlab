@@ -1,0 +1,360 @@
+"""Serving a company's deck by its mode (company plan 6.1-6.4; the theme engine's serve.py pattern). The route is unchanged
+(`GET /research/deep/{symbol}/deck?format=pdf|pptx`, main.deep_dive_deck); it asks `served_mode` first and:
+
+- v1 (the default everywhere): today's deck, exactly as now. Nothing here runs but the mode's read (the environment, and the switch's
+  stored choices, cached in the process).
+- shadow: today's deck, exactly as now, is served; then `shadow` queues an engine build of the company behind it (at most
+  COMPANY_SHADOW_PER_HOUR an hour, one at a time, each in the memory guard's idle turn, a company built within SHADOW_AGAIN not built
+  again). The build is kept (its model under its key; the publish pointer moves only when its gates pass), graded beside today's deck
+  (v1_grade.py: the PDF just downloaded, else today's deck drawn as a PDF in that same background turn) and recorded on the company's
+  switch row with the version that would be served (switch.after_build). Users see nothing of it.
+- v2: the best graded version (`v2_file`): the click starts the company's build in the background (one build at a time in the process,
+  in the memory guard's turn) and waits up to CLICK_WAIT seconds; still building, the route answers 202 {"preparing": true,
+  "retry_after", "message"} and DeepDive.tsx asks again. Built, the best of the new build, the last good build and today's deck
+  (theme best.py with subject "company") is served: the engine's own laid-out document drawn by the theme engine's renderers (the
+  pages the gates checked), with the known-issues line and page when it has a P0; or today's deck when that grades best (None: the
+  route draws it). Files are kept in memory only (FILES_KEPT files, FILES_MAX_BYTES, FILES_TTL), never on disk.
+
+The model is built by the company engine's pipeline (`pipeline.run(region, symbol, store=..., built_at=...)`, builder A's: stored inputs
+only, never a live read) and the deck by docs/deck.py. Never raises into the route: on any error the route serves today's deck."""
+from __future__ import annotations
+
+import collections
+import importlib
+import os
+import threading
+import time
+from dataclasses import dataclass, field
+from typing import Any
+
+COMPANY_SHADOW_PER_HOUR = 4
+PENDING_MAX = 4                  # companies waiting for a shadow build (one entry a company, the oldest dropped first)
+SHADOW_AGAIN = 6 * 3600.0        # seconds before a company built in shadow is built again
+SHADOW_RETRY = 1800.0            # seconds before a failed one is
+IDLE_WAIT = 120.0                # seconds a shadow build waits for a free turn before giving up this time
+CLICK_WAIT = 8.0                 # seconds a v2 click waits for its build before answering 202
+CLICK_TURN_WAIT = 60.0           # seconds a click's build waits for the memory guard's turn
+RETRY_AFTER = 10
+LAST_KEPT = 200
+FILES_KEPT = 6
+FILES_MAX_BYTES = 24_000_000
+FILES_TTL = 6 * 3600.0
+MIME = {"pdf": "application/pdf", "pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation"}
+SUBJECT = "company"
+
+_lock = threading.Lock()
+_runs: list[float] = []                                   # times shadow builds started this hour
+_pending: "collections.OrderedDict[tuple, dict]" = collections.OrderedDict()
+_worker: dict = {"thread": None}
+_last: "collections.OrderedDict[tuple, dict]" = collections.OrderedDict()   # (region, symbol) -> {"at", "outcome", "line"}
+_clicks: dict[tuple, dict] = {}                           # (region, symbol) -> {"state": "running" | "done" | "failed", "at", "built"}
+_build_sem = threading.Semaphore(1)                       # one engine build at a time in the process
+_files: "collections.OrderedDict[tuple, tuple[float, bytes]]" = collections.OrderedDict()
+
+
+class NotReady(RuntimeError):
+    """A part the engine needs is not in this build (the model's pipeline)."""
+
+
+@dataclass
+class Built:
+    model: Any
+    report: Any
+    model_key: str
+    spec: Any = None
+    flags: list = field(default_factory=list)
+
+
+# ---------- the mode ----------
+def served_mode(r: str, sym: str, env: dict | None = None) -> str:
+    """The mode a company's download is served in (switch.resolve); the environment's alone when the stored choices cannot be read."""
+    from . import switch
+    try:
+        return switch.served_mode(r, sym, env)
+    except Exception as e:
+        print("company engine: stored mode not read:", type(e).__name__, str(e)[:120])
+        return switch.env_mode(r, sym, env)
+
+
+# ---------- one build ----------
+def build(r: str, sym: str, store=None, built_at: str | None = None) -> Built:
+    """One engine build: the model (the pipeline's, from stored inputs), its K report and key, and the deck's DocSpec."""
+    try:
+        pipeline = importlib.import_module(f"{__package__}.pipeline")
+    except ModuleNotFoundError as e:
+        raise NotReady("the company model's pipeline (company_engine/pipeline.py) is not in this build") from e
+    from datetime import datetime, timezone
+
+    from .docs import deck
+    got = pipeline.run(r, sym, store=store, built_at=built_at or datetime.now(timezone.utc).isoformat(timespec="seconds"))
+    model = got.model
+    return Built(model=model, report=got.report, model_key=got.model_key, spec=deck.build(model), flags=list(getattr(got, "flags", []) or []))
+
+
+def keep(built: Built, store, r: str, sym: str) -> None:
+    """Keep the model under its key, its report beside it, and move the company's publish pointer when its gates passed."""
+    from ..theme_engine import best, hashing
+    from ..theme_engine.contracts import to_json
+    store.put_model(built.model_key, to_json(built.model), label=sym, region=r)
+    if built.report is not None:
+        store.put("gates", [built.model_key], to_json(built.report), label=sym, region=r)
+        if getattr(built.report, "passed", False):
+            store.publish(r, best._sid(sym, SUBJECT), built.model_key, hashing.model_hash(built.model), built.report.grade)
+
+
+# ---------- shadow ----------
+def _note(r: str, sym: str, outcome: str, line: str, now: float | None = None) -> None:
+    with _lock:
+        _last.pop((r, sym), None)
+        _last[(r, sym)] = {"at": time.time() if now is None else now, "outcome": outcome, "line": line}
+        while len(_last) > LAST_KEPT:
+            _last.popitem(last=False)
+
+
+def shadow_status(r: str, sym: str) -> dict | None:
+    got = _last.get((r, sym))
+    return dict(got) if got else None
+
+
+def queue_status() -> dict:
+    with _lock:
+        return {"pending": [f"{r}:{s}" for r, s in _pending], "this_hour": len([t for t in _runs if time.time() - t < 3600]),
+                "per_hour": COMPANY_SHADOW_PER_HOUR, "running": bool(_worker["thread"] and _worker["thread"].is_alive())}
+
+
+def _allowed(now: float) -> bool:
+    _runs[:] = [t for t in _runs if now - t < 3600]
+    if len(_runs) >= COMPANY_SHADOW_PER_HOUR:
+        return False
+    _runs.append(now)
+    return True
+
+
+def _recent(r: str, sym: str, now: float) -> bool:
+    got = _last.get((r, sym))
+    if not got:
+        return False
+    if got["outcome"] == "built":
+        return now - got["at"] < SHADOW_AGAIN
+    if got["outcome"] == "failed":
+        return now - got["at"] < SHADOW_RETRY
+    return False
+
+
+def shadow(r: str, sym: str, name: str = "", pdf: bytes | None = None, view: dict | None = None, store=None, builder=None,
+           v1_grader=None, turn=None, start: bool = True, now: float | None = None) -> str:
+    """Queue the company's shadow build behind the download (see the module's note); returns what was done ("queued" | "skipped: why").
+    Never raises."""
+    try:
+        now = time.time() if now is None else now
+        with _lock:
+            if (r, sym) in _pending:
+                _pending[(r, sym)].update(pdf=pdf or _pending[(r, sym)].get("pdf"), view=view or _pending[(r, sym)].get("view"))
+                return "queued"
+            if _recent(r, sym, now):
+                return "skipped: built recently"
+            if not _allowed(now):
+                why = f"{COMPANY_SHADOW_PER_HOUR} shadow builds started this hour already"
+            else:
+                why = ""
+                _pending[(r, sym)] = {"r": r, "sym": sym, "name": name, "pdf": pdf, "view": view, "store": store, "builder": builder,
+                                      "v1_grader": v1_grader, "turn": turn}
+                while len(_pending) > PENDING_MAX:
+                    _pending.popitem(last=False)
+        if why:
+            _note(r, sym, "skipped", why, now)
+            return f"skipped: {why}"
+        if start:
+            _start_worker()
+        return "queued"
+    except Exception as e:
+        print("company engine shadow: not queued:", type(e).__name__, str(e)[:160])
+        return "skipped: error"
+
+
+def _start_worker() -> None:
+    with _lock:
+        t = _worker["thread"]
+        if t is not None and t.is_alive():
+            return
+        t = threading.Thread(target=drain, daemon=True, name="company-shadow")
+        _worker["thread"] = t
+    t.start()
+
+
+def drain() -> int:
+    """Run the queued shadow builds one at a time until none is left; returns how many ran (tests call it directly)."""
+    n = 0
+    while True:
+        with _lock:
+            if not _pending:
+                return n
+            _k, job = _pending.popitem(last=False)
+        run_shadow(**job)
+        n += 1
+
+
+def _idle_turn(name: str):
+    from .. import memguard
+    return memguard.heavy_idle(name, IDLE_WAIT)
+
+
+def run_shadow(r: str, sym: str, name: str = "", pdf: bytes | None = None, view: dict | None = None, store=None, builder=None,
+               v1_grader=None, turn=None) -> dict | None:
+    """One shadow build, graded and recorded; returns the company's switch record (None when it did not run). Never raises."""
+    from . import switch, v1_grade
+    began = time.monotonic()
+    try:
+        with (turn or _idle_turn)(f"company engine: shadow build {r} {sym}") as ok:
+            if not ok:
+                _note(r, sym, "skipped", "no free turn for the build")
+                return None
+            if store is None:
+                from ..theme_engine.store import Store
+                store = Store()
+            with _build_sem:
+                b = (builder or build)(r, sym, store)
+            keep(b, store, r, sym)
+            v1 = (v1_grader or v1_grade.grade)(r, sym, store, pdf, view)
+            rec = switch.after_build(r, sym, b, store, v1, name=name)
+    except Exception as e:
+        line = f"failed after {time.monotonic() - began:.0f}s: {type(e).__name__}: {str(e)[:160]}"
+        print(f"company engine shadow: {r} {sym}: {line}")
+        _note(r, sym, "failed", line)
+        return None
+    v1g, v2g = ((rec or {}).get("v1") or {}).get("grade"), ((rec or {}).get("v2") or {}).get("grade")
+    verdict = {True: "passed", False: "not passed"}.get((rec or {}).get("last_ok"), "undecided")
+    line = f"built in {time.monotonic() - began:.0f}s: model {b.model_key[:19]}, v2 {v2g or '?'} against v1 {v1g or '?'}: {verdict}"
+    print(f"company engine shadow: {r} {sym}: {line}")
+    _note(r, sym, "built", line)
+    return rec
+
+
+# ---------- v2: the best graded version, built on the click ----------
+def preparing(name: str) -> dict:
+    who = f"{name}'s" if name else "the company's"
+    return {"preparing": True, "retry_after": RETRY_AFTER, "message": f"Preparing {who} deck: reading its filings."}
+
+
+def _file_get(k: tuple) -> bytes | None:
+    now = time.time()
+    with _lock:
+        got = _files.get(k)
+        if not got:
+            return None
+        if now - got[0] > FILES_TTL:
+            _files.pop(k, None)
+            return None
+        _files.move_to_end(k)
+        return got[1]
+
+
+def _file_put(k: tuple, body: bytes) -> None:
+    if len(body) > FILES_MAX_BYTES:
+        return
+    with _lock:
+        _files[k] = (time.time(), body)
+        while len(_files) > FILES_KEPT or sum(len(v[1]) for v in _files.values()) > FILES_MAX_BYTES:
+            _files.popitem(last=False)
+
+
+def _click_build(r: str, sym: str, store, builder) -> None:
+    from .. import memguard
+    k = (r, sym)
+    try:
+        with memguard.heavy(f"company engine: deck build {r} {sym}", force_release=True):
+            with _build_sem:
+                b = (builder or build)(r, sym, store)
+        keep(b, store, r, sym)
+        _clicks[k] = {"state": "done", "at": time.time(), "built": b}
+    except Exception as e:
+        print(f"company engine: {r} {sym}: deck not built: {type(e).__name__}: {str(e)[:160]}")
+        _clicks[k] = {"state": "failed", "at": time.time(), "built": None}
+
+
+def _built_for_click(r: str, sym: str, store, builder, wait: float) -> Built | str | None:
+    """The click's build: a Built when it is ready, "running" while it is under way (the route answers 202), None when it failed."""
+    k = (r, sym)
+    with _lock:
+        j = _clicks.get(k)
+        fresh = j is not None and j["state"] == "done" and time.time() - j["at"] < SHADOW_AGAIN
+        if j is None or (j["state"] != "running" and not fresh and not (j["state"] == "failed" and time.time() - j["at"] < 60)):
+            j = {"state": "running", "at": time.time(), "built": None}
+            _clicks[k] = j
+            t = threading.Thread(target=_click_build, args=(r, sym, store, builder), daemon=True, name="company-deck")
+            t.start()
+            started = t
+        else:
+            started = None
+        while len(_clicks) > LAST_KEPT:
+            _clicks.pop(next(iter(_clicks)))
+    if started is not None and wait > 0:
+        started.join(wait)
+    j = _clicks.get(k) or {}
+    if j.get("state") == "running":
+        return "running"
+    return j.get("built")
+
+
+def document_json(model) -> dict:
+    from ..theme_engine.contracts import to_json
+    from .docs import deck
+    return to_json(deck.build(model))
+
+
+def draw(spec_json: dict, fmt: str, title: str, notice: dict | None = None) -> bytes:
+    """The engine's file: the document laid out as the gates lay it out (theme files.pages_of), with the known-issues line and page when
+    the version has a P0, drawn by the theme engine's renderers into memory."""
+    from ..theme_engine import files
+    return files.draw(files.pages_of(spec_json, notice), fmt, title)
+
+
+def title_of(name: str, sym: str) -> str:
+    return f"{name} ({sym}): company deck"
+
+
+def v2_file(r: str, sym: str, fmt: str, name: str = "", store=None, builder=None, wait: float = CLICK_WAIT) -> bytes | dict | None:
+    """Under v2: the served file's bytes, or the 202 body while the build runs, or None (today's deck serves: it grades best, or the engine
+    could not build). Never raises."""
+    if fmt not in MIME:
+        return None
+    try:
+        from ..theme_engine import best, known_issues
+        if store is None:
+            from ..theme_engine.store import Store
+            store = Store()
+        b = _built_for_click(r, sym, store, builder, wait)
+        if b == "running":
+            return preparing(name)
+        if b is None:
+            return None
+        summ = best.grade_build(store, r, sym, b, None, None, SUBJECT)
+        new = {**summ, "id": "new", "model_key": b.model_key}
+        best.note_good(store, r, sym, b.model_key, new, SUBJECT)
+        good, good_model = best.good_candidate(store, r, sym, b.model_key, None, None, SUBJECT)
+        v1c = best.v1_candidate(store, r, sym, SUBJECT)
+        cands = [c for c in (new, good, v1c) if c]
+        pick = best.choose(cands)
+        served = pick["served"] or best.legacy(not best.p0(new), good is not None)
+        chosen = {"new": new, "good": good, "v1": v1c}.get(served)
+        best.record(r, sym, best.decision(cands, pick, served, "v2", False, chosen), name or sym, SUBJECT)
+        if served == "v1" or chosen is None:
+            return None
+        model = b.model if served == "new" else good_model
+        if model is None:
+            return None
+        note = known_issues.notice(chosen, known_issues.names_of(model, SUBJECT), "v2", paged=True, subject=SUBJECT)
+        fk = (r, sym, fmt, chosen.get("model_key") or b.model_key, known_issues.digest(note))
+        body = _file_get(fk)
+        if body is None:
+            spec = b.spec if served == "new" and b.spec is not None else None
+            from ..theme_engine.contracts import to_json
+            js = to_json(spec) if spec is not None else document_json(model)
+            body = draw(js, fmt, title_of(name or model.header.name or sym, sym), note)
+            _file_put(fk, body)
+        return body
+    except Exception as e:
+        print("company engine: v2 file not drawn, today's deck instead:", type(e).__name__, str(e)[:160])
+        return None
+
+
