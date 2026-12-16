@@ -54,22 +54,31 @@ def method(ctx: Ctx):
     rows.append(S.row("ai", {"what": text("AI"), "text": text(AI_USE)}))
     rows.append(S.row("disclaimer", {"what": text("Please note"), "text": text(DISCLAIMER)}))
     blocks.append(S.table("definitions", "Definitions and sources", [S.col("what", "Term"), S.col("text", "What it means here")], rows, priority=2))
-    gaps = []
+    # cdeck2b: one row a page: a page left out says why, with the model's own gaps for it after; a page drawn with a part missing says
+    # that part
+    details: dict[str, list[str]] = {}
     seen = set()
     for g in m.data_gaps:
-        k = (g.section, g.what)
         what = _plain(g.what)
-        if k in seen or not what:
+        if (g.section, g.what) in seen or not what:
             continue
-        seen.add(k)
-        gaps.append(S.row(f"gap:{len(gaps)}", {"where": text(SECTION_WORDS.get(g.section, g.section.replace('_', ' ').capitalize())),
-                                               "what": text(f"{what[:1].upper()}{what[1:]}: {GAP_WORDS.get(g.why, g.why)}.")}))
+        seen.add((g.section, g.what))
+        why = GAP_WORDS.get(g.why, g.why)
+        line = _cut(f"{what[:1].upper()}{what[1:]}" + ("" if why.lower() in what.lower() else f": {why}"), GAP_CHARS)
+        details.setdefault(g.section, []).append(line)
+    gaps = []
+    done = set()
     for o in ctx.omitted:
-        if o["id"] in seen or _digits(o["why"]):
+        if o["id"] in done or _digits(o["why"]):
             continue
-        seen.add(o["id"])
+        done.add(o["id"])
+        more = details.pop(o["id"], [])[:GAP_DETAILS]
         gaps.append(S.row(f"left:{o['id']}", {"where": text(SECTION_WORDS.get(o["id"], o["id"].replace("_", " ").capitalize())),
-                                              "what": text(f"Not drawn: {o['why']}.")}))
+                                              "what": text("; ".join([f"Not drawn: {o['why']}"] + more) + ".")}))
+    for sec, lines in details.items():
+        for k in range(0, len(lines), GAP_DETAILS):
+            gaps.append(S.row(f"gap:{sec}:{k}", {"where": text(SECTION_WORDS.get(sec, sec.replace('_', ' ').capitalize())),
+                                                 "what": text("; ".join(lines[k:k + GAP_DETAILS]) + ".")}))
     for i, what in enumerate(ctx.unread):          # one click (plan 6.3): a read started with this deck that has not landed yet
         if not _digits(what):
             gaps.append(S.row(f"unread:{i}", {"where": text("Reads"), "what": text(f"Not read yet: {what}; the next deck has it.")}))
@@ -78,6 +87,16 @@ def method(ctx: Ctx):
     blocks.append(S.table("gaps", "What this deck does not show, and why", [S.col("where", "Page"), S.col("what", "Why")], gaps,
                           "A page with no figure to show is left out and named here, never drawn empty.", priority=3))
     return section("method", "method", "Method and sources", H.method(m, ctx.sym), blocks)
+
+
+GAP_DETAILS = 2                  # the model's gaps said in one row of the page they belong to (more go to their own rows)
+GAP_CHARS = 140
+
+
+def _cut(t: str, n: int) -> str:
+    from ....theme_engine.narrative.text import whole_clause
+    t = " ".join(str(t or "").split()).rstrip(".")
+    return t if len(t) <= n else whole_clause(t, n).rstrip(".,;:")
 
 
 PLAIN_WORDS = {"targets": "goals", "target": "goal"}      # the gaps' words said without the advice line's banned words (S1)

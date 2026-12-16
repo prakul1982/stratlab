@@ -21,7 +21,8 @@ from .base import Ctx, cell, raw, section, text, usable
 
 TILES_MOST = 6
 TILES_WITH_LINES = 4
-DEF_WORDS = 110                  # a measure's definition on the page, cut at a whole clause
+WHY_WORDS = 72                   # a measure's reason for no value in the appendix table
+DEF_WORDS = 90                  # a measure's definition on the page, cut at a whole clause
 LINE_MIN = 3                     # cdeck2b: a measure is drawn over time from three periods (two are its tile's sparkline and the table)
 LINES_MOST = 6
 POINTS_MOST = 12
@@ -264,8 +265,8 @@ def lens(ctx: Ctx):
                    "median": cell(ctx, m["median_ref"]) if m["median"] else text("–")}
         else:
             got = {"latest": text(STATUS.get(m["gap"], NOT_DISCLOSED)), "period": text("–"), "median": text("–")}
-        rows.append(S.row(kid, {"m": _name_cell(m), "what": text(m["definition"] if m["definition"] and not _digits(m["definition"]) else "–"),
-                                **got, "why": text(m["why"][:1].upper() + m["why"][1:] + "." if m["why"] else "–")}))
+        rows.append(S.row(kid, {"m": _name_cell(m), "what": text(_short(m["definition"], DEF_WORDS) if m["definition"] and not _digits(m["definition"]) else "–"),
+                                **got, "why": text(_short(m["why"][:1].upper() + m["why"][1:], WHY_WORDS) + "." if m["why"] else "–")}))
     lines = len(groups) >= 2 or len(ms) > TILES_MOST     # with the lines on the page, the full list is in the appendix (one page, never continued)
     others = [r for r, m in zip(rows, ms) if m["shown"] and m not in tiled and m["id"] not in ctx.on_variants][:OTHERS_ON_PAGE]
     if len(groups) < 2 and others:          # no lines to draw: the disclosed measures the tiles leave out are listed on the page
@@ -278,6 +279,13 @@ def lens(ctx: Ctx):
                           "As the company disclosed it in its results, presentations or regulatory filings; the family median is printed "
                           "only where enough companies of the family disclose the measure.", priority=3 if lines else 2, appendix=lines))
     return section("lens", "lens", "The industry's own measures", _headline(ctx, shown), blocks)
+
+
+def _short(t: str, n: int) -> str:
+    """Words cut at a whole clause within n characters (a table row on one or two lines; never mid-word, never an ellipsis)."""
+    from ....theme_engine.narrative.text import whole_clause
+    t = " ".join(str(t or "").split()).rstrip(".")
+    return t if len(t) <= n else whole_clause(t, n).rstrip(".,;:")
 
 
 def _digits(t: str) -> bool:
