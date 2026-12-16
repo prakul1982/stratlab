@@ -451,12 +451,12 @@ def read_annual(reader: PageReader, item: dict) -> tuple[dict, list[tuple[int | 
     return meta, chunks
 
 
-def annual_universe(opened: list[str] | None = None) -> list[str]:
+def annual_universe(opened: list[str] | None = None, cos: list[dict] | None = None) -> list[str]:
     """India's companies whose annual reports are read, in the order they are taken: the companies whose deck was opened (`opened`,
-    newest opened first), then the NIFTY 500 (doc_index.universe's order). Symbols, each once."""
+    newest opened first), then the NIFTY 500 (doc_index.universe's order, or `cos` when the caller has read it). Symbols, each once."""
     out = list(dict.fromkeys(s for s in (opened or []) if s))
     have = set(out)
-    for co in universe("IN"):
+    for co in (universe("IN") if cos is None else cos):
         if co["symbol"] not in have:
             out.append(co["symbol"])
             have.add(co["symbol"])
