@@ -3,7 +3,6 @@ owner's holds and gate X, each on made-up companies built through the whole mode
 
 Each rule has a case where it fires and one where it does not; each X code a failing and a passing case; every template is run against the
 banned-word list (the wording test)."""
-import copy
 import re
 
 import pytest
@@ -97,8 +96,6 @@ def test_receivable_days_rising_while_sales_slow_fires_and_a_seasonal_quarter_sw
 
 
 def test_a_demerger_year_inside_the_window_is_never_measured():
-    def cut(inp):
-        pass
     from app.company_engine.contracts import NotComparable
     m = F3.example()
     st = m.statements.model_copy(update={"not_comparable": [NotComparable(year="Mar 2024", why="demerger or merger")]})
@@ -161,7 +158,8 @@ def test_pledges_fire_on_the_share_pledged_and_on_an_invocation():
     m2 = m.model_copy(update={"ownership": m.ownership.model_copy(update={"quarters": qs})})
     f = flag(m2, "pledge")
     assert f.facts[0].text_template_id == "pledge.high" and f.facts[0].slots["before"] == 2.0 and f.measure.value == 14.0
-    assert R.stands_out(flag(m2, "pledge", F3.baselines("hospitals", pledge_pct=(0.0, 0.0, 5.0)) | {}) or True)
+    tail = flag(m2, "pledge", F3.baselines("hospitals", pledge_pct=(0.0, 0.0, 5.0)))
+    assert tail.standing == "beyond_p90" and R.stands_out(tail)
     low = [q.model_copy(update={"pledge_pct": 1.0}) for q in qs]
     assert not R.fired(flag(m.model_copy(update={"ownership": m.ownership.model_copy(update={"quarters": low})}), "pledge"))
     inv = m.model_copy(update={"ownership": m.ownership.model_copy(update={"trades": [

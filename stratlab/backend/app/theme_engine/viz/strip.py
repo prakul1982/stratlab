@@ -7,7 +7,6 @@ from __future__ import annotations
 
 from ..layout import measure as ms
 from ..layout import tokens as tk
-from ..layout.grid import Box
 from .base import drop, frame, show
 
 DOT = 0.06

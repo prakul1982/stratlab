@@ -5,7 +5,7 @@ from __future__ import annotations
 from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
 from .. import refs as R
-from .base import AI_USE, DISCLAIMER, Ctx, cell, quoted, safe, section, text, usable, year_table
+from .base import DISCLAIMER, ai_use, Ctx, cell, quoted, safe, section, text, usable, year_table
 
 GAP_WORDS = {"not_disclosed": "not disclosed by the company", "not_read_yet": "not read yet", "not_filed_in_market": "not filed in this market",
              "source_unavailable": "its source could not be read", "too_few_peers": "too few peers to compare"}
@@ -49,7 +49,7 @@ def method(ctx: Ctx):
     rows.append(S.row("reading", {"what": text("Reading the figures"), "text": text(
         "Growth is compound a year between the years named. Years and quarters are labelled by the month they end in. Marks: n.m. not "
         "meaningful (a tiny base), n.a. not applicable, – not stored (never a zero), few: too few companies for a median.")}))
-    rows.append(S.row("ai", {"what": text("AI"), "text": text(AI_USE)}))
+    rows.append(S.row("ai", {"what": text("AI"), "text": text(ai_use(ctx.model))}))
     rows.append(S.row("disclaimer", {"what": text("Please note"), "text": text(DISCLAIMER)}))
     blocks.append(S.table("definitions", "Definitions and sources", [S.col("what", "Term"), S.col("text", "What it means here")], rows, priority=2))
     # cdeck2b: one row a page: a page left out says why, with the model's own gaps for it after; a page drawn with a part missing says

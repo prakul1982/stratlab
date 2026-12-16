@@ -5,7 +5,7 @@ from ....theme_engine.docs import spec as S
 from ...gates.advice import banned_in
 from ...narrative import findings as FI
 from ...narrative import headlines as H
-from .base import AI_USE, DISCLAIMER, Ctx, cell, dated, quoted, raw, section, series, text, tile, usable
+from .base import DISCLAIMER, ai_use, Ctx, cell, dated, quoted, raw, section, series, text, tile, usable
 
 BASIS_LABEL = {"pe": ("P/E", "earnings"), "pb": ("P/B", "book value"), "ev_ebitda": ("EV/EBITDA", "EBITDA"), "p_ev": ("P/EV", "embedded value")}
 
@@ -83,7 +83,7 @@ def cover(ctx: Ctx):
     if dates:
         lines.append(S.row("dates", {"what": text("Dates"), "text": dates}))
     lines.append(S.row("disclaimer", {"what": text("Please note"), "text": text(DISCLAIMER)}))
-    lines.append(S.row("ai", {"what": text("AI"), "text": text(AI_USE)}))
+    lines.append(S.row("ai", {"what": text("AI"), "text": text(ai_use(ctx.model))}))
     blocks.append(S.table("about", "About this deck", [S.col("what", "About"), S.col("text", "What it says")], lines, priority=2))
     return section("cover", "cover", m.header.name, H.cover(m, sym, ctx.Y), blocks)
 

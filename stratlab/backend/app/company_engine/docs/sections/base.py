@@ -17,6 +17,18 @@ DISCLAIMER = ("For information only: reported figures, filed facts and the compa
 AI_USE = ("How AI was used: AI read the company's documents and wrote the description of the business in plain words; it wrote no figure. "
           "Every figure comes from the stored filings and closes, worked out once and checked against its source.")
 
+# cdeck3b (builder A's rating-letter read, figures/ratings.read_letters): said where a rating in the model was read from the agency's letter
+AI_LETTERS = (" Where a rating filing's summary named no action, AI read the agency's rating letter; a read is kept only when the sentence it "
+              "copies stands in the letter word for word and the app's own rules read the same action from it.")
+LETTER_KIND = "rating_letter_ai"
+
+
+def ai_use(model) -> str:
+    """The AI-use line (S3: on the cover and the method page): AI_USE, and the rating letters' read when a rating of the model came from one
+    (source_ref.kind "rating_letter_ai")."""
+    read = any(getattr(r.source_ref, "kind", "") == LETTER_KIND for r in getattr(model, "ratings", []) or [] if r.source_ref is not None)
+    return AI_USE + (AI_LETTERS if read else "")
+
 
 @dataclass
 class Ctx:

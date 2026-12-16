@@ -181,3 +181,20 @@ def test_a_filings_own_words_print_as_quoted_with_digits_and_listed_words():
     assert "management_exits" in GX.printed_ids(js)
     assert advice.s1(spec) == [] and S.c1(spec, a.model, RF) == []
     assert [x for x in GX.check_doc(a.model, js) if x.severity == "P0"] == []
+
+
+def test_the_ai_use_line_names_a_rating_letter_read_by_ai_where_one_was():
+    from app.company_engine.contracts import Rating
+    from app.company_engine.docs.sections import base
+    from app.theme_engine.contracts import SourceRef
+    m = F3.example()
+    assert base.ai_use(m) == base.AI_USE
+    r = Rating(date="2025-05-20", agency="CARE Ratings", rating="CARE D", action="withdrawn",
+               source_ref=SourceRef(kind="rating_letter_ai", ref="https://x/letter.pdf", as_of="2025-05-20"))
+    m2 = m.model_copy(update={"ratings": [r]})
+    assert "rating letter" in base.ai_use(m2) and base.ai_use(m2).startswith("How AI was used")
+    spec = deck.build(m2)
+    for kind in ("cover", "method"):
+        sec = next(s for s in spec.sections if s.kind == kind)
+        assert any("rating letter" in str(c.get("text")) for b in sec.blocks for r_ in b.rows for c in (r_.get("cells") or {}).values()
+                   if isinstance(c, dict)), kind
