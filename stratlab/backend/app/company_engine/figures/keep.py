@@ -1,0 +1,175 @@
+"""B: the long piece kept (company plan 3.4): the 10-year Screener tables stored once per company, so a deck never depends on a live
+Screener read (fragile, rate-limited) and builds the same from what is stored.
+
+- What it keeps: the P&L, balance sheet, cash flow and Ratios tables, the quarters and the shareholding table of the page the app picked
+  (Screener._pick: consolidated where filed), the page's basis, name, industry path and description, and the other basis page's P&L and
+  balance sheet when that page is in the source's own cache (no read is made for it: `other_page` peeks the parsed-page cache).
+- Where: the shared store (app/computed.py), kind "company:long", key [region, symbol]: one entry a company, replaced by the next whole
+  read. The admin capture route (company_engine/inputs.long_piece) reads it back under the same kind and key.
+- When: `keep` is called from main.deep_base after the company's Screener read came whole (rows in its results table), on the deep
+  dive's own pool so the person's request never waits on it. No new read, no job, no loop: it rides a read that was happening anyway.
+- Bound: each table to its last columns (TABLE_COLS) and rows (ROWS_MAX), the whole piece to MAX_BYTES of JSON (the shareholding table,
+  then the quarters, dropped first, named in `trimmed`); a piece the same as the stored one (its content hash) is not written again.
+  `sweep` removes the pieces of companies not opened for SWEEP_DAYS outside a kept set (the NIFTY 500), for a weekly idle turn to call.
+- Restatements (K5): a past year's sales, profit, net worth, borrowings or cash from operations that moved by more than RESTATED_PCT
+  from the stored piece to the new one is recorded in the piece's `restated` (the newest RESTATED_MAX), with both values and the day
+  it was seen."""
+from __future__ import annotations
+
+import json
+from datetime import datetime, timedelta, timezone
+
+from ...theme_engine import hashing
+from . import long as L
+
+KIND = L.LONG_KIND
+SCHEMA = "company-long/1"
+TABLES = ("pl", "balance", "cashflow", "ratios_table", "quarters", "shareholding")
+TABLE_COLS = {"pl": 13, "balance": 13, "cashflow": 12, "ratios_table": 12, "quarters": 13, "shareholding": 12}
+ROWS_MAX = 40
+MAX_BYTES = 160 * 1024
+DROP_ORDER = ("shareholding", "quarters")
+RESTATED_PCT = 1.0
+RESTATED_MAX = 40
+SWEEP_DAYS = 180
+
+
+def _table(t, cols_max: int) -> dict | None:
+    if not isinstance(t, dict) or not t.get("cols") or not isinstance(t.get("rows"), dict):
+        return None
+    cols = list(t["cols"])
+    keep = min(len(cols), cols_max)
+    rows = {}
+    for label, vals in list(t["rows"].items())[:ROWS_MAX]:
+        vals = list(vals or [])
+        vals = vals + [None] * (len(cols) - len(vals))
+        rows[str(label)] = [v if isinstance(v, (int, float)) and not isinstance(v, bool) else None for v in vals[len(cols) - keep:len(cols)]]
+    return {"cols": [str(c) for c in cols[len(cols) - keep:]], "rows": rows}
+
+
+def _size(x) -> int:
+    return len(json.dumps(x, separators=(",", ":"), ensure_ascii=False, default=str).encode("utf-8"))
+
+
+def piece_of(page: dict, region: str, symbol: str, other: dict | None = None, kept_at: str | None = None) -> dict | None:
+    """The long piece of one whole Screener page (pure). None when the page holds no results table (not whole: nothing is kept)."""
+    if not isinstance(page, dict) or not (page.get("pl") or {}).get("cols"):
+        return None
+    tables = {k: t for k in TABLES if (t := _table(page.get(k), TABLE_COLS[k])) is not None}
+    oth = None
+    if isinstance(other, dict) and (other.get("pl") or {}).get("cols"):
+        ob = "standalone" if (page.get("basis") or "consolidated") == "consolidated" else "consolidated"
+        oth = {"basis": ob, "tables": {k: t for k in ("pl", "balance") if (t := _table(other.get(k), TABLE_COLS[k])) is not None}}
+    out = {"schema": SCHEMA, "region": region, "symbol": symbol, "basis": page.get("basis") or "consolidated",
+           "basis_note": page.get("basis_note") or "", "name": page.get("name") or "", "industry_path": list(page.get("industry_path") or [])[:4],
+           "about": str(page.get("about") or "")[:1200], "bank": bool(page.get("bank")), "unit": page.get("unit") or "",
+           "url": page.get("url") or "", "fetched_at": page.get("fetched_at") or "", "tables": tables, "other": oth}
+    out["hash"] = hashing.content_hash({k: out[k] for k in ("basis", "tables", "other")})
+    out["kept_at"] = kept_at or datetime.now(timezone.utc).isoformat(timespec="minutes")
+    trimmed = []
+    for k in DROP_ORDER:
+        if _size(out) <= MAX_BYTES:
+            break
+        if tables.pop(k, None) is not None:
+            trimmed.append(k)
+    if _size(out) > MAX_BYTES:
+        return None
+    if trimmed:
+        out["trimmed"] = trimmed
+    return out
+
+
+def _k1_values(piece: dict) -> dict[tuple[str, str], float]:
+    """{(year label, line): value} of the K1 lines in a piece."""
+    tables = piece.get("tables") or {}
+    years, keys, _raw = L._years_and_keys(tables.get("pl"))
+    vals, _labels = L.table_values(tables, keys)
+    out = {}
+    for line in L.K1_LINES:
+        for y, v in zip(years, vals.get(line) or []):
+            if v is not None:
+                out[(y.label, line)] = float(v)
+    return out
+
+
+def restated(old: dict | None, new: dict, seen_at: str) -> list[dict]:
+    """The new piece's restatements: its own earlier ones carried over, and each K1 line of a year both pieces hold that moved by more
+    than RESTATED_PCT (the newest RESTATED_MAX kept)."""
+    if not isinstance(old, dict) or not old.get("tables"):
+        return list(new.get("restated") or [])[:RESTATED_MAX]
+    a, b = _k1_values(old), _k1_values(new)
+    found = []
+    for (year, line), now in sorted(b.items()):
+        before = a.get((year, line))
+        if before is None:
+            continue
+        base = abs(before) if before else abs(now)
+        if base and abs(now - before) / base * 100 > RESTATED_PCT:
+            found.append({"year": year, "line": line, "before": before, "now": now, "seen_at": seen_at[:10]})
+    seen = {(x["year"], x["line"], x["now"]) for x in found}
+    carried = [x for x in old.get("restated") or [] if isinstance(x, dict) and (x.get("year"), x.get("line"), x.get("now")) not in seen
+               and (x.get("year"), x.get("line")) not in {(f["year"], f["line"]) for f in found}]
+    return (found + carried)[:RESTATED_MAX]
+
+
+class ComputedStore:
+    """The shared store, as the capture route reads it (computed.get / computed.put under KIND, key [region, symbol])."""
+
+    def get(self, region: str, symbol: str) -> dict | None:
+        from ... import computed
+        hit = computed.get(KIND, [region, symbol], count=False)
+        return hit.get("value") if isinstance(hit, dict) and isinstance(hit.get("value"), dict) else None
+
+    def put(self, region: str, symbol: str, value: dict) -> bool:
+        from ... import computed
+        return computed.put(KIND, [region, symbol], value, label=f"{region}:{symbol}", region=region) is not None
+
+
+def other_page(screener, source_symbol: str, basis: str) -> dict | None:
+    """The other basis page of a company, from the Screener source's own parsed-page cache only (never a read): the standalone page when
+    the picked one is consolidated, and the other way round. None when it is not in the cache."""
+    if screener is None or not source_symbol:
+        return None
+    base = f"/company/{source_symbol}/"
+    path = base if (basis or "consolidated") == "consolidated" else base + "consolidated/"
+    try:
+        hit = screener.cache.get(("parsed", path))
+    except Exception:
+        return None
+    p = hit[1] if isinstance(hit, tuple) and len(hit) == 2 else None
+    return p if isinstance(p, dict) else None
+
+
+def keep(region: str, symbol: str, page: dict, screener=None, source_symbol: str | None = None, store=None,
+         now: str | None = None) -> dict | None:
+    """Keep one company's long piece from a whole Screener page (see the module's note). Returns what was stored, or None when nothing
+    was (not whole, the same as the stored piece, or too large). Never raises: a piece not kept is a data gap, never a failed request."""
+    try:
+        store = store or ComputedStore()
+        now = now or datetime.now(timezone.utc).isoformat(timespec="minutes")
+        other = other_page(screener, source_symbol or symbol, str((page or {}).get("basis") or "consolidated"))
+        new = piece_of(page, region, symbol, other, kept_at=now)
+        if new is None:
+            return None
+        old = store.get(region, symbol)
+        if isinstance(old, dict) and old.get("hash") == new["hash"]:
+            return None
+        new["restated"] = restated(old, new, now)
+        return new if store.put(region, symbol, new) else None
+    except Exception as e:
+        print("company long: not kept:", region, symbol, type(e).__name__, str(e)[:100])
+        return None
+
+
+def sweep(keep_symbols: set[str], today: datetime | None = None, days: int = SWEEP_DAYS) -> int:
+    """Remove the long pieces not written or read for `days` whose company is outside `keep_symbols` ("IN:TCS"); the count removed. For
+    a weekly idle turn (nothing schedules it in phase 1)."""
+    from ... import computed
+    cut = ((today or datetime.now(timezone.utc)) - timedelta(days=days)).timestamp()
+    gone = 0
+    for hk, e in list((computed.index(KIND).get("entries") or {}).items()):
+        if str(e.get("label") or "") in keep_symbols:
+            continue
+        if max(float(e.get("at") or 0), float(e.get("last") or 0)) < cut and computed.remove(KIND, hk):
+            gone += 1
+    return gone

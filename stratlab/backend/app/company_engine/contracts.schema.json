@@ -1124,6 +1124,11 @@
     "default": null,
     "title": "Demerger On"
    },
+   "diversified": {
+    "default": false,
+    "title": "Diversified",
+    "type": "boolean"
+   },
    "engine_version": {
     "default": "",
     "title": "Engine Version",
@@ -1158,6 +1163,18 @@
     ],
     "default": null,
     "title": "Figures As Of"
+   },
+   "figures_before": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Figures Before"
    },
    "former_names": {
     "default": [],
@@ -1372,6 +1389,16 @@
    "LensKpi": {
     "additionalProperties": false,
     "properties": {
+     "definition": {
+      "default": "",
+      "title": "Definition",
+      "type": "string"
+     },
+     "direction": {
+      "default": "",
+      "title": "Direction",
+      "type": "string"
+     },
      "family_median": {
       "anyOf": [
        {
@@ -1383,6 +1410,25 @@
       ],
       "default": null
      },
+     "gap": {
+      "anyOf": [
+       {
+        "enum": [
+         "not_disclosed",
+         "not_read_yet",
+         "not_filed_in_market",
+         "source_unavailable",
+         "too_few_peers"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Gap"
+     },
      "id": {
       "title": "Id",
       "type": "string"
@@ -1390,6 +1436,16 @@
      "name": {
       "default": "",
       "title": "Name",
+      "type": "string"
+     },
+     "period": {
+      "default": "",
+      "title": "Period",
+      "type": "string"
+     },
+     "source_kind": {
+      "default": "",
+      "title": "Source Kind",
       "type": "string"
      },
      "status": {
@@ -1497,6 +1553,11 @@
   },
   "additionalProperties": false,
   "properties": {
+   "checked_in": {
+    "default": "",
+    "title": "Checked In",
+    "type": "string"
+   },
    "family": {
     "default": "",
     "title": "Family",
@@ -1516,6 +1577,22 @@
      "type": "string"
     },
     "title": "Pages",
+    "type": "array"
+   },
+   "peer_scatter": {
+    "default": [],
+    "items": {
+     "type": "string"
+    },
+    "title": "Peer Scatter",
+    "type": "array"
+   },
+   "skip": {
+    "default": [],
+    "items": {
+     "type": "string"
+    },
+    "title": "Skip",
     "type": "array"
    },
    "valuation_basis": {
@@ -1961,6 +2038,11 @@
       "default": null,
       "title": "Demerger On"
      },
+     "diversified": {
+      "default": false,
+      "title": "Diversified",
+      "type": "boolean"
+     },
      "engine_version": {
       "default": "",
       "title": "Engine Version",
@@ -1995,6 +2077,18 @@
       ],
       "default": null,
       "title": "Figures As Of"
+     },
+     "figures_before": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Figures Before"
      },
      "former_names": {
       "default": [],
@@ -2104,6 +2198,11 @@
    "CompanyLens": {
     "additionalProperties": false,
     "properties": {
+     "checked_in": {
+      "default": "",
+      "title": "Checked In",
+      "type": "string"
+     },
      "family": {
       "default": "",
       "title": "Family",
@@ -2123,6 +2222,22 @@
        "type": "string"
       },
       "title": "Pages",
+      "type": "array"
+     },
+     "peer_scatter": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Peer Scatter",
+      "type": "array"
+     },
+     "skip": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Skip",
       "type": "array"
      },
      "valuation_basis": {
@@ -2819,6 +2934,16 @@
    "LensKpi": {
     "additionalProperties": false,
     "properties": {
+     "definition": {
+      "default": "",
+      "title": "Definition",
+      "type": "string"
+     },
+     "direction": {
+      "default": "",
+      "title": "Direction",
+      "type": "string"
+     },
      "family_median": {
       "anyOf": [
        {
@@ -2830,6 +2955,25 @@
       ],
       "default": null
      },
+     "gap": {
+      "anyOf": [
+       {
+        "enum": [
+         "not_disclosed",
+         "not_read_yet",
+         "not_filed_in_market",
+         "source_unavailable",
+         "too_few_peers"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Gap"
+     },
      "id": {
       "title": "Id",
       "type": "string"
@@ -2837,6 +2981,16 @@
      "name": {
       "default": "",
       "title": "Name",
+      "type": "string"
+     },
+     "period": {
+      "default": "",
+      "title": "Period",
+      "type": "string"
+     },
+     "source_kind": {
+      "default": "",
+      "title": "Source Kind",
       "type": "string"
      },
      "status": {
@@ -3191,6 +3345,11 @@
    "PeerMember": {
     "additionalProperties": false,
     "properties": {
+     "family": {
+      "default": "",
+      "title": "Family",
+      "type": "string"
+     },
      "figures": {
       "additionalProperties": {
        "$ref": "#/$defs/FigureValue"
@@ -3242,6 +3401,16 @@
       "title": "Basis",
       "type": "string"
      },
+     "enough": {
+      "default": false,
+      "title": "Enough",
+      "type": "boolean"
+     },
+     "family": {
+      "default": "",
+      "title": "Family",
+      "type": "string"
+     },
      "members": {
       "default": [],
       "items": {
@@ -3249,6 +3418,11 @@
       },
       "title": "Members",
       "type": "array"
+     },
+     "min_peers": {
+      "default": 4,
+      "title": "Min Peers",
+      "type": "integer"
      },
      "self_excluded": {
       "default": true,
@@ -3419,6 +3593,15 @@
    "Quarterly": {
     "additionalProperties": false,
     "properties": {
+     "basis": {
+      "default": "consolidated",
+      "enum": [
+       "consolidated",
+       "standalone"
+      ],
+      "title": "Basis",
+      "type": "string"
+     },
      "quarters": {
       "default": [],
       "items": {
@@ -3434,6 +3617,17 @@
        "shares": {},
        "years": 0
       }
+     },
+     "source": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/SourceRef"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
      }
     },
     "title": "Quarterly",
@@ -3907,6 +4101,15 @@
    "Statements": {
     "additionalProperties": false,
     "properties": {
+     "basis": {
+      "default": "consolidated",
+      "enum": [
+       "consolidated",
+       "standalone"
+      ],
+      "title": "Basis",
+      "type": "string"
+     },
      "capex_reported": {
       "default": [],
       "items": {
@@ -4392,9 +4595,12 @@
    "lens": {
     "$ref": "#/$defs/CompanyLens",
     "default": {
+     "checked_in": "",
      "family": "",
      "kpis": [],
      "pages": [],
+     "peer_scatter": [],
+     "skip": [],
      "valuation_basis": "pe"
     }
    },
@@ -4437,7 +4643,10 @@
     "default": {
      "aggregates": {},
      "basis": "",
+     "enough": false,
+     "family": "",
      "members": [],
+     "min_peers": 4,
      "self_excluded": true
     }
    },
@@ -4467,11 +4676,13 @@
    "quarterly": {
     "$ref": "#/$defs/Quarterly",
     "default": {
+     "basis": "consolidated",
      "quarters": [],
      "seasonality": {
       "shares": {},
       "years": 0
-     }
+     },
+     "source": null
     }
    },
    "ratings": {
@@ -4499,6 +4710,7 @@
    "statements": {
     "$ref": "#/$defs/Statements",
     "default": {
+     "basis": "consolidated",
      "capex_reported": [],
      "lines": {},
      "not_comparable": [],
@@ -5975,6 +6187,16 @@
   },
   "additionalProperties": false,
   "properties": {
+   "definition": {
+    "default": "",
+    "title": "Definition",
+    "type": "string"
+   },
+   "direction": {
+    "default": "",
+    "title": "Direction",
+    "type": "string"
+   },
    "family_median": {
     "anyOf": [
      {
@@ -5986,6 +6208,25 @@
     ],
     "default": null
    },
+   "gap": {
+    "anyOf": [
+     {
+      "enum": [
+       "not_disclosed",
+       "not_read_yet",
+       "not_filed_in_market",
+       "source_unavailable",
+       "too_few_peers"
+      ],
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Gap"
+   },
    "id": {
     "title": "Id",
     "type": "string"
@@ -5993,6 +6234,16 @@
    "name": {
     "default": "",
     "title": "Name",
+    "type": "string"
+   },
+   "period": {
+    "default": "",
+    "title": "Period",
+    "type": "string"
+   },
+   "source_kind": {
+    "default": "",
+    "title": "Source Kind",
     "type": "string"
    },
    "status": {
@@ -6984,6 +7235,11 @@
   },
   "additionalProperties": false,
   "properties": {
+   "family": {
+    "default": "",
+    "title": "Family",
+    "type": "string"
+   },
    "figures": {
     "additionalProperties": {
      "$ref": "#/$defs/FigureValue"
@@ -7244,6 +7500,11 @@
    "PeerMember": {
     "additionalProperties": false,
     "properties": {
+     "family": {
+      "default": "",
+      "title": "Family",
+      "type": "string"
+     },
      "figures": {
       "additionalProperties": {
        "$ref": "#/$defs/FigureValue"
@@ -7368,6 +7629,16 @@
     "title": "Basis",
     "type": "string"
    },
+   "enough": {
+    "default": false,
+    "title": "Enough",
+    "type": "boolean"
+   },
+   "family": {
+    "default": "",
+    "title": "Family",
+    "type": "string"
+   },
    "members": {
     "default": [],
     "items": {
@@ -7375,6 +7646,11 @@
     },
     "title": "Members",
     "type": "array"
+   },
+   "min_peers": {
+    "default": 4,
+    "title": "Min Peers",
+    "type": "integer"
    },
    "self_excluded": {
     "default": true,
@@ -7817,10 +8093,56 @@
     },
     "title": "Seasonality",
     "type": "object"
+   },
+   "SourceRef": {
+    "additionalProperties": false,
+    "description": "Where a fact came from: a kind (\"page\", \"description\", \"filing\", \"index\", \"sector_metrics\", \"sector_ops\", \"owner\", ...), a reference\n(a URL, a store key or a document id), the content hash of what was read, and its as-of date (ISO).",
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "As Of"
+     },
+     "hash": {
+      "default": "",
+      "title": "Hash",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "ref": {
+      "default": "",
+      "title": "Ref",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "SourceRef",
+    "type": "object"
    }
   },
   "additionalProperties": false,
   "properties": {
+   "basis": {
+    "default": "consolidated",
+    "enum": [
+     "consolidated",
+     "standalone"
+    ],
+    "title": "Basis",
+    "type": "string"
+   },
    "quarters": {
     "default": [],
     "items": {
@@ -7836,6 +8158,17 @@
      "shares": {},
      "years": 0
     }
+   },
+   "source": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/SourceRef"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
    }
   },
   "title": "Quarterly",
@@ -9058,6 +9391,15 @@
   },
   "additionalProperties": false,
   "properties": {
+   "basis": {
+    "default": "consolidated",
+    "enum": [
+     "consolidated",
+     "standalone"
+    ],
+    "title": "Basis",
+    "type": "string"
+   },
    "capex_reported": {
     "default": [],
     "items": {

@@ -1,0 +1,179 @@
+"""E: a company deck page's action title (company plan section 4: "the finding, in one sentence with its figure") as spans.
+
+A title is written as a list of parts, each a piece of fixed words (str) or a slot (`Ref(id)`): `spans(model, parts)` gives the spans,
+every number a span naming its id (theme docs/spec cells, so C1 reproduces it), or None when a slot has no plain value (the caller then
+tries its next wording, `first`). The fixed words carry no digit (numbers are slots; a year is a period label) and none of the plan's
+banned words (gates/advice.BANNED; tests hold every template here to it). Nothing here computes a number."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from ..docs import refs as R
+
+
+@dataclass(frozen=True)
+class Ref:
+    id: str
+
+
+@dataclass(frozen=True)
+class Name:
+    """The company's (or a peer's) short printed name, a name cell (its digits are part of it, never a figure)."""
+    symbol: str
+
+
+def cell(model, ref: str) -> dict:
+    from ...theme_engine.docs import spec as S
+    return S.ref_cell(model, ref, R)
+
+
+def short_name(model, sym: str) -> str:
+    from ...theme_engine.narrative.text import short_name as sn
+    if sym == model.header.symbol:
+        return sn(model.header.name or sym)
+    p = R.peer(model, sym)
+    return sn(p.name) if p and p.name else sym
+
+
+def spans(model, parts) -> list[dict] | None:
+    out: list[dict] = []
+    for p in parts:
+        if isinstance(p, Ref):
+            if not R.usable(model, p.id):
+                return None
+            out.append(cell(model, p.id))
+        elif isinstance(p, Name):
+            out.append({"text": short_name(model, p.symbol), "name": p.symbol})
+        elif p:
+            if out and set(out[-1]) == {"text"}:
+                out[-1] = {"text": out[-1]["text"] + str(p)}
+            else:
+                out.append({"text": str(p)})
+    if out and set(out[0]) == {"text"}:
+        out[0] = {"text": out[0]["text"][:1].upper() + out[0]["text"][1:]}
+    return out or None
+
+
+def first(model, *wordings) -> list[dict] | None:
+    """The first wording whose every slot has a plain value."""
+    for w in wordings:
+        if w is None:
+            continue
+        got = spans(model, w)
+        if got:
+            return got
+    return None
+
+
+def joined(sp: list[dict] | None) -> str:
+    return "".join(str(s.get("text") or "") for s in sp or [])
+
+
+def plain(text: str) -> list[dict]:
+    """A title of words alone (D5 reads it as stating no finding: used only where the page has no figure to lead with)."""
+    return [{"text": text}]
+
+
+# ---------- the wordings each page tries, in order (parts lists; Y the latest year's label, Q the latest quarter's) ----------
+def cover(model, sym: str, Y: str) -> list[dict] | None:
+    return first(model,
+                 [Name(sym), " earned ", Ref(f"st:profit@{Y}"), " on sales of ", Ref(f"st:sales@{Y}"), " in the year to ", Y],
+                 [Name(sym), " had sales of ", Ref(f"st:sales@{Y}"), " in the year to ", Y],
+                 [Name(sym), " is valued at ", Ref(f"co:{sym}:cap"), " at the close of ", Ref("header:prices_as_of")])
+
+
+def growth(model, sym: str, Y: str) -> list[dict] | None:
+    return first(model,
+                 ["Sales grew ", Ref(f"co:{sym}:sales_cagr_10y"), " a year over ten years, to ", Ref(f"st:sales@{Y}"), " in ", Y],
+                 ["Sales grew ", Ref(f"co:{sym}:sales_cagr_5y"), " a year over five years, to ", Ref(f"st:sales@{Y}"), " in ", Y],
+                 ["Sales grew ", Ref(f"co:{sym}:sales_cagr_3y"), " a year over three years, to ", Ref(f"st:sales@{Y}"), " in ", Y],
+                 ["Sales were ", Ref(f"st:sales@{Y}"), " in the year to ", Y, " and net profit ", Ref(f"st:profit@{Y}")])
+
+
+def margins(model, sym: str, Y: str, lender: bool) -> list[dict] | None:
+    if lender:
+        return first(model,
+                     ["Return on equity was ", Ref(f"rs:roe@{Y}"), " in ", Y, ", on a net margin of ", Ref(f"rs:net_margin@{Y}")],
+                     ["Return on equity was ", Ref(f"rs:roe@{Y}"), " in the year to ", Y])
+    return first(model,
+                 ["The EBITDA margin was ", Ref(f"rs:ebitda_margin@{Y}"), " in ", Y, " and return on capital employed ", Ref(f"rs:roce@{Y}")],
+                 ["The EBITDA margin was ", Ref(f"rs:ebitda_margin@{Y}"), " in the year to ", Y],
+                 ["Return on equity was ", Ref(f"rs:roe@{Y}"), " in the year to ", Y])
+
+
+def cash(model, sym: str, Y: str) -> list[dict] | None:
+    return first(model,
+                 ["Cash from operations was ", Ref(f"co:{sym}:cfo_to_profit_10y"), " net profit over ten years, and ",
+                  Ref(f"co:{sym}:cfo_to_profit_5y"), " over five"],
+                 ["Cash from operations was ", Ref(f"co:{sym}:cfo_to_profit_5y"), " net profit over five years"],
+                 ["Cash from operations was ", Ref(f"st:cfo@{Y}"), " in ", Y, " against net profit of ", Ref(f"st:profit@{Y}")])
+
+
+def working_capital(model, sym: str, Y: str, Y0: str) -> list[dict] | None:
+    return first(model,
+                 ["The cash conversion cycle was ", Ref(f"st:ccc@{Y}"), " days in ", Y, ", from ", Ref(f"st:ccc@{Y0}"), " in ", Y0],
+                 ["Receivable days were ", Ref(f"st:receivable_days@{Y}"), " in ", Y, ", from ", Ref(f"st:receivable_days@{Y0}"), " in ", Y0],
+                 ["Receivable days were ", Ref(f"st:receivable_days@{Y}"), " in the year to ", Y])
+
+
+def balance(model, sym: str, Y: str) -> list[dict] | None:
+    return first(model,
+                 ["Borrowings were ", Ref(f"st:borrowings@{Y}"), " against net worth of ", Ref(f"st:net_worth@{Y}"), " in ", Y],
+                 ["Net worth was ", Ref(f"st:net_worth@{Y}"), " in the year to ", Y])
+
+
+def quarters(model, sym: str, Q: str) -> list[dict] | None:
+    return first(model,
+                 ["Sales in the ", Q, " quarter were ", Ref(f"q:sales@{Q}"), ", ", Ref(f"q:sales_yoy@{Q}"), " on a year before"],
+                 ["Sales in the ", Q, " quarter were ", Ref(f"q:sales@{Q}"), " and net profit ", Ref(f"q:profit@{Q}")])
+
+
+def peers(model, sym: str, basis: str, metric_label: str) -> list[dict] | None:
+    return first(model,
+                 [Name(sym), " is valued at ", Ref(f"co:{sym}:{basis}"), " " + metric_label + " against a peer median of ",
+                  Ref(f"co:peers:{basis}"), " at the close of ", Ref("header:prices_as_of")],
+                 [Name(sym), " is valued at ", Ref(f"co:{sym}:{basis}"), " " + metric_label + " at the close of ", Ref("header:prices_as_of"),
+                  "; its peers are compared below"])
+
+
+def ownership(model, sym: str, Q: str, Q0: str) -> list[dict] | None:
+    return first(model,
+                 ["Promoters held ", Ref(f"hold:{Q}@promoter"), " of the shares in ", Q, ", against ", Ref(f"hold:{Q0}@promoter"), " in ", Q0],
+                 ["Promoters held ", Ref(f"hold:{Q}@promoter"), " of the shares in ", Q],
+                 ["Foreign investors held ", Ref(f"hold:{Q}@fii"), " of the shares in ", Q])
+
+
+def events(model, sym: str) -> list[dict] | None:
+    return first(model,
+                 [Ref("model:events"), " filings classified over the last year; the next results are due on ", Ref("header:next_results")],
+                 [Ref("model:events"), " filings classified over the last year, the latest on ", Ref("event:0:date")],
+                 ["The next results are due on ", Ref("header:next_results")])
+
+
+def method(model, sym: str) -> list[dict] | None:
+    return first(model,
+                 ["Built from ", Ref("model:years"), " years of filed figures to ", Ref("header:figures_as_of"), " and closes of ",
+                  Ref("header:prices_as_of")],
+                 ["Built from ", Ref("model:years"), " years of filed figures to ", Ref("header:figures_as_of")])
+
+
+def business(model, sym: str, Y: str) -> list[dict] | None:
+    return first(model,
+                 ["Operating costs took ", Ref(f"st:expenses@{Y}"), " of the ", Ref(f"st:sales@{Y}"), " of sales in ", Y,
+                  ", and profit before tax was ", Ref(f"st:pbt@{Y}")],
+                 ["Of ", Ref(f"st:sales@{Y}"), " of sales in ", Y, ", ", Ref(f"st:pbt@{Y}"), " was left before tax"])
+
+
+def findings_title(model, sym: str) -> list[dict] | None:
+    return first(model,
+                 [Name(sym), " against the median of its ", Ref("co:peers:roce#n"), " peers with figures"],
+                 [Name(sym), " against the median of its ", Ref("co:peers:roe#n"), " peers with figures"],
+                 ["What the filings of ", Name(sym), " show"])
+
+
+# every fixed piece of words above, for the wording test (tests read them through `templates`)
+def templates() -> list[str]:
+    import inspect
+    src = inspect.getsource(__import__(__name__, fromlist=["x"]))
+    import re
+    return [m for m in re.findall(r'"([^"{}]*)"', src) if m.strip() and " " in m]

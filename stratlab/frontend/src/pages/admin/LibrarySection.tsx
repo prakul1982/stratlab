@@ -6,6 +6,7 @@ import { fmtDateTime, IST } from "../../lib/format";
 import { deckStaleText, keptSpan } from "./library";
 import { ThemeComparePanel } from "./ThemeComparePanel";
 import { EngineSwitchPanel } from "./EngineSwitchPanel";
+import { CompanyDeckPanel } from "./CompanyDeckPanel";
 import { bytesText, hoursText } from "../../lib/usageText";
 import { Badge, Card, CardHead, ConfirmDialog, DataTable, Disclosure, EmptyState, Field, Select, Skeleton, Working, type Column, ScrollList } from "../../components/kit";
 
@@ -190,6 +191,8 @@ export function LibrarySection() {
       {view && view.themes.length > 0 && <ThemeComparePanel themes={view.themes} />}
       {/* r3c (theme engine release 3): which engine serves each theme, both grades, promotion and rollback */}
       {view && <EngineSwitchPanel themes={view.themes} />}
+      {/* cdeck1b (company plan 6.1): which deck a company's download is, today's grade beside the engine's, and rollback */}
+      <CompanyDeckPanel />
       {!!view?.flagged?.length && (
         <Card label="Flagged placements">
           <CardHead title={`Flagged placements (${view.flagged.length})`} info="Companies the AI map placed in a layer whose name the company's own business words don't match (a navigation-device maker as a space launch company). Each is kept out of its layer's figures until the theme is re-mapped. Re-map writes the theme's map again, the same as Refresh now on its row above." />
