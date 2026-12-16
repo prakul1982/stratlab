@@ -80,3 +80,26 @@ How this is used:
 - New ideas to test (not adopted): Nifty day-high breakout on a 5m close; 1h MA 7/30 trend filter with a 15m pullback
   entry on Crude Mini / Gold Petal; skip new trend-futures entries around scheduled US data at 19:30 IST.
 - Not copied: averaging down, no-stop adds, position sizes, offshore brokers.
+
+## The D-sessions (paid course, D-1 to D-18): rules tested on 20 years of daily data
+Data: Yahoo daily bars 2007–2026 for Nifty, Bank Nifty, Sensex, COMEX gold, WTI crude and USDINR. Script: `rules_bt.py`.
+
+**3-Day Rule (D-7)**: a close beyond the last 3 days' high/low, traded in that direction, with the stop at the other
+side of the 3 days and exit on stop or opposite signal. 0.05% cost per trade.
+- Nifty: +0.41% a trade before 2016, about 0 since (2016–20: -0.02%, 2021+: -0.06%). Bank Nifty and Sensex: same decay.
+- Gold about 0; crude negative since 2021; USDINR negative throughout.
+- Verdict: it worked a decade ago and no longer does as a standalone trade. Not adopted.
+
+**3-day close as a filter for our spreads**: short strike at 0.8x expected move, 10-day hold, 2010+.
+- Cases the bot now vetoes (a close through the 3-day range against the trend) touched the short strike more often in
+  Nifty up trends (21–26% vs 16–17%) but ended in the money less often. Mixed and small samples: the veto stays as is.
+
+**Weekly Rule (D-7)**:
+- **Friday close at the week's high:** the next week averaged Nifty +0.44% (63% up) vs +0.18% for any week (55%).
+  It held in 2021+ (+0.38%, 65% up). Same for Bank Nifty and Sensex.
+- **Friday close at the week's low:** no bearish follow-through; the next week was flat to up.
+- Verdict: only the bullish half carries information. Use it, if at all, as a tilt towards bull put spreads, never
+  as a reason to sell calls.
+
+Still being processed: the session videos (D-10, D-13, D-14, D-16, D-17, D-18; about 6.7 hours, speech translated with
+a frame every 10 s) and the note albums (D-9 live-market notes, D-12 hedging).
