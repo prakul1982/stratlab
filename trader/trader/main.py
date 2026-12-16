@@ -35,7 +35,8 @@ def outbound_ip() -> str:
 def main() -> None:
     conn = _connect()
     store = Store(conn, config.MODE)
-    store.log("started", None, mode=config.MODE, strategies=config.STRATEGIES, outbound_ip=outbound_ip())
+    my_ip = outbound_ip()
+    store.log("started", None, mode=config.MODE, strategies=config.STRATEGIES, outbound_ip=my_ip)
     kite, token_in_use, inst_day, nfo, mcx, cds = None, None, None, [], [], []
     while True:
         now = datetime.now(IST).replace(tzinfo=None)
@@ -51,8 +52,9 @@ def main() -> None:
                         kite = KiteConnect(api_key=config.KITE_API_KEY)
                         kite.set_access_token(token)
                         token_in_use = token
-                        if os.environ.get("TRADER_TEST_ORDER") == "1" and store.get("test_order_done") != token:
-                            store.put("test_order_done", token)
+                        test_key = f"{token[-6:]}@{my_ip}"     # once per token and per outbound IP
+                        if os.environ.get("TRADER_TEST_ORDER") == "1" and store.get("test_order_done") != test_key:
+                            store.put("test_order_done", test_key)
                             try:     # 1 NIFTYBEES at Rs 1: far outside the price band, it can never fill
                                 oid = kite.place_order(variety="regular", exchange="NSE", tradingsymbol="NIFTYBEES",
                                                        transaction_type="BUY", quantity=1, product="CNC",
