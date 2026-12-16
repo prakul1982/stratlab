@@ -3423,6 +3423,22 @@ def _keep_long(sym: str, source_sym: str, p: dict) -> None:
         print("company long: not kept:", sym, type(e).__name__, str(e)[:100])
 
 
+def _keep_reads(sym: str, items, insider, days: int) -> None:
+    """cdeck2a (company plan 3.7): what one deep dive already read, kept for the company's deck (company_engine/figures/kept.py): its
+    announcements, its insider-trading disclosures (not a list served stale while the exchange was busy) and the month ends of the daily
+    candles its price check left in the scan cache. No read of its own; never raises."""
+    try:
+        from .company_engine.figures import kept
+        from .intel import filings as filings_mod
+        kept.keep_filings("IN", sym, items, days)
+        if insider is not None and not getattr(insider, "stale_at", None):
+            kept.keep_trades("IN", sym, list(insider), filings_mod.DEALS_DAYS)
+        from . import company_deck
+        kept.keep_closes("IN", sym, company_deck._bars_from_cache(sym, "IN"), "the server's daily candles")
+    except Exception as e:
+        print("company kept: not kept:", sym, type(e).__name__, str(e)[:100])
+
+
 def deep_base(sym: str, region: str = "IN", years: int = 2, trades: bool = True) -> dict:
     """Numbers and the list of readable documents for one company (no AI), documents from the last `years` years.
     `trades`: also read its insider-trading disclosures, for the checklist (the market audit leaves them out)."""
@@ -3469,6 +3485,7 @@ def deep_base(sym: str, region: str = "IN", years: int = 2, trades: bool = True)
         items, doc_note, fsum = [], public_text(note), None
     insider = ahead["insider"].result() if trades else None
     trend, why = ahead["trend"].result()
+    _deep_pool.submit(_keep_reads, sym, None if doc_note else items, insider, max(deepdive.DOC_DAYS, 366 * years))
     cut = (datetime.now(IST) - timedelta(days=366 * years)).strftime("%Y-%m-%dT%H:%M")
     told = None if doc_note else deepdive.meetings(items, cut)
     # four of each kind a year: a deck and a transcript a quarter, so a run of decks can't push the transcripts out

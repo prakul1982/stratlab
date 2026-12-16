@@ -1,0 +1,267 @@
+"""C: valuation over time and what today's price assumes (company plan 3.3 "Valuation", pages 12 and 13). History and arithmetic over
+named inputs only: never a "fair value", a target, a single base case or a word on whether the price is high or low (S2).
+
+1. The multiple's history (`history`, one ValuationBand a multiple): the P/E, P/B and EV/EBITDA at each month end over up to BAND_MAX_MONTHS,
+   with its median, p10 and p90; and the dividend yield the same way. Worked out from:
+   - month-end closes: the kept ones (figures/kept.py "company:closes": the deep dive's candles and the upkeep's one long read) and the
+     month ends of the daily closes in the inputs (figures/price);
+   - the per-share figures known at each month end: a year's EPS, book value per share (net worth over the shares, statements' `shares`),
+     EBITDA, borrowings and cash are taken as known YEAR_LAG_DAYS after the year's end (results are filed within 60 days); where four
+     quarters' EPS are stored, the trailing four quarters known QUARTER_LAG_DAYS after the latest quarter's end replace the year's EPS;
+     the dividend a share is the year's EPS times its payout.
+   A month whose denominator is nil or negative (a loss, no book) is left out and counted (`excluded`), never shown as a negative multiple.
+   The band is drawn ("ok") from BAND_MIN_MONTHS month ends; with fewer it is "short" and says how many it has; with no closes stored it is
+   "not_read_yet". The family's basis (the lens "company" block's valuation_basis) is the one the deck leads with; the others are kept.
+2. What the price assumes (`assumes`, page 13, shown only to COMPANY_ASSUMES_AUDIENCE): for each discount rate in DISCOUNT_RATES and each
+   exit multiple (the family's median among the peers, `family_median`; the company's own median over the band, `own_median`), the yearly
+   growth over YEARS years the current multiple needs for the price to equal the discounted value at the exit multiple:
+       today's multiple x (1 + r)^N = exit multiple x (1 + g)^N   =>   g = ((today's multiple / exit multiple) x (1 + r)^N)^(1/N) - 1
+   for profit at the P/E (dividends not counted), or for book value at the P/B (a lender's or an insurer's; r is then a stated cost of
+   equity). Beside it, what the company delivered over 3, 5 and 10 years (profit CAGR, model/ratios; a lender's book-value growth, worked
+   out by model/ratios.growth) and the family's median of 3-year profit growth when the peers give one. Labelled "not a forecast".
+Pure: everything is read from the model's own parts and the inputs passed in."""
+from __future__ import annotations
+
+import statistics
+from datetime import date, timedelta
+
+from ...theme_engine.contracts import Close, FigureValue, Period, SourceRef
+from ..contracts import Assumes, AssumeRow, DataGap, Statements, Valuation, ValuationBand
+from . import ratios as R
+
+BAND_MIN_MONTHS = 36
+BAND_MAX_MONTHS = 120
+YEAR_LAG_DAYS = 60
+QUARTER_LAG_DAYS = 45
+DISCOUNT_RATES = (10.0, 12.0, 14.0)
+YEARS = 10
+METRICS = ("pe", "pb", "ev_ebitda", "div_yield")
+WORDS = {"pe": "P/E", "pb": "P/B", "ev_ebitda": "EV/EBITDA", "div_yield": "dividend yield"}
+UNITS = {"pe": "x", "pb": "x", "ev_ebitda": "x", "div_yield": "%"}
+NOTE = "Arithmetic on today's price, not a forecast."
+BOOK_FAMILIES = ("banks", "nbfc", "insurance")
+
+
+def _n(v):
+    return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+
+
+def _d(s) -> date | None:
+    try:
+        return date.fromisoformat(str(s or "")[:10])
+    except ValueError:
+        return None
+
+
+def _r(x, places: int = 2):
+    return None if x is None else round(float(x), places)
+
+
+# ---------- month-end closes ----------
+def month_closes(inputs: dict, daily_month_ends: list[Close]) -> tuple[list[tuple[str, float]], str]:
+    """[(ISO day, close)] one a month, oldest first, at most BAND_MAX_MONTHS + 12; and where they came from."""
+    piece = ((inputs.get("kept") or {}).get("closes")) if isinstance(inputs.get("kept"), dict) else None
+    by: dict[str, tuple[str, float]] = {}
+    srcs = []
+    for row in (piece or {}).get("rows") or [] if isinstance(piece, dict) else []:
+        if isinstance(row, list) and len(row) == 2 and _d(row[0]) and _n(row[1]):
+            by[str(row[0])[:7]] = (str(row[0])[:10], float(row[1]))
+    if by:
+        srcs.append("kept month-end closes (" + ", ".join((piece or {}).get("sources") or ["the server's candles"]) + ")")
+    today = str(inputs.get("as_of") or "")[:7]
+    n0 = len(by)
+    for c in daily_month_ends or []:
+        if c.date and c.price and (not today or c.date[:7] < today):
+            if c.date[:7] not in by or by[c.date[:7]][0] <= c.date:
+                by[c.date[:7]] = (c.date, float(c.price))
+    if len(by) > n0 or (daily_month_ends and not srcs):
+        srcs.append("the month ends of the stored daily closes")
+    rows = [by[m] for m in sorted(by)][-(BAND_MAX_MONTHS + 12):]
+    return rows, "; ".join(srcs)
+
+
+# ---------- the per-share figures known at a day ----------
+def _line(st: Statements, line: str) -> list[tuple[date, float | None]]:
+    out = []
+    for y, fv in zip(st.years, st.lines.get(line) or []):
+        e = _d(y.end)
+        if e is not None:
+            out.append((e, fv.value if fv.usable() else None))
+    return out
+
+
+def _known(rows: list[tuple[date, float | None]], d: date, lag: int) -> tuple[date | None, float | None]:
+    """The latest (end, value) whose end + lag is on or before d (its value may be None: not stated)."""
+    got = [(e, v) for e, v in rows if e + timedelta(days=lag) <= d]
+    return got[-1] if got else (None, None)
+
+
+def ttm_eps(quarters, d: date) -> float | None:
+    """The sum of the four latest quarters' EPS known at d (QUARTER_LAG_DAYS after the latest one's end), when all four are stated and
+    consecutive; else None."""
+    qs = [(q, _d(q.period_end)) for q in quarters or [] if _d(q.period_end) and _d(q.period_end) + timedelta(days=QUARTER_LAG_DAYS) <= d]
+    qs.sort(key=lambda t: t[1])
+    last = qs[-4:]
+    if len(last) < 4 or any(q.eps is None for q, _e in last):
+        return None
+    if any(not (80 <= (b - a).days <= 100) for (_q, a), (_q2, b) in zip(last, last[1:])):
+        return None
+    return sum(q.eps for q, _e in last)
+
+
+def per_share(st: Statements, quarters, d: date) -> dict:
+    """The figures known at day d: eps, bvps, dps, ebitda, net_debt, shares (None where not stated)."""
+    lines = {k: _line(st, k) for k in ("eps", "net_worth", "shares", "ebitda", "borrowings", "cash", "dividend_payout")}
+    end, eps = _known(lines["eps"], d, YEAR_LAG_DAYS)
+    q = ttm_eps(quarters, d)
+    if q is not None:
+        eps = q
+    _e, nw = _known(lines["net_worth"], d, YEAR_LAG_DAYS)
+    _e, sh = _known(lines["shares"], d, YEAR_LAG_DAYS)
+    _e, ebitda = _known(lines["ebitda"], d, YEAR_LAG_DAYS)
+    _e, debt = _known(lines["borrowings"], d, YEAR_LAG_DAYS)
+    _e, cash = _known(lines["cash"], d, YEAR_LAG_DAYS)
+    _e, payout = _known(lines["dividend_payout"], d, YEAR_LAG_DAYS)
+    _e, y_eps = _known(lines["eps"], d, YEAR_LAG_DAYS)
+    return {"eps": eps, "bvps": nw / sh if nw is not None and sh else None, "shares": sh, "ebitda": ebitda,
+            "net_debt": (debt or 0.0) - (cash or 0.0) if debt is not None else None,
+            "dps": y_eps * payout / 100 if y_eps is not None and payout is not None and y_eps > 0 else None, "year_end": end}
+
+
+def multiple_at(metric: str, close: float, ps: dict) -> tuple[str, float | None]:
+    """("ok", value) | ("excluded", None) a loss or no book | ("unavailable", None) not stated."""
+    if metric == "pe":
+        e = ps["eps"]
+        return ("unavailable", None) if e is None else ("excluded", None) if e <= 0 else ("ok", close / e)
+    if metric == "pb":
+        b = ps["bvps"]
+        return ("unavailable", None) if b is None else ("excluded", None) if b <= 0 else ("ok", close / b)
+    if metric == "ev_ebitda":
+        if ps["shares"] is None or ps["ebitda"] is None or ps["net_debt"] is None:
+            return "unavailable", None
+        if ps["ebitda"] <= 0:
+            return "excluded", None
+        return "ok", (close * ps["shares"] + ps["net_debt"]) / ps["ebitda"]
+    if metric == "div_yield":
+        return ("unavailable", None) if ps["dps"] is None else ("ok", ps["dps"] / close * 100)
+    return "unavailable", None
+
+
+def _pct(xs: list[float], p: float) -> float:
+    """The p-th percentile (0..100), linear between the closest ranks (statistics.quantiles' inclusive method)."""
+    s = sorted(xs)
+    if len(s) == 1:
+        return s[0]
+    k = (len(s) - 1) * p / 100
+    lo = int(k)
+    hi = min(lo + 1, len(s) - 1)
+    return s[lo] + (s[hi] - s[lo]) * (k - lo)
+
+
+def band(metric: str, closes: list[tuple[str, float]], st: Statements, quarters, sym: str, src: str) -> ValuationBand:
+    """One multiple's month-end band (see the module's note)."""
+    unit = UNITS[metric]
+    pts, excluded = [], 0
+    for day, close in closes[-BAND_MAX_MONTHS:]:
+        d = _d(day)
+        state, v = multiple_at(metric, close, per_share(st, quarters, d))
+        if state == "excluded":
+            excluded += 1
+        if state != "ok" or v is None:
+            continue
+        pts.append(FigureValue(key=metric, value=_r(v), unit=unit, period=Period(label=d.strftime("%b %Y"), end=day),
+                               source=SourceRef(kind="valuation", ref=f"valuation:{metric}:{sym}:{day}", as_of=day)))
+    basis = {"pe": "price over the trailing earnings a share known at the month end (four quarters' EPS where stored, else the year's)",
+             "pb": "price over the book value a share of the latest year filed (net worth over the shares)",
+             "ev_ebitda": "market value plus borrowings less cash, over the latest year's EBITDA",
+             "div_yield": "the latest year's dividend a share (EPS times its payout) over the price"}[metric]
+    if not closes:
+        return ValuationBand(metric=metric, state="not_read_yet", basis=basis, note="no month-end closes are stored for the company yet")
+    if not pts:
+        why = "every month a loss or nil" if excluded else "the per-share figures it needs are not stated"
+        return ValuationBand(metric=metric, state="not_meaningful" if excluded else "not_read_yet", months=0, excluded=excluded,
+                             basis=basis, note=why)
+    vals = [p.value for p in pts]
+    since, until = pts[0].period.end, pts[-1].period.end
+
+    def stat(name, v):
+        return FigureValue(key=f"{metric}_{name}", value=_r(v), unit=unit, period=Period(label=f"{pts[0].period.label} to {pts[-1].period.label}",
+                           end=until, months=len(pts)), source=SourceRef(kind="valuation", ref=f"valuation:{metric}:{sym}:{name}", as_of=until))
+    state = "ok" if len(pts) >= BAND_MIN_MONTHS else "short"
+    note = "" if state == "ok" else f"{len(pts)} month ends stored; the band needs {BAND_MIN_MONTHS}"
+    return ValuationBand(series=pts, median=stat("median", statistics.median(vals)), p10=stat("p10", _pct(vals, 10)),
+                         p90=stat("p90", _pct(vals, 90)), metric=metric, state=state, months=len(pts), since=since, until=until,
+                         basis=basis + f" ({src})" if src else basis, current=pts[-1], excluded=excluded, note=note)
+
+
+# ---------- what the price assumes ----------
+def implied_growth(now_multiple: float, exit_multiple: float, rate: float, years: int = YEARS) -> float | None:
+    """The yearly growth g (in %) with now x (1 + r)^N = exit x (1 + g)^N; None when either multiple is nil or negative."""
+    if not now_multiple or not exit_multiple or now_multiple <= 0 or exit_multiple <= 0:
+        return None
+    return R.r((((now_multiple / exit_multiple) * (1 + rate / 100) ** years) ** (1 / years) - 1) * 100)
+
+
+def assumes(val: Valuation, family: str, lender: bool, st: Statements, ratios, peers, history: dict[str, ValuationBand]) -> Assumes:
+    book = lender or family in BOOK_FAMILIES
+    metric = "pb" if book else "pe"
+    grows = "book" if book else "profit"
+    now = getattr(val, metric)
+    exits: dict[str, FigureValue] = {}
+    agg = (peers.aggregates or {}).get(metric) if peers is not None and peers.enough else None
+    if agg is not None and agg.value is not None and agg.value > 0 and agg.n >= 3:
+        exits["family_median"] = FigureValue(key=f"{metric}_family_median", value=_r(agg.value), unit="x",
+                                             period=Period(label=f"{agg.n} peers"), source=SourceRef(kind="peers", ref=f"co:peers:{metric}"))
+    b = history.get(metric)
+    if b is not None and b.state == "ok" and b.median is not None and b.median.value and b.median.value > 0:
+        exits["own_median"] = b.median
+    hist = {}
+    if book:
+        for n in (3, 5, 10):
+            fv = R.growth(st, "net_worth", n, f"book_cagr_{n}y")
+            hist[f"{n}y"] = fv.model_copy(update={"unit": "%"})
+    else:
+        for n in (3, 5, 10):
+            fv = ratios.values.get(f"profit_cagr_{n}y")
+            if fv is not None:
+                hist[f"{n}y"] = fv
+    fam = None
+    a5 = (peers.aggregates or {}).get("profit_3y") if peers is not None and peers.enough and not book else None
+    if a5 is not None and a5.value is not None and a5.n >= 3:
+        fam = FigureValue(key="profit_growth_family_median", value=_r(a5.value), unit="%", period=Period(label=f"{a5.n} peers"),
+                          source=SourceRef(kind="peers", ref="co:peers:profit_3y"))
+    named = [f"today's {WORDS[metric]} ({now.period.label if now is not None else 'not stated'})", f"{YEARS} years",
+             "discount rates " + ", ".join(f"{r:g}%" for r in DISCOUNT_RATES) + (" (a stated cost of equity)" if book else ""),
+             "exit multiples: " + (", ".join({"family_median": "the family's median among the peers", "own_median": "the company's own "
+                                                "median over its month-end history"}[k] for k in exits) or "none stored"),
+             "dividends not counted"]
+    base = dict(grows=grows, metric=metric, years=YEARS, price=val.close if val.close.price else None, start=now, exits=exits,
+                discount_rates=list(DISCOUNT_RATES), note=NOTE, inputs_named=named, company_history=hist, family_median=fam)
+    if now is None or not now.usable() or (now.value or 0) <= 0:
+        return Assumes(**base, state="not_meaningful" if now is not None and now.usable() else "not_read_yet",
+                       why=f"today's {WORDS[metric]} is " + ("nil or negative" if now is not None and now.usable() else "not stated"))
+    if not exits:
+        return Assumes(**base, state="not_read_yet", why="no exit multiple is stored: the peers' median needs 4 peers with figures, the "
+                                                          f"company's own median needs {BAND_MIN_MONTHS} month ends of history")
+    grid = [AssumeRow(discount_rate=r, exit_multiple=x.value, implied_growth_10y=implied_growth(now.value, x.value, r), exit_basis=k,
+                      metric=metric) for k, x in exits.items() for r in DISCOUNT_RATES]
+    return Assumes(**base, grid=grid, state="ok")
+
+
+def history_and_assumes(val: Valuation, inputs: dict, daily_month_ends: list[Close], st: Statements, quarters, ratios, peers,
+                        family: str, lender: bool, basis: str) -> tuple[Valuation, list[DataGap]]:
+    """The valuation with its month-end history (every multiple) and what the price assumes; the gaps."""
+    sym = str(inputs.get("symbol") or "")
+    closes, src = month_closes(inputs, daily_month_ends)
+    metrics = [m for m in METRICS if not (lender and m == "ev_ebitda")]
+    hist = {m: band(m, closes, st, quarters, sym, src) for m in metrics}
+    hist = {m: b for m, b in hist.items() if b.state != "not_read_yet" or m == basis or (basis not in hist and m == "pe")}
+    out = val.model_copy(update={"history": hist})
+    out = out.model_copy(update={"assumes": assumes(out, family, lender, st, ratios, peers, hist)})
+    gaps = []
+    lead = hist.get(basis) or hist.get("pe")
+    if lead is not None and lead.state != "ok":
+        gaps.append(DataGap(section="valuation", what=f"the {WORDS[lead.metric]}'s month-end history: {lead.note or lead.state}", why="not_read_yet"))
+    if out.assumes.state != "ok":
+        gaps.append(DataGap(section="assumes", what=f"what the price assumes: {out.assumes.why}", why="not_read_yet"))
+    return out, gaps

@@ -373,5 +373,19 @@
     "devops"
    ]
   }
- ]
+ ],
+ "company": {
+  "valuation_basis": "ev_ebitda",
+  "flags_skip": [
+   "inventory_days_vs_sales",
+   "cwip_stuck"
+  ],
+  "flags_extra": [
+   "sbc_share_rise"
+  ],
+  "peer_scatter": [
+   "ev_ebitda",
+   "sales_growth"
+  ]
+ }
 }

@@ -410,5 +410,16 @@
     "diversified"
    ]
   }
- ]
+ ],
+ "company": {
+  "valuation_basis": "ev_ebitda",
+  "flags_skip": [
+   "inventory_days_vs_sales",
+   "receivable_days_vs_sales"
+  ],
+  "peer_scatter": [
+   "ev_ebitda",
+   "roe"
+  ]
+ }
 }
