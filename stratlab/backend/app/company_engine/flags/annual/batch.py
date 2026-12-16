@@ -275,6 +275,7 @@ def tick(now: datetime | None = None, order: list[str] | None = None, fill_fn=No
         if used >= AR_PER_DAY:
             return {}
         swept = _age(st.get("swept_at"), now)
+        changed = False
         if swept is None or swept >= timedelta(days=SWEEP_EVERY_DAYS):
             from ...figures import upkeep
             ks = keep_set if keep_set is not None else upkeep.nifty500() | {f"IN:{s}" for s in opened(now)}
@@ -283,17 +284,20 @@ def tick(now: datetime | None = None, order: list[str] | None = None, fill_fn=No
                 if gone:
                     print(f"company annual reports: {gone} companies' located sections swept")
             st["swept_at"] = now.isoformat(timespec="minutes")
+            changed = True
         info: dict[str, dict] = {}
         if order is None:
             from .... import doc_index
             try:
-                info = {c["symbol"]: c for c in doc_index.universe("IN")}
+                cos = doc_index.universe("IN")
             except Exception:
-                info = {}
-            order = doc_index.annual_universe(opened(now))
+                cos = []
+            info = {c["symbol"]: c for c in cos}
+            order = doc_index.annual_universe(opened(now), cos)
         sym = candidate(now, st, order)
         if not sym:
-            _save(st)
+            if changed:                              # nothing due: the settings row is written only when the sweep ran
+                _save(st)
             return {}
         cos = dict(st.get("co") or {})
         got = (fill_fn or fill)(sym, cos.get(sym), now, info=info.get(sym))
