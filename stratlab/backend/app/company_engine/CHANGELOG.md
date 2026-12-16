@@ -3,6 +3,17 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## phase 4 (builder B: what changed, the results-day note, the company web page)
+
+- 2026-12-16: model 6, docspec 5, gates 4 (cdeck4b). Model: `changes` holds the card of what changed since the company's last published
+  version (`changes.py`: new results against the quarter before and a year before, promises settled, checks of the filings new or
+  cleared, holding and pledge changes, rating actions, the industry's own measures with a later period, the results filing), and the
+  header's input hashes name the version it is set against ("changes"), so a new card is a new model key. The last two published
+  versions are kept per company (kind company:versions); the latest card and the last two results-day notes are kept for other
+  features to read (kind company:changes). DocSpec: page 21 (what changed since the last deck, after the findings; first on the web
+  page), and the web page's DocSpec (kind company_web, `docs/web.py`: the deck's own sections). Gates: `run.parity`, P1 between the deck
+  and the web page (one id, one string; every fact the deck prints is on the page).
+
 ## phase 4 (builder A: theme roll-up, Portfolio X-ray flags and themes)
 
 - 2026-12-16: no stage bump (cdeck4a). `flagsets.py`: each company's flag set (its published model's checks, whether each stands out,

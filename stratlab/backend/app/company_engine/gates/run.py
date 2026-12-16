@@ -13,6 +13,9 @@ B >= 85, C >= 70; any P0 is an F and the build is not published). Company plan s
 - cdeck3b: X1-X9 (gates/flags.py) on the checks of the filings the document prints (pages 19 and 20, for COMPANY_FLAGS_AUDIENCE), the
   held ones (`held`: the build's, Built.flags) never among them.
 
+cdeck4b: `parity(model, {"company": deck, "company_web": page})` is P1 between the deck and its web page (one id prints one string in
+both; every fact the deck prints is on the page), run before a web page is served (serve.v2_web).
+
 `whole(built, ...)` is one build's whole grade: its model's report (the K checks, gates/company.py, made by the pipeline) with its
 documents' (theme gates/run.combined). A document that cannot be built or laid out is said in `incomplete` (never a pass). The F checks
 of the theme (piece hash, ranges, units) are the model's K checks here (K1, K7), so they are not run twice."""

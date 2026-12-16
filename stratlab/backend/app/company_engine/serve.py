@@ -548,7 +548,7 @@ def v2_web(r: str, sym: str, name: str = "", store=None, builder=None, wait: flo
             body = json.dumps(page, ensure_ascii=False, default=str).encode("utf-8")
             _file_put(fk, body)
         page = json.loads(body)
-        note = CH.latest_note(r, sym, audience, store)
+        note = CH.latest_note(r, sym, audience, store, served_only=False)
         if note:
             page["results_note"] = note
         return page

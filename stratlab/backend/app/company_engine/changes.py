@@ -63,6 +63,7 @@ NOTE_DAYS = 3                   # a results filing looked for this many days aft
 RETRY_HOURS = 3
 SCAN = 400                      # companies with a kept version looked at a turn
 STATE_KEY = "company:results_notes"
+BUILD_WAIT = 60.0               # seconds a note's build waits for another build to end
 SUMMARY_WORDS = 28
 SUMMARY_CHARS = 200
 
@@ -307,7 +308,8 @@ def _business(model, prev: dict) -> list[dict]:
 
 
 def _filing(model, since: str | None) -> dict | None:
-    got = [e for e in model.events if e.category == "results" and _day(e.date) and (not since or _day(e.date) > since)]
+    got = [e for e in model.events if (e.category == "results" or e.kind == "results_filed") and _day(e.date)
+           and (not since or _day(e.date) > since)]
     if not got:
         return None
     e = max(got, key=lambda e: e.date)
@@ -425,7 +427,10 @@ def base_key(model) -> str:
     hs = {k: v for k, v in (model.header.input_hashes or {}).items() if k != "changes"}
     from . import versions as V
     from ..theme_engine import hashing
-    return V.key("model", sorted(str(v) for v in hs.values()) or [hashing.model_hash(model)])
+    if hs:
+        return V.key("model", sorted(str(v) for v in hs.values()))
+    bare = model.model_copy(update={"changes": None, "header": model.header.model_copy(update={"input_hashes": {}})})
+    return V.key("model", [hashing.model_hash(bare)])
 
 
 def note_published(r: str, sym: str, built, store=None, now: float | None = None) -> list[dict]:
@@ -467,6 +472,7 @@ def _drop_model(store, r: str, sym: str, key: str | None) -> bool:
             return False
         from .. import computed
         from ..theme_engine.store import KIND_PREFIX
+        computed.remove(KIND_PREFIX + "gates", computed.hkey([store.key("gates", [key])]))      # its report, kept beside it (serve.keep)
         return computed.remove(KIND_PREFIX + "model", computed.hkey([key]))
     except Exception as e:
         print("company changes: old model not removed:", r, sym, type(e).__name__, str(e)[:100])
@@ -477,13 +483,24 @@ def stored(r: str, sym: str, store=None) -> dict | None:
     return _get(KIND, r, sym, store)
 
 
-def latest_card(r: str, sym: str, audience: str = "", store=None) -> dict | None:
-    """The company's latest published card, as a reader of `audience` sees it (builder A's Portfolio X-ray reads it); None when none."""
+def _served(r: str, sym: str) -> bool:
+    from . import serve
+    return serve.served_mode(r, sym) == "v2"
+
+
+def latest_card(r: str, sym: str, audience: str = "", store=None, served_only: bool = True) -> dict | None:
+    """The company's latest published card, as a reader of `audience` sees it (builder A's Portfolio X-ray reads it); None when none, or
+    (`served_only`) while the company is not on the engine's v2 mode (its users still see today's deck, so nothing of the engine's)."""
+    if served_only and not _served(r, sym):
+        return None
     c = (stored(r, sym, store) or {}).get("card")
     return for_audience(c, audience) if isinstance(c, dict) else None
 
 
-def latest_note(r: str, sym: str, audience: str = "", store=None) -> dict | None:
+def latest_note(r: str, sym: str, audience: str = "", store=None, served_only: bool = True) -> dict | None:
+    """The company's latest results-day note, as a reader of `audience` sees it; None when none, or (`served_only`) off v2."""
+    if served_only and not _served(r, sym):
+        return None
     notes = [n for n in (stored(r, sym, store) or {}).get("notes") or [] if isinstance(n, dict)]
     if not notes:
         return None
@@ -552,13 +569,15 @@ def note_text(note: dict) -> str:
     if not note:
         return ""
     c = note.get("card") or {}
-    head = f"{c.get('name') or c.get('symbol') or ''}: what changed since the deck of {c.get('since') or 'its last version'}"
+    from ..theme_engine.docs import fmt
+    since = fmt.show(c.get("since"), "date") if c.get("since") else "its last version"
+    head = f"{c.get('name') or c.get('symbol') or ''}: what changed since the deck of {since}"
     f = note.get("filing") or c.get("filing") or {}
     body = list(note.get("lines") or [])
     s = (c.get("summary") or {}).get("text") if isinstance(c.get("summary"), dict) else None
     out = [head, *([f"In short (written by AI from the facts below): {s}"] if s else []), *body]
     if f.get("url"):
-        out.append(f"Results filing of {f.get('date') or ''}: {f['url']}")
+        out.append(f"Results filing of {fmt.show(f['date'], 'date') if f.get('date') else 'its day'}: {f['url']}")
     out.append("From the company's filings and stored figures. Not investment advice.")
     return "\n".join(x for x in out if x)
 
@@ -660,9 +679,11 @@ def due_note(label: str, filing: dict, st: dict, now: datetime) -> bool:
     if got.get("state") == "ok":
         return False
     try:
-        return now - datetime.fromisoformat(got.get("at") or "") >= timedelta(hours=RETRY_HOURS)
+        at = datetime.fromisoformat(got.get("at") or "")
     except ValueError:
         return True
+    at = at if at.tzinfo else at.replace(tzinfo=timezone.utc)
+    return now - at >= timedelta(hours=RETRY_HOURS)
 
 
 def make_note(r: str, sym: str, filing: dict, store=None, builder=None, refresh=None, ask=None, spend=None, now: datetime | None = None) -> dict:
@@ -683,9 +704,14 @@ def make_note(r: str, sym: str, filing: dict, store=None, builder=None, refresh=
             from ..theme_engine.store import Store
             store = Store()
         kept = versions(r, sym, store)
-        b = (builder or serve.build)(r, sym, store)
+        if not serve._build_sem.acquire(timeout=BUILD_WAIT):     # one engine build at a time in the process (a click's may be running)
+            return {"state": "busy"}
+        try:
+            b = (builder or serve.build)(r, sym, store)
+        finally:
+            serve._build_sem.release()
         model = b.model
-        prev = previous(kept, base_key(model))
+        prev = kept[0] if kept and isinstance(kept[0].get("snapshot"), dict) else None    # against the latest published version, always
         if prev is None:
             return {"state": "no_version"}
         c = card(model, prev["snapshot"], prev.get("key") or "", kind="results_day", to_key=base_key(model), on=filing["date"])
@@ -718,9 +744,9 @@ def results_due(now: datetime | None = None) -> bool:
     return int((_state_load().get("day") or {}).get(now.date().isoformat(), 0)) < NOTES_PER_DAY
 
 
-def results_tick(now: datetime | None = None, entries: list[dict] | None = None, maker=None, cal_of=None) -> dict:
-    """One idle turn: the first company with a published version whose results filing wants a note gets it (see the module's note);
-    {"note": "IN:TCS", "state": ...} or {}. Never raises."""
+def results_tick(now: datetime | None = None, entries: list[dict] | None = None, maker=None, cal_of=None, mode_of=None) -> dict:
+    """One idle turn: the first company on the engine's v2 mode with a published version whose results filing wants a note gets it (see
+    the module's note); {"note": "IN:TCS", "state": ...} or {}. Never raises."""
     now = _now(now)
     try:
         st = _state_load()
@@ -731,6 +757,8 @@ def results_tick(now: datetime | None = None, entries: list[dict] | None = None,
         cals: dict = {}
         for label in kept_companies(entries):
             r, sym = label.split(":", 1)
+            if (mode_of(r, sym) if mode_of is not None else ("v2" if _served(r, sym) else "")) != "v2":
+                continue                      # a note is shown only under v2: no build for a company whose readers see today's deck
             if r not in cals:
                 from .. import results
                 cals[r] = (cal_of or results.load)(r)
