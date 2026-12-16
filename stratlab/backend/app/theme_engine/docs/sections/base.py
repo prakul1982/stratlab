@@ -3,6 +3,7 @@ Nothing here computes a number: counts, medians and sums are the model's aggrega
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import Any
 
 from ...contracts import Insight, ModelLayer, ThemeModel
 from .. import fmt, refs
@@ -19,6 +20,10 @@ class Ctx:
     primer: dict | None = None
     omitted: list[dict] = field(default_factory=list)
     lines: dict[str, list[str]] = field(default_factory=dict)     # polish171: each company's plain lines, best first (blurbs.candidates)
+    # cdeck4a (company plan 5.4, additive): the roll-up's input for the admin variant (model/rollup.documents: {"sets", "region"}) and
+    # the members' trends (lens/insights.MemberTrends); None for every document as served, whose sections are then exactly as before
+    rollup: dict | None = None
+    trends: Any = None
 
     def omit(self, kind: str, why: str, sid: str = "") -> None:
         self.omitted.append({"kind": kind, "id": sid or kind, "why": why})

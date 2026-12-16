@@ -5,6 +5,13 @@ and what its artifacts now hold differently. A test checks that every current ve
 
 ## release 3
 
+- 2026-12-16: no stage bump (cdeck4a, the company plan's phase 4, additive; every served document unchanged and the 21 golden snapshots
+  unchanged). The theme roll-up: `model/rollup.py` (the counted members' stored company flag sets as "rollup:" aggregates on a copy of
+  the model, never on the model kept or served), `docs/sections/rollup.py` ("Which companies in this theme carry these", and one page a
+  trend), `lens/insights.member_trends` (capacity coming on stream, margin pressure first in the smaller companies, where working capital
+  is stretching; `insights(model, members=None)` is as before without members), `Ctx.rollup` / `Ctx.trends` (None as served), and the
+  admin route `rollup_view.py` (/admin/theme-engine/rollup and /rollup/deck). Drawn only for COMPANY_FLAGS_AUDIENCE (admin).
+
 - 2026-12-16: lens 3, narrative 4, docspec 4 (lens174, the owner's ask: every family's industry measures at an analyst's depth; global).
   Every lens file holds the measures a sell-side analyst of its sector tracks where companies commonly disclose them, 414 in all (209
   before): hospitals' payor mix (cash, insurance, government schemes, international), inpatient share, beds being added, ARPOB growth,

@@ -34,6 +34,12 @@ Ids (each reads only the model; the measure C7 reads from it in brackets, theme 
   and p90, "fl:n@<check id>" the family's companies; "flf:<slot>@<check id>.<fact i>" a figure or a date its i-th fact prints;
   "flags:run" | "flags:out" | "flags:positives" | "flags:events" | "flags:measures" | "flags:own" | "flags:compared" how many checks ran (printed), stand out, positives
   stand out, event checks ran, and checks have an industry comparison;
+- cdeck4b (phase 4, "What changed since the last deck": model.changes, the card changes.py makes): "chg:date" | "chg:since" the card's
+  and the older version's dates; "chg:<now|prev|year_ago|qoq|yoy>@<sales|profit|opm|eps>" a results row's quarter, the quarter before,
+  the same quarter a year before and the changes on them (% for amounts, points for the margin); "chg:hold_<from|to|pts>@<category>",
+  "chg:pledge_<from|to|pts>"; "chg:biz_<now|since|change>@<measure id>"; "chg:rating_date@<i>", "chg:promise_on@<i>",
+  "chg:filing_date"; "chgn:<count>" the card's counts (results, promises_met, promises_missed, flags_new, flags_cleared, holding, pledge,
+  ratings, business, total);
 - "restated:<i>:before" | "restated:<i>:now": the i-th restated year's line as first filed and as restated;
 - "event:<i>:date": the date of the i-th event of model.events;
 - "model:years" | "model:quarters" | "model:peers" | "model:events" | "model:holding_quarters": how many the model holds (counts);
@@ -370,7 +376,7 @@ def resolve(model: CompanyModel, ref: str) -> Resolved:
         return Resolved(got[k], "price", "ok" if got[k] is not None else "unavailable", price_unit(model))
     if ref.startswith(A_FORMS) or _a_form(ref):
         return _alias(model, ref)
-    for prefix, fn in PHASE3:
+    for prefix, fn in PHASE3 + PHASE4:
         if ref.startswith(prefix):
             return fn(model, ref)
     for prefix, fn in PHASE2:
@@ -743,6 +749,82 @@ def _flags_count(model: CompanyModel, ref: str) -> Resolved:
 
 
 PHASE3 = (("fl:", _fl), ("flf:", _flf), ("flags:", _flags_count))
+
+
+# ---------- cdeck4b (company plan section 4 row 21, phase 4): what changed since the last deck ----------
+CHG_RESULT = {"sales": "amt", "profit": "amt", "opm": "pct", "eps": "price"}
+CHG_COUNTS = ("results", "promises_met", "promises_missed", "flags_new", "flags_cleared", "holding", "pledge", "ratings", "business", "total")
+
+
+def _card(model: CompanyModel, ref: str) -> dict:
+    c = model.changes
+    if not isinstance(c, dict) or not c:
+        raise UnknownRef(ref)
+    return c
+
+
+def _ok(v, kind: str, unit: str = "") -> Resolved:
+    return Resolved(v, kind, "ok" if v is not None else "unavailable", unit)
+
+
+def _changes(model: CompanyModel, ref: str) -> Resolved:
+    """"chg:*": one figure or date of the model's card (model.changes), as the card holds it."""
+    c = _card(model, ref)
+    field, _, key = ref[4:].partition("@")
+    if field in ("date", "since") and not key:
+        return Resolved(c.get(field), "date", "ok" if c.get(field) else "unavailable")
+    if field == "filing_date" and not key:
+        f = c.get("filing") or {}
+        return Resolved(f.get("date"), "date", "ok" if f.get("date") else "unavailable")
+    if field in ("now", "prev", "year_ago", "qoq", "yoy"):
+        row = next((x for x in ((c.get("results") or {}).get("rows") or []) if x.get("line") == key), None)
+        if row is None or key not in CHG_RESULT:
+            raise UnknownRef(ref)
+        if field in ("qoq", "yoy"):
+            return _ok(row.get(field), "pts" if row.get("change_kind") == "pts" else "chg")
+        kind = CHG_RESULT[key]
+        return _ok(row.get(field), kind, amount_unit(model) if kind == "amt" else price_unit(model) if kind == "price" else "")
+    if field.startswith("hold_"):
+        part = field[5:]
+        row = next((x for x in ((c.get("holding") or {}).get("rows") or []) if x.get("category") == key), None)
+        if row is None or part not in ("from", "to", "pts"):
+            raise UnknownRef(ref)
+        return _ok(row.get(part), "pts" if part == "pts" else "pct")
+    if field.startswith("pledge_") and not key:
+        part = field[7:]
+        p = c.get("pledge")
+        if not p or part not in ("from", "to", "pts"):
+            raise UnknownRef(ref)
+        return _ok(p.get(part), "pts" if part == "pts" else "pct")
+    if field.startswith("biz_"):
+        part = field[4:]
+        row = next((x for x in c.get("business") or [] if x.get("id") == key), None)
+        if row is None or part not in ("now", "since", "change"):
+            raise UnknownRef(ref)
+        if part == "change":
+            return _ok(row.get("change"), "pts" if row.get("change_kind") == "pts" else "chg")
+        unit = row.get("unit") or ""
+        kind = fmt.kind_of(key, unit=unit)
+        v = row.get("value") if part == "now" else row.get("since_value")
+        return _ok(v, kind, unit if kind in ("amt", "price") else "")
+    if field in ("rating_date", "promise_on"):
+        xs = c.get("ratings") if field == "rating_date" else c.get("promises")
+        xs = xs or []
+        i = _index(ref, key, len(xs))
+        v = xs[i].get("date") if field == "rating_date" else xs[i].get("said_on")
+        return Resolved(v, "date", "ok" if v else "unavailable")
+    raise UnknownRef(ref)
+
+
+def _changes_count(model: CompanyModel, ref: str) -> Resolved:
+    c = _card(model, ref)
+    k = ref[5:]
+    if k not in CHG_COUNTS:
+        raise UnknownRef(ref)
+    return Resolved(int((c.get("counts") or {}).get(k) or 0), "count")
+
+
+PHASE4 = (("chg:", _changes), ("chgn:", _changes_count))
 
 
 def display(model: CompanyModel, ref: str) -> str:

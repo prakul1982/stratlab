@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Card, CardHead, usePhone } from "../kit";
 import { blockHeadlineSpans, blockKey, blockRole, cellText, headlineSpans, sourceLine, spanOf, widthClass, type Block, type DocSection, type DocSpecWeb, type SceneSet, type WidthClass } from "./docspec";
 import { Spans } from "./blocks/Spans";
@@ -31,14 +32,19 @@ function BlockView({ section, block, scenes, cls, region }: { section: DocSectio
   );
 }
 
-export function DocSpecView({ spec, scenes, region }: { spec: DocSpecWeb; scenes?: Record<string, SceneSet> | null; region?: string }) {
+/* cdeck4b (company plan 2.1, phase 4): the company page draws the company deck's web DocSpec ("company_web") with the same view: `subject`
+ * "company" names it as the company's (its test id, its as-of line and what was left out), and `after(section)` adds the page's own
+ * controls under a section (the sliders of "What the price assumes"), which only pick among the server's cells. */
+export function DocSpecView({ spec, scenes, region, subject = "theme", after }: { spec: DocSpecWeb; scenes?: Record<string, SceneSet> | null;
+  region?: string; subject?: "theme" | "company"; after?: (section: DocSection) => ReactNode }) {
   const cls = widthClass(usePhone());
   const sc = scenes ?? {};
   const asOf = spec.header?.prices_as_of;
   const source = sourceLine(spec.header);
+  const co = subject === "company";
   return (
-    <div className="te-page" data-testid="theme-v2" data-theme-id={spec.theme_id}>
-      {asOf != null && <p className="k-note" data-testid="theme-v2-asof">Figures from the theme's model, prices to the {cellText(asOf)} close.</p>}
+    <div className="te-page" data-testid={co ? "company-v2" : "theme-v2"} data-theme-id={spec.theme_id}>
+      {asOf != null && <p className="k-note" data-testid={co ? "company-v2-asof" : "theme-v2-asof"}>{co ? "Figures from the company's filings" : "Figures from the theme's model"}, prices to the {cellText(asOf)} close.</p>}
       {spec.sections.map((s) => {
         const head = headlineSpans(s);
         return (
@@ -48,12 +54,13 @@ export function DocSpecView({ spec, scenes, region }: { spec: DocSpecWeb; scenes
             <div className="te-blocks">
               {(s.blocks ?? []).map((b, i) => <BlockView key={b.id || `${b.kind}-${i}`} section={s} block={b} scenes={sc} cls={cls} region={region} />)}
             </div>
+            {after?.(s)}
             <p className="te-source" data-testid="te-source">{source}</p>
           </Card>
         );
       })}
       {(spec.omitted ?? []).length > 0 && (
-        <p className="k-note" data-testid="theme-v2-omitted">Not shown for this theme: {(spec.omitted ?? []).map((o) => `${o.title || o.section || o.id || ""}${o.why ? ` (${o.why})` : ""}`).join("; ")}.</p>
+        <p className="k-note" data-testid={co ? "company-v2-omitted" : "theme-v2-omitted"}>Not shown for this {co ? "company" : "theme"}: {(spec.omitted ?? []).map((o) => `${o.title || o.section || o.id || ""}${o.why ? ` (${o.why})` : ""}`).join("; ")}.</p>
       )}
     </div>
   );

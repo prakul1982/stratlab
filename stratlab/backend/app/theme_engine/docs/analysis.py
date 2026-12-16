@@ -4,7 +4,7 @@ in; layout is builder A's (layout/paginate), mapping is builder C's."""
 from __future__ import annotations
 
 from ..contracts import DocSpec, ThemeModel
-from .sections import appendix, chain, depth, figures, lens, overview, stories
+from .sections import appendix, chain, depth, figures, lens, overview, rollup, stories
 from .sections.base import Ctx, assemble, ctx_for
 
 # design round 1: the findings open the deck on the cover (the how-to-read legend is in the appendix, the questions with the tailwinds and
@@ -20,7 +20,9 @@ def _profiles(ctx: Ctx):
 
 SECTIONS = (overview.cover, chain.value_chain, depth.money, chain.layers, depth.trend_revenue, depth.scorecard, figures.economics, depth.bridge,
             depth.trend_margin, depth.growth_margin, lens.sector_lens, depth.family_kpis, figures.size_valuation, figures.balance, lens.quarter, stories.events,
-            figures.price, figures.ownership, _profiles, stories.claims, appendix.appendix)
+            figures.price, figures.ownership, _profiles, rollup.carriers, rollup.member_trends, stories.claims, appendix.appendix)
+# cdeck4a (company plan 5.4, additive): rollup.carriers and rollup.member_trends draw only in the admin variant (model/rollup.documents,
+# COMPANY_FLAGS_AUDIENCE); for every document as served they return None and say nothing, so the served decks are as before
 
 
 def body_estimate(spec: DocSpec) -> int:

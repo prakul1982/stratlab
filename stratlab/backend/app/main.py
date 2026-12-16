@@ -610,6 +610,8 @@ app.include_router(theme_routes.admin_router)  # /admin/themes/industries/repick
 from .theme_engine import overrides as _engine_overrides  # noqa: E402
 app.include_router(_engine_overrides.router)   # /admin/theme-engine/overrides and /revalidate: the owner's membership overrides and re-validation reports (r1a)
 from .theme_engine import compare_view as _engine_compare  # noqa: E402
+from .theme_engine import rollup_view as _engine_rollup  # noqa: E402  (cdeck4a: a theme's companies' checks and trends, admin only)
+app.include_router(_engine_rollup.router)      # /admin/theme-engine/rollup, /rollup/deck
 app.include_router(_engine_compare.router)     # /admin/theme-engine/compare: a theme's v1 dive beside the engine's, and its v2 page's gates (r2c)
 from .theme_engine import switch as _engine_switch  # noqa: E402
 app.include_router(_engine_switch.router)      # /admin/theme-engine/modes, /mode, /rollback, /auto, /switch: the per-theme switch-over (r3c)
@@ -4314,16 +4316,30 @@ _XRAY_LOCK = threading.Lock()
 _XRAY_TTL, _XRAY_MAX = 600.0, 32      # an answer is reused for 10 minutes; at most 32 are kept (the oldest goes first)
 
 
+def xray_flags_themes(view: dict, audience: str) -> dict | None:
+    """cdeck4a (research pick 3): the X-ray's exposure by theme, the checks of the filings that stand out on the holdings' own company
+    decks (stored flag sets; COMPANY_FLAGS_AUDIENCE only) and their "what changed" cards. Read from what is stored; never raises."""
+    try:
+        from .company_engine import changes as company_changes, flagsets as company_flagsets
+        return xray.flags_and_themes(view, public_themes.themes_of, company_flagsets.stored, company_changes.latest_card, audience,
+                                     note_of=company_changes.latest_note)
+    except Exception as e:
+        print("xray: themes and checks not read:", type(e).__name__, str(e)[:160])
+        return None
+
+
 @app.get("/holdings/xray")
 def holdings_xray(profile=Depends(family.family_profile)):
     """The Portfolio X-ray tab: your XIRR beside the index's on the same cash flows and the concentration of what you hold
-    (everyone); the stocks inside your funds added to yours (Basic and up); fund overlap and the drawdown history (Pro).
+    (everyone); the stocks inside your funds added to yours (Basic and up); fund overlap and the drawdown history (Pro); cdeck4a: your
+    stocks by theme and each holding's "what changed" card (everyone), the checks of the filings across them (COMPANY_FLAGS_AUDIENCE).
     Facts about your stored holdings, trades and funds; never advice. Worked out when asked and kept for 10 minutes
     (a bounded cache, keyed on the person, the plan level and what the answer was worked from)."""
     uid = profile["id"]
     level = "pro" if allows(profile["_plan"], "xray_pro") else "basic" if allows(profile["_plan"], "xray_lookthrough") else "free"
     view, items, mfd, trades, divs = holdings_view(profile), holdings.load(uid)["items"], money_mf.load(uid), tax_lots.load(uid)["trades"], money_dividends.load(uid)["rows"]
-    key = (uid, level, hashlib.sha1(json.dumps([view.get("rows"), view.get("usd_inr"), items, mfd, trades, divs], sort_keys=True, default=str).encode()).hexdigest())
+    audience = company_deck_audience(profile)        # cdeck4a: the checks of the filings across the holdings, COMPANY_FLAGS_AUDIENCE only
+    key = (uid, level, audience, hashlib.sha1(json.dumps([view.get("rows"), view.get("usd_inr"), items, mfd, trades, divs], sort_keys=True, default=str).encode()).hexdigest())
     with _XRAY_LOCK:
         hit = _XRAY_CACHE.get(key)
         if hit and time.time() - hit[0] < _XRAY_TTL:
@@ -4331,6 +4347,7 @@ def holdings_xray(profile=Depends(family.family_profile)):
             return ok(hit[1])
     lists = {"Large": set(breadth.members("nifty50")), "Mid": set(breadth.members("midcap150")), "Small": set(breadth.members("smallcap250"))}
     got = xray.build(level, view, items, mfd, trades, divs, research_hub.chart, lists, pool_map=_investor_pool.map)
+    got["flags_themes"] = xray_flags_themes(view, audience)
     got = {**got, "plan": PLANS[FEATURE_PLAN["xray_lookthrough"]]["name"], "plan_pro": PLANS[FEATURE_PLAN["xray_pro"]]["name"]}
     with _XRAY_LOCK:
         _XRAY_CACHE[key] = (time.time(), got)
@@ -5159,6 +5176,35 @@ def deep_dive_deck(symbol: str, region: str = "IN", format: str = "pptx", profil
         company_serve.shadow(region, sym, name, view=view)
     return Response(body, media_type="application/vnd.openxmlformats-officedocument.presentationml.presentation",
                     headers={"Content-Disposition": f'attachment; filename="{sym}-deep-dive.pptx"'})
+
+
+@app.get("/research/deep/{symbol}/web")
+def deep_dive_web(symbol: str, region: str = "IN", open: bool = False, profile=Depends(current_profile)):
+    """cdeck4b (company plan 2.1, phase 4): the company deck's facts as the company page draws them (the web page DocSpec, its scenes and
+    the results-day note), only while the company is on the engine's v2 mode; otherwise {"engine_mode"} and the page shows as it does
+    today. It is the deck on the page, so it follows the deck's rules: a plan that makes company decks (plans.deck_refusal), counted as
+    the company's deck this month (one mark per company a month, shared with the PDF and the PowerPoint): a reader whose deck of the
+    company is not counted yet, on a plan with a monthly cap, is asked first ({"ask": true}) and counted only when they open it
+    (`open=1`). Built from what is stored only: no live read, and no read started (the deck's click starts those)."""
+    region = deep_region(region)
+    sym = deep_symbol(symbol, region)
+    md = company_serve.served_mode(region, sym)
+    if md != "v2":
+        return ok({"engine_mode": md})
+    if deck_refusal(profile, "company", "pdf"):
+        return ok({"engine_mode": "v2", "locked": True})
+    mark = f"deck:{region}:{sym}"
+    counted = admin.is_admin(profile) or decks_limit(profile) is None or bool(db.count_usage(profile["id"], mark, month_start_iso()))
+    if not counted:
+        if not open:
+            return ok({"engine_mode": "v2", "ask": True})
+        if got := check_deep(profile, "deck", sym, region):
+            db.add_usage(profile["id"], "deck")
+            db.add_usage(profile["id"], got)
+    got = company_serve.v2_web(region, sym, "", audience=company_deck_audience(profile))
+    if got.get("preparing"):
+        return JSONResponse(status_code=202, content=got, headers={"Retry-After": str(got.get("retry_after") or 10)})
+    return ok(got)
 
 
 @app.post("/research/deep/{symbol}/card")
