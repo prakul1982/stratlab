@@ -131,7 +131,8 @@ def is_contents(text: str, index: int, total: int) -> bool:
     in a page number after a leader."""
     early = index < max(15, total // 10)
     names = {re.sub(r"\W+", " ", m.group(0).lower()) for m in PARTS.finditer(text)}
-    return (early and len(names) >= 3 and len(re.findall(r"\d{1,3}", text)) >= 3) or len(LEADER.findall(text)) >= 5
+    numbered = len(re.findall(r"(?m)[A-Za-z)]\s*[.…]*\s+\d{1,3}\s*$", text))     # lines ending in a page number
+    return (early and len(names) >= 3 and numbered >= 3) or len(LEADER.findall(text)) >= 5
 
 
 # ---------- headings ----------

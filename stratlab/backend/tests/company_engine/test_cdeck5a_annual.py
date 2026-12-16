@@ -492,3 +492,14 @@ def test_a_report_at_the_size_cap_read_through_the_real_download_and_the_pdf_chi
     del data
     over, _ = read(report(2400, 3800))
     assert over is None
+
+
+def test_a_contents_page_without_leaders_is_skipped_and_a_short_reports_early_auditors_report_is_still_found():
+    plain = ["Contents", "Corporate Information 2", "Board's Report 4", "Management Discussion and Analysis 6",
+             "Corporate Governance Report 8", "Independent Auditor's Report 11", "Financial Statements 13", "Key Audit Matters 11"]
+    lp = [F.clean()[0], plain] + [F.filler(n, "the brands") for n in range(3, 11)] + F.clean()[19:]
+    v = located(lp, BETA)
+    assert FD.is_contents("\n".join(plain), 1, len(lp))
+    ar = sec(v, "auditor_report")
+    assert ar["page_from"] == 11 and sec(v, "kam")["page_from"] == 11 and sec(v, "caro")["page_from"] == 12
+    assert all(s["page_from"] != 2 for s in v["sections"])
