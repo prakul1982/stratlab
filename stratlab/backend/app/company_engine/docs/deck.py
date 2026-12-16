@@ -12,10 +12,10 @@ from ...theme_engine.contracts import DocSpec
 from ...theme_engine.docs import spec as S
 from ..contracts import CompanyModel
 from . import refs as R
-from .sections import closing, market, opening, statements
+from .sections import closing, lens, market, opening, statements
 from .sections.base import Ctx
 
-SECTIONS = (opening.cover, opening.findings, opening.business, statements.financials, statements.margins, statements.cash,
+SECTIONS = (opening.cover, opening.findings, opening.business, lens.lens, statements.financials, statements.margins, statements.cash,
             statements.working_capital, statements.balance, statements.quarters, market.peers, market.ownership, market.events,
             closing.method, closing.appendix)
 LEADS_FAMILY = {"share_bars": "bars", "layer_bars": "bars"}

@@ -182,3 +182,33 @@ def thin() -> K.CompanyModel:
     return m.model_copy(update={"header": m.header.model_copy(update={"symbol": "THIN", "name": "Thin Industries Ltd"}),
                                 "statements": st, "ratios": ratios(st), "peers": K.Peers(), "quarterly": quarters(8),
                                 "ownership": K.Ownership(), "events": [], "themes": [], "business": K.Business()})
+
+
+def kpi(kid: str, name: str, unit: str, values: list, labels: list[str], median=None, status: str = "populated") -> K.LensKpi:
+    vals = [fv(kid, v, lab, unit) for v, lab in zip(values, labels)]
+    return K.LensKpi(id=kid, name=name, unit=unit, values=vals, family_median=fv(kid, median, labels[-1], unit) if median is not None else None,
+                     status=status)
+
+
+def hospital() -> K.CompanyModel:
+    """A hospital chain: ARPOB and occupancy over six quarters, beds in one, the length of stay not disclosed."""
+    m = cement()
+    qs = QUARTERS[-6:]
+    lens = K.CompanyLens(family="hospitals", valuation_basis="ev_ebitda", kpis=[
+        kpi("arpob", "ARPOB", "₹ a day", [52000, 53500, 55000, 56200, 57800, 59000], qs, median=48000),
+        kpi("occupancy", "Bed occupancy", "%", [64.0, 66.0, 68.0, 65.0, 67.0, 69.0], qs, median=62.0),
+        kpi("beds_op", "Operational beds", "beds", [7800], qs[-1:]),
+        K.LensKpi(id="alos", name="Average length of stay", unit="days", status="not_disclosed")])
+    return m.model_copy(update={"header": m.header.model_copy(update={"symbol": "HOSPX", "name": "Hospx Hospitals Ltd", "family": "hospitals",
+                                                                     "industry_path": ["Healthcare", "Hospital"]}),
+                                "lens": lens, "themes": [], "peers": K.Peers()})
+
+
+def bank_with_measures() -> K.CompanyModel:
+    """The bank with its CASA ratio and gross NPA over four quarters (the rest of the family's measures not disclosed)."""
+    m = bank()
+    qs = QUARTERS[-4:]
+    lens = K.CompanyLens(family="banks", valuation_basis="pb", kpis=[
+        kpi("casa", "CASA ratio", "%", [41.0, 40.2, 39.5, 38.8], qs),
+        kpi("gnpa", "Gross NPA", "%", [1.4, 1.35, 1.3, 1.33], qs, median=2.1)])
+    return m.model_copy(update={"lens": lens})

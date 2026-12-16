@@ -61,7 +61,7 @@ def cover(ctx: Ctx):
         return None
     caption = "Each tile is one figure of the company" + ("; the line under a tile is the same figure over the years" if any(
         len(t["series"]) >= 2 for t in tiles) else "") + "."
-    blocks = [S.visual("kpi_tiles", "cover_tiles", f"{H.short_name(m, sym)} in figures", {"tiles": tiles}, caption, min_h=1.6)]
+    blocks = [S.visual("kpi_tiles", "cover_tiles", f"{H.short_name(m, sym)} in figures", {"tiles": tiles}, caption, min_h=2.4)]
     about = _about(ctx)
     lines = []
     if about:
@@ -74,7 +74,7 @@ def cover(ctx: Ctx):
         lines.append(S.row("theme", {"what": text("Theme"), "text": tl[0]}))
     dates = []
     for ref, words in (("header:prices_as_of", "Prices as of "), ("header:figures_as_of", "figures to "),
-                       ("header:latest_filing_at", "latest filing read ")):
+                       ("header:latest_filing_at", "latest filing read "), ("header:next_results", "next results due ")):
         if usable(ctx, ref):
             dates += [{"text": ("; " if dates else "") + words}, cell(ctx, ref)]
     if dates:

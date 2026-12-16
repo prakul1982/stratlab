@@ -63,11 +63,14 @@ def peers(ctx: Ctx):
                                f"A dot a company: across, its {xl.lower() if not xl[:2].isupper() else xl}; up, its "
                                f"{yl.lower() if not yl[:2].isupper() else yl}. The company is marked.", min_h=3.2))
     else:
-        items = [{"name": H.short_name(m, s), "value": raw(ctx, f"co:{s}:{b}"), "cell": cell(ctx, f"co:{s}:{b}")} for s in syms
-                 if usable(ctx, f"co:{s}:{b}")]
-        if len(items) >= 2:
-            blocks.append(S.visual("share_bars", "peer_bars", f"{BASIS_LABEL.get(b, ('P/E',))[0]} of the company and its peers",
-                                   {"items": items, "top_n": len(items)}, "A bar a company, the largest at the top.", min_h=2.0))
+        for k in [b] + [k for k, _l in cols if k != b]:          # the family's multiple, else the first measure two or more have
+            items = [{"name": H.short_name(m, s), "value": raw(ctx, f"co:{s}:{k}"), "cell": cell(ctx, f"co:{s}:{k}")} for s in syms
+                     if usable(ctx, f"co:{s}:{k}")]
+            if len(items) >= 2:
+                what = BASIS_LABEL[k][0] if k in BASIS_LABEL else _label(k)
+                blocks.append(S.visual("share_bars", "peer_bars", f"{what} of the company and its peers",
+                                       {"items": items, "top_n": len(items)}, "A bar a company, the largest at the top.", min_h=2.0))
+                break
     blocks.append(table)
     med_rows = []
     if len(members) >= PEERS_MIN:
@@ -152,7 +155,7 @@ EVENTS_MOST = 12
 def events(ctx: Ctx):
     m = ctx.model
     evs = [(i, e) for i, e in enumerate(m.events) if usable(ctx, f"event:{i}:date")][:EVENTS_MOST]
-    if not evs and not usable(ctx, "header:next_results"):
+    if not evs:
         ctx.omit("events", "no filing is classified for the company")
         return None
     items = [{"date": cell(ctx, f"event:{i}:date"), "name": quoted(e.label or e.kind.replace("_", " ").capitalize(), "filing"),

@@ -159,7 +159,8 @@ def method(model, sym: str) -> list[dict] | None:
 
 def business(model, sym: str, Y: str) -> list[dict] | None:
     return first(model,
-                 ["Of ", Ref(f"st:sales@{Y}"), " of sales in ", Y, ", ", Ref(f"st:profit@{Y}"), " was left as net profit"],
+                 ["Operating costs took ", Ref(f"st:expenses@{Y}"), " of the ", Ref(f"st:sales@{Y}"), " of sales in ", Y,
+                  ", and profit before tax was ", Ref(f"st:pbt@{Y}")],
                  ["Of ", Ref(f"st:sales@{Y}"), " of sales in ", Y, ", ", Ref(f"st:pbt@{Y}"), " was left before tax"])
 
 

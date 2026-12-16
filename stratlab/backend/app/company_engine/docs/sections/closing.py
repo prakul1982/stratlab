@@ -15,8 +15,7 @@ SECTION_WORDS = {"cover": "Cover", "findings": "What the filings show", "busines
                  "ownership": "Who owns it", "events": "Filings and events", "segments": "Segments", "lens": "The industry's own measures",
                  "valuation": "Valuation over time", "management": "Management: said and done", "trades": "Who is buying and selling",
                  "risks": "What moves the stock", "flags": "What most investors miss"}
-LATER = [("segments", "Segments by year: a later release"), ("lens", "The industry's own measures: a later release"),
-         ("valuation", "The multiple over the years: a later release"), ("management", "Management, said and done: a later release"),
+LATER = [("segments", "Segments by year: a later release"), ("valuation", "The multiple over the years: a later release"), ("management", "Management, said and done: a later release"),
          ("trades", "Insider and promoter trades: a later release"), ("risks", "What moves the stock: a later release")]
 
 
