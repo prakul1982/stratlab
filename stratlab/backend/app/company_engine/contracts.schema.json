@@ -4484,7 +4484,7 @@
    },
    "SectorInputs": {
     "additionalProperties": false,
-    "description": "Phase 2 (additive): a lender's or an insurer's own inputs beside its lens measures: the amounts the filed sector figures state\n(deposits, advances: ₹ crore, by period) and which page reads which lens measure (CompanyLens.groups has the same map).",
+    "description": "Phase 2 (additive): a lender's or an insurer's own inputs beside its lens measures: the amounts the filed sector figures state\n(a lender's deposits and advances, an insurer's quarter gross premium: ₹ crore, by period) and which page reads which lens measure\n(CompanyLens.groups has the same map).",
     "properties": {
      "amounts": {
       "additionalProperties": {
@@ -10327,7 +10327,7 @@
    }
   },
   "additionalProperties": false,
-  "description": "Phase 2 (additive): a lender's or an insurer's own inputs beside its lens measures: the amounts the filed sector figures state\n(deposits, advances: ₹ crore, by period) and which page reads which lens measure (CompanyLens.groups has the same map).",
+  "description": "Phase 2 (additive): a lender's or an insurer's own inputs beside its lens measures: the amounts the filed sector figures state\n(a lender's deposits and advances, an insurer's quarter gross premium: ₹ crore, by period) and which page reads which lens measure\n(CompanyLens.groups has the same map).",
   "properties": {
    "amounts": {
     "additionalProperties": {

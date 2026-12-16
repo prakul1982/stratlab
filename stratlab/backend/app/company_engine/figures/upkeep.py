@@ -79,32 +79,35 @@ def sweep(now: datetime | None = None, keep_set: set[str] | None = None) -> int:
     return gone
 
 
+def _recent(filled_at: str | None, now: datetime) -> bool:
+    try:
+        return bool(filled_at) and now - datetime.fromisoformat(filled_at) < timedelta(days=REFILL_DAYS)
+    except ValueError:
+        return False
+
+
 def needs_closes(piece: dict | None, filled_at: str | None, now: datetime) -> bool:
-    rows = (piece or {}).get("rows") or []
-    if filled_at:
-        try:
-            if now - datetime.fromisoformat(filled_at) < timedelta(days=REFILL_DAYS):
-                return False
-        except ValueError:
-            pass
-    return len(rows) < WANT_MONTHS or not filled_at
+    """A company's closes need filling: never filled, or filled over REFILL_DAYS ago with fewer than WANT_MONTHS month ends kept."""
+    if _recent(filled_at, now):
+        return False
+    return not filled_at or len((piece or {}).get("rows") or []) < WANT_MONTHS
 
 
-def candidates(now: datetime, st: dict) -> list[str]:
-    """Symbols ("IN:TCS") with a kept long piece whose closes need filling, newest opened first."""
+def candidate(now: datetime, st: dict) -> str | None:
+    """The first company ("IN:TCS") with a kept long piece whose closes need filling, newest opened first; companies filled within
+    REFILL_DAYS are passed over without a store read, so a turn reads at most one kept piece a company it has not filled lately."""
     from ... import computed
     es = sorted((computed.index(keep.KIND).get("entries") or {}).values(),
                 key=lambda e: -max(float(e.get("at") or 0), float(e.get("last") or 0)))[:SCAN]
     filled = st.get("filled") or {}
-    out = []
     for e in es:
         label = str(e.get("label") or "")
-        if ":" not in label:
+        if ":" not in label or _recent(filled.get(label), now):
             continue
         region, sym = label.split(":", 1)
         if needs_closes(kept.stored(kept.CLOSES_KIND, region, sym), filled.get(label), now):
-            out.append(label)
-    return out
+            return label
+    return None
 
 
 def fill(region: str, sym: str, chart=None, now: datetime | None = None) -> dict | None:
@@ -143,10 +146,9 @@ def tick(now: datetime | None = None, chart=None, keep_set: set[str] | None = No
         used = int((st.get("day") or {}).get(day, 0))
         if used >= CLOSES_PER_DAY:
             return {}
-        todo = candidates(now, st)
-        if not todo:
+        label = candidate(now, st)
+        if not label:
             return {}
-        label = todo[0]
         region, sym = label.split(":", 1)
         fill(region, sym, chart, now)
         filled = dict(st.get("filled") or {})
