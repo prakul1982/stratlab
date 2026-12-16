@@ -1124,6 +1124,11 @@
     "default": null,
     "title": "Demerger On"
    },
+   "diversified": {
+    "default": false,
+    "title": "Diversified",
+    "type": "boolean"
+   },
    "engine_version": {
     "default": "",
     "title": "Engine Version",
@@ -1158,6 +1163,18 @@
     ],
     "default": null,
     "title": "Figures As Of"
+   },
+   "figures_before": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Figures Before"
    },
    "former_names": {
     "default": [],
@@ -1961,6 +1978,11 @@
       "default": null,
       "title": "Demerger On"
      },
+     "diversified": {
+      "default": false,
+      "title": "Diversified",
+      "type": "boolean"
+     },
      "engine_version": {
       "default": "",
       "title": "Engine Version",
@@ -1995,6 +2017,18 @@
       ],
       "default": null,
       "title": "Figures As Of"
+     },
+     "figures_before": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Figures Before"
      },
      "former_names": {
       "default": [],
@@ -3191,6 +3225,11 @@
    "PeerMember": {
     "additionalProperties": false,
     "properties": {
+     "family": {
+      "default": "",
+      "title": "Family",
+      "type": "string"
+     },
      "figures": {
       "additionalProperties": {
        "$ref": "#/$defs/FigureValue"
@@ -3242,6 +3281,16 @@
       "title": "Basis",
       "type": "string"
      },
+     "enough": {
+      "default": false,
+      "title": "Enough",
+      "type": "boolean"
+     },
+     "family": {
+      "default": "",
+      "title": "Family",
+      "type": "string"
+     },
      "members": {
       "default": [],
       "items": {
@@ -3249,6 +3298,11 @@
       },
       "title": "Members",
       "type": "array"
+     },
+     "min_peers": {
+      "default": 4,
+      "title": "Min Peers",
+      "type": "integer"
      },
      "self_excluded": {
       "default": true,
@@ -3419,6 +3473,15 @@
    "Quarterly": {
     "additionalProperties": false,
     "properties": {
+     "basis": {
+      "default": "consolidated",
+      "enum": [
+       "consolidated",
+       "standalone"
+      ],
+      "title": "Basis",
+      "type": "string"
+     },
      "quarters": {
       "default": [],
       "items": {
@@ -3434,6 +3497,17 @@
        "shares": {},
        "years": 0
       }
+     },
+     "source": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/SourceRef"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
      }
     },
     "title": "Quarterly",
@@ -3907,6 +3981,15 @@
    "Statements": {
     "additionalProperties": false,
     "properties": {
+     "basis": {
+      "default": "consolidated",
+      "enum": [
+       "consolidated",
+       "standalone"
+      ],
+      "title": "Basis",
+      "type": "string"
+     },
      "capex_reported": {
       "default": [],
       "items": {
@@ -4437,7 +4520,10 @@
     "default": {
      "aggregates": {},
      "basis": "",
+     "enough": false,
+     "family": "",
      "members": [],
+     "min_peers": 4,
      "self_excluded": true
     }
    },
@@ -4467,11 +4553,13 @@
    "quarterly": {
     "$ref": "#/$defs/Quarterly",
     "default": {
+     "basis": "consolidated",
      "quarters": [],
      "seasonality": {
       "shares": {},
       "years": 0
-     }
+     },
+     "source": null
     }
    },
    "ratings": {
@@ -4499,6 +4587,7 @@
    "statements": {
     "$ref": "#/$defs/Statements",
     "default": {
+     "basis": "consolidated",
      "capex_reported": [],
      "lines": {},
      "not_comparable": [],
@@ -6984,6 +7073,11 @@
   },
   "additionalProperties": false,
   "properties": {
+   "family": {
+    "default": "",
+    "title": "Family",
+    "type": "string"
+   },
    "figures": {
     "additionalProperties": {
      "$ref": "#/$defs/FigureValue"
@@ -7244,6 +7338,11 @@
    "PeerMember": {
     "additionalProperties": false,
     "properties": {
+     "family": {
+      "default": "",
+      "title": "Family",
+      "type": "string"
+     },
      "figures": {
       "additionalProperties": {
        "$ref": "#/$defs/FigureValue"
@@ -7368,6 +7467,16 @@
     "title": "Basis",
     "type": "string"
    },
+   "enough": {
+    "default": false,
+    "title": "Enough",
+    "type": "boolean"
+   },
+   "family": {
+    "default": "",
+    "title": "Family",
+    "type": "string"
+   },
    "members": {
     "default": [],
     "items": {
@@ -7375,6 +7484,11 @@
     },
     "title": "Members",
     "type": "array"
+   },
+   "min_peers": {
+    "default": 4,
+    "title": "Min Peers",
+    "type": "integer"
    },
    "self_excluded": {
     "default": true,
@@ -7817,10 +7931,56 @@
     },
     "title": "Seasonality",
     "type": "object"
+   },
+   "SourceRef": {
+    "additionalProperties": false,
+    "description": "Where a fact came from: a kind (\"page\", \"description\", \"filing\", \"index\", \"sector_metrics\", \"sector_ops\", \"owner\", ...), a reference\n(a URL, a store key or a document id), the content hash of what was read, and its as-of date (ISO).",
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "As Of"
+     },
+     "hash": {
+      "default": "",
+      "title": "Hash",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "ref": {
+      "default": "",
+      "title": "Ref",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "SourceRef",
+    "type": "object"
    }
   },
   "additionalProperties": false,
   "properties": {
+   "basis": {
+    "default": "consolidated",
+    "enum": [
+     "consolidated",
+     "standalone"
+    ],
+    "title": "Basis",
+    "type": "string"
+   },
    "quarters": {
     "default": [],
     "items": {
@@ -7836,6 +7996,17 @@
      "shares": {},
      "years": 0
     }
+   },
+   "source": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/SourceRef"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
    }
   },
   "title": "Quarterly",
@@ -9058,6 +9229,15 @@
   },
   "additionalProperties": false,
   "properties": {
+   "basis": {
+    "default": "consolidated",
+    "enum": [
+     "consolidated",
+     "standalone"
+    ],
+    "title": "Basis",
+    "type": "string"
+   },
    "capex_reported": {
     "default": [],
     "items": {

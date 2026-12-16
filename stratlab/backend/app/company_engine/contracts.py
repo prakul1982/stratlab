@@ -98,6 +98,12 @@ class CompanyHeader(Contract):
     unit: str = ""                       # "₹ crore", "$ million"
     listed_on: str | None = None
     demerger_on: str | None = None
+    # phase 1 (additive): segments in 2 or more families, none above 60% (family.py, plan 3.5): the largest segment's family is kept and
+    # the family KPIs that need one business are off
+    diversified: bool = False
+    # phase 1 (additive, K9): the date of a results filing the statements predate (stock_pages.annual_behind); the cover says "figures
+    # before the <date> results". None when the statements are of the latest filed year
+    figures_before: str | None = None
     engine_version: str = ""
     built_at: str = ""                   # ISO; not part of the model's content hash (hashing.model_hash)
     prices_as_of: str | None = None
@@ -138,6 +144,7 @@ class NotComparable(Contract):
 
 
 class Statements(Contract):
+    basis: StatementBasis = "consolidated"             # phase 1 (additive, K2): the one basis of `lines` (`standalone` is the other one)
     years: list[YearCol] = []
     lines: dict[str, list[FigureValue]] = {}           # line id (STATEMENT_LINES) -> a FigureValue a year, in `years` order
     capex_reported: list[bool] = []                    # a year's capex as reported (True) or estimated from the balance sheet
@@ -180,6 +187,8 @@ class Seasonality(Contract):
 
 
 class Quarterly(Contract):
+    basis: StatementBasis = "consolidated"             # phase 1 (additive, K2)
+    source: SourceRef | None = None                    # phase 1 (additive)
     quarters: list[CompanyQuarter] = Field(default=[], max_length=13)
     seasonality: Seasonality = Seasonality()
 
@@ -234,12 +243,16 @@ class Segments(Contract):
 class PeerMember(Contract):
     symbol: str
     name: str = ""
+    family: str = ""                     # phase 1 (additive, K6): the member's own lens family ("" when unknown: not in the median)
     figures: dict[str, FigureValue] = {}
     source: SourceRef | None = None
 
 
 class Peers(Contract):
     basis: str = ""                      # "theme:<id>/layer:<id>" | "industry:<name>"
+    family: str = ""                     # phase 1 (additive, K6): the family every counted peer shares with the company
+    min_peers: int = 4                   # phase 1 (additive, K6): peers with figures a median needs
+    enough: bool = False                 # phase 1 (additive, K6): min_peers or more same-family peers with figures; else "too few peers"
     members: list[PeerMember] = []
     aggregates: dict[str, Aggregate] = {}
     self_excluded: bool = True           # the company is never in its own peers' median (K6)
