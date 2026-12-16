@@ -19,11 +19,21 @@ Every field is read from the words kept in `quote` (the filing's own clause), ne
 words name no action (the exchange's summary often says only "Credit Rating", or "Credit Rating- Revision" without the direction: the
 agency's letter has it) is listed in the coverage's `not_read`, with its link, never guessed. The agency's rationale is phase 5.
 
-Pure: everything is read from the inputs passed in."""
+Follow-up, the letter read (`read_letters`, AI_READER): for such a filing, the attached letter is read once (the document reader the
+deep dive uses) and a cheap AI read asked for the action, with the sentence that states it copied word for word. The reply is kept only
+when (`check_reply`) its quote stands in the letter word for word, the fixed rules above read the same action from that quote, and every
+other field it gives (agency, ratings, outlook, instrument) stands in the letter; a field that does not is dropped, and a reply that fails
+any of the first two is "not_read" with why. Bounded: at most AI_PER_DAY reads a day across the app (a settings row), each counted as
+the company's deck reads (company_engine/reads.py's daily budget); only from the idle turn (figures/filings_upkeep.py) or a deck's click,
+never on a page view. What was read is kept in the store (LETTERS_KIND, [region, symbol]: {url: read}, bounded) and reaches the model
+as the inputs' "rating_reads" part; a rating read this way has `source_ref.kind` "rating_letter_ai" and its quote.
+
+`ratings` is pure: everything is read from the inputs passed in."""
 from __future__ import annotations
 
+import json
 import re
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 from ...theme_engine.contracts import SourceRef
 from ..contracts import DataGap, Rating, RatingFiling, RatingsCoverage
@@ -33,6 +43,24 @@ CATEGORIES = ("rating", "rating_down", "rating_revised")
 RED_FLAG_DAYS = 400                     # redflags.KEEP_DAYS: the market's stored red-flag filings
 QUOTE_MAX = 240
 NOT_READ_MAX = 20
+# the letter read (follow-up)
+AI_READER = 1
+AI_PER_DAY = 5                          # AI reads of rating letters a day, across the app
+AI_DAY_KEY = "company:rating_reads:day"
+LETTERS_KIND = "company:rating_reads"
+LETTER_CHARS = 12000                    # of the letter's text sent
+LETTERS_MAX = 40                        # reads kept a company
+TRIES_MAX = 2                           # a letter that failed is tried again once, a week later
+TRY_AGAIN = timedelta(days=7)
+AI_SOURCE = "rating_letter_ai"
+SYSTEM = """You read one letter a listed Indian company filed with the stock exchange about its credit rating.
+Reply with ONLY one JSON object:
+{"action": one of "upgrade", "downgrade", "reaffirm", "watch", "withdrawn", "not_cooperating", "assigned", or null,
+ "agency": the rating agency's name as written, "rating": the rating now as written (e.g. "CARE BBB-"), "previous": the rating before
+ as written or "", "outlook": "Stable", "Positive", "Negative", "Developing" or "", "instrument": the rated facility as written or "",
+ "quote": ONE sentence copied word for word from the letter that states the action}
+- Copy the quote exactly; never shorten, join or reword it. Every other value must be written in the letter as you give it.
+- If the letter states no rating action, reply {"action": null}. Never guess."""
 
 AGENCIES = (
     ("CRISIL", re.compile(r"\bcrisil\b", re.I)),
@@ -185,11 +213,21 @@ def ratings(inputs: dict) -> tuple[list[Rating], RatingsCoverage, list[DataGap]]
     as_of = _day(inputs.get("as_of")) or date.today().isoformat()
     rows, piece = _rows(inputs)
     out, unread = [], []
+    letters = inputs.get("rating_reads") if isinstance(inputs.get("rating_reads"), dict) else {}
     for r in rows:
         got = read_filing(r["subject"], r["text"])
+        ai = (letters.get(r["url"]) or {}) if got is None and r["url"] else {}
+        if got is None and ai.get("state") == "ok" and isinstance(ai.get("read"), dict):
+            a = ai["read"]
+            out.append(Rating(date=r["date"], agency=a.get("agency") or "", instrument=a.get("instrument") or "", rating=a.get("rating") or "",
+                              outlook=a.get("outlook") or "", action=a["action"], previous=a.get("previous") or "", term=a.get("term") or "",
+                              watch=a.get("watch") or "", quote=a.get("quote") or "", subject=r["subject"], reader=AI_READER,
+                              source_ref=SourceRef(kind=AI_SOURCE, ref=r["url"], as_of=r["date"])))
+            continue
         if got is None:
             unread.append(RatingFiling(date=r["date"], subject=r["subject"], url=r["url"],
-                                       why="the stored summary names no action: the agency's letter states it (not read)"))
+                                       why=f"the stored summary names no action, and the letter's read did not state one ({ai['why']})"
+                                       if ai.get("why") else "the stored summary names no action: the agency's letter states it (not read)"))
             continue
         out.append(Rating(date=r["date"], agency=got["agency"], instrument=got["instrument"], rating=got["rating"], outlook=got["outlook"],
                           action=got["action"], previous=got["previous"], term=got["term"], watch=got["watch"], quote=got["quote"],
@@ -211,3 +249,172 @@ def ratings(inputs: dict) -> tuple[list[Rating], RatingsCoverage, list[DataGap]]
         gaps.append(DataGap(section="ratings", what=f"{len(unread)} rating filing{'s' if len(unread) != 1 else ''} whose action the "
                             "exchange's summary does not state (the agency's letter is not read)", why="not_read_yet"))
     return out, cov, gaps
+
+
+# ---------- the letter read (follow-up): an AI read, quote-checked ----------
+def _found(value: str, text: str) -> bool:
+    """`value` stands in `text` (spacing, case and quote marks aside)."""
+    from ...intel import kpi_collect
+    v, _ = kpi_collect.compact(value)
+    return bool(v) and v in kpi_collect.compact(text)[0]
+
+
+def check_reply(reply: str, letter: str) -> tuple[dict | None, str]:
+    """The AI's reply checked against the letter: (the read, "") or (None, why). The quote must stand in the letter word for word and the
+    fixed rules must read the reply's action from it; every other field is kept only where the letter states it as given."""
+    from ...intel import kpi_collect
+    try:
+        t = str(reply or "").strip()
+        t = re.sub(r"^```(?:json)?|```$", "", t).strip()
+        got = json.loads(t[t.find("{"):t.rfind("}") + 1]) if "{" in t else None
+    except ValueError:
+        got = None
+    if not isinstance(got, dict):
+        return None, "the reply was not a JSON object"
+    action = got.get("action")
+    if not action:
+        return None, "the letter states no rating action"
+    if action not in [a for a, _rx in ACTIONS]:
+        return None, f"not an action: {str(action)[:30]}"
+    quote = " ".join(str(got.get("quote") or "").split())
+    where = kpi_collect.locate(quote, letter)
+    if not quote or where is None:
+        return None, "the quote is not in the letter word for word"
+    quote = " ".join(letter[where[0]:where[1]].split())
+    ruled = read_filing("", quote)
+    if ruled is None or ruled["action"] != action:
+        return None, "the quote does not state that action"
+    out = {"action": action, "quote": quote[:QUOTE_MAX], "term": ruled["term"], "watch": ruled["watch"]}
+    for k in ("agency", "rating", "previous", "outlook", "instrument"):
+        v = " ".join(str(got.get(k) or "").split())[:60]
+        out[k] = v if v and _found(v, letter) else (ruled.get(k) or "")
+    if out["outlook"]:
+        out["outlook"] = out["outlook"].capitalize()
+    return out, ""
+
+
+def _db():
+    from ... import db
+    return db
+
+
+def _day_used(day: str) -> int:
+    try:
+        got = json.loads(_db().get_setting(AI_DAY_KEY) or "{}")
+    except (ValueError, TypeError):
+        got = {}
+    return int(got.get(day) or 0) if isinstance(got, dict) else 0
+
+
+def _day_take(day: str, cap: int) -> bool:
+    n = _day_used(day)
+    if n >= cap:
+        return False
+    _db().set_setting(AI_DAY_KEY, json.dumps({day: n + 1}))
+    return True
+
+
+def _letters_get(region: str, symbol: str) -> dict | None:
+    from ... import computed
+    hit = computed.get(LETTERS_KIND, [region, symbol], count=False)
+    return hit.get("value") if isinstance(hit, dict) and isinstance(hit.get("value"), dict) else None
+
+
+def _letters_put(region: str, symbol: str, value: dict) -> bool:
+    from ... import computed
+    return computed.put(LETTERS_KIND, [region, symbol], value, label=f"{region}:{symbol}", region=region) is not None
+
+
+def stored_reads(region: str, symbol: str) -> dict | None:
+    """The kept letter reads ({url: read}), the capture route's reader (company_engine/inputs)."""
+    got = _letters_get(region, symbol)
+    return got.get("reads") if isinstance(got, dict) and isinstance(got.get("reads"), dict) else None
+
+
+def unread_filings(region: str, symbol: str, piece: dict | None = None) -> list[dict]:
+    """The company's kept rating filings whose stored words name no action, newest first (each with a link)."""
+    from . import kept
+    piece = piece if piece is not None else kept.stored(kept.FILINGS_KIND, region, symbol)
+    rows, _ = _rows({"kept": {"filings": piece}, "filings": {}})
+    return [r for r in rows if r["url"] and read_filing(r["subject"], r["text"]) is None]
+
+
+def _default_ask(system: str, text: str) -> str:
+    from ... import ai_providers
+    return ai_providers.complete(system, text, max_tokens=500, kind="quick", bulk=True)
+
+
+def deck_spend(region: str, symbol: str) -> bool:
+    """The deck reads' daily budget (company_engine/reads.py: once a day a company, COMPANY_READS_PER_DAY companies)."""
+    import time
+    from .. import reads
+    with reads._lock:
+        return reads._spend(region, symbol, time.time(), None)
+
+
+def _default_docs():
+    from ...intel import kpi_collect
+    return kpi_collect._get(kpi_collect._wire.get("docs"))
+
+
+def read_letters(region: str, symbol: str, limit: int = 1, docs=None, ask=None, now: datetime | None = None, piece: dict | None = None,
+                 get=None, put=None, day_take=None, spend=None) -> dict:
+    """Read up to `limit` of the company's rating letters not read yet (see the module's note): {"read", "ok", "left", "why"}. Never raises.
+    `day_take(day, cap)` and `spend(region, symbol)` are the two budgets (the app's AI_PER_DAY, the deck reads' daily budget)."""
+    out = {"read": 0, "ok": 0, "left": 0, "why": ""}
+    if region != "IN" or limit <= 0:
+        return out
+    try:
+        now = now or datetime.now(timezone.utc)
+        old = (get or _letters_get)(region, symbol) or {}
+        reads = dict(old.get("reads") or {}) if isinstance(old.get("reads"), dict) else {}
+
+        def due(r):
+            had = reads.get(r["url"])
+            if not had:
+                return True
+            if had.get("state") == "ok" or int(had.get("tries") or 0) >= TRIES_MAX:
+                return False
+            try:
+                return now - datetime.fromisoformat(had.get("at") or "") >= TRY_AGAIN
+            except ValueError:
+                return True
+        todo = [r for r in unread_filings(region, symbol, piece) if due(r)]
+        out["left"] = len(todo)
+        if not todo:
+            return out
+        docs = docs if docs is not None else _default_docs()
+        if docs is None:
+            out["why"] = "the document reader is not set up"
+            return out
+        ask = ask or _default_ask
+        day = now.date().isoformat()
+        for r in todo[:limit]:
+            if spend is not None and not spend(region, symbol):        # once a day a company: asked first, so no AI read is used up
+                out["why"] = "the day's company reads are spent"
+                break
+            if not (day_take or _day_take)(day, AI_PER_DAY):
+                out["why"] = "the day's rating letter reads are spent"
+                break
+            had = reads.get(r["url"]) or {}
+            rec = {"at": now.isoformat(timespec="minutes"), "reader": AI_READER, "date": r["date"], "tries": int(had.get("tries") or 0) + 1}
+            try:
+                letter = str(docs.text(r["url"]) or "")[:LETTER_CHARS * 2]
+                if not letter.strip():
+                    raise ValueError("the letter has no readable text")
+                got, why = check_reply(ask(SYSTEM, f"Subject: {r['subject']}\n\nLetter:\n{letter[:LETTER_CHARS]}"), letter)
+            except Exception as e:
+                got, why = None, f"not read: {type(e).__name__}: {str(e)[:80]}"
+            rec.update({"state": "ok", "read": got} if got else {"state": "not_read", "why": why})
+            reads[r["url"]] = rec
+            out["read"] += 1
+            out["ok"] += 1 if got else 0
+        out["left"] = max(0, out["left"] - out["read"])
+        keep = dict(sorted(reads.items(), key=lambda kv: str(kv[1].get("date") or ""), reverse=True)[:LETTERS_MAX])
+        if out["read"] and keep != old.get("reads"):
+            (put or _letters_put)(region, symbol, {"reader": AI_READER, "reads": keep})
+        return out
+    except Exception as e:
+        print("company ratings: letters not read:", region, symbol, type(e).__name__, str(e)[:100])
+        out["why"] = f"{type(e).__name__}"
+        return out
