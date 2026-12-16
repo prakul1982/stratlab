@@ -86,14 +86,16 @@ def model_key(model) -> str:
 
 
 def build(r: str, sym: str, store=None, built_at: str | None = None, inputs: dict | None = None, readers=None, baselines=None,
-          holds: dict | None = None, extra: dict | None = None, kept_versions: list | None = None) -> Built:
+          holds: dict | None = None, extra: dict | None = None, kept_versions: list | None = None, annual=None) -> Built:
     """One engine build from what is stored (never a live read): the company's stored inputs (inputs.collect), the model
     (model/build.build with the stored readers), its checks of the filings (flags/rules.apply: the families' stored baselines and the owner's
     holds; held checks leave the model and are kept in `Built.flags` for the gate report and Admin), its K report (gates/company.report)
     and key, and the deck's DocSpec (its method page naming the reads the click started that have not landed: reads.not_read).
     A build given its own `readers` (a test's, a golden build's) reads no stored baselines or holds unless they are given too.
     cdeck4b: the card of what changed since the company's last published version (changes.py: the kept versions, `kept_versions` for a
-    test's build; a build given its own readers and none reads none), so a company with an earlier version gets its page 21."""
+    test's build; a build given its own readers and none reads none), so a company with an earlier version gets its page 21.
+    cdeck5b: the company's annual report as read (flags/annual/extract.stored; `annual` for a test's build, an AnnualReport) is put on the
+    model before its checks, so the v2 checks run on it; with none, the checks are v1's."""
     from datetime import datetime, timezone
 
     from . import inputs as I
@@ -110,6 +112,12 @@ def build(r: str, sym: str, store=None, built_at: str | None = None, inputs: dic
         from .model import baselines as BL
         baselines = BL.stored(r) if baselines is None else baselines
         holds = HO.holds_for(r, sym) if holds is None else holds
+    try:
+        from .flags.annual import extract as AR
+        rep = AR.stored(r, sym) if live and annual is None else annual
+        model = AR.attach(model, rep)
+    except Exception as e:                      # the annual report's read never fails a build: the checks are v1's without it
+        print("company engine: annual report read not attached:", r, sym, type(e).__name__, str(e)[:160])
     try:
         applied = FR.apply(model, baselines, holds, extra)
     except Exception as e:                      # the checks never fail a build: the deck is drawn without them, and Admin says why

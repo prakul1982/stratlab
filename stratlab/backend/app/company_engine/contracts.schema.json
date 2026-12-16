@@ -68,6 +68,272 @@
   "title": "AiText",
   "type": "object"
  },
+ "AnnualFact": {
+  "additionalProperties": false,
+  "description": "One fact the annual report states, kept only when its quote stands word for word on `page` (the PDF's page, from 1) and its\nfigure (when it has one) is in the quote in the stated unit and the report's own year (intel/kpi_collect's rules).",
+  "properties": {
+   "basis": {
+    "default": "",
+    "title": "Basis",
+    "type": "string"
+   },
+   "check": {
+    "title": "Check",
+    "type": "string"
+   },
+   "kind": {
+    "title": "Kind",
+    "type": "string"
+   },
+   "page": {
+    "title": "Page",
+    "type": "integer"
+   },
+   "quote": {
+    "title": "Quote",
+    "type": "string"
+   },
+   "stated": {
+    "default": "",
+    "title": "Stated",
+    "type": "string"
+   },
+   "unit": {
+    "default": "",
+    "title": "Unit",
+    "type": "string"
+   },
+   "value": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Value"
+   }
+  },
+  "required": [
+   "check",
+   "kind",
+   "quote",
+   "page"
+  ],
+  "title": "AnnualFact",
+  "type": "object"
+ },
+ "AnnualReport": {
+  "$defs": {
+   "AnnualFact": {
+    "additionalProperties": false,
+    "description": "One fact the annual report states, kept only when its quote stands word for word on `page` (the PDF's page, from 1) and its\nfigure (when it has one) is in the quote in the stated unit and the report's own year (intel/kpi_collect's rules).",
+    "properties": {
+     "basis": {
+      "default": "",
+      "title": "Basis",
+      "type": "string"
+     },
+     "check": {
+      "title": "Check",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "page": {
+      "title": "Page",
+      "type": "integer"
+     },
+     "quote": {
+      "title": "Quote",
+      "type": "string"
+     },
+     "stated": {
+      "default": "",
+      "title": "Stated",
+      "type": "string"
+     },
+     "unit": {
+      "default": "",
+      "title": "Unit",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Value"
+     }
+    },
+    "required": [
+     "check",
+     "kind",
+     "quote",
+     "page"
+    ],
+    "title": "AnnualFact",
+    "type": "object"
+   },
+   "AnnualSection": {
+    "additionalProperties": false,
+    "properties": {
+     "code": {
+      "default": "",
+      "title": "Code",
+      "type": "string"
+     },
+     "pages": {
+      "default": [],
+      "items": {
+       "type": "integer"
+      },
+      "title": "Pages",
+      "type": "array"
+     },
+     "section": {
+      "title": "Section",
+      "type": "string"
+     },
+     "state": {
+      "default": "not_read",
+      "enum": [
+       "read",
+       "not_read",
+       "not_found"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "why": {
+      "default": "",
+      "title": "Why",
+      "type": "string"
+     }
+    },
+    "required": [
+     "section"
+    ],
+    "title": "AnnualSection",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "description": "The company's latest annual report as read (once a year): its own details and the facts kept.",
+  "properties": {
+   "facts": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/AnnualFact"
+    },
+    "title": "Facts",
+    "type": "array"
+   },
+   "filed_at": {
+    "title": "Filed At",
+    "type": "string"
+   },
+   "hash": {
+    "default": "",
+    "title": "Hash",
+    "type": "string"
+   },
+   "read_at": {
+    "default": "",
+    "title": "Read At",
+    "type": "string"
+   },
+   "reader": {
+    "default": "ai_quote_checked",
+    "title": "Reader",
+    "type": "string"
+   },
+   "sections": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/AnnualSection"
+    },
+    "title": "Sections",
+    "type": "array"
+   },
+   "title": {
+    "default": "",
+    "title": "Title",
+    "type": "string"
+   },
+   "url": {
+    "title": "Url",
+    "type": "string"
+   },
+   "year_end": {
+    "title": "Year End",
+    "type": "string"
+   },
+   "year_label": {
+    "title": "Year Label",
+    "type": "string"
+   }
+  },
+  "required": [
+   "url",
+   "filed_at",
+   "year_end",
+   "year_label"
+  ],
+  "title": "AnnualReport",
+  "type": "object"
+ },
+ "AnnualSection": {
+  "additionalProperties": false,
+  "properties": {
+   "code": {
+    "default": "",
+    "title": "Code",
+    "type": "string"
+   },
+   "pages": {
+    "default": [],
+    "items": {
+     "type": "integer"
+    },
+    "title": "Pages",
+    "type": "array"
+   },
+   "section": {
+    "title": "Section",
+    "type": "string"
+   },
+   "state": {
+    "default": "not_read",
+    "enum": [
+     "read",
+     "not_read",
+     "not_found"
+    ],
+    "title": "State",
+    "type": "string"
+   },
+   "why": {
+    "default": "",
+    "title": "Why",
+    "type": "string"
+   }
+  },
+  "required": [
+   "section"
+  ],
+  "title": "AnnualSection",
+  "type": "object"
+ },
  "AssumeRow": {
   "additionalProperties": false,
   "properties": {
@@ -2155,6 +2421,171 @@
      "text"
     ],
     "title": "AiText",
+    "type": "object"
+   },
+   "AnnualFact": {
+    "additionalProperties": false,
+    "description": "One fact the annual report states, kept only when its quote stands word for word on `page` (the PDF's page, from 1) and its\nfigure (when it has one) is in the quote in the stated unit and the report's own year (intel/kpi_collect's rules).",
+    "properties": {
+     "basis": {
+      "default": "",
+      "title": "Basis",
+      "type": "string"
+     },
+     "check": {
+      "title": "Check",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "page": {
+      "title": "Page",
+      "type": "integer"
+     },
+     "quote": {
+      "title": "Quote",
+      "type": "string"
+     },
+     "stated": {
+      "default": "",
+      "title": "Stated",
+      "type": "string"
+     },
+     "unit": {
+      "default": "",
+      "title": "Unit",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Value"
+     }
+    },
+    "required": [
+     "check",
+     "kind",
+     "quote",
+     "page"
+    ],
+    "title": "AnnualFact",
+    "type": "object"
+   },
+   "AnnualReport": {
+    "additionalProperties": false,
+    "description": "The company's latest annual report as read (once a year): its own details and the facts kept.",
+    "properties": {
+     "facts": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/AnnualFact"
+      },
+      "title": "Facts",
+      "type": "array"
+     },
+     "filed_at": {
+      "title": "Filed At",
+      "type": "string"
+     },
+     "hash": {
+      "default": "",
+      "title": "Hash",
+      "type": "string"
+     },
+     "read_at": {
+      "default": "",
+      "title": "Read At",
+      "type": "string"
+     },
+     "reader": {
+      "default": "ai_quote_checked",
+      "title": "Reader",
+      "type": "string"
+     },
+     "sections": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/AnnualSection"
+      },
+      "title": "Sections",
+      "type": "array"
+     },
+     "title": {
+      "default": "",
+      "title": "Title",
+      "type": "string"
+     },
+     "url": {
+      "title": "Url",
+      "type": "string"
+     },
+     "year_end": {
+      "title": "Year End",
+      "type": "string"
+     },
+     "year_label": {
+      "title": "Year Label",
+      "type": "string"
+     }
+    },
+    "required": [
+     "url",
+     "filed_at",
+     "year_end",
+     "year_label"
+    ],
+    "title": "AnnualReport",
+    "type": "object"
+   },
+   "AnnualSection": {
+    "additionalProperties": false,
+    "properties": {
+     "code": {
+      "default": "",
+      "title": "Code",
+      "type": "string"
+     },
+     "pages": {
+      "default": [],
+      "items": {
+       "type": "integer"
+      },
+      "title": "Pages",
+      "type": "array"
+     },
+     "section": {
+      "title": "Section",
+      "type": "string"
+     },
+     "state": {
+      "default": "not_read",
+      "enum": [
+       "read",
+       "not_read",
+       "not_found"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "why": {
+      "default": "",
+      "title": "Why",
+      "type": "string"
+     }
+    },
+    "required": [
+     "section"
+    ],
+    "title": "AnnualSection",
     "type": "object"
    },
    "AssumeRow": {
@@ -6593,6 +7024,17 @@
   },
   "additionalProperties": false,
   "properties": {
+   "annual_report": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/AnnualReport"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
    "business": {
     "$ref": "#/$defs/Business",
     "default": {

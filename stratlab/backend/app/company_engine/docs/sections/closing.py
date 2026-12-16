@@ -49,7 +49,10 @@ def method(ctx: Ctx):
     rows.append(S.row("reading", {"what": text("Reading the figures"), "text": text(
         "Growth is compound a year between the years named. Years and quarters are labelled by the month they end in. Marks: n.m. not "
         "meaningful (a tiny base), n.a. not applicable, – not stored (never a zero), few: too few companies for a median.")}))
-    rows.append(S.row("ai", {"what": text("AI"), "text": text(ai_use(ctx.model))}))
+    rows.append(S.row("ai", {"what": text("AI"), "text": text(ai_use(ctx.model, ctx.audience))}))
+    ar_row = annual_row(ctx)
+    if ar_row is not None:
+        rows.append(ar_row)
     rows.append(S.row("disclaimer", {"what": text("Please note"), "text": text(DISCLAIMER)}))
     blocks.append(S.table("definitions", "Definitions and sources", [S.col("what", "Term"), S.col("text", "What it means here")], rows, priority=2))
     # cdeck2b: one row a page: a page left out says why, with the model's own gaps for it after; a page drawn with a part missing says
@@ -77,6 +80,7 @@ def method(ctx: Ctx):
         for k in range(0, len(lines), GAP_DETAILS):
             gaps.append(S.row(f"gap:{sec}:{k}", {"where": text(SECTION_WORDS.get(sec, sec.replace('_', ' ').capitalize())),
                                                  "what": text("; ".join(lines[k:k + GAP_DETAILS]) + ".")}))
+    gaps += annual_gaps(ctx)
     for i, what in enumerate(ctx.unread):          # one click (plan 6.3): a read started with this deck that has not landed yet
         if not _digits(what):
             gaps.append(S.row(f"unread:{i}", {"where": text("Reads"), "what": text(f"Not read yet: {what}; the next deck has it.")}))
@@ -88,6 +92,52 @@ def method(ctx: Ctx):
     blocks.append(S.table("gaps", "What this deck does not show, and why", [S.col("where", "Page"), S.col("what", "Why")], gaps,
                           "A page with no figure to show is left out and named here, never drawn empty.", priority=3))
     return section("method", "method", "Method and sources", H.method(m, ctx.sym), blocks)
+
+
+# cdeck5b (phase 5): the annual report the checks of page 19 read, named with its date, and what of it was not read
+ANNUAL_READ = {"auditor": "the auditor's report and its CARO annexure", "contingent": "the note on contingent liabilities",
+               "capex": "the notes on capital work in progress by age and on borrowing costs", "concentration": "the segment note"}
+
+
+def _month(d: str) -> str:
+    from datetime import date
+    try:
+        return date.fromisoformat(str(d)[:10]).strftime("%b %Y")
+    except ValueError:
+        return ""
+
+
+def annual_row(ctx: Ctx):
+    """The method page's row naming the annual report the checks rest on (only where this reader's deck prints one of them)."""
+    from .base import annual_printed
+    m = ctx.model
+    if not annual_printed(m, ctx.audience):
+        return None
+    ar = m.annual_report
+    read = [ANNUAL_READ[s.section] for s in ar.sections if s.state == "read" and s.section in ANNUAL_READ]
+    what = (", ".join(read[:-1]) + (" and " if len(read) > 1 else "") + read[-1]) if read else "its notes"
+    filed = _month(ar.filed_at)
+    return S.row("annual_report", {"what": text("Annual report"), "text": [
+        text(f"The annual report for the year to {ar.year_label} ("), quoted(ar.title or "Annual report", "filing"),
+        text(f"), filed with the exchange in {filed}. AI read {what}; each fact the checks print names its page in the report, and a fact is kept only "
+             "when its quote stands on that page word for word and its figure is in the quote.")]})
+
+
+def annual_gaps(ctx: Ctx) -> list:
+    """The parts of the annual report the checks could not read, each with why (never guessed)."""
+    from .base import annual_printed
+    m = ctx.model
+    if getattr(m, "annual_report", None) is None or not annual_printed(m, ctx.audience):
+        return []
+    out = []
+    for s_ in m.annual_report.sections:
+        if s_.state == "read" or s_.section not in ANNUAL_READ or _digits(s_.why):
+            continue
+        what = ANNUAL_READ[s_.section]
+        why = "not found in the report" if s_.state == "not_found" else _plain(s_.why) or "not read yet"
+        out.append(S.row(f"annual:{s_.section}", {"where": text(SECTION_WORDS["flags"]),
+                                                   "what": text(f"From the annual report, {what}: {why}.")}))
+    return out
 
 
 OWN_TABLES = frozenset({"lens"})   # pages whose every gap is in their own table already (the industry's measures, each with why)

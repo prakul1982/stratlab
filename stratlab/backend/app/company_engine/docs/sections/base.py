@@ -23,11 +23,24 @@ AI_LETTERS = (" Where a rating filing's summary named no action, AI read the age
 LETTER_KIND = "rating_letter_ai"
 
 
-def ai_use(model) -> str:
+# cdeck5b (phase 5, flags/annual/extract.py): said where a check printed for this reader rests on the annual report's facts
+AI_ANNUAL = (" AI also read the annual report's auditor's report and notes for the checks of the filings; a fact is kept only when the "
+             "words it quotes stand on the page it names and its figure is in them, and nothing it could not find is guessed.")
+
+
+def annual_printed(model, audience: str = "") -> bool:
+    """Whether this reader's deck prints a check resting on the annual report (pages 19 and 20 are drawn for COMPANY_FLAGS_AUDIENCE)."""
+    if getattr(model, "annual_report", None) is None:
+        return False
+    from .flags import allowed
+    return allowed(audience) and any(fa.source.kind == "annual_report" for f in list(model.flags) + list(model.positives) for fa in f.facts)
+
+
+def ai_use(model, audience: str = "") -> str:
     """The AI-use line (S3: on the cover and the method page): AI_USE, and the rating letters' read when a rating of the model came from one
-    (source_ref.kind "rating_letter_ai")."""
+    (source_ref.kind "rating_letter_ai"), and the annual report's read when a check this reader gets rests on it."""
     read = any(getattr(r.source_ref, "kind", "") == LETTER_KIND for r in getattr(model, "ratings", []) or [] if r.source_ref is not None)
-    return AI_USE + (AI_LETTERS if read else "")
+    return AI_USE + (AI_LETTERS if read else "") + (AI_ANNUAL if annual_printed(model, audience) else "")
 
 
 @dataclass

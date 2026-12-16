@@ -230,6 +230,7 @@ class Result:
     company_said: CompanySaid | None = None
     compare_value: float | None = None
     compare_end: str | None = None
+    compare_key: str | None = None             # cdeck5b: the measure compared when it is not the rule's own (cwip_stuck's v2 ageing)
 
 
 def _events(model: CompanyModel, cats, since: str) -> list:
@@ -334,6 +335,9 @@ def _c_tax(rule, model, ms, **_):
 
 
 def _c_cwip(rule, model, ms, **_):
+    v2 = _c_cwip_aged(rule, model, ms)                 # cdeck5b: the annual report's ageing schedule, when read, in place of the v1 proxy
+    if v2 is not None:
+        return v2
     m = ms.get("cwip_share")
     if m is None:
         return None
@@ -728,6 +732,18 @@ WHO = re.compile(r"\b(customer|client|government|top (?:five|ten|5|10)|largest)\
 
 
 def _c_concentration(rule, model, **_):
+    v2 = _c_concentration_annual(rule, model)          # cdeck5b: the annual report's stated shares, when read, beside the documents'
+    v1 = _c_concentration_v1(rule, model)
+    if v2 is None:
+        return v1
+    if v1 is not None:
+        v2.facts.extend(v1.facts)
+        if v1.measure is not None and (v2.measure is None or float(v1.measure.value) > float(v2.measure.value)):
+            v2.measure, v2.period = v1.measure, v1.period
+    return v2
+
+
+def _c_concentration_v1(rule, model):
     best = None
     for q in model.business.customers:
         words = q.quote or ""
@@ -858,6 +874,208 @@ def _c_rpt(rule, model, extra: dict, **_):
                   Period(label=last["label"], end=last["end"]), [f], compare_value=share, compare_end=last["end"])
 
 
+# ---------- v2: the annual report (cdeck5b, plan 5.1 and 11 phase 5: flags/annual/extract.py's facts on CompanyModel.annual_report) ----------
+def annual_of(model: CompanyModel):
+    """The model's annual report read (CompanyModel.annual_report), or None: with none, every v2 check is not run and cwip_stuck and
+    concentration keep their v1 behaviour."""
+    ar = getattr(model, "annual_report", None)
+    return ar if ar is not None and _day(ar.year_end) and _day(ar.filed_at) else None
+
+
+def section_read(ar, section: str) -> bool:
+    return any(s.section == section and s.state == "read" for s in ar.sections)
+
+
+def _ar_facts(ar, check: str, kinds: tuple[str, ...] | None = None) -> list:
+    return [f for f in ar.facts if f.check == check and (kinds is None or f.kind in kinds)]
+
+
+def annual_source(ar, page: int) -> FlagSource:
+    """An annual report's fact's source: the report's link, title and filing date, and the page its quote stands on (X1: a v2 fact needs
+    its page)."""
+    return FlagSource(kind="annual_report", ref=ar.url, title=ar.title or f"Annual report for the year to {ar.year_label}", filed_at=_day(ar.filed_at),
+                      page=int(page), hash=ar.hash)
+
+
+def _ar_fact(tid: str, slots: dict, ar, f) -> FlagFact:
+    """An annual report's fact: its template's slots, and its quote kept beside them (printed as the report's own words, never ours)."""
+    return _fact(tid, {**slots, "quote": f.quote}, annual_source(ar, f.page))
+
+
+def _ar_ref(ar) -> SourceRef:
+    return SourceRef(kind="annual_report", ref=ar.url, as_of=_day(ar.filed_at), hash=ar.hash)
+
+
+def _year_value(st: Statements, line: str, year_end: str, basis: str) -> tuple[float, str] | None:
+    """A statement line's value in the annual report's year on the fact's own basis (the model's lines, or its standalone ones), or None
+    (the basis not said, or not stored)."""
+    if not basis:
+        return None
+    if basis == st.basis:
+        xs = series(st, line)
+    elif basis == "standalone" and st.standalone:
+        xs = series(st, line, standalone=True)
+    else:
+        return None
+    for p in xs:
+        if p is not None and p.end and p.end[:7] == year_end[:7]:
+            return p.value, p.label
+    return None
+
+
+def annual_measures(ar, st: Statements) -> dict[str, Measure]:
+    """The compared measures the annual report gives (the company's, and through model/baselines.py each family company's, so both are
+    measured alike, X4): contingent_share_of_net_worth, capitalised_share_of_borrowing_costs and cwip_over_3y_share. Pure."""
+    out: dict[str, Measure] = {}
+    if ar is None:
+        return out
+    ye, lab = ar.year_end, ar.year_label
+    tot = next(iter(_ar_facts(ar, "contingent_liabilities", ("total",))), None)
+    if tot is not None and tot.value is not None:
+        nw = _year_value(st, "net_worth", ye, tot.basis)
+        if nw is not None and nw[0] > 0:
+            out["contingent_share_of_net_worth"] = Measure(_r(tot.value / nw[0] * 100), "%", lab, lab, ye,
+                                                           {"amount": tot.value, "net_worth": nw[0], "page": tot.page, "basis": tot.basis})
+    cap = next(iter(_ar_facts(ar, "capitalised_costs", ("capitalised",))), None)
+    if cap is not None and cap.value is not None and cap.value > 0:
+        fin = next(iter(_ar_facts(ar, "capitalised_costs", ("finance_costs",))), None)
+        exp, from_st = (fin.value, False) if fin is not None and fin.value is not None and fin.basis == cap.basis else (None, False)
+        if exp is None:
+            got = _year_value(st, "interest", ye, cap.basis)
+            exp, from_st = (got[0], True) if got is not None else (None, False)
+        if exp is not None and exp >= 0:
+            out["capitalised_share_of_borrowing_costs"] = Measure(_r(cap.value / (cap.value + exp) * 100), "%", lab, lab, ye,
+                                                                  {"cap": cap.value, "exp": exp, "page": cap.page, "from_statements": from_st,
+                                                                   "fin_page": fin.page if fin is not None and not from_st else None})
+    tot_c = _ar_facts(ar, "cwip_stuck", ("cwip_total",))
+    over = _ar_facts(ar, "cwip_stuck", ("cwip_over_3y",))
+    if tot_c and over:
+        t = next((x for x in tot_c if x.page == over[0].page), tot_c[0])
+        o = over[0]
+        if t.value and t.value > 0 and o.value is not None and o.value <= t.value:
+            out["cwip_over_3y_share"] = Measure(_r(o.value / t.value * 100), "%", lab, lab, ye, {"over": o.value, "total": t.value, "page": o.page})
+    return out
+
+
+AUDITOR_ORDER = ("modified", "going_concern", "emphasis", "caro_default", "caro_dues", "caro_loans", "kam")
+AUDITOR_MOST = {"caro_dues": 3, "kam": 3}
+
+
+def _c_auditor_remarks(rule, model, **_):
+    ar = annual_of(model)
+    if ar is None or not section_read(ar, "auditor"):
+        return None
+    got = _ar_facts(ar, "auditor_remarks")
+    facts = []
+    for kind in AUDITOR_ORDER:
+        xs = [f for f in got if f.kind == kind]
+        if kind == "caro_dues":
+            xs = sorted(xs, key=lambda f: -(f.value or 0))
+        for f in xs[:AUDITOR_MOST.get(kind, 2)]:
+            slots = {"end": ar.year_label, "page": f.page, "quote": f.quote}
+            if kind == "caro_dues":
+                slots["amount"] = f.value
+            facts.append(_ar_fact(f"auditor_remarks.{kind}", slots, ar, f))
+    if not any(W.fired(x.text_template_id) for x in facts):
+        pages = next((s.pages for s in ar.sections if s.section == "auditor"), [])
+        if pages:
+            facts.insert(0, _fact("auditor_remarks.read", {"end": ar.year_label, "page": min(pages)}, annual_source(ar, min(pages))))
+    if not facts:
+        return None
+    return Result(None, Period(label=ar.year_label, end=ar.year_end), facts)
+
+
+def _c_contingent(rule, model, **_):
+    ar = annual_of(model)
+    if ar is None or not section_read(ar, "contingent"):
+        return None
+    st = model.statements
+    m = annual_measures(ar, st).get("contingent_share_of_net_worth")
+    tot = next(iter(_ar_facts(ar, "contingent_liabilities", ("total",))), None)
+    if tot is None:
+        return None
+    facts = []
+    if m is not None:
+        high = m.value >= rule["threshold"]["share_of_net_worth"]
+        facts.append(_ar_fact("contingent_liabilities.high" if high else "contingent_liabilities.share",
+                              {"amount": tot.value, "end": ar.year_label, "share": m.value, "page": tot.page}, ar, tot))
+    else:
+        facts.append(_ar_fact("contingent_liabilities.amount", {"amount": tot.value, "end": ar.year_label, "page": tot.page}, ar, tot))
+    for g in _ar_facts(ar, "contingent_liabilities", ("guarantees",))[:1]:
+        facts.append(_ar_fact("contingent_liabilities.guarantees", {"amount": g.value, "end": ar.year_label, "page": g.page}, ar, g))
+    for d in sorted(_ar_facts(ar, "contingent_liabilities", ("dispute",)), key=lambda f: -(f.value or 0))[:3]:
+        facts.append(_ar_fact("contingent_liabilities.dispute", {"amount": d.value, "page": d.page}, ar, d))
+    if m is None:
+        return Result(None, Period(label=ar.year_label, end=ar.year_end), facts)
+    return Result(_fv("contingent_share_of_net_worth", m.value, "%", ar.year_label, ar.year_end, _ar_ref(ar), tot.basis or st.basis),
+                  Period(label=ar.year_label, end=ar.year_end), facts, compare_value=m.value, compare_end=ar.year_end)
+
+
+def _c_capitalised(rule, model, **_):
+    ar = annual_of(model)
+    if ar is None or not section_read(ar, "capex"):
+        return None
+    cap = next(iter(_ar_facts(ar, "capitalised_costs", ("capitalised",))), None)
+    if cap is None or not cap.value:
+        return None
+    st = model.statements
+    m = annual_measures(ar, st).get("capitalised_share_of_borrowing_costs")
+    if m is None:
+        return Result(None, Period(label=ar.year_label, end=ar.year_end),
+                      [_ar_fact("capitalised_costs.amount", {"cap": cap.value, "end": ar.year_label, "page": cap.page}, ar, cap)])
+    d = m.detail
+    high = m.value >= rule["threshold"]["share"]
+    facts = [_ar_fact("capitalised_costs.high" if high else "capitalised_costs.share",
+                      {"cap": d["cap"], "end": ar.year_label, "page": cap.page, "exp": d["exp"], "share": m.value}, ar, cap)]
+    if d.get("from_statements"):
+        facts.append(_fact("capitalised_costs.expensed", {"exp": d["exp"], "end": ar.year_label}, statement_source(st, ar.year_label, ar.year_label)))
+    elif d.get("fin_page"):
+        fin = next(iter(_ar_facts(ar, "capitalised_costs", ("finance_costs",))))
+        facts.append(_ar_fact("capitalised_costs.finance", {"exp": d["exp"], "end": ar.year_label, "page": fin.page}, ar, fin))
+    return Result(_fv("capitalised_share_of_borrowing_costs", m.value, "%", ar.year_label, ar.year_end, _ar_ref(ar), cap.basis or st.basis),
+                  Period(label=ar.year_label, end=ar.year_end), facts, compare_value=m.value, compare_end=ar.year_end)
+
+
+def _c_cwip_aged(rule, model, ms):
+    """cwip_stuck v2: the share of capital work in progress open for more than three years in the annual report's ageing schedule; the
+    statements' share of fixed assets is listed beside it, never fired (the exact schedule replaces the proxy)."""
+    ar = annual_of(model)
+    if ar is None or not section_read(ar, "capex"):
+        return None
+    m = annual_measures(ar, model.statements).get("cwip_over_3y_share")
+    if m is None:
+        return None
+    d = m.detail
+    aged = m.value >= rule["threshold"]["over_3y_share"]
+    o = _ar_facts(ar, "cwip_stuck", ("cwip_over_3y",))[0]
+    facts = [_ar_fact("cwip_stuck.aged" if aged else "cwip_stuck.ageing", {"over": d["over"], "total": d["total"], "end": ar.year_label,
+                                                                            "share": m.value, "page": d["page"]}, ar, o)]
+    v1 = ms.get("cwip_share")
+    st = model.statements
+    if v1 is not None:
+        facts.append(_fact("cwip_stuck.share", {"share": v1.value, "end": v1.end}, statement_source(st, v1.end, v1.end)))
+    return Result(_fv("cwip_over_3y_share", m.value, "%", ar.year_label, ar.year_end, _ar_ref(ar)), Period(label=ar.year_label, end=ar.year_end),
+                  facts, compare_value=m.value, compare_end=ar.year_end, compare_key="cwip_over_3y_share")
+
+
+def _c_concentration_annual(rule, model):
+    ar = annual_of(model)
+    if ar is None or not section_read(ar, "concentration"):
+        return None
+    xs = sorted(_ar_facts(ar, "concentration"), key=lambda f: (f.kind == "segment", -(f.value or 0)))
+    if not xs:
+        return None
+    th = rule["threshold"]["share"]
+    facts = []
+    for f in xs[:3]:
+        fired_ = f.kind in ("customer", "government") and (f.value or 0) >= th
+        facts.append(_ar_fact("concentration.annual" if fired_ else "concentration.annual_listed", {"end": ar.year_label, "page": f.page}, ar, f))
+    top = next((f for f in xs if f.kind in ("customer", "government")), None)
+    if top is None:
+        return Result(None, Period(label=ar.year_label, end=ar.year_end), facts)
+    return Result(_fv("concentration_stated", top.value, "%", ar.year_label, ar.year_end, _ar_ref(ar)), Period(label=ar.year_label, end=ar.year_end), facts)
+
+
 CHECKS = {
     "cfo_to_profit": _c_cfo,
     "receivable_days_vs_sales": lambda *a, **k: _c_days(*a, line="receivable", **k),
@@ -871,6 +1089,7 @@ CHECKS = {
     "default": _c_event, "regulator_action": _c_event,
     "gnpa_rise": _c_kpi, "credit_cost_rise": _c_kpi, "stage2_rise": _c_kpi, "solvency_fall": _c_kpi, "persistency_fall": _c_kpi,
     "sbc_share_rise": _c_kpi, "concentration": _c_concentration,
+    "auditor_remarks": _c_auditor_remarks, "contingent_liabilities": _c_contingent, "capitalised_costs": _c_capitalised,
     "rating_upgrade": _c_upgrade, "debt_repaid": _c_debt, "promoter_buying": _c_buying, "capacity_commissioned": _c_words,
     "approvals": _c_words,
 }
@@ -889,6 +1108,8 @@ def applies(rule: dict, model: CompanyModel) -> bool:
         except Exception:
             pass
     if rule["id"] in skip:
+        return False
+    if (model.header.family or model.lens.family) in set(rule.get("skip_families") or []):     # cdeck5b: lenders' and insurers'
         return False
     if rule.get("scope") == "extra" and rule["id"] not in extra:
         return False
@@ -993,7 +1214,8 @@ def latest_fact(flag: Flag) -> str | None:
 def make_flag(rule: dict, res: Result, model: CompanyModel, baselines: dict | None, today: str) -> Flag:
     cfg = load()
     family = model.header.family or model.lens.family
-    base = baseline_of(baselines, model.header.region, family, rule.get("compare") or "") if rule.get("compare") else None
+    key = res.compare_key or rule.get("compare")
+    base = baseline_of(baselines, model.header.region, family, key or "") if key else None
     st, ind = standing(res.compare_value, res.compare_end, base, family, int(cfg.get("baseline_min_n") or 8))
     one, other = W.READINGS[rule["id"]]
     latest = None
@@ -1068,8 +1290,9 @@ def _fam_base(baselines: dict | None, model: CompanyModel) -> dict:
     return ((baselines or {}).get("families") or {}).get(fam) or {} if isinstance(baselines, dict) else {}
 
 
-SEVERITY = ("default", "rating_action", "pledge", "auditor_change", "regulator_action", "management_exits", "dilution", "promoter_selling",
-            "rpt_loans", "rpt_growth", "standalone_vs_consolidated", "exceptional_recurring", "concentration")
+SEVERITY = ("default", "rating_action", "pledge", "auditor_change", "auditor_remarks", "regulator_action", "management_exits", "dilution", "promoter_selling",
+            "rpt_loans", "rpt_growth", "contingent_liabilities", "standalone_vs_consolidated", "exceptional_recurring", "concentration",
+            "capitalised_costs")
 
 
 def headlined(model: CompanyModel, most: int | None = None) -> list[Flag]:

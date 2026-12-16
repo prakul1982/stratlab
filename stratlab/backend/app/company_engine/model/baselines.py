@@ -28,14 +28,18 @@ MARKETS = ("IN", "US")
 SAME_BASIS_DAYS = 456
 COMPARED = ("cfo_to_profit_5y", "receivable_days_change_3y", "inventory_days_change_3y", "other_income_share_5y", "tax_rate_5y", "cwip_share",
             "share_count_growth_5y")
+# cdeck5b (phase 5): the measures the annual report's read gives (flags/rules.annual_measures over flags/annual/extract.stored), for the
+# family companies whose report is read
+COMPARED_ANNUAL = ("contingent_share_of_net_worth", "capitalised_share_of_borrowing_costs", "cwip_over_3y_share")
 
 
 def _now(now: datetime | None) -> datetime:
     return now or datetime.now(timezone.utc)
 
 
-def member_measures(region: str, sym: str, facts: dict | None, piece: dict | None = None, family: str = "") -> dict[str, tuple]:
-    """{measure: (value, end date, end label)} of one family company, from its stored page facts (and kept long piece)."""
+def member_measures(region: str, sym: str, facts: dict | None, piece: dict | None = None, family: str = "", annual=None) -> dict[str, tuple]:
+    """{measure: (value, end date, end label)} of one family company, from its stored page facts (and kept long piece), and from its
+    annual report's read when there is one (`annual`, an AnnualReport: its measures on the same statements, cdeck5b)."""
     from .. import family as F
     from ..figures import long as L
     from ..flags import rules as RL
@@ -49,10 +53,12 @@ def member_measures(region: str, sym: str, facts: dict | None, piece: dict | Non
     try:
         st, _g = L.statements(inputs, lender, [])
         ms = RL.statement_measures(st, R.compute(st, lender), lender)
+        if annual is not None:
+            ms = {**ms, **RL.annual_measures(annual, st)}
     except Exception as e:                           # a page that cannot be read is left out, never a failed family
         print("company baselines: measures not read:", region, sym, type(e).__name__, str(e)[:100])
         return {}
-    return {k: (m.value, m.end_date, m.end) for k, m in ms.items() if k in COMPARED and m.value is not None}
+    return {k: (m.value, m.end_date, m.end) for k, m in ms.items() if (k in COMPARED or k in COMPARED_ANNUAL) and m.value is not None}
 
 
 def _apart(a: str | None, b: str | None) -> int:
@@ -71,7 +77,7 @@ def aggregate(family: str, per: dict[str, dict[str, tuple]], min_n: int | None =
     from ..flags import rules as RL
     min_n = min_n if min_n is not None else int(RL.load().get("baseline_min_n") or 8)
     out = {}
-    for mid in COMPARED:
+    for mid in COMPARED + COMPARED_ANNUAL:
         got = {s: v[mid] for s, v in per.items() if mid in v and v[mid][1]}
         if not got:
             continue
@@ -108,8 +114,15 @@ def members(region: str, family: str, rows: list[dict] | None = None, most: int 
 
 
 def build_family(region: str, family: str, rows: list[dict] | None = None, read_facts: Callable[[str], dict | None] | None = None,
-                 read_piece: Callable[[str], dict | None] | None = None, now: datetime | None = None) -> dict:
-    """One family's baseline entry ({"measures", "built_at", "members", "region"}), from the stored pages of its companies."""
+                 read_piece: Callable[[str], dict | None] | None = None, now: datetime | None = None,
+                 read_annual: Callable[[str], object] | None = None) -> dict:
+    """One family's baseline entry ({"measures", "built_at", "members", "region"}), from the stored pages of its companies (and, cdeck5b,
+    their annual reports' reads: `read_annual(sym)`, by default the stored read of an Indian company)."""
+    if read_annual is None and region == "IN" and read_facts is None:
+        from ..flags.annual import extract as AR
+
+        def read_annual(sym):
+            return AR.stored(region, sym)
     if read_facts is None:
         from ...intel import routes
 
@@ -122,10 +135,11 @@ def build_family(region: str, family: str, rows: list[dict] | None = None, read_
         try:
             facts = read_facts(sym)
             piece = read_piece(sym) if callable(read_piece) else None
+            annual = read_annual(sym) if callable(read_annual) else None
         except Exception as e:
             print("company baselines: page not read:", region, sym, type(e).__name__, str(e)[:100])
             continue
-        got = member_measures(region, sym, facts, piece, family)
+        got = member_measures(region, sym, facts, piece, family, annual)
         if got:
             per[sym] = got
     return {"region": region, "measures": aggregate(family, per), "members": len(per), "listed": len(syms),

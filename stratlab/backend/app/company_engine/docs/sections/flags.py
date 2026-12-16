@@ -122,8 +122,55 @@ def _source_cell(fa) -> dict:
     s = fa.source
     c = quoted(s.title or s.kind, "filing")
     if str(s.ref or "").startswith("http"):
-        c["url"] = s.ref
+        c["url"] = s.ref + (f"#page={int(s.page)}" if s.page and "#" not in s.ref else "")      # cdeck5b: an annual report opens at its page
     return c
+
+
+ANNUAL_ROWS = 8
+# cdeck5b: a fact's template -> (what it is, in our words; the slot its figure is in, or None)
+ANNUAL_WHAT = {
+    "auditor_remarks.modified": ("A modified opinion", None), "auditor_remarks.going_concern": ("A going-concern doubt", None),
+    "auditor_remarks.emphasis": ("An emphasis of matter", None), "auditor_remarks.caro_default": ("A default or delay in paying a lender, CARO", None),
+    "auditor_remarks.caro_dues": ("Statutory dues in dispute, CARO", "amount"), "auditor_remarks.caro_loans": ("Loans or guarantees given, CARO", None),
+    "auditor_remarks.kam": ("A key audit matter", None), "auditor_remarks.read": ("The auditor's report, read", None),
+    "contingent_liabilities.high": ("Contingent liabilities", "amount"), "contingent_liabilities.share": ("Contingent liabilities", "amount"),
+    "contingent_liabilities.amount": ("Contingent liabilities", "amount"), "contingent_liabilities.guarantees": ("Guarantees given", "amount"),
+    "contingent_liabilities.dispute": ("A claim among the contingent liabilities", "amount"),
+    "capitalised_costs.high": ("Borrowing costs capitalised", "cap"), "capitalised_costs.share": ("Borrowing costs capitalised", "cap"),
+    "capitalised_costs.amount": ("Borrowing costs capitalised", "cap"), "capitalised_costs.finance": ("Finance costs charged to profit", "exp"),
+    "cwip_stuck.aged": ("Capital work in progress open over three years", "over"),
+    "cwip_stuck.ageing": ("Capital work in progress open over three years", "over"),
+    "concentration.annual": ("A customer's share of revenue, as stated", None), "concentration.annual_listed": ("A share of revenue, as stated", None),
+}
+
+
+def annual_table(ctx: Ctx, flags: list, bid: str = "flags_annual"):
+    """cdeck5b (phase 5, v2): every fact a check took from the annual report: what it is, the page it stands on, its figure and the report's
+    own words (linked at that page); past ANNUAL_ROWS, the rest in the appendix."""
+    rows = []
+    for f in sorted(flags, key=lambda f: not RL.stands_out(f)):          # what stands out first
+        for i, fa in enumerate(f.facts):
+            if fa.source.kind != "annual_report" or fa.text_template_id not in ANNUAL_WHAT:
+                continue
+            what, slot = ANNUAL_WHAT[fa.text_template_id]
+            words = quoted(str(fa.slots.get("quote") or ""), "filing") if fa.slots.get("quote") else text("–")
+            if str(fa.source.ref or "").startswith("http"):
+                words["url"] = _source_cell(fa)["url"]
+            page = f"flf:page@{f.id}.{i}"
+            fig = f"flf:{slot}@{f.id}.{i}" if slot else ""
+            rows.append(S.row(f"flag:{f.id}:ar{i}", {
+                "what": text(what), "page": cell(ctx, page) if usable(ctx, page) else text("–"),
+                "fig": cell(ctx, fig) if fig and usable(ctx, fig) else text("–"), "words": words}))
+    if not rows:
+        return []
+    cols = [S.col("what", "What the annual report states"), S.col("page", "Page", True), S.col("fig", "Figure", True),
+            S.col("words", "In the report's own words")]
+    how = ("Read by AI from the annual report and kept only where its words stand on the page named, word for word, and its figure is "
+           "in them.")
+    out = [S.table(bid, "From the annual report, page by page", cols, rows[:ANNUAL_ROWS], how, priority=3)]
+    if len(rows) > ANNUAL_ROWS:
+        out.append(S.table(bid + "_more", "More from the annual report", cols, rows[ANNUAL_ROWS:], how, priority=3, appendix=True))
+    return out
 
 
 def readings_table(ctx: Ctx, flags: list, bid: str, appendix: bool = False):
@@ -186,6 +233,8 @@ def period_text(f) -> str:
     """The period a check covers, in words with period labels only (C1: no figure in our words)."""
     import re
     if f.measure is None:
+        if any(fa.source.kind == "annual_report" for fa in f.facts) and S._PERIOD.fullmatch(f.period.label or ""):
+            return f"Annual report, year to {f.period.label}"          # cdeck5b: a remark of the annual report names its year
         return "The filings stored"
     lab = f.measure.period.label or f.period.label or ""
     two = re.fullmatch(r"((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4}) to ((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4})", lab)
@@ -267,6 +316,7 @@ def flags(ctx: Ctx):
         blocks.append(all_checks_table(ctx, order[:BODY_ROWS]))
         if len(order) > BODY_ROWS:                  # the rest in the appendix (a table past what is left of the page would go there whole)
             blocks.append(all_checks_table(ctx, order[BODY_ROWS:], appendix=True, bid="flags_more", title="More checks run on the stored filings"))
+    blocks += annual_table(ctx, run)
     return section("flags", "flags", "What most investors miss", _headline(m, head), blocks)
 
 

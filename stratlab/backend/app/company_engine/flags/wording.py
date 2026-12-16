@@ -174,6 +174,47 @@ _t("promoter_buying.bought", "The promoter group bought shares worth {bought} on
    "sold.", {"bought": "amt", "end": "date", "sold": "amt"}, True)
 _t("capacity_commissioned.filed", "Filed on {date}: {title}.", {"date": "date", "title": "quoted"}, True)
 _t("approvals.filed", "Filed on {date}: {title}.", {"date": "date", "title": "quoted"}, True)
+# cdeck5b (phase 5, v2): the annual report's facts, read by AI with quote checks (flags/annual/extract.py); each names its page
+_AR = {"end": "label", "page": "count", "quote": "quoted"}
+_t("auditor_remarks.modified", "The auditor's report for the year to {end} (annual report, page {page}) states a modified opinion: {quote}", _AR, True)
+_t("auditor_remarks.going_concern", "The auditor's report for the year to {end} (annual report, page {page}) states a material uncertainty "
+   "about the company continuing as a going concern: {quote}", _AR, True)
+_t("auditor_remarks.emphasis", "The auditor's report for the year to {end} (annual report, page {page}) draws attention to a matter: {quote}",
+   _AR, True)
+_t("auditor_remarks.caro_default", "The auditor's CARO report for the year to {end} (annual report, page {page}) states a default or delay "
+   "in paying a lender: {quote}", _AR, True)
+_t("auditor_remarks.caro_dues", "The auditor's CARO report for the year to {end} (annual report, page {page}) lists statutory dues of "
+   "{amount} not deposited because of a dispute: {quote}", {**_AR, "amount": "amt"})
+_t("auditor_remarks.caro_loans", "The auditor's CARO report for the year to {end} (annual report, page {page}) states loans, advances or "
+   "guarantees given: {quote}", _AR)
+_t("auditor_remarks.kam", "The auditor's report for the year to {end} (annual report, page {page}) names a key audit matter: {quote}", _AR)
+_t("auditor_remarks.read", "The auditor's report for the year to {end} was read from page {page} of the annual report; no modified "
+   "opinion, going-concern doubt, emphasis of matter or default was quoted from it.", {"end": "label", "page": "count"})
+_t("contingent_liabilities.high", "Contingent liabilities stood at {amount} at {end}, or {share} of net worth (annual report, page {page}).",
+   {"amount": "amt", "end": "label", "share": "pct", "page": "count"}, True)
+_t("contingent_liabilities.share", "Contingent liabilities stood at {amount} at {end}, or {share} of net worth (annual report, page {page}).",
+   {"amount": "amt", "end": "label", "share": "pct", "page": "count"})
+_t("contingent_liabilities.amount", "Contingent liabilities stood at {amount} at {end} (annual report, page {page}).",
+   {"amount": "amt", "end": "label", "page": "count"})
+_t("contingent_liabilities.guarantees", "Guarantees given stood at {amount} at {end} (annual report, page {page}).",
+   {"amount": "amt", "end": "label", "page": "count"})
+_t("contingent_liabilities.dispute", "A claim of {amount} is listed among them (annual report, page {page}): {quote}",
+   {"amount": "amt", "page": "count", "quote": "quoted"})
+_t("capitalised_costs.high", "Borrowing costs of {cap} were capitalised in the year to {end} (annual report, page {page}), against {exp} "
+   "charged to profit: {share} of the year's borrowing costs.", {"cap": "amt", "end": "label", "page": "count", "exp": "amt", "share": "pct"}, True)
+_t("capitalised_costs.share", "Borrowing costs of {cap} were capitalised in the year to {end} (annual report, page {page}), against {exp} "
+   "charged to profit: {share} of the year's borrowing costs.", {"cap": "amt", "end": "label", "page": "count", "exp": "amt", "share": "pct"})
+_t("capitalised_costs.amount", "Borrowing costs of {cap} were capitalised in the year to {end} (annual report, page {page}).",
+   {"cap": "amt", "end": "label", "page": "count"})
+_t("capitalised_costs.expensed", "Interest charged to profit was {exp} in {end}, as filed in the statements.", {"exp": "amt", "end": "label"})
+_t("capitalised_costs.finance", "Finance costs charged to profit were {exp} in the year to {end} (annual report, page {page}).",
+   {"exp": "amt", "end": "label", "page": "count"})
+_t("cwip_stuck.aged", "Capital work in progress open for more than three years was {over} of {total} at {end}, or {share} (the ageing "
+   "schedule in the annual report, page {page}).", {"over": "amt", "total": "amt", "end": "label", "share": "pct", "page": "count"}, True)
+_t("cwip_stuck.ageing", "Capital work in progress open for more than three years was {over} of {total} at {end}, or {share} (the ageing "
+   "schedule in the annual report, page {page}).", {"over": "amt", "total": "amt", "end": "label", "share": "pct", "page": "count"})
+_t("concentration.annual", "The annual report for the year to {end} states, on page {page}: {quote}", _AR, True)
+_t("concentration.annual_listed", "The annual report for the year to {end} states, on page {page}: {quote}", _AR)
 TEMPLATES = T
 ABSOLUTE = frozenset({"pledge.extreme", "pledge.extreme_one", "rpt_loans.extreme"})    # stand out above the owner's fixed level
 ABSOLUTE_WORDS = "Above the fixed level set for this check; not a comparison with the industry."
@@ -235,6 +276,15 @@ READINGS = {
                 "cured within days, or a dispute over the terms. The company's filing and the lenders' notices give the details."),
     "regulator_action": ("This can mean a regulator found a problem with a plant, a product or a filing.", "It can also mean a routine "
                          "inspection with points that were later closed. The company's filing and the regulator's own notice give the details."),
+    "auditor_remarks": ("This can mean the auditor saw a matter the reader of the accounts should weigh, such as a dispute, a default or a "
+                        "doubt the accounts depend on.", "It can also mean a matter the auditor names every year for a business of this "
+                        "kind, already explained in the notes. The auditor's report and the note it points to give the details."),
+    "contingent_liabilities": ("This can mean claims, tax demands or guarantees that could become payable and would come out of net worth.",
+                               "It can also mean disputes the company expects to win, or guarantees for its own subsidiaries' borrowing. "
+                               "The annual report's note on contingent liabilities lists each claim and its stage."),
+    "capitalised_costs": ("This can mean part of the interest is kept out of profit and added to the cost of assets being built.", "It can "
+                          "also mean a large project funded by debt, where the accounting rules require it. The annual report's notes on "
+                          "finance costs and capital work in progress show the projects."),
     "concentration": ("This can mean the revenue depends on one customer's orders or on the government's budget.", "It can also mean a "
                       "long contract with a steady customer. The company's documents and the annual report's segment note give the terms."),
     "rating_upgrade": ("This can mean the agency sees a stronger ability to pay lenders.", "It can also mean lower borrowing after an asset "
