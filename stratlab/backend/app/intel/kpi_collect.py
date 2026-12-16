@@ -1,7 +1,8 @@
 """Sector figures from the companies' own filings, for the theme engine's lens pages (data lane, 13 Dec 2026).
 
 The lens pages read each family's own measures (banks' CASA and NIM, cement's volume, capacity and EBITDA a tonne, hospitals' beds,
-occupancy, ARPOB and length of stay, insurers' VNB margin and APE, telecom's ARPU and subscribers) from what the app stores: business
+occupancy, ARPOB and length of stay, insurers' VNB margin and APE, telecom's ARPU and subscribers, and since lens174 every family's wider
+set: hospitals' payor mix and bed pipeline, banks' PCR and loan mix, NBFCs' stage two and collection efficiency, ...) from what the app stores: business
 updates (biz_updates), the exchange's results XBRL (sector_metrics: banks' GNPA and credit cost, insurers' ratios) and the quote-checked
 document read (deepdive). Production stored almost none of the presentation measures: the document read is made only when a person asks
 for it. This collector makes that read, for the companies the engine's themes count, one company at a time, and keeps what it finds where the
@@ -29,6 +30,15 @@ Cement's EBITDA a tonne is never taken as stated: the readers work it out from t
 document (sector_reads._cement_matched); a stated figure is only a check: when the two disagree by more than EBITDA_T_GAP, the EBITDA is held.
 A segment split is kept whole or not at all: every segment of one period and unit, each quote-checked, eliminations and unallocated lines
 left out, a segment that is the sum of others (a parent) dropped, shares of the listed segments.
+
+lens174 (16 Dec): every lens family's wider measures are asked too (ASKS: the core measures first, then the extended ones; the
+sector_ops profile measures of PROFILE_ITEMS), each an Item built from its kpi_catalog entry, so it is read back under the key the lens
+reads. Priority goes to the measures that drive each family: they are asked first and their passages get room in the excerpts first
+(`excerpts`: at most PER_WORDS passages a measure, in the measures' order, up to EXCERPT characters). A measure that is itself a plan (beds,
+capacity, rooms or bids being added: plan "pipeline") is kept only when its quote says so, as at the document's own quarter; any other
+plan or target is held as before. A table row is laid under its heading row's columns (period columns and change columns such as "YoY")
+one way only: with its change columns filled, or with blanks only at its end (the leading blocks filled); a row that fits more than one
+way is held. A document already read is read again for the measures added since only within AGAIN_SHARE of the day's reads.
 
 Bounded (Railway's $20 a month, the AI budget): no thread of its own. The theme re-check job's idle turn (theme_recheck.Job.tick, every
 IDLE seconds while no theme waits, leader only, in the memory guard's turn) calls `tick`, which reads at most PER_TICK companies, at most
@@ -66,12 +76,16 @@ LOOKUP_DAYS = 3                 # ...and the exchange's list of its filings at m
 RETRY_HOURS = 24                # a read that failed is tried again after this long...
 MAX_TRIES = 2                   # ...at most this many times a document
 MAX_CHARS = 160_000             # a document's text read at most
-EXCERPT = 14_000                # the excerpts the AI reads
+EXCERPT = 20_000                # the excerpts the AI reads (lens174: 14,000 before the wider measures)
+PER_WORDS = 4                   # passages a measure's words get in the excerpts, at most
 WINDOW = 1500                   # characters before a quote where its table's period headings and unit are looked for
 AFTER = 300                     # ...and after it, for the unit (a chart's title under its figures)
 NAMED = 400                     # characters before a quote where a table row's column heading may name its measure
 EBITDA_T_GAP = 0.10             # a worked-out EBITDA a tonne this far from the one the document states: the EBITDA is held
 QUIET = ("22:00", "07:00")      # IST: no exchange or company-site read (the sources turn readers away at night): the index only
+MAX_FIGURES = 60                # figures of one reply checked (and held ones kept), at most (lens174: a family asks up to 30 measures)
+AGAIN_SHARE = 0.5               # lens174: reads of a document already read, for the measures added to the family since, take at most this
+                                # share of a day's reads (a newer document, or a company not yet read, always has the rest)
 KINDS = ("presentation",)
 
 
@@ -85,6 +99,9 @@ class Item(NamedTuple):
     hi: float
     change: bool = False        # its change on a year earlier is asked too (a growth KPI reads it: ape_growth, subscriber_growth)
     keep: bool = True           # False: a check only (cement's stated EBITDA a tonne), never kept as a figure
+    plan: str = ""              # lens174: "pipeline" a measure that is itself a plan (beds, capacity or rooms being added: its quote must say
+                                # so), "stated" one stated at the document's date whatever its tense (capex per bed); "" a figure of a period
+    word: str = ""              # a count's unit as kept ("8522 beds", "48 hospitals"); "" a bare number
 
 
 FAMILIES: dict[str, tuple[Item, ...]] = {
@@ -109,10 +126,10 @@ FAMILIES: dict[str, tuple[Item, ...]] = {
     ),
     "hospitals": (
         Item("beds_op", "Operational beds", "count", "operational (operating) beds at the period's end, for the company as a whole",
-             r"\bbeds?\b", 10, 500_000),
+             r"\bbeds?\b", 10, 500_000, word="beds"),
         Item("occupancy", "Bed occupancy", "pct", "bed occupancy of the period, for the company as a whole", r"occupan", 10, 100),
-        Item("arpob", "ARPOB", "rate", "average revenue per occupied bed (ARPOB) a day, in rupees", r"\bARPOB\b|revenue per occupied bed",
-             3000, 1_000_000),
+        Item("arpob", "ARPOB", "rate", "average revenue per occupied bed (ARPOB) a day, in rupees (often a row \"ARPOB (Rs)\" or "
+             "\"ARPOB (₹/day)\" of a table, or a chart's figure)", r"\bARPOBD?\b|revenue per occupied bed|revenue per bed[- ]day", 3000, 1_000_000),
         Item("alos", "Average length of stay", "days", "average length of stay (ALOS), in days", r"\bALOS\b|length of stay", 1, 15),
     ),
     "insurance": (
@@ -134,10 +151,365 @@ FAMILIES: dict[str, tuple[Item, ...]] = {
 FROM_FILINGS = {"autos": "monthly units from the business updates filed with the exchange (biz_updates)",
                 "banks": "GNPA, NNPA, credit cost, ROA and CET1 from the results XBRL filed with the exchange (sector_metrics)",
                 "insurance": "solvency, claims, combined ratio and persistency from the results XBRL (sector_metrics)"}
+# lens174: the wider measures of every family (the lens files' core measures first, then the extended ones): (catalogue key, what the AI is
+# asked, the words that name it in a document[, plan mode][, change asked too]). Each becomes an Item from its kpi_catalog entry (its name,
+# unit, plausible range), so what is kept here is read back under the very key the lens reads (sector_reads, measures.pick).
+ASKS: dict[str, tuple] = {
+    "airlines": (
+        ("fuel_share", "fuel costs' share of operating costs, in %", "fuel"),
+        ("rask", "revenue per available seat kilometre (RASK) of the period, in rupees", r"\bRASK\b|seat (?:km|kilomet)"),
+        ("cask", "cost per available seat kilometre (CASK) of the period, fuel included, in rupees", r"\bCASK\b|seat (?:km|kilomet)"),
+        ("cask_ex_fuel", "cost per available seat kilometre excluding fuel (CASK ex-fuel) of the period, in rupees",
+         r"\bCASK\b|ex-?fuel|seat (?:km|kilomet)"),
+        ("market_share", "the airline's domestic passenger market share of the period, in %", "market share"),
+        ("fleet", "aircraft in the fleet at the period's end", "fleet|aircraft"),
+        ("ancillary_share", "ancillary revenue's share of revenue, in %", "ancillary"),
+        ("intl_capacity_share", "international flying's share of capacity (ASKs), in %", "international"),
+        ("capacity_growth", "capacity (ASK) growth on the same period a year earlier, in %", r"capacity|\bASKs?\b"),
+        ("grounded", "aircraft on ground (grounded) at the period's end", r"\bAOGs?\b|grounded|on ground"),
+        ("net_debt", "net debt (borrowings less cash) at the period's end, in rupees, negative when the company holds net cash",
+         "net (?:debt|cash|borrowings?)"),
+    ),
+    "auto_components": (
+        ("ev_share", "electric vehicles' share of the company's units sold (or of its revenue, for a parts maker), in %", r"\bEVs?\b|electric"),
+        ("comp_order_book", "the order book (orders in hand or lifetime order value) at the period's end, in rupees",
+         "order book|backlog|orders? in hand|lifetime"),
+        ("aftermarket_share", "replacement (aftermarket) sales' share of revenue, in %", "replacement|after-?market|channel mix"),
+        ("rm_share", "raw material costs as a share of revenue for the period, in %", r"raw material|material cost|\bRM\b"),
+        ("content_per_vehicle", "content (kit value) per vehicle, in rupees", r"content per vehicle|\bCPV\b|kit value"),
+        ("top_client_share", "the largest client's share of revenue, in %",
+         "largest (?:client|customer)|top (?:client|customer)|customer concentration"),
+        ("capacity_util", "capacity utilisation of the period, in %", r"utili[sz]ation"),
+    ),
+    "autos": (
+        ("realisation", "average realisation (revenue) per vehicle sold of the period, in rupees", r"reali[sz]ation|per vehicle|\bASP\b"),
+        ("market_share", "the company's domestic market share in its main vehicle segment, as stated, in %", "market share"),
+        ("uv_share", "utility vehicles' (SUVs') share of the company's passenger vehicle units, in %", r"utility vehicles?|\bSUVs?\b|\bUVs?\b"),
+        ("spares_share", "spare parts' (aftermarket) share of revenue, in %", "spares?|spare parts|after-?market"),
+        ("ebitda_per_vehicle", "EBITDA per vehicle sold of the period, in rupees", r"EBITDA\s*(?:per|/)\s*(?:vehicle|unit)"),
+        ("dealer_inventory", "inventory held by dealers (channel inventory), in days", "dealer|channel inventory|channel stock|inventory"),
+        ("rm_share", "raw material costs as a share of revenue for the period, in %", r"raw material|material cost|\bRM\b"),
+        ("capacity_util", "capacity utilisation of the period, in %", r"utili[sz]ation"),
+    ),
+    "banks": (
+        ("crar", "total capital adequacy ratio (CRAR) at the period's end, in %", r"\bCRAR\b|capital adequacy|\bCAR\b"),
+        ("pcr", "provision coverage ratio (PCR) at the period's end, excluding technical write-offs where both are given (for a lender reporting stages, the stage 3 coverage), in %",
+         r"provision(?:ing)? coverage|\bPCR\b|coverage"),
+        ("cost_income", "cost-to-income ratio of the period, in %", "cost[- ]to[- ]income|cost ?/ ?income|cost-income"),
+        ("slippage", "gross slippage ratio of the period (fresh NPAs over advances, annualised if stated so), in %", "slippage"),
+        ("retail_share", "retail loans as a share of gross advances (the loan mix), in %", r"\bretail\b|loan mix|advances mix|loan book"),
+        ("cd_ratio", "credit-deposit ratio (advances over deposits) at the period's end, in %",
+         r"credit[- ]deposit|\bCD ratio|loan[- ]to[- ]deposit|\bLDR\b"),
+        ("cost_of_deposits", "cost of deposits of the period, in %", "cost of deposits"),
+        ("yield_loans", "yield on advances (loans) of the period, in %", "yield"),
+        ("lcr", "liquidity coverage ratio (LCR) of the period, in %", r"liquidity coverage|\bLCR\b"),
+        ("wholesale_share", "wholesale (corporate) loans as a share of gross advances, in %", "wholesale|corporate|loan mix|advances mix"),
+        ("msme_share", "MSME and business-banking loans as a share of gross advances, in %",
+         r"\bMSMEs?\b|\bSMEs?\b|business banking|small business"),
+        ("agri_share", "agriculture loans as a share of gross advances, in %", r"\bagri\w*|\bfarm|kisan"),
+        ("unsecured_share", "unsecured loans (personal loans, credit cards, microfinance) as a share of the loans, in %", "unsecured"),
+        ("fee_growth", "fee (and commission) income growth on the same period a year earlier, in %", r"\bfees?\b"),
+        ("branches", "the number of branches at the period's end", "branch"),
+    ),
+    "capital_goods": (
+        ("order_cover", "the order book as a multiple of the trailing year's revenue, as stated (for example 3.2x)",
+         "order (?:book|backlog)|book[- ]to[- ](?:revenue|sales)|cover"),
+        ("govt_order_share", "government and public-sector customers' share of the order book, in %",
+         r"government|govt|public sector|\bPSU|order book"),
+        ("export_order_share", "exports' (international orders') share of the order book, in %", "exports?|international|overseas"),
+        ("inflow_growth", "order inflow growth on the same period a year earlier, in %", "order (?:inflows?|intake|wins?)"),
+        ("bid_pipeline", "the value of bids submitted or tenders in the pipeline, in rupees, as the document states it at its date",
+         r"\bbids?\b|tender|pipeline|enquir", "pipeline"),
+        ("services_share", "services (and spares) share of revenue, in %", "services?|after-?market|spares"),
+    ),
+    "cement": (
+        ("volume_growth", "cement sales volume growth on the same period a year earlier, in %", r"volume"),
+        ("cem_cost_t", "total operating cost per tonne of the period, in rupees", r"cost\s*(?:per|/)\s*(?:tonne|ton|t\b|mt)"),
+        ("capacity_pipeline", "the capacity the company is adding (under construction or announced expansion), in million tonnes a year, as the document states it at its date",
+         "expansion|pipeline|under construction|capacity addition|being added|to be added", "pipeline"),
+        ("fuel_t", "power and fuel cost per tonne of the period, in rupees", "fuel"),
+        ("freight_t", "freight (logistics) cost per tonne of the period, in rupees", "freight|logistic"),
+        ("green_power", "green power's share of the company's power use (waste heat recovery and renewables), in %",
+         "green power|green energy|renewable|WHRS"),
+        ("blended_share", "blended cement's share of cement sales, in %", "blended"),
+        ("trade_share", "the trade (retail) channel's share of cement sales, in %", r"\btrade\b"),
+        ("premium_share", "premium products' share of trade sales (or volumes), in %", "premium"),
+        ("net_debt", "net debt (borrowings less cash) at the period's end, in rupees, negative when the company holds net cash",
+         "net (?:debt|cash|borrowings?)"),
+    ),
+    "chemicals": (
+        ("volume_growth", "volume growth on the same period a year earlier, in %", r"volume"),
+        ("gross_margin", "gross margin of the period, in %", "gross (?:profit )?margin"),
+        ("capacity_util", "capacity utilisation of the period, in %", "utili[sz]ation"),
+        ("specialty_share", "specialty chemicals' share of revenue, in %", "speciality|specialty"),
+        ("csm_share", "custom synthesis and contract manufacturing's share of revenue, in %",
+         r"\bCSM\b|\bCDMO\b|\bCRAMS\b|custom synthesis|contract manufacturing"),
+    ),
+    "durables": (
+        ("volume_growth", "volume growth on the same period a year earlier (underlying, as stated), in %", "volume"),
+        ("import_content", "imported materials and parts as a share of material costs, in %", "import"),
+        ("gross_margin", "gross margin of the period, in %", "gross (?:profit )?margin"),
+        ("ad_share", "advertising and promotion spend as a share of sales, in %", r"advertis|\bA ?& ?P\b|ad spend|brand"),
+        ("market_share", "the company's market share in its main product category, as stated, in %", "market share"),
+        ("ecom_share", "e-commerce (and quick commerce) share of sales, in %", "e-?commerce|online|quick[- ]commerce"),
+        ("inhouse_share", "the share of products (by value) the company makes in-house rather than buys in, in %",
+         "in-?house|backward integration"),
+        ("dealers", "the number of dealers and retail touchpoints at the period's end", "dealers?|touch ?points?|channel partners"),
+        ("capacity_util", "capacity utilisation of the period, in %", r"utili[sz]ation"),
+    ),
+    "fmcg": (
+        ("volume_growth", "volume growth on the same period a year earlier (underlying, as stated), in %", "volume"),
+        ("gross_margin", "gross margin of the period, in %", "gross (?:profit )?margin"),
+        ("ad_share", "advertising and promotion spend as a share of sales, in %", r"advertis|\bA ?& ?P\b|ad spend|brand"),
+        ("rural_share", "rural sales' share of domestic sales, in %", r"\brural"),
+        ("price_growth", "price-led growth (price and mix) on the same period a year earlier, in %", r"\bprice|pricing"),
+        ("alt_channel_share", "modern trade and e-commerce (alternate channels') share of domestic sales, in %",
+         "modern trade|alternate channels?|e-?commerce|quick commerce|channel"),
+        ("intl_rev_share", "the international (overseas) business's share of revenue, in %", "international|overseas"),
+        ("rural_growth", "rural sales (or volume) growth on the same period a year earlier, in %", r"\brural"),
+        ("urban_growth", "urban sales (or volume) growth on the same period a year earlier, in %", r"\burban"),
+        ("direct_reach", "the retail outlets the company reaches directly at the period's end, in millions (or lakh, as written)",
+         "direct reach|outlets|coverage"),
+        ("ecom_share", "e-commerce (and quick commerce) share of sales, in %", "e-?commerce|online|quick[- ]commerce"),
+    ),
+    "hospitals": (
+        ("payor_insurance", "the share of hospital revenue paid by insurers and TPAs (from the payor mix), in %",
+         r"payor|payer|\bTPAs?\b|insurance"),
+        ("payor_cash", "the share of hospital revenue paid by patients themselves (cash or self-pay, from the payor mix), in %",
+         r"payor|payer|self[- ]pay|\bcash\b"),
+        ("payor_govt", "the share of hospital revenue paid under government and institutional schemes (CGHS, ECHS, PMJAY, state schemes, PSUs), in %",
+         "payor|payer|schemes?|CGHS|ECHS|PM-?JAY|government|institutional"),
+        ("intl_patients", "the share of hospital revenue from international (overseas) patients, in %",
+         "international|overseas|medical (?:value )?travel|medical tourism"),
+        ("ip_share", "inpatient (IP) revenue as a share of hospital revenue (the IP and OP split), in %", r"in-?patient|\bIP\b"),
+        ("beds_pipeline", "the beds the company is adding over the next few years (its bed pipeline: under construction or announced), as the document states it at its date",
+         "pipeline|to be added|being added|bed additions?|expansion|under construction", "pipeline"),
+        ("arpob_growth", "ARPOB growth on the same period a year earlier, in %", r"\bARPOB\b"),
+        ("mature_margin", "EBITDA margin of the mature (established) hospitals for the period, in %", r"\bmature\b|established"),
+        ("new_margin", "EBITDA margin of the new (developing, ramping-up) hospitals for the period, in %, negative for a loss",
+         r"\bnew (?:units?|hospitals?)|emerging|developing|ramp"),
+        ("ebitda_per_bed", "EBITDA per bed, annualised, in rupees (lakh or crore, as written)",
+         r"EBITDA\s*(?:per|/)\s*(?:operational |occupied )?bed"),
+        ("capex_per_bed", "the capital cost of adding one bed (capex per bed) the company states for its projects, in rupees (lakh or crore, as written)",
+         r"(?:capex|cost)\s*(?:per|/)\s*bed", "stated"),
+        ("oncology_share", "oncology's share of hospital revenue (from the specialty mix), in %", "oncology|cancer|specialty mix|speciality mix"),
+        ("cardiac_share", "cardiac sciences' share of hospital revenue (from the specialty mix), in %", r"cardi\w*|specialty mix|speciality mix"),
+        ("doctors", "the number of doctors (clinicians) on the company's rolls at the period's end", "doctors|clinicians|physicians"),
+        ("hospitals_n", "the number of hospitals the company operates at the period's end", "hospitals"),
+        ("cities", "the number of cities the company's hospitals are in at the period's end", "cities"),
+        ("ip_volume", "inpatient admissions (IP volumes or discharges) of the period", "admissions|discharges|IP volumes?|in-?patient volumes?"),
+    ),
+    "hotels": (
+        ("room_pipeline", "rooms (keys) signed or under development, not yet open (the room pipeline), as the document states it at its date",
+         "pipeline|signed|under development|to be added", "pipeline"),
+        ("revpar_growth", "RevPAR growth on the same period a year earlier, in %", "RevPAR"),
+        ("asset_light_share", "managed and franchised hotels' share of the company's rooms, in %",
+         "managed|franchised|asset[- ]light|management contract"),
+        ("fnb_share", "food and beverage (F&B) share of revenue, in %", "F ?& ?B|food (?:and|&) beverage"),
+        ("hotels_n", "hotels in operation at the period's end", "hotels"),
+        ("mgmt_fees", "management fees (fee income from managed hotels) of the period, in rupees", "management fees?|fee income"),
+        ("net_debt", "net debt (borrowings less cash) at the period's end, in rupees, negative when the company holds net cash",
+         "net (?:debt|cash|borrowings?)"),
+    ),
+    "insurance": (
+        ("persistency_61", "61st-month persistency (by premium) of the period, in %", "persistency"),
+        ("embedded_value", "embedded value (EV, or Indian embedded value) at the period's end, in rupees", r"embedded value|\bIEV\b|\bEV\b"),
+        ("roev", "operating return on embedded value (RoEV) of the period, in %", r"return on (?:embedded value|EV)|\bRoEV\b"),
+        ("protection_share", "protection (term) products' share of APE, in %", "protection|product mix"),
+        ("ulip_share", "unit-linked (ULIP) products' share of APE, in %", r"\bULIPs?\b|unit[- ]linked|product mix"),
+        ("banca_share", "bancassurance's share of new business (APE or premium), in %", "banca|channel mix|distribution mix"),
+        ("agency_share", "the agency channel's share of new business (APE or premium), in %", r"\bagency\b|channel mix|distribution mix"),
+        ("market_share", "the insurer's market share (of new business premium for a life insurer, of gross direct premium for a general one), in %",
+         "market share"),
+        ("health_share", "health insurance's share of gross written premium, in %", r"\bhealth\b|product mix|portfolio mix"),
+    ),
+    "it_services": (
+        ("deal_wins", "total contract value (TCV) of deals won in the period, in US dollars, $ million", r"deal wins|\bTCV\b|total contract value"),
+        ("cc_growth", "revenue growth in constant currency on the same period a year earlier, in %", r"constant currency|\bCC\b"),
+        ("utilisation", "utilisation of the period (billed staff over staff), in %", "utili[sz]ation"),
+        ("top10_share", "the ten largest clients' share of revenue, in %", "top ?(?:10|ten)|client concentration"),
+        ("ebit_margin", "EBIT (operating) margin of the period, in %", r"\bEBIT\b|operating margin"),
+        ("usd_growth", "revenue growth in US dollars (reported currency) on the same period a year earlier, in %",
+         r"USD|US\$|\$|dollar|reported currency"),
+        ("na_share", "North America's (or the Americas') share of revenue, in %", "north america|americas|geograph"),
+        ("bfsi_share", "banking, financial services and insurance (BFSI)'s share of revenue, in %",
+         r"\bBFSI\b|\bBFS\b|financial services|verticals?"),
+        ("net_adds", "net employees added in the period (negative when headcount fell)", "net (?:additions?|hires|adds?|reduction)|headcount"),
+        ("europe_share", "Europe's share of revenue (UK included), in %", r"europe|\bUK\b|geograph"),
+        ("top5_share", "the five largest clients' share of revenue, in %", "top ?(?:5|five)|client concentration"),
+        ("clients_100m", "the number of clients with revenue of $100 million or more a year (the $100m+ client bucket)",
+         r"100\s*(?:mn|million|m)\b|client (?:metrics|buckets?)|client data"),
+        ("offshore_share", "offshore's share of revenue (or of effort, as stated), in %", "offshore"),
+        ("fixed_price_share", "fixed-price projects' share of revenue, in %", "fixed[- ]price"),
+        ("dso", "days sales outstanding (DSO) at the period's end, in days", r"\bDSO\b|days sales outstanding"),
+        ("usd_revenue", "revenue of the period in US dollars, in $ million, with the change on a year earlier",
+         r"USD|US\$|\$\s?(?:mn|m\b|million)|dollar", "", True),
+    ),
+    "metals": (
+        ("ebitda_t", "EBITDA per tonne sold of the period, in rupees", r"EBITDA\s*(?:₹|rs\.?)?\s*(?:/|per)\s*(?:t\b|mt\b|tonne)"),
+        ("sales_volume", "sales volume (tonnes sold) of the period, in million tonnes", "volume|despatch|dispatch|deliveries"),
+        ("capacity_util", "capacity utilisation of the period, in %", "utili[sz]ation"),
+        ("realisation_t", "average realisation (revenue) per tonne sold of the period, in rupees", "reali[sz]ation|selling price"),
+        ("cost_t", "cost of production per tonne of the period, in rupees", r"cost\s*(?:per|/)\s*(?:tonne|ton|t\b|mt)|cost of production"),
+        ("metal_capacity", "installed production capacity at the period's end, in million tonnes a year", r"capacity|\bmtpa\b"),
+        ("capacity_pipeline", "the capacity the company is adding (under construction or announced expansion), in million tonnes a year, as the document states it at its date",
+         "expansion|pipeline|under construction|capacity addition|being added|to be added", "pipeline"),
+        ("production", "production of the period (crude steel, metal or saleable product, the company's main one), in million tonnes",
+         "production"),
+        ("value_added_share", "value-added (downstream) products' share of sales, in %", r"value[- ]added|\bVAP\b"),
+        ("net_debt", "net debt (borrowings less cash) at the period's end, in rupees, negative when the company holds net cash",
+         "net (?:debt|cash|borrowings?)"),
+        ("volume_growth", "sales volume growth on the same period a year earlier, in %", r"volume|deliveries"),
+    ),
+    "nbfc": (
+        ("nim", "net interest margin (NIM) of the period, as stated (not a core or excluding figure), in %", r"net interest margin|\bNIM\b"),
+        ("aum", "assets under management (AUM) at the period's end, in rupees, with the change on a year earlier",
+         r"assets under management|\bAUM\b", "", True),
+        ("cost_of_funds", "cost of funds (borrowings) of the period, in %", "cost of (?:funds|borrowings?)"),
+        ("crar", "total capital adequacy ratio (CRAR) at the period's end, in %", r"\bCRAR\b|capital adequacy|\bCAR\b"),
+        ("yield_loans", "yield on advances (loans) of the period, in %", "yield"),
+        ("spread", "the spread (yield on loans less cost of funds) of the period, in %", r"\bspread"),
+        ("stage2", "stage 2 assets as a share of the loan book (or AUM) at the period's end, in %", r"stage\s*-?\s*(?:2|II)\b"),
+        ("collection_eff", "collection efficiency of the period, in %", "collection efficiency"),
+        ("disb_growth", "disbursement growth on the same period a year earlier, in %", "disburse"),
+        ("pcr", "provision coverage ratio (PCR) at the period's end, excluding technical write-offs where both are given (for a lender reporting stages, the stage 3 coverage), in %",
+         r"provision(?:ing)? coverage|\bPCR\b|coverage"),
+        ("opex_aum", "operating expenses over average AUM of the period, in %", "opex|operating (?:cost|expenses)"),
+        ("cost_income", "cost-to-income ratio of the period, in %", "cost[- ]to[- ]income|cost ?/ ?income|cost-income"),
+        ("disbursements", "loans disbursed in the period, in rupees, with the change on a year earlier", "disburse", "", True),
+        ("customers", "customers (borrowers) at the period's end, in millions (or lakh, as written)", "customers|borrowers|customer franchise"),
+        ("ltv", "the average loan-to-value (LTV) of the book, in %", r"loan[- ]to[- ]value|\bLTV\b"),
+        ("branches", "the number of branches at the period's end", "branch"),
+        ("lcr", "liquidity coverage ratio (LCR) of the period, in %", r"liquidity coverage|\bLCR\b"),
+        ("unsecured_share", "unsecured loans (personal loans, credit cards, microfinance) as a share of the loans, in %", "unsecured"),
+    ),
+    "payments": (
+        ("tpv_growth", "payment volume (GMV or TPV) growth on the same period a year earlier, in %", r"\bGMV\b|\bTPV\b|payment volume"),
+        ("merchants", "merchants on the platform at the period's end, in millions (or lakh, as written)", "merchants?"),
+        ("mtu", "monthly transacting users (MTU) of the period, in millions", r"\bMTUs?\b|monthly transacting|monthly active|\bMAUs?\b"),
+        ("contribution_margin", "contribution margin (contribution profit over revenue) of the period, in %", "contribution"),
+        ("loans_distributed", "the value of loans distributed (disbursed) through the platform in the period, in rupees", "loans?|disburse|credit"),
+        ("devices", "payment devices (sound boxes, card machines) deployed with merchants at the period's end, in millions (or lakh, as written)",
+         r"devices|soundbox|\bPOS\b|terminals"),
+    ),
+    "pharma": (
+        ("gross_margin", "gross margin of the period, in %", r"gross (?:profit )?margin"),
+        ("india_growth", "India (domestic formulations) sales growth on the same period a year earlier, in %", "india|domestic"),
+        ("rd_share", "research and development spend as a share of revenue, in %", r"\bR ?& ?D\b|research"),
+        ("us_sales", "US (North America) sales of the period in US dollars, $ million, with the change on a year earlier",
+         r"\bUS\b|North America|United States", "", True),
+        ("us_growth", "US (North America) sales growth in dollars on the same period a year earlier, in %", r"\bUS\b|North America|United States"),
+        ("anda_pending", "ANDAs filed and pending approval with the US FDA at the period's end", r"\bANDA"),
+        ("anda_approvals", "ANDA final approvals received in the period", r"\bANDA|approvals?"),
+        ("anda_filed", "ANDAs filed in the period", r"\bANDA"),
+        ("row_share", "rest of world (emerging markets) share of revenue, in %", r"rest of (?:the )?world|\bRoW\b|emerging markets|geograph"),
+        ("api_share", "active pharmaceutical ingredients (API) business's share of revenue, in %", r"\bAPIs?\b|active pharmaceutical"),
+        ("chronic_share", "chronic therapies' share of India sales, in %", "chronic"),
+        ("market_share", "the company's share of the Indian pharmaceutical market (IPM), in %", r"market share|\bIPM\b"),
+        ("mr_productivity", "India sales per medical representative a month (MR productivity, PCPM), in rupees (lakh, as written)",
+         r"productivity|\bPCPM\b|per (?:MR|medical rep)"),
+        ("price_erosion", "US generic price erosion of the period as a percentage (only when a number is written)", "price erosion"),
+    ),
+    "power": (
+        ("renewable_share", "renewable capacity's share of the company's operating capacity, in %", r"renewable|\bRE\b|green"),
+        ("mw_pipeline", "the generation capacity the company is adding (under construction or contracted, not yet operating), in MW, as the document states it at its date",
+         "under construction|pipeline|being added|under development|under implementation", "pipeline"),
+        ("tariff", "average tariff (realisation) per unit (kWh) sold in the period, in rupees", "tariff|per unit|per kWh|/kWh"),
+        ("availability", "plant (or transmission system) availability of the period, in %", r"availability|\bPAF\b"),
+        ("regulated_equity", "regulated equity at the period's end, in rupees", "regulated equity|regulatory equity"),
+        ("ppa_share", "the share of operating capacity sold under long-term power purchase agreements, in %",
+         r"\bPPAs?\b|power purchase|long[- ]term|tied[- ]up"),
+        ("merchant_share", "merchant (short-term and exchange) sales' share of power sold, in %", "merchant|exchange|short[- ]term"),
+        ("atc_loss", "aggregate technical and commercial (AT&C) losses of the distribution business, in %", "AT ?& ?C|distribution loss|T ?& ?D"),
+        ("thermal_plf", "plant load factor (PLF) of the coal (thermal) plants in the period, in %", r"\bPLF\b|plant load factor|thermal"),
+        ("net_debt", "net debt (borrowings less cash) at the period's end, in rupees, negative when the company holds net cash",
+         "net (?:debt|cash|borrowings?)"),
+    ),
+    "real_estate": (
+        ("area_sold", "area sold (booked) in the period, in million square feet", r"area sold|area booked|sales volume|\bmsf\b|sq\.? ?ft"),
+        ("realisation_sqft", "average realisation (selling price) per square foot of the period's sales, in rupees",
+         r"reali[sz]ation|per sq|/sq|\bpsf\b|per sft"),
+        ("launches", "area launched in the period, in million square feet", "launch"),
+        ("presales_growth", "pre-sales (bookings) growth on the same period a year earlier, in %", "pre-?sales|bookings"),
+        ("net_debt", "net debt (borrowings less cash) at the period's end, in rupees, negative when the company holds net cash",
+         "net (?:debt|cash|borrowings?)"),
+        ("launch_pipeline", "the area the company plans to launch (its launch pipeline), in million square feet, as the document states it at its date",
+         "launch", "pipeline"),
+        ("rental_income", "rental (annuity) income of the period, in rupees", "rental|annuity|lease"),
+        ("office_occupancy", "occupancy of the leased (office and retail) portfolio at the period's end, in %", "occupancy|leased"),
+        ("land_bank", "the development potential of the company's land bank, in million square feet", "land ?bank|development potential"),
+        ("deliveries", "area delivered (handed over) in the period, in million square feet", "deliver|handover|completed"),
+    ),
+    "semiconductors": (
+        ("top_client_share", "the largest client's share of revenue, in %",
+         "largest (?:client|customer)|top (?:client|customer)|customer concentration"),
+    ),
+    "telecom": (
+        ("tenancy", "tenancy ratio (tenants per tower) at the period's end", "tenancy"),
+        ("arpu_growth", "mobile ARPU growth on the same period a year earlier, in %", r"\bARPU\b"),
+        ("data_subs", "4G and 5G (smartphone data) customers in India at the period's end, in millions", "4G|5G|smartphone|data customers"),
+        ("postpaid_share", "postpaid customers' share of mobile customers, in %", "post-?paid"),
+        ("home_subs", "home (fixed) broadband customers at the period's end, in millions", "home|broadband|FTTH|fibre|fiber"),
+        ("minutes_per_user", "minutes of usage (MoU) per customer a month", r"\bMoU\b|minutes of usage|voice minutes"),
+        ("towers", "the number of towers (macro towers) at the period's end", "towers?"),
+        ("sites", "mobile network sites (or base stations) at the period's end", r"sites|base stations|\bBTS\b|network"),
+        ("capex_q", "capital expenditure of the period, in rupees", "capex|capital expenditure"),
+        ("net_debt", "net debt (borrowings less cash) at the period's end, in rupees, negative when the company holds net cash",
+         "net (?:debt|cash|borrowings?)"),
+    ),
+    "textiles": (
+        ("volume_growth", "volume growth on the same period a year earlier, in %", r"volume"),
+        ("capacity_util", "capacity utilisation of the period, in %", "utili[sz]ation"),
+        ("realisation_kg", "average realisation (selling price) per kilogram of the period, in rupees", "reali[sz]ation|per kg|/kg"),
+        ("value_added_share", "value-added (downstream) products' share of sales, in %", r"value[- ]added|\bVAP\b"),
+        ("spindles", "installed spindles (spinning capacity) at the period's end", "spindles?"),
+    ),
+}
+# the sector_ops profile measures (metric_registry ids, read back by sector_reads._profile_from_document) the collector asks too
+PROFILE_ITEMS: dict[str, tuple[Item, ...]] = {
+    "power": (Item("mw_installed", "Installed capacity", "mw", "installed (operational) generation capacity at the period's end, in MW",
+                   r"capacity|\bMW\b|\bGW\b", 1, 500_000),
+              Item("generation", "Generation", "gwh", "power generated in the period, in million units (GWh)", r"generation|generated|\bMUs?\b|\bBUs?\b",
+                   1, 2_000_000),
+              Item("cuf", "Plant load factor", "pct", "plant load factor (PLF) or capacity utilisation factor (CUF) of the period, in %",
+                   r"\bPLF\b|\bCUF\b|plant load factor|capacity utili[sz]ation factor", 5, 100)),
+    "it_services": (Item("headcount", "Headcount", "count", "total employees (headcount) at the period's end", r"headcount|employees", 50, 2_000_000,
+                         word="employees"),
+                    Item("attrition", "Attrition", "pct", "attrition (last twelve months, voluntary where both are given) of the period, in %",
+                         r"attrition", 1, 60)),
+    "capital_goods": (Item("orders_held", "Order book", "money", "the order book (orders in hand) at the period's end, in rupees",
+                           r"order book|backlog|orders? in hand", 1, 1e9),
+                      Item("orders_won", "Order inflow", "money", "orders won (order inflow) in the period, in rupees", r"order (?:inflows?|intake|wins?)",
+                           0.5, 1e9),
+                      Item("book_to_bill", "Book-to-bill", "x", "book-to-bill (orders won over revenue) of the period, as a multiple (for example 1.3x)",
+                           r"book[- ]to[- ]bill", 0.1, 10)),
+    "real_estate": (Item("presales", "Pre-sales", "money", "pre-sales (sales bookings) of the period, in rupees", r"pre-?sales|bookings", 1, 1e9),
+                    Item("collections", "Collections", "money", "customer collections of the period, in rupees", r"collections", 1, 1e9)),
+    "hotels": (Item("rooms", "Rooms in operation", "count", "rooms (keys) in operation at the period's end", r"rooms|keys|inventory", 10, 2_000_000,
+                    word="rooms"),
+               Item("room_occ", "Room occupancy", "pct", "room occupancy of the period, in %", r"occupancy", 10, 100),
+               Item("arr", "Average room rate", "rate", "average room rate (ARR) of the period, in rupees", r"\bARR\b|average room rate|\bADR\b",
+                    500, 200_000),
+               Item("revpar_in", "RevPAR", "rate", "revenue per available room (RevPAR) of the period, in rupees", r"RevPAR", 200, 200_000)),
+    "payments": (Item("tpv", "Payment volume", "money", "total payment volume (GMV or TPV) of the period, in rupees",
+                      r"\bGMV\b|\bTPV\b|payment volume", 1, 1e12),
+                 Item("take_rate", "Take rate", "pct", "take rate (payment revenue over payment volume) of the period, in %", r"take rate", 0.01, 10),
+                 Item("txn", "Transactions", "billion", "payment transactions processed in the period, in billions", r"transactions", 0.001, 2000)),
+    "airlines": (Item("plf", "Passenger load factor", "pct", "passenger load factor of the period, in %", r"load factor|\bPLF\b", 30, 100),
+                 Item("yield_km", "Yield", "rate", "passenger yield per revenue passenger kilometre of the period, in rupees", r"yield", 1, 30),
+                 Item("ask", "Capacity (ASKs)", "billion", "available seat kilometres (ASKs) of the period, in billions", r"\bASKs?\b|available seat",
+                      0.05, 2000)),
+}
+# a catalogue KPI's kind -> how the collector checks and keeps its unit
+_KIND_OF = {"pct": "pct", "money": "money", "rate_in": "rate", "lakh": "lakh", "usd_m": "usd_m", "x": "x", "days": "days", "mtonnes": "mtonnes",
+            "msqft": "msqft", "mw": "mw", "years": "years", "gb": "gb"}
 SEGMENT_WORDS = r"segment|revenue from operations|segment revenue"
 _NOT_SEGMENT = re.compile(r"inter-?\s?segment|eliminat|unallocat|reconcil|\btotal\b|less:|corporate|others? \(net\)|grand", re.I)
 _PLAN = re.compile(r"\b(?:target|targets|guidance|guided|planned|plans? to|expected to|expects?|aims?|by FY\s?'?\d|will be|will reach|"
                    r"pipeline|under construction|upcoming|proposed)\b", re.I)
+# lens174: what says a pipeline measure's figure is being added (beside _PLAN's words)
+_PIPELINE = re.compile(r"\b(?:to be added|being added|addition|additions|expansion|under (?:development|implementation)|signed|"
+                       r"bids?|tenders?|launch(?:es)? planned)\b", re.I)
 
 SYSTEM = """You copy a listed company's own operating figures out of excerpts of its latest investor presentation (or results report).
 Return {"figures": [{"key": "one of the keys listed", "value": "the number exactly as the excerpt writes it, digits and separators only",
@@ -177,8 +549,35 @@ def per_day(env: dict | None = None) -> int:
         return PER_DAY
 
 
+def asked_item(key: str, ask: str, words: str, plan: str = "", change: bool = False) -> Item:
+    """One of ASKS' measures as an Item: its name, unit and range are its kpi_catalog entry's (so the readers read it back by its name)."""
+    from ..theme_engine.figures import kpi_catalog as K
+    k = K.BY_KEY[key]
+    kind = "million" if k.kind == "count" and k.unit == "million" else "count" if k.kind == "count" else _KIND_OF[k.kind]
+    word = k.unit if kind == "count" and k.unit in ("beds", "rooms", "units") else ""
+    return Item(key, SAYS.get(key, k.label), kind, ask, words, k.lo, k.hi, change=change, plan=plan, word=word)
+
+
+# the name a measure is kept under where its catalogue label is not one its catalogue names say (the readers find it by that name)
+SAYS = {"fuel_share": "Fuel cost share", "capacity_util": "Capacity utilisation", "ev_share": "EV share", "rm_share": "Raw material cost to revenue",
+        "cc_growth": "Constant currency growth", "ebitda_t": "EBITDA per tonne"}
+
+
+_ITEMS: dict[str, tuple[Item, ...]] = {}
+
+
 def items_for(family: str) -> tuple[Item, ...]:
-    return FAMILIES.get(str(family or "").strip().lower(), ())
+    """The family's measures in the order they are asked (and given room in the excerpts): the first measures (FAMILIES), the profile
+    measures, then ASKS' (the lens's core measures, then its extended ones); one Item a key."""
+    fam = str(family or "").strip().lower()
+    if fam not in _ITEMS:
+        out, seen = [], set()
+        for it in list(FAMILIES.get(fam, ())) + list(PROFILE_ITEMS.get(fam, ())) + [asked_item(*a) for a in ASKS.get(fam, ())]:
+            if it.key not in seen:
+                seen.add(it.key)
+                out.append(it)
+        _ITEMS[fam] = tuple(out)
+    return _ITEMS[fam]
 
 
 # ---------- the text: exact quotes, periods, numbers ----------
@@ -372,6 +771,64 @@ def heading(before: str) -> list[tuple[date, str]]:
     return heads if len(heads) >= 2 and len(set(heads)) == len(heads) else []      # a page's title beside its heading is no column row
 
 
+# a column heading that is a change, not a period ("YoY", "QoQ", "Growth", "bps"): such a column is left blank in many rows of a table
+_CHANGE_COL = re.compile(r"\b(?:Y-?o-?Y|Q-?o-?Q|growth|change|chg|var(?:iance)?|bps)\b|%\s*(?:chg|change)|Δ", re.I)
+
+
+def heading_cols(before: str) -> list[tuple[str, tuple | None]]:
+    """lens174: the columns of the table a quote is in, in order: ("p", (last day, span)) a period's, ("c", None) a change's ("YoY")
+    written in the same heading row (from the run's first heading to its line's end, at most 40 characters after its last). [] when
+    there is no heading run (heading())."""
+    got = labels(before)
+    if len(got) < 2:
+        return []
+    run = [got[-1]]
+    for lab in reversed(got[:-1]):
+        if run[0][2] - lab[3] <= 40:
+            run.insert(0, lab)
+        else:
+            break
+    if len(run) < 2:
+        return []
+    a, last = run[0][2], run[-1][3]
+    nl = before.find("\n", last)
+    z = min(len(before) if nl < 0 else nl, last + 40)
+    spans = [(x, y) for _, _, x, y in run]
+    cols = [(x, ("p", (d, sp))) for d, sp, x, _ in run]
+    cols += [(a + m.start(), ("c", None)) for m in _CHANGE_COL.finditer(before[a:z]) if not any(x <= a + m.start() < y for x, y in spans)]
+    return [c for _, c in sorted(cols, key=lambda c: c[0])]
+
+
+def aligned(n: int, cols: list, period: tuple[date, str]) -> int | None:
+    """lens174 (a hospital's results table "Q2FY27 Q2FY26 YoY H1FY27 H1FY26 YoY" whose rows leave the change or the half year blank): the
+    place among a row's `n` figures of `period`'s column, when the row can be laid under the headings one way only; else None (held).
+    A row is laid under the headings with every change column, or under the period columns alone; a shorter row only as filling
+    whole leading blocks (a block: the columns of one span and the change columns after them), the rest of the row blank. Every way
+    that fits must put the period in the same place, and the period must be one of the columns filled."""
+    if not cols:
+        return None
+    blocks, cur = [], []
+    for c in cols:
+        if c[0] == "p" and cur and (cur[-1][0] == "c" or cur[-1][1][1] != c[1][1]):
+            blocks.append(cur)
+            cur = []
+        cur.append(c)
+    blocks.append(cur)
+    ways = []
+    for j in range(len(blocks), 0, -1):
+        part = [c for b in blocks[:j] for c in b]
+        for lay in (part, [c for c in part if c[0] == "p"]):
+            if len(lay) == n:
+                ways.append(lay)
+    got = set()
+    for lay in ways:
+        at = [i for i, c in enumerate(lay) if c[0] == "p" and _same(c[1], period)]
+        if len(at) != 1:
+            return None
+        got.add(at[0])
+    return got.pop() if len(got) == 1 else None
+
+
 def own_period(filed: date) -> date | None:
     """The document's own quarter: the latest quarter end before it was filed, at most LAG_DAYS before (sector_ops' rule)."""
     y, m = filed.year, filed.month
@@ -391,7 +848,9 @@ def column(value: tuple[str, float], period: tuple[date, str], quote: str, befor
     if not hits:
         return "the figure is not in its quote"
     in_quote = [(d, s) for d, s, _, _ in labels(_THOUSANDS.sub(" ", quote))]
-    heads = in_quote if len(in_quote) >= 2 else heading(before)
+    # lens174: a quote that names its own period once ("89 ANDAs pending as on 30 September 2026") is read by it, not by the headings
+    # of a table above it
+    heads = in_quote if len(in_quote) >= 2 else [] if len(in_quote) == 1 else heading(before)
     if len(in_quote) == 1 and not _same(in_quote[0], period):
         return f"its quote names {canonical(*in_quote[0])}, not {canonical(*period)}"
     if len(heads) >= 2:
@@ -399,7 +858,11 @@ def column(value: tuple[str, float], period: tuple[date, str], quote: str, befor
         if len(cols) != 1:
             return f"its table's headings name {canonical(*period)} {'more than once' if cols else 'nowhere'}"
         if len(toks) != len(heads):
-            return f"its table row holds {len(toks)} figures under {len(heads)} period headings: its column can't be told"
+            # lens174: a row with its change columns filled, or blanks at its end, laid under the heading row's columns one way only
+            at = aligned(len(toks), heading_cols(before), period) if len(in_quote) < 2 else None
+            if at is None:
+                return f"its table row holds {len(toks)} figures under {len(heads)} period headings: its column can't be told"
+            return None if at in hits else f"the figure is not in {canonical(*period)}'s column"
         return None if cols[0] in hits else f"the figure is not in {canonical(*period)}'s column"
     if len(in_quote) == 1:
         return None if len(hits) == 1 else "its quote holds the figure more than once"
@@ -472,14 +935,59 @@ def in_unit(kind: str, v: float, unit: str, near: str) -> tuple[float | None, st
             (None, "days are not written beside it")
     if kind == "gb":
         return (v, "") if re.search(r"\bGBs?\b", u, re.I) and re.search(r"\bGBs?\b", near, re.I) else (None, "GB is not written beside it")
+    # lens174: the wider measures' units
+    if kind == "lakh":                     # ₹ lakh: a bed's EBITDA or capital cost, a medical representative's sales
+        if not _RUPEE.search(near) and not _RUPEE.search(u):
+            return None, "the rupee is not written beside it"
+        if sc is None or sc[0] not in ("lakh", "crore", "million") or not re.search(sc[1], near, re.I):
+            return None, f"its scale (lakh, crore) is not written beside it: {u or 'none'}"
+        return v * sc[2] / 1e5, ""
+    if kind == "usd_m":                    # $ million
+        if not re.search(r"\$|\busd\b|us\$", u + " " + near, re.I) or not re.search(r"\$|\busd\b|us\$|dollar", u, re.I):
+            return None, f"not in US dollars: {u or 'none'}"
+        if sc is None or sc[0] not in ("million", "billion", "thousand") or not re.search(sc[1], near, re.I):
+            return None, f"a dollar amount needs its scale (million, billion) beside it: {u or 'none'}"
+        return v * sc[2] / 1e6, ""
+    if kind == "x":                        # a multiple ("1.2x", "3.1 times")
+        return (v, "") if re.search(r"^\s*(?:x|times|×)\s*$", u, re.I) and re.search(r"\d\s*(?:x|×)(?![a-z])|\btimes\b", near, re.I) else \
+            (None, f"a multiple's x is not written beside it: {u or 'none'}")
+    if kind == "mw":
+        m = re.search(r"\b(GW|MW)\b", u, re.I)
+        if not m or not re.search(rf"\b{m.group(1)}\b|{'gigawatt' if m.group(1).upper() == 'GW' else 'megawatt'}", near, re.I):
+            return None, f"MW or GW is not written beside it: {u or 'none'}"
+        return (v * 1000 if m.group(1).upper() == "GW" else v), ""
+    if kind == "gwh":                      # million units (GWh)
+        m = re.search(r"\b(TWh|BUs?|billion units|GWh|MUs?|million units)\b", u, re.I)
+        if not m or not re.search(re.escape(m.group(1)), near, re.I):
+            return None, f"its unit (MU, GWh, BU) is not written beside it: {u or 'none'}"
+        return (v * 1000 if re.match(r"TWh|BU|billion", m.group(1), re.I) else v), ""
+    if kind == "msqft":
+        if not re.search(r"sq\.?\s*f(?:ee)?t|square f(?:oo|ee)t|\bsft\b|\bmsf\b", u, re.I) or \
+                not re.search(r"sq\.?\s*f(?:ee)?t|square f(?:oo|ee)t|\bsft\b|\bmsf\b", near, re.I):
+            return None, f"square feet are not written beside it: {u or 'none'}"
+        if re.search(r"\bmsf\b|million|\bmn\b|\bmio\b", u, re.I):
+            return v, ""
+        if re.search(r"lakh", u, re.I) and re.search(r"lakh", near, re.I):
+            return v / 10, ""
+        return None, f"an area needs its scale (million, lakh) beside it: {u or 'none'}"
+    if kind == "years":
+        return (v, "") if re.search(r"\byears?\b|\byrs?\b", u + " " + near, re.I) else (None, "years are not written beside it")
+    if kind == "billion":                  # a count in billions (transactions, seat kilometres)
+        if sc is None:
+            return None, f"a count in billions needs its scale beside it: {u or 'none'}"
+        if not re.search(sc[1], near, re.I):
+            return None, f"its unit ({sc[0]}) is not written beside it"
+        return v * sc[2] / 1e9, ""
     return None, f"unknown kind {kind}"
 
 
-def value_text(kind: str, v: float) -> str:
-    """The figure written in its stored unit, as the readers parse it (measures.parse_value / in_unit)."""
+def value_text(kind: str, v: float, word: str = "") -> str:
+    """The figure written in its stored unit, as the readers parse it (measures.parse_value / in_unit); a count with its own word."""
     x = f"{round(v, 4):g}"
-    return {"pct": f"{x}%", "money": f"₹ {x} crore", "rate": f"₹ {x}", "count": f"{x} beds", "million": f"{x} million",
-            "mtonnes": f"{x} million tonnes", "days": f"{x} days", "gb": f"{x} GB"}.get(kind, x)
+    return {"pct": f"{x}%", "money": f"₹ {x} crore", "rate": f"₹ {x}", "count": f"{x} {word}".strip(), "million": f"{x} million",
+            "mtonnes": f"{x} million tonnes", "days": f"{x} days", "gb": f"{x} GB", "lakh": f"₹ {x} lakh", "usd_m": f"$ {x} million",
+            "x": f"{x}x", "mw": f"{x} MW", "gwh": f"{x} GWh", "msqft": f"{x} million sq ft", "years": f"{x} years",
+            "billion": f"{x} billion"}.get(kind, x)
 
 
 def change_of(change, quote: str) -> float | None:
@@ -507,26 +1015,39 @@ def check_figure(it: Item, f: dict, text: str, packed, filed: date) -> tuple[dic
     at = locate(quote, text, packed)
     if at is None:
         return None, "its quote is not in the document word for word"
-    if _PLAN.search(quote):
+    if _PLAN.search(quote) and not it.plan:
         return None, "a plan, target or guidance, not a figure of a period"
+    if it.plan == "pipeline" and not (_PLAN.search(quote) or _PIPELINE.search(quote)):
+        return None, "its quote does not say it is being added (a pipeline), so it is no pipeline"
     if it.words and not re.search(it.words, quote, re.I) and not re.search(it.words, text[max(0, at[0] - NAMED):at[0]], re.I):
         return None, f"neither its quote nor its table's heading names it ({it.name})"
-    per = period_of(f.get("period"))
-    if per is None:
-        return None, f"no period is named: {str(f.get('period'))[:30]}"
-    if per[0] > filed or (filed - per[0]).days > 400:
-        return None, f"{canonical(*per)} is not a period this document, filed {filed.isoformat()}, reports"
     before = text[max(0, at[0] - WINDOW):at[0]]
-    why = column(w, per, quote, before, it.kind == "pct", filed)
-    if why:
-        return None, why
+    if it.plan:
+        # lens174: a pipeline (beds, capacity or rooms being added) or a figure stated at the document's date: as at its own quarter, the
+        # number in its quote (once), whatever period the plan runs to
+        own = own_period(filed)
+        if own is None:
+            return None, "the document's own quarter can't be told from its filing date"
+        per = (own, "point")
+        hits = {round(v, 6) for shown, v in numbers(quote, it.kind == "pct") if _equal(v, abs(w[1]), shown) or _equal(abs(w[1]), v, w[0])}
+        if not hits:
+            return None, "the figure is not in its quote"
+    else:
+        per = period_of(f.get("period"))
+        if per is None:
+            return None, f"no period is named: {str(f.get('period'))[:30]}"
+        if per[0] > filed or (filed - per[0]).days > 400:
+            return None, f"{canonical(*per)} is not a period this document, filed {filed.isoformat()}, reports"
+        why = column(w, per, quote, before, it.kind == "pct", filed)
+        if why:
+            return None, why
     near = before + " " + quote + " " + text[at[1]:at[1] + AFTER]
     v, why = in_unit(it.kind, w[1], str(f.get("unit") or ""), near)
     if v is None:
         return None, why
     if not (it.lo <= v <= it.hi):
         return None, f"F7: {v:g} is outside the range {it.lo:g} to {it.hi:g}"
-    out = {"key": it.key, "name": it.name, "value": value_text(it.kind, v), "v": round(v, 4), "period": canonical(*per),
+    out = {"key": it.key, "name": it.name, "value": value_text(it.kind, v, it.word), "v": round(v, 4), "period": canonical(*per),
            "label": label_words(*per), "end": per[0].isoformat(), "span": per[1], "quote": quote,
            "stated": f"{w[0]} {str(f.get('unit') or '').strip()}".strip()[:60]}
     if it.change:
@@ -573,9 +1094,42 @@ def check_segments(segs: list, text: str, packed, filed: date) -> tuple[list[dic
 
 # ---------- one company's read ----------
 def excerpts(text: str, its: tuple[Item, ...], segments: bool) -> str:
-    from ..docs import windows
+    """lens174: the passages around each measure's words, given room in the measures' order (the family's core measures first, then its
+    extended ones, the segments last), at most PER_WORDS passages a measure, up to EXCERPT characters, printed in document order (a
+    measure late in a long document is no longer crowded out by the passages of the early pages)."""
     words = [it.words for it in its] + ([SEGMENT_WORDS] if segments else [])
-    return windows(text, words, width=500, limit=EXCERPT)
+    return priority_windows(text or "", words, 500, EXCERPT)
+
+
+def _covered(spans: list[tuple[int, int]]) -> list[list[int]]:
+    out: list[list[int]] = []
+    for a, b in sorted(spans):
+        if out and a <= out[-1][1]:
+            out[-1][1] = max(out[-1][1], b)
+        else:
+            out.append([a, b])
+    return out
+
+
+def priority_windows(text: str, words: list[str], width: int, limit: int) -> str:
+    if not text:
+        return ""
+    spans: list[tuple[int, int]] = []
+    for w in words:
+        n = 0
+        for m in re.finditer(w, text, re.I):
+            sp = (max(0, m.start() - width), min(len(text), m.end() + width))
+            if any(a <= sp[0] and sp[1] <= b for a, b in _covered(spans)):
+                continue
+            if sum(b - a for a, b in _covered(spans + [sp])) > limit:
+                break
+            spans.append(sp)
+            n += 1
+            if n >= PER_WORDS:
+                break
+    if not spans:
+        return text[:limit]
+    return "\n…\n".join(text[a:b].strip() for a, b in _covered(spans))
 
 
 def ask_text(name: str, symbol: str, family: str, its: tuple[Item, ...], segments: bool, doc: dict, text: str) -> str:
@@ -599,7 +1153,7 @@ def read(symbol: str, family: str, doc: dict, text: str, ask, segments: bool = F
            "url": str(doc.get("link") or doc.get("url") or ""), "kind": str(doc.get("kind") or "presentation")}
     by_key = {it.key: it for it in its}
     measures, held, seen = [], [], set()
-    for f in (got.get("figures") or [])[:20] if isinstance(got, dict) else []:
+    for f in (got.get("figures") or [])[:MAX_FIGURES] if isinstance(got, dict) else []:
         it = by_key.get(str((f or {}).get("key") or "")) if isinstance(f, dict) else None
         if it is None or it.key in seen:
             continue
@@ -625,7 +1179,7 @@ def read(symbol: str, family: str, doc: dict, text: str, ask, segments: bool = F
         segs = [{**s, "source": src} for s in segs]
         if seg_why:
             held.append({"key": "segments", "value": "", "why": seg_why})
-    return {"measures": measures, "segments": segs, "held": held[:20], "asked": sorted(by_key) + (["segments"] if segments else [])}
+    return {"measures": measures, "segments": segs, "held": held[:MAX_FIGURES], "asked": sorted(by_key) + (["segments"] if segments else [])}
 
 
 # ---------- what is kept ----------
@@ -745,7 +1299,7 @@ def used(now: datetime | None = None) -> dict:
         v = json.loads(_db().get_setting(DAY_KEY + _today(now)) or "{}")
     except (ValueError, TypeError):
         v = {}
-    return {"reads": int((v or {}).get("reads") or 0), "lookups": int((v or {}).get("lookups") or 0)}
+    return {"reads": int((v or {}).get("reads") or 0), "lookups": int((v or {}).get("lookups") or 0), "again": int((v or {}).get("again") or 0)}
 
 
 def take(what: str, cap: int, now: datetime | None = None) -> bool:
@@ -870,12 +1424,19 @@ def tick(now: datetime | None = None, store=None, ask=None, env: dict | None = N
         elif str((rec.get("doc") or {}).get("filed_at") or "") > str(doc.get("filed_at") or "")[:10]:
             pass                        # the read kept is of a newer document (the exchange's) than the index holds: never read backwards
         elif _due(rec, url, wanted, ts):
+            again = str((rec.get("doc") or {}).get("url") or "") == url        # the same document, for measures added since it was read
+            if again and used(now)["again"] >= max(1, int(cap * AGAIN_SHARE)):
+                if json.dumps(rec, sort_keys=True) != before:
+                    save(sym, rec)
+                continue
             if not text:
                 try:
                     text = st.text(doc["id"], MAX_CHARS) if st is not None and doc.get("id") is not None else ""
                 except Exception as e:
                     print("sector figures: document text not read:", sym, type(e).__name__, str(e)[:100])
             if text and take("reads", cap, now):
+                if again:
+                    take("again", cap, now)
                 rec.pop("none", None)
                 done.append(_read_one(sym, w, doc, url, text[:MAX_CHARS], ask, wanted, rec, now))
             text = ""
@@ -910,7 +1471,7 @@ def _read_one(sym: str, w: dict, doc: dict, url: str, text: str, ask, wanted: se
 
 def _default_ask(system: str, text: str) -> str:
     from .. import ai_providers
-    return ai_providers.complete(system, text, max_tokens=1500, kind="long", bulk=True)
+    return ai_providers.complete(system, text, max_tokens=3500, kind="long", bulk=True)
 
 
 # ---------- Admin ----------
