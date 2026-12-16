@@ -1,0 +1,99 @@
+"""C: the company's peer set and its medians (company plan 3.3 "Peers", page 11; gate K6; owner decision 2).
+
+Phase 1's basis is the industry: the peers the stored index lists for the company (company_tables' peers: same industry, market value
+between a twentieth and 20 times its own, nearest first), with the basis named ("industry:<the most specific industry name>"). The theme
+layer's basis (the layer's published aggregates when the company is counted there) is phase 2.
+
+Each peer's figures are the theme engine's figures of its stored page (theme_engine/figures/company.company_figures, called), read with
+`peer_facts(symbol)` (the stored public page in production, `production_peer_facts`; a test's or a capture's own reader). A peer's family
+is placed by its own industry (family.by_industry) and, failing that, left "" (never assumed the company's). Only peers of the company's
+own family with figures are counted, and a median is made only from MIN_PEERS or more of them (aggregates.median, the theme engine's
+one writer of a median; F7 bounds applied by the figures stage). With fewer, `enough` is False, no median is kept and the peer page says
+"too few peers" (K6). The company is never in its own peers' median (`self_excluded`)."""
+from __future__ import annotations
+
+from typing import Callable
+
+from ...theme_engine import hashing
+from ...theme_engine.contracts import FigureValue, SourceRef
+from ...theme_engine.figures.rows import NOT_FOR_LENDERS
+from ...theme_engine.model import aggregates
+from ..contracts import DataGap, PeerMember, Peers
+from ..family import by_industry, industry_path
+
+MIN_PEERS = 4
+MAX_PEERS = 15
+METRICS = ("cap", "revenue", "sales_3y", "sales_5y", "profit_3y", "ebitda", "net", "roce", "roe", "debt_equity", "pe", "pb", "ev_ebitda",
+           "div_yield")
+
+
+def basis_of(inputs: dict) -> str:
+    p = inputs.get("peers") if isinstance(inputs.get("peers"), dict) else {}
+    path = industry_path(inputs)
+    if str(p.get("basis") or "industry") == "industry":
+        return f"industry:{path[-1]}" if path else "industry:"
+    return str(p.get("basis"))
+
+
+def _member(sym: str, name: str, region: str, facts: dict | None) -> PeerMember:
+    """One peer with its figures (the theme engine's, of its stored page) and its own family."""
+    if not isinstance(facts, dict) or not facts:
+        return PeerMember(symbol=sym, name=name)
+    from ...theme_engine.figures import company as fig_company
+    from ...theme_engine.figures.facts import Piece
+    fam = by_industry([str(x) for x in facts.get("industry") or [] if x])
+    family = fam[0] if fam else ""
+    h = hashing.content_hash({"region": region, "symbol": sym, "facts": facts})
+    try:
+        cf = fig_company.company_figures(region, sym, Piece(symbol=sym, region=region, facts=facts, hash=h), family)
+    except Exception as e:                      # a peer page that can't be read: listed with no figures, never counted
+        print("company peers: figures not read:", sym, type(e).__name__, str(e)[:100])
+        return PeerMember(symbol=sym, name=name or str(facts.get("name") or ""), family=family)
+    figs = {k: cf.figures[k] for k in METRICS if k in cf.figures}
+    return PeerMember(symbol=sym, name=name or str(facts.get("name") or ""), family=family, figures=figs,
+                      source=SourceRef(kind="page", ref=f"{region}:{sym}", hash=h, as_of=str(facts.get("built_at") or "")[:10] or None))
+
+
+def peer_set(inputs: dict, family: str, lender: bool, peer_facts: Callable[[str], dict | None] | None = None) -> tuple[Peers, list[DataGap]]:
+    region, sym = str(inputs.get("region") or ""), str(inputs.get("symbol") or "")
+    p = inputs.get("peers") if isinstance(inputs.get("peers"), dict) else {}
+    listed = [m for m in p.get("members") or [] if isinstance(m, dict) and m.get("symbol") and m.get("symbol") != sym][:MAX_PEERS]
+    members = []
+    for m in listed:
+        facts = None
+        if callable(peer_facts):
+            try:
+                facts = peer_facts(str(m["symbol"]))
+            except Exception as e:              # a store down is a data gap, never a failed build
+                print("company peers: page not read:", m.get("symbol"), type(e).__name__, str(e)[:100])
+        members.append(_member(str(m["symbol"]), str(m.get("name") or ""), region, facts))
+    basis = basis_of(inputs)
+    counted = [m for m in members if family and m.family == family and any(fv.usable() for fv in m.figures.values())]
+    enough = len(counted) >= MIN_PEERS
+    aggs = {}
+    if enough:
+        scope = f"peers:{basis}"
+        for k in METRICS:
+            if lender and k in NOT_FOR_LENDERS:
+                continue
+            vals: dict[str, FigureValue | None] = {m.symbol: m.figures.get(k) for m in counted}
+            a = aggregates.median(scope, k, vals)
+            if a.n:
+                aggs[k] = a
+    gaps = []
+    if not callable(peer_facts) and members:
+        gaps.append(DataGap(section="peers", what="the peers' stored page figures (not in this build's inputs)", why="not_read_yet"))
+    if not enough:
+        gaps.append(DataGap(section="peers", what=f"too few peers: {len(counted)} of the {family or 'unplaced'} family with figures, "
+                            f"{MIN_PEERS} needed for a median", why="too_few_peers"))
+    return Peers(basis=basis, family=family, min_peers=MIN_PEERS, enough=enough, members=members, aggregates=aggs, self_excluded=True), gaps
+
+
+def production_peer_facts(region: str) -> Callable[[str], dict | None]:
+    """The stored public page of a peer (intel/routes.public_facts: the store only, never a read from a source)."""
+    from ...intel import routes
+
+    def read(sym: str) -> dict | None:
+        got = routes.public_facts(region, sym) if callable(routes.public_facts) else None
+        return got if isinstance(got, dict) else None
+    return read

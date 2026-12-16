@@ -1389,6 +1389,16 @@
    "LensKpi": {
     "additionalProperties": false,
     "properties": {
+     "definition": {
+      "default": "",
+      "title": "Definition",
+      "type": "string"
+     },
+     "direction": {
+      "default": "",
+      "title": "Direction",
+      "type": "string"
+     },
      "family_median": {
       "anyOf": [
        {
@@ -1400,6 +1410,25 @@
       ],
       "default": null
      },
+     "gap": {
+      "anyOf": [
+       {
+        "enum": [
+         "not_disclosed",
+         "not_read_yet",
+         "not_filed_in_market",
+         "source_unavailable",
+         "too_few_peers"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Gap"
+     },
      "id": {
       "title": "Id",
       "type": "string"
@@ -1407,6 +1436,16 @@
      "name": {
       "default": "",
       "title": "Name",
+      "type": "string"
+     },
+     "period": {
+      "default": "",
+      "title": "Period",
+      "type": "string"
+     },
+     "source_kind": {
+      "default": "",
+      "title": "Source Kind",
       "type": "string"
      },
      "status": {
@@ -1514,6 +1553,11 @@
   },
   "additionalProperties": false,
   "properties": {
+   "checked_in": {
+    "default": "",
+    "title": "Checked In",
+    "type": "string"
+   },
    "family": {
     "default": "",
     "title": "Family",
@@ -1533,6 +1577,22 @@
      "type": "string"
     },
     "title": "Pages",
+    "type": "array"
+   },
+   "peer_scatter": {
+    "default": [],
+    "items": {
+     "type": "string"
+    },
+    "title": "Peer Scatter",
+    "type": "array"
+   },
+   "skip": {
+    "default": [],
+    "items": {
+     "type": "string"
+    },
+    "title": "Skip",
     "type": "array"
    },
    "valuation_basis": {
@@ -2138,6 +2198,11 @@
    "CompanyLens": {
     "additionalProperties": false,
     "properties": {
+     "checked_in": {
+      "default": "",
+      "title": "Checked In",
+      "type": "string"
+     },
      "family": {
       "default": "",
       "title": "Family",
@@ -2157,6 +2222,22 @@
        "type": "string"
       },
       "title": "Pages",
+      "type": "array"
+     },
+     "peer_scatter": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Peer Scatter",
+      "type": "array"
+     },
+     "skip": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Skip",
       "type": "array"
      },
      "valuation_basis": {
@@ -2853,6 +2934,16 @@
    "LensKpi": {
     "additionalProperties": false,
     "properties": {
+     "definition": {
+      "default": "",
+      "title": "Definition",
+      "type": "string"
+     },
+     "direction": {
+      "default": "",
+      "title": "Direction",
+      "type": "string"
+     },
      "family_median": {
       "anyOf": [
        {
@@ -2864,6 +2955,25 @@
       ],
       "default": null
      },
+     "gap": {
+      "anyOf": [
+       {
+        "enum": [
+         "not_disclosed",
+         "not_read_yet",
+         "not_filed_in_market",
+         "source_unavailable",
+         "too_few_peers"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Gap"
+     },
      "id": {
       "title": "Id",
       "type": "string"
@@ -2871,6 +2981,16 @@
      "name": {
       "default": "",
       "title": "Name",
+      "type": "string"
+     },
+     "period": {
+      "default": "",
+      "title": "Period",
+      "type": "string"
+     },
+     "source_kind": {
+      "default": "",
+      "title": "Source Kind",
       "type": "string"
      },
      "status": {
@@ -4475,9 +4595,12 @@
    "lens": {
     "$ref": "#/$defs/CompanyLens",
     "default": {
+     "checked_in": "",
      "family": "",
      "kpis": [],
      "pages": [],
+     "peer_scatter": [],
+     "skip": [],
      "valuation_basis": "pe"
     }
    },
@@ -6064,6 +6187,16 @@
   },
   "additionalProperties": false,
   "properties": {
+   "definition": {
+    "default": "",
+    "title": "Definition",
+    "type": "string"
+   },
+   "direction": {
+    "default": "",
+    "title": "Direction",
+    "type": "string"
+   },
    "family_median": {
     "anyOf": [
      {
@@ -6075,6 +6208,25 @@
     ],
     "default": null
    },
+   "gap": {
+    "anyOf": [
+     {
+      "enum": [
+       "not_disclosed",
+       "not_read_yet",
+       "not_filed_in_market",
+       "source_unavailable",
+       "too_few_peers"
+      ],
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Gap"
+   },
    "id": {
     "title": "Id",
     "type": "string"
@@ -6082,6 +6234,16 @@
    "name": {
     "default": "",
     "title": "Name",
+    "type": "string"
+   },
+   "period": {
+    "default": "",
+    "title": "Period",
+    "type": "string"
+   },
+   "source_kind": {
+    "default": "",
+    "title": "Source Kind",
     "type": "string"
    },
    "status": {

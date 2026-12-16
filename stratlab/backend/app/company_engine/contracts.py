@@ -212,6 +212,14 @@ class LensKpi(Contract):
     values: list[FigureValue] = []       # by period
     family_median: FigureValue | None = None
     status: KpiStatus = "not_disclosed"
+    # phase 1 (additive, figures/sector.py): the lens file's own words for the measure, and why a KPI with no value has none: "not_read_yet"
+    # (printed "not stored yet": none of the sources it is read from is stored for the company), "not_disclosed" (the stored sources were
+    # looked in and none states it), "source_unavailable" (the measure does not apply here, e.g. a diversified company's one-business KPI)
+    definition: str = ""
+    direction: str = ""                  # higher | lower | neutral (the lens file's)
+    period: str = ""                     # quarter | year | month | ttm (the lens file's)
+    source_kind: str = ""                # the lens file's source kind ("sector_metrics", "presentation", "page", ...)
+    gap: GapWhy | None = None
 
 
 class CompanyLens(Contract):
@@ -219,6 +227,11 @@ class CompanyLens(Contract):
     kpis: list[LensKpi] = []
     valuation_basis: ValuationBasis = "pe"
     pages: list[str] = []                # the lens file's "company" block (theme_engine/lens/library.company_block)
+    # phase 1 (additive): the rest of the family's "company" block (standard pages it skips, its peer scatter's two measures), and the
+    # stored sources its KPIs were looked for in ("" when none is stored)
+    skip: list[str] = []
+    peer_scatter: list[str] = []
+    checked_in: str = ""
 
 
 class SegmentRow(Contract):
