@@ -5,6 +5,19 @@ Kept in the repository (stratlab/docs/engine/) so it survives a machine restart.
 
 Read this file first, then act. Do not re-derive state from the long handoff log; it is history only.
 
+## 0. Owner approvals, 16 Dec 2026 (latest; read first)
+- **Switch to v2.** Switch hospital and private-bank to v2 once Release 171 (polish171: engine renderers for downloads plus 10 global
+  fixes) is live and both decks read clean. Use `PUT /admin/theme-engine/mode`; rollback is one click.
+- **Daily failure check** (trig_01DjGNGMQJvhKubk85yEkxWe, 10:23 UTC). It reads the engine's failures, groups them by cause and fixes the
+  top causes through normal releases.
+- **Parallel agents.** A few at once is fine; watch the usage limits.
+- **Earlier pending items.** He said yes to the creator outreach and the BIMI item. Check which creator drafts are actually pending
+  before sending anything, and tell him what goes out. The BIMI DNS record is his to add.
+- **In flight 16 Dec:**
+  - Release 170 (PR #526): best-version serving.
+  - polish171: builder, worktree `.claude/worktrees/polish171`.
+  - Researcher: writes `stratlab/docs/engine/research-picks.md`.
+
 ## 1. Check state first (GET only, nothing else)
 - `curl -s --cacert /root/.ccr/ca-bundle.crt https://stratlab-production-ca25.up.railway.app/health`: note the version.
 - `gh api repos/prakul1982/stratlab/pulls/525 --jq '.state,.merged'`: Release 169 (sector KPI collector `app/intel/kpi_collect.py` +
