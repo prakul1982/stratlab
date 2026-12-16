@@ -443,6 +443,19 @@ class Job:
                 pass
             except Exception as e:
                 print("theme re-check: company family baselines not built:", type(e).__name__, str(e)[:120])
+            # cdeck4b (company plan section 4 row 21, research pick 2): one company's results-day note, when the results calendar has seen its
+            # results filing and it has a published deck version (company_engine/changes.results_tick); within the day's cap. Nothing is sent
+            try:
+                from ..company_engine import changes as company_changes
+                if company_changes.results_due():
+                    with _turn("company results-day note"):
+                        got = company_changes.results_tick()
+                    if got:
+                        print(f"theme re-check: company results-day note: {got}")
+            except Yielded:
+                pass
+            except Exception as e:
+                print("theme re-check: company results-day note not made:", type(e).__name__, str(e)[:120])
             return None
         # r69e: no turn held around the whole theme: each phase of the rebuild takes the memory guard's turn only when no other job holds
         # or waits for it (_turn), so a page's price job never waits behind the re-check

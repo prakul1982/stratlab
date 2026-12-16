@@ -5161,6 +5161,35 @@ def deep_dive_deck(symbol: str, region: str = "IN", format: str = "pptx", profil
                     headers={"Content-Disposition": f'attachment; filename="{sym}-deep-dive.pptx"'})
 
 
+@app.get("/research/deep/{symbol}/web")
+def deep_dive_web(symbol: str, region: str = "IN", open: bool = False, profile=Depends(current_profile)):
+    """cdeck4b (company plan 2.1, phase 4): the company deck's facts as the company page draws them (the web page DocSpec, its scenes and
+    the results-day note), only while the company is on the engine's v2 mode; otherwise {"engine_mode"} and the page shows as it does
+    today. It is the deck on the page, so it follows the deck's rules: a plan that makes company decks (plans.deck_refusal), counted as
+    the company's deck this month (one mark per company a month, shared with the PDF and the PowerPoint): a reader whose deck of the
+    company is not counted yet, on a plan with a monthly cap, is asked first ({"ask": true}) and counted only when they open it
+    (`open=1`). Built from what is stored only: no live read, and no read started (the deck's click starts those)."""
+    region = deep_region(region)
+    sym = deep_symbol(symbol, region)
+    md = company_serve.served_mode(region, sym)
+    if md != "v2":
+        return ok({"engine_mode": md})
+    if deck_refusal(profile, "company", "pdf"):
+        return ok({"engine_mode": "v2", "locked": True})
+    mark = f"deck:{region}:{sym}"
+    counted = admin.is_admin(profile) or decks_limit(profile) is None or bool(db.count_usage(profile["id"], mark, month_start_iso()))
+    if not counted:
+        if not open:
+            return ok({"engine_mode": "v2", "ask": True})
+        if got := check_deep(profile, "deck", sym, region):
+            db.add_usage(profile["id"], "deck")
+            db.add_usage(profile["id"], got)
+    got = company_serve.v2_web(region, sym, "", audience=company_deck_audience(profile))
+    if got.get("preparing"):
+        return JSONResponse(status_code=202, content=got, headers={"Retry-After": str(got.get("retry_after") or 10)})
+    return ok(got)
+
+
 @app.post("/research/deep/{symbol}/card")
 def deep_dive_card(symbol: str, refresh: bool = False, region: str = "IN", years: int = 2, profile=Depends(current_profile)):
     """The management report card: targets management gave (India: on earnings calls; US: in earnings releases),

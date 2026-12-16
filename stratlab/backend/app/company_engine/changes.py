@@ -63,6 +63,7 @@ NOTE_DAYS = 3                   # a results filing looked for this many days aft
 RETRY_HOURS = 3
 SCAN = 400                      # companies with a kept version looked at a turn
 STATE_KEY = "company:results_notes"
+BUILD_WAIT = 60.0               # seconds a note's build waits for another build to end
 SUMMARY_WORDS = 28
 SUMMARY_CHARS = 200
 
@@ -307,7 +308,8 @@ def _business(model, prev: dict) -> list[dict]:
 
 
 def _filing(model, since: str | None) -> dict | None:
-    got = [e for e in model.events if e.category == "results" and _day(e.date) and (not since or _day(e.date) > since)]
+    got = [e for e in model.events if (e.category == "results" or e.kind == "results_filed") and _day(e.date)
+           and (not since or _day(e.date) > since)]
     if not got:
         return None
     e = max(got, key=lambda e: e.date)
@@ -425,7 +427,10 @@ def base_key(model) -> str:
     hs = {k: v for k, v in (model.header.input_hashes or {}).items() if k != "changes"}
     from . import versions as V
     from ..theme_engine import hashing
-    return V.key("model", sorted(str(v) for v in hs.values()) or [hashing.model_hash(model)])
+    if hs:
+        return V.key("model", sorted(str(v) for v in hs.values()))
+    bare = model.model_copy(update={"changes": None, "header": model.header.model_copy(update={"input_hashes": {}})})
+    return V.key("model", [hashing.model_hash(bare)])
 
 
 def note_published(r: str, sym: str, built, store=None, now: float | None = None) -> list[dict]:
@@ -552,13 +557,15 @@ def note_text(note: dict) -> str:
     if not note:
         return ""
     c = note.get("card") or {}
-    head = f"{c.get('name') or c.get('symbol') or ''}: what changed since the deck of {c.get('since') or 'its last version'}"
+    from ..theme_engine.docs import fmt
+    since = fmt.show(c.get("since"), "date") if c.get("since") else "its last version"
+    head = f"{c.get('name') or c.get('symbol') or ''}: what changed since the deck of {since}"
     f = note.get("filing") or c.get("filing") or {}
     body = list(note.get("lines") or [])
     s = (c.get("summary") or {}).get("text") if isinstance(c.get("summary"), dict) else None
     out = [head, *([f"In short (written by AI from the facts below): {s}"] if s else []), *body]
     if f.get("url"):
-        out.append(f"Results filing of {f.get('date') or ''}: {f['url']}")
+        out.append(f"Results filing of {fmt.show(f['date'], 'date') if f.get('date') else 'its day'}: {f['url']}")
     out.append("From the company's filings and stored figures. Not investment advice.")
     return "\n".join(x for x in out if x)
 
@@ -660,9 +667,11 @@ def due_note(label: str, filing: dict, st: dict, now: datetime) -> bool:
     if got.get("state") == "ok":
         return False
     try:
-        return now - datetime.fromisoformat(got.get("at") or "") >= timedelta(hours=RETRY_HOURS)
+        at = datetime.fromisoformat(got.get("at") or "")
     except ValueError:
         return True
+    at = at if at.tzinfo else at.replace(tzinfo=timezone.utc)
+    return now - at >= timedelta(hours=RETRY_HOURS)
 
 
 def make_note(r: str, sym: str, filing: dict, store=None, builder=None, refresh=None, ask=None, spend=None, now: datetime | None = None) -> dict:
@@ -683,9 +692,14 @@ def make_note(r: str, sym: str, filing: dict, store=None, builder=None, refresh=
             from ..theme_engine.store import Store
             store = Store()
         kept = versions(r, sym, store)
-        b = (builder or serve.build)(r, sym, store)
+        if not serve._build_sem.acquire(timeout=BUILD_WAIT):     # one engine build at a time in the process (a click's may be running)
+            return {"state": "busy"}
+        try:
+            b = (builder or serve.build)(r, sym, store)
+        finally:
+            serve._build_sem.release()
         model = b.model
-        prev = previous(kept, base_key(model))
+        prev = kept[0] if kept and isinstance(kept[0].get("snapshot"), dict) else None    # against the latest published version, always
         if prev is None:
             return {"state": "no_version"}
         c = card(model, prev["snapshot"], prev.get("key") or "", kind="results_day", to_key=base_key(model), on=filing["date"])
