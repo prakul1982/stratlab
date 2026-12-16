@@ -148,8 +148,23 @@ discretionary option trading without a drawdown rule, and why the bot halves siz
   - That is the opposite of the claim. No month stands out beyond chance with 18–19 years each.
 - **Verdict:** rejected.
 
-**D-17 part 1 (behavioural analysis):** an introduction only. Study time-of-day behaviour, typical moves and repeating
-traits, and keep a trait only if it repeats. Part 2 (74 min) is still being read.
+**D-17 (behavioural analysis, gold).**
+- **The method:** Box each day on a 15-minute XAUUSD chart in IST, draw lines at clock times and keep the times where
+  big turns (≥0.5%) start. He kept 05:30, 07:00 and 17:30 IST and claims they "work 6–7 times in 10". The examples come
+  from about 20 days in April 2026, with no tally and no entry, stop or target. He also says "gold can fall 5% in
+  August".
+- **Test (`gold_tod.py`):** COMEX gold hourly, about 2 years.
+  - The 4-hour move after each hour reversed the prior 3-hour move 45–55% of the time at every hour (17:30 IST: 54%).
+  - Trading against the prior move at 17:30 averaged +0.008%. Nothing stands out.
+  - What the clock does predict is **size**, not direction: the next-4-hour move doubles from about 0.33% in the
+    morning to 0.54–0.57% from 15:30–17:30 IST (London, then US data).
+- **August:** gold rose in August in 14 of 20 years (average +2.4%). The claim is rejected.
+- **Use:** none for direction. The bot's gold/crude trend futures already keep their stops with Zerodha (GTT), which
+  matters most in that evening window.
+
+**D-18 (mind and psychology):** fewer, larger, pre-planned trades in the one setup you know best, and only when the
+reward is several times the risk. No new setup. His own list of methods: adjustments, 7 EMA, "numerical", Big Money,
+anomalies.
 
 **D-16 (psychology):** the rules a bot can use are the ones it already has: no size increase after losses, fewer trades in
 a drawdown, stop at a hard loss level and review. He describes three stages, normal → negative → destructive, with
