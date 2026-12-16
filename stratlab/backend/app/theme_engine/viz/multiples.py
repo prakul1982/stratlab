@@ -50,16 +50,26 @@ def small_multiples(groups: list[dict], *, w: float, h: float, shared: bool = Tr
     ph = (box.h - PANEL_GAP * (rows - 1)) / rows
     size = tk.SMALL
     lab_h = ms.lh(size)
-    allv = [p["value"] for g in shown for p in g["points"]]
+    allv = [p["value"] for g in shown for p in g["points"]] + [_median(g) for g in shown if _median(g) is not None]
     glo, ghi = span_domain(allv, 0.15)
     sc.meta.update({"panels": n, "cols": cols, "shared": shared})
     for i, g in enumerate(shown):
         r, c = divmod(i, cols)
         x0, y0 = box.x + c * (pw + PANEL_GAP), box.y + r * (ph + PANEL_GAP)
-        t = sc.text(x0, y0, pw, g["name"], size, bold=True, max_lines=2, color=tk.C["ink"], role="name")
+        med = _median(g)
+        med_txt = ("median " + show(med, g["median"].get("display"))) if med is not None else ""
+        med_w = ms.width(med_txt, size) + tk.S1 if med_txt else 0.0
+        beside = med_txt and ms.width(g["name"], size, True) + med_w <= pw
+        t = sc.text(x0, y0, pw - (med_w if beside else 0.0), g["name"], size, bold=True, max_lines=2, color=tk.C["ink"], role="name")
         top = y0 + t.need_h() + tk.S1
+        if med_txt:          # cdeck2b (additive): the family median, beside the panel's name (else under it) and as a dashed line
+            my = y0 if beside else top - tk.S1
+            sc.text(x0 + pw - med_w + tk.S1, my, med_w - tk.S1, med_txt, size, h=lab_h, max_lines=1, align="right", color=tk.C["muted"],
+                    role="note", group=f"{vid}:{g['name']}:median")
+            if not beside:
+                top = my + lab_h + tk.S1
         pts = g["points"]
-        lo, hi = (glo, ghi) if shared else span_domain([p["value"] for p in pts], 0.15)
+        lo, hi = (glo, ghi) if shared else span_domain([p["value"] for p in pts] + ([med] if med is not None else []), 0.15)
         first, last = show(pts[0]["value"], pts[0].get("display")), show(pts[-1]["value"], pts[-1].get("display"))
         lw = max(ms.width(first, size), ms.width(last, size, True)) + tk.S1
         pad = 0.05 if pw - 2 * lw >= 0.8 else 0.0            # round 4: the first and last figures clear of the line's end dots, with room
@@ -71,6 +81,8 @@ def small_multiples(groups: list[dict], *, w: float, h: float, shared: bool = Tr
         X = lambda k, px0=px0, px1=px1, n_=len(pts): px0 + k / (n_ - 1) * (px1 - px0)
         Y = lambda v, lo=lo, hi=hi, py0=py0, py1=py1: py1 - (v - lo) / (hi - lo) * (py1 - py0)
         sc.line(px0, py1, px1, py1, tk.C["line"], 0.5, role="grid")
+        if med is not None:
+            sc.line(px0, Y(med), px1, Y(med), tk.C["muted"], 0.75, dash=[0.05, 0.04], role="median")
         for k in range(len(pts) - 1):
             sc.line(X(k), Y(pts[k]["value"]), X(k + 1), Y(pts[k + 1]["value"]), tk.C["bar"], 1.6, role="series")
         sc.circle(X(0), Y(pts[0]["value"]), 0.03, tk.C["bar_soft"], role="mark")
@@ -88,6 +100,13 @@ def small_multiples(groups: list[dict], *, w: float, h: float, shared: bool = Tr
             sc.text(px0, py1 + tk.S1 / 2, wa, a, size, h=lab_h, max_lines=1, color=tk.C["muted"], role="tick")
         sc.text(px1 - wb, py1 + tk.S1 / 2, wb, b, size, h=lab_h, max_lines=1, align="right", color=tk.C["muted"], role="tick")
     return sc
+
+
+def _median(g: dict) -> float | None:
+    """cdeck2b (additive): a panel's family median, when the group carries one ({"median": {"value", "display"}})."""
+    m = g.get("median")
+    v = m.get("value") if isinstance(m, dict) else None
+    return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
 
 
 def scorecard(rows: list[dict], cols: list[dict], *, w: float, h: float, title: str = "",

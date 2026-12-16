@@ -1,0 +1,144 @@
+"""F: the company deck's page 17, "What moves the stock" (company plan section 4, phase 2): the share's closes against its index over the
+window stored (model.price: a year of daily closes, else ten years of month ends; the index rebased to the share's first close), with its
+results days and rating actions marked; how the share moved on each results day against the index; and the risks the company names in its
+own documents (quote-checked, dated), with the sensitivities only where the company states them.
+
+The lead picture is the price line when closes are stored, else the results-day moves. A company with neither, and no risk named, has no
+page: it is named on the method page. Nothing here computes a number: every figure is a "px:*", "move:*" or "rating:*" id."""
+from __future__ import annotations
+
+from ....theme_engine.docs import spec as S
+from ...gates.advice import banned_in
+from ...narrative import headlines as H
+from .base import Ctx, cell, quoted, raw, section, source_words, text, usable
+
+MIN_CLOSES = 20
+MONTHS_FROM = 24             # month-end closes are drawn over the years when there are at least this many; else the year's daily closes
+MOVES_MOST = 12
+RISKS_MOST = 5
+RISK_WORDS = 180
+
+
+def _closes(ctx: Ctx) -> tuple[str, list[dict]]:
+    p = ctx.model.price
+    for field, xs in (("month", p.closes_month_end), ("close", p.closes)):
+        if field == "month" and len(xs) < MONTHS_FROM:
+            continue
+        pts = [{"date": c.date, "value": raw(ctx, f"px:{field}@{c.date}"), "cell": cell(ctx, f"px:{field}@{c.date}")}
+               for c in xs if c.date and usable(ctx, f"px:{field}@{c.date}")]
+        if field == "close" and pts and len(xs) < MIN_CLOSES:
+            continue
+        if len(pts) >= MIN_CLOSES or (field == "month" and len(pts) >= MONTHS_FROM):
+            return field, sorted(pts, key=lambda x: x["date"])
+    return "", []
+
+
+def _index(ctx: Ctx, pts: list[dict]) -> list[dict]:
+    if not pts:
+        return []
+    d0, d1 = pts[0]["date"], pts[-1]["date"]
+    xs = [c for c in ctx.model.price.index_rebased if c.date and d0 <= c.date <= d1 and usable(ctx, f"px:index@{c.date}")]
+    return sorted(({"date": c.date, "value": raw(ctx, f"px:index@{c.date}"), "cell": cell(ctx, f"px:index@{c.date}")} for c in xs),
+                  key=lambda x: x["date"])
+
+
+def _moves(ctx: Ctx) -> list[int]:
+    ms = ctx.model.price.results_moves
+    got = [i for i in range(len(ms)) if usable(ctx, f"move:date@{i}") and usable(ctx, f"move:pct@{i}")]
+    return sorted(got, key=lambda i: ms[i].results_date)[-MOVES_MOST:]
+
+
+def _risks(ctx: Ctx) -> list[tuple[int, dict]]:
+    from ....theme_engine.narrative.text import figures_in, whole_clause
+    out = []
+    for i, r in enumerate(ctx.model.business.risks_named):
+        t = " ".join(str(r.text or "").split())
+        if t and not figures_in(t) and not banned_in(t):
+            out.append((i, text(whole_clause(t, RISK_WORDS) if len(t) > RISK_WORDS else t, ai=True)))
+        elif r.quote:
+            q = " ".join(str(r.quote).split())
+            out.append((i, quoted(whole_clause(q, RISK_WORDS) if len(q) > RISK_WORDS else q, "company")))
+        if len(out) >= RISKS_MOST:
+            break
+    return out
+
+
+def risks(ctx: Ctx):
+    m = ctx.model
+    field, pts = _closes(ctx)
+    moves = _moves(ctx)
+    named = _risks(ctx)
+    if not pts and len(moves) < 2 and not named:
+        ctx.omit("risks", "no closes, results-day moves or named risks are stored for the company yet")
+        return None
+    blocks = []
+    if pts:
+        idx = _index(ctx, pts)
+        markers = []
+        for i in moves:
+            markers.append({"date": m.price.results_moves[i].results_date, "key": "R", "name": "results day"})
+        for i, r in enumerate(m.ratings):
+            if usable(ctx, f"rating:date@{i}"):
+                markers.append({"date": r.date, "key": "A", "name": "rating action"})
+        span = "month ends" if field == "month" else "daily closes"
+        iname = m.price.index_name or "the index"
+        meta = {"line": [{"date": p["date"], "value": p["value"], "cell": p["cell"]} for p in pts], "line_name": "The share",
+                "markers": markers}
+        if len(idx) >= 2:
+            meta.update(index=[{"date": p["date"], "value": p["value"], "cell": p["cell"]} for p in idx], index_name=iname)
+        blocks.append(S.visual("price_events", "price_line", f"The share's {span}" + (f" against {iname}" if len(idx) >= 2 else ""), meta,
+                               "The line is the share's close" + (f"; the grey line is {iname}, rebased to the share's first close"
+                                                                  if len(idx) >= 2 else "") + ". Results days and rating actions are marked "
+                               "under the chart.", min_h=3.2))
+    if len(moves) >= 2:
+        own = [{"label": cell(ctx, f"move:date@{i}")["text"], "value": raw(ctx, f"move:pct@{i}"), "cell": cell(ctx, f"move:pct@{i}")}
+               for i in moves]
+        groups = [{"name": "The share, on the results day", "key": "move", "points": own}]
+        ix = [{"label": cell(ctx, f"move:date@{i}")["text"], "value": raw(ctx, f"move:index_pct@{i}"), "cell": cell(ctx, f"move:index_pct@{i}")}
+              for i in moves if usable(ctx, f"move:index_pct@{i}")]
+        if len(ix) >= 2:
+            groups.append({"name": "The index, the same days", "key": "index", "points": ix})
+        if not pts:
+            blocks.append(S.visual("small_multiples", "results_moves", "How the share moved on its results days",
+                                   {"groups": groups, "shared": True, "cols": len(groups)},
+                                   "A point a results day, oldest on the left: the share's move that day, and the index's beside it on the "
+                                   "same scale.", min_h=2.6))
+        rows = [S.row(f"m{i}", {"date": cell(ctx, f"move:date@{i}"), "own": cell(ctx, f"move:pct@{i}"),
+                                "ix": cell(ctx, f"move:index_pct@{i}") if usable(ctx, f"move:index_pct@{i}") else text("–")})
+                for i in reversed(moves)]
+        blocks.append(S.table("moves_table", "Results days: the share and the index", [S.col("date", "Results day"),
+                              S.col("own", "The share", True), S.col("ix", "The index", True)], rows,
+                              "The change in the close on the results day, against the day before.", priority=2))
+    if named:
+        rows = []
+        for i, c in named:
+            r = m.business.risks_named[i]
+            src = r.source_ref
+            rows.append(S.row(f"risk:{i}", {"risk": c, "src": ({"text": source_words(src), "url": src.ref} if src and str(src.ref).startswith("http")
+                                                               else text(source_words(src)))}))
+        if not blocks:              # no closes or results-day moves: the risks it names lead, a card each, with where it names them
+            cards = [{"title": text(source_words(m.business.risks_named[i].source_ref)) if m.business.risks_named[i].source_ref else text("Its documents"),
+                      "text": c} for i, c in named]
+            blocks.append(S.visual("icons", "risks_cards", "The risks the company names in its own documents", {"items": cards, "cols": 2},
+                                   "Each card is one risk as the company names it, read by AI from its presentations and reports and checked "
+                                   "against its own words; no figure is taken from these lines.", min_h=2.4))
+            return section("risks", "risks", "What moves the stock", H.first(m, [H.Name(ctx.sym), " names its own risks in its "
+                                                                                  "documents; no closes are stored for it yet"]), blocks)
+        blocks.append(S.table("risks_named", "Risks the company names", [S.col("risk", "In its own documents"), S.col("src", "Where")], rows,
+                              "Read by AI from the company's presentations and reports and checked against its own words; no figure is "
+                              "taken from these lines.", priority=2))
+    return section("risks", "risks", "What moves the stock", _headline(ctx, pts, moves), blocks)
+
+
+def _headline(ctx: Ctx, pts: list[dict], moves: list[int]) -> list[dict] | None:
+    m = ctx.model
+    tries = []
+    if moves:
+        i = moves[-1]
+        tries.append(["The share moved ", H.Ref(f"move:pct@{i}"), " on the ", H.Ref(f"move:date@{i}"), " results day, against ",
+                      H.Ref(f"move:index_pct@{i}"), " for the index"])
+        tries.append(["The share moved ", H.Ref(f"move:pct@{i}"), " on its latest results day, ", H.Ref(f"move:date@{i}")])
+    if pts:
+        tries.append(["The share closed at ", H.Ref(f"px:close@{pts[-1]['date']}"), " on its latest day stored, in a "
+                      "year's range of ", H.Ref("px:low52"), " to ", H.Ref("px:high52")])
+    return H.first(m, *tries)

@@ -22,6 +22,12 @@ class Name:
     symbol: str
 
 
+@dataclass(frozen=True)
+class Quote:
+    """Another's words in a title as they are (a segment's name as the company reports it): a quoted span, never read for a figure."""
+    text: str
+
+
 def cell(model, ref: str) -> dict:
     from ...theme_engine.docs import spec as S
     return S.ref_cell(model, ref, R)
@@ -44,6 +50,10 @@ def spans(model, parts) -> list[dict] | None:
             out.append(cell(model, p.id))
         elif isinstance(p, Name):
             out.append({"text": short_name(model, p.symbol), "name": p.symbol})
+        elif isinstance(p, Quote):
+            if not p.text:
+                return None
+            out.append({"text": p.text, "outlet": "company"})
         elif p:
             if out and set(out[-1]) == {"text"}:
                 out[-1] = {"text": out[-1]["text"] + str(p)}

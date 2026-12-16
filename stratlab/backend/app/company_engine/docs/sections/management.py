@@ -1,0 +1,97 @@
+"""F: the company deck's page 14, "Management: said and done" (company plan section 4, phase 2): what management said on its calls it would
+do, and what the filed figures later showed (the report card's promise tracker, report_card.view, carried into model.management by
+builder A's figures/business.py), and the changes of its officers (CFO, company secretary, MD or CEO, independent directors, auditor)
+with the reasons filed.
+
+Counts only: met, missed, pending, can't check. Never a score, rank or letter (plan 9.1: the report card's score has no field in the model).
+A promise is the company's words (its quote, target and actual are printed as they are, as another's words); its result is the tracker's
+word. A company with no promise read from its calls and no officer change filed has no page: it is named on the method page (not read
+yet). Nothing here computes a number: the counts are "mgmt:*" ids of the model."""
+from __future__ import annotations
+
+from ....theme_engine.docs import spec as S
+from ...narrative import headlines as H
+from .base import Ctx, cell, quoted, section, text, usable
+
+RESULT_WORDS = {"met": "Met", "missed": "Missed", "pending": "Pending", "unchecked": "Can't check yet"}
+TILE_SUBS = {"met": "the filed figures reached what was said", "missed": "the filed figures fell short",
+             "pending": "its period has not ended yet", "unchecked": "no filed figure says yet"}
+ROWS_ON_PAGE = 8
+CHANGES_ON_PAGE = 6
+QUOTE_WORDS = 160
+ROLE_WORDS = {"CFO": "Chief financial officer", "CS": "Company secretary", "CEO/MD": "Managing director or CEO",
+              "independent director": "Independent director", "auditor": "Auditor"}
+KIND_WORDS = {"resigned": "resigned", "appointed": "appointed", "term_ended": "term ended"}
+ORDER = {"missed": 0, "met": 1, "pending": 2, "unchecked": 3}
+
+
+def _cut(t: str, n: int) -> str:
+    from ....theme_engine.narrative.text import whole_clause
+    t = " ".join(str(t or "").split())
+    return t if len(t) <= n else whole_clause(t, n)
+
+
+def management(ctx: Ctx):
+    m, sym = ctx.model, ctx.sym
+    mg = m.management
+    if not mg.promises and not mg.changes:
+        ctx.omit("management", "no promise from its calls has been read yet and no change of its officers is filed")
+        return None
+    blocks = []
+    if mg.promises:
+        tiles = [{"label": RESULT_WORDS[k], "value": cell(ctx, f"mgmt:{k}"), "sub": [{"text": TILE_SUBS[k]}], "series": []}
+                 for k in ("met", "missed", "pending", "unchecked")]
+        blocks.append(S.visual("kpi_tiles", "promise_counts", "What management said, and what the filings showed",
+                               {"tiles": tiles}, "Each tile counts the promises from the company's calls by what the filed figures "
+                                                 "showed later. Counts only: no score is kept or printed.", min_h=1.7))
+        order = sorted(range(len(mg.promises)), key=lambda i: (ORDER.get(mg.promises[i].result, 4), str(mg.promises[i].said_on or "")),
+                       reverse=False)
+        rows = []
+        for i in order[:ROWS_ON_PAGE]:
+            p = mg.promises[i]
+            rows.append(S.row(f"promise:{i}", {
+                "what": quoted(_cut(p.what, 90), "company"), "said": cell(ctx, f"mgmt:said_on@{i}") if usable(ctx, f"mgmt:said_on@{i}") else text("–"),
+                "target": quoted(_cut(p.target, 40) or "–", "company"), "actual": quoted(_cut(p.actual, 40) or "–", "company"),
+                "result": text(RESULT_WORDS.get(p.result, "Can't check yet"))}))
+        blocks.append(S.table("promises", "The promises, as said", [S.col("what", "What was said"), S.col("said", "Said on"),
+                              S.col("target", "What it named"), S.col("actual", "What was filed"), S.col("result", "Result")], rows,
+                              "The company's own words on its calls, and the filed figure for the period; missed first.", priority=2))
+        quotes = []
+        for i, p in enumerate(mg.promises):
+            if not p.quote:
+                continue
+            src = p.source_ref
+            quotes.append(S.row(f"quote:{i}", {"said": cell(ctx, f"mgmt:said_on@{i}") if usable(ctx, f"mgmt:said_on@{i}") else text("–"),
+                                               "quote": quoted(_cut(p.quote, QUOTE_WORDS), "company"),
+                                               "src": ({"text": "Source", "url": src.ref} if src and src.ref.startswith("http") else text("–"))}))
+        if quotes:
+            blocks.append(S.table("promise_quotes", "Every promise, in the company's words", [S.col("said", "Said on"), S.col("quote", "Quote"),
+                                  S.col("src", "Source")], quotes, priority=3, appendix=True))
+    if mg.changes:
+        items = []
+        for i, c in enumerate(sorted(range(len(mg.changes)), key=lambda j: str(mg.changes[j].date or ""), reverse=True)[:CHANGES_ON_PAGE]):
+            ch = mg.changes[c]
+            items.append({"date": cell(ctx, f"mgmt:change_on@{c}"),
+                          "name": text(f"{ROLE_WORDS.get(ch.role, ch.role)}: {KIND_WORDS.get(ch.kind, ch.kind)}"),
+                          "kind": quoted(_cut(ch.reason_quote, 90) if ch.reason_quote else "No reason filed", "filing")})
+        blocks.append(S.visual("event_line", "officer_changes", "Changes of officers, newest first", {"items": items, "cols": 2},
+                               "Each card is one filed change: its date, the role and the reason given in the filing, where one is.",
+                               priority=1 if not blocks else 2, min_h=1.6))
+    return section("management", "management", "Management: said and done", _headline(ctx), blocks)
+
+
+def _headline(ctx: Ctx) -> list[dict] | None:
+    m = ctx.model
+    return H.first(m,
+                   ["Of the ", H.Ref("mgmt:checked"), " promises from its calls the filings can settle, ", H.Ref("mgmt:met"), " were met and ",
+                    H.Ref("mgmt:missed"), " missed"] if usable(ctx, "mgmt:checked") and (ctx.model.management.promises and
+                                                                                        any(p.result in ("met", "missed") for p in m.management.promises)) else None,
+                   [H.Ref("mgmt:promises"), " promises read from its calls, ", H.Ref("mgmt:pending"), " still in their period"]
+                   if m.management.promises else None,
+                   [H.Ref("mgmt:changes"), " changes of its officers filed, the latest on ", H.Ref("mgmt:change_on@" + str(_latest_change(m)))]
+                   if m.management.changes else None)
+
+
+def _latest_change(m) -> int:
+    cs = m.management.changes
+    return max(range(len(cs)), key=lambda j: str(cs[j].date or "")) if cs else 0

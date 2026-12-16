@@ -164,10 +164,13 @@ def lens(ctx: Ctx):
                        "not disclosed (looked for, not found) or not applicable.", min_h=1.9)]
     groups = []
     for m in shown:
-        if len(m["labels"]) < 2:
+        if len(m["labels"]) < 2 or m["id"] in ctx.on_variants:      # cdeck2b: a lender's or insurer's own pages draw these over time
             continue
         pts = [{"label": period_words(lab), "value": raw(ctx, f"kpi:{m['id']}@{lab}"), "cell": cell(ctx, f"kpi:{m['id']}@{lab}")} for lab in m["labels"]]
-        groups.append({"name": _label(m), "key": m["id"], "points": pts})
+        g = {"name": _label(m), "key": m["id"], "points": pts}
+        if m["median"]:                     # cdeck2b (company plan section 4, page 4): the family median, a dashed line in the panel
+            g["median"] = cell(ctx, f"kpi:{m['id']}:median")
+        groups.append(g)
         if len(groups) >= LINES_MOST:
             break
     if rest:
@@ -183,7 +186,8 @@ def lens(ctx: Ctx):
         blocks.append(S.words("lens_missing", spans + [{"text": " Why, for each, is in the table of every measure."}], priority=2))
     if len(groups) >= 2:
         blocks.append(S.visual("small_multiples", "lens_lines", "The measures over time", {"groups": groups, "shared": False, "cols": 2},
-                               "A small chart a measure, each on its own scale, a point a period as the company disclosed it.",
+                               "A small chart a measure, each on its own scale, a point a period as the company disclosed it"
+                               + ("; the dashed line is the family median." if any(g.get("median") for g in groups) else "."),
                                priority=2, min_h=2.4))
     rows = []
     for m in ms:
@@ -197,7 +201,7 @@ def lens(ctx: Ctx):
         rows.append(S.row(kid, {"m": _name_cell(m), "what": text(m["definition"] if m["definition"] and not _digits(m["definition"]) else "–"),
                                 **got, "why": text(m["why"][:1].upper() + m["why"][1:] + "." if m["why"] else "–")}))
     lines = len(groups) >= 2 or len(ms) > TILES_MOST     # with the lines on the page, the full list is in the appendix (one page, never continued)
-    others = [r for r, m in zip(rows, ms) if m["shown"] and m not in tiled][:OTHERS_ON_PAGE]
+    others = [r for r, m in zip(rows, ms) if m["shown"] and m not in tiled and m["id"] not in ctx.on_variants][:OTHERS_ON_PAGE]
     if len(groups) < 2 and others:          # no lines to draw: the disclosed measures the tiles leave out are listed on the page
         blocks.append(S.table("lens_more", f"The other {word} measures disclosed", [S.col("m", "Measure"), S.col("latest", "Latest", True),
                               S.col("period", "Period"), S.col("median", "Family median", True)],
@@ -216,7 +220,8 @@ def _digits(t: str) -> bool:
 
 def _headline(ctx: Ctx, shown: list[dict]) -> list[dict] | None:
     m, sym = ctx.model, ctx.sym
-    for x in shown:
+    heads = [x for x in shown if x["id"] not in ctx.variant_heads] or shown       # cdeck2b: a lender page leads with the others
+    for x in heads:
         kid, last = x["id"], x["labels"][-1]
         name = x["name"]
         if _digits(name):

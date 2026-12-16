@@ -16,7 +16,8 @@ Ids (each reads only the model; the measure C7 reads from it in brackets, theme 
 - "season:Q1".."Q4" (season), "season:n": the quarters' shares of a year's sales and the years they are read over;
 - "hold:<quarter label>@<category>" (hold): a category's share of the shares in a quarter (promoter, fii, dii, govt, public, others,
   pledge_pct); "holders:<quarter label>" (holders): its shareholders' count;
-- "named:<i>:pct" | "named:<i>:change_pts": the i-th named 1% holder's stake and its change on the quarter;
+- "named:<i>:pct" | "named:<i>:change_pts": the i-th named 1% holder's stake and its change on the quarter ("named:pct@<i>" |
+  "named:change_pts@<i>" the same, as one measure across holders for a chart);
 - "fund:<year label>@<line>" (fund), "uses:<year label>@<line>" (uses): a balance-sheet line as a part of where the money comes from and
   what it is in, "pl:<year label>@<line>" (pl) a profit-and-loss line as a part of one year's account (each the same statement value
   as "st:<line>@<year>": one measure a chart);
@@ -289,7 +290,10 @@ def resolve(model: CompanyModel, ref: str) -> Resolved:
         v = holding(model, ref.split(":", 1)[1]).holders_count
         return Resolved(v, "count", "ok" if v is not None else "unavailable")
     if ref.startswith("named:"):
-        _, i, field = (ref.split(":") + ["", ""])[:3]
+        if "@" in ref:                  # cdeck2b: "named:pct@<i>" | "named:change_pts@<i>" (one measure a chart: C7)
+            field, _, i = ref[6:].partition("@")
+        else:
+            _, i, field = (ref.split(":") + ["", ""])[:3]
         xs = model.ownership.named
         if not i.isdigit() or int(i) >= len(xs) or field not in ("pct", "change_pts"):
             raise UnknownRef(ref)
@@ -327,18 +331,191 @@ def resolve(model: CompanyModel, ref: str) -> Resolved:
     if ref.startswith("model:"):
         k = ref.split(":", 1)[1]
         got = {"years": len(model.statements.years), "quarters": len(model.quarterly.quarters), "peers": len(model.peers.members),
-               "events": len(model.events), "holding_quarters": len(model.ownership.quarters)}
+               "events": len(model.events), "holding_quarters": len(model.ownership.quarters),
+               "risks": len(model.business.risks_named), "results_moves": len(model.price.results_moves)}
         if k not in got:
             raise UnknownRef(ref)
         return Resolved(got[k], "count")
     if ref.startswith("px:"):
         k = ref.split(":", 1)[1]
+        if "@" in k:
+            return _price_point(model, ref, k)
         r = model.price.range_52w
         got = {"low52": r.low, "high52": r.high, "last": r.last}
         if k not in got:
             raise UnknownRef(ref)
         return Resolved(got[k], "price", "ok" if got[k] is not None else "unavailable", price_unit(model))
+    for prefix, fn in PHASE2:
+        if ref.startswith(prefix):
+            return fn(model, ref)
     raise UnknownRef(ref)
+
+
+# ---------- cdeck2b (company plan section 4, phase 2's pages): segments, the multiple over time, what the price assumes, management,
+# trades and what moves the stock. Each id is "<kind>:<measure>@<key>" so the theme's measure_of reads "<kind>:<measure>" (C7: one chart,
+# one measure), and each reads only the model.
+def _index(ref: str, key: str, n: int) -> int:
+    if not key.isdigit() or int(key) >= n:
+        raise UnknownRef(ref)
+    return int(key)
+
+
+def period_label(fv: FigureValue) -> str:
+    """A figure's period as printed: its label, else its end's month ("Sep 2026")."""
+    return fv.period.label or fmt.month(fv.period.end)
+
+
+def segment_label(period_end: str | None) -> str:
+    return fmt.month(period_end) if period_end else ""
+
+
+SEG_FIELDS = {"share": "pct", "revenue": "amt", "ebit": "amt"}
+
+
+def _segment(model: CompanyModel, ref: str) -> Resolved:
+    """"seg:<field>@<period i>.<segment i>": a segment's share of revenue, revenue or EBIT in one period of model.segments."""
+    field, _, key = ref[4:].partition("@")
+    pi, _, si = key.partition(".")
+    if field not in SEG_FIELDS:
+        raise UnknownRef(ref)
+    ps = model.segments.periods
+    p = ps[_index(ref, pi, len(ps))]
+    s = p.segments[_index(ref, si, len(p.segments))]
+    v = {"share": s.share_pct, "revenue": s.revenue, "ebit": s.ebit}[field]
+    kind = SEG_FIELDS[field]
+    return Resolved(v, kind, "ok" if v is not None else "unavailable", amount_unit(model) if kind == "amt" else "")
+
+
+def _band(model: CompanyModel, ref: str) -> Resolved:
+    """"val:<metric>@<month label>": the multiple at a month end (model.valuation.history[metric].series); "val:<metric>:median" | ":p10" |
+    ":p90": its band over the years shown."""
+    body = ref[4:]
+    if "@" in body:
+        metric, _, lab = body.partition("@")
+        band = model.valuation.history.get(metric)
+        if band is None:
+            raise UnknownRef(ref)
+        fv = next((x for x in band.series if period_label(x) == lab), None)
+        if fv is None:
+            raise UnknownRef(ref)
+        return _fv(fv, "x" if metric != "div_yield" else "pct")
+    metric, _, part = body.partition(":")
+    band = model.valuation.history.get(metric)
+    if band is None or part not in ("median", "p10", "p90"):
+        raise UnknownRef(ref)
+    return _fv(getattr(band, part), "x" if metric != "div_yield" else "pct")
+
+
+def _assume(model: CompanyModel, ref: str) -> Resolved:
+    """"assume:growth@<i>" | "assume:rate@<i>" | "assume:multiple@<i>": a row of the reverse-valuation grid (the profit growth a year over
+    ten years today's price needs at a stated discount rate and exit multiple); "assume:history@3y" | "@5y" | "@10y": the company's own
+    profit growth over those years; "assume:family_median": its family's."""
+    field, _, key = ref[7:].partition("@")
+    a = model.valuation.assumes
+    if field in ("growth", "rate", "multiple"):
+        row = a.grid[_index(ref, key, len(a.grid))]
+        v = {"growth": row.implied_growth_10y, "rate": row.discount_rate, "multiple": row.exit_multiple}[field]
+        kind = {"growth": "chg", "rate": "pct", "multiple": "x"}[field]
+        return Resolved(v, kind, "ok" if v is not None else "not_meaningful" if field == "growth" else "unavailable")
+    if field == "history":
+        fv = a.company_history.get(key)
+        if fv is None and key not in ("3y", "5y", "10y"):
+            raise UnknownRef(ref)
+        return _fv(fv, "chg")
+    if field == "family_median" and not key:
+        return _fv(a.family_median, "chg")
+    raise UnknownRef(ref)
+
+
+PROMISE_RESULTS = ("met", "missed", "pending", "unchecked")
+
+
+def _management(model: CompanyModel, ref: str) -> Resolved:
+    """"mgmt:<met|missed|pending|unchecked|promises|changes>": counts of the promises (by result) and the officer changes, never a score;
+    "mgmt:said_on@<i>": the date the i-th promise was made; "mgmt:change_on@<i>": the date of the i-th change."""
+    body = ref[5:]
+    mg = model.management
+    if "@" in body:
+        field, _, key = body.partition("@")
+        if field == "said_on":
+            return Resolved(mg.promises[_index(ref, key, len(mg.promises))].said_on, "date")
+        if field == "change_on":
+            return Resolved(mg.changes[_index(ref, key, len(mg.changes))].date, "date")
+        raise UnknownRef(ref)
+    if body in PROMISE_RESULTS:
+        return Resolved(sum(1 for p in mg.promises if p.result == body), "count")
+    if body == "promises":
+        return Resolved(len(mg.promises), "count")
+    if body == "checked":
+        return Resolved(sum(1 for p in mg.promises if p.result in ("met", "missed")), "count")
+    if body == "changes":
+        return Resolved(len(mg.changes), "count")
+    raise UnknownRef(ref)
+
+
+TRADE_FIELDS = {"value": "amt", "qty": "count", "pct_after": "pct", "date": "date"}
+SUMMARY_FIELDS = {"promoter_net_value": "amt", "insider_net_value": "amt", "pledges": "count", "releases": "count", "invocations": "count"}
+
+
+def _trade(model: CompanyModel, ref: str) -> Resolved:
+    """"trade:<value|qty|pct_after|date>@<i>": one trade of model.ownership.trades (value in the model's amount unit);
+    "trades:<promoter_net_value|insider_net_value|pledges|releases|invocations|n>": the window's summary and how many trades it holds."""
+    if ref.startswith("trades:"):
+        k = ref[7:]
+        if k == "n":
+            return Resolved(len(model.ownership.trades), "count")
+        if k not in SUMMARY_FIELDS:
+            raise UnknownRef(ref)
+        v = getattr(model.ownership.trade_summary, k)
+        kind = SUMMARY_FIELDS[k]
+        return Resolved(v, kind, "ok" if v is not None else "unavailable", amount_unit(model) if kind == "amt" else "")
+    field, _, key = ref[6:].partition("@")
+    if field not in TRADE_FIELDS:
+        raise UnknownRef(ref)
+    t = model.ownership.trades[_index(ref, key, len(model.ownership.trades))]
+    v = getattr(t, field)
+    kind = TRADE_FIELDS[field]
+    return Resolved(v, kind, "ok" if v is not None else "unavailable", amount_unit(model) if kind == "amt" else "")
+
+
+def _move(model: CompanyModel, ref: str) -> Resolved:
+    """"move:<pct|index_pct|date>@<i>": the price's move on the i-th results day (model.price.results_moves), the index's, the day."""
+    field, _, key = ref[5:].partition("@")
+    ms = model.price.results_moves
+    m = ms[_index(ref, key, len(ms))]
+    if field == "date":
+        return Resolved(m.results_date, "date")
+    if field in ("pct", "index_pct"):
+        v = m.move_pct if field == "pct" else m.index_move_pct
+        return Resolved(v, "chg", "ok" if v is not None else "unavailable")
+    raise UnknownRef(ref)
+
+
+def _rating(model: CompanyModel, ref: str) -> Resolved:
+    """"rating:date@<i>": the date of the i-th rating action (model.ratings)."""
+    field, _, key = ref[7:].partition("@")
+    if field != "date":
+        raise UnknownRef(ref)
+    return Resolved(model.ratings[_index(ref, key, len(model.ratings))].date, "date")
+
+
+def _price_point(model: CompanyModel, ref: str, k: str) -> Resolved:
+    """"px:close@<date>" (a daily close, else a month-end one), "px:month@<date>" (a month-end close) or "px:index@<date>" (the index
+    rebased to the company's price at the window's start, model.price.index_rebased)."""
+    field, _, d = k.partition("@")
+    src = {"close": (model.price.closes, model.price.closes_month_end), "month": (model.price.closes_month_end,),
+           "index": (model.price.index_rebased,)}.get(field)
+    if src is None:
+        raise UnknownRef(ref)
+    for xs in src:
+        c = next((c for c in xs if c.date == d), None)
+        if c is not None:
+            return Resolved(c.price, "price", "ok" if c.price is not None else "unavailable", price_unit(model))
+    raise UnknownRef(ref)
+
+
+PHASE2 = (("seg:", _segment), ("val:", _band), ("assume:", _assume), ("mgmt:", _management), ("trades:", _trade), ("trade:", _trade),
+          ("move:", _move), ("rating:", _rating))
 
 
 def display(model: CompanyModel, ref: str) -> str:

@@ -36,7 +36,7 @@ from collections.abc import Callable
 from functools import partial
 from typing import Any
 
-from ..viz import bars, diagram, flow, lines, matrix, mix, multiples, points, tiles, waterfall
+from ..viz import bars, diagram, events, flow, lines, matrix, mix, multiples, points, tiles, waterfall
 from . import measure as ms
 from . import tokens as tk
 from .paginate import LayoutBlock, SectionSpec
@@ -173,7 +173,25 @@ def _matrix(rows, meta, b):
 
 def _multiples(rows, meta, b):
     groups = [{"name": g, "points": [flat(r) for r in rs]} for g, rs in _grouped(rows, "group", "?")]
+    meds = meta.get("medians") or {}           # cdeck2b (additive): a panel's family median, a dashed line
+    for g in groups:
+        if g["name"] in meds:
+            v, d = cell(meds[g["name"]])
+            if v is not None:
+                g["median"] = {"value": v, "display": d}
     return multiples.small_multiples, (groups,), _opts(meta, "shared", "unit", "cols")
+
+
+def _events(rows, meta, b):
+    """cdeck2b (company plan section 4, additive): price_events, a dated line with the index, a band and markers."""
+    band = {}
+    for k, v in (meta.get("band") or {}).items():
+        val, disp = cell(v)
+        if val is not None:
+            band[k] = {"value": val, "display": disp}
+    return events.price_events, ([flat(r) for r in rows],), {"index": [flat(r) for r in meta.get("index") or []], "band": band,
+                                                             "markers": list(meta.get("markers") or []),
+                                                             **_opts(meta, "unit", "dp", "line_name", "index_name")}
 
 
 def _scorecard(rows, meta, b):
@@ -219,6 +237,7 @@ VISUALS: dict[str, tuple[Callable, str, float, float, float, float]] = {
     "small_multiples": (_multiples, "visual", 2.4, 0.0, 3.8, 5.2),
     "scorecard": (_scorecard, "visual", 1.6, 0.32, 3.6, 5.2),
     "treemap": (_treemap, "visual", 2.4, 0.0, 3.6, 4.8),
+    "price_events": (_events, "visual", 2.6, 0.0, 3.4, 4.4),      # cdeck2b (company plan section 4, additive)
 }
 ALIASES = {"tiles": "kpi_tiles", "kpis": "kpi_tiles", "waterfall": "margin_waterfall", "valuation": "valuation_dots", "scatter": "margin_growth",
            "lines": "time_lines", "timeline": "time_lines", "matrix": "who_sells_what", "chain": "value_chain",

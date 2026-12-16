@@ -1,0 +1,135 @@
+"""F: the company deck's page 3, "Segments" (company plan section 4, phase 2): the company's revenue by reported segment over the periods
+stored (model.segments, builder A's figures/segments.py), a bar a period split by segment, with each segment's revenue and EBIT by period in
+a table. A conglomerate (header.diversified) also gets the latest period as tiles by area (a treemap). A company that reports one segment,
+or none stored, has no page: it is named on the method page with why ("one reported segment", "not disclosed", "not stored yet").
+
+Segments are matched across periods by name (as the company names them, never renamed); a segment's name is the company's words (a quoted
+cell: its digits are part of the name). Nothing here computes a number: every figure is a "seg:<share|revenue|ebit>@<period>.<segment>" id."""
+from __future__ import annotations
+
+from ....theme_engine.docs import spec as S
+from ...narrative import headlines as H
+from .. import refs as R
+from .base import Ctx, cell, quoted, raw, section, source_words, text, usable
+
+PERIODS_MOST = 6                 # bars on the page
+TABLE_PERIODS = 5
+TREEMAP_FROM = 3
+OMIT_WHY = {"one_segment": "the company reports one segment", "not_disclosed": "the company does not report its revenue by segment",
+            "not_read_yet": "its segments are not stored yet"}
+
+
+def _key(name: str) -> str:
+    return " ".join(str(name or "").lower().split())
+
+
+def periods(ctx: Ctx) -> list[tuple[int, str, list[tuple[int, object]]]]:
+    """[(period index, label, [(segment index, row)])] oldest first, each period with two or more segments that have a share or revenue."""
+    out = []
+    for pi, p in enumerate(ctx.model.segments.periods):
+        lab = R.segment_label(p.period_end)
+        rows = [(si, s) for si, s in enumerate(p.segments) if s.name and (usable(ctx, f"seg:share@{pi}.{si}") or usable(ctx, f"seg:revenue@{pi}.{si}"))]
+        if lab and len(rows) >= 2:
+            out.append((pi, lab, rows))
+    out.sort(key=lambda x: str(ctx.model.segments.periods[x[0]].period_end or ""))
+    seen, uniq = set(), []
+    for x in reversed(out):                 # one entry a period (the latest stored of a period kept)
+        if x[1] not in seen:
+            seen.add(x[1])
+            uniq.append(x)
+    return list(reversed(uniq))
+
+
+def _field(ctx: Ctx, ps) -> str:
+    """The measure the bars are drawn in: the share of revenue when every period drawn has it for its segments, else revenue."""
+    if all(any(usable(ctx, f"seg:share@{pi}.{si}") for si, _s in rows) for pi, _l, rows in ps):
+        return "share"
+    return "revenue"
+
+
+def segments(ctx: Ctx):
+    m = ctx.model
+    ps = periods(ctx)
+    if not ps:
+        st = m.segments.state if m.segments.state in OMIT_WHY else "not_read_yet"
+        if m.segments.periods and st == "ok":
+            st = "one_segment"
+        ctx.omit("segments", OMIT_WHY[st])
+        return None
+    ps = ps[-PERIODS_MOST:]
+    f = _field(ctx, ps)
+    groups = []
+    for pi, lab, rows in ps:
+        items = [{"name": s.name, "value": raw(ctx, f"seg:{f}@{pi}.{si}"), "cell": cell(ctx, f"seg:{f}@{pi}.{si}")} for si, s in rows
+                 if usable(ctx, f"seg:{f}@{pi}.{si}")]
+        if len(items) >= 2:
+            groups.append({"name": lab, "items": items})
+    if not groups:
+        ctx.omit("segments", OMIT_WHY["not_read_yet"])
+        return None
+    what = "share of revenue" if f == "share" else "revenue"
+    blocks = []
+    last_pi, last_lab, last_rows = ps[-1]
+    if m.header.diversified and len(last_rows) >= TREEMAP_FROM:
+        items = [{"name": s.name, "value": raw(ctx, f"seg:{f}@{last_pi}.{si}"), "cell": cell(ctx, f"seg:{f}@{last_pi}.{si}")}
+                 for si, s in last_rows if usable(ctx, f"seg:{f}@{last_pi}.{si}")]
+        blocks.append(S.visual("treemap", "segments_latest", f"Its businesses in {last_lab}, by {what}", {"items": items},
+                               "Each tile's area is the segment's part of the company's revenue in the period.", min_h=2.6))
+    if len(groups) >= 2 or not blocks:
+        blocks.append(S.visual("segment_mix", "segments_by_period", f"Revenue by segment, a bar a period ({what})",
+                               {"groups": groups, "items": [x for g in groups[-1:] for x in g["items"]]},
+                               "A bar a period, split by the segments the company reports, in its own names; the figures are as "
+                               "the company reported them.", priority=1 if not blocks else 2, min_h=2.4 if len(groups) > 1 else 1.6))
+    blocks.append(_table(ctx, ps, "revenue" if any(usable(ctx, f"seg:revenue@{pi}.{si}") for pi, _l, rows in ps for si, _s in rows) else "share",
+                         "segments_table", "Revenue by segment and period"))
+    if any(usable(ctx, f"seg:ebit@{pi}.{si}") for pi, _l, rows in ps for si, _s in rows):
+        blocks.append(_table(ctx, ps, "ebit", "segments_ebit", "Segment profit (EBIT) by period", priority=3))
+    if src := next((p.source_ref for p in reversed(m.segments.periods) if p.source_ref and p.source_ref.ref), None):
+        blocks.append(S.words("segments_source", [{"text": "Source: the company's segment reporting, "},
+                                                 ({"text": source_words(src).lower(), "url": src.ref} if str(src.ref).startswith("http")
+                                                  else {"text": source_words(src).lower()}), {"text": "."}], priority=3))
+    return section("segments", "segments", "Segments", _headline(ctx, ps, f), blocks)
+
+
+def _table(ctx: Ctx, ps, f: str, bid: str, title: str, priority: int = 2):
+    labels = [lab for _pi, lab, _r in ps][-TABLE_PERIODS:]
+    by_period = {lab: (pi, rows) for pi, lab, rows in ps}
+    names: list[str] = []
+    for lab in labels:
+        for _si, s in by_period[lab][1]:
+            if _key(s.name) not in [_key(n) for n in names]:
+                names.append(s.name)
+    rows = []
+    for n in names:
+        cells = {"seg": quoted(n, "company")}
+        for i, lab in enumerate(labels):
+            pi, prow = by_period[lab]
+            si = next((si for si, s in prow if _key(s.name) == _key(n)), None)
+            ref = f"seg:{f}@{pi}.{si}" if si is not None else ""
+            cells[f"p{i}"] = cell(ctx, ref) if ref and usable(ctx, ref) else {"text": "–"}
+        rows.append(S.row(_key(n), cells))
+    cols = [S.col("seg", "Segment")] + [S.col(f"p{i}", lab, True) for i, lab in enumerate(labels)]
+    how = {"revenue": "Revenue as the company reported it for each segment.", "share": "Each segment's share of the company's revenue.",
+           "ebit": "Profit before interest and tax as the company reported it for each segment, where it does."}[f]
+    return S.table(bid, title, cols, rows, how, priority=priority)
+
+
+def _headline(ctx: Ctx, ps, f: str) -> list[dict] | None:
+    m = ctx.model
+    pi, lab, rows = ps[-1]
+    si, s = max(rows, key=lambda x: raw(ctx, f"seg:{f}@{pi}.{x[0]}") or float("-inf"))
+    name = H.Quote(" ".join(str(s.name).split()))
+    words = []
+    for fpi, flab, frows in ps[:-1]:
+        fsi = next((i for i, x in frows if _key(x.name) == _key(s.name)), None)
+        if fsi is None:
+            continue
+        if f == "share":
+            words.append([name, " was ", H.Ref(f"seg:share@{pi}.{si}"), " of revenue in ", lab, ", against ",
+                          H.Ref(f"seg:share@{fpi}.{fsi}"), " in ", flab])
+        words.append([name, " brought in ", H.Ref(f"seg:revenue@{pi}.{si}"), " in ", lab, ", against ",
+                      H.Ref(f"seg:revenue@{fpi}.{fsi}"), " in ", flab])
+        break
+    words.append([name, " was ", H.Ref(f"seg:share@{pi}.{si}"), " of revenue in ", lab])
+    words.append([name, " brought in ", H.Ref(f"seg:revenue@{pi}.{si}"), " of revenue in ", lab])
+    return H.first(m, *words)

@@ -117,13 +117,40 @@ CATEGORIES = [("Promoters", "promoter"), ("Foreign investors", "fii"), ("Domesti
               ("Public", "public"), ("Others", "others")]
 
 
+NAMED_MIN = 3                    # named holders a page can lead with when no shareholding quarter by category is stored
+
+
+def _named_only(ctx: Ctx):
+    """cdeck2b (company plan section 4, page 15: named holders, phase 2): with no quarter by category stored, the holders of one per cent
+    or more, each its stake as filed, lead the page."""
+    m = ctx.model
+    got = [(i, h) for i, h in enumerate(m.ownership.named[:12]) if usable(ctx, f"named:{i}:pct")]
+    if len(got) < NAMED_MIN:
+        return None
+    items = [{"name": h.holder, "value": raw(ctx, f"named:pct@{i}"), "cell": cell(ctx, f"named:pct@{i}")} for i, h in got]
+    blocks = [S.visual("share_bars", "named_bars", "Holders of one per cent or more", {"items": items, "top_n": len(items)},
+                       "A bar a holder, the largest at the top: its stake as filed in the shareholding pattern.", min_h=2.6)]
+    rows = [S.row(f"named:{i}", {"who": quoted(h.holder, "holder"), "kind": text(h.kind or "–"), "pct": cell(ctx, f"named:{i}:pct"),
+                                 "chg": cell(ctx, f"named:{i}:change_pts") if usable(ctx, f"named:{i}:change_pts") else {"text": "–"},
+                                 "q": text(h.quarter or "–")}) for i, h in got]
+    blocks.append(S.table("named_holders", "The holders, their stakes and the change on the quarter", [S.col("who", "Holder"),
+                          S.col("kind", "Kind"), S.col("pct", "Stake", True), S.col("chg", "Change on the quarter", True), S.col("q", "Quarter")],
+                          rows, "As filed in the shareholding pattern; the change is in percentage points.", priority=2))
+    i0, h0 = max(got, key=lambda x: raw(ctx, f"named:{x[0]}:pct") or 0)
+    head = H.first(m, [H.Quote(h0.holder), " held ", H.Ref(f"named:{i0}:pct"), " of the shares" + (f" in {h0.quarter}" if h0.quarter else ""),
+                       ", the largest stake filed by name"])
+    return section("ownership", "ownership", "Who owns it", head, blocks)
+
+
 def ownership(ctx: Ctx):
     m = ctx.model
     qs = [R.holding_label(q.period_end) for q in m.ownership.quarters][-12:]
     qs = [q for q in qs if any(usable(ctx, f"hold:{q}@{k}") for _n, k in CATEGORIES)]
     if not qs:
-        ctx.omit("ownership", "no shareholding quarter is stored")
-        return None
+        got = _named_only(ctx)
+        if got is None:
+            ctx.omit("ownership", "no shareholding quarter is stored")
+        return got
     bars = []
     for q in qs:
         parts = [{"label": n, "value": raw(ctx, f"hold:{q}@{k}"), "cell": cell(ctx, f"hold:{q}@{k}")} for n, k in CATEGORIES

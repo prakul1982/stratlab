@@ -14,9 +14,12 @@ SECTION_WORDS = {"cover": "Cover", "findings": "What the filings show", "busines
                  "working_capital": "Working capital", "balance": "Balance sheet", "quarters": "The quarters", "peers": "Peers and valuation",
                  "ownership": "Who owns it", "events": "Filings and events", "segments": "Segments", "lens": "The industry's own measures",
                  "valuation": "Valuation over time", "management": "Management: said and done", "trades": "Who is buying and selling",
-                 "risks": "What moves the stock", "flags": "What most investors miss"}
-LATER = [("segments", "Segments by year: a later release"), ("valuation", "The multiple over the years: a later release"), ("management", "Management, said and done: a later release"),
-         ("trades", "Insider and promoter trades: a later release"), ("risks", "What moves the stock: a later release")]
+                 "risks": "What moves the stock", "flags": "What most investors miss", "assumes": "What the price assumes",
+                 "lenders_quality": "Asset quality", "lenders_funding": "Funding and growth", "lenders_capital": "Capital and returns",
+                 "insurers_solvency": "Solvency and claims", "insurers_persistency": "Persistency and new business"}
+# cdeck2b: phase 2 draws segments, the multiple over the years, management, trades and what moves the stock (each named above when it has
+# nothing to show); the checks of the filings that most investors miss come in a later release (plan section 11, phase 3)
+LATER = [("flags", "The checks of the filings that most investors miss: a later release")]
 
 
 def method(ctx: Ctx):

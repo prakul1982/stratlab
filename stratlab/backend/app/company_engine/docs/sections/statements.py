@@ -1,14 +1,14 @@
 """F: the company deck's pages from its statements (company plan section 4): 5 sales and profit over the years, 6 margins and returns,
 7 profit into cash, 8 working capital, 9 the balance sheet, 10 the quarters. Each leads with one picture of one measure (C7) and a
-table that supports it. Lenders and insurers: pages 7-9 are not drawn in phase 1 (their own variants come in phase 2, plan section 11);
-a lender is never shown EBITDA, a cash conversion cycle or debt to equity (K7)."""
+table that supports it. Lenders and insurers: pages 7-9 are not drawn; their own pages (docs/sections/lenders.py, phase 2) take their
+place; a lender is never shown EBITDA, a cash conversion cycle or debt to equity (K7)."""
 from __future__ import annotations
 
 from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
 from .base import Ctx, cell, group, raw, section, text, usable, year_table, years_with
 
-DEFERRED_WHY = "a lender's or insurer's own page for this comes in a later release"
+DEFERRED_WHY = "not a page of a lender's or an insurer's deck: its own pages (asset quality, funding and capital; or solvency and persistency) take its place"
 
 
 def _restated_note(ctx: Ctx, lines: tuple[str, ...]) -> str:
