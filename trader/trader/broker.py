@@ -31,15 +31,29 @@ class Broker:
         oid = self.kite.place_order(variety="regular", exchange=inst["exchange"], tradingsymbol=inst["tradingsymbol"],
                                     transaction_type=side, quantity=qty, product=product, order_type="LIMIT",
                                     price=price, validity="DAY", tag="stratlabtrd")
+        t0 = time.monotonic()
         self.store.log("order_sent", strategy, order_id=oid, **info)
-        for _ in range(30):     # up to about a minute for the fill
-            time.sleep(2)
+        key = f"{inst['exchange']}:{inst['tradingsymbol']}"
+        tick = inst.get("tick_size") or 0.05
+        for i in range(60):     # about 30 s: checked every half second, re-priced to the touch every 5 s
+            time.sleep(0.5)
             last = self.kite.order_history(oid)[-1]
             if last["status"] == "COMPLETE":
-                self.store.log("order_filled", strategy, order_id=oid, avg=last["average_price"], **info)
+                self.store.log("order_filled", strategy, order_id=oid, avg=last["average_price"],
+                               seconds=round(time.monotonic() - t0, 1), **info)
                 return float(last["average_price"])
             if last["status"] in ("REJECTED", "CANCELLED"):
                 raise OrderFailed(f"{side} {inst['tradingsymbol']} {last['status']}: {last.get('status_message')}")
+            if i % 10 == 9 and i < 50:          # not filled: chase the price to the current touch
+                try:
+                    depth = (self.kite.quote([key])[key].get("depth") or {}).get("sell" if side == "BUY" else "buy") or []
+                    touch = float(depth[0]["price"]) if depth and depth[0].get("price") else None
+                    if touch and touch != info["price"]:
+                        info["price"] = tick_round(touch, tick)
+                        self.kite.modify_order(variety="regular", order_id=oid, price=info["price"])
+                        self.store.log("order_repriced", strategy, order_id=oid, **info)
+                except Exception as e:
+                    self.store.log("reprice_failed", strategy, order_id=oid, error=str(e))
         try:
             self.kite.cancel_order(variety="regular", order_id=oid)
         except Exception as e:
@@ -48,7 +62,7 @@ class Broker:
         if float(last.get("filled_quantity") or 0) > 0:
             # a part fill is kept as an error for a person to look at; the strategy treats the order as failed
             self.store.log("partial_fill", strategy, order_id=oid, filled=last.get("filled_quantity"), **info)
-        raise OrderFailed(f"{side} {inst['tradingsymbol']} not filled in time at {price}")
+        raise OrderFailed(f"{side} {inst['tradingsymbol']} not filled in time at {info['price']}")
 
     def stop_gtt(self, inst: dict, side: str, qty: int, trigger: float, last_price: float, product: str,
                  strategy: str, replace_id=None):

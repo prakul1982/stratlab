@@ -5,7 +5,7 @@ import pytest
 from trader import config, indicators
 from trader.broker import Broker
 from trader.store import Store
-from trader.strategies import BankNiftyCredit, CrudeMini, GoldPetal, NiftyCredit, UsdInr
+from trader.strategies import NiftyIntraday, BankNiftyCredit, CrudeMini, GoldPetal, NiftyCredit, UsdInr
 
 
 def candles(closes, rng=10):
@@ -218,3 +218,91 @@ def test_kite_calls_use_ipv4_only():
     import urllib3.util.connection as c
     import trader.main  # noqa: F401  (sets the flag on import)
     assert c.allowed_gai_family() == socket.AF_INET
+
+
+def test_intraday_multi_timeframe_round_trip():
+    kite, store = FakeKite(), Store(None, "paper")
+    kite.closes = [25000 + 25 * i for i in range(80)]           # every timeframe up, last bar a breakout
+    nfo = chain()
+    ce = f"NIFTY{EXP_WEEK:%y%m%d}25750CE"
+    kite.prices = {ce: (139, 140)}
+    s = NiftyIntraday(kite, Broker(kite, store, live=False), store)
+    assert NiftyIntraday.pick_expiry(nfo, date(2026, 12, 16)) == EXP_WEEK
+    assert NiftyIntraday.pick_expiry(nfo, date(2026, 12, 21)) == EXP_MONTH      # 1 day left: next one
+    s.step(datetime(2026, 12, 16, 10, 0), nfo)
+    st = store.get("nifty_intraday")
+    assert st["open"] and st["inst"]["tradingsymbol"] == ce and st["entry"] == 140
+    assert st["r"] == pytest.approx(35) and st["target"] == pytest.approx(210) and st["risk"] <= config.MAX_RISK_PER_TRADE
+    s.step(datetime(2026, 12, 16, 10, 1), nfo)                   # same bar: nothing new
+    kite.prices = {ce: (176, 177)}                               # +1R: stop to breakeven
+    s.step(datetime(2026, 12, 16, 10, 2), nfo)
+    assert store.get("nifty_intraday")["stop"] == 140
+    kite.prices = {ce: (211, 212)}                               # target
+    s.step(datetime(2026, 12, 16, 10, 3), nfo)
+    st = store.get("nifty_intraday")
+    assert not st["open"] and st["last_pnl"] == pytest.approx((211 - 140) * 65) and st["trades"] == 1
+
+
+def test_intraday_needs_agreement_and_squares_off():
+    kite, store = FakeKite(), Store(None, "paper")
+    kite.closes = [25000] * 80                                   # flat: no signal
+    s = NiftyIntraday(kite, Broker(kite, store, live=False), store)
+    s.step(datetime(2026, 12, 16, 10, 0), chain())
+    assert not (store.get("nifty_intraday") or {}).get("open")
+    kite.closes = [25000 + 25 * i for i in range(80)]
+    ce = f"NIFTY{EXP_WEEK:%y%m%d}25750CE"
+    kite.prices = {ce: (139, 140)}
+    store.put("nifty_intraday", {})
+    s.step(datetime(2026, 12, 16, 11, 0), chain())
+    kite.prices = {ce: (145, 146)}
+    s.step(datetime(2026, 12, 16, 15, 10), chain())             # 15:10: flat
+    st = store.get("nifty_intraday")
+    assert not st["open"] and st["last_pnl"] == pytest.approx(5 * 65)
+
+
+def test_mirror_is_off_without_supabase():
+    from trader.store import Mirror
+    assert Mirror(None, None).base is None
+    assert Mirror("https://x.supabase.co/", "k").base == "https://x.supabase.co/rest/v1"
+
+
+class FakeLiveKite(FakeKite):
+    """Live order path: the order fills only after it is re-priced to the touch."""
+    def __init__(self):
+        super().__init__()
+        self.orders, self.modified = {}, []
+
+    def place_order(self, **o):
+        self.orders["1"] = dict(o, status="OPEN")
+        return "1"
+
+    def modify_order(self, variety, order_id, price):
+        self.modified.append(price)
+        self.orders[order_id].update(price=price, status="COMPLETE")
+
+    def order_history(self, oid):
+        o = self.orders[oid]
+        return [{"status": o["status"], "average_price": o["price"], "filled_quantity": 0}]
+
+
+def test_live_order_chases_the_price(monkeypatch):
+    import trader.broker as b
+    monkeypatch.setattr(b.time, "sleep", lambda s: None)
+    kite, store = FakeLiveKite(), Store(None, "live")
+    ce = f"NIFTY{EXP_WEEK:%y%m%d}25750CE"
+    kite.prices = {ce: (141, 142)}
+    inst = {"tradingsymbol": ce, "exchange": "NFO", "tick_size": 0.05}
+    fill = Broker(kite, store, live=True).buy(inst, 65, 140, "MIS", "t")
+    assert fill == 142 and kite.modified == [142]
+
+
+def test_sample_trade_paper():
+    from trader.main import sample_trade
+    kite, store = FakeKite(), Store(None, "paper")
+    pe = f"NIFTY{EXP_WEEK:%y%m%d}25750PE"
+    kite.prices = {pe: (120, 121)}
+    sample_trade(kite, Broker(kite, store, live=False), store, chain(), datetime(2026, 12, 17, 9, 25))
+    ev = [e for e in store.events if e["kind"] == "sample_trade"][0]["detail"]
+    assert ev["ok"] and ev["symbol"] == pe and ev["pnl_before_costs"] == pytest.approx(-65)
+    sample_trade(kite, Broker(kite, store, live=False), store, chain(), datetime(2026, 12, 17, 9, 30))
+    assert len([e for e in store.events if e["kind"] == "sample_trade"]) == 1         # once a day

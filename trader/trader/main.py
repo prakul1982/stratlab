@@ -16,8 +16,8 @@ urllib3.util.connection.HAS_IPV6 = False
 
 from . import config
 from .broker import Broker
-from .store import Store
-from .strategies import BankNiftyCredit, CrudeMini, GoldPetal, NiftyCredit, UsdInr
+from .store import Mirror, Store
+from .strategies import BankNiftyCredit, CrudeMini, GoldPetal, NiftyCredit, NiftyIntraday, UsdInr
 from .kite_token import IST, todays_token
 
 
@@ -37,9 +37,42 @@ def outbound_ip() -> str:
         return f"unknown ({e})"
 
 
+def sample_trade(kite, broker, store, nfo, now) -> None:
+    """One-off check of the whole order path: buy 1 lot of the nearest-weekly at-the-money Nifty put, sell it straight
+    back, and log how long each step took. Runs once on the date in the control row, between 9:20 and 15:00."""
+    from datetime import time as dtime
+    from .strategies import NiftyIntraday, _best, _slim
+    if store.get("sample_done") == now.date().isoformat() or not (dtime(9, 20) <= now.time() <= dtime(15, 0)):
+        return
+    store.put("sample_done", now.date().isoformat())
+    t0 = time.monotonic()
+    spot = float(kite.ltp(["NSE:NIFTY 50"])["NSE:NIFTY 50"]["last_price"])
+    exp = NiftyIntraday.pick_expiry(nfo, now.date())
+    inst = _slim(NiftyIntraday.atm(nfo, exp, spot, "down"))
+    key = f"NFO:{inst['tradingsymbol']}"
+    q = kite.quote([key])[key]
+    t_quote = time.monotonic() - t0
+    ask, lot = _best(q, "sell"), int(inst["lot_size"])
+    paid = None
+    try:
+        t1 = time.monotonic()
+        paid = broker.buy(inst, lot, ask, "MIS", "sample")
+        t_buy = time.monotonic() - t1
+        q = kite.quote([key])[key]
+        t2 = time.monotonic()
+        got = broker.sell(inst, lot, _best(q, "buy") or float(q["last_price"]), "MIS", "sample")
+        t_sell = time.monotonic() - t2
+        store.log("sample_trade", "sample", symbol=inst["tradingsymbol"], qty=lot, bought=paid, sold=got,
+                  pnl_before_costs=round((got - paid) * lot, 2), quote_s=round(t_quote, 2), buy_fill_s=round(t_buy, 1),
+                  sell_fill_s=round(t_sell, 1), ok=True)
+    except Exception as e:
+        kind = "ALERT_sample_left_open" if paid is not None else "sample_trade"     # MIS: Zerodha squares off by 15:20
+        store.log(kind, "sample", symbol=inst["tradingsymbol"], ok=False, error=f"{type(e).__name__}: {e}")
+
+
 def main() -> None:
     conn = _connect()
-    store = Store(conn, config.MODE)
+    store = Store(conn, config.MODE, Mirror(config.SUPABASE_URL, config.SUPABASE_SERVICE_KEY))
     my_ip = outbound_ip()
     store.log("started", None, mode=config.MODE, strategies=config.STRATEGIES, outbound_ip=my_ip)
     kite, token_in_use, inst_day, nfo, mcx, cds = None, None, None, [], [], []
@@ -77,7 +110,16 @@ def main() -> None:
                             cds = []
                             store.log("error", None, error=f"CDS instruments: {e}")
                     broker = Broker(kite, store, config.LIVE)
-                    for cls, insts in ((NiftyCredit, nfo), (BankNiftyCredit, nfo), (GoldPetal, mcx),
+                    control = store.mirror.control()
+                    if control.get("sample_trade") == now.date().isoformat():
+                        sample_trade(kite, broker, store, nfo, now)
+                    if control.get("pause"):
+                        if store.get("paused_day") != now.date().isoformat():
+                            store.put("paused_day", now.date().isoformat())
+                            store.log("paused", None, note="control row says pause: no strategy runs")
+                        time.sleep(config.LOOP_SECONDS)
+                        continue
+                    for cls, insts in ((NiftyCredit, nfo), (BankNiftyCredit, nfo), (NiftyIntraday, nfo), (GoldPetal, mcx),
                                        (CrudeMini, mcx), (UsdInr, cds)):
                         if cls.name in config.STRATEGIES:
                             try:     # one strategy's failure doesn't stop the others

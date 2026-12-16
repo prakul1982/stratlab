@@ -6,6 +6,10 @@ Credit spreads (sell premium; the volatility risk premium is the edge):
     21 days before expiry (never held into the expiry week). Sized by its maximum loss (config.MAX_LOSS_PER_SPREAD),
     and skipped when the round-trip costs would eat more than 15% of the credit.
 Trend futures (time-series momentum):
+Intraday, several timeframes:
+  nifty_intraday: buys a weekly at-the-money Nifty call (put) when the daily trend doesn't disagree, the 60-minute
+    trend agrees and the 15-minute chart breaks out the same way. Stop 25% of the premium (capped by the per-trade
+    limit), target 2x the stop, stop to breakeven at 1x; out on a 15-minute trend flip or at 15:10. Up to 3 a day.
   gold_petal (MCX Gold Petal), crude_mini (MCX Crude Oil Mini), usdinr (NSE currency futures). Trend = close vs
     SMA20/SMA50; stop 1.5 x ATR(14), kept with Zerodha as a GTT where it can be (else watched every minute), trailed
     daily; exit when the trend breaks or the contract nears expiry. Each sized so the loss at the stop is at most
@@ -44,7 +48,7 @@ def _candles(kite, token: int, days: int, now: datetime, continuous: bool = Fals
     return [r for r in rows if r["date"].date() < now.date()]
 
 
-ALL_NAMES = ("nifty_spread", "banknifty_spread", "gold_petal", "crude_mini", "usdinr")
+ALL_NAMES = ("nifty_spread", "banknifty_spread", "nifty_intraday", "gold_petal", "crude_mini", "usdinr")
 
 
 def open_risk(store) -> float:
@@ -228,6 +232,141 @@ class BankNiftyCredit(NiftyCredit):
     UNDERLYING = "BANKNIFTY"
     INDEX_TOKEN, INDEX_KEY = 260105, "NSE:NIFTY BANK"
     WIDTHS = (100, 200)
+
+
+def _intraday(kite, token: int, interval: str, days: int, now: datetime) -> list[dict]:
+    """Completed intraday candles only (the forming one is dropped). interval like '15minute', '60minute'."""
+    mins = int(interval.replace("minute", "") or 1)
+    rows = kite.historical_data(token, now - timedelta(days=days), now, interval)
+    return [r for r in rows if r["date"].replace(tzinfo=None) + timedelta(minutes=mins) <= now]
+
+
+class NiftyIntraday:
+    name = "nifty_intraday"
+    UNDERLYING, INDEX_TOKEN, STRIKE_STEP = "NIFTY", NIFTY_INDEX_TOKEN, 50
+    MAX_TRADES = 3
+    STOP_FRAC, MIN_STOP_FRAC, TARGET_R = 0.25, 0.10, 2.0
+    ENTRY = (dtime(9, 30), dtime(14, 30))
+    FLAT = dtime(15, 10)
+
+    def __init__(self, kite, broker, store):
+        self.kite, self.broker, self.store = kite, broker, store
+
+    @classmethod
+    def pick_expiry(cls, nfo: list[dict], today: date) -> date | None:
+        exps = sorted({_day(i["expiry"]) for i in nfo if i.get("name") == cls.UNDERLYING and i.get("segment") == "NFO-OPT"})
+        return next((e for e in exps if (e - today).days >= 2), None)     # never expiry day or the day before
+
+    @classmethod
+    def atm(cls, nfo: list[dict], expiry: date, spot: float, direction: str) -> dict | None:
+        opt = "CE" if direction == "up" else "PE"
+        chain = {float(i["strike"]): i for i in nfo if i.get("name") == cls.UNDERLYING and i.get("instrument_type") == opt
+                 and _day(i["expiry"]) == expiry}
+        return chain[min(chain, key=lambda k: abs(k - spot))] if chain else None
+
+    def signal(self, now: datetime) -> tuple[str | None, str | None]:
+        """(direction, bar time of the last completed 15-minute candle)."""
+        m15 = _intraday(self.kite, self.INDEX_TOKEN, "15minute", 6, now)
+        if not m15:
+            return None, None
+        bar = str(m15[-1]["date"])
+        h1 = _intraday(self.kite, self.INDEX_TOKEN, "60minute", 20, now)
+        daily = indicators.trend(_candles(self.kite, self.INDEX_TOKEN, 120, now))
+        d15, b15, d60 = indicators.ema_trend(m15), indicators.breakout(m15), indicators.ema_trend(h1)
+        if d15 and d15 == b15 == d60 and daily in (None, d15):
+            return d15, bar
+        return None, bar
+
+    def step(self, now: datetime, nfo: list[dict]) -> None:
+        st = self.store.get(self.name) or {}
+        today = now.date().isoformat()
+        if st.get("day") != today:
+            st.update({"day": today, "trades": 0})
+            self.store.put(self.name, st)
+        if st.get("open"):
+            self.manage(st, now)
+        elif self.ENTRY[0] <= now.time() <= self.ENTRY[1] and st["trades"] < self.MAX_TRADES:
+            self.enter(st, now, nfo)
+
+    def enter(self, st: dict, now: datetime, nfo: list[dict]) -> None:
+        direction, bar = self.signal(now)
+        if not bar or bar == st.get("last_bar"):
+            return                     # act once per completed 15-minute candle
+        st["last_bar"] = bar
+        self.store.put(self.name, st)
+        if not direction:
+            return
+        spot = float(self.kite.ltp(["NSE:NIFTY 50"])["NSE:NIFTY 50"]["last_price"])
+        expiry = self.pick_expiry(nfo, now.date())
+        inst = self.atm(nfo, expiry, spot, direction) if expiry else None
+        if not inst:
+            self.store.log("no_contracts", self.name)
+            return
+        inst = _slim(inst)
+        key = f"NFO:{inst['tradingsymbol']}"
+        ask = _best(self.kite.quote([key])[key], "sell")
+        lot = int(inst["lot_size"])
+        if not ask:
+            return
+        stop_pts = min(self.STOP_FRAC * ask, config.MAX_RISK_PER_TRADE / lot)
+        if stop_pts < self.MIN_STOP_FRAC * ask:
+            self.store.log("skip", self.name, reason="premium too high for the risk limit", ask=ask)
+            return
+        if not risk.can_open(self.kite, self.store, self.name, stop_pts * lot, open_risk(self.store)):
+            return
+        try:
+            fill = self.broker.buy(inst, lot, ask, "MIS", self.name)
+        except OrderFailed as e:
+            self.store.log("entry_failed", self.name, error=str(e))
+            return
+        st.update({"open": True, "direction": direction, "inst": inst, "qty": lot, "entry": fill,
+                   "stop": round(fill - stop_pts, 2), "target": round(fill + self.TARGET_R * stop_pts, 2),
+                   "r": round(stop_pts, 2), "risk": round(stop_pts * lot, 2), "opened": now.isoformat(),
+                   "trades": st["trades"] + 1})
+        self.store.put(self.name, st)
+        self.store.log("opened", self.name, direction=direction, symbol=inst["tradingsymbol"], qty=lot, entry=fill,
+                       stop=st["stop"], target=st["target"], spot=spot)
+
+    def manage(self, st: dict, now: datetime) -> None:
+        key = f"NFO:{st['inst']['tradingsymbol']}"
+        q = self.kite.quote([key])[key]
+        bid = _best(q, "buy") or float(q["last_price"])
+        why = None
+        if now.time() >= self.FLAT:
+            why = "time"
+        elif bid <= st["stop"]:
+            why = "stop"
+        elif bid >= st["target"]:
+            why = "target"
+        elif bar_changed(st, now):
+            d15 = indicators.ema_trend(_intraday(self.kite, self.INDEX_TOKEN, "15minute", 6, now))
+            if d15 != st["direction"]:
+                why = "trend_flip"
+        if not why:
+            if bid >= st["entry"] + st["r"] and st["stop"] < st["entry"]:
+                st["stop"] = st["entry"]           # 1R in profit: the trade can no longer lose
+                self.store.log("stop_to_breakeven", self.name)
+            self.store.put(self.name, st)
+            return
+        try:
+            got = self.broker.sell(st["inst"], int(st["qty"]), bid, "MIS", self.name)
+        except OrderFailed as e:
+            self.store.log("ALERT_exit_failed", self.name, reason=why, error=str(e))
+            return
+        pnl = round((got - st["entry"]) * int(st["qty"]), 2)
+        st.update({"open": False, "closed": now.isoformat(), "last_pnl": pnl, "risk": 0})
+        self.store.put(self.name, st)
+        record_result(self.store, self.name, pnl)
+        self.store.log("closed", self.name, reason=why, pnl=pnl)
+
+
+def bar_changed(st: dict, now: datetime) -> bool:
+    """True once per new 15-minute candle (cheap check before fetching candles)."""
+    slot = now.replace(minute=now.minute - now.minute % 15, second=0, microsecond=0).isoformat()
+    if st.get("slot") == slot:
+        return False
+    st["slot"] = slot
+    return True
 
 
 def record_result(store, strategy: str, pnl: float) -> None:

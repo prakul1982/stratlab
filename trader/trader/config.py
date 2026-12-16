@@ -29,7 +29,7 @@ MAX_OPEN_RISK = _num("TRADER_MAX_OPEN_RISK", 15000)
 EQUITY_FLOOR = _num("TRADER_EQUITY_FLOOR", 75000)
 
 # Which strategies run (comma separated).
-STRATEGIES = [s.strip() for s in _env("TRADER_STRATEGIES", "nifty_spread,banknifty_spread,gold_petal,crude_mini,usdinr").split(",") if s.strip()]
+STRATEGIES = [s.strip() for s in _env("TRADER_STRATEGIES", "nifty_spread,banknifty_spread,nifty_intraday,gold_petal,crude_mini,usdinr").split(",") if s.strip()]
 
 LOOP_SECONDS = int(_num("TRADER_LOOP_SECONDS", 60))
 
