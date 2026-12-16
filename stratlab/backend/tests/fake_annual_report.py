@@ -267,6 +267,20 @@ def pdf(lines_pages: list[list[str]], co: str = "Acme Infra Limited") -> bytes:
     return buf.getvalue()
 
 
+def scan_pdf(n: int) -> bytes:
+    """A scanned report: `n` pages with no text layer."""
+    import io
+    from reportlab.lib.pagesizes import A4
+    from reportlab.pdfgen import canvas
+    buf = io.BytesIO()
+    c = canvas.Canvas(buf, pagesize=A4)
+    for _ in range(n):
+        c.rect(40, 40, 100, 100)
+        c.showPage()
+    c.save()
+    return buf.getvalue()
+
+
 def page_no(lines_pages: list[list[str]], first_line: str) -> int:
     """The page number (from 1) of the page whose lines start with `first_line` (the first such page)."""
     return next(i for i, p in enumerate(lines_pages, start=1) if p and p[0] == first_line)

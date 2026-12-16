@@ -19,6 +19,9 @@ from app.intel.net import SourceError
 from tests import fake_annual_report as F
 from tests.fake_doc_store import MemoryDocStore
 
+# Never import tests.test_doc_search (or anything that imports app.main) here: app.main's import calls doc_index.setup with the live
+# filings reader, which would replace the fakes a fixture has just set (this test file once failed alone that way).
+
 NOW = datetime(2026, 12, 16, 6, 0, tzinfo=timezone.utc)
 NSE = "https://nsearchives.nseindia.com/corporate/"
 ACME, BETA = "Acme Infra Limited", "Beta Foods Limited"
@@ -242,8 +245,7 @@ def acme_pdf():
 
 
 def test_the_annual_reader_reads_past_the_decks_page_cap_and_never_through_ocr(acme_pdf):
-    from tests.test_doc_search import blank_pdf
-    docs = FakeDocs({f"{NSE}a.pdf": acme_pdf, f"{NSE}scan.pdf": blank_pdf(40)})
+    docs = FakeDocs({f"{NSE}a.pdf": acme_pdf, f"{NSE}scan.pdf": F.scan_pdf(40)})
     r = doc_index.AnnualReader(docs, sleep=lambda s: None, clock=lambda: 0.0)
     got = doc_index.read_annual(r, {"url": f"{NSE}a.pdf", "filed_at": "2026-08-05", "title": "Annual Report"})
     meta, chunks = got
@@ -253,14 +255,13 @@ def test_the_annual_reader_reads_past_the_decks_page_cap_and_never_through_ocr(a
 
 
 def test_the_nightly_run_does_not_look_for_indias_annual_reports(monkeypatch, kv):
-    from tests.test_doc_search import pdf as tpdf, THREE
     s = MemoryDocStore()
     doc_store.use(s)
     try:
         monkeypatch.setattr(doc_index, "universe", lambda region: [{"symbol": "ACME", "company": ACME, "sector": "Industrials", "cik": None}]
                             if region == "IN" else [])
         items = {"ACME": [filing(1, "Reg. 34 (1) Annual Report.", "2026-08-05T10:00"), filing(2, "Transcript of earnings call", "2026-11-10T10:00")]}
-        doc_index.setup(lambda: FakeFilings(items), lambda: None, lambda: FakeDocs({items["ACME"][1]["url"]: tpdf(THREE)}))
+        doc_index.setup(lambda: FakeFilings(items), lambda: None, lambda: FakeDocs({items["ACME"][1]["url"]: F.pdf([F.filler(n, "the call") for n in range(3)])}))
         j = doc_index.Job()
         j.sleep = lambda x: None
         out = j.run(cap=5, discover=5)
@@ -348,8 +349,7 @@ def test_the_next_look_finds_the_same_report_current_without_a_download(world):
 def test_a_filing_that_holds_no_report_is_remembered_and_never_downloaded_again(world, acme_pdf):
     notice = f"{NSE}NOTICE.pdf"
     world["items"]["ACME"] = [filing(1, "Annual Report", "2026-08-06T10:00", notice)]
-    from tests.test_doc_search import pdf as tpdf
-    world["docs"].files[notice] = tpdf([F.filler(n, "the meeting's notice") for n in range(35)])
+    world["docs"].files[notice] = F.pdf([F.filler(n, "the meeting's notice") for n in range(35)])
     co = B.fill("ACME", None, NOW)
     assert co["status"] == "unread" and co["tried"] == [notice] and B.stored("IN", "ACME") is None
     n = len(world["docs"].asked)
