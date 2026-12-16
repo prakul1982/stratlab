@@ -35,7 +35,7 @@ def body_estimate(spec: DocSpec) -> int:
 
 def profile_count(ctx: Ctx) -> int:
     """The largest companies a page each: as many as bring the body to TARGET_BODY pages, from PROFILE_MIN to PROFILE_MAX."""
-    probe = Ctx(ctx.model, ctx.kind, ctx.blurbs, ctx.layer_text, ctx.insights, ctx.primer, [])
+    probe = Ctx(ctx.model, ctx.kind, ctx.blurbs, ctx.layer_text, ctx.insights, ctx.primer, [], ctx.lines)
     probe.profile_n = 0
     est = body_estimate(assemble(probe, SECTIONS))
     return max(depth.PROFILE_MIN, min(depth.PROFILE_MAX, TARGET_BODY - est))

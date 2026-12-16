@@ -5,6 +5,23 @@ and what its artifacts now hold differently. A test checks that every current ve
 
 ## release 3
 
+- 2026-12-16: model 3, narrative 3, docspec 3, layout 3, gates 2 (polish171, the owner's read of the live hospital and private-bank
+  decks; global). Under mode v2 the downloaded deck and guide are the engine's own laid-out documents, the ones graded (files.py; v1,
+  shadow and v2data keep v1's renderers), with the known-issues line and last page saying the file's own page numbers. The model's price
+  date is the latest close a quarter of its companies share, never one company's newer close (model/build.prices_as_of), and the price
+  page's title dates the company's own close. A median of fewer than three companies prints "few" (a lens measure: "too few to compare")
+  and is read as no value anywhere (docs/refs.MEDIAN_MIN_N), the parts' charts saying "too few companies for a median ..."; a figure under
+  check (§) out of range prints n.m.§; a table column with no figure is not printed; counts agree with their nouns ("1 of the 8 measures
+  is not disclosed", "1 part makes up"); the cover's title leads with the companies counted and their size, the parts after it; the cover
+  tiles' caption speaks of a line only when one is drawn; the seasons are a page of their own, a lender's only when its season is strong
+  (5 points between its busiest and quietest quarter), and the parts' leaders are no longer repeated beside them; a lender's page draws
+  its own series (net margin, return on assets, gross NPA where stored, net profit), never its cash from operations; "What the largest
+  do" takes the largest companies first, each by its next plain line or that line to a clause when the first is too long. A bar chart
+  with whiskers has a labelled value axis where its rows keep room. New checks (gates/design.py): D13 a median of fewer than three, D14
+  a price date not the data's, D15 an out-of-range § figure printed raw, D16 a column with no figure, D17 a caption speaking of what is not
+  drawn, D18 whiskers with no labelled axis, D19 a lender's cash from operations charted, D20 the seasons sharing their page; and N4 reads
+  a count of one with a plural.
+
 - 2026-12-16: no stage bump (serve170, the owner's 13 Dec ask; global). The best version served (best.py): whenever a theme is served by
   the engine (v2data, v2), the version is chosen among the new build, the last good build (a new pointer a theme and market beside the
   publish pointer, `store.good`: the last build whose whole grade had no P0) and v1's deck, all graded with the switch's checks: no P0 and

@@ -13,21 +13,25 @@ from . import text as T
 
 N = "{agg:theme:members:count|company|companies}"
 P = "{agg:model:layers|part|parts}"
+PM = "{agg:model:layers|part makes up|parts make up}"      # polish171: "1 part makes up", never "1 part make up"
+PMI = "{agg:model:layers|part makes it up|parts make it up}"
 PC = "{agg:model:layers:counted|part|parts}"      # vet: "122 companies counted in 6 parts", never in the parts of listed companies only
 # vet round 2: every page counts the parts one way, "10 parts make up FMCG, 6 with companies counted"; the clause is dropped when every part
 # shown has a company counted
 WITH = ", {agg:model:layers:counted} with companies counted"
 
 TEMPLATES: dict[str, list[str]] = {
-    "cover": [f"{{theme}}: {P} make it up{WITH}; {N} counted, with revenue of {{agg:theme:revenue:sum}} and a market value of "
-              "{agg:theme:cap:sum}",
-              f"{{theme}}: {P} make it up{WITH}; {N} counted, with revenue of {{agg:theme:revenue:sum}}",
-              f"{{theme}}: {P} make it up{WITH}; {N} counted",
+    # polish171 (live hospitals: "7 parts make it up, 4 with companies counted; 50 companies counted..."): the cover leads with its finding,
+    # the companies counted and their size; the parts follow it (every page counts them one way, vet round 2), and the parts with no
+    # company counted are said under the findings and on the value chain's page
+    "cover": [f"{{theme}}: {N} counted, with revenue of {{agg:theme:revenue:sum}} and a market value of {{agg:theme:cap:sum}}; {PMI}{WITH}",
+              f"{{theme}}: {N} counted, with revenue of {{agg:theme:revenue:sum}}; {PMI}{WITH}",
+              f"{{theme}}: {N} counted; {PMI}{WITH}",
               "{theme}: the companies, the parts they make up and their figures"],
     "how_to_read": ["How to read this document: what is counted, what each mark means and the source of each figure"],
     "findings": ["What the figures show: the largest part, the margins, the valuation and the questions they raise"],
-    "value_chain": [f"{P} make up {{theme}}{WITH}; the largest by revenue is {{layer:<L>}}, with {{agg:layer:<L>:revenue:sum}}",
-                    f"{P} make up {{theme}}{WITH}; {N} counted",
+    "value_chain": [f"{PM} {{theme}}{WITH}; the largest by revenue is {{layer:<L>}}, with {{agg:layer:<L>:revenue:sum}}",
+                    f"{PM} {{theme}}{WITH}; {N} counted",
                     "The parts that make up the theme, in the order goods and services move"],
     "layer": ["In {layer:<L>}, {name:<S>} leads with {agg:co:<S>:share:<L>} of the part's {agg:layer:<L>:revenue:sum} revenue; its median "
               "EBITDA margin is {agg:layer:<L>:ebitda:median}",
@@ -69,7 +73,7 @@ TEMPLATES: dict[str, list[str]] = {
                     "profit into cash",
                     "The median return on assets is {agg:theme:roa:median} and the median gross NPA {agg:theme:gnpa:median}",
                     "The measures of this business: seasonality, capital spending and who leads each part"],
-    "balance": ["{agg:theme:debt_equity_above_1:count|company owes|companies owe} more than their equity, of "
+    "balance": ["{agg:theme:debt_equity_above_1:count|company owes more than its|companies owe more than their} equity, of "
                 "{agg:theme:debt_equity_above_1:count#of} with the figure; median debt to equity {agg:theme:debt_equity:median}",
                 "Median debt to equity {agg:theme:debt_equity:median}",
                 "Balance sheets: debt, interest cover and cash from operations"],
@@ -77,7 +81,8 @@ TEMPLATES: dict[str, list[str]] = {
                      "debt to equity {agg:theme:debt_equity:median}",
                      "Median debt to equity {agg:theme:debt_equity:median}",
                      "Balance sheets: debt, interest cover and cash from operations"],
-    "price": ["At the close of {agg:header:prices_as_of}, the largest company by market value, {name:<S>}, trades at {agg:co:<S>:pe} its "
+    # polish171: the date is the company's own close (the theme's price date is said in the source line; a company's close may be older)
+    "price": ["At its close of {agg:co:<S>:close_date}, the largest company by market value, {name:<S>}, trades at {agg:co:<S>:pe} its "
               "earnings",
               "Prices at the close of {agg:header:prices_as_of}", "Prices"],
     "ownership": ["Promoters hold {agg:co:<S>:holding:promoter} of {name:<S>}, the largest company by market value",

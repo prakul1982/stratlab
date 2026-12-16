@@ -78,12 +78,26 @@ def lens_tiles(ctx: Ctx) -> list[dict]:
     rows = kpi_rows(ctx)
     if not rows:
         return generic_tiles(ctx)
-    pop = tile_order(ctx.model, [k for k in rows if k["status"] == "populated"])
+    # polish171: a tile is a median, so only of a measure at least three companies disclose (docs/refs.MEDIAN_MIN_N)
+    pop = tile_order(ctx.model, [k for k in rows if k["status"] == "populated" and refs.usable(ctx.model, k["ref"])])
     if pop:
         return [{"key": k["id"], "label": _measure(k) + " (median)", "value": S.ref_cell(ctx.model, k["ref"]), "sub": _of_spans(ctx, k["ref"]),
                  "direction": k["direction"]} for k in pop[:TILES]]
-    return [{"key": k["id"], "label": _measure(k), "value": S.text_cell(NOT_DISCLOSED), "sub": [], "direction": k["direction"],
-             "not_disclosed": True} for k in rows[:4]]
+    return [{"key": k["id"], "label": _measure(k), "value": S.text_cell(TOO_FEW if too_few(ctx.model, k) else NOT_DISCLOSED), "sub": [],
+             "direction": k["direction"], "not_disclosed": True} for k in rows[:4]]
+
+
+TOO_FEW = "too few to compare"
+
+
+def too_few(m, k: dict) -> bool:
+    """polish171: a measure some companies disclose but too few for a median (refs.MEDIAN_MIN_N): its median prints "too few"."""
+    if k.get("status") != "populated":
+        return False
+    try:
+        return refs.resolve(m, k["ref"]).state == "too_few"
+    except refs.UnknownRef:
+        return False
 
 
 def kpi_table(ctx: Ctx, bid: str, defs: bool = True) -> Block | None:
@@ -96,13 +110,13 @@ def kpi_table(ctx: Ctx, bid: str, defs: bool = True) -> Block | None:
     out = []
     for k in rows:
         ok = k["status"] == "populated" and refs.usable(m, k["ref"])
-        if not defs and not ok:
+        if not defs and not ok and not too_few(m, k):
             continue           # design round 2: a measure no company has stored is one honest line under the table, not a row of its own
         if defs:
             out.append(S.row(k["id"], {"kpi": S.text_cell(_measure(k)), "what": S.text_cell(k["definition"])}, status=k["status"]))
             continue
         out.append(S.row(k["id"], {"kpi": S.text_cell(_measure(k)),
-                                   "value": S.ref_cell(m, k["ref"]) if ok else S.text_cell(NOT_DISCLOSED),
+                                   "value": S.ref_cell(m, k["ref"]) if ok else S.text_cell(TOO_FEW if too_few(m, k) else NOT_DISCLOSED),
                                    "n": S.ref_cell(m, k["ref"] + "#n"), "of": S.ref_cell(m, k["ref"] + "#of"),
                                    "period": S.text_cell(LIB.PERIOD_TEXT.get(k["period"], k["period"])),
                                    "source": S.text_cell(LIB.SOURCE_KINDS.get(k["source_kind"], k["source_kind"]))},
@@ -110,12 +124,14 @@ def kpi_table(ctx: Ctx, bid: str, defs: bool = True) -> Block | None:
     if defs:
         return S.table(bid + ":defs", f"{family_name(m.lens.family)}: what each measure of the lens means",
                        [S.col("kpi", "Measure"), S.col("what", "What it is")], out, priority=3, appendix=True)
-    nd = [_measure(k) for k in rows if not (k["status"] == "populated" and refs.usable(m, k["ref"]))]
+    nd = [_measure(k) for k in rows if not (k["status"] == "populated" and refs.usable(m, k["ref"])) and not too_few(m, k)]
     if not out:
         return None
     return S.table(bid, f"{family_name(m.lens.family)}: the measures the companies disclose",
                    [S.col("kpi", "Measure"), S.col("value", "Median", True), S.col("n", "Disclosing", True), S.col("of", "Of", True),
                     S.col("period", "Period"), S.col("source", "Source")], out,
+                   "Each row is one of the family's measures: the median of the companies that disclose it (\"too few to compare\" "
+                   "where fewer than three do). What each measure is: in the appendix." if any(too_few(m, k) for k in rows) else
                    "Each row is one of the family's measures: the median of the companies that disclose it. What each measure is: in the "
                    "appendix.",
                    excluded_note=("Not stored for any company counted (read from business updates and filed documents where a company "
@@ -154,7 +170,8 @@ def coverage(ctx: Ctx) -> dict:
         return {"ok": False, "n": 0, "of": 0, "share": 0.0, "spans": []}
     share = a.value / tot
     ok = a.n >= MIX_MIN_COMPANIES and share >= MIX_MIN_REVENUE
-    spans = [S.ref_cell(m, ref + "#n"), {"text": " of "}, S.ref_cell(m, ref + "#of"), {"text": " companies"}] if a.n < a.of else []
+    spans = ([S.ref_cell(m, ref + "#n"), {"text": " of "}, S.ref_cell(m, ref + "#of"), {"text": " company" if a.of == 1 else " companies"}]
+             if a.n < a.of else [])
     return {"ok": ok, "n": a.n, "of": a.of, "share": share, "spans": spans}
 
 
@@ -216,6 +233,15 @@ def segment_blocks(ctx: Ctx, prefix: str) -> list[Block]:
     return out
 
 
+LENDER_FAMILIES = frozenset({"banks", "nbfc"})
+STRONG_SEASON = 5.0          # points between a year's busiest and quietest quarter that make a lender's season worth a page
+
+
+def strong_season(items: list[dict]) -> bool:
+    vals = [i["value"] for i in items if isinstance(i.get("value"), (int, float))]
+    return len(vals) == 4 and max(vals) - min(vals) >= STRONG_SEASON
+
+
 def seasonality_items(ctx: Ctx) -> list[dict]:
     m = ctx.model
     return [{"label": q, "q": int(q[1]), "value": m.lens.seasonality[q], "cell": S.ref_cell(m, f"lens:seasonality:{q}")}
@@ -234,37 +260,8 @@ def tiles_block(ctx: Ctx, bid: str, title: str, span: int = 12, priority: int = 
 
 LENS_IDS = {"sec": "sector_lens", "mix": "lens_mix", "season_sec": "lens_season", "tiles": "lens_tiles", "kpis": "lens_kpis", "seg": "lens_",
             "season": "seasonality", "peers": "peer_shares", "wc": "working_capital"}
-NUMBERS_IDS = {"sec": "numbers", "mix": "numbers_mix", "season_sec": "numbers_season", "tiles": "numbers_tiles", "kpis": "numbers_kpis_table",
+NUMBERS_IDS = {"sec": "numbers", "mix": "numbers_mix", "season_sec": "numbers_seasons", "tiles": "numbers_tiles", "kpis": "numbers_kpis_table",
                "seg": "numbers_", "season": "numbers_season", "peers": "numbers_peer_shares", "wc": "numbers_working_capital"}
-
-
-def _peers(ctx: Ctx, bid: str = "peer_shares") -> Block | None:
-    """Who leads each part: its largest companies' share of its revenue, part by part under a band (design round 1: the part's name on
-    every row ran the table off its page); three a part, two from three parts, one from five."""
-    from .chain import own_page_layers
-    m = ctx.model
-    parts = counted_layers(ctx)
-    if len(parts) > 6:                   # many parts: the largest, those with a page of their own
-        parts = own_page_layers(ctx) or parts[:6]
-    per = 3 if len(parts) <= 2 else 2 if len(parts) <= 4 else 1
-    peers = []
-    for x in parts:
-        got = []
-        for p in (m.lens.peer_shares.get(x.def_.id) or [])[:per]:
-            ref = f"co:{p['symbol']}:share:{x.def_.id}"
-            if refs.usable(m, ref):
-                got.append(S.row(f"{x.def_.id}:{p['symbol']}", {"name": S.name_cell(m, p["symbol"]), "share": S.ref_cell(m, ref)}))
-        if got and per == 1:          # one a part: the part beside its leader, no band
-            peers += [S.row(r["key"], {"part": S.layer_cell(m, x.def_.id), **r["cells"]}) for r in got]
-        elif got:
-            peers.append(S.row(f"band:{x.def_.id}", {"name": S.layer_cell(m, x.def_.id)}, band=True))
-            peers += got
-    if not peers:
-        return None
-    cols = ([S.col("part", "Part")] if per == 1 else []) + [S.col("name", "Company" if per > 1 else "Its leader"),
-                                                           S.col("share", "Share of the part's revenue", True)]
-    return S.table(bid, "Who leads each part: share of its revenue", cols, peers, "Each company's revenue over its part's, the companies counted only.",
-                   priority=3, span=6)
 
 
 def _mix_headline(ctx: Ctx, mix_block: Block | None) -> list[dict]:
@@ -305,8 +302,10 @@ def _lens_headline(ctx: Ctx) -> list[dict]:
             spans += [{"text": " (of the "}, S.ref_cell(m, k["ref"] + "#n"), {"text": f" {fam_n if not i else ''}".rstrip() + " that disclose it)"}]
     nd = refs.value(m, "lens:kpis_not_disclosed:count")
     if isinstance(nd, (int, float)) and nd:
+        of = refs.value(m, "lens:kpis_populated:count#of")
         spans += [{"text": "; "}, S.ref_cell(m, "lens:kpis_not_disclosed:count"), {"text": " of the "},
-                  S.ref_cell(m, "lens:kpis_populated:count#of"), {"text": " measures are not disclosed"}]
+                  S.ref_cell(m, "lens:kpis_populated:count#of"),
+                  {"text": (" measures" if of != 1 else " measure") + (" is not disclosed" if nd == 1 else " are not disclosed")}]
     return spans
 
 
@@ -329,13 +328,15 @@ def sector_lens(ctx: Ctx, ids: dict | None = None, title: str = "") -> list[DocS
     ids = ids or LENS_IDS
     tiles = tiles_block(ctx, ids["tiles"], f"{family_name(m.lens.family) or 'The business'}: its measures")
     season = seasonality_items(ctx)
+    own_season = None
+    if season and m.lens.family in LENDER_FAMILIES and not strong_season(season):
+        season = []              # polish171: a lender's quarters move with its book, not a season: drawn only when the season is strong
     if tiles is None and not season:
         ctx.omit(ids["sec"], "the model holds none of the business's own measures")
         return None
     seg = segment_blocks(ctx, ids["seg"])
     seg_vis = [b for b in seg if b.visual]
     seg_words = [b for b in seg if not b.visual]
-    peers = _peers(ctx, ids["peers"])
     title = title or (f"Sector lens: {family_name(m.lens.family)}" if m.lens.family else "Sector lens")
     blocks: list[Block] = []
     if tiles is not None:
@@ -368,11 +369,16 @@ def sector_lens(ctx: Ctx, ids: dict | None = None, title: str = "") -> list[DocS
         sb = S.visual("seasonality", ids["season"], "Each calendar quarter's share of a year's revenue",
                       {"quarters": season, "n": S.ref_cell(m, "lens:seasonality:n")},
                       "Each column is a calendar quarter's share of its company's last four quarters' revenue, the median company; "
-                      "equal columns mean no season.", span=6 if peers is not None else 12, priority=1 if not blocks else 2)
+                      "equal columns mean no season.", span=12, priority=1 if not blocks else 2)
         q = H.busiest_quarter(m)
-        blocks.append(_opens(sb, H.headline("sector_lens", m, Q=q or "-")) if blocks else sb)
-    if peers is not None:
-        blocks.append(peers.model_copy(update={"priority": 3, "span": 6 if season else 12}))
+        if blocks:
+            # polish171 (both live decks: the busiest-quarter chart shared a page with another finding's picture or table): the seasons
+            # are a page of their own, under their own finding, so whatever sits on a page supports its title
+            own_season = S.section(ids["season_sec"], ids["sec"], title, H.headline("sector_lens", m, Q=q or "-"), [sb])
+        else:
+            blocks.append(sb)
+    # polish171 (both live decks: "who leads each part", shares of the parts' revenue, beside the busiest-quarter chart): a table on a page
+    # supports that page's finding; the parts' leaders and their shares are each part's own page's finding, so they are not repeated here
     # design round 3: the lines saying what is not shown stay on the lens page, after its pictures (alone at the back, or first on a
     # page, they made a page 4% full or a page with no finding)
     wc = m.lens.working_capital or {}
@@ -392,10 +398,19 @@ def sector_lens(ctx: Ctx, ids: dict | None = None, title: str = "") -> list[DocS
         blocks[i] = blocks[i].model_copy(update={"span": 6})
         blocks.insert(i + 1, words.model_copy(update={"span": 6}))
         seg_words = []
+    tbl = next((i for i, b in enumerate(blocks) if b.kind == "table"), None)
+    if ids is NUMBERS_IDS and seg_words and not seg_vis and not season and tbl is not None:
+        # polish171 (the private banks' guide, their season no longer drawn): with no picture of their own to sit beside, the lines saying
+        # what is not shown join the lens table's note, on its page (alone they made a page 13% full: the guide's next page is the
+        # measures' cards, which they do not join; the deck's lines join the page after its lens, as before)
+        said = " ".join(S.joined_text(r.get("spans") or []) for b in seg_words for r in b.rows).strip()
+        t = blocks[tbl]
+        blocks[tbl] = t.model_copy(update={"excluded_note": " ".join(x for x in (t.excluded_note.strip(), said) if x)})
+        seg_words = []
     blocks += seg_words
     head = _lens_headline(ctx) if tiles is not None else H.headline("sector_lens", m, Q=H.busiest_quarter(m) or "-")
     sec = S.section(ids["sec"], ids["sec"], title, head, blocks)
-    return [sec]
+    return [sec] + ([own_season] if own_season is not None else [])
 
 
 _MON = {m: i for i, m in enumerate(("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"))}

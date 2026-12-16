@@ -405,6 +405,10 @@ def bridge_headline(ctx: Ctx) -> list[dict]:
 
 
 HIST = (("sales", "Revenue"), ("ebitda", "EBITDA margin"), ("net", "Net margin"), ("cfo", "Cash from operations"))
+# polish171 (live private banks: Axis Bank's "Cash from operations" at −₹8,637 cr): a lender's operating cash swings with its deposits and
+# loans, so its page draws its own measures over the years where stored (return on assets, gross NPA), else its net profit; never that cash
+LENDER_HIST = (("sales", "Revenue"), ("net", "Net margin"), ("roa", "Return on assets"), ("gnpa", "Gross NPA"), ("profit", "Net profit"))
+HIST_SHOWN = 4
 
 
 def profile(ctx: Ctx, sym: str, i: int) -> DocSection | None:
@@ -413,9 +417,9 @@ def profile(ctx: Ctx, sym: str, i: int) -> DocSection | None:
     f = mc.figures
     hist = (f.history or {}) if f else {}
     groups = []
-    for key, name in HIST:
+    for key, name in (LENDER_HIST if is_lender_layer(ctx, mc.decision.layer_id) else HIST):
         pts = [h for h in hist.get(key) or [] if h.value is not None and h.period is not None][-5:]
-        if len(pts) >= 3:
+        if len(pts) >= 3 and len(groups) < HIST_SHOWN:
             groups.append({"key": key, "name": name, "points": [{"label": h.period.label, "value": h.value,
                                                                   "cell": S.ref_cell(m, f"co:{sym}:hist:{key}:{h.period.label}")} for h in pts]})
     if len(groups) < 2:

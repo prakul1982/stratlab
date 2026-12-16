@@ -13,13 +13,13 @@ STAGE_VERSION = {
     "universe": 1,        # A: candidates and recall (builder A)
     "membership": 4,      # A: layers, classification, verification, roles (builder A)
     "figures": 2,         # B: one company's figures from its stored pieces
-    "model": 2,           # C: the theme model and its aggregates
-    "gates": 1,           # H: membership and figures gates, grades
+    "model": 3,           # C: the theme model and its aggregates
+    "gates": 2,           # H: membership and figures gates, grades
     "compat": 1,          # the v1 view built from a model (release 1 bridge)
     "lens": 2,            # D: the lens library (release 3)
-    "narrative": 2,       # E (release 2)
-    "docspec": 2,         # F (release 2)
-    "layout": 2,          # G (release 2)
+    "narrative": 3,       # E (release 2)
+    "docspec": 3,         # F (release 2)
+    "layout": 3,          # G (release 2)
 }
 
 

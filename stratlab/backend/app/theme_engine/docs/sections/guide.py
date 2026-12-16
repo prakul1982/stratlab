@@ -184,7 +184,7 @@ def drivers(ctx: Ctx) -> DocSection | None:
     """design round 2: what moves the industry leads with the parts' five years of revenue (the same companies every year, the model's),
     the primer's drivers beside it and the rules in force under them (one page, not three of word cards)."""
     from .depth import trend_revenue
-    tr = trend_revenue(Ctx(ctx.model, ctx.kind, ctx.blurbs, ctx.layer_text, ctx.insights, ctx.primer, []))
+    tr = trend_revenue(Ctx(ctx.model, ctx.kind, ctx.blurbs, ctx.layer_text, ctx.insights, ctx.primer, [], ctx.lines))
     beside = len((ctx.primer or {}).get("drivers") or []) <= BESIDE_MAX
     chart = tr.blocks[0].model_copy(update={"id": "drivers_trend", "span": 8 if beside else 12, "priority": 1}) if tr else None
     cards = _card_block(ctx, "drivers", "What moves it", "drivers", "Each card is one thing that moves the industry, in general.",
@@ -226,7 +226,7 @@ def industry_figures(ctx: Ctx) -> DocSection | None:
         ctx.omit("industry_figures", "the model has no counted member")
         return None
     blocks = []
-    ec = economics(Ctx(ctx.model, ctx.kind, ctx.blurbs, ctx.layer_text, ctx.insights, ctx.primer, []))
+    ec = economics(Ctx(ctx.model, ctx.kind, ctx.blurbs, ctx.layer_text, ctx.insights, ctx.primer, [], ctx.lines))
     from .figures import _span
     if ec:
         blocks += [b.model_copy(update={"id": "industry_" + b.id, "meta": {k: v for k, v in b.meta.items() if k != "table"}, "priority": 1,

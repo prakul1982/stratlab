@@ -10,6 +10,29 @@ from .. import spec as S
 from .base import Ctx, by_cap, counted_layers, is_lender_layer, label, layer_name, margin_key, raw, theme_margin_key, usable
 
 
+def no_median(ctx: Ctx, ref: str, what: str) -> str:
+    """Why a part has no median of `what`: too few of its companies have the figure (polish171: a median needs three), or none does."""
+    try:
+        few = refs.resolve(ctx.model, ref).state == "too_few"
+    except refs.UnknownRef:
+        few = False
+    return f"too few companies for a median {what}" if few else f"no median {what}"
+
+
+def dropped_note(ctx: Ctx, dropped: list[dict]) -> str:
+    """The parts a chart leaves out, said once a reason ("too few companies for a median P/E: A, B and C"), in their order."""
+    by: dict[str, list[str]] = {}
+    for d in dropped:
+        by.setdefault(d["why"], []).append(layer_name(ctx, d["member"]))
+    out = []
+    for why, names in by.items():
+        if len(names) == 1:
+            out.append(f"{names[0]}: {why}")
+        else:
+            out.append(f"{why[:1].upper() + why[1:]}: {', '.join(names[:-1])} and {names[-1]}")
+    return "; ".join(out)
+
+
 def _bars(ctx: Ctx, metric_of, table_id: str) -> tuple[list[dict], list[str], list[dict]]:
     """layer_bars items (builder A's shape {"name", "median", "lo", "hi", "n"} plus their cells), the members shown and those dropped."""
     m = ctx.model
@@ -19,7 +42,7 @@ def _bars(ctx: Ctx, metric_of, table_id: str) -> tuple[list[dict], list[str], li
         k = metric_of(lid)
         a = f"layer:{lid}:{k}:median"
         if not usable(ctx, a):
-            dropped.append({"member": lid, "why": f"no median {label(k)}"})
+            dropped.append({"member": lid, "why": no_median(ctx, a, label(k))})
             continue
         agg = m.aggregates[a]
         cells = {"median": S.ref_cell(m, a), "n": S.ref_cell(m, f"{a}#n")}
@@ -88,7 +111,7 @@ def economics(ctx: Ctx) -> DocSection | None:
                        {"layers": items, "members": members, "dropped": dropped, "table": "economics_table"},
                        "Each bar is a part's median company; the line spans its lowest to its highest, and n is how many companies have the "
                        "figure.",
-                       excluded_note="; ".join(f"{layer_name(ctx, d['member'])}: {d['why']}" for d in dropped), span=_span(ctx))]
+                       excluded_note=dropped_note(ctx, dropped), span=_span(ctx))]
     pts = _series_points(ctx, "theme:ebitda:series")
     if len(pts) >= 2:
         blocks.append(S.visual("time_line", "margin_years", "The same companies' EBITDA margin together, year by year",
@@ -116,7 +139,7 @@ def size_valuation(ctx: Ctx) -> DocSection | None:
         lid = x.def_.id
         a = f"layer:{lid}:pe:median"
         if not usable(ctx, a):
-            dropped.append({"member": lid, "why": "no median P/E"})
+            dropped.append({"member": lid, "why": no_median(ctx, a, "P/E")})
             continue
         agg = m.aggregates[a]
         cells = {"median": S.ref_cell(m, a), "n": S.ref_cell(m, f"{a}#n")}
@@ -149,7 +172,7 @@ def size_valuation(ctx: Ctx) -> DocSection | None:
                                {"dots": dots, "medians": meds, "metric": "P/E", "members": [d["key"] for d in dots], "dropped": gone},
                                "A dot a company's P/E at the latest close, in its part's row; the dark mark is the part's median, printed on the "
                                "right with n. A loss has no P/E.",
-                               excluded_note="; ".join(f"{layer_name(ctx, d['member'])}: {d['why']}" for d in dropped), span=_span(ctx)))
+                               excluded_note=dropped_note(ctx, dropped), span=_span(ctx)))
     if caps and not items:
         blocks.append(S.visual("share_bars", "cap_bars", "Market value, part by part", {"items": caps, "top_n": len(caps)},
                                "Each bar is a part's market value at the latest close, its companies counted only.", priority=1, span=_span(ctx)))
@@ -183,7 +206,7 @@ def balance(ctx: Ctx) -> DocSection | None:
     blocks = [S.visual("layer_bars", "debt_bars", "Debt to equity, part by part",
                        {"layers": items, "members": members, "dropped": dropped, "table": "balance_table"},
                        "Each bar is a part's median debt to equity; the line spans its lowest to its highest company.",
-                       excluded_note="; ".join(f"{layer_name(ctx, d['member'])}: {d['why']}" for d in dropped), span=_span(ctx))]
+                       excluded_note=dropped_note(ctx, dropped), span=_span(ctx))]
     rows, ks = _layer_table(ctx, "balance_table", "", lambda lid: [
         ("debt_equity", f"layer:{lid}:debt_equity:median"), ("debt_ebitda", f"layer:{lid}:debt_ebitda:median"),
         ("interest_cover", f"layer:{lid}:interest_cover:median"), ("cfo_to_profit", f"layer:{lid}:cfo_to_profit:median"),

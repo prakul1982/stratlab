@@ -93,8 +93,33 @@ def _refs_in(x) -> list[str]:
     return out
 
 
+EMPTY_CELLS = frozenset({"", fmt.DASH, "n.a."})
+
+
+def _cell_text(c) -> str:
+    if isinstance(c, dict):
+        return str(c.get("text") or "")
+    if isinstance(c, list):
+        return "".join(str(x.get("text") or "") for x in c if isinstance(x, dict))
+    return str(c or "")
+
+
+def empty_columns(columns: list[dict], rows: list[dict]) -> list[str]:
+    """polish171 (live private banks: an EV/EBITDA column of "–" on every row): the numeric columns no row has a figure in ("–" or n.a.
+    on every row)."""
+    body = [r for r in rows if isinstance(r, dict) and isinstance(r.get("cells"), dict)]
+    if not body:
+        return []
+    return [c["id"] for c in columns if c.get("numeric") and all(_cell_text(r["cells"].get(c["id"])).strip() in EMPTY_CELLS for r in body)]
+
+
 def table(bid: str, title: str, columns: list[dict], rows: list[dict], how_to_read: str = "", excluded_note: str = "", priority: int = 2,
           span: int = 12, appendix: bool = False) -> Block:
+    gone = set(empty_columns(columns, rows))          # polish171: a column with no figure in it says nothing: it is not printed
+    if gone:
+        columns = [c for c in columns if c["id"] not in gone]
+        rows = [{**r, "cells": {k: v for k, v in r["cells"].items() if k not in gone}} if isinstance(r.get("cells"), dict) else r
+                for r in rows]
     return Block(kind="table", id=bid, title=title, columns=columns, rows=rows, data_refs=_refs_in(rows), priority=priority, span=span,
                  min_h=0.4 + 0.25 * min(len(rows), 5), splittable=len(rows) > 5, how_to_read=how_to_read, excluded_note=excluded_note,
                  meta={"appendix": True} if appendix else {})

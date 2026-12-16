@@ -23,7 +23,18 @@ On the documents themselves (`docs`: DocSpecs or their JSON):
   a profile page's kicker is its printed name too;
 - D11 (P1, round 4) a treemap tile with no name of its own in it (numbered with a key, or blank): the smallest are folded into "Other (n)"
   and named in a line under the map instead.
-- D12 (P1, vet round 2) two titles of one document that state the same finding (the same two or more model figures cited)."""
+- D12 (P1, vet round 2) two titles of one document that state the same finding (the same two or more model figures cited).
+- D13 (P1, polish171: live hospitals "bed occupancy median 68.0%" from 1 of 50 companies) a median printed that fewer than MEDIAN_MIN_N
+  companies make: the house rule is that a median needs three; under that the companies' own figures are shown, or "too few to compare".
+polish171, the classes of problem read on the live hospital and private-bank decks:
+- D14 (P1) a price date that is not the data's: the theme's price date (header, every page's source line) other than the latest close a
+  quorum of its companies share (model/build.prices_as_of), or a title naming a company "at the close of" a date that is not its own;
+- D15 (P1) a figure under check (§) printed as its out-of-range number ("−10,880.0%§") rather than n.m.§ (docs/refs.out_of_range);
+- D16 (P1) a table column with no figure in it ("–" or n.a. on every row);
+- D17 (P1, on the pages) a caption that says what is not drawn: the cover tiles' "line under a margin" with no line drawn;
+- D18 (P1, on the pages) a chart with ranges (whiskers) and no labelled value axis;
+- D19 (P1) a lender's page charting its cash from operations (it swings with deposits and loans: its own measures are drawn instead);
+- D20 (P1, on the pages) the seasons drawn on a page beside another picture or a table (a table on a page supports its finding)."""
 from __future__ import annotations
 
 import re
@@ -57,6 +68,15 @@ def page_checks(kind: str, pages: list, pg) -> list[Finding]:
         for g in _scenes(sc):
             if g.kind == "treemap" and (why := treemap_unlabelled(g)):
                 out.append(_f("D11", subj, why))
+        scs = list(_scenes(sc))
+        for g in scs:
+            if g.kind == "kpi_tiles" and "line under" in (g.how_to_read or "") and not _drawn(g, "spark"):
+                out.append(_f("D17", subj, "the tiles' caption speaks of a line no tile draws"))
+            if _drawn(g, "range") and not _drawn(g, "tick"):
+                out.append(_f("D18", subj, f"{g.id or g.kind}: ranges drawn with no labelled value axis"))
+        if any(g.kind == "seasonality" for g in scs) and any(g.kind in ("table", "share_bars", "layer_bars", "scatter", "treemap",
+                                                                            "segment_mix", "matrix", "valuation_dots") for g in scs):
+            out.append(_f("D20", subj, "the seasons share their page with another finding's picture or table"))
         lead = None
         if plan.kind == "section" and plan.placements:
             b = pg.blocks.get(plan.placements[0].block)
@@ -73,6 +93,17 @@ def page_checks(kind: str, pages: list, pg) -> list[Finding]:
     if lo and body < lo and (kind == "analysis" or primer):
         out.append(_f("D4", kind, f"{body} body pages, fewer than {lo}"))
     return out
+
+
+def _drawn(g, role: str) -> bool:
+    """Whether a scene draws an item of `role` (a text with words, or any other primitive)."""
+    for it in getattr(g, "items", []) or []:
+        if getattr(it, "role", "") != role:
+            continue
+        lines = getattr(it, "lines", None)
+        if lines is None or any(str(x).strip() for x in lines):
+            return True
+    return False
 
 
 def treemap_unlabelled(g) -> str:
@@ -257,8 +288,112 @@ def repeat_findings(kind: str, spec) -> list[Finding]:
     return out
 
 
+MEDIAN_MIN_N = 3          # polish171: the house rule: a median of fewer companies is never printed
+
+
+def _refs_printed(x, where: str = ""):
+    """(where, ref, text) of every printed cell under `x` (a section's spans, a block's rows or meta)."""
+    if isinstance(x, dict):
+        if isinstance(x.get("ref"), str) and isinstance(x.get("text"), str):
+            yield where, x["ref"], x["text"]
+        for k, v in x.items():
+            if isinstance(v, (dict, list)):
+                yield from _refs_printed(v, f"{where}.{k}" if where else k)
+    elif isinstance(x, list):
+        for i, v in enumerate(x):
+            yield from _refs_printed(v, f"{where}[{i}]")
+
+
+def thin_medians(model, kind: str, spec: Any) -> list[Finding]:
+    """D13: each median printed (a cell naming a median aggregate; its counts "#n", "#of" aside) that fewer than MEDIAN_MIN_N companies
+    make, one finding a section and median."""
+    out, seen = [], set()
+    aggs = getattr(model, "aggregates", None) or {}
+    for s in _sections(spec):
+        sid = s.get("id") or ""
+        for where, ref, text in _refs_printed({"h": s.get("headline_spans") or [], "b": s.get("blocks") or []}):
+            if "#" in ref or not re.search(r"\d", text):          # its counts, and a median printed as "too few", are no median
+                continue
+            a = aggs.get(ref.split("@")[0])
+            if a is None or a.method != "median" or a.value is None or not 0 < int(a.n or 0) < MEDIAN_MIN_N or (sid, a.id) in seen:
+                continue
+            seen.add((sid, a.id))
+            out.append(_f("D13", f"{kind}:{sid}", f"a median of {a.n} compan{'y' if a.n == 1 else 'ies'} printed ({a.id})"))
+    return out
+
+
+def price_date_findings(model, kind: str, spec: Any) -> list[Finding]:
+    """D14 (see the module's note)."""
+    from ..model.build import prices_as_of
+    out = []
+    comps = getattr(model, "companies", None) or {}
+    closes = [mc.figures.close.date for mc in comps.values() if mc.decision.counted() and mc.figures and mc.figures.close.date]
+    want = prices_as_of(closes)
+    have = getattr(getattr(model, "header", None), "prices_as_of", None)
+    if closes and have != want:
+        out.append(_f("D14", f"{kind}:header", f"the price date is {have}, the companies' latest shared close is {want}"))
+    for s_ in _sections(spec):
+        spans = s_.get("headline_spans") or []
+        names = [x.get("name") for x in spans if isinstance(x, dict) and x.get("name")]
+        dated = [x for x in spans if isinstance(x, dict) and x.get("ref") == "header:prices_as_of"]
+        if dated and len(names) == 1 and names[0] in comps:
+            f = comps[names[0]].figures
+            own = f.close.date if f else None
+            if own and own != have:
+                out.append(_f("D14", f"{kind}:{s_.get('id')}", f"the title dates {names[0]}'s close {have}; its own close is {own}"))
+    return out
+
+
+def raw_marked(model, kind: str, spec: Any) -> list[Finding]:
+    """D15 (see the module's note)."""
+    from ..docs import refs
+    from ..figures import marks
+    out, seen = [], set()
+    for s_ in _sections(spec):
+        for _w, ref, text in _refs_printed({"h": s_.get("headline_spans") or [], "b": s_.get("blocks") or []}):
+            if not ref.startswith("co:") or "§" not in text or not re.search(r"\d", text) or ref in seen:
+                continue
+            _, sym, key = ref.split(":", 2)
+            fv = refs.company_figure(model, sym, key)
+            if fv is not None and marks.mark_of(fv) == "check":
+                kind_ = refs.resolve(model, ref).kind
+                if refs.out_of_range(fv.value, kind_, fv.flags) and text.rstrip("§").strip() not in ("n.m.",):
+                    seen.add(ref)
+                    out.append(_f("D15", f"{kind}:{s_.get('id')}", f"{ref} printed raw: {text}"))
+    return out
+
+
+def empty_column_findings(kind: str, spec: Any) -> list[Finding]:
+    """D16 (see the module's note)."""
+    from ..docs.spec import empty_columns
+    out = []
+    for s_ in _sections(spec):
+        for b in s_.get("blocks") or []:
+            if b.get("kind") == "table" and (gone := empty_columns(b.get("columns") or [], b.get("rows") or [])):
+                out.append(_f("D16", f"{kind}:{s_.get('id')}.{b.get('id')}", f"columns with no figure: {', '.join(gone)}"))
+    return out
+
+
+def lender_cash_findings(model, kind: str, spec: Any) -> list[Finding]:
+    """D19 (see the module's note)."""
+    out = []
+    aggs = getattr(model, "aggregates", None) or {}
+    comps = getattr(model, "companies", None) or {}
+    for s_ in _sections(spec):
+        if s_.get("kind") != "profile":
+            continue
+        sym = str(s_.get("id") or "").split(":", 1)[-1]
+        mc = comps.get(sym)
+        if mc is None or f"layer:{mc.decision.layer_id}:nii_assets:median" not in aggs:
+            continue
+        for b in s_.get("blocks") or []:
+            if b.get("kind") == "small_multiples" and any(g.get("key") == "cfo" for g in (b.get("meta") or {}).get("groups") or []):
+                out.append(_f("D19", f"{kind}:{s_.get('id')}", "a lender's page charts its cash from operations"))
+    return out
+
+
 def doc_checks(model, docs: dict) -> list[Finding]:
-    """D5-D10 and D12 on each document."""
+    """D5-D10 and D12-D16 and D19 on each document."""
     from ..narrative import blurbs as BL
     out: list[Finding] = []
     named: set = set()
@@ -266,6 +401,9 @@ def doc_checks(model, docs: dict) -> list[Finding]:
         if spec is None or isinstance(spec, str):
             continue
         out += repeat_findings(kind, spec)
+        out += thin_medians(model, kind, spec)
+        out += price_date_findings(model, kind, spec) + raw_marked(model, kind, spec) + empty_column_findings(kind, spec)
+        out += lender_cash_findings(model, kind, spec)
         for s in _sections(spec):
             sid = s.get("id") or ""
             subj = f"{kind}:{sid}"
