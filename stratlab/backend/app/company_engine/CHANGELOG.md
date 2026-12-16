@@ -5,6 +5,8 @@ and what its artifacts now hold differently. A test checks that every current ve
 
 ## phase 4 (builder B: what changed, the results-day note, the company web page)
 
+- 2026-12-16: ENGINE_VERSION company-0.4.0 (phase 4 merged: what changed, results-day notes, the company web page, the theme roll-up and the Portfolio X-ray's themes, checks and cards).
+
 - 2026-12-16: model 6, docspec 5, gates 4 (cdeck4b). Model: `changes` holds the card of what changed since the company's last published
   version (`changes.py`: new results against the quarter before and a year before, promises settled, checks of the filings new or
   cleared, holding and pledge changes, rating actions, the industry's own measures with a later period, the results filing), and the

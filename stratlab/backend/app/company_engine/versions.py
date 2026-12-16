@@ -9,7 +9,7 @@ from pathlib import Path
 
 from ..theme_engine import hashing
 
-ENGINE_VERSION = "company-0.3.0"
+ENGINE_VERSION = "company-0.4.0"
 CHANGELOG = Path(__file__).with_name("CHANGELOG.md")
 KIND_PREFIX = "engine:company:"
 
