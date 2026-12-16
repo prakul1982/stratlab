@@ -55,6 +55,21 @@ def company_figure(model: ThemeModel, sym: str, key: str) -> FigureValue | None:
     return f.figures.get(key) or f.lender.get(key) or f.insurer.get(key) or f.us.get(key)
 
 
+MEDIAN_MIN_N = 3          # polish171: the house rule: a median of fewer companies is never printed
+RANGE_PCT = 100.0         # a percentage beyond this either way (a margin, a return) is out of range
+RANGE_X = 1000.0          # a multiple beyond this is
+
+
+def out_of_range(v, kind: str, flags=()) -> bool:
+    """polish171 (live hospitals: Soni Medicare's ROE "−10,880.0%§"): whether a figure under check (§) is printed as n.m.§ rather than its
+    number: an invalid calculation, or a percentage beyond ±RANGE_PCT, or a multiple beyond RANGE_X. Its mark and its note stay."""
+    if list(flags or [])[:1] == ["invalid"]:
+        return True
+    if not isinstance(v, (int, float)):
+        return False
+    return (kind in ("pct", "chg") and abs(v) > RANGE_PCT) or (kind == "x" and abs(v) > RANGE_X)
+
+
 def _agg(model: ThemeModel, ref: str) -> Resolved:
     base, _, part = ref.partition("#")
     a = model.aggregates.get(base)
@@ -71,6 +86,10 @@ def _agg(model: ThemeModel, ref: str) -> Resolved:
         v = a.extra[part]
         whole = a.metric == "ebitda" and _whole([v])
         return Resolved(v, kind, unit=a.unit, whole=whole)
+    if a.method == "median" and a.value is not None and 0 < int(a.n or 0) < MEDIAN_MIN_N:
+        # polish171 (live hospitals: "bed occupancy median 68.0%" of 1 of 50): a median needs MEDIAN_MIN_N companies; under that it prints
+        # "too few" everywhere (the companies' own figures are printed where a page lists them), and no page reads it as a value
+        return Resolved(None, kind, "too_few", unit=a.unit)
     whole = False
     if a.metric == "ebitda" and a.method in ("median", "min", "max"):
         whole = _whole([(company_figure(model, s, "ebitda") or FigureValue(key="ebitda")).value for s in a.members])
@@ -116,7 +135,7 @@ def resolve(model: ThemeModel, ref: str) -> Resolved:
             h = next((x for x in ((f.history or {}).get(metric) or [] if f else []) if x.period and x.period.label == lab), None)
             if h is None:
                 raise UnknownRef(ref)
-            pct = metric in ("ebitda", "net", "capex_pct_sales")
+            pct = metric in ("ebitda", "net", "capex_pct_sales", "roa", "gnpa", "nnpa", "roe")
             return Resolved(h.value, "pct" if pct else "amt", h.state, None if pct else _amount_unit(model),
                             whole=metric == "ebitda" and _whole([h.value]))
         if key.startswith("kpi:"):                   # design round 2: one company's value of a lens measure ("co:<SYM>:kpi:<family>:<kpi id>")
@@ -145,7 +164,9 @@ def resolve(model: ThemeModel, ref: str) -> Resolved:
         if fv is None:
             return Resolved(None, fmt.kind_of(key), "unavailable")
         kind = fmt.kind_of(key, unit=fv.unit)
-        return Resolved(fv.value, kind, fv.state, fv.unit, whole=key == "ebitda" and _whole([fv.value]), mark=marks.glyph(marks.mark_of(fv)))
+        code = marks.mark_of(fv)
+        state = "not_meaningful" if code == "check" and out_of_range(fv.value, kind, fv.flags) else fv.state
+        return Resolved(fv.value, kind, state, fv.unit, whole=key == "ebitda" and _whole([fv.value]), mark=marks.glyph(code))
     if ref.startswith("header:"):
         v = getattr(model.header, ref.split(":", 1)[1], None)
         return Resolved(v, "date")

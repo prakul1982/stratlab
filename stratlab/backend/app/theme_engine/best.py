@@ -15,9 +15,15 @@ whole gate for an engine build, v1_grade's review of v1's deck for v1):
 Nothing here runs unless a theme is on the engine. A build's grade is worked out once and kept (at most GRADES_KEPT a theme and market,
 the newest kept, under one store key), so a page view grades a model only the first time it is served. The choice is recorded on the
 theme's switch row ("serve"), written only when it changes; under shadow it is what WOULD be served ("would": true) and v1 is served
-exactly as before."""
+exactly as before.
+
+cdeck0 (company plan 3.2 and 6.2, additive): every function takes a `subject`, "theme" (the default: everything exactly as before, the same
+store keys) or "company" (the company engine's decks, `tid` its symbol). A company's store keys carry the subject as a prefix
+("company:<SYM>"), so no theme key changes; its switch (the grades kept, v1's grade, the switch row) and its model contract are the company
+engine's own (SWITCHES, MODELS), imported only when a company is served."""
 from __future__ import annotations
 
+import importlib
 from types import SimpleNamespace
 
 STAGE = "gates"
@@ -25,6 +31,32 @@ GRADES_KEPT = 4
 LISTED = 8                         # findings each candidate keeps in the switch row (the served one keeps its P0s for the notice)
 PRIO = {"new": 2, "good": 1, "v1": 0}
 WORDS = {"new": "the new build", "good": "the last good build", "v1": "v1's deck"}
+SUBJECTS = ("theme", "company")
+SWITCHES = {"theme": "app.theme_engine.switch", "company": "app.company_engine.switch"}          # the company's from phase 1
+MODELS = {"theme": ("app.theme_engine.contracts", "ThemeModel"), "company": ("app.company_engine.contracts", "CompanyModel")}
+
+
+def _sid(tid: str, subject: str = "theme") -> str:
+    """The id a subject's keys are kept under: a theme's own id (unchanged), else "<subject>:<id>" ("company:TCS")."""
+    if subject not in SUBJECTS:
+        raise ValueError(f"not a subject: {subject}")
+    return tid if subject == "theme" else f"{subject}:{tid}"
+
+
+def _switch(subject: str = "theme"):
+    """The subject's switch module (summary, whole_gate, kept_findings, states, _change, STATE)."""
+    if subject == "theme":
+        from . import switch
+        return switch
+    return importlib.import_module(SWITCHES[subject])
+
+
+def _model_cls(subject: str = "theme"):
+    if subject == "theme":
+        from .contracts import ThemeModel
+        return ThemeModel
+    mod, name = MODELS[subject]
+    return getattr(importlib.import_module(mod), name)
 
 
 def p0(c: dict | None) -> int:
@@ -39,13 +71,13 @@ def score(c: dict | None) -> int:
 
 
 # ---------- grades kept (bounded: one key a theme and market) ----------
-def _memo_key(r: str, tid: str) -> list[str]:
-    return ["serve-grades", r, tid]
+def _memo_key(r: str, tid: str, subject: str = "theme") -> list[str]:
+    return ["serve-grades", r, _sid(tid, subject)]
 
 
-def graded(store, r: str, tid: str, model_key: str) -> dict | None:
+def graded(store, r: str, tid: str, model_key: str, subject: str = "theme") -> dict | None:
     try:
-        got = store.get(STAGE, _memo_key(r, tid)) or {}
+        got = store.get(STAGE, _memo_key(r, tid, subject)) or {}
     except Exception:
         return None
     for x in got.get("items") or []:
@@ -54,40 +86,41 @@ def graded(store, r: str, tid: str, model_key: str) -> dict | None:
     return None
 
 
-def remember(store, r: str, tid: str, model_key: str, summ: dict) -> None:
+def remember(store, r: str, tid: str, model_key: str, summ: dict, subject: str = "theme") -> None:
     """Keep a build's grade (switch.summary) for the theme, the newest GRADES_KEPT."""
     if not model_key or not isinstance(summ, dict):
         return
     try:
-        got = store.get(STAGE, _memo_key(r, tid)) or {}
+        got = store.get(STAGE, _memo_key(r, tid, subject)) or {}
         items = [x for x in got.get("items") or [] if isinstance(x, dict) and x.get("model_key") != model_key]
         items = (items + [{"model_key": model_key, "graded": summ}])[-GRADES_KEPT:]
-        store.put(STAGE, _memo_key(r, tid), {"items": items}, label=tid, region=r)
+        store.put(STAGE, _memo_key(r, tid, subject), {"items": items}, label=tid, region=r)
     except Exception as e:
         print("theme engine: build grade not kept:", type(e).__name__, str(e)[:120])
 
 
-def grade_build(store, r: str, tid: str, built, words=None, gate=None) -> dict:
+def grade_build(store, r: str, tid: str, built, words=None, gate=None, subject: str = "theme") -> dict:
     """The whole grade of one build (switch.summary of switch.whole_gate), worked out once and kept."""
-    from . import switch
-    got = graded(store, r, tid, built.model_key)
+    switch = _switch(subject)
+    got = graded(store, r, tid, built.model_key, subject)
     if got is not None:
         return got
     summ = switch.summary(switch.whole_gate(built, words, gate))
-    remember(store, r, tid, built.model_key, summ)
+    remember(store, r, tid, built.model_key, summ, subject)
     return summ
 
 
 # ---------- the candidates ----------
-def note_good(store, r: str, tid: str, model_key: str, summ: dict) -> None:
+def note_good(store, r: str, tid: str, model_key: str, summ: dict, subject: str = "theme") -> None:
     """A build whose whole grade has no P0 becomes the last good build (written only when it is another model)."""
     if p0(summ) or summ.get("passed") is False:
         return
     try:
-        cur = store.good(r, tid)
+        sid = _sid(tid, subject)
+        cur = store.good(r, sid)
         if cur and cur.get("model_key") == model_key:
             return
-        store.keep_good(r, tid, model_key, _brief(summ))
+        store.keep_good(r, sid, model_key, _brief(summ))
     except Exception as e:
         print("theme engine: last good build not kept:", type(e).__name__, str(e)[:120])
 
@@ -96,45 +129,47 @@ def _brief(summ: dict, n: int = LISTED) -> dict:
     return {**{k: v for k, v in summ.items() if k not in ("findings", "id", "model_key")}, "findings": list(summ.get("findings") or [])[:n]}
 
 
-def good_candidate(store, r: str, tid: str, new_key: str, words=None, gate=None) -> tuple[dict | None, object | None]:
+def good_candidate(store, r: str, tid: str, new_key: str, words=None, gate=None, subject: str = "theme") -> tuple[dict | None, object | None]:
     """(the last good build as a candidate, its model) or (None, None). Before any good build is kept, the publish pointer's model, graded
     the same way (its model's kept gate report and its documents). `words`: the documents' words, or a function of the model giving them
     (read only when that model must be graded)."""
-    from .contracts import GateReport, ThemeModel
+    from .contracts import GateReport
     try:
-        ptr = store.good(r, tid)
+        Model = _model_cls(subject)
+        sid = _sid(tid, subject)
+        ptr = store.good(r, sid)
         if ptr and ptr.get("model_key") and ptr["model_key"] != new_key:
             got = store.get_model(ptr["model_key"])
             if got is not None:
-                return {**(ptr.get("graded") or {}), "id": "good", "model_key": ptr["model_key"]}, ThemeModel.model_validate(got)
-        pub = store.published(r, tid)
+                return {**(ptr.get("graded") or {}), "id": "good", "model_key": ptr["model_key"]}, Model.model_validate(got)
+        pub = store.published(r, sid)
         if not ptr and pub and pub.get("model_key") and pub["model_key"] != new_key:
             got = store.get_model(pub["model_key"])
             rep = store.get(STAGE, [pub["model_key"]])
             if got is not None and rep is not None:
-                model = ThemeModel.model_validate(got)
+                model = Model.model_validate(got)
                 b = SimpleNamespace(model=model, report=GateReport.model_validate(rep), model_key=pub["model_key"])
-                summ = graded(store, r, tid, pub["model_key"])
+                summ = graded(store, r, tid, pub["model_key"], subject)
                 if summ is None:
-                    summ = grade_build(store, r, tid, b, words(model) if callable(words) else words, gate)
-                note_good(store, r, tid, pub["model_key"], summ)
+                    summ = grade_build(store, r, tid, b, words(model) if callable(words) else words, gate, subject)
+                note_good(store, r, tid, pub["model_key"], summ, subject)
                 return {**summ, "id": "good", "model_key": pub["model_key"]}, model
     except Exception as e:
         print("theme engine: last good build not read:", type(e).__name__, str(e)[:120])
     return None, None
 
 
-def v1_candidate(store, r: str, tid: str) -> dict | None:
+def v1_candidate(store, r: str, tid: str, subject: str = "theme") -> dict | None:
     """v1's deck as v1_grade graded it (the switch's kept findings, else its record), or None when it has no grade yet."""
-    from . import switch
     got = None
     try:
+        switch = _switch(subject)
         got = switch.kept_findings(store, r, tid, "v1")
     except Exception:
         got = None
     if not got:
         try:
-            got = (switch.states().get(f"{r}:{tid}") or {}).get("v1")
+            got = (_switch(subject).states().get(f"{r}:{tid}") or {}).get("v1")
         except Exception:
             got = None
     if not isinstance(got, dict) or got.get("grade") is None:
@@ -187,11 +222,11 @@ def _same(a: dict | None, b: dict | None) -> bool:
     return bool(a) and bool(b) and all(a.get(k) == b.get(k) for k in keys)
 
 
-def record(r: str, tid: str, dec: dict, theme: str = "") -> None:
+def record(r: str, tid: str, dec: dict, theme: str = "", subject: str = "theme") -> None:
     """Keep the decision on the theme's switch row ("serve"), only when it changed. Never raises."""
-    from . import switch
     k = f"{r}:{tid}"
     try:
+        switch = _switch(subject)
         if _same((switch.states().get(k) or {}).get("serve"), dec):
             return
 

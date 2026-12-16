@@ -26,6 +26,25 @@ def counted_shown(ctx: Ctx) -> list:
     return [x for x in shown_layers(ctx) if x.members]
 
 
+DOES_CHARS = 150     # a card's line, at most (polish171: 130 left the largest companies' lines out)
+
+
+def does_line(ctx: Ctx, sym: str) -> str:
+    """The company's line for "What the largest do": its first plain line that fits a card, else the first that fits once cut to a clause
+    (blurbs.trimmed); "" when none does (its industry restated is never printed: blurbs.fallback)."""
+    mc = ctx.model.companies.get(sym)
+    name = mc.company.name if mc else sym
+    cands = list(ctx.lines.get(sym) or []) or ([ctx.blurbs[sym]] if ctx.blurbs.get(sym) else [])
+    cands = [c for c in cands if c and c != BL.fallback(ctx.model, sym)]
+    for c in cands:
+        if (t := BL.short(c, DOES_CHARS)) and not BL.weak(t, name):
+            return t
+    for c in cands:
+        if (t := BL.trimmed(c, DOES_CHARS, name)):
+            return t
+    return ""
+
+
 def own_page_layers(ctx: Ctx) -> list:
     """The parts with a page of their own: OWN_MIN or more companies counted, the OWN_MAX largest by revenue, in the chain's order."""
     big = [x for x in counted_layers(ctx) if len(x.members) >= OWN_MIN]
@@ -180,10 +199,9 @@ def layer(ctx: Ctx, x, scatter: bool = False) -> DocSection | None:
     blocks.append(S.table(f"members:{lid}", "Its largest companies" if more else "Its companies", cols, rows,
                           "Figures are each company's latest filed year; market value is at the latest close." +
                           (" Every company of the part, with its figures, is in the appendix." if more else ""), span=6))
-    lines = [(s_, BL.short(ctx.blurbs.get(s_, ""), 130)) for s_ in top]
-    own = [(s_, t) for s_, t in lines if t and ctx.blurbs.get(s_) != BL.fallback(m, s_)]       # their own words first, by revenue
-    lines = (own + [(s_, t) for s_, t in lines if t and (s_, t) not in own])[:DOES]
-    lines.sort(key=lambda st: top.index(st[0]))
+    # polish171 (live: Narayana's line printed where Apollo's, the largest, was too long; Jana's where AU's was): the largest first, each by
+    # its best line that fits a card, else its next stored line, else that line to a clause that fits; only then a smaller company
+    lines = [(s_, t) for s_, t in ((s_, does_line(ctx, s_)) for s_ in top) if t][:DOES]
     if lines:
         blocks.append(S.visual("icons", f"does:{lid}", "What the largest do",
                                {"items": [{"key": s_, "title": S.name_cell(m, s_), "text": S.blurb_cell(m, s_, t)} for s_, t in lines],

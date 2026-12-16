@@ -92,9 +92,17 @@ def placeholder(text: str) -> str | None:
     return None
 
 
+# polish171: the counted nouns the documents print after a count, and a count of one printed with their plural ("1 companies") or one of
+# several taking a plural verb ("1 of the 8 measures are not disclosed")
+COUNT_NOUNS = ("companies", "parts", "measures", "banks", "lenders", "insurers", "hospitals", "tailwinds", "risks", "quarters", "years",
+               "points", "issues", "members", "segments", "groups")
+_ONE_PLURAL = re.compile(r"(?<![\d.,₹$+−-])\b1 (?:" + "|".join(COUNT_NOUNS) + r")\b")
+_ONE_OF_ARE = re.compile(r"(?<![\d.,₹$+−-])\b1 of (?:the |its |their )?[\d,]+ \w+ (?:are|were|have|owe)\b")
+
+
 def grammar(text: str, theme: str = "") -> str | None:
-    """N4 (P1): a doubled word, "a" / "an" against the next word's sound, a sentence that starts in lower case, or the theme's name with the
-    wrong verb ("Private banks has")."""
+    """N4 (P1): a doubled word, "a" / "an" against the next word's sound, a sentence that starts in lower case, a count of one with a plural
+    noun or one of several with a plural verb (polish171), or the theme's name with the wrong verb ("Private banks has")."""
     t = str(text or "").strip()
     if not t:
         return None
@@ -114,6 +122,10 @@ def grammar(text: str, theme: str = "") -> str | None:
     for s in split_sentences(t):
         if s[:1].islower():
             return f"a sentence starts in lower case: {s[:30]}"
+    if m := _ONE_PLURAL.search(t):                          # polish171: "1 companies", "1 of the 8 measures are not disclosed"
+        return f"a count of one with a plural: {m.group(0)}"
+    if m := _ONE_OF_ARE.search(t):
+        return f"one of several with a plural verb: {m.group(0)}"
     if theme:
         head = re.escape(re.sub(r"\s*\([^)]*\)\s*$", "", theme).strip())
         bad = r"(?:has|is|was)" if plural(theme) else r"(?:have|are|were)"

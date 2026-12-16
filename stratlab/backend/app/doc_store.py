@@ -262,6 +262,19 @@ class DocStore:
             total += len(out[-1])
         return "\n".join(out)
 
+    def of_company(self, region: str, symbol: str, limit: int = 200) -> list[dict]:
+        """cdeck0 (the company deck's golden capture, company_engine/inputs.py): the company's indexed documents, newest first, at most
+        `limit` (their details, never their text)."""
+        with self._conn() as c:
+            rows = c.execute(f"select {', '.join(DOC_COLS)} from doc_documents where region = %s and symbol = %s "
+                             "order by filed_at desc, id desc limit %s", (region, symbol, max(1, min(int(limit), 1000)))).fetchall()
+        out = []
+        for r in rows:
+            d = dict(zip(DOC_COLS, r))
+            d["filed_at"], d["indexed_at"] = _iso(d["filed_at"]), _iso(d["indexed_at"])
+            out.append(d)
+        return out
+
     def documents(self, ids: list[int]) -> dict[int, dict]:
         """The documents' details (never their text)."""
         if not ids:

@@ -201,7 +201,7 @@ def _nodes(rows, meta, b):
 # kind -> (adapter, LayoutBlock kind, min height, height per row, ideal height, max height)
 VISUALS: dict[str, tuple[Callable, str, float, float, float, float]] = {
     "share_bars": (_share, "visual", 1.4, ROW_H, 3.5, 4.6),
-    "layer_bars": (_layers, "visual", 1.4, ROW_H, 3.0, 4.6),
+    "layer_bars": (_layers, "visual", 1.4, ROW_H, 3.0, 5.2),       # polish171: up to 5.2 in, so its labelled axis fits under many rows
     "seasonality": (_season, "visual", 2.2, 0.0, 3.0, 4.0),
     "kpi_tiles": (_tiles, "tiles", 1.7, 0.0, 1.8, 2.6),
     "value_chain": (_chain, "visual", 2.0, 0.0, 2.8, 3.6),
@@ -330,15 +330,19 @@ def _min_h(block, k: str) -> tuple[float, float | None, float | None]:
     return lo, max(lo, ideal), max(lo, most)
 
 
-def checker(build: Callable[..., Scene]) -> Callable[[float, float], bool]:
-    """ok(w, h): the visual at (w, h) draws with nothing cut off and no label collision (L1, L5), measured by building it (cached)."""
+def checker(build: Callable[..., Scene], most: float | None = None) -> Callable[[float, float], bool]:
+    """ok(w, h): the visual at (w, h) draws with nothing cut off and no label collision (L1, L5), measured by building it (cached).
+    polish171: below `most` (the kind's tallest), a chart that wants its value axis and had no room for it (meta "axis": "no_room", a bar
+    chart with whiskers) is not yet ok, so the paginator gives it the height its labelled axis needs when the page has it."""
     from .checks import check_scene
     cache: dict[tuple[float, float], bool] = {}
 
     def ok(w: float, h: float) -> bool:
         key = (round(w, 3), round(h, 3))
         if key not in cache:
-            cache[key] = not [f for f in check_scene(build(w=w, h=h)) if f.code in ("L1", "L5")]
+            sc = build(w=w, h=h)
+            short = most is not None and h < most - 1e-6 and any(g.meta.get("axis") == "no_room" for g in sc.scenes())
+            cache[key] = not short and not [f for f in check_scene(sc) if f.code in ("L1", "L5")]
         return cache[key]
     return ok
 
@@ -386,7 +390,7 @@ def to_layout_block(block) -> LayoutBlock:
     if k in VISUALS:
         lo, ideal, most = _min_h(block, k)
         build = visual_builder(block)
-        ok = checker(build)
+        ok = checker(build, most)
         return LayoutBlock(kind=VISUALS[k][1], build=build, min_h=lo, ideal_h=ideal, max_h=most, splittable=False, fit=fitter(build, lo, ok),
                            ok=ok, vkind=k, **common)
     return LayoutBlock(kind="visual", build=_unknown(k, block.id or k), min_h=float(block.min_h or 1.0), splittable=False, **common)

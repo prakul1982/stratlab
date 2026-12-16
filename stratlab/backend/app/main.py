@@ -600,6 +600,8 @@ app.include_router(investors.router)           # /investors/in, /investors/in/<s
 app.include_router(investors.api_router)       # /invest/investors/<slug>: a listed person's spellings, for Follow this holder
 from . import golden_inputs  # noqa: E402  (r1c: the golden set's read-only capture of a theme's stored inputs)
 app.include_router(golden_inputs.router)        # /admin/theme-engine/golden-inputs
+from .company_engine import inputs as company_inputs  # noqa: E402  (cdeck0: the company golden set's read-only capture of one company)
+app.include_router(company_inputs.router)       # /admin/company-engine/inputs/{region}/{symbol}
 app.include_router(theme_routes.admin_router)  # /admin/themes/industries/repick: the owner's switch to have the AI pick a theme's industries again (ex49)
 from .theme_engine import overrides as _engine_overrides  # noqa: E402
 app.include_router(_engine_overrides.router)   # /admin/theme-engine/overrides and /revalidate: the owner's membership overrides and re-validation reports (r1a)

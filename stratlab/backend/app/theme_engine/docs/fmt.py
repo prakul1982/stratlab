@@ -8,7 +8,8 @@ Rules (the owner's, plan release 2 builder B):
   lakh the two groupings agree); dollar amounts in million: "$450 m", "$12.3 bn", "$1.23 tn";
 - dates "11 Dec 2026", periods "Sep 2026";
 - a figure that is not a plain value prints its state, never a number: n.m. (not meaningful), n.a. (not applicable), n.c. (not comparable),
-  "–" (not stored); a marked figure prints its mark after its value or state (figures/marks: ‡ a covered gain, † not reconciled, § under
+  "–" (not stored), "few" (a median of fewer than three companies: polish171); a marked figure prints its mark after its value
+  or state (figures/marks: ‡ a covered gain, † not reconciled, § under
   check, ◊ unusual and kept; "n.m.‡" a covered gain beyond ±100%), the mark decided once in the figures stage, never here;
 - one minus sign, the real one ("−"); a value that rounds to zero has no sign.
 Nothing here reads a model: docs/refs.py resolves an id to (value, kind) and calls `show`."""
@@ -20,7 +21,8 @@ from decimal import ROUND_HALF_UP, Decimal
 
 MINUS = "−"
 DASH = "–"
-STATE_TEXT = {"not_meaningful": "n.m.", "n.a.": "n.a.", "not_comparable": "n.c.", "unavailable": DASH}
+TOO_FEW = "few"               # polish171: a median of fewer than three companies (docs/refs.MEDIAN_MIN_N), never printed as a number
+STATE_TEXT = {"not_meaningful": "n.m.", "n.a.": "n.a.", "not_comparable": "n.c.", "unavailable": DASH, "too_few": TOO_FEW}
 LAKH = 1e5                                   # crore in a lakh crore
 
 # what a metric is, for printing: pct (12.3%), chg (+12.3%), x (2.4x), amt (₹ / $), count (12), pts (+1.2 pts)

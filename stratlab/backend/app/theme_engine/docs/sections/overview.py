@@ -46,6 +46,28 @@ def stages(ctx: Ctx) -> list[dict]:
     return out
 
 
+SPARK_MIN = 2            # points a tile's series needs for its line to be drawn (viz/tiles.py)
+
+
+def tiles_caption(ctx: Ctx, tiles: list[dict]) -> str:
+    """polish171 (live private banks: "the line under a margin..." under tiles with no line): the cover tiles' caption says only what is
+    drawn: the line under a margin only when a tile has one."""
+    words = "Each tile is one figure of the companies counted"
+    if any(len([v for v in t.get("series") or [] if v is not None]) >= SPARK_MIN for t in tiles):
+        words += "; the line under a margin is the same companies' margin over the years"
+    return words + "."
+
+
+def findings_caption(ctx: Ctx) -> str:
+    """The findings' caption; polish171: when some parts named with the theme have no company counted, it says where they are (the cover's
+    headline counts only the parts with companies, so the others are said here, never in the headline)."""
+    from .. import refs
+    words = "Each finding compares like with like: companies within one part, or parts of one line of business."
+    if refs.value(ctx.model, "model:layers") != refs.value(ctx.model, "model:layers:counted"):
+        words += " Parts with no company counted are on the value chain's page."
+    return words
+
+
 def cover(ctx: Ctx) -> DocSection | None:
     """The opening page (design round 1): the theme in figures and what the figures show, under the theme's headline. The value chain has
     its own page (it was drawn here and again on that page); the dates are in every page's source line."""
@@ -54,14 +76,11 @@ def cover(ctx: Ctx) -> DocSection | None:
     if not tiles:
         ctx.omit("cover", "the model has no counted member")
         return None
-    blocks = [S.visual("kpi_tiles", "cover_tiles", "The theme in figures", {"tiles": tiles},
-                       "Each tile is one figure of the companies counted; the line under a margin is the same companies' margin over the years.",
-                       min_h=1.6)]
+    blocks = [S.visual("kpi_tiles", "cover_tiles", "The theme in figures", {"tiles": tiles}, tiles_caption(ctx, tiles), min_h=1.6)]
     facts = finding_items(ctx)
     if facts:
         blocks.append(S.visual("icons", "findings", "What the figures show", {"items": facts, "cols": 2},
-                               "Each finding compares like with like: companies within one part, or parts of one line of business.",
-                               priority=2, min_h=2.0))
+                               findings_caption(ctx), priority=2, min_h=2.0))
     # the dates are said at the foot of every page, in the source line (gates/layout.source_line), from the document header's cells
     return S.section("cover", "cover", m.header.name, H.for_section("cover", m), blocks)
 

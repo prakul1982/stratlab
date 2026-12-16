@@ -255,7 +255,12 @@ def counted_members(model: ThemeModel) -> int:
 
 
 def model_count(model: ThemeModel, key: str, v: Any, resolver: Resolver) -> int | None:
-    """The model's value of a document's count, or None when the model has no way to say it (then nothing is checked)."""
+    """The model's value of a document's count, or None when the model has no way to say it (then nothing is checked). cdeck0 (company
+    plan 3.2, additive): a resolver whose refs module says its own counts (`model_count(model, key, v)`, the company engine's) answers
+    them; the theme's refs module has none, so a theme's counts are read as before."""
+    own = getattr(resolver.refs, "model_count", None)
+    if callable(own):
+        return own(model, key, v)
     if key == "members":
         return counted_members(model)
     ref = v.get("ref") if isinstance(v, dict) else None
@@ -392,10 +397,30 @@ def spec_module():
     return spec
 
 
-def check(model: ThemeModel, docs: dict[str, Any], resolver: Resolver | None = None) -> list[Finding]:
+def check(model: ThemeModel, docs: dict[str, Any], resolver: Resolver | None = None, refs_module=None) -> list[Finding]:
     """C1-C6 over the documents ({"web": spec, "analysis": spec, "guide": spec}; any may be missing): docs/spec.check per document when
     the build has it and no resolver is handed in (see the module's note), else this module's own C1-C5; then C2 within each document and
-    C6 on the guide."""
+    C6 on the guide.
+
+    cdeck0 (company plan 3.2, additive): `refs_module` is another engine's id resolver (the company engine's docs/refs.py, with
+    docs/refs.py's API): docs/spec.check runs through it, and this module's own C1 and C4 use `Resolver(refs_module)`. Without it (every
+    theme caller), exactly as before."""
+    if refs_module is not None:
+        resolver = resolver or Resolver(refs_module)
+        S = spec_module()
+        out: list[Finding] = []
+        for kind, spec in docs.items():
+            if spec is None:
+                continue
+            if S is not None:
+                from ..contracts import DocSpec
+                got = S.check(spec if isinstance(spec, DocSpec) else DocSpec.model_validate(as_dict(spec)), model, refs_module)
+                named = {r for f in got if f.code == "C1" for r in f.refs}
+                out += got + [f for f in c1(model, kind, spec, resolver) if f.refs and not set(f.refs) <= named]
+            else:
+                out += c1(model, kind, spec, resolver) + c4(model, kind, spec, resolver) + c5(kind, spec)
+            out += c2(kind, spec)
+        return out
     S = spec_module() if resolver is None else None
     resolver = resolver or Resolver()
     out: list[Finding] = []

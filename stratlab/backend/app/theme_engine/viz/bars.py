@@ -18,8 +18,56 @@ from .base import (
     note,
     place_labels,
     show,
+    tick_text,
     zero_domain,
 )
+
+
+def _unit_of(rows: list[dict], unit: str) -> str:
+    """The unit the bars' own display strings print with ("x" for 0.6x, "%" for 21.8%), else the chart's."""
+    ends = {str(r.get("display") or "").strip()[-1:] for r in rows if r.get("display")}
+    return "x" if ends == {"x"} else "%" if ends == {"%"} else unit
+
+
+def _ticks(lo: float, hi: float, X, unit: str, size: float) -> tuple[list[float], list[str], float]:
+    """(ticks inside the domain, as few as read apart and at least two; their labels; half a label's width)."""
+    for n in (4, 3, 2):
+        ticks = [t for t in nice_ticks(lo, hi, n) if lo - 1e-9 <= t <= hi + 1e-9]
+        labels = tick_text(ticks, unit)
+        half = max(ms.width(t, size) for t in labels) / 2 + 0.01
+        if len(ticks) < 2 or all(X(b) - X(a) >= 2 * half + tk.S1 for a, b in zip(ticks, ticks[1:])):
+            break
+    return ticks, labels, half
+
+
+def _value_ticks(sc: Scene, box, lo: float, hi: float, X, unit: str, size: float, vid: str, top_y: float | None = None,
+                 after: float = -1e9):
+    """Labelled ticks along the bottom of a bar chart's plot, their grid lines behind the bars; the box left above them. With `top_y`, the
+    labels sit on that line above the plot instead (the title's row, those right of `after`, the title's end) and the plot keeps its
+    whole box."""
+    lab_h = ms.lh(size)
+    plot = box if top_y is not None else box.top(box.h - lab_h - tk.S1)
+    ticks, labels, half = _ticks(lo, hi, X, unit, size)
+    kept = [(t, lab) for t, lab in zip(ticks, labels) if min(max(X(t) - half, box.x), box.right - 2 * half) >= after]
+    for t, lab in kept:
+        sc.line(X(t), plot.y, X(t), plot.bottom, tk.C["line"], 0.5, role="grid")
+        x = min(max(X(t) - half, box.x), box.right - 2 * half)          # the end labels kept inside the chart
+        sc.text(x, plot.bottom + tk.S1 if top_y is None else top_y, 2 * half, lab, size, h=lab_h, align="center", color=tk.C["muted"],
+                role="tick", group=f"{vid}:xticks")
+    return plot
+
+
+def _top_row(sc: Scene, box, lo: float, hi: float, X, unit: str, size: float) -> float | None:
+    """Where a chart with no room under its rows can label its axis: the title's row, right of the title (its end returned), when at least
+    two ticks' labels sit clear of it; None otherwise."""
+    from ..layout.scene import Text
+    title = next((it for it in sc.items if isinstance(it, Text) and it.role == "title"), None)
+    if title is None or len(title.lines) != 1:
+        return None
+    ticks, _labels, half = _ticks(lo, hi, X, unit, size)
+    end = title.x + max(title.widths or [0.0]) + tk.S2
+    clear = [t for t in ticks if min(max(X(t) - half, box.x), box.right - 2 * half) >= end]
+    return end if len(clear) >= 2 else None
 
 
 def _hbars(sc: Scene, box, rows: list[dict], unit: str, dp: int, size: float = tk.SMALL, vid: str = "") -> None:
@@ -41,6 +89,20 @@ def _hbars(sc: Scene, box, rows: list[dict], unit: str, dp: int, size: float = t
     px0, px1 = box.x + (nw + tk.S2 if nw else 0.0), box.right - label_room
     span = max(px1 - px0, 0.5)
     X = lambda v: px0 + (v - lo) / (hi - lo) * span
+    if any(r.get("lo") is not None and r.get("hi") is not None for r in rows):
+        # polish171 (live hospitals: debt-to-equity whiskers with no scale): a range's ends carry no value of their own, so a chart with
+        # whiskers has a value axis with labelled ticks under it (the bars keep their own labels), where its rows keep room for their names
+        hs = [len(ms.wrap(n, size, box.w if above else max(nw - tk.S1, 0.1))) * ms.lh(size) for n in names]
+        room = box.h - ms.lh(size) - tk.S1
+        if (room - sum(hs) >= 0.0) if above else (room / len(rows) >= max(hs) + 0.02):
+            box = _value_ticks(sc, box, lo, hi, X, _unit_of(rows, unit), size, vid)
+            sc.meta["axis"] = "drawn"
+        elif (end := _top_row(sc, box, lo, hi, X, _unit_of(rows, unit), size)) is not None:
+            title_y = next(it.y for it in sc.items if getattr(it, "role", "") == "title")
+            _value_ticks(sc, box, lo, hi, X, _unit_of(rows, unit), size, vid, top_y=title_y, after=end)     # the title's row, right of it
+            sc.meta["axis"] = "drawn"
+        else:
+            sc.meta["axis"] = "no_room"          # the paginator gives it more height when the page has it (layout/blocks.checker)
     name_h = [len(ms.wrap(n, size, box.w)) * ms.lh(size) if above else 0.0 for n in names]
     slot = (box.h - sum(name_h)) / len(rows)
     bar_h = max(0.08, min(0.32, slot * 0.6))

@@ -748,12 +748,13 @@ def with_band(t: TableSpec, start: int, end: int) -> TableSpec:
                      t.pad_y)
 
 
-def compose(pg: Pagination, footer: str = SOURCE) -> list[Scene]:
+def compose(pg: Pagination, footer: str = SOURCE, extra: int = 0) -> list[Scene]:
     """The pages as scenes: title band, headline, footer and each placed block (visuals built at their box's size, tables drawn from
-    their rows on this page, header repeated)."""
+    their rows on this page, header repeated). polish171: `extra` pages the served file adds after these (the known-issues list), so each
+    page's number says the file's whole count."""
     out = []
     for n, page in enumerate(pg.pages, 1):
-        sc = _frame(page, n, len(pg.pages), footer)
+        sc = _frame(page, n, len(pg.pages) + extra, footer)
         kinds = []
         for pl in page.placements:
             b = pg.blocks[pl.block]
