@@ -10,7 +10,7 @@ from app.theme_engine.contracts import FigureValue, Period, SourceRef
 
 def years(labels, months=None):
     out = []
-    for i, lab in enumerate(labels):
+    for lab in labels:
         end = {"Mar": "03-31", "Jun": "06-30", "Sep": "09-30", "Dec": "12-31"}[lab[:3]]
         out.append(YearCol(label=lab, end=f"{lab[4:]}-{end}", months=(months or {}).get(lab, 12)))
     return out

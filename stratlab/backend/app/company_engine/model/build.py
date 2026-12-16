@@ -34,6 +34,7 @@ from . import peers as PEERS
 from . import ratios as R
 
 VALUATION_KEYS = ("cap", "pe", "pb", "ev_ebitda", "div_yield")
+VALUATION_NAMES = {"cap": "market value", "pe": "P/E", "pb": "P/B", "ev_ebitda": "EV/EBITDA", "div_yield": "dividend yield"}
 
 
 @dataclass
@@ -60,7 +61,7 @@ def _breaks(demerger_on: str | None) -> list[tuple[str, str]]:
 def _valuation(fig, lender: bool) -> tuple[Valuation, list[DataGap]]:
     figs = fig.figures
     vals: dict[str, FigureValue | None] = {k: figs.get(k) for k in VALUATION_KEYS}
-    gaps = [DataGap(section="valuation", what=f"{k.replace('_', '/').upper() if k != 'div_yield' else 'dividend yield'}: "
+    gaps = [DataGap(section="valuation", what=f"{VALUATION_NAMES[k]}: "
                     + ((fv.flags[0] if fv.flags else "not on the stored page") if fv is not None else "not on the stored page"),
                     why="not_read_yet")
             for k, fv in vals.items() if (fv is None or fv.value is None) and not (fv is not None and fv.state == "n.a.")]
