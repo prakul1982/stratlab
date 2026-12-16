@@ -22,6 +22,12 @@ class Name:
     symbol: str
 
 
+@dataclass(frozen=True)
+class Quote:
+    """Another's words in a title as they are (a segment's name as the company reports it): a quoted span, never read for a figure."""
+    text: str
+
+
 def cell(model, ref: str) -> dict:
     from ...theme_engine.docs import spec as S
     return S.ref_cell(model, ref, R)
@@ -44,6 +50,10 @@ def spans(model, parts) -> list[dict] | None:
             out.append(cell(model, p.id))
         elif isinstance(p, Name):
             out.append({"text": short_name(model, p.symbol), "name": p.symbol})
+        elif isinstance(p, Quote):
+            if not p.text:
+                return None
+            out.append({"text": p.text, "outlet": "company"})
         elif p:
             if out and set(out[-1]) == {"text"}:
                 out[-1] = {"text": out[-1]["text"] + str(p)}
@@ -59,7 +69,7 @@ def first(model, *wordings) -> list[dict] | None:
     for w in wordings:
         if w is None:
             continue
-        got = spans(model, w)
+        got = spans(model, revenue_words(model, w))
         if got:
             return got
     return None
@@ -67,6 +77,21 @@ def first(model, *wordings) -> list[dict] | None:
 
 def joined(sp: list[dict] | None) -> str:
     return "".join(str(s.get("text") or "") for s in sp or [])
+
+
+LENDING = frozenset({"banks", "nbfc", "insurance"})
+
+
+def revenue_words(model, parts):
+    """A lender's or an insurer's top line is its revenue, never its "sales" (cdeck2b): the same wording with the word changed."""
+    if (model.header.family or model.lens.family) not in LENDING:
+        return parts
+    out = []
+    for p in parts:
+        if isinstance(p, str):
+            p = p.replace("Sales", "Revenue").replace(" sales", " revenue")
+        out.append(p)
+    return out
 
 
 def plain(text: str) -> list[dict]:
@@ -102,10 +127,13 @@ def margins(model, sym: str, Y: str, lender: bool) -> list[dict] | None:
 
 
 def cash(model, sym: str, Y: str) -> list[dict] | None:
+    # cdeck2b: "1.1x net profit" as a multiple, "156.1% of net profit" as the percentage model/ratios.py keeps
+    fv = model.ratios.values.get("cfo_to_profit_5y") or model.ratios.values.get("cfo_to_profit_10y")
+    of = " of net profit" if fv is not None and fv.unit == "%" else " net profit"
     return first(model,
-                 ["Cash from operations was ", Ref(f"co:{sym}:cfo_to_profit_10y"), " net profit over ten years, and ",
+                 ["Cash from operations was ", Ref(f"co:{sym}:cfo_to_profit_10y"), of + " over ten years, and ",
                   Ref(f"co:{sym}:cfo_to_profit_5y"), " over five"],
-                 ["Cash from operations was ", Ref(f"co:{sym}:cfo_to_profit_5y"), " net profit over five years"],
+                 ["Cash from operations was ", Ref(f"co:{sym}:cfo_to_profit_5y"), of + " over five years"],
                  ["Cash from operations was ", Ref(f"st:cfo@{Y}"), " in ", Y, " against net profit of ", Ref(f"st:profit@{Y}")])
 
 
@@ -144,9 +172,11 @@ def ownership(model, sym: str, Q: str, Q0: str) -> list[dict] | None:
 
 
 def events(model, sym: str) -> list[dict] | None:
+    # cdeck2b: the filings stored may reach back three years (builder A's look-back), so the count is not said to be a year's
     return first(model,
-                 [Ref("model:events"), " filings classified over the last year; the next results are due on ", Ref("header:next_results")],
-                 [Ref("model:events"), " filings classified over the last year, the latest on ", Ref("event:0:date")],
+                 [Ref("model:events"), " filings classified, the latest on ", Ref("event:0:date"), "; the next results are due on ",
+                  Ref("header:next_results")],
+                 [Ref("model:events"), " filings classified, the latest on ", Ref("event:0:date")],
                  ["The next results are due on ", Ref("header:next_results")])
 
 
@@ -161,7 +191,11 @@ def business(model, sym: str, Y: str) -> list[dict] | None:
     return first(model,
                  ["Operating costs took ", Ref(f"st:expenses@{Y}"), " of the ", Ref(f"st:sales@{Y}"), " of sales in ", Y,
                   ", and profit before tax was ", Ref(f"st:pbt@{Y}")],
-                 ["Of ", Ref(f"st:sales@{Y}"), " of sales in ", Y, ", ", Ref(f"st:pbt@{Y}"), " was left before tax"])
+                 ["Of ", Ref(f"st:sales@{Y}"), " of sales in ", Y, ", ", Ref(f"st:pbt@{Y}"), " was left before tax"],
+                 # cdeck2b: a company whose profit before tax is not stored line by line (a US filer's page)
+                 ["Of ", Ref(f"st:sales@{Y}"), " of sales in ", Y, ", ", Ref(f"st:ebitda@{Y}"), " was operating profit before depreciation of ",
+                  Ref(f"st:dep@{Y}")],
+                 ["Operating profit (EBITDA) was ", Ref(f"st:ebitda@{Y}"), " in ", Y, ", on sales of ", Ref(f"st:sales@{Y}")])
 
 
 def findings_title(model, sym: str) -> list[dict] | None:

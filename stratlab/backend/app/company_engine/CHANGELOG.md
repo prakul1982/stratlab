@@ -3,6 +3,20 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## phase 2 (builder B: full depth and one click)
+
+- 2026-12-16: narrative 2, docspec 2, gates 2 (cdeck2b). DocSpec: the plan's phase 2 pages, each a picture first with a titled finding:
+  segments by period (a treemap too for a diversified company), the industry's measures over up to twelve periods with the family median
+  (one point a period), a lender's asset quality, funding and capital pages and an insurer's solvency and persistency pages in place of
+  pages 7-9 (drawn only with depth of their own), valuation over time (the multiple's month-end band, `price_events`), what the price
+  assumes (only for COMPANY_ASSUMES_AUDIENCE, default admin), management said and done (counts, never a score; officer changes),
+  named holders, trades with net value by quarter, what moves the stock (closes against the index with results days, results-day moves,
+  the risks the company names) and the seasons; no page asks the reader to press a button (the reads a deck is missing start with the
+  click, `reads.py`) and the method page names one row a page left out; the appendix holds the statements as one banded table with the
+  ratios by year. Narrative: a lender's or insurer's top line is its revenue; a ratio prints in its own unit. Gates: S4 reads the
+  multiple's history as dated figures. Serving: one-click reads within a daily budget, page 13 by audience, today's deck reviewed from
+  memory, and the automatic switch to v2 after three clean builds (grade A) once the golden set passes (`switch.py`).
+
 ## phase 2 (builder A: the model's full depth)
 
 - 2026-12-16: identity 2, figures 2, model 3 (cdeck2a; model goes from 1 to 3: tests/company_engine/test_cdeck0_contracts.py uses 2 as

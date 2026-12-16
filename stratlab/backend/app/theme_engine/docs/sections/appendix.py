@@ -141,9 +141,19 @@ def appendix(ctx: Ctx) -> DocSection | None:
     return S.section("appendix", "appendix", "Appendix", H.for_section("appendix", m), blocks)
 
 
+# cdeck2b (company plan 6.1, additive): each company counted links to its own page, where its company deck is one click away (the cell's
+# "url"; its printed words are unchanged)
+COMPANY_PAGE = "/research/{region}/{symbol}"
+
+
+def company_url(m, s: str) -> str:
+    region = str(getattr(m, "region", "") or "IN").upper()
+    return COMPANY_PAGE.format(region="US" if region == "US" else "IN", symbol=s)
+
+
 def _company_row(ctx: Ctx, s: str, keys) -> dict:
     m = ctx.model
-    cells = {"name": S.name_cell(m, s)}
+    cells = {"name": {**S.name_cell(m, s), "url": company_url(m, s)}}
     for k in keys:
         cells[k] = S.ref_cell(m, f"co:{s}:{k}")
     return S.row(s, cells)

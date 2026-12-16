@@ -31,7 +31,8 @@ from . import fmt, refs
 
 VISUAL_KINDS = frozenset({
     "kpi_tiles", "value_chain", "share_bars", "layer_bars", "seasonality", "money_flow", "time_line", "scatter", "segment_mix", "matrix",
-    "waterfall", "ownership_bars", "valuation_dots", "icons", "lanes", "nodes", "event_line", "small_multiples", "scorecard", "treemap"})
+    "waterfall", "ownership_bars", "valuation_dots", "icons", "lanes", "nodes", "event_line", "small_multiples", "scorecard", "treemap",
+    "price_events"})                    # cdeck2b (company plan section 4, additive): a dated line with its index, band and markers
 NO_LEAD_VISUAL = frozenset({"appendix"})
 _PERIOD = re.compile(r"\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? (?:19|20)\d{2}\b")
 _YEAR = re.compile(r"\b(?:19|20)\d{2}\b")

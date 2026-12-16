@@ -1,0 +1,176 @@
+"""One click (company plan 6.3): the reads a company's deck needs, started by the click itself, never by a button the reader has to press.
+
+When the company's business read (deepdive.read: the business, its capex plans and measures) or its management report card
+(report_card.read: the promises from its calls) is missing, or older than its latest results document, the deck's click starts them in the
+background:
+- one company at a time in the process (READS_AT_ONCE), each read after the other, on a daemon thread (never on the request's thread);
+- within a shared daily budget, COMPANY_READS_PER_DAY companies a day (default 60), counted per company and not per user; the reads are
+  stored for everyone (the deep dive shows them too);
+- counted as part of the deck (its one `decks_per_month` mark), never as the reader's AI reads (plan 13.3);
+- a company whose reads ran within READ_AGAIN is not read again (a failed read is said on the method page and tried again later).
+
+The click waits a few seconds (serve.CLICK_WAIT) and then answers 202 while the reads run; the build waits for them up to READ_WAIT_MAX
+seconds and then builds with what it has. A deck built without a read drops the pages that need it and names them on its method page
+("not read yet"); the next click after they land gets the fuller deck (its inputs changed, so its model key did).
+
+The read functions themselves (`runners`: kind -> a no-argument callable that reads and stores) come from the caller (main.py, which holds
+the document readers and the AI clients); this module only decides, bounds and records. State is in memory and bounded (JOBS_KEPT)."""
+from __future__ import annotations
+
+import collections
+import os
+import threading
+import time
+from datetime import datetime, timezone
+
+KINDS = ("documents", "card")
+READS_PER_DAY = 60
+READ_WAIT_MAX = 90.0
+READ_AGAIN = 6 * 3600.0
+READS_AT_ONCE = 1
+JOBS_KEPT = 200
+WORDS = {"documents": "the company's documents (its business, capex plans and measures)",
+         "card": "the promises from its calls (the management report card)"}
+
+_lock = threading.Lock()
+_sem = threading.BoundedSemaphore(READS_AT_ONCE)
+_jobs: "collections.OrderedDict[tuple, dict]" = collections.OrderedDict()
+_budget: dict = {"day": "", "companies": set()}
+
+
+def per_day(env: dict | None = None) -> int:
+    env = os.environ if env is None else env
+    try:
+        return max(0, int(env.get("COMPANY_READS_PER_DAY") or READS_PER_DAY))
+    except ValueError:
+        return READS_PER_DAY
+
+
+def _key(r: str, sym: str) -> str:
+    return f"US:{sym}" if r == "US" else sym
+
+
+def missing(r: str, sym: str, docs: list[dict] | None) -> list[str]:
+    """The reads the deck would want and has not got current: "documents" (no business read, or one older than the latest results
+    document) and "card" (no report card, or an older one; only when a call transcript or earnings release is listed). Never raises."""
+    out = []
+    try:
+        from .. import deepdive, report_card
+        k = _key(r, sym)
+        docs = list(docs or [])
+        if (docs or r == "US") and not deepdive.current(deepdive.stored(k), docs):
+            out.append("documents")
+        kind = "earnings_release" if r == "US" else "transcript"
+        if any(d.get("kind") == kind for d in docs) and not deepdive.current(report_card.stored(k), docs):
+            out.append("card")
+    except Exception as e:
+        print("company engine reads: not checked:", type(e).__name__, str(e)[:120])
+    return out
+
+
+def _today(now: float) -> str:
+    return datetime.fromtimestamp(now, timezone.utc).strftime("%Y-%m-%d")
+
+
+def _spend(r: str, sym: str, now: float, env: dict | None) -> bool:
+    """Count the company against today's budget (once a day a company); False when the budget is spent."""
+    day = _today(now)
+    if _budget["day"] != day:
+        _budget["day"], _budget["companies"] = day, set()
+    k = f"{r}:{sym}"
+    if k in _budget["companies"]:
+        return True
+    if len(_budget["companies"]) >= per_day(env):
+        return False
+    _budget["companies"].add(k)
+    return True
+
+
+def start(r: str, sym: str, runners: dict, now: float | None = None, env: dict | None = None, run: bool = True) -> str:
+    """Start the company's missing reads (`runners`: kind -> callable) in the background; returns what was done: "started", "running",
+    "none needed", "read recently" or "over the day's budget". Never raises."""
+    now = time.time() if now is None else now
+    todo = {k: fn for k, fn in (runners or {}).items() if k in KINDS and callable(fn)}
+    if not todo:
+        return "none needed"
+    with _lock:
+        j = _jobs.get((r, sym))
+        if j and j["state"] == "running":
+            return "running"
+        if j and now - j["started"] < READ_AGAIN:
+            return "read recently"
+        if not _spend(r, sym, now, env):
+            _note(r, sym, {"state": "skipped", "started": now, "finished": now, "kinds": [k for k in KINDS if k in todo], "done": [],
+                           "problems": ["the day's budget of company reads is spent"]})
+            return "over the day's budget"
+        job = {"state": "running", "started": now, "finished": None, "kinds": [k for k in KINDS if k in todo], "done": [], "problems": []}
+        _note(r, sym, job)
+    if run:
+        threading.Thread(target=_run, args=(r, sym, todo, job), daemon=True, name="company-reads").start()
+    return "started"
+
+
+def _note(r: str, sym: str, job: dict) -> None:
+    _jobs.pop((r, sym), None)
+    _jobs[(r, sym)] = job
+    while len(_jobs) > JOBS_KEPT:
+        _jobs.popitem(last=False)
+
+
+def _run(r: str, sym: str, todo: dict, job: dict) -> None:
+    """The reads, one after another, one company at a time in the process. Never raises."""
+    with _sem:
+        for kind in KINDS:
+            fn = todo.get(kind)
+            if fn is None:
+                continue
+            try:
+                fn()
+                job["done"].append(kind)
+            except Exception as e:
+                job["problems"].append(f"{kind}: {type(e).__name__}")
+                print(f"company engine reads: {r} {sym} {kind} not read: {type(e).__name__}: {str(e)[:140]}")
+    with _lock:
+        job["state"] = "done" if not job["problems"] else "failed" if not job["done"] else "partly"
+        job["finished"] = time.time()
+
+
+def pending(r: str, sym: str, now: float | None = None) -> bool:
+    """Whether the company's reads are running and the build should still wait for them (READ_WAIT_MAX at most)."""
+    now = time.time() if now is None else now
+    j = _jobs.get((r, sym))
+    return bool(j and j["state"] == "running" and now - j["started"] < READ_WAIT_MAX)
+
+
+def wait(r: str, sym: str, most: float = READ_WAIT_MAX, step: float = 0.5) -> bool:
+    """Block (a background build's thread only) until the company's reads land or `most` seconds pass; True when none is pending."""
+    end = time.time() + most
+    while pending(r, sym) and time.time() < end:
+        time.sleep(step)
+    return not pending(r, sym)
+
+
+def landed_at(r: str, sym: str) -> float:
+    """When the company's latest reads finished (0 when none ran): a build made before it is not the fullest deck."""
+    j = _jobs.get((r, sym))
+    return float(j.get("finished") or 0.0) if j and j["state"] in ("done", "partly") else 0.0
+
+
+def status(r: str, sym: str) -> dict | None:
+    j = _jobs.get((r, sym))
+    return {k: (list(v) if isinstance(v, list) else v) for k, v in j.items()} if j else None
+
+
+def not_read(r: str, sym: str) -> list[str]:
+    """The reads asked for and not landed (still running, failed or over the budget), in words for the method page."""
+    j = _jobs.get((r, sym))
+    if not j:
+        return []
+    return [WORDS[k] for k in j["kinds"] if k not in j["done"]]
+
+
+def forget() -> None:
+    """Tests: the in-memory state cleared."""
+    with _lock:
+        _jobs.clear()
+        _budget.update(day="", companies=set())

@@ -154,7 +154,7 @@ def s3(spec: Any) -> list[Finding]:
 def price_ref(ref: str, symbols: set[str] | None = None) -> bool:
     """Whether an id prints a price or a multiple: a company's or a peer's market value, multiple, yield or close, the peers' median of
     one, or the 52-week range."""
-    if ref.startswith("px:"):
+    if ref.startswith(("px:", "val:")):          # cdeck2b: the multiple over the months drawn too
         return True
     if ref.startswith("co:"):
         parts = ref.split(":", 2)

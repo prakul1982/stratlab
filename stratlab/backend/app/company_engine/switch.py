@@ -9,8 +9,14 @@ from, first match wins:
 3. the company's mode in the environment (COMPANY_ENGINE_COMPANIES, "IN:TCS=shadow,US:MSFT=v2");
 4. a global mode stored by the owner (PUT /admin/company-engine/mode, scope "all");
 5. the environment's global mode (COMPANY_ENGINE), else "v1".
-Rollback is one click per company or for all of them (the mode flip); the automatic switch to v2 (3 passing builds in a row) is phase 2's,
-so a passing streak is counted and shown here but never acts.
+Rollback is one click per company or for all of them (the mode flip).
+
+Then automatic promotion (phase 2, plan 6.4; theme_engine/switch.py's rule): a company whose mode is "shadow" is served "v2" when the rule
+is on (the owner's stored switch, PUT /admin/company-engine/auto, else COMPANY_ENGINE_AUTO_PROMOTE; off by default), its last PROMOTE_N
+counted builds each passed and graded PROMOTE_GRADE (A: a clean build, no P0 and at least today's deck's grade), it is not held, and the
+golden set is ready: every golden company (GOLDEN) has a record whose last build passed (plan 6.4: "automatic switching starts only once
+all 15 golden companies pass"; COMPANY_ENGINE_GOLDEN_GATE=off lifts it). A failing build breaks the streak at once and so takes a promoted
+company back to shadow (today's deck) until three clean builds in a row again. A rollback, or the owner's own mode, always wins.
 
 Each shadow build is graded here (`after_build`): v2 is the whole gate (gates/run.whole: the model's K report with the deck's C, L, D, N
 and S checks); v1 is today's deck as v1_grade.py graded it. It passes when v2 has no P0, every check ran, its grade is B or better and at
@@ -43,8 +49,12 @@ STORED_FINDINGS = 60
 STATE_MAX = 600                  # companies the state keeps (the oldest dropped first)
 TTL = 30.0
 TTL_FAILED = 5.0
-PROMOTE_N = 3                    # phase 2's rule: shown, never acted on in phase 1
+PROMOTE_N = 3                    # phase 2 (plan 6.4): three clean builds in a row
+PROMOTE_GRADE = "A"              # a clean build: no P0, grade A, at least today's deck's
 MIN_GRADE = "B"
+# the golden set (tests/golden_company/companies.json; plan 8): automatic promotion waits until every one has passed its last build
+GOLDEN = ("IN:HDFCBANK", "IN:BAJFINANCE", "IN:HDFCLIFE", "IN:APOLLOHOSP", "IN:ULTRACEMCO", "IN:MARUTI", "IN:TCS", "IN:SUNPHARMA",
+          "IN:HINDUNILVR", "IN:ITC", "IN:TATAPOWER", "IN:BHARTIARTL", "IN:VOLTAS", "IN:GENSOL", "US:MSFT")
 RANK = {"A": 5, "B": 4, "C": 3, "D": 2, "F": 1}
 SUBJECT = "company"
 
@@ -140,8 +150,57 @@ def env_mode(r: str, sym: str, env: dict | None = None) -> str:
     return overrides(env).get(f"{r}:{sym}") or (default if default in MODES else "v1")
 
 
-def resolve(r: str, sym: str, env: dict | None = None, cfg: dict | None = None) -> tuple[str, str]:
-    """(the mode served, where it came from): "rollback_all" | "company" | "env_company" | "all" | "env" | "default"."""
+def auto_rule(env: dict | None = None, cfg: dict | None = None) -> tuple[bool, int, str]:
+    """(on, N, from where): the owner's stored switch, else COMPANY_ENGINE_AUTO_PROMOTE / COMPANY_ENGINE_PROMOTE_N, else off and PROMOTE_N."""
+    env = os.environ if env is None else env
+    cfg = stored() if cfg is None else cfg
+    a = cfg.get("auto") if isinstance(cfg.get("auto"), dict) else None
+    try:
+        n_env = max(1, int(env.get("COMPANY_ENGINE_PROMOTE_N") or PROMOTE_N))
+    except ValueError:
+        n_env = PROMOTE_N
+    if a is not None:
+        try:
+            n = max(1, int(a.get("n") or n_env))
+        except (TypeError, ValueError):
+            n = n_env
+        return bool(a.get("on")), n, "stored"
+    on = str(env.get("COMPANY_ENGINE_AUTO_PROMOTE") or "").strip().lower() in ("1", "on", "true", "yes")
+    return on, n_env, "env" if on else "default"
+
+
+def golden_ready(st: dict | None = None, env: dict | None = None) -> tuple[bool, list[str]]:
+    """(ready, the golden companies not passing yet): every golden company's last build passed. COMPANY_ENGINE_GOLDEN_GATE=off: ready."""
+    env = os.environ if env is None else env
+    if str(env.get("COMPANY_ENGINE_GOLDEN_GATE") or "").strip().lower() in ("0", "off", "false", "no"):
+        return True, []
+    st = states() if st is None else st
+    waiting = [k for k in GOLDEN if not (isinstance(st.get(k), dict) and st[k].get("last_ok") is True)]
+    return not waiting, waiting
+
+
+def promoted(rec: dict | None, on: bool, n: int, ready: bool = True) -> bool:
+    rec = rec or {}
+    return bool(on) and bool(ready) and int(rec.get("clean_streak") or 0) >= n and not rec.get("held")
+
+
+def resolve(r: str, sym: str, env: dict | None = None, cfg: dict | None = None, st: dict | None = None) -> tuple[str, str]:
+    """(the mode served, where it came from): "rollback_all" | "company" | "env_company" | "all" | "env" | "default", or "promoted" (a
+    shadow company the automatic rule serves v2)."""
+    env = os.environ if env is None else env
+    cfg = stored() if cfg is None else cfg
+    base, why = base_mode(r, sym, env, cfg)
+    if base == "shadow":
+        on, n, _ = auto_rule(env, cfg)
+        if on:
+            st = states() if st is None else st
+            if promoted(st.get(f"{r}:{sym}"), on, n, golden_ready(st, env)[0]):
+                return "v2", "promoted"
+    return base, why
+
+
+def base_mode(r: str, sym: str, env: dict | None = None, cfg: dict | None = None) -> tuple[str, str]:
+    """(the mode before promotion, where it came from)."""
     env = os.environ if env is None else env
     cfg = stored() if cfg is None else cfg
     if cfg.get("rollback_all"):
@@ -240,7 +299,7 @@ def reset(r: str, sym: str | None = None) -> None:
     def fn(d):
         for k, rec in d.items():
             if isinstance(rec, dict) and (sym is None or k == f"{r}:{sym}"):
-                rec.update(streak=0, counted_key="")
+                rec.update(streak=0, clean_streak=0, counted_key="")
     try:
         _change(STATE, fn)
     except Exception as e:
@@ -264,6 +323,20 @@ def rollback(scope: str, region: str = "", symbol: str = "", by: str = "", reaso
 def lift(by: str = "", reason: str = "") -> dict:
     lifted = _change(SETTING, lambda d: d.pop("rollback_all", None) is not None)
     return audit({"by": by, "action": "lift_rollback", "scope": "all", "lifted": bool(lifted), "reason": " ".join(str(reason or "").split())[:300]})
+
+
+def set_auto(on: bool, n: int | None = None, by: str = "", reason: str = "") -> dict:
+    """The owner's switch for automatic promotion (on or off, and N), audited."""
+    n = max(1, min(int(n or PROMOTE_N), 30))
+    entry = {"on": bool(on), "n": n, "by": by, "at": _now_iso()}
+
+    def fn(d):
+        was = d.get("auto")
+        d["auto"] = entry
+        return was
+    was = _change(SETTING, fn)
+    return audit({"by": by, "action": "auto_promotion", "from": was, "to": {"on": bool(on), "n": n},
+                  "reason": " ".join(str(reason or "").split())[:300]})
 
 
 # ---------- grading a build ----------
@@ -352,24 +425,42 @@ def _after_build(r, sym, built, store, v1, name, env, gate):
     _keep_findings(store, r, sym, "v1", v1s)
     _keep_findings(store, r, sym, "v2", v2s)
     mode = resolve(r, sym, env)[0]
+    base = base_mode(r, sym, env)[0]
+    on, n, _src = auto_rule(env)
+    out: dict = {}
 
     def fn(d):
         rec = d.get(k) if isinstance(d.get(k), dict) else {}
+        ready = golden_ready(d, env)[0]
+        before = promoted(rec, on, n, ready)
         counts = ok is True and built.model_key != rec.get("counted_key")
+        clean = ok is True and RANK.get(str(v2s.get("grade")), 0) >= RANK[PROMOTE_GRADE]
         entry = {"at": _now_iso(), "model_key": built.model_key, "v1_key": (v1s or {}).get("key"), "v1": (v1s or {}).get("grade"),
-                 "v2": v2s.get("grade"), "score": v2s.get("score"), "ok": ok, "why": why}
+                 "v2": v2s.get("grade"), "score": v2s.get("score"), "ok": ok, "why": why, "clean": clean}
         streak = int(rec.get("streak") or 0)
         streak = (streak + 1 if counts else streak) if ok is True else 0 if ok is False else streak
+        # the clean streak (plan 6.4): builds in a row that passed at grade A; a passing build below A or a failing one ends it
+        clean_streak = int(rec.get("clean_streak") or 0)
+        clean_streak = (clean_streak + 1 if counts else clean_streak) if clean else 0 if ok is not None else clean_streak
         rec = {**rec, "region": r, "symbol": sym, "name": name or rec.get("name") or sym, "at": entry["at"], "mode": mode,
-               "v1": _listed(v1s) or rec.get("v1"), "v2": _listed(v2s), "streak": streak, "need": PROMOTE_N,
+               "v1": _listed(v1s) or rec.get("v1"), "v2": _listed(v2s), "streak": streak, "clean_streak": clean_streak, "need": n,
                "builds": (list(rec.get("builds") or []) + [entry])[-BUILDS_KEPT:], "last_ok": ok, "last_why": why,
                "counted_key": built.model_key if counts else rec.get("counted_key", "")}
         d[k] = rec
         if len(d) > STATE_MAX:
-            for old in sorted((x for x in d if x != k), key=lambda x: str((d[x] or {}).get("at") or ""))[:len(d) - STATE_MAX]:
+            keep = set(GOLDEN) | {k}
+            for old in sorted((x for x in d if x not in keep), key=lambda x: str((d[x] or {}).get("at") or ""))[:len(d) - STATE_MAX]:
                 d.pop(old, None)
+        out.update(before=before, after=promoted(rec, on, n, golden_ready(d, env)[0]), rec=rec)
         return rec
     rec = _change(STATE, fn)
+    if base == "shadow" and out.get("after") and not out.get("before"):
+        audit({"by": "auto", "action": "promoted", "scope": "company", "region": r, "symbol": sym, "from": "shadow", "to": "v2",
+               "reason": f"{(out.get('rec') or {}).get('clean_streak')} builds in a row graded {v2s.get('grade')} with today's deck at "
+                         f"{(v1s or {}).get('grade')}"})
+    elif base == "shadow" and out.get("before") and not out.get("after"):
+        audit({"by": "auto", "action": "demoted", "scope": "company", "region": r, "symbol": sym, "from": "v2", "to": "shadow",
+               "reason": f"a build did not pass clean: {why or v2s.get('grade')}"})
     _would_serve(r, sym, built, store, v1s, v2s, mode, name)
     forget()
     got = states().get(k)                    # with the would-be choice recorded on it
@@ -396,13 +487,16 @@ def _would_serve(r: str, sym: str, built, store, v1s: dict | None, v2s: dict, mo
 
 
 # ---------- Admin ----------
-def row(k: str, rec: dict | None, cfg: dict, env: dict | None = None) -> dict:
+def row(k: str, rec: dict | None, cfg: dict, env: dict | None = None, st: dict | None = None) -> dict:
     r, _, sym = k.partition(":")
-    mode, why = resolve(r, sym, env, cfg)
+    mode, why = resolve(r, sym, env, cfg, st)
     rec = rec or {}
+    _on, n, _src = auto_rule(env, cfg)
     return {"region": r, "symbol": sym, "name": rec.get("name") or sym, "mode": mode, "why": why,
             "stored": ((cfg.get("companies") or {}).get(k) or {}).get("mode"), "v1": rec.get("v1"), "v2": rec.get("v2"),
-            "streak": int(rec.get("streak") or 0), "need": PROMOTE_N, "last_ok": rec.get("last_ok"), "last_why": rec.get("last_why") or "",
+            "streak": int(rec.get("streak") or 0), "clean_streak": int(rec.get("clean_streak") or 0), "need": n,
+            "promoted": mode == "v2" and why == "promoted", "golden": k in GOLDEN,
+            "last_ok": rec.get("last_ok"), "last_why": rec.get("last_why") or "",
             "at": rec.get("at"), "builds": list(rec.get("builds") or [])[-5:], "serve": rec.get("serve"),
             "urgent": bool((rec.get("serve") or {}).get("urgent"))}
 
@@ -412,10 +506,14 @@ def overview(env: dict | None = None) -> dict:
     forget()
     cfg, st = stored(), states()
     keys = set(cfg.get("companies") or {}) | set(overrides(env)) | {k for k, v in st.items() if isinstance(v, dict)}
-    rows = sorted((row(k, st.get(k), cfg, env) for k in keys if ":" in k), key=lambda x: (x["region"], x["symbol"]))
+    rows = sorted((row(k, st.get(k), cfg, env, st) for k in keys if ":" in k), key=lambda x: (x["region"], x["symbol"]))
     from . import serve
+    on, n, src = auto_rule(env, cfg)
+    ready, waiting = golden_ready(st, env)
     return {"env": {"default": str(env.get("COMPANY_ENGINE") or "v1"), "companies": overrides(env)}, "all": cfg.get("all"),
-            "rollback_all": cfg.get("rollback_all"), "companies": rows, "audit": audit_log(50), "queue": serve.queue_status()}
+            "rollback_all": cfg.get("rollback_all"), "auto": {"on": on, "n": n, "from": src, "grade": PROMOTE_GRADE, "golden_ready": ready,
+                                                               "golden_waiting": waiting},
+            "companies": rows, "audit": audit_log(50), "queue": serve.queue_status()}
 
 
 def known_issues_list(env: dict | None = None) -> dict:
@@ -467,6 +565,12 @@ class ModeBody(BaseModel):
     reason: str = ""
 
 
+class AutoBody(BaseModel):
+    on: bool
+    n: int = PROMOTE_N
+    reason: str = ""
+
+
 class RollbackBody(BaseModel):
     scope: Literal["company", "all"]
     region: str = ""
@@ -506,6 +610,12 @@ def lift_route(reason: str = "", profile=Depends(_admin())):
     return {"ok": True, "change": lift(_by(profile), reason)}
 
 
+@router.put("/auto")
+def auto_route(body: AutoBody, profile=Depends(_admin())):
+    """Automatic promotion on or off (a shadow company serves v2 after N clean builds in a row once the golden set passes)."""
+    return {"ok": True, "change": set_auto(body.on, body.n, _by(profile), body.reason)}
+
+
 @router.get("/known-issues")
 def known_issues_route(_=Depends(_admin())):
     return known_issues_list()
@@ -523,5 +633,5 @@ def compare_route(symbol: str, region: str = "IN", _=Depends(_admin())):
     cfg, st = stored(), states()
     store = Store()
     from . import serve
-    return {**row(f"{r}:{s}", st.get(f"{r}:{s}"), cfg), "findings": {"v1": kept_findings(store, r, s, "v1"), "v2": kept_findings(store, r, s, "v2")},
+    return {**row(f"{r}:{s}", st.get(f"{r}:{s}"), cfg, None, st), "findings": {"v1": kept_findings(store, r, s, "v1"), "v2": kept_findings(store, r, s, "v2")},
             "shadow_last": serve.shadow_status(r, s)}

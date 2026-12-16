@@ -103,6 +103,10 @@ def adapt(kind: str, meta: dict, title: str) -> tuple[str, list[dict], dict]:
     if kind == "event_line":
         return "icons", [{"title": txt(x.get("date")), "text": txt(x.get("name")), "sub": txt(x.get("kind")), "badge": ""}
                          for x in meta.get("items") or []], m
+    if kind == "segment_mix" and meta.get("groups"):
+        # cdeck2b (additive): a bar a period, each split by segment (meta "groups": [{"name", "items"}])
+        return kind, [{"group": txt(g.get("name")) or "All", "name": txt(x.get("name")), "value": num(x.get("value"), x.get("cell"))}
+                      for g in meta.get("groups") or [] for x in g.get("items") or []], {**m, "share": False, "unit": "%"}
     if kind == "segment_mix":
         # B's items are each segment's share of the family's revenue (a display cell): A prints the value's display, as given
         return kind, [{"group": title or "All", "name": txt(x.get("name")), "value": num(x.get("value"), x.get("cell"))}
@@ -114,7 +118,14 @@ def adapt(kind: str, meta: dict, title: str) -> tuple[str, list[dict], dict]:
     if kind == "small_multiples":       # design round 2: a small line chart a part
         return kind, [{"group": txt(g.get("name")), "label": txt(p.get("label")), "value": num(p.get("value"), p.get("cell"))}
                       for g in meta.get("groups") or [] for p in g.get("points") or []], {**m, "shared": bool(meta.get("shared", True)),
-                                                                                       **({"cols": meta["cols"]} if meta.get("cols") else {})}
+                                                                                       **({"cols": meta["cols"]} if meta.get("cols") else {}),
+                                                                                       # cdeck2b (additive): a panel's family median
+                                                                                       **({"medians": {txt(g.get("name")): num(
+                                                                                           g["median"].get("value"), g["median"])
+                                                                                           for g in meta.get("groups") or []
+                                                                                           if isinstance(g.get("median"), dict)}}
+                                                                                          if any(isinstance(g.get("median"), dict)
+                                                                                                 for g in meta.get("groups") or []) else {})}
     if kind == "scorecard":             # design round 2: a part a row, a measure a column, each cell shaded by where it stands
         return kind, [{"name": txt(r.get("name")), "cells": {k: num((c or {}).get("value"), c) for k, c in (r.get("cells") or {}).items()}}
                       for r in meta.get("rows") or []], {**m, "cols": [{"id": c["id"], "label": txt(c.get("label")),
@@ -132,6 +143,14 @@ def adapt(kind: str, meta: dict, title: str) -> tuple[str, list[dict], dict]:
             {**m, **{k: meta[k] for k in ("x_label", "y_label", "unit", "label") if k in meta}}
     if kind == "icons":
         return kind, _items_rows(meta.get("items") or []), m
+    if kind == "price_events":          # cdeck2b (company plan section 4, additive): a dated line, the index beside it, a band, markers
+        def pts(xs):
+            return [{"date": p.get("date"), "value": num(p.get("value"), p.get("cell"))} for p in xs or []]
+        band = {k: num((v or {}).get("value"), (v or {}).get("cell")) for k, v in (meta.get("band") or {}).items() if isinstance(v, dict)}
+        marks = [{"date": x.get("date"), "key": txt(x.get("key")), "name": txt(x.get("name"))} for x in meta.get("markers") or []]
+        # drawn through the time lines' entry (layout/blocks._lines reads "events"): the registry of visual kinds is unchanged
+        return "time_lines", pts(meta.get("line")), {**m, "events": True, "index": pts(meta.get("index")), "band": band, "markers": marks,
+                                             **{k: txt(meta[k]) for k in ("line_name", "index_name") if meta.get(k)}}
     return kind, [], m
 
 
