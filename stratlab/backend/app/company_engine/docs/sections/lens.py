@@ -278,7 +278,9 @@ def lens(ctx: Ctx):
                               S.col("period", "Period"), S.col("median", "Family median")],
                               [S.row(r["key"], {k: r["cells"][k] for k in ("m", "latest", "period", "median")}) for r in others],
                               "Every measure, with what it is and why any has no value, is in the appendix.", priority=2))
-    tcols = [S.col("m", "Measure"), S.col("what", "What it is"), S.col("latest", "Latest")]
+    # cdeck2b: a line a measure (what each is, is on the page above: lens_rest and the tiles' own words), so the whole list sits on as few
+    # appendix pages as it takes, each full
+    tcols = [S.col("m", "Measure"), S.col("latest", "Latest")]
     tcols += [S.col("period", "Period")] if shown else []                      # cdeck2b: no column that no row fills
     tcols += [S.col("median", "Family median")] if any(m["median"] for m in ms) else []
     tcols += [S.col("why", "Why no value")] if hidden else []

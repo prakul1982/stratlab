@@ -159,11 +159,12 @@ def appendix(ctx: Ctx):
             rd = [(lab, p) for lab, p in rows_def if not ((ctx.lender or ctx.insurer) and p in LENDER_OUT)]
             t = year_table(ctx, f"app:{bid}:{k}", what, ch, rd)
             if t is not None:
-                rows.append(S.row(f"band:{bid}", {"line": text(what)}, band=True))
+                if rows:                # the profit and loss account leads unnamed (the table's title says so); the others are named
+                    rows.append(S.row(f"band:{bid}", {"line": text(what)}, band=True))
                 rows += t.rows
         if rows:
             cols = [S.col("line", "Line")] + [S.col(f"y{i}", y, True) for i, y in enumerate(ch)]
-            blocks.append(S.table(f"app:statements:{k}", f"The statements, {basis}, {span}", cols, rows,
+            blocks.append(S.table(f"app:statements:{k}", f"The profit and loss account, balance sheet and cash flow, {basis}, {span}", cols, rows,
                                   "As filed, a column a year; – where a line is not stored.", priority=3, appendix=True))
     sa = [(lab, p) for lab, p in (("Sales, standalone", "sa:sales"), ("Sales, consolidated", "st:sales"), ("Net profit, standalone", "sa:profit"),
                                   ("Net profit, consolidated", "st:profit"), ("Net worth, standalone", "sa:net_worth"),
