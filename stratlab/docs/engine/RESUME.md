@@ -13,6 +13,17 @@ Read this file first, then act. Do not re-derive state from the long handoff log
 - **Parallel agents.** A few at once is fine; watch the usage limits.
 - **Earlier pending items.** He said yes to the creator outreach and the BIMI item. Check which creator drafts are actually pending
   before sending anything, and tell him what goes out. The BIMI DNS record is his to add.
+- **Research top 5 approved.** Go ahead, in this order (details in `research-picks.md`):
+  1. "What most investors miss" inside the company deck. v1 from structured data; v2 reads annual reports in a yearly batch.
+  2. "What changed", with a results-day note and watchlist alerts.
+  3. Portfolio X-ray with flags and themes.
+  4. The promise tracker in every deck.
+  5. "What the price assumes".
+
+  Facts only, never advice, no target prices. Wait for the owner's lawyer before charging for picks 1 and 5 if he raises it.
+- **Kite Connect app** (paid, expires 19 Dec): the owner says it renews automatically.
+- **Dhinesh's Pro year.** When dhinesh.nkt@gmail.com signs up, give him Pro for 365 days (owner OK). Run `scratchpad/grant_pro.sh` at each
+  health check, then confirm to him in the same email thread.
 - **In flight 16 Dec:**
   - Release 170 (PR #526): best-version serving.
   - polish171: builder, worktree `.claude/worktrees/polish171`.
