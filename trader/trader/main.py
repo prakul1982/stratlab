@@ -118,6 +118,13 @@ def main() -> None:
                     broker = Broker(kite, store, config.LIVE)
                     shadow = Broker(kite, store, False)       # simulated fills for strategies on probation
                     active = [s for s in config.STRATEGIES if s != "none"]
+                    if active and now.minute % 30 == 0 and store.get("ip_slot") != now.strftime("%H:%M"):
+                        store.put("ip_slot", now.strftime("%H:%M"))
+                        ip = outbound_ip()
+                        if ip != my_ip and not ip.startswith("unknown"):
+                            store.log("ALERT_ip_changed", None, old=my_ip, new=ip,
+                                      note="Zerodha will refuse orders until the new IP is whitelisted in Kite")
+                            my_ip = ip
                     if active and config.LIVE and now.minute % 15 == 0 and store.get("dd_slot") != now.strftime("%H:%M"):
                         store.put("dd_slot", now.strftime("%H:%M"))
                         risk.update_drawdown(kite, store)
