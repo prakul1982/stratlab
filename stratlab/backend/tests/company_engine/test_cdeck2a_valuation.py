@@ -28,17 +28,18 @@ def test_the_month_end_band_of_every_multiple(rich):
     h = rich.valuation.history
     assert set(h) == {"pe", "pb", "ev_ebitda", "div_yield"} and all(b.state == "ok" for b in h.values())
     pe = h["pe"]
-    assert pe.months == 120 and pe.since == "2016-12-28" and pe.until == "2026-11-28"
-    # Nov 2026: close 41.1 over the four quarters' EPS known by then (Dec 2025 to Sep 2026: 0.34 + 0.35 + 0.36 + 0.37 = 1.42)
-    assert pe.current.value == pytest.approx(41.1 / 1.42, abs=0.01)
+    assert pe.months == 120 and pe.since == "2016-12-28" and pe.until == "2026-11-30"          # the daily closes' month end
+    close = next(c.price for c in rich.price.closes_month_end if c.date == "2026-11-30")      # December still trading: not in the band
+    # Nov 2026: the close over the four quarters' EPS known by then (Dec 2025 to Sep 2026: 0.34 + 0.35 + 0.36 + 0.37 = 1.42)
+    assert pe.current.value == pytest.approx(close / 1.42, abs=0.01)
     vals = sorted(p.value for p in pe.series)
     assert pe.median.value == pytest.approx((vals[59] + vals[60]) / 2, abs=0.01)
     assert pe.p10.value <= pe.median.value <= pe.p90.value and pe.excluded == 0
     assert "four quarters" in pe.basis and "test candles" in pe.basis
     # book value a share: net worth over the shares (Mar 2026: 610 / 10 = 61, known from 30 May 2026)
-    assert h["pb"].current.value == pytest.approx(41.1 / 61.0, abs=0.01)
+    assert h["pb"].current.value == pytest.approx(close / 61.0, abs=0.01)
     # dividend a share: EPS 2.1 x 30% payout = 0.63, over the close
-    assert h["div_yield"].current.value == pytest.approx(0.63 / 41.1 * 100, abs=0.01)
+    assert h["div_yield"].current.value == pytest.approx(0.63 / close * 100, abs=0.01)
 
 
 def test_what_the_price_assumes_with_the_own_median(rich):

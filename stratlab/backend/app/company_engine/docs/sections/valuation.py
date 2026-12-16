@@ -1,6 +1,7 @@
 """F: the company deck's page 12, "Valuation over time" (company plan section 4, phase 2): the family's multiple (its lens basis: P/E, P/B,
 EV/EBITDA) at each month end over the years stored (model.valuation.history, builder A's model/valuation.py), with its median and its
-p10-p90 band over the same years; the multiple today, the dividend yield and the payout by year beside it.
+p10-p90 band over the same years; the multiple at the latest month end (the chart's last point), the dividend yield and the payout by
+year beside it (the yield the stored page's, at its dated close).
 
 History and arithmetic only (S2): no word of a value of our own ("fair", "cheap", "upside"); every multiple is dated (S4). A company with
 fewer than MIN_MONTHS month ends of the multiple has no page: it is named on the method page. Nothing here computes a number: every figure is
@@ -67,14 +68,19 @@ def valuation(ctx: Ctx):
                        "same months and the dashed line is its median. History only: it says where the multiple has been, not where it "
                        "should be.", min_h=3.2)]
     tiles = []
-    for ref, label, sub in ((f"co:{sym}:{k}", f"{lab} today", dated(ctx)), (f"val:{k}:median", f"{lab}, median", [{"text": "over the months drawn"}]),
+    # cdeck2a follow-up: the multiple's tile is the band's latest month end (the chart's last point, "val:<k>:current"), so the tile and
+    # the line agree; the dividend yield stays the stored page's, at its dated close (S4)
+    at_end = [{"text": "at the end of "}, {"text": pts[-1]["label"]}]
+    for ref, label, sub in ((f"val:{k}:current", f"{lab}, latest month end", at_end),
+                            (f"val:{k}:median", f"{lab}, median", [{"text": "over the months drawn"}]),
                             (f"val:{k}:p10", "Tenth percentile", [{"text": "over the months drawn"}]),
                             (f"val:{k}:p90", "Ninetieth percentile", [{"text": "over the months drawn"}]),
                             (f"co:{sym}:div_yield", "Dividend yield", dated(ctx))):
         if usable(ctx, ref):
             tiles.append({"label": label, "value": cell(ctx, ref), "sub": sub, "series": []})
     if tiles:
-        blocks.append(S.visual("kpi_tiles", "multiple_tiles", f"The {lab} today and over the months drawn", {"tiles": tiles},
+        blocks.append(S.visual("kpi_tiles", "multiple_tiles", f"The {lab} at the latest month end and over the months drawn",
+                               {"tiles": tiles},
                                "Each tile is one figure, with its date or the months it is read over.", priority=2, min_h=1.3))
     pay = "st:dividend_payout" if any(usable(ctx, f"st:dividend_payout@{y}") for y in ctx.years) else "rs:dividend_payout"
     yrs = [y for y in ctx.years[-8:] if usable(ctx, f"{pay}@{y}") or usable(ctx, f"st:eps@{y}")]

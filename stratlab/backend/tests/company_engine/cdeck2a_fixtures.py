@@ -58,6 +58,37 @@ def month_end_bars(start=2015, months=None) -> list[dict]:
     return out[-months:] if months else out
 
 
+def daily_bars(start: str = "2025-11-03", end: str = "2026-12-15", base: float = 38.0, step: float = 0.01,
+               jumps: bool = True) -> list[dict]:
+    """A weekday close a day: `base` rising `step` a session, with (`jumps`) a 5% jump on 4 Nov 2026 and a 2% fall on 12 Aug 2026 (the
+    results days)."""
+    from datetime import timedelta
+    d, out, c = date.fromisoformat(start), [], base
+    while d.isoformat() <= end:
+        if d.weekday() < 5:
+            c = round(c + step, 4)
+            if jumps and d.isoformat() == "2026-11-04":
+                c = round(c * 1.05, 4)
+            if jumps and d.isoformat() == "2026-08-12":
+                c = round(c * 0.98, 4)
+            out.append({"t": d.isoformat(), "c": c})
+        d += timedelta(days=1)
+    return out
+
+
+def index_piece() -> dict:
+    """The market index kept the same way (month ends over 11 years, a year of daily closes): 1000 rising 10 a month, 0.5 a session."""
+    months = [{"t": b["t"], "c": round(1000 + i * 10.0, 2)} for i, b in enumerate(month_end_bars())]
+    return {"code": "^NSEI", "name": "NIFTY 50", "closes": closes(months, daily_bars(base=24000.0, step=0.5, jumps=False))}
+
+
+def closes(months: list[dict], days: list[dict]) -> dict:
+    """A kept closes piece: month ends from monthly stand-ins (not sessions: kept out of the daily closes), then the daily closes merged in."""
+    p = kept.closes_piece(None, months, AS_OF, "test candles")
+    p["daily"] = []
+    return kept.closes_piece(p, days, AS_OF, "test candles")
+
+
 def sector_piece() -> dict:
     """A bank's filed sector figures (intel/sector_metrics) for Sep 2026 with three earlier periods kept."""
     def m(v, base=None):
@@ -88,13 +119,14 @@ def collected(history: bool = True) -> dict:
 
 
 def rich(symbol: str = "EXAMPLE") -> dict:
-    """A hospital company with every stored piece phase 2 reads: the long piece (12 years), kept trades, announcements and 11 years of
-    month-end closes, the market's deal days, the collector's three presentations."""
+    """A hospital company with every stored piece phase 2 reads: the long piece (12 years), kept trades, announcements, 11 years of
+    month-end closes and a year of daily ones with the index's beside them, the market's deal days, the collector's three presentations."""
     inp = FX1.capture(symbol=symbol, long_piece=FX1.long_piece(), themes=[{"theme": "Hospitals", "layer": "Large multi-specialty hospital networks"}])
     inp["page_facts"].update({"pe": 40.0, "pb": 2.0, "market_cap": 1000.0, "div_yield": 1.0, "ev_ebitda": 20.0})
     inp["kept"] = {"trades": kept.trade_piece(None, insider_rows(), 760, AS_OF),
                    "filings": kept.filing_piece(None, announcements(), 1100, AS_OF),
-                   "closes": kept.closes_piece(None, month_end_bars(), AS_OF, "test candles")}
+                   "closes": closes(month_end_bars(), daily_bars()),
+                   "index": index_piece()}
     inp["deals"] = deal_items()
     inp["kpi_collect"] = collected()
     return inp

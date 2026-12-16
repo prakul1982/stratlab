@@ -109,10 +109,27 @@ def _bucket(fig: CompanyFigures, bucket: str) -> dict[str, FigureValue]:
     return getattr(fig, bucket, None) or {}
 
 
+# cdeck2a follow-up: the stored page's lender figure that a filing replaced (sector_metrics.REPLACES: gnpa_f -> gnpa) keeps the page's
+# fiscal-year label on the filing's value; its filed twin in the same bucket holds the value with its own period
+FILED_TWIN = {"gnpa": "gnpa_f", "nnpa": "nnpa_f", "nii_growth": "nii_growth_f", "deposit_growth": "deposit_growth_f",
+              "nii_assets": "nii_assets_f"}
+
+
+def filed(fv: FigureValue, bucket: dict[str, FigureValue], key: str) -> FigureValue:
+    """`fv` dated by its filing: when the bucket's filed twin of `key` states the same value for another period end, the twin (under
+    `key`), so one value is never shown under two periods; else `fv` as it is."""
+    twin = bucket.get(FILED_TWIN.get(key, ""))
+    if (twin is not None and twin.usable() and fv.usable() and abs((twin.value or 0) - (fv.value or 0)) < 1e-9
+            and twin.period.end and twin.period.end != fv.period.end):
+        return twin.model_copy(update={"key": fv.key})
+    return fv
+
+
 def found(fig: CompanyFigures, kpi: lens.KPI) -> FigureValue | None:
     """The KPI's figure through the lens reader interface: the first of its [{bucket, key}] holding a value, else the first holding a
-    figure at all (its flags say why it has no value), else None (no reader wrote it for the company)."""
-    cands = [fv for f in kpi.figure if (fv := _bucket(fig, f.bucket).get(f.key)) is not None]
+    figure at all (its flags say why it has no value), else None (no reader wrote it for the company). A filing's value under the
+    stored page's year label is dated by the filing (`filed`)."""
+    cands = [filed(fv, _bucket(fig, f.bucket), f.key) for f in kpi.figure if (fv := _bucket(fig, f.bucket).get(f.key)) is not None]
     return next((fv for fv in cands if fv.value is not None), cands[0] if cands else None)
 
 

@@ -3,6 +3,16 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## phase 2 follow-ups (builder A, from builder B's requests)
+
+- 2026-12-16: figures 3, model 4, docspec 3 (cdeck2a follow-ups). Figures: the price is filled from the kept closes (a year of daily
+  closes, 10 years of month ends, the market index kept the same way and rebased beside them, results-day moves worked out from the
+  daily closes where results.py keeps none, the index's move beside each); a lender's filed figure that the stored page carries under
+  its fiscal-year label is dated by its filing, so one value never shows under two periods; a segment's EBIT margin where disclosed.
+  Model: the valuation band reads the daily closes' month ends too. DocSpec: page 12's multiple tile is the band's latest month end
+  (the chart's last point, "val:<metric>:current"); page 3's table adds the EBIT margin column where disclosed
+  ("seg:ebit_margin@<period>.<segment>").
+
 ## phase 2 (builder B: full depth and one click)
 
 - 2026-12-16: narrative 2, docspec 2, gates 2 (cdeck2b). DocSpec: the plan's phase 2 pages, each a picture first with a titled finding:

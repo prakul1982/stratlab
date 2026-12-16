@@ -23,8 +23,9 @@ Ids (each reads only the model; the measure C7 reads from it in brackets, theme 
   as "st:<line>@<year>": one measure a chart);
 - "kpi:<id>@<label>" (kpi:<id>), "kpi:<id>:median": a lens measure's value in a period (its values, else its history), and its
   family median; "kpi:<id>:median@<label>" its family median in one period (LensKpi.medians; "few" under three companies);
-- cdeck2b (phase 2's pages; each "<kind>:<measure>@<key>", so a chart is one measure): "seg:<share|revenue|ebit>@<period i>.<segment i>",
-  "val:<metric>@<month>" | "val:<metric>:median|p10|p90", "assume:<growth|rate|multiple>@<i>" | "assume:history@<3y|5y|10y>" |
+- cdeck2b (phase 2's pages; each "<kind>:<measure>@<key>", so a chart is one measure):
+  "seg:<share|revenue|ebit|ebit_margin>@<period i>.<segment i>",
+  "val:<metric>@<month>" | "val:<metric>:median|p10|p90|current", "assume:<growth|rate|multiple>@<i>" | "assume:history@<3y|5y|10y>" |
   "assume:family_median", "mgmt:<met|missed|pending|unchecked|checked|promises|changes>" | "mgmt:said_on@<i>" | "mgmt:change_on@<i>",
   "trade:<value|qty|pct_after|date>@<i>" | "trades:<promoter_net_value|insider_net_value|pledges|releases|invocations|n>" |
   "tradeq:<promoter_net_value|insider_net_value>@<i>", "move:<pct|index_pct|date>@<i>", "rating:date@<i>",
@@ -404,11 +405,11 @@ def segment_label(period_end: str | None, label: str = "") -> str:
     return label or (fmt.month(period_end) if period_end else "")
 
 
-SEG_FIELDS = {"share": "pct", "revenue": "amt", "ebit": "amt"}
+SEG_FIELDS = {"share": "pct", "revenue": "amt", "ebit": "amt", "ebit_margin": "pct"}
 
 
 def _segment(model: CompanyModel, ref: str) -> Resolved:
-    """"seg:<field>@<period i>.<segment i>": a segment's share of revenue, revenue or EBIT in one period of model.segments."""
+    """"seg:<field>@<period i>.<segment i>": a segment's share of revenue, revenue, EBIT or EBIT margin in one period of model.segments."""
     field, _, key = ref[4:].partition("@")
     pi, _, si = key.partition(".")
     if field not in SEG_FIELDS:
@@ -416,14 +417,14 @@ def _segment(model: CompanyModel, ref: str) -> Resolved:
     ps = model.segments.periods
     p = ps[_index(ref, pi, len(ps))]
     s = p.segments[_index(ref, si, len(p.segments))]
-    v = {"share": s.share_pct, "revenue": s.revenue, "ebit": s.ebit}[field]
+    v = {"share": s.share_pct, "revenue": s.revenue, "ebit": s.ebit, "ebit_margin": s.ebit_margin}[field]
     kind = SEG_FIELDS[field]
     return Resolved(v, kind, "ok" if v is not None else "unavailable", amount_unit(model) if kind == "amt" else "")
 
 
 def _band(model: CompanyModel, ref: str) -> Resolved:
     """"val:<metric>@<month label>": the multiple at a month end (model.valuation.history[metric].series); "val:<metric>:median" | ":p10" |
-    ":p90": its band over the years shown."""
+    ":p90": its band over the years shown; "val:<metric>:current": its latest month end (the chart's last point)."""
     body = ref[4:]
     if "@" in body:
         metric, _, lab = body.partition("@")
@@ -436,7 +437,7 @@ def _band(model: CompanyModel, ref: str) -> Resolved:
         return _fv(fv, "x" if metric != "div_yield" else "pct")
     metric, _, part = body.partition(":")
     band = model.valuation.history.get(metric)
-    if band is None or part not in ("median", "p10", "p90"):
+    if band is None or part not in ("median", "p10", "p90", "current"):
         raise UnknownRef(ref)
     return _fv(getattr(band, part), "x" if metric != "div_yield" else "pct")
 

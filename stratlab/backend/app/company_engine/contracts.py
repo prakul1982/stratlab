@@ -268,6 +268,9 @@ class SegmentRow(Contract):
     share_pct: float | None = None
     ebit: float | None = None
     mapped_to: str | None = None         # the lens taxonomy's segment id
+    # cdeck2a follow-up (additive): the segment's EBIT margin, %: as the source states it, else its EBIT over its revenue when both are
+    # stated; None when either is not disclosed (never estimated)
+    ebit_margin: float | None = None
 
 
 class SegmentPeriod(Contract):

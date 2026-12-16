@@ -1,11 +1,15 @@
-"""B: the company's price (company plan 3.3 "Price", page 17): its daily closes, the month-end closes they give, its 52-week range and
-the price moves on its results days.
+"""B: the company's price (company plan 3.3 "Price", page 17): its daily closes, its month-end closes over up to 10 years, its index
+rebased beside them, its 52-week range and the price moves on its results days.
 
-- Daily closes: the server's candle cache (the capture's `prices.bars`, {t, c}), the last DAILY_KEEP sessions; month-end closes are the
-  last close of each month those bars hold (the kept 10 years of month ends are model/valuation's, which says what it lacks).
+- Daily closes: the server's candle cache (the capture's `prices.bars`, {t, c}), else the daily closes kept from the deep dive's reads
+  (figures/kept.py "company:closes" `daily`), the last DAILY_KEEP sessions.
+- Month-end closes: the kept month ends (up to 11 years) with the month ends of the daily closes merged in, the last MONTHS_KEEP.
+- The index (company_deck.INDEX: NIFTY 50, S&P 500; kept the same way under its own symbol), rebased to the company's close at the
+  start of one window: the month ends when both hold MONTHS_FROM or more of them, else the daily year. Only days both hold are kept.
 - The 52-week range and the last close: the stored page's (high52, low52, price at price_at).
-- Results-day moves: results.py's stored moves (the close on the results day against the close before it), the last 12; the index's
-  move on the same days is not stored yet (None, said as a gap), never estimated.
+- Results-day moves, the last 12 results days: results.py's stored moves (the close on the results day against the close before it)
+  where stored, else worked out the same way from the daily closes (the first session on or after the results day against the session
+  before it); the index's move on the same days from its daily closes, None where they are not stored (never estimated).
 Pure: everything is read from the inputs passed in."""
 from __future__ import annotations
 
@@ -14,6 +18,9 @@ from ..contracts import DataGap, Price, Range52w, ResultsMove
 
 DAILY_KEEP = 260
 MOVES_KEEP = 12
+MONTHS_KEEP = 120
+MONTHS_FROM = 24
+SESSION_GAP = 6                 # days: the sessions a results-day move is read from lie this close to the day
 
 
 def _n(v):
@@ -51,19 +58,90 @@ def results_moves(results: dict | None) -> list[ResultsMove]:
     return out[-MOVES_KEEP:]
 
 
+def _kept(inputs: dict, part: str) -> dict:
+    k = inputs.get("kept") if isinstance(inputs.get("kept"), dict) else {}
+    v = k.get(part)
+    return v if isinstance(v, dict) else {}
+
+
+def _rows(rows) -> list[Close]:
+    out = {}
+    for r in rows or []:
+        if isinstance(r, list) and len(r) == 2 and _day(r[0]) and _n(r[1]):
+            out[_day(r[0])] = Close(price=_n(r[1]), date=_day(r[0]))
+    return [out[d] for d in sorted(out)]
+
+
+def merged_month_ends(kept_rows: list[Close], daily: list[Close]) -> list[Close]:
+    by = {c.date[:7]: c for c in kept_rows}
+    for c in month_ends(daily):
+        if c.date[:7] not in by or by[c.date[:7]].date <= c.date:
+            by[c.date[:7]] = c
+    return [by[m] for m in sorted(by)][-MONTHS_KEEP:]
+
+
+def rebased(own: list[Close], index: list[Close]) -> list[Close]:
+    """The index on the days both hold, rebased to the company's close on the first of them (pure)."""
+    at = {c.date: c.price for c in index if c.price}
+    common = [c for c in own if c.date in at and c.price]
+    if len(common) < 2:
+        return []
+    k = common[0].price / at[common[0].date]
+    return [Close(price=round(at[c.date] * k, 4), date=c.date) for c in common]
+
+
+def _move(closes: list[Close], day: str) -> float | None:
+    """The close on the first session on or after `day` against the session before it, in %."""
+    from datetime import date
+    i = next((i for i, c in enumerate(closes) if c.date >= day), None)
+    if i is None or i == 0 or not closes[i - 1].price:
+        return None
+    d, a, b = date.fromisoformat(day), date.fromisoformat(closes[i].date), date.fromisoformat(closes[i - 1].date)
+    if (a - d).days > SESSION_GAP or (d - b).days > SESSION_GAP:      # the closes do not reach the day: no move, never a guess
+        return None
+    return round((closes[i].price / closes[i - 1].price - 1) * 100, 2)
+
+
+def moves_from(days, own: list[Close], index: list[Close], stored: list[ResultsMove]) -> list[ResultsMove]:
+    """The last MOVES_KEEP results days' moves: the stored move where results.py keeps one, else the daily closes'; the index's move from
+    its daily closes (pure)."""
+    by = {m.results_date: m for m in stored}
+    for d in sorted({_day(x) for x in days or [] if _day(x)} | set(by)):
+        m = by.get(d) or ResultsMove(results_date=d, move_pct=_move(own, d))
+        if m.index_move_pct is None and index:
+            m = m.model_copy(update={"index_move_pct": _move(index, d)})
+        by[d] = m
+    out = [by[d] for d in sorted(by) if by[d].move_pct is not None]
+    return out[-MOVES_KEEP:]
+
+
 def price(inputs: dict) -> tuple[Price, list[DataGap]]:
     pf = inputs.get("page_facts") if isinstance(inputs.get("page_facts"), dict) else {}
+    kc = _kept(inputs, "closes")
     daily = closes(((inputs.get("prices") or {}).get("bars")) if isinstance(inputs.get("prices"), dict) else None)
+    from_kept = not daily and bool(kc.get("daily"))
+    if from_kept:
+        daily = _rows(kc.get("daily"))[-DAILY_KEEP:]
+    months = merged_month_ends(_rows(kc.get("rows")), daily)
+    ix = _kept(inputs, "index")
+    ixc = ix.get("closes") if isinstance(ix.get("closes"), dict) else {}
+    ix_daily, ix_months = _rows(ixc.get("daily")), _rows(ixc.get("rows"))
+    ix_months = merged_month_ends(ix_months, ix_daily)
+    idx = rebased(months, ix_months) if len(rebased(months, ix_months)) >= MONTHS_FROM else rebased(daily, ix_daily)
     rng = Range52w(low=_n(pf.get("low52")), high=_n(pf.get("high52")), last=_n(pf.get("price")))
     f = inputs.get("filings") if isinstance(inputs.get("filings"), dict) else {}
-    moves = results_moves(f.get("results") if isinstance(f.get("results"), dict) else None)
+    res = f.get("results") if isinstance(f.get("results"), dict) else None
+    moves = moves_from((res or {}).get("past"), daily, ix_daily, results_moves(res))
     gaps = []
     if not daily:
         gaps.append(DataGap(section="risks", what="daily closes: none held in the server's price cache for the company", why="not_read_yet"))
-    if moves:
+    if not idx:
+        gaps.append(DataGap(section="risks", what="the index's closes over the same days (not kept yet)", why="not_read_yet"))
+    if moves and any(m.index_move_pct is None for m in moves):
         gaps.append(DataGap(section="risks", what="the index's move on each results day (not stored yet)", why="not_read_yet"))
-    else:
+    elif not moves:
         gaps.append(DataGap(section="risks", what="the price moves on results days (none stored)", why="not_read_yet"))
     if rng.low is None or rng.high is None:
         gaps.append(DataGap(section="cover", what="the 52-week range (not on the stored page)", why="not_read_yet"))
-    return Price(closes=daily, closes_month_end=month_ends(daily), range_52w=rng, results_moves=moves), gaps
+    return Price(closes=daily, closes_month_end=months, index_name=str(ix.get("name") or "") if idx else "", index_rebased=idx,
+                 range_52w=rng, results_moves=moves), gaps

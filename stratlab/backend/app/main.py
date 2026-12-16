@@ -3435,6 +3435,7 @@ def _keep_reads(sym: str, items, insider, days: int) -> None:
             kept.keep_trades("IN", sym, list(insider), filings_mod.DEALS_DAYS)
         from . import company_deck
         kept.keep_closes("IN", sym, company_deck._bars_from_cache(sym, "IN"), "the server's daily candles")
+        kept.keep_closes("IN", company_deck.INDEX["IN"][0], company_deck._index_from_cache("IN"), "the server's daily candles")
     except Exception as e:
         print("company kept: not kept:", sym, type(e).__name__, str(e)[:100])
 

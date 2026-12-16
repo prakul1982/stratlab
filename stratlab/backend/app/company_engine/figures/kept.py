@@ -7,8 +7,9 @@ Three pieces in the shared store (app/computed.py), each under [region, symbol],
 - "company:filings": its announcements as main.deep_base reads them (about two years, filings.normalise: classified by filings.classify
   when read), merged by id, kept FILING_DAYS back, at most FILING_MAX rows; only what a deck prints is kept (day, category, label,
   severity, subject, link: never the text);
-- "company:closes": month-end closes, from the daily candles the server already holds for the company (the deep dive's own price check)
-  and from the upkeep's one long read (figures/upkeep.py), at most CLOSE_MONTHS months.
+- "company:closes": month-end closes (at most CLOSE_MONTHS months) and the last DAILY_MAX daily closes, from the daily candles the
+  server already holds for the company (the deep dive's own price check) and from the upkeep's one long read (figures/upkeep.py); the
+  market's index (company_deck.INDEX: NIFTY 50, S&P 500) is kept the same way under its own symbol ("^NSEI", "^GSPC").
 
 Each piece says what it covers, not only what it holds: `covered_since` .. `covered_until` are the days its reads spanned (a read of a
 window that found nothing still covers it, so "none filed" is told apart from "not read yet"). Nothing here reads a source: `keep_*` take
@@ -31,6 +32,7 @@ TRADE_MAX = 800
 FILING_DAYS = 1110                      # 3 years and a little
 FILING_MAX = 1500
 CLOSE_MONTHS = 132                      # 11 years of month ends
+DAILY_MAX = 400                         # sessions of daily closes kept (a year and a half)
 MAX_BYTES = 400 * 1024
 TRADE_FIELDS = ("id", "kind", "date", "filed", "who", "relation", "side", "mode", "qty", "price", "value", "pct_after", "url")
 FILING_FIELDS = ("id", "at", "category", "label", "severity", "subject", "url")
@@ -120,17 +122,34 @@ def month_ends(bars) -> list[list]:
     return [by[m] for m in sorted(by)]
 
 
+def daily_closes(bars) -> list[list]:
+    """[[YYYY-MM-DD, close]] one a session, oldest first (pure)."""
+    by: dict[str, list] = {}
+    for b in bars or []:
+        if isinstance(b, dict):
+            d, c = _day(b.get("t")), b.get("c")
+            if d and isinstance(c, (int, float)) and not isinstance(c, bool) and c > 0:
+                by[d] = [d, float(c)]
+    return [by[d] for d in sorted(by)]
+
+
 def closes_piece(old: dict | None, bars, today: str, source: str = "") -> dict:
-    """The month-end closes piece with the candles' month ends merged in (a newer read of a month replaces it), the current month left
-    out while it is still trading (its last close is not a month end yet), at most CLOSE_MONTHS (pure)."""
+    """The closes piece with the candles merged in (pure): month ends (`rows`; a newer read of a month replaces it, the current month left
+    out while it is still trading: its last close is not a month end yet), at most CLOSE_MONTHS; and the daily closes of finished sessions
+    (`daily`, before `today`), at most DAILY_MAX, for the results-day moves and the price line against the index."""
     by = {str(r[0])[:7]: [str(r[0]), float(r[1])] for r in (old or {}).get("rows") or [] if isinstance(r, list) and len(r) == 2}
     for d, c in month_ends(bars):
         if d[:7] < today[:7]:
             by[d[:7]] = [d, c]
     rows = [by[m] for m in sorted(by)][-CLOSE_MONTHS:]
+    days = {str(r[0])[:10]: [str(r[0])[:10], float(r[1])] for r in (old or {}).get("daily") or [] if isinstance(r, list) and len(r) == 2}
+    for d, c in daily_closes(bars):
+        if d < today:
+            days[d] = [d, c]
+    daily = [days[d] for d in sorted(days)][-DAILY_MAX:]
     srcs = sorted({s for s in [*((old or {}).get("sources") or []), source] if s})
     return {"schema": SCHEMA, "rows": rows, "covered_since": rows[0][0] if rows else None, "covered_until": rows[-1][0] if rows else None,
-            "sources": srcs}
+            "daily": daily, "sources": srcs}
 
 
 def keep_trades(region: str, symbol: str, rows: list[dict] | None, read_days: int, now: datetime | None = None, get=None,
@@ -171,7 +190,7 @@ def keep_closes(region: str, symbol: str, bars, source: str = "", now: datetime 
         now = now or _now()
         old = (get or _store_get)(CLOSES_KIND, region, symbol)
         new = closes_piece(old, bars, now.date().isoformat(), source)
-        if not new["rows"]:
+        if not new["rows"] and not new["daily"]:
             return None
         return _write(CLOSES_KIND, region, symbol, new, old, now.isoformat(timespec="minutes"), get, put)
     except Exception as e:
