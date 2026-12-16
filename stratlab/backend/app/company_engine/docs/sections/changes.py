@@ -37,7 +37,7 @@ def count(ctx: Ctx, c: dict) -> int:
 def _tiles(ctx: Ctx, c: dict) -> list[dict]:
     res = c.get("results") or {}
     tiles = []
-    for line, label in (("sales", "Sales"), ("profit", "Net profit")):
+    for line, label in (("sales", _sales_word(ctx)), ("profit", "Net profit")):
         if usable(ctx, f"chg:now@{line}"):
             sub = [{"text": f"in {res.get('quarter')}"}]
             if usable(ctx, f"chg:yoy@{line}"):
@@ -79,7 +79,7 @@ def _results_table(ctx: Ctx, c: dict):
     rows = []
     for r in res.get("rows") or []:
         ln = r["line"]
-        rows.append(S.row(f"res:{ln}", {"line": text(r.get("name") or ln), "now": cell(ctx, f"chg:now@{ln}"),
+        rows.append(S.row(f"res:{ln}", {"line": text(_sales_word(ctx) if ln == "sales" else r.get("name") or ln), "now": cell(ctx, f"chg:now@{ln}"),
                                         "prev": safe(ctx, f"chg:prev@{ln}"),
                                         "qoq": safe(ctx, f"chg:qoq@{ln}"),
                                         "ago": safe(ctx, f"chg:year_ago@{ln}"),
@@ -149,6 +149,11 @@ def _other_rows(ctx: Ctx, c: dict) -> list:
     return rows
 
 
+def _sales_word(ctx: Ctx) -> str:
+    """A lender's or an insurer's top line is its revenue (the deck's own word for it), anyone else's its sales."""
+    return "Revenue" if ctx.lender or ctx.insurer else "Sales"
+
+
 def _cut(t, n: int) -> str:
     from ....theme_engine.narrative.text import whole_clause
     t = " ".join(str(t or "").split())
@@ -189,13 +194,14 @@ def _headline(ctx: Ctx, c: dict) -> list[dict] | None:
     res = c.get("results") or {}
     q, ya, pq = res.get("quarter"), res.get("year_ago_quarter"), res.get("prev_quarter")
     since = ["Since the deck of ", H.Ref("chg:since"), ", "]
+    top = _sales_word(ctx).lower()
     rat, met, biz = _n(c, "ratings"), _n(c, "promises_met"), _n(c, "business")
     return H.first(m,
-                   since + ["the results for " + str(q) + " were filed: sales of ", H.Ref("chg:now@sales"), ", ", H.Ref("chg:yoy@sales"),
+                   since + ["the results for " + str(q) + " were filed: " + top + " of ", H.Ref("chg:now@sales"), ", ", H.Ref("chg:yoy@sales"),
                             " on " + str(ya)] if q and ya else None,
-                   since + ["the results for " + str(q) + " were filed: sales of ", H.Ref("chg:now@sales"), ", ", H.Ref("chg:qoq@sales"),
+                   since + ["the results for " + str(q) + " were filed: " + top + " of ", H.Ref("chg:now@sales"), ", ", H.Ref("chg:qoq@sales"),
                             " on " + str(pq)] if q and pq else None,
-                   since + ["the results for " + str(q) + " were filed: sales of ", H.Ref("chg:now@sales")] if q else None,
+                   since + ["the results for " + str(q) + " were filed: " + top + " of ", H.Ref("chg:now@sales")] if q else None,
                    since + ["the promoter group's holding moved by ", H.Ref("chg:hold_pts@promoter")],
                    since + ["the promoter shares pledged went from ", H.Ref("chg:pledge_from"), " to ", H.Ref("chg:pledge_to")],
                    since + [H.Ref("chgn:ratings"), " rating action was filed" if rat == 1 else " rating actions were filed"] if rat else None,
