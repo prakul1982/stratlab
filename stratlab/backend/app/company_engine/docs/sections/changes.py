@@ -16,6 +16,12 @@ from .base import Ctx, cell, quoted, safe, section, text, usable
 ACTION_WORDS = {"upgrade": "upgraded", "downgrade": "downgraded", "reaffirm": "reaffirmed", "watch": "put on watch", "withdrawn": "withdrawn",
                 "not_cooperating": "marked issuer not cooperating", "assigned": "assigned"}
 TILES_MOST = 6
+ROWS_ON_PAGE = 5                 # the other changes on the page (filings first); every one in the appendix when there are more
+ORDER = ("filing", "rating", "pledge", "flag", "hold:promoter", "promise", "hold", "biz")
+
+
+def _rank(key: str) -> int:
+    return next((i for i, p in enumerate(ORDER) if key.startswith(p)), len(ORDER))
 
 
 def _card(ctx: Ctx) -> dict | None:
@@ -176,9 +182,13 @@ def changes(ctx: Ctx):
     blocks.append(_results_table(ctx, c))
     rows = _other_rows(ctx, c)
     if rows:
-        blocks.append(S.table("changes_other", "Everything else that changed, as filed", [S.col("what", "What"), S.col("detail", "Since the last deck"),
-                              S.col("date", "Date"), S.col("src", "Source")], rows, "Holdings are shares of the company at each quarter's end; ratings and "
-                              "promises are as filed and said.", priority=2))
+        cols = [S.col("what", "What"), S.col("detail", "Since the last deck"), S.col("date", "Date"), S.col("src", "Source")]
+        first = sorted(range(len(rows)), key=lambda i: (_rank(rows[i]["key"]), i))[:ROWS_ON_PAGE]
+        blocks.append(S.table("changes_other", "What else changed, as filed", cols, [rows[i] for i in sorted(first)],
+                              "Holdings are shares of the company at each quarter's end; ratings and promises are as filed and said"
+                              + ("; every change is in the appendix." if len(rows) > ROWS_ON_PAGE else "."), priority=2))
+        if len(rows) > ROWS_ON_PAGE:
+            blocks.append(S.table("changes_all", "Every change since the last deck", cols, rows, priority=3, appendix=True))
     if not [b for b in blocks if b is not None]:
         ctx.omit("changes", "nothing new is filed or stored since the last deck")
         return None

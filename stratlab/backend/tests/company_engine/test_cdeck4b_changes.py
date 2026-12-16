@@ -262,3 +262,12 @@ def test_each_golden_deck_with_the_page_passes_for_every_reader(golden_changed, 
         assert r.counts["P0"] == 0, (slug, [(f.code, f.subject, f.message) for f in r.findings if f.severity == "P0"])
         assert RANK[r.grade] >= RANK["B"], (slug, r.grade, r.score)
         assert S.c1(spec, b.model, R) == []
+    # the page holds its picture, the new quarter and the other changes (the rest in the appendix), never a page of its own for them
+    from app.theme_engine.bridge import a_spec
+    from app.theme_engine.contracts import to_json
+    from app.theme_engine.layout import blocks
+    from app.theme_engine.layout.paginate import paginate
+    pg = paginate(blocks.to_sections(a_spec(to_json(b.spec))))
+    on = [pl.block for p in pg.pages if p.kind == "section" and "changes" in (p.sections or [p.section]) for pl in p.placements]
+    other = any(x.id == "changes_other" for sec in b.spec.sections for x in sec.blocks)
+    assert on[:2] == ["changes_tiles", "changes_results"] and ("changes_other" in on) == other, (slug, on)
