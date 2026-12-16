@@ -116,7 +116,7 @@ def kpi_table(ctx: Ctx, bid: str, defs: bool = True) -> Block | None:
             out.append(S.row(k["id"], {"kpi": S.text_cell(_measure(k)), "what": S.text_cell(k["definition"])}, status=k["status"]))
             continue
         out.append(S.row(k["id"], {"kpi": S.text_cell(_measure(k)),
-                                   "value": S.ref_cell(m, k["ref"]) if ok else S.text_cell(TOO_FEW if too_few(m, k) else NOT_DISCLOSED),
+                                   "value": S.ref_cell(m, k["ref"]) if ok or too_few(m, k) else S.text_cell(NOT_DISCLOSED),
                                    "n": S.ref_cell(m, k["ref"] + "#n"), "of": S.ref_cell(m, k["ref"] + "#of"),
                                    "period": S.text_cell(LIB.PERIOD_TEXT.get(k["period"], k["period"])),
                                    "source": S.text_cell(LIB.SOURCE_KINDS.get(k["source_kind"], k["source_kind"]))},
@@ -130,8 +130,8 @@ def kpi_table(ctx: Ctx, bid: str, defs: bool = True) -> Block | None:
     return S.table(bid, f"{family_name(m.lens.family)}: the measures the companies disclose",
                    [S.col("kpi", "Measure"), S.col("value", "Median", True), S.col("n", "Disclosing", True), S.col("of", "Of", True),
                     S.col("period", "Period"), S.col("source", "Source")], out,
-                   "Each row is one of the family's measures: the median of the companies that disclose it (\"too few to compare\" "
-                   "where fewer than three do). What each measure is: in the appendix." if any(too_few(m, k) for k in rows) else
+                   "Each row is one of the family's measures: the median of the companies that disclose it (\"few\" where fewer than "
+                   "three do: too few to compare). What each measure is: in the appendix." if any(too_few(m, k) for k in rows) else
                    "Each row is one of the family's measures: the median of the companies that disclose it. What each measure is: in the "
                    "appendix.",
                    excluded_note=("Not stored for any company counted (read from business updates and filed documents where a company "
@@ -329,8 +329,11 @@ def sector_lens(ctx: Ctx, ids: dict | None = None, title: str = "") -> list[DocS
     tiles = tiles_block(ctx, ids["tiles"], f"{family_name(m.lens.family) or 'The business'}: its measures")
     season = seasonality_items(ctx)
     own_season = None
-    if season and m.lens.family in LENDER_FAMILIES and not strong_season(season):
-        season = []              # polish171: a lender's quarters move with its book, not a season: drawn only when the season is strong
+    if season and m.lens.family in LENDER_FAMILIES and not strong_season(season) and ids is not NUMBERS_IDS:
+        # polish171: a lender's quarters move with its book, not a season: the deck and the page draw them only when the season is
+        # strong. The guide keeps them on its lens page (they share it with the lines saying what is not shown, which a lender's lens page
+        # has no room for; alone they made a page 13% full)
+        season = []
     if tiles is None and not season:
         ctx.omit(ids["sec"], "the model holds none of the business's own measures")
         return None
@@ -371,12 +374,12 @@ def sector_lens(ctx: Ctx, ids: dict | None = None, title: str = "") -> list[DocS
                       "Each column is a calendar quarter's share of its company's last four quarters' revenue, the median company; "
                       "equal columns mean no season.", span=12, priority=1 if not blocks else 2)
         q = H.busiest_quarter(m)
-        if blocks:
+        if blocks and (seg_vis or ids is not NUMBERS_IDS):
             # polish171 (both live decks: the busiest-quarter chart shared a page with another finding's picture or table): the seasons
             # are a page of their own, under their own finding, so whatever sits on a page supports its title
             own_season = S.section(ids["season_sec"], ids["sec"], title, H.headline("sector_lens", m, Q=q or "-"), [sb])
-        else:
-            blocks.append(sb)
+        else:                    # the guide's lens with no picture of its own beside its table: the seasons open its second page
+            blocks.append(_opens(sb, H.headline("sector_lens", m, Q=q or "-")) if blocks else sb)
     # polish171 (both live decks: "who leads each part", shares of the parts' revenue, beside the busiest-quarter chart): a table on a page
     # supports that page's finding; the parts' leaders and their shares are each part's own page's finding, so they are not repeated here
     # design round 3: the lines saying what is not shown stay on the lens page, after its pictures (alone at the back, or first on a
@@ -397,15 +400,6 @@ def sector_lens(ctx: Ctx, ids: dict | None = None, title: str = "") -> list[DocS
             words = words.model_copy(update={"rows": list(words.rows) + list(extra.rows)})
         blocks[i] = blocks[i].model_copy(update={"span": 6})
         blocks.insert(i + 1, words.model_copy(update={"span": 6}))
-        seg_words = []
-    tbl = next((i for i, b in enumerate(blocks) if b.kind == "table"), None)
-    if ids is NUMBERS_IDS and seg_words and not seg_vis and not season and tbl is not None:
-        # polish171 (the private banks' guide, their season no longer drawn): with no picture of their own to sit beside, the lines saying
-        # what is not shown join the lens table's note, on its page (alone they made a page 13% full: the guide's next page is the
-        # measures' cards, which they do not join; the deck's lines join the page after its lens, as before)
-        said = " ".join(S.joined_text(r.get("spans") or []) for b in seg_words for r in b.rows).strip()
-        t = blocks[tbl]
-        blocks[tbl] = t.model_copy(update={"excluded_note": " ".join(x for x in (t.excluded_note.strip(), said) if x)})
         seg_words = []
     blocks += seg_words
     head = _lens_headline(ctx) if tiles is not None else H.headline("sector_lens", m, Q=H.busiest_quarter(m) or "-")

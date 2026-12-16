@@ -114,9 +114,11 @@ def test_the_seasons_are_a_page_of_their_own_and_a_lenders_only_when_strong(bank
     assert not LS.strong_season([{"value": v} for v in (24.2, 25.4, 27.0, 23.5)])
     model, _about, docs = banks
     assert model.lens.family in LS.LENDER_FAMILIES and model.lens.seasonality
-    for doc in docs.values():
-        assert not any(b["kind"] == "seasonality" for s in doc["sections"] for b in s["blocks"])
+    for kind, doc in docs.items():
         assert not any(b["id"].endswith("peer_shares") for s in doc["sections"] for b in s["blocks"])
+        # the deck and the page leave a lender's weak season out; the guide keeps it on its lens page, beside the lines saying what is
+        # not shown (a lender's lens page has no room for them)
+        assert any(b["kind"] == "seasonality" for s in doc["sections"] for b in s["blocks"]) == (kind == "guide"), kind
     hmodel, _a, hdocs = hospitals
     season = _sec(hdocs["analysis"], "lens_season")
     assert [b["kind"] for b in season["blocks"]] == ["seasonality"] and "busiest quarter" in season["headline"]

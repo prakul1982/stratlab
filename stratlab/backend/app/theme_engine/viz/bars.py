@@ -74,6 +74,9 @@ def _hbars(sc: Scene, box, rows: list[dict], unit: str, dp: int, size: float = t
         room = box.h - ms.lh(size) - tk.S1
         if (room - sum(hs) >= 0.0) if above else (room / len(rows) >= max(hs) + 0.02):
             box = _value_ticks(sc, box, lo, hi, X, _unit_of(rows, unit), size, vid)
+            sc.meta["axis"] = "drawn"
+        else:
+            sc.meta["axis"] = "no_room"          # the paginator gives it more height when the page has it (layout/blocks.checker)
     name_h = [len(ms.wrap(n, size, box.w)) * ms.lh(size) if above else 0.0 for n in names]
     slot = (box.h - sum(name_h)) / len(rows)
     bar_h = max(0.08, min(0.32, slot * 0.6))
