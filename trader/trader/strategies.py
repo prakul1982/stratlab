@@ -52,25 +52,29 @@ ALL_NAMES = ("nifty_spread", "banknifty_spread", "nifty_intraday", "gold_petal",
 
 
 def budget(store, strategy: str, base: float) -> float:
-    """The strategy's risk budget, adapted to its own live results (in R = profit / risk taken at entry).
-
-    Fewer than 10 trades: base. Then by the mean R of its last 20 trades: below 0 -> half; above 0.25 -> 1.25x;
-    above 0.5 -> 1.5x. After 20+ trades with mean R below -0.25 it is benched (0) until a person or the weekly
-    review clears 'benched'. Small samples are noisy, so the steps are coarse and capped at 1.5x."""
+    """The strategy's risk budget. Research (Bailey & Lopez de Prado; equity-curve trading studies) says: size by a
+    fixed risk, not by recent wins; change nothing on small samples. So: base risk, halved while the account is in a
+    drawdown of more than 10% from its peak (store 'dd_mult', set by the main loop; back to full at a new high).
+    A strategy is benched only after 50+ trades when even the upper one-sided 95% bound of its mean R is below 0."""
     s = ((store.get("stats") or {}).get(strategy) or {})
     if s.get("benched"):
         return 0.0
-    rs = s.get("recent_r") or []
-    if len(rs) < 10:
-        return base
-    m = sum(rs[-20:]) / len(rs[-20:])
-    if len(rs) >= 20 and m < -0.25:
-        return 0.0
-    return base * (0.5 if m < 0 else 1.5 if m > 0.5 else 1.25 if m > 0.25 else 1.0)
+    return base * float(store.get("dd_mult") or 1.0)
+
+
+def bench_check(rs: list[float]) -> bool:
+    """True when 50+ results show a negative edge with 95% confidence (one-sided)."""
+    if len(rs) < 50:
+        return False
+    n = len(rs)
+    m = sum(rs) / n
+    sd = math.sqrt(sum((r - m) ** 2 for r in rs) / (n - 1))
+    return m + 1.645 * sd / math.sqrt(n) < 0
 
 
 def open_risk(store) -> float:
-    return sum(float((store.get(n) or {}).get("risk") or 0) for n in ALL_NAMES if (store.get(n) or {}).get("open"))
+    return sum(float((store.get(n) or {}).get("risk") or 0) for n in ALL_NAMES
+               if n not in config.SHADOW and (store.get(n) or {}).get("open"))
 
 
 # ----------------------------------------------------------------------------------------------------------------
@@ -188,6 +192,12 @@ class NiftyCredit:
             return
         short_i, long_i, width, bid_short, ask_long, credit, lot, max_loss = chosen
         if not risk.can_open(self.kite, self.store, self.name, max_loss, open_risk(self.store), cap=cap):
+            return
+        legs = [{"exchange": "NFO", "tradingsymbol": long_i["tradingsymbol"], "transaction_type": "BUY", "quantity": lot,
+                 "price": ask_long, "product": "NRML"},
+                {"exchange": "NFO", "tradingsymbol": short_i["tradingsymbol"], "transaction_type": "SELL", "quantity": lot,
+                 "price": bid_short, "product": "NRML"}]
+        if self.broker.live and not risk.margin_ok(self.kite, self.store, self.name, legs):
             return
         try:     # the bought leg first: the account never holds a naked short option, and margin is lower
             paid = self.broker.buy(long_i, lot, ask_long, "NRML", self.name)
@@ -402,11 +412,11 @@ def record_result(store, strategy: str, pnl: float, risk0: float = 0.0) -> None:
     s = stats.get(strategy) or {"n": 0, "wins": 0, "win_sum": 0.0, "loss_sum": 0.0}
     s["n"] += 1
     if risk0 > 0:
-        s["recent_r"] = ((s.get("recent_r") or []) + [round(pnl / risk0, 3)])[-50:]
-        rs = s["recent_r"][-20:]
-        if len(s["recent_r"]) >= 20 and sum(rs) / len(rs) < -0.25 and not s.get("benched"):
+        s["recent_r"] = ((s.get("recent_r") or []) + [round(pnl / risk0, 3)])[-200:]
+        if not s.get("benched") and bench_check(s["recent_r"]):
             s["benched"] = True
-            store.log("strategy_benched", strategy, mean_r_last_20=round(sum(rs) / len(rs), 3))
+            store.log("strategy_benched", strategy, trades=len(s["recent_r"]),
+                      mean_r=round(sum(s["recent_r"]) / len(s["recent_r"]), 3))
     if pnl > 0:
         s["wins"] += 1
         s["win_sum"] += pnl
@@ -493,6 +503,10 @@ class TrendFuture:
         stop_dist = self.STOP_ATR * atr
         trade_risk = stop_dist * self.MULT * lots
         if not risk.can_open(self.kite, self.store, self.name, trade_risk, open_risk(self.store), cap=cap + 0.01):
+            return
+        leg = {"exchange": inst["exchange"], "tradingsymbol": inst["tradingsymbol"], "quantity": lots, "price": side_px,
+               "transaction_type": "BUY" if direction == "up" else "SELL", "product": "NRML"}
+        if self.broker.live and not risk.margin_ok(self.kite, self.store, self.name, [leg]):
             return
         try:
             if direction == "up":

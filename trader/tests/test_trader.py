@@ -308,17 +308,22 @@ def test_sample_trade_paper():
     assert len([e for e in store.events if e["kind"] == "sample_trade"]) == 1         # once a day
 
 
-def test_budget_adapts_to_results():
+def test_budget_fixed_risk_and_bench_on_evidence():
     from trader.strategies import budget, record_result
     store = Store(None, "paper")
-    assert budget(store, "x", 2500) == 2500
-    for _ in range(10):
-        record_result(store, "x", 1500, 2500)                    # +0.6 R each
-    assert budget(store, "x", 2500) == 2500 * 1.5
     for _ in range(30):
-        record_result(store, "x", -2500, 2500)                   # -1 R each: halved, then benched
-    assert budget(store, "x", 2500) == 0
+        record_result(store, "x", 1500, 2500)
+    assert budget(store, "x", 2500) == 2500                      # no upsizing after a winning streak
+    store.put("dd_mult", 0.5)
+    assert budget(store, "x", 2500) == 1250                      # account drawdown halves it
+    store.put("dd_mult", 1.0)
+    for _ in range(49):
+        record_result(store, "y", -1000, 2500)
+    assert budget(store, "y", 2500) == 2500                      # 49 trades: not enough to judge
+    record_result(store, "y", -1200, 2500)
+    assert budget(store, "y", 2500) == 0                         # 50 trades, clearly negative: benched
     assert any(e["kind"] == "strategy_benched" for e in store.events)
+
 
 
 def test_sample_trade_commodity():

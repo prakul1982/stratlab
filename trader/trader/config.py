@@ -42,3 +42,11 @@ MAX_LOSS_PER_SPREAD = _num("TRADER_MAX_LOSS_PER_SPREAD", 5000)
 
 # Days with no new credit spreads (scheduled jumps: Budget, election results, RBI policy). Comma-separated ISO dates.
 SKIP_DAYS = {d.strip() for d in _env("TRADER_SKIP_DAYS", "2027-02-01").split(",") if d.strip()}
+
+# Strategies that run in shadow mode: signals, fills and P&L are simulated and logged, no real order is sent, until
+# they have a live-like record (research: intraday option buying is negative after costs for retail in India).
+SHADOW = {x.strip() for x in _env("TRADER_SHADOW", "nifty_intraday").split(",") if x.strip()}
+
+# Block an entry whose margin is more than this share of the account, or more than what is free.
+MAX_MARGIN_FRAC = _num("TRADER_MAX_MARGIN_FRAC", 0.40)
+DRAWDOWN_HALVE = _num("TRADER_DRAWDOWN_HALVE", 0.10)

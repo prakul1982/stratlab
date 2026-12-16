@@ -26,6 +26,14 @@ Derivatives only: index, stock, currency and commodity futures and options. No c
 - Semi-aggressive limits: per trade `TRADER_MAX_RISK_PER_TRADE` (₹2,500), daily loss `TRADER_MAX_DAILY_LOSS`
   (₹5,000), open risk `TRADER_MAX_OPEN_RISK` (₹15,000). Under `TRADER_EQUITY_FLOOR` (₹75,000) it halts until a
   person clears `halted` in `trader.state`.
+- `nifty_intraday` (daily/60m/15m agreement, ATM weekly option) runs in **shadow mode** (`TRADER_SHADOW`): simulated
+  fills, logged P&L, no real orders. SEBI and the Nifty option-return literature find intraday option buying negative
+  after costs, so it trades for real only if its shadow record earns it.
+- Sizing is a fixed risk per trade, halved while the account is >10% below its peak. Every entry checks Zerodha's
+  basket margin first (at most 40% of the account). A strategy is benched only after 50+ trades with a negative edge
+  at 95% confidence. Rule changes wait for 100 trades unless they fix a bug (weekly review).
+- Everything is copied to Supabase `public.trader_events` / `public.trader_state`; the `control` row there can pause
+  the bot or schedule a sample trade.
 - Win rate (with its 95% range) and average win/loss are logged per strategy after every trade.
 
 ## Running

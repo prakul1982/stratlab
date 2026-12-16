@@ -33,3 +33,39 @@ def can_open(kite, store, strategy: str, new_risk: float, open_risk: float, cap:
         store.log("halted", strategy, equity=eq, floor=config.EQUITY_FLOOR)
         return False
     return True
+
+
+def margin_ok(kite, store, strategy: str, legs: list[dict]) -> bool:
+    """Live only: Zerodha's own margin for the order(s) (a basket, so a spread's hedge counts) must be free and at most
+    MAX_MARGIN_FRAC of the account. legs: dicts with exchange, tradingsymbol, transaction_type, quantity, price,
+    product. If the margin API fails, the order is allowed: Zerodha rejects it anyway when funds are short."""
+    if not config.LIVE:
+        return True
+    try:
+        orders = [dict(l, variety="regular", order_type="LIMIT") for l in legs]
+        res = kite.basket_order_margins(orders, consider_positions=True, mode="compact")
+        need = float((res.get("final") or res.get("initial") or {}).get("total") or 0)
+        m = kite.margins()
+        free = sum(float(((m.get(seg) or {}).get("available") or {}).get("live_balance") or 0)
+                   for seg in ("equity", "commodity"))
+    except Exception as e:
+        store.log("margin_check_failed", strategy, error=str(e)[:200])
+        return True
+    eq = equity(kite)
+    if need > free or (eq > 0 and need > config.MAX_MARGIN_FRAC * eq):
+        store.log("blocked", strategy, reason=f"margin {need:.0f} vs free {free:.0f}, account {eq:.0f}")
+        return False
+    return True
+
+
+def update_drawdown(kite, store) -> None:
+    """Track the account's peak; halve every budget while it is more than DRAWDOWN_HALVE below the peak."""
+    eq = equity(kite)
+    if eq <= 0:
+        return
+    peak = max(float(store.get("equity_peak") or 0), eq)
+    store.put("equity_peak", peak)
+    mult = 0.5 if eq < peak * (1 - config.DRAWDOWN_HALVE) else 1.0
+    if mult != float(store.get("dd_mult") or 1.0):
+        store.put("dd_mult", mult)
+        store.log("drawdown_sizing", None, equity=eq, peak=peak, mult=mult)

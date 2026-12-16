@@ -14,7 +14,7 @@ from kiteconnect import KiteConnect
 # otherwise go out over a temporary IPv6 address that changes and is not whitelisted.
 urllib3.util.connection.HAS_IPV6 = False
 
-from . import config
+from . import config, risk
 from .broker import Broker
 from .store import Mirror, Store
 from .strategies import BankNiftyCredit, CrudeMini, GoldPetal, NiftyCredit, NiftyIntraday, UsdInr
@@ -115,6 +115,10 @@ def main() -> None:
                             cds = []
                             store.log("error", None, error=f"CDS instruments: {e}")
                     broker = Broker(kite, store, config.LIVE)
+                    shadow = Broker(kite, store, False)       # simulated fills for strategies on probation
+                    if config.LIVE and now.minute % 15 == 0 and store.get("dd_slot") != now.strftime("%H:%M"):
+                        store.put("dd_slot", now.strftime("%H:%M"))
+                        risk.update_drawdown(kite, store)
                     control = store.mirror.control()
                     if control.get("sample_trade") == now.date().isoformat():
                         sample_trade(kite, broker, store, nfo, now)
@@ -130,7 +134,7 @@ def main() -> None:
                                        (CrudeMini, mcx), (UsdInr, cds)):
                         if cls.name in config.STRATEGIES:
                             try:     # one strategy's failure doesn't stop the others
-                                cls(kite, broker, store).step(now, insts)
+                                cls(kite, shadow if cls.name in config.SHADOW else broker, store).step(now, insts)
                             except Exception as e:
                                 store.log("error", cls.name, error=str(e), trace=traceback.format_exc()[-1500:])
                                 if conn is not None:
