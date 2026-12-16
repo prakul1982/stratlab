@@ -227,3 +227,19 @@ def test_todays_deck_is_reviewed_from_memory_with_the_same_result_and_no_file(mo
     assert got == want and got["pages"] > 10
     monkeypatch.setattr(v1_grade, "PDF_MAX_BYTES", 10)
     assert v1_grade.review_pdf(pdf, "acme")["grade"] == "incomplete"
+
+
+def test_builder_as_spellings_of_the_ids_read_the_same_fields():
+    from app.company_engine.docs import refs as R
+    m = F2.cement_full()
+    assert R.display(m, "seg:2:0:share_pct") == R.display(m, "seg:share@2.0") == "78.0%"
+    assert R.display(m, "band:ev_ebitda:median") == R.display(m, "val:ev_ebitda:median")
+    assert R.display(m, "band:ev_ebitda#months") == "0"
+    lab = m.valuation.history["ev_ebitda"].series[-1].period.label
+    assert R.display(m, f"band:ev_ebitda@{lab}") == R.display(m, f"val:ev_ebitda@{lab}")
+    assert R.display(m, "trade:0:value") == R.display(m, "trade:value@0")
+    assert R.display(m, "trades:promoter_net") == R.display(m, "trades:promoter_net_value")
+    assert R.display(m, "assume:hist:5y") == R.display(m, "assume:history@5y")
+    assert R.display(m, "assume:family") == R.display(m, "assume:family_median")
+    with pytest.raises(R.UnknownRef):
+        R.resolve(m, "band:nope:median")

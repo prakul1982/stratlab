@@ -363,10 +363,26 @@ def resolve(model: CompanyModel, ref: str) -> Resolved:
         if k not in got:
             raise UnknownRef(ref)
         return Resolved(got[k], "price", "ok" if got[k] is not None else "unavailable", price_unit(model))
+    if ref.startswith(A_FORMS) or _a_form(ref):
+        return _alias(model, ref)
     for prefix, fn in PHASE2:
         if ref.startswith(prefix):
             return fn(model, ref)
     raise UnknownRef(ref)
+
+
+def _a_form(ref: str) -> bool:
+    """Builder A's spellings of the seg:, trade:, trades: and assume: ids (no "@" after the measure, or a basis before it)."""
+    head, _, rest = ref.partition(":")
+    if head == "seg":
+        return "@" not in rest
+    if head == "trade":
+        return "@" not in rest
+    if head == "trades":
+        return rest in ("promoter_net", "insider_net") or rest.startswith(("q:", "n:"))
+    if head == "assume":
+        return rest in ("start", "family") or rest.startswith(("hist:", "exit:")) or rest.split("@")[0] in ("family_median", "own_median")
+    return False
 
 
 # ---------- cdeck2b (company plan section 4, phase 2's pages): segments, the multiple over time, what the price assumes, management,
@@ -541,6 +557,105 @@ def _price_point(model: CompanyModel, ref: str, k: str) -> Resolved:
         if c is not None:
             return Resolved(c.price, "price", "ok" if c.price is not None else "unavailable", price_unit(model))
     raise UnknownRef(ref)
+
+
+# ---------- builder A's ref names (cdeck2a report, "Requests to builder B"): the same model fields under A's spellings, so either reads.
+# The pages print the "<kind>:<measure>@<key>" forms above (one measure a chart, C7).
+def _alias(model: CompanyModel, ref: str) -> Resolved:
+    head, _, rest = ref.partition(":")
+    if head == "kpimed":                                   # kpimed:<id>@<label>[#n]
+        body, _, part = rest.partition("#")
+        kid, _, lab = body.partition("@")
+        k = _kpi(model, kid)
+        md = next((x for x in k.medians if x.label == lab), None)
+        if md is None:
+            raise UnknownRef(ref)
+        if part == "n":
+            return Resolved(md.n, "count")
+        if part:
+            raise UnknownRef(ref)
+        return resolve(model, f"kpi:{kid}:median@{lab}")
+    if head == "band":                                     # band:<metric>@<label> | :median|:p10|:p90|:current | #months|#excluded
+        body, _, part = rest.partition("#")
+        if part:
+            b = model.valuation.history.get(body)
+            if b is None or part not in ("months", "excluded"):
+                raise UnknownRef(ref)
+            return Resolved(getattr(b, part), "count")
+        if "@" in body:
+            return resolve(model, f"val:{body}")
+        metric, _, which = body.partition(":")
+        if which == "current":
+            b = model.valuation.history.get(metric)
+            if b is None:
+                raise UnknownRef(ref)
+            return _fv(b.current, "x" if metric != "div_yield" else "pct")
+        return resolve(model, f"val:{metric}:{which}")
+    if head == "seg":                                      # seg:<period i>:<row i>:share_pct|revenue
+        pi, si, field = (rest.split(":") + ["", "", ""])[:3]
+        return resolve(model, f"seg:{ {'share_pct': 'share', 'revenue': 'revenue', 'ebit': 'ebit'}.get(field, '?') }@{pi}.{si}".replace(" ", ""))
+    if head == "trade":                                    # trade:<i>:value|qty|price|pct_after
+        i, _, field = rest.partition(":")
+        if field == "price":
+            t = model.ownership.trades[_index(ref, i, len(model.ownership.trades))]
+            return Resolved(t.price, "price", "ok" if t.price is not None else "unavailable", price_unit(model))
+        return resolve(model, f"trade:{field}@{i}")
+    if head == "trades":                                   # trades:promoter_net|insider_net | q:<quarter>@<side> | n:<kind>
+        if rest in ("promoter_net", "insider_net"):
+            return resolve(model, f"trades:{rest}_value")
+        if rest.startswith("q:"):
+            q, _, side = rest[2:].partition("@")
+            qs = model.ownership.trade_summary.by_quarter
+            i = next((j for j, x in enumerate(qs) if x.quarter == q), None)
+            if i is None or side not in ("promoter_net", "insider_net"):
+                raise UnknownRef(ref)
+            return resolve(model, f"tradeq:{side}_value@{i}")
+        if rest.startswith("n:"):
+            return Resolved(int((model.ownership.trade_summary.counts or {}).get(rest[2:], 0)), "count")
+        raise UnknownRef(ref)
+    if head == "assume":                                   # assume:<exit basis>@<rate> | exit:<basis> | start | hist:<y> | family
+        a = model.valuation.assumes
+        if rest == "start":
+            return _fv(a.start, "x")
+        if rest == "family":
+            return _fv(a.family_median, "chg")
+        if rest.startswith("hist:"):
+            return resolve(model, f"assume:history@{rest[5:]}")
+        if rest.startswith("exit:"):
+            fv = (a.exits or {}).get(rest[5:])
+            if fv is None:
+                raise UnknownRef(ref)
+            return _fv(fv, "x")
+        basis_, _, rate = rest.partition("@")
+        try:
+            r = float(rate)
+        except ValueError:
+            raise UnknownRef(ref)
+        i = next((j for j, x in enumerate(a.grid) if x.exit_basis == basis_ and abs(x.discount_rate - r) < 1e-9), None)
+        if i is None:
+            raise UnknownRef(ref)
+        return resolve(model, f"assume:growth@{i}")
+    if head == "amount":                                   # amount:<name>@<label>
+        name, _, lab = rest.partition("@")
+        xs = (model.sector_inputs.amounts if model.sector_inputs else {}).get(name)
+        fv = next((x for x in xs or [] if x.period.label == lab), None)
+        if fv is None:
+            raise UnknownRef(ref)
+        return _fv(fv, "amt", amount_unit(model))
+    if head == "events":                                   # events:n:<category> | red | amber | years
+        cov = model.events_coverage
+        if cov is None:
+            raise UnknownRef(ref)
+        if rest.startswith("n:"):
+            return Resolved(int((cov.counts or {}).get(rest[2:], 0)), "count")
+        if rest in ("red", "amber"):
+            return Resolved(getattr(cov, rest), "count")
+        if rest == "years":
+            return Resolved(cov.years, "num")
+    raise UnknownRef(ref)
+
+
+A_FORMS = ("kpimed:", "band:", "amount:", "events:")
 
 
 PHASE2 = (("seg:", _segment), ("val:", _band), ("assume:", _assume), ("mgmt:", _management), ("trades:", _trade), ("tradeq:", _trade_quarter),
