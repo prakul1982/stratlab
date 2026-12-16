@@ -335,3 +335,49 @@ def test_sample_trade_commodity():
     sample_trade(kite, Broker(kite, store, live=False), store, mcx, datetime(2026, 12, 16, 16, 0), commodity=True)
     ev = [e for e in store.events if e["kind"] == "sample_trade"][0]["detail"]
     assert ev["ok"] and ev["qty"] == 1 and ev["pnl_before_costs"] == -2
+
+
+def test_main_loop_runs_one_full_pass_without_errors(monkeypatch):
+    import trader.main as tm
+
+    class Stop(Exception):
+        pass
+
+    class K(FakeKite):
+        def __init__(self, api_key=None):
+            super().__init__()
+            self.prices = {}
+
+        def set_access_token(self, t):
+            pass
+
+        def instruments(self, ex):
+            return chain() if ex == "NFO" else []
+
+        def quote(self, keys):
+            return {k: {"last_price": 100.0, "depth": {"buy": [{"price": 99}], "sell": [{"price": 101}]}} for k in keys}
+
+    events = []
+    real_store = tm.Store
+
+    def store_factory(*a, **k):
+        s = real_store(None, "paper")
+        events.append(s)
+        return s
+
+    monkeypatch.setattr(tm, "KiteConnect", K)
+    monkeypatch.setattr(tm, "Store", store_factory)
+    monkeypatch.setattr(tm, "todays_token", lambda *a: "tok123456")
+    monkeypatch.setattr(tm, "outbound_ip", lambda: "1.2.3.4")
+    monkeypatch.setattr(tm, "_connect", lambda: None)
+    monkeypatch.setattr(tm.time, "sleep", lambda s: (_ for _ in ()).throw(Stop()))
+
+    class FixedDT:
+        @staticmethod
+        def now(tz=None):
+            return datetime(2026, 12, 16, 10, 5)
+    monkeypatch.setattr(tm, "datetime", FixedDT)
+    with pytest.raises(Stop):
+        tm.main()
+    errors = [e for e in events[0].events if e["kind"] == "error"]
+    assert not errors, errors

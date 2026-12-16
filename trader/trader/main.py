@@ -117,10 +117,10 @@ def main() -> None:
                             store.log("error", None, error=f"CDS instruments: {e}")
                     broker = Broker(kite, store, config.LIVE)
                     shadow = Broker(kite, store, False)       # simulated fills for strategies on probation
+                    active = [s for s in config.STRATEGIES if s != "none"]
                     if active and config.LIVE and now.minute % 15 == 0 and store.get("dd_slot") != now.strftime("%H:%M"):
                         store.put("dd_slot", now.strftime("%H:%M"))
                         risk.update_drawdown(kite, store)
-                    active = [s for s in config.STRATEGIES if s != "none"]
                     control = store.mirror.control() if active else {}     # a switched-off copy takes no actions
                     if control.get("sample_trade") == now.date().isoformat():
                         sample_trade(kite, broker, store, nfo, now, tag=my_ip)
