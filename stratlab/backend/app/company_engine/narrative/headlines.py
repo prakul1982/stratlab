@@ -69,7 +69,7 @@ def first(model, *wordings) -> list[dict] | None:
     for w in wordings:
         if w is None:
             continue
-        got = spans(model, w)
+        got = spans(model, revenue_words(model, w))
         if got:
             return got
     return None
@@ -77,6 +77,21 @@ def first(model, *wordings) -> list[dict] | None:
 
 def joined(sp: list[dict] | None) -> str:
     return "".join(str(s.get("text") or "") for s in sp or [])
+
+
+LENDING = frozenset({"banks", "nbfc", "insurance"})
+
+
+def revenue_words(model, parts):
+    """A lender's or an insurer's top line is its revenue, never its "sales" (cdeck2b): the same wording with the word changed."""
+    if (model.header.family or model.lens.family) not in LENDING:
+        return parts
+    out = []
+    for p in parts:
+        if isinstance(p, str):
+            p = p.replace("Sales", "Revenue").replace(" sales", " revenue")
+        out.append(p)
+    return out
 
 
 def plain(text: str) -> list[dict]:

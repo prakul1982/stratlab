@@ -25,6 +25,7 @@ import { loadSurveillance } from "../lib/surveillance";
 import { loadEtfGaps } from "../lib/etfGaps";
 import { loadFoChanges } from "../lib/foChanges";
 import { AlertButton } from "../components/AlertForm";
+import { CompanyDeckButton } from "../components/CompanyDeckButton";
 import { alertsApi } from "../lib/alerts";
 import { Trash } from "../components/Icons";
 import { liveQuote, useLiveRefresh } from "../lib/liveRefresh";
@@ -398,6 +399,8 @@ function CompanyView() {
             {/* the page's two main paths are both buttons: the one this person came for first and solid, the other beside it */}
             {!c.delisted && (lead === "deep" ? deep("") : <button className="btn sm" onClick={() => test(c)}>Test a strategy on {c.symbol} →</button>)}
             {!c.delisted && (lead === "deep" ? (c.testable && <button className="btn quiet sm" onClick={() => test(c)}>Test a strategy</button>) : deep("quiet"))}
+            {/* cdeck2b (company plan 6.1): the whole deck for the company, one click away (the reads it needs start with the click) */}
+            {!c.delisted && <CompanyDeckButton region={region === "US" ? "US" : "IN"} symbol={c.symbol} name={c.name} />}
             {!c.delisted && <Link className="btn quiet sm" to={`/research/compare?region=${region}&a=${encodeURIComponent(c.symbol)}`}>Compare</Link>}
             {!c.delisted && <StarButton region={region} symbol={c.symbol} name={c.name} />}
             {!c.delisted && <AlertButton region={region} symbol={c.symbol} showOn />}

@@ -118,6 +118,7 @@ CATEGORIES = [("Promoters", "promoter"), ("Foreign investors", "fii"), ("Domesti
 
 
 CHART_QUARTERS = 8
+NAME_CHARS = 40                 # a holder's name on the chart, cut at a whole word (the table under it has the whole name)
 NAMED_MIN = 3                    # named holders a page can lead with when no shareholding quarter by category is stored
 
 
@@ -128,7 +129,9 @@ def _named_only(ctx: Ctx):
     got = [(i, h) for i, h in enumerate(m.ownership.named[:12]) if usable(ctx, f"named:{i}:pct")]
     if len(got) < NAMED_MIN:
         return None
-    items = [{"name": h.holder, "value": raw(ctx, f"named:pct@{i}"), "cell": cell(ctx, f"named:pct@{i}")} for i, h in got]
+    from ....theme_engine.narrative.text import whole_clause
+    items = [{"name": h.holder if len(h.holder) <= NAME_CHARS else whole_clause(h.holder, NAME_CHARS).rstrip(" -,"),
+              "value": raw(ctx, f"named:pct@{i}"), "cell": cell(ctx, f"named:pct@{i}")} for i, h in got]
     blocks = [S.visual("share_bars", "named_bars", "Holders of one per cent or more", {"items": items, "top_n": len(items)},
                        "A bar a holder, the largest at the top: its stake as filed in the shareholding pattern.", min_h=2.6)]
     rows = [S.row(f"named:{i}", {"who": quoted(h.holder, "holder"), "kind": text(h.kind or "–"), "pct": cell(ctx, f"named:{i}:pct"),

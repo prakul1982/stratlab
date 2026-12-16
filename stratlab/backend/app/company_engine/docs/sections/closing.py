@@ -138,8 +138,12 @@ BS = [("Equity capital", "st:equity_capital"), ("Reserves", "st:reserves"), ("Ne
       ("Investments", "st:investments"), ("Other assets", "st:other_assets"), ("Cash", "st:cash")]
 CF = [("Cash from operations", "st:cfo"), ("Cash from investing", "st:cfi"), ("Cash from financing", "st:cff"), ("Capex", "st:capex"),
       ("Free cash flow", "st:fcf"), ("Receivable days", "st:receivable_days"), ("Inventory days", "st:inventory_days"),
-      ("Payable days", "st:payable_days"), ("Cash conversion cycle", "st:ccc"), ("ROCE", "st:roce"), ("ROE", "st:roe")]
-LENDER_OUT = {"st:ebitda", "st:opm", "st:receivable_days", "st:inventory_days", "st:payable_days", "st:ccc", "st:roce"}
+      ("Payable days", "st:payable_days"), ("Cash conversion cycle", "st:ccc"), ("ROCE", "st:roce"), ("ROE", "st:roe"),
+      # cdeck2b: the ratios worked out once (model/ratios.py), year by year beside the lines they come from
+      ("Cash from operations to net profit", "rs:cfo_to_profit"), ("Debt to equity", "rs:debt_equity"), ("Interest cover", "rs:interest_cover"),
+      ("Effective tax rate", "rs:effective_tax"), ("Other income, share of profit before tax", "rs:other_income_share_of_pbt")]
+LENDER_OUT = {"st:ebitda", "st:opm", "st:receivable_days", "st:inventory_days", "st:payable_days", "st:ccc", "st:roce", "rs:debt_equity",
+              "rs:interest_cover", "rs:cfo_to_profit", "rs:other_income_share_of_pbt"}
 CHUNK = 5
 QUARTER_COLS = 12
 
