@@ -13,10 +13,13 @@ StratLab app: nothing in `stratlab/` imports it and it imports nothing from ther
 
 ## Strategies and limits
 
-- `nifty_spread`: Nifty weekly debit spread in the direction of the daily trend (close vs SMA20 vs SMA50).
+- `nifty_spread`: Nifty credit spread (sell premium) in the direction of the daily trend (close vs SMA20 vs SMA50),
+  25-50 days out, short strike ~0.8 expected moves away, only when India VIX is at least 25% up its 1-year range.
+  Exits at 50% of the credit, a loss of 2x the credit, or 7 days before expiry. Max loss per spread
+  `TRADER_MAX_LOSS_PER_SPREAD` (₹5,000). Win rate and average win/loss are logged after every trade.
 - `gold_petal`: MCX Gold Petal futures trend trade, 1.5×ATR stop kept with Zerodha as a GTT and trailed daily.
 - Per trade at most `TRADER_MAX_RISK_PER_TRADE` (₹2,000), daily loss limit `TRADER_MAX_DAILY_LOSS` (₹3,000),
-  open risk `TRADER_MAX_OPEN_RISK` (₹5,000). Under `TRADER_EQUITY_FLOOR` (₹85,000) it halts until a person clears
+  open risk `TRADER_MAX_OPEN_RISK` (₹8,000). Under `TRADER_EQUITY_FLOOR` (₹85,000) it halts until a person clears
   `halted` in `trader.state`.
 
 ## Running

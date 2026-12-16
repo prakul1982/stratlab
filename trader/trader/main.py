@@ -12,7 +12,7 @@ from kiteconnect import KiteConnect
 from . import config
 from .broker import Broker
 from .store import Store
-from .strategies import GoldPetal, NiftySpread
+from .strategies import GoldPetal, NiftyCredit
 from .kite_token import IST, todays_token
 
 
@@ -66,7 +66,7 @@ def main() -> None:
                         nfo, mcx, inst_day = kite.instruments("NFO"), kite.instruments("MCX"), now.date()
                     broker = Broker(kite, store, config.LIVE)
                     if "nifty_spread" in config.STRATEGIES:
-                        NiftySpread(kite, broker, store).step(now, nfo)
+                        NiftyCredit(kite, broker, store).step(now, nfo)
                     if "gold_petal" in config.STRATEGIES:
                         GoldPetal(kite, broker, store).step(now, mcx)
         except Exception as e:

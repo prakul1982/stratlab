@@ -25,7 +25,7 @@ KITE_ACCESS_TOKEN = _env("KITE_ACCESS_TOKEN")
 # Risk limits, in rupees.
 MAX_RISK_PER_TRADE = _num("TRADER_MAX_RISK_PER_TRADE", 2000)
 MAX_DAILY_LOSS = _num("TRADER_MAX_DAILY_LOSS", 3000)
-MAX_OPEN_RISK = _num("TRADER_MAX_OPEN_RISK", 5000)
+MAX_OPEN_RISK = _num("TRADER_MAX_OPEN_RISK", 8000)
 EQUITY_FLOOR = _num("TRADER_EQUITY_FLOOR", 85000)
 
 # Which strategies run (comma separated).
@@ -36,3 +36,6 @@ LOOP_SECONDS = int(_num("TRADER_LOOP_SECONDS", 60))
 # StratLab's Supabase, read only: where the token is saved while StratLab's data hasn't moved to Railway yet.
 SUPABASE_URL = _env("SUPABASE_URL")
 SUPABASE_SERVICE_KEY = _env("SUPABASE_SERVICE_KEY")
+
+# Credit spreads are sized by their worst case (the guide: 1-5% of the account per trade).
+MAX_LOSS_PER_SPREAD = _num("TRADER_MAX_LOSS_PER_SPREAD", 5000)

@@ -1,12 +1,12 @@
 """The two strategies.
 
-nifty_spread: a debit spread on Nifty weekly options in the direction of the daily trend
-    (close vs SMA20 vs SMA50). Up: buy the ATM call, sell the call WIDTH higher. Down: the same with puts.
-    Exit at 40% loss of the debit, at +60% gain, or the day before expiry. One spread at a time.
+nifty_spread (NiftyCredit): a trend-aligned credit spread on Nifty options 25-50 days out, short strike ~0.8 expected
+    moves away, only when India VIX is not low in its 1-year range. Exits at 50% profit, a loss of 2 x the credit,
+    or 7 days before expiry. Sized by its maximum loss (config.MAX_LOSS_PER_SPREAD).
 gold_petal: trend trade on MCX Gold Petal futures (1 gram contracts). Same trend rule; stop 1.5 x ATR(14),
     kept with Zerodha as a GTT and trailed daily; exit when the trend breaks or the contract nears expiry.
 
-Both size every trade so the loss at the stop is at most config.MAX_RISK_PER_TRADE.
+gold_petal sizes every trade so the loss at the stop is at most config.MAX_RISK_PER_TRADE.
 """
 import math
 from datetime import date, datetime, time as dtime, timedelta
@@ -47,12 +47,21 @@ def open_risk(store) -> float:
 
 
 # ----------------------------------------------------------------------------------------------------------------
-class NiftySpread:
+class NiftyCredit:
+    """Trend-aligned credit spread on Nifty monthly options (sell premium; the volatility risk premium is the edge).
+
+    Up trend: bull put spread (sell a put ~0.8 x expected move below spot, buy one WIDTH lower).
+    Down trend: bear call spread, mirrored. No trend, or India VIX low in its 1-year range: no trade.
+    Exits: 50% of the credit kept, loss of 2 x the credit, or 7 days before expiry. Sized by the maximum loss."""
     name = "nifty_spread"
-    WIDTH = 200
-    STOP = 0.60          # exit when the spread is worth 60% of the debit (a 40% loss)
-    TARGET = 1.60        # exit at +60%
-    MIN_DAYS = 5         # never open in an expiry closer than this
+    VIX_TOKEN = 264969              # NSE:INDIA VIX
+    DTE_MIN, DTE_MAX, DTE_EXIT = 25, 50, 7
+    EM_MULT = 0.8                   # short strike distance in expected moves
+    WIDTHS = (50, 100)              # tried in order; the widest that fits the max-loss cap wins
+    MIN_CREDIT_FRAC = 0.20          # credit at least 20% of the width
+    TAKE = 0.50                     # close when 50% of the credit is earned
+    STOP_MULT = 2.0                 # close when the loss is 2 x the credit
+    MIN_IV_RANK = 0.25
 
     def __init__(self, kite, broker, store):
         self.kite, self.broker, self.store = kite, broker, store
@@ -63,57 +72,85 @@ class NiftySpread:
         if st.get("open"):
             if dtime(9, 20) <= t <= dtime(15, 25):
                 self.manage(st, now)
-        elif dtime(9, 45) <= t <= dtime(11, 0) and st.get("last_try") != now.date().isoformat():
+        elif dtime(9, 45) <= t <= dtime(14, 30) and st.get("last_try") != now.date().isoformat():
             st["last_try"] = now.date().isoformat()
             self.store.put(self.name, st)
             self.enter(now, nfo)
 
-    # -- choosing the contracts (pure, tested) --
+    # -- pure helpers (tested) --
     @classmethod
     def pick_expiry(cls, nfo: list[dict], today: date) -> date | None:
         exps = sorted({_day(i["expiry"]) for i in nfo if i.get("name") == "NIFTY" and i.get("segment") == "NFO-OPT"})
-        return next((e for e in exps if (e - today).days >= cls.MIN_DAYS), None)
+        ok = [e for e in exps if cls.DTE_MIN <= (e - today).days <= cls.DTE_MAX]
+        return ok[-1] if ok else None            # the furthest one in the window: usually the monthly
+
+    @staticmethod
+    def expected_move(spot: float, vix: float, dte: int) -> float:
+        return spot * vix / 100 * math.sqrt(dte / 365)
+
+    @staticmethod
+    def iv_rank(vix_closes: list[float]) -> float | None:
+        if len(vix_closes) < 100:
+            return None
+        lo, hi = min(vix_closes), max(vix_closes)
+        return (vix_closes[-1] - lo) / (hi - lo) if hi > lo else None
 
     @classmethod
-    def pick_legs(cls, nfo: list[dict], expiry: date, spot: float, direction: str):
-        opt = "CE" if direction == "up" else "PE"
+    def candidates(cls, nfo: list[dict], expiry: date, spot: float, em: float, direction: str):
+        """(short, long, width) pairs, nearest-width first, short strike ~EM_MULT expected moves out of the money."""
+        opt = "PE" if direction == "up" else "CE"
         chain = {float(i["strike"]): i for i in nfo if i.get("name") == "NIFTY" and i.get("instrument_type") == opt
                  and _day(i["expiry"]) == expiry}
         if not chain:
-            return None
-        atm = min(chain, key=lambda k: abs(k - spot))
-        far = atm + cls.WIDTH if direction == "up" else atm - cls.WIDTH
-        if far not in chain:
-            return None
-        return chain[atm], chain[far]
+            return []
+        target = spot - cls.EM_MULT * em if direction == "up" else spot + cls.EM_MULT * em
+        short = min(chain, key=lambda k: abs(k - target))
+        out = []
+        for w in cls.WIDTHS:
+            far = short - w if direction == "up" else short + w
+            if far in chain:
+                out.append((chain[short], chain[far], w))
+        return out
 
     def enter(self, now: datetime, nfo: list[dict]) -> None:
         candles = _candles(self.kite, NIFTY_INDEX_TOKEN, 120, now)
         direction = indicators.trend(candles)
         if direction is None:
-            self.store.log("no_signal", self.name, close=candles[-1]["close"] if candles else None)
+            self.store.log("no_signal", self.name, reason="no trend")
+            return
+        vix_rows = _candles(self.kite, self.VIX_TOKEN, 370, now)
+        rank = self.iv_rank([r["close"] for r in vix_rows])
+        vix = float(self.kite.ltp(["NSE:INDIA VIX"])["NSE:INDIA VIX"]["last_price"])
+        if rank is None or rank < self.MIN_IV_RANK:
+            self.store.log("no_signal", self.name, reason="volatility too low to sell", vix=vix, iv_rank=rank)
             return
         spot = float(self.kite.ltp(["NSE:NIFTY 50"])["NSE:NIFTY 50"]["last_price"])
         expiry = self.pick_expiry(nfo, now.date())
-        legs = self.pick_legs(nfo, expiry, spot, direction) if expiry else None
-        if not legs:
-            self.store.log("no_contracts", self.name, spot=spot, expiry=str(expiry))
+        if not expiry:
+            self.store.log("no_contracts", self.name, reason="no expiry 25-50 days out")
             return
-        long_i, short_i = (_slim(x) for x in legs)
-        q = self.kite.quote([f"NFO:{long_i['tradingsymbol']}", f"NFO:{short_i['tradingsymbol']}"])
-        ask_long, bid_short = _best(q[f"NFO:{long_i['tradingsymbol']}"], "sell"), _best(q[f"NFO:{short_i['tradingsymbol']}"], "buy")
-        if not ask_long or not bid_short:
-            self.store.log("no_quotes", self.name, long=long_i["tradingsymbol"], short=short_i["tradingsymbol"])
+        dte = (expiry - now.date()).days
+        em = self.expected_move(spot, vix, dte)
+        chosen = None
+        for short_i, long_i, width in reversed(self.candidates(nfo, expiry, spot, em, direction)):
+            short_i, long_i = _slim(short_i), _slim(long_i)
+            S, L = f"NFO:{short_i['tradingsymbol']}", f"NFO:{long_i['tradingsymbol']}"
+            q = self.kite.quote([S, L])
+            bid_short, ask_long = _best(q[S], "buy"), _best(q[L], "sell")
+            if not bid_short or not ask_long:
+                continue
+            credit, lot = bid_short - ask_long, int(short_i["lot_size"])
+            max_loss = (width - credit) * lot
+            if credit >= self.MIN_CREDIT_FRAC * width and max_loss <= config.MAX_LOSS_PER_SPREAD:
+                chosen = (short_i, long_i, width, bid_short, ask_long, credit, lot, max_loss)
+                break
+            self.store.log("skip_width", self.name, width=width, credit=round(credit, 2), max_loss=round(max_loss))
+        if not chosen:
             return
-        debit = ask_long - bid_short
-        lot = int(long_i["lot_size"])
-        if debit <= 0 or debit > 0.7 * self.WIDTH:
-            self.store.log("bad_price", self.name, debit=debit)
+        short_i, long_i, width, bid_short, ask_long, credit, lot, max_loss = chosen
+        if not risk.can_open(self.kite, self.store, self.name, max_loss, open_risk(self.store), cap=config.MAX_LOSS_PER_SPREAD):
             return
-        trade_risk = debit * (1 - self.STOP) * lot
-        if not risk.can_open(self.kite, self.store, self.name, trade_risk, open_risk(self.store)):
-            return
-        try:
+        try:     # the bought leg first: the account never holds a naked short option, and margin is lower
             paid = self.broker.buy(long_i, lot, ask_long, "NRML", self.name)
         except OrderFailed as e:
             self.store.log("entry_failed", self.name, leg="long", error=str(e))
@@ -122,52 +159,73 @@ class NiftySpread:
             got = self.broker.sell(short_i, lot, bid_short, "NRML", self.name)
         except OrderFailed as e:
             self.store.log("entry_failed", self.name, leg="short", error=str(e))
-            self._unwind_long(long_i, lot)
+            self._sell_back(long_i, lot)
             return
+        credit = round(got - paid, 2)
         st = self.store.get(self.name) or {}
-        st.update({"open": True, "direction": direction, "long": long_i, "short": short_i, "qty": lot,
-                   "debit": round(paid - got, 2), "risk": round((paid - got) * (1 - self.STOP) * lot, 2),
-                   "opened": now.isoformat()})
+        st.update({"open": True, "direction": direction, "short": short_i, "long": long_i, "qty": lot, "width": width,
+                   "credit": credit, "risk": round((width - credit) * lot, 2), "opened": now.isoformat(),
+                   "vix": vix, "iv_rank": round(rank, 3), "spot": spot})
         self.store.put(self.name, st)
-        self.store.log("opened", self.name, direction=direction, long=long_i["tradingsymbol"],
-                       short=short_i["tradingsymbol"], qty=lot, debit=st["debit"], risk=st["risk"])
+        self.store.log("opened", self.name, direction=direction, short=short_i["tradingsymbol"],
+                       long=long_i["tradingsymbol"], qty=lot, credit=credit, max_loss=st["risk"], dte=dte)
 
-    def _unwind_long(self, long_i: dict, qty: int) -> None:
-        q = self.kite.quote([f"NFO:{long_i['tradingsymbol']}"])[f"NFO:{long_i['tradingsymbol']}"]
-        bid = _best(q, "buy") or float(q["last_price"])
+    def _sell_back(self, long_i: dict, qty: int) -> None:
+        k = f"NFO:{long_i['tradingsymbol']}"
+        q = self.kite.quote([k])[k]
         try:
-            self.broker.sell(long_i, qty, bid, "NRML", self.name)
+            self.broker.sell(long_i, qty, _best(q, "buy") or float(q["last_price"]), "NRML", self.name)
         except OrderFailed as e:
             self.store.log("ALERT_unwind_failed", self.name, error=str(e), symbol=long_i["tradingsymbol"])
 
     def manage(self, st: dict, now: datetime) -> None:
-        L, S = f"NFO:{st['long']['tradingsymbol']}", f"NFO:{st['short']['tradingsymbol']}"
-        q = self.kite.quote([L, S])
-        bid_long, ask_short = _best(q[L], "buy"), _best(q[S], "sell")
-        if not bid_long or not ask_short:
+        S, L = f"NFO:{st['short']['tradingsymbol']}", f"NFO:{st['long']['tradingsymbol']}"
+        q = self.kite.quote([S, L])
+        ask_short, bid_long = _best(q[S], "sell"), _best(q[L], "buy")
+        if not ask_short or bid_long is None:
             return
-        value, debit = bid_long - ask_short, float(st["debit"])
-        expiry = _day(st["long"]["expiry"])
+        cost, credit = ask_short - bid_long, float(st["credit"])     # what closing costs now
+        expiry = _day(st["short"]["expiry"])
         why = None
-        if value <= debit * self.STOP:
+        if cost <= credit * (1 - self.TAKE):
+            why = "take_profit"
+        elif cost >= credit * (1 + self.STOP_MULT):
             why = "stop"
-        elif value >= min(debit * self.TARGET, self.WIDTH * 0.9):
-            why = "target"
-        elif (expiry - now.date()).days <= 1 and now.time() >= dtime(14, 30):
-            why = "expiry"
+        elif (expiry - now.date()).days <= self.DTE_EXIT:
+            why = "time"
         if not why:
             return
         qty = int(st["qty"])
-        try:   # buy the short leg back first, so the account never holds a naked short option
+        try:     # buy the short back first, then sell the long
             paid = self.broker.buy(st["short"], qty, ask_short, "NRML", self.name)
-            got = self.broker.sell(st["long"], qty, bid_long, "NRML", self.name)
+            got = self.broker.sell(st["long"], qty, bid_long, "NRML", self.name) if bid_long > 0 else 0.0
         except OrderFailed as e:
             self.store.log("ALERT_exit_failed", self.name, reason=why, error=str(e))
             return
-        pnl = round((got - paid - debit) * qty, 2)
+        pnl = round((credit - (paid - got)) * qty, 2)
         st.update({"open": False, "closed": now.isoformat(), "last_pnl": pnl, "risk": 0})
         self.store.put(self.name, st)
+        record_result(self.store, self.name, pnl)
         self.store.log("closed", self.name, reason=why, pnl=pnl)
+
+
+def record_result(store, strategy: str, pnl: float) -> None:
+    """Running win rate and average win/loss per strategy, as the guide asks: the edge is unproven until n is large."""
+    stats = store.get("stats") or {}
+    s = stats.get(strategy) or {"n": 0, "wins": 0, "win_sum": 0.0, "loss_sum": 0.0}
+    s["n"] += 1
+    if pnl > 0:
+        s["wins"] += 1
+        s["win_sum"] += pnl
+    else:
+        s["loss_sum"] += -pnl
+    stats[strategy] = s
+    store.put("stats", stats)
+    p = s["wins"] / s["n"]
+    se = math.sqrt(p * (1 - p) / s["n"])
+    store.log("stats", strategy, trades=s["n"], win_rate=round(p, 3), win_rate_95=[round(max(0, p - 1.96 * se), 3),
+              round(min(1, p + 1.96 * se), 3)], avg_win=round(s["win_sum"] / max(1, s["wins"]), 2),
+              avg_loss=round(s["loss_sum"] / max(1, s["n"] - s["wins"]), 2))
 
 
 # ----------------------------------------------------------------------------------------------------------------
@@ -281,6 +339,7 @@ class GoldPetal:
             pnl = round((fill - st["entry"]) * (1 if up else -1) * int(st["qty"]) * self.MULT, 2)
             st.update({"open": False, "closed": now.isoformat(), "last_pnl": pnl, "risk": 0})
             self.store.put(self.name, st)
+            record_result(self.store, self.name, pnl)
             self.store.log("closed", self.name, reason=why, pnl=pnl)
             return
         if atr:     # trail the stop, only ever towards profit
