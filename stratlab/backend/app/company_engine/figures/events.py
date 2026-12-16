@@ -100,7 +100,7 @@ def coverage(piece: dict | None, as_of: str, counts: dict[str, int], events: lis
 def results_events(results: dict | None, region: str, symbol: str) -> tuple[list[CompanyEvent], NextResults | None]:
     r = results if isinstance(results, dict) else {}
     out = [CompanyEvent(kind="results_filed", date=d, text="Results filed", source=SourceRef(kind="results", ref=f"{region}:{symbol}", as_of=d),
-                        label="Results", severity_rule="results:past")
+                        label="Results", severity_rule="results:past", category="results", severity="info")
            for d in (_day(x) for x in r.get("past") or []) if d]
     cal = r.get("calendar") if isinstance(r.get("calendar"), dict) else {}
     nxt = cal.get("next") if isinstance(cal.get("next"), dict) else None

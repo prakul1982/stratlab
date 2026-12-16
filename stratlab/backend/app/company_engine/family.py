@@ -9,7 +9,8 @@ against). It is chosen, in order:
 3. the lens `names` pattern on the company's own words (its stored description, then its document read's summary), the first family by
    lens precedence that matches.
 
-A conglomerate (reported segments in 2 or more families, none above CONGLOMERATE_MAX of revenue) gets its largest segment's family and the
+A conglomerate (reported segments in 2 or more families, none above CONGLOMERATE_MAX of revenue; cdeck2a: related families, RELATED, count
+as one) gets its largest segment's family and the
 `diversified` mark (header.diversified), which turns off the family KPIs that need one business. Segments with no stated share decide
 nothing: a company is never marked diversified on names alone.
 
@@ -24,6 +25,8 @@ cdeck2a (phase 2, the owner's open questions settled by rule, for every company)
   an operator's.
 - A diversified company whose own family still leads (`outside_share`): more than OUTSIDE_MIN of the stated segment revenue outside its
   family and the families related to it (another family, the taxonomy's "other businesses", or a segment no family's words place),
+  (a segment is the family's own when the lens names place it there or in a related family, or its own names and taxonomy say more of
+  its words than the other family's names do; `place`),
   with the split stated for at least SPLIT_WHOLE of revenue, marks it diversified and keeps its family (ITC: cigarettes and other FMCG
   are FMCG's; agri business and paperboards are other businesses). Until a split with shares is stored, nothing marks it.
 
@@ -138,6 +141,10 @@ def conglomerate(segments: list[dict] | None) -> tuple[str, str] | None:
     by: dict[str, float] = {}
     for f, share, _n in fams:
         by[f] = by.get(f, 0.0) + share
+    for f in sorted(by, key=lambda f: (-by[f], f)):           # cdeck2a: related families are one business (hospitals and pharmacies)
+        if f in by:
+            for g in [g for g in by if g != f and related(f, g)]:
+                by[f] += by.pop(g)
     if len(by) < 2 or max(by.values()) > CONGLOMERATE_MAX:
         return None
     fam = max(sorted(by), key=lambda f: by[f])
@@ -160,19 +167,29 @@ def shares_of(segments: list[dict] | None) -> list[tuple[dict, float]]:
     return [(x, float(x["share_pct"])) for x in segs if isinstance(x.get("share_pct"), (int, float))]
 
 
+def _hits(patterns, text: str) -> int:
+    """How many of the patterns (each a lens regex: its top-level alternatives counted one by one) the text says."""
+    return sum(1 for p in patterns for c in lens._compiled(p) if c.search(text))
+
+
 def place(seg: dict, family: str) -> str:
-    """The family a stated segment's business is in, for the revenue rules: the company's own family when its own taxonomy places it (not
-    in the taxonomy's "other businesses"), else the family whose lens names its words say, else OUTSIDE."""
-    from ..theme_engine.lens import mapping
+    """The family a stated segment's business is in, for the revenue rules. The company's own family when the lens names place the segment
+    in it or a related family; else the words are weighed: the own family's lens names and its taxonomy's segments (not "other
+    businesses") against the names of the family the lens names place it in, the own family winning a tie; OUTSIDE when neither says
+    any of its words (a segment only the taxonomy's "other businesses" claims, or none at all)."""
     name = str(seg.get("name") or "")
+    text = f"{name}. {seg.get('what') or ''}"
     spec = lens.get(family) if family else None
-    tid = mapping.match(spec, name).get("segment") if spec else None
-    if tid and "other" not in tid:
+    got = by_words(text)
+    if family and got and related(got[0], family):
         return family
-    got = by_words(f"{name}. {seg.get('what') or ''}")
-    if got and not (tid and "other" in tid and not related(got[0], family)):
-        return got[0]
-    return OUTSIDE
+    own = 0
+    if spec is not None:
+        own = _hits([spec.names], text) + _hits([w for g in spec.segments if "other" not in g.id for w in g.words], name)
+    other = _hits([lens.get(got[0]).names], text) if got and lens.get(got[0]) is not None else 0
+    if own == 0 and other == 0:
+        return OUTSIDE
+    return family if own >= other else got[0]
 
 
 def revenue_buckets(segments: list[dict] | None, family: str) -> tuple[dict[str, float], float]:
