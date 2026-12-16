@@ -144,6 +144,17 @@ class Store:
     def published(self, region: str, theme_id: str) -> dict | None:
         return _unpack(self.backend.get(PUBLISH_KIND, self._pub_key(region, theme_id)))
 
+    # ---------- the last good build (serve170: best.py) ----------
+    # One pointer a theme and market, beside the publish pointer: the last build whose whole grade (its model's gates and its documents', the
+    # switch's checks) had no P0, with that grade. Overwritten in place, so it never grows; the model it names is the one kept under its key.
+    def keep_good(self, region: str, theme_id: str, model_key: str, graded: dict) -> dict:
+        ptr = {"model_key": model_key, "graded": graded, "at": time.time(), "engine": versions.ENGINE_VERSION}
+        self.backend.put(PUBLISH_KIND, self._pub_key(region, theme_id) + ":good", _pack(ptr), label=theme_id, region=region)
+        return ptr
+
+    def good(self, region: str, theme_id: str) -> dict | None:
+        return _unpack(self.backend.get(PUBLISH_KIND, self._pub_key(region, theme_id) + ":good"))
+
     def put_model(self, model_key: str, value: Any, label: str = "", region: str = "") -> None:
         """Keep a built model under its own stage key (serve.py: the key the publish pointer names)."""
         self.backend.put(KIND_PREFIX + "model", model_key, _pack(value), label=label, region=region)

@@ -14,7 +14,7 @@ import { countsLine, marginCell, quarterText } from "../lib/themeFormat";
 import { decksWord, useUsage } from "../lib/usage";
 import { SampleDeckLink } from "./SampleDeck";
 import { DocSpecView } from "./theme/DocSpecView";
-import { hasV2Page, planNote } from "./theme/docspec";
+import { hasV2Page, knownIssues, planNote } from "./theme/docspec";
 import { LineChart } from "./Charts";
 import { bizChange, bizValue, periodName } from "../lib/biz";
 import { filedOn } from "./BizUpdates";
@@ -733,6 +733,25 @@ export function ThemeV2({ dive }: { dive: Dive }) {
   if (!isV2(dive)) return null;
   const note = planNote(dive);
   return <>{note && <p className="k-note" data-testid="theme-v2-plan">{note}</p>}<DocSpecView spec={dive.docspec_web} scenes={dive.scenes} region={dive.region} /></>;
+}
+
+/** serve170: the known-issues notice at the top of a theme page served by the engine with P0 findings: one calm line, and the list behind
+ *  "See known issues". Nothing at all when the dive carries none (every v1 dive, every passing engine version). */
+export function KnownIssuesNote({ dive }: { dive: Dive | null | undefined }) {
+  const k = knownIssues(dive);
+  if (!k) return null;
+  return (
+    <div className="k-note" data-testid="theme-known-issues">
+      <p><b>{k.title}.</b> {k.intro}</p>
+      <details>
+        <summary>See known issues</summary>
+        <ul>
+          {k.items.map((x, i) => <li key={i}>{x.what}{x.where ? <span className="k-muted"> ({x.where})</span> : null}</li>)}
+          {k.more > 0 && <li>{k.more} further point{k.more === 1 ? "" : "s"} of the kinds above, being reviewed too.</li>}
+        </ul>
+      </details>
+    </div>
+  );
 }
 
 /** Under v2: the page's live cards (today's prices against the market, read now, not from the model's snapshot), under a line that says so. */

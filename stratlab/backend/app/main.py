@@ -607,6 +607,8 @@ from .theme_engine import compare_view as _engine_compare  # noqa: E402
 app.include_router(_engine_compare.router)     # /admin/theme-engine/compare: a theme's v1 dive beside the engine's, and its v2 page's gates (r2c)
 from .theme_engine import switch as _engine_switch  # noqa: E402
 app.include_router(_engine_switch.router)      # /admin/theme-engine/modes, /mode, /rollback, /auto, /switch: the per-theme switch-over (r3c)
+from .theme_engine import best as _engine_best  # noqa: E402
+app.include_router(_engine_best.router)        # /admin/theme-engine/known-issues: the themes served with known issues, worst first (serve170)
 app.include_router(embeds.router)              # /embed/price/..., /embed/theme/...: charts other sites may frame
 app.include_router(supply_links.router)        # /research/links: customers and suppliers named in filings
 app.include_router(supply_links.admin_router)  # /admin/supply-links: the nightly job's switch, AI cap and review queue

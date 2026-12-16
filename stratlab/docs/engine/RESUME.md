@@ -5,6 +5,19 @@ Kept in the repository (stratlab/docs/engine/) so it survives a machine restart.
 
 Read this file first, then act. Do not re-derive state from the long handoff log; it is history only.
 
+## 0. Owner approvals, 16 Dec 2026 (latest; read first)
+- **Switch to v2.** Switch hospital and private-bank to v2 once Release 171 (polish171: engine renderers for downloads plus 10 global
+  fixes) is live and both decks read clean. Use `PUT /admin/theme-engine/mode`; rollback is one click.
+- **Daily failure check** (trig_01DjGNGMQJvhKubk85yEkxWe, 10:23 UTC). It reads the engine's failures, groups them by cause and fixes the
+  top causes through normal releases.
+- **Parallel agents.** A few at once is fine; watch the usage limits.
+- **Earlier pending items.** He said yes to the creator outreach and the BIMI item. Check which creator drafts are actually pending
+  before sending anything, and tell him what goes out. The BIMI DNS record is his to add.
+- **In flight 16 Dec:**
+  - Release 170 (PR #526): best-version serving.
+  - polish171: builder, worktree `.claude/worktrees/polish171`.
+  - Researcher: writes `stratlab/docs/engine/research-picks.md`.
+
 ## 1. Check state first (GET only, nothing else)
 - `curl -s --cacert /root/.ccr/ca-bundle.crt https://stratlab-production-ca25.up.railway.app/health`: note the version.
 - `gh api repos/prakul1982/stratlab/pulls/525 --jq '.state,.merged'`: Release 169 (sector KPI collector `app/intel/kpi_collect.py` +
@@ -55,14 +68,67 @@ Read this file first, then act. Do not re-derive state from the long handoff log
    - Ask the owner about a daily scheduled check: read the failure log, group by cause, fix the top causes through normal releases.
    - Shadow more themes in batches.
    - End state: v2 is the default for all themes, with the serving rule and fallback.
-4. **Open live findings:**
+4. **Company deck, full depth, one click** (owner asked, 13 Dec). Today's company deck (`app/deck.py` `build`/`build_pdf`) is thin.
+   - Goal: one click gives a complete deck for any listed stock, as deep as the theme decks.
+   - Do it the way the theme engine does it: the same staged pipeline, gates and grades (`app/theme_engine/`).
+   - Scope it after the theme switch (items 1–3), as its own plan in `stratlab/docs/engine/`, then build it phase by phase.
+   - Contents: the business and how it earns, segments, 10-year financials and ratios with charts, quarterly trend, peers and
+     valuation against them, cash flow and balance sheet quality, management and shareholding, risks and what moves the stock,
+     filings and events, and a method/sources page.
+   - Every figure is checked against its filing. One measure per chart. No empty or "continued" pages.
+   - **"What most investors miss"** section (owner, 13 Dec): the point is real research in one click, including things buried in filings.
+     For companies, and rolled up for themes ("which companies in this theme carry these"). Each flag is a fact with its filing,
+     year and page, and what it means in plain words. Facts only, never an accusation. The gate holds any flag it can't source.
+     Candidates, each read from annual reports, results, exchange filings and rating reports:
+     - Related-party dealings growing faster than sales; loans, guarantees or investments into promoter-group companies.
+     - Contingent liabilities and guarantees against net worth; large pending tax or legal disputes.
+     - Auditor's report: qualifications, emphasis of matter, key audit matters, CARO remarks; an auditor resigning or changing.
+     - Promoter pledge, and changes to it; insider and promoter selling; preferential issues and warrants; ESOP dilution.
+     - Profit not turning into cash: operating cash flow against profit, receivable and inventory days rising faster than sales.
+     - Capital work in progress stuck for years; interest or costs capitalised; depreciation or accounting policy changes.
+     - Other income or one-off "exceptional" items that recur; tax rate oddities.
+     - Standalone against consolidated gap (losses parked in subsidiaries); segment numbers reclassified.
+     - CFO, company secretary or independent director exits; key managers' pay against profit.
+     - Credit rating actions and their wording; customer or government concentration; order book quality.
+     - Business updates the market overlooks: capacity additions, new approvals or licences, regulatory notices.
+     Themes also get theme-level hidden trends: capacity coming on stream across the theme, margin pressure showing first in the
+     smaller players, and where working capital is stretching.
+   - **One-stop research: suggestions put to the owner, 13 Dec (awaiting his pick after the researcher below; don't build before he picks).**
+     End state: 3 full decks for every user (theme analysis, industry guide, company deck). Suggested additions:
+     - Recommended first:
+       - "What changed": after each result or filing, a short update to the deck saying what's new, plus an alert for watchlists.
+       - Promise tracker: what management said on calls and in reports against what was delivered.
+       - "What the price assumes": a reverse valuation, plus bull, base and bear cases.
+     - Others:
+       - head-to-head comparison deck for 2–3 companies;
+       - results-day note within hours of results;
+       - who's buying and selling (funds, FIIs, bulk and block deals);
+       - portfolio X-ray: a user's holdings, their theme exposure and flags across them;
+       - ask questions of the deck, answered with filing citations;
+       - an Excel model download with every number sourced;
+       - links from a theme deck to each company's deck.
+   - **Researcher before choosing (owner, 13 Dec):** before building any of the suggestions above, run one research agent (one at a
+     time, read-only, web and our own data) to find the best things to build for a one-stop stock and theme research product:
+     - what Indian investors pay for and complain about;
+     - what competitors offer and miss (Screener, Tijori, Trendlyne, Tickertape, Smallcase, Value Research, global tools);
+     - which filing-based insights matter most;
+     - what our PostHog usage says people use.
+     Output: a ranked list (impact, effort, fit with the three decks), merged with the suggestions above, in
+     `stratlab/docs/engine/research-picks.md`. Then put the ranked list to the owner to pick.
+5. **Open live findings:**
    - P&G Hygiene sits in packaged foods (should be personal care).
    - ITC's segments need a results-XBRL segment reader.
    - The Telecom map counts power-equipment makers (Exide, Shilchar, Skipper, Exicom).
    - MTAR is unconfirmed in defence.
    - Atul Auto's business update stopped arriving.
    - The insurance golden capture is a public one (14 body pages).
-5. **Other:**
+   - Memory since Release 169: Railway showed 1.57 GB, with an hourly peak of 1.85 GB, on 14 Dec 00:15 UTC. /admin/memory: rss 1318 MB,
+     caches 155 of 256 MB, 464k lists (52 MB). Find what holds it (likely the KPI collector or the shadow builds' stores) and bound it.
+     Restart only past 2.0 GB.
+     15 Dec 00:15 UTC: Railway showed 1.75 GB but the process held only 1376 MB. The gap, about 380 MB and growing by about 130 MB a day, is
+     outside the Python process. Look at files the app writes to the container's /tmp (temporary files count as memory there) and at
+     page cache. /admin/memory does not report either yet; add them.
+6. **Other:**
    - Meta ads end 15 Dec 23:59 IST (cap ₹2,500, about ₹979 left; never touch ad account 1941268029894819).
    - Creator outreach drafts need the owner's OK before sending.
    - Gmail BIMI needs a DNS record from the owner.

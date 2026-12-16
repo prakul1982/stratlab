@@ -499,6 +499,7 @@ def _after_build(r, tid, theme, m, dive, built, store, readers, base, env, gate,
     if words is None and readers is not None:
         words = serve.words_for(r, theme, m, built.model, readers)
     v2s = summary(whole_gate(built, words, gate))
+    _graded(store, r, tid, built.model_key, v2s)
     ok, why = judge(v1s, v2s)
     strict = bool(prev.get("strict"))
     tried = bool(prev.get("strict_tried"))
@@ -513,6 +514,8 @@ def _after_build(r, tid, theme, m, dive, built, store, readers, base, env, gate,
                 ok2, why2 = judge(v1s, s2)
             except Exception as e:
                 b2, s2, ok2, why2 = None, None, False, f"the stricter rebuild failed: {type(e).__name__}: {str(e)[:120]}"
+            if b2 is not None and s2 is not None:
+                _graded(store, r, tid, b2.model_key, s2)
             if ok2:
                 ok, why, v2s, strict, model_key = True, "passed on its stricter rebuild (industry layers only)", s2, True, b2.model_key
                 (keep or serve.keep)(b2, store, r, tid)
@@ -523,6 +526,7 @@ def _after_build(r, tid, theme, m, dive, built, store, readers, base, env, gate,
             held_now = True
     _keep_findings(store, r, tid, "v1", v1s)
     _keep_findings(store, r, tid, "v2", v2s)
+    _would_serve(r, tid, theme, m, built, store, v1s, v2s, model_key, words, gate, env)
     on, n, _ = auto_rule(env)
     out: dict = {}
 
@@ -569,6 +573,69 @@ def _after_build(r, tid, theme, m, dive, built, store, readers, base, env, gate,
     return rec
 
 
+# ---------- serve170: the best version served (best.py) ----------
+def _graded(store, r: str, tid: str, model_key: str, summ: dict) -> None:
+    """A graded build's whole grade kept for serving (best.remember), and the build kept as the last good one when it has no P0."""
+    from . import best
+    try:
+        best.remember(store, r, tid, model_key, summ)
+        best.note_good(store, r, tid, model_key, summ)
+    except Exception as e:
+        print("theme engine: build grade not kept for serving:", type(e).__name__, str(e)[:100])
+
+
+def _would_serve(r, tid, theme, m, built, store, v1s, v2s, model_key, words, gate, env) -> None:
+    """Under shadow, the version that WOULD be served (best.choose over this build, the last good one and v1's deck), recorded on the switch
+    row; what is served is unchanged (v1). A theme served by the engine records its own choice where it is served (serve._best)."""
+    from . import best
+    try:
+        if resolve(r, tid, env)[0] != "shadow":
+            return
+        new = {**v2s, "id": "new", "model_key": model_key}
+        good, _model = best.good_candidate(store, r, tid, model_key, words, gate)
+        v1c = {**v1s, "id": "v1"} if v1s and v1s.get("grade") is not None else None
+        cands = [c for c in (new, good, v1c) if c]
+        pick = best.choose(cands)
+        served = pick["served"]
+        if served is None:
+            ptr = store.published(r, tid)
+            served = best.legacy(bool(getattr(built.report, "passed", False)) and model_key == built.model_key,
+                                 bool(ptr and ptr.get("model_key") not in ("", model_key)))
+        chosen = {"new": new, "good": good, "v1": v1c}.get(served)
+        best.record(r, tid, best.decision(cands, pick, served, "shadow", True, chosen), (m or {}).get("_library") or theme)
+    except Exception as e:
+        print("theme engine: the version that would be served not recorded:", type(e).__name__, str(e)[:100])
+
+
+def known_issues_list(env: dict | None = None) -> dict:
+    """Admin: the themes served by the engine whose served version has known issues (or that no build passes), worst first (most P0, then
+    the lowest score); and, apart, the shadow themes whose would-be version has them."""
+    forget()
+    cfg, st = stored(), states()
+    served, would = [], []
+    for k, rec in st.items():
+        sv = (rec or {}).get("serve") if isinstance(rec, dict) else None
+        if not isinstance(sv, dict) or ":" not in k or not (sv.get("known_issues") or sv.get("urgent")):
+            continue
+        r, _, tid = k.partition(":")
+        mode = resolve(r, tid, env, cfg, st)[0]
+        line = {"region": r, "theme_id": tid, "theme": rec.get("theme") or tid, "mode": mode, "served": sv.get("served"), "why": sv.get("why"),
+                "urgent": bool(sv.get("urgent")), "known_issues": int(sv.get("known_issues") or 0), "grade": sv.get("grade"),
+                "score": sv.get("score"), "at": sv.get("at"), "candidates": sv.get("candidates") or []}
+        if mode in ("v2data", "v2") and not sv.get("would"):
+            served.append(line)
+        elif mode == "shadow" and sv.get("would"):
+            would.append(line)
+
+    def worst(x):
+        try:
+            sc = int(x.get("score") or 0)
+        except (TypeError, ValueError):
+            sc = 0
+        return (-x["known_issues"], not x["urgent"], sc, x["region"], x["theme"].lower())
+    return {"themes": sorted(served, key=worst), "shadow": sorted(would, key=worst)}
+
+
 # ---------- Admin -> Library ----------
 def row(k: str, rec: dict | None, cfg: dict, env: dict | None = None, st: dict | None = None) -> dict:
     r, _, tid = k.partition(":")
@@ -579,7 +646,9 @@ def row(k: str, rec: dict | None, cfg: dict, env: dict | None = None, st: dict |
             "stored": ((cfg.get("themes") or {}).get(k) or {}).get("mode"), "v1": rec.get("v1"), "v2": rec.get("v2"),
             "streak": int(rec.get("streak") or 0), "need": n, "strict": bool(rec.get("strict")), "held": rec.get("held"),
             "last_ok": rec.get("last_ok"), "last_why": rec.get("last_why") or "", "at": rec.get("at"), "builds": list(rec.get("builds") or [])[-5:],
-            "promoted": mode == "v2" and why == "promoted"}
+            "promoted": mode == "v2" and why == "promoted",
+            # serve170: the version served (or, under shadow, the one that would be) and why, and whether no candidate passes
+            "serve": rec.get("serve"), "urgent": bool((rec.get("serve") or {}).get("urgent"))}
 
 
 def overview(env: dict | None = None) -> dict:
