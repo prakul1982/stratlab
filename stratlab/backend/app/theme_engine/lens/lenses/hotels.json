@@ -28,7 +28,8 @@
    "range": [
     0,
     100
-   ]
+   ],
+   "core": true
   },
   {
    "id": "arr",
@@ -47,7 +48,8 @@
      "bucket": "ops",
      "key": "adr"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "revpar",
@@ -66,7 +68,8 @@
      "bucket": "ops",
      "key": "revpar_us"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "rooms",
@@ -81,7 +84,71 @@
      "bucket": "ops",
      "key": "rooms"
     }
-   ]
+   ],
+   "core": true
+  },
+  {
+   "id": "room_pipeline",
+   "name": "Rooms being added",
+   "definition": "Rooms signed or under development, not yet open, as the company states them on its document's date",
+   "unit": "rooms",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "room_pipeline"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    1,
+    500000
+   ],
+   "core": true
+  },
+  {
+   "id": "revpar_growth",
+   "name": "RevPAR growth",
+   "definition": "Revenue an available room against the same period a year earlier",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "revpar_growth"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -80,
+    200
+   ],
+   "core": true
+  },
+  {
+   "id": "asset_light_share",
+   "name": "Managed and franchised share of rooms",
+   "definition": "Rooms the company manages or franchises (but does not own) over its rooms, as stated",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "asset_light_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": true
   },
   {
    "id": "ebitda",
@@ -100,7 +167,8 @@
    "range": [
     -100,
     100
-   ]
+   ],
+   "core": true
   },
   {
    "id": "sales_1y",
@@ -115,7 +183,8 @@
      "bucket": "figures",
      "key": "sales_1y"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "ev_ebitda",
@@ -130,7 +199,92 @@
      "bucket": "figures",
      "key": "ev_ebitda"
     }
-   ]
+   ],
+   "core": true
+  },
+  {
+   "id": "fnb_share",
+   "name": "Food and drink share of revenue",
+   "definition": "Food and beverage revenue over revenue, as stated",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "fnb_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": false
+  },
+  {
+   "id": "hotels_n",
+   "name": "Hotels in operation",
+   "definition": "Hotels open at the period's end",
+   "unit": "count",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "hotels_n"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    1,
+    5000
+   ],
+   "core": false
+  },
+  {
+   "id": "mgmt_fees",
+   "name": "Management fees",
+   "definition": "Fees for hotels the company manages for owners, in the period",
+   "unit": "₹ crore",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "mgmt_fees"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0.1,
+    100000
+   ],
+   "core": false
+  },
+  {
+   "id": "net_debt",
+   "name": "Net debt",
+   "definition": "Borrowings less cash and liquid investments at the period's end (negative: net cash)",
+   "unit": "₹ crore",
+   "direction": "lower",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "net_debt"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -500000,
+    2000000
+   ],
+   "core": false
   }
  ],
  "segments": [

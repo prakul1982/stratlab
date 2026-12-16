@@ -29,7 +29,8 @@
    "range": [
     -100,
     500
-   ]
+   ],
+   "core": true
   },
   {
    "id": "gnpa",
@@ -48,7 +49,8 @@
    "range": [
     0,
     40
-   ]
+   ],
+   "core": true
   },
   {
    "id": "nnpa",
@@ -67,7 +69,8 @@
    "range": [
     0,
     30
-   ]
+   ],
+   "core": true
   },
   {
    "id": "nii_assets",
@@ -86,7 +89,8 @@
    "range": [
     0,
     25
-   ]
+   ],
+   "core": true
   },
   {
    "id": "roa",
@@ -109,7 +113,8 @@
    "range": [
     -10,
     15
-   ]
+   ],
+   "core": true
   },
   {
    "id": "credit_cost",
@@ -128,7 +133,8 @@
    "range": [
     -5,
     25
-   ]
+   ],
+   "core": true
   },
   {
    "id": "cost_of_funds",
@@ -148,7 +154,8 @@
    "range": [
     0,
     20
-   ]
+   ],
+   "core": true
   },
   {
    "id": "crar",
@@ -168,7 +175,155 @@
    "range": [
     0,
     100
-   ]
+   ],
+   "core": true
+  },
+  {
+   "id": "yield_loans",
+   "name": "Yield on loans",
+   "definition": "Interest earned on loans over average loans, as stated",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "yield_loans"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    3,
+    30
+   ],
+   "core": true
+  },
+  {
+   "id": "nim",
+   "name": "Net interest margin",
+   "definition": "Net interest income over average loans or assets, as the lender states it",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "lender",
+     "key": "nim"
+    }
+   ],
+   "reader": "lender_presentation",
+   "range": [
+    0,
+    25
+   ],
+   "core": true
+  },
+  {
+   "id": "spread",
+   "name": "Spread",
+   "definition": "Yield on loans less the cost of funds, as stated",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "spread"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    20
+   ],
+   "core": true
+  },
+  {
+   "id": "stage2",
+   "name": "Stage two assets",
+   "definition": "Loans past due but not yet bad (stage two) over the loan book",
+   "unit": "%",
+   "direction": "lower",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "stage2"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    40
+   ],
+   "core": true
+  },
+  {
+   "id": "collection_eff",
+   "name": "Collection efficiency",
+   "definition": "What borrowers paid over what was due in the period, as stated",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "collection_eff"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    50,
+    130
+   ],
+   "core": true
+  },
+  {
+   "id": "disb_growth",
+   "name": "Disbursement growth",
+   "definition": "Loans disbursed against the same period a year earlier",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "disb_growth"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -80,
+    300
+   ],
+   "core": true
+  },
+  {
+   "id": "pcr",
+   "name": "Provision coverage",
+   "definition": "Provisions held against bad loans over gross bad loans at the period's end, technical write-offs left out where both are given",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "pcr"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": true
   },
   {
    "id": "roe",
@@ -183,7 +338,8 @@
      "bucket": "figures",
      "key": "roe"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "pb",
@@ -198,7 +354,176 @@
      "bucket": "figures",
      "key": "pb"
     }
-   ]
+   ],
+   "core": true
+  },
+  {
+   "id": "opex_aum",
+   "name": "Operating cost to AUM",
+   "definition": "Operating expenses over average assets under management",
+   "unit": "%",
+   "direction": "lower",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "opex_aum"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    20
+   ],
+   "core": false
+  },
+  {
+   "id": "cost_income",
+   "name": "Cost-to-income ratio",
+   "definition": "Operating expenses over net total income, as stated",
+   "unit": "%",
+   "direction": "lower",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "cost_income"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    5,
+    95
+   ],
+   "core": false
+  },
+  {
+   "id": "disbursements",
+   "name": "Disbursements",
+   "definition": "Loans paid out in the period",
+   "unit": "₹ crore",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "disbursements"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    1,
+    2000000
+   ],
+   "core": false
+  },
+  {
+   "id": "customers",
+   "name": "Customers",
+   "definition": "Borrowers (live customers) at the period's end",
+   "unit": "million",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "customers"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0.001,
+    500
+   ],
+   "core": false
+  },
+  {
+   "id": "ltv",
+   "name": "Loan to value",
+   "definition": "Loans over the value of their collateral, as stated",
+   "unit": "%",
+   "direction": "lower",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "ltv"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    5,
+    100
+   ],
+   "core": false
+  },
+  {
+   "id": "branches",
+   "name": "Branches",
+   "definition": "Branches at the period's end",
+   "unit": "count",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "branches"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    1,
+    50000
+   ],
+   "core": false
+  },
+  {
+   "id": "lcr",
+   "name": "Liquidity coverage ratio",
+   "definition": "Liquid assets over a stressed month's outflows, as stated",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "lcr"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    50,
+    500
+   ],
+   "core": false
+  },
+  {
+   "id": "unsecured_share",
+   "name": "Unsecured share of loans",
+   "definition": "Loans with no collateral (personal loans, credit cards) over the loans, as stated",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "unsecured_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": false
   }
  ],
  "segments": [

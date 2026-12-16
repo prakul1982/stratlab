@@ -28,7 +28,8 @@
    "range": [
     0,
     100
-   ]
+   ],
+   "core": true
   },
   {
    "id": "mw_installed",
@@ -43,7 +44,8 @@
      "bucket": "ops",
      "key": "mw_installed"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "generation",
@@ -58,7 +60,8 @@
      "bucket": "ops",
      "key": "generation"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "renewable_share",
@@ -78,7 +81,8 @@
    "range": [
     0,
     100
-   ]
+   ],
+   "core": true
   },
   {
    "id": "receivable_days",
@@ -98,7 +102,71 @@
    "range": [
     0,
     720
-   ]
+   ],
+   "core": true
+  },
+  {
+   "id": "mw_pipeline",
+   "name": "Capacity being added",
+   "definition": "Generation capacity under construction or contracted, not yet running, as the company states it on its document's date",
+   "unit": "MW",
+   "direction": "neutral",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "mw_pipeline"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    1,
+    500000
+   ],
+   "core": true
+  },
+  {
+   "id": "tariff",
+   "name": "Average tariff",
+   "definition": "Revenue a unit of power sold, as stated",
+   "unit": "₹ a kWh",
+   "direction": "neutral",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "tariff"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    1,
+    15
+   ],
+   "core": true
+  },
+  {
+   "id": "availability",
+   "name": "Plant availability",
+   "definition": "Hours a plant (or line) could run over hours in the period, as stated",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "availability"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    30,
+    105
+   ],
+   "core": true
   },
   {
    "id": "ebitda",
@@ -117,7 +185,8 @@
    "range": [
     -100,
     100
-   ]
+   ],
+   "core": true
   },
   {
    "id": "debt_ebitda",
@@ -132,7 +201,8 @@
      "bucket": "figures",
      "key": "debt_ebitda"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "roe",
@@ -147,7 +217,8 @@
      "bucket": "figures",
      "key": "roe"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "ev_ebitda",
@@ -162,7 +233,134 @@
      "bucket": "figures",
      "key": "ev_ebitda"
     }
-   ]
+   ],
+   "core": true
+  },
+  {
+   "id": "regulated_equity",
+   "name": "Regulated equity",
+   "definition": "The equity on which the regulator allows a return, as stated",
+   "unit": "₹ crore",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "regulated_equity"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    100,
+    2000000
+   ],
+   "core": false
+  },
+  {
+   "id": "ppa_share",
+   "name": "Capacity under long-term contracts",
+   "definition": "Operating capacity sold under long-term power purchase agreements, as stated",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "ppa_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": false
+  },
+  {
+   "id": "merchant_share",
+   "name": "Merchant share of sales",
+   "definition": "Power sold short-term or on the exchanges over power sold",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "merchant_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": false
+  },
+  {
+   "id": "atc_loss",
+   "name": "Distribution losses (AT&C)",
+   "definition": "Power lost or not paid for in distribution (aggregate technical and commercial losses), as stated",
+   "unit": "%",
+   "direction": "lower",
+   "period": "year",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "atc_loss"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    60
+   ],
+   "core": false
+  },
+  {
+   "id": "thermal_plf",
+   "name": "Thermal plant load factor",
+   "definition": "Coal plants' output over their capacity, as stated",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "thermal_plf"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    5,
+    100
+   ],
+   "core": false
+  },
+  {
+   "id": "net_debt",
+   "name": "Net debt",
+   "definition": "Borrowings less cash and liquid investments at the period's end (negative: net cash)",
+   "unit": "₹ crore",
+   "direction": "lower",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "net_debt"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -500000,
+    2000000
+   ],
+   "core": false
   }
  ],
  "segments": [

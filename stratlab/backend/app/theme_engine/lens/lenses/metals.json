@@ -29,7 +29,8 @@
    "range": [
     -20000,
     100000
-   ]
+   ],
+   "core": true
   },
   {
    "id": "sales_volume",
@@ -45,7 +46,8 @@
      "key": "sales_volume"
     }
    ],
-   "reader": "presentations"
+   "reader": "presentations",
+   "core": true
   },
   {
    "id": "capacity_util",
@@ -65,7 +67,92 @@
    "range": [
     0,
     120
-   ]
+   ],
+   "core": true
+  },
+  {
+   "id": "realisation_t",
+   "name": "Realisation per tonne",
+   "definition": "Revenue a tonne sold, as stated",
+   "unit": "₹ a tonne",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "realisation_t"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    5000,
+    1000000
+   ],
+   "core": true
+  },
+  {
+   "id": "cost_t",
+   "name": "Cost per tonne",
+   "definition": "Production costs a tonne, as stated",
+   "unit": "₹ a tonne",
+   "direction": "lower",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "cost_t"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    2000,
+    1000000
+   ],
+   "core": true
+  },
+  {
+   "id": "metal_capacity",
+   "name": "Capacity",
+   "definition": "Installed production capacity at the period's end, as stated",
+   "unit": "MTPA",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "metal_capacity"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0.01,
+    200
+   ],
+   "core": true
+  },
+  {
+   "id": "capacity_pipeline",
+   "name": "Capacity being added",
+   "definition": "Capacity under construction or announced, not yet in use, as the company states it on its document's date",
+   "unit": "MTPA",
+   "direction": "neutral",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "capacity_pipeline"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0.1,
+    300
+   ],
+   "core": true
   },
   {
    "id": "ebitda",
@@ -84,7 +171,8 @@
    "range": [
     -100,
     100
-   ]
+   ],
+   "core": true
   },
   {
    "id": "debt_ebitda",
@@ -99,7 +187,8 @@
      "bucket": "figures",
      "key": "debt_ebitda"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "roce",
@@ -114,7 +203,8 @@
      "bucket": "figures",
      "key": "roce"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "inventory_days",
@@ -138,7 +228,8 @@
    "range": [
     0,
     720
-   ]
+   ],
+   "core": true
   },
   {
    "id": "ev_ebitda",
@@ -153,7 +244,92 @@
      "bucket": "figures",
      "key": "ev_ebitda"
     }
-   ]
+   ],
+   "core": true
+  },
+  {
+   "id": "volume_growth",
+   "name": "Volume growth",
+   "definition": "Tonnes sold against the same period a year earlier, as stated",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "volume_growth"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -100,
+    300
+   ],
+   "core": false
+  },
+  {
+   "id": "production",
+   "name": "Production",
+   "definition": "Tonnes produced in the period, as stated",
+   "unit": "million tonnes",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "production"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0.001,
+    500
+   ],
+   "core": false
+  },
+  {
+   "id": "value_added_share",
+   "name": "Value-added products' share",
+   "definition": "Value-added (downstream) products over sales, as stated",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "value_added_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": false
+  },
+  {
+   "id": "net_debt",
+   "name": "Net debt",
+   "definition": "Borrowings less cash and liquid investments at the period's end (negative: net cash)",
+   "unit": "₹ crore",
+   "direction": "lower",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "net_debt"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -500000,
+    2000000
+   ],
+   "core": false
   }
  ],
  "segments": [

@@ -24,7 +24,8 @@
    "range": [
     -2000,
     5000
-   ]
+   ],
+   "core": true
   },
   {
    "id": "cem_volume",
@@ -39,7 +40,8 @@
      "bucket": "ops",
      "key": "cem_volume"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "cem_util",
@@ -58,7 +60,8 @@
    "range": [
     0,
     120
-   ]
+   ],
+   "core": true
   },
   {
    "id": "cem_realisation",
@@ -77,7 +80,8 @@
    "range": [
     2000,
     15000
-   ]
+   ],
+   "core": true
   },
   {
    "id": "cem_capacity",
@@ -92,7 +96,71 @@
      "bucket": "ops",
      "key": "cem_capacity"
     }
-   ]
+   ],
+   "core": true
+  },
+  {
+   "id": "cem_cost_t",
+   "name": "Cost per tonne",
+   "definition": "Operating costs over tonnes sold, as stated",
+   "unit": "₹ a tonne",
+   "direction": "lower",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "cem_cost_t"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    1500,
+    15000
+   ],
+   "core": true
+  },
+  {
+   "id": "volume_growth",
+   "name": "Volume growth",
+   "definition": "Tonnes sold against the same period a year earlier",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "volume_growth"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -50,
+    100
+   ],
+   "core": true
+  },
+  {
+   "id": "capacity_pipeline",
+   "name": "Capacity being added",
+   "definition": "Capacity under construction or announced, not yet in use, as the company states it on its document's date",
+   "unit": "MTPA",
+   "direction": "neutral",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "capacity_pipeline"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0.1,
+    300
+   ],
+   "core": true
   },
   {
    "id": "ebitda",
@@ -111,7 +179,8 @@
    "range": [
     -100,
     100
-   ]
+   ],
+   "core": true
   },
   {
    "id": "debt_ebitda",
@@ -126,7 +195,8 @@
      "bucket": "figures",
      "key": "debt_ebitda"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "ev_ebitda",
@@ -141,7 +211,155 @@
      "bucket": "figures",
      "key": "ev_ebitda"
     }
-   ]
+   ],
+   "core": true
+  },
+  {
+   "id": "fuel_t",
+   "name": "Power and fuel cost per tonne",
+   "definition": "Power and fuel costs over tonnes sold, as stated",
+   "unit": "₹ a tonne",
+   "direction": "lower",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "fuel_t"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    200,
+    5000
+   ],
+   "core": false
+  },
+  {
+   "id": "freight_t",
+   "name": "Freight cost per tonne",
+   "definition": "Freight and forwarding costs over tonnes sold, as stated",
+   "unit": "₹ a tonne",
+   "direction": "lower",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "freight_t"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    200,
+    4000
+   ],
+   "core": false
+  },
+  {
+   "id": "green_power",
+   "name": "Green power share",
+   "definition": "Power from waste heat and renewables over power used, as stated",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "green_power"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": false
+  },
+  {
+   "id": "blended_share",
+   "name": "Blended cement share",
+   "definition": "Blended cement over cement sold, as stated",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "blended_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": false
+  },
+  {
+   "id": "trade_share",
+   "name": "Trade share of sales",
+   "definition": "Cement sold through dealers to homebuilders over cement sold",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "trade_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": false
+  },
+  {
+   "id": "premium_share",
+   "name": "Premium products' share",
+   "definition": "Premium cement over trade sales, as stated",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "premium_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": false
+  },
+  {
+   "id": "net_debt",
+   "name": "Net debt",
+   "definition": "Borrowings less cash and liquid investments at the period's end (negative: net cash)",
+   "unit": "₹ crore",
+   "direction": "lower",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "net_debt"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -500000,
+    2000000
+   ],
+   "core": false
   }
  ],
  "segments": [

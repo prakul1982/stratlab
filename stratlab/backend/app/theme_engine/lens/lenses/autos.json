@@ -25,7 +25,8 @@
      "key": "unit_sales"
     }
    ],
-   "reader": "auto_monthly_sales"
+   "reader": "auto_monthly_sales",
+   "core": true
   },
   {
    "id": "unit_sales_growth",
@@ -45,7 +46,8 @@
    "range": [
     -100,
     500
-   ]
+   ],
+   "core": true
   },
   {
    "id": "export_units_share",
@@ -65,7 +67,8 @@
    "range": [
     0,
     100
-   ]
+   ],
+   "core": true
   },
   {
    "id": "ev_share",
@@ -85,7 +88,8 @@
    "range": [
     0,
     100
-   ]
+   ],
+   "core": true
   },
   {
    "id": "realisation",
@@ -101,7 +105,29 @@
      "key": "realisation"
     }
    ],
-   "reader": "auto_monthly_sales"
+   "reader": "auto_monthly_sales",
+   "core": true
+  },
+  {
+   "id": "market_share",
+   "name": "Domestic market share",
+   "definition": "The company's share of its main domestic vehicle market",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "market_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": true
   },
   {
    "id": "ebitda",
@@ -120,7 +146,8 @@
    "range": [
     -100,
     100
-   ]
+   ],
+   "core": true
   },
   {
    "id": "sales_1y",
@@ -135,7 +162,8 @@
      "bucket": "figures",
      "key": "sales_1y"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "roce",
@@ -150,7 +178,8 @@
      "bucket": "figures",
      "key": "roce"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "pe",
@@ -165,7 +194,134 @@
      "bucket": "figures",
      "key": "pe"
     }
-   ]
+   ],
+   "core": true
+  },
+  {
+   "id": "uv_share",
+   "name": "Utility vehicles' share of units",
+   "definition": "Utility vehicles over the cars and utility vehicles sold",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "uv_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": false
+  },
+  {
+   "id": "spares_share",
+   "name": "Spares share of revenue",
+   "definition": "Spare parts and service over revenue, as stated",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "spares_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": false
+  },
+  {
+   "id": "capacity_util",
+   "name": "Capacity use",
+   "definition": "Output over capacity, as stated",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "capacity_util"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    120
+   ],
+   "core": false
+  },
+  {
+   "id": "ebitda_per_vehicle",
+   "name": "EBITDA per vehicle",
+   "definition": "EBITDA a vehicle sold, as stated",
+   "unit": "₹",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "ebitda_per_vehicle"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    500,
+    5000000
+   ],
+   "core": false
+  },
+  {
+   "id": "dealer_inventory",
+   "name": "Dealer inventory",
+   "definition": "Vehicles held by dealers, in days of sales, as stated",
+   "unit": "days",
+   "direction": "lower",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "dealer_inventory"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    1,
+    120
+   ],
+   "core": false
+  },
+  {
+   "id": "rm_share",
+   "name": "Raw materials, share of revenue",
+   "definition": "Raw material costs over revenue, as stated",
+   "unit": "%",
+   "direction": "lower",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "rm_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    10,
+    95
+   ],
+   "core": false
   }
  ],
  "segments": [

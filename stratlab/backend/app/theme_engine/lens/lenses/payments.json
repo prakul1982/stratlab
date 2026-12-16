@@ -19,7 +19,8 @@
      "bucket": "ops",
      "key": "tpv"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "take_rate",
@@ -38,7 +39,8 @@
    "range": [
     0,
     10
-   ]
+   ],
+   "core": true
   },
   {
    "id": "txn",
@@ -53,7 +55,92 @@
      "bucket": "ops",
      "key": "txn"
     }
-   ]
+   ],
+   "core": true
+  },
+  {
+   "id": "tpv_growth",
+   "name": "Payment volume growth",
+   "definition": "Payments processed against the same period a year earlier",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "tpv_growth"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -50,
+    300
+   ],
+   "core": true
+  },
+  {
+   "id": "merchants",
+   "name": "Merchants",
+   "definition": "Merchants on the platform at the period's end",
+   "unit": "million",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "merchants"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0.001,
+    100
+   ],
+   "core": true
+  },
+  {
+   "id": "mtu",
+   "name": "Monthly transacting users",
+   "definition": "Users who transacted in a month, the period's average",
+   "unit": "million",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "mtu"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0.1,
+    1000
+   ],
+   "core": true
+  },
+  {
+   "id": "contribution_margin",
+   "name": "Contribution margin",
+   "definition": "Contribution profit over revenue, as stated",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "contribution_margin"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -50,
+    100
+   ],
+   "core": true
   },
   {
    "id": "ebitda",
@@ -72,7 +159,8 @@
    "range": [
     -100,
     100
-   ]
+   ],
+   "core": true
   },
   {
    "id": "sales_1y",
@@ -87,7 +175,8 @@
      "bucket": "figures",
      "key": "sales_1y"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "ev_ebitda",
@@ -102,7 +191,50 @@
      "bucket": "figures",
      "key": "ev_ebitda"
     }
-   ]
+   ],
+   "core": true
+  },
+  {
+   "id": "loans_distributed",
+   "name": "Loans distributed",
+   "definition": "Loans arranged for lenders through the platform in the period",
+   "unit": "₹ crore",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "loans_distributed"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    1,
+    1000000
+   ],
+   "core": false
+  },
+  {
+   "id": "devices",
+   "name": "Payment devices",
+   "definition": "Payment devices (sound boxes, card machines) with merchants",
+   "unit": "million",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "devices"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0.001,
+    100
+   ],
+   "core": false
   }
  ],
  "segments": [

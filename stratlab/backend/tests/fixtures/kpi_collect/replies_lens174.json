@@ -1,0 +1,61 @@
+{
+ "HOSPX": {"figures": [
+  {"key": "beds_op", "value": "4,210", "unit": "beds", "period": "Q2FY27", "quote": "Operational beds 4,210 3,980 6%"},
+  {"key": "occupancy", "value": "76", "unit": "%", "period": "Q2FY27", "quote": "Occupancy (%) 76% 71%"},
+  {"key": "arpob", "value": "69,212", "unit": "Rs", "period": "Q2FY27", "quote": "ARPOB (Rs) 69,212 63,540 9% 68,904 62,880 10%"},
+  {"key": "alos", "value": "3.44", "unit": "days", "period": "Q2FY27", "quote": "ALOS (days) 3.41 3.52 -3% 3.44 3.55 -3%"},
+  {"key": "payor_cash", "value": "28", "unit": "%", "period": "Q2FY27", "quote": "Cash 28% 30%"},
+  {"key": "payor_insurance", "value": "46", "unit": "%", "period": "Q2FY27", "quote": "Insurance (incl. TPA) 46% 43%"},
+  {"key": "payor_govt", "value": "15", "unit": "%", "period": "Q2FY27", "quote": "Government schemes 14% 15%"},
+  {"key": "intl_patients", "value": "12", "unit": "%", "period": "Q2FY27", "quote": "International patients 12% 12%"},
+  {"key": "ip_share", "value": "78", "unit": "%", "period": "Q2FY27", "quote": "IP revenue share 78% 77%"},
+  {"key": "beds_pipeline", "value": "2,300", "unit": "beds", "period": "FY29", "quote": "We are adding ~2,300 beds over FY27-FY29 across 6 projects, all under construction."},
+  {"key": "capex_per_bed", "value": "1.2", "unit": "Rs crore", "period": "FY27", "quote": "Capex per bed of Rs 1.2 crore for the upcoming hospitals."},
+  {"key": "mature_margin", "value": "27.4", "unit": "%", "period": "Q2FY27", "quote": "Mature hospitals EBITDA margin 27.4% 26.9% 27.1% 26.5%"},
+  {"key": "new_margin", "value": "-3.1", "unit": "%", "period": "Q2FY27", "quote": "New hospitals EBITDA margin (3.1%) (8.2%) (4.0%) (9.6%)"},
+  {"key": "ebitda_per_bed", "value": "71.5", "unit": "Rs", "period": "Q2FY27", "quote": "EBITDA per bed (Rs lakh, annualised) 71.5 in Q2FY27"},
+  {"key": "hospitals_n", "value": "19", "unit": "hospitals", "period": "Sep 2026", "quote": "Network: 19 hospitals across 11 cities with 2,840 doctors as of 30 September 2026."},
+  {"key": "cities", "value": "11", "unit": "cities", "period": "Sep 2026", "quote": "Network: 19 hospitals across 11 cities with 2,840 doctors as of 30 September 2026."},
+  {"key": "doctors", "value": "2,840", "unit": "doctors", "period": "Sep 2026", "quote": "Network: 19 hospitals across 11 cities with 2,840 doctors as of 30 September 2026."},
+  {"key": "occupancy", "value": "80", "unit": "%", "period": "FY29", "quote": "We target occupancy of 80% by FY29."}
+ ], "segments": []},
+ "BANKX": {"figures": [
+  {"key": "pcr", "value": "74.2", "unit": "%", "period": "Sep'26", "quote": "PCR (excl. technical write-offs) 74.2% 73.1% 71.9%"},
+  {"key": "slippage", "value": "1.9", "unit": "%", "period": "Q2 FY27", "quote": "Gross slippage ratio 1.9% 2.1% 2.4%"},
+  {"key": "crar", "value": "17.8", "unit": "%", "period": "Sep'26", "quote": "CRAR 17.8% 18.1% 17.2%"},
+  {"key": "cost_income", "value": "41.0", "unit": "%", "period": "Q2FY27", "quote": "Cost to income ratio 40.2% 41.0% 42.5%"},
+  {"key": "cd_ratio", "value": "86.4", "unit": "%", "period": "Q2FY27", "quote": "Credit deposit ratio 86.4% 85.9% 88.1%"},
+  {"key": "retail_share", "value": "54", "unit": "%", "period": "Sep'26", "quote": "Retail 54% 51%"},
+  {"key": "wholesale_share", "value": "30", "unit": "%", "period": "Sep'26", "quote": "Wholesale 30% 33%"},
+  {"key": "msme_share", "value": "16", "unit": "%", "period": "Sep'26", "quote": "SME and business banking 16% 16%"}
+ ], "segments": []},
+ "NBFCX": {"figures": [
+  {"key": "aum", "value": "52,410", "unit": "Rs crore", "period": "Q2FY27", "change": "25%", "quote": "AUM (Rs crore) 52,410 41,980 25%"},
+  {"key": "disbursements", "value": "9,820", "unit": "Rs crore", "period": "Q2FY27", "change": "21%", "quote": "Disbursements (Rs crore) 9,820 8,110 21%"},
+  {"key": "collection_eff", "value": "98.6", "unit": "%", "period": "Q2FY27", "quote": "Collection efficiency 98.6% 98.9%"},
+  {"key": "stage2", "value": "4.1", "unit": "%", "period": "Q2FY27", "quote": "Stage 2 assets 4.1% 4.6%"},
+  {"key": "spread", "value": "7.9", "unit": "%", "period": "Q2FY27", "quote": "Spread 7.9% 8.1%"},
+  {"key": "yield_loans", "value": "15.2", "unit": "%", "period": "Q2FY27", "quote": "Yield on AUM 15.2% 15.0%"},
+  {"key": "pcr", "value": "2.2", "unit": "%", "period": "Q2FY27", "quote": "Stage 3 assets 2.2% 2.5%"}
+ ], "segments": []},
+ "ITX": {"figures": [
+  {"key": "usd_revenue", "value": "3,120", "unit": "USD mn", "period": "Q2FY27", "quote": "Revenue (USD mn) 3,120 3,045 2,980"},
+  {"key": "ebit_margin", "value": "21.3", "unit": "%", "period": "Q2FY27", "quote": "EBIT margin 21.3% 20.9% 20.8%"},
+  {"key": "net_adds", "value": "-2,145", "unit": "", "period": "Q2FY27", "quote": "Net headcount addition (2,145) 1,320 860"},
+  {"key": "na_share", "value": "58.4", "unit": "%", "period": "Q2FY27", "quote": "North America 58.4% 59.6%"},
+  {"key": "europe_share", "value": "28.1", "unit": "%", "period": "Q2FY27", "quote": "Europe 28.1% 27.3%"},
+  {"key": "bfsi_share", "value": "31.2", "unit": "%", "period": "Q2FY27", "quote": "BFSI 31.2% 32.0%"}
+ ], "segments": []},
+ "PHARMAX": {"figures": [
+  {"key": "us_sales", "value": "412", "unit": "USD mn", "period": "Q2FY27", "change": "6%", "quote": "US formulations 412 389 6%"},
+  {"key": "anda_pending", "value": "89", "unit": "ANDAs", "period": "Sep 2026", "quote": "Filed 6 ANDAs during the quarter; 89 ANDAs pending approval with the US FDA as on 30 September 2026."},
+  {"key": "anda_approvals", "value": "4", "unit": "approvals", "period": "Q2FY27", "quote": "Received 4 final approvals in Q2FY27."},
+  {"key": "us_sales", "value": "412", "unit": "Rs crore", "period": "Q2FY27", "quote": "US formulations 412 389 6%"}
+ ], "segments": []},
+ "POWERX": {"figures": [
+  {"key": "mw_installed", "value": "18,450", "unit": "MW", "period": "Sep 2026", "quote": "Operational capacity of 18,450 MW as on 30 September 2026"},
+  {"key": "mw_pipeline", "value": "4,250", "unit": "MW", "period": "FY29", "quote": "Capacity under construction: 4,250 MW, to be commissioned by FY29"},
+  {"key": "tariff", "value": "4.85", "unit": "Rs/kWh", "period": "Q2FY27", "quote": "Average tariff of Rs 4.85/kWh in Q2FY27"},
+  {"key": "availability", "value": "92.4", "unit": "%", "period": "Q2FY27", "quote": "Plant availability 92.4% in Q2FY27"}
+ ], "segments": []}
+}

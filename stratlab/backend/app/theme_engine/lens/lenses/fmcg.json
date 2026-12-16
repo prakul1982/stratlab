@@ -24,7 +24,8 @@
    "range": [
     -100,
     300
-   ]
+   ],
+   "core": true
   },
   {
    "id": "gross_margin",
@@ -44,7 +45,8 @@
    "range": [
     -50,
     100
-   ]
+   ],
+   "core": true
   },
   {
    "id": "ad_share",
@@ -64,7 +66,8 @@
    "range": [
     0,
     40
-   ]
+   ],
+   "core": true
   },
   {
    "id": "rural_share",
@@ -84,7 +87,71 @@
    "range": [
     0,
     100
-   ]
+   ],
+   "core": true
+  },
+  {
+   "id": "price_growth",
+   "name": "Price growth",
+   "definition": "Growth from price and mix on the same period a year earlier, as stated",
+   "unit": "% chg",
+   "direction": "neutral",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "price_growth"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -30,
+    50
+   ],
+   "core": true
+  },
+  {
+   "id": "alt_channel_share",
+   "name": "Modern trade and online share of sales",
+   "definition": "Sales through modern trade, e-commerce and quick commerce over domestic sales, as stated",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "alt_channel_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": true
+  },
+  {
+   "id": "intl_rev_share",
+   "name": "International share of revenue",
+   "definition": "Sales outside India over revenue, as stated",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "intl_rev_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": true
   },
   {
    "id": "ebitda",
@@ -103,7 +170,8 @@
    "range": [
     -100,
     100
-   ]
+   ],
+   "core": true
   },
   {
    "id": "sales_1y",
@@ -118,7 +186,8 @@
      "bucket": "figures",
      "key": "sales_1y"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "roce",
@@ -133,7 +202,8 @@
      "bucket": "figures",
      "key": "roce"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "inventory_days",
@@ -157,7 +227,8 @@
    "range": [
     0,
     720
-   ]
+   ],
+   "core": true
   },
   {
    "id": "pe",
@@ -172,7 +243,92 @@
      "bucket": "figures",
      "key": "pe"
     }
-   ]
+   ],
+   "core": true
+  },
+  {
+   "id": "rural_growth",
+   "name": "Rural growth",
+   "definition": "Rural sales against the same period a year earlier, as stated",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "rural_growth"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -30,
+    60
+   ],
+   "core": false
+  },
+  {
+   "id": "urban_growth",
+   "name": "Urban growth",
+   "definition": "Urban sales against the same period a year earlier, as stated",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "urban_growth"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -30,
+    60
+   ],
+   "core": false
+  },
+  {
+   "id": "direct_reach",
+   "name": "Outlets reached directly",
+   "definition": "Retail outlets the company serves directly",
+   "unit": "million",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "direct_reach"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0.001,
+    20
+   ],
+   "core": false
+  },
+  {
+   "id": "ecom_share",
+   "name": "Online share of sales",
+   "definition": "Sales through e-commerce and quick commerce over sales",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "ecom_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": false
   }
  ],
  "segments": [

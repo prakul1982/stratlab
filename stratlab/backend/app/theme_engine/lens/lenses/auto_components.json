@@ -29,7 +29,8 @@
    "range": [
     0,
     100
-   ]
+   ],
+   "core": true
   },
   {
    "id": "export_share",
@@ -49,7 +50,8 @@
    "range": [
     0,
     100
-   ]
+   ],
+   "core": true
   },
   {
    "id": "ev_share",
@@ -69,7 +71,50 @@
    "range": [
     0,
     100
-   ]
+   ],
+   "core": true
+  },
+  {
+   "id": "comp_order_book",
+   "name": "Order book",
+   "definition": "Orders in hand (or lifetime value of programmes won) at the period's end, as stated",
+   "unit": "₹ crore",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "comp_order_book"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    1,
+    1000000
+   ],
+   "core": true
+  },
+  {
+   "id": "aftermarket_share",
+   "name": "Replacement share of revenue",
+   "definition": "Sales to the replacement (aftermarket) channel over revenue, as stated",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "aftermarket_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": true
   },
   {
    "id": "ebitda",
@@ -88,7 +133,8 @@
    "range": [
     -100,
     100
-   ]
+   ],
+   "core": true
   },
   {
    "id": "sales_1y",
@@ -103,7 +149,8 @@
      "bucket": "figures",
      "key": "sales_1y"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "roce",
@@ -118,7 +165,8 @@
      "bucket": "figures",
      "key": "roce"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "inventory_days",
@@ -142,7 +190,8 @@
    "range": [
     0,
     720
-   ]
+   ],
+   "core": true
   },
   {
    "id": "receivable_days",
@@ -162,7 +211,8 @@
    "range": [
     0,
     720
-   ]
+   ],
+   "core": true
   },
   {
    "id": "pe",
@@ -177,7 +227,92 @@
      "bucket": "figures",
      "key": "pe"
     }
-   ]
+   ],
+   "core": true
+  },
+  {
+   "id": "capacity_util",
+   "name": "Capacity use",
+   "definition": "Output over capacity, as stated",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "capacity_util"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    120
+   ],
+   "core": false
+  },
+  {
+   "id": "rm_share",
+   "name": "Raw materials, share of revenue",
+   "definition": "Raw material costs over revenue, as stated",
+   "unit": "%",
+   "direction": "lower",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "rm_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    10,
+    95
+   ],
+   "core": false
+  },
+  {
+   "id": "content_per_vehicle",
+   "name": "Content per vehicle",
+   "definition": "The company's sales a vehicle made, as stated",
+   "unit": "₹",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "content_per_vehicle"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    100,
+    1000000
+   ],
+   "core": false
+  },
+  {
+   "id": "top_client_share",
+   "name": "Largest client's share of revenue",
+   "definition": "The largest client's sales over revenue, as stated",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "top_client_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": false
   }
  ],
  "segments": [

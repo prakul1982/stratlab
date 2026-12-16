@@ -3,7 +3,11 @@ lens file: the family's KPI tiles and every KPI with its median or an explicit "
 the segment mix (reported splits mapped onto the family's taxonomy, else the parts' revenue mapped onto it, the basis said), who sells
 what, seasonality from the kept quarters, who leads each part, and working capital. The guide's "numbers that matter" shows the same
 blocks (`lens_blocks`), so the page, the deck and the guide print the same lens and the same counts (C4: spec.counts holds the KPI counts).
-A part of another family keeps its own measures in its own section."""
+A part of another family keeps its own measures in its own section.
+
+lens174 (the owner, 16 Dec): the lens page shows the family's core measures (tiles, table, the line of those not stored); its extended
+measures are in the appendix's table of measures on the deck and the page, each with its median or "not stored" (appendix.notes_block,
+`extended_figure`), and in the guide's measure cards."""
 from __future__ import annotations
 
 from ...contracts import Block, DocSection
@@ -38,6 +42,28 @@ def kpi_rows(ctx: Ctx) -> list[dict]:
     return list((ctx.model.lens.kpi_status or {}).get(ctx.model.lens.family) or [])
 
 
+def core_rows(ctx: Ctx) -> list[dict]:
+    """lens174 (owner, 16 Dec): the family's core measures, the ones the lens page shows (its tiles, table and line)."""
+    return [k for k in kpi_rows(ctx) if k.get("core", True)]
+
+
+def extended_rows(ctx: Ctx) -> list[dict]:
+    """lens174: the family's extended measures: their figures in the appendix's table of measures and the guide's measure cards."""
+    return [k for k in kpi_rows(ctx) if not k.get("core", True)]
+
+
+def extended_figure(ctx: Ctx, k: dict) -> list[dict]:
+    """lens174: an extended measure's figure as the appendix prints it after its definition: its median and how many disclose it (or
+    "few"), else that no company counted has it stored."""
+    m = ctx.model
+    if k["status"] == "populated" and too_few(m, k):
+        return [{"text": " Disclosed by "}] + _of_spans(ctx, k["ref"]) + [{"text": ": too few for a median."}]
+    if k["status"] == "populated" and refs.usable(m, k["ref"]):
+        return [{"text": " Median "}, S.ref_cell(m, k["ref"]), {"text": ", "}] + _of_spans(ctx, k["ref"]) + \
+            [{"text": f", {LIB.PERIOD_TEXT.get(k['period'], k['period']).lower()}, {LIB.SOURCE_KINDS.get(k['source_kind'], k['source_kind']).lower()}."}]
+    return [{"text": " Not stored for any company counted."}]
+
+
 def _measure(k: dict) -> str:
     return k["name"] if k["unit"] in PLAIN_UNITS else f"{k['name']} ({k['unit']})"
 
@@ -68,15 +94,21 @@ def generic_tiles(ctx: Ctx) -> list[dict]:
 
 def tile_order(m, pop: list[dict]) -> list[dict]:
     """vet (live private banks: a "Net interest margin (median)" tile of 1 of 26 banks): the disclosed measures in the lens file's order,
-    those disclosed by at least BEST_MIN_N companies first."""
-    return sorted(pop, key=lambda k: _kpi_n(m, k["ref"])[0] < H.BEST_MIN_N)
+    those disclosed by at least BEST_MIN_N companies first; lens174: among them, the family's core measures before its extended ones."""
+    return sorted(pop, key=lambda k: (_kpi_n(m, k["ref"])[0] < H.BEST_MIN_N, not k.get("core", True)))
+
+
+def not_disclosed_note(names: list[str]) -> str:
+    """The measures no company counted has stored, in one line (named, never shown as a figure; what each is: in the appendix)."""
+    return ("Not stored for any company counted (read from business updates and filed documents where a company discloses it): "
+            + ", ".join(names) + ".") if names else ""
 
 
 def lens_tiles(ctx: Ctx) -> list[dict]:
     """The family's KPI tiles: its disclosed measures in the lens file's order (the median and how many disclose it); with none disclosed,
     its first measures, each saying "not disclosed". A theme with no family gets the measures any family has."""
-    rows = kpi_rows(ctx)
-    if not rows:
+    rows = core_rows(ctx)
+    if not kpi_rows(ctx):
         return generic_tiles(ctx)
     # polish171: a tile is a median, so only of a measure at least three companies disclose (docs/refs.MEDIAN_MIN_N)
     pop = tile_order(ctx.model, [k for k in rows if k["status"] == "populated" and refs.usable(ctx.model, k["ref"])])
@@ -101,10 +133,10 @@ def too_few(m, k: dict) -> bool:
 
 
 def kpi_table(ctx: Ctx, bid: str, defs: bool = True) -> Block | None:
-    """Every measure of the family's lens: its median, or "not disclosed", how many companies disclose it, its period and its source;
-    `defs`: what each measure is (design round 1: the lens page prints the figures, the appendix what each measure is)."""
+    """The family's core measures (lens174): each one's median, or "not disclosed", how many companies disclose it, its period and its
+    source; `defs`: what each measure is (design round 1: the lens page prints the figures, the appendix what each measure is)."""
     m = ctx.model
-    rows = kpi_rows(ctx)
+    rows = core_rows(ctx)
     if not rows:
         return None
     out = []
@@ -124,7 +156,8 @@ def kpi_table(ctx: Ctx, bid: str, defs: bool = True) -> Block | None:
     if defs:
         return S.table(bid + ":defs", f"{family_name(m.lens.family)}: what each measure of the lens means",
                        [S.col("kpi", "Measure"), S.col("what", "What it is")], out, priority=3, appendix=True)
-    nd = [_measure(k) for k in rows if not (k["status"] == "populated" and refs.usable(m, k["ref"])) and not too_few(m, k)]
+    nd = [k for k in rows if not (k["status"] == "populated" and refs.usable(m, k["ref"])) and not too_few(m, k)]
+    note = not_disclosed_note([_measure(k) for k in nd])
     if not out:
         return None
     return S.table(bid, f"{family_name(m.lens.family)}: the measures the companies disclose",
@@ -134,8 +167,7 @@ def kpi_table(ctx: Ctx, bid: str, defs: bool = True) -> Block | None:
                    "three do: too few to compare). What each measure is: in the appendix." if any(too_few(m, k) for k in rows) else
                    "Each row is one of the family's measures: the median of the companies that disclose it. What each measure is: in the "
                    "appendix.",
-                   excluded_note=("Not stored for any company counted (read from business updates and filed documents where a company "
-                                  "discloses it): " + ", ".join(nd) + ".") if nd else "", priority=2)
+                   excluded_note=note, priority=2)
 
 
 TREEMAP_FROM = 3         # design round 2: segments from which the mix is a treemap (it fills its box at any height; one
@@ -288,7 +320,7 @@ def _lens_headline(ctx: Ctx) -> list[dict]:
     m = ctx.model
     # vet (live private banks: "Median CASA ratio 31.6% and net interest margin 3.3%" from 7 of 29 banks, D8): a measure leads the title only
     # from a median of at least BEST_MIN_N companies, and one that fewer than two thirds of the companies disclose says whose it is
-    pop = [k for k in kpi_rows(ctx) if k["status"] == "populated" and refs.usable(m, k["ref"]) and _kpi_n(m, k["ref"])[0] >= H.BEST_MIN_N][:2]
+    pop = [k for k in core_rows(ctx) if k["status"] == "populated" and refs.usable(m, k["ref"]) and _kpi_n(m, k["ref"])[0] >= H.BEST_MIN_N][:2]
     if not pop:
         return H.for_section("sector_lens", m)
     fam_n = family_name(m.lens.family).lower()

@@ -28,7 +28,8 @@
      "bucket": "ops",
      "key": "presales"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "collections",
@@ -43,7 +44,8 @@
      "bucket": "ops",
      "key": "collections"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "area_sold",
@@ -59,7 +61,8 @@
      "key": "area_sold"
     }
    ],
-   "reader": "presentations"
+   "reader": "presentations",
+   "core": true
   },
   {
    "id": "rental_share",
@@ -79,7 +82,92 @@
    "range": [
     0,
     100
-   ]
+   ],
+   "core": true
+  },
+  {
+   "id": "realisation_sqft",
+   "name": "Realisation",
+   "definition": "Sales value a square foot sold, as stated",
+   "unit": "₹ a sq ft",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "realisation_sqft"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    1000,
+    100000
+   ],
+   "core": true
+  },
+  {
+   "id": "launches",
+   "name": "Area launched",
+   "definition": "Area put on sale for the first time in the period",
+   "unit": "million sq ft",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "launches"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0.01,
+    100
+   ],
+   "core": true
+  },
+  {
+   "id": "presales_growth",
+   "name": "Pre-sales growth",
+   "definition": "Bookings against the same period a year earlier",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "presales_growth"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -90,
+    500
+   ],
+   "core": true
+  },
+  {
+   "id": "net_debt",
+   "name": "Net debt",
+   "definition": "Borrowings less cash and liquid investments at the period's end (negative: net cash)",
+   "unit": "₹ crore",
+   "direction": "lower",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "net_debt"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -500000,
+    2000000
+   ],
+   "core": true
   },
   {
    "id": "debt_equity",
@@ -94,7 +182,8 @@
      "bucket": "figures",
      "key": "debt_equity"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "ebitda",
@@ -113,7 +202,8 @@
    "range": [
     -100,
     100
-   ]
+   ],
+   "core": true
   },
   {
    "id": "pb",
@@ -128,7 +218,113 @@
      "bucket": "figures",
      "key": "pb"
     }
-   ]
+   ],
+   "core": true
+  },
+  {
+   "id": "launch_pipeline",
+   "name": "Launch pipeline",
+   "definition": "Area the company plans to launch, as it states it on its document's date",
+   "unit": "million sq ft",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "launch_pipeline"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0.1,
+    500
+   ],
+   "core": false
+  },
+  {
+   "id": "rental_income",
+   "name": "Rental income",
+   "definition": "Rent from leased offices, malls and other assets in the period",
+   "unit": "₹ crore",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "rental_income"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    1,
+    100000
+   ],
+   "core": false
+  },
+  {
+   "id": "office_occupancy",
+   "name": "Office occupancy",
+   "definition": "Leased area of offices and malls over their area",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "office_occupancy"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    30,
+    100
+   ],
+   "core": false
+  },
+  {
+   "id": "land_bank",
+   "name": "Land bank",
+   "definition": "Area that can be built on the land the company holds",
+   "unit": "million sq ft",
+   "direction": "neutral",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "land_bank"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    1,
+    5000
+   ],
+   "core": false
+  },
+  {
+   "id": "deliveries",
+   "name": "Area delivered",
+   "definition": "Area handed over to buyers in the period",
+   "unit": "million sq ft",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "deliveries"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0.01,
+    100
+   ],
+   "core": false
   }
  ],
  "segments": [

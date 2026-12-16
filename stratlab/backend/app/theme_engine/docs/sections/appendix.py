@@ -31,7 +31,7 @@ def _band(key: str, text: str, col: str = "name") -> dict:
 def notes_block(ctx: Ctx, marked: list[tuple[str, str]] | None = None, listed: list[tuple[str, list[str]]] | None = None):
     """The marks a figure may carry, who is counted, and what each measure of the lens means (the how-to-read page's legend, design round
     1: kept, as one table here, two to a page)."""
-    from .lens import kpi_rows
+    from .lens import extended_figure, kpi_rows
     from .overview import LEGEND
     from ...narrative.blurbs import plain
     rows = [_band("band:marks", "Marks used in this document", "mark")]
@@ -39,7 +39,10 @@ def notes_block(ctx: Ctx, marked: list[tuple[str, str]] | None = None, listed: l
     kpis = kpi_rows(ctx)
     if kpis:
         rows.append(_band("band:measures", "What each measure of the lens means", "mark"))
-        rows += [S.row(f"kpi:{k['id']}", {"mark": S.text_cell(k["name"]), "means": S.text_cell(k["definition"])}) for k in kpis]
+        # lens174: an extended measure (not on the lens page) with its median, or that none is stored, after its definition
+        rows += [S.row(f"kpi:{k['id']}", {"mark": S.text_cell(k["name"]),
+                                          "means": S.text_cell(k["definition"]) if k.get("core", True) else
+                                          [{"text": k["definition"].rstrip(".") + "."}] + extended_figure(ctx, k)}) for k in kpis]
     if marked:                 # each marked figure of the companies' table, with what its mark says (f4 round 2's notes)
         rows.append(_band("band:marked", "Figures that carry a mark, and what it says", "mark"))
         rows += [S.row(f"marked:{sym}:{k}", {"mark": {"text": f"{S.name_cell(ctx.model, sym)['text']}, {plain(S.fmt.label(k))}", "name": sym},

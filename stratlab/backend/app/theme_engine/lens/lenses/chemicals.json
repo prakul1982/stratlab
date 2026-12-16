@@ -24,7 +24,8 @@
    "range": [
     -50,
     100
-   ]
+   ],
+   "core": true
   },
   {
    "id": "export_share",
@@ -44,7 +45,8 @@
    "range": [
     0,
     100
-   ]
+   ],
+   "core": true
   },
   {
    "id": "capacity_util",
@@ -64,7 +66,50 @@
    "range": [
     0,
     120
-   ]
+   ],
+   "core": true
+  },
+  {
+   "id": "volume_growth",
+   "name": "Volume growth",
+   "definition": "Tonnes sold against the same period a year earlier, as stated",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "volume_growth"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -100,
+    300
+   ],
+   "core": true
+  },
+  {
+   "id": "specialty_share",
+   "name": "Specialty share of revenue",
+   "definition": "Specialty chemicals over revenue, as stated",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "specialty_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": true
   },
   {
    "id": "ebitda",
@@ -83,7 +128,8 @@
    "range": [
     -100,
     100
-   ]
+   ],
+   "core": true
   },
   {
    "id": "sales_1y",
@@ -98,7 +144,8 @@
      "bucket": "figures",
      "key": "sales_1y"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "roce",
@@ -113,7 +160,8 @@
      "bucket": "figures",
      "key": "roce"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "inventory_days",
@@ -137,7 +185,8 @@
    "range": [
     0,
     720
-   ]
+   ],
+   "core": true
   },
   {
    "id": "receivable_days",
@@ -157,7 +206,8 @@
    "range": [
     0,
     720
-   ]
+   ],
+   "core": true
   },
   {
    "id": "pe",
@@ -172,7 +222,29 @@
      "bucket": "figures",
      "key": "pe"
     }
-   ]
+   ],
+   "core": true
+  },
+  {
+   "id": "csm_share",
+   "name": "Contract manufacturing share of revenue",
+   "definition": "Custom synthesis and contract manufacturing over revenue, as stated",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "csm_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": false
   }
  ],
  "segments": [
