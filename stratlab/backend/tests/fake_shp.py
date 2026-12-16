@@ -56,3 +56,31 @@ def seed(symbols=("XPROINDIA", "SAFARI", "HDFCBANK"), also: dict | None = None):
         for t in targets:
             parsed = S.parse_xbrl((DIR / row["url"].rsplit("/", 1)[-1]).read_bytes())
             S.store(t, {**row, "symbol": t}, {**parsed, "name": parsed["name"] if t == row["symbol"] else f"{t.title()} (sample holders)"})
+
+
+# ---------- cdeck3a: the promoter pledge (company plan 3.7, phase 3) ----------
+TOTAL_CTX = "ShareholdingOfPromoterAndPromoterGroup_ContextI"
+
+
+def with_pledge(name: str = "SAFARI_2026-06-30.xml", shares: int = 30_000_000, pct: float = 0.4471, pledged: int | None = None,
+                encumbered: int | None = None, combined: int | None = None) -> bytes:
+    """A fixture filing with the promoter group's total line added (its shares and percent), and its pledge figures as the taxonomy's
+    versions file them: `combined` as "pledged or otherwise encumbered" (the format before 2019), `pledged` and `encumbered` as the
+    later split (pledges alone; every encumbrance). None leaves an element out."""
+    text = (DIR / name).read_text()
+    day = name.rsplit("_", 1)[-1][:10]
+
+    def fact(el, v, unit="shares"):
+        return f'<in-bse-shp:{el} contextRef="{TOTAL_CTX}" decimals="INF" unitRef="{unit}">{v}</in-bse-shp:{el}>'
+    total = (f'<xbrli:context id="{TOTAL_CTX}"><xbrli:entity><xbrli:identifier scheme="x">523025</xbrli:identifier></xbrli:entity>'
+             f'<xbrli:period><xbrli:instant>{day}</xbrli:instant></xbrli:period><xbrli:scenario><xbrldi:explicitMember '
+             'dimension="in-bse-shp:CategoryOfShareholdersAxis">in-bse-shp:ShareholdingOfPromoterAndPromoterGroupMember'
+             '</xbrldi:explicitMember></xbrli:scenario></xbrli:context>' + fact("NumberOfShares", shares)
+             + fact("ShareholdingAsAPercentageOfTotalNumberOfShares", pct, "pure"))
+    if combined is not None:
+        total += fact("NumberOfSharesPledgedOrOtherwiseEncumbered", combined)
+    if pledged is not None:
+        total += fact("NumberOfSharesPledged", pledged)
+    if encumbered is not None:
+        total += fact("TotalNumberOfSharesEncumbered", encumbered)
+    return text.replace("</xbrli:xbrl>", total + "</xbrli:xbrl>").encode()
