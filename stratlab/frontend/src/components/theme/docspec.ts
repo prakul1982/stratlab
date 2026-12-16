@@ -39,7 +39,27 @@ export type WidthClass = "wide" | "narrow";
 /** What a dive carries under the engine's v2 mode (serve.py "v2"); absent otherwise, and then the page is the v1 page. */
 export type V2Page = { header?: WebHeader; docspec_web?: DocSpecWeb; scenes?: Record<string, SceneSet>; engine_mode?: string; web_grade?: string; engine_web_fallback?: string;
   /** "gated": the model without the figures read from business updates and document reads (the viewer's plan has no business updates) */
-  engine_plan?: string };
+  engine_plan?: string;
+  /** serve170: the version served still has P0 findings (theme_engine/known_issues.py); absent when it has none */
+  known_issues?: KnownIssues };
+
+/** serve170: the known-issues notice the server sends with a theme engine version served with a P0 finding (never for P1 or P2). */
+export type KnownIssues = { count: number; p0?: number; line?: string; intro?: string; items: { what: string; where?: string }[]; more?: number; source?: string };
+
+/** The notice's words for the page, or null when there is nothing to say (no list, or an empty one): it goes away by itself once the
+ *  server serves a version without P0 findings. */
+export function knownIssues(dive: V2Page | null | undefined): { title: string; intro: string; items: { what: string; where: string }[]; more: number } | null {
+  const k = dive?.known_issues;
+  const items = (Array.isArray(k?.items) ? k!.items : []).filter((x) => x && typeof x.what === "string" && x.what.trim());
+  if (!k || !items.length) return null;
+  const n = Math.max(Number(k.count) || 0, items.length);
+  return {
+    title: `Under review: ${n} known issue${n === 1 ? "" : "s"}`,
+    intro: k.intro || "Our automatic checks flagged these points in this version. They are being reviewed, and this notice goes away by itself once a version without them is published.",
+    items: items.map((x) => ({ what: x.what.trim(), where: (x.where || "").trim() })),
+    more: Math.max(0, Number(k.more) || 0),
+  };
+}
 
 /** The line under a v2 page made without business-update figures: the one v1's page says where its business figures are left out. */
 export const PLAN_NOTE = "Operating figures that companies file between results (monthly sales, output, traffic) are on the Basic plan.";

@@ -15,7 +15,29 @@ export type SwitchRow = {
   region: string; theme_id: string; theme: string; mode: string; why: string; base: string; stored: string | null;
   v1: SwitchGrade; v2: SwitchGrade; streak: number; need: number; strict: boolean; held: { at: string; why: string } | null;
   last_ok: boolean | null; last_why: string; at: string | null; builds: SwitchBuild[]; promoted: boolean;
+  /** serve170: the version served (or, under shadow, the one that would be) and why; urgent when no candidate passes */
+  serve?: ServeDecision | null; urgent?: boolean;
 };
+/** serve170 (theme_engine/best.py): which candidate is served (the new build, the last good one or v1's deck) and why. */
+export type ServeDecision = {
+  served: "new" | "good" | "v1"; why: string; urgent: boolean; legacy?: boolean; mode: string; would: boolean; known_issues: number;
+  grade?: string | null; score?: number | null; model_key?: string; at?: string;
+  candidates?: { id: string; grade?: string | null; score?: number | null; counts?: Record<string, number> | null }[];
+};
+/** serve170: GET /admin/theme-engine/known-issues: the themes served with known issues, worst first, and the shadow ones that would be. */
+export type KnownIssueRow = {
+  region: string; theme_id: string; theme: string; mode: string; served: string; why: string; urgent: boolean; known_issues: number;
+  grade?: string | null; score?: number | null; at?: string | null;
+};
+export type KnownIssues = { themes: KnownIssueRow[]; shadow: KnownIssueRow[] };
+
+const SERVED: Record<string, string> = { new: "the new build", good: "the last good build", v1: "v1's deck" };
+/** "the last good build, 2 known issues (urgent)": what a theme is served and how it stands. */
+export function servedText(x: { served?: string; known_issues?: number; urgent?: boolean; would?: boolean } | null | undefined): string {
+  if (!x || !x.served) return "–";
+  const n = Number(x.known_issues) || 0;
+  return `${x.would ? "would serve " : ""}${SERVED[x.served] ?? x.served}${n ? `, ${n} known issue${n === 1 ? "" : "s"}` : ", no known issues"}${x.urgent ? " (urgent)" : ""}`;
+}
 export type SwitchAudit = { at: string; by: string; action: string; scope?: string; region?: string; theme_id?: string; from?: unknown; to?: unknown; reason?: string };
 export type Switches = {
   env: { default: string; themes: Record<string, string> }; all: { mode: string; by: string; at: string } | null;
