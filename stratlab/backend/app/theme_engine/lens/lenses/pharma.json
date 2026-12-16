@@ -539,5 +539,15 @@
     "wholesale"
    ]
   }
- ]
+ ],
+ "company": {
+  "valuation_basis": "pe",
+  "flags_extra": [
+   "regulator_action"
+  ],
+  "peer_scatter": [
+   "pe",
+   "roce"
+  ]
+ }
 }

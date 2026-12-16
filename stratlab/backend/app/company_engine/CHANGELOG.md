@@ -3,6 +3,21 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## phase 2 (builder A: the model's full depth)
+
+- 2026-12-16: identity 2, figures 2, model 3 (cdeck2a; model goes from 1 to 3: tests/company_engine/test_cdeck0_contracts.py uses 2 as
+  its stand-in "other version", which must stay unequal to the current one). Identity: the family is settled by stated segment revenue for every company
+  (`family.by_revenue`: an unrelated family holding more than half of it is the company's; `family.outside_share`: more than 30% of it
+  outside the company's family and the families related to it marks it diversified and keeps its family; related families count as one
+  business in the conglomerate rule too). Figures: 24 months of insider trades, pledges, SAST, bulk and block deals with what is stored
+  of each kind (`figures/trades.py`); a 3-year filings look-back, classified, with its coverage (`figures/events.py`); segments by period
+  mapped to the lens taxonomy (`figures/segments.py`); each lens measure over up to 12 periods with the family's median in each
+  (`figures/sector.py`); the deep dive's own reads of announcements, insider trades and month-end closes kept per company
+  (`figures/kept.py`, kinds company:trades, company:filings, company:closes) and looked after in the idle turn (`figures/upkeep.py`).
+  Model: the multiples' month-end band with median and p10-p90, dividend yield, and what the price assumes over named inputs
+  (`model/valuation.py`); a lender's and insurer's page groups and filed amounts (`SectorInputs`). The lens files' "company" blocks
+  (valuation basis, pages, skips, checks, peer scatter) for all 24 families.
+
 ## phase 1 (builder B: documents, gates, serving)
 
 - 2026-12-16: narrative 1, docspec 1, layout 1, gates 1 (no bump: their first artifacts). The company deck's DocSpec (kind "company",

@@ -401,5 +401,15 @@
     "broker"
    ]
   }
- ]
+ ],
+ "company": {
+  "valuation_basis": "pb",
+  "flags_skip": [
+   "inventory_days_vs_sales"
+  ],
+  "peer_scatter": [
+   "pb",
+   "roe"
+  ]
+ }
 }

@@ -75,6 +75,11 @@
     "title": "Discount Rate",
     "type": "number"
    },
+   "exit_basis": {
+    "default": "",
+    "title": "Exit Basis",
+    "type": "string"
+   },
    "exit_multiple": {
     "title": "Exit Multiple",
     "type": "number"
@@ -90,6 +95,11 @@
     ],
     "default": null,
     "title": "Implied Growth 10Y"
+   },
+   "metric": {
+    "default": "",
+    "title": "Metric",
+    "type": "string"
    }
   },
   "required": [
@@ -108,6 +118,11 @@
       "title": "Discount Rate",
       "type": "number"
      },
+     "exit_basis": {
+      "default": "",
+      "title": "Exit Basis",
+      "type": "string"
+     },
      "exit_multiple": {
       "title": "Exit Multiple",
       "type": "number"
@@ -123,6 +138,11 @@
       ],
       "default": null,
       "title": "Implied Growth 10Y"
+     },
+     "metric": {
+      "default": "",
+      "title": "Metric",
+      "type": "string"
      }
     },
     "required": [
@@ -130,6 +150,37 @@
      "exit_multiple"
     ],
     "title": "AssumeRow",
+    "type": "object"
+   },
+   "Close": {
+    "additionalProperties": false,
+    "properties": {
+     "date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Date"
+     },
+     "price": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Price"
+     }
+    },
+    "title": "Close",
     "type": "object"
    },
    "FigureValue": {
@@ -320,6 +371,22 @@
     "title": "Company History",
     "type": "object"
    },
+   "discount_rates": {
+    "default": [],
+    "items": {
+     "type": "number"
+    },
+    "title": "Discount Rates",
+    "type": "array"
+   },
+   "exits": {
+    "additionalProperties": {
+     "$ref": "#/$defs/FigureValue"
+    },
+    "default": {},
+    "title": "Exits",
+    "type": "object"
+   },
    "family_median": {
     "anyOf": [
      {
@@ -339,6 +406,11 @@
     "title": "Grid",
     "type": "array"
    },
+   "grows": {
+    "default": "",
+    "title": "Grows",
+    "type": "string"
+   },
    "inputs_named": {
     "default": [],
     "items": {
@@ -346,6 +418,59 @@
     },
     "title": "Inputs Named",
     "type": "array"
+   },
+   "metric": {
+    "default": "",
+    "title": "Metric",
+    "type": "string"
+   },
+   "note": {
+    "default": "",
+    "title": "Note",
+    "type": "string"
+   },
+   "price": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/Close"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "start": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/FigureValue"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "state": {
+    "default": "not_read_yet",
+    "enum": [
+     "ok",
+     "short",
+     "not_read_yet",
+     "not_meaningful"
+    ],
+    "title": "State",
+    "type": "string"
+   },
+   "why": {
+    "default": "",
+    "title": "Why",
+    "type": "string"
+   },
+   "years": {
+    "default": 10,
+    "title": "Years",
+    "type": "integer"
    }
   },
   "title": "Assumes",
@@ -962,6 +1087,11 @@
   "additionalProperties": false,
   "description": "A theme Event with its label and the rule that rated its severity.",
   "properties": {
+   "category": {
+    "default": "",
+    "title": "Category",
+    "type": "string"
+   },
    "date": {
     "anyOf": [
      {
@@ -981,6 +1111,11 @@
    "label": {
     "default": "",
     "title": "Label",
+    "type": "string"
+   },
+   "severity": {
+    "default": "",
+    "title": "Severity",
     "type": "string"
    },
    "severity_rule": {
@@ -1386,9 +1521,75 @@
     "title": "FigureValue",
     "type": "object"
    },
+   "KpiMedian": {
+    "additionalProperties": false,
+    "description": "Phase 2 (additive): a lens measure's family median in one period: the median of `n` same-family companies' values for that\nperiod (`members` named), printed only when n >= 3 (state \"ok\"); with fewer it is \"few\" and has no value.",
+    "properties": {
+     "end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "End"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "members": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Members",
+      "type": "array"
+     },
+     "n": {
+      "default": 0,
+      "title": "N",
+      "type": "integer"
+     },
+     "state": {
+      "default": "few",
+      "enum": [
+       "ok",
+       "few"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Value"
+     }
+    },
+    "required": [
+     "label"
+    ],
+    "title": "KpiMedian",
+    "type": "object"
+   },
    "LensKpi": {
     "additionalProperties": false,
     "properties": {
+     "core": {
+      "default": true,
+      "title": "Core",
+      "type": "boolean"
+     },
      "definition": {
       "default": "",
       "title": "Definition",
@@ -1429,9 +1630,25 @@
       "default": null,
       "title": "Gap"
      },
+     "history": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/FigureValue"
+      },
+      "title": "History",
+      "type": "array"
+     },
      "id": {
       "title": "Id",
       "type": "string"
+     },
+     "medians": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/KpiMedian"
+      },
+      "title": "Medians",
+      "type": "array"
      },
      "name": {
       "default": "",
@@ -1562,6 +1779,38 @@
     "default": "",
     "title": "Family",
     "type": "string"
+   },
+   "flags_extra": {
+    "default": [],
+    "items": {
+     "type": "string"
+    },
+    "title": "Flags Extra",
+    "type": "array"
+   },
+   "flags_skip": {
+    "default": [],
+    "items": {
+     "type": "string"
+    },
+    "title": "Flags Skip",
+    "type": "array"
+   },
+   "groups": {
+    "additionalProperties": {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "default": {},
+    "title": "Groups",
+    "type": "object"
+   },
+   "history_periods": {
+    "default": 0,
+    "title": "History Periods",
+    "type": "integer"
    },
    "kpis": {
     "default": [],
@@ -1747,6 +1996,11 @@
       "title": "Discount Rate",
       "type": "number"
      },
+     "exit_basis": {
+      "default": "",
+      "title": "Exit Basis",
+      "type": "string"
+     },
      "exit_multiple": {
       "title": "Exit Multiple",
       "type": "number"
@@ -1762,6 +2016,11 @@
       ],
       "default": null,
       "title": "Implied Growth 10Y"
+     },
+     "metric": {
+      "default": "",
+      "title": "Metric",
+      "type": "string"
      }
     },
     "required": [
@@ -1783,6 +2042,22 @@
       "title": "Company History",
       "type": "object"
      },
+     "discount_rates": {
+      "default": [],
+      "items": {
+       "type": "number"
+      },
+      "title": "Discount Rates",
+      "type": "array"
+     },
+     "exits": {
+      "additionalProperties": {
+       "$ref": "#/$defs/FigureValue"
+      },
+      "default": {},
+      "title": "Exits",
+      "type": "object"
+     },
      "family_median": {
       "anyOf": [
        {
@@ -1802,6 +2077,11 @@
       "title": "Grid",
       "type": "array"
      },
+     "grows": {
+      "default": "",
+      "title": "Grows",
+      "type": "string"
+     },
      "inputs_named": {
       "default": [],
       "items": {
@@ -1809,6 +2089,59 @@
       },
       "title": "Inputs Named",
       "type": "array"
+     },
+     "metric": {
+      "default": "",
+      "title": "Metric",
+      "type": "string"
+     },
+     "note": {
+      "default": "",
+      "title": "Note",
+      "type": "string"
+     },
+     "price": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/Close"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "start": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "state": {
+      "default": "not_read_yet",
+      "enum": [
+       "ok",
+       "short",
+       "not_read_yet",
+       "not_meaningful"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "why": {
+      "default": "",
+      "title": "Why",
+      "type": "string"
+     },
+     "years": {
+      "default": 10,
+      "title": "Years",
+      "type": "integer"
      }
     },
     "title": "Assumes",
@@ -1950,6 +2283,11 @@
     "additionalProperties": false,
     "description": "A theme Event with its label and the rule that rated its severity.",
     "properties": {
+     "category": {
+      "default": "",
+      "title": "Category",
+      "type": "string"
+     },
      "date": {
       "anyOf": [
        {
@@ -1969,6 +2307,11 @@
      "label": {
       "default": "",
       "title": "Label",
+      "type": "string"
+     },
+     "severity": {
+      "default": "",
+      "title": "Severity",
       "type": "string"
      },
      "severity_rule": {
@@ -2208,6 +2551,38 @@
       "title": "Family",
       "type": "string"
      },
+     "flags_extra": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Flags Extra",
+      "type": "array"
+     },
+     "flags_skip": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Flags Skip",
+      "type": "array"
+     },
+     "groups": {
+      "additionalProperties": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "default": {},
+      "title": "Groups",
+      "type": "object"
+     },
+     "history_periods": {
+      "default": 0,
+      "title": "History Periods",
+      "type": "integer"
+     },
      "kpis": {
       "default": [],
       "items": {
@@ -2439,6 +2814,82 @@
      "why"
     ],
     "title": "DataGap",
+    "type": "object"
+   },
+   "EventsCoverage": {
+    "additionalProperties": false,
+    "description": "Phase 2 (additive, figures/events.py): the filings look-back: the days the stored announcements cover, how many of each category,\nand \"ok\" / \"not_read_yet\" (fewer than LOOKBACK_YEARS of announcements stored: what is stored is shown and the rest named).",
+    "properties": {
+     "amber": {
+      "default": 0,
+      "title": "Amber",
+      "type": "integer"
+     },
+     "counts": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "default": {},
+      "title": "Counts",
+      "type": "object"
+     },
+     "red": {
+      "default": 0,
+      "title": "Red",
+      "type": "integer"
+     },
+     "since": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Since"
+     },
+     "source": {
+      "default": "",
+      "title": "Source",
+      "type": "string"
+     },
+     "state": {
+      "default": "not_read_yet",
+      "enum": [
+       "ok",
+       "none_filed",
+       "not_read_yet",
+       "not_filed_in_market"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "until": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Until"
+     },
+     "want_years": {
+      "default": 3,
+      "title": "Want Years",
+      "type": "integer"
+     },
+     "years": {
+      "default": 0.0,
+      "title": "Years",
+      "type": "number"
+     }
+    },
+    "title": "EventsCoverage",
     "type": "object"
    },
    "Excluded": {
@@ -2931,9 +3382,75 @@
     "title": "IndustryStanding",
     "type": "object"
    },
+   "KpiMedian": {
+    "additionalProperties": false,
+    "description": "Phase 2 (additive): a lens measure's family median in one period: the median of `n` same-family companies' values for that\nperiod (`members` named), printed only when n >= 3 (state \"ok\"); with fewer it is \"few\" and has no value.",
+    "properties": {
+     "end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "End"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "members": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Members",
+      "type": "array"
+     },
+     "n": {
+      "default": 0,
+      "title": "N",
+      "type": "integer"
+     },
+     "state": {
+      "default": "few",
+      "enum": [
+       "ok",
+       "few"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Value"
+     }
+    },
+    "required": [
+     "label"
+    ],
+    "title": "KpiMedian",
+    "type": "object"
+   },
    "LensKpi": {
     "additionalProperties": false,
     "properties": {
+     "core": {
+      "default": true,
+      "title": "Core",
+      "type": "boolean"
+     },
      "definition": {
       "default": "",
       "title": "Definition",
@@ -2974,9 +3491,25 @@
       "default": null,
       "title": "Gap"
      },
+     "history": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/FigureValue"
+      },
+      "title": "History",
+      "type": "array"
+     },
      "id": {
       "title": "Id",
       "type": "string"
+     },
+     "medians": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/KpiMedian"
+      },
+      "title": "Medians",
+      "type": "array"
      },
      "name": {
       "default": "",
@@ -3209,14 +3742,28 @@
       "title": "Quarters",
       "type": "array"
      },
+     "trade_coverage": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/TradeCoverage"
+      },
+      "title": "Trade Coverage",
+      "type": "array"
+     },
      "trade_summary": {
       "$ref": "#/$defs/TradeSummary",
       "default": {
+       "by_quarter": [],
+       "counts": {},
        "insider_net_value": null,
        "invocations": 0,
+       "largest": [],
        "pledges": 0,
        "promoter_net_value": null,
        "releases": 0,
+       "since": null,
+       "unit": "",
+       "until": null,
        "window": ""
       }
      },
@@ -3935,9 +4482,60 @@
     "title": "Seasonality",
     "type": "object"
    },
+   "SectorInputs": {
+    "additionalProperties": false,
+    "description": "Phase 2 (additive): a lender's or an insurer's own inputs beside its lens measures: the amounts the filed sector figures state\n(a lender's deposits and advances, an insurer's quarter gross premium: ₹ crore, by period) and which page reads which lens measure\n(CompanyLens.groups has the same map).",
+    "properties": {
+     "amounts": {
+      "additionalProperties": {
+       "items": {
+        "$ref": "#/$defs/FigureValue"
+       },
+       "type": "array"
+      },
+      "default": {},
+      "title": "Amounts",
+      "type": "object"
+     },
+     "groups": {
+      "additionalProperties": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "default": {},
+      "title": "Groups",
+      "type": "object"
+     },
+     "kind": {
+      "enum": [
+       "lender",
+       "insurer"
+      ],
+      "title": "Kind",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "SectorInputs",
+    "type": "object"
+   },
    "SegmentPeriod": {
     "additionalProperties": false,
     "properties": {
+     "basis": {
+      "default": "",
+      "title": "Basis",
+      "type": "string"
+     },
+     "label": {
+      "default": "",
+      "title": "Label",
+      "type": "string"
+     },
      "period_end": {
       "anyOf": [
        {
@@ -3968,6 +4566,11 @@
        }
       ],
       "default": null
+     },
+     "unit": {
+      "default": "",
+      "title": "Unit",
+      "type": "string"
      }
     },
     "title": "SegmentPeriod",
@@ -4038,6 +4641,19 @@
    "Segments": {
     "additionalProperties": false,
     "properties": {
+     "families": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "default": {},
+      "title": "Families",
+      "type": "object"
+     },
+     "note": {
+      "default": "",
+      "title": "Note",
+      "type": "string"
+     },
      "periods": {
       "default": [],
       "items": {
@@ -4055,6 +4671,11 @@
        "not_read_yet"
       ],
       "title": "State",
+      "type": "string"
+     },
+     "taxonomy": {
+      "default": "",
+      "title": "Taxonomy",
       "type": "string"
      }
     },
@@ -4240,6 +4861,18 @@
       "title": "Date",
       "type": "string"
      },
+     "filed": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Filed"
+     },
      "kind": {
       "enum": [
        "insider",
@@ -4248,6 +4881,11 @@
        "block"
       ],
       "title": "Kind",
+      "type": "string"
+     },
+     "mode": {
+      "default": "",
+      "title": "Mode",
       "type": "string"
      },
      "pct_after": {
@@ -4261,6 +4899,18 @@
       ],
       "default": null,
       "title": "Pct After"
+     },
+     "price": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Price"
      },
      "qty": {
       "anyOf": [
@@ -4316,9 +4966,160 @@
     "title": "Trade",
     "type": "object"
    },
+   "TradeCoverage": {
+    "additionalProperties": false,
+    "description": "Phase 2 (additive): what is stored for one kind of trade, and over which days: \"ok\" (rows stored), \"none_filed\" (the window was\nread and none was filed), \"not_read_yet\" (the window is not stored), \"not_filed_in_market\" (the kind does not exist in the market).",
+    "properties": {
+     "kind": {
+      "enum": [
+       "insider",
+       "sast",
+       "bulk",
+       "block"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "n": {
+      "default": 0,
+      "title": "N",
+      "type": "integer"
+     },
+     "since": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Since"
+     },
+     "source": {
+      "default": "",
+      "title": "Source",
+      "type": "string"
+     },
+     "state": {
+      "default": "not_read_yet",
+      "enum": [
+       "ok",
+       "none_filed",
+       "not_read_yet",
+       "not_filed_in_market"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "until": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Until"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "TradeCoverage",
+    "type": "object"
+   },
+   "TradeQuarter": {
+    "additionalProperties": false,
+    "description": "Phase 2 (additive): one calendar quarter's trades: net value (bought less sold, the filed values) of the promoter group and of\ninsiders (directors, officers, employees), and the counts by side.",
+    "properties": {
+     "bought": {
+      "default": 0,
+      "title": "Bought",
+      "type": "integer"
+     },
+     "end": {
+      "title": "End",
+      "type": "string"
+     },
+     "insider_net_value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Insider Net Value"
+     },
+     "invoked": {
+      "default": 0,
+      "title": "Invoked",
+      "type": "integer"
+     },
+     "pledged": {
+      "default": 0,
+      "title": "Pledged",
+      "type": "integer"
+     },
+     "promoter_net_value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Promoter Net Value"
+     },
+     "quarter": {
+      "title": "Quarter",
+      "type": "string"
+     },
+     "released": {
+      "default": 0,
+      "title": "Released",
+      "type": "integer"
+     },
+     "sold": {
+      "default": 0,
+      "title": "Sold",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "quarter",
+     "end"
+    ],
+    "title": "TradeQuarter",
+    "type": "object"
+   },
    "TradeSummary": {
     "additionalProperties": false,
     "properties": {
+     "by_quarter": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/TradeQuarter"
+      },
+      "title": "By Quarter",
+      "type": "array"
+     },
+     "counts": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "default": {},
+      "title": "Counts",
+      "type": "object"
+     },
      "insider_net_value": {
       "anyOf": [
        {
@@ -4335,6 +5136,14 @@
       "default": 0,
       "title": "Invocations",
       "type": "integer"
+     },
+     "largest": {
+      "default": [],
+      "items": {
+       "type": "integer"
+      },
+      "title": "Largest",
+      "type": "array"
      },
      "pledges": {
       "default": 0,
@@ -4358,6 +5167,35 @@
       "title": "Releases",
       "type": "integer"
      },
+     "since": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Since"
+     },
+     "unit": {
+      "default": "",
+      "title": "Unit",
+      "type": "string"
+     },
+     "until": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Until"
+     },
      "window": {
       "default": "",
       "title": "Window",
@@ -4374,9 +5212,19 @@
       "$ref": "#/$defs/Assumes",
       "default": {
        "company_history": {},
+       "discount_rates": [],
+       "exits": {},
        "family_median": null,
        "grid": [],
-       "inputs_named": []
+       "grows": "",
+       "inputs_named": [],
+       "metric": "",
+       "note": "",
+       "price": null,
+       "start": null,
+       "state": "not_read_yet",
+       "why": "",
+       "years": 10
       }
      },
      "cap": {
@@ -4456,6 +5304,27 @@
    "ValuationBand": {
     "additionalProperties": false,
     "properties": {
+     "basis": {
+      "default": "",
+      "title": "Basis",
+      "type": "string"
+     },
+     "current": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "excluded": {
+      "default": 0,
+      "title": "Excluded",
+      "type": "integer"
+     },
      "median": {
       "anyOf": [
        {
@@ -4466,6 +5335,21 @@
        }
       ],
       "default": null
+     },
+     "metric": {
+      "default": "",
+      "title": "Metric",
+      "type": "string"
+     },
+     "months": {
+      "default": 0,
+      "title": "Months",
+      "type": "integer"
+     },
+     "note": {
+      "default": "",
+      "title": "Note",
+      "type": "string"
      },
      "p10": {
       "anyOf": [
@@ -4496,6 +5380,41 @@
       },
       "title": "Series",
       "type": "array"
+     },
+     "since": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Since"
+     },
+     "state": {
+      "default": "not_read_yet",
+      "enum": [
+       "ok",
+       "short",
+       "not_read_yet",
+       "not_meaningful"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "until": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Until"
      }
     },
     "title": "ValuationBand",
@@ -4581,6 +5500,17 @@
     "title": "Events",
     "type": "array"
    },
+   "events_coverage": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/EventsCoverage"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
    "flags": {
     "default": [],
     "items": {
@@ -4597,6 +5527,10 @@
     "default": {
      "checked_in": "",
      "family": "",
+     "flags_extra": [],
+     "flags_skip": [],
+     "groups": {},
+     "history_periods": 0,
      "kpis": [],
      "pages": [],
      "peer_scatter": [],
@@ -4627,12 +5561,19 @@
     "default": {
      "named": [],
      "quarters": [],
+     "trade_coverage": [],
      "trade_summary": {
+      "by_quarter": [],
+      "counts": {},
       "insider_net_value": null,
       "invocations": 0,
+      "largest": [],
       "pledges": 0,
       "promoter_net_value": null,
       "releases": 0,
+      "since": null,
+      "unit": "",
+      "until": null,
       "window": ""
      },
      "trades": []
@@ -4700,11 +5641,25 @@
      "values": {}
     }
    },
+   "sector_inputs": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/SectorInputs"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
    "segments": {
     "$ref": "#/$defs/Segments",
     "default": {
+     "families": {},
+     "note": "",
      "periods": [],
-     "state": "not_read_yet"
+     "state": "not_read_yet",
+     "taxonomy": ""
     }
    },
    "statements": {
@@ -4733,9 +5688,19 @@
     "default": {
      "assumes": {
       "company_history": {},
+      "discount_rates": [],
+      "exits": {},
       "family_median": null,
       "grid": [],
-      "inputs_named": []
+      "grows": "",
+      "inputs_named": [],
+      "metric": "",
+      "note": "",
+      "price": null,
+      "start": null,
+      "state": "not_read_yet",
+      "why": "",
+      "years": 10
      },
      "cap": null,
      "close": {
@@ -4979,6 +5944,82 @@
    "why"
   ],
   "title": "DataGap",
+  "type": "object"
+ },
+ "EventsCoverage": {
+  "additionalProperties": false,
+  "description": "Phase 2 (additive, figures/events.py): the filings look-back: the days the stored announcements cover, how many of each category,\nand \"ok\" / \"not_read_yet\" (fewer than LOOKBACK_YEARS of announcements stored: what is stored is shown and the rest named).",
+  "properties": {
+   "amber": {
+    "default": 0,
+    "title": "Amber",
+    "type": "integer"
+   },
+   "counts": {
+    "additionalProperties": {
+     "type": "integer"
+    },
+    "default": {},
+    "title": "Counts",
+    "type": "object"
+   },
+   "red": {
+    "default": 0,
+    "title": "Red",
+    "type": "integer"
+   },
+   "since": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Since"
+   },
+   "source": {
+    "default": "",
+    "title": "Source",
+    "type": "string"
+   },
+   "state": {
+    "default": "not_read_yet",
+    "enum": [
+     "ok",
+     "none_filed",
+     "not_read_yet",
+     "not_filed_in_market"
+    ],
+    "title": "State",
+    "type": "string"
+   },
+   "until": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Until"
+   },
+   "want_years": {
+    "default": 3,
+    "title": "Want Years",
+    "type": "integer"
+   },
+   "years": {
+    "default": 0.0,
+    "title": "Years",
+    "type": "number"
+   }
+  },
+  "title": "EventsCoverage",
   "type": "object"
  },
  "FamilyEvidence": {
@@ -6006,6 +7047,67 @@
   "title": "IndustryStanding",
   "type": "object"
  },
+ "KpiMedian": {
+  "additionalProperties": false,
+  "description": "Phase 2 (additive): a lens measure's family median in one period: the median of `n` same-family companies' values for that\nperiod (`members` named), printed only when n >= 3 (state \"ok\"); with fewer it is \"few\" and has no value.",
+  "properties": {
+   "end": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "End"
+   },
+   "label": {
+    "title": "Label",
+    "type": "string"
+   },
+   "members": {
+    "default": [],
+    "items": {
+     "type": "string"
+    },
+    "title": "Members",
+    "type": "array"
+   },
+   "n": {
+    "default": 0,
+    "title": "N",
+    "type": "integer"
+   },
+   "state": {
+    "default": "few",
+    "enum": [
+     "ok",
+     "few"
+    ],
+    "title": "State",
+    "type": "string"
+   },
+   "value": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Value"
+   }
+  },
+  "required": [
+   "label"
+  ],
+  "title": "KpiMedian",
+  "type": "object"
+ },
  "LensKpi": {
   "$defs": {
    "FigureValue": {
@@ -6111,6 +7213,67 @@
     "title": "FigureValue",
     "type": "object"
    },
+   "KpiMedian": {
+    "additionalProperties": false,
+    "description": "Phase 2 (additive): a lens measure's family median in one period: the median of `n` same-family companies' values for that\nperiod (`members` named), printed only when n >= 3 (state \"ok\"); with fewer it is \"few\" and has no value.",
+    "properties": {
+     "end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "End"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "members": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Members",
+      "type": "array"
+     },
+     "n": {
+      "default": 0,
+      "title": "N",
+      "type": "integer"
+     },
+     "state": {
+      "default": "few",
+      "enum": [
+       "ok",
+       "few"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Value"
+     }
+    },
+    "required": [
+     "label"
+    ],
+    "title": "KpiMedian",
+    "type": "object"
+   },
    "Period": {
     "additionalProperties": false,
     "properties": {
@@ -6187,6 +7350,11 @@
   },
   "additionalProperties": false,
   "properties": {
+   "core": {
+    "default": true,
+    "title": "Core",
+    "type": "boolean"
+   },
    "definition": {
     "default": "",
     "title": "Definition",
@@ -6227,9 +7395,25 @@
     "default": null,
     "title": "Gap"
    },
+   "history": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/FigureValue"
+    },
+    "title": "History",
+    "type": "array"
+   },
    "id": {
     "title": "Id",
     "type": "string"
+   },
+   "medians": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/KpiMedian"
+    },
+    "title": "Medians",
+    "type": "array"
    },
    "name": {
     "default": "",
@@ -6775,6 +7959,18 @@
       "title": "Date",
       "type": "string"
      },
+     "filed": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Filed"
+     },
      "kind": {
       "enum": [
        "insider",
@@ -6783,6 +7979,11 @@
        "block"
       ],
       "title": "Kind",
+      "type": "string"
+     },
+     "mode": {
+      "default": "",
+      "title": "Mode",
       "type": "string"
      },
      "pct_after": {
@@ -6796,6 +7997,18 @@
       ],
       "default": null,
       "title": "Pct After"
+     },
+     "price": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Price"
      },
      "qty": {
       "anyOf": [
@@ -6851,9 +8064,160 @@
     "title": "Trade",
     "type": "object"
    },
+   "TradeCoverage": {
+    "additionalProperties": false,
+    "description": "Phase 2 (additive): what is stored for one kind of trade, and over which days: \"ok\" (rows stored), \"none_filed\" (the window was\nread and none was filed), \"not_read_yet\" (the window is not stored), \"not_filed_in_market\" (the kind does not exist in the market).",
+    "properties": {
+     "kind": {
+      "enum": [
+       "insider",
+       "sast",
+       "bulk",
+       "block"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "n": {
+      "default": 0,
+      "title": "N",
+      "type": "integer"
+     },
+     "since": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Since"
+     },
+     "source": {
+      "default": "",
+      "title": "Source",
+      "type": "string"
+     },
+     "state": {
+      "default": "not_read_yet",
+      "enum": [
+       "ok",
+       "none_filed",
+       "not_read_yet",
+       "not_filed_in_market"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "until": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Until"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "TradeCoverage",
+    "type": "object"
+   },
+   "TradeQuarter": {
+    "additionalProperties": false,
+    "description": "Phase 2 (additive): one calendar quarter's trades: net value (bought less sold, the filed values) of the promoter group and of\ninsiders (directors, officers, employees), and the counts by side.",
+    "properties": {
+     "bought": {
+      "default": 0,
+      "title": "Bought",
+      "type": "integer"
+     },
+     "end": {
+      "title": "End",
+      "type": "string"
+     },
+     "insider_net_value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Insider Net Value"
+     },
+     "invoked": {
+      "default": 0,
+      "title": "Invoked",
+      "type": "integer"
+     },
+     "pledged": {
+      "default": 0,
+      "title": "Pledged",
+      "type": "integer"
+     },
+     "promoter_net_value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Promoter Net Value"
+     },
+     "quarter": {
+      "title": "Quarter",
+      "type": "string"
+     },
+     "released": {
+      "default": 0,
+      "title": "Released",
+      "type": "integer"
+     },
+     "sold": {
+      "default": 0,
+      "title": "Sold",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "quarter",
+     "end"
+    ],
+    "title": "TradeQuarter",
+    "type": "object"
+   },
    "TradeSummary": {
     "additionalProperties": false,
     "properties": {
+     "by_quarter": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/TradeQuarter"
+      },
+      "title": "By Quarter",
+      "type": "array"
+     },
+     "counts": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "default": {},
+      "title": "Counts",
+      "type": "object"
+     },
      "insider_net_value": {
       "anyOf": [
        {
@@ -6870,6 +8234,14 @@
       "default": 0,
       "title": "Invocations",
       "type": "integer"
+     },
+     "largest": {
+      "default": [],
+      "items": {
+       "type": "integer"
+      },
+      "title": "Largest",
+      "type": "array"
      },
      "pledges": {
       "default": 0,
@@ -6892,6 +8264,35 @@
       "default": 0,
       "title": "Releases",
       "type": "integer"
+     },
+     "since": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Since"
+     },
+     "unit": {
+      "default": "",
+      "title": "Unit",
+      "type": "string"
+     },
+     "until": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Until"
      },
      "window": {
       "default": "",
@@ -6921,14 +8322,28 @@
     "title": "Quarters",
     "type": "array"
    },
+   "trade_coverage": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/TradeCoverage"
+    },
+    "title": "Trade Coverage",
+    "type": "array"
+   },
    "trade_summary": {
     "$ref": "#/$defs/TradeSummary",
     "default": {
+     "by_quarter": [],
+     "counts": {},
      "insider_net_value": null,
      "invocations": 0,
+     "largest": [],
      "pledges": 0,
      "promoter_net_value": null,
      "releases": 0,
+     "since": null,
+     "unit": "",
+     "until": null,
      "window": ""
     }
    },
@@ -8732,6 +10147,225 @@
   "title": "Seasonality",
   "type": "object"
  },
+ "SectorInputs": {
+  "$defs": {
+   "FigureValue": {
+    "additionalProperties": false,
+    "description": "One figure with its provenance. `value` is None unless state is \"ok\", \"one_off\" or \"check\" (then it is kept for display, never for an\naggregate unless \"ok\").",
+    "properties": {
+     "basis": {
+      "default": "consolidated",
+      "enum": [
+       "consolidated",
+       "standalone",
+       "segment"
+      ],
+      "title": "Basis",
+      "type": "string"
+     },
+     "currency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Currency"
+     },
+     "flags": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Flags",
+      "type": "array"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "mark": {
+      "default": "",
+      "title": "Mark",
+      "type": "string"
+     },
+     "note": {
+      "default": "",
+      "title": "Note",
+      "type": "string"
+     },
+     "period": {
+      "$ref": "#/$defs/Period",
+      "default": {
+       "end": null,
+       "label": "",
+       "months": null
+      }
+     },
+     "source": {
+      "$ref": "#/$defs/SourceRef",
+      "default": {
+       "as_of": null,
+       "hash": "",
+       "kind": "page",
+       "ref": ""
+      }
+     },
+     "state": {
+      "default": "ok",
+      "enum": [
+       "ok",
+       "n.a.",
+       "unavailable",
+       "not_comparable",
+       "not_meaningful",
+       "one_off",
+       "check"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "unit": {
+      "default": "",
+      "title": "Unit",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Value"
+     }
+    },
+    "required": [
+     "key"
+    ],
+    "title": "FigureValue",
+    "type": "object"
+   },
+   "Period": {
+    "additionalProperties": false,
+    "properties": {
+     "end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "End"
+     },
+     "label": {
+      "default": "",
+      "title": "Label",
+      "type": "string"
+     },
+     "months": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Months"
+     }
+    },
+    "title": "Period",
+    "type": "object"
+   },
+   "SourceRef": {
+    "additionalProperties": false,
+    "description": "Where a fact came from: a kind (\"page\", \"description\", \"filing\", \"index\", \"sector_metrics\", \"sector_ops\", \"owner\", ...), a reference\n(a URL, a store key or a document id), the content hash of what was read, and its as-of date (ISO).",
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "As Of"
+     },
+     "hash": {
+      "default": "",
+      "title": "Hash",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "ref": {
+      "default": "",
+      "title": "Ref",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "SourceRef",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "description": "Phase 2 (additive): a lender's or an insurer's own inputs beside its lens measures: the amounts the filed sector figures state\n(a lender's deposits and advances, an insurer's quarter gross premium: ₹ crore, by period) and which page reads which lens measure\n(CompanyLens.groups has the same map).",
+  "properties": {
+   "amounts": {
+    "additionalProperties": {
+     "items": {
+      "$ref": "#/$defs/FigureValue"
+     },
+     "type": "array"
+    },
+    "default": {},
+    "title": "Amounts",
+    "type": "object"
+   },
+   "groups": {
+    "additionalProperties": {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "default": {},
+    "title": "Groups",
+    "type": "object"
+   },
+   "kind": {
+    "enum": [
+     "lender",
+     "insurer"
+    ],
+    "title": "Kind",
+    "type": "string"
+   }
+  },
+  "required": [
+   "kind"
+  ],
+  "title": "SectorInputs",
+  "type": "object"
+ },
  "SegmentPeriod": {
   "$defs": {
    "SegmentRow": {
@@ -8836,6 +10470,16 @@
   },
   "additionalProperties": false,
   "properties": {
+   "basis": {
+    "default": "",
+    "title": "Basis",
+    "type": "string"
+   },
+   "label": {
+    "default": "",
+    "title": "Label",
+    "type": "string"
+   },
    "period_end": {
     "anyOf": [
      {
@@ -8866,6 +10510,11 @@
      }
     ],
     "default": null
+   },
+   "unit": {
+    "default": "",
+    "title": "Unit",
+    "type": "string"
    }
   },
   "title": "SegmentPeriod",
@@ -8938,6 +10587,16 @@
    "SegmentPeriod": {
     "additionalProperties": false,
     "properties": {
+     "basis": {
+      "default": "",
+      "title": "Basis",
+      "type": "string"
+     },
+     "label": {
+      "default": "",
+      "title": "Label",
+      "type": "string"
+     },
      "period_end": {
       "anyOf": [
        {
@@ -8968,6 +10627,11 @@
        }
       ],
       "default": null
+     },
+     "unit": {
+      "default": "",
+      "title": "Unit",
+      "type": "string"
      }
     },
     "title": "SegmentPeriod",
@@ -9075,6 +10739,19 @@
   },
   "additionalProperties": false,
   "properties": {
+   "families": {
+    "additionalProperties": {
+     "type": "number"
+    },
+    "default": {},
+    "title": "Families",
+    "type": "object"
+   },
+   "note": {
+    "default": "",
+    "title": "Note",
+    "type": "string"
+   },
    "periods": {
     "default": [],
     "items": {
@@ -9092,6 +10769,11 @@
      "not_read_yet"
     ],
     "title": "State",
+    "type": "string"
+   },
+   "taxonomy": {
+    "default": "",
+    "title": "Taxonomy",
     "type": "string"
    }
   },
@@ -9530,6 +11212,18 @@
     "title": "Date",
     "type": "string"
    },
+   "filed": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Filed"
+   },
    "kind": {
     "enum": [
      "insider",
@@ -9538,6 +11232,11 @@
      "block"
     ],
     "title": "Kind",
+    "type": "string"
+   },
+   "mode": {
+    "default": "",
+    "title": "Mode",
     "type": "string"
    },
    "pct_after": {
@@ -9551,6 +11250,18 @@
     ],
     "default": null,
     "title": "Pct After"
+   },
+   "price": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Price"
    },
    "qty": {
     "anyOf": [
@@ -9606,9 +11317,231 @@
   "title": "Trade",
   "type": "object"
  },
+ "TradeCoverage": {
+  "additionalProperties": false,
+  "description": "Phase 2 (additive): what is stored for one kind of trade, and over which days: \"ok\" (rows stored), \"none_filed\" (the window was\nread and none was filed), \"not_read_yet\" (the window is not stored), \"not_filed_in_market\" (the kind does not exist in the market).",
+  "properties": {
+   "kind": {
+    "enum": [
+     "insider",
+     "sast",
+     "bulk",
+     "block"
+    ],
+    "title": "Kind",
+    "type": "string"
+   },
+   "n": {
+    "default": 0,
+    "title": "N",
+    "type": "integer"
+   },
+   "since": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Since"
+   },
+   "source": {
+    "default": "",
+    "title": "Source",
+    "type": "string"
+   },
+   "state": {
+    "default": "not_read_yet",
+    "enum": [
+     "ok",
+     "none_filed",
+     "not_read_yet",
+     "not_filed_in_market"
+    ],
+    "title": "State",
+    "type": "string"
+   },
+   "until": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Until"
+   }
+  },
+  "required": [
+   "kind"
+  ],
+  "title": "TradeCoverage",
+  "type": "object"
+ },
+ "TradeQuarter": {
+  "additionalProperties": false,
+  "description": "Phase 2 (additive): one calendar quarter's trades: net value (bought less sold, the filed values) of the promoter group and of\ninsiders (directors, officers, employees), and the counts by side.",
+  "properties": {
+   "bought": {
+    "default": 0,
+    "title": "Bought",
+    "type": "integer"
+   },
+   "end": {
+    "title": "End",
+    "type": "string"
+   },
+   "insider_net_value": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Insider Net Value"
+   },
+   "invoked": {
+    "default": 0,
+    "title": "Invoked",
+    "type": "integer"
+   },
+   "pledged": {
+    "default": 0,
+    "title": "Pledged",
+    "type": "integer"
+   },
+   "promoter_net_value": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Promoter Net Value"
+   },
+   "quarter": {
+    "title": "Quarter",
+    "type": "string"
+   },
+   "released": {
+    "default": 0,
+    "title": "Released",
+    "type": "integer"
+   },
+   "sold": {
+    "default": 0,
+    "title": "Sold",
+    "type": "integer"
+   }
+  },
+  "required": [
+   "quarter",
+   "end"
+  ],
+  "title": "TradeQuarter",
+  "type": "object"
+ },
  "TradeSummary": {
+  "$defs": {
+   "TradeQuarter": {
+    "additionalProperties": false,
+    "description": "Phase 2 (additive): one calendar quarter's trades: net value (bought less sold, the filed values) of the promoter group and of\ninsiders (directors, officers, employees), and the counts by side.",
+    "properties": {
+     "bought": {
+      "default": 0,
+      "title": "Bought",
+      "type": "integer"
+     },
+     "end": {
+      "title": "End",
+      "type": "string"
+     },
+     "insider_net_value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Insider Net Value"
+     },
+     "invoked": {
+      "default": 0,
+      "title": "Invoked",
+      "type": "integer"
+     },
+     "pledged": {
+      "default": 0,
+      "title": "Pledged",
+      "type": "integer"
+     },
+     "promoter_net_value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Promoter Net Value"
+     },
+     "quarter": {
+      "title": "Quarter",
+      "type": "string"
+     },
+     "released": {
+      "default": 0,
+      "title": "Released",
+      "type": "integer"
+     },
+     "sold": {
+      "default": 0,
+      "title": "Sold",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "quarter",
+     "end"
+    ],
+    "title": "TradeQuarter",
+    "type": "object"
+   }
+  },
   "additionalProperties": false,
   "properties": {
+   "by_quarter": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/TradeQuarter"
+    },
+    "title": "By Quarter",
+    "type": "array"
+   },
+   "counts": {
+    "additionalProperties": {
+     "type": "integer"
+    },
+    "default": {},
+    "title": "Counts",
+    "type": "object"
+   },
    "insider_net_value": {
     "anyOf": [
      {
@@ -9625,6 +11558,14 @@
     "default": 0,
     "title": "Invocations",
     "type": "integer"
+   },
+   "largest": {
+    "default": [],
+    "items": {
+     "type": "integer"
+    },
+    "title": "Largest",
+    "type": "array"
    },
    "pledges": {
     "default": 0,
@@ -9648,6 +11589,35 @@
     "title": "Releases",
     "type": "integer"
    },
+   "since": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Since"
+   },
+   "unit": {
+    "default": "",
+    "title": "Unit",
+    "type": "string"
+   },
+   "until": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Until"
+   },
    "window": {
     "default": "",
     "title": "Window",
@@ -9666,6 +11636,11 @@
       "title": "Discount Rate",
       "type": "number"
      },
+     "exit_basis": {
+      "default": "",
+      "title": "Exit Basis",
+      "type": "string"
+     },
      "exit_multiple": {
       "title": "Exit Multiple",
       "type": "number"
@@ -9681,6 +11656,11 @@
       ],
       "default": null,
       "title": "Implied Growth 10Y"
+     },
+     "metric": {
+      "default": "",
+      "title": "Metric",
+      "type": "string"
      }
     },
     "required": [
@@ -9702,6 +11682,22 @@
       "title": "Company History",
       "type": "object"
      },
+     "discount_rates": {
+      "default": [],
+      "items": {
+       "type": "number"
+      },
+      "title": "Discount Rates",
+      "type": "array"
+     },
+     "exits": {
+      "additionalProperties": {
+       "$ref": "#/$defs/FigureValue"
+      },
+      "default": {},
+      "title": "Exits",
+      "type": "object"
+     },
      "family_median": {
       "anyOf": [
        {
@@ -9721,6 +11717,11 @@
       "title": "Grid",
       "type": "array"
      },
+     "grows": {
+      "default": "",
+      "title": "Grows",
+      "type": "string"
+     },
      "inputs_named": {
       "default": [],
       "items": {
@@ -9728,6 +11729,59 @@
       },
       "title": "Inputs Named",
       "type": "array"
+     },
+     "metric": {
+      "default": "",
+      "title": "Metric",
+      "type": "string"
+     },
+     "note": {
+      "default": "",
+      "title": "Note",
+      "type": "string"
+     },
+     "price": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/Close"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "start": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "state": {
+      "default": "not_read_yet",
+      "enum": [
+       "ok",
+       "short",
+       "not_read_yet",
+       "not_meaningful"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "why": {
+      "default": "",
+      "title": "Why",
+      "type": "string"
+     },
+     "years": {
+      "default": 10,
+      "title": "Years",
+      "type": "integer"
      }
     },
     "title": "Assumes",
@@ -9943,6 +11997,27 @@
    "ValuationBand": {
     "additionalProperties": false,
     "properties": {
+     "basis": {
+      "default": "",
+      "title": "Basis",
+      "type": "string"
+     },
+     "current": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "excluded": {
+      "default": 0,
+      "title": "Excluded",
+      "type": "integer"
+     },
      "median": {
       "anyOf": [
        {
@@ -9953,6 +12028,21 @@
        }
       ],
       "default": null
+     },
+     "metric": {
+      "default": "",
+      "title": "Metric",
+      "type": "string"
+     },
+     "months": {
+      "default": 0,
+      "title": "Months",
+      "type": "integer"
+     },
+     "note": {
+      "default": "",
+      "title": "Note",
+      "type": "string"
      },
      "p10": {
       "anyOf": [
@@ -9983,6 +12073,41 @@
       },
       "title": "Series",
       "type": "array"
+     },
+     "since": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Since"
+     },
+     "state": {
+      "default": "not_read_yet",
+      "enum": [
+       "ok",
+       "short",
+       "not_read_yet",
+       "not_meaningful"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "until": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Until"
      }
     },
     "title": "ValuationBand",
@@ -9995,9 +12120,19 @@
     "$ref": "#/$defs/Assumes",
     "default": {
      "company_history": {},
+     "discount_rates": [],
+     "exits": {},
      "family_median": null,
      "grid": [],
-     "inputs_named": []
+     "grows": "",
+     "inputs_named": [],
+     "metric": "",
+     "note": "",
+     "price": null,
+     "start": null,
+     "state": "not_read_yet",
+     "why": "",
+     "years": 10
     }
    },
    "cap": {
@@ -10255,6 +12390,27 @@
   },
   "additionalProperties": false,
   "properties": {
+   "basis": {
+    "default": "",
+    "title": "Basis",
+    "type": "string"
+   },
+   "current": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/FigureValue"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "excluded": {
+    "default": 0,
+    "title": "Excluded",
+    "type": "integer"
+   },
    "median": {
     "anyOf": [
      {
@@ -10265,6 +12421,21 @@
      }
     ],
     "default": null
+   },
+   "metric": {
+    "default": "",
+    "title": "Metric",
+    "type": "string"
+   },
+   "months": {
+    "default": 0,
+    "title": "Months",
+    "type": "integer"
+   },
+   "note": {
+    "default": "",
+    "title": "Note",
+    "type": "string"
    },
    "p10": {
     "anyOf": [
@@ -10295,6 +12466,41 @@
     },
     "title": "Series",
     "type": "array"
+   },
+   "since": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Since"
+   },
+   "state": {
+    "default": "not_read_yet",
+    "enum": [
+     "ok",
+     "short",
+     "not_read_yet",
+     "not_meaningful"
+    ],
+    "title": "State",
+    "type": "string"
+   },
+   "until": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Until"
    }
   },
   "title": "ValuationBand",

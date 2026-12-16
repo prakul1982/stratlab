@@ -1452,6 +1452,31 @@ def tick(now: datetime | None = None, store=None, ask=None, env: dict | None = N
     return {"done": done} if done else None
 
 
+HISTORY_MAX = 11                # cdeck2a: earlier documents' figures and splits kept beside the latest (12 periods in all)
+HISTORY_FIELDS = ("key", "name", "v", "value", "end", "label", "period", "span", "change")
+
+
+def with_history(rec: dict, url: str) -> dict:
+    """cdeck2a (company plan 4, page 4: a measure over 8 to 12 periods): before a newer document's read replaces `rec`'s figures, the
+    figures and split of the document it held are kept in `rec["history"]` (newest first, at most HISTORY_MAX documents, one per
+    document; each figure without its quote, its source's link and date kept). Changed in place; returned."""
+    old = rec.get("doc") if isinstance(rec.get("doc"), dict) else {}
+    if not old.get("url") or old.get("url") == url or not (rec.get("measures") or rec.get("segments")):
+        return rec
+    def slim(m):
+        out = {k: m[k] for k in HISTORY_FIELDS if m.get(k) is not None}
+        src = m.get("source") if isinstance(m.get("source"), dict) else {}
+        out["source"] = {k: src[k] for k in ("at", "kind", "url") if src.get(k)}
+        return out
+    past = {"doc": old, "read_at": rec.get("read_at"),
+            "measures": [slim(m) for m in rec.get("measures") or [] if isinstance(m, dict)],
+            "segments": [{k: g[k] for k in ("name", "revenue", "share_pct", "period", "end") if g.get(k) is not None}
+                         for g in rec.get("segments") or [] if isinstance(g, dict)]}
+    keep = [h for h in rec.get("history") or [] if isinstance(h, dict) and (h.get("doc") or {}).get("url") not in (url, old.get("url"))]
+    rec["history"] = ([past] + keep)[:HISTORY_MAX]
+    return rec
+
+
 def _read_one(sym: str, w: dict, doc: dict, url: str, text: str, ask, wanted: set, rec: dict, now: datetime) -> dict:
     """One company's document read into its record (`rec`, changed in place): its figures and split on success; on a failure (the AI's
     or the reply's) the try counted and the earlier figures kept."""
@@ -1462,6 +1487,7 @@ def _read_one(sym: str, w: dict, doc: dict, url: str, text: str, ask, wanted: se
         n = int((rec.get("tried") or {}).get("n") or 0) + 1 if (rec.get("tried") or {}).get("url") == url else 1
         rec["tried"] = {"url": url, "n": n, "at": ts, "why": f"{type(e).__name__}: {str(e)[:120]}"}
         return {"symbol": sym, "outcome": "failed", "why": rec["tried"]["why"]}
+    with_history(rec, url)
     rec.update({"v": VERSION, "family": w.get("fam") or "", "doc": {"url": url, "title": doc.get("title"), "filed_at": str(doc.get("filed_at"))[:10],
                                                                    "kind": doc.get("kind") or "presentation"},
                 "read_at": now.isoformat(timespec="seconds"), **got})

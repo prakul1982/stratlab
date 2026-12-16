@@ -519,5 +519,32 @@
     "treasury"
    ]
   }
- ]
+ ],
+ "company": {
+  "valuation_basis": "pb",
+  "pages": [
+   "insurers"
+  ],
+  "skip": [
+   "working_capital",
+   "cash",
+   "capex",
+   "balance"
+  ],
+  "flags_skip": [
+   "cfo_to_profit",
+   "receivable_days_vs_sales",
+   "inventory_days_vs_sales",
+   "cwip_stuck",
+   "other_income_share"
+  ],
+  "flags_extra": [
+   "solvency_fall",
+   "persistency_fall"
+  ],
+  "peer_scatter": [
+   "pb",
+   "roe"
+  ]
+ }
 }

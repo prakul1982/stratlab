@@ -288,5 +288,16 @@
     "switch"
    ]
   }
- ]
+ ],
+ "company": {
+  "valuation_basis": "ev_ebitda",
+  "flags_skip": [
+   "inventory_days_vs_sales",
+   "cwip_stuck"
+  ],
+  "peer_scatter": [
+   "ev_ebitda",
+   "sales_growth"
+  ]
+ }
 }

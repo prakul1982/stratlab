@@ -695,8 +695,35 @@ def read(region: str, symbol: str, family: str) -> dict | None:
         return None
     if family == "us":
         got = {**got, "reit_v": REIT_V, "rev_v": REV_V}          # r69e: read with a property owner's FFO lines; e79: with its revenue
+    try:
+        got = with_history(got, stored(region, symbol))
+    except Exception as e:                      # the earlier periods are a nicety: never a reason not to keep the new read
+        print("sector metrics: history not kept:", region, symbol, type(e).__name__, str(e)[:100])
     computed.put(KIND, key(region, symbol), got, label=symbol, region=region)
     return got
+
+
+HISTORY_MAX = 11                # cdeck2a: earlier periods' figures kept beside the latest (12 periods in all)
+
+
+def with_history(new: dict, old: dict | None) -> dict:
+    """cdeck2a (company plan 4, page 4: a measure over 8 to 12 periods): `new` with the figures of the period `old` held (when it is an
+    earlier one) kept in `new["history"]`: [{"end", "metrics": {key: {"v", "period", "source", "unit", "base"}}}], newest first, one per period,
+    at most HISTORY_MAX. The figures themselves are as they were read; nothing is worked out again."""
+    if not isinstance(old, dict):
+        return new
+    hist = [h for h in old.get("history") or [] if isinstance(h, dict) and h.get("end")]
+    if old.get("end") and old.get("metrics") and old.get("end") != new.get("end"):
+        slim = {k: {f: m[f] for f in ("v", "period", "source", "unit", "base") if m.get(f) is not None}
+                for k, m in (old.get("metrics") or {}).items() if isinstance(m, dict) and m.get("v") is not None}
+        hist = [{"end": old["end"], "metrics": slim}] + hist
+    seen, out = {new.get("end")}, []
+    for h in sorted(hist, key=lambda h: str(h["end"]), reverse=True):
+        if h["end"] in seen or (new.get("end") and str(h["end"]) > str(new.get("end"))):
+            continue
+        seen.add(h["end"])
+        out.append(h)
+    return {**new, "history": out[:HISTORY_MAX]} if out else new
 
 
 def property_row(row: dict) -> bool:

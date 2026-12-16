@@ -639,5 +639,35 @@
     "capital markets"
    ]
   }
- ]
+ ],
+ "company": {
+  "valuation_basis": "pb",
+  "pages": [
+   "lenders_quality",
+   "lenders_funding",
+   "lenders_capital"
+  ],
+  "skip": [
+   "working_capital",
+   "cash",
+   "capex",
+   "balance"
+  ],
+  "flags_skip": [
+   "cfo_to_profit",
+   "receivable_days_vs_sales",
+   "inventory_days_vs_sales",
+   "cwip_stuck",
+   "other_income_share"
+  ],
+  "flags_extra": [
+   "gnpa_rise",
+   "credit_cost_rise",
+   "stage2_rise"
+  ],
+  "peer_scatter": [
+   "pb",
+   "roe"
+  ]
+ }
 }

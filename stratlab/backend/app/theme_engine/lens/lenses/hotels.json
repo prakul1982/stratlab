@@ -332,5 +332,12 @@
     "vacation"
    ]
   }
- ]
+ ],
+ "company": {
+  "valuation_basis": "ev_ebitda",
+  "peer_scatter": [
+   "ev_ebitda",
+   "ebitda_margin"
+  ]
+ }
 }
