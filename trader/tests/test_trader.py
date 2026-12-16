@@ -381,3 +381,25 @@ def test_main_loop_runs_one_full_pass_without_errors(monkeypatch):
         tm.main()
     errors = [e for e in events[0].events if e["kind"] == "error"]
     assert not errors, errors
+
+
+def test_three_day_veto_and_wide_legs():
+    from trader.strategies import against_3day, spread_frac
+    up = candles([100 + i for i in range(10)])
+    assert not against_3day(up, "up")
+    broke = up + [{"date": up[-1]["date"], "open": 90, "high": 95, "low": 70, "close": 80}]
+    assert against_3day(broke, "up") and not against_3day(broke, "down")
+    assert spread_frac({"depth": {"buy": [{"price": 95}], "sell": [{"price": 100}]}}) == pytest.approx(0.05)
+    kite, store = FakeKite(), Store(None, "paper")
+    S, L = sym(24750, "PE"), sym(24650, "PE")
+    kite.prices = {S: (55, 61), L: (34, 35), sym(24700, "PE"): (40, 48)}      # short leg 10% wide: skipped
+    NiftyCredit(kite, Broker(kite, store, live=False), store).step(datetime(2026, 12, 16, 10, 0), chain())
+    assert not (store.get("nifty_spread") or {}).get("open")
+
+
+def test_intraday_skips_expiry_day():
+    kite, store = FakeKite(), Store(None, "paper")
+    kite.closes = [25000 + 25 * i for i in range(80)]
+    kite.prices = {f"NIFTY{EXP_MONTH:%y%m%d}25750CE": (139, 140)}
+    NiftyIntraday(kite, Broker(kite, store, live=False), store).step(datetime(2026, 12, 22, 10, 0), chain())
+    assert not (store.get("nifty_intraday") or {}).get("open")

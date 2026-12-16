@@ -72,6 +72,22 @@ def bench_check(rs: list[float]) -> bool:
     return m + 1.645 * sd / math.sqrt(n) < 0
 
 
+def against_3day(candles: list[dict], direction: str) -> bool:
+    """True when the last close broke the previous 3 days' range against the trend (a close below the 3-day low in an
+    up trend, or above the 3-day high in a down trend): the trend is in question, so no new spread on that side."""
+    if len(candles) < 4:
+        return False
+    prior, last = candles[-4:-1], candles[-1]["close"]
+    if direction == "up":
+        return last < min(c["low"] for c in prior)
+    return last > max(c["high"] for c in prior)
+
+
+def spread_frac(quote: dict) -> float:
+    bid, ask = _best(quote, "buy"), _best(quote, "sell")
+    return (ask - bid) / ask if bid and ask else 1.0
+
+
 def open_risk(store) -> float:
     return sum(float((store.get(n) or {}).get("risk") or 0) for n in ALL_NAMES
                if n not in config.SHADOW and (store.get(n) or {}).get("open"))
@@ -93,6 +109,7 @@ class NiftyCredit:
     WIDTHS = (50, 100)              # the widest that fits the max-loss cap (after the credit) wins
     COST_PER_SPREAD = 160.0         # 4 legs: brokerage, STT 0.15% on premium sold, exchange fees, GST (estimate)
     MAX_COST_FRAC = 0.15            # skip if costs exceed 15% of the credit
+    MAX_LEG_SPREAD = 0.05           # skip a leg whose bid-ask is over 5% of its ask (slippage eats the edge)
     MIN_CREDIT_FRAC = 0.20          # credit at least 20% of the width
     TAKE = 0.50                     # close when 50% of the credit is earned
     STOP_MULT = 2.0                 # close when the loss is 2 x the credit
@@ -156,6 +173,9 @@ class NiftyCredit:
         if direction is None:
             self.store.log("no_signal", self.name, reason="no trend")
             return
+        if against_3day(candles, direction):
+            self.store.log("no_signal", self.name, reason="last close broke the 3-day range against the trend")
+            return
         vix_rows = _candles(self.kite, self.VIX_TOKEN, 370, now)
         rank = self.iv_rank([r["close"] for r in vix_rows])
         vix = float(self.kite.ltp(["NSE:INDIA VIX"])["NSE:INDIA VIX"]["last_price"])
@@ -180,6 +200,9 @@ class NiftyCredit:
             q = self.kite.quote([S, L])
             bid_short, ask_long = _best(q[S], "buy"), _best(q[L], "sell")
             if not bid_short or not ask_long:
+                continue
+            if max(spread_frac(q[S]), spread_frac(q[L])) > self.MAX_LEG_SPREAD:
+                self.store.log("skip_width", self.name, width=width, reason="bid-ask too wide")
                 continue
             credit, lot = bid_short - ask_long, int(short_i["lot_size"])
             max_loss = (width - credit) * lot
@@ -322,12 +345,18 @@ class NiftyIntraday:
             self.enter(st, now, nfo)
 
     def enter(self, st: dict, now: datetime, nfo: list[dict]) -> None:
+        exps = sorted({_day(i["expiry"]) for i in nfo if i.get("name") == self.UNDERLYING and i.get("segment") == "NFO-OPT"})
+        if exps and exps[0] == now.date():
+            return                     # expiry day: mid-session decay and late spikes; no intraday buys
         direction, bar = self.signal(now)
         if not bar or bar == st.get("last_bar"):
             return                     # act once per completed 15-minute candle
         st["last_bar"] = bar
         self.store.put(self.name, st)
         if not direction:
+            return
+        if self.vix_falling():
+            self.store.log("no_signal", self.name, reason="VIX down on the day: premiums shrink even when right")
             return
         spot = float(self.kite.ltp(["NSE:NIFTY 50"])["NSE:NIFTY 50"]["last_price"])
         expiry = self.pick_expiry(nfo, now.date())
@@ -363,6 +392,14 @@ class NiftyIntraday:
         self.store.put(self.name, st)
         self.store.log("opened", self.name, direction=direction, symbol=inst["tradingsymbol"], qty=lot, entry=fill,
                        stop=st["stop"], target=st["target"], spot=spot)
+
+    def vix_falling(self) -> bool:
+        try:
+            q = self.kite.quote(["NSE:INDIA VIX"])["NSE:INDIA VIX"]
+            prev = float((q.get("ohlc") or {}).get("close") or 0)
+            return bool(prev) and float(q["last_price"]) < prev
+        except Exception:
+            return False
 
     def manage(self, st: dict, now: datetime) -> None:
         key = f"NFO:{st['inst']['tradingsymbol']}"

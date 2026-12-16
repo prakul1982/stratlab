@@ -129,6 +129,7 @@ def main() -> None:
                         store.put("dd_slot", now.strftime("%H:%M"))
                         risk.update_drawdown(kite, store)
                     control = store.mirror.control() if active else {}     # a switched-off copy takes no actions
+                    config.SKIP_DAYS |= set(control.get("skip_days") or [])     # event days added from outside
                     if control.get("sample_trade") == now.date().isoformat():
                         sample_trade(kite, broker, store, nfo, now, tag=my_ip)
                     if control.get("sample_commodity") == now.date().isoformat():
