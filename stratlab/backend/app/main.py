@@ -5070,6 +5070,8 @@ def company_deck_reads(sym: str, region: str, base: dict) -> dict:
     try:
         from .company_engine import reads as company_reads
         want = company_reads.missing(region, sym, base.get("docs"))
+        if company_reads.filings_missing(region, sym):     # cdeck3b: the pledge, results XBRL and related parties, read with the click
+            want.append("filings")
     except Exception as e:
         print("company deck reads: not checked:", type(e).__name__, str(e)[:120])
         return {}
@@ -5097,7 +5099,9 @@ def company_deck_reads(sym: str, region: str, base: dict) -> dict:
             got = report_card.read(sym, p.get("name") or sym, base["docs"], deep_docs, (_gemini, _anthropic), company_hosts(p), 2)
         got["problems"] = [public_text(x) for x in deepdive.customer_problems(got["problems"])]
         report_card.store(key, got)
-    return {k: fn for k, fn in (("documents", documents), ("card", card)) if k in want}
+    def filings():
+        company_reads.read_filings(region, sym)
+    return {k: fn for k, fn in (("documents", documents), ("card", card), ("filings", filings)) if k in want}
 
 
 def company_deck_audience(profile: dict) -> str:

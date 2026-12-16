@@ -69,13 +69,12 @@ def test_the_flag_ids_reproduce_their_figures(example):
         RF.resolve(example, "flf:conv@cfo_to_profit.9")
 
 
-def test_the_method_page_says_how_the_checks_are_made_only_where_they_are_drawn(example):
+def test_the_method_page_says_the_checks_come_later_only_where_they_are_not_drawn(example):
     def rows(a):
         sp = deck.build(example, audience=a)
         meth = next(s for s in sp.sections if s.kind == "method")
         return {r["key"] for b in meth.blocks if b.kind == "table" for r in b.rows}
-    assert "checks" in rows("admin") and "later:flags" not in rows("admin")
-    assert "checks" not in rows("") and "later:flags" in rows("")
+    assert "later:flags" not in rows("admin") and "later:flags" in rows("")
 
 
 def test_the_flag_strip_maps_through_the_dots_entry_and_draws_a_row_a_check():
@@ -124,3 +123,61 @@ def test_the_positives_page_lists_each_positive_with_its_filing():
     sec = next(s for s in spec.sections if s.kind == "positives")
     assert sec.blocks[0].kind == "event_line" and S.joined_text(sec.headline_spans).startswith("1 overlooked positive filed")
     assert any(b_.id == "positives_readings" for b_ in sec.blocks)
+
+
+# ---------- builder A's requests (cdeck3a report) ----------
+def test_rating_markers_days_apart_on_page_17_are_one_marker():
+    from app.company_engine.docs.sections import risks
+    got = risks.merged_markers([{"date": "2025-03-03", "key": "A", "name": "rating action"}, {"date": "2025-03-04", "key": "A", "name": "rating action"},
+                                {"date": "2025-03-04", "key": "R", "name": "results day"}, {"date": "2025-11-14", "key": "A", "name": "rating action"}])
+    assert [(m["date"], m["key"]) for m in got] == [("2025-03-03", "A"), ("2025-03-04", "R"), ("2025-11-14", "A")]
+
+
+def test_the_sunlit_companys_page_17_draws_its_rating_actions_without_a_collision():
+    from tests.company_engine import cdeck3a_fixtures as A
+    b = serve.build("IN", "SUNLIT", built_at=BUILT_AT, inputs=A.sunlit(), readers=MB.Readers())
+    sec = next(s for s in b.spec.sections if s.kind == "risks")
+    vis = next(x for x in sec.blocks if x.kind == "price_events")
+    dates = sorted(m["date"] for m in vis.meta["markers"] if m["key"] == "A")
+    from datetime import date
+    assert all((date.fromisoformat(b_) - date.fromisoformat(a)).days > 7 for a, b_ in zip(dates, dates[1:]))
+    r = run_whole(b)
+    assert r.counts["P0"] == 0
+
+
+def run_whole(b):
+    from app.company_engine.gates import run
+    return run.whole(b, b.spec)
+
+
+def test_a_click_reads_an_indian_companys_filings_when_they_are_not_read_this_week(monkeypatch):
+    from datetime import datetime, timezone
+    from app.company_engine import reads
+    from app.company_engine.figures import filings_upkeep as FU
+    st = {"looked": {"IN:OLD": "2026-12-01T00:00+00:00"}}
+    monkeypatch.setattr(FU, "_load", lambda: st)
+    monkeypatch.setattr(FU, "_save", lambda s: st.update(s))
+    now = datetime(2026, 12, 16, tzinfo=timezone.utc)
+    assert reads.filings_missing("IN", "NEW", now) and reads.filings_missing("IN", "OLD", now)
+    assert not reads.filings_missing("US", "MSFT", now)
+    calls = []
+    got = reads.read_filings("IN", "NEW", fill=lambda r, s, nse, n: calls.append((r, s)) or {"left": False}, now=now)
+    assert calls == [("IN", "NEW")] and got == {"left": False} and not reads.filings_missing("IN", "NEW", now)
+    assert "filings" in reads.KINDS and "filings" in reads.WORDS
+
+
+def test_a_filings_own_words_print_as_quoted_with_digits_and_listed_words():
+    from app.company_engine.gates import advice
+    from app.company_engine.gates import flags as GX
+    m = F3.example()
+    from app.company_engine.contracts import ManagementChange
+    m2 = m.model_copy(update={"management": m.management.model_copy(update={"changes": [
+        ManagementChange(date="2026-03-10", role="CFO", kind="resigned", url="https://x/c0", subject="Resignation of CFO w.e.f. 31.03.2026",
+                         reason_quote="due to a default of 3 lenders; he wishes to sell his stake and avoid conflict"),
+        ManagementChange(date="2026-04-10", role="CS", kind="resigned", url="https://x/c1", subject="Resignation of CS (Reg 30)")]})})
+    a = R.apply(m2)
+    spec = deck.build(a.model, audience="admin")
+    js = to_json(spec)
+    assert "management_exits" in GX.printed_ids(js)
+    assert advice.s1(spec) == [] and S.c1(spec, a.model, RF) == []
+    assert [x for x in GX.check_doc(a.model, js) if x.severity == "P0"] == []

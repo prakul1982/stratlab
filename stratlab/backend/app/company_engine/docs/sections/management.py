@@ -33,6 +33,15 @@ def _cut(t: str, n: int) -> str:
     return t if len(t) <= n else whole_clause(t, n)
 
 
+def no_reason(c) -> str:
+    """cdeck3b (builder A's reason_state): the words for a change with no reason quoted: its summary gives none and the letter is not read
+    ("Not read yet: the letter"), or none is filed for it (an appointment, a term that ended)."""
+    st = getattr(c, "reason_state", None)
+    if st == "not_read":
+        return "Not read yet: the letter states it"
+    return "Not filed for this change" if st == "not_filed" else "No reason filed"
+
+
 def management(ctx: Ctx):
     m, sym = ctx.model, ctx.sym
     mg = m.management
@@ -74,7 +83,7 @@ def management(ctx: Ctx):
         if not blocks:                  # no promise read: the changes lead, a card each
             items = [{"date": cell(ctx, f"mgmt:change_on@{c}"),
                       "name": text(f"{ROLE_WORDS.get(mg.changes[c].role, mg.changes[c].role)}: {KIND_WORDS.get(mg.changes[c].kind, mg.changes[c].kind)}"),
-                      "kind": quoted(_cut(mg.changes[c].reason_quote, 90) if mg.changes[c].reason_quote else "No reason filed", "filing")}
+                      "kind": quoted(_cut(mg.changes[c].reason_quote, 90), "filing") if mg.changes[c].reason_quote else text(no_reason(mg.changes[c]))}
                      for c in order[:CHANGES_ON_PAGE]]
             blocks.append(S.visual("event_line", "officer_changes", "Changes of officers, newest first", {"items": items, "cols": 2},
                                    "Each card is one filed change: its date, the role and the reason given in the filing, where one is.",
@@ -82,7 +91,7 @@ def management(ctx: Ctx):
         rows = [S.row(f"change:{c}", {"date": cell(ctx, f"mgmt:change_on@{c}"),
                                       "role": text(ROLE_WORDS.get(mg.changes[c].role, mg.changes[c].role)),
                                       "kind": text(KIND_WORDS.get(mg.changes[c].kind, mg.changes[c].kind).capitalize()),
-                                      "why": quoted(_cut(mg.changes[c].reason_quote, 70), "filing") if mg.changes[c].reason_quote else text("No reason filed"),
+                                      "why": quoted(_cut(mg.changes[c].reason_quote, 70), "filing") if mg.changes[c].reason_quote else text(no_reason(mg.changes[c])),
                                       "src": {"text": "Filing", "url": mg.changes[c].url} if str(mg.changes[c].url).startswith("http") else text("–")})
                 for c in order]
         on_page = CHANGES_TABLE if mg.promises else CHANGES_ON_PAGE

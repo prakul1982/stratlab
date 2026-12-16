@@ -78,7 +78,7 @@ def industry_spans(ctx: Ctx, f) -> list[dict]:
                 cell(ctx, f"fl:p10@{f.id}"), {"text": " to "}, cell(ctx, f"fl:p90@{f.id}"), {"text": ", over "}, cell(ctx, f"fl:n@{f.id}"),
                 {"text": " companies; the company's is "}, cell(ctx, f"fl:value@{f.id}"), {"text": "."}]
     rule = RL.by_id().get(f.id) or {}
-    if rule.get("kind") in ("event", "own", "positive"):
+    if rule.get("kind") in ("event", "own", "positive") or RL.event_fired(f):
         return [{"text": "A filed event; no family figure is used."}] if rule.get("kind") != "own" else \
             [{"text": "The company against its own figures; no family figure is used."}]
     return [{"text": f"No industry comparison: {W.NO_COMPARISON_WHY}."}]
@@ -170,6 +170,8 @@ def _standing_text(f) -> str:
         return "Not filed in the filings stored" if f.facts and f.facts[0].text_template_id.endswith(".none") else "Below the check's threshold"
     if rule.get("kind") == "own":
         return "Against its own figures"
+    if f.standing == "no_comparison" and RL.fired(f):
+        return "Own threshold met"
     return W.STANDING_WORDS.get(f.standing, f.standing)
 
 
