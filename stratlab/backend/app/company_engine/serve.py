@@ -15,12 +15,11 @@
   pages the gates checked), with the known-issues line and page when it has a P0; or today's deck when that grades best (None: the
   route draws it). Files are kept in memory only (FILES_KEPT files, FILES_MAX_BYTES, FILES_TTL), never on disk.
 
-The model is built by the company engine's pipeline (`pipeline.run(region, symbol, store=..., built_at=...)`, builder A's: stored inputs
-only, never a live read) and the deck by docs/deck.py. Never raises into the route: on any error the route serves today's deck."""
+The model is built from the company's stored inputs only, never a live read (inputs.collect, model/build.build with its stored readers,
+gates/company.report: builder A's), and the deck by docs/deck.py. Never raises into the route: on any error the route serves today's deck."""
 from __future__ import annotations
 
 import collections
-import importlib
 import os
 import threading
 import time
@@ -53,7 +52,7 @@ _files: "collections.OrderedDict[tuple, tuple[float, bytes]]" = collections.Orde
 
 
 class NotReady(RuntimeError):
-    """A part the engine needs is not in this build (the model's pipeline)."""
+    """A part the engine needs is not in this build."""
 
 
 @dataclass
@@ -77,18 +76,28 @@ def served_mode(r: str, sym: str, env: dict | None = None) -> str:
 
 
 # ---------- one build ----------
-def build(r: str, sym: str, store=None, built_at: str | None = None) -> Built:
-    """One engine build: the model (the pipeline's, from stored inputs), its K report and key, and the deck's DocSpec."""
-    try:
-        pipeline = importlib.import_module(f"{__package__}.pipeline")
-    except ModuleNotFoundError as e:
-        raise NotReady("the company model's pipeline (company_engine/pipeline.py) is not in this build") from e
+def model_key(model) -> str:
+    """A model's key: the model stage's key over its stored inputs' hashes (the header's), so the same inputs at the same stage versions
+    give the same key whenever they are built (a build's own time is not in it)."""
+    from ..theme_engine import hashing
+    from . import versions
+    hs = sorted(str(v) for v in (model.header.input_hashes or {}).values())
+    return versions.key("model", hs or [hashing.model_hash(model)])
+
+
+def build(r: str, sym: str, store=None, built_at: str | None = None, inputs: dict | None = None, readers=None) -> Built:
+    """One engine build from what is stored (never a live read): the company's stored inputs (inputs.collect), the model
+    (model/build.build with the stored readers), its K report (gates/company.report) and key, and the deck's DocSpec."""
     from datetime import datetime, timezone
 
+    from . import inputs as I
     from .docs import deck
-    got = pipeline.run(r, sym, store=store, built_at=built_at or datetime.now(timezone.utc).isoformat(timespec="seconds"))
-    model = got.model
-    return Built(model=model, report=got.report, model_key=got.model_key, spec=deck.build(model), flags=list(getattr(got, "flags", []) or []))
+    from .gates import company as GC
+    from .model import build as MB
+    inp = inputs if inputs is not None else I.collect(r, sym)
+    model = MB.build(inp, built_at or datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                     readers if readers is not None else MB.production_readers(r))
+    return Built(model=model, report=GC.report(model, inp), model_key=model_key(model), spec=deck.build(model))
 
 
 def keep(built: Built, store, r: str, sym: str) -> None:

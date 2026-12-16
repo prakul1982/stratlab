@@ -55,11 +55,12 @@ def method(ctx: Ctx):
     seen = set()
     for g in m.data_gaps:
         k = (g.section, g.what)
-        if k in seen or _digits(g.what):
+        what = _plain(g.what)
+        if k in seen or not what:
             continue
         seen.add(k)
         gaps.append(S.row(f"gap:{len(gaps)}", {"where": text(SECTION_WORDS.get(g.section, g.section.replace('_', ' ').capitalize())),
-                                               "what": text(f"{g.what[:1].upper()}{g.what[1:]}: {GAP_WORDS.get(g.why, g.why)}.")}))
+                                               "what": text(f"{what[:1].upper()}{what[1:]}: {GAP_WORDS.get(g.why, g.why)}.")}))
     for o in ctx.omitted:
         if o["id"] in seen or _digits(o["why"]):
             continue
@@ -71,6 +72,20 @@ def method(ctx: Ctx):
     blocks.append(S.table("gaps", "What this deck does not show, and why", [S.col("where", "Page"), S.col("what", "Why")], gaps,
                           "A page with no figure to show is left out and named here, never drawn empty.", priority=3))
     return section("method", "method", "Method and sources", H.method(m, ctx.sym), blocks)
+
+
+PLAIN_WORDS = {"targets": "goals", "target": "goal"}      # the gaps' words said without the advice line's banned words (S1)
+
+
+def _plain(t: str) -> str:
+    """A model's gap in words this page may print: its words with no figure (C1) and none of the banned words (S1), else ""."""
+    import re
+
+    from ...gates.advice import banned_in
+    t = " ".join(str(t or "").split())
+    for w, x in PLAIN_WORDS.items():
+        t = re.sub(rf"\b{w}\b", x, t)
+    return "" if not t or _digits(t) or banned_in(t) else t
 
 
 def _digits(t: str) -> bool:

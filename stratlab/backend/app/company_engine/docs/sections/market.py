@@ -150,6 +150,16 @@ def ownership(ctx: Ctx):
 
 
 EVENTS_MOST = 12
+CARDS_MOST = 6                   # cards on the page (the rest are in the appendix's list)
+CARD_WORDS = 64
+LIST_WORDS = 56
+
+
+def _cut(t: str, n: int) -> str:
+    """A filing's title cut at a whole word (never mid-word, never with an ellipsis: L1)."""
+    from ....theme_engine.narrative.text import whole_clause
+    t = " ".join(str(t or "").split())
+    return t if len(t) <= n else whole_clause(t, n)
 
 
 def events(ctx: Ctx):
@@ -159,18 +169,14 @@ def events(ctx: Ctx):
         ctx.omit("events", "no filing is classified for the company")
         return None
     items = [{"date": cell(ctx, f"event:{i}:date"), "name": quoted(e.label or e.kind.replace("_", " ").capitalize(), "filing"),
-              "kind": quoted(e.text[:120], "filing")} for i, e in evs]
-    blocks = []
-    if items:
-        blocks.append(S.visual("event_line", "events", "Filings and events, newest first", {"items": items, "cols": 2},
-                               "Each card is one filing with the exchange: its date, what kind it is and its own title.", min_h=2.4))
-        rows = [S.row(f"e{i}", {"date": cell(ctx, f"event:{i}:date"), "what": quoted(e.label or e.kind, "filing"),
-                                "link": {"text": "Filing", "url": e.source.ref} if e.source and e.source.ref.startswith("http") else {"text": "–"}})
-                for i, e in evs]
-        blocks.append(S.table("events_table", "The filings, with links", [S.col("date", "Date"), S.col("what", "Filing"), S.col("link", "Source")],
-                              rows, priority=3))
+              "kind": quoted(_cut(e.text, CARD_WORDS), "filing")} for i, e in evs[:CARDS_MOST]]
+    blocks = [S.visual("event_line", "events", "Filings and events, newest first", {"items": items, "cols": 2},
+                       "Each card is one filing with the exchange: its date, what kind it is and its own title.", min_h=2.4)]
+    rows = [S.row(f"e{i}", {"date": cell(ctx, f"event:{i}:date"), "what": quoted(_cut(e.text or e.label or e.kind, LIST_WORDS), "filing"),
+                            "link": {"text": "Filing", "url": e.source.ref} if e.source and e.source.ref.startswith("http") else {"text": "–"}})
+            for i, e in evs]
+    blocks.append(S.table("events_table", "The filings, with links", [S.col("date", "Date"), S.col("what", "Filing"), S.col("link", "Source")],
+                          rows, priority=3, appendix=True))
     if usable(ctx, "header:next_results"):
         blocks.append(S.words("next_results", [{"text": "Next results due on "}, cell(ctx, "header:next_results"), {"text": "."}], priority=2))
-    if not blocks:
-        return None
     return section("events", "events", "Filings and events", H.events(m, ctx.sym), blocks)
