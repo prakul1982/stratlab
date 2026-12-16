@@ -23,8 +23,8 @@ already holds, and a part that is not stored is null (a data gap, never a zero, 
 - prices: the daily closes the server's candle cache holds (null when none);
 - peers: the peers' identities (symbol, name) and the peer set's basis from the stored index, and the themes the company is listed in (public_themes);
 - kept (phase 2, additive): what the deep dive read anyway and figures/kept.py kept for the deck: the company's insider-trading
-  disclosures over 24 months ("trades"), its classified announcements over 3 years ("filings") and its month-end closes ("closes"),
-  each with the days its reads covered.
+  disclosures over 24 months ("trades"), its classified announcements over 3 years ("filings"), its month-end and daily closes
+  ("closes") and the market index's ("index": {code, name, closes}), each with the days its reads covered.
 
 The answer is bounded (MAX_BYTES of JSON): long lists are cut to their newest LIST_MAX items, and the largest optional parts are dropped in
 TRIM order until it fits, each cut named in `trimmed`."""
@@ -166,9 +166,15 @@ def peers(region: str, sym: str) -> dict | None:
 def kept_pieces(region: str, sym: str) -> dict | None:
     """cdeck2a: the kept trades, filings and month-end closes (figures/kept.py), each None when not kept."""
     from .figures import kept
+    from .. import company_deck
     got = {"trades": kept.stored(kept.TRADES_KIND, region, sym), "filings": kept.stored(kept.FILINGS_KIND, region, sym),
            "closes": kept.stored(kept.CLOSES_KIND, region, sym)}
-    return got if any(got.values()) else None
+    if not any(got.values()):
+        return None
+    code, name = company_deck.INDEX.get(region, ("", ""))
+    idx = kept.stored(kept.CLOSES_KIND, region, code) if code else None
+    got["index"] = {"code": code, "name": name, "closes": idx} if idx else None
+    return got
 
 
 def themes(region: str, sym: str) -> list[dict]:

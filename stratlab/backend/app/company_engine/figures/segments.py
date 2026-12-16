@@ -6,7 +6,9 @@ Stored sources, newest period first, never a read:
    (`history`, phase 2): one period each;
 2. the document read's segments (deepdive.stored(...)["business"]["segments"]: each segment's share as the document states it), sourced to
    the newest document the read was made from; used only when the collector holds no split (they are usually the same document).
-Each segment is mapped onto the family's taxonomy by the theme engine's own rules (theme_engine/lens/mapping.match, called): `mapped_to`
+A segment's EBIT margin is the source's stated one, else its EBIT over its revenue when both are stated (`ebit_margin`, None when
+either is not disclosed). Each segment is mapped onto the family's taxonomy by the theme engine's own rules
+(theme_engine/lens/mapping.match, called): `mapped_to`
 is the taxonomy's segment id, None when the rules cannot place it (never a guess). `families` is the latest period's share of revenue by
 lens family (family.revenue_buckets: related families counted as the company's; a segment no family places is left out).
 
@@ -57,8 +59,12 @@ def rows_of(segs: list, family: str) -> list[SegmentRow]:
         if not isinstance(x, dict) or not str(x.get("name") or "").strip():
             continue
         name = " ".join(str(x["name"]).split())[:80]
-        out.append(SegmentRow(name=name, revenue=_n(x.get("revenue")), share_pct=_n(x.get("share_pct")), ebit=_n(x.get("ebit")),
-                              mapped_to=_mapped(name, family)))
+        rev, ebit = _n(x.get("revenue")), _n(x.get("ebit"))
+        margin = _n(x.get("ebit_margin"))
+        if margin is None and rev and rev > 0 and ebit is not None:
+            margin = round(ebit / rev * 100, 2)
+        out.append(SegmentRow(name=name, revenue=rev, share_pct=_n(x.get("share_pct")), ebit=ebit, mapped_to=_mapped(name, family),
+                              ebit_margin=margin))
     if out and all(r.share_pct is None for r in out) and all(r.revenue is not None for r in out):
         tot = sum(r.revenue for r in out)
         if tot > 0:

@@ -4,7 +4,8 @@ a table. A conglomerate (header.diversified) also gets the latest period as tile
 or none stored, has no page: it is named on the method page with why ("one reported segment", "not disclosed", "not stored yet").
 
 Segments are matched across periods by name (as the company names them, never renamed); a segment's name is the company's words (a quoted
-cell: its digits are part of the name). Nothing here computes a number: every figure is a "seg:<share|revenue|ebit>@<period>.<segment>" id."""
+cell: its digits are part of the name). Nothing here computes a number: every figure is a
+"seg:<share|revenue|ebit|ebit_margin>@<period>.<segment>" id."""
 from __future__ import annotations
 
 from ....theme_engine.docs import spec as S
@@ -106,6 +107,9 @@ def _table(ctx: Ctx, ps):
             if _key(s.name) not in [_key(n) for n in names]:
                 names.append(s.name)
     cols_def = [(f, pi, lab, rows) for pi, lab, rows in shown] + [("ebit", pi, lab, rows) for pi, lab, rows in ebit]
+    # cdeck2a follow-up: the latest EBIT period's margin, where the company discloses it (model SegmentRow.ebit_margin)
+    cols_def += [("ebit_margin", pi, lab, rows) for pi, lab, rows in ebit[-1:]
+                 if any(usable(ctx, f"seg:ebit_margin@{pi}.{si}") for si, _s in rows)]
     out = []
     for n in names:
         cells = {"seg": quoted(n, "company")}
@@ -115,10 +119,12 @@ def _table(ctx: Ctx, ps):
             cells[f"c{k}"] = cell(ctx, ref) if ref and usable(ctx, ref) else {"text": "–"}
         out.append(S.row(_key(n), cells))
     word = {"revenue": "Revenue", "share": "Share"}[f]
-    cols = [S.col("seg", "Segment")] + [S.col(f"c{k}", f"{'EBIT' if fld == 'ebit' else word}, {lab}", True)
+    head = {"ebit": "EBIT", "ebit_margin": "EBIT margin"}
+    cols = [S.col("seg", "Segment")] + [S.col(f"c{k}", f"{head.get(fld, word)}, {lab}", True)
                                          for k, (fld, _pi, lab, _r) in enumerate(cols_def)]
     how = ("Revenue as the company reported it for each segment" if f == "revenue" else "Each segment's share of the company's revenue") + \
-        ("; EBIT is the segment's profit before interest and tax, where the company reports it." if ebit else ".")
+        ("; EBIT is the segment's profit before interest and tax, where the company reports it, and its margin is EBIT over the "
+         "segment's revenue." if ebit else ".")
     return S.table("segments_table", "Revenue by segment and period", cols, out, how, priority=2)
 
 

@@ -59,11 +59,12 @@ def test_one_companys_closes_a_turn_within_the_days_cap(store, monkeypatch):
     def chart(region, sym, rng, tf):
         asked.append((region, sym, rng, tf))
         return {"candles": FX.month_end_bars(), "source": "Yahoo Finance"}
+    assert upkeep.tick(NOW, chart=chart) == {"filled": "IN:^NSEI"}             # the market's index first
     assert upkeep.tick(NOW, chart=chart) == {"filled": "IN:AAA"}
-    assert asked == [("IN", "AAA", "max", "1d")] and len(closes[("IN", "AAA")]["rows"]) == kept.CLOSE_MONTHS
+    assert asked == [("IN", "^NSEI", "max", "1d"), ("IN", "AAA", "max", "1d")] and len(closes[("IN", "AAA")]["rows"]) == kept.CLOSE_MONTHS
     assert upkeep.tick(NOW, chart=chart) == {"filled": "IN:BBB"}
     assert upkeep.tick(NOW, chart=chart) == {}                                     # both filled this month: nothing to do
-    monkeypatch.setattr(upkeep, "CLOSES_PER_DAY", 2)
+    monkeypatch.setattr(upkeep, "CLOSES_PER_DAY", 3)
     assert not upkeep.due(NOW)
     assert upkeep.tick(NOW, chart=lambda *a: 1 / 0) == {}                         # a failed read never raises
 
@@ -118,11 +119,12 @@ def test_the_deep_dive_keeps_what_it_read(monkeypatch):
     monkeypatch.setattr(kept, "keep_trades", lambda *a, **k: got.append(("trades", a[1], len(a[2]), a[3])))
     monkeypatch.setattr(kept, "keep_closes", lambda *a, **k: got.append(("closes", a[1], len(a[2] or []))))
     monkeypatch.setattr(company_deck, "_bars_from_cache", lambda s, r: [{"t": "2026-11-28", "c": 10.0}])
+    monkeypatch.setattr(company_deck, "_index_from_cache", lambda r: [{"t": "2026-11-28", "c": 20.0}, {"t": "2026-11-27", "c": 19.0}])
     main._keep_reads("TCS", FX.announcements(), FX.insider_rows(), 732)
-    assert got == [("filings", "TCS", 5, 732), ("trades", "TCS", 6, 365), ("closes", "TCS", 1)]
+    assert got == [("filings", "TCS", 5, 732), ("trades", "TCS", 6, 365), ("closes", "TCS", 1), ("closes", "^NSEI", 2)]
     got.clear()
     from app.intel.filings import StaleRows
     main._keep_reads("TCS", None, StaleRows(FX.insider_rows(), "2026-12-01T00:00"), 732)    # a stale list is not kept as a read
-    assert [g[0] for g in got] == ["filings", "closes"]
+    assert [g[0] for g in got] == ["filings", "closes", "closes"]
     with contextlib.suppress(Exception):
         main._keep_reads("TCS", None, None, 732)

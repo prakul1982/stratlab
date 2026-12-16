@@ -4591,6 +4591,18 @@
       "default": null,
       "title": "Ebit"
      },
+     "ebit_margin": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Ebit Margin"
+     },
      "mapped_to": {
       "anyOf": [
        {
@@ -10383,6 +10395,18 @@
       "default": null,
       "title": "Ebit"
      },
+     "ebit_margin": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Ebit Margin"
+     },
      "mapped_to": {
       "anyOf": [
        {
@@ -10535,6 +10559,18 @@
     "default": null,
     "title": "Ebit"
    },
+   "ebit_margin": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Ebit Margin"
+   },
    "mapped_to": {
     "anyOf": [
      {
@@ -10651,6 +10687,18 @@
       ],
       "default": null,
       "title": "Ebit"
+     },
+     "ebit_margin": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Ebit Margin"
      },
      "mapped_to": {
       "anyOf": [
