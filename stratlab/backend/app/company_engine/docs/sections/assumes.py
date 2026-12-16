@@ -50,11 +50,13 @@ def assumes(ctx: Ctx):
         return None
     m, sym = ctx.model, ctx.sym
     rows, rates, mults = _grid(ctx)
+    a = m.valuation.assumes
     if len(rows) < 2 or not any(usable(ctx, f"assume:growth@{i}") for i, _r in rows):
-        ctx.omit("assumes", "the arithmetic on today's price is not stored for the company yet")
+        why = " ".join(str(a.why or "").split()).rstrip(".")
+        ctx.omit("assumes", why if why and not any(ch.isdigit() for ch in why) else "the arithmetic on today's price is not stored for the company yet")
         return None
-    lender = ctx.lender or ctx.insurer
-    grow = "book value growth" if lender else "profit growth"
+    book = a.grows == "book" or (not a.grows and (ctx.lender or ctx.insurer))
+    grow = "book value growth" if book else "profit growth"
     at = {(r.discount_rate, r.exit_multiple): i for i, r in rows}
     first_of_rate = {rate: next(i for i, r in rows if r.discount_rate == rate) for rate in rates}
     first_of_mult = {mu: next(i for i, r in rows if r.exit_multiple == mu) for mu in mults}
@@ -89,8 +91,10 @@ def assumes(ctx: Ctx):
         blocks.append(S.visual("kpi_tiles", "assumes_history", f"The {grow} the company delivered", {"tiles": tiles},
                                "Compound growth a year over the years named, from the filed statements; the family median is over the "
                                "same years.", priority=2, min_h=1.5))
-    named = [n for n in m.valuation.assumes.inputs_named if n and not any(ch.isdigit() for ch in n)]
+    named = [n for n in a.inputs_named if n and not any(ch.isdigit() for ch in n)]
     words = [{"text": "Arithmetic on today's price, not a forecast. "}]
+    if a.note and not any(ch.isdigit() for ch in a.note):
+        words.append({"text": " ".join(a.note.split()).rstrip(".") + ". "})
     if named:
         words.append({"text": "Inputs: " + "; ".join(named) + "."})
     blocks.append(S.words("assumes_inputs", words, priority=3))

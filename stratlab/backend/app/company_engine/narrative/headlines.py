@@ -154,9 +154,11 @@ def ownership(model, sym: str, Q: str, Q0: str) -> list[dict] | None:
 
 
 def events(model, sym: str) -> list[dict] | None:
+    # cdeck2b: the filings stored may reach back three years (builder A's look-back), so the count is not said to be a year's
     return first(model,
-                 [Ref("model:events"), " filings classified over the last year; the next results are due on ", Ref("header:next_results")],
-                 [Ref("model:events"), " filings classified over the last year, the latest on ", Ref("event:0:date")],
+                 [Ref("model:events"), " filings classified, the latest on ", Ref("event:0:date"), "; the next results are due on ",
+                  Ref("header:next_results")],
+                 [Ref("model:events"), " filings classified, the latest on ", Ref("event:0:date")],
                  ["The next results are due on ", Ref("header:next_results")])
 
 

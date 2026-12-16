@@ -48,7 +48,7 @@ def valuation(m: K.CompanyModel) -> K.Valuation:
     series = [K.FigureValue(key="ev_ebitda", value=round(16.0 + 4.0 * ((i % 12) / 12) + i * 0.05, 2), unit="x", source=SRC,
                             period=K.Period(label=f"{d.strftime('%b')} {d.year}", end=d.isoformat(), months=1)) for i, d in enumerate(ends)]
     last = series[-1].period
-    band = K.ValuationBand(series=series, median=F.fv("ev_ebitda", 18.6, unit="x").model_copy(update={"period": last}),
+    band = K.ValuationBand(series=series, state="ok", metric="ev_ebitda", median=F.fv("ev_ebitda", 18.6, unit="x").model_copy(update={"period": last}),
                            p10=F.fv("ev_ebitda", 16.4, unit="x").model_copy(update={"period": last}),
                            p90=F.fv("ev_ebitda", 21.0, unit="x").model_copy(update={"period": last}))
     grid = [K.AssumeRow(discount_rate=r, exit_multiple=x, implied_growth_10y=round(g, 1))
@@ -171,6 +171,6 @@ def pb_history(m: K.CompanyModel) -> K.Valuation:
     series = [K.FigureValue(key="pb", value=round(3.0 + 0.5 * ((i % 10) / 10) + i * 0.01, 2), unit="x", source=SRC,
                             period=K.Period(label=f"{d.strftime('%b')} {d.year}", end=d.isoformat(), months=1)) for i, d in enumerate(ends)]
     last = series[-1].period
-    band = K.ValuationBand(series=series, **{k: F.fv("pb", v, unit="x").model_copy(update={"period": last})
+    band = K.ValuationBand(series=series, state="ok", metric="pb", **{k: F.fv("pb", v, unit="x").model_copy(update={"period": last})
                                               for k, v in (("median", 3.4), ("p10", 3.1), ("p90", 3.8))})
     return m.valuation.model_copy(update={"history": {"pb": band}})

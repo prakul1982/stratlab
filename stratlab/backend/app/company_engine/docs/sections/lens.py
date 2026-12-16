@@ -71,14 +71,32 @@ def measures(ctx: Ctx) -> list[dict]:
                     "source_kind": "", "kpi": k})
     for m in out:
         k = m["kpi"]
-        labs = [v.period.label for v in (k.values if k else []) if v.period.label and usable(ctx, f"kpi:{k.id}@{v.period.label}")]
-        m["labels"] = list(dict.fromkeys(labs))[-POINTS_MOST:]
+        # the measure's periods, oldest first by their end: its history (builder A's, phase 2: up to twelve periods) with its values
+        src = (list(k.history) + list(k.values)) if k else []
+        ends: dict[str, str] = {}
+        for v in src:
+            if v.period.label and usable(ctx, f"kpi:{k.id}@{v.period.label}"):
+                ends[v.period.label] = max(ends.get(v.period.label, ""), str(v.period.end or ""))
+        m["labels"] = sorted(ends, key=lambda lab: ends[lab])[-POINTS_MOST:]
         m["shown"] = bool(m["labels"]) and (k is None or k.status != "not_disclosed" or bool(m["labels"]))
-        m["median"] = bool(k) and usable(ctx, f"kpi:{k.id}:median")
+        m["median_ref"] = median_ref(ctx, k, m["labels"][-1] if m["labels"] else "")
+        m["median"] = bool(m["median_ref"])
         m["gap"] = (k.gap if k and k.gap in STATUS else "not_disclosed") if not m["shown"] else None
         m["why"] = reason(k, m["gap"]) if not m["shown"] else ""
         m["held"] = bool(k and not m["shown"] and "held by the collector" in _flag(k))
     return out
+
+
+def median_ref(ctx: Ctx, k, last: str) -> str:
+    """The family median to print beside a measure: its own (LensKpi.family_median), else its median in its latest period when three or
+    more companies of the family disclose it (LensKpi.medians, builder A's); "" when neither."""
+    if k is None:
+        return ""
+    if usable(ctx, f"kpi:{k.id}:median"):
+        return f"kpi:{k.id}:median"
+    if last and usable(ctx, f"kpi:{k.id}:median@{last}"):
+        return f"kpi:{k.id}:median@{last}"
+    return ""
 
 
 def _flag(k) -> str:
@@ -137,7 +155,7 @@ def _tile(ctx: Ctx, m: dict) -> dict:
     kid, last = m["id"], m["labels"][-1]
     sub = [{"text": period_words(last)}]
     if m["median"]:
-        sub += [{"text": "; family median "}, cell(ctx, f"kpi:{kid}:median")]
+        sub += [{"text": "; family median "}, cell(ctx, m["median_ref"])]
     return {"label": _label(m), "value": cell(ctx, f"kpi:{kid}@{last}"), "sub": sub,
             "series": [raw(ctx, f"kpi:{kid}@{lab}") for lab in m["labels"]]}
 
@@ -159,7 +177,7 @@ def lens(ctx: Ctx):
         pts = [{"label": period_words(lab), "value": raw(ctx, f"kpi:{m['id']}@{lab}"), "cell": cell(ctx, f"kpi:{m['id']}@{lab}")} for lab in m["labels"]]
         g = {"name": _label(m), "key": m["id"], "points": pts}
         if m["median"]:                     # cdeck2b (company plan section 4, page 4): the family median, a dashed line in the panel
-            g["median"] = cell(ctx, f"kpi:{m['id']}:median")
+            g["median"] = cell(ctx, m["median_ref"])
         groups.append(g)
         if len(groups) >= LINES_MOST:
             break
@@ -222,7 +240,7 @@ def lens(ctx: Ctx):
         if m["shown"]:
             last = m["labels"][-1]
             got = {"latest": cell(ctx, f"kpi:{kid}@{last}"), "period": text(period_words(last)),
-                   "median": cell(ctx, f"kpi:{kid}:median") if m["median"] else text("–")}
+                   "median": cell(ctx, m["median_ref"]) if m["median"] else text("–")}
         else:
             got = {"latest": text(STATUS.get(m["gap"], NOT_DISCLOSED)), "period": text("–"), "median": text("–")}
         rows.append(S.row(kid, {"m": _name_cell(m), "what": text(m["definition"] if m["definition"] and not _digits(m["definition"]) else "–"),
@@ -256,7 +274,7 @@ def _headline(ctx: Ctx, shown: list[dict]) -> list[dict] | None:
         ws = []
         if x["median"]:
             ws.append([name + " was ", H.Ref(f"kpi:{kid}@{last}"), " in " + period_words(last) + ", against a family median of ",
-                       H.Ref(f"kpi:{kid}:median")])
+                       H.Ref(x["median_ref"])])
         if len(x["labels"]) >= 2:
             first = x["labels"][0]
             ws.append([name + " was ", H.Ref(f"kpi:{kid}@{last}"), " in " + period_words(last) + ", from ", H.Ref(f"kpi:{kid}@{first}"), " in " + period_words(first)])

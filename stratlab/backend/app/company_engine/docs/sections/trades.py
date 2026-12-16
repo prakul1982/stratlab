@@ -31,7 +31,12 @@ def trades(ctx: Ctx):
     ts = m.ownership.trades
     order = [i for i in _order(ctx) if usable(ctx, f"trade:date@{i}")]
     if not order:
-        ctx.omit("trades", "no promoter, insider, bulk or block trade is stored for the company")
+        cov = m.ownership.trade_coverage
+        read = [c for c in cov if c.state in ("none_filed", "ok")]
+        if read and all(c.state in ("none_filed", "not_filed_in_market") for c in cov):
+            ctx.omit("trades", "no promoter, insider, bulk or block trade was filed over the window read")
+        else:
+            ctx.omit("trades", "no promoter, insider, bulk or block trade is stored for the company yet")
         return None
     items = []
     for i in order[:CARDS]:
@@ -54,6 +59,16 @@ def trades(ctx: Ctx):
     if sm:
         blocks.append(S.visual("kpi_tiles", "trades_summary", "Over the window stored", {"tiles": sm},
                                "Net value: what was bought less what was sold, as filed; a minus is net sold.", priority=2, min_h=1.5))
+    qs = [(i, q) for i, q in enumerate(m.ownership.trade_summary.by_quarter)
+          if usable(ctx, f"tradeq:promoter_net_value@{i}") or usable(ctx, f"tradeq:insider_net_value@{i}")]
+    if len(qs) >= 2:
+        qrows = [S.row(f"q{i}", {"q": text(q.quarter), "pro": cell(ctx, f"tradeq:promoter_net_value@{i}") if usable(ctx, f"tradeq:promoter_net_value@{i}")
+                                 else text("–"), "ins": cell(ctx, f"tradeq:insider_net_value@{i}") if usable(ctx, f"tradeq:insider_net_value@{i}")
+                                 else text("–")}) for i, q in sorted(qs, key=lambda x: x[1].end, reverse=True)[:8]]
+        blocks.append(S.table("trades_quarters", "Net value by quarter", [S.col("q", "Quarter"), S.col("pro", "Promoters", True),
+                              S.col("ins", "Insiders", True)], qrows, "Bought less sold in the quarter, as filed; a minus is net sold.", priority=2))
+    largest = [i for i in m.ownership.trade_summary.largest if 0 <= i < len(ts)]
+    order = largest + [i for i in order if i not in largest] if largest else order
     rows = []
     for i in order[:ROWS]:
         t = ts[i]
@@ -62,10 +77,10 @@ def trades(ctx: Ctx):
                                     "value": cell(ctx, f"trade:value@{i}") if usable(ctx, f"trade:value@{i}") else text("–"),
                                     "after": cell(ctx, f"trade:pct_after@{i}") if usable(ctx, f"trade:pct_after@{i}") else text("–"),
                                     "link": {"text": "Filing", "url": t.url} if str(t.url or "").startswith("http") else text("–")}))
-    blocks.append(S.table("trades_table", "The trades, with links", [S.col("date", "Date"), S.col("who", "Who"), S.col("kind", "Kind"),
+    blocks.append(S.table("trades_table", "The largest trades, with links" if largest else "The trades, with links", [S.col("date", "Date"), S.col("who", "Who"), S.col("kind", "Kind"),
                           S.col("side", "Side"), S.col("value", "Value", True), S.col("after", "Holding after", True), S.col("link", "Source")],
                           rows, "As filed with the exchange; the holding after is the party's stake once the trade settled, where filed.",
-                          priority=3))
+                          priority=3, appendix=len(blocks) > 2))
     return section("trades", "trades", "Who is buying and selling", _headline(ctx, order), blocks)
 
 

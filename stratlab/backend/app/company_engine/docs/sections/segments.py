@@ -15,6 +15,7 @@ from .base import Ctx, cell, quoted, raw, section, source_words, text, usable
 PERIODS_MOST = 6                 # bars on the page
 TABLE_PERIODS = 4
 TREEMAP_FROM = 3
+LATEST = "Latest stated"         # a split the company stated with no period named (builder A's figures/segments.py: label "")
 OMIT_WHY = {"one_segment": "the company reports one segment", "not_disclosed": "the company does not report its revenue by segment",
             "not_read_yet": "its segments are not stored yet"}
 
@@ -26,8 +27,9 @@ def _key(name: str) -> str:
 def periods(ctx: Ctx) -> list[tuple[int, str, list[tuple[int, object]]]]:
     """[(period index, label, [(segment index, row)])] oldest first, each period with two or more segments that have a share or revenue."""
     out = []
+    n = len(ctx.model.segments.periods)
     for pi, p in enumerate(ctx.model.segments.periods):
-        lab = R.segment_label(p.period_end)
+        lab = R.segment_label(p.period_end, p.label) or (LATEST if n == 1 else "")
         rows = [(si, s) for si, s in enumerate(p.segments) if s.name and (usable(ctx, f"seg:share@{pi}.{si}") or usable(ctx, f"seg:revenue@{pi}.{si}"))]
         if lab and len(rows) >= 2:
             out.append((pi, lab, rows))
@@ -54,7 +56,10 @@ def segments(ctx: Ctx):
         st = m.segments.state if m.segments.state in OMIT_WHY else "not_read_yet"
         if m.segments.periods and st == "ok":
             st = "one_segment"
-        ctx.omit("segments", OMIT_WHY[st])
+        why = OMIT_WHY[st]
+        if st == "not_disclosed" and m.segments.periods:
+            why = "the company names its segments but states no share of revenue for them"
+        ctx.omit("segments", why)
         return None
     ps = ps[-PERIODS_MOST:]
     f = _field(ctx, ps)
@@ -73,7 +78,7 @@ def segments(ctx: Ctx):
     if m.header.diversified and len(last_rows) >= TREEMAP_FROM:
         items = [{"name": s.name, "value": raw(ctx, f"seg:{f}@{last_pi}.{si}"), "cell": cell(ctx, f"seg:{f}@{last_pi}.{si}")}
                  for si, s in last_rows if usable(ctx, f"seg:{f}@{last_pi}.{si}")]
-        blocks.append(S.visual("treemap", "segments_latest", f"Its businesses in {last_lab}, by {what}", {"items": items},
+        blocks.append(S.visual("treemap", "segments_latest", f"Its businesses, {last_lab.lower() if last_lab == LATEST else last_lab}, by {what}", {"items": items},
                                "Each tile's area is the segment's part of the company's revenue in the period.", min_h=2.6))
     if len(groups) >= 2 or not blocks:
         blocks.append(S.visual("segment_mix", "segments_by_period", f"Revenue by segment, a bar a period ({what})",
@@ -133,6 +138,7 @@ def _headline(ctx: Ctx, ps, f: str) -> list[dict] | None:
         words.append([name, " brought in ", H.Ref(f"seg:revenue@{pi}.{si}"), " in ", lab, ", against ",
                       H.Ref(f"seg:revenue@{fpi}.{fsi}"), " in ", flab])
         break
-    words.append([name, " was ", H.Ref(f"seg:share@{pi}.{si}"), " of revenue in ", lab])
-    words.append([name, " brought in ", H.Ref(f"seg:revenue@{pi}.{si}"), " of revenue in ", lab])
+    when = " in " + lab if lab != LATEST else ", as the company last stated it"
+    words.append([name, " was ", H.Ref(f"seg:share@{pi}.{si}"), " of revenue" + when])
+    words.append([name, " brought in ", H.Ref(f"seg:revenue@{pi}.{si}"), " of revenue" + when])
     return H.first(m, *words)

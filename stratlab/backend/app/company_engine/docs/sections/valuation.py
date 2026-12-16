@@ -22,9 +22,21 @@ def metric(ctx: Ctx) -> str | None:
     h = ctx.model.valuation.history
     b = basis(ctx)
     for k in [b] + [k for k in ("pe", "pb", "ev_ebitda", "p_ev") if k != b]:
-        if k in h and len(points(ctx, k)) >= MIN_MONTHS:
+        if k in h and h[k].state not in ("short", "not_meaningful") and len(points(ctx, k)) >= MIN_MONTHS:
             return k
     return None
+
+
+def why_not(ctx: Ctx) -> str:
+    """Why no multiple is drawn, in plain words with no figure: the model's note (builder A's model/valuation.py), else ours."""
+    h = ctx.model.valuation.history
+    band = h.get(basis(ctx)) or next(iter(h.values()), None)
+    note = " ".join(str(getattr(band, "note", "") or "").split()).rstrip(".")
+    if note and not any(ch.isdigit() for ch in note):
+        return note
+    if band is not None and band.state == "short":
+        return "too few month ends of the multiple are stored yet to draw its history"
+    return "the multiple's history is not stored for enough month ends yet"
 
 
 def points(ctx: Ctx, k: str) -> list[dict]:
@@ -42,7 +54,7 @@ def valuation(ctx: Ctx):
     m, sym = ctx.model, ctx.sym
     k = metric(ctx)
     if k is None:
-        ctx.omit("valuation", "the multiple's history is not stored for enough month ends yet")
+        ctx.omit("valuation", why_not(ctx))
         return None
     pts = points(ctx, k)
     lab = BASIS_LABEL.get(k, (k.upper(), ""))[0]

@@ -50,10 +50,22 @@ def pages_for(ctx: Ctx) -> tuple[str, ...]:
     return tuple(named) or DEFAULT.get(ctx.family, ())
 
 
+def _ids(ctx: Ctx, pid: str) -> tuple[str, ...]:
+    """The page's measures: the model's own map of the company's lender or insurer pages (CompanyLens.groups, builder A's: one "insurers"
+    list for both insurer pages, split here by this page's own measures), else this page's defaults."""
+    groups = ctx.model.lens.groups or {}
+    if pid in groups:
+        return tuple(groups[pid])
+    if pid.startswith("insurers_") and "insurers" in groups:
+        solvency = set(PAGES["insurers_solvency"][2])
+        return tuple(i for i in groups["insurers"] if (i in solvency) == (pid == "insurers_solvency"))
+    return PAGES[pid][2]
+
+
 def _measures(ctx: Ctx, ids: tuple[str, ...]) -> list[dict]:
     """The page's measures the model holds with a value, in the page's order: the lens page's measure dicts (labels, median)."""
     by_id = {m["id"]: m for m in L.measures(ctx)}
-    return [by_id[i] for i in ids if i in by_id and by_id[i]["shown"]]
+    return [by_id[i] for i in ids if i in by_id and by_id[i]["shown"] and (by_id[i]["kpi"] is None or by_id[i]["kpi"].source_kind != "page")]
 
 
 MIN_MEASURES = 3            # with no measure over time, a page needs this many of its measures (else they stay on the industry page)
@@ -76,7 +88,7 @@ def plan(ctx: Ctx) -> dict[str, list[dict]]:
     """{page id: its measures} for the pages this company's deck draws (a page without depth of its own is left out)."""
     out = {}
     for pid in pages_for(ctx):
-        ms = _measures(ctx, PAGES[pid][2])
+        ms = _measures(ctx, _ids(ctx, pid))
         if ms and _deep(ctx, pid, ms):
             out[pid] = ms
     return out
@@ -94,7 +106,7 @@ def _page(ctx: Ctx, pid: str):
     title, words, ids = PAGES[pid]
     ms = plan(ctx).get(pid)
     if not ms:
-        held = _measures(ctx, ids)
+        held = _measures(ctx, _ids(ctx, pid))
         ctx.omit(pid, f"no {words} measure of the company is stored yet" if not held else
                  f"its {words} measures are on the industry's own page: no history of them is stored yet")
         return None
@@ -107,7 +119,7 @@ def _page(ctx: Ctx, pid: str):
                    for lab in m["labels"]]
             g = {"name": L._label(m), "key": m["id"], "points": pts}
             if m["median"]:
-                g["median"] = cell(ctx, f"kpi:{m['id']}:median")
+                g["median"] = cell(ctx, m["median_ref"])
             groups.append(g)
         blocks.append(S.visual("small_multiples", f"{pid}_lines", f"{title}, period by period",
                                {"groups": groups, "shared": False, "cols": 2 if len(groups) <= 4 else 3},
@@ -149,7 +161,7 @@ def _latest(ctx: Ctx, pid: str, title: str, ms: list[dict]):
         last = m["labels"][-1]
         rows.append(S.row(m["id"], {"m": L._name_cell(m), "latest": cell(ctx, f"kpi:{m['id']}@{last}"), "period": text(L.period_words(last)),
                                     "what": text(m["definition"] if m["definition"] and not any(ch.isdigit() for ch in m["definition"]) else "–"),
-                                    "med": cell(ctx, f"kpi:{m['id']}:median") if m["median"] else text("–")}))
+                                    "med": cell(ctx, m["median_ref"]) if m["median"] else text("–")}))
     return S.table(f"{pid}_table", f"{title}: every measure stored", [S.col("m", "Measure"), S.col("latest", "Latest"),
                    S.col("period", "Period"), S.col("what", "What it is"), S.col("med", "Family median")], rows,
                    "As disclosed in the company's results, presentations or regulatory filings.", priority=2)
@@ -167,7 +179,7 @@ def _table(ctx: Ctx, pid: str, title: str, ms: list[dict]):
         cells = {"m": L._name_cell(m)}
         for i, lab in enumerate(labels):
             cells[f"p{i}"] = cell(ctx, f"kpi:{m['id']}@{lab}") if lab in m["labels"] else {"text": "–"}
-        cells["med"] = cell(ctx, f"kpi:{m['id']}:median") if m["median"] else {"text": "–"}
+        cells["med"] = cell(ctx, m["median_ref"]) if m["median"] else {"text": "–"}
         rows.append(S.row(m["id"], cells))
     cols = [S.col("m", "Measure")] + [S.col(f"p{i}", L.period_words(lab), True) for i, lab in enumerate(labels)] + \
         [S.col("med", "Family median", True)]
@@ -197,7 +209,7 @@ def _headline(ctx: Ctx, ms: list[dict]) -> list[dict] | None:
                        " in " + L.period_words(first)])
         if x["median"]:
             ws.append([name + " was ", H.Ref(f"kpi:{kid}@{last}"), " in " + L.period_words(last) + ", against a family median of ",
-                       H.Ref(f"kpi:{kid}:median")])
+                       H.Ref(x["median_ref"])])
         ws.append([name + " was ", H.Ref(f"kpi:{kid}@{last}"), " in " + L.period_words(last)])
         got = H.first(m, *ws)
         if got:
