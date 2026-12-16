@@ -2689,6 +2689,9 @@ def deck_view(r: str, m: dict, dive: dict, extra: dict | None = None) -> dict:
             "membership_check": dive.get("membership_check") or {},
             "evidence_down": dive.get("evidence_down") or [],          # e85: each fall from description-verified with why
             "tally": dive.get("tally"), "tally_at": dive.get("tally_at"),          # r69e (LIVE13A-002): the one count every surface says
+            # serve170: the theme engine's known-issues notice of the version served (theme_engine/known_issues.py): the cover's line and
+            # the last page; absent for every dive v1 makes, so v1's decks are as they were
+            **({"known_issues": dive["known_issues"]} if dive.get("known_issues") else {}),
             "news": None, "listings": None, "prices": None, "business": None, **(extra or {})}
 
 

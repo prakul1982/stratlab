@@ -2281,6 +2281,7 @@ def build_guide_gated(v: dict, pdf: bool = False, marked: bool = False) -> tuple
     with D._one_deck():
         slides, footer = guide_plan(v)
         sector = v.get("sector") or "Theme"
+        slides = D.with_known_issues(slides, v.get("known_issues"), f"{sector} · Known issues")       # serve170: the notice, as the deck's
         line = f"{D.MADE_WITH} · {D.theme_address(v.get('region'), sector)}" if marked else None
         seen: list = []
         body = D._render(slides, footer, f"{sector}: {TITLE_TAIL}", pdf=pdf, mark_line=line, seen=seen)

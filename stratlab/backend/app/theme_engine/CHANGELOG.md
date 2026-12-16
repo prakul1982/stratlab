@@ -5,6 +5,17 @@ and what its artifacts now hold differently. A test checks that every current ve
 
 ## release 3
 
+- 2026-12-16: no stage bump (serve170, the owner's 13 Dec ask; global). The best version served (best.py): whenever a theme is served by
+  the engine (v2data, v2), the version is chosen among the new build, the last good build (a new pointer a theme and market beside the
+  publish pointer, `store.good`: the last build whose whole grade had no P0) and v1's deck, all graded with the switch's checks: no P0 and
+  the highest score; when every candidate has a P0, the fewest P0 then the highest score, the theme flagged urgent; v1 only when it grades
+  strictly better; while v1's deck has no grade and every engine build has a P0, the earlier rule. Each build's whole grade is worked out
+  once and kept (at most 4 a theme and market, one store key). The choice is on the switch row ("serve"; under shadow what WOULD be
+  served, v1 still served exactly). The known-issues notice (known_issues.py): a version served with a P0 (never P1 or P2 alone) carries
+  its P0s in plain words with where each is ("known_issues" on the dive): the analysis deck's and the guide's cover say "Under review: N
+  known issues, listed on the last page" and a last page "Known issues" lists them (deck.with_known_issues; such a file has a key of its
+  own); the theme page says it at its top with "See known issues"; GET /admin/theme-engine/known-issues lists the themes served with
+  known issues, worst first. No stage's artifacts change (the grades and pointers are new keys), and a version with no P0 is as before.
 - 2026-12-13: no stage bump (data lane). The sector figures collector (intel/kpi_collect) reads the counted companies' latest
   presentations and keeps each figure with its period, unit, quote and source; the documents reader (figures/readers) hands them to the
   sector readers beside the document read's own measures, and a sector_ops profile measure a document read states (operational beds,

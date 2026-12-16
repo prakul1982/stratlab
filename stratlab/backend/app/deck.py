@@ -1921,7 +1921,8 @@ class Canvas:
     def b_text(self, b):
         x, y, w, h = b["box"]
         size = fit(b["paras"], w, h, b.get("size", 14), b.get("floor", BODY_MIN), bold=b.get("bold", False), head=b.get("head", False))
-        self.text(x, y, w, h, b["paras"], size, color=b.get("color", INK), bold=b.get("bold", False), head=b.get("head", False))
+        self.text(x, y, w, h, b["paras"], size, color=b.get("color", INK), bold=b.get("bold", False), head=b.get("head", False),
+                  align=b.get("align", "left"))
 
     def b_stats(self, b):
         x, y, w, h = b["box"]
@@ -12588,6 +12589,62 @@ def _numbers(slides: list, v: dict, sec: dict, cap, eb, left_out: list, name_of)
     # ownership, events and management report cards are per-company lists: on the theme's page, and their dated facts in "Dated company updates" (R19; m2: its name)
 
 
+# serve170 (the owner, 13 Dec: "a known-issues notice whenever the version served has any P0"): a theme engine version served with a P0
+# finding says so on its cover, "Under review: N known issues, listed on the last page", and lists them on a last page, "Known issues": each
+# in plain words with where it is (theme_engine/known_issues.py writes the items; the view carries them as "known_issues"). A deck whose view
+# has none (every v1 deck, every passing engine version) is as it was.
+ISSUES_TITLE = "Known issues"
+ISSUES_ROWS = 9
+
+
+def _pages_said(pages: list[int]) -> str:
+    ps = [str(p) for p in sorted(set(pages))]
+    if len(ps) == 1:
+        return f"page {ps[0]}"
+    if len(ps) > 4:
+        return f"pages {', '.join(ps[:4])} and {len(ps) - 4} more"
+    return f"pages {', '.join(ps[:-1])} and {ps[-1]}"
+
+
+def issue_rows(slides: list, ki: dict) -> list[list[str]]:
+    """The last page's rows, [what, where]: where an item names a company or a part, the pages of this file that print it are said too."""
+    texts = [" ".join(slide_texts(sl)) for sl in slides]
+    rows = []
+    for it in ki.get("items") or []:
+        where = str(it.get("where") or "Throughout")
+        if not it.get("pages") and it.get("find"):
+            found = [i + 1 for i, t in enumerate(texts) if any(str(nm) and str(nm) in t for nm in it["find"])]
+            if found:
+                where = f"{where}: {_pages_said(found)}"
+        rows.append([str(it.get("what") or ""), where])
+    if ki.get("more"):
+        rows.append([f"{_n(int(ki['more']), 'further point')} of the kinds above, being reviewed too.", "Throughout"])
+    return rows
+
+
+def with_known_issues(slides: list, ki: dict | None, eyebrow: str = "") -> list:
+    """The slides with the cover's line and the "Known issues" page(s) at the end, when `ki` lists any; else the slides as they are."""
+    if not ki or not ki.get("items") or not slides:
+        return slides
+    count = int(ki.get("count") or len(ki["items"]))
+    line = f"Under review: {_n(count, 'known issue')}, listed on the last page"
+    slides[0].add("text", (W_IN - M - 7.4, 0.66, 7.4, 0.36), paras=[line], size=12, floor=BODY_MIN, color=ON_DARK, align="right")
+    rows = issue_rows(slides, ki)
+    head = ["What is being reviewed", "Where"]
+    widths = [8.2, 3.9]
+    box_h = BOT - TOP - 0.62
+    pages = table_pages(head, rows, widths, CW, box_h, most=ISSUES_ROWS)
+    intro = str(ki.get("intro") or "")
+    for k, chunk in enumerate(pages):
+        title = ISSUES_TITLE + (f" ({k + 1} of {len(pages)})" if len(pages) > 1 else "")
+        sl = Slide(title, f"{_n(count, 'point')} in this version our checks flagged, in plain words, with where each is", eyebrow=eyebrow or "Known issues")
+        if intro:
+            sl.add("text", (M, TOP, CW, 0.5), paras=[intro], size=12, floor=BODY_MIN, color=INK2)
+        sl.add("table", (M, TOP + 0.62, CW, box_h), head=head, rows=chunk, widths=widths, numeric=[False, False])
+        slides.append(sl)
+    return slides
+
+
 def build_theme(v: dict, pdf: bool = False, marked: bool = False) -> bytes:
     """A theme's deck, PowerPoint or (`pdf`) the same slides as a PDF."""
     return build_theme_gated(v, pdf, marked)[0]
@@ -12598,6 +12655,7 @@ def build_theme_gated(v: dict, pdf: bool = False, marked: bool = False) -> tuple
     deck (price102), every page marked MADE_WITH with the theme's public link."""
     with _one_deck():
         slides, footer = theme_plan(v)
+        slides = with_known_issues(slides, v.get("known_issues"), f"{v.get('sector') or 'Theme'} · Known issues")
         line = f"{MADE_WITH} · {theme_address(v.get('region'), v.get('sector') or 'Theme')}" if marked else None
         seen: list = []
         body = _render(slides, footer, f"{v.get('sector') or 'Theme'}: theme deep dive", pdf=pdf, mark_line=line, seen=seen)
