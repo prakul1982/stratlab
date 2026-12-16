@@ -29,6 +29,9 @@ Derivatives only: index, stock, currency and commodity futures and options. No c
 - `nifty_intraday` (daily/60m/15m agreement, ATM weekly option) runs in **shadow mode** (`TRADER_SHADOW`): simulated
   fills, logged P&L, no real orders. SEBI and the Nifty option-return literature find intraday option buying negative
   after costs, so it trades for real only if its shadow record earns it.
+- `expiry_zone` (D-10 "accumulation zone" buy on Nifty expiry day: an OTM option falling back to the base it
+  rallied 3x from; stop 30%, target 2x the stop, max 2 a day) also runs in **shadow mode**. Daily option bars could not
+  decide it, so it earns a live record first.
 - Sizing is a fixed risk per trade, halved while the account is >10% below its peak. Every entry checks Zerodha's
   basket margin first (at most 40% of the account). A strategy is benched only after 50+ trades with a negative edge
   at 95% confidence. Rule changes wait for 100 trades unless they fix a bug (weekly review).

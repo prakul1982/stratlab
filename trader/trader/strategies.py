@@ -10,6 +10,12 @@ Intraday, several timeframes:
   nifty_intraday: buys a weekly at-the-money Nifty call (put) when the daily trend doesn't disagree, the 60-minute
     trend agrees and the 15-minute chart breaks out the same way. Stop 25% of the premium (capped by the per-trade
     limit), target 2x the stop, stop to breakeven at 1x; out on a 15-minute trend flip or at 15:10. Up to 3 a day.
+Expiry day, accumulation zones (shadow until proven; D-10 "Big Money" idea from the channel's course):
+  expiry_zone: on Nifty's weekly expiry day, finds OTM options whose own 15-minute chart shows a base (lowest low in
+    the past sessions) that a later bar took to 3x or more. When the option falls back into that base (within 10%),
+    it buys 1 lot: stop 30% under the entry, target 2x the stop, out by 15:15. At most 2 a day. Daily option bars
+    couldn't settle whether this works (the stop and the target are both touched the same day), so it is logged
+    in shadow mode to build its own record first.
   gold_petal (MCX Gold Petal), crude_mini (MCX Crude Oil Mini), usdinr (NSE currency futures). Trend = close vs
     SMA20/SMA50; stop 1.5 x ATR(14), kept with Zerodha as a GTT where it can be (else watched every minute), trailed
     daily; exit when the trend breaks or the contract nears expiry. Each sized so the loss at the stop is at most
@@ -48,7 +54,7 @@ def _candles(kite, token: int, days: int, now: datetime, continuous: bool = Fals
     return [r for r in rows if r["date"].date() < now.date()]
 
 
-ALL_NAMES = ("nifty_spread", "banknifty_spread", "nifty_intraday", "gold_petal", "crude_mini", "usdinr")
+ALL_NAMES = ("nifty_spread", "banknifty_spread", "nifty_intraday", "expiry_zone", "gold_petal", "crude_mini", "usdinr")
 
 
 def budget(store, strategy: str, base: float) -> float:
@@ -431,6 +437,118 @@ class NiftyIntraday:
             return
         pnl = round((got - st["entry"]) * int(st["qty"]), 2)
         st.update({"open": False, "closed": now.isoformat(), "last_pnl": pnl, "risk": 0})
+        self.store.put(self.name, st)
+        record_result(self.store, self.name, pnl, float(st["r"]) * int(st["qty"]))
+        self.store.log("closed", self.name, reason=why, pnl=pnl)
+
+
+class ExpiryZone:
+    name = "expiry_zone"
+    UNDERLYING, INDEX_KEY = "NIFTY", "NSE:NIFTY 50"
+    SCAN_AT, ENTRY_END, FLAT = dtime(9, 20), dtime(14, 30), dtime(15, 15)
+    OTM_RANGE = 0.03                 # look at strikes up to 3% out of the money
+    MULT, BAND, MIN_PX = 3.0, 0.10, 3.0
+    STOP_FRAC, TARGET_R, MAX_TRADES = 0.30, 2.0, 2
+
+    def __init__(self, kite, broker, store):
+        self.kite, self.broker, self.store = kite, broker, store
+
+    @classmethod
+    def zone(cls, bars: list[dict], today: date) -> float | None:
+        """Lowest low of the earlier sessions' bars that a later bar took to MULT x; None if there is no such base."""
+        prior = [b for b in bars if b["date"].date() < today]
+        best = None
+        for i, b in enumerate(prior):
+            if b["low"] >= cls.MIN_PX and any(x["high"] >= cls.MULT * b["low"] for x in prior[i + 1:]):
+                best = b["low"] if best is None else min(best, b["low"])
+        return best
+
+    def step(self, now: datetime, nfo: list[dict]) -> None:
+        exps = sorted({_day(i["expiry"]) for i in nfo if i.get("name") == self.UNDERLYING and i.get("segment") == "NFO-OPT"})
+        if not exps or exps[0] != now.date():
+            return                                   # expiry days only
+        st = self.store.get(self.name) or {}
+        today = now.date().isoformat()
+        if st.get("day") != today:
+            st = {"day": today, "trades": 0, "zones": None, "open": False}
+            self.store.put(self.name, st)
+        if st.get("open"):
+            self.manage(st, now)
+            return
+        if now.time() < self.SCAN_AT or now.time() > self.ENTRY_END or st["trades"] >= self.MAX_TRADES:
+            return
+        if st.get("zones") is None:
+            self.scan(st, now, nfo)
+        if st.get("zones"):
+            self.enter(st, now)
+
+    def scan(self, st: dict, now: datetime, nfo: list[dict]) -> None:
+        spot = float(self.kite.ltp([self.INDEX_KEY])[self.INDEX_KEY]["last_price"])
+        zones = []
+        for i in nfo:
+            if i.get("name") != self.UNDERLYING or _day(i["expiry"]) != now.date():
+                continue
+            k, t = float(i["strike"]), i.get("instrument_type")
+            otm = (t == "CE" and spot < k <= spot * (1 + self.OTM_RANGE)) or (t == "PE" and spot * (1 - self.OTM_RANGE) <= k < spot)
+            if not otm:
+                continue
+            try:
+                bars = _intraday(self.kite, int(i["instrument_token"]), "15minute", 7, now)
+            except Exception:
+                continue
+            z = self.zone(bars, now.date())
+            if z:
+                zones.append({"inst": _slim(i), "zone": z})
+        st["zones"] = zones
+        self.store.put(self.name, st)
+        self.store.log("zones", self.name, count=len(zones),
+                       zones=[(z["inst"]["tradingsymbol"], z["zone"]) for z in zones][:20])
+
+    def enter(self, st: dict, now: datetime) -> None:
+        keys = [f"NFO:{z['inst']['tradingsymbol']}" for z in st["zones"]]
+        q = self.kite.quote(keys)
+        for z, key in zip(st["zones"], keys):
+            if z.get("used") or key not in q:
+                continue
+            ask = _best(q[key], "sell")
+            top = z["zone"] * (1 + self.BAND)
+            if not z.get("armed"):
+                if ask and ask > top:
+                    z["armed"] = True              # only a return INTO the zone counts, not a contract already inside it
+                continue
+            if not ask or ask > top or ask < z["zone"] * (1 - self.STOP_FRAC):
+                continue
+            stop_pts = round(self.STOP_FRAC * ask, 2)
+            lot = int(z["inst"]["lot_size"])
+            try:
+                fill = self.broker.buy(z["inst"], lot, ask, "MIS", self.name)
+            except OrderFailed as e:
+                self.store.log("entry_failed", self.name, error=str(e))
+                return
+            z["used"] = True
+            st.update({"open": True, "inst": z["inst"], "qty": lot, "entry": fill, "stop": round(fill - stop_pts, 2),
+                       "target": round(fill + self.TARGET_R * stop_pts, 2), "r": stop_pts,
+                       "risk": round(stop_pts * lot, 2), "trades": st["trades"] + 1, "zone": z["zone"]})
+            self.store.put(self.name, st)
+            self.store.log("opened", self.name, symbol=z["inst"]["tradingsymbol"], zone=z["zone"], entry=fill,
+                           stop=st["stop"], target=st["target"], qty=lot)
+            return
+        self.store.put(self.name, st)
+
+    def manage(self, st: dict, now: datetime) -> None:
+        key = f"NFO:{st['inst']['tradingsymbol']}"
+        q = self.kite.quote([key])[key]
+        bid = _best(q, "buy") or float(q["last_price"])
+        why = "time" if now.time() >= self.FLAT else "stop" if bid <= st["stop"] else "target" if bid >= st["target"] else None
+        if not why:
+            return
+        try:
+            got = self.broker.sell(st["inst"], int(st["qty"]), bid, "MIS", self.name)
+        except OrderFailed as e:
+            self.store.log("ALERT_exit_failed", self.name, reason=why, error=str(e))
+            return
+        pnl = round((got - st["entry"]) * int(st["qty"]), 2)
+        st.update({"open": False, "last_pnl": pnl, "risk": 0})
         self.store.put(self.name, st)
         record_result(self.store, self.name, pnl, float(st["r"]) * int(st["qty"]))
         self.store.log("closed", self.name, reason=why, pnl=pnl)

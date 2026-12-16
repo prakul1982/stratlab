@@ -5,7 +5,7 @@ import pytest
 from trader import config, indicators
 from trader.broker import Broker
 from trader.store import Store
-from trader.strategies import NiftyIntraday, BankNiftyCredit, CrudeMini, GoldPetal, NiftyCredit, UsdInr
+from trader.strategies import ExpiryZone, NiftyIntraday, BankNiftyCredit, CrudeMini, GoldPetal, NiftyCredit, UsdInr
 
 
 def candles(closes, rng=10):
@@ -403,3 +403,47 @@ def test_intraday_skips_expiry_day():
     kite.prices = {f"NIFTY{EXP_MONTH:%y%m%d}25750CE": (139, 140)}
     NiftyIntraday(kite, Broker(kite, store, live=False), store).step(datetime(2026, 12, 22, 10, 0), chain())
     assert not (store.get("nifty_intraday") or {}).get("open")
+
+
+class ZoneKite(FakeKite):
+    """One option (token 25900) with a base at 20 that a later bar took to 70 (3.5x) in the past sessions."""
+    def historical_data(self, token, frm, to, interval, continuous=False):
+        if interval != "15minute":
+            return super().historical_data(token, frm, to, interval, continuous)
+        if token != 25900:
+            return []
+        d = datetime(2026, 12, 18, 13, 0)
+        return [{"date": d, "open": 25, "high": 26, "low": 20, "close": 22},
+                {"date": d + timedelta(minutes=15), "open": 22, "high": 70, "low": 22, "close": 65},
+                {"date": datetime(2026, 12, 22, 9, 15), "open": 40, "high": 41, "low": 5, "close": 40}]
+
+
+def test_expiry_zone_buys_the_return_to_the_base():
+    kite, store = ZoneKite(), Store(None, "paper")
+    s = ExpiryZone(kite, Broker(kite, store, live=False), store)
+    ce = f"NIFTY{EXP_WEEK:%y%m%d}25900CE"
+    s.step(datetime(2026, 12, 16, 10, 0), chain())                   # not an expiry day: nothing
+    assert store.get("expiry_zone") is None
+    assert ExpiryZone.zone(kite.historical_data(25900, None, None, "15minute"), EXP_WEEK) == 20
+    kite.prices = {ce: (40, 41)}
+    s.step(datetime(2026, 12, 22, 9, 25), chain())                   # scan; above the zone: armed
+    st = store.get("expiry_zone")
+    assert [z["inst"]["tradingsymbol"] for z in st["zones"]] == [ce] and not st["open"]
+    kite.prices = {ce: (20.5, 21)}                                   # back into 20-22: buy
+    s.step(datetime(2026, 12, 22, 10, 0), chain())
+    st = store.get("expiry_zone")
+    assert st["open"] and st["entry"] == 21 and st["stop"] == pytest.approx(14.7) and st["target"] == pytest.approx(33.6)
+    kite.prices = {ce: (34, 35)}
+    s.step(datetime(2026, 12, 22, 11, 0), chain())
+    st = store.get("expiry_zone")
+    assert not st["open"] and st["last_pnl"] == pytest.approx(13 * 65) and st["trades"] == 1
+
+
+def test_expiry_zone_needs_a_return_not_a_contract_already_inside():
+    kite, store = ZoneKite(), Store(None, "paper")
+    s = ExpiryZone(kite, Broker(kite, store, live=False), store)
+    ce = f"NIFTY{EXP_WEEK:%y%m%d}25900CE"
+    kite.prices = {ce: (20.5, 21)}                                   # inside the zone from the first look
+    s.step(datetime(2026, 12, 22, 9, 25), chain())
+    s.step(datetime(2026, 12, 22, 9, 30), chain())
+    assert not store.get("expiry_zone")["open"]
