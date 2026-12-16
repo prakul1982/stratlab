@@ -64,6 +64,8 @@ _t("rpt_growth.high", "Related-party transactions were {share} of sales in the h
 _t("rpt_growth.share", "Related-party transactions were {share} of sales in the half-year to {end}.", {"share": "pct", "end": "label"})
 _t("rpt_loans.high", "Loans, guarantees and investments to related parties stood at {amount} at {end}, or {share} of net worth.",
    {"amount": "amt", "end": "label", "share": "pct"}, True)
+_t("rpt_loans.extreme", "Loans, guarantees and investments to the promoter group stood at {amount} at {end}, or {share} of net worth, above "
+   "the fixed level of {level}.", {"amount": "amt", "end": "label", "share": "pct", "level": "pct"}, True)
 _t("rpt_loans.share", "Loans, guarantees and investments to related parties stood at {amount} at {end}, or {share} of net worth.",
    {"amount": "amt", "end": "label", "share": "pct"})
 # pledge
@@ -73,6 +75,11 @@ _t("pledge.level", "Promoters had pledged {pct} of their shares at the end of {e
    {"pct": "pct", "end": "label", "before": "pct"})
 _t("pledge.high_one", "Promoters had pledged {pct} of their shares at the end of {end}.", {"pct": "pct", "end": "label"}, True)
 _t("pledge.level_one", "Promoters had pledged {pct} of their shares at the end of {end}.", {"pct": "pct", "end": "label"})
+# cdeck3b follow-up: the owner's fixed levels (rules.json "absolute"): above them a fact stands out with no family figure, said as such
+_t("pledge.extreme", "Promoters had pledged {pct} of their shares at the end of {end}, above the fixed level of {level}; four quarters "
+   "before it was {before}.", {"pct": "pct", "end": "label", "level": "pct", "before": "pct"}, True)
+_t("pledge.extreme_one", "Promoters had pledged {pct} of their shares at the end of {end}, above the fixed level of {level}.",
+   {"pct": "pct", "end": "label", "level": "pct"}, True)
 _t("pledge.invoked", "A pledge of promoter shares was invoked, filed on {date}: {title}.", {"date": "date", "title": "quoted"}, True)
 _t("pledge.invoked_trade", "Pledged shares of {who} were invoked on {date}.", {"who": "quoted", "date": "date"}, True)
 _t("pledge.filed", "A pledge or encumbrance of promoter shares was filed on {date}: {title}.", {"date": "date", "title": "quoted"})
@@ -168,6 +175,8 @@ _t("promoter_buying.bought", "The promoter group bought shares worth {bought} on
 _t("capacity_commissioned.filed", "Filed on {date}: {title}.", {"date": "date", "title": "quoted"}, True)
 _t("approvals.filed", "Filed on {date}: {title}.", {"date": "date", "title": "quoted"}, True)
 TEMPLATES = T
+ABSOLUTE = frozenset({"pledge.extreme", "pledge.extreme_one", "rpt_loans.extreme"})    # stand out above the owner's fixed level
+ABSOLUTE_WORDS = "Above the fixed level set for this check; not a comparison with the industry."
 
 KPI_RULES = ("gnpa_rise", "credit_cost_rise", "stage2_rise", "solvency_fall", "persistency_fall", "sbc_share_rise")
 

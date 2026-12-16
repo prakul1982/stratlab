@@ -144,7 +144,8 @@ def test_builder_as_gensol_like_company_fires_and_the_steady_one_does_not():
     out = {f.id for f in R.standouts(sun)}
     assert {"rating_action", "management_exits", "exceptional_recurring", "pledge"} <= out
     by = {f.id: f for f in sun.flags}
-    assert by["pledge"].measure.value == 85.0 and by["rpt_loans"].facts[0].text_template_id == "rpt_loans.high"
+    assert by["pledge"].measure.value == 85.0 and by["pledge"].facts[0].text_template_id == "pledge.extreme"
+    assert by["rpt_loans"].facts[0].text_template_id == "rpt_loans.extreme" and "rpt_loans" in out     # the owner's fixed levels
     assert R.fired(by["rpt_growth"])
     assert by["management_exits"].company_said is not None                  # the reason filed is quoted (X6)
     steady = serve.build("IN", "STEADY", built_at=BUILT_AT, inputs=A.steady(), readers=MB.Readers()).model

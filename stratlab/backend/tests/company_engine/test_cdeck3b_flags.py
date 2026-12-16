@@ -453,3 +453,44 @@ def test_the_company_and_its_family_are_measured_by_the_same_function():
     own = R.measures_of(m)["cfo_to_profit_5y"]
     assert own.value == m.ratios.values["cfo_to_profit_5y"].value                           # the ratio worked out once (K4)
     assert own.end == "Mar 2026" and own.end_date == "2026-03-31"
+
+
+# ---------- the owner's fixed levels (cdeck3b follow-up): above them a check stands out with no family figure ----------
+def _with_pledge(m, last):
+    qs = [OwnershipQuarter(period_end=e, promoter=50.0, fii=20.0, dii=15.0, public=15.0, pledge_pct=p)
+          for e, p in (("2025-09-30", 40.0), ("2025-12-31", 42.0), ("2026-03-31", 44.0), ("2026-06-30", 46.0), ("2026-09-30", last))]
+    return m.model_copy(update={"ownership": m.ownership.model_copy(update={"quarters": qs})})
+
+
+@pytest.mark.parametrize("pct,out", [(50.0, True), (49.0, False)])
+def test_a_pledge_at_the_fixed_level_stands_out_without_a_family_figure(pct, out):
+    f = flag(_with_pledge(F3.example(), pct), "pledge")
+    assert f.industry is None and f.standing == "no_comparison"
+    assert R.stands_out(f) is out and R.absolute_fired(f) is out
+    if out:
+        assert f.facts[0].text_template_id == "pledge.extreme" and f.facts[0].slots["level"] == 50.0
+        assert "above the fixed level of 50" in W.text(f.facts[0].text_template_id, f.facts[0].slots)
+        assert GX._x2(f, _with_pledge(F3.example(), pct), None, None) == [] and GX._x3(f) == []
+    else:
+        assert f.facts[0].text_template_id == "pledge.high"                   # its own threshold, compared with the family only
+
+
+@pytest.mark.parametrize("share,out", [(50.0, True), (49.0, False)])
+def test_related_party_loans_at_the_fixed_level_stand_out_without_a_family_figure(share, out):
+    f = flag(F3.example(), "rpt_loans", extra={"rpt": F3.rpt_halves(loans=share * 15.0, net_worth=1500.0)})
+    assert f.measure.value == share and f.industry is None
+    assert R.stands_out(f) is out
+    assert (f.facts[0].text_template_id == "rpt_loans.extreme") is out
+    if out:
+        assert "above the fixed level of" in W.text(f.facts[0].text_template_id, f.facts[0].slots)
+
+
+def test_the_fixed_levels_are_data_and_never_said_against_the_industry():
+    by = R.by_id()
+    assert by["pledge"]["absolute"] == {"level_pct": 50} and by["rpt_loans"]["absolute"] == {"level_pct": 50}
+    assert [r["id"] for r in R.load()["rules"] if r.get("absolute")] == ["rpt_loans", "pledge"]
+    for tid in W.ABSOLUTE:
+        assert "industry" not in W.TEMPLATES[tid][0] and "family" not in W.TEMPLATES[tid][0]
+    assert "not a comparison with the industry" in W.ABSOLUTE_WORDS
+    assert {by[k]["group"] for k in ("default", "gnpa_rise", "credit_cost_rise", "stage2_rise", "solvency_fall", "persistency_fall",
+                                     "sbc_share_rise")} == {"other"}

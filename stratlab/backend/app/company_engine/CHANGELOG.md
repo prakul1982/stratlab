@@ -3,6 +3,13 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## phase 3 follow-ups (builder B, the owner's decisions)
+
+- 2026-12-16: ENGINE_VERSION company-0.3.0 (phase 3: both builders' readers and checks); flags 2 holds the change below. The owner's
+  fixed levels (rules.json "absolute"): a promoter pledge of 50% or more of the promoter holding, and loans, guarantees and investments to
+  the promoter group of 50% or more of net worth, stand out with no family figure, worded "above the fixed level of 50.0%" and never against
+  the industry; contracts: FlagGroup gains "other" (additive), the group of `default` and the lens families' own measures.
+
 ## phase 3 (builder B: "What most investors miss" v1)
 
 - 2026-12-16: flags 2, docspec 4, gates 3 (cdeck3b). Flags: the checks of rules.json run on the model (`flags/rules.py`): cash from

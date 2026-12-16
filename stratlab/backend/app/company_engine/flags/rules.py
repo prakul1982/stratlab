@@ -476,7 +476,11 @@ def _c_pledge(rule, model, since: str, **_):
         before = rows[-(q_back + 1)] if len(rows) > q_back else None          # four quarters before the latest
         rise = (pct - before[2]) if before is not None else None
         high = pct >= th["pledged_pct"] or (rise is not None and rise >= th["rise_pts"])
-        if before is not None:
+        level = (rule.get("absolute") or {}).get("level_pct")
+        if level is not None and pct >= level:          # the owner's fixed level: stands out with no family figure
+            facts.append(_fact("pledge.extreme" if before is not None else "pledge.extreme_one",
+                               {"pct": pct, "end": lab, "level": float(level), "before": before[2] if before is not None else None}, src))
+        elif before is not None:
             facts.append(_fact("pledge.high" if high else "pledge.level", {"pct": pct, "end": lab, "before": before[2]}, src))
         else:
             facts.append(_fact("pledge.high_one" if high else "pledge.level_one", {"pct": pct, "end": lab}, src))
@@ -843,6 +847,11 @@ def _c_rpt(rule, model, extra: dict, **_):
     if not last.get("loans") or not last.get("net_worth"):
         return None
     share = round(last["loans"] / last["net_worth"] * 100, 2)
+    level = (rule.get("absolute") or {}).get("level_pct")
+    if level is not None and share >= level:            # the owner's fixed level: stands out with no family figure
+        f = _fact("rpt_loans.extreme", {"amount": last["loans"], "end": last["label"], "share": share, "level": float(level)}, src)
+        return Result(_fv("rpt_loans_share_of_net_worth", share, "%", last["label"], last["end"], SourceRef(kind="filing", ref=src.ref)),
+                      Period(label=last["label"], end=last["end"]), [f], compare_value=share, compare_end=last["end"])
     f = _fact("rpt_loans.high" if share >= th["share_of_net_worth"] else "rpt_loans.share", {"amount": last["loans"], "end": last["label"],
                                                                                             "share": share}, src)
     return Result(_fv("rpt_loans_share_of_net_worth", share, "%", last["label"], last["end"], SourceRef(kind="filing", ref=src.ref)),
@@ -958,6 +967,11 @@ def event_fired(flag: Flag) -> bool:
     return any(W.fired(f.text_template_id) and "date" in W.TEMPLATES[f.text_template_id][1] for f in flag.facts)
 
 
+def absolute_fired(flag: Flag) -> bool:
+    """A fact at or above the rule's fixed level (rules.json "absolute", the owner's: no family figure needed)."""
+    return any(f.text_template_id in W.ABSOLUTE for f in flag.facts)
+
+
 def stands_out(flag: Flag, rule: dict | None = None) -> bool:
     """Headlined (plan 5.3 step 2): see the module's note."""
     rule = rule or by_id().get(flag.id) or {}
@@ -966,7 +980,8 @@ def stands_out(flag: Flag, rule: dict | None = None) -> bool:
     kind = rule.get("kind")
     if kind in ("event", "own", "positive"):
         return True
-    return in_tail(flag.standing, rule.get("bad")) or (bool(rule.get("event_also")) and event_fired(flag))
+    return (in_tail(flag.standing, rule.get("bad")) or (bool(rule.get("event_also")) and event_fired(flag))
+            or (bool(rule.get("absolute")) and absolute_fired(flag)))
 
 
 def latest_fact(flag: Flag) -> str | None:

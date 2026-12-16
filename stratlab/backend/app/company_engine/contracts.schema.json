@@ -3583,7 +3583,8 @@
        "rating",
        "concentration",
        "tax",
-       "positive"
+       "positive",
+       "other"
       ],
       "title": "Group",
       "type": "string"
@@ -8503,7 +8504,8 @@
      "rating",
      "concentration",
      "tax",
-     "positive"
+     "positive",
+     "other"
     ],
     "title": "Group",
     "type": "string"

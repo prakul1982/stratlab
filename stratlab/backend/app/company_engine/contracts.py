@@ -39,7 +39,8 @@ ChangeKind = Literal["resigned", "appointed", "term_ended"]
 # phase 3 (additive): "assigned", a new rating on a new instrument
 RatingAction = Literal["upgrade", "downgrade", "reaffirm", "watch", "withdrawn", "not_cooperating", "assigned"]
 FlagGroup = Literal["cash", "working_capital", "related_party", "pledge", "insider", "dilution", "capex", "other_income", "exceptional",
-                    "consolidation", "auditor", "management", "rating", "concentration", "tax", "positive"]
+                    "consolidation", "auditor", "management", "rating", "concentration", "tax", "positive",
+                    "other"]                     # cdeck3b follow-up (additive): a default, the lens families' own measures
 FlagDirection = Literal["check", "positive"]
 Standing = Literal["beyond_p90", "above_median", "within_range", "below_p10", "no_comparison"]
 FlagState = Literal["shown", "held", "history"]
