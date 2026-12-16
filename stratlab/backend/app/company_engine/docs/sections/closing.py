@@ -49,6 +49,13 @@ def method(ctx: Ctx):
     rows.append(S.row("reading", {"what": text("Reading the figures"), "text": text(
         "Growth is compound a year between the years named. Years and quarters are labelled by the month they end in. Marks: n.m. not "
         "meaningful (a tiny base), n.a. not applicable, – not stored (never a zero), few: too few companies for a median.")}))
+    from .flags import allowed as flags_allowed
+    if flags_allowed(ctx.audience) and m.flags:      # cdeck3b: how the checks of the filings are made (pages 19 and 20)
+        rows.append(S.row("checks", {"what": text("Checks of the filings"), "text": text(
+            "Each check has its own threshold, written in the open rules. A check stands out only when it meets it and is a filed event, "
+            "the company against its own figures, or beyond the tenth of its family's companies on the side it looks at, over eight or more "
+            "companies on the same period basis. Each fact is worded by a fixed template with its filing, and given two plain readings; a "
+            "check that cannot be sourced is held, never printed.")}))
     rows.append(S.row("ai", {"what": text("AI"), "text": text(AI_USE)}))
     rows.append(S.row("disclaimer", {"what": text("Please note"), "text": text(DISCLAIMER)}))
     blocks.append(S.table("definitions", "Definitions and sources", [S.col("what", "Term"), S.col("text", "What it means here")], rows, priority=2))

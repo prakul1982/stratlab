@@ -25,8 +25,7 @@ def _d(c) -> str | None:
 
 def flag_strip(rows: list[dict], *, w: float, h: float, title: str = "", how: str = "", vid: str = "flag_strip"):
     """rows: [{"name", "value": {"value", "display"}, "lo", "hi", "median" (each {"value", "display"}), "out": bool}] in order."""
-    how = how or ("A row a check, each on its own scale: the shaded bar is the family's middle eight in ten companies (p10 to p90), the dark "
-                  "tick its median, the dot the company; an orange dot lies beyond the family's tenth on the side the check looks at.")
+    how = how or "A row a check on its own scale: the bar is the family's middle eight in ten, the tick its median, the dot the company."
     sc, box = frame("flag_strip", w, h, title, how, vid)
     size = tk.SMALL
     lab_h = ms.lh(size)
@@ -40,7 +39,7 @@ def flag_strip(rows: list[dict], *, w: float, h: float, title: str = "", how: st
     if not shown:
         return sc
     val_txt = [show(r["v"], _d(r.get("value"))) for r in shown]
-    rw = max(ms.width(t, size, True) for t in val_txt) + tk.S2
+    rw = max(ms.width(t, size, True) for t in val_txt) + tk.S2 + 0.05
     nw = min(max(ms.width(str(r.get("name") or ""), size) for r in shown) + tk.S2, box.w * 0.34)
     px0, px1 = box.x + nw, box.right - rw
     if px1 - px0 < 1.0:

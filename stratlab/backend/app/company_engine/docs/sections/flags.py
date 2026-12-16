@@ -238,9 +238,8 @@ def flags(ctx: Ctx):
     strip = _strip_rows(ctx, run)
     if len(strip) >= STRIP_MIN:
         blocks.append(S.visual("flag_strip", "flag_strip", "Each check against the company's family", {"groups": strip},
-                               "A row a check, each on its own scale: the shaded bar is the family's middle eight in ten companies, the dark "
-                               "tick its median, the dot the company; an orange dot lies beyond the family's tenth on the side the check "
-                               "looks at.", min_h=0.6 + 0.45 * len(strip)))
+                               "A row a check on its own scale: the bar is the family's middle eight in ten, the tick its median, the dot the "
+                  "company (orange beyond the family's tenth).", min_h=0.6 + 0.45 * len(strip)))
     if head:
         blocks.append(S.visual("icons", "flags_out", "The checks that stand out", {"items": [_card(ctx, f) for f in head],
                                                                                    "cols": 1 if len(head) <= 3 else 2},
