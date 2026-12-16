@@ -21,7 +21,10 @@ already holds, and a part that is not stored is null (a data gap, never a zero, 
   details, never their text) and the results calendar's next and past days with their stored price moves;
 - sector_metrics: the stored filed sector figures (banks', insurers', a US filer's);
 - prices: the daily closes the server's candle cache holds (null when none);
-- peers: the peers' identities (symbol, name) and the peer set's basis from the stored index, and the themes the company is listed in (public_themes).
+- peers: the peers' identities (symbol, name) and the peer set's basis from the stored index, and the themes the company is listed in (public_themes);
+- kept (phase 2, additive): what the deep dive read anyway and figures/kept.py kept for the deck: the company's insider-trading
+  disclosures over 24 months ("trades"), its classified announcements over 3 years ("filings") and its month-end closes ("closes"),
+  each with the days its reads covered.
 
 The answer is bounded (MAX_BYTES of JSON): long lists are cut to their newest LIST_MAX items, and the largest optional parts are dropped in
 TRIM order until it fits, each cut named in `trimmed`."""
@@ -43,7 +46,7 @@ REGIONS = ("IN", "US")
 SYMBOL = re.compile(r"^[A-Z0-9][A-Z0-9&\-_.]{0,19}$")
 MAX_BYTES = 4_000_000                   # the answer's JSON; the capture's gzip limit (1.5 MB) is the tool's
 LIST_MAX = {"filings.documents": 200, "filings.red_flags": 200, "deals.items": 300, "prices.bars": 400, "peers.members": 30}
-TRIM = (("prices", "bars"), ("filings", "documents"), ("business", "read"), ("long", "page"), ("deals", "items"))
+TRIM = (("prices", "bars"), ("filings", "documents"), ("business", "read"), ("long", "page"), ("deals", "items"), ("kept", "filings"))
 DEAL_DAYS = 400                         # the stored deal days read (deals.py keeps KEEP_DAYS; the whole window is asked, what is stored answers)
 FLAG_DAYS = 400                         # redflags.KEEP_DAYS
 
@@ -160,6 +163,14 @@ def peers(region: str, sym: str) -> dict | None:
     return {"members": members, "basis": v.get("basis"), "basis_words": v.get("basis_words"), "lender": v.get("lender"), "as_of": v.get("as_of")}
 
 
+def kept_pieces(region: str, sym: str) -> dict | None:
+    """cdeck2a: the kept trades, filings and month-end closes (figures/kept.py), each None when not kept."""
+    from .figures import kept
+    got = {"trades": kept.stored(kept.TRADES_KIND, region, sym), "filings": kept.stored(kept.FILINGS_KIND, region, sym),
+           "closes": kept.stored(kept.CLOSES_KIND, region, sym)}
+    return got if any(got.values()) else None
+
+
 def themes(region: str, sym: str) -> list[dict]:
     from .. import public_themes
     return [{"url": h, "theme": t, "layer": layer} for h, t, layer in (public_themes.themes_of(region).get(sym) or [])]
@@ -192,6 +203,7 @@ def collect(region: str, sym: str, today: date | None = None) -> dict:
         "prices": {"bars": _quiet(price_bars, region, sym)},
         "peers": _quiet(peers, region, sym),
         "themes": _quiet(themes, region, sym),
+        "kept": _quiet(kept_pieces, region, sym),
     }
     return bounded(data)
 

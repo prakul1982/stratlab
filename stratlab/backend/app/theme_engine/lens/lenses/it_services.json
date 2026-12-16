@@ -579,5 +579,19 @@
     "\\bSaaS\\b"
    ]
   }
- ]
+ ],
+ "company": {
+  "valuation_basis": "pe",
+  "flags_skip": [
+   "inventory_days_vs_sales",
+   "cwip_stuck"
+  ],
+  "flags_extra": [
+   "receivable_days_rise"
+  ],
+  "peer_scatter": [
+   "pe",
+   "roce"
+  ]
+ }
 }

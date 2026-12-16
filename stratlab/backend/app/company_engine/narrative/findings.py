@@ -39,7 +39,9 @@ def items(model, lender: bool = False) -> list[dict]:
         ("returns", [_with_peer(["Return on equity was ", Ref(f"co:{sym}:roe"), " in the year to ", Y], "roe", model)] if lender else
                     [_with_peer(["Return on capital employed was ", Ref(f"co:{sym}:roce"), " in the year to ", Y], "roce", model),
                      _with_peer(["Return on equity was ", Ref(f"co:{sym}:roe"), " in the year to ", Y], "roe", model)]),
-        ("cash", [] if lender else [["Cash from operations was ", Ref(f"co:{sym}:cfo_to_profit_5y"), " net profit over five years"]]),
+        ("cash", [] if lender else [["Cash from operations was ", Ref(f"co:{sym}:cfo_to_profit_5y"),
+                                     (" of" if (model.ratios.values.get("cfo_to_profit_5y") is not None
+                                                and model.ratios.values["cfo_to_profit_5y"].unit == "%") else "") + " net profit over five years"]]),
         ("debt", [] if lender else [_with_peer(["Debt was ", Ref(f"co:{sym}:debt_equity"), " equity in the year to ", Y], "debt_equity", model)]),
         ("holding", [["Promoters held ", Ref(f"hold:{HQ}@promoter"), " of the shares in ", HQ]] if HQ else []),
         ("quarter", [["Sales in the ", Q, " quarter were ", Ref(f"q:sales@{Q}"), ", ", Ref(f"q:sales_yoy@{Q}"), " on a year before"]]

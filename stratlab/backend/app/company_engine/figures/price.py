@@ -2,7 +2,7 @@
 the price moves on its results days.
 
 - Daily closes: the server's candle cache (the capture's `prices.bars`, {t, c}), the last DAILY_KEEP sessions; month-end closes are the
-  last close of each month those bars hold (10 years only once a long price history is stored: a data gap until then).
+  last close of each month those bars hold (the kept 10 years of month ends are model/valuation's, which says what it lacks).
 - The 52-week range and the last close: the stored page's (high52, low52, price at price_at).
 - Results-day moves: results.py's stored moves (the close on the results day against the close before it), the last 12; the index's
   move on the same days is not stored yet (None, said as a gap), never estimated.
@@ -60,7 +60,6 @@ def price(inputs: dict) -> tuple[Price, list[DataGap]]:
     gaps = []
     if not daily:
         gaps.append(DataGap(section="risks", what="daily closes: none held in the server's price cache for the company", why="not_read_yet"))
-    gaps.append(DataGap(section="valuation", what="10 years of month-end closes (a long price history is not stored yet)", why="not_read_yet"))
     if moves:
         gaps.append(DataGap(section="risks", what="the index's move on each results day (not stored yet)", why="not_read_yet"))
     else:

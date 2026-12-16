@@ -205,8 +205,12 @@ def test_the_lens_library_loads_as_before_and_gives_each_family_the_default_comp
     L.load.cache_clear()
     assert len(L.load()) == 24
     assert all(L.problems(d, f) == [] for f, d in L.load_raw().items())
-    b = L.company_block("cement")
+    # owner, 16 Dec (cdeck2a): every family now has its own block (cement leads with EV/EBITDA), so the default is checked on a family
+    # with no lens file
+    b = L.company_block("no_such_family")
     assert b == {"valuation_basis": "pe", "pages": [], "skip": [], "flags_skip": [], "flags_extra": [], "peer_scatter": ["ev_ebitda", "sales_growth"]}
+    assert L.company_block("cement") == {"valuation_basis": "ev_ebitda", "pages": [], "skip": [], "flags_skip": [], "flags_extra": ["cwip_stuck"],
+                                        "peer_scatter": ["ev_ebitda", "ebitda_margin"]}
     b["pages"].append("lens")
     assert L.COMPANY_DEFAULT["pages"] == []                                       # never shared
     assert L.company_block("no_such_family")["valuation_basis"] == "pe"

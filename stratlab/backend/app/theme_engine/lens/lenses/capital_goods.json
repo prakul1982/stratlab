@@ -378,5 +378,15 @@
     "telecom"
    ]
   }
- ]
+ ],
+ "company": {
+  "valuation_basis": "pe",
+  "flags_extra": [
+   "receivable_days_rise"
+  ],
+  "peer_scatter": [
+   "pe",
+   "sales_growth"
+  ]
+ }
 }

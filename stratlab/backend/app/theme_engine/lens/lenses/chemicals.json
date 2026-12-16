@@ -365,5 +365,12 @@
     "trading"
    ]
   }
- ]
+ ],
+ "company": {
+  "valuation_basis": "pe",
+  "peer_scatter": [
+   "pe",
+   "roce"
+  ]
+ }
 }

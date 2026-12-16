@@ -479,5 +479,16 @@
     "services"
    ]
   }
- ]
+ ],
+ "company": {
+  "valuation_basis": "ev_ebitda",
+  "flags_extra": [
+   "receivable_days_rise",
+   "cwip_stuck"
+  ],
+  "peer_scatter": [
+   "ev_ebitda",
+   "roe"
+  ]
+ }
 }

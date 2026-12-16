@@ -14,9 +14,13 @@ SECTION_WORDS = {"cover": "Cover", "findings": "What the filings show", "busines
                  "working_capital": "Working capital", "balance": "Balance sheet", "quarters": "The quarters", "peers": "Peers and valuation",
                  "ownership": "Who owns it", "events": "Filings and events", "segments": "Segments", "lens": "The industry's own measures",
                  "valuation": "Valuation over time", "management": "Management: said and done", "trades": "Who is buying and selling",
-                 "risks": "What moves the stock", "flags": "What most investors miss"}
-LATER = [("segments", "Segments by year: a later release"), ("valuation", "The multiple over the years: a later release"), ("management", "Management, said and done: a later release"),
-         ("trades", "Insider and promoter trades: a later release"), ("risks", "What moves the stock: a later release")]
+                 "risks": "What moves the stock", "flags": "What most investors miss", "assumes": "What the price assumes",
+                 "lenders_quality": "Asset quality", "lenders_funding": "Funding and growth", "lenders_capital": "Capital and returns",
+                 "insurers_solvency": "Solvency and claims", "insurers_persistency": "Persistency and new business",
+                 "seasons": "The seasons"}
+# cdeck2b: phase 2 draws segments, the multiple over the years, management, trades and what moves the stock (each named above when it has
+# nothing to show); the checks of the filings that most investors miss come in a later release (plan section 11, phase 3)
+LATER = [("flags", "The checks of the filings that most investors miss: a later release")]
 
 
 def method(ctx: Ctx):
@@ -42,36 +46,56 @@ def method(ctx: Ctx):
                                                                           + (f", from {_evidence(ev.kind)}: {ev.text}" if ev else "") + ".")}))
     if m.peers.basis:
         rows.append(S.row("peers", {"what": text("Peers"), "text": text(_peer_words(m.peers.basis))}))
-    rows.append(S.row("growth", {"what": text("Growth rates"), "text": text("Compound growth a year between the first and the last year "
-                                                                            "named; n.m. where the first year's base is too small.")}))
-    rows.append(S.row("labels", {"what": text("Periods"), "text": text("Years and quarters are labelled by the month they end in, from "
-                                                                       "the period's end date, never from a filing date.")}))
-    rows.append(S.row("marks", {"what": text("Marks"), "text": text("A figure marked n.m. is not meaningful, n.a. not applicable, – not stored "
-                                                                    "(never a zero), and few: too few peers for a median.")}))
+    rows.append(S.row("reading", {"what": text("Reading the figures"), "text": text(
+        "Growth is compound a year between the years named. Years and quarters are labelled by the month they end in. Marks: n.m. not "
+        "meaningful (a tiny base), n.a. not applicable, – not stored (never a zero), few: too few companies for a median.")}))
     rows.append(S.row("ai", {"what": text("AI"), "text": text(AI_USE)}))
     rows.append(S.row("disclaimer", {"what": text("Please note"), "text": text(DISCLAIMER)}))
     blocks.append(S.table("definitions", "Definitions and sources", [S.col("what", "Term"), S.col("text", "What it means here")], rows, priority=2))
-    gaps = []
+    # cdeck2b: one row a page: a page left out says why, with the model's own gaps for it after; a page drawn with a part missing says
+    # that part
+    details: dict[str, list[str]] = {}
     seen = set()
     for g in m.data_gaps:
-        k = (g.section, g.what)
         what = _plain(g.what)
-        if k in seen or not what:
+        if (g.section, g.what) in seen or not what or g.section in OWN_TABLES:
             continue
-        seen.add(k)
-        gaps.append(S.row(f"gap:{len(gaps)}", {"where": text(SECTION_WORDS.get(g.section, g.section.replace('_', ' ').capitalize())),
-                                               "what": text(f"{what[:1].upper()}{what[1:]}: {GAP_WORDS.get(g.why, g.why)}.")}))
+        seen.add((g.section, g.what))
+        why = GAP_WORDS.get(g.why, g.why)
+        line = _cut(f"{what[:1].upper()}{what[1:]}" + ("" if why.lower() in what.lower() else f": {why}"), GAP_CHARS)
+        details.setdefault(g.section, []).append(line)
+    gaps = []
+    done = set()
     for o in ctx.omitted:
-        if o["id"] in seen or _digits(o["why"]):
+        if o["id"] in done or _digits(o["why"]):
             continue
-        seen.add(o["id"])
+        done.add(o["id"])
+        more = details.pop(o["id"], [])[:GAP_DETAILS]
         gaps.append(S.row(f"left:{o['id']}", {"where": text(SECTION_WORDS.get(o["id"], o["id"].replace("_", " ").capitalize())),
-                                              "what": text(f"Not drawn: {o['why']}.")}))
+                                              "what": text("; ".join([f"Not drawn: {o['why']}"] + more) + ".")}))
+    for sec, lines in details.items():
+        for k in range(0, len(lines), GAP_DETAILS):
+            gaps.append(S.row(f"gap:{sec}:{k}", {"where": text(SECTION_WORDS.get(sec, sec.replace('_', ' ').capitalize())),
+                                                 "what": text("; ".join(lines[k:k + GAP_DETAILS]) + ".")}))
+    for i, what in enumerate(ctx.unread):          # one click (plan 6.3): a read started with this deck that has not landed yet
+        if not _digits(what):
+            gaps.append(S.row(f"unread:{i}", {"where": text("Reads"), "what": text(f"Not read yet: {what}; the next deck has it.")}))
     for sid, words in LATER:
         gaps.append(S.row(f"later:{sid}", {"where": text(SECTION_WORDS[sid]), "what": text(words + ".")}))
     blocks.append(S.table("gaps", "What this deck does not show, and why", [S.col("where", "Page"), S.col("what", "Why")], gaps,
                           "A page with no figure to show is left out and named here, never drawn empty.", priority=3))
     return section("method", "method", "Method and sources", H.method(m, ctx.sym), blocks)
+
+
+OWN_TABLES = frozenset({"lens"})   # pages whose every gap is in their own table already (the industry's measures, each with why)
+GAP_DETAILS = 2                  # the model's gaps said in one row of the page they belong to (more go to their own rows)
+GAP_CHARS = 140
+
+
+def _cut(t: str, n: int) -> str:
+    from ....theme_engine.narrative.text import whole_clause
+    t = " ".join(str(t or "").split()).rstrip(".")
+    return t if len(t) <= n else whole_clause(t, n).rstrip(".,;:")
 
 
 PLAIN_WORDS = {"targets": "goals", "target": "goal"}      # the gaps' words said without the advice line's banned words (S1)
@@ -107,15 +131,21 @@ def _peer_words(basis: str) -> str:
 
 PL = [("Sales", "st:sales"), ("Operating costs", "st:expenses"), ("EBITDA", "st:ebitda"), ("Operating margin", "st:opm"),
       ("Other income", "st:other_income"), ("Interest", "st:interest"), ("Depreciation", "st:dep"), ("Profit before tax", "st:pbt"),
-      ("Tax rate", "st:tax_pct"), ("Net profit", "st:profit"), ("Earnings a share", "st:eps"), ("Dividend payout", "st:dividend_payout")]
+      ("Tax rate", "st:tax_pct"), ("Net profit", "st:profit"), ("Net margin", "rs:net_margin"), ("Earnings a share", "st:eps"),
+      ("Dividend payout", "st:dividend_payout")]
 BS = [("Equity capital", "st:equity_capital"), ("Reserves", "st:reserves"), ("Net worth", "st:net_worth"), ("Borrowings", "st:borrowings"),
       ("Other liabilities", "st:other_liabilities"), ("Fixed assets", "st:fixed_assets"), ("Capital work in progress", "st:cwip"),
       ("Investments", "st:investments"), ("Other assets", "st:other_assets"), ("Cash", "st:cash")]
 CF = [("Cash from operations", "st:cfo"), ("Cash from investing", "st:cfi"), ("Cash from financing", "st:cff"), ("Capex", "st:capex"),
       ("Free cash flow", "st:fcf"), ("Receivable days", "st:receivable_days"), ("Inventory days", "st:inventory_days"),
-      ("Payable days", "st:payable_days"), ("Cash conversion cycle", "st:ccc"), ("ROCE", "st:roce"), ("ROE", "st:roe")]
-LENDER_OUT = {"st:ebitda", "st:opm", "st:receivable_days", "st:inventory_days", "st:payable_days", "st:ccc", "st:roce"}
+      ("Payable days", "st:payable_days"), ("Cash conversion cycle", "st:ccc"), ("ROCE", "st:roce"), ("ROE", "st:roe"),
+      # cdeck2b: the ratios worked out once (model/ratios.py), year by year beside the lines they come from
+      ("Cash from operations to net profit", "rs:cfo_to_profit"), ("Debt to equity", "rs:debt_equity"), ("Interest cover", "rs:interest_cover"),
+      ("Effective tax rate", "rs:effective_tax"), ("Other income, share of profit before tax", "rs:other_income_share_of_pbt")]
+LENDER_OUT = {"st:ebitda", "st:opm", "st:receivable_days", "st:inventory_days", "st:payable_days", "st:ccc", "st:roce", "rs:debt_equity",
+              "rs:interest_cover", "rs:cfo_to_profit", "rs:other_income_share_of_pbt"}
 CHUNK = 5
+QUARTER_COLS = 12
 
 
 def appendix(ctx: Ctx):
@@ -124,13 +154,22 @@ def appendix(ctx: Ctx):
     chunks = [years[i:i + CHUNK] for i in range(0, len(years), CHUNK)] if len(years) > CHUNK else [years]
     blocks = []
     basis = m.header.basis
-    for what, rows_def, bid in (("Profit and loss", PL, "pl"), ("Balance sheet", BS, "bs"), ("Cash flow and ratios", CF, "cf")):
-        rd = [(lab, p) for lab, p in rows_def if not ((ctx.lender or ctx.insurer) and p in LENDER_OUT)]
-        for k, ch in enumerate(chunks):
-            span = f"{ch[0]} to {ch[-1]}" if len(ch) > 1 else ch[0]
-            t = year_table(ctx, f"app:{bid}:{k}", f"{what}, {basis}, {span}", ch, rd, appendix=True, priority=3)
+    # cdeck2b: the three statements in one table a span of years, a band row naming each (one table taller than a page flows into the room
+    # the appendix's other tables leave and splits into even parts; three tables of their own left the appendix's last page near empty)
+    for k, ch in enumerate(chunks):
+        span = f"{ch[0]} to {ch[-1]}" if len(ch) > 1 else ch[0]
+        rows = []
+        for what, rows_def, bid in (("Profit and loss", PL, "pl"), ("Balance sheet", BS, "bs"), ("Cash flow and ratios", CF, "cf")):
+            rd = [(lab, p) for lab, p in rows_def if not ((ctx.lender or ctx.insurer) and p in LENDER_OUT)]
+            t = year_table(ctx, f"app:{bid}:{k}", what, ch, rd)
             if t is not None:
-                blocks.append(t)
+                if rows:                # the profit and loss account leads unnamed (the table's title says so); the others are named
+                    rows.append(S.row(f"band:{bid}", {"line": text(what)}, band=True))
+                rows += t.rows
+        if rows:
+            cols = [S.col("line", "Line")] + [S.col(f"y{i}", y, True) for i, y in enumerate(ch)]
+            blocks.append(S.table(f"app:statements:{k}", f"The profit and loss account, balance sheet and cash flow, {basis}, {span}", cols, rows,
+                                  "As filed, a column a year; – where a line is not stored.", priority=3, appendix=True))
     sa = [(lab, p) for lab, p in (("Sales, standalone", "sa:sales"), ("Sales, consolidated", "st:sales"), ("Net profit, standalone", "sa:profit"),
                                   ("Net profit, consolidated", "st:profit"), ("Net worth, standalone", "sa:net_worth"),
                                   ("Borrowings, standalone", "sa:borrowings"))]
@@ -149,10 +188,16 @@ def appendix(ctx: Ctx):
                               S.col("before", "As first filed", True), S.col("now", "As restated", True)], rest, appendix=True, priority=3))
     qs = [q for q in ctx.quarters if usable(ctx, f"q:sales@{q}")][-13:]
     if qs:
-        rows = [S.row(q, {"q": text(q), **{f: safe(ctx, f"q:{f}@{q}") for f in ("sales", "profit", "opm", "other_income", "eps")}}) for q in qs]
-        blocks.append(S.table("app:quarters", "Every quarter stored", [S.col("q", "Quarter"), S.col("sales", "Sales", True),
-                              S.col("profit", "Net profit", True), S.col("opm", "Operating margin", True), S.col("other_income", "Other income", True),
-                              S.col("eps", "Earnings a share", True)], rows, appendix=True, priority=3))
+        # cdeck2b: a row a line, a column a quarter (seven rows: the table sits beside another on an appendix page, never alone)
+        what = "Revenue" if ctx.lender or ctx.insurer else "Sales"
+        qs = qs[-QUARTER_COLS:]
+        lines = [(what, "sales"), ("Net profit", "profit"), ("Operating margin", "opm"), ("Other income", "other_income"),
+                 ("Earnings a share", "eps"), (f"{what} on a year before", "sales_yoy"), ("Profit on a year before", "profit_yoy")]
+        rows = [S.row(f, {"line": text(lab), **{f"q{i}": safe(ctx, f"q:{f}@{q}") if usable(ctx, f"q:{f}@{q}") else {"text": "–"}
+                                                for i, q in enumerate(qs)}})
+                for lab, f in lines if any(usable(ctx, f"q:{f}@{q}") for q in qs)]
+        blocks.append(S.table("app:quarters", "Every quarter stored", [S.col("line", "Line")] + [S.col(f"q{i}", q, True) for i, q in enumerate(qs)],
+                              rows, appendix=True, priority=3))
     if not blocks:
         return None
     return section("appendix", "appendix", "Appendix", H.first(m, ["The statements behind this deck: ", H.Ref("model:years"),

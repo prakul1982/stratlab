@@ -404,5 +404,15 @@
     "material"
    ]
   }
- ]
+ ],
+ "company": {
+  "valuation_basis": "ev_ebitda",
+  "flags_extra": [
+   "cwip_stuck"
+  ],
+  "peer_scatter": [
+   "ev_ebitda",
+   "ebitda_margin"
+  ]
+ }
 }

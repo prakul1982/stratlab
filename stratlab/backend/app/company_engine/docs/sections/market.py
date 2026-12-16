@@ -117,15 +117,49 @@ CATEGORIES = [("Promoters", "promoter"), ("Foreign investors", "fii"), ("Domesti
               ("Public", "public"), ("Others", "others")]
 
 
+CHART_QUARTERS = 8
+NAME_CHARS = 40                 # a holder's name on the chart, cut at a whole word (the table under it has the whole name)
+NAMED_MIN = 3                    # named holders a page can lead with when no shareholding quarter by category is stored
+
+
+def _named_only(ctx: Ctx):
+    """cdeck2b (company plan section 4, page 15: named holders, phase 2): with no quarter by category stored, the holders of one per cent
+    or more, each its stake as filed, lead the page."""
+    m = ctx.model
+    got = [(i, h) for i, h in enumerate(m.ownership.named[:12]) if usable(ctx, f"named:{i}:pct")]
+    if len(got) < NAMED_MIN:
+        return None
+    from ....theme_engine.narrative.text import whole_clause
+    items = [{"name": h.holder if len(h.holder) <= NAME_CHARS else whole_clause(h.holder, NAME_CHARS).rstrip(" -,"),
+              "value": raw(ctx, f"named:pct@{i}"), "cell": cell(ctx, f"named:pct@{i}")} for i, h in got]
+    blocks = [S.visual("share_bars", "named_bars", "Holders of one per cent or more", {"items": items, "top_n": len(items)},
+                       "A bar a holder, the largest at the top: its stake as filed in the shareholding pattern.", min_h=2.6)]
+    rows = [S.row(f"named:{i}", {"who": quoted(h.holder, "holder"), "kind": text(h.kind or "–"), "pct": cell(ctx, f"named:{i}:pct"),
+                                 "chg": cell(ctx, f"named:{i}:change_pts") if usable(ctx, f"named:{i}:change_pts") else {"text": "–"},
+                                 "q": text(h.quarter or "–")}) for i, h in got]
+    blocks.append(S.table("named_holders", "The holders, their stakes and the change on the quarter", [S.col("who", "Holder"),
+                          S.col("kind", "Kind"), S.col("pct", "Stake", True), S.col("chg", "Change on the quarter", True), S.col("q", "Quarter")],
+                          rows, "As filed in the shareholding pattern; the change is in percentage points.", priority=2))
+    i0, h0 = max(got, key=lambda x: raw(ctx, f"named:{x[0]}:pct") or 0)
+    head = H.first(m, [H.Quote(h0.holder), " held ", H.Ref(f"named:{i0}:pct"), " of the shares" + (f" in {h0.quarter}" if h0.quarter else ""),
+                       ", the largest stake filed by name"])
+    return section("ownership", "ownership", "Who owns it", head, blocks)
+
+
 def ownership(ctx: Ctx):
     m = ctx.model
     qs = [R.holding_label(q.period_end) for q in m.ownership.quarters][-12:]
     qs = [q for q in qs if any(usable(ctx, f"hold:{q}@{k}") for _n, k in CATEGORIES)]
-    if not qs:
-        ctx.omit("ownership", "no shareholding quarter is stored")
-        return None
+    # cdeck2b: a holding by category with one category alone (the promoters' share, all the stored pages give) says less than the named
+    # holders: they lead the page instead
+    cats = [k for _n, k in CATEGORIES if qs and usable(ctx, f"hold:{qs[-1]}@{k}")]
+    if not qs or (len(cats) < 2 and len([h for h in m.ownership.named if h.pct is not None]) >= NAMED_MIN):
+        got = _named_only(ctx)
+        if got is None:
+            ctx.omit("ownership", "no shareholding quarter is stored")
+        return got
     bars = []
-    for q in qs:
+    for q in qs[-CHART_QUARTERS:]:          # cdeck2b: the latest eight on the chart, so each bar has room for its labels
         parts = [{"label": n, "value": raw(ctx, f"hold:{q}@{k}"), "cell": cell(ctx, f"hold:{q}@{k}")} for n, k in CATEGORIES
                  if usable(ctx, f"hold:{q}@{k}") and (raw(ctx, f"hold:{q}@{k}") or 0) > 0]
         bars.append({"name": q, "parts": parts})

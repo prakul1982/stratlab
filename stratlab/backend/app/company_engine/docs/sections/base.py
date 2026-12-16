@@ -23,6 +23,13 @@ class Ctx:
     model: CompanyModel
     omitted: list[dict] = field(default_factory=list)
     deferred: list[dict] = field(default_factory=list)
+    # cdeck2b: who the deck is drawn for ("" | "basic" | "pro" | "owner" | "admin"): page 13, what the price assumes, is drawn only for
+    # COMPANY_ASSUMES_AUDIENCE and above (docs/sections/assumes.allowed); the measures the lender or insurer pages draw over time (their
+    # lines are there, not again on the industry page) and the measures those pages lead with (the industry page's title is another's)
+    audience: str = ""
+    on_variants: set = field(default_factory=set)
+    variant_heads: set = field(default_factory=set)
+    unread: list = field(default_factory=list)          # the reads the click started that have not landed (reads.not_read)
 
     @property
     def sym(self) -> str:
@@ -143,3 +150,15 @@ def dated(ctx: Ctx) -> list[dict]:
 
 def series(ctx: Ctx, prefix: str, labels: list[str]) -> list[float]:
     return [raw(ctx, f"{prefix}@{y}") for y in labels if usable(ctx, f"{prefix}@{y}")]
+
+
+DOC_WORDS = {"presentation": "Investor presentation", "investor_presentation": "Investor presentation", "transcript": "Call transcript",
+             "annual_report": "Annual report", "results": "Results filing", "filing": "Exchange filing", "page": "Filed statements",
+             "description": "The company's description", "kpi_collect": "Investor presentation", "document": "The company's documents",
+             "sector_metrics": "Results filing", "business": "The company's documents", "doc": "The company's documents"}
+
+
+def source_words(src) -> str:
+    """A source's kind in words ("Investor presentation"), never its id or URL (printed as a link where one is)."""
+    k = str(getattr(src, "kind", "") or "").lower()
+    return DOC_WORDS.get(k, "The company's documents")

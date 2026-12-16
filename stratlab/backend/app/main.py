@@ -3423,6 +3423,22 @@ def _keep_long(sym: str, source_sym: str, p: dict) -> None:
         print("company long: not kept:", sym, type(e).__name__, str(e)[:100])
 
 
+def _keep_reads(sym: str, items, insider, days: int) -> None:
+    """cdeck2a (company plan 3.7): what one deep dive already read, kept for the company's deck (company_engine/figures/kept.py): its
+    announcements, its insider-trading disclosures (not a list served stale while the exchange was busy) and the month ends of the daily
+    candles its price check left in the scan cache. No read of its own; never raises."""
+    try:
+        from .company_engine.figures import kept
+        from .intel import filings as filings_mod
+        kept.keep_filings("IN", sym, items, days)
+        if insider is not None and not getattr(insider, "stale_at", None):
+            kept.keep_trades("IN", sym, list(insider), filings_mod.DEALS_DAYS)
+        from . import company_deck
+        kept.keep_closes("IN", sym, company_deck._bars_from_cache(sym, "IN"), "the server's daily candles")
+    except Exception as e:
+        print("company kept: not kept:", sym, type(e).__name__, str(e)[:100])
+
+
 def deep_base(sym: str, region: str = "IN", years: int = 2, trades: bool = True) -> dict:
     """Numbers and the list of readable documents for one company (no AI), documents from the last `years` years.
     `trades`: also read its insider-trading disclosures, for the checklist (the market audit leaves them out)."""
@@ -3469,6 +3485,7 @@ def deep_base(sym: str, region: str = "IN", years: int = 2, trades: bool = True)
         items, doc_note, fsum = [], public_text(note), None
     insider = ahead["insider"].result() if trades else None
     trend, why = ahead["trend"].result()
+    _deep_pool.submit(_keep_reads, sym, None if doc_note else items, insider, max(deepdive.DOC_DAYS, 366 * years))
     cut = (datetime.now(IST) - timedelta(days=366 * years)).strftime("%Y-%m-%dT%H:%M")
     told = None if doc_note else deepdive.meetings(items, cut)
     # four of each kind a year: a deck and a transcript a quarter, so a run of decks can't push the transcripts out
@@ -5043,6 +5060,53 @@ def deck_cover(sym: str, base: dict) -> str:
     return first[:1200]
 
 
+def company_deck_reads(sym: str, region: str, base: dict) -> dict:
+    """cdeck2b (company plan 6.3, one click): the reads a company's deck is missing (its business read, its report card), as callables
+    the company engine's reads.py runs in the background within its shared daily budget. They are stored for everyone and count as the
+    deck itself, never as the reader's AI reads. Empty when nothing is missing. Never raises."""
+    try:
+        from .company_engine import reads as company_reads
+        want = company_reads.missing(region, sym, base.get("docs"))
+    except Exception as e:
+        print("company deck reads: not checked:", type(e).__name__, str(e)[:120])
+        return {}
+    if not want:
+        return {}
+    us = region == "US"
+    key = f"US:{sym}" if us else sym
+    p = base.get("p") or {}
+
+    def documents():
+        if us:
+            reads = deepdive.read_us(sym, p.get("name") or sym, p.get("about") or "", base["docs"], sec_feed, (_gemini, _anthropic),
+                                     industry.measures(p, sym), years=2)
+        else:
+            reads = deepdive.read(sym, p.get("name") or sym, p.get("about") or "", base["docs"], deep_docs, (_gemini, _anthropic),
+                                  industry.measures(p, sym), company_hosts(p), years=2)
+        reads["problems"] = [public_text(x) for x in deepdive.customer_problems(reads["problems"])]
+        reads["years"] = 2
+        deepdive.store(key, reads)
+
+    def card():
+        if us:
+            got = report_card.read_us(sym, p.get("name") or sym, base["docs"], sec_feed, (_gemini, _anthropic), deepdive._fye(p), 2)
+        else:
+            got = report_card.read(sym, p.get("name") or sym, base["docs"], deep_docs, (_gemini, _anthropic), company_hosts(p), 2)
+        got["problems"] = [public_text(x) for x in deepdive.customer_problems(got["problems"])]
+        report_card.store(key, got)
+    return {k: fn for k, fn in (("documents", documents), ("card", card)) if k in want}
+
+
+def company_deck_audience(profile: dict) -> str:
+    """cdeck2b: who clicked, for page 13 of the company deck (what the price assumes: COMPANY_ASSUMES_AUDIENCE, default admin only)."""
+    try:
+        from .company_engine.docs.sections import assumes as company_assumes
+        from . import plans as _plans
+        return company_assumes.audience_of({"plan": _plans.plan_of(profile)}, admin.is_admin(profile))
+    except Exception:
+        return ""
+
+
 @app.get("/research/deep/{symbol}/deck")
 def deep_dive_deck(symbol: str, region: str = "IN", format: str = "pptx", profile=Depends(current_profile)):
     """The deep dive as a deck, PowerPoint or PDF (the same slides): numbers, business, plans, report card and
@@ -5064,8 +5128,13 @@ def deep_dive_deck(symbol: str, region: str = "IN", format: str = "pptx", profil
     md = company_serve.served_mode(region, sym)
     fmt_ = "pdf" if format == "pdf" else "pptx"
     name = (base.get("p") or {}).get("name") or sym
+    # cdeck2b (company plan 6.3): one click. The engine's deck never asks the reader to press another button: the reads it is missing
+    # start with the click (shadow builds wait for them too)
+    if md in ("v2", "shadow") and (runners := company_deck_reads(sym, region, base)):
+        company_serve.start_reads(region, sym, runners)        # v2 waits for them (202 meanwhile); a shadow build waits for them
     if md == "v2":
-        got = company_serve.v2_file(region, sym, fmt_, name)
+        aud = company_deck_audience(profile)
+        got = company_serve.v2_file(region, sym, fmt_, name, **({"audience": aud} if company_serve.wide(aud) else {}))
         if isinstance(got, dict):
             return JSONResponse(status_code=202, content=got, headers={"Retry-After": str(got.get("retry_after") or 10)})
         if isinstance(got, bytes):

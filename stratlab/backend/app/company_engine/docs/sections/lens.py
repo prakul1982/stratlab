@@ -21,6 +21,10 @@ from .base import Ctx, cell, raw, section, text, usable
 
 TILES_MOST = 6
 TILES_WITH_LINES = 4
+TABLE_DEF_WORDS = 60             # a definition in the appendix table of every measure
+WHY_WORDS = 48                   # a measure's reason for no value in the appendix table
+DEF_WORDS = 90                  # a measure's definition on the page, cut at a whole clause
+LINE_MIN = 3                     # cdeck2b: a measure is drawn over time from three periods (two are its tile's sparkline and the table)
 LINES_MOST = 6
 POINTS_MOST = 12
 OTHERS_ON_PAGE = 8
@@ -71,14 +75,39 @@ def measures(ctx: Ctx) -> list[dict]:
                     "source_kind": "", "kpi": k})
     for m in out:
         k = m["kpi"]
-        labs = [v.period.label for v in (k.values if k else []) if v.period.label and usable(ctx, f"kpi:{k.id}@{v.period.label}")]
-        m["labels"] = list(dict.fromkeys(labs))[-POINTS_MOST:]
+        # the measure's periods, oldest first by their end: its history (builder A's, phase 2: up to twelve periods) with its values
+        # one point a period: the same figure stated under two wordings of one period ("Sep 2026" and "Quarter to Sep 2026") is one
+        # point, under the wording the model's own value carries
+        src = (list(k.history) + list(k.values)) if k else []
+        own = {v.period.label for v in (k.values if k else [])}
+        by_end: dict[str, str] = {}
+        for v in src:
+            lab = v.period.label
+            if not lab or not usable(ctx, f"kpi:{k.id}@{lab}"):
+                continue
+            e = str(v.period.end or "") or lab
+            if e not in by_end or lab in own:
+                by_end[e] = lab
+        m["labels"] = [by_end[e] for e in sorted(by_end)][-POINTS_MOST:]
         m["shown"] = bool(m["labels"]) and (k is None or k.status != "not_disclosed" or bool(m["labels"]))
-        m["median"] = bool(k) and usable(ctx, f"kpi:{k.id}:median")
+        m["median_ref"] = median_ref(ctx, k, m["labels"][-1] if m["labels"] else "")
+        m["median"] = bool(m["median_ref"])
         m["gap"] = (k.gap if k and k.gap in STATUS else "not_disclosed") if not m["shown"] else None
         m["why"] = reason(k, m["gap"]) if not m["shown"] else ""
         m["held"] = bool(k and not m["shown"] and "held by the collector" in _flag(k))
     return out
+
+
+def median_ref(ctx: Ctx, k, last: str) -> str:
+    """The family median to print beside a measure: its own (LensKpi.family_median), else its median in its latest period when three or
+    more companies of the family disclose it (LensKpi.medians, builder A's); "" when neither."""
+    if k is None:
+        return ""
+    if usable(ctx, f"kpi:{k.id}:median"):
+        return f"kpi:{k.id}:median"
+    if last and usable(ctx, f"kpi:{k.id}:median@{last}"):
+        return f"kpi:{k.id}:median@{last}"
+    return ""
 
 
 def _flag(k) -> str:
@@ -110,6 +139,13 @@ _MONTH_YEAR = re.compile(r"\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)
 SPAN_WORDS = {"3": "quarter to ", "6": "half year to ", "9": "nine months to ", "12": "year to "}
 
 
+def mid(t: str) -> str:
+    """A period's words inside a sentence: "quarter to Sep 2026", never "in Quarter to Sep 2026" (a month's name keeps its capital)."""
+    t = str(t or "")
+    return t[:1].lower() + t[1:] if t[:3] not in {m[:3] for m in ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct",
+                                                                   "Nov", "Dec")} else t
+
+
 def period_words(label: str) -> str:
     """A measure's period as printed: its month and year, with a span said in words ("6 months to Sep 2026, annualised" prints "half year
     to Sep 2026, annualised"): no digit is printed that is not a period's month and year (C1)."""
@@ -137,7 +173,7 @@ def _tile(ctx: Ctx, m: dict) -> dict:
     kid, last = m["id"], m["labels"][-1]
     sub = [{"text": period_words(last)}]
     if m["median"]:
-        sub += [{"text": "; family median "}, cell(ctx, f"kpi:{kid}:median")]
+        sub += [{"text": "; family median "}, cell(ctx, m["median_ref"])]
     return {"label": _label(m), "value": cell(ctx, f"kpi:{kid}@{last}"), "sub": sub,
             "series": [raw(ctx, f"kpi:{kid}@{lab}") for lab in m["labels"]]}
 
@@ -151,25 +187,44 @@ def lens(ctx: Ctx):
         return None
     shown = [m for m in ms if m["shown"]]
     hidden = [m for m in ms if not m["shown"]]
-    multi = sum(1 for m in shown if len(m["labels"]) >= 2) >= 2
+    multi = sum(1 for m in shown if len(m["labels"]) >= LINE_MIN) >= 2
+    groups = []
+    for m in shown:
+        if len(m["labels"]) < LINE_MIN or m["id"] in ctx.on_variants:      # cdeck2b: a lender's or insurer's own pages draw these over time
+            continue
+        pts = [{"label": period_words(lab), "value": raw(ctx, f"kpi:{m['id']}@{lab}"), "cell": cell(ctx, f"kpi:{m['id']}@{lab}")} for lab in m["labels"]]
+        g = {"name": _label(m), "key": m["id"], "points": pts}
+        if m["median"]:                     # cdeck2b (company plan section 4, page 4): the family median, a dashed line in the panel
+            g["median"] = cell(ctx, m["median_ref"])
+        groups.append(g)
+        if len(groups) >= LINES_MOST:
+            break
     # with lines over time to draw, the tiles are the disclosed measures (at most TILES_WITH_LINES) and the rest are named in a line
     # under them; else every measure has its tile, the undisclosed ones saying so
-    tiled = shown[:TILES_WITH_LINES] if multi else (shown + hidden)[:TILES_MOST]
+    lined = len(groups) >= 2
+    # cdeck2b: with no lines on this page (a lender's or insurer's own pages draw them), the disclosed measures each have a tile
+    tiled = shown[:TILES_WITH_LINES] if lined else shown[:TILES_MOST] if multi else (shown + hidden)[:TILES_MOST]
     tiles = [_tile(ctx, m) for m in tiled]
     rest = [m for m in ms if m not in tiled and not m["shown"]]
     word = fam.replace("_", " ")
     blocks = [S.visual("kpi_tiles", "lens_tiles", f"The {word} measures, latest period", {"tiles": tiles},
                        "Each tile is one of the industry's own measures: its latest value as the company disclosed it, the period it is "
                        "for and the family median where enough companies disclose it. A measure with no value says why: not stored yet, "
-                       "not disclosed (looked for, not found) or not applicable.", min_h=1.9)]
-    groups = []
-    for m in shown:
-        if len(m["labels"]) < 2:
-            continue
-        pts = [{"label": period_words(lab), "value": raw(ctx, f"kpi:{m['id']}@{lab}"), "cell": cell(ctx, f"kpi:{m['id']}@{lab}")} for lab in m["labels"]]
-        groups.append({"name": _label(m), "key": m["id"], "points": pts})
-        if len(groups) >= LINES_MOST:
-            break
+                       "not disclosed (looked for, not found) or not applicable.",
+                       min_h=1.6 if lined else 2.3 if any(len(t["series"]) >= 2 for t in tiles) else 1.9)]
+    rest_table = None
+    if not multi and len(groups) < 2:
+        # cdeck2b: with no lines to draw, what each measure on the tiles is, in a table on the page (every measure, with its value or why
+        # it has none, is in the appendix)
+        from ....theme_engine.narrative.text import whole_clause
+
+        def what(m):
+            d = " ".join(str(m["definition"] or "").split())
+            return text(whole_clause(d, DEF_WORDS) if len(d) > DEF_WORDS else d) if d and not _digits(d) else None
+        rrows = [S.row(m["id"], {"m": _name_cell(m), "what": what(m)}) for m in tiled if what(m) is not None]
+        if len(rrows) >= 2:
+            rest_table = S.table("lens_rest", f"The {fam.replace('_', ' ')} measures, and what each one means", [S.col("m", "Measure"), S.col("what", "What it is")],
+                                 rrows, "Every measure of the family, with its value or why it has none, is in the appendix.", priority=2)
     if rest:
         spans = []
         for gap in STATUS:
@@ -180,34 +235,66 @@ def lens(ctx: Ctx):
             for i, m in enumerate(ms_):
                 spans += ([{"text": ", " if i < len(ms_) - 1 else " and "}] if i else []) + [_name_cell(m)]
             spans.append({"text": "."})
-        blocks.append(S.words("lens_missing", spans + [{"text": " Why, for each, is in the table of every measure."}], priority=2))
+        if rest_table is None:
+            blocks.append(S.words("lens_missing", spans + [{"text": " Why, for each, is in the table of every measure."}], priority=2))
+    if rest_table is not None:
+        blocks.append(rest_table)
+    if len(groups) < 2 and ctx.on_variants:
+        # cdeck2b: a lender's or insurer's measures over time are on its own pages: which page draws which
+        from . import lenders as LV
+        vrows = []
+        for pid, vms in LV.plan(ctx).items():
+            names = []
+            for i, vm in enumerate(vms):
+                names += ([{"text": ", "}] if i else []) + [_name_cell(vm)]
+            vrows.append(S.row(pid, {"page": text(LV.PAGES[pid][0]), "names": names}))
+        if vrows:
+            blocks.append(S.table("lens_pages", "Where each measure is drawn over time", [S.col("page", "Page"), S.col("names", "Measures")],
+                                  vrows, "Each of these pages draws its measures period by period, with the family median.", priority=2))
     if len(groups) >= 2:
-        blocks.append(S.visual("small_multiples", "lens_lines", "The measures over time", {"groups": groups, "shared": False, "cols": 2},
-                               "A small chart a measure, each on its own scale, a point a period as the company disclosed it.",
-                               priority=2, min_h=2.4))
+        blocks.append(S.visual("small_multiples", "lens_lines", "The measures over time", {"groups": groups, "shared": False,
+                                                                                          "cols": min(len(groups), 4) if len(groups) <= 4 else 3},
+                               "A small chart a measure, each on its own scale, a point a period as the company disclosed it"
+                               + ("; the dashed line is the family median." if any(g.get("median") for g in groups) else "."),
+                               priority=2, min_h=1.9))
     rows = []
     for m in ms:
         kid = m["id"]
         if m["shown"]:
             last = m["labels"][-1]
             got = {"latest": cell(ctx, f"kpi:{kid}@{last}"), "period": text(period_words(last)),
-                   "median": cell(ctx, f"kpi:{kid}:median") if m["median"] else text("–")}
+                   "median": cell(ctx, m["median_ref"]) if m["median"] else text("–")}
         else:
             got = {"latest": text(STATUS.get(m["gap"], NOT_DISCLOSED)), "period": text("–"), "median": text("–")}
-        rows.append(S.row(kid, {"m": _name_cell(m), "what": text(m["definition"] if m["definition"] and not _digits(m["definition"]) else "–"),
-                                **got, "why": text(m["why"][:1].upper() + m["why"][1:] + "." if m["why"] else "–")}))
+        # one line a row where it can be (a table of every measure on as few appendix pages as it takes, each full): the definition cut
+        # short, the reason in the gap's few words when the model's own would run long
+        why = m["why"] if m["why"] and len(m["why"]) <= WHY_WORDS else SHORT.get(m["gap"] or "", "") if m["why"] else ""
+        rows.append(S.row(kid, {"m": _name_cell(m), "what": text(_short(m["definition"], TABLE_DEF_WORDS) if m["definition"] and not _digits(m["definition"]) else "–"),
+                                **got, "why": text(why[:1].upper() + why[1:] + "." if why else "–")}))
     lines = len(groups) >= 2 or len(ms) > TILES_MOST     # with the lines on the page, the full list is in the appendix (one page, never continued)
-    others = [r for r, m in zip(rows, ms) if m["shown"] and m not in tiled][:OTHERS_ON_PAGE]
+    others = [r for r, m in zip(rows, ms) if m["shown"] and m not in tiled and m["id"] not in ctx.on_variants][:OTHERS_ON_PAGE]
     if len(groups) < 2 and others:          # no lines to draw: the disclosed measures the tiles leave out are listed on the page
-        blocks.append(S.table("lens_more", f"The other {word} measures disclosed", [S.col("m", "Measure"), S.col("latest", "Latest", True),
-                              S.col("period", "Period"), S.col("median", "Family median", True)],
+        blocks.append(S.table("lens_more", f"The other {word} measures disclosed", [S.col("m", "Measure"), S.col("latest", "Latest"),
+                              S.col("period", "Period"), S.col("median", "Family median")],
                               [S.row(r["key"], {k: r["cells"][k] for k in ("m", "latest", "period", "median")}) for r in others],
                               "Every measure, with what it is and why any has no value, is in the appendix.", priority=2))
-    blocks.append(S.table("lens_table", f"Every {word} measure", [S.col("m", "Measure"), S.col("what", "What it is"),
-                          S.col("latest", "Latest", True), S.col("period", "Period"), S.col("median", "Family median", True), S.col("why", "Why no value")], rows,
+    # cdeck2b: a line a measure (what each is, is on the page above: lens_rest and the tiles' own words), so the whole list sits on as few
+    # appendix pages as it takes, each full
+    tcols = [S.col("m", "Measure"), S.col("latest", "Latest")]
+    tcols += [S.col("period", "Period")] if shown else []                      # cdeck2b: no column that no row fills
+    tcols += [S.col("median", "Family median")] if any(m["median"] for m in ms) else []
+    tcols += [S.col("why", "Why no value")] if hidden else []
+    blocks.append(S.table("lens_table", f"Every {word} measure", tcols, rows,
                           "As the company disclosed it in its results, presentations or regulatory filings; the family median is printed "
                           "only where enough companies of the family disclose the measure.", priority=3 if lines else 2, appendix=lines))
     return section("lens", "lens", "The industry's own measures", _headline(ctx, shown), blocks)
+
+
+def _short(t: str, n: int) -> str:
+    """Words cut at a whole clause within n characters (a table row on one or two lines; never mid-word, never an ellipsis)."""
+    from ....theme_engine.narrative.text import whole_clause
+    t = " ".join(str(t or "").split()).rstrip(".")
+    return t if len(t) <= n else whole_clause(t, n).rstrip(".,;:")
 
 
 def _digits(t: str) -> bool:
@@ -216,19 +303,20 @@ def _digits(t: str) -> bool:
 
 def _headline(ctx: Ctx, shown: list[dict]) -> list[dict] | None:
     m, sym = ctx.model, ctx.sym
-    for x in shown:
+    heads = [x for x in shown if x["id"] not in ctx.variant_heads] or shown       # cdeck2b: a lender page leads with the others
+    for x in heads:
         kid, last = x["id"], x["labels"][-1]
         name = x["name"]
         if _digits(name):
             continue
         ws = []
         if x["median"]:
-            ws.append([name + " was ", H.Ref(f"kpi:{kid}@{last}"), " in " + period_words(last) + ", against a family median of ",
-                       H.Ref(f"kpi:{kid}:median")])
-        if len(x["labels"]) >= 2:
+            ws.append([name + " was ", H.Ref(f"kpi:{kid}@{last}"), " in " + mid(period_words(last)) + ", against a family median of ",
+                       H.Ref(x["median_ref"])])
+        if len(x["labels"]) >= LINE_MIN:
             first = x["labels"][0]
-            ws.append([name + " was ", H.Ref(f"kpi:{kid}@{last}"), " in " + period_words(last) + ", from ", H.Ref(f"kpi:{kid}@{first}"), " in " + period_words(first)])
-        ws.append([name + " was ", H.Ref(f"kpi:{kid}@{last}"), " in " + period_words(last)])
+            ws.append([name + " was ", H.Ref(f"kpi:{kid}@{last}"), " in " + mid(period_words(last)) + ", from ", H.Ref(f"kpi:{kid}@{first}"), " in " + mid(period_words(first))])
+        ws.append([name + " was ", H.Ref(f"kpi:{kid}@{last}"), " in " + mid(period_words(last))])
         got = H.first(m, *ws)
         if got:
             return got

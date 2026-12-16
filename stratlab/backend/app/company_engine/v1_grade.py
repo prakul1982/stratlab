@@ -8,12 +8,22 @@ The grade is the theme's v1 grade made for a company deck:
 Where the PDF comes from, cheapest first: the PDF a person just downloaded (the route hands it over in shadow); else, when only the
 PowerPoint was downloaded, today's deck drawn as a PDF from the same view, in the shadow build's background turn (never on the request).
 One grade a company a day is kept (store stage "gates", key ["company-v1", region, symbol, day]); a second download that day reuses it.
-Nothing here is printed to a user."""
+Nothing here is printed to a user.
+
+cdeck2b (phase 1's open question): the review reads the PDF from memory (`review_pdf`: the reviewer's own checks on pages extracted
+from the bytes), never through a file in the container's /tmp (plan 10); one review at a time, PDFs over PDF_MAX_BYTES not reviewed."""
 from __future__ import annotations
 
+import io
+import pathlib
+import threading
 import time
 
 STAGE = "gates"
+FINDINGS_KEPT = 40
+MESSAGE_MAX = 240
+PDF_MAX_BYTES = 40_000_000       # a PDF larger than this is not reviewed (bounded memory)
+_review_lock = threading.Lock()  # one review at a time in the process
 PROBE_KINDS = frozenset({"cut", "broken", "rows", "overflow"})
 PROBES_KEPT = 20
 
@@ -72,7 +82,7 @@ def grade(r: str, sym: str, store, pdf: bytes | None = None, view: dict | None =
         pdf = (drawer or deck.build_pdf)(view)
         source = "drawn"
     if reviewer is None:
-        from ..theme_engine.v1_grade import review_pdf as reviewer
+        reviewer = review_pdf
     reviewed = reviewer(pdf, f"{sym}-v1")
     try:
         extra = (prober or probes)(view)
@@ -86,3 +96,59 @@ def grade(r: str, sym: str, store, pdf: bytes | None = None, view: dict | None =
     except Exception as e:
         print("company engine: v1 grade not kept:", type(e).__name__, str(e)[:120])
     return got
+
+
+def _gaps(body: bytes) -> list[float] | None:
+    """tools/review_deck._gaps read from memory: each page's largest blank band below its title, as a share of the page's height."""
+    try:
+        import pypdfium2 as pdfium
+    except ImportError:
+        return None
+    out = []
+    doc = pdfium.PdfDocument(body)
+    try:
+        for i in range(len(doc)):
+            img = doc[i].render(scale=24 / 72).to_pil().convert("L")
+            w, h = img.size
+            band = img.crop((0, int(h * 0.18), w, int(h * 0.95)))
+            rows = [band.crop((0, y, w, y + 1)).getextrema()[0] < 200 for y in range(band.size[1])]
+            best = cur = 0
+            for r in rows:
+                cur = 0 if r else cur + 1
+                best = max(best, cur)
+            out.append(round(best / h, 3))
+    finally:
+        doc.close()
+    return out
+
+
+def review_pdf(body: bytes, name: str = "v1_deck") -> dict:
+    """The reviewer's deterministic pass on one deck PDF, read from memory (theme v1_grade.review_pdf's result, with no file written):
+    {"grade", "score", "counts", "pages", "findings"}, findings in the engine's shape, at most FINDINGS_KEPT, P0 first."""
+    from pypdf import PdfReader
+
+    from tools import review_deck as RD
+    if len(body) > PDF_MAX_BYTES:
+        return {"grade": "incomplete", "score": None, "counts": {"P0": 0, "P1": 0, "P2": 0}, "pages": 0,
+                "findings": [{"code": "V1 size", "severity": "P2", "subject": "whole deck", "message": "the PDF is too large to review"}]}
+    with _review_lock:
+        r = PdfReader(io.BytesIO(body))
+        pages = []
+        for i, p in enumerate(r.pages, 1):
+            t = p.extract_text() or ""
+            pages.append(RD.Page(i, t, [x.strip() for x in t.split("\n") if x.strip()], collide=RD.collisions(RD._runs(p))))
+        for p, k in zip(pages, _gaps(body) or []):
+            p.gap = k
+        doc = RD.Doc(pathlib.Path(f"{name}.pdf"), "deck", pages)
+        found, seen = [], set()
+        for x in RD.page_checks(doc) + RD.doc_checks(doc):
+            k = (x.code, x.file, x.page, x.message)
+            if k not in seen:
+                seen.add(k)
+                found.append(x)
+    g = RD.grade(found)
+    order = {"P0": 0, "P1": 1, "P2": 2}
+    found.sort(key=lambda f: (order.get(f.severity, 3), f.page, f.code))
+    return {"grade": g["grade"], "score": g["score"], "counts": {"P0": g["P0"], "P1": g["P1"], "P2": g["P2"]}, "pages": len(pages),
+            "findings": [{"code": f.code, "severity": f.severity, "subject": f"page {f.page}" if f.page else "whole deck",
+                          "message": str(f.message)[:MESSAGE_MAX]} for f in found[:FINDINGS_KEPT]]}

@@ -43,6 +43,10 @@ FlagDirection = Literal["check", "positive"]
 Standing = Literal["beyond_p90", "above_median", "within_range", "below_p10", "no_comparison"]
 FlagState = Literal["shown", "held", "history"]
 GapWhy = Literal["not_disclosed", "not_read_yet", "not_filed_in_market", "source_unavailable", "too_few_peers"]
+# phase 2 (additive, builder A)
+MedianState = Literal["ok", "few"]                  # a family median of 3 or more companies, else "few" (never a number)
+CoverState = Literal["ok", "none_filed", "not_read_yet", "not_filed_in_market"]
+BandState = Literal["ok", "short", "not_read_yet", "not_meaningful"]
 
 # the statement lines (plan 3.3), each a FigureValue a year; capex_reported is a flag a year of its own (Statements.capex_reported)
 STATEMENT_LINES = (
@@ -205,6 +209,17 @@ class Ratios(Contract):
         return v
 
 
+class KpiMedian(Contract):
+    """Phase 2 (additive): a lens measure's family median in one period: the median of `n` same-family companies' values for that
+    period (`members` named), printed only when n >= 3 (state "ok"); with fewer it is "few" and has no value."""
+    label: str
+    end: str | None = None
+    value: float | None = None
+    n: int = 0
+    state: MedianState = "few"
+    members: list[str] = []
+
+
 class LensKpi(Contract):
     id: str
     name: str = ""
@@ -220,6 +235,13 @@ class LensKpi(Contract):
     period: str = ""                     # quarter | year | month | ttm (the lens file's)
     source_kind: str = ""                # the lens file's source kind ("sector_metrics", "presentation", "page", ...)
     gap: GapWhy | None = None
+    # phase 2 (additive, figures/sector.py): the measure over its stored periods, oldest first (at most 12, one a period end, each labelled
+    # by its period's end, "Sep 2026"; the current figure, values[0], is the point of its own period), each a FigureValue with its own
+    # period and source; and the family's median in each of those periods (`medians`, the same labels, a median of 3 or more same-family
+    # companies, else state "few" and no value)
+    history: list[FigureValue] = []
+    medians: list[KpiMedian] = []
+    core: bool = True                    # the lens file's core flag (lens174): core measures lead the page, the rest go to the appendix
 
 
 class CompanyLens(Contract):
@@ -232,6 +254,12 @@ class CompanyLens(Contract):
     skip: list[str] = []
     peer_scatter: list[str] = []
     checked_in: str = ""
+    # phase 2 (additive): the lender's and insurer's pages (lenders_quality, lenders_funding, lenders_capital, insurers) -> the lens KPI ids
+    # of this company each page reads, in page order (only ids the lens carries); empty for other families
+    groups: dict[str, list[str]] = {}
+    history_periods: int = 0             # the most periods any KPI's history holds
+    flags_skip: list[str] = []           # the family's "company" block (phase 3's checks read them)
+    flags_extra: list[str] = []
 
 
 class SegmentRow(Contract):
@@ -246,11 +274,19 @@ class SegmentPeriod(Contract):
     period_end: str | None = None
     segments: list[SegmentRow] = []
     source_ref: SourceRef | None = None
+    label: str = ""                      # phase 2 (additive): "Sep 2026", from the period end ("" when the source names none)
+    unit: str = ""                       # the revenue's unit ("₹ crore"); "" when only shares are stated
+    basis: str = ""                      # "revenue" | "share": what the source states for the segments
 
 
 class Segments(Contract):
     periods: list[SegmentPeriod] = []
     state: SegmentsState = "not_read_yet"
+    # phase 2 (additive, figures/segments.py): the lens family whose taxonomy `mapped_to` names, what the state means in plain words
+    # ("one reported segment", "looked for in its latest presentation, not found"), and the segments' families (a conglomerate's)
+    taxonomy: str = ""
+    note: str = ""
+    families: dict[str, float] = {}      # lens family -> share of the latest period's revenue, % (only segments placed in a family)
 
 
 class PeerMember(Contract):
@@ -282,12 +318,25 @@ class ValuationBand(Contract):
     median: FigureValue | None = None
     p10: FigureValue | None = None
     p90: FigureValue | None = None
+    # phase 2 (additive, model/valuation.py): which multiple, the months it covers, how its denominator was taken, its latest point, the
+    # months left out (a loss, no book) and why a band is not drawn ("short": fewer than BAND_MIN_MONTHS month ends)
+    metric: str = ""
+    state: BandState = "not_read_yet"
+    months: int = 0
+    since: str | None = None
+    until: str | None = None
+    basis: str = ""
+    current: FigureValue | None = None
+    excluded: int = 0
+    note: str = ""
 
 
 class AssumeRow(Contract):
     discount_rate: float
     exit_multiple: float
     implied_growth_10y: float | None = None
+    exit_basis: str = ""                 # phase 2 (additive): "family_median" | "own_median": where the exit multiple comes from
+    metric: str = ""                     # "pe" (profit growth) | "pb" (book-value growth)
 
 
 class Assumes(Contract):
@@ -296,6 +345,18 @@ class Assumes(Contract):
     inputs_named: list[str] = []
     company_history: dict[str, FigureValue] = {}     # "3y", "5y", "10y"
     family_median: FigureValue | None = None
+    # phase 2 (additive, model/valuation.py): what grows ("profit" | "book"), the multiple, the price and the earnings or book the grid
+    # starts from, the exit multiples it uses (exit basis -> FigureValue), the years, the plain note and why a grid is not made
+    grows: str = ""
+    metric: str = ""
+    years: int = 10
+    price: Close | None = None
+    start: FigureValue | None = None
+    exits: dict[str, FigureValue] = {}
+    discount_rates: list[float] = []
+    note: str = ""
+    state: BandState = "not_read_yet"
+    why: str = ""
 
 
 class Valuation(Contract):
@@ -339,6 +400,34 @@ class Trade(Contract):
     value: float | None = None
     pct_after: float | None = None
     url: str = ""
+    filed: str | None = None             # phase 2 (additive): the day it was disclosed
+    mode: str = ""                       # "market" | "off_market" | "pledge" | ... (the exchange's mode, as filings.py reads it)
+    price: float | None = None
+
+
+class TradeQuarter(Contract):
+    """Phase 2 (additive): one calendar quarter's trades: net value (bought less sold, the filed values) of the promoter group and of
+    insiders (directors, officers, employees), and the counts by side."""
+    quarter: str                         # "Sep 2026", from the quarter's end
+    end: str
+    promoter_net_value: float | None = None
+    insider_net_value: float | None = None
+    bought: int = 0
+    sold: int = 0
+    pledged: int = 0
+    released: int = 0
+    invoked: int = 0
+
+
+class TradeCoverage(Contract):
+    """Phase 2 (additive): what is stored for one kind of trade, and over which days: "ok" (rows stored), "none_filed" (the window was
+    read and none was filed), "not_read_yet" (the window is not stored), "not_filed_in_market" (the kind does not exist in the market)."""
+    kind: TradeKind
+    state: CoverState = "not_read_yet"
+    since: str | None = None
+    until: str | None = None
+    n: int = 0
+    source: str = ""
 
 
 class TradeSummary(Contract):
@@ -348,6 +437,13 @@ class TradeSummary(Contract):
     pledges: int = 0
     releases: int = 0
     invocations: int = 0
+    # phase 2 (additive, figures/trades.py)
+    since: str | None = None
+    until: str | None = None
+    by_quarter: list[TradeQuarter] = []
+    counts: dict[str, int] = {}          # trade kind -> rows in the window
+    largest: list[int] = []              # indexes into Ownership.trades of the largest by value, largest first (at most 5)
+    unit: str = ""                       # the values' unit ("₹ crore")
 
 
 class Ownership(Contract):
@@ -355,6 +451,7 @@ class Ownership(Contract):
     named: list[NamedHolder] = []
     trades: list[Trade] = []
     trade_summary: TradeSummary = TradeSummary()
+    trade_coverage: list[TradeCoverage] = []          # phase 2 (additive): one per trade kind
 
 
 class Promise(Contract):
@@ -386,6 +483,31 @@ class CompanyEvent(Event):
     """A theme Event with its label and the rule that rated its severity."""
     label: str = ""
     severity_rule: str = ""
+    category: str = ""                   # phase 2 (additive): filings.classify's category id ("auditor_resign", "fund_raise", ...)
+    severity: str = ""                   # "red" | "amber" | "info" (the rule's)
+
+
+class EventsCoverage(Contract):
+    """Phase 2 (additive, figures/events.py): the filings look-back: the days the stored announcements cover, how many of each category,
+    and "ok" / "not_read_yet" (fewer than LOOKBACK_YEARS of announcements stored: what is stored is shown and the rest named)."""
+    state: CoverState = "not_read_yet"
+    since: str | None = None
+    until: str | None = None
+    years: float = 0.0
+    want_years: int = 3
+    counts: dict[str, int] = {}          # category id -> filings
+    red: int = 0
+    amber: int = 0
+    source: str = ""
+
+
+class SectorInputs(Contract):
+    """Phase 2 (additive): a lender's or an insurer's own inputs beside its lens measures: the amounts the filed sector figures state
+    (a lender's deposits and advances, an insurer's quarter gross premium: ₹ crore, by period) and which page reads which lens measure
+    (CompanyLens.groups has the same map)."""
+    kind: Literal["lender", "insurer"]
+    amounts: dict[str, list[FigureValue]] = {}
+    groups: dict[str, list[str]] = {}
 
 
 class NextResults(Contract):
@@ -542,6 +664,8 @@ class CompanyModel(Contract):
     positives: list[Flag] = []
     changes: dict[str, Any] | None = None             # phase 4
     data_gaps: list[DataGap] = []
+    events_coverage: EventsCoverage | None = None     # phase 2 (additive)
+    sector_inputs: SectorInputs | None = None         # phase 2 (additive): a lender's or insurer's
 
     @model_validator(mode="after")
     def _no_held_flags(self):
@@ -554,11 +678,12 @@ class CompanyModel(Contract):
 # re-exported for the stages: the theme engine's shapes the company engine reuses unchanged
 REUSED = (SourceRef, Period, FigureValue, Quarter, Holding, Close, Event, Segment, Aggregate, Finding, GateReport, DocSpec)
 
-ALL = (FamilyEvidence, CompanyHeader, ThemeLink, YearCol, Restated, NotComparable, Statements, CompanyQuarter, Seasonality, Quarterly, Ratios,
-       LensKpi, CompanyLens, SegmentRow, SegmentPeriod, Segments, PeerMember, Peers, ValuationBand, AssumeRow, Assumes, Valuation,
-       OwnershipQuarter, NamedHolder, Trade, TradeSummary, Ownership, Promise, ManagementChange, Management, CompanyEvent, NextResults,
-       Rating, AiText, Quoted, CapexPlan, Business, Range52w, ResultsMove, Price, FlagSource, FlagFact, IndustryStanding, FlagRule,
-       Readings, CompanySaid, Flag, DataGap, CompanyModel)
+ALL = (FamilyEvidence, CompanyHeader, ThemeLink, YearCol, Restated, NotComparable, Statements, CompanyQuarter, Seasonality, Quarterly,
+       Ratios, LensKpi, KpiMedian, CompanyLens, SegmentRow, SegmentPeriod, Segments, PeerMember, Peers, ValuationBand, AssumeRow,
+       Assumes, Valuation, OwnershipQuarter, NamedHolder, Trade, TradeQuarter, TradeCoverage, TradeSummary, Ownership, Promise,
+       ManagementChange, Management, CompanyEvent, EventsCoverage, SectorInputs, NextResults, Rating, AiText, Quoted, CapexPlan,
+       Business, Range52w, ResultsMove, Price, FlagSource, FlagFact, IndustryStanding, FlagRule, Readings, CompanySaid, Flag, DataGap,
+       CompanyModel)
 
 
 def to_json(x: Contract) -> dict:
