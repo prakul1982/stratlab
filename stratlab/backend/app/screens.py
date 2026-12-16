@@ -324,6 +324,7 @@ def build_index(region: str, store: bool = True) -> dict:
     bought = deals.buys()["buys"] if region == "IN" else {}
     marks = stock_pages.due_marks(region)          # pages behind a results filing a theme saw (stock_pages.mark_due)
     shown, versions = [], []
+    full: list[tuple[float, str]] = []           # speed175: the listed pages with full figures, by market value
     prints: dict[str, tuple[str, str]] = {}       # seo102: what each page reports, for the sitemap's lastmod (stock_pages.note_content)
     closes: dict[str, str | None] = {}            # seo102: each listed page's close: one a month older than the market's newest is left out
     for key, raw in db.all_settings_with_prefix(prefix):
@@ -359,6 +360,8 @@ def build_index(region: str, store: bool = True) -> dict:
             shown.append(sym)
             prints[sym] = (stock_pages.content_print(facts), stock_pages.first_day(facts, ages[sym]))
             closes[sym] = facts.get("price_at")
+            if stock_pages.full_figures(facts):  # speed175: listed first in the sitemap, the largest first
+                full.append((-(stock_pages.shown_cap(facts) or 0.0), sym))
         r = row(region, sym, stored.get("facts") or {})
         if r:
             if region == "IN":
@@ -369,6 +372,7 @@ def build_index(region: str, store: bool = True) -> dict:
     if stale:                                    # seo102: untraded a month: noindex, so not in the sitemap or the directory
         shown = [s for s in shown if s not in stale]
         prints = {s: v for s, v in prints.items() if s not in stale}
+        full = [x for x in full if x[1] not in stale]
     rows.sort(key=lambda r: (r["name"].lower(), r["symbol"]))
     if region == "US":
         with_us_red(rows)
@@ -388,7 +392,8 @@ def build_index(region: str, store: bool = True) -> dict:
         # which stored pages have something to show, for the sitemaps: a page with no price and no numbers is noindex,
         # so it isn't listed (R7V-007)
         try:
-            db.set_setting(stock_pages.BUILT_KEY + region, json.dumps({"at": index["at"], "pages": sorted(ages), "shown": sorted(shown)}))
+            db.set_setting(stock_pages.BUILT_KEY + region, json.dumps({"at": index["at"], "pages": sorted(ages), "shown": sorted(shown),
+                                                                       "full": [sym for _, sym in sorted(full)]}))
         except Exception as e:
             print("screens: could not save the built pages list", region, str(e)[:120])
         # seo102: the day each listed page's reported content last changed, for the sitemap's lastmod
@@ -427,6 +432,42 @@ def load_index(region: str) -> dict:
         hit = _mem.get(region)
         if hit and time.time() - hit[0] < MEMORY:
             return hit[1]
+        # speed175: a request (a crawled company page: its peers, its rank) is never the one that reads the whole index again when its ten
+        # minutes are over (7 MB of rows, read and ranked: 0.3 s and more of a page): it is answered from the copy there is while one thread
+        # reads it again behind it. A job, and anyone with no copy at all, reads it as before.
+        if hit and db.in_request() and _reread(region):
+            return hit[1]
+    return _read_index(region)
+
+
+_rereading: set = set()
+
+
+def _reread(region: str) -> bool:
+    """speed175: start the one background read of the market's index (call with _mem_lock held); False when no thread could be started."""
+    if region in _rereading:
+        return True
+    _rereading.add(region)
+
+    def run():
+        try:
+            _read_index(region)
+            stock_pages._sized_view(region)          # the company pages' list by size worked out here too, not by the next page
+        except Exception as e:
+            print("screens: index not read again:", region, str(e)[:120])
+        finally:
+            with _mem_lock:
+                _rereading.discard(region)
+    try:
+        threading.Thread(target=run, daemon=True, name="screens-index").start()
+    except RuntimeError:
+        _rereading.discard(region)
+        return False
+    return True
+
+
+def _read_index(region: str) -> dict:
+    """The market's index read from storage into memory."""
     try:
         index = db.json_value(db.get_setting(INDEX_KEY + region), {})
     except Exception:            # storage down: an empty index, tried again next time

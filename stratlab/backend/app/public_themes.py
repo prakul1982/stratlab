@@ -23,7 +23,7 @@ from urllib.parse import quote
 from fastapi import APIRouter
 from fastapi.responses import HTMLResponse, RedirectResponse
 
-from . import computed, stock_pages
+from . import computed, db, stock_pages
 from .config import settings
 from .intel import theme_base, theme_library
 from .intel.net import TTLCache
@@ -699,25 +699,85 @@ def themes_of(region: str) -> dict[str, list[tuple[str, str, str]]]:
     hit = _THEMES_OF.get(region)
     if hit and now - hit[0] < THEMES_OF_FOR:
         return hit[1]
+    # speed175: a company page (a crawler's, mostly) whose links are an hour old is answered with them while one thread works them out again
+    # (every theme's stored map read: the slowest part of a company page once an hour); a job, or a first ask with nothing kept, waits as before
+    if hit and db.in_request():
+        if _THEMES_OF_LOCK.acquire(blocking=False):
+            def run():
+                try:
+                    _themes_of_now(region)
+                except Exception as ex:
+                    print("public themes: company links not worked out again:", region, str(ex)[:120])
+                finally:
+                    _THEMES_OF_LOCK.release()
+            try:
+                threading.Thread(target=run, daemon=True, name="themes-of").start()
+            except RuntimeError:
+                _THEMES_OF_LOCK.release()
+        return hit[1]
     with _THEMES_OF_LOCK:
-        hit = _THEMES_OF.get(region)
-        if hit and now - hit[0] < THEMES_OF_FOR:
-            return hit[1]
-        known = stock_pages.companies(region)
-        out: dict[str, list[tuple[str, str, str]]] = {}
-        for x in entries(region):
-            p = payload(x)
-            layers = theme_layers(p) if p else []
-            if len(layers) < MIN_LAYERS or len({c["ticker"] for v in layers for c in v["companies"]}) < MIN_MEMBERS:
-                continue
-            label, href = short_label(x["label"]), path(x["region"], x["slug"])
-            for v in layers:
-                for c in v["companies"]:
-                    sym = str(c.get("ticker") or "")
-                    if sym in known and not any(h == href for h, _l, _n in out.get(sym, [])):
-                        out.setdefault(sym, []).append((href, label, v["name"]))
-        _THEMES_OF[region] = (time.time(), out)
-        return out
+        return _themes_of_now(region, now)
+
+
+def _themes_of_now(region: str, now: float | None = None) -> dict[str, list[tuple[str, str, str]]]:
+    """themes_of worked out (call with _THEMES_OF_LOCK held): kept as it is when another thread did it since `now`."""
+    now = time.time() if now is None else now
+    hit = _THEMES_OF.get(region)
+    if hit and now - hit[0] < THEMES_OF_FOR:
+        return hit[1]
+    known = stock_pages.companies(region)
+    out: dict[str, list[tuple[str, str, str]]] = {}
+    for x in entries(region):
+        p = payload(x)
+        layers = theme_layers(p) if p else []
+        if len(layers) < MIN_LAYERS or len({c["ticker"] for v in layers for c in v["companies"]}) < MIN_MEMBERS:
+            continue
+        label, href = short_label(x["label"]), path(x["region"], x["slug"])
+        for v in layers:
+            for c in v["companies"]:
+                sym = str(c.get("ticker") or "")
+                if sym in known and not any(h == href for h, _l, _n in out.get(sym, [])):
+                    out.setdefault(sym, []).append((href, label, v["name"]))
+    _THEMES_OF[region] = (time.time(), out)
+    return out
+
+
+RELATED = 6                      # speed175: the related theme pages a theme page links to at most
+_RELATED: dict = {}              # region -> (the themes_of map it was worked out from, {theme page: [(page, name, companies shared)]})
+
+
+def related_themes(region: str, href: str) -> list[tuple[str, str, int]]:
+    """speed175: the other public theme pages of the market that list some of the same companies as the one at `href`, most shared first
+    (then by name), at most RELATED: [(theme page, theme name, companies shared)]. From the company-to-theme links (themes_of), worked out once
+    per copy of them."""
+    links = themes_of(region)
+    hit = _RELATED.get(region)
+    if hit is None or hit[0] is not links:
+        shared: dict[str, Counter] = {}
+        names: dict[str, str] = {}
+        for rows in links.values():
+            pages = list(dict.fromkeys(h for h, _l, _n in rows))
+            for h, label, _n in rows:
+                names.setdefault(h, label)
+            for a in pages:
+                for b in pages:
+                    if a != b:
+                        shared.setdefault(a, Counter())[b] += 1
+        out = {a: [(b, names.get(b, b), n) for b, n in sorted(c.items(), key=lambda x: (-x[1], names.get(x[0], x[0]).lower()))[:RELATED]]
+               for a, c in shared.items()}
+        hit = _RELATED[region] = (links, out)
+    return hit[1].get(href, [])
+
+
+def related_html(region: str, href: str) -> str:
+    """speed175: the theme page's links to its related theme pages (related_themes), plain links a crawler follows; "" for none."""
+    rows = related_themes(region, href)
+    if not rows:
+        return ""
+    e = html.escape
+    return ('<section class="card" data-related><h2>Related themes</h2><p class="muted small">Other theme pages that list some of the same '
+            'companies.</p><nav class="links" aria-label="Related themes">'
+            + "".join(f'<a href="{e(h)}">{e(label)} <span class="muted small">({n} shared)</span></a>' for h, label, n in rows) + "</nav></section>")
 
 
 def latest_day() -> str:
@@ -833,6 +893,10 @@ def render(v: dict) -> str:
         body += '<p class="note">No company in this theme has been checked yet.</p>'
     if v.get("intro") or v["summary"]:
         body += f'<section class="card" data-about><h2>About the theme</h2><p>{e(v.get("intro") or v["summary"])}</p></section>'
+    try:                           # speed175: links across to the theme pages that share its companies
+        body += related_html(r, path(r, v["slug"]))
+    except Exception as ex:
+        print("public themes: related themes not linked:", v.get("slug"), str(ex)[:120])
     body += (f'<section class="card" data-cta><h2>See the full theme on StratLab</h2><p>Sign in for the whole theme: the figures of each layer, '
              f"every company placed by the map and how it was checked, the tailwinds and risks with their sources, the news and the slides.</p>"
              f'<div class="ctas"><a class="btn" rel="nofollow" href="{e(app)}">Open the {e(label)} theme (needs sign-in)</a><a class="btn ghost" href="{e(site)}/pricing">See the plans</a></div></section>'
