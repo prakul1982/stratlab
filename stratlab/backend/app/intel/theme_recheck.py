@@ -456,6 +456,19 @@ class Job:
                 pass
             except Exception as e:
                 print("theme re-check: company results-day note not made:", type(e).__name__, str(e)[:120])
+            # cdeck5a (company plan section 5, 10, phase 5): one company's newest annual report read and its sections located (no AI), the
+            # deck-opened companies first, then the NIFTY 500, within the day's cap (company_engine/flags/annual/batch)
+            try:
+                from ..company_engine.flags.annual import batch as annual_batch
+                if annual_batch.due():
+                    with _turn("company annual report"):
+                        got = annual_batch.tick()
+                    if got:
+                        print(f"theme re-check: company annual report: {got}")
+            except Yielded:
+                pass
+            except Exception as e:
+                print("theme re-check: company annual report not read:", type(e).__name__, str(e)[:120])
             return None
         # r69e: no turn held around the whole theme: each phase of the rebuild takes the memory guard's turn only when no other job holds
         # or waits for it (_turn), so a page's price job never waits behind the re-check
