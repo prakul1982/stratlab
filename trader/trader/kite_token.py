@@ -31,10 +31,28 @@ def read_saved(conn) -> dict:
     return {}
 
 
-def todays_token(conn, fallback: str | None = None) -> str | None:
+def read_supabase(url: str, key: str) -> dict:
+    """The same rows from Supabase, where StratLab keeps them until its data moves to Railway. Read only."""
+    import json
+    import urllib.request
+    q = f"{url.rstrip('/')}/rest/v1/app_settings?select=key,value&key=in.({','.join(KEYS)})"
+    req = urllib.request.Request(q, headers={"apikey": key, "Authorization": f"Bearer {key}"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        return {row["key"]: row["value"] for row in json.load(r)}
+
+
+def todays_token(conn, fallback: str | None = None, supabase: tuple | None = None) -> str | None:
     """The saved token if it is today's, else the fallback (KITE_ACCESS_TOKEN), else None."""
+    sources = []
     if conn is not None:
-        rows = read_saved(conn)
+        sources.append(lambda: read_saved(conn))
+    if supabase and all(supabase):
+        sources.append(lambda: read_supabase(*supabase))
+    for read in sources:
+        try:
+            rows = read()
+        except Exception:
+            continue
         tok, day = rows.get("kite_access_token"), (rows.get("kite_token_day") or "")[:10]
         if tok and day == today_ist():
             return tok

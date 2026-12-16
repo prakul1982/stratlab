@@ -32,3 +32,7 @@ EQUITY_FLOOR = _num("TRADER_EQUITY_FLOOR", 85000)
 STRATEGIES = [s.strip() for s in _env("TRADER_STRATEGIES", "nifty_spread,gold_petal").split(",") if s.strip()]
 
 LOOP_SECONDS = int(_num("TRADER_LOOP_SECONDS", 60))
+
+# StratLab's Supabase, read only: where the token is saved while StratLab's data hasn't moved to Railway yet.
+SUPABASE_URL = _env("SUPABASE_URL")
+SUPABASE_SERVICE_KEY = _env("SUPABASE_SERVICE_KEY")

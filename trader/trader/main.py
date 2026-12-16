@@ -31,7 +31,7 @@ def main() -> None:
         now = datetime.now(IST).replace(tzinfo=None)
         try:
             if now.weekday() < 5 and now.hour >= 9:
-                token = todays_token(conn, config.KITE_ACCESS_TOKEN)
+                token = todays_token(conn, config.KITE_ACCESS_TOKEN, (config.SUPABASE_URL, config.SUPABASE_SERVICE_KEY))
                 if not token:
                     if store.get("waiting_day") != now.date().isoformat():
                         store.put("waiting_day", now.date().isoformat())
