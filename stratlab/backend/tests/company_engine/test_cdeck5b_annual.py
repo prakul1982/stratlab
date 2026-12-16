@@ -509,6 +509,8 @@ def _acme_ask(pages):
 
 def test_builder_as_located_report_is_read_with_its_pages_and_bases():
     pages, value = _acme()
+    # first as a report whose statements print no unit line (the finder keeps one for Acme since cdeck5a's follow-up: set aside here)
+    value = {k: v for k, v in value.items() if k not in ("units", "units_at")}
     doc, located, basis_of = E.from_finder(value)
     assert doc["year_end"] == "2026-03-31" and next(iter(located)).startswith("modified_opinion")
     rep, held, n = E.read(doc, located, _acme_ask(pages), take_=lambda: True, symbol="ACME", basis_of=basis_of)

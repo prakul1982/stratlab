@@ -26,7 +26,7 @@ import re
 from collections import Counter
 
 SCHEMA = "company-ar-sections/1"
-FINDER = 1                         # bumped when the rules change: batch.py locates the stored reports again
+FINDER = 2                         # bumped when the rules change: batch.py locates the stored reports again
 KINDS = ("auditor_report", "kam", "eom", "modified_opinion", "other_matter", "caro", "contingent_liabilities", "related_parties",
          "exceptional_items", "cwip_ageing", "borrowing_costs_capitalised", "major_customers", "segments")
 AUDITOR_KINDS = KINDS[:6]
@@ -457,9 +457,74 @@ def note_sections(pages, i0: int, i1: int, basis: str, contents: set[int]) -> li
         else:
             s = _section(kind, basis, m, pages, j, "heading" if headlike(text, m) else "phrase", note_no=note_no,
                          cont=lambda t, k=kind: _carries(k, t))
+            if s and kind == "cwip_ageing":
+                above = as_at_above(text, a)
+                if above:                            # the schedule's date printed over it: the section starts there, so it can be quoted
+                    s.update(_take(pages, j, above[0], kind, note_no=note_no, cont=lambda t, k=kind: _carries(k, t)))
+                    s["as_at"], s["as_at_words"] = above[1], above[2]
+                else:
+                    own = AS_AT.search(text_of(s)[:600])
+                    if own and _date_of(own):
+                        s["as_at"], s["as_at_words"] = _date_of(own), " ".join(own.group(0).split())
         if s:
             out.append(s)
     return out
+
+
+# ---------- the statements' unit line, and a schedule's date ----------
+UNIT_LINE = re.compile(r"(?:₹|`|\brs\.?|\binr\b|\brupees?\b)[^\n]{0,40}?\b(?:crores?|crs?\.?|lakhs?|lacs?|millions?|mn|billions?|thousands?)\b|"
+                       r"\b(?:crores?|lakhs?|lacs?|millions?)\s+of\s+(?:₹|rs\.?|rupees)", re.I)
+UNIT_PAGES = 6                     # the statements' first pages looked at for their unit line
+
+
+def unit_line(pages, i0: int, i1: int, contents: set[int] | None = None) -> tuple[str, int] | None:
+    """The statements' own unit line ("(Rs in crore)", "All amounts in ₹ lakhs, unless otherwise stated") on their first pages (the balance
+    sheet first), as printed, and its page; None when none is printed."""
+    for j in range(i0, min(i1, i0 + UNIT_PAGES)):
+        if contents and j in contents:
+            continue
+        text = pages[j][1]
+        for m in UNIT_LINE.finditer(text):
+            a = text.rfind("\n", 0, m.start()) + 1
+            b = text.find("\n", m.end())
+            line = text[a:b if b >= 0 else len(text)].strip()
+            # a unit line states the unit and nothing else: no figure in it ("Rs 36.75 crore" is an amount, not the unit line)
+            if len(line) <= 120 and not re.search(r"\d", line) and re.search(r"\bin\b", line, re.I):
+                return line, pages[j][0]
+    return None
+
+
+AS_AT = re.compile(r"as\s+(?:at|on)\s+(?:(\d{1,2})(?:st|nd|rd|th)?\s+(january|february|march|april|may|june|july|august|september|october|"
+                   r"november|december),?\s+(\d{4})|(january|february|march|april|may|june|july|august|september|october|november|"
+                   r"december)\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})|(\d{1,2})[./-](\d{1,2})[./-](\d{4}))", re.I)
+
+
+def _date_of(m: re.Match) -> str | None:
+    import calendar
+    g = m.groups()
+    if g[0]:
+        d, mon, y = int(g[0]), MONTHS[g[1].lower()], int(g[2])
+    elif g[3]:
+        d, mon, y = int(g[4]), MONTHS[g[3].lower()], int(g[5])
+    else:
+        d, mon, y = int(g[6]), int(g[7]), int(g[8])
+    if 1990 <= y <= 2100 and 1 <= mon <= 12 and 1 <= d <= calendar.monthrange(y, mon)[1]:
+        return f"{y:04d}-{mon:02d}-{d:02d}"
+    return None
+
+
+def as_at_above(text: str, start: int, lines: int = 3) -> tuple[int, str, str] | None:
+    """An "As at 31st March, 2026" line within `lines` lines above `start` (a schedule's caption printed over its heading): (where its
+    line starts, the date, the words), or None."""
+    a = start
+    for _ in range(lines):
+        if a <= 0:
+            break
+        a = text.rfind("\n", 0, a - 1) + 1
+        m = AS_AT.search(text, a, start)
+        if m and _date_of(m):
+            return a, _date_of(m), " ".join(m.group(0).split())
+    return None
 
 
 # ---------- the year ----------
@@ -509,6 +574,13 @@ def locate(chunks, doc: dict | None = None, region: str = "IN", symbol: str = ""
     contents = {i for i, (_, t) in enumerate(pages) if is_contents(t, i, len(pages))}
     starts = auditor_starts(pages, contents)
     sections: list[dict] = []
+    units: dict[str, str] = {}
+    units_at: dict[str, int] = {}
+
+    def unit(basis: str, i0: int, i1: int) -> None:
+        got = unit_line(pages, i0, i1, contents)
+        if got and basis not in units:
+            units[basis], units_at[basis] = got
     for k, st in enumerate(starts):
         nxt = starts[k + 1]["i"] if k + 1 < len(starts) else len(pages)
         span_end = min(nxt, st["i"] + AUDIT_PAGES)
@@ -516,8 +588,12 @@ def locate(chunks, doc: dict | None = None, region: str = "IN", symbol: str = ""
         audit_end = fs if fs is not None else span_end
         sections += auditor_sections(pages, st, max(audit_end, st["i"] + 1))
         sections += note_sections(pages, audit_end, nxt, st["basis"], contents)
+        unit(st["basis"], audit_end, nxt)
     if not starts:
         sections += note_sections(pages, 0, len(pages), "", contents)
+        bs = next((j for j, (_, t) in enumerate(pages) if j not in contents and BALANCE.search(t)), None)
+        if bs is not None:
+            unit("", bs, len(pages))
     sections.sort(key=lambda s: (s["page_from"], KINDS.index(s["kind"])))
     trimmed = _bound(sections)
     bases = [st["basis"] for st in starts] or [""]
@@ -534,7 +610,7 @@ def locate(chunks, doc: dict | None = None, region: str = "IN", symbol: str = ""
     d.setdefault("pages", pages[-1][0] if pages else 0)
     d["year_end"] = d.get("year_end") or year_end(pages[starts[0]["i"]:] if starts else pages)
     return {"schema": SCHEMA, "finder": FINDER, "region": region, "symbol": symbol, "doc": d, "located_at": located_at,
-            "sections": sections, "missing": missing, "none_stated": none_stated, "trimmed": trimmed}
+            "sections": sections, "missing": missing, "none_stated": none_stated, "trimmed": trimmed, "units": units, "units_at": units_at}
 
 
 # ---------- reading the stored value (builder B) ----------

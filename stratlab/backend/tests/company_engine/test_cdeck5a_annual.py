@@ -503,3 +503,32 @@ def test_a_contents_page_without_leaders_is_skipped_and_a_short_reports_early_au
     ar = sec(v, "auditor_report")
     assert ar["page_from"] == 11 and sec(v, "kam")["page_from"] == 11 and sec(v, "caro")["page_from"] == 12
     assert all(s["page_from"] != 2 for s in v["sections"])
+
+
+# ---------- follow-ups: the statements' unit line per basis, the CWIP schedule's date ----------
+def test_the_statements_unit_line_is_kept_per_basis_with_its_page(troubled):
+    lp, v = troubled
+    assert v["units"] == {"standalone": "(Rs in crore)", "consolidated": "(Rs in crore)"}
+    assert v["units_at"] == {"standalone": page(lp, "Standalone Balance Sheet as at 31st March, 2026"),
+                             "consolidated": page(lp, "Consolidated Balance Sheet as at 31st March, 2026")}
+    pages = dict(FD.pages_of(doc_index.chunk_annual(F.pages_of(lp))))
+    assert all(v["units"][b] in pages[p] for b, p in v["units_at"].items())
+    c = located(F.clean(), BETA)
+    assert c["units"] == {"": "(All amounts in ₹ lakhs, unless otherwise stated)"}
+    lp2 = [[ln for ln in p if ln != "(Rs in crore)"] for p in F.troubled()]
+    assert located(lp2)["units"] == {}                                         # none printed: none kept, never guessed
+
+
+def test_the_cwip_schedules_date_is_kept_when_printed_over_it_or_in_its_heading():
+    lp = F.troubled()
+    i = page(lp, "5. Property, plant and equipment and capital work-in-progress") - 1
+    k = lp[i].index("(a) Capital work-in-progress (CWIP) ageing schedule")
+    above = [list(p) for p in lp]
+    above[i].insert(k, "As at 31st March, 2026")
+    cw = sec(located(above), "cwip_ageing", "standalone")
+    assert cw["as_at"] == "2026-03-31" and cw["as_at_words"] == "As at 31st March, 2026"
+    assert cw["parts"][0][1].startswith("As at 31st March, 2026\n(a) Capital work-in-progress")       # quotable
+    inside = [list(p) for p in lp]
+    inside[i][k] = "(a) Capital work-in-progress (CWIP) ageing schedule as at March 31, 2026"
+    assert sec(located(inside), "cwip_ageing", "standalone")["as_at"] == "2026-03-31"
+    assert "as_at" not in sec(located(lp), "cwip_ageing", "standalone")
