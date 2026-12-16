@@ -63,10 +63,12 @@ def skipped(model: CompanyModel) -> set[str]:
         return set()
 
 
-def build(model: CompanyModel, ctx: Ctx | None = None, audience: str = "") -> DocSpec:
+def build(model: CompanyModel, ctx: Ctx | None = None, audience: str = "", unread: list[str] | None = None) -> DocSpec:
     """The deck's DocSpec. `audience` ("" | "basic" | "pro" | "owner" | "admin"): who it is drawn for; page 13 (what the price assumes) is
-    in it only for COMPANY_ASSUMES_AUDIENCE and above (sections/assumes.allowed). The served and graded deck is the one for no audience."""
+    in it only for COMPANY_ASSUMES_AUDIENCE and above (sections/assumes.allowed). The served and graded deck is the one for no audience.
+    `unread`: the reads the click started that have not landed (reads.not_read), named on the method page as not read yet."""
     ctx = ctx or Ctx(model, audience=audience)
+    ctx.unread = list(unread or [])
     skip = skipped(model)
     lenders.prepare(ctx)
     built = []

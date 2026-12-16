@@ -87,7 +87,8 @@ def model_key(model) -> str:
 
 def build(r: str, sym: str, store=None, built_at: str | None = None, inputs: dict | None = None, readers=None) -> Built:
     """One engine build from what is stored (never a live read): the company's stored inputs (inputs.collect), the model
-    (model/build.build with the stored readers), its K report (gates/company.report) and key, and the deck's DocSpec."""
+    (model/build.build with the stored readers), its K report (gates/company.report) and key, and the deck's DocSpec (its method page
+    naming the reads the click started that have not landed: reads.not_read)."""
     from datetime import datetime, timezone
 
     from . import inputs as I
@@ -97,7 +98,8 @@ def build(r: str, sym: str, store=None, built_at: str | None = None, inputs: dic
     inp = inputs if inputs is not None else I.collect(r, sym)
     model = MB.build(inp, built_at or datetime.now(timezone.utc).isoformat(timespec="seconds"),
                      readers if readers is not None else MB.production_readers(r))
-    return Built(model=model, report=GC.report(model, inp), model_key=model_key(model), spec=deck.build(model))
+    from . import reads
+    return Built(model=model, report=GC.report(model, inp), model_key=model_key(model), spec=deck.build(model, unread=reads.not_read(r, sym)))
 
 
 def keep(built: Built, store, r: str, sym: str) -> None:
@@ -151,11 +153,14 @@ def _recent(r: str, sym: str, now: float) -> bool:
 
 
 def shadow(r: str, sym: str, name: str = "", pdf: bytes | None = None, view: dict | None = None, store=None, builder=None,
-           v1_grader=None, turn=None, start: bool = True, now: float | None = None) -> str:
+           v1_grader=None, turn=None, start: bool = True, now: float | None = None, runners: dict | None = None) -> str:
     """Queue the company's shadow build behind the download (see the module's note); returns what was done ("queued" | "skipped: why").
-    Never raises."""
+    `runners`: the reads the deck is missing (reads.py), started now, so the build behind the download waits for them. Never raises."""
     try:
         now = time.time() if now is None else now
+        if runners:
+            from . import reads
+            reads.start(r, sym, runners)
         with _lock:
             if (r, sym) in _pending:
                 _pending[(r, sym)].update(pdf=pdf or _pending[(r, sym)].get("pdf"), view=view or _pending[(r, sym)].get("view"))
@@ -221,6 +226,8 @@ def run_shadow(r: str, sym: str, name: str = "", pdf: bytes | None = None, view:
             if store is None:
                 from ..theme_engine.store import Store
                 store = Store()
+            from . import reads
+            reads.wait(r, sym)                      # the reads the click started land first (READ_WAIT_MAX at most)
             with _build_sem:
                 b = (builder or build)(r, sym, store)
             keep(b, store, r, sym)
@@ -283,10 +290,11 @@ def _click_build(r: str, sym: str, store, builder) -> None:
 
 def _built_for_click(r: str, sym: str, store, builder, wait: float) -> Built | str | None:
     """The click's build: a Built when it is ready, "running" while it is under way (the route answers 202), None when it failed."""
+    from . import reads
     k = (r, sym)
     with _lock:
         j = _clicks.get(k)
-        fresh = j is not None and j["state"] == "done" and time.time() - j["at"] < SHADOW_AGAIN
+        fresh = j is not None and j["state"] == "done" and time.time() - j["at"] < SHADOW_AGAIN and j["at"] >= reads.landed_at(r, sym)
         if j is None or (j["state"] != "running" and not fresh and not (j["state"] == "failed" and time.time() - j["at"] < 60)):
             j = {"state": "running", "at": time.time(), "built": None}
             _clicks[k] = j
@@ -322,9 +330,58 @@ def title_of(name: str, sym: str) -> str:
     return f"{name} ({sym}): company deck"
 
 
-def v2_file(r: str, sym: str, fmt: str, name: str = "", store=None, builder=None, wait: float = CLICK_WAIT) -> bytes | dict | None:
-    """Under v2: the served file's bytes, or the 202 body while the build runs, or None (today's deck serves: it grades best, or the engine
-    could not build). Never raises."""
+def start_reads(r: str, sym: str, runners: dict) -> str:
+    """One click (plan 6.3): start the reads the company's deck is missing (reads.start). Never raises."""
+    from . import reads
+    try:
+        return reads.start(r, sym, runners)
+    except Exception as e:
+        print("company engine: reads not started:", type(e).__name__, str(e)[:120])
+        return "not started"
+
+
+def wide(audience: str) -> bool:
+    """Whether a reader of `audience` gets page 13 (what the price assumes) in the file."""
+    from .docs.sections import assumes
+    return assumes.allowed(audience)
+
+
+def _reads_first(r: str, sym: str, runners: dict | None, wait: float) -> bool:
+    """One click (plan 6.3): start the company's missing reads and wait up to `wait` seconds for them; True while they still run (the
+    route answers 202 and the reader's page asks again; the build waits for them, READ_WAIT_MAX at most)."""
+    from . import reads
+    if runners:
+        reads.start(r, sym, runners)
+    if not reads.pending(r, sym):
+        return False
+    end = time.time() + max(0.0, wait)
+    while reads.pending(r, sym) and time.time() < end:
+        time.sleep(0.2)
+    return reads.pending(r, sym)
+
+
+def _grade_promoted(r: str, sym: str, b: Built, store, v1c: dict | None) -> None:
+    """A company the automatic rule promoted is served v2 and has no shadow builds any more: each new click build is graded through the
+    switch as a shadow build would be, so a build that is not clean takes it back to shadow at once. Once a build."""
+    from . import switch
+    try:
+        if switch.resolve(r, sym)[1] != "promoted":
+            return
+        j = _clicks.get((r, sym)) or {}
+        if j.get("built") is not b or j.get("graded"):
+            return
+        j["graded"] = True
+        switch.after_build(r, sym, b, store, v1c)
+    except Exception as e:
+        print("company engine: promoted build not graded:", type(e).__name__, str(e)[:120])
+
+
+def v2_file(r: str, sym: str, fmt: str, name: str = "", store=None, builder=None, wait: float = CLICK_WAIT, audience: str = "",
+            runners: dict | None = None) -> bytes | dict | None:
+    """Under v2: the served file's bytes, or the 202 body while the reads or the build run, or None (today's deck serves: it grades
+    best, or the engine could not build). `audience`: who clicked ("admin" | "owner" | "pro" | "basic" | ""): page 13 (what the price
+    assumes) is in the file only for its audience (docs/sections/assumes.allowed). `runners`: the company's missing reads (reads.py),
+    started by this click. Never raises."""
     if fmt not in MIME:
         return None
     try:
@@ -332,6 +389,8 @@ def v2_file(r: str, sym: str, fmt: str, name: str = "", store=None, builder=None
         if store is None:
             from ..theme_engine.store import Store
             store = Store()
+        if _reads_first(r, sym, runners, wait):
+            return preparing(name)
         b = _built_for_click(r, sym, store, builder, wait)
         if b == "running":
             return preparing(name)
@@ -342,6 +401,7 @@ def v2_file(r: str, sym: str, fmt: str, name: str = "", store=None, builder=None
         best.note_good(store, r, sym, b.model_key, new, SUBJECT)
         good, good_model = best.good_candidate(store, r, sym, b.model_key, None, None, SUBJECT)
         v1c = best.v1_candidate(store, r, sym, SUBJECT)
+        _grade_promoted(r, sym, b, store, v1c)
         cands = [c for c in (new, good, v1c) if c]
         pick = best.choose(cands)
         served = pick["served"] or best.legacy(not best.p0(new), good is not None)
@@ -353,11 +413,17 @@ def v2_file(r: str, sym: str, fmt: str, name: str = "", store=None, builder=None
         if model is None:
             return None
         note = known_issues.notice(chosen, known_issues.names_of(model, SUBJECT), "v2", paged=True, subject=SUBJECT)
-        fk = (r, sym, fmt, chosen.get("model_key") or b.model_key, known_issues.digest(note))
+        from .docs.sections import assumes
+        wide = assumes.allowed(audience) and bool(model.valuation.assumes.grid)
+        fk = (r, sym, fmt, chosen.get("model_key") or b.model_key, known_issues.digest(note), "assumes" if wide else "")
         body = _file_get(fk)
         if body is None:
-            spec = b.spec if served == "new" and b.spec is not None else None
+            spec = b.spec if served == "new" and b.spec is not None and not wide else None
             from ..theme_engine.contracts import to_json
+            if spec is None and wide:
+                from . import reads
+                from .docs import deck
+                spec = deck.build(model, audience=audience, unread=reads.not_read(r, sym))
             js = to_json(spec) if spec is not None else document_json(model)
             body = draw(js, fmt, title_of(name or model.header.name or sym, sym), note)
             _file_put(fk, body)

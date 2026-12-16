@@ -70,6 +70,9 @@ def method(ctx: Ctx):
         seen.add(o["id"])
         gaps.append(S.row(f"left:{o['id']}", {"where": text(SECTION_WORDS.get(o["id"], o["id"].replace("_", " ").capitalize())),
                                               "what": text(f"Not drawn: {o['why']}.")}))
+    for i, what in enumerate(ctx.unread):          # one click (plan 6.3): a read started with this deck that has not landed yet
+        if not _digits(what):
+            gaps.append(S.row(f"unread:{i}", {"where": text("Reads"), "what": text(f"Not read yet: {what}; the next deck has it.")}))
     for sid, words in LATER:
         gaps.append(S.row(f"later:{sid}", {"where": text(SECTION_WORDS[sid]), "what": text(words + ".")}))
     blocks.append(S.table("gaps", "What this deck does not show, and why", [S.col("where", "Page"), S.col("what", "Why")], gaps,

@@ -5043,6 +5043,53 @@ def deck_cover(sym: str, base: dict) -> str:
     return first[:1200]
 
 
+def company_deck_reads(sym: str, region: str, base: dict) -> dict:
+    """cdeck2b (company plan 6.3, one click): the reads a company's deck is missing (its business read, its report card), as callables
+    the company engine's reads.py runs in the background within its shared daily budget. They are stored for everyone and count as the
+    deck itself, never as the reader's AI reads. Empty when nothing is missing. Never raises."""
+    try:
+        from .company_engine import reads as company_reads
+        want = company_reads.missing(region, sym, base.get("docs"))
+    except Exception as e:
+        print("company deck reads: not checked:", type(e).__name__, str(e)[:120])
+        return {}
+    if not want:
+        return {}
+    us = region == "US"
+    key = f"US:{sym}" if us else sym
+    p = base.get("p") or {}
+
+    def documents():
+        if us:
+            reads = deepdive.read_us(sym, p.get("name") or sym, p.get("about") or "", base["docs"], sec_feed, (_gemini, _anthropic),
+                                     industry.measures(p, sym), years=2)
+        else:
+            reads = deepdive.read(sym, p.get("name") or sym, p.get("about") or "", base["docs"], deep_docs, (_gemini, _anthropic),
+                                  industry.measures(p, sym), company_hosts(p), years=2)
+        reads["problems"] = [public_text(x) for x in deepdive.customer_problems(reads["problems"])]
+        reads["years"] = 2
+        deepdive.store(key, reads)
+
+    def card():
+        if us:
+            got = report_card.read_us(sym, p.get("name") or sym, base["docs"], sec_feed, (_gemini, _anthropic), deepdive._fye(p), 2)
+        else:
+            got = report_card.read(sym, p.get("name") or sym, base["docs"], deep_docs, (_gemini, _anthropic), company_hosts(p), 2)
+        got["problems"] = [public_text(x) for x in deepdive.customer_problems(got["problems"])]
+        report_card.store(key, got)
+    return {k: fn for k, fn in (("documents", documents), ("card", card)) if k in want}
+
+
+def company_deck_audience(profile: dict) -> str:
+    """cdeck2b: who clicked, for page 13 of the company deck (what the price assumes: COMPANY_ASSUMES_AUDIENCE, default admin only)."""
+    try:
+        from .company_engine.docs.sections import assumes as company_assumes
+        from . import plans as _plans
+        return company_assumes.audience_of({"plan": _plans.plan_of(profile)}, admin.is_admin(profile))
+    except Exception:
+        return ""
+
+
 @app.get("/research/deep/{symbol}/deck")
 def deep_dive_deck(symbol: str, region: str = "IN", format: str = "pptx", profile=Depends(current_profile)):
     """The deep dive as a deck, PowerPoint or PDF (the same slides): numbers, business, plans, report card and
@@ -5064,8 +5111,13 @@ def deep_dive_deck(symbol: str, region: str = "IN", format: str = "pptx", profil
     md = company_serve.served_mode(region, sym)
     fmt_ = "pdf" if format == "pdf" else "pptx"
     name = (base.get("p") or {}).get("name") or sym
+    # cdeck2b (company plan 6.3): one click. The engine's deck never asks the reader to press another button: the reads it is missing
+    # start with the click (shadow builds wait for them too)
+    if md in ("v2", "shadow") and (runners := company_deck_reads(sym, region, base)):
+        company_serve.start_reads(region, sym, runners)        # v2 waits for them (202 meanwhile); a shadow build waits for them
     if md == "v2":
-        got = company_serve.v2_file(region, sym, fmt_, name)
+        aud = company_deck_audience(profile)
+        got = company_serve.v2_file(region, sym, fmt_, name, **({"audience": aud} if company_serve.wide(aud) else {}))
         if isinstance(got, dict):
             return JSONResponse(status_code=202, content=got, headers={"Retry-After": str(got.get("retry_after") or 10)})
         if isinstance(got, bytes):

@@ -29,6 +29,7 @@ class Ctx:
     audience: str = ""
     on_variants: set = field(default_factory=set)
     variant_heads: set = field(default_factory=set)
+    unread: list = field(default_factory=list)          # the reads the click started that have not landed (reads.not_read)
 
     @property
     def sym(self) -> str:
