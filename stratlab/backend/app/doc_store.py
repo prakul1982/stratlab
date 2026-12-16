@@ -262,6 +262,22 @@ class DocStore:
             total += len(out[-1])
         return "\n".join(out)
 
+    def pages_of(self, doc_id: int, max_chars: int) -> list[tuple[int | None, str]]:
+        """cdeck5a (the company decks' annual report finder, company_engine/flags/annual): one document's passages in order with their
+        page numbers, [(page, text)], at most `max_chars` characters (never served to a page)."""
+        out: list[tuple[int | None, str]] = []
+        total = 0
+        with self._conn() as c, c.transaction():
+            c.execute(f"set local statement_timeout = {int(TIMEOUT_MS) * 3}")
+            rows = c.execute("select page, body from doc_chunks where doc_id = %s order by n limit %s",
+                             (int(doc_id), max(1, int(max_chars) // 500))).fetchall()
+        for page, body in rows:
+            if total >= max_chars:
+                break
+            out.append((page, body[: max_chars - total]))
+            total += len(out[-1][1])
+        return out
+
     def of_company(self, region: str, symbol: str, limit: int = 200) -> list[dict]:
         """cdeck0 (the company deck's golden capture, company_engine/inputs.py): the company's indexed documents, newest first, at most
         `limit` (their details, never their text)."""
