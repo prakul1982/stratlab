@@ -2,6 +2,7 @@
 
 Run: python -m trader.main
 """
+import os
 import time
 import traceback
 from datetime import datetime
@@ -50,6 +51,17 @@ def main() -> None:
                         kite = KiteConnect(api_key=config.KITE_API_KEY)
                         kite.set_access_token(token)
                         token_in_use = token
+                        if os.environ.get("TRADER_TEST_ORDER") == "1" and store.get("test_order_done") != token:
+                            store.put("test_order_done", token)
+                            try:     # 1 NIFTYBEES at Rs 1: far outside the price band, it can never fill
+                                oid = kite.place_order(variety="regular", exchange="NSE", tradingsymbol="NIFTYBEES",
+                                                       transaction_type="BUY", quantity=1, product="CNC",
+                                                       order_type="LIMIT", price=1, validity="DAY", tag="iptest")
+                                hist = kite.order_history(oid)[-1]
+                                store.log("test_order", None, order_id=oid, status=hist.get("status"),
+                                          message=hist.get("status_message"))
+                            except Exception as e:
+                                store.log("test_order", None, error=f"{type(e).__name__}: {e}")
                     if inst_day != now.date():
                         nfo, mcx, inst_day = kite.instruments("NFO"), kite.instruments("MCX"), now.date()
                     broker = Broker(kite, store, config.LIVE)
