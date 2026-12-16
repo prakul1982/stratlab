@@ -178,3 +178,50 @@ anomalies.
 **D-16 (psychology):** the rules a bot can use are the ones it already has: no size increase after losses, fewer trades in
 a drawdown, stop at a hard loss level and review. He describes three stages, normal → negative → destructive, with
 "one big trade to recover" as the last.
+
+## The 2025–26 channel videos, read with speech (43 of 83 had market content; 5.8 hours)
+**How he trades:**
+- **What he waits for:**
+  - A level marked in advance: day or week high/low, a supply/demand zone, a Fibonacci 0.5–0.618 pullback, or a
+    round number.
+  - Confirmation on a close: 15-minute or 1-hour for trades, daily or weekly for views.
+  - The direction of the trend ("lower highs, look for lower lows").
+- **The trade:** usually a cheap out-of-the-money option near expiry. The stop is drawn tight (Nifty 18–60 pts, gold
+  10–16 pts, crude about 1%) with targets of 4–9x the risk. He enters about 30–50% first and adds on confirmation.
+- **Recurring stories:** operators hunt stops, then the real move comes; short-covering spikes on expiry afternoons.
+  - The best on-screen evidence: on 16 Apr 2026 the Sensex 78000 CE went from 52.9 to 109.6 in 11 minutes while open
+    interest fell from 86.9 to 70.7 lakh.
+- **His own admission (30 Nov 2026):** he stopped sharing Nifty/Sensex trades because they weren't working. Since
+  August 2026 he trades gold, crude, FX and BTC.
+- **What the screens show:**
+  - No broker P&L wins are shown in these videos. One broker screen shows a -7.48L day (28 Apr 2025).
+  - Several "opportunities" were posted after the options had already risen 150–350%.
+
+**His dated calls checked against prices (Yahoo daily bars):**
+- **Nifty/Sensex: 7 of 16 went his way.**
+  - Right:
+    - 24 Apr 2025 short
+    - 12 Jun 2025 bearish
+    - 21–29 Aug 2025 turn down
+    - 26 Aug 2025 supply holds
+    - 15–18 Dec 2025 fall (reached 25,726 vs his 25,700)
+    - 22 Sep 2026 bounce
+    - 29 Oct 2026 neckline breakout
+  - Wrong:
+    - 1 Apr 2025 Sensex recovery
+    - 4 Apr 2025 long (stopped by the tariff gap)
+    - 11 Apr 2025 short at 23,000 (gapped through)
+    - 17 Apr 2025 "panic drop" (Nifty rose 1.8%)
+    - 6–8 May 2025 24300 PE (expired near 26 vs 37 paid)
+    - 13 May 2025 Sensex follow-through
+    - 26 Jun 2025 short (Nifty +400)
+    - 25 Sep 2025 upside call (Nifty fell)
+    - 1 Oct 2026 "200-point rally" (it fell)
+- **Gold/crude 2026: about half right.**
+  - Right: gold below 4,070 on 22 Oct → 3,515 by 20 Nov; gold 6 Nov short; gold 30 Oct break; WTI 4 Nov short from 96;
+    WTI 30 Nov bearish → 76.
+  - Wrong: gold 31 Jul short (gold rose 6%); WTI 12 Nov long (stopped); the 10 Nov short and three 23–24 Nov shorts
+    (all stopped).
+- **Verdict:** direction about a coin flip. His tight-stop, big-target structure could still pay if executed exactly,
+  but nothing shown proves it. His commodity calls worked mostly when gold and crude were in strong daily trends —
+  the condition the bot's trend futures already trade.
