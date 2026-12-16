@@ -86,12 +86,14 @@ def model_key(model) -> str:
 
 
 def build(r: str, sym: str, store=None, built_at: str | None = None, inputs: dict | None = None, readers=None, baselines=None,
-          holds: dict | None = None, extra: dict | None = None) -> Built:
+          holds: dict | None = None, extra: dict | None = None, kept_versions: list | None = None) -> Built:
     """One engine build from what is stored (never a live read): the company's stored inputs (inputs.collect), the model
     (model/build.build with the stored readers), its checks of the filings (flags/rules.apply: the families' stored baselines and the owner's
     holds; held checks leave the model and are kept in `Built.flags` for the gate report and Admin), its K report (gates/company.report)
     and key, and the deck's DocSpec (its method page naming the reads the click started that have not landed: reads.not_read).
-    A build given its own `readers` (a test's, a golden build's) reads no stored baselines or holds unless they are given too."""
+    A build given its own `readers` (a test's, a golden build's) reads no stored baselines or holds unless they are given too.
+    cdeck4b: the card of what changed since the company's last published version (changes.py: the kept versions, `kept_versions` for a
+    test's build; a build given its own readers and none reads none), so a company with an earlier version gets its page 21."""
     from datetime import datetime, timezone
 
     from . import inputs as I
@@ -114,6 +116,13 @@ def build(r: str, sym: str, store=None, built_at: str | None = None, inputs: dic
         print("company engine: checks of the filings not made:", r, sym, type(e).__name__, str(e)[:160])
         applied = FR.Applied(model, [], 0)
     model = applied.model
+    from . import changes as CH
+    try:
+        kept = CH.versions(r, sym, store) if live and kept_versions is None else list(kept_versions or [])
+        base = CH.base_key(model)
+        model = CH.attach(model, CH.previous(kept, base), base)
+    except Exception as e:                      # the card never fails a build: the deck is drawn without it
+        print("company engine: what changed not made:", r, sym, type(e).__name__, str(e)[:160])
     from . import reads
     b = Built(model=model, report=GC.report(model, inp), model_key=model_key(model), spec=deck.build(model, unread=reads.not_read(r, sym)),
               flags=list(applied.held))
@@ -132,6 +141,8 @@ def keep(built: Built, store, r: str, sym: str) -> None:
         store.put("gates", [built.model_key], to_json(built.report), label=sym, region=r)
         if getattr(built.report, "passed", False):
             store.publish(r, best._sid(sym, SUBJECT), built.model_key, hashing.model_hash(built.model), built.report.grade)
+            from . import changes
+            changes.note_published(r, sym, built, store)      # cdeck4b: the last versions kept, for the next deck's "what changed"
 
 
 # ---------- shadow ----------
@@ -398,6 +409,48 @@ def _grade_promoted(r: str, sym: str, b: Built, store, v1c: dict | None) -> None
         print("company engine: promoted build not graded:", type(e).__name__, str(e)[:120])
 
 
+@dataclass
+class Picked:
+    """The version a v2 click serves: the click's build, the model chosen (the new build's or the last good one's), its candidate summary
+    and the known-issues notice."""
+    built: Any
+    model: Any
+    chosen: dict
+    served: str
+    note: Any
+
+
+def _pick(r: str, sym: str, name: str, store, builder, wait: float, runners: dict | None):
+    """The best graded version for a v2 click (shared by the file and the web page): the 202 body while the reads or the build run, None
+    when today's deck serves (it grades best, or the engine could not build), else Picked."""
+    from ..theme_engine import best, known_issues
+    if _reads_first(r, sym, runners, wait):
+        return preparing(name)
+    b = _built_for_click(r, sym, store, builder, wait)
+    if b == "running":
+        return preparing(name)
+    if b is None:
+        return None
+    summ = best.grade_build(store, r, sym, b, None, None, SUBJECT)
+    new = {**summ, "id": "new", "model_key": b.model_key}
+    best.note_good(store, r, sym, b.model_key, new, SUBJECT)
+    good, good_model = best.good_candidate(store, r, sym, b.model_key, None, None, SUBJECT)
+    v1c = best.v1_candidate(store, r, sym, SUBJECT)
+    _grade_promoted(r, sym, b, store, v1c)
+    cands = [c for c in (new, good, v1c) if c]
+    pick = best.choose(cands)
+    served = pick["served"] or best.legacy(not best.p0(new), good is not None)
+    chosen = {"new": new, "good": good, "v1": v1c}.get(served)
+    best.record(r, sym, best.decision(cands, pick, served, "v2", False, chosen), name or sym, SUBJECT)
+    if served == "v1" or chosen is None:
+        return None
+    model = b.model if served == "new" else good_model
+    if model is None:
+        return None
+    note = known_issues.notice(chosen, known_issues.names_of(model, SUBJECT), "v2", paged=True, subject=SUBJECT)
+    return Picked(b, model, chosen, served, note)
+
+
 def v2_file(r: str, sym: str, fmt: str, name: str = "", store=None, builder=None, wait: float = CLICK_WAIT, audience: str = "",
             runners: dict | None = None) -> bytes | dict | None:
     """Under v2: the served file's bytes, or the 202 body while the reads or the build run, or None (today's deck serves: it grades
@@ -407,34 +460,14 @@ def v2_file(r: str, sym: str, fmt: str, name: str = "", store=None, builder=None
     if fmt not in MIME:
         return None
     try:
-        from ..theme_engine import best, known_issues
+        from ..theme_engine import known_issues
         if store is None:
             from ..theme_engine.store import Store
             store = Store()
-        if _reads_first(r, sym, runners, wait):
-            return preparing(name)
-        b = _built_for_click(r, sym, store, builder, wait)
-        if b == "running":
-            return preparing(name)
-        if b is None:
-            return None
-        summ = best.grade_build(store, r, sym, b, None, None, SUBJECT)
-        new = {**summ, "id": "new", "model_key": b.model_key}
-        best.note_good(store, r, sym, b.model_key, new, SUBJECT)
-        good, good_model = best.good_candidate(store, r, sym, b.model_key, None, None, SUBJECT)
-        v1c = best.v1_candidate(store, r, sym, SUBJECT)
-        _grade_promoted(r, sym, b, store, v1c)
-        cands = [c for c in (new, good, v1c) if c]
-        pick = best.choose(cands)
-        served = pick["served"] or best.legacy(not best.p0(new), good is not None)
-        chosen = {"new": new, "good": good, "v1": v1c}.get(served)
-        best.record(r, sym, best.decision(cands, pick, served, "v2", False, chosen), name or sym, SUBJECT)
-        if served == "v1" or chosen is None:
-            return None
-        model = b.model if served == "new" else good_model
-        if model is None:
-            return None
-        note = known_issues.notice(chosen, known_issues.names_of(model, SUBJECT), "v2", paged=True, subject=SUBJECT)
+        got = _pick(r, sym, name, store, builder, wait, runners)
+        if not isinstance(got, Picked):
+            return got
+        b, model, chosen, served, note = got.built, got.model, got.chosen, got.served, got.note
         from .docs.sections import assumes
         from .docs.sections import flags as flags_page
         wide_a = assumes.allowed(audience) and bool(model.valuation.assumes.grid)
@@ -458,3 +491,67 @@ def v2_file(r: str, sym: str, fmt: str, name: str = "", store=None, builder=None
         return None
 
 
+# ---------- cdeck4b (company plan 2.1, 6.2, phase 4): the company's web page under v2 ----------
+def web_page(model, audience: str = "", unread: list[str] | None = None, note=None) -> dict:
+    """The web page of a model: {"header", "docspec_web", "scenes", "report", "parity"} (docs/web.py from the deck's own builders; the
+    scenes as the theme's page draws them, theme serve_web.scenes_of; the documents' gates on the page without the paginator's checks,
+    and parity with the deck drawn for the same reader). Raises on a build error (the caller falls back)."""
+    from ..theme_engine import serve_web
+    from ..theme_engine.contracts import to_json
+    from .docs import web
+    from .gates import run as GR
+    both = web.both(model, audience=audience, unread=unread)
+    js = to_json(both[web.KIND])
+    report = GR.docs(model, js, kind=web.KIND, laid=False)
+    par = GR.parity(model, {"company": both["company"], web.KIND: js})
+    h = to_json(model.header)
+    h.pop("input_hashes", None)
+    out = {"header": h, "docspec_web": js, "scenes": serve_web.scenes_of(js), "report": report, "parity": par}
+    if note:
+        out["known_issues"] = {k: note.get(k) for k in ("count", "p0", "line", "intro", "more", "source")} | {
+            "items": [{"what": x.get("what"), "where": x.get("where")} for x in note.get("items") or []]}
+    return out
+
+
+def v2_web(r: str, sym: str, name: str = "", store=None, builder=None, wait: float = CLICK_WAIT, audience: str = "",
+           runners: dict | None = None) -> dict:
+    """Under v2: the company's web page for a reader of `audience` (the deck's facts, as the deck prints them), or the 202 body while the
+    reads or the build run, or {"engine_mode": "v2", "engine_web_fallback": why} when the page is not served (today's company page shows
+    as it is). The page is served only when its gates have no P0 and it agrees with the deck (parity P1). The results-day note (changes.py)
+    rides with it. Kept in memory with the files (FILES_TTL). Never raises."""
+    import json
+    try:
+        if store is None:
+            from ..theme_engine.store import Store
+            store = Store()
+        got = _pick(r, sym, name, store, builder, wait, runners)
+        if isinstance(got, dict):
+            return got
+        if got is None:
+            return {"engine_mode": "v2", "engine_web_fallback": "v1"}
+        from ..theme_engine import known_issues
+        from . import changes as CH
+        from . import reads
+        from .docs.sections import assumes
+        from .docs.sections import flags as flags_page
+        model = got.model
+        wide = ("assumes" if assumes.allowed(audience) else "") + ("+flags" if flags_page.allowed(audience) else "")
+        fk = ("web", r, sym, got.chosen.get("model_key") or got.built.model_key, known_issues.digest(got.note), wide)
+        body = _file_get(fk)
+        if body is None:
+            page = web_page(model, audience, reads.not_read(r, sym), got.note)
+            rep, par = page.pop("report"), page.pop("parity")
+            if rep.counts.get("P0") or any(f.severity == "P0" for f in par):
+                print(f"company engine: {r} {sym}: web page not served: {rep.counts.get('P0')} P0, {len(par)} parity findings")
+                return {"engine_mode": "v2", "engine_web_fallback": "gates", "web_grade": rep.grade}
+            page.update({"engine_mode": "v2", "web_grade": rep.grade, "parity": "ok" if not par else f"{len(par)} P1"})
+            body = json.dumps(page, ensure_ascii=False, default=str).encode("utf-8")
+            _file_put(fk, body)
+        page = json.loads(body)
+        note = CH.latest_note(r, sym, audience, store)
+        if note:
+            page["results_note"] = note
+        return page
+    except Exception as e:
+        print("company engine: web page not served:", type(e).__name__, str(e)[:160])
+        return {"engine_mode": "v2", "engine_web_fallback": "error"}

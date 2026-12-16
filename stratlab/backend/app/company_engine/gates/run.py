@@ -135,3 +135,45 @@ def whole(built, spec: Any = None, kind: str = DOC) -> GateReport:
     except Exception as e:
         d = GateReport(stage="docs", incomplete=[f"documents: not built ({type(e).__name__}: {str(e)[:120]})"], grade="incomplete")
     return combined(model_report(built), d)
+
+
+# ---------- cdeck4b (company plan 2.1, phase 4 "done when": parity between the company deck and its web page) ----------
+PARITY_KINDS = ("company", "company_web")
+
+
+def parity(model, docs: dict) -> list[Finding]:
+    """P1 between the deck ("company") and the web page ("company_web") one model makes (theme gates/parity.p1's rule over these kinds):
+    - (P0) an id both print prints the same string in both, and a count both print is the same number;
+    - (P1) the page shows every fact the deck shows: an id the deck prints that the page does not is a parity gap.
+    The documents are read as theme consistency.printed reads them."""
+    from collections import defaultdict
+
+    from ...theme_engine.gates.consistency import as_dict, count_value, printed
+    by_ref: dict[str, dict[str, dict[str, str]]] = defaultdict(dict)
+    for kind in PARITY_KINDS:
+        if docs.get(kind) is None:
+            continue
+        for p in printed(_json(docs[kind])):
+            by_ref[p.ref].setdefault(kind, {}).setdefault(p.text, p.where)
+    out = []
+    for ref, kinds in sorted(by_ref.items()):
+        texts = {t for by in kinds.values() for t in by}
+        if len(kinds) >= 2 and len(texts) > 1:
+            said = "; ".join(f"{k} '{t}' ({w})" for k in PARITY_KINDS if k in kinds for t, w in sorted(kinds[k].items()))
+            out.append(_f("P1", "P0", ref, f"{ref} differs between the deck and the web page: {said}"))
+        elif docs.get("company_web") is not None and "company" in kinds and "company_web" not in kinds:
+            w = next(iter(kinds["company"].values()))
+            out.append(_f("P1", "P1", ref, f"{ref} is printed in the deck ({w}) and not on the web page: a parity gap"))
+    counts: dict[str, dict[str, int]] = defaultdict(dict)
+    for kind in PARITY_KINDS:
+        if docs.get(kind) is None:
+            continue
+        for key, v in (as_dict(_json(docs[kind])).get("counts") or {}).items():
+            n = count_value(v)
+            if n is not None:
+                counts[key][kind] = n
+    for key, by in sorted(counts.items()):
+        if len(set(by.values())) > 1:
+            out.append(_f("P1", "P0", f"counts:{key}", f"the deck and the web page count {key} differently: "
+                          + ", ".join(f"{k} {by[k]}" for k in PARITY_KINDS if k in by)))
+    return out

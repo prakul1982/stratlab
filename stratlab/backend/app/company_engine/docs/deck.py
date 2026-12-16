@@ -15,18 +15,21 @@ from ...theme_engine.contracts import DocSpec
 from ...theme_engine.docs import spec as S
 from ..contracts import CompanyModel
 from . import refs as R
-from .sections import assumes, closing, flags, lenders, lens, management, market, opening, positives, risks, segments, statements, trades, valuation
+from .sections import assumes, changes, closing, flags, lenders, lens, management, market, opening, positives, risks, segments, statements, trades, valuation
 from .sections.base import Ctx
 
 # cdeck2b (company plan section 4, phase 2): segments (3), the industry's measures (4), a lender's or insurer's own pages in place of 7-9,
 # valuation over time (12), what the price assumes (13, its audience only), management (14), trades (16) and what moves the stock (17)
-SECTIONS = (opening.cover, opening.findings, opening.business, segments.segments, lens.lens, statements.financials, statements.margins,
+SECTIONS = (opening.cover, opening.findings, changes.changes, opening.business, segments.segments, lens.lens, statements.financials, statements.margins,
             lenders.variants, statements.cash, statements.working_capital, statements.balance, statements.quarters, statements.seasons, market.peers,
             valuation.valuation, assumes.assumes, management.management, market.ownership, trades.trades, risks.risks, market.events,
             flags.flags, positives.positives, closing.method, closing.appendix)
 # cdeck3b (company plan section 4, phase 3): what most investors miss (19) and the overlooked positives (20), for COMPANY_FLAGS_AUDIENCE only
+# cdeck4b (company plan section 4 row 21, phase 4): what changed since the last deck (21), the first page after the opening summary (the cover
+# and what the filings show) when the company has an earlier published version (model.changes, changes.py); it keeps its place (FIXED).
+# Not before the findings: the cover leads with tiles too, and no two pages in a row lead with the same picture (D3)
 LEADS_FAMILY = {"share_bars": "bars", "layer_bars": "bars", "event_line": "icons"}     # as the layout names them (D3)
-FIXED = frozenset({"cover", "findings", "business", "method", "appendix"})
+FIXED = frozenset({"cover", "changes", "findings", "business", "method", "appendix"})
 
 
 def _lead(sec) -> str:
