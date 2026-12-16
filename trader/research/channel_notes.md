@@ -45,12 +45,38 @@ products. Treat it as a field guide to how the market behaves, not as a track re
 - Nifty-vs-banks divergence as a veto for bullish trades.
 - Hourly close vs 7 EMA as an exit for the MCX trend futures, vs the current daily rule.
 
-## The channel's own option-buy calls, scored against NSE prices (2021–2023, partial)
-825 explicit "BUY <index> <strike> CE/PE <price>" calls were matched to NSE's daily F&O files. The contract expiry is
+## The channel's own option-buy calls, scored against NSE prices (2021–2024)
+998 explicit "BUY <index> <strike> CE/PE <price>" calls were matched to NSE's daily F&O files. The contract expiry is
 the nearest one whose day range includes the stated price. Before costs:
-- **Exit at the same day's close:** 33% winners, average -4.3%, median -13.3%.
-- **Exit at the stated stop/target (default -30%/+60%), checked from the next day:** 22% winners, average -9.5%.
-- By index (exit at close): Nifty -0.2% median, Bank Nifty -13.7%, FinNifty -60%, Midcap Nifty -74%.
+- **Exit at the same day's close:** 33% winners, average +1.0%, median -14.3%.
+- **Exit at the stated stop/target (default -30%/+60%), checked from the next day:** 23% winners, average -3.9%.
+- 2024 (149 calls): average +16% but median -35%. A few 10x+ winners carry the average; the typical call lost a third.
+- By index (exit at close): Nifty median -5%, Bank Nifty -14%, FinNifty -56%, Midcap Nifty -61%.
 
-Following the calls lost money even before costs, in line with SEBI's figures for retail option buyers. Nothing
-from the calls is used in the bot. The 2024 calls are still being fetched; the weekly review will update this.
+The calls behave like lottery tickets: most lose, and rare huge winners decide the average. After costs and slippage on
+cheap options, and without the discipline to take every call, this does not suit a ₹1L account. Nothing from the calls
+is used in the bot.
+
+## The 2025–26 videos (83 videos, 410 minutes; 6 stills each, speech translated separately)
+What they show:
+- Mostly discretionary option *buying*: near-expiry OTM Sensex/Nifty weeklies, in 1,000–45,500 quantity, sometimes
+  averaged down. No credit spreads anywhere. From Aug 2026 the focus moves to gold, WTI, BTC and offshore FX/CFDs.
+- Method: daily for bias, 60m for structure, 15m (sometimes 5m) for entry; supply/demand boxes, trendlines, previous
+  day high/low, one or two short MAs (once "MA cross 7/30" on 1h crude), Fibonacci pullbacks, option-chain OI change
+  as confirmation from Apr 2026. Drawn risk:reward of 3–7, stops about 1% beyond the zone.
+- P&L screens (+₹4.9L to +₹14.8L, losses of ₹70–93k) are chosen screenshots of open positions, not account history.
+
+Market behaviour that matters to us:
+- Event gaps decide everything: the Apr 2025 tariff crash/rebound and the +4% ceasefire gap on 12 May 2025 took
+  far-OTM weeklies up 20–38x in a day; MCX gold puts went 3–4x on a 1% move on expiry day (30 Oct 2026); crude puts
+  +150% in a session (10 Nov 2026). A short option spread caught there loses its full width.
+- News gaps that lose the first 15-minute low tended to fade (one clear example, 4 Sep 2025).
+- Budget day 2026 was broad risk-off: crude -4.8%, gold -4.8%, silver -8.6%.
+- Displayed order-book walls can vanish (a pulled bid shown on a stock) — depth is not support.
+
+How this is used:
+- Confirms the bot's design: defined-risk widths only, exit spreads by 21 DTE (well before expiry gamma),
+  event days skipped through `control.skip_days`.
+- New ideas to test (not adopted): Nifty day-high breakout on a 5m close; 1h MA 7/30 trend filter with a 15m pullback
+  entry on Crude Mini / Gold Petal; skip new trend-futures entries around scheduled US data at 19:30 IST.
+- Not copied: averaging down, no-stop adds, position sizes, offshore brokers.
