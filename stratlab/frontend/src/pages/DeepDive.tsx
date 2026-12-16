@@ -12,7 +12,7 @@ import { eyebrowOf } from "../lib/eyebrow";
 import { millionsOf, scaleFor, usdAmount } from "../lib/research";
 import { Panel, TrendBars } from "../components/Research";
 import { ReportScope } from "../components/kit/ReportFigure";
-import { Badge, CardNote, Card, CardHead, CsvButton, DataTable, ErrorState, Meter, PageHeader, PlanNote, Select, Signed, Skeleton, Stat, StatRow, type Column } from "../components/kit";
+import { Badge, CardNote, Card, CardHead, CsvButton, DataTable, ErrorState, Meter, PageHeader, PlanNote, Select, Signed, Skeleton, Stat, StatRow, Working, type Column } from "../components/kit";
 import { AlertButton } from "../components/AlertForm";
 import { SaveButton } from "../components/SavedSearches";
 import { ShareCompanyButton } from "../components/ShareCompany";
@@ -21,6 +21,7 @@ import { track } from "../lib/analytics";
 import { CHECK_BADGE, checkCountsLine } from "../lib/checklistText";
 import { busyLine, busyRetryIn } from "../lib/busyRetry";
 import { DeckButton } from "../components/DeckButton";
+import { DECK_WAIT_MS, DeckNotReady } from "../lib/deckReady";
 
 type Year = { year: string; sales: number | null; profit: number | null; opm: number | null; capex: number | null;
   capex_pct_sales: number | null; cfo: number | null; cfi: number | null; fcf: number | null; debt: number | null };
@@ -212,6 +213,7 @@ export function DeepDivePage() {
   const [reading, setReading] = useState(false);
   const [carding, setCarding] = useState(false);
   const [decking, setDecking] = useState<"pptx" | "pdf" | null>(null);
+  const [preparing, setPreparing] = useState<string | null>(null);   // cdeck1b: the company engine's deck being built (202): asked again
   const [span, setSpan] = useState(2);            // years of documents a read looks back over
   const here = useRef("");                         // the company on the page now: a read or a check that finishes for another is ignored
   here.current = `${region}:${sym}`;
@@ -219,10 +221,24 @@ export function DeepDivePage() {
   const downloadDeck = async (format: "pptx" | "pdf") => {
     setDecking(format);
     try {
-      const r = await api<Response>(`/research/deep/${encodeURIComponent(sym)}/deck${q(`format=${format}`)}`, { raw: true });
+      // cdeck1b (company plan 6.1): a company served by the engine may answer 202 {"preparing", "retry_after"} while its deck is built:
+      // the kit's bar shows and the page asks again (lib/deckReady's waits), never an error at once
+      const get = () => api<Response>(`/research/deep/${encodeURIComponent(sym)}/deck${q(`format=${format}`)}`, { raw: true });
+      const start = Date.now();
+      let r = await get();
+      while (r.status === 202) {
+        let wait = 10;
+        try { wait = Math.min(30, Math.max(3, Number((await r.json())?.retry_after) || 10)); } catch { /* the default wait */ }
+        if (Date.now() - start + wait * 1000 > DECK_WAIT_MS) throw new DeckNotReady();
+        setPreparing(`Preparing ${v?.name ?? sym}'s deck: reading its filings`);
+        await new Promise((res) => setTimeout(res, wait * 1000));
+        r = await get();
+      }
       download(await r.blob(), deckFileName(`${v?.name ?? sym} deep dive`, format));
       void refreshMe();                               // the deck count in Account
-    } catch (e) { fail(e); } finally { setDecking(null); }
+    } catch (e) {
+      fail(e instanceof DeckNotReady ? new Error(`${v?.name ?? sym}'s deck is still being prepared from its filings. Try again in a few minutes.`) : e);
+    } finally { setDecking(null); setPreparing(null); }
   };
 
   useEffect(() => { track("deep dive opened", { region }); }, [sym, region]);
@@ -301,6 +317,7 @@ export function DeepDivePage() {
           </> : <>
           <DeckButton format="pptx" making={decking === "pptx"} disabled={!!decking} onClick={() => downloadDeck("pptx")} title="Numbers, business, plans, report card and checklist as slides, with sources" />
           <DeckButton format="pdf" making={decking === "pdf"} disabled={!!decking} onClick={() => downloadDeck("pdf")} title="The same slides as a PDF, to read or share anywhere" />
+          {preparing && <Working small label={preparing} />}
           </>}
           {/* EXPORT: every reported year's figures, as numbers in the reporting unit (the company page's 10 years) */}
           {(n?.years.length ?? 0) > 0 && <CsvButton name={`${sym} figures by year`} label="every reported year's figures" text="Figures (CSV)" rows={n!.years}
