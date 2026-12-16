@@ -3,12 +3,14 @@
 Only P0 findings make the notice (P1 and P2 never do), and only those of the version actually served (best.py's choice). It goes away by
 itself: a version with no P0 carries no notice. Each finding is said in plain, calm investor language (`PLAIN`, by the check's code; the
 code itself is never the only text), with where it is: a page of the analysis deck when the grade read the served deck's own pages (v1's
-deck, graded by the reviewer), else the company, the part of the value chain or the document it concerns (the engine's documents are laid
-out by their own renderer, so their page numbers are not the served file's; the deck looks those names up in its own pages instead).
-Findings that say the same thing are one item, their places listed together.
+deck, graded by the reviewer), else the company, the part of the value chain or the document it concerns. polish171: under mode v2 the
+served deck and guide are the engine's own laid-out documents (files.py), the ones graded, so a finding on a page of one says that page
+("The analysis deck: page 3"), and the file looks the companies and parts named up in its own pages; under v2data the files are still
+v1's, so no engine page number is said. Findings that say the same thing are one item, their places listed together.
 
 {"count": items, "p0": P0 findings, "line": the cover's line, "intro": the page's and the web notice's lead, "items": [{"what", "where",
-"find": [names the deck looks for on its pages], "pages": [page numbers, v1's deck only]}], "source": "v2" | "v1"}."""
+"find": [names the deck looks for on its pages], "pages": [page numbers, v1's deck only], "doc_pages": {document: [pages], v2 only}}],
+"source": "v2" | "v1"}."""
 from __future__ import annotations
 
 import re
@@ -127,23 +129,56 @@ def _pages_words(pages: list[int]) -> str:
     return f"Pages {_and(ps)} of the analysis deck"
 
 
-def items_of(findings: list[dict], names: dict | None = None, side: str = "v2") -> list[dict]:
-    """The P0 findings as plain items, one an explanation, their places together, in the order they first come."""
+def doc_page_of(f: dict) -> tuple[str, int] | None:
+    """polish171: (document, page number) of a finding the engine's layout gates made on one page of a document ("analysis:page 3"),
+    else None."""
+    head, _, rest = str(f.get("subject") or "").strip().partition(":")
+    m = _PAGE.match(rest.strip())
+    if head in DOCS and m and int(m.group(1)) > 0:
+        return head, int(m.group(1))
+    return None
+
+
+def _on_pages(pages: list[int]) -> str:
+    ps = [str(p) for p in sorted(set(pages))]
+    if len(ps) == 1:
+        return f"page {ps[0]}"
+    if len(ps) > 6:
+        return f"pages {', '.join(ps[:6])} and {len(ps) - 6} more"
+    return f"pages {_and(ps)}"
+
+
+def items_of(findings: list[dict], names: dict | None = None, side: str = "v2", paged: bool = False) -> list[dict]:
+    """The P0 findings as plain items, one an explanation, their places together, in the order they first come. polish171: `paged`
+    (the served files are the engine's own laid-out documents, mode v2): a finding on a page of a document says that page, the page the
+    served file prints it on ("The analysis deck: page 3"), and the item keeps them as {document: [pages]} ("doc_pages")."""
     groups: dict[str, dict] = {}
     for f in findings or []:
         if not isinstance(f, dict) or str(f.get("severity")) != "P0":
             continue
         what = what_of(f)
         where, find, pages = where_of(f, names, side)
-        g = groups.setdefault(what, {"what": what, "wheres": [], "find": [], "pages": [], "n": 0})
+        g = groups.setdefault(what, {"what": what, "wheres": [], "find": [], "pages": [], "n": 0, "doc_pages": {}})
         g["n"] += 1
         g["wheres"].append(where)
         g["find"] += [x for x in find if x not in g["find"]]
         g["pages"] += [p for p in pages if p not in g["pages"]]
+        dp = doc_page_of(f) if paged and side == "v2" else None
+        if dp:
+            g["doc_pages"].setdefault(dp[0], [])
+            if dp[1] not in g["doc_pages"][dp[0]]:
+                g["doc_pages"][dp[0]].append(dp[1])
     out = []
     for g in groups.values():
-        where = _pages_words(g["pages"]) if g["pages"] and side == "v1" and all(w.startswith("Page") for w in g["wheres"]) else _places(g["wheres"])
-        out.append({"what": g["what"], "where": where, "find": g["find"][:8], "pages": sorted(g["pages"])[:12], "n": g["n"]})
+        wheres = g["wheres"]
+        if g["doc_pages"]:
+            said = {DOCS[k]: f"{DOCS[k]}: {_on_pages(v)}" for k, v in g["doc_pages"].items()}
+            wheres = [said.get(w, w) for w in wheres]
+        where = _pages_words(g["pages"]) if g["pages"] and side == "v1" and all(w.startswith("Page") for w in g["wheres"]) else _places(wheres)
+        item = {"what": g["what"], "where": where, "find": g["find"][:8], "pages": sorted(g["pages"])[:12], "n": g["n"]}
+        if g["doc_pages"]:
+            item["doc_pages"] = {k: sorted(v)[:12] for k, v in g["doc_pages"].items()}
+        out.append(item)
     return out
 
 
@@ -151,15 +186,16 @@ def line(count: int) -> str:
     return f"Under review: {count} known issue{'s' if count != 1 else ''}, listed on the last page"
 
 
-def notice(graded: dict | None, names: dict | None = None, side: str = "v2") -> dict | None:
-    """The notice for the served version's grade (switch.summary's shape: "counts", "findings"), or None when it has no P0."""
+def notice(graded: dict | None, names: dict | None = None, side: str = "v2", paged: bool = False) -> dict | None:
+    """The notice for the served version's grade (switch.summary's shape: "counts", "findings"), or None when it has no P0. `paged`: the
+    served files are the engine's own documents (items_of)."""
     if not graded:
         return None
     findings = [f for f in graded.get("findings") or [] if isinstance(f, dict)]
     p0 = int((graded.get("counts") or {}).get("P0") or 0) or sum(1 for f in findings if str(f.get("severity")) == "P0")
     if not p0:
         return None
-    items = items_of(findings, names, side)
+    items = items_of(findings, names, side, paged)
     if not items:                      # P0s counted whose findings were not kept: said as one item, never left out
         items = [{"what": OTHER, "where": "Throughout", "find": [], "pages": [], "n": p0}]
     return {"count": len(items), "p0": p0, "line": line(len(items)), "intro": INTRO, "items": items[:ITEMS_MAX],
