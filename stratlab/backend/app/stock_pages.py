@@ -183,12 +183,18 @@ def crawler_visit(user_agent: str | None):
 _read_failed: contextvars.ContextVar = contextvars.ContextVar("stock_pages_read_failed", default=None)
 
 
+def _unconfigured(ex: Exception) -> bool:
+    """A read that failed because no storage is set up at all (a local run or a test world with no database: the client refuses
+    to start without its address), which means nothing is stored, not that stored lists are out of reach (seo172)."""
+    return type(ex).__name__ == "SupabaseException" and "is required" in str(ex)
+
+
 def _setting(key: str):
     try:
         raw = db.get_setting(key)
-    except Exception:            # storage down: as if nothing were stored, noted for a caller that must tell the two apart (seo172)
+    except Exception as ex:      # storage down: as if nothing were stored, noted for a caller that must tell the two apart (seo172)
         failed = _read_failed.get()
-        if failed is not None:
+        if failed is not None and not _unconfigured(ex):
             failed.append(key)
         return None
     try:
