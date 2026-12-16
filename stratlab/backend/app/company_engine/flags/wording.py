@@ -198,7 +198,7 @@ _t("contingent_liabilities.amount", "Contingent liabilities stood at {amount} at
    {"amount": "amt", "end": "label", "page": "count"})
 _t("contingent_liabilities.guarantees", "Guarantees given stood at {amount} at {end} (annual report, page {page}).",
    {"amount": "amt", "end": "label", "page": "count"})
-_t("contingent_liabilities.dispute", "A claim of {amount} is listed among them (annual report, page {page}): {quote}",
+_t("contingent_liabilities.dispute", "A claim of {amount} is listed among the contingent liabilities (annual report, page {page}): {quote}",
    {"amount": "amt", "page": "count", "quote": "quoted"})
 _t("capitalised_costs.high", "Borrowing costs of {cap} were capitalised in the year to {end} (annual report, page {page}), against {exp} "
    "charged to profit: {share} of the year's borrowing costs.", {"cap": "amt", "end": "label", "page": "count", "exp": "amt", "share": "pct"}, True)

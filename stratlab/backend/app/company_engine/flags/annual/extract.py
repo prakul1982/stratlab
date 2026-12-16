@@ -92,10 +92,10 @@ KINDS: dict[str, tuple[str, str, str | None, str]] = {
 
 # a kind's own words: in its quote ("q") or above it on its page or its section's earlier pages ("near")
 WORDS = {
-    "modified": ("q", r"qualified opinion|adverse opinion|disclaimer of opinion|do not express an opinion|basis for (?:qualified|adverse)"),
-    "going_concern": ("q", r"going concern"),
-    "emphasis": ("near", r"emphasis of matter"),
-    "kam": ("near", r"key audit matter"),
+    "modified": ("under", ""),
+    "going_concern": ("under", ""),
+    "emphasis": ("under", ""),
+    "kam": ("under", ""),
     "caro_default": ("q", r"default|delay"),
     "caro_dues": ("near", r"disput"),
     "caro_loans": ("q", r"\bloans?\b|advances?|guarantee|security"),
@@ -114,6 +114,7 @@ WORDS = {
 NEGATIVE = {
     "modified": r"\bunmodified\b|\bunqualified\b|opinion is not modified|not modified in respect",
     "going_concern": r"no material uncertaint|not aware of any material uncertaint|does not (?:exist|indicate)",
+    "kam": r"key audit matters are those matters",
     "caro_default": r"not\s+defaulted|no\s+defaults?\b|not\s+been\s+any\s+default|(?:is|are|was|were)\s+no\s+(?:default|delay)|without any "
                     r"(?:default|delay)|regular in (?:the )?repayment|not applicable",
     "caro_dues": r"there (?:is|are|were) no|\bnil\b|not applicable",
@@ -121,7 +122,27 @@ NEGATIVE = {
     "customer": r"no (?:single )?customer|none of the customers|not more than|less than|does not exceed|no other customer",
     "government": r"not more than|less than|does not exceed",
 }
-_STRICT_MOD = re.compile(r"\bunmodified\b|\bunqualified\b", re.I)
+# the auditor's report's own headings: a remark of these kinds stands under its own heading (the last one above it), or names itself
+HEADINGS = (("going_concern", r"material\s+uncertainty\s+relat\w+\s+to\s+going\s+concern"), ("emphasis", r"emphasis\s+of\s+matters?"),
+            ("kam", r"key\s+audit\s+matters?"), ("modified", r"basis\s+for\s+(?:qualified|adverse)\s+opinion|basis\s+for\s+disclaimer"),
+            ("other", r"other\s+matters?\b|information\s+other\s+than|responsibilit(?:y|ies)\s+(?:of|for)|report\s+on\s+other\s+legal|"
+                      r"annexure"))
+UNDER = frozenset({"going_concern", "emphasis", "kam", "modified"})
+OWN_WORDS = {"going_concern": r"going\s+concern", "emphasis": r"emphasis\s+of\s+matter", "kam": r"key\s+audit\s+matter",
+             "modified": r"qualified\s+opinion|adverse\s+opinion|disclaimer\s+of\s+opinion|do\s+not\s+express\s+an\s+opinion|"
+                         r"except\s+for\s+the\s+effects?"}
+
+
+def _under(kind: str, quote: str, above: str) -> bool:
+    """Whether a remark of `kind` stands under its own heading (the last of HEADINGS above it), or its quote names it."""
+    if re.search(OWN_WORDS[kind], quote, re.I):
+        return True
+    last, at = None, -1
+    for k, rx in HEADINGS:
+        for m in re.finditer(rx, above, re.I):
+            if m.start() > at:
+                last, at = k, m.start()
+    return last == kind
 
 
 # ---------- the budget ----------
@@ -182,7 +203,7 @@ def year_end_of(doc: dict) -> date | None:
 def group_of(name: str) -> str | None:
     """The group a finder's section name falls in (its words: "caro", "key_audit_matters", "contingent_liabilities", "cwip_ageing", ...)."""
     n = str(name or "").lower()
-    if any(w in n for w in ("caro", "auditor", "audit_report", "key_audit", "kam", "emphasis", "eom", "audit opinion")):
+    if any(w in n for w in ("caro", "auditor", "audit_report", "key_audit", "kam", "emphasis", "eom", "opinion")):
         return "auditor"
     if "contingent" in n:
         return "contingent"
@@ -212,7 +233,8 @@ def _pages_of(value) -> list[tuple[int, str]]:
 
 
 def grouped(located: dict) -> dict[str, dict[int, str]]:
-    """{group: {page: its text}} of the finder's located sections (a page found twice keeps its longer text), in page order."""
+    """{group: {page: its text}} of the located sections (a page found twice keeps both parts, once each), in the order given (the first
+    are sent first when a group has more pages than a call takes)."""
     out: dict[str, dict[int, str]] = {}
     for name, value in (located or {}).items():
         g = group_of(name)
@@ -220,13 +242,15 @@ def grouped(located: dict) -> dict[str, dict[int, str]]:
             continue
         pages = out.setdefault(g, {})
         for p, t in _pages_of(value):
-            if len(t) > len(pages.get(p, "")):
-                pages[p] = t
-    return {g: dict(sorted(ps.items())) for g, ps in out.items() if ps}
+            had = pages.get(p, "")
+            if t in had:
+                continue
+            pages[p] = t if had in t else had + "\n" + t      # two parts of one page (a section's text starts at its heading): both kept
+    return {g: ps for g, ps in out.items() if ps}
 
 
 def _sent(pages: dict[int, str]) -> dict[int, str]:
-    """The pages a group sends: the first MAX_PAGES, each at most PAGE_CHARS, GROUP_CHARS in all."""
+    """The pages a group sends, in page order: the first MAX_PAGES given, each at most PAGE_CHARS, GROUP_CHARS in all."""
     out, total = {}, 0
     for p, t in list(pages.items())[:MAX_PAGES]:
         t = t[:PAGE_CHARS]
@@ -236,7 +260,63 @@ def _sent(pages: dict[int, str]) -> dict[int, str]:
             break
         out[p] = t
         total += len(t)
-    return out
+    return dict(sorted(out.items()))
+
+
+# ---------- builder A's located sections (flags/annual/finder.py SCHEMA, kept by batch.py) ----------
+# the order a group's sections are sent in: the auditor's remarks of either basis first (a qualified opinion or an emphasis of matter is
+# often in the standalone report only), the CARO clauses of interest, then the key audit matters of the basis read; a note of the
+# basis read (consolidated where the report has one), else of the other
+AUDITOR_ORDER = (("modified_opinion", "both"), ("eom", "both"), ("caro", "standalone"), ("caro", "consolidated"), ("caro", ""),
+                 ("kam", "pref"), ("kam", "other"))
+NOTE_ORDER = (("contingent_liabilities",), ("cwip_ageing", "borrowing_costs_capitalised"), ("major_customers", "segments"))
+
+
+def _caro_pages(sec: dict) -> list[list]:
+    """A CARO section's pages of clauses (iii) loans, (vii) disputed dues and (ix) defaults, and the page after (vii)'s (its table runs
+    on); all its pages when no clause was told."""
+    parts = [p for p in sec.get("parts") or [] if isinstance(p, (list, tuple)) and len(p) == 2]
+    cl = sec.get("clauses") or {}
+    want = {int(v) for v in cl.values() if isinstance(v, int)}
+    if "vii" in cl and isinstance(cl["vii"], int):
+        want.add(int(cl["vii"]) + 1)
+    return [p for p in parts if int(p[0]) in want] if want else parts
+
+
+def from_finder(value: dict | None) -> tuple[dict, dict, dict]:
+    """Builder A's stored value (finder.locate) as `read` takes it: (the document, {name: [(page, text)]} in the order to send, {page: its
+    section's basis})."""
+    value = value or {}
+    secs = [s for s in value.get("sections") or [] if isinstance(s, dict) and s.get("kind")]
+    bases = {s.get("basis") or "" for s in secs}
+    pref = "consolidated" if "consolidated" in bases else "standalone" if "standalone" in bases else ""
+    other = "standalone" if pref == "consolidated" else "consolidated"
+    by = {(s["kind"], s.get("basis") or ""): s for s in secs}
+    located: dict[str, list] = {}
+    basis_of: dict[int, str] = {}
+
+    def add(name: str, sec: dict | None, parts: list | None = None):
+        if not sec:
+            return
+        got = _pages_of(parts if parts is not None else sec.get("parts"))
+        if got:
+            located[name] = got
+            for p, _t in got:
+                basis_of.setdefault(p, sec.get("basis") or "")
+    for kind, which in AUDITOR_ORDER:
+        bs = {"both": (pref, other, ""), "pref": (pref,), "other": (other, "")}.get(which, (which,))
+        for b in bs:
+            sec = by.get((kind, b))
+            if sec is not None and f"{kind}:{b}" not in located:
+                add(f"{kind}:{b}", sec, _caro_pages(sec) if kind == "caro" else None)
+    for kinds in NOTE_ORDER:
+        for kind in kinds:
+            sec = by.get((kind, pref)) or by.get((kind, other)) or by.get((kind, ""))
+            add(f"{kind}:{(sec or {}).get('basis') or ''}", sec)
+    doc = dict(value.get("doc") or {})
+    if isinstance(value.get("units"), dict):           # the statements' own unit line on each basis, where the finder keeps it
+        doc["units"] = {str(k): str(v)[:80] for k, v in value["units"].items()}
+    return doc, located, basis_of
 
 
 # ---------- the AI ----------
@@ -323,7 +403,8 @@ def _cwip_place(kind: str, w: tuple[str, float], quote: str) -> str:
     return "its column in the ageing schedule can't be told"
 
 
-def check_fact(item: dict, group: str, pages: dict[int, str], ye: date, filed: date, packed: dict | None = None) -> tuple[AnnualFact | None, str]:
+def check_fact(item: dict, group: str, pages: dict[int, str], ye: date, filed: date, packed: dict | None = None,
+               basis_of: dict | None = None, units: dict | None = None) -> tuple[AnnualFact | None, str]:
     """The fact as kept, or None and why it is dropped (see the module's note)."""
     from ....intel import kpi_collect as KC
     kind = str(item.get("kind") or "").strip()
@@ -349,14 +430,16 @@ def check_fact(item: dict, group: str, pages: dict[int, str], ye: date, filed: d
         return None, f"its quote is not on page {page} word for word"
     before = text[:at[0]]
     where, rx = WORDS[kind]
-    earlier = "".join(t for p, t in pages.items() if p < page)[-WINDOW:]
+    earlier = "\n".join(t for p, t in pages.items() if p < page)[-WINDOW * 2:]
     if where == "q" and not re.search(rx, quote, re.I):
         return None, "its quote does not say what it is"
     if where == "near" and not (re.search(rx, quote, re.I) or re.search(rx, before, re.I) or re.search(rx, earlier, re.I)):
         return None, "neither its quote nor the page above it says what it is"
+    if where == "under" and not _under(kind, quote, earlier + "\n" + before):
+        return None, "it does not stand under its own heading in the auditor's report"
     if kind in NEGATIVE and re.search(NEGATIVE[kind], quote, re.I):
         return None, "its quote says there is none"
-    basis = _basis(text[:max(at[0], 400)]) or _basis(text)
+    basis = (basis_of or {}).get(page) or _basis(text[:max(at[0], 400)]) or _basis(text)
     raw = item.get("value")
     has_value = raw not in (None, "") and str(raw).strip() not in ("", "-", "–", "nil", "Nil", "NIL")
     if vkind is None or (vkind == "opt_amount" and not has_value):
@@ -378,6 +461,8 @@ def check_fact(item: dict, group: str, pages: dict[int, str], ye: date, filed: d
     unit = str(item.get("unit") or "").strip()
     near = text[max(0, at[0] - 6000):at[1] + AFTER]
     v, why = KC.in_unit("pct" if pct else "money", abs(w[1]), unit, near)
+    if v is None and not pct and (units or {}).get(basis):           # the statements' unit line of its basis (all notes are in it)
+        v, why = KC.in_unit("money", abs(w[1]), unit, (units or {})[basis] + " " + near)
     if v is None:
         return None, why
     if pct and not (0 < v <= 100):
@@ -389,15 +474,16 @@ def check_fact(item: dict, group: str, pages: dict[int, str], ye: date, filed: d
 def _cwip_year(ye: date, before: str, earlier: str) -> str:
     from ....intel import kpi_collect as KC
     labs = KC.labels((earlier + before)[-WINDOW * 2:])
-    if not labs:
-        return "no heading above the ageing schedule names its year"
+    if not labs:                    # no date above it: the report's own year is its first schedule (the year before follows it)
+        heads = len(re.findall(r"more\s+than\s+(?:3|three)\s+years", earlier + before, re.I))
+        return "" if heads <= 1 else "no heading above the ageing schedule names its year, and it is not the first schedule"
     d = labs[-1][0]
     return "" if (d.year, d.month) == (ye.year, ye.month) else f"the ageing schedule above it is of {d.strftime('%b %Y')}, not the report's year"
 
 
 # ---------- one report ----------
 def read(doc: dict, located: dict, ask: Callable | None = None, now: datetime | None = None, take_: Callable[[], bool] | None = None,
-         name: str = "", symbol: str = "", only: Iterable[str] | None = None) -> tuple[AnnualReport | None, list[dict], int]:
+         name: str = "", symbol: str = "", only: Iterable[str] | None = None, basis_of: dict | None = None) -> tuple[AnnualReport | None, list[dict], int]:
     """One annual report read (see the module's note): (the report with its facts and its groups' states, the facts dropped with why, the AI
     calls made). None when the document names no year or no link. `only`: the groups to read (the rest are left out of the result)."""
     from ....intel import kpi_collect as KC
@@ -439,11 +525,11 @@ def read(doc: dict, located: dict, ask: Callable | None = None, now: datetime | 
         if items is None:
             sections.append(AnnualSection(section=g, state="not_read", why="the AI's reply could not be read", pages=sorted(sent), code="reply"))
             continue
-        packed = {p: KC.compact(t) for p, t in pages.items()}
+        packed = {p: KC.compact(t) for p, t in sent.items()}
         kept: list[AnnualFact] = []
         seen = set()
         for it in items:
-            fa, why = check_fact(it, g, pages, ye, filed, packed)
+            fa, why = check_fact(it, g, sent, ye, filed, packed, basis_of, doc.get("units"))
             if fa is None:
                 held.append({"group": g, "kind": str(it.get("kind") or "")[:30], "page": it.get("page"), "value": str(it.get("value") or "")[:30],
                              "why": why})
@@ -514,7 +600,8 @@ def due(region: str, symbol: str, doc: dict, get: Callable | None = None) -> boo
 
 
 def run(region: str, symbol: str, doc: dict, located: dict, ask: Callable | None = None, now: datetime | None = None,
-        take_: Callable[[], bool] | None = None, get: Callable | None = None, put: Callable | None = None, name: str = "") -> dict:
+        take_: Callable[[], bool] | None = None, get: Callable | None = None, put: Callable | None = None, name: str = "",
+        basis_of: dict | None = None) -> dict:
     """Read the company's annual report (`doc`: {"title", "filed_at", "url" or "link", "year_end"?}; `located`: builder A's finder's
     {section name: [(page, text)] or [{"page", "text"}]}) and keep it: {"calls", "facts", "held", "why"}. Never raises."""
     out = {"calls": 0, "facts": 0, "held": 0, "why": ""}
@@ -528,7 +615,7 @@ def run(region: str, symbol: str, doc: dict, located: dict, ask: Callable | None
         if not todo:
             out["why"] = "already read"
             return out
-        rep, held, calls = read(doc, located, ask, now, take_, name, symbol, todo)
+        rep, held, calls = read(doc, located, ask, now, take_, name, symbol, todo, basis_of)
         out.update(calls=calls, held=len(held))
         if rep is None:
             out["why"] = "the document names no year or no link"
@@ -558,3 +645,81 @@ def attach(model, rep: AnnualReport | None):
     h = dict(model.header.input_hashes or {})
     h["annual_report"] = rep.hash or with_hash(rep).hash
     return model.model_copy(update={"annual_report": rep, "header": model.header.model_copy(update={"input_hashes": h})})
+
+
+# ---------- the idle turn (after builder A's batch: one company whose located report is not read yet) ----------
+STATE_KEY = "company:annual:extract"      # {"co": {symbol: {"url", "at", "retry"}}}: what was read, bounded
+COMPANIES_MAX = 1500
+RETRY_HOURS = 20                          # a report with parts not read (the budget, a failed reply) is tried again after this
+
+
+def _load() -> dict:
+    try:
+        v = json.loads(_db().get_setting(STATE_KEY) or "null")
+    except (ValueError, TypeError):
+        v = None
+    return v if isinstance(v, dict) else {}
+
+
+def _save(st: dict) -> None:
+    _db().set_setting(STATE_KEY, json.dumps(st, separators=(",", ":")))
+
+
+def candidate(st: dict, located: dict, now: datetime) -> str | None:
+    """The next company to read: builder A's located companies (batch state {symbol: {"url", "status", "looked"}}), the latest looked at
+    first, whose located report is not the one read, or whose read left parts to try again after RETRY_HOURS."""
+    mine = st.get("co") or {}
+    rows = sorted(((str(c.get("looked") or ""), s) for s, c in (located or {}).items()
+                   if isinstance(c, dict) and c.get("status") in ("located", "current") and c.get("url")), reverse=True)
+    for _l, sym in rows:
+        had = mine.get(sym) or {}
+        if had.get("url") != located[sym]["url"]:
+            return sym
+        if had.get("retry"):
+            try:
+                at = datetime.fromisoformat(str(had.get("at")))
+            except ValueError:
+                return sym
+            if at.tzinfo is None:
+                at = at.replace(tzinfo=timezone.utc)
+            if (now - at).total_seconds() >= RETRY_HOURS * 3600:
+                return sym
+    return None
+
+
+def tick_due(now: datetime | None = None) -> bool:
+    """Something may be read this turn: today's AI calls are under the day's cap."""
+    return used(now) < per_day()
+
+
+def tick(now: datetime | None = None, ask: Callable | None = None, batch_state: dict | None = None, sections_of: Callable | None = None,
+         take_: Callable[[], bool] | None = None, get: Callable | None = None, put: Callable | None = None) -> dict:
+    """One idle turn: one company's located annual report read (see `run`): {"annual_read": symbol, "calls", "facts", "why"} or {}.
+    Leader only, never on a page view; one document's located sections in memory at a time. Never raises."""
+    now = now or datetime.now(timezone.utc)
+    try:
+        from .... import leader
+        if not leader.leading() or not tick_due(now):
+            return {}
+        from . import batch
+        st = _load()
+        located = (batch_state if batch_state is not None else batch._load()).get("co") or {}
+        sym = candidate(st, located, now)
+        if sym is None:
+            return {}
+        value = (sections_of or (lambda s: batch.stored("IN", s)))(sym)
+        doc, secs, basis_of = from_finder(value)
+        if not doc.get("url") and not doc.get("link"):
+            doc["url"] = located[sym].get("url")
+        got = run("IN", sym, doc, secs, ask, now, take_, get, put, basis_of=basis_of)
+        rep = stored("IN", sym, get)
+        retry = rep is None or any(s.state == "not_read" and s.code in RETRY for s in rep.sections)
+        cos = dict(st.get("co") or {})
+        cos[sym] = {"url": located[sym]["url"], "at": now.isoformat(timespec="minutes"), "retry": bool(retry and got.get("why") != "already read")}
+        st["co"] = dict(sorted(cos.items(), key=lambda kv: str(kv[1].get("at") or ""))[-COMPANIES_MAX:])
+        _save(st)
+        return {"annual_read": sym, "calls": got.get("calls", 0), "facts": got.get("facts", 0), "why": got.get("why", "")}
+    except Exception as e:
+        print("annual report: not read this turn:", type(e).__name__, str(e)[:100])
+        return {}
+

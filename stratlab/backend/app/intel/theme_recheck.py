@@ -469,6 +469,19 @@ class Job:
                 pass
             except Exception as e:
                 print("theme re-check: company annual report not read:", type(e).__name__, str(e)[:120])
+            # cdeck5b (company plan section 5, 10, phase 5): one located annual report's facts read by AI with quote checks, within the
+            # day's AI calls on annual reports (company_engine/flags/annual/extract: at most four calls a company)
+            try:
+                from ..company_engine.flags.annual import extract as annual_extract
+                if annual_extract.tick_due():
+                    with _turn("company annual report facts"):
+                        got = annual_extract.tick()
+                    if got:
+                        print(f"theme re-check: company annual report facts: {got}")
+            except Yielded:
+                pass
+            except Exception as e:
+                print("theme re-check: company annual report facts not read:", type(e).__name__, str(e)[:120])
             return None
         # r69e: no turn held around the whole theme: each phase of the rebuild takes the memory guard's turn only when no other job holds
         # or waits for it (_turn), so a page's price job never waits behind the re-check

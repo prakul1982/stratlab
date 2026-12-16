@@ -119,7 +119,8 @@ def test_a_statement_that_there_is_none_is_never_read_as_one():
              {"kind": "modified", "value": "", "unit": "", "page": 101, "quote": "Our opinion is not modified in respect of this matter."}]
     rep, held, _n, _c = read(with_items("auditor", clean), caro=F5.CARO_CLEAN)
     assert kinds(rep) == ["total", "guarantees", "dispute", "cwip_total", "cwip_over_3y", "capitalised", "finance_costs", "customer"]
-    assert [h["why"] for h in held] == ["its quote says there is none", "its quote says there is none", "its quote does not say what it is"]
+    assert [h["why"] for h in held] == ["its quote says there is none", "its quote says there is none",
+                                        "it does not stand under its own heading in the auditor's report"]
     none_customer = {"kind": "customer", "value": "10", "unit": "%", "page": 200, "quote": "Revenue from one customer, a state government "
                      "health scheme, amounted to 28.5% of the Group's revenue from operations for the year ended March 31, 2026 (previous year 22.0%)."}
     rep2, held2, _n, _c = read(with_items("concentration", [none_customer]))
@@ -460,3 +461,113 @@ def test_golden_companies_with_a_read_annual_report_draw_with_no_p0_grade_b_and_
     rows = [r for bl in sec.blocks if bl.id.startswith("flags_annual") for r in bl.rows]
     assert len(rows) == sum(1 for f in v2 for fa in f.facts if fa.source.kind == "annual_report")
     assert all(RF.usable(b.model, r["cells"]["page"]["ref"]) for r in rows)
+
+
+# ---------- through builder A's finder (merged lane-cdeck5a): its fake annual report, located by rules, then read ----------
+def _acme():
+    from app.company_engine.flags.annual import finder
+    from tests import fake_annual_report as FA
+    pages = FA.pages_of(FA.troubled())
+    value = finder.locate([(i + 1, t) for i, t in enumerate(pages)], {"url": "https://nsearchives.nseindia.com/corporate/ACME_AR_2026.pdf",
+                                                                     "title": "Annual Report 2025-26", "filed_at": "2026-08-20"},
+                          "IN", "ACME", "2026-12-01")
+    return pages, value
+
+
+ACME = {
+    "auditor": ["modified|The Company has not recognised interest of Rs 42.10 crore on its overdue loans from banks for the year ended",
+                "going_concern|We draw attention to Note 41 which indicates that the Company's current liabilities exceeded its current assets",
+                "emphasis|We draw attention to Note 38(b) regarding a demand of Rs 128.40 crore from the tax authorities, which the Company has contested.",
+                "kam|1. Recoverability of trade receivables from a state utility of Rs 640.20 crore",
+                "caro_loans|(iii) During the year the Company has granted unsecured loans of Rs 85.00 crore to Acme Holdings Private Limited",
+                "caro_dues|Income-tax Act, 1961 Income tax 128.40 Commissioner of Income Tax (Appeals)|128.40|Rs crore",
+                "caro_default|The Company has defaulted in the repayment of loans and borrowings to banks of Rs 210.00 crore|210.00|Rs crore"],
+    "contingent": ["dispute|(a) Claims against the Group not acknowledged as debts 260.30 230.15|260.30|Rs crore",
+                   "dispute|(b) Income tax demands under appeal 140.40 52.00|140.40|Rs crore"],
+    "capex": ["cwip_total|Projects in progress 40.10 35.60 60.30 769.00 905.00|905.00|Rs crore",
+              "cwip_over_3y|Projects in progress 40.10 35.60 60.30 769.00 905.00|769.00|Rs crore",
+              "capitalised|(b) Borrowing costs capitalised during the year amounted to Rs 36.75 crore (previous year Rs 31.20 crore).|36.75|Rs crore"],
+    "concentration": ["customer|Revenue from one customer, a state utility, amounted to Rs 1,108.95 crore, 46% of the Company's revenue|46|%"],
+}
+
+
+def _acme_ask(pages):
+    """The AI, faked on the Acme report: each group's items with the page their quote is on (as a good read returns them)."""
+    def page_of(q):
+        flat = " ".join(q.split())
+        return next(i + 1 for i, t in enumerate(pages) if flat in " ".join(t.split()))
+
+    def ask(system, text):
+        g = ("auditor" if "- kam:" in text else "contingent" if "- total:" in text else "capex" if "- capitalised:" in text else "concentration")
+        items = []
+        for row in ACME[g]:
+            kind, quote, *rest = row.split("|")
+            items.append({"kind": kind, "quote": quote, "page": page_of(quote), "value": rest[0] if rest else "", "unit": rest[1] if rest else ""})
+        return json.dumps({"items": items})
+    return ask
+
+
+def test_builder_as_located_report_is_read_with_its_pages_and_bases():
+    pages, value = _acme()
+    doc, located, basis_of = E.from_finder(value)
+    assert doc["year_end"] == "2026-03-31" and next(iter(located)).startswith("modified_opinion")
+    rep, held, n = E.read(doc, located, _acme_ask(pages), take_=lambda: True, symbol="ACME", basis_of=basis_of)
+    got = {f.kind for f in rep.facts}
+    assert got == {"modified", "going_concern", "emphasis", "kam", "caro_loans", "caro_dues", "caro_default", "cwip_total", "cwip_over_3y",
+                   "capitalised", "customer"} and n == 4
+    assert [h["why"] for h in held] == ["its unit (crore) is not written beside it"] * 2       # the note's page names no unit
+    assert {f.basis for f in rep.facts if f.check == "auditor_remarks"} == {"standalone"}
+    cw = next(f for f in rep.facts if f.kind == "cwip_over_3y")
+    assert cw.value == 769.0 and pages[cw.page - 1].count("769.00") == 1
+    value["units"] = {"consolidated": "(Rs in crore)", "standalone": "(Rs in crore)"}          # the statements' unit line, where kept
+    doc, located, basis_of = E.from_finder(value)
+    rep2, held2, _n = E.read(doc, located, _acme_ask(pages), take_=lambda: True, symbol="ACME", basis_of=basis_of)
+    assert held2 == [] and [f.value for f in rep2.facts if f.kind == "dispute"] == [260.3, 140.4]
+
+
+def test_builder_as_report_through_the_checks(example):
+    pages, value = _acme()
+    doc, located, basis_of = E.from_finder({**value, "units": {"consolidated": "(Rs in crore)", "standalone": "(Rs in crore)"}})
+    rep = E.read(doc, located, _acme_ask(pages), take_=lambda: True, symbol="ACME", basis_of=basis_of)[0]
+    m = E.attach(example, rep)
+    au = flag(m, "auditor_remarks")
+    assert [fa.text_template_id for fa in au.facts][:4] == ["auditor_remarks.modified", "auditor_remarks.going_concern",
+                                                            "auditor_remarks.emphasis", "auditor_remarks.caro_default"]
+    cg = flag(m, "contingent_liabilities")                # no total stated: its claims listed, never added up
+    assert cg.measure is None and [fa.text_template_id for fa in cg.facts] == ["contingent_liabilities.dispute"] * 2
+    cw = flag(m, "cwip_stuck")
+    assert cw.measure.value == round(769 / 905 * 100, 2) and cw.facts[0].text_template_id == "cwip_stuck.aged"
+    cap = flag(m, "capitalised_costs")                    # a standalone note, and no standalone interest stored: the amount alone
+    assert [fa.text_template_id for fa in cap.facts] == ["capitalised_costs.amount"] and cap.measure is None
+    assert flag(m, "concentration").measure.value == 46.0
+    ap = R.apply(m, None, None, None, TODAY)
+    assert ap.held == []
+
+
+def test_the_idle_turn_reads_one_located_company_and_not_again(monkeypatch):
+    rows, kept = {}, {}
+
+    class FakeDb:
+        @staticmethod
+        def get_setting(k):
+            return rows.get(k)
+
+        @staticmethod
+        def set_setting(k, v):
+            rows[k] = v
+    monkeypatch.setattr(E, "_db", lambda: FakeDb)
+    import app.leader as leader
+    monkeypatch.setattr(leader, "leading", lambda: True)
+    pages, value = _acme()
+    state = {"co": {"ACME": {"url": value["doc"]["url"], "status": "located", "looked": "2026-12-01T00:00"},
+                    "GONE": {"url": "x", "status": "none", "looked": "2026-12-02T00:00"}}}
+    get = lambda r, s: kept.get((r, s))                       # noqa: E731
+    put = lambda r, s, v: kept.__setitem__((r, s), json.loads(json.dumps(v))) or True     # noqa: E731
+    from datetime import datetime, timezone
+    now = datetime(2026, 12, 16, 6, tzinfo=timezone.utc)
+    got = E.tick(now, _acme_ask(pages), state, lambda s: value, get=get, put=put)
+    assert got["annual_read"] == "ACME" and got["calls"] == 4 and got["facts"] >= 10
+    assert E.used(now) == 4 and E.stored("IN", "ACME", get).facts
+    assert E.tick(now, _acme_ask(pages), state, lambda s: value, get=get, put=put) == {}         # read: nothing left to do
+    monkeypatch.setenv("ANNUAL_READS_PER_DAY", "4")
+    assert not E.tick_due(now)

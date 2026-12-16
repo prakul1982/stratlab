@@ -992,10 +992,10 @@ def _c_contingent(rule, model, **_):
     st = model.statements
     m = annual_measures(ar, st).get("contingent_share_of_net_worth")
     tot = next(iter(_ar_facts(ar, "contingent_liabilities", ("total",))), None)
-    if tot is None:
-        return None
     facts = []
-    if m is not None:
+    if tot is None:                                    # no total stated: its parts are listed, never added up into one
+        pass
+    elif m is not None:
         high = m.value >= rule["threshold"]["share_of_net_worth"]
         facts.append(_ar_fact("contingent_liabilities.high" if high else "contingent_liabilities.share",
                               {"amount": tot.value, "end": ar.year_label, "share": m.value, "page": tot.page}, ar, tot))
@@ -1005,6 +1005,8 @@ def _c_contingent(rule, model, **_):
         facts.append(_ar_fact("contingent_liabilities.guarantees", {"amount": g.value, "end": ar.year_label, "page": g.page}, ar, g))
     for d in sorted(_ar_facts(ar, "contingent_liabilities", ("dispute",)), key=lambda f: -(f.value or 0))[:3]:
         facts.append(_ar_fact("contingent_liabilities.dispute", {"amount": d.value, "page": d.page}, ar, d))
+    if not facts:
+        return None
     if m is None:
         return Result(None, Period(label=ar.year_label, end=ar.year_end), facts)
     return Result(_fv("contingent_share_of_net_worth", m.value, "%", ar.year_label, ar.year_end, _ar_ref(ar), tot.basis or st.basis),
