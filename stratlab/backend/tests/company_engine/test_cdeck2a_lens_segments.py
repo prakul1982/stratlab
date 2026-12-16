@@ -164,9 +164,8 @@ def test_every_golden_company_keeps_its_family(slug):
 
 
 # ---------- the lens files' "company" blocks ----------
-# cement's block is held back until the owner OKs a change to tests/theme_engine/test_cdeck0_hooks.py, which asserts cement keeps the
-# default block (the lane report gives the block and the reason)
-HELD = {"cement.json"}
+# every family has its block (cement's released with the owner's OK, 16 Dec)
+HELD: set[str] = set()
 
 
 def test_every_lens_family_has_a_whole_company_block():
