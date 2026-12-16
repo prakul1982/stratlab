@@ -1,0 +1,47 @@
+{
+ "captured_at": "2026-12-16T11:39:39Z",
+ "counts": {
+  "bars": 0,
+  "deals": 0,
+  "documents": 7,
+  "holding_quarters": 0,
+  "long_quarters": 0,
+  "long_years": 0,
+  "named_quarters": 3,
+  "page_quarters": 8,
+  "page_years": 5,
+  "peers": 8,
+  "red_flags": 0,
+  "segments": 0,
+  "themes": 1
+ },
+ "latest": {
+  "basis": null,
+  "long_year": null,
+  "profit": 49454.0,
+  "quarter": "Sep 2026",
+  "sales": 267021.0,
+  "year": "Mar 2026"
+ },
+ "parts": {
+  "business": false,
+  "deals": true,
+  "filings": true,
+  "kpi_collect": false,
+  "long": false,
+  "long_piece": false,
+  "page_facts": true,
+  "peers": true,
+  "prices": true,
+  "report_card": false,
+  "sector_metrics": false,
+  "segments": false,
+  "shareholding": true,
+  "themes": true
+ },
+ "region": "IN",
+ "schema": "company-inputs/1",
+ "slug": "tcs",
+ "symbol": "TCS",
+ "trimmed": []
+}
