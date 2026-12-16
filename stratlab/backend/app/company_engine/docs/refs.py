@@ -20,6 +20,7 @@ Ids (each reads only the model; the measure C7 reads from it in brackets, theme 
 - "fund:<year label>@<line>" (fund), "uses:<year label>@<line>" (uses): a balance-sheet line as a part of where the money comes from and
   what it is in (the same statement value as "st:<line>@<year>": one measure a chart);
 - "kpi:<id>@<label>" (kpi:<id>), "kpi:<id>:median": a lens measure's value in a period, and its family median;
+- "restated:<i>:before" | "restated:<i>:now": the i-th restated year's line as first filed and as restated;
 - "event:<i>:date": the date of the i-th event of model.events;
 - "model:years" | "model:quarters" | "model:peers" | "model:events" | "model:holding_quarters": how many the model holds (counts);
 - "px:low52" | "px:high52" | "px:last": the 52-week range.
@@ -307,6 +308,16 @@ def resolve(model: CompanyModel, ref: str) -> Resolved:
         if part != "median":
             raise UnknownRef(ref)
         return _fv(k.family_median, fmt.kind_of(kid, unit=k.unit), k.unit)
+    if ref.startswith("restated:"):
+        _, i, field = (ref.split(":") + ["", ""])[:3]
+        xs = model.statements.restated
+        if not i.isdigit() or int(i) >= len(xs) or field not in ("before", "now"):
+            raise UnknownRef(ref)
+        r = xs[int(i)]
+        kind = line_kind(r.line)
+        v = getattr(r, field)
+        unit = amount_unit(model) if kind == "amt" else price_unit(model) if kind == "price" else ""
+        return Resolved(v, kind, "ok" if v is not None else "unavailable", unit)
     if ref.startswith("event:"):
         _, i, field = (ref.split(":") + ["", ""])[:3]
         if not i.isdigit() or int(i) >= len(model.events) or field != "date":

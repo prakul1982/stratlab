@@ -1,0 +1,170 @@
+"""F: the company deck's opening pages (company plan section 4): 0 the cover, 1 what the filings show, 2 the business and how it earns."""
+from __future__ import annotations
+
+from ....theme_engine.docs import spec as S
+from ...narrative import findings as FI
+from ...narrative import headlines as H
+from .base import AI_USE, DISCLAIMER, Ctx, cell, dated, quoted, raw, section, series, text, tile, usable
+
+BASIS_LABEL = {"pe": ("P/E", "earnings"), "pb": ("P/B", "book value"), "ev_ebitda": ("EV/EBITDA", "EBITDA"), "p_ev": ("P/EV", "embedded value")}
+
+
+def basis(ctx: Ctx) -> str:
+    """The valuation multiple the family is read on (its lens "company" block; P/B for lenders), falling back to P/E when the model has
+    no value of it."""
+    b = ctx.model.lens.valuation_basis or ("pb" if ctx.lender or ctx.insurer else "pe")
+    if ctx.lender and b == "pe":
+        b = "pb"
+    for x in (b, "pe", "pb"):
+        if usable(ctx, f"co:{ctx.sym}:{x}"):
+            return x
+    return b
+
+
+def _about(ctx: Ctx) -> str:
+    """The company's own one-line description (the business read's summary), when it carries no figure (N1)."""
+    from ....theme_engine.narrative.text import figures_in, whole_clause
+    s = ctx.model.business.summary
+    t = (s.text if s else "") or ""
+    t = whole_clause(" ".join(t.split()), 300) if t else ""
+    return "" if not t or figures_in(t) else t
+
+
+def _theme_line(ctx: Ctx) -> list[dict]:
+    links = [t for t in ctx.model.themes if t.name]
+    if not links:
+        return []
+    t = next((x for x in links if x.counted), links[0])
+    words = f"Part of the {t.name} theme" + (f", in its {t.layer_name} part" if t.layer_name else "") + "."
+    return [{"text": words, **({"url": t.url} if t.url else {})}]
+
+
+def cover(ctx: Ctx):
+    m, sym = ctx.model, ctx.sym
+    b = basis(ctx)
+    lab, _ = BASIS_LABEL.get(b, ("P/E", "earnings"))
+    ret = "roe" if ctx.lender or ctx.insurer else "roce"
+    growth = next((r for r in ("sales_cagr_5y", "sales_cagr_3y", "sales_cagr_10y") if usable(ctx, f"co:{sym}:{r}")), "sales_cagr_5y")
+    gwords = {"sales_cagr_5y": "a year over five years", "sales_cagr_3y": "a year over three years", "sales_cagr_10y": "a year over ten years"}
+    tiles = [
+        tile(ctx, f"co:{sym}:cap", "Market value", dated(ctx)),
+        tile(ctx, f"co:{sym}:{b}", lab, dated(ctx)),
+        tile(ctx, f"co:{sym}:{ret}", "Return on equity" if ret == "roe" else "Return on capital employed",
+             [{"text": f"in the year to {ctx.Y}"}] if ctx.Y else [], series(ctx, f"rs:{ret}", ctx.years)),
+        tile(ctx, f"co:{sym}:{growth}", "Sales growth", [{"text": gwords[growth]}], series(ctx, "st:sales", ctx.years)),
+        None if ctx.lender or ctx.insurer else tile(ctx, f"co:{sym}:debt_equity", "Debt to equity",
+                                                    [{"text": f"in the year to {ctx.Y}"}] if ctx.Y else []),
+    ]
+    tiles = [t for t in tiles if t]
+    if not tiles:
+        ctx.omit("cover", "the model has no figure for the cover")
+        return None
+    caption = "Each tile is one figure of the company" + ("; the line under a tile is the same figure over the years" if any(
+        len(t["series"]) >= 2 for t in tiles) else "") + "."
+    blocks = [S.visual("kpi_tiles", "cover_tiles", f"{H.short_name(m, sym)} in figures", {"tiles": tiles}, caption, min_h=1.6)]
+    about = _about(ctx)
+    lines = []
+    if about:
+        lines.append(S.row("about", {"what": text("What it does"), "text": text(about, ai=True)}))
+    fam = ctx.family.replace("_", " ")
+    if fam:
+        lines.append(S.row("family", {"what": text("Read as"), "text": text(f"A company of the {fam} family: its pages and measures are "
+                                                                              "that family's.")}))
+    if tl := _theme_line(ctx):
+        lines.append(S.row("theme", {"what": text("Theme"), "text": tl[0]}))
+    dates = []
+    for ref, words in (("header:prices_as_of", "Prices as of "), ("header:figures_as_of", "figures to "),
+                       ("header:latest_filing_at", "latest filing read ")):
+        if usable(ctx, ref):
+            dates += [{"text": ("; " if dates else "") + words}, cell(ctx, ref)]
+    if dates:
+        lines.append(S.row("dates", {"what": text("Dates"), "text": dates}))
+    lines.append(S.row("disclaimer", {"what": text("Please note"), "text": text(DISCLAIMER)}))
+    lines.append(S.row("ai", {"what": text("AI"), "text": text(AI_USE)}))
+    blocks.append(S.table("about", "About this deck", [S.col("what", ""), S.col("text", "")], lines, priority=2))
+    return section("cover", "cover", m.header.name, H.cover(m, sym, ctx.Y), blocks)
+
+
+SCORE_COLS = [("sales_cagr_5y", "Sales growth, five years", "higher"), ("ebitda_margin", "EBITDA margin", "higher"),
+              ("net_margin", "Net margin", "higher"), ("roce", "ROCE", "higher"), ("roe", "ROE", "higher"),
+              ("debt_equity", "Debt to equity", "lower")]
+LENDER_SKIP = {"ebitda_margin", "roce", "debt_equity"}            # rows.NOT_FOR_LENDERS: no lender is read on them (K7)
+SCORE_MIN = 3
+
+
+def findings(ctx: Ctx):
+    m, sym = ctx.model, ctx.sym
+    items = FI.items(m, ctx.lender or ctx.insurer)
+    cols = [(k, lab, b) for k, lab, b in SCORE_COLS if not ((ctx.lender or ctx.insurer) and k in LENDER_SKIP)
+            and usable(ctx, f"co:{sym}:{k}") and usable(ctx, f"co:peers:{k}")]
+    blocks = []
+    if len(cols) >= SCORE_MIN:
+        rows = [{"key": sym, "name": H.short_name(m, sym), "cells": {k: cell(ctx, f"co:{sym}:{k}") for k, _l, _b in cols}},
+                {"key": "peers", "name": "Peer median", "cells": {k: cell(ctx, f"co:peers:{k}") for k, _l, _b in cols}}]
+        blocks.append(S.visual("scorecard", "scorecard", f"{H.short_name(m, sym)} beside the median of its peers",
+                               {"rows": rows, "cols": [{"id": k, "label": lab, "better": b} for k, lab, b in cols]},
+                               "A column a measure, the company's own figure above its peers' median (the peers are named on the peers "
+                               "page); the shading only orders the two cells of a column.", min_h=1.6))
+    if items:
+        blocks.append(S.visual("icons", "findings", "What the filings show", {"items": [{"key": i["key"], "badge": "", "text": i["text"]}
+                                                                                        for i in items], "cols": 2},
+                               "Each line is a filed figure; the peers' median is beside it where four or more peers have it.",
+                               priority=2, min_h=2.0))
+    if not blocks:
+        ctx.omit("findings", "the model has no figure to state")
+        return None
+    return section("findings", "findings", "What the filings show", H.findings_title(m, sym) if len(cols) >= SCORE_MIN else
+                   (items[0]["text"] if items else None), blocks)
+
+
+def _steps(ctx: Ctx) -> list[dict]:
+    Y = ctx.Y
+    order = ([("sales", "Revenue", "total", 1), ("interest", "Interest paid", "delta", -1), ("expenses", "Operating costs", "delta", -1),
+              ("other_income", "Other income", "delta", 1), ("dep", "Depreciation", "delta", -1), ("pbt", "Profit before tax", "total", 1),
+              ("profit", "Net profit", "total", 1)] if ctx.lender or ctx.insurer else
+             [("sales", "Sales", "total", 1), ("expenses", "Operating costs", "delta", -1), ("other_income", "Other income", "delta", 1),
+              ("dep", "Depreciation", "delta", -1), ("interest", "Interest", "delta", -1), ("pbt", "Profit before tax", "total", 1),
+              ("profit", "Net profit", "total", 1)])
+    out = []
+    for line, name, kind, sign in order:
+        ref = f"st:{line}@{Y}"
+        if not usable(ctx, ref):
+            if line in ("sales", "pbt", "profit"):
+                return []
+            continue
+        v = raw(ctx, ref)
+        out.append({"name": name, "kind": kind, "value": sign * v if kind == "delta" else v, "cell": cell(ctx, ref)})
+    return out
+
+
+def business(ctx: Ctx):
+    m, sym, Y = ctx.model, ctx.sym, ctx.Y
+    steps = _steps(ctx)
+    if not steps:
+        ctx.omit("business", "the latest year's sales, profit before tax or net profit is not stored")
+        return None
+    blocks = [S.visual("waterfall", "where_sales_went", f"Where the sales of the year to {Y} went",
+                       {"steps": steps, "unit": ""}, "Sales on the left; each cost drawn down and other income up, to profit before tax "
+                                                     "and the net profit left after tax.", min_h=2.8)]
+    biz = m.business
+    rows = []
+    if about := _about(ctx):
+        rows.append(S.row("summary", {"what": text("What it does"), "text": text(about, ai=True)}))
+    for i, c in enumerate(biz.customers[:4]):
+        from ....theme_engine.narrative.text import figures_in
+        if c.text and not figures_in(c.text):
+            rows.append(S.row(f"customer:{i}", {"what": text("Customers"), "text": text(c.text, ai=True)}))
+    for i, d in enumerate(biz.drivers[:4]):
+        from ....theme_engine.narrative.text import figures_in
+        if d and not figures_in(d):
+            rows.append(S.row(f"driver:{i}", {"what": text("What drives sales"), "text": text(d, ai=True)}))
+    if rows:
+        blocks.append(S.table("how_it_earns", "How it earns, in the company's own documents", [S.col("what", ""), S.col("text", "")], rows,
+                              "Read by AI from the company's presentations and reports; no figure is taken from these words.", priority=2))
+    plans = [p for p in biz.capex_plans if p.what][:6]
+    if plans:
+        prow = [S.row(f"plan:{i}", {"what": quoted(p.what, "company"), "timeline": quoted(p.timeline or "–", "company"),
+                                    "status": text(p.status or "–")}) for i, p in enumerate(plans)]
+        blocks.append(S.table("capex_plans", "Capex plans the company has stated", [S.col("what", "Plan"), S.col("timeline", "When"),
+                                                                                    S.col("status", "Status")], prow, priority=3))
+    return section("business", "business", "The business and how it earns", H.business(m, sym, Y), blocks)

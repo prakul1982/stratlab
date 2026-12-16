@@ -1,0 +1,185 @@
+"""F: the company deck's pages from its statements (company plan section 4): 5 sales and profit over the years, 6 margins and returns,
+7 profit into cash, 8 working capital, 9 the balance sheet, 10 the quarters. Each leads with one picture of one measure (C7) and a
+table that supports it. Lenders and insurers: pages 7-9 are not drawn in phase 1 (their own variants come in phase 2, plan section 11);
+a lender is never shown EBITDA, a cash conversion cycle or debt to equity (K7)."""
+from __future__ import annotations
+
+from ....theme_engine.docs import spec as S
+from ...narrative import headlines as H
+from .base import Ctx, cell, group, raw, section, text, usable, year_table, years_with
+
+DEFERRED_WHY = "a lender's or insurer's own page for this comes in a later release"
+
+
+def _restated_note(ctx: Ctx, lines: tuple[str, ...]) -> str:
+    """The restated years among `lines`, said in words (their two values are in the appendix's restated table)."""
+    got = [r for r in ctx.model.statements.restated if r.line in lines]
+    if not got:
+        return ""
+    ys = sorted({r.year for r in got})
+    return "Restated by the company: " + ", ".join(ys) + " (both values are in the appendix)."
+
+
+def financials(ctx: Ctx):
+    labels = years_with(ctx, "st:sales")
+    if len(labels) < 2:
+        ctx.omit("financials", "fewer than two years of sales are stored")
+        return None
+    items = [{"name": y, "value": raw(ctx, f"st:sales@{y}"), "cell": cell(ctx, f"st:sales@{y}")} for y in labels]
+    what = "Revenue" if ctx.lender or ctx.insurer else "Sales"
+    blocks = [S.visual("share_bars", "sales_years", f"{what} by year, {ctx.model.header.basis}",
+                       {"items": items, "keep_order": True, "top_n": len(items)},
+                       "A bar a year, oldest at the top; the company's filed figure for the year.", min_h=2.6)]
+    tiles = []
+    for rid, lab in (("sales_cagr_3y", "three years"), ("sales_cagr_5y", "five years"), ("sales_cagr_10y", "ten years"),
+                     ("profit_cagr_5y", "profit, five years")):
+        ref = f"co:{ctx.sym}:{rid}"
+        if usable(ctx, ref) or (ref and _nm(ctx, ref)):
+            tiles.append({"label": f"Growth a year, {lab}", "value": cell(ctx, ref), "sub": [], "series": []})
+    if tiles:
+        blocks.append(S.visual("kpi_tiles", "growth_tiles", "Growth a year", {"tiles": tiles},
+                               "Each tile is a compound growth rate a year over the years named; n.m. where the base year is too small "
+                               "for a rate to mean anything.", priority=2, min_h=1.4))
+    t = year_table(ctx, "pl_years", f"{what}, profit and margin by year", labels,
+                   [(what, "st:sales"), ("Net profit", "st:profit"), ("Net margin", "rs:net_margin"), ("Earnings a share", "st:eps")],
+                   _restated_note(ctx, ("sales", "profit")))
+    blocks.append(t)
+    return section("financials", "financials", f"{what} and profit over the years", H.growth(ctx.model, ctx.sym, ctx.Y), blocks)
+
+
+def _nm(ctx: Ctx, ref: str) -> bool:
+    """A figure the model holds as not meaningful (n.m.: a growth rate off a tiny base), printed as its state."""
+    from .. import refs as R
+    try:
+        return R.resolve(ctx.model, ref).state == "not_meaningful"
+    except R.UnknownRef:
+        return False
+
+
+def margins(ctx: Ctx):
+    lab = ctx.years[-10:]
+    want = ([("Return on equity", "rs:roe"), ("Net margin", "rs:net_margin"), ("Return on assets", "rs:roa")] if ctx.lender or ctx.insurer else
+            [("EBITDA margin", "rs:ebitda_margin"), ("Net margin", "rs:net_margin"), ("Return on capital employed", "rs:roce"),
+             ("Return on equity", "rs:roe")])
+    groups = [g for g in (group(ctx, n, p, lab) for n, p in want) if g]
+    if not groups:
+        ctx.omit("margins", "no margin or return is stored for two years or more")
+        return None
+    blocks = [S.visual("small_multiples", "margins", "Margins and returns by year", {"groups": groups, "shared": False, "cols": 2},
+                       "A small chart a measure, each on its own scale, a point a year.", min_h=3.4)]
+    rows = []
+    for name, prefix in want + ([("Other income, share of profit before tax", "rs:other_income_share_of_pbt")] if not ctx.lender else []):
+        rid = prefix.split(":", 1)[1]
+        own, med = f"co:{ctx.sym}:{rid}", f"co:peers:{rid}"
+        if usable(ctx, own):
+            rows.append(S.row(rid, {"m": text(name), "own": cell(ctx, own), "peers": cell(ctx, med) if usable(ctx, med) else {"text": "–"}}))
+    if rows:
+        blocks.append(S.table("margins_vs_peers", f"The year to {ctx.Y} beside the peers' median", [S.col("m", "Measure"),
+                              S.col("own", "Company", True), S.col("peers", "Peer median", True)], rows,
+                              "The peer median is printed only where four or more peers have the figure.", priority=2))
+    return section("margins", "margins", "Margins and returns", H.margins(ctx.model, ctx.sym, ctx.Y, ctx.lender or ctx.insurer), blocks)
+
+
+def cash(ctx: Ctx):
+    if ctx.lender or ctx.insurer:
+        ctx.defer("cash", DEFERRED_WHY)
+        return None
+    labels = years_with(ctx, "st:cfo")
+    if len(labels) < 2:
+        ctx.omit("cash", "fewer than two years of cash from operations are stored")
+        return None
+    pts = [{"label": y, "value": raw(ctx, f"rs:cfo_to_profit@{y}"), "cell": cell(ctx, f"rs:cfo_to_profit@{y}")} for y in labels
+           if usable(ctx, f"rs:cfo_to_profit@{y}")]
+    blocks = []
+    if len(pts) >= 2:
+        blocks.append(S.visual("time_line", "cfo_to_profit", "Cash from operations to net profit", {"points": pts},
+                               "A point a year: the year's cash from operations as a multiple of its net profit; above one times, the "
+                               "year brought in more cash than it booked as profit.", min_h=2.6))
+    t = year_table(ctx, "cash_years", "Profit into cash by year", labels,
+                   [("Net profit", "st:profit"), ("Cash from operations", "st:cfo"), ("Capex", "st:capex"), ("Depreciation", "st:dep"),
+                    ("Free cash flow", "st:fcf")],
+                   "Capex is the cash spent on fixed assets as filed" + ("" if all(ctx.model.statements.capex_reported or [True]) else
+                                                                        ", or worked out from the balance sheet where the company files none")
+                   + "; free cash flow is cash from operations less capex.")
+    blocks.append(t)
+    if not blocks or blocks[0] is None:
+        ctx.omit("cash", "no year has both cash from operations and net profit")
+        return None
+    return section("cash", "cash", "Profit into cash", H.cash(ctx.model, ctx.sym, ctx.Y), blocks)
+
+
+def working_capital(ctx: Ctx):
+    if ctx.lender or ctx.insurer:
+        ctx.defer("working_capital", DEFERRED_WHY)
+        return None
+    lab = ctx.years[-10:]
+    want = [("Receivable days", "st:receivable_days"), ("Inventory days", "st:inventory_days"), ("Payable days", "st:payable_days"),
+            ("Cash conversion cycle, days", "st:ccc")]
+    groups = [g for g in (group(ctx, n, p, lab) for n, p in want) if g]
+    if not groups:
+        ctx.omit("working_capital", "the working-capital days are not stored for two years or more")
+        return None
+    blocks = [S.visual("small_multiples", "wc_days", "Working-capital days by year", {"groups": groups, "shared": False, "cols": 2},
+                       "A small chart a measure, a point a year: days of sales owed by customers, held as stock and owed to suppliers.",
+                       min_h=3.4)]
+    blocks.append(year_table(ctx, "wc_years", "Working-capital days and sales by year", lab[-5:],
+                             [(n, p) for n, p in want] + [("Sales", "st:sales")], "From the company's Ratios table as filed.", priority=2))
+    labs = [y for y in lab if usable(ctx, f"st:ccc@{y}")] or [y for y in lab if usable(ctx, f"st:receivable_days@{y}")]
+    Y0 = labs[0] if labs else ctx.Y
+    return section("working_capital", "working_capital", "Working capital", H.working_capital(ctx.model, ctx.sym, ctx.Y, Y0), blocks)
+
+
+FUNDING = [("Net worth", "net_worth"), ("Borrowings", "borrowings"), ("Other liabilities", "other_liabilities")]
+USES = [("Fixed assets", "fixed_assets"), ("Capital work in progress", "cwip"), ("Investments", "investments"), ("Other assets", "other_assets")]
+
+
+def _mix(ctx: Ctx, bid: str, title: str, how: str, kind: str, parts) -> object | None:
+    Y = ctx.Y
+    items = [{"key": k, "name": n, "value": raw(ctx, f"{kind}:{Y}@{k}"), "cell": cell(ctx, f"{kind}:{Y}@{k}")} for n, k in parts
+             if usable(ctx, f"{kind}:{Y}@{k}") and (raw(ctx, f"{kind}:{Y}@{k}") or 0) >= 0]
+    if len(items) < 2:
+        return None
+    return S.visual("segment_mix", bid, title, {"items": items}, how, span=12, min_h=1.6)
+
+
+def balance(ctx: Ctx):
+    if ctx.lender or ctx.insurer:
+        ctx.defer("balance", DEFERRED_WHY)
+        return None
+    Y = ctx.Y
+    first = _mix(ctx, "funding", f"Where the money comes from, {Y}", "One bar, split by where the money on the balance sheet comes from.",
+                 "fund", FUNDING)
+    if first is None:
+        ctx.omit("balance", "the latest balance sheet is not stored")
+        return None
+    blocks = [first, _mix(ctx, "uses", f"What it is in, {Y}", "One bar, split by what the money is in.", "uses", USES)]
+    labels = years_with(ctx, "st:net_worth")[-5:]
+    blocks.append(year_table(ctx, "balance_years", "Balance sheet and cover by year", labels,
+                             [("Net worth", "st:net_worth"), ("Borrowings", "st:borrowings"), ("Debt to equity", "rs:debt_equity"),
+                              ("Debt to EBITDA", "rs:debt_ebitda"), ("Interest cover", "rs:interest_cover"),
+                              ("Capital work in progress, share of fixed assets", "rs:cwip_share")], priority=2))
+    return section("balance", "balance", "Balance sheet", H.balance(ctx.model, ctx.sym, Y), blocks)
+
+
+def quarters(ctx: Ctx):
+    labs = [q for q in ctx.quarters if usable(ctx, f"q:sales@{q}")][-12:]
+    if len(labs) < 2:
+        ctx.omit("quarters", "fewer than two quarters are stored")
+        return None
+    what = "Revenue" if ctx.lender or ctx.insurer else "Sales"
+    groups = []
+    for name, field in ((what, "sales"), ("Net profit", "profit"), (f"{what} growth on a year before", "sales_yoy")):
+        pts = [{"label": q, "value": raw(ctx, f"q:{field}@{q}"), "cell": cell(ctx, f"q:{field}@{q}")} for q in labs
+               if usable(ctx, f"q:{field}@{q}")]
+        if len(pts) >= 2:
+            groups.append({"name": name, "key": field, "points": pts})
+    blocks = [S.visual("small_multiples", "quarters", "The quarters", {"groups": groups, "shared": False, "cols": len(groups)},
+                       "A small chart a measure, a point a quarter, labelled by the quarter's last month.", min_h=2.6)]
+    rows = []
+    for q in labs[-8:]:
+        rows.append(S.row(q, {"q": text(q), **{f: (cell(ctx, f"q:{f}@{q}") if usable(ctx, f"q:{f}@{q}") else {"text": "–"})
+                                              for f in ("sales", "profit", "opm", "sales_yoy", "profit_yoy")}}))
+    cols = [S.col("q", "Quarter"), S.col("sales", what, True), S.col("profit", "Net profit", True), S.col("opm", "Operating margin", True),
+            S.col("sales_yoy", f"{what} on a year before", True), S.col("profit_yoy", "Profit on a year before", True)]
+    blocks.append(S.table("quarters_table", "The latest quarters", cols, rows, priority=2))
+    return section("quarters", "quarters", "The quarters", H.quarters(ctx.model, ctx.sym, labs[-1]), blocks)

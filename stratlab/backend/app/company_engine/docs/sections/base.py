@@ -1,0 +1,144 @@
+"""F: what every company deck section builder shares: the context (the model, its family and what the deck left out) and small helpers
+that make the theme engine's blocks (theme docs/spec) through this engine's ids (docs/refs). Nothing here computes a number: every
+figure is a ref'd cell the model holds (C1), and a chart is one measure (C7)."""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+from ....theme_engine.contracts import Block, DocSection
+from ....theme_engine.docs import spec as S
+from ...contracts import CompanyModel
+from .. import refs as R
+
+LENDERS = frozenset({"banks", "nbfc"})
+INSURERS = frozenset({"insurance"})
+DISCLAIMER = ("For information only: reported figures, filed facts and the company's own words, with their sources. Not investment advice, "
+              "not a recommendation and not a valuation.")
+AI_USE = ("How AI was used: AI read the company's documents and wrote the description of the business in plain words; it wrote no figure. "
+          "Every figure comes from the stored filings and closes, worked out once and checked against its source.")
+
+
+@dataclass
+class Ctx:
+    model: CompanyModel
+    omitted: list[dict] = field(default_factory=list)
+    deferred: list[dict] = field(default_factory=list)
+
+    @property
+    def sym(self) -> str:
+        return self.model.header.symbol
+
+    @property
+    def family(self) -> str:
+        return self.model.header.family or self.model.lens.family or ""
+
+    @property
+    def lender(self) -> bool:
+        return self.family in LENDERS
+
+    @property
+    def insurer(self) -> bool:
+        return self.family in INSURERS
+
+    @property
+    def years(self) -> list[str]:
+        return [y.label for y in self.model.statements.years]
+
+    @property
+    def Y(self) -> str:
+        return self.years[-1] if self.years else ""
+
+    @property
+    def quarters(self) -> list[str]:
+        return [q.label for q in self.model.quarterly.quarters]
+
+    def omit(self, sid: str, why: str) -> None:
+        self.omitted.append({"kind": sid, "id": sid, "why": why})
+
+    def defer(self, sid: str, why: str) -> None:
+        """A page this phase does not draw for the company's family (the lender variants of pages 7-9 come in phase 2)."""
+        self.deferred.append({"kind": sid, "id": sid, "why": why})
+        self.omit(sid, why)
+
+
+def cell(ctx: Ctx, ref: str) -> dict:
+    return S.ref_cell(ctx.model, ref, R)
+
+
+def safe(ctx: Ctx, ref: str) -> dict:
+    return S.safe_cell(ctx.model, ref, R)
+
+
+def usable(ctx: Ctx, ref: str) -> bool:
+    return R.usable(ctx.model, ref)
+
+
+def raw(ctx: Ctx, ref: str):
+    v = R.value(ctx.model, ref)
+    return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+
+
+def text(t: str, **kw) -> dict:
+    return S.text_cell(t, **kw)
+
+
+def name_cell(ctx: Ctx, sym: str) -> dict:
+    from ...narrative.headlines import short_name
+    return {"text": short_name(ctx.model, sym), "name": sym}
+
+
+def quoted(t: str, src: str = "filing") -> dict:
+    """Another's words printed as they are (a filing's title, a holder's name): never read for a figure of ours (theme spec PROPER)."""
+    return {"text": str(t or ""), "outlet": src}
+
+
+def years_with(ctx: Ctx, prefix: str, most: int = 10) -> list[str]:
+    """The latest `most` years whose `<prefix>@<year>` id has a plain value, oldest first."""
+    return [y for y in ctx.years if usable(ctx, f"{prefix}@{y}")][-most:]
+
+
+def points(ctx: Ctx, prefix: str, labels: list[str]) -> list[dict]:
+    return [{"label": lab, "value": raw(ctx, f"{prefix}@{lab}"), "cell": cell(ctx, f"{prefix}@{lab}")} for lab in labels
+            if usable(ctx, f"{prefix}@{lab}")]
+
+
+def group(ctx: Ctx, name: str, prefix: str, labels: list[str], key: str = "") -> dict | None:
+    pts = points(ctx, prefix, labels)
+    return {"name": name, "key": key or prefix, "points": pts} if len(pts) >= 2 else None
+
+
+def year_table(ctx: Ctx, bid: str, title: str, labels: list[str], rows_def: list[tuple[str, str]], how: str = "", appendix: bool = False,
+               priority: int = 2) -> Block | None:
+    """A table a column a year, a row a line: rows_def [(label, id prefix)], each cell "<prefix>@<year>" (a dash where the model has none)."""
+    rows = []
+    for lab, prefix in rows_def:
+        if not any(usable(ctx, f"{prefix}@{y}") for y in labels):
+            continue
+        rows.append(S.row(prefix, {"line": text(lab), **{f"y{i}": safe(ctx, f"{prefix}@{y}") for i, y in enumerate(labels)}}))
+    if not rows:
+        return None
+    cols = [S.col("line", "")] + [S.col(f"y{i}", y, True) for i, y in enumerate(labels)]
+    return S.table(bid, title, cols, rows, how, priority=priority, appendix=appendix)
+
+
+def section(sid: str, kind: str, title: str, headline: list[dict] | None, blocks: list[Block]) -> DocSection | None:
+    blocks = [b for b in blocks if b is not None]
+    if not blocks:
+        return None
+    from ...narrative.headlines import plain
+    return S.section(sid, kind, title, headline or plain(title), blocks)
+
+
+def tile(ctx: Ctx, ref: str, label: str, sub=None, series: list | None = None) -> dict | None:
+    if not usable(ctx, ref):
+        return None
+    return {"label": label, "value": cell(ctx, ref), "sub": sub or [], "series": [v for v in (series or []) if v is not None]}
+
+
+def dated(ctx: Ctx, words: str = "at the close of ") -> list[dict]:
+    """"at the close of 15 Dec 2026": a price's or a multiple's date (S4), the header's cell."""
+    return [{"text": words}, cell(ctx, "header:prices_as_of")] if usable(ctx, "header:prices_as_of") else []
+
+
+def series(ctx: Ctx, prefix: str, labels: list[str]) -> list[float]:
+    return [raw(ctx, f"{prefix}@{y}") for y in labels if usable(ctx, f"{prefix}@{y}")]
