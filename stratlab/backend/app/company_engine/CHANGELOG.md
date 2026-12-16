@@ -17,6 +17,22 @@ and what its artifacts now hold differently. A test checks that every current ve
   20 (overlooked positives), only for COMPANY_FLAGS_AUDIENCE (default admin); the served deck for no one in particular is unchanged.
   Gates: X1-X9 (`gates/flags.py`) on every printed check and on the deck.
 
+## phase 3 (builder A: the filings readers)
+
+- 2026-12-16: figures 4, model 5 (cdeck3a). Figures: the promoter pledge by quarter from the shareholding filings (shareholders.py reads
+  the promoter group's shares pledged or otherwise encumbered, kept with its own parse version; 8 quarters kept for companies whose deck
+  is opened); credit rating actions read from the rating filings' own words (`figures/ratings.py`: agency, rating before and after,
+  outlook or watch, action, term, instrument, the quote; a filing whose stored words name no action is listed, never guessed); officers'
+  exits from the kept announcements too, each with who left and the reason in the filing's own words where it gives one; the results
+  as filed with the exchange in XBRL (`figures/results_xbrl.py`: up to 8 quarters on both bases, years to date, segments by quarter, the
+  auditor's opinion, the count of quarters with an exceptional item) and the half-years' related-party transactions from the same
+  filings (`figures/rpt.py`: by counterparty group and kind, what was given to the promoter group, the share of the half-year's
+  revenue); the long piece keeps a standalone summary and carries it between reads, and the statements carry consolidated against
+  standalone profit by year. Every reader has a version and the states ok / not_read / not_filed. Model: the quarters take a filed
+  exceptional item and other income where the page states none; the model carries `ratings_coverage`, `changes_coverage`,
+  `results_filed`, `related_party` and `statements.vs_standalone`. The filings are read in the idle turn
+  (`figures/filings_upkeep.py`), at most 30 companies a day, through the exchange client and archive the app already uses.
+
 ## phase 2 follow-ups (builder A, from builder B's requests)
 
 - 2026-12-16: figures 3, model 4, docspec 3 (cdeck2a follow-ups). Figures: the price is filled from the kept closes (a year of daily

@@ -6,20 +6,26 @@
 - Named 1% holders: shareholders.py's stored filings (4 quarters), the latest quarter's holders with each one's change in points on the
   quarter before (None when the holder was not named then).
 - Trades (insider, SAST, bulk and block deals over 24 months) are phase 2 (figures/trades.py): `trades` stays empty here.
-- The promoter pledge share is not parsed yet (phase 3): `pledge_pct` stays None, and the model says so as a data gap.
+- Phase 3, the promoter pledge (`pledge`, oldest first, at most PLEDGE_KEEP quarters): from the same stored filings, which shareholders.py
+  now reads for the promoter group's shares and the shares pledged or otherwise encumbered (the quarter's "pl", with the parse's version
+  "pv"). Each quarter is "ok" when its filing was read for pledges and states them (zero included), "not_read" when it was read before
+  pledges were parsed or states no pledge figure. A quarter of the table by category gets its `pledge_pct` from the filing of the same
+  quarter's end. Outside India no shareholding pattern is filed ("not_filed").
 K8 checks that a quarter's stated categories add up to 100 ± 0.5."""
 from __future__ import annotations
 
 from datetime import date
 
 from ...theme_engine.figures.rows import period_end
-from ..contracts import DataGap, NamedHolder, Ownership, OwnershipQuarter
+from ..contracts import DataGap, NamedHolder, Ownership, OwnershipQuarter, PledgeQuarter
 from . import long as L
 
 CATEGORIES = {"promoter": ("Promoters",), "fii": ("FIIs",), "dii": ("DIIs",), "govt": ("Government",), "public": ("Public",),
               "others": ("Others",)}
 HOLDERS = ("No. of Shareholders",)
 KEEP = 12
+PLEDGE_KEEP = 8
+PLEDGE_READER = 1                       # shareholders.PLEDGE_PARSER this reads
 
 
 def _n(v):
@@ -72,6 +78,30 @@ def named_holders(named: dict | None) -> tuple[list[NamedHolder], list[Ownership
     return out, promoter
 
 
+def _pct(a, b) -> float | None:
+    return round(a / b * 100, 2) if a is not None and b else None
+
+
+def pledges(named: dict | None) -> list[PledgeQuarter]:
+    """The promoter pledge at each stored quarter's end (see the module's note), oldest first."""
+    q = (named or {}).get("q") if isinstance((named or {}).get("q"), dict) else {}
+    out = []
+    for d in sorted(k for k in q if isinstance(q.get(k), dict) and str(k)[5:10] in ("03-31", "06-30", "09-30", "12-31"))[-PLEDGE_KEEP:]:
+        row = q[d]
+        pl = row.get("pl") if isinstance(row.get("pl"), list) and len(row.get("pl")) == 3 else None
+        base = {"period_end": d, "label": _q_label(d), "filed": str(row.get("filed") or "")[:10] or None, "url": str(row.get("url") or "")}
+        if int(row.get("pv") or 0) < PLEDGE_READER or pl is None or _n(pl[0]) is None or (_n(pl[1]) is None and _n(pl[2]) is None):
+            out.append(PledgeQuarter(**base, state="not_read"))
+            continue
+        shares, pledged, enc = _n(pl[0]), _n(pl[1]), _n(pl[2])
+        pct = _pct(pledged if pledged is not None else enc, shares)
+        ppct = _n(row.get("ppct"))
+        out.append(PledgeQuarter(**base, promoter_shares=shares, pledged_shares=pledged, encumbered_shares=enc, pledge_pct=pct,
+                                 encumbered_pct=_pct(enc, shares), state="ok",
+                                 pledge_pct_of_company=round(pct * ppct / 100, 2) if pct is not None and ppct is not None else None))
+    return out
+
+
 def ownership(inputs: dict) -> tuple[Ownership, list[DataGap]]:
     origin, piece = L.pick(inputs)
     tables = (piece.get("tables") if isinstance(piece.get("tables"), dict) else piece) if piece else {}
@@ -86,11 +116,18 @@ def ownership(inputs: dict) -> tuple[Ownership, list[DataGap]]:
         gaps.append(DataGap(section="ownership", what=("the holding by category (FIIs, DIIs, public) by quarter: kept with the long piece"
                                                        + ("; the promoter share is from the shareholding filings" if promoter else "")),
                             why="not_read_yet"))
+    pledge, pstate = [], "not_filed"
     if inputs.get("region") == "IN":
-        gaps.append(DataGap(section="ownership", what="the share of promoter holding pledged (parsed from the shareholding filings in "
-                            "phase 3)", why="not_read_yet"))
+        pledge = pledges(sh.get("named"))
+        pstate = pledge[-1].state if pledge else "not_read"
+        has_promoter = any((x.promoter or 0) > 0 for x in quarters[-1:]) or any((p.promoter or 0) > 0 for p in promoter[-1:])
+        if pstate != "ok" and has_promoter:            # a company with no promoter (a bank held by the public) has nothing to pledge
+            gaps.append(DataGap(section="ownership", what="the share of promoter holding pledged " + (
+                "(stored filings read before pledges were parsed)" if pledge else "(no shareholding filing stored)"), why="not_read_yet"))
+        by_end = {p.period_end: p.pledge_pct for p in pledge if p.state == "ok"}
+        quarters = [x.model_copy(update={"pledge_pct": by_end[x.period_end]}) if by_end.get(x.period_end) is not None else x for x in quarters]
     else:
         gaps.append(DataGap(section="ownership", what="holding by category and promoter pledges", why="not_filed_in_market"))
     if not named and inputs.get("region") == "IN":
         gaps.append(DataGap(section="ownership", what="named holders of 1% or more", why="not_read_yet"))
-    return Ownership(quarters=quarters, named=named), gaps
+    return Ownership(quarters=quarters, named=named, pledge=pledge, pledge_state=pstate), gaps

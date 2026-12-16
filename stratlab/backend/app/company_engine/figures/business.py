@@ -8,7 +8,11 @@
   score is dropped here and has no field in the model (plan 9.1): only the rows and their results are kept.
 - Changes of officers: the red-flag filings of a director's or key officer's exit, an officer change or an auditor's change, where the
   filing's own words name the role (CFO, company secretary, MD or CEO, independent director, auditor); a filing that names no such role
-  stays an event only. Reasons quoted from the letters are phase 3.
+  stays an event only. Phase 3: also the company's own announcements kept from its deep dive's reads (3 years, figures/kept.py, which
+  keeps the exchange's summary of these filings), one change per filing; who left (as filed) and the reason the filing gives, quoted
+  in its own words (`reason_quote`, REASONS: "due to ...", "on account of ...", "reason for resignation: ...", "to pursue ..."), else
+  `reason_state` "not_read" (the summary gives none; the letter is not read); an appointment or a term that ended files no reason
+  ("not_filed"). `changes_coverage` says the days looked over (3 years wanted, CHANGES_YEARS).
 Pure: everything is read from the inputs passed in."""
 from __future__ import annotations
 
@@ -16,9 +20,18 @@ import re
 from datetime import date
 
 from ...theme_engine.contracts import SourceRef
-from ..contracts import AiText, Business, CapexPlan, DataGap, Management, ManagementChange, Promise, Quoted
+from ..contracts import AiText, Business, CapexPlan, ChangesCoverage, DataGap, Management, ManagementChange, Promise, Quoted
 
-CHANGE_CATEGORIES = ("kmp_resign", "officer_change", "auditor_resign", "8k_5_02", "8k_4_01")
+CHANGE_CATEGORIES = ("kmp_resign", "officer_change", "auditor_resign", "8k_5_02", "8k_4_01", "resign_unnamed")
+CHANGES_YEARS = 3
+RED_FLAG_DAYS = 400                     # redflags.KEEP_DAYS
+REASON_MAX = 240
+# the reason a filing gives for an exit, in its own words (the first that matches; the quote is the clause as filed)
+REASONS = (re.compile(r"\breasons?\s*(?:for|of)\s+(?:the\s+|his\s+|her\s+)?(?:resignation|cessation|change|exit|leaving)\s*(?:is|are|was|were|being|:|-|–)?\s*:?\s*"
+                      r"([^.;|]{3,220})", re.I),
+           re.compile(r"\b(?:due to|owing to|on account of|because of|citing|in view of)\s+([^.;|]{3,220})", re.I),
+           re.compile(r"\b(?:to pursue|in order to pursue|to take up|to explore)\s+([^.;|]{3,220})", re.I))
+WHO = re.compile(r"\b(?:Mr|Mrs|Ms|Dr|Shri|Smt|CA|CS)\.?\s+((?:[A-Z][A-Za-z.\-']*\s?){1,5})")
 ROLES = (("auditor", re.compile(r"\bauditors?\b", re.I)),
          ("CFO", re.compile(r"chief financial officer|\bCFO\b", re.I)),
          ("CS", re.compile(r"company secretary|compliance officer", re.I)),
@@ -118,22 +131,85 @@ def promises(inputs: dict, tables: dict | None, lender: bool, fye: int) -> tuple
     return out, []
 
 
+def reason_of(text: str) -> str | None:
+    """The reason an exit filing gives, as the clause it is filed in (verbatim, at most REASON_MAX characters), or None."""
+    t = " ".join(str(text or "").split())
+    for rx in REASONS:
+        m = rx.search(t)
+        if m:
+            q = t[m.start():m.end()].strip(" ,:-–")
+            return q[:REASON_MAX].rstrip() if len(q) > 3 else None
+    return None
+
+
+def _change(i: dict, source_kind: str) -> ManagementChange | None:
+    words = f"{i.get('subject') or ''} {i.get('text') or ''}"
+    role = "auditor" if i.get("category") in ("auditor_resign", "8k_4_01") else next((r for r, rx in ROLES if rx.search(words)), None)
+    kind = "resigned" if i.get("category") == "auditor_resign" else next((k for k, rx in KINDS if rx.search(words)), None)
+    if role is None or kind is None:
+        return None                                             # the filing names no such role or change: an event only
+    text = str(i.get("text") or "")
+    reason = reason_of(text) if kind == "resigned" else None
+    who = WHO.search(text)
+    name = re.split(r"\s+(?:Chief|Company|Independent|Non|Executive|Director|Managing|Whole|Joint|CFO|CEO|CS|MD|KMP|Statutory|Auditor)\b",
+                    " ".join(who.group(1).split()))[0].rstrip(".,") if who else ""
+    return ManagementChange(date=_day(i["at"]), role=role, kind=kind, url=str(i.get("url") or ""), reason_quote=reason, who=name, subject=str(i.get("subject") or "")[:200],
+                            reason_state=("ok" if reason else "not_read") if kind == "resigned" else "not_filed", source_kind=source_kind)
+
+
 def changes(inputs: dict) -> list[ManagementChange]:
+    """The officers' changes from the market's red-flag filings and the company's kept announcements, one a filing (see the module's
+    note), newest first."""
     f = inputs.get("filings") if isinstance(inputs.get("filings"), dict) else {}
-    out = []
-    for i in f.get("red_flags") or []:
-        if not isinstance(i, dict) or i.get("category") not in CHANGE_CATEGORIES or not _day(i.get("at")):
-            continue
-        words = f"{i.get('subject') or ''} {i.get('text') or ''}"
-        role = "auditor" if i.get("category") in ("auditor_resign", "8k_4_01") else next((r for r, rx in ROLES if rx.search(words)), None)
-        kind = "resigned" if i.get("category") == "auditor_resign" else next((k for k, rx in KINDS if rx.search(words)), None)
-        if role is None or kind is None:
-            continue                                            # the filing names no such role or change: an event only
-        out.append(ManagementChange(date=_day(i["at"]), role=role, kind=kind, url=str(i.get("url") or "")))
-    return sorted(out, key=lambda c: (c.date, c.role, c.url), reverse=True)
+    kept = inputs.get("kept") if isinstance(inputs.get("kept"), dict) else {}
+    piece = kept.get("filings") if isinstance(kept.get("filings"), dict) else {}
+    out: dict[tuple, ManagementChange] = {}
+    for source_kind, items in (("red_flag", f.get("red_flags")), ("filing", piece.get("rows"))):
+        for i in items or []:
+            if not isinstance(i, dict) or i.get("category") not in CHANGE_CATEGORIES or not _day(i.get("at")):
+                continue
+            c = _change(i, source_kind)
+            if c is None:
+                continue
+            k = (c.date, c.url) if c.url else (c.date, c.role, c.kind, c.who)
+            have = out.get(k)
+            if have is None or (have.reason_quote is None and c.reason_quote):     # the same filing: the copy that quotes a reason
+                out[k] = c
+    return sorted(out.values(), key=lambda c: (c.date, c.role, c.url), reverse=True)
+
+
+def changes_coverage(inputs: dict, found: list[ManagementChange]) -> ChangesCoverage:
+    as_of = _day(inputs.get("as_of")) or date.today().isoformat()
+    kept = inputs.get("kept") if isinstance(inputs.get("kept"), dict) else {}
+    piece = kept.get("filings") if isinstance(kept.get("filings"), dict) else {}
+    f = inputs.get("filings") if isinstance(inputs.get("filings"), dict) else {}
+    starts = [d for d in (_day(piece.get("covered_since")),
+                          (date.fromordinal(date.fromisoformat(as_of).toordinal() - RED_FLAG_DAYS).isoformat()
+                           if isinstance(f.get("red_flags"), list) else None)) if d]
+    since = min(starts) if starts else None
+    until = _day(piece.get("covered_until")) or (as_of if since else None)
+    years = round((date.fromisoformat(min(until, as_of)) - date.fromisoformat(since)).days / 365.25, 2) if since and until else 0.0
+    res = [c for c in found if c.kind == "resigned"]
+    return ChangesCoverage(state="ok" if years >= CHANGES_YEARS - 0.02 else "not_read", since=since, until=until, years=years,
+                           resignations=len(res), reasons_quoted=sum(1 for c in res if c.reason_state == "ok"),
+                           reasons_not_read=sum(1 for c in res if c.reason_state == "not_read"),
+                           source="the company's announcements kept from its deep dive's reads, and the market's stored red-flag filings")
 
 
 def management(inputs: dict, tables: dict | None, lender: bool, fye: int) -> tuple[Management, list[DataGap]]:
+    m, _cov, gaps = management_and_coverage(inputs, tables, lender, fye)
+    return m, gaps
+
+
+def management_and_coverage(inputs: dict, tables: dict | None, lender: bool, fye: int
+                            ) -> tuple[Management, ChangesCoverage, list[DataGap]]:
     ps, gaps = promises(inputs, tables, lender, fye)
-    gaps.append(DataGap(section="management", what="the reasons officers gave for leaving, quoted from their letters (phase 3)", why="not_read_yet"))
-    return Management(promises=ps, changes=changes(inputs)), gaps
+    ch = changes(inputs)
+    cov = changes_coverage(inputs, ch)
+    if cov.state != "ok":
+        gaps.append(DataGap(section="management", what=f"officers' exits over {CHANGES_YEARS} years (" + (
+            f"the filings stored cover {cov.years:g} years)" if cov.since else "no filings stored)"), why="not_read_yet"))
+    if cov.reasons_not_read:
+        gaps.append(DataGap(section="management", what=f"the reason {cov.reasons_not_read} officer{'s' if cov.reasons_not_read != 1 else ''} "
+                            "gave for leaving: the filing's summary gives none and the letter is not read", why="not_read_yet"))
+    return Management(promises=ps, changes=ch), cov, gaps

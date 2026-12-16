@@ -7,6 +7,10 @@ freezes) and runs, in order:
     prices, and the industry's own measures (figures/sector: every KPI of the family's lens file, a value or the reason it has none);
   C every ratio once (model/ratios), the industry peer set and its medians (model/peers), and the valuation figures the stored page
     states (close, market value, P/E, P/B, EV/EBITDA, dividend yield: the theme engine's figures of the page, priced on its close).
+  Phase 3 (builder A), the filings readers: rating actions (figures/ratings), the results as filed in XBRL with segments and the
+  auditor's opinion (figures/results_xbrl; a quarter's exceptional item and other income fill the quarters where the page states none),
+  related-party transactions by half-year (figures/rpt), the promoter pledge by quarter (figures/ownership), officers' exits with the
+  reason filed (figures/business) and consolidated against standalone profit by year (figures/long).
 What is not stored is never invented: each part says what it lacks as a DataGap (section, what, why), and the model carries them all,
 sorted, once each.
 
@@ -21,13 +25,16 @@ from typing import Callable
 from ...theme_engine.contracts import Close, FigureValue
 from .. import family as F
 from .. import identity
-from ..contracts import CompanyModel, DataGap, Valuation
+from ..contracts import CompanyModel, DataGap, Quarterly, ResultsFiled, Valuation
 from ..figures import business as B
 from ..figures import events as E
 from ..figures import long as L
 from ..figures import ownership as O
 from ..figures import price as P
 from ..figures import quarters as Q
+from ..figures import ratings as RT
+from ..figures import results_xbrl as RX
+from ..figures import rpt as RPT
 from ..figures import sector as S
 from ..figures import segments as SEG
 from ..figures import trades as T
@@ -117,6 +124,23 @@ def _gaps(*parts: list[DataGap]) -> list[DataGap]:
     return out
 
 
+def with_filed(qs: Quarterly, filed: ResultsFiled) -> Quarterly:
+    """The quarters with the exceptional item and other income the results filings state, on the quarters' own basis and period end,
+    where the quarter has none (never replacing a stated figure)."""
+    by = {q.period_end: q for q in filed.quarters if q.basis == qs.basis}
+    out = []
+    for q in qs.quarters:
+        f = by.get(q.period_end)
+        upd = {}
+        if f is not None:
+            for line in ("exceptional", "other_income"):
+                fv = f.lines.get(line)
+                if getattr(q, line) is None and fv is not None and fv.value is not None:
+                    upd[line] = fv.value
+        out.append(q.model_copy(update=upd) if upd else q)
+    return qs.model_copy(update={"quarters": out}) if out != qs.quarters else qs
+
+
 def build(inputs: dict, built_at: str = "", readers: Readers | None = None) -> CompanyModel:
     """The CompanyModel of one company's stored inputs (see the module's note)."""
     region, sym = str(inputs.get("region") or ""), str(inputs.get("symbol") or "")
@@ -147,7 +171,11 @@ def build(inputs: dict, built_at: str = "", readers: Readers | None = None) -> C
     origin, piece = L.pick(inputs)
     tables = (piece.get("tables") if isinstance(piece.get("tables"), dict) else piece) if piece else None
     biz, g_b = B.business(inputs)
-    mgmt, g_m = B.management(inputs, tables, lender, fye)
+    mgmt, ch_cov, g_m = B.management_and_coverage(inputs, tables, lender, fye)
+    ratings, r_cov, g_r = RT.ratings(inputs)
+    filed, g_f = RX.results(inputs)
+    related, g_rp = RPT.related_party(inputs)
+    qs = with_filed(qs, filed)
     price, g_pr = P.price(inputs)
     valuation, g_vh = VAL.history_and_assumes(valuation, inputs, price.closes_month_end, st, qs.quarters, ratios, peers, fp.family, lender,
                                               lens.valuation_basis)
@@ -159,4 +187,5 @@ def build(inputs: dict, built_at: str = "", readers: Readers | None = None) -> C
     return CompanyModel(header=header, statements=st, quarterly=qs, ratios=ratios, lens=lens, segments=segments, peers=peers, valuation=valuation,
                         themes=identity.theme_links(inputs), ownership=own, management=mgmt, events=events, next_results=nxt,
                         business=biz, price=price, events_coverage=ev_cov, sector_inputs=S.sector_inputs(fp.family, lender, lens, inputs),
-                        data_gaps=_gaps(g_st, g_q, g_h, g_lens, g_v, g_vh, g_p, g_o, g_t, g_e, g_b, g_m, g_pr, g_seg))
+                        ratings=ratings, ratings_coverage=r_cov, changes_coverage=ch_cov, results_filed=filed, related_party=related,
+                        data_gaps=_gaps(g_st, g_q, g_h, g_lens, g_v, g_vh, g_p, g_o, g_t, g_e, g_b, g_m, g_pr, g_seg, g_r, g_f, g_rp))
