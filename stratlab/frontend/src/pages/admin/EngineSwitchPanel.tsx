@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "../../lib/api";
 import { useApp } from "../../lib/app";
 import { Badge, Card, CardHead, ConfirmDialog, DataTable, Select, Skeleton, type Column } from "../../components/kit";
-import { globalLine, gradeText, whyText, type SwitchAudit, type SwitchRow, type Switches } from "./engineCompare";
+import { globalLine, gradeText, servedText, whyText, type KnownIssueRow, type KnownIssues, type SwitchAudit, type SwitchRow, type Switches } from "./engineCompare";
 
 /* Admin → Library → Engine switch-over (theme engine release 3, app/theme_engine/switch.py): which engine serves each theme, v1's grade
  * (its deck reviewed) beside v2's (the whole gate), the streak of passing builds towards v2, and the owner's switches: a theme's mode, the
@@ -21,8 +21,11 @@ export function EngineSwitchPanel({ themes }: { themes: ThemeRef[] }) {
   const [busy, setBusy] = useState(false);
   const [pick, setPick] = useState("");
   const [ask, setAsk] = useState<null | { scope: "all" } | { scope: "theme"; row: SwitchRow }>(null);
+  const [issues, setIssues] = useState<KnownIssues | null>(null);
   const load = useCallback(async () => {
     try { setS(await api<Switches>("/admin/theme-engine/modes")); } catch (e) { fail(e); }
+    // serve170: the themes served with known issues, worst first (a read that fails leaves the list out, never the panel)
+    try { setIssues(await api<KnownIssues>("/admin/theme-engine/known-issues")); } catch { setIssues(null); }
   }, [fail]);
   useEffect(() => { void load(); }, [load]);
   const send = async (path: string, method: "PUT" | "POST" | "DELETE", body: unknown, done: string) => {
@@ -40,8 +43,8 @@ export function EngineSwitchPanel({ themes }: { themes: ThemeRef[] }) {
     void send("/admin/theme-engine/rollback", "POST", body, ask.scope === "all" ? "Every theme is back on v1." : "The theme is back on v1.");
   };
   const cols: Column<SwitchRow>[] = [
-    { key: "t", header: "Theme", rowHeader: true, wrap: true, cell: (r) => <>{r.theme} ({r.region}){r.promoted && <> <Badge tone="ok" dot={false}>Promoted</Badge></>}{r.held && <> <Badge tone="warn" dot={false}>Held on v1</Badge></>}</> },
-    { key: "m", header: "Served", wrap: true, cell: (r) => `${r.mode} (${whyText(r.why)})` },
+    { key: "t", header: "Theme", rowHeader: true, wrap: true, cell: (r) => <>{r.theme} ({r.region}){r.promoted && <> <Badge tone="ok" dot={false}>Promoted</Badge></>}{r.held && <> <Badge tone="warn" dot={false}>Held on v1</Badge></>}{r.urgent && <> <Badge tone="warn" dot={false}>Urgent</Badge></>}</> },
+    { key: "m", header: "Served", wrap: true, cell: (r) => `${r.mode} (${whyText(r.why)})${r.serve ? `; ${servedText(r.serve)}` : ""}` },
     { key: "a", header: "v1 grade", cell: (r) => gradeText(r.v1) },
     { key: "b", header: "v2 grade", cell: (r) => gradeText(r.v2) },
     { key: "s", header: "Towards v2", wrap: true, cell: (r) => `${r.streak} of ${r.need}${r.strict ? ", industry layers only" : ""}${r.last_why ? `; ${r.last_why}` : ""}` },
@@ -58,6 +61,12 @@ export function EngineSwitchPanel({ themes }: { themes: ThemeRef[] }) {
     { key: "b", header: "Who", cell: (a) => a.by || "–" },
     { key: "a", header: "What", wrap: true, cell: (a) => `${a.action}${a.theme_id ? ` ${a.theme_id} (${a.region})` : a.scope === "all" ? " every theme" : ""}${a.to !== undefined ? ` to ${typeof a.to === "string" ? a.to : JSON.stringify(a.to)}` : ""}` },
     { key: "r", header: "Why", wrap: true, cell: (a) => a.reason || "–" },
+  ];
+  const issueCols: Column<KnownIssueRow>[] = [
+    { key: "t", header: "Theme", rowHeader: true, wrap: true, cell: (r) => <>{r.theme} ({r.region}){r.urgent && <> <Badge tone="warn" dot={false}>Urgent</Badge></>}</> },
+    { key: "n", header: "Known issues", numeric: true, cell: (r) => String(r.known_issues) },
+    { key: "s", header: "Served", wrap: true, cell: (r) => `${r.mode}: ${servedText({ ...r, would: r.mode === "shadow" })}${r.grade ? `, grade ${r.grade}` : ""}${r.score != null ? ` (${r.score})` : ""}` },
+    { key: "w", header: "Why", wrap: true, cell: (r) => r.why || "–" },
   ];
   const known = new Set((s?.themes ?? []).map((r) => `${r.region}:${r.theme}`));
   const rest = themes.filter((t) => !known.has(`${t.region}:${t.label}`));
@@ -77,6 +86,8 @@ export function EngineSwitchPanel({ themes }: { themes: ThemeRef[] }) {
               ? <button type="button" className="btn quiet sm" disabled={busy} onClick={() => void send("/admin/theme-engine/rollback", "DELETE", undefined, "The rollback is lifted.")}>Lift the rollback</button>
               : <button type="button" className="btn quiet sm danger" disabled={busy} onClick={() => setAsk({ scope: "all" })} data-testid="engine-switch-rollback-all">Roll back every theme</button>}
           </div>
+          {issues && issues.themes.length > 0 && <DataTable label="Served with known issues, worst first" columns={issueCols} rows={issues.themes} rowKey={(r) => `${r.region}:${r.theme_id}`} stack />}
+          {issues && issues.shadow.length > 0 && <DataTable label="In shadow: would be served with known issues" columns={issueCols} rows={issues.shadow} rowKey={(r) => `s:${r.region}:${r.theme_id}`} stack />}
           {s.themes.length > 0 && <DataTable label="Themes and their engines" columns={cols} rows={s.themes} rowKey={(r) => `${r.region}:${r.theme_id}`} stack />}
           {rest.length > 0 && (
             <div className="k-toolbar">
