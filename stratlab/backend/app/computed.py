@@ -56,6 +56,7 @@ LABELS = {"ai:company": "Company AI reads", "ai:compare": "Head-to-head AI reads
           "company:flagset": "Company decks: each company's checks of the filings, as its last published deck shows them (flag sets)",
           "company:versions": "Company decks: the last two published versions (for what changed)",
           "company:changes": "Company decks: what changed since the last deck, and results-day notes",
+          "company:ar_sections": "Company decks: the annual report's located sections (auditor's report, CARO, notes), newest report",
           "company:annual_reads": "Company decks: annual reports' facts read by AI with quote checks (auditor, contingent liabilities, CWIP, borrowing costs)"}
 # what one hit saves: (seconds of work, AI calls), rough figures from the reads' own timings, for Admin's estimate
 SAVES = {"ai:company": (25, 1), "ai:compare": (20, 1), "ai:ideas": (15, 1), "ai:ask": (15, 1), "ai:sector": (45, 1),

@@ -185,6 +185,20 @@ class MemoryDocStore:
         body = "\n".join(c["body"] for (i, n), c in sorted(self.chunks.items()) if i == doc_id)
         return body[:max_chars]
 
+    def pages_of(self, doc_id, max_chars):
+        out, total = [], 0
+        for (i, n), c in sorted(self.chunks.items()):
+            if i != doc_id or total >= max_chars:
+                continue
+            out.append((c["page"], c["body"][: max_chars - total]))
+            total += len(out[-1][1])
+        return out
+
+    def of_company(self, region, symbol, limit=200):
+        rows = [dict(d) for d in self.docs.values() if d["region"] == region and d["symbol"] == symbol]
+        rows.sort(key=lambda d: (d["filed_at"], d["id"]), reverse=True)
+        return rows[:limit]
+
     def documents(self, ids):
         return {i: dict(self.docs[i]) for i in ids if i in self.docs}
 
