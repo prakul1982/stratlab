@@ -111,7 +111,7 @@ def _x3(flag: Flag) -> list[Finding]:
                 out.append(_f("X3", "P0", subj, f"fact {i}: slot {x} is free text, not a period label"))
             elif kind == "labels" and not (isinstance(v, list) and all(isinstance(s, str) and PERIOD_LABEL.match(s) for s in v)):
                 out.append(_f("X3", "P0", subj, f"fact {i}: slot {x} is not a list of period labels"))
-            elif kind in ("role", "move") and v not in W.LABELS[kind]:
+            elif kind in ("role", "move", "opinion") and v not in W.LABELS[kind]:
                 out.append(_f("X3", "P0", subj, f"fact {i}: slot {x} is not one of the {kind} words"))
         words = W.text(tid, {k: (v if W.kind_of(tid, k, fa.slots) != "quoted" else "") for k, v in fa.slots.items()})
         if W.banned(words):

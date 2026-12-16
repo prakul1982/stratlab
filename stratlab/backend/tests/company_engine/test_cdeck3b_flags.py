@@ -206,7 +206,8 @@ def test_rating_downgrades_fire_and_an_upgrade_is_a_positive():
     f = flag(down, "rating_action")
     assert R.fired(f) and R.stands_out(f) and f.company_said.quote.startswith("Delays")
     up = m.model_copy(update={"ratings": [Rating(date="2026-05-01", agency="ICRA", rating="[ICRA]AA", action="upgrade", source_ref=src)]})
-    assert not R.fired(flag(up, "rating_action"))
+    quiet = flag(up, "rating_action")
+    assert quiet is None or not R.fired(quiet)            # the rating filings not all read (coverage not_read): no claim either way
     p = flag(up, "rating_upgrade")
     assert p.direction == "positive" and R.stands_out(p)
 
@@ -316,7 +317,7 @@ def test_x5_a_flag_over_three_years_old_is_history_not_shown():
     src = SourceRef(kind="filing", ref="https://x/r0", as_of="2022-05-01")
     old = m.model_copy(update={"ratings": [Rating(date="2022-05-01", agency="CARE Ratings", rating="CARE BB", action="downgrade", source_ref=src)]})
     f = flag(old, "rating_action")
-    assert not any(x.text_template_id.startswith("rating_action.downgrade") for x in f.facts)    # out of the look-back: not a fact
+    assert f is None or not any(x.text_template_id.startswith("rating_action.downgrade") for x in f.facts)   # out of the look-back
     up = flag(m, "tax_rate")
     assert GX._x5(up, TODAY) == []
     shown_old = up.model_copy(update={"facts": [up.facts[0].model_copy(update={"source": up.facts[0].source.model_copy(update={"filed_at": "2021-01-01"})})],

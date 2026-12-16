@@ -4,7 +4,7 @@ piece in the shape builder A's figures/rpt.py is asked for, and GENSOL's frozen 
 GENSOL's history is a hand-built frozen capture of what the company filed between February and April 2025 (pledged promoter shares invoked
 by lenders, two rating agencies moving its debt to default grade, a delay in servicing debt filed, two independent directors resigning),
 in the shapes the stored pieces and readers have: the kept announcements (figures/kept.filing_piece), the kept insider rows of the
-invocations (kept.trade_piece) and the rating actions (contracts.Rating, builder A's figures/ratings.py). The dates are to the month of the
+invocations (kept.trade_piece) and the rating filings in the exchange's summary form that builder A's figures/ratings.py reads. The dates are to the month of the
 public record; titles, links and agencies' symbols follow the exchange's and agencies' forms but were written by hand for the test, not
 read from the filings. Replace this with a read-only capture once builder A's rating, pledge and resignation readers run (the capture
 route's `kept` and `ratings` parts).
@@ -14,28 +14,34 @@ from __future__ import annotations
 
 import copy
 
-from app.company_engine.contracts import Rating
 from app.company_engine.figures import kept
-from app.theme_engine.contracts import SourceRef
 
 GENSOL_AS_OF = "2026-12-14"
 BSE = "https://www.bseindia.com/xml-data/corpfiling/AttachLive/"
 
 
 def gensol_announcements() -> list[dict]:
-    def item(i, at, cat, label, sev, subject):
-        return {"id": f"g{i}", "at": at, "category": cat, "label": label, "severity": sev, "subject": subject, "text": "",
+    """The announcements, in the exchange's summary form (filings.normalise's shape) that builder A's readers read."""
+    def item(i, at, cat, label, sev, subject, text):
+        return {"id": f"g{i}", "at": at, "category": cat, "label": label, "severity": sev, "subject": subject, "text": text,
                 "url": f"{BSE}gensol-2025-{i}.pdf"}
     return [item(1, "2025-02-24T18:10", "pledge", "Promoter pledge or encumbrance", "red",
-                 "Disclosure of invocation of pledged shares of the promoter under Regulation 31 of SAST"),
-            item(2, "2025-03-03T21:05", "rating_down", "Credit rating downgraded", "red", "Credit rating downgraded by CARE Ratings"),
-            item(3, "2025-03-04T19:40", "rating_down", "Credit rating downgraded", "red", "Credit rating downgraded by ICRA"),
+                 "Disclosure of invocation of pledged shares of the promoter under Regulation 31 of SAST",
+                 "The lender has invoked the pledge on equity shares of the Company held by the promoter."),
+            item(2, "2025-03-03T21:05", "rating_down", "Credit rating downgraded", "red", "Credit Rating- Revision",
+                 "CARE Ratings has revised the rating of long term bank facilities from CARE BB+; Stable to CARE D."),
+            item(3, "2025-03-04T19:40", "rating_down", "Credit rating downgraded", "red", "Credit Rating- Revision",
+                 "ICRA has downgraded the long-term rating of the term loans of the Company to [ICRA]D from [ICRA]BB+."),
             item(4, "2025-03-05T20:15", "default", "Default or delayed payment", "red",
-                 "Disclosure of delay in servicing of debt to lenders under Regulation 30"),
+                 "Disclosure of delay in servicing of debt to lenders under Regulation 30",
+                 "The Company has informed the Exchange of a delay in the payment of interest and principal to its lenders."),
             item(5, "2025-03-12T17:30", "pledge", "Promoter pledge or encumbrance", "red",
-                 "Disclosure of invocation of pledged shares of the promoter group by lenders"),
-            item(6, "2025-04-12T16:00", "kmp_resign", "Director or key officer resigned", "amber", "Resignation of Independent Director"),
-            item(7, "2025-04-16T18:20", "kmp_resign", "Director or key officer resigned", "amber", "Resignation of Independent Director")]
+                 "Disclosure of invocation of pledged shares of the promoter group by lenders",
+                 "The lenders have invoked the pledge on equity shares of the Company held by the promoter group."),
+            item(6, "2025-04-12T16:00", "kmp_resign", "Director or key officer resigned", "amber", "Resignation of Independent Director",
+                 "An Independent Director of the Company has tendered resignation."),
+            item(7, "2025-04-16T18:20", "kmp_resign", "Director or key officer resigned", "amber", "Resignation of Independent Director",
+                 "An Independent Director of the Company has tendered resignation.")]
 
 
 def gensol_insider_rows() -> list[dict]:
@@ -43,13 +49,6 @@ def gensol_insider_rows() -> list[dict]:
         return {"id": f"gi{i}", "kind": "insider", "symbol": "GENSOL", "date": day, "filed": day, "who": who, "relation": "promoter",
                 "side": "invoked", "mode": "pledge", "qty": 1e6, "price": None, "value": None, "pct_after": None, "url": f"{BSE}gensol-pit-{i}.pdf"}
     return [row(1, "2025-02-21", "Promoter One"), row(2, "2025-03-10", "Promoter Two")]
-
-
-def gensol_ratings() -> list[Rating]:
-    return [Rating(date="2025-03-03", agency="CARE Ratings", instrument="long-term bank facilities", rating="CARE D", action="downgrade",
-                   source_ref=SourceRef(kind="filing", ref=f"{BSE}gensol-2025-2.pdf", as_of="2025-03-03")),
-            Rating(date="2025-03-04", agency="ICRA", instrument="term loans", rating="[ICRA]D", action="downgrade",
-                   source_ref=SourceRef(kind="filing", ref=f"{BSE}gensol-2025-3.pdf", as_of="2025-03-04"))]
 
 
 def gensol_history_inputs(inp: dict) -> dict:
@@ -61,23 +60,19 @@ def gensol_history_inputs(inp: dict) -> dict:
     return out
 
 
-def with_ratings(model, ratings: list[Rating]):
+def with_ratings(model, ratings: list):
     return model.model_copy(update={"ratings": list(ratings)})
 
 
 def gensol_built(audience: str = "admin"):
-    """GENSOL built whole from its golden inputs and frozen history: (Built, the admin deck's DocSpec)."""
+    """GENSOL built whole from its golden inputs and frozen history through every reader (builder A's rating, exits and pledge readers
+    included): (Built, the deck's DocSpec for `audience`)."""
     from app.company_engine import serve
     from app.company_engine.docs import deck
-    from app.company_engine.flags import rules as FR
-    from app.company_engine.gates import company as GC
     from app.company_engine.model import build as MB
     from tests.company_engine import cdeck1a_fixtures as FX
-    inp = gensol_history_inputs(FX.golden("gensoleng"))
-    model = with_ratings(MB.build(inp, "2026-12-16T00:00:00+00:00", MB.Readers()), gensol_ratings())
-    a = FR.apply(model)
-    b = serve.Built(model=a.model, report=GC.report(a.model, inp), model_key=serve.model_key(a.model), spec=deck.build(a.model), flags=a.held)
-    return b, deck.build(a.model, audience=audience)
+    b = serve.build("IN", "GENSOL", built_at=BUILT_AT, inputs=gensol_history_inputs(FX.golden("gensoleng")), readers=MB.Readers())
+    return b, deck.build(b.model, audience=audience)
 
 
 def family_baseline(measures: dict[str, tuple], end: str = "2026-03-31", end_label: str = "Mar 2026", n: int = 12) -> dict:

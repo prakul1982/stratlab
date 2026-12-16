@@ -1,0 +1,29 @@
+{
+ "note": "cdeck3b (company plan sections 8 and 11, phase 3): the checks of the filings that must and must not stand out on the golden set's frozen inputs (no family baselines in a golden build, so a measured check can stand out only by a filed event or against the company's own figures). must_fire: headlined, each fact sourced and worded by template; must_not_fire: never headlined (false-flag guards); not_run: never run for the company (its family's lens block skips it, or the market does not file it). GENSOLENG's recall test reads its frozen filed history (tests/company_engine/cdeck3b_fixtures.gensol_history_inputs) through builder A's readers. Changed only with the owner's OK.",
+ "companies": {
+  "gensoleng": {"history": true, "must_fire": ["pledge", "rating_action", "default", "management_exits"],
+                "why": "promoter shares pledged and invoked by lenders, two agencies cutting its debt to default, a delay in servicing debt and two independent directors leaving, Feb-Apr 2025"},
+  "bajfinance": {"must_fire": ["dilution"], "must_not_fire": ["management_exits"],
+                 "why": "preferential issues filed (Oct and Nov 2026); one resignation that names no role is listed, never counted"},
+  "hdfcbank": {"must_not_fire": ["tax_rate", "management_exits", "auditor_change", "default"],
+               "not_run": ["cfo_to_profit", "receivable_days_vs_sales", "inventory_days_vs_sales", "cwip_stuck", "other_income_share"],
+               "why": "a bank: the cash, working-capital, capital-work and other-income checks are not a lender's"},
+  "hdfclife": {"must_not_fire": ["management_exits", "default"], "not_run": ["cfo_to_profit", "receivable_days_vs_sales", "cwip_stuck"],
+               "why": "an insurer's checks skipped; a debt raise (NCDs) is not a default"},
+  "tcs": {"not_run": ["inventory_days_vs_sales", "cwip_stuck"], "must_not_fire": ["receivable_days_vs_sales", "receivable_days_rise"],
+          "why": "IT services: no inventory; receivable days compared only with a family figure"},
+  "sunpharma": {"must_not_fire": ["management_exits"], "why": "a resignation that names no role and a 'Director/KMP/SMP' form are listed, never counted as an officer's exit"},
+  "ultracemco": {"must_not_fire": ["management_exits", "cfo_to_profit"], "why": "one exit is not two; cash conversion over 100%"},
+  "tatapower": {"must_not_fire": ["management_exits", "other_income_share"],
+                "why": "one exit; a holding company's other income above its threshold is compared only with a family figure, never headlined alone"},
+  "voltas": {"must_not_fire": ["inventory_days_vs_sales", "receivable_days_vs_sales"],
+             "why": "a seasonal business: working-capital days stand out only against the family on the year's figures, never on a quarter's swing"},
+  "itc": {"must_not_fire": ["inventory_days_vs_sales"], "why": "a leaf-tobacco stock build is compared with the family, never headlined alone"},
+  "msft": {"not_run": ["pledge", "promoter_selling", "rpt_growth", "rpt_loans", "rating_action", "receivable_days_vs_sales", "tax_rate"],
+           "why": "US: India-only checks are not filed in this market"},
+  "apollohosp": {"must_not_fire": ["management_exits"]},
+  "maruti": {"must_not_fire": ["inventory_days_vs_sales"]},
+  "hindunilvr": {"must_not_fire": ["inventory_days_vs_sales"]},
+  "bhartiartl": {"must_not_fire": ["cfo_to_profit"]}
+ }
+}

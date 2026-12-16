@@ -20,7 +20,7 @@ import re
 from typing import Callable
 
 FIGURE_KINDS = frozenset({"pct", "pts", "chg", "whole", "count", "amt", "x", "num", "kpi"})
-TEXT_KINDS = frozenset({"label", "labels", "quoted", "date", "role", "move"})
+TEXT_KINDS = frozenset({"label", "labels", "quoted", "date", "role", "move", "opinion"})
 
 # words a check never says (X3), beyond the advice line's banned words (S1): no intent, no story joining checks, no verdict (X8)
 EXTRA = ("together these", "these suggest", "taken together", "this suggests", "deliberately", "deliberate", "concealed", "conceal",
@@ -31,6 +31,7 @@ LABELS = {
     "role": {"CFO": "The chief financial officer", "CS": "The company secretary", "CEO/MD": "The chief executive or managing director",
              "independent director": "An independent director", "auditor": "The auditor", "officer": "An officer or director"},
     "move": {"resigned": "resigned", "appointed": "was appointed", "term_ended": "left at the end of the term", "left": "left"},
+    "opinion": {"qualified": ", qualified", "adverse": ", adverse", "disclaimer": ", a disclaimer of opinion", "": ""},
 }
 
 T = {}
@@ -116,6 +117,8 @@ _t("tax_rate.median", "The effective tax rate's median over the {n} years to {en
 # events
 _t("auditor_change.filed", "An auditor's resignation or change was filed on {date}: {title}.", {"date": "date", "title": "quoted"}, True)
 _t("auditor_change.resigned", "{role} resigned on {date}.", {"role": "role", "date": "date"}, True)
+_t("auditor_change.modified", "The auditor's opinion on the results to {end} was modified{kind_words}, filed on {date}.",
+   {"end": "label", "kind_words": "opinion", "date": "date"}, True)
 _t("auditor_change.none", "No auditor's resignation or change was filed between {since} and {until}.", {"since": "date", "until": "date"})
 _t("management_exits.exits", "{k} exits of officers or independent directors were filed between {since} and {until}.",
    {"k": "count", "since": "date", "until": "date"}, True)
@@ -124,6 +127,7 @@ _t("management_exits.none", "No exit naming the chief financial officer, the com
    "director was filed between {since} and {until}.", {"since": "date", "until": "date"})
 _t("management_exits.unnamed", "A resignation that names no role was filed on {date}: {title}.", {"date": "date", "title": "quoted"})
 _t("management_exits.change", "{role} {move} on {date}.", {"role": "role", "move": "move", "date": "date"})
+_t("management_exits.change_filed", "{role} {move} on {date}: {title}.", {"role": "role", "move": "move", "date": "date", "title": "quoted"})
 _t("management_exits.filed", "Filed on {date}: {title}.", {"date": "date", "title": "quoted"})
 _t("rating_action.downgrade", "{agency} downgraded the rating of {instrument} to {rating} on {date}.",
    {"agency": "quoted", "instrument": "quoted", "rating": "quoted", "date": "date"}, True)
@@ -133,6 +137,16 @@ _t("rating_action.watch", "{agency} placed its rating of the company, {rating}, 
    {"agency": "quoted", "rating": "quoted", "date": "date"}, True)
 _t("rating_action.not_cooperating", "{agency} said the company was not cooperating with it, on {date}.", {"agency": "quoted", "date": "date"}, True)
 _t("rating_action.withdrawn", "{agency} withdrew its rating of the company on {date}.", {"agency": "quoted", "date": "date"}, True)
+_t("rating_action.downgrade_from", "{agency} downgraded the rating of {instrument} from {previous} to {rating} on {date}.",
+   {"agency": "quoted", "instrument": "quoted", "previous": "quoted", "rating": "quoted", "date": "date"}, True)
+_t("rating_action.downgrade_any_from", "{agency} downgraded its rating of the company from {previous} to {rating} on {date}.",
+   {"agency": "quoted", "previous": "quoted", "rating": "quoted", "date": "date"}, True)
+_t("rating_action.downgrade_bare", "{agency} downgraded its rating of the company, filed on {date}.", {"agency": "quoted", "date": "date"}, True)
+_t("rating_action.not_cooperating_rated", "{agency} rated the company {rating} and said it was not cooperating with it, on {date}.",
+   {"agency": "quoted", "rating": "quoted", "date": "date"}, True)
+_t("rating_action.outlook", "{agency} kept its rating of the company at {rating} with a negative outlook, on {date}.",
+   {"agency": "quoted", "rating": "quoted", "date": "date"}, True)
+_t("rating_action.unread", "A rating filing on {date} names no action in what is stored: {title}.", {"date": "date", "title": "quoted"})
 _t("rating_action.filed", "A rating downgrade was filed on {date}: {title}.", {"date": "date", "title": "quoted"}, True)
 _t("rating_action.none", "No rating downgrade, watch or withdrawal was filed between {since} and {until}.", {"since": "date", "until": "date"})
 _t("default.filed", "A delay or default in paying lenders was filed on {date}: {title}.", {"date": "date", "title": "quoted"}, True)
@@ -272,7 +286,7 @@ def label_text(kind: str, v) -> str:
     if kind == "labels":
         xs = [str(x) for x in (v or [])]
         return ", ".join(xs[:-1]) + (" and " if len(xs) > 1 else "") + (xs[-1] if xs else "")
-    if kind in ("role", "move"):
+    if kind in ("role", "move", "opinion"):
         return LABELS[kind].get(str(v), str(v))
     return str(v or "")
 
@@ -322,7 +336,8 @@ def text(tid: str, slots: dict, show: Callable[[str, object], str] | None = None
 
 def missing_slots(tid: str, slots: dict) -> list[str]:
     """The slots a template names that the fact does not fill (X3)."""
-    return [x for k, x in parts(tid) if k == "slot" and (slots.get(x) is None or slots.get(x) == "" or slots.get(x) == [])]
+    return [x for k, x in parts(tid) if k == "slot" and (slots.get(x) is None or (slots.get(x) == "" and TEMPLATES[tid][1].get(x) != "opinion")
+                                                         or slots.get(x) == [])]
 
 
 def problems() -> list[str]:

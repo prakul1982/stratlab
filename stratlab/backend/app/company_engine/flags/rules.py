@@ -238,6 +238,7 @@ def _events(model: CompanyModel, cats, since: str) -> list:
                   key=lambda e: (e.date, e.source.ref if e.source else ""), reverse=True)
 
 
+SAID_MIN = 60                          # a filing's own words quoted beside a check: a sentence, never a bare subject line
 RED_FLAG_DAYS = 400                    # the market's stored red-flag filings (redflags.py) cover about this many days
 
 
@@ -370,7 +371,26 @@ def _c_dilution(rule, model, ms, since: str, **_):
 
 def _c_standalone(rule, model, **_):
     st = model.statements
-    if not st.standalone or st.basis != "consolidated":
+    if st.basis != "consolidated":
+        return None
+    k_need = rule["threshold"]["years_of"][0]
+    gap = getattr(st, "vs_standalone", None)
+    if gap is not None and gap.state == "ok" and gap.of_last5 >= 3:
+        both = [y for y in gap.years if y.consolidated is not None and y.standalone is not None and y.consolidated.usable() and y.standalone.usable()]
+        if both:
+            last = both[-1]
+            first = both[-gap.of_last5] if len(both) >= gap.of_last5 else both[0]
+            src = statement_source(st, first.label, last.label)
+            src = src.model_copy(update={"title": f"Filed statements, consolidated and standalone, {first.label} to {last.label}"})
+            if gap.below_last5 >= k_need:
+                f = _fact("standalone_vs_consolidated.below", {"k": gap.below_last5, "n": gap.of_last5, "end": last.label,
+                                                               "cons": float(last.consolidated.value), "stand": float(last.standalone.value)}, src)
+            else:
+                f = _fact("standalone_vs_consolidated.gap", {"cons": float(last.consolidated.value), "end": last.label,
+                                                             "stand": float(last.standalone.value)}, src)
+            return Result(_fv("consolidated_below_standalone", gap.below_last5, "count", f"{gap.of_last5} years to {last.label}", last.end,
+                              st.source), Period(label=last.label, end=last.end), [f])
+    if not st.standalone:
         return None
     cons, stand = series(st, "profit"), series(st, "profit", standalone=True)
     pairs = [(c, s) for c, s in zip(cons, stand) if c is not None and s is not None][-5:]
@@ -379,7 +399,6 @@ def _c_standalone(rule, model, **_):
     below = [c.label for c, s in pairs if c.value < s.value]
     c, s = pairs[-1]
     src = statement_source(st, pairs[0][0].label, c.label)
-    k_need = rule["threshold"]["years_of"][0]
     if len(below) >= k_need:
         f = _fact("standalone_vs_consolidated.below", {"k": len(below), "n": len(pairs), "end": c.label, "cons": c.value, "stand": s.value}, src)
     else:
@@ -389,11 +408,26 @@ def _c_standalone(rule, model, **_):
 
 
 def _c_exceptional(rule, model, **_):
-    qs = [q for q in model.quarterly.quarters if q.period_end][-8:]
+    k_need, n_of = rule["threshold"]["quarters_of"]
+    rf = getattr(model, "results_filed", None)
+    if rf is not None and rf.state == "ok" and rf.exceptional_of:
+        basis = model.statements.basis
+        qs = sorted([q for q in rf.quarters if q.months == 3 and q.basis == basis], key=lambda q: q.period_end)[-rf.exceptional_of:]
+        hit = [q.label for q in qs if (q.lines.get("exceptional") is not None and q.lines["exceptional"].value not in (None, 0))]
+        if qs and len(hit) == rf.exceptional_quarters:
+            last = qs[-1]
+            src = FlagSource(kind="results", ref=(last.source_ref.ref if last.source_ref else ""), title=f"Results filed in XBRL, {qs[0].label} "
+                             f"to {last.label}", filed_at=_day(last.filed) or last.period_end, hash=(last.source_ref.hash if last.source_ref else ""))
+            if len(hit) >= k_need:
+                f = _fact("exceptional_recurring.recurring", {"k": len(hit), "n": len(qs), "end": last.label, "quarters": hit}, src)
+            else:
+                f = _fact("exceptional_recurring.count", {"k": len(hit), "n": len(qs), "end": last.label}, src)
+            return Result(_fv("exceptional_quarters", len(hit), "count", f"{len(qs)} quarters to {last.label}", last.period_end, last.source_ref),
+                          Period(label=last.label, end=last.period_end), [f])
+    qs = [q for q in model.quarterly.quarters if q.period_end][-n_of:]
     if len(qs) < 4 or all(q.exceptional is None for q in qs):
         return None
     hit = [q.label for q in qs if q.exceptional not in (None, 0)]
-    k_need, n = rule["threshold"]["quarters_of"]
     src = model.quarterly.source
     fs = FlagSource(kind="quarters", ref=(f"{src.ref}@{qs[0].label}:{qs[-1].label}" if src and src.ref else ""),
                     title=f"Quarterly results, {qs[0].label} to {qs[-1].label}", filed_at=(src.as_of if src else None), hash=(src.hash if src else ""))
@@ -416,25 +450,38 @@ def _shp_source(model: CompanyModel, q) -> FlagSource:
                       title=f"Shareholding pattern filed with the exchange, quarter to {_hold_label(q)}", filed_at=q.period_end)
 
 
+def _pledge_rows(model: CompanyModel) -> list[tuple[str, str, float, FlagSource]]:
+    """(period end, label, pledge %, source) of the quarters read for pledges, oldest first: builder A's PledgeQuarter rows (state "ok",
+    with the filing's link), else the holding quarters' pledge_pct (the stored shareholding pattern)."""
+    h = model.header
+    rows = [(q.period_end, q.label or _hold_label(q), float(q.pledge_pct),
+             FlagSource(kind="shareholding", ref=q.url or f"shareholding:{h.region}:{h.symbol}@{q.period_end}",
+                        title=f"Shareholding pattern filed with the exchange, quarter to {q.label or _hold_label(q)}", filed_at=_day(q.filed) or q.period_end))
+            for q in getattr(model.ownership, "pledge", []) or [] if q.state == "ok" and q.pledge_pct is not None and q.period_end]
+    if rows:
+        return sorted(rows, key=lambda r: r[0])
+    return [(q.period_end, _hold_label(q), float(q.pledge_pct), _shp_source(model, q)) for q in model.ownership.quarters
+            if q.period_end and q.pledge_pct is not None]
+
+
 def _c_pledge(rule, model, since: str, **_):
     th = rule["threshold"]
-    qs = [q for q in model.ownership.quarters if q.period_end]
-    with_pct = [q for q in qs if q.pledge_pct is not None]
+    if getattr(model.ownership, "pledge_state", "") == "not_filed":
+        return None
+    rows = _pledge_rows(model)
     facts, measure, cmp_v, cmp_e, per = [], None, None, None, None
-    if with_pct:
-        last = with_pct[-1]
+    if rows:
+        end, lab, pct, src = rows[-1]
         q_back = th["quarters"]
-        before = with_pct[-(q_back + 1)] if len(with_pct) > q_back else None      # four quarters before the latest
-        rise = (last.pledge_pct - before.pledge_pct) if before is not None else None
-        high = last.pledge_pct >= th["pledged_pct"] or (rise is not None and rise >= th["rise_pts"])
-        lab = _hold_label(last)
+        before = rows[-(q_back + 1)] if len(rows) > q_back else None          # four quarters before the latest
+        rise = (pct - before[2]) if before is not None else None
+        high = pct >= th["pledged_pct"] or (rise is not None and rise >= th["rise_pts"])
         if before is not None:
-            facts.append(_fact("pledge.high" if high else "pledge.level", {"pct": last.pledge_pct, "end": lab, "before": before.pledge_pct},
-                               _shp_source(model, last)))
+            facts.append(_fact("pledge.high" if high else "pledge.level", {"pct": pct, "end": lab, "before": before[2]}, src))
         else:
-            facts.append(_fact("pledge.high_one" if high else "pledge.level_one", {"pct": last.pledge_pct, "end": lab}, _shp_source(model, last)))
-        measure = _fv("pledge_pct", last.pledge_pct, "%", lab, last.period_end, SourceRef(kind="shareholding", ref=facts[-1].source.ref))
-        cmp_v, cmp_e, per = last.pledge_pct, last.period_end, Period(label=lab, end=last.period_end)
+            facts.append(_fact("pledge.high_one" if high else "pledge.level_one", {"pct": pct, "end": lab}, src))
+        measure = _fv("pledge_pct", pct, "%", lab, end, SourceRef(kind="shareholding", ref=src.ref))
+        cmp_v, cmp_e, per = pct, end, Period(label=lab, end=end)
     for t in model.ownership.trades:
         if t.side == "invoked" and t.date >= since:
             facts.append(_fact("pledge.invoked_trade", {"who": t.who or "a promoter", "date": t.date},
@@ -489,9 +536,17 @@ def _c_auditor(rule, model, since: str, today: str, **_):
     for c in model.management.changes:
         if c.role == "auditor" and c.kind == "resigned" and c.date >= since and c.url not in seen:
             facts.append(_fact("auditor_change.resigned", {"role": "auditor", "date": c.date},
-                               FlagSource(kind="filing", ref=c.url, title="Auditor's resignation filed with the exchange", filed_at=c.date)))
-    said = next((_said_of_change(model, f.source.ref, f.source.filed_at or "") for f in facts if _said_of_change(model, f.source.ref,
-                                                                                                                  f.source.filed_at or "")), None)
+                               FlagSource(kind="filing", ref=c.url, title=c.subject or "Auditor's resignation filed with the exchange", filed_at=c.date)))
+    said = next((s_ for s_ in (_said_of_change(model, f.source.ref, f.source.filed_at or "") for f in facts) if s_), None)
+    rf = getattr(model, "results_filed", None)
+    for a in (rf.audit if rf is not None else []):
+        d = _day(a.filed) or a.period_end
+        if a.opinion == "modified" and d >= since:
+            src = _src_ref(a.source_ref, f"Results filed for the year to {a.label}, with the statement on the audit opinion", d, "results")
+            facts.append(_fact("auditor_change.modified", {"end": a.label, "kind_words": a.kind if a.kind in W.LABELS["opinion"] else "",
+                                                           "date": d}, src))
+            if said is None and a.quote and a.source_ref is not None:
+                said = CompanySaid(quote=a.quote, source=a.source_ref)
     if not facts:
         facts = _window_facts("auditor_change", model, [], "", since, today)
         if not facts:
@@ -507,7 +562,7 @@ def _c_exits(rule, model, since: str, today: str, **_):
     seen = set()
     for c in model.management.changes:
         if c.role in roles and c.kind in ("resigned", "term_ended") and c.date >= since:
-            exits.append((c.date, c.url, c.role, c.kind, ""))
+            exits.append((c.date, c.url, c.role, c.kind, getattr(c, "subject", "") or ""))
             seen.add((c.date, c.url))
     from ..figures.business import KINDS, ROLES
     for e in _events(model, th["categories"], since):
@@ -529,8 +584,9 @@ def _c_exits(rule, model, since: str, today: str, **_):
                          title="The company's stored announcements and red-flag filings", filed_at=today)
     more = [_fact("management_exits.unnamed", {"date": e.date, "title": e.text or e.label}, event_source(e)) for e in unnamed[:4]]
     if not exits:
-        return Result(None, Period(label=today, end=today), [_fact("management_exits.none", {"since": window_since(model, since, today),
-                                                                                              "until": today}, src_all)] + more)
+        cov = getattr(model, "changes_coverage", None)
+        start = max(since, cov.since) if cov is not None and _day(cov.since) else window_since(model, since, today)
+        return Result(None, Period(label=today, end=today), [_fact("management_exits.none", {"since": start, "until": today}, src_all)] + more)
     k = len(exits)
     first_d = min(x[0] for x in exits)
     lead_src = FlagSource(kind="filing", ref=exits[0][1], title="Exits filed with the exchange", filed_at=exits[0][0])
@@ -542,6 +598,9 @@ def _c_exits(rule, model, since: str, today: str, **_):
     for d, url, role, move, title in exits[:6]:
         if role not in W.LABELS["role"]:
             facts.append(_fact("management_exits.filed", {"date": d, "title": title}, FlagSource(kind="filing", ref=url, title=title, filed_at=d)))
+        elif title:
+            facts.append(_fact("management_exits.change_filed", {"role": role, "move": move, "date": d, "title": title},
+                               FlagSource(kind="filing", ref=url, title=title, filed_at=d)))
         else:
             facts.append(_fact("management_exits.change", {"role": role, "move": move, "date": d},
                                FlagSource(kind="filing", ref=url, title=f"{W.LABELS['role'].get(role, role)} {W.LABELS['move'].get(move, move)}",
@@ -556,34 +615,66 @@ RATING_TID = {"downgrade": "rating_action.downgrade", "watch": "rating_action.wa
               "withdrawn": "rating_action.withdrawn"}
 
 
+def _rating_fact(r) -> tuple[str, dict] | None:
+    neg_watch = (r.watch or "").lower() == "negative"
+    neg_outlook = "negative" in (r.outlook or "").lower()
+    if r.action == "downgrade":
+        if not r.rating:
+            return "rating_action.downgrade_bare", {"agency": r.agency, "date": r.date}
+        if r.previous:
+            return ("rating_action.downgrade_from" if r.instrument else "rating_action.downgrade_any_from",
+                    {"agency": r.agency, "instrument": r.instrument or None, "previous": r.previous, "rating": r.rating or None, "date": r.date})
+        return ("rating_action.downgrade" if r.instrument else "rating_action.downgrade_any",
+                {"agency": r.agency, "instrument": r.instrument or None, "rating": r.rating or None, "date": r.date})
+    if r.action == "not_cooperating":
+        if r.rating:
+            return "rating_action.not_cooperating_rated", {"agency": r.agency, "rating": r.rating, "date": r.date}
+        return "rating_action.not_cooperating", {"agency": r.agency, "date": r.date}
+    if r.action == "withdrawn":
+        return "rating_action.withdrawn", {"agency": r.agency, "date": r.date}
+    if (r.action == "watch" or neg_watch) and r.rating and (neg_watch or r.action == "watch"):
+        return "rating_action.watch", {"agency": r.agency, "rating": r.rating, "date": r.date}
+    if neg_outlook and r.rating and r.action in ("reaffirm", "assigned"):
+        return "rating_action.outlook", {"agency": r.agency, "rating": r.rating, "date": r.date}
+    return None
+
+
 def _c_rating(rule, model, since: str, today: str, **_):
     th = rule["threshold"]
     facts, said = [], None
     for r in sorted(model.ratings, key=lambda r: r.date, reverse=True):
-        if r.action not in th["actions"] or r.date < since:
+        if r.date < since:
             continue
-        tid = RATING_TID[r.action]
-        if r.action == "downgrade" and not r.instrument:
-            tid = "rating_action.downgrade_any"
-        slots = {"agency": r.agency, "instrument": r.instrument or None, "rating": r.rating or None, "date": r.date}
-        if r.action == "watch" and not r.rating:
+        got = _rating_fact(r)
+        if got is None or not r.agency:
             continue
-        facts.append(_fact(tid, slots, _src_ref(r.source_ref, f"{r.agency}: rating action on the company", r.date)))
-        if r.rationale_quote and said is None and r.source_ref is not None:
-            said = CompanySaid(quote=r.rationale_quote, source=r.source_ref)
+        tid, slots = got
+        facts.append(_fact(tid, slots, _src_ref(r.source_ref, r.subject or f"{r.agency}: rating action on the company", r.date)))
+        q = r.rationale_quote or (r.quote if len(r.quote or "") >= SAID_MIN else "")       # the filing's own sentence, not a bare subject
+        if q and said is None and r.source_ref is not None:
+            said = CompanySaid(quote=q, source=r.source_ref)
     refs = {f.source.ref for f in facts}
     for e in _events(model, th["categories"], since)[:6]:
         if e.source and e.source.ref in refs:
             continue
         facts.append(_fact("rating_action.filed", {"date": e.date, "title": e.text or e.label}, event_source(e)))
+    cov = getattr(model, "ratings_coverage", None)
+    if cov is not None:
+        for nr in cov.not_read[:3]:                    # a rating filing whose action is not stored: listed with its link, never guessed
+            if _day(nr.date) and nr.date >= since and nr.url not in refs:
+                facts.append(_fact("rating_action.unread", {"date": nr.date, "title": nr.subject or "Credit rating"},
+                                   FlagSource(kind="filing", ref=nr.url, title=nr.subject or "Credit rating", filed_at=nr.date)))
+    if not any(W.fired(f.text_template_id) for f in facts):
+        if cov is not None and cov.state == "not_filed" and model.header.region == "IN":
+            facts.insert(0, _fact("rating_action.none", {"since": max(since, cov.since or since), "until": cov.until or today},
+                                  FlagSource(kind="ratings", ref=f"ratings:{model.header.region}:{model.header.symbol}",
+                                             title="The rating filings stored", filed_at=cov.until or today)))
+        elif cov is None and not model.ratings:
+            facts = _window_facts("rating_action", model, [], "", since, today) + facts
+        elif not facts:
+            return None                                # the rating filings are not read: no claim either way
     if not facts:
-        if not model.ratings:
-            facts = _window_facts("rating_action", model, [], "", since, today)
-        else:
-            facts = [_fact("rating_action.none", {"since": window_since(model, since, today), "until": today}, FlagSource(kind="ratings", ref=f"ratings:{model.header.region}:"
-                                                                                            f"{model.header.symbol}", title="The rating filings stored", filed_at=today))]
-        if not facts:
-            return None
+        return None
     facts = facts[:8]
     d = facts[0].source.filed_at or today
     return Result(None, Period(label=d, end=d), facts, company_said=said)
@@ -704,12 +795,26 @@ def _c_words(rule, model, since: str, **_):
     return Result(None, Period(label=hits[0].date, end=hits[0].date), facts)
 
 
+def _rpt_of(model: CompanyModel) -> dict | None:
+    """Builder A's related-party half-years (CompanyModel.related_party, figures/rpt.py) in this module's half-year shape: the total
+    against the half-year's revenue, and what was given to the promoter group against the latest net worth."""
+    rp = getattr(model, "related_party", None)
+    if rp is None or rp.state != "ok" or not rp.periods:
+        return None
+    nw = series(model.statements, "net_worth")
+    nw_last = next((p.value for p in reversed(nw) if p is not None), None)
+
+    def v(fv):
+        return float(fv.value) if fv is not None and fv.usable() else None
+    return {"halves": [{"label": p.label, "end": p.period_end, "total": v(p.total), "sales": v(p.revenue),
+                        "loans": v(p.given_promoter_group), "net_worth": nw_last,
+                        "url": (p.source_ref.ref if p.source_ref else ""), "filed": p.filed} for p in rp.periods]}
+
+
 def _c_rpt(rule, model, extra: dict, **_):
     """Related-party transactions (Reg 23(9) XBRL, builder A's figures/rpt.py). Until the model carries them, `extra["rpt"]`:
     {"halves": [{"label", "end", "total", "sales", "loans", "net_worth", "url", "filed"}], oldest first} (amounts in the model's unit)."""
-    rpt = getattr(model, "rpt", None) or (extra or {}).get("rpt")
-    if hasattr(rpt, "model_dump"):
-        rpt = rpt.model_dump()
+    rpt = _rpt_of(model) or (extra or {}).get("rpt")
     hs = [h for h in (rpt or {}).get("halves") or [] if isinstance(h, dict) and _day(h.get("end"))]
     if not hs:
         return None
