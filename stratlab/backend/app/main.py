@@ -604,6 +604,8 @@ from .company_engine import inputs as company_inputs  # noqa: E402  (cdeck0: the
 app.include_router(company_inputs.router)       # /admin/company-engine/inputs/{region}/{symbol}
 from .company_engine import serve as company_serve, switch as company_switch  # noqa: E402  (cdeck1b: the company deck's modes)
 app.include_router(company_switch.router)       # /admin/company-engine/modes, /mode, /rollback, /known-issues, /compare
+from .company_engine.flags import holds as company_flag_holds  # noqa: E402  (cdeck3b: the owner's holds on the checks of the filings)
+app.include_router(company_flag_holds.router)  # /admin/company-engine/flags, /flags/hold
 app.include_router(theme_routes.admin_router)  # /admin/themes/industries/repick: the owner's switch to have the AI pick a theme's industries again (ex49)
 from .theme_engine import overrides as _engine_overrides  # noqa: E402
 app.include_router(_engine_overrides.router)   # /admin/theme-engine/overrides and /revalidate: the owner's membership overrides and re-validation reports (r1a)
@@ -5068,6 +5070,8 @@ def company_deck_reads(sym: str, region: str, base: dict) -> dict:
     try:
         from .company_engine import reads as company_reads
         want = company_reads.missing(region, sym, base.get("docs"))
+        if company_reads.filings_missing(region, sym):     # cdeck3b: the pledge, results XBRL and related parties, read with the click
+            want.append("filings")
     except Exception as e:
         print("company deck reads: not checked:", type(e).__name__, str(e)[:120])
         return {}
@@ -5095,7 +5099,9 @@ def company_deck_reads(sym: str, region: str, base: dict) -> dict:
             got = report_card.read(sym, p.get("name") or sym, base["docs"], deep_docs, (_gemini, _anthropic), company_hosts(p), 2)
         got["problems"] = [public_text(x) for x in deepdive.customer_problems(got["problems"])]
         report_card.store(key, got)
-    return {k: fn for k, fn in (("documents", documents), ("card", card)) if k in want}
+    def filings():
+        company_reads.read_filings(region, sym)
+    return {k: fn for k, fn in (("documents", documents), ("card", card), ("filings", filings)) if k in want}
 
 
 def company_deck_audience(profile: dict) -> str:

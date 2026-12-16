@@ -5,7 +5,7 @@ from __future__ import annotations
 from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
 from .. import refs as R
-from .base import AI_USE, DISCLAIMER, Ctx, cell, quoted, safe, section, text, usable, year_table
+from .base import DISCLAIMER, ai_use, Ctx, cell, quoted, safe, section, text, usable, year_table
 
 GAP_WORDS = {"not_disclosed": "not disclosed by the company", "not_read_yet": "not read yet", "not_filed_in_market": "not filed in this market",
              "source_unavailable": "its source could not be read", "too_few_peers": "too few peers to compare"}
@@ -17,7 +17,7 @@ SECTION_WORDS = {"cover": "Cover", "findings": "What the filings show", "busines
                  "risks": "What moves the stock", "flags": "What most investors miss", "assumes": "What the price assumes",
                  "lenders_quality": "Asset quality", "lenders_funding": "Funding and growth", "lenders_capital": "Capital and returns",
                  "insurers_solvency": "Solvency and claims", "insurers_persistency": "Persistency and new business",
-                 "seasons": "The seasons"}
+                 "seasons": "The seasons", "positives": "Overlooked positives"}
 # cdeck2b: phase 2 draws segments, the multiple over the years, management, trades and what moves the stock (each named above when it has
 # nothing to show); the checks of the filings that most investors miss come in a later release (plan section 11, phase 3)
 LATER = [("flags", "The checks of the filings that most investors miss: a later release")]
@@ -49,7 +49,7 @@ def method(ctx: Ctx):
     rows.append(S.row("reading", {"what": text("Reading the figures"), "text": text(
         "Growth is compound a year between the years named. Years and quarters are labelled by the month they end in. Marks: n.m. not "
         "meaningful (a tiny base), n.a. not applicable, – not stored (never a zero), few: too few companies for a median.")}))
-    rows.append(S.row("ai", {"what": text("AI"), "text": text(AI_USE)}))
+    rows.append(S.row("ai", {"what": text("AI"), "text": text(ai_use(ctx.model))}))
     rows.append(S.row("disclaimer", {"what": text("Please note"), "text": text(DISCLAIMER)}))
     blocks.append(S.table("definitions", "Definitions and sources", [S.col("what", "Term"), S.col("text", "What it means here")], rows, priority=2))
     # cdeck2b: one row a page: a page left out says why, with the model's own gaps for it after; a page drawn with a part missing says
@@ -80,7 +80,10 @@ def method(ctx: Ctx):
     for i, what in enumerate(ctx.unread):          # one click (plan 6.3): a read started with this deck that has not landed yet
         if not _digits(what):
             gaps.append(S.row(f"unread:{i}", {"where": text("Reads"), "what": text(f"Not read yet: {what}; the next deck has it.")}))
+    from .flags import allowed as flags_allowed
     for sid, words in LATER:
+        if sid == "flags" and flags_allowed(ctx.audience):      # cdeck3b: drawn for this reader (page 19), so not "a later release"
+            continue
         gaps.append(S.row(f"later:{sid}", {"where": text(SECTION_WORDS[sid]), "what": text(words + ".")}))
     blocks.append(S.table("gaps", "What this deck does not show, and why", [S.col("where", "Page"), S.col("what", "Why")], gaps,
                           "A page with no figure to show is left out and named here, never drawn empty.", priority=3))

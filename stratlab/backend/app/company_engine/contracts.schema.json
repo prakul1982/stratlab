@@ -476,6 +476,107 @@
   "title": "Assumes",
   "type": "object"
  },
+ "AuditOpinion": {
+  "$defs": {
+   "SourceRef": {
+    "additionalProperties": false,
+    "description": "Where a fact came from: a kind (\"page\", \"description\", \"filing\", \"index\", \"sector_metrics\", \"sector_ops\", \"owner\", ...), a reference\n(a URL, a store key or a document id), the content hash of what was read, and its as-of date (ISO).",
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "As Of"
+     },
+     "hash": {
+      "default": "",
+      "title": "Hash",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "ref": {
+      "default": "",
+      "title": "Ref",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "SourceRef",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "description": "The auditor's opinion as the results filing states it (its statement on audit qualifications, with the year's audited results):\n\"unmodified\", or \"modified\" with its kind (\"qualified\" | \"adverse\" | \"disclaimer\" | \"\" when not stated), and the filing's own words.",
+  "properties": {
+   "filed": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Filed"
+   },
+   "kind": {
+    "default": "",
+    "title": "Kind",
+    "type": "string"
+   },
+   "label": {
+    "default": "",
+    "title": "Label",
+    "type": "string"
+   },
+   "opinion": {
+    "enum": [
+     "unmodified",
+     "modified"
+    ],
+    "title": "Opinion",
+    "type": "string"
+   },
+   "period_end": {
+    "title": "Period End",
+    "type": "string"
+   },
+   "quote": {
+    "default": "",
+    "title": "Quote",
+    "type": "string"
+   },
+   "source_ref": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/SourceRef"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   }
+  },
+  "required": [
+   "period_end",
+   "opinion"
+  ],
+  "title": "AuditOpinion",
+  "type": "object"
+ },
  "Business": {
   "$defs": {
    "AiText": {
@@ -1042,6 +1143,73 @@
    "what"
   ],
   "title": "CapexPlan",
+  "type": "object"
+ },
+ "ChangesCoverage": {
+  "additionalProperties": false,
+  "description": "Phase 3 (additive, figures/business.py; kept off Management, whose fields are pinned to promises and changes): the days the officers'\nchanges were looked for over (the kept announcements' window, else the market's red-flag filings' year), how many years that is, and\nthe state: \"ok\" when CHANGES_YEARS are covered, \"not_read\" when fewer. reasons_not_read: resignations whose filing gives no reason.",
+  "properties": {
+   "reasons_not_read": {
+    "default": 0,
+    "title": "Reasons Not Read",
+    "type": "integer"
+   },
+   "reasons_quoted": {
+    "default": 0,
+    "title": "Reasons Quoted",
+    "type": "integer"
+   },
+   "resignations": {
+    "default": 0,
+    "title": "Resignations",
+    "type": "integer"
+   },
+   "since": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Since"
+   },
+   "source": {
+    "default": "",
+    "title": "Source",
+    "type": "string"
+   },
+   "state": {
+    "default": "not_read",
+    "enum": [
+     "ok",
+     "not_read",
+     "not_filed"
+    ],
+    "title": "State",
+    "type": "string"
+   },
+   "until": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Until"
+   },
+   "years": {
+    "default": 0.0,
+    "title": "Years",
+    "type": "number"
+   }
+  },
+  "title": "ChangesCoverage",
   "type": "object"
  },
  "CompanyEvent": {
@@ -2147,6 +2315,68 @@
     "title": "Assumes",
     "type": "object"
    },
+   "AuditOpinion": {
+    "additionalProperties": false,
+    "description": "The auditor's opinion as the results filing states it (its statement on audit qualifications, with the year's audited results):\n\"unmodified\", or \"modified\" with its kind (\"qualified\" | \"adverse\" | \"disclaimer\" | \"\" when not stated), and the filing's own words.",
+    "properties": {
+     "filed": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Filed"
+     },
+     "kind": {
+      "default": "",
+      "title": "Kind",
+      "type": "string"
+     },
+     "label": {
+      "default": "",
+      "title": "Label",
+      "type": "string"
+     },
+     "opinion": {
+      "enum": [
+       "unmodified",
+       "modified"
+      ],
+      "title": "Opinion",
+      "type": "string"
+     },
+     "period_end": {
+      "title": "Period End",
+      "type": "string"
+     },
+     "quote": {
+      "default": "",
+      "title": "Quote",
+      "type": "string"
+     },
+     "source_ref": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/SourceRef"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "period_end",
+     "opinion"
+    ],
+    "title": "AuditOpinion",
+    "type": "object"
+   },
    "Business": {
     "additionalProperties": false,
     "properties": {
@@ -2246,6 +2476,73 @@
      "what"
     ],
     "title": "CapexPlan",
+    "type": "object"
+   },
+   "ChangesCoverage": {
+    "additionalProperties": false,
+    "description": "Phase 3 (additive, figures/business.py; kept off Management, whose fields are pinned to promises and changes): the days the officers'\nchanges were looked for over (the kept announcements' window, else the market's red-flag filings' year), how many years that is, and\nthe state: \"ok\" when CHANGES_YEARS are covered, \"not_read\" when fewer. reasons_not_read: resignations whose filing gives no reason.",
+    "properties": {
+     "reasons_not_read": {
+      "default": 0,
+      "title": "Reasons Not Read",
+      "type": "integer"
+     },
+     "reasons_quoted": {
+      "default": 0,
+      "title": "Reasons Quoted",
+      "type": "integer"
+     },
+     "resignations": {
+      "default": 0,
+      "title": "Resignations",
+      "type": "integer"
+     },
+     "since": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Since"
+     },
+     "source": {
+      "default": "",
+      "title": "Source",
+      "type": "string"
+     },
+     "state": {
+      "default": "not_read",
+      "enum": [
+       "ok",
+       "not_read",
+       "not_filed"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "until": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Until"
+     },
+     "years": {
+      "default": 0.0,
+      "title": "Years",
+      "type": "number"
+     }
+    },
+    "title": "ChangesCoverage",
     "type": "object"
    },
    "Close": {
@@ -2785,6 +3082,118 @@
     "title": "CompanySaid",
     "type": "object"
    },
+   "ConsolidationGap": {
+    "additionalProperties": false,
+    "description": "Phase 3 (figures/long.py, from the long piece's standalone summary): the company's consolidated against its standalone profit by\nyear (oldest first, at most 10), and in how many of the latest 5 years with both the consolidated was below. state: \"ok\", \"not_read\"\n(the standalone page is not kept), \"not_filed\" (the company files standalone accounts only).",
+    "properties": {
+     "below_last5": {
+      "default": 0,
+      "title": "Below Last5",
+      "type": "integer"
+     },
+     "of_last5": {
+      "default": 0,
+      "title": "Of Last5",
+      "type": "integer"
+     },
+     "source": {
+      "default": "",
+      "title": "Source",
+      "type": "string"
+     },
+     "state": {
+      "default": "not_read",
+      "enum": [
+       "ok",
+       "not_read",
+       "not_filed"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "years": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/ConsolidationYear"
+      },
+      "title": "Years",
+      "type": "array"
+     }
+    },
+    "title": "ConsolidationGap",
+    "type": "object"
+   },
+   "ConsolidationYear": {
+    "additionalProperties": false,
+    "properties": {
+     "consolidated": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "consolidated_below": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Consolidated Below"
+     },
+     "end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "End"
+     },
+     "gap": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "standalone": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "label"
+    ],
+    "title": "ConsolidationYear",
+    "type": "object"
+   },
    "DataGap": {
     "additionalProperties": false,
     "properties": {
@@ -3049,6 +3458,71 @@
     "title": "FigureValue",
     "type": "object"
    },
+   "FiledPeriod": {
+    "additionalProperties": false,
+    "description": "One period of a results filing (the exchange's integrated filing, general format), on one basis: a quarter (months 3) or a year to\ndate (6, 9 or 12 months; a 12-month one is the fiscal year). `lines` are FILED_LINES (each a FigureValue in ₹ crore, eps in ₹), only\nthe lines the filing states.",
+    "properties": {
+     "basis": {
+      "default": "consolidated",
+      "enum": [
+       "consolidated",
+       "standalone"
+      ],
+      "title": "Basis",
+      "type": "string"
+     },
+     "filed": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Filed"
+     },
+     "label": {
+      "default": "",
+      "title": "Label",
+      "type": "string"
+     },
+     "lines": {
+      "additionalProperties": {
+       "$ref": "#/$defs/FigureValue"
+      },
+      "default": {},
+      "title": "Lines",
+      "type": "object"
+     },
+     "months": {
+      "default": 3,
+      "title": "Months",
+      "type": "integer"
+     },
+     "period_end": {
+      "title": "Period End",
+      "type": "string"
+     },
+     "source_ref": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/SourceRef"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "period_end"
+    ],
+    "title": "FiledPeriod",
+    "type": "object"
+   },
    "Flag": {
     "additionalProperties": false,
     "properties": {
@@ -3109,7 +3583,8 @@
        "rating",
        "concentration",
        "tax",
-       "positive"
+       "positive",
+       "other"
       ],
       "title": "Group",
       "type": "string"
@@ -3607,6 +4082,23 @@
       "default": null,
       "title": "Reason Quote"
      },
+     "reason_state": {
+      "anyOf": [
+       {
+        "enum": [
+         "ok",
+         "not_read",
+         "not_filed"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Reason State"
+     },
      "role": {
       "enum": [
        "CFO",
@@ -3618,9 +4110,24 @@
       "title": "Role",
       "type": "string"
      },
+     "source_kind": {
+      "default": "",
+      "title": "Source Kind",
+      "type": "string"
+     },
+     "subject": {
+      "default": "",
+      "title": "Subject",
+      "type": "string"
+     },
      "url": {
       "default": "",
       "title": "Url",
+      "type": "string"
+     },
+     "who": {
+      "default": "",
+      "title": "Who",
       "type": "string"
      }
     },
@@ -3733,6 +4240,24 @@
       },
       "title": "Named",
       "type": "array"
+     },
+     "pledge": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/PledgeQuarter"
+      },
+      "title": "Pledge",
+      "type": "array"
+     },
+     "pledge_state": {
+      "default": "not_read",
+      "enum": [
+       "ok",
+       "not_read",
+       "not_filed"
+      ],
+      "title": "Pledge State",
+      "type": "string"
      },
      "quarters": {
       "default": [],
@@ -4016,6 +4541,125 @@
     "title": "Period",
     "type": "object"
    },
+   "PledgeQuarter": {
+    "additionalProperties": false,
+    "description": "Phase 3 (additive, figures/ownership.py from shareholders.py's parse of the shareholding filing): the promoter group's shares and\nthose pledged (and, where the filing states it apart, encumbered in any way: pledges, non-disposal undertakings, others) at a quarter's\nend. pledge_pct is pledged shares over the promoter group's shares (%), pledge_pct_of_company over all shares (%); None when not\nstated. state: \"ok\" (read from the filing, 0 included), \"not_read\" (the filing stored was read before pledges were parsed, or its\nshape is not known).",
+    "properties": {
+     "encumbered_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Encumbered Pct"
+     },
+     "encumbered_shares": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Encumbered Shares"
+     },
+     "filed": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Filed"
+     },
+     "label": {
+      "default": "",
+      "title": "Label",
+      "type": "string"
+     },
+     "period_end": {
+      "title": "Period End",
+      "type": "string"
+     },
+     "pledge_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Pledge Pct"
+     },
+     "pledge_pct_of_company": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Pledge Pct Of Company"
+     },
+     "pledged_shares": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Pledged Shares"
+     },
+     "promoter_shares": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Promoter Shares"
+     },
+     "state": {
+      "default": "not_read",
+      "enum": [
+       "ok",
+       "not_read",
+       "not_filed"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "url": {
+      "default": "",
+      "title": "Url",
+      "type": "string"
+     }
+    },
+    "required": [
+     "period_end"
+    ],
+    "title": "PledgeQuarter",
+    "type": "object"
+   },
    "Price": {
     "additionalProperties": false,
     "properties": {
@@ -4263,7 +4907,8 @@
        "reaffirm",
        "watch",
        "withdrawn",
-       "not_cooperating"
+       "not_cooperating",
+       "assigned"
       ],
       "title": "Action",
       "type": "string"
@@ -4286,6 +4931,16 @@
       "title": "Outlook",
       "type": "string"
      },
+     "previous": {
+      "default": "",
+      "title": "Previous",
+      "type": "string"
+     },
+     "quote": {
+      "default": "",
+      "title": "Quote",
+      "type": "string"
+     },
      "rating": {
       "default": "",
       "title": "Rating",
@@ -4303,6 +4958,11 @@
       "default": null,
       "title": "Rationale Quote"
      },
+     "reader": {
+      "default": 0,
+      "title": "Reader",
+      "type": "integer"
+     },
      "source_ref": {
       "anyOf": [
        {
@@ -4313,6 +4973,21 @@
        }
       ],
       "default": null
+     },
+     "subject": {
+      "default": "",
+      "title": "Subject",
+      "type": "string"
+     },
+     "term": {
+      "default": "",
+      "title": "Term",
+      "type": "string"
+     },
+     "watch": {
+      "default": "",
+      "title": "Watch",
+      "type": "string"
      }
     },
     "required": [
@@ -4321,6 +4996,106 @@
      "action"
     ],
     "title": "Rating",
+    "type": "object"
+   },
+   "RatingFiling": {
+    "additionalProperties": false,
+    "description": "Phase 3 (additive): a rating filing whose action could not be read from what is stored (the exchange's summary names no action:\nthe agency's letter has it), listed with its link, never guessed.",
+    "properties": {
+     "date": {
+      "title": "Date",
+      "type": "string"
+     },
+     "subject": {
+      "default": "",
+      "title": "Subject",
+      "type": "string"
+     },
+     "url": {
+      "default": "",
+      "title": "Url",
+      "type": "string"
+     },
+     "why": {
+      "default": "",
+      "title": "Why",
+      "type": "string"
+     }
+    },
+    "required": [
+     "date"
+    ],
+    "title": "RatingFiling",
+    "type": "object"
+   },
+   "RatingsCoverage": {
+    "additionalProperties": false,
+    "description": "Phase 3 (additive, figures/ratings.py): the rating filings looked at: the days covered, how many were found and read, the ones not\nread (each named), and the state: \"ok\" (every rating filing found was read, or none is filed in a covered window: then \"not_filed\"),\n\"not_read\" (the announcements are not kept, or some filings could not be read).",
+    "properties": {
+     "filings": {
+      "default": 0,
+      "title": "Filings",
+      "type": "integer"
+     },
+     "not_read": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/RatingFiling"
+      },
+      "title": "Not Read",
+      "type": "array"
+     },
+     "read": {
+      "default": 0,
+      "title": "Read",
+      "type": "integer"
+     },
+     "reader": {
+      "default": 0,
+      "title": "Reader",
+      "type": "integer"
+     },
+     "since": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Since"
+     },
+     "source": {
+      "default": "",
+      "title": "Source",
+      "type": "string"
+     },
+     "state": {
+      "default": "not_read",
+      "enum": [
+       "ok",
+       "not_read",
+       "not_filed"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "until": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Until"
+     }
+    },
+    "title": "RatingsCoverage",
     "type": "object"
    },
    "Ratios": {
@@ -4367,6 +5142,52 @@
      "other"
     ],
     "title": "Readings",
+    "type": "object"
+   },
+   "RelatedParty": {
+    "additionalProperties": false,
+    "description": "Phase 3 (figures/rpt.py): related-party transactions by half-year, oldest first (at most 8). state: \"ok\" (at least one half-year\nread), \"not_read\" (not read yet, or the filing's shape is not one the reader knows), \"not_filed\" (the half-years read state none, or the\nmarket has no such filing: US).",
+    "properties": {
+     "note": {
+      "default": "",
+      "title": "Note",
+      "type": "string"
+     },
+     "periods": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/RptPeriod"
+      },
+      "title": "Periods",
+      "type": "array"
+     },
+     "reader": {
+      "default": 0,
+      "title": "Reader",
+      "type": "integer"
+     },
+     "source": {
+      "default": "",
+      "title": "Source",
+      "type": "string"
+     },
+     "state": {
+      "default": "not_read",
+      "enum": [
+       "ok",
+       "not_read",
+       "not_filed"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "unit": {
+      "default": "",
+      "title": "Unit",
+      "type": "string"
+     }
+    },
+    "title": "RelatedParty",
     "type": "object"
    },
    "Restated": {
@@ -4424,6 +5245,105 @@
     "title": "Restated",
     "type": "object"
    },
+   "ResultsFiled": {
+    "additionalProperties": false,
+    "description": "Phase 3 (figures/results_xbrl.py): the company's results as it filed them with the exchange in XBRL (a second source beside the\nstored page, plan 9.3): up to 8 quarters on each basis, the years to date the filings carry, the segments by quarter where filed, and\nthe auditor's opinion where stated. exceptional_quarters: of the latest consolidated quarters read (at most 8, `exceptional_of`), how\nmany state an exceptional item that is not zero. state: \"ok\" (filings read), \"not_read\" (not read yet, or no filing could be read),\n\"not_filed\" (the exchange lists no results filing in XBRL for it; every US company).",
+    "properties": {
+     "audit": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/AuditOpinion"
+      },
+      "title": "Audit",
+      "type": "array"
+     },
+     "exceptional_of": {
+      "default": 0,
+      "title": "Exceptional Of",
+      "type": "integer"
+     },
+     "exceptional_quarters": {
+      "default": 0,
+      "title": "Exceptional Quarters",
+      "type": "integer"
+     },
+     "note": {
+      "default": "",
+      "title": "Note",
+      "type": "string"
+     },
+     "quarters": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/FiledPeriod"
+      },
+      "title": "Quarters",
+      "type": "array"
+     },
+     "reader": {
+      "default": 0,
+      "title": "Reader",
+      "type": "integer"
+     },
+     "segments": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/SegmentPeriod"
+      },
+      "title": "Segments",
+      "type": "array"
+     },
+     "since": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Since"
+     },
+     "source": {
+      "default": "",
+      "title": "Source",
+      "type": "string"
+     },
+     "state": {
+      "default": "not_read",
+      "enum": [
+       "ok",
+       "not_read",
+       "not_filed"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "until": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Until"
+     },
+     "ytd": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/FiledPeriod"
+      },
+      "title": "Ytd",
+      "type": "array"
+     }
+    },
+    "title": "ResultsFiled",
+    "type": "object"
+   },
    "ResultsMove": {
     "additionalProperties": false,
     "properties": {
@@ -4460,6 +5380,195 @@
      "results_date"
     ],
     "title": "ResultsMove",
+    "type": "object"
+   },
+   "RptPeriod": {
+    "additionalProperties": false,
+    "description": "One half-year's related-party transactions (Reg 23(9), consolidated): the total of the transactions' values, the part with the\npromoter group, the loans, deposits, advances, guarantees and investments given (their closing balance where filed, else the\nhalf-year's value) in all and to the promoter group, the half-year's revenue from the same filings and the total's share of it.\n`rows`: the largest lines (at most RPT_ROWS), `n_rows` all the filing's lines.",
+    "properties": {
+     "filed": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Filed"
+     },
+     "given": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "given_promoter_group": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "label": {
+      "default": "",
+      "title": "Label",
+      "type": "string"
+     },
+     "months": {
+      "default": 6,
+      "title": "Months",
+      "type": "integer"
+     },
+     "n_rows": {
+      "default": 0,
+      "title": "N Rows",
+      "type": "integer"
+     },
+     "period_end": {
+      "title": "Period End",
+      "type": "string"
+     },
+     "promoter_group": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "revenue": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "rows": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/RptRow"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "share_of_revenue": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "source_ref": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/SourceRef"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "total": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "period_end"
+    ],
+    "title": "RptPeriod",
+    "type": "object"
+   },
+   "RptRow": {
+    "additionalProperties": false,
+    "description": "One related-party transaction line as filed: the counterparty, its relation as filed and our group for it (\"promoter_group\",\n\"kmp\", \"associate_jv\", \"subsidiary\", \"other\": a fixed rule over the filed words, rpt.GROUPS), the kind (\"sale\", \"purchase\",\n\"loan_given\", \"loan_taken\", \"guarantee_given\", \"investment\", \"deposit\", \"remuneration\", \"rent\", \"interest\", \"dividend\", \"other\") and\nthe filed type; the value in the half-year and the closing balance (₹ crore), and whether it is a loan, deposit, advance, guarantee or\ninvestment given (`given`).",
+    "properties": {
+     "closing": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "counterparty": {
+      "title": "Counterparty",
+      "type": "string"
+     },
+     "given": {
+      "default": false,
+      "title": "Given",
+      "type": "boolean"
+     },
+     "group": {
+      "default": "",
+      "title": "Group",
+      "type": "string"
+     },
+     "kind": {
+      "default": "",
+      "title": "Kind",
+      "type": "string"
+     },
+     "relation": {
+      "default": "",
+      "title": "Relation",
+      "type": "string"
+     },
+     "type_filed": {
+      "default": "",
+      "title": "Type Filed",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "counterparty"
+    ],
+    "title": "RptRow",
     "type": "object"
    },
    "Seasonality": {
@@ -4799,6 +5908,17 @@
       "default": {},
       "title": "Standalone",
       "type": "object"
+     },
+     "vs_standalone": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/ConsolidationGap"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
      },
      "years": {
       "default": [],
@@ -5496,6 +6616,17 @@
     "default": null,
     "title": "Changes"
    },
+   "changes_coverage": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/ChangesCoverage"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
    "data_gaps": {
     "default": [],
     "items": {
@@ -5572,6 +6703,8 @@
     "$ref": "#/$defs/Ownership",
     "default": {
      "named": [],
+     "pledge": [],
+     "pledge_state": "not_read",
      "quarters": [],
      "trade_coverage": [],
      "trade_summary": {
@@ -5646,12 +6779,45 @@
     "title": "Ratings",
     "type": "array"
    },
+   "ratings_coverage": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/RatingsCoverage"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
    "ratios": {
     "$ref": "#/$defs/Ratios",
     "default": {
      "series": {},
      "values": {}
     }
+   },
+   "related_party": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/RelatedParty"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "results_filed": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/ResultsFiled"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
    },
    "sector_inputs": {
     "anyOf": [
@@ -5684,6 +6850,7 @@
      "restated": [],
      "source": null,
      "standalone": {},
+     "vs_standalone": null,
      "years": []
     }
    },
@@ -5927,6 +7094,545 @@
   "title": "CompanySaid",
   "type": "object"
  },
+ "ConsolidationGap": {
+  "$defs": {
+   "ConsolidationYear": {
+    "additionalProperties": false,
+    "properties": {
+     "consolidated": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "consolidated_below": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Consolidated Below"
+     },
+     "end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "End"
+     },
+     "gap": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "standalone": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "label"
+    ],
+    "title": "ConsolidationYear",
+    "type": "object"
+   },
+   "FigureValue": {
+    "additionalProperties": false,
+    "description": "One figure with its provenance. `value` is None unless state is \"ok\", \"one_off\" or \"check\" (then it is kept for display, never for an\naggregate unless \"ok\").",
+    "properties": {
+     "basis": {
+      "default": "consolidated",
+      "enum": [
+       "consolidated",
+       "standalone",
+       "segment"
+      ],
+      "title": "Basis",
+      "type": "string"
+     },
+     "currency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Currency"
+     },
+     "flags": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Flags",
+      "type": "array"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "mark": {
+      "default": "",
+      "title": "Mark",
+      "type": "string"
+     },
+     "note": {
+      "default": "",
+      "title": "Note",
+      "type": "string"
+     },
+     "period": {
+      "$ref": "#/$defs/Period",
+      "default": {
+       "end": null,
+       "label": "",
+       "months": null
+      }
+     },
+     "source": {
+      "$ref": "#/$defs/SourceRef",
+      "default": {
+       "as_of": null,
+       "hash": "",
+       "kind": "page",
+       "ref": ""
+      }
+     },
+     "state": {
+      "default": "ok",
+      "enum": [
+       "ok",
+       "n.a.",
+       "unavailable",
+       "not_comparable",
+       "not_meaningful",
+       "one_off",
+       "check"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "unit": {
+      "default": "",
+      "title": "Unit",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Value"
+     }
+    },
+    "required": [
+     "key"
+    ],
+    "title": "FigureValue",
+    "type": "object"
+   },
+   "Period": {
+    "additionalProperties": false,
+    "properties": {
+     "end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "End"
+     },
+     "label": {
+      "default": "",
+      "title": "Label",
+      "type": "string"
+     },
+     "months": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Months"
+     }
+    },
+    "title": "Period",
+    "type": "object"
+   },
+   "SourceRef": {
+    "additionalProperties": false,
+    "description": "Where a fact came from: a kind (\"page\", \"description\", \"filing\", \"index\", \"sector_metrics\", \"sector_ops\", \"owner\", ...), a reference\n(a URL, a store key or a document id), the content hash of what was read, and its as-of date (ISO).",
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "As Of"
+     },
+     "hash": {
+      "default": "",
+      "title": "Hash",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "ref": {
+      "default": "",
+      "title": "Ref",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "SourceRef",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "description": "Phase 3 (figures/long.py, from the long piece's standalone summary): the company's consolidated against its standalone profit by\nyear (oldest first, at most 10), and in how many of the latest 5 years with both the consolidated was below. state: \"ok\", \"not_read\"\n(the standalone page is not kept), \"not_filed\" (the company files standalone accounts only).",
+  "properties": {
+   "below_last5": {
+    "default": 0,
+    "title": "Below Last5",
+    "type": "integer"
+   },
+   "of_last5": {
+    "default": 0,
+    "title": "Of Last5",
+    "type": "integer"
+   },
+   "source": {
+    "default": "",
+    "title": "Source",
+    "type": "string"
+   },
+   "state": {
+    "default": "not_read",
+    "enum": [
+     "ok",
+     "not_read",
+     "not_filed"
+    ],
+    "title": "State",
+    "type": "string"
+   },
+   "years": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/ConsolidationYear"
+    },
+    "title": "Years",
+    "type": "array"
+   }
+  },
+  "title": "ConsolidationGap",
+  "type": "object"
+ },
+ "ConsolidationYear": {
+  "$defs": {
+   "FigureValue": {
+    "additionalProperties": false,
+    "description": "One figure with its provenance. `value` is None unless state is \"ok\", \"one_off\" or \"check\" (then it is kept for display, never for an\naggregate unless \"ok\").",
+    "properties": {
+     "basis": {
+      "default": "consolidated",
+      "enum": [
+       "consolidated",
+       "standalone",
+       "segment"
+      ],
+      "title": "Basis",
+      "type": "string"
+     },
+     "currency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Currency"
+     },
+     "flags": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Flags",
+      "type": "array"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "mark": {
+      "default": "",
+      "title": "Mark",
+      "type": "string"
+     },
+     "note": {
+      "default": "",
+      "title": "Note",
+      "type": "string"
+     },
+     "period": {
+      "$ref": "#/$defs/Period",
+      "default": {
+       "end": null,
+       "label": "",
+       "months": null
+      }
+     },
+     "source": {
+      "$ref": "#/$defs/SourceRef",
+      "default": {
+       "as_of": null,
+       "hash": "",
+       "kind": "page",
+       "ref": ""
+      }
+     },
+     "state": {
+      "default": "ok",
+      "enum": [
+       "ok",
+       "n.a.",
+       "unavailable",
+       "not_comparable",
+       "not_meaningful",
+       "one_off",
+       "check"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "unit": {
+      "default": "",
+      "title": "Unit",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Value"
+     }
+    },
+    "required": [
+     "key"
+    ],
+    "title": "FigureValue",
+    "type": "object"
+   },
+   "Period": {
+    "additionalProperties": false,
+    "properties": {
+     "end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "End"
+     },
+     "label": {
+      "default": "",
+      "title": "Label",
+      "type": "string"
+     },
+     "months": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Months"
+     }
+    },
+    "title": "Period",
+    "type": "object"
+   },
+   "SourceRef": {
+    "additionalProperties": false,
+    "description": "Where a fact came from: a kind (\"page\", \"description\", \"filing\", \"index\", \"sector_metrics\", \"sector_ops\", \"owner\", ...), a reference\n(a URL, a store key or a document id), the content hash of what was read, and its as-of date (ISO).",
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "As Of"
+     },
+     "hash": {
+      "default": "",
+      "title": "Hash",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "ref": {
+      "default": "",
+      "title": "Ref",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "SourceRef",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "properties": {
+   "consolidated": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/FigureValue"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "consolidated_below": {
+    "anyOf": [
+     {
+      "type": "boolean"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Consolidated Below"
+   },
+   "end": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "End"
+   },
+   "gap": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/FigureValue"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "label": {
+    "title": "Label",
+    "type": "string"
+   },
+   "standalone": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/FigureValue"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   }
+  },
+  "required": [
+   "label"
+  ],
+  "title": "ConsolidationYear",
+  "type": "object"
+ },
  "DataGap": {
   "additionalProperties": false,
   "properties": {
@@ -6106,6 +7812,249 @@
    "text"
   ],
   "title": "FamilyEvidence",
+  "type": "object"
+ },
+ "FiledPeriod": {
+  "$defs": {
+   "FigureValue": {
+    "additionalProperties": false,
+    "description": "One figure with its provenance. `value` is None unless state is \"ok\", \"one_off\" or \"check\" (then it is kept for display, never for an\naggregate unless \"ok\").",
+    "properties": {
+     "basis": {
+      "default": "consolidated",
+      "enum": [
+       "consolidated",
+       "standalone",
+       "segment"
+      ],
+      "title": "Basis",
+      "type": "string"
+     },
+     "currency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Currency"
+     },
+     "flags": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Flags",
+      "type": "array"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "mark": {
+      "default": "",
+      "title": "Mark",
+      "type": "string"
+     },
+     "note": {
+      "default": "",
+      "title": "Note",
+      "type": "string"
+     },
+     "period": {
+      "$ref": "#/$defs/Period",
+      "default": {
+       "end": null,
+       "label": "",
+       "months": null
+      }
+     },
+     "source": {
+      "$ref": "#/$defs/SourceRef",
+      "default": {
+       "as_of": null,
+       "hash": "",
+       "kind": "page",
+       "ref": ""
+      }
+     },
+     "state": {
+      "default": "ok",
+      "enum": [
+       "ok",
+       "n.a.",
+       "unavailable",
+       "not_comparable",
+       "not_meaningful",
+       "one_off",
+       "check"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "unit": {
+      "default": "",
+      "title": "Unit",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Value"
+     }
+    },
+    "required": [
+     "key"
+    ],
+    "title": "FigureValue",
+    "type": "object"
+   },
+   "Period": {
+    "additionalProperties": false,
+    "properties": {
+     "end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "End"
+     },
+     "label": {
+      "default": "",
+      "title": "Label",
+      "type": "string"
+     },
+     "months": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Months"
+     }
+    },
+    "title": "Period",
+    "type": "object"
+   },
+   "SourceRef": {
+    "additionalProperties": false,
+    "description": "Where a fact came from: a kind (\"page\", \"description\", \"filing\", \"index\", \"sector_metrics\", \"sector_ops\", \"owner\", ...), a reference\n(a URL, a store key or a document id), the content hash of what was read, and its as-of date (ISO).",
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "As Of"
+     },
+     "hash": {
+      "default": "",
+      "title": "Hash",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "ref": {
+      "default": "",
+      "title": "Ref",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "SourceRef",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "description": "One period of a results filing (the exchange's integrated filing, general format), on one basis: a quarter (months 3) or a year to\ndate (6, 9 or 12 months; a 12-month one is the fiscal year). `lines` are FILED_LINES (each a FigureValue in ₹ crore, eps in ₹), only\nthe lines the filing states.",
+  "properties": {
+   "basis": {
+    "default": "consolidated",
+    "enum": [
+     "consolidated",
+     "standalone"
+    ],
+    "title": "Basis",
+    "type": "string"
+   },
+   "filed": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Filed"
+   },
+   "label": {
+    "default": "",
+    "title": "Label",
+    "type": "string"
+   },
+   "lines": {
+    "additionalProperties": {
+     "$ref": "#/$defs/FigureValue"
+    },
+    "default": {},
+    "title": "Lines",
+    "type": "object"
+   },
+   "months": {
+    "default": 3,
+    "title": "Months",
+    "type": "integer"
+   },
+   "period_end": {
+    "title": "Period End",
+    "type": "string"
+   },
+   "source_ref": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/SourceRef"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   }
+  },
+  "required": [
+   "period_end"
+  ],
+  "title": "FiledPeriod",
   "type": "object"
  },
  "Flag": {
@@ -6555,7 +8504,8 @@
      "rating",
      "concentration",
      "tax",
-     "positive"
+     "positive",
+     "other"
     ],
     "title": "Group",
     "type": "string"
@@ -7501,6 +9451,23 @@
       "default": null,
       "title": "Reason Quote"
      },
+     "reason_state": {
+      "anyOf": [
+       {
+        "enum": [
+         "ok",
+         "not_read",
+         "not_filed"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Reason State"
+     },
      "role": {
       "enum": [
        "CFO",
@@ -7512,9 +9479,24 @@
       "title": "Role",
       "type": "string"
      },
+     "source_kind": {
+      "default": "",
+      "title": "Source Kind",
+      "type": "string"
+     },
+     "subject": {
+      "default": "",
+      "title": "Subject",
+      "type": "string"
+     },
      "url": {
       "default": "",
       "title": "Url",
+      "type": "string"
+     },
+     "who": {
+      "default": "",
+      "title": "Who",
       "type": "string"
      }
     },
@@ -7683,6 +9665,23 @@
     "default": null,
     "title": "Reason Quote"
    },
+   "reason_state": {
+    "anyOf": [
+     {
+      "enum": [
+       "ok",
+       "not_read",
+       "not_filed"
+      ],
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Reason State"
+   },
    "role": {
     "enum": [
      "CFO",
@@ -7694,9 +9693,24 @@
     "title": "Role",
     "type": "string"
    },
+   "source_kind": {
+    "default": "",
+    "title": "Source Kind",
+    "type": "string"
+   },
+   "subject": {
+    "default": "",
+    "title": "Subject",
+    "type": "string"
+   },
    "url": {
     "default": "",
     "title": "Url",
+    "type": "string"
+   },
+   "who": {
+    "default": "",
+    "title": "Who",
     "type": "string"
    }
   },
@@ -7957,6 +9971,125 @@
      "period_end"
     ],
     "title": "OwnershipQuarter",
+    "type": "object"
+   },
+   "PledgeQuarter": {
+    "additionalProperties": false,
+    "description": "Phase 3 (additive, figures/ownership.py from shareholders.py's parse of the shareholding filing): the promoter group's shares and\nthose pledged (and, where the filing states it apart, encumbered in any way: pledges, non-disposal undertakings, others) at a quarter's\nend. pledge_pct is pledged shares over the promoter group's shares (%), pledge_pct_of_company over all shares (%); None when not\nstated. state: \"ok\" (read from the filing, 0 included), \"not_read\" (the filing stored was read before pledges were parsed, or its\nshape is not known).",
+    "properties": {
+     "encumbered_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Encumbered Pct"
+     },
+     "encumbered_shares": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Encumbered Shares"
+     },
+     "filed": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Filed"
+     },
+     "label": {
+      "default": "",
+      "title": "Label",
+      "type": "string"
+     },
+     "period_end": {
+      "title": "Period End",
+      "type": "string"
+     },
+     "pledge_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Pledge Pct"
+     },
+     "pledge_pct_of_company": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Pledge Pct Of Company"
+     },
+     "pledged_shares": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Pledged Shares"
+     },
+     "promoter_shares": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Promoter Shares"
+     },
+     "state": {
+      "default": "not_read",
+      "enum": [
+       "ok",
+       "not_read",
+       "not_filed"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "url": {
+      "default": "",
+      "title": "Url",
+      "type": "string"
+     }
+    },
+    "required": [
+     "period_end"
+    ],
+    "title": "PledgeQuarter",
     "type": "object"
    },
    "Trade": {
@@ -8325,6 +10458,24 @@
     },
     "title": "Named",
     "type": "array"
+   },
+   "pledge": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/PledgeQuarter"
+    },
+    "title": "Pledge",
+    "type": "array"
+   },
+   "pledge_state": {
+    "default": "not_read",
+    "enum": [
+     "ok",
+     "not_read",
+     "not_filed"
+    ],
+    "title": "Pledge State",
+    "type": "string"
    },
    "quarters": {
     "default": [],
@@ -9088,6 +11239,125 @@
   "title": "Peers",
   "type": "object"
  },
+ "PledgeQuarter": {
+  "additionalProperties": false,
+  "description": "Phase 3 (additive, figures/ownership.py from shareholders.py's parse of the shareholding filing): the promoter group's shares and\nthose pledged (and, where the filing states it apart, encumbered in any way: pledges, non-disposal undertakings, others) at a quarter's\nend. pledge_pct is pledged shares over the promoter group's shares (%), pledge_pct_of_company over all shares (%); None when not\nstated. state: \"ok\" (read from the filing, 0 included), \"not_read\" (the filing stored was read before pledges were parsed, or its\nshape is not known).",
+  "properties": {
+   "encumbered_pct": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Encumbered Pct"
+   },
+   "encumbered_shares": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Encumbered Shares"
+   },
+   "filed": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Filed"
+   },
+   "label": {
+    "default": "",
+    "title": "Label",
+    "type": "string"
+   },
+   "period_end": {
+    "title": "Period End",
+    "type": "string"
+   },
+   "pledge_pct": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Pledge Pct"
+   },
+   "pledge_pct_of_company": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Pledge Pct Of Company"
+   },
+   "pledged_shares": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Pledged Shares"
+   },
+   "promoter_shares": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Promoter Shares"
+   },
+   "state": {
+    "default": "not_read",
+    "enum": [
+     "ok",
+     "not_read",
+     "not_filed"
+    ],
+    "title": "State",
+    "type": "string"
+   },
+   "url": {
+    "default": "",
+    "title": "Url",
+    "type": "string"
+   }
+  },
+  "required": [
+   "period_end"
+  ],
+  "title": "PledgeQuarter",
+  "type": "object"
+ },
  "Price": {
   "$defs": {
    "Close": {
@@ -9762,7 +12032,8 @@
      "reaffirm",
      "watch",
      "withdrawn",
-     "not_cooperating"
+     "not_cooperating",
+     "assigned"
     ],
     "title": "Action",
     "type": "string"
@@ -9785,6 +12056,16 @@
     "title": "Outlook",
     "type": "string"
    },
+   "previous": {
+    "default": "",
+    "title": "Previous",
+    "type": "string"
+   },
+   "quote": {
+    "default": "",
+    "title": "Quote",
+    "type": "string"
+   },
    "rating": {
     "default": "",
     "title": "Rating",
@@ -9802,6 +12083,11 @@
     "default": null,
     "title": "Rationale Quote"
    },
+   "reader": {
+    "default": 0,
+    "title": "Reader",
+    "type": "integer"
+   },
    "source_ref": {
     "anyOf": [
      {
@@ -9812,6 +12098,21 @@
      }
     ],
     "default": null
+   },
+   "subject": {
+    "default": "",
+    "title": "Subject",
+    "type": "string"
+   },
+   "term": {
+    "default": "",
+    "title": "Term",
+    "type": "string"
+   },
+   "watch": {
+    "default": "",
+    "title": "Watch",
+    "type": "string"
    }
   },
   "required": [
@@ -9820,6 +12121,138 @@
    "action"
   ],
   "title": "Rating",
+  "type": "object"
+ },
+ "RatingFiling": {
+  "additionalProperties": false,
+  "description": "Phase 3 (additive): a rating filing whose action could not be read from what is stored (the exchange's summary names no action:\nthe agency's letter has it), listed with its link, never guessed.",
+  "properties": {
+   "date": {
+    "title": "Date",
+    "type": "string"
+   },
+   "subject": {
+    "default": "",
+    "title": "Subject",
+    "type": "string"
+   },
+   "url": {
+    "default": "",
+    "title": "Url",
+    "type": "string"
+   },
+   "why": {
+    "default": "",
+    "title": "Why",
+    "type": "string"
+   }
+  },
+  "required": [
+   "date"
+  ],
+  "title": "RatingFiling",
+  "type": "object"
+ },
+ "RatingsCoverage": {
+  "$defs": {
+   "RatingFiling": {
+    "additionalProperties": false,
+    "description": "Phase 3 (additive): a rating filing whose action could not be read from what is stored (the exchange's summary names no action:\nthe agency's letter has it), listed with its link, never guessed.",
+    "properties": {
+     "date": {
+      "title": "Date",
+      "type": "string"
+     },
+     "subject": {
+      "default": "",
+      "title": "Subject",
+      "type": "string"
+     },
+     "url": {
+      "default": "",
+      "title": "Url",
+      "type": "string"
+     },
+     "why": {
+      "default": "",
+      "title": "Why",
+      "type": "string"
+     }
+    },
+    "required": [
+     "date"
+    ],
+    "title": "RatingFiling",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "description": "Phase 3 (additive, figures/ratings.py): the rating filings looked at: the days covered, how many were found and read, the ones not\nread (each named), and the state: \"ok\" (every rating filing found was read, or none is filed in a covered window: then \"not_filed\"),\n\"not_read\" (the announcements are not kept, or some filings could not be read).",
+  "properties": {
+   "filings": {
+    "default": 0,
+    "title": "Filings",
+    "type": "integer"
+   },
+   "not_read": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/RatingFiling"
+    },
+    "title": "Not Read",
+    "type": "array"
+   },
+   "read": {
+    "default": 0,
+    "title": "Read",
+    "type": "integer"
+   },
+   "reader": {
+    "default": 0,
+    "title": "Reader",
+    "type": "integer"
+   },
+   "since": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Since"
+   },
+   "source": {
+    "default": "",
+    "title": "Source",
+    "type": "string"
+   },
+   "state": {
+    "default": "not_read",
+    "enum": [
+     "ok",
+     "not_read",
+     "not_filed"
+    ],
+    "title": "State",
+    "type": "string"
+   },
+   "until": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Until"
+   }
+  },
+  "title": "RatingsCoverage",
   "type": "object"
  },
  "Ratios": {
@@ -10046,6 +12479,419 @@
   "title": "Readings",
   "type": "object"
  },
+ "RelatedParty": {
+  "$defs": {
+   "FigureValue": {
+    "additionalProperties": false,
+    "description": "One figure with its provenance. `value` is None unless state is \"ok\", \"one_off\" or \"check\" (then it is kept for display, never for an\naggregate unless \"ok\").",
+    "properties": {
+     "basis": {
+      "default": "consolidated",
+      "enum": [
+       "consolidated",
+       "standalone",
+       "segment"
+      ],
+      "title": "Basis",
+      "type": "string"
+     },
+     "currency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Currency"
+     },
+     "flags": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Flags",
+      "type": "array"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "mark": {
+      "default": "",
+      "title": "Mark",
+      "type": "string"
+     },
+     "note": {
+      "default": "",
+      "title": "Note",
+      "type": "string"
+     },
+     "period": {
+      "$ref": "#/$defs/Period",
+      "default": {
+       "end": null,
+       "label": "",
+       "months": null
+      }
+     },
+     "source": {
+      "$ref": "#/$defs/SourceRef",
+      "default": {
+       "as_of": null,
+       "hash": "",
+       "kind": "page",
+       "ref": ""
+      }
+     },
+     "state": {
+      "default": "ok",
+      "enum": [
+       "ok",
+       "n.a.",
+       "unavailable",
+       "not_comparable",
+       "not_meaningful",
+       "one_off",
+       "check"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "unit": {
+      "default": "",
+      "title": "Unit",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Value"
+     }
+    },
+    "required": [
+     "key"
+    ],
+    "title": "FigureValue",
+    "type": "object"
+   },
+   "Period": {
+    "additionalProperties": false,
+    "properties": {
+     "end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "End"
+     },
+     "label": {
+      "default": "",
+      "title": "Label",
+      "type": "string"
+     },
+     "months": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Months"
+     }
+    },
+    "title": "Period",
+    "type": "object"
+   },
+   "RptPeriod": {
+    "additionalProperties": false,
+    "description": "One half-year's related-party transactions (Reg 23(9), consolidated): the total of the transactions' values, the part with the\npromoter group, the loans, deposits, advances, guarantees and investments given (their closing balance where filed, else the\nhalf-year's value) in all and to the promoter group, the half-year's revenue from the same filings and the total's share of it.\n`rows`: the largest lines (at most RPT_ROWS), `n_rows` all the filing's lines.",
+    "properties": {
+     "filed": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Filed"
+     },
+     "given": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "given_promoter_group": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "label": {
+      "default": "",
+      "title": "Label",
+      "type": "string"
+     },
+     "months": {
+      "default": 6,
+      "title": "Months",
+      "type": "integer"
+     },
+     "n_rows": {
+      "default": 0,
+      "title": "N Rows",
+      "type": "integer"
+     },
+     "period_end": {
+      "title": "Period End",
+      "type": "string"
+     },
+     "promoter_group": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "revenue": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "rows": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/RptRow"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "share_of_revenue": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "source_ref": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/SourceRef"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "total": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "period_end"
+    ],
+    "title": "RptPeriod",
+    "type": "object"
+   },
+   "RptRow": {
+    "additionalProperties": false,
+    "description": "One related-party transaction line as filed: the counterparty, its relation as filed and our group for it (\"promoter_group\",\n\"kmp\", \"associate_jv\", \"subsidiary\", \"other\": a fixed rule over the filed words, rpt.GROUPS), the kind (\"sale\", \"purchase\",\n\"loan_given\", \"loan_taken\", \"guarantee_given\", \"investment\", \"deposit\", \"remuneration\", \"rent\", \"interest\", \"dividend\", \"other\") and\nthe filed type; the value in the half-year and the closing balance (₹ crore), and whether it is a loan, deposit, advance, guarantee or\ninvestment given (`given`).",
+    "properties": {
+     "closing": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "counterparty": {
+      "title": "Counterparty",
+      "type": "string"
+     },
+     "given": {
+      "default": false,
+      "title": "Given",
+      "type": "boolean"
+     },
+     "group": {
+      "default": "",
+      "title": "Group",
+      "type": "string"
+     },
+     "kind": {
+      "default": "",
+      "title": "Kind",
+      "type": "string"
+     },
+     "relation": {
+      "default": "",
+      "title": "Relation",
+      "type": "string"
+     },
+     "type_filed": {
+      "default": "",
+      "title": "Type Filed",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "counterparty"
+    ],
+    "title": "RptRow",
+    "type": "object"
+   },
+   "SourceRef": {
+    "additionalProperties": false,
+    "description": "Where a fact came from: a kind (\"page\", \"description\", \"filing\", \"index\", \"sector_metrics\", \"sector_ops\", \"owner\", ...), a reference\n(a URL, a store key or a document id), the content hash of what was read, and its as-of date (ISO).",
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "As Of"
+     },
+     "hash": {
+      "default": "",
+      "title": "Hash",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "ref": {
+      "default": "",
+      "title": "Ref",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "SourceRef",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "description": "Phase 3 (figures/rpt.py): related-party transactions by half-year, oldest first (at most 8). state: \"ok\" (at least one half-year\nread), \"not_read\" (not read yet, or the filing's shape is not one the reader knows), \"not_filed\" (the half-years read state none, or the\nmarket has no such filing: US).",
+  "properties": {
+   "note": {
+    "default": "",
+    "title": "Note",
+    "type": "string"
+   },
+   "periods": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/RptPeriod"
+    },
+    "title": "Periods",
+    "type": "array"
+   },
+   "reader": {
+    "default": 0,
+    "title": "Reader",
+    "type": "integer"
+   },
+   "source": {
+    "default": "",
+    "title": "Source",
+    "type": "string"
+   },
+   "state": {
+    "default": "not_read",
+    "enum": [
+     "ok",
+     "not_read",
+     "not_filed"
+    ],
+    "title": "State",
+    "type": "string"
+   },
+   "unit": {
+    "default": "",
+    "title": "Unit",
+    "type": "string"
+   }
+  },
+  "title": "RelatedParty",
+  "type": "object"
+ },
  "Restated": {
   "additionalProperties": false,
   "properties": {
@@ -10101,6 +12947,537 @@
   "title": "Restated",
   "type": "object"
  },
+ "ResultsFiled": {
+  "$defs": {
+   "AuditOpinion": {
+    "additionalProperties": false,
+    "description": "The auditor's opinion as the results filing states it (its statement on audit qualifications, with the year's audited results):\n\"unmodified\", or \"modified\" with its kind (\"qualified\" | \"adverse\" | \"disclaimer\" | \"\" when not stated), and the filing's own words.",
+    "properties": {
+     "filed": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Filed"
+     },
+     "kind": {
+      "default": "",
+      "title": "Kind",
+      "type": "string"
+     },
+     "label": {
+      "default": "",
+      "title": "Label",
+      "type": "string"
+     },
+     "opinion": {
+      "enum": [
+       "unmodified",
+       "modified"
+      ],
+      "title": "Opinion",
+      "type": "string"
+     },
+     "period_end": {
+      "title": "Period End",
+      "type": "string"
+     },
+     "quote": {
+      "default": "",
+      "title": "Quote",
+      "type": "string"
+     },
+     "source_ref": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/SourceRef"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "period_end",
+     "opinion"
+    ],
+    "title": "AuditOpinion",
+    "type": "object"
+   },
+   "FigureValue": {
+    "additionalProperties": false,
+    "description": "One figure with its provenance. `value` is None unless state is \"ok\", \"one_off\" or \"check\" (then it is kept for display, never for an\naggregate unless \"ok\").",
+    "properties": {
+     "basis": {
+      "default": "consolidated",
+      "enum": [
+       "consolidated",
+       "standalone",
+       "segment"
+      ],
+      "title": "Basis",
+      "type": "string"
+     },
+     "currency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Currency"
+     },
+     "flags": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Flags",
+      "type": "array"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "mark": {
+      "default": "",
+      "title": "Mark",
+      "type": "string"
+     },
+     "note": {
+      "default": "",
+      "title": "Note",
+      "type": "string"
+     },
+     "period": {
+      "$ref": "#/$defs/Period",
+      "default": {
+       "end": null,
+       "label": "",
+       "months": null
+      }
+     },
+     "source": {
+      "$ref": "#/$defs/SourceRef",
+      "default": {
+       "as_of": null,
+       "hash": "",
+       "kind": "page",
+       "ref": ""
+      }
+     },
+     "state": {
+      "default": "ok",
+      "enum": [
+       "ok",
+       "n.a.",
+       "unavailable",
+       "not_comparable",
+       "not_meaningful",
+       "one_off",
+       "check"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "unit": {
+      "default": "",
+      "title": "Unit",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Value"
+     }
+    },
+    "required": [
+     "key"
+    ],
+    "title": "FigureValue",
+    "type": "object"
+   },
+   "FiledPeriod": {
+    "additionalProperties": false,
+    "description": "One period of a results filing (the exchange's integrated filing, general format), on one basis: a quarter (months 3) or a year to\ndate (6, 9 or 12 months; a 12-month one is the fiscal year). `lines` are FILED_LINES (each a FigureValue in ₹ crore, eps in ₹), only\nthe lines the filing states.",
+    "properties": {
+     "basis": {
+      "default": "consolidated",
+      "enum": [
+       "consolidated",
+       "standalone"
+      ],
+      "title": "Basis",
+      "type": "string"
+     },
+     "filed": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Filed"
+     },
+     "label": {
+      "default": "",
+      "title": "Label",
+      "type": "string"
+     },
+     "lines": {
+      "additionalProperties": {
+       "$ref": "#/$defs/FigureValue"
+      },
+      "default": {},
+      "title": "Lines",
+      "type": "object"
+     },
+     "months": {
+      "default": 3,
+      "title": "Months",
+      "type": "integer"
+     },
+     "period_end": {
+      "title": "Period End",
+      "type": "string"
+     },
+     "source_ref": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/SourceRef"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "period_end"
+    ],
+    "title": "FiledPeriod",
+    "type": "object"
+   },
+   "Period": {
+    "additionalProperties": false,
+    "properties": {
+     "end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "End"
+     },
+     "label": {
+      "default": "",
+      "title": "Label",
+      "type": "string"
+     },
+     "months": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Months"
+     }
+    },
+    "title": "Period",
+    "type": "object"
+   },
+   "SegmentPeriod": {
+    "additionalProperties": false,
+    "properties": {
+     "basis": {
+      "default": "",
+      "title": "Basis",
+      "type": "string"
+     },
+     "label": {
+      "default": "",
+      "title": "Label",
+      "type": "string"
+     },
+     "period_end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Period End"
+     },
+     "segments": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/SegmentRow"
+      },
+      "title": "Segments",
+      "type": "array"
+     },
+     "source_ref": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/SourceRef"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "unit": {
+      "default": "",
+      "title": "Unit",
+      "type": "string"
+     }
+    },
+    "title": "SegmentPeriod",
+    "type": "object"
+   },
+   "SegmentRow": {
+    "additionalProperties": false,
+    "properties": {
+     "ebit": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Ebit"
+     },
+     "ebit_margin": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Ebit Margin"
+     },
+     "mapped_to": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Mapped To"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "revenue": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Revenue"
+     },
+     "share_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Share Pct"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "title": "SegmentRow",
+    "type": "object"
+   },
+   "SourceRef": {
+    "additionalProperties": false,
+    "description": "Where a fact came from: a kind (\"page\", \"description\", \"filing\", \"index\", \"sector_metrics\", \"sector_ops\", \"owner\", ...), a reference\n(a URL, a store key or a document id), the content hash of what was read, and its as-of date (ISO).",
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "As Of"
+     },
+     "hash": {
+      "default": "",
+      "title": "Hash",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "ref": {
+      "default": "",
+      "title": "Ref",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "SourceRef",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "description": "Phase 3 (figures/results_xbrl.py): the company's results as it filed them with the exchange in XBRL (a second source beside the\nstored page, plan 9.3): up to 8 quarters on each basis, the years to date the filings carry, the segments by quarter where filed, and\nthe auditor's opinion where stated. exceptional_quarters: of the latest consolidated quarters read (at most 8, `exceptional_of`), how\nmany state an exceptional item that is not zero. state: \"ok\" (filings read), \"not_read\" (not read yet, or no filing could be read),\n\"not_filed\" (the exchange lists no results filing in XBRL for it; every US company).",
+  "properties": {
+   "audit": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/AuditOpinion"
+    },
+    "title": "Audit",
+    "type": "array"
+   },
+   "exceptional_of": {
+    "default": 0,
+    "title": "Exceptional Of",
+    "type": "integer"
+   },
+   "exceptional_quarters": {
+    "default": 0,
+    "title": "Exceptional Quarters",
+    "type": "integer"
+   },
+   "note": {
+    "default": "",
+    "title": "Note",
+    "type": "string"
+   },
+   "quarters": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/FiledPeriod"
+    },
+    "title": "Quarters",
+    "type": "array"
+   },
+   "reader": {
+    "default": 0,
+    "title": "Reader",
+    "type": "integer"
+   },
+   "segments": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/SegmentPeriod"
+    },
+    "title": "Segments",
+    "type": "array"
+   },
+   "since": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Since"
+   },
+   "source": {
+    "default": "",
+    "title": "Source",
+    "type": "string"
+   },
+   "state": {
+    "default": "not_read",
+    "enum": [
+     "ok",
+     "not_read",
+     "not_filed"
+    ],
+    "title": "State",
+    "type": "string"
+   },
+   "until": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Until"
+   },
+   "ytd": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/FiledPeriod"
+    },
+    "title": "Ytd",
+    "type": "array"
+   }
+  },
+  "title": "ResultsFiled",
+  "type": "object"
+ },
  "ResultsMove": {
   "additionalProperties": false,
   "properties": {
@@ -10137,6 +13514,613 @@
    "results_date"
   ],
   "title": "ResultsMove",
+  "type": "object"
+ },
+ "RptPeriod": {
+  "$defs": {
+   "FigureValue": {
+    "additionalProperties": false,
+    "description": "One figure with its provenance. `value` is None unless state is \"ok\", \"one_off\" or \"check\" (then it is kept for display, never for an\naggregate unless \"ok\").",
+    "properties": {
+     "basis": {
+      "default": "consolidated",
+      "enum": [
+       "consolidated",
+       "standalone",
+       "segment"
+      ],
+      "title": "Basis",
+      "type": "string"
+     },
+     "currency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Currency"
+     },
+     "flags": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Flags",
+      "type": "array"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "mark": {
+      "default": "",
+      "title": "Mark",
+      "type": "string"
+     },
+     "note": {
+      "default": "",
+      "title": "Note",
+      "type": "string"
+     },
+     "period": {
+      "$ref": "#/$defs/Period",
+      "default": {
+       "end": null,
+       "label": "",
+       "months": null
+      }
+     },
+     "source": {
+      "$ref": "#/$defs/SourceRef",
+      "default": {
+       "as_of": null,
+       "hash": "",
+       "kind": "page",
+       "ref": ""
+      }
+     },
+     "state": {
+      "default": "ok",
+      "enum": [
+       "ok",
+       "n.a.",
+       "unavailable",
+       "not_comparable",
+       "not_meaningful",
+       "one_off",
+       "check"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "unit": {
+      "default": "",
+      "title": "Unit",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Value"
+     }
+    },
+    "required": [
+     "key"
+    ],
+    "title": "FigureValue",
+    "type": "object"
+   },
+   "Period": {
+    "additionalProperties": false,
+    "properties": {
+     "end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "End"
+     },
+     "label": {
+      "default": "",
+      "title": "Label",
+      "type": "string"
+     },
+     "months": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Months"
+     }
+    },
+    "title": "Period",
+    "type": "object"
+   },
+   "RptRow": {
+    "additionalProperties": false,
+    "description": "One related-party transaction line as filed: the counterparty, its relation as filed and our group for it (\"promoter_group\",\n\"kmp\", \"associate_jv\", \"subsidiary\", \"other\": a fixed rule over the filed words, rpt.GROUPS), the kind (\"sale\", \"purchase\",\n\"loan_given\", \"loan_taken\", \"guarantee_given\", \"investment\", \"deposit\", \"remuneration\", \"rent\", \"interest\", \"dividend\", \"other\") and\nthe filed type; the value in the half-year and the closing balance (₹ crore), and whether it is a loan, deposit, advance, guarantee or\ninvestment given (`given`).",
+    "properties": {
+     "closing": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "counterparty": {
+      "title": "Counterparty",
+      "type": "string"
+     },
+     "given": {
+      "default": false,
+      "title": "Given",
+      "type": "boolean"
+     },
+     "group": {
+      "default": "",
+      "title": "Group",
+      "type": "string"
+     },
+     "kind": {
+      "default": "",
+      "title": "Kind",
+      "type": "string"
+     },
+     "relation": {
+      "default": "",
+      "title": "Relation",
+      "type": "string"
+     },
+     "type_filed": {
+      "default": "",
+      "title": "Type Filed",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "counterparty"
+    ],
+    "title": "RptRow",
+    "type": "object"
+   },
+   "SourceRef": {
+    "additionalProperties": false,
+    "description": "Where a fact came from: a kind (\"page\", \"description\", \"filing\", \"index\", \"sector_metrics\", \"sector_ops\", \"owner\", ...), a reference\n(a URL, a store key or a document id), the content hash of what was read, and its as-of date (ISO).",
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "As Of"
+     },
+     "hash": {
+      "default": "",
+      "title": "Hash",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "ref": {
+      "default": "",
+      "title": "Ref",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "SourceRef",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "description": "One half-year's related-party transactions (Reg 23(9), consolidated): the total of the transactions' values, the part with the\npromoter group, the loans, deposits, advances, guarantees and investments given (their closing balance where filed, else the\nhalf-year's value) in all and to the promoter group, the half-year's revenue from the same filings and the total's share of it.\n`rows`: the largest lines (at most RPT_ROWS), `n_rows` all the filing's lines.",
+  "properties": {
+   "filed": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Filed"
+   },
+   "given": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/FigureValue"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "given_promoter_group": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/FigureValue"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "label": {
+    "default": "",
+    "title": "Label",
+    "type": "string"
+   },
+   "months": {
+    "default": 6,
+    "title": "Months",
+    "type": "integer"
+   },
+   "n_rows": {
+    "default": 0,
+    "title": "N Rows",
+    "type": "integer"
+   },
+   "period_end": {
+    "title": "Period End",
+    "type": "string"
+   },
+   "promoter_group": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/FigureValue"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "revenue": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/FigureValue"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "rows": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/RptRow"
+    },
+    "title": "Rows",
+    "type": "array"
+   },
+   "share_of_revenue": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/FigureValue"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "source_ref": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/SourceRef"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "total": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/FigureValue"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   }
+  },
+  "required": [
+   "period_end"
+  ],
+  "title": "RptPeriod",
+  "type": "object"
+ },
+ "RptRow": {
+  "$defs": {
+   "FigureValue": {
+    "additionalProperties": false,
+    "description": "One figure with its provenance. `value` is None unless state is \"ok\", \"one_off\" or \"check\" (then it is kept for display, never for an\naggregate unless \"ok\").",
+    "properties": {
+     "basis": {
+      "default": "consolidated",
+      "enum": [
+       "consolidated",
+       "standalone",
+       "segment"
+      ],
+      "title": "Basis",
+      "type": "string"
+     },
+     "currency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Currency"
+     },
+     "flags": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Flags",
+      "type": "array"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "mark": {
+      "default": "",
+      "title": "Mark",
+      "type": "string"
+     },
+     "note": {
+      "default": "",
+      "title": "Note",
+      "type": "string"
+     },
+     "period": {
+      "$ref": "#/$defs/Period",
+      "default": {
+       "end": null,
+       "label": "",
+       "months": null
+      }
+     },
+     "source": {
+      "$ref": "#/$defs/SourceRef",
+      "default": {
+       "as_of": null,
+       "hash": "",
+       "kind": "page",
+       "ref": ""
+      }
+     },
+     "state": {
+      "default": "ok",
+      "enum": [
+       "ok",
+       "n.a.",
+       "unavailable",
+       "not_comparable",
+       "not_meaningful",
+       "one_off",
+       "check"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "unit": {
+      "default": "",
+      "title": "Unit",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Value"
+     }
+    },
+    "required": [
+     "key"
+    ],
+    "title": "FigureValue",
+    "type": "object"
+   },
+   "Period": {
+    "additionalProperties": false,
+    "properties": {
+     "end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "End"
+     },
+     "label": {
+      "default": "",
+      "title": "Label",
+      "type": "string"
+     },
+     "months": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Months"
+     }
+    },
+    "title": "Period",
+    "type": "object"
+   },
+   "SourceRef": {
+    "additionalProperties": false,
+    "description": "Where a fact came from: a kind (\"page\", \"description\", \"filing\", \"index\", \"sector_metrics\", \"sector_ops\", \"owner\", ...), a reference\n(a URL, a store key or a document id), the content hash of what was read, and its as-of date (ISO).",
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "As Of"
+     },
+     "hash": {
+      "default": "",
+      "title": "Hash",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "ref": {
+      "default": "",
+      "title": "Ref",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "SourceRef",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "description": "One related-party transaction line as filed: the counterparty, its relation as filed and our group for it (\"promoter_group\",\n\"kmp\", \"associate_jv\", \"subsidiary\", \"other\": a fixed rule over the filed words, rpt.GROUPS), the kind (\"sale\", \"purchase\",\n\"loan_given\", \"loan_taken\", \"guarantee_given\", \"investment\", \"deposit\", \"remuneration\", \"rent\", \"interest\", \"dividend\", \"other\") and\nthe filed type; the value in the half-year and the closing balance (₹ crore), and whether it is a loan, deposit, advance, guarantee or\ninvestment given (`given`).",
+  "properties": {
+   "closing": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/FigureValue"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "counterparty": {
+    "title": "Counterparty",
+    "type": "string"
+   },
+   "given": {
+    "default": false,
+    "title": "Given",
+    "type": "boolean"
+   },
+   "group": {
+    "default": "",
+    "title": "Group",
+    "type": "string"
+   },
+   "kind": {
+    "default": "",
+    "title": "Kind",
+    "type": "string"
+   },
+   "relation": {
+    "default": "",
+    "title": "Relation",
+    "type": "string"
+   },
+   "type_filed": {
+    "default": "",
+    "title": "Type Filed",
+    "type": "string"
+   },
+   "value": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/FigureValue"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   }
+  },
+  "required": [
+   "counterparty"
+  ],
+  "title": "RptRow",
   "type": "object"
  },
  "Seasonality": {
@@ -10830,6 +14814,118 @@
  },
  "Statements": {
   "$defs": {
+   "ConsolidationGap": {
+    "additionalProperties": false,
+    "description": "Phase 3 (figures/long.py, from the long piece's standalone summary): the company's consolidated against its standalone profit by\nyear (oldest first, at most 10), and in how many of the latest 5 years with both the consolidated was below. state: \"ok\", \"not_read\"\n(the standalone page is not kept), \"not_filed\" (the company files standalone accounts only).",
+    "properties": {
+     "below_last5": {
+      "default": 0,
+      "title": "Below Last5",
+      "type": "integer"
+     },
+     "of_last5": {
+      "default": 0,
+      "title": "Of Last5",
+      "type": "integer"
+     },
+     "source": {
+      "default": "",
+      "title": "Source",
+      "type": "string"
+     },
+     "state": {
+      "default": "not_read",
+      "enum": [
+       "ok",
+       "not_read",
+       "not_filed"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "years": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/ConsolidationYear"
+      },
+      "title": "Years",
+      "type": "array"
+     }
+    },
+    "title": "ConsolidationGap",
+    "type": "object"
+   },
+   "ConsolidationYear": {
+    "additionalProperties": false,
+    "properties": {
+     "consolidated": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "consolidated_below": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Consolidated Below"
+     },
+     "end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "End"
+     },
+     "gap": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "standalone": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "label"
+    ],
+    "title": "ConsolidationYear",
+    "type": "object"
+   },
    "FigureValue": {
     "additionalProperties": false,
     "description": "One figure with its provenance. `value` is None unless state is \"ok\", \"one_off\" or \"check\" (then it is kept for display, never for an\naggregate unless \"ok\").",
@@ -11186,6 +15282,17 @@
     "default": {},
     "title": "Standalone",
     "type": "object"
+   },
+   "vs_standalone": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/ConsolidationGap"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
    },
    "years": {
     "default": [],

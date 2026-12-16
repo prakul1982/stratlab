@@ -13,7 +13,11 @@ Screener read (fragile, rate-limited) and builds the same from what is stored.
   `sweep` removes the pieces of companies not opened for SWEEP_DAYS outside a kept set (the NIFTY 500), for a weekly idle turn to call.
 - Restatements (K5): a past year's sales, profit, net worth, borrowings or cash from operations that moved by more than RESTATED_PCT
   from the stored piece to the new one is recorded in the piece's `restated` (the newest RESTATED_MAX), with both values and the day
-  it was seen."""
+  it was seen.
+- Phase 3, the standalone summary: when the other page is the standalone one, its sales, net profit, equity capital, reserves and
+  borrowings by year are also kept compactly as `standalone` ({"basis", "tables": {"pl", "balance"} with those rows only, "kept_at"}).
+  A later whole read whose standalone page is not in the source's cache carries the stored summary forward (`carried` names the day it
+  was kept), so the consolidated-against-standalone profit (figures/long.consolidation) is not lost between reads."""
 from __future__ import annotations
 
 import json
@@ -29,6 +33,7 @@ TABLE_COLS = {"pl": 13, "balance": 13, "cashflow": 12, "ratios_table": 12, "quar
 ROWS_MAX = 40
 MAX_BYTES = 160 * 1024
 DROP_ORDER = ("shareholding", "quarters")
+SUMMARY_ROWS = {"pl": ("Sales", "Revenue", "Net Profit"), "balance": ("Equity Capital", "Reserves", "Borrowings", "Borrowing")}
 RESTATED_PCT = 1.0
 RESTATED_MAX = 40
 SWEEP_DAYS = 180
@@ -51,6 +56,20 @@ def _size(x) -> int:
     return len(json.dumps(x, separators=(",", ":"), ensure_ascii=False, default=str).encode("utf-8"))
 
 
+def summary_of(other: dict | None, kept_at: str) -> dict | None:
+    """The standalone summary (see the module's note) of a piece's `other` block, or None when it is not the standalone page's (pure)."""
+    if not isinstance(other, dict) or other.get("basis") != "standalone" or not isinstance(other.get("tables"), dict):
+        return None
+    tables = {}
+    for k, starts in SUMMARY_ROWS.items():
+        t = other["tables"].get(k)
+        if isinstance(t, dict) and t.get("cols"):
+            rows = {lab: v for lab, v in (t.get("rows") or {}).items() if str(lab).strip().lower().startswith(tuple(x.lower() for x in starts))}
+            if rows:
+                tables[k] = {"cols": list(t["cols"]), "rows": rows}
+    return {"basis": "standalone", "tables": tables, "kept_at": kept_at} if tables.get("pl") else None
+
+
 def piece_of(page: dict, region: str, symbol: str, other: dict | None = None, kept_at: str | None = None) -> dict | None:
     """The long piece of one whole Screener page (pure). None when the page holds no results table (not whole: nothing is kept)."""
     if not isinstance(page, dict) or not (page.get("pl") or {}).get("cols"):
@@ -64,8 +83,11 @@ def piece_of(page: dict, region: str, symbol: str, other: dict | None = None, ke
            "basis_note": page.get("basis_note") or "", "name": page.get("name") or "", "industry_path": list(page.get("industry_path") or [])[:4],
            "about": str(page.get("about") or "")[:1200], "bank": bool(page.get("bank")), "unit": page.get("unit") or "",
            "url": page.get("url") or "", "fetched_at": page.get("fetched_at") or "", "tables": tables, "other": oth}
-    out["hash"] = hashing.content_hash({k: out[k] for k in ("basis", "tables", "other")})
     out["kept_at"] = kept_at or datetime.now(timezone.utc).isoformat(timespec="minutes")
+    std = summary_of(oth, out["kept_at"])
+    if std:
+        out["standalone"] = std
+    out["hash"] = piece_hash(out)
     trimmed = []
     for k in DROP_ORDER:
         if _size(out) <= MAX_BYTES:
@@ -76,6 +98,24 @@ def piece_of(page: dict, region: str, symbol: str, other: dict | None = None, ke
         return None
     if trimmed:
         out["trimmed"] = trimmed
+    return out
+
+
+def piece_hash(piece: dict) -> str:
+    """The content hash a piece is compared by: its basis, tables, other page and (phase 3) standalone summary; a piece with no summary
+    hashes as before."""
+    return hashing.content_hash({k: piece.get(k) for k in ("basis", "tables", "other", *(("standalone",) if piece.get("standalone") else ()))})
+
+
+def carry_standalone(old: dict | None, new: dict) -> dict:
+    """`new` with the stored piece's standalone summary carried forward when the new read has none and its basis is the same (pure)."""
+    if new.get("standalone") or not isinstance(old, dict) or old.get("basis") != new.get("basis"):
+        return new
+    std = old.get("standalone") or summary_of(old.get("other"), str(old.get("kept_at") or ""))
+    if not isinstance(std, dict) or not (std.get("tables") or {}).get("pl"):
+        return new
+    out = {**new, "standalone": {**std, "carried": str(std.get("carried") or std.get("kept_at") or "")[:10]}}
+    out["hash"] = piece_hash(out)
     return out
 
 
@@ -152,6 +192,7 @@ def keep(region: str, symbol: str, page: dict, screener=None, source_symbol: str
         if new is None:
             return None
         old = store.get(region, symbol)
+        new = carry_standalone(old, new)
         if isinstance(old, dict) and old.get("hash") == new["hash"]:
             return None
         new["restated"] = restated(old, new, now)

@@ -23,14 +23,15 @@ import threading
 import time
 from datetime import datetime, timezone
 
-KINDS = ("documents", "card")
+KINDS = ("documents", "card", "filings")
 READS_PER_DAY = 60
 READ_WAIT_MAX = 90.0
 READ_AGAIN = 6 * 3600.0
 READS_AT_ONCE = 1
 JOBS_KEPT = 200
 WORDS = {"documents": "the company's documents (its business, capex plans and measures)",
-         "card": "the promises from its calls (the management report card)"}
+         "card": "the promises from its calls (the management report card)",
+         "filings": "its shareholding and results filings (the promoter pledge, related parties, exceptional items)"}
 
 _lock = threading.Lock()
 _sem = threading.BoundedSemaphore(READS_AT_ONCE)
@@ -66,6 +67,40 @@ def missing(r: str, sym: str, docs: list[dict] | None) -> list[str]:
     except Exception as e:
         print("company engine reads: not checked:", type(e).__name__, str(e)[:120])
     return out
+
+
+def filings_missing(r: str, sym: str, now: datetime | None = None) -> bool:
+    """cdeck3b (builder A's request): whether an Indian company's shareholding and results filings (figures/filings_upkeep: the pledge,
+    the results in XBRL with their related-party lines) were not looked at within its EVERY_DAYS, so the click reads them now instead of
+    waiting for the idle turn. Never raises (False when it cannot tell)."""
+    if r != "IN":
+        return False
+    try:
+        from .figures import filings_upkeep as FU
+        now = now or datetime.now(timezone.utc)
+        return not FU._recent((FU._load().get("looked") or {}).get(f"IN:{sym}"), now)
+    except Exception as e:
+        print("company engine reads: filings not checked:", type(e).__name__, str(e)[:120])
+        return False
+
+
+def read_filings(r: str, sym: str, fill=None, now: datetime | None = None) -> dict:
+    """One click's read of the company's filings (figures/filings_upkeep.fill, the idle turn's own read), noted as looked at so the idle
+    turn does not read them again within the week. Runs on the reads' thread, within the reads' daily budget."""
+    from .figures import filings_upkeep as FU
+    now = now or datetime.now(timezone.utc)
+    got = (fill or FU.fill)(r, sym, None, now)
+    try:
+        st = FU._load()
+        looked = dict(st.get("looked") or {})
+        looked[f"{r}:{sym}"] = now.isoformat(timespec="minutes")
+        st["looked"] = dict(sorted(looked.items(), key=lambda kv: kv[1])[-FU.LOOKED_MAX:])
+        label = f"{r}:{sym}"
+        st["left"] = ([x for x in st.get("left") or [] if x != label] + ([label] if got.get("left") else []))[-FU.LOOKED_MAX:]
+        FU._save(st)
+    except Exception as e:
+        print("company engine reads: filings not noted:", type(e).__name__, str(e)[:120])
+    return got
 
 
 def _today(now: float) -> str:

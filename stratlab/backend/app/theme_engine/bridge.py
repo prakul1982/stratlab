@@ -151,6 +151,12 @@ def adapt(kind: str, meta: dict, title: str) -> tuple[str, list[dict], dict]:
         # drawn through the time lines' entry (layout/blocks._lines reads "events"): the registry of visual kinds is unchanged
         return "time_lines", pts(meta.get("line")), {**m, "events": True, "index": pts(meta.get("index")), "band": band, "markers": marks,
                                              **{k: txt(meta[k]) for k in ("line_name", "index_name") if meta.get(k)}}
+    if kind == "flag_strip":            # cdeck3b (company plan section 4, page 19, additive): drawn through the dots' entry
+        def cv(c):
+            return num((c or {}).get("value"), c) if isinstance(c, dict) else {"value": None}
+        return "valuation_dots", [{"name": txt(r.get("name")), "value": cv(r.get("value")), "lo": cv(r.get("p10")), "hi": cv(r.get("p90")),
+                                   "median": cv(r.get("median")), "out": bool(r.get("out"))} for r in meta.get("groups") or []], \
+            {**m, "strip": True}
     return kind, [], m
 
 

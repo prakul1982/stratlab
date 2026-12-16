@@ -54,6 +54,17 @@ MAX_NAMES = 200                 # spellings of one holder read or followed (RC1-
 MAX_RESULTS = 40                # name groups a search answers with
 PARSER = 3                      # how filings are read: stored quarters read by an older parser are read again (DF-016);
                                 # 3: the promoter group's total holding too (business groups, groups.py)
+# cdeck3a (company plan 3.7, phase 3): the promoter group's pledged and encumbered shares are read from each filing too (`pledge_of`,
+# kept as the quarter's "pl" with its own version "pv"). PARSER stays 3 (tests/test_f5_groups.py pins it, and a bump would read every
+# stored company's two quarters again market-wide): the market's quarters carry pledges from the next filing read on, and the companies
+# whose deck is opened (DECK_KEY) have their stored quarters without "pv" read again, and their 8 latest quarters filled, by
+# `deck_backfill` in the company decks' idle turn (company_engine/figures/upkeep.py)
+PLEDGE_PARSER = 1
+DECK_KEY = "shp:deck"           # {symbol: ISO day its deck or deep dive was last opened}: these companies keep DECK_QUARTERS quarters
+DECK_QUARTERS = 8
+DECK_DAYS = 180                 # a company not opened for this long goes back to KEEP_QUARTERS (its extra quarters cut at its next filing)
+DECK_MAX = 2000
+DECK_READS = 4                  # filings one company's backfill reads in one turn
 POPULAR = 8                     # the holders named in the most companies, offered before anything is typed (DF-019)
 LIST_AT = "21:00"               # India time: the day's filings are listed after this
 SYMBOL = re.compile(r"^[A-Z0-9][A-Z0-9&\-_.]{0,19}$")
@@ -285,13 +296,64 @@ def parse_xbrl(data: bytes | str) -> dict:
         h["pct"] += pct * scale
     holders = [{**h, "pct": round(h["pct"], 2)} for h in held.values() if h["pct"] >= MIN_PCT - 1e-9]
     holders.sort(key=lambda h: (-h["pct"], h["name"]))
+    pledge = pledge_of(facts, total_ctx)
     quarter = (meta.get("DateOfReport") or "")[:10]
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", quarter):
         raise BadFiling("no quarter date")
     total = next((p for p in (_number(facts.get(c, {}).get("ShareholdingAsAPercentageOfTotalNumberOfShares")) for c in total_ctx) if p is not None), None)
     return {"symbol": (meta.get("Symbol") or "").upper(), "name": tidy_name(meta.get("NameOfTheCompany")),
             "isin": meta.get("ISIN") or "", "quarter": quarter, "holders": holders,
-            "promoter_pct": round(total * scale, 2) if total is not None and 0 <= total * scale <= 100 else None}
+            "promoter_pct": round(total * scale, 2) if total is not None and 0 <= total * scale <= 100 else None, "pledge": pledge}
+
+
+# cdeck3a: the promoter group's pledged and encumbered shares. The shareholding pattern's table of the promoter group states, for each
+# row and for the group's total, the shares "pledged or otherwise encumbered" (since 2019 also split into pledges, non-disposal
+# undertakings and other encumbrances). The element names differ between the taxonomy's versions, so they are matched by their words;
+# a filing with none of them is "not read" (pledge None), never a zero
+_PLEDGED = re.compile(r"^NumberOf\w*?Pledged(?!OrOtherwise)\w*$")
+_ENCUMBERED = re.compile(r"^(?:Total)?NumberOf\w*?(?:PledgedOrOtherwiseEncumbered|Encumbered)\w*$")
+_PART = re.compile(r"NonDisposal|OtherEncumb|Other(?:wise)?EncumberedOther|Released|Invoked|Created|Percentage", re.I)
+
+
+def _first(f: dict, rx, avoid=None) -> float | None:
+    names = sorted((k for k in f if rx.match(k) and not (avoid and avoid.search(k))), key=lambda k: ("OrOtherwise" not in k, "Total" not in k, k))
+    for k in names:
+        x = _number(f.get(k))
+        if x is not None and x >= 0:
+            return x
+    return None
+
+
+def pledge_of(facts: dict[str, dict[str, str]], total_ctx: list[str]) -> dict | None:
+    """{"shares", "pledged", "encumbered"} of the promoter group in one filing: its shares, those pledged (None when the filing states
+    pledges only together with other encumbrances) and those pledged or otherwise encumbered (None when stated only as pledges), read from
+    the group's total line, else added up over its members' lines. None when the filing states no pledge figure at all; zero when it
+    carries the figures and the promoter group's lines state none."""
+    if not any(_PLEDGED.match(k) or _ENCUMBERED.match(k) for f in facts.values() for k in f):
+        return None
+
+    def read(ctxs):
+        shares = pledged = enc = None
+        for c in ctxs:
+            f = facts.get(c) or {}
+            s = _number(f.get("NumberOfShares") or f.get("NumberOfFullyPaidUpEquityShares"))
+            shares = s if shares is None and s is not None and s >= 0 else shares
+            pledged = _first(f, _PLEDGED, _PART) if pledged is None else pledged
+            enc = _first(f, _ENCUMBERED, _PART) if enc is None else enc
+        return shares, pledged, enc
+    shares, pledged, enc = read(total_ctx)
+    if shares is None or (pledged is None and enc is None):
+        members = sorted({(c[2:] if c.startswith("D_") else c) for c, f in facts.items() if "TypeOfPromoterShareholding" in f})
+        vals = [read([c, "D_" + c]) for c in members]
+        if vals:
+            shares = shares if shares is not None else sum(v[0] or 0.0 for v in vals)
+            if pledged is None and any(v[1] is not None for v in vals):
+                pledged = sum(v[1] or 0.0 for v in vals)
+            if enc is None and any(v[2] is not None for v in vals):
+                enc = sum(v[2] or 0.0 for v in vals)
+    if pledged is None and enc is None and shares:
+        pledged = enc = 0.0
+    return {"shares": shares, "pledged": pledged, "encumbered": enc}
 
 
 # ---------- the exchange's lists ----------
@@ -411,16 +473,94 @@ def store(symbol: str, row: dict, parsed: dict) -> tuple[dict | None, dict]:
         old = qs.get(row["quarter"])
         if old and old.get("filed", "") > row["filed"] and int(old.get("parser") or 1) >= PARSER:
             return None, old                                  # a newer (revised) filing is already stored
+        pl = parsed.get("pledge") if isinstance(parsed.get("pledge"), dict) else None
         qs[row["quarter"]] = {"rec": row["rec"], "filed": row["filed"], "url": row["url"], "parser": PARSER,
                               "rows": [[h["name"], h["kind"], h["group"], h["shares"], h["pct"]] for h in parsed["holders"]],
-                              **({"ppct": parsed["promoter_pct"]} if parsed.get("promoter_pct") is not None else {})}
-        keep = sorted(qs)[-KEEP_QUARTERS:]
+                              **({"ppct": parsed["promoter_pct"]} if parsed.get("promoter_pct") is not None else {}),
+                              "pv": PLEDGE_PARSER, **({"pl": [pl.get("shares"), pl.get("pledged"), pl.get("encumbered")]} if pl else {})}
+        keep = sorted(qs)[-(DECK_QUARTERS if symbol in deck_symbols() else KEEP_QUARTERS):]
         co = {"name": parsed.get("name") or row.get("name") or co.get("name") or symbol, "isin": parsed.get("isin") or co.get("isin") or "",
               "q": {k: qs[k] for k in keep}}
         db.set_setting(KEY + symbol, json.dumps(co, separators=(",", ":"), ensure_ascii=False))
         _cache.clear()
     before = [k for k in keep if k < row["quarter"]]
     return (co["q"][before[-1]] if before else None), co["q"].get(row["quarter"], {})
+
+
+def deck_symbols() -> set[str]:
+    """The companies whose deck or deep dive was opened within DECK_DAYS: they keep DECK_QUARTERS quarters (cdeck3a)."""
+    hit = _cache.get("deck")
+    if hit is not None:
+        return hit
+    got = db.json_value(db.get_setting(DECK_KEY), {})
+    cut = (date.today() - timedelta(days=DECK_DAYS)).isoformat()
+    out = {k for k, v in (got.items() if isinstance(got, dict) else ()) if isinstance(v, str) and v >= cut}
+    _cache.set("deck", out, 600)
+    return out
+
+
+def mark_deck(symbol: str, today: date | None = None) -> bool:
+    """Mark a company as opened (its deck, or its deep dive, which a deck is built from): its stored quarters are kept to DECK_QUARTERS.
+    No read; bounded (DECK_MAX, oldest dropped); written at most once a day a company. Never raises."""
+    try:
+        sym = str(symbol or "").strip().upper()
+        if not SYMBOL.match(sym):
+            return False
+        day = (today or date.today()).isoformat()
+        with _lock:
+            got = db.json_value(db.get_setting(DECK_KEY), {})
+            got = got if isinstance(got, dict) else {}
+            if got.get(sym) == day:
+                return False
+            got[sym] = day
+            cut = (date.fromisoformat(day) - timedelta(days=DECK_DAYS)).isoformat()
+            got = dict(sorted(((k, v) for k, v in got.items() if isinstance(v, str) and v >= cut), key=lambda kv: kv[1])[-DECK_MAX:])
+            db.set_setting(DECK_KEY, json.dumps(got, separators=(",", ":")))
+            _cache.set("deck", None, 0)
+        return True
+    except Exception as e:
+        print("named holders: deck not marked:", symbol, type(e).__name__, str(e)[:100])
+        return False
+
+
+def deck_wants(symbol: str, listed: list[dict]) -> list[dict]:
+    """The filings (read_list's rows, one company's) a company whose deck is opened wants read: its DECK_QUARTERS latest quarter ends,
+    each one not stored, or stored without the pledge parse (no "pv"), or stored from an older filing; newest first (pure but for the
+    store read)."""
+    have = company(symbol).get("q") or {}
+    best = sorted((r for r in latest_per_quarter(listed).values() if quarter_end(r["quarter"])), key=lambda r: r["quarter"])[-DECK_QUARTERS:]
+    out = []
+    for r in reversed(best):
+        h = have.get(r["quarter"]) or {}
+        if not h or int(h.get("pv") or 0) < PLEDGE_PARSER or h.get("filed", "") < r["filed"]:
+            out.append(r)
+    return out
+
+
+def deck_backfill(symbol: str, nse=None, limit: int = DECK_READS, sleep=time.sleep) -> dict:
+    """cdeck3a: one opened company's shareholding filings for its deck: the exchange's list of its filings (one call), then up to `limit`
+    of the ones `deck_wants` (each read in the memory guard's turn, PAUSE apart). {"listed", "read", "left"}; raises SourceError when
+    the exchange turns the list away (the idle turn tries again later)."""
+    nse = _nse(nse)
+    sym = str(symbol or "").strip().upper()
+    listed = read_list(nse, date.today(), date.today(), sym)
+    want = deck_wants(sym, listed)
+    read = 0
+    for r in want[:max(0, limit)]:
+        try:
+            with memguard.heavy("holders"):
+                parsed = parse_xbrl(fetch_xbrl(nse, r["url"]))
+        except SourceError as e:
+            if e.busy:
+                break
+            parsed = None
+        except BadFiling:
+            parsed = None
+        if parsed is not None and (not parsed["symbol"] or parsed["symbol"] == sym):
+            store(sym, r, parsed)
+            read += 1
+        sleep(PAUSE)
+    return {"listed": len(listed), "read": read, "left": max(0, len(want) - read)}
 
 
 def _rows(qrow: dict | None) -> list[dict]:

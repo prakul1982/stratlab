@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "../../lib/api";
 import { useApp } from "../../lib/app";
 import { Badge, Card, CardHead, ConfirmDialog, DataTable, Field, Select, Skeleton, type Column } from "../../components/kit";
+import { CompanyFlagHolds } from "./CompanyFlagHolds";
 import { gradeText, servedText, type SwitchGrade } from "./engineCompare";
 
 /* Admin → Library → Company decks (company plan 6.1 and 6.4, app/company_engine/switch.py): which deck a company's download is.
@@ -127,6 +128,7 @@ export function CompanyDeckPanel() {
           {issues && issues.shadow.length > 0 && <DataTable label="In shadow: would be served with known issues" columns={issueCols} rows={issues.shadow} rowKey={(r) => `s:${r.region}:${r.symbol}`} stack />}
           {s.companies.length > 0 && <DataTable label="Companies and their decks" columns={cols} rows={s.companies} rowKey={(r) => `${r.region}:${r.symbol}`} stack />}
           {s.audit.length > 0 && <DataTable label="Changes, newest first" columns={auditCols} rows={s.audit.slice(0, 15)} rowKey={(a, i) => `${a.at}-${i}`} />}
+          <CompanyFlagHolds />
         </>
       )}
       {ask && (

@@ -19,6 +19,28 @@ RISKS_MOST = 5
 RISK_WORDS = 180
 
 
+MARK_DAYS = 7               # cdeck3b (builder A's request): markers of one kind this close are one marker (two agencies' actions a day apart)
+
+
+def merged_markers(markers: list[dict], days: int = MARK_DAYS) -> list[dict]:
+    """The markers with those of one kind within `days` of the one before kept as one (the first), so two triangles never sit on each
+    other; the key under the chart names the kind once. Pure."""
+    from datetime import date
+    out: list[dict] = []
+    last: dict = {}
+    for mk in sorted(markers, key=lambda x: (str(x.get("date") or ""), str(x.get("key") or ""))):
+        try:
+            d = date.fromisoformat(str(mk.get("date"))[:10])
+        except ValueError:
+            continue
+        prev = last.get(mk.get("key"))
+        if prev is not None and (d - prev).days <= days:
+            continue
+        out.append(dict(mk))
+        last[mk.get("key")] = d
+    return out
+
+
 def _closes(ctx: Ctx) -> tuple[str, list[dict]]:
     """("close" | "month", the points) of the window drawn: of the daily year and the month ends (MONTHS_FROM of them or more), the one the
     stored index covers most (the index is rebased over one window), the longer when they tie."""
@@ -83,6 +105,7 @@ def risks(ctx: Ctx):
         for i, r in enumerate(m.ratings):
             if usable(ctx, f"rating:date@{i}"):
                 markers.append({"date": r.date, "key": "A", "name": "rating action"})
+        markers = merged_markers(markers)
         span = "month ends" if field == "month" else "daily closes"
         iname = "its index"
         meta = {"line": [{"date": p["date"], "value": p["value"], "cell": p["cell"]} for p in pts], "line_name": "The share",

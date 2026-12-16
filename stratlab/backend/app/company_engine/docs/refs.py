@@ -30,6 +30,10 @@ Ids (each reads only the model; the measure C7 reads from it in brackets, theme 
   "trade:<value|qty|pct_after|date>@<i>" | "trades:<promoter_net_value|insider_net_value|pledges|releases|invocations|n>" |
   "tradeq:<promoter_net_value|insider_net_value>@<i>", "move:<pct|index_pct|date>@<i>", "rating:date@<i>",
   "px:close@<date>" | "px:month@<date>" | "px:index@<date>";
+- cdeck3b (phase 3, "What most investors miss"): "fl:<value|median|p10|p90>@<check id>" a check's measure and its family's median, p10
+  and p90, "fl:n@<check id>" the family's companies; "flf:<slot>@<check id>.<fact i>" a figure or a date its i-th fact prints;
+  "flags:run" | "flags:out" | "flags:positives" | "flags:events" | "flags:measures" | "flags:own" | "flags:compared" how many checks ran (printed), stand out, positives
+  stand out, event checks ran, and checks have an industry comparison;
 - "restated:<i>:before" | "restated:<i>:now": the i-th restated year's line as first filed and as restated;
 - "event:<i>:date": the date of the i-th event of model.events;
 - "model:years" | "model:quarters" | "model:peers" | "model:events" | "model:holding_quarters": how many the model holds (counts);
@@ -366,6 +370,9 @@ def resolve(model: CompanyModel, ref: str) -> Resolved:
         return Resolved(got[k], "price", "ok" if got[k] is not None else "unavailable", price_unit(model))
     if ref.startswith(A_FORMS) or _a_form(ref):
         return _alias(model, ref)
+    for prefix, fn in PHASE3:
+        if ref.startswith(prefix):
+            return fn(model, ref)
     for prefix, fn in PHASE2:
         if ref.startswith(prefix):
             return fn(model, ref)
@@ -662,6 +669,80 @@ A_FORMS = ("kpimed:", "band:", "amount:", "events:")
 
 PHASE2 = (("seg:", _segment), ("val:", _band), ("assume:", _assume), ("mgmt:", _management), ("trades:", _trade), ("tradeq:", _trade_quarter),
           ("trade:", _trade), ("move:", _move), ("rating:", _rating))
+
+
+# ---------- cdeck3b (company plan section 5, phase 3): "What most investors miss" ----------
+FLAG_KINDS = {"pct": "pct", "pts": "pts", "chg": "chg", "whole": "whole", "count": "count", "amt": "amt", "x": "x", "num": "num", "date": "date"}
+
+
+def _flag(model: CompanyModel, fid: str):
+    f = next((f for f in list(model.flags) + list(model.positives) if f.id == fid), None)
+    if f is None:
+        raise UnknownRef(fid)
+    return f
+
+
+def measure_kind(fv) -> str:
+    from ..flags.rules import UNIT_KIND
+    return UNIT_KIND.get(getattr(fv, "unit", "") or "", "num")
+
+
+def _fl(model: CompanyModel, ref: str) -> Resolved:
+    """"fl:value@<id>": a check's measure; "fl:median|p10|p90@<id>": its family's (no comparison: "–"); "fl:n@<id>": the family's n."""
+    field, _, fid = ref[3:].partition("@")
+    f = _flag(model, fid)
+    if field == "value":
+        if f.measure is None:
+            raise UnknownRef(ref)
+        kind = measure_kind(f.measure)
+        return _fv(f.measure, kind, amount_unit(model) if kind == "amt" else "")
+    if field in ("median", "p10", "p90"):
+        if f.measure is None or f.industry is None:
+            raise UnknownRef(ref)
+        v = getattr(f.industry, field)
+        return Resolved(v, measure_kind(f.measure), "ok" if v is not None else "unavailable")
+    if field == "n":
+        if f.industry is None:
+            raise UnknownRef(ref)
+        return Resolved(f.industry.n, "count")
+    raise UnknownRef(ref)
+
+
+def _flf(model: CompanyModel, ref: str) -> Resolved:
+    """"flf:<slot>@<id>.<fact i>": a figure or a date the i-th fact of a check prints (its kind is the template's slot kind)."""
+    from ..flags import wording as W
+    slot, _, key = ref[4:].partition("@")
+    fid, _, i = key.rpartition(".")
+    f = _flag(model, fid)
+    fa = f.facts[_index(ref, i, len(f.facts))]
+    if fa.text_template_id not in W.TEMPLATES or slot not in fa.slots:
+        raise UnknownRef(ref)
+    k = FLAG_KINDS.get(W.kind_of(fa.text_template_id, slot, fa.slots))
+    if k is None:
+        raise UnknownRef(ref)
+    v = fa.slots[slot]
+    return Resolved(v, k, "ok" if v is not None else "unavailable", amount_unit(model) if k == "amt" else "")
+
+
+def _flags_count(model: CompanyModel, ref: str) -> Resolved:
+    from ..flags import rules as RL
+    k = ref[6:]
+    if k == "run":
+        return Resolved(len(model.flags), "count")
+    if k == "out":
+        return Resolved(len(RL.standouts(model)), "count")
+    if k == "positives":
+        return Resolved(sum(1 for p in model.positives if RL.stands_out(p)), "count")
+    if k in ("events", "measures", "own"):
+        rules = RL.by_id()
+        kind = {"events": "event", "measures": "measure", "own": "own"}[k]
+        return Resolved(sum(1 for f in model.flags if (rules.get(f.id) or {}).get("kind") == kind), "count")
+    if k == "compared":
+        return Resolved(sum(1 for f in model.flags if f.industry is not None), "count")
+    raise UnknownRef(ref)
+
+
+PHASE3 = (("fl:", _fl), ("flf:", _flf), ("flags:", _flags_count))
 
 
 def display(model: CompanyModel, ref: str) -> str:

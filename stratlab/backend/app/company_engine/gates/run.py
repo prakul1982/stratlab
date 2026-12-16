@@ -9,7 +9,9 @@ B >= 85, C >= 70; any P0 is an F and the build is not published). Company plan s
   design checks that read the document alone (the others read a theme's model);
 - N1 (no figure in AI words), N2 (no former name of the company), N3 (no placeholder or cut text), N4 (grammar, P1), the theme's
   narrative tests run over this document's words;
-- S1-S4 (gates/advice.py).
+- S1-S4 (gates/advice.py);
+- cdeck3b: X1-X9 (gates/flags.py) on the checks of the filings the document prints (pages 19 and 20, for COMPANY_FLAGS_AUDIENCE), the
+  held ones (`held`: the build's, Built.flags) never among them.
 
 `whole(built, ...)` is one build's whole grade: its model's report (the K checks, gates/company.py, made by the pipeline) with its
 documents' (theme gates/run.combined). A document that cannot be built or laid out is said in `incomplete` (never a pass). The F checks
@@ -94,15 +96,16 @@ def narrative_checks(model, spec: dict, kind: str = DOC) -> list[Finding]:
     return out
 
 
-def docs(model, spec: Any, kind: str = DOC, laid: bool = True) -> GateReport:
+def docs(model, spec: Any, kind: str = DOC, laid: bool = True, held: list | None = None) -> GateReport:
     """The documents' gates on one company document (see the module's note), graded."""
     from ...theme_engine import hashing
     from ...theme_engine.gates import consistency as C
     from ..docs import refs as R
     from . import advice
+    from . import flags as X
     js = _json(spec)
     findings = C.check(model, {kind: js}, None, refs_module=R)
-    findings += design_checks(js, kind) + narrative_checks(model, js, kind) + advice.check(js)
+    findings += design_checks(js, kind) + narrative_checks(model, js, kind) + advice.check(js) + X.check_doc(model, js, held)
     notes = []
     if laid:
         try:
@@ -128,7 +131,7 @@ def whole(built, spec: Any = None, kind: str = DOC) -> GateReport:
         if spec is None:
             from ..docs import deck
             spec = deck.build(built.model)
-        d = docs(built.model, spec, kind)
+        d = docs(built.model, spec, kind, held=getattr(built, "flags", None))
     except Exception as e:
         d = GateReport(stage="docs", incomplete=[f"documents: not built ({type(e).__name__}: {str(e)[:120]})"], grade="incomplete")
     return combined(model_report(built), d)

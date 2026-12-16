@@ -36,9 +36,11 @@ TradeSide = Literal["bought", "sold", "pledged", "released", "invoked"]
 PromiseResult = Literal["met", "missed", "pending", "unchecked"]
 ChangeRole = Literal["CFO", "CS", "CEO/MD", "independent director", "auditor"]
 ChangeKind = Literal["resigned", "appointed", "term_ended"]
-RatingAction = Literal["upgrade", "downgrade", "reaffirm", "watch", "withdrawn", "not_cooperating"]
+# phase 3 (additive): "assigned", a new rating on a new instrument
+RatingAction = Literal["upgrade", "downgrade", "reaffirm", "watch", "withdrawn", "not_cooperating", "assigned"]
 FlagGroup = Literal["cash", "working_capital", "related_party", "pledge", "insider", "dilution", "capex", "other_income", "exceptional",
-                    "consolidation", "auditor", "management", "rating", "concentration", "tax", "positive"]
+                    "consolidation", "auditor", "management", "rating", "concentration", "tax", "positive",
+                    "other"]                     # cdeck3b follow-up (additive): a default, the lens families' own measures
 FlagDirection = Literal["check", "positive"]
 Standing = Literal["beyond_p90", "above_median", "within_range", "below_p10", "no_comparison"]
 FlagState = Literal["shown", "held", "history"]
@@ -47,6 +49,13 @@ GapWhy = Literal["not_disclosed", "not_read_yet", "not_filed_in_market", "source
 MedianState = Literal["ok", "few"]                  # a family median of 3 or more companies, else "few" (never a number)
 CoverState = Literal["ok", "none_filed", "not_read_yet", "not_filed_in_market"]
 BandState = Literal["ok", "short", "not_read_yet", "not_meaningful"]
+# phase 3 (additive, builder A): a filings reader's state. "ok": read, and what is printed is what the filing says; "not_read": the filing
+# exists or may exist but is not stored yet, or its shape is not one the reader knows (never a guess); "not_filed": the window was read and
+# nothing of the kind is filed, or the market has no such filing
+ReadState = Literal["ok", "not_read", "not_filed"]
+# the lines a results filing (the exchange's integrated filing, general format) is read into, each in ₹ crore (eps in ₹)
+FILED_LINES = ("revenue", "other_income", "total_income", "expenses", "finance_costs", "dep", "pbt_before_exceptional", "exceptional",
+               "pbt", "tax", "profit", "profit_owners", "eps")
 
 # the statement lines (plan 3.3), each a FigureValue a year; capex_reported is a flag a year of its own (Statements.capex_reported)
 STATEMENT_LINES = (
@@ -156,6 +165,8 @@ class Statements(Contract):
     restated: list[Restated] = []
     not_comparable: list[NotComparable] = []
     source: SourceRef | None = None
+    # phase 3 (additive): consolidated against standalone profit by year (the long piece's standalone summary)
+    vs_standalone: ConsolidationGap | None = None
 
     @field_validator("lines")
     @classmethod
@@ -449,12 +460,35 @@ class TradeSummary(Contract):
     unit: str = ""                       # the values' unit ("₹ crore")
 
 
+class PledgeQuarter(Contract):
+    """Phase 3 (additive, figures/ownership.py from shareholders.py's parse of the shareholding filing): the promoter group's shares and
+    those pledged (and, where the filing states it apart, encumbered in any way: pledges, non-disposal undertakings, others) at a quarter's
+    end. pledge_pct is pledged shares over the promoter group's shares (%), pledge_pct_of_company over all shares (%); None when not
+    stated. state: "ok" (read from the filing, 0 included), "not_read" (the filing stored was read before pledges were parsed, or its
+    shape is not known)."""
+    period_end: str
+    label: str = ""
+    promoter_shares: float | None = None
+    pledged_shares: float | None = None
+    encumbered_shares: float | None = None
+    pledge_pct: float | None = None
+    encumbered_pct: float | None = None
+    pledge_pct_of_company: float | None = None
+    state: ReadState = "not_read"
+    filed: str | None = None
+    url: str = ""
+
+
 class Ownership(Contract):
     quarters: list[OwnershipQuarter] = []
     named: list[NamedHolder] = []
     trades: list[Trade] = []
     trade_summary: TradeSummary = TradeSummary()
     trade_coverage: list[TradeCoverage] = []          # phase 2 (additive): one per trade kind
+    # phase 3 (additive): the promoter pledge by quarter, oldest first (at most 8), and its state over all of them: "ok" when the latest
+    # stored filing was read for pledges, "not_read" when none was, "not_filed" outside India (no shareholding pattern is filed)
+    pledge: list[PledgeQuarter] = []
+    pledge_state: ReadState = "not_read"
 
 
 class Promise(Contract):
@@ -474,12 +508,34 @@ class ManagementChange(Contract):
     kind: ChangeKind
     reason_quote: str | None = None
     url: str = ""
+    # phase 3 (additive, figures/business.py): who (as filed), the filing's subject, and the reason's state: "ok" (reason_quote holds the
+    # filing's own words), "not_read" (the filing's summary gives none; the letter is not read), "not_filed" (an appointment or a term that
+    # ended: no reason is filed for those); the filing's source ("red_flag": the market's stored red-flag filings, "filing": the company's
+    # kept announcements)
+    who: str = ""
+    subject: str = ""
+    reason_state: ReadState | None = None
+    source_kind: str = ""
 
 
 class Management(Contract):
     """The promises and their results (counts are shown; the report card's score never is, and has no field), and the changes of officers."""
     promises: list[Promise] = []
     changes: list[ManagementChange] = []
+
+
+class ChangesCoverage(Contract):
+    """Phase 3 (additive, figures/business.py; kept off Management, whose fields are pinned to promises and changes): the days the officers'
+    changes were looked for over (the kept announcements' window, else the market's red-flag filings' year), how many years that is, and
+    the state: "ok" when CHANGES_YEARS are covered, "not_read" when fewer. reasons_not_read: resignations whose filing gives no reason."""
+    state: ReadState = "not_read"
+    since: str | None = None
+    until: str | None = None
+    years: float = 0.0
+    resignations: int = 0
+    reasons_quoted: int = 0
+    reasons_not_read: int = 0
+    source: str = ""
 
 
 class CompanyEvent(Event):
@@ -527,6 +583,38 @@ class Rating(Contract):
     action: RatingAction
     rationale_quote: str | None = None
     source_ref: SourceRef | None = None
+    # phase 3 (additive, figures/ratings.py): the rating before (where the filing states it), the term ("long" | "short" | ""), a rating
+    # watch's direction ("negative" | "positive" | "developing" | ""), the filing's own words every field was read from (always set), the
+    # filing's subject and the reader's version
+    previous: str = ""
+    term: str = ""
+    watch: str = ""
+    quote: str = ""
+    subject: str = ""
+    reader: int = 0
+
+
+class RatingFiling(Contract):
+    """Phase 3 (additive): a rating filing whose action could not be read from what is stored (the exchange's summary names no action:
+    the agency's letter has it), listed with its link, never guessed."""
+    date: str
+    subject: str = ""
+    url: str = ""
+    why: str = ""
+
+
+class RatingsCoverage(Contract):
+    """Phase 3 (additive, figures/ratings.py): the rating filings looked at: the days covered, how many were found and read, the ones not
+    read (each named), and the state: "ok" (every rating filing found was read, or none is filed in a covered window: then "not_filed"),
+    "not_read" (the announcements are not kept, or some filings could not be read)."""
+    state: ReadState = "not_read"
+    since: str | None = None
+    until: str | None = None
+    filings: int = 0
+    read: int = 0
+    not_read: list[RatingFiling] = []
+    source: str = ""
+    reader: int = 0
 
 
 class AiText(Contract):
@@ -577,6 +665,126 @@ class Price(Contract):
     index_rebased: list[Close] = []
     range_52w: Range52w = Range52w()
     results_moves: list[ResultsMove] = Field(default=[], max_length=12)
+
+
+# ---------- B: phase 3's filings readers (additive, builder A) ----------
+class FiledPeriod(Contract):
+    """One period of a results filing (the exchange's integrated filing, general format), on one basis: a quarter (months 3) or a year to
+    date (6, 9 or 12 months; a 12-month one is the fiscal year). `lines` are FILED_LINES (each a FigureValue in ₹ crore, eps in ₹), only
+    the lines the filing states."""
+    period_end: str
+    label: str = ""                      # "Sep 2026"
+    months: int = 3
+    basis: StatementBasis = "consolidated"
+    lines: dict[str, FigureValue] = {}
+    filed: str | None = None
+    source_ref: SourceRef | None = None
+
+    @field_validator("lines")
+    @classmethod
+    def _filed_lines(cls, v):
+        _closed(v, FILED_LINES, "filed lines")
+        return v
+
+
+class AuditOpinion(Contract):
+    """The auditor's opinion as the results filing states it (its statement on audit qualifications, with the year's audited results):
+    "unmodified", or "modified" with its kind ("qualified" | "adverse" | "disclaimer" | "" when not stated), and the filing's own words."""
+    period_end: str
+    label: str = ""
+    opinion: Literal["unmodified", "modified"]
+    kind: str = ""
+    quote: str = ""
+    filed: str | None = None
+    source_ref: SourceRef | None = None
+
+
+class ResultsFiled(Contract):
+    """Phase 3 (figures/results_xbrl.py): the company's results as it filed them with the exchange in XBRL (a second source beside the
+    stored page, plan 9.3): up to 8 quarters on each basis, the years to date the filings carry, the segments by quarter where filed, and
+    the auditor's opinion where stated. exceptional_quarters: of the latest consolidated quarters read (at most 8, `exceptional_of`), how
+    many state an exceptional item that is not zero. state: "ok" (filings read), "not_read" (not read yet, or no filing could be read),
+    "not_filed" (the exchange lists no results filing in XBRL for it; every US company)."""
+    state: ReadState = "not_read"
+    quarters: list[FiledPeriod] = []     # oldest first, both bases
+    ytd: list[FiledPeriod] = []          # the years to date (6, 9, 12 months), oldest first, both bases
+    segments: list[SegmentPeriod] = []   # by quarter, oldest first (basis "revenue")
+    audit: list[AuditOpinion] = []
+    exceptional_quarters: int = 0
+    exceptional_of: int = 0
+    since: str | None = None
+    until: str | None = None
+    source: str = ""
+    note: str = ""
+    reader: int = 0
+
+
+class RptRow(Contract):
+    """One related-party transaction line as filed: the counterparty, its relation as filed and our group for it ("promoter_group",
+    "kmp", "associate_jv", "subsidiary", "other": a fixed rule over the filed words, rpt.GROUPS), the kind ("sale", "purchase",
+    "loan_given", "loan_taken", "guarantee_given", "investment", "deposit", "remuneration", "rent", "interest", "dividend", "other") and
+    the filed type; the value in the half-year and the closing balance (₹ crore), and whether it is a loan, deposit, advance, guarantee or
+    investment given (`given`)."""
+    counterparty: str
+    relation: str = ""
+    group: str = ""
+    kind: str = ""
+    type_filed: str = ""
+    value: FigureValue | None = None
+    closing: FigureValue | None = None
+    given: bool = False
+
+
+class RptPeriod(Contract):
+    """One half-year's related-party transactions (Reg 23(9), consolidated): the total of the transactions' values, the part with the
+    promoter group, the loans, deposits, advances, guarantees and investments given (their closing balance where filed, else the
+    half-year's value) in all and to the promoter group, the half-year's revenue from the same filings and the total's share of it.
+    `rows`: the largest lines (at most RPT_ROWS), `n_rows` all the filing's lines."""
+    period_end: str
+    label: str = ""
+    months: int = 6
+    total: FigureValue | None = None
+    promoter_group: FigureValue | None = None
+    given: FigureValue | None = None
+    given_promoter_group: FigureValue | None = None
+    revenue: FigureValue | None = None
+    share_of_revenue: FigureValue | None = None
+    rows: list[RptRow] = []
+    n_rows: int = 0
+    filed: str | None = None
+    source_ref: SourceRef | None = None
+
+
+class RelatedParty(Contract):
+    """Phase 3 (figures/rpt.py): related-party transactions by half-year, oldest first (at most 8). state: "ok" (at least one half-year
+    read), "not_read" (not read yet, or the filing's shape is not one the reader knows), "not_filed" (the half-years read state none, or the
+    market has no such filing: US)."""
+    state: ReadState = "not_read"
+    periods: list[RptPeriod] = []
+    unit: str = ""
+    source: str = ""
+    note: str = ""
+    reader: int = 0
+
+
+class ConsolidationYear(Contract):
+    label: str
+    end: str | None = None
+    consolidated: FigureValue | None = None
+    standalone: FigureValue | None = None
+    gap: FigureValue | None = None                     # consolidated less standalone profit, ₹ crore
+    consolidated_below: bool | None = None             # None when either profit is not stated
+
+
+class ConsolidationGap(Contract):
+    """Phase 3 (figures/long.py, from the long piece's standalone summary): the company's consolidated against its standalone profit by
+    year (oldest first, at most 10), and in how many of the latest 5 years with both the consolidated was below. state: "ok", "not_read"
+    (the standalone page is not kept), "not_filed" (the company files standalone accounts only)."""
+    state: ReadState = "not_read"
+    years: list[ConsolidationYear] = []
+    below_last5: int = 0
+    of_last5: int = 0
+    source: str = ""
 
 
 # ---------- D: the filings checks ----------
@@ -669,6 +877,11 @@ class CompanyModel(Contract):
     data_gaps: list[DataGap] = []
     events_coverage: EventsCoverage | None = None     # phase 2 (additive)
     sector_inputs: SectorInputs | None = None         # phase 2 (additive): a lender's or insurer's
+    # phase 3 (additive, builder A): the filings readers
+    ratings_coverage: RatingsCoverage | None = None
+    changes_coverage: ChangesCoverage | None = None
+    results_filed: ResultsFiled | None = None
+    related_party: RelatedParty | None = None
 
     @model_validator(mode="after")
     def _no_held_flags(self):
@@ -684,8 +897,9 @@ REUSED = (SourceRef, Period, FigureValue, Quarter, Holding, Close, Event, Segmen
 ALL = (FamilyEvidence, CompanyHeader, ThemeLink, YearCol, Restated, NotComparable, Statements, CompanyQuarter, Seasonality, Quarterly,
        Ratios, LensKpi, KpiMedian, CompanyLens, SegmentRow, SegmentPeriod, Segments, PeerMember, Peers, ValuationBand, AssumeRow,
        Assumes, Valuation, OwnershipQuarter, NamedHolder, Trade, TradeQuarter, TradeCoverage, TradeSummary, Ownership, Promise,
-       ManagementChange, Management, CompanyEvent, EventsCoverage, SectorInputs, NextResults, Rating, AiText, Quoted, CapexPlan,
-       Business, Range52w, ResultsMove, Price, FlagSource, FlagFact, IndustryStanding, FlagRule, Readings, CompanySaid, Flag, DataGap,
+       ManagementChange, Management, ChangesCoverage, CompanyEvent, EventsCoverage, SectorInputs, NextResults, Rating, AiText, Quoted, CapexPlan,
+       Business, Range52w, ResultsMove, Price, RatingFiling, RatingsCoverage, PledgeQuarter, FiledPeriod, AuditOpinion, ResultsFiled,
+       RptRow, RptPeriod, RelatedParty, ConsolidationYear, ConsolidationGap, FlagSource, FlagFact, IndustryStanding, FlagRule, Readings, CompanySaid, Flag, DataGap,
        CompanyModel)
 
 
