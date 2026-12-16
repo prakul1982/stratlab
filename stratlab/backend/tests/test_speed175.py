@@ -290,3 +290,63 @@ def test_the_index_names_only_the_company_files_the_listable_pages_fill(w, monke
     assert stock_pages.sitemap("stocks-in-101") is None                        # beyond it: none, as before
     plain = re.findall(r"/sitemaps/(stocks-in-\d+)\.xml", stock_pages.sitemap_index(dated=False))
     assert len(plain) == 100                                                   # the quick stand-in counts the companies, as before
+
+
+# ---------- 5. links between themes, companies and their peers ----------
+def _co(t, name):
+    return {"ticker": t, "name": name, "what": "makes it", "verified": True}
+
+
+def _theme(sector, layers):
+    return {"sector": sector, "generated_at": 5, "ai": None, "placements": {"checked": True}, "summary": f"Companies in {sector.lower()}.",
+            "value_chain": [{"layer": n, "companies": [_co(t, f"{t.title()} Ltd") for t in ts]} for n, ts in layers], "sub_themes": []}
+
+
+@pytest.fixture
+def themes(w):
+    from app import computed
+    from app.intel import theme_library
+    computed.reset_for_tests()
+    theme_library._refreshing.clear()
+    keep = lambda q, p: theme_library.keep("IN", q, json.loads(json.dumps(p)))      # noqa: E731
+    assert keep("defence", _theme("Defence", [("Shipyards", ["BDL", "BEML", "BEL", "RELIANCE"]),
+                                              ("Electronics", ["BHARATFORG", "BOSCHLTD", "ASTRAMICRO", "APLAPOLLO"])]))
+    assert keep("shipbuilding", _theme("Shipbuilding", [("Yards", ["BDL", "BEML", "BEL", "RELIANCE"]), ("Steel", ["APLAPOLLO", "ADANIENT", "AMBUJACEM",
+                                                                                                       "ASHOKLEY", "ALKEM"])]))
+    assert keep("cement", _theme("Cement", [("Makers", ["AMBUJACEM", "ACC", "BIRLACORP", "DALBHARAT"]), ("Inputs", ["AARTIIND", "ADANIPOWER",
+                                                                                                                 "ADANIGREEN", "ANANTRAJ"])]))
+    public_themes._THEMES_OF.clear()
+    return w
+
+
+def test_a_theme_page_links_the_theme_pages_that_share_its_companies(themes):
+    c = themes["client"]
+    t = c.get("/themes/in/defence").text
+    related = t.split("data-related>", 1)[1].split("</section>", 1)[0]
+    assert '<a href="/themes/in/shipbuilding">Shipbuilding <span class="muted small">(5 shared)</span></a>' in related
+    assert "/themes/in/cement" not in related and "/themes/in/defence" not in related       # nothing shared; never itself
+    assert t.count("<table") == len(__import__("re").findall(r"data-layer>", t))                # no layout of its own: links only
+    assert '<a href="/stocks/in/BDL">' in t                                                    # members link to their company pages
+    s = c.get("/themes/in/shipbuilding").text
+    assert '<a href="/themes/in/defence">Defence' in s and '<a href="/themes/in/cement">Cement' in s    # Ambuja in both
+    s_rel = s.split("data-related>", 1)[1]
+    assert s_rel.index("/themes/in/defence") < s_rel.index("/themes/in/cement")               # most shared first
+
+
+def test_a_company_page_links_its_themes_and_its_industry_peers(themes, monkeypatch):
+    c = themes["client"]
+    index = {"region": "IN", "at": "2026-12-15T06:00:00+00:00", "rows": [
+        {"symbol": s, "name": f"{s.title()} Ltd", "market_cap": cap, "price": 100.0, "price_at": "2026-10-27", "industry": "Refineries",
+         "sector": "Oil & Gas"} for s, cap in (("RELIANCE", 5_000.0), ("BEL", 300_000.0), ("BEML", 15_000.0), ("ASTRAMICRO", 8_000.0))]}
+    with screens._mem_lock:
+        screens._mem["IN"] = (time.time(), index)
+        screens._changed("IN")
+    monkeypatch.setattr(stock_pages, "_dedupe", lambda parts: ["Oil & Gas", "Refineries"])     # the test world's RELIANCE in that industry
+    t = c.get("/stocks/in/RELIANCE").text
+    nav = t.split('aria-label="Themes that list this company"', 1)[1].split("</nav>", 1)[0]
+    assert '<a href="/themes/in/defence">Defence: Shipyards</a>' in nav and '<a href="/themes/in/shipbuilding">Shipbuilding: Yards</a>' in nav
+    # its industry's companies by value (a company of Reliance's size: those of its own size under "Same industry", the rest of its
+    # sector after them), each a plain link to its page
+    peers = t.split("<h2>Same industry</h2>", 1)[1].split("<h2>Themes</h2>", 1)[0]
+    links = __import__("re").findall(r'<div class="links">(.*?)</div>', peers)
+    assert __import__("re").findall(r'<a href="/stocks/in/([A-Z]+)">', "".join(links)) == ["BEL", "BEML", "ASTRAMICRO"]

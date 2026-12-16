@@ -742,6 +742,44 @@ def _themes_of_now(region: str, now: float | None = None) -> dict[str, list[tupl
     return out
 
 
+RELATED = 6                      # speed175: the related theme pages a theme page links to at most
+_RELATED: dict = {}              # region -> (the themes_of map it was worked out from, {theme page: [(page, name, companies shared)]})
+
+
+def related_themes(region: str, href: str) -> list[tuple[str, str, int]]:
+    """speed175: the other public theme pages of the market that list some of the same companies as the one at `href`, most shared first
+    (then by name), at most RELATED: [(theme page, theme name, companies shared)]. From the company-to-theme links (themes_of), worked out once
+    per copy of them."""
+    links = themes_of(region)
+    hit = _RELATED.get(region)
+    if hit is None or hit[0] is not links:
+        shared: dict[str, Counter] = {}
+        names: dict[str, str] = {}
+        for rows in links.values():
+            pages = list(dict.fromkeys(h for h, _l, _n in rows))
+            for h, label, _n in rows:
+                names.setdefault(h, label)
+            for a in pages:
+                for b in pages:
+                    if a != b:
+                        shared.setdefault(a, Counter())[b] += 1
+        out = {a: [(b, names.get(b, b), n) for b, n in sorted(c.items(), key=lambda x: (-x[1], names.get(x[0], x[0]).lower()))[:RELATED]]
+               for a, c in shared.items()}
+        hit = _RELATED[region] = (links, out)
+    return hit[1].get(href, [])
+
+
+def related_html(region: str, href: str) -> str:
+    """speed175: the theme page's links to its related theme pages (related_themes), plain links a crawler follows; "" for none."""
+    rows = related_themes(region, href)
+    if not rows:
+        return ""
+    e = html.escape
+    return ('<section class="card" data-related><h2>Related themes</h2><p class="muted small">Other theme pages that list some of the same '
+            'companies.</p><nav class="links" aria-label="Related themes">'
+            + "".join(f'<a href="{e(h)}">{e(label)} <span class="muted small">({n} shared)</span></a>' for h, label, n in rows) + "</nav></section>")
+
+
 def latest_day() -> str:
     return max((datetime.fromtimestamp(float(x["at"]), timezone.utc).date().isoformat() for x in entries() if x.get("at")), default="")
 
@@ -855,6 +893,10 @@ def render(v: dict) -> str:
         body += '<p class="note">No company in this theme has been checked yet.</p>'
     if v.get("intro") or v["summary"]:
         body += f'<section class="card" data-about><h2>About the theme</h2><p>{e(v.get("intro") or v["summary"])}</p></section>'
+    try:                           # speed175: links across to the theme pages that share its companies
+        body += related_html(r, path(r, v["slug"]))
+    except Exception as ex:
+        print("public themes: related themes not linked:", v.get("slug"), str(ex)[:120])
     body += (f'<section class="card" data-cta><h2>See the full theme on StratLab</h2><p>Sign in for the whole theme: the figures of each layer, '
              f"every company placed by the map and how it was checked, the tailwinds and risks with their sources, the news and the slides.</p>"
              f'<div class="ctas"><a class="btn" rel="nofollow" href="{e(app)}">Open the {e(label)} theme (needs sign-in)</a><a class="btn ghost" href="{e(site)}/pricing">See the plans</a></div></section>'
