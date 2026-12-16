@@ -12,7 +12,7 @@ from kiteconnect import KiteConnect
 from . import config
 from .broker import Broker
 from .store import Store
-from .strategies import GoldPetal, NiftyCredit
+from .strategies import BankNiftyCredit, CrudeMini, GoldPetal, NiftyCredit, UsdInr
 from .kite_token import IST, todays_token
 
 
@@ -36,7 +36,7 @@ def main() -> None:
     conn = _connect()
     store = Store(conn, config.MODE)
     store.log("started", None, mode=config.MODE, strategies=config.STRATEGIES, outbound_ip=outbound_ip())
-    kite, token_in_use, inst_day, nfo, mcx = None, None, None, [], []
+    kite, token_in_use, inst_day, nfo, mcx, cds = None, None, None, [], [], []
     while True:
         now = datetime.now(IST).replace(tzinfo=None)
         try:
@@ -64,11 +64,24 @@ def main() -> None:
                                 store.log("test_order", None, error=f"{type(e).__name__}: {e}")
                     if inst_day != now.date():
                         nfo, mcx, inst_day = kite.instruments("NFO"), kite.instruments("MCX"), now.date()
+                        try:
+                            cds = kite.instruments("CDS")
+                        except Exception as e:
+                            cds = []
+                            store.log("error", None, error=f"CDS instruments: {e}")
                     broker = Broker(kite, store, config.LIVE)
-                    if "nifty_spread" in config.STRATEGIES:
-                        NiftyCredit(kite, broker, store).step(now, nfo)
-                    if "gold_petal" in config.STRATEGIES:
-                        GoldPetal(kite, broker, store).step(now, mcx)
+                    for cls, insts in ((NiftyCredit, nfo), (BankNiftyCredit, nfo), (GoldPetal, mcx),
+                                       (CrudeMini, mcx), (UsdInr, cds)):
+                        if cls.name in config.STRATEGIES:
+                            try:     # one strategy's failure doesn't stop the others
+                                cls(kite, broker, store).step(now, insts)
+                            except Exception as e:
+                                store.log("error", cls.name, error=str(e), trace=traceback.format_exc()[-1500:])
+                                if conn is not None:
+                                    try:
+                                        conn.rollback()
+                                    except Exception:
+                                        pass
         except Exception as e:
             store.log("error", None, error=str(e), trace=traceback.format_exc()[-1500:])
             if conn is not None:

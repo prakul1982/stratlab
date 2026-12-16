@@ -5,12 +5,12 @@ import pytest
 from trader import config, indicators
 from trader.broker import Broker
 from trader.store import Store
-from trader.strategies import GoldPetal, NiftyCredit
+from trader.strategies import BankNiftyCredit, CrudeMini, GoldPetal, NiftyCredit, UsdInr
 
 
-def candles(closes):
+def candles(closes, rng=10):
     start = datetime(2026, 12, 15) - timedelta(days=len(closes) - 1)      # the last candle is yesterday
-    return [{"date": start + timedelta(days=i), "open": c, "high": c + 10, "low": c - 10, "close": c}
+    return [{"date": start + timedelta(days=i), "open": c, "high": c + rng, "low": c - rng, "close": c}
             for i, c in enumerate(closes)]
 
 
@@ -65,8 +65,8 @@ def test_iv_rank():
 
 
 def test_gold_size_respects_risk():
-    lots = GoldPetal.size(280)                         # 1.5 x 280 = 420 a lot
-    assert lots == 4 and lots * 420 <= config.MAX_RISK_PER_TRADE
+    lots = GoldPetal.size(280)                         # 1.5 x 280 = 420 a lot; 2500 / 420 -> 5
+    assert lots == 5 and lots * 420 <= config.MAX_RISK_PER_TRADE
     assert GoldPetal.size(5000) == 0                   # too volatile for the limit
 
 
@@ -77,7 +77,7 @@ class FakeKite:
         self.vix = [10.0] * 100 + [18.0] * 100 + [14.5] * 50               # 14.5 in a 10-18 range: rank 0.56
 
     def historical_data(self, token, frm, to, interval, continuous=False):
-        return candles(self.vix if token == NiftyCredit.VIX_TOKEN else self.closes)
+        return candles(self.vix if token == NiftyCredit.VIX_TOKEN else self.closes, getattr(self, "rng", 10))
 
     def ltp(self, keys):
         return {k: {"last_price": 14.5 if "VIX" in k else 25751.0} for k in keys}
@@ -157,3 +157,57 @@ def test_gold_petal_paper_entry_and_stop():
     g.step(datetime(2026, 12, 17, 10, 5), mcx)
     st2 = store.get("gold_petal")
     assert not st2["open"] and st2["last_pnl"] < 0
+
+
+def test_credit_time_exit_at_21_days_and_cost_filter():
+    kite, store = FakeKite(), Store(None, "paper")
+    S, L = sym(24750, "PE"), sym(24650, "PE")
+    kite.prices = {S: (60, 61), L: (34, 35)}
+    strat = NiftyCredit(kite, Broker(kite, store, live=False), store)
+    strat.step(datetime(2026, 12, 16, 10, 0), chain())
+    kite.prices = {S: (50, 51), L: (30, 31)}                           # no target hit
+    strat.step(datetime(2027, 1, 5, 10, 0), chain())                   # 22 days left: hold
+    assert store.get("nifty_spread")["open"]
+    strat.step(datetime(2027, 1, 6, 10, 0), chain())                   # 21 days left: out
+    assert store.get("nifty_spread")["last_pnl"] == pytest.approx((25 - 21) * 65)
+    # a credit of 15 x 65 = 975: costs of 160 are 16% of it -> skipped
+    kite2, store2 = FakeKite(), Store(None, "paper")
+    kite2.prices = {S: (50, 51), L: (35, 36), sym(24700, "PE"): (42, 43)}   # w50 credit 7: too thin
+    NiftyCredit(kite2, Broker(kite2, store2, live=False), store2).step(datetime(2026, 12, 16, 10, 0), chain())
+    assert not (store2.get("nifty_spread") or {}).get("open")
+
+
+def test_banknifty_uses_its_own_chain():
+    bn = [{"name": "BANKNIFTY", "segment": "NFO-OPT", "instrument_type": "PE", "strike": float(k), "expiry": EXP_MONTH,
+           "tradingsymbol": f"BN{k}PE", "exchange": "NFO", "lot_size": 30, "tick_size": 0.05, "instrument_token": k}
+          for k in range(50000, 60000, 100)]
+    assert BankNiftyCredit.pick_expiry(chain() + bn, date(2026, 12, 16)) == EXP_MONTH
+    c = BankNiftyCredit.candidates(chain() + bn, EXP_MONTH, 57000, 2000, "up")
+    assert [(s["strike"], l["strike"], w) for s, l, w in c] == [(55400, 55300, 100), (55400, 55200, 200)]
+
+
+class NoGttBroker(Broker):
+    def stop_gtt(self, *a, **k):
+        raise RuntimeError("GTT not supported for CDS")
+
+
+def test_usdinr_without_gtt_watches_its_stop():
+    kite, store = FakeKite(), Store(None, "paper")
+    kite.closes = [84 + 0.02 * i for i in range(80)]    # uptrend
+    kite.rng = 0.1                                      # ATR 0.2: 1.5 x 0.2 x 1000 = 300 a lot
+    cds = [{"name": "USDINR", "segment": "CDS-FUT", "expiry": date(2027, 1, 27), "tradingsymbol": "USDINR27JANFUT",
+            "exchange": "CDS", "lot_size": 1, "tick_size": 0.0025, "instrument_token": 2}]
+    kite.prices = {"USDINR27JANFUT": (85.6, 85.6025)}
+    u = UsdInr(kite, NoGttBroker(kite, store, live=False), store)
+    u.step(datetime(2026, 12, 16, 10, 5), cds)
+    st = store.get("usdinr")
+    assert st["open"] and st["gtt"] is None and 1 <= st["qty"] <= UsdInr.MAX_LOTS
+    assert st["risk"] <= config.MAX_RISK_PER_TRADE
+    kite.prices = {"USDINR27JANFUT": (st["stop"] - 0.01, st["stop"])}   # same day, at 11:00: the watch exits
+    u.step(datetime(2026, 12, 16, 11, 0), cds)
+    assert not store.get("usdinr")["open"] and store.get("usdinr")["last_pnl"] < 0
+
+
+def test_crude_sizing_uses_barrels():
+    assert CrudeMini.size(130) == 1                    # 1.5 x 130 x 10 = 1950 a lot
+    assert CrudeMini.size(200) == 0                    # 3000 a lot: over the limit

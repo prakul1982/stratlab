@@ -13,14 +13,20 @@ StratLab app: nothing in `stratlab/` imports it and it imports nothing from ther
 
 ## Strategies and limits
 
-- `nifty_spread`: Nifty credit spread (sell premium) in the direction of the daily trend (close vs SMA20 vs SMA50),
-  25-50 days out, short strike ~0.8 expected moves away, only when India VIX is at least 25% up its 1-year range.
-  Exits at 50% of the credit, a loss of 2x the credit, or 7 days before expiry. Max loss per spread
-  `TRADER_MAX_LOSS_PER_SPREAD` (₹5,000). Win rate and average win/loss are logged after every trade.
-- `gold_petal`: MCX Gold Petal futures trend trade, 1.5×ATR stop kept with Zerodha as a GTT and trailed daily.
-- Per trade at most `TRADER_MAX_RISK_PER_TRADE` (₹2,000), daily loss limit `TRADER_MAX_DAILY_LOSS` (₹3,000),
-  open risk `TRADER_MAX_OPEN_RISK` (₹8,000). Under `TRADER_EQUITY_FLOOR` (₹85,000) it halts until a person clears
-  `halted` in `trader.state`.
+Derivatives only: index, stock, currency and commodity futures and options. No cash equity.
+
+- `nifty_spread`, `banknifty_spread`: credit spread (sell premium) in the direction of the daily trend (close vs
+  SMA20 vs SMA50), 30-50 days out, short strike ~0.8 expected moves away, only when India VIX is at least 25% up its
+  1-year range. Skipped if estimated costs (₹160 for 4 legs, STT 0.15%) exceed 15% of the credit, and on
+  `TRADER_SKIP_DAYS` (Budget, results, RBI). Exits at 50% of the credit, a loss of 2x the credit, or 21 days before
+  expiry. Max loss per spread `TRADER_MAX_LOSS_PER_SPREAD` (₹5,000); the spread width is the real loss limit, since
+  a gap can jump the stop.
+- `gold_petal` (MCX Gold Petal), `crude_mini` (MCX Crude Oil Mini), `usdinr` (NSE currency futures): trend trades,
+  1.5×ATR stop kept with Zerodha as a GTT (or watched every minute where a GTT is refused) and trailed daily.
+- Semi-aggressive limits: per trade `TRADER_MAX_RISK_PER_TRADE` (₹2,500), daily loss `TRADER_MAX_DAILY_LOSS`
+  (₹5,000), open risk `TRADER_MAX_OPEN_RISK` (₹15,000). Under `TRADER_EQUITY_FLOOR` (₹75,000) it halts until a
+  person clears `halted` in `trader.state`.
+- Win rate (with its 95% range) and average win/loss are logged per strategy after every trade.
 
 ## Running
 

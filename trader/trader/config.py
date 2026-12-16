@@ -22,14 +22,14 @@ DATABASE_URL = _env("DATABASE_URL")
 # For a run without StratLab (tests, a one-off): a token given directly.
 KITE_ACCESS_TOKEN = _env("KITE_ACCESS_TOKEN")
 
-# Risk limits, in rupees.
-MAX_RISK_PER_TRADE = _num("TRADER_MAX_RISK_PER_TRADE", 2000)
-MAX_DAILY_LOSS = _num("TRADER_MAX_DAILY_LOSS", 3000)
-MAX_OPEN_RISK = _num("TRADER_MAX_OPEN_RISK", 8000)
-EQUITY_FLOOR = _num("TRADER_EQUITY_FLOOR", 85000)
+# Risk limits, in rupees ("semi-aggressive" on a 1L account: 2.5% a trade, 5% a day, a hard stop at 75k).
+MAX_RISK_PER_TRADE = _num("TRADER_MAX_RISK_PER_TRADE", 2500)
+MAX_DAILY_LOSS = _num("TRADER_MAX_DAILY_LOSS", 5000)
+MAX_OPEN_RISK = _num("TRADER_MAX_OPEN_RISK", 15000)
+EQUITY_FLOOR = _num("TRADER_EQUITY_FLOOR", 75000)
 
 # Which strategies run (comma separated).
-STRATEGIES = [s.strip() for s in _env("TRADER_STRATEGIES", "nifty_spread,gold_petal").split(",") if s.strip()]
+STRATEGIES = [s.strip() for s in _env("TRADER_STRATEGIES", "nifty_spread,banknifty_spread,gold_petal,crude_mini,usdinr").split(",") if s.strip()]
 
 LOOP_SECONDS = int(_num("TRADER_LOOP_SECONDS", 60))
 
@@ -39,3 +39,6 @@ SUPABASE_SERVICE_KEY = _env("SUPABASE_SERVICE_KEY")
 
 # Credit spreads are sized by their worst case (the guide: 1-5% of the account per trade).
 MAX_LOSS_PER_SPREAD = _num("TRADER_MAX_LOSS_PER_SPREAD", 5000)
+
+# Days with no new credit spreads (scheduled jumps: Budget, election results, RBI policy). Comma-separated ISO dates.
+SKIP_DAYS = {d.strip() for d in _env("TRADER_SKIP_DAYS", "2027-02-01").split(",") if d.strip()}

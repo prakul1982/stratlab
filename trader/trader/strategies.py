@@ -1,12 +1,15 @@
-"""The two strategies.
+"""The strategies. Index, stock, currency and commodity derivatives only (no cash equity).
 
-nifty_spread (NiftyCredit): a trend-aligned credit spread on Nifty options 25-50 days out, short strike ~0.8 expected
-    moves away, only when India VIX is not low in its 1-year range. Exits at 50% profit, a loss of 2 x the credit,
-    or 7 days before expiry. Sized by its maximum loss (config.MAX_LOSS_PER_SPREAD).
-gold_petal: trend trade on MCX Gold Petal futures (1 gram contracts). Same trend rule; stop 1.5 x ATR(14),
-    kept with Zerodha as a GTT and trailed daily; exit when the trend breaks or the contract nears expiry.
-
-gold_petal sizes every trade so the loss at the stop is at most config.MAX_RISK_PER_TRADE.
+Credit spreads (sell premium; the volatility risk premium is the edge):
+  nifty_spread / banknifty_spread: a trend-aligned credit spread 30-50 days out, short strike ~0.8 expected moves
+    away, only when India VIX is not low in its 1-year range. Exits at 50% profit, a loss of 2 x the credit, or
+    21 days before expiry (never held into the expiry week). Sized by its maximum loss (config.MAX_LOSS_PER_SPREAD),
+    and skipped when the round-trip costs would eat more than 15% of the credit.
+Trend futures (time-series momentum):
+  gold_petal (MCX Gold Petal), crude_mini (MCX Crude Oil Mini), usdinr (NSE currency futures). Trend = close vs
+    SMA20/SMA50; stop 1.5 x ATR(14), kept with Zerodha as a GTT where it can be (else watched every minute), trailed
+    daily; exit when the trend breaks or the contract nears expiry. Each sized so the loss at the stop is at most
+    config.MAX_RISK_PER_TRADE.
 """
 import math
 from datetime import date, datetime, time as dtime, timedelta
@@ -41,9 +44,11 @@ def _candles(kite, token: int, days: int, now: datetime, continuous: bool = Fals
     return [r for r in rows if r["date"].date() < now.date()]
 
 
+ALL_NAMES = ("nifty_spread", "banknifty_spread", "gold_petal", "crude_mini", "usdinr")
+
+
 def open_risk(store) -> float:
-    return sum(float((store.get(n) or {}).get("risk") or 0) for n in ("nifty_spread", "gold_petal")
-               if (store.get(n) or {}).get("open"))
+    return sum(float((store.get(n) or {}).get("risk") or 0) for n in ALL_NAMES if (store.get(n) or {}).get("open"))
 
 
 # ----------------------------------------------------------------------------------------------------------------
@@ -52,12 +57,16 @@ class NiftyCredit:
 
     Up trend: bull put spread (sell a put ~0.8 x expected move below spot, buy one WIDTH lower).
     Down trend: bear call spread, mirrored. No trend, or India VIX low in its 1-year range: no trade.
-    Exits: 50% of the credit kept, loss of 2 x the credit, or 7 days before expiry. Sized by the maximum loss."""
+    Exits: 50% of the credit kept, loss of 2 x the credit, or 21 days before expiry. Sized by the maximum loss."""
     name = "nifty_spread"
+    UNDERLYING = "NIFTY"
+    INDEX_TOKEN, INDEX_KEY = NIFTY_INDEX_TOKEN, "NSE:NIFTY 50"
     VIX_TOKEN = 264969              # NSE:INDIA VIX
-    DTE_MIN, DTE_MAX, DTE_EXIT = 25, 50, 7
+    DTE_MIN, DTE_MAX, DTE_EXIT = 30, 50, 21     # exit at 21 days: tastytrade studies; avoids the expiry-week gamma
     EM_MULT = 0.8                   # short strike distance in expected moves
-    WIDTHS = (50, 100)              # tried in order; the widest that fits the max-loss cap wins
+    WIDTHS = (50, 100)              # the widest that fits the max-loss cap (after the credit) wins
+    COST_PER_SPREAD = 160.0         # 4 legs: brokerage, STT 0.15% on premium sold, exchange fees, GST (estimate)
+    MAX_COST_FRAC = 0.15            # skip if costs exceed 15% of the credit
     MIN_CREDIT_FRAC = 0.20          # credit at least 20% of the width
     TAKE = 0.50                     # close when 50% of the credit is earned
     STOP_MULT = 2.0                 # close when the loss is 2 x the credit
@@ -80,7 +89,7 @@ class NiftyCredit:
     # -- pure helpers (tested) --
     @classmethod
     def pick_expiry(cls, nfo: list[dict], today: date) -> date | None:
-        exps = sorted({_day(i["expiry"]) for i in nfo if i.get("name") == "NIFTY" and i.get("segment") == "NFO-OPT"})
+        exps = sorted({_day(i["expiry"]) for i in nfo if i.get("name") == cls.UNDERLYING and i.get("segment") == "NFO-OPT"})
         ok = [e for e in exps if cls.DTE_MIN <= (e - today).days <= cls.DTE_MAX]
         return ok[-1] if ok else None            # the furthest one in the window: usually the monthly
 
@@ -99,7 +108,7 @@ class NiftyCredit:
     def candidates(cls, nfo: list[dict], expiry: date, spot: float, em: float, direction: str):
         """(short, long, width) pairs, nearest-width first, short strike ~EM_MULT expected moves out of the money."""
         opt = "PE" if direction == "up" else "CE"
-        chain = {float(i["strike"]): i for i in nfo if i.get("name") == "NIFTY" and i.get("instrument_type") == opt
+        chain = {float(i["strike"]): i for i in nfo if i.get("name") == cls.UNDERLYING and i.get("instrument_type") == opt
                  and _day(i["expiry"]) == expiry}
         if not chain:
             return []
@@ -113,7 +122,10 @@ class NiftyCredit:
         return out
 
     def enter(self, now: datetime, nfo: list[dict]) -> None:
-        candles = _candles(self.kite, NIFTY_INDEX_TOKEN, 120, now)
+        if now.date().isoformat() in config.SKIP_DAYS:
+            self.store.log("no_signal", self.name, reason="event day: no new spreads")
+            return
+        candles = _candles(self.kite, self.INDEX_TOKEN, 120, now)
         direction = indicators.trend(candles)
         if direction is None:
             self.store.log("no_signal", self.name, reason="no trend")
@@ -124,10 +136,10 @@ class NiftyCredit:
         if rank is None or rank < self.MIN_IV_RANK:
             self.store.log("no_signal", self.name, reason="volatility too low to sell", vix=vix, iv_rank=rank)
             return
-        spot = float(self.kite.ltp(["NSE:NIFTY 50"])["NSE:NIFTY 50"]["last_price"])
+        spot = float(self.kite.ltp([self.INDEX_KEY])[self.INDEX_KEY]["last_price"])
         expiry = self.pick_expiry(nfo, now.date())
         if not expiry:
-            self.store.log("no_contracts", self.name, reason="no expiry 25-50 days out")
+            self.store.log("no_contracts", self.name, reason=f"no expiry {self.DTE_MIN}-{self.DTE_MAX} days out")
             return
         dte = (expiry - now.date()).days
         em = self.expected_move(spot, vix, dte)
@@ -141,7 +153,8 @@ class NiftyCredit:
                 continue
             credit, lot = bid_short - ask_long, int(short_i["lot_size"])
             max_loss = (width - credit) * lot
-            if credit >= self.MIN_CREDIT_FRAC * width and max_loss <= config.MAX_LOSS_PER_SPREAD:
+            cheap = self.COST_PER_SPREAD <= self.MAX_COST_FRAC * credit * lot
+            if credit >= self.MIN_CREDIT_FRAC * width and max_loss <= config.MAX_LOSS_PER_SPREAD and cheap:
                 chosen = (short_i, long_i, width, bid_short, ask_long, credit, lot, max_loss)
                 break
             self.store.log("skip_width", self.name, width=width, credit=round(credit, 2), max_loss=round(max_loss))
@@ -209,6 +222,14 @@ class NiftyCredit:
         self.store.log("closed", self.name, reason=why, pnl=pnl)
 
 
+class BankNiftyCredit(NiftyCredit):
+    """The same rules on Bank Nifty (monthly options only since Nov 2024; strikes every 100)."""
+    name = "banknifty_spread"
+    UNDERLYING = "BANKNIFTY"
+    INDEX_TOKEN, INDEX_KEY = 260105, "NSE:NIFTY BANK"
+    WIDTHS = (100, 200)
+
+
 def record_result(store, strategy: str, pnl: float) -> None:
     """Running win rate and average win/loss per strategy, as the guide asks: the edge is unproven until n is large."""
     stats = store.get("stats") or {}
@@ -229,8 +250,13 @@ def record_result(store, strategy: str, pnl: float) -> None:
 
 
 # ----------------------------------------------------------------------------------------------------------------
-class GoldPetal:
+class TrendFuture:
+    """Trend trade on one futures contract (the nearest with MIN_DAYS left). Quantity is in lots; MULT is the rupee
+    value of a 1-point move for one lot."""
     name = "gold_petal"
+    SYMBOL, SEGMENT = "GOLDPETAL", "MCX-FUT"
+    HOURS = (dtime(10, 0), dtime(22, 0))      # when the daily decision is made
+    WATCH = (dtime(9, 5), dtime(23, 20))      # when a stop without a GTT is watched
     STOP_ATR = 1.5
     MULT = 1             # Gold Petal: price is per gram and one lot is one gram
     MIN_DAYS = 7
@@ -241,7 +267,7 @@ class GoldPetal:
 
     @classmethod
     def pick_contract(cls, mcx: list[dict], today: date) -> dict | None:
-        futs = sorted((i for i in mcx if i.get("name") == "GOLDPETAL" and i.get("segment") == "MCX-FUT"),
+        futs = sorted((i for i in mcx if i.get("name") == cls.SYMBOL and i.get("segment") == cls.SEGMENT),
                       key=lambda i: _day(i["expiry"]))
         return next((i for i in futs if (_day(i["expiry"]) - today).days >= cls.MIN_DAYS), None)
 
@@ -253,7 +279,10 @@ class GoldPetal:
     def step(self, now: datetime, mcx: list[dict]) -> None:
         st = self.store.get(self.name) or {}
         today = now.date().isoformat()
-        if not (dtime(10, 0) <= now.time() <= dtime(22, 0)) or st.get("last_day") == today:
+        if st.get("open") and not st.get("gtt") and self.WATCH[0] <= now.time() <= self.WATCH[1]:
+            if self.watch_stop(st, now):
+                return
+        if not (self.HOURS[0] <= now.time() <= self.HOURS[1]) or st.get("last_day") == today:
             return
         st["last_day"] = today          # once a day: the signal is on daily candles
         self.store.put(self.name, st)
@@ -280,7 +309,7 @@ class GoldPetal:
         if lots < 1:
             self.store.log("too_volatile", self.name, atr=atr)
             return
-        key = f"MCX:{inst['tradingsymbol']}"
+        key = f"{inst['exchange']}:{inst['tradingsymbol']}"
         q = self.kite.quote([key])[key]
         ltp = float(q["last_price"])
         side_px = _best(q, "sell" if direction == "up" else "buy") or ltp
@@ -297,10 +326,14 @@ class GoldPetal:
             self.store.log("entry_failed", self.name, error=str(e))
             return
         stop = fill - stop_dist if direction == "up" else fill + stop_dist
-        gtt = self.broker.stop_gtt(inst, "SELL" if direction == "up" else "BUY", lots, stop, ltp, "NRML", self.name)
+        try:
+            gtt = self.broker.stop_gtt(inst, "SELL" if direction == "up" else "BUY", lots, stop, ltp, "NRML", self.name)
+        except Exception as e:      # no GTT (e.g. currency): the loop watches the stop every minute instead
+            self.store.log("stop_watched", self.name, reason=f"GTT refused: {e}")
+            gtt = None
         st = self.store.get(self.name) or {}
         st.update({"open": True, "direction": direction, "inst": inst, "qty": lots, "entry": fill, "stop": stop,
-                   "gtt": gtt, "risk": round(trade_risk, 2), "opened": now.isoformat()})
+                   "gtt": gtt, "risk": round(trade_risk, 2), "opened": now.isoformat(), "last_day": now.date().isoformat()})
         self.store.put(self.name, st)
         self.store.log("opened", self.name, direction=direction, symbol=inst["tradingsymbol"], lots=lots, entry=fill,
                        stop=round(stop, 2), risk=round(trade_risk, 2))
@@ -321,7 +354,7 @@ class GoldPetal:
             return
         direction, atr, candles = self._signal(inst, now)
         close = candles[-1]["close"]
-        key = f"MCX:{inst['tradingsymbol']}"
+        key = f"{inst['exchange']}:{inst['tradingsymbol']}"
         q = self.kite.quote([key])[key]
         ltp = float(q["last_price"])
         paper_stopped = not config.LIVE and ((up and ltp <= st["stop"]) or (not up and ltp >= st["stop"]))
@@ -330,24 +363,62 @@ class GoldPetal:
         if paper_stopped or near_expiry or broken:
             why = "stop" if paper_stopped else "expiry" if near_expiry else "trend_broken"
             px = st["stop"] if paper_stopped else (_best(q, "buy" if up else "sell") or ltp)
-            try:
-                fill = (self.broker.sell if up else self.broker.buy)(inst, int(st["qty"]), px, "NRML", self.name)
-            except OrderFailed as e:
-                self.store.log("ALERT_exit_failed", self.name, reason=why, error=str(e))
-                return
-            self.broker.cancel_gtt(st.get("gtt"), self.name)
-            pnl = round((fill - st["entry"]) * (1 if up else -1) * int(st["qty"]) * self.MULT, 2)
-            st.update({"open": False, "closed": now.isoformat(), "last_pnl": pnl, "risk": 0})
-            self.store.put(self.name, st)
-            record_result(self.store, self.name, pnl)
-            self.store.log("closed", self.name, reason=why, pnl=pnl)
+            self._exit(st, now, why, px)
             return
         if atr:     # trail the stop, only ever towards profit
             new = close - self.STOP_ATR * atr if up else close + self.STOP_ATR * atr
             if (up and new > st["stop"]) or (not up and new < st["stop"]):
-                st["gtt"] = self.broker.stop_gtt(inst, "SELL" if up else "BUY", int(st["qty"]), new, ltp, "NRML",
-                                                 self.name, replace_id=st.get("gtt"))
+                if st.get("gtt"):
+                    st["gtt"] = self.broker.stop_gtt(inst, "SELL" if up else "BUY", int(st["qty"]), new, ltp, "NRML",
+                                                     self.name, replace_id=st.get("gtt"))
                 st["stop"] = new
                 st["risk"] = round(max(0.0, (st["entry"] - new) if up else (new - st["entry"])) * int(st["qty"]) * self.MULT, 2)
                 self.store.put(self.name, st)
                 self.store.log("stop_trailed", self.name, stop=round(new, 2))
+
+    def _exit(self, st: dict, now: datetime, why: str, px: float) -> bool:
+        inst, up = st["inst"], st["direction"] == "up"
+        try:
+            fill = (self.broker.sell if up else self.broker.buy)(inst, int(st["qty"]), px, "NRML", self.name)
+        except OrderFailed as e:
+            self.store.log("ALERT_exit_failed", self.name, reason=why, error=str(e))
+            return False
+        self.broker.cancel_gtt(st.get("gtt"), self.name)
+        pnl = round((fill - st["entry"]) * (1 if up else -1) * int(st["qty"]) * self.MULT, 2)
+        st.update({"open": False, "closed": now.isoformat(), "last_pnl": pnl, "risk": 0})
+        self.store.put(self.name, st)
+        record_result(self.store, self.name, pnl)
+        self.store.log("closed", self.name, reason=why, pnl=pnl)
+        return True
+
+    def watch_stop(self, st: dict, now: datetime) -> bool:
+        """For a position whose stop has no GTT: exit at the touch (the bid/ask, as a limit order)."""
+        inst, up = st["inst"], st["direction"] == "up"
+        key = f"{inst['exchange']}:{inst['tradingsymbol']}"
+        q = self.kite.quote([key])[key]
+        ltp = float(q["last_price"])
+        if (up and ltp <= st["stop"]) or (not up and ltp >= st["stop"]):
+            px = _best(q, "buy" if up else "sell") or ltp
+            return self._exit(st, now, "stop", px)
+        return False
+
+
+GoldPetal = TrendFuture
+
+
+class CrudeMini(TrendFuture):
+    """MCX Crude Oil Mini: price per barrel, one lot is 10 barrels."""
+    name = "crude_mini"
+    SYMBOL = "CRUDEOILM"
+    MULT = 10
+    MAX_LOTS = 3
+
+
+class UsdInr(TrendFuture):
+    """NSE USD/INR futures (CDS): one lot is 1,000 dollars. Exchange hours 9:00-17:00."""
+    name = "usdinr"
+    SYMBOL, SEGMENT = "USDINR", "CDS-FUT"
+    HOURS = (dtime(10, 0), dtime(16, 30))
+    WATCH = (dtime(9, 5), dtime(16, 55))
+    MULT = 1000
+    MAX_LOTS = 8
