@@ -196,7 +196,7 @@ def test_published_versions_are_kept_two_a_company_and_a_rebuild_gives_the_same_
     assert m2.changes["results"]["quarter"] == "Sep 2026"
     CH.note_published("IN", "HOSPX", b(m2, "k2"), store, now=2.0)
     assert [v["key"] for v in CH.versions("IN", "HOSPX", store)] == ["k2", "k1"]
-    assert CH.latest_card("IN", "HOSPX", store=store)["results"]["quarter"] == "Sep 2026"
+    assert CH.latest_card("IN", "HOSPX", store=store, served_only=False)["results"]["quarter"] == "Sep 2026"
     # a rebuild of the newer inputs is set against the older version again: the same card and the same key
     again = CH.attach(new, CH.previous(CH.versions("IN", "HOSPX", store), CH.base_key(new)), CH.base_key(new))
     assert again.changes == m2.changes and serve.model_key(again) == serve.model_key(m2)

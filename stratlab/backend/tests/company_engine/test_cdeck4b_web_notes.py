@@ -140,7 +140,7 @@ def test_a_note_is_the_dated_card_of_the_new_build_against_the_last_published_ve
                        ask=lambda sys_, text: asked.append(text) or "Hospx filed its September results and a rating upgrade.",
                        spend=lambda r, s: True, now=NOW)
     assert got["state"] == "ok"
-    note = CH.latest_note("IN", "HOSPX", store=store)
+    note = CH.latest_note("IN", "HOSPX", store=store, served_only=False)
     c = note["card"]
     assert c["kind"] == "results_day" and c["date"] == "2026-11-05" and c["results"]["quarter"] == "Sep 2026"
     assert note["lines"][0].startswith("Sales: ₹7,200 cr in Sep 2026 (+1.4% on Jun 2026; +5.9% on Sep 2025)")
@@ -181,9 +181,9 @@ def test_the_idle_turn_makes_one_note_a_turn_within_the_days_cap(settings, monke
     out = {"at": "2026-11-05T18:10", "title": "Financial results", "url": "https://nsearchives.nseindia.com/res.pdf"}
     entries = [{"label": "IN:HOSPX", "at": 2.0}, {"label": "IN:ACME", "at": 1.0}]
     maker = lambda r, s, filing, now=None: made.append((r, s, filing["date"])) or {"state": "ok"}       # noqa: E731
-    got = CH.results_tick(NOW, entries, maker, cal_of=lambda r: cal(out))
+    got = CH.results_tick(NOW, entries, maker, cal_of=lambda r: cal(out), mode_of=lambda r, s: "v2")
     assert got == {"note": "IN:HOSPX", "state": "ok"} and made == [("IN", "HOSPX", "2026-11-05")]
-    assert CH.results_tick(NOW, entries, maker, cal_of=lambda r: cal(out)) == {}                    # made once for this filing
+    assert CH.results_tick(NOW, entries, maker, cal_of=lambda r: cal(out), mode_of=lambda r, s: "v2") == {}                    # made once for this filing
     monkeypatch.setattr(CH, "NOTES_PER_DAY", 1)
     assert not CH.results_due(NOW)
 
@@ -228,3 +228,43 @@ def test_the_route_follows_the_decks_plan_rules(web_route, monkeypatch):
     assert c.get("/research/deep/ACME/web?open=1").json()["engine_mode"] == "v2"
     assert usage == ["deck", "deck:IN:ACME"] and len(asked) == 1
     assert c.get("/research/deep/ACME/web").json()["engine_mode"] == "v2" and usage == ["deck", "deck:IN:ACME"]   # counted once a month
+
+
+def test_off_v2_no_note_is_built_and_no_card_or_note_is_read(settings, monkeypatch):  # noqa: F811
+    from app import db
+    monkeypatch.setattr(db, "set_setting", lambda k, v: settings.__setitem__(k, v))
+    made = []
+    out = {"at": "2026-11-05T18:10", "title": "Financial results", "url": ""}
+    got = CH.results_tick(NOW, [{"label": "IN:HOSPX", "at": 1.0}], lambda *a, **k: made.append(a) or {"state": "ok"},
+                          cal_of=lambda r: cal(out), mode_of=lambda r, s: "shadow")
+    assert got == {} and made == []
+    store = Store(MemoryBackend())
+    CH._put(CH.KIND, "IN", "HOSPX", {"schema": CH.STORE_SCHEMA, "card": {"schema": CH.SCHEMA, "counts": {}}, "notes": [{"date": "x"}]}, store)
+    assert CH.latest_card("IN", "HOSPX", store=store) is None and CH.latest_note("IN", "HOSPX", store=store) is None     # v1 by default
+    assert CH.latest_card("IN", "HOSPX", store=store, served_only=False) is not None
+
+
+def test_a_version_that_falls_off_has_its_model_removed_unless_a_pointer_names_it(settings, monkeypatch):  # noqa: F811
+    from app import computed, db
+    from app.theme_engine import best
+    from app.theme_engine.store import ComputedBackend
+    monkeypatch.setattr(db, "set_setting", lambda k, v: settings.__setitem__(k, v))
+    monkeypatch.setattr(db, "delete_setting", lambda k: settings.pop(k, None))
+    removed = []
+    monkeypatch.setattr(computed, "remove", lambda kind, hk: removed.append((kind, hk)) or True)
+    store = Store(ComputedBackend())
+    m = F.hospital()
+
+    def b(i):
+        mi = m.model_copy(update={"header": m.header.model_copy(update={"input_hashes": {"page": f"sha256:{i}"}})})
+        return serve.Built(model=mi, report=GateReport(stage="whole", grade="A", passed=True), model_key=f"k{i}")
+    CH.note_published("IN", "HOSPX", b(1), store)
+    CH.note_published("IN", "HOSPX", b(2), store)
+    assert removed == []
+    CH.note_published("IN", "HOSPX", b(3), store)
+    assert [v["key"] for v in CH.versions("IN", "HOSPX", store)] == ["k3", "k2"]
+    assert ("engine:model", computed.hkey(["k1"])) in removed and any(k == "engine:gates" for k, _h in removed)
+    removed.clear()
+    store.publish("IN", best._sid("HOSPX", "company"), "k2", "h", "A")          # a pointer names k2: it stays
+    CH.note_published("IN", "HOSPX", b(4), store)
+    assert [v["key"] for v in CH.versions("IN", "HOSPX", store)] == ["k4", "k3"] and removed == []

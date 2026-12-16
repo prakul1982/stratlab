@@ -472,6 +472,7 @@ def _drop_model(store, r: str, sym: str, key: str | None) -> bool:
             return False
         from .. import computed
         from ..theme_engine.store import KIND_PREFIX
+        computed.remove(KIND_PREFIX + "gates", computed.hkey([store.key("gates", [key])]))      # its report, kept beside it (serve.keep)
         return computed.remove(KIND_PREFIX + "model", computed.hkey([key]))
     except Exception as e:
         print("company changes: old model not removed:", r, sym, type(e).__name__, str(e)[:100])
@@ -482,13 +483,24 @@ def stored(r: str, sym: str, store=None) -> dict | None:
     return _get(KIND, r, sym, store)
 
 
-def latest_card(r: str, sym: str, audience: str = "", store=None) -> dict | None:
-    """The company's latest published card, as a reader of `audience` sees it (builder A's Portfolio X-ray reads it); None when none."""
+def _served(r: str, sym: str) -> bool:
+    from . import serve
+    return serve.served_mode(r, sym) == "v2"
+
+
+def latest_card(r: str, sym: str, audience: str = "", store=None, served_only: bool = True) -> dict | None:
+    """The company's latest published card, as a reader of `audience` sees it (builder A's Portfolio X-ray reads it); None when none, or
+    (`served_only`) while the company is not on the engine's v2 mode (its users still see today's deck, so nothing of the engine's)."""
+    if served_only and not _served(r, sym):
+        return None
     c = (stored(r, sym, store) or {}).get("card")
     return for_audience(c, audience) if isinstance(c, dict) else None
 
 
-def latest_note(r: str, sym: str, audience: str = "", store=None) -> dict | None:
+def latest_note(r: str, sym: str, audience: str = "", store=None, served_only: bool = True) -> dict | None:
+    """The company's latest results-day note, as a reader of `audience` sees it; None when none, or (`served_only`) off v2."""
+    if served_only and not _served(r, sym):
+        return None
     notes = [n for n in (stored(r, sym, store) or {}).get("notes") or [] if isinstance(n, dict)]
     if not notes:
         return None
@@ -732,9 +744,9 @@ def results_due(now: datetime | None = None) -> bool:
     return int((_state_load().get("day") or {}).get(now.date().isoformat(), 0)) < NOTES_PER_DAY
 
 
-def results_tick(now: datetime | None = None, entries: list[dict] | None = None, maker=None, cal_of=None) -> dict:
-    """One idle turn: the first company with a published version whose results filing wants a note gets it (see the module's note);
-    {"note": "IN:TCS", "state": ...} or {}. Never raises."""
+def results_tick(now: datetime | None = None, entries: list[dict] | None = None, maker=None, cal_of=None, mode_of=None) -> dict:
+    """One idle turn: the first company on the engine's v2 mode with a published version whose results filing wants a note gets it (see
+    the module's note); {"note": "IN:TCS", "state": ...} or {}. Never raises."""
     now = _now(now)
     try:
         st = _state_load()
@@ -745,6 +757,8 @@ def results_tick(now: datetime | None = None, entries: list[dict] | None = None,
         cals: dict = {}
         for label in kept_companies(entries):
             r, sym = label.split(":", 1)
+            if (mode_of(r, sym) if mode_of is not None else ("v2" if _served(r, sym) else "")) != "v2":
+                continue                      # a note is shown only under v2: no build for a company whose readers see today's deck
             if r not in cals:
                 from .. import results
                 cals[r] = (cal_of or results.load)(r)
