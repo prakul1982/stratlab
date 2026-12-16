@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from ....theme_engine.docs import spec as S
+from ...gates.advice import banned_in
 from ...narrative import findings as FI
 from ...narrative import headlines as H
 from .base import AI_USE, DISCLAIMER, Ctx, cell, dated, quoted, raw, section, series, text, tile, usable
@@ -22,12 +23,13 @@ def basis(ctx: Ctx) -> str:
 
 
 def _about(ctx: Ctx) -> str:
-    """The company's own one-line description (the business read's summary), when it carries no figure (N1)."""
+    """The company's own one-line description (the business read's summary), when it carries no figure (N1) and none of the words the
+    advice line bans (S1: AI's words are ours)."""
     from ....theme_engine.narrative.text import figures_in, whole_clause
     s = ctx.model.business.summary
     t = (s.text if s else "") or ""
     t = whole_clause(" ".join(t.split()), 300) if t else ""
-    return "" if not t or figures_in(t) else t
+    return "" if not t or figures_in(t) or banned_in(t) else t
 
 
 def _theme_line(ctx: Ctx) -> list[dict]:
@@ -152,11 +154,11 @@ def business(ctx: Ctx):
         rows.append(S.row("summary", {"what": text("What it does"), "text": text(about, ai=True)}))
     for i, c in enumerate(biz.customers[:4]):
         from ....theme_engine.narrative.text import figures_in
-        if c.text and not figures_in(c.text):
+        if c.text and not figures_in(c.text) and not banned_in(c.text):
             rows.append(S.row(f"customer:{i}", {"what": text("Customers"), "text": text(c.text, ai=True)}))
     for i, d in enumerate(biz.drivers[:4]):
         from ....theme_engine.narrative.text import figures_in
-        if d and not figures_in(d):
+        if d and not figures_in(d) and not banned_in(d):
             rows.append(S.row(f"driver:{i}", {"what": text("What drives sales"), "text": text(d, ai=True)}))
     if rows:
         blocks.append(S.table("how_it_earns", "How it earns, in the company's own documents", [S.col("what", ""), S.col("text", "")], rows,

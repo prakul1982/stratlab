@@ -135,9 +135,10 @@ def tile(ctx: Ctx, ref: str, label: str, sub=None, series: list | None = None) -
     return {"label": label, "value": cell(ctx, ref), "sub": sub or [], "series": [v for v in (series or []) if v is not None]}
 
 
-def dated(ctx: Ctx, words: str = "at the close of ") -> list[dict]:
-    """"at the close of 15 Dec 2026": a price's or a multiple's date (S4), the header's cell."""
-    return [{"text": words}, cell(ctx, "header:prices_as_of")] if usable(ctx, "header:prices_as_of") else []
+def dated(ctx: Ctx) -> list[dict]:
+    """"at the 15 Dec 2026 close": a price's or a multiple's date (S4), the header's cell (the words close around it, so no line ends on
+    a joining word once its figure is set aside: N3)."""
+    return [{"text": "at the "}, cell(ctx, "header:prices_as_of"), {"text": " close"}] if usable(ctx, "header:prices_as_of") else []
 
 
 def series(ctx: Ctx, prefix: str, labels: list[str]) -> list[float]:

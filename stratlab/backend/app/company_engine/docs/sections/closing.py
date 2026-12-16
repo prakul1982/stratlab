@@ -46,8 +46,8 @@ def method(ctx: Ctx):
                                                                             "named; n.m. where the first year's base is too small.")}))
     rows.append(S.row("labels", {"what": text("Periods"), "text": text("Years and quarters are labelled by the month they end in, from "
                                                                        "the period's end date, never from a filing date.")}))
-    rows.append(S.row("marks", {"what": text("Marks"), "text": text("n.m. is not meaningful, n.a. not applicable, – not stored (never a zero), "
-                                                                    "few too few peers for a median.")}))
+    rows.append(S.row("marks", {"what": text("Marks"), "text": text("A figure marked n.m. is not meaningful, n.a. not applicable, – not stored "
+                                                                    "(never a zero), and few: too few peers for a median.")}))
     rows.append(S.row("ai", {"what": text("AI"), "text": text(AI_USE)}))
     rows.append(S.row("disclaimer", {"what": text("Please note"), "text": text(DISCLAIMER)}))
     blocks.append(S.table("definitions", "Definitions and sources", [S.col("what", ""), S.col("text", "")], rows, priority=2))

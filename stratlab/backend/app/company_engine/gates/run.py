@@ -1,0 +1,134 @@
+"""H: the company deck's gates run together, graded as the theme engine grades (theme gates/run.grade: score = 100 - 3 x P1 - P2; A >= 95,
+B >= 85, C >= 70; any P0 is an F and the build is not published). Company plan section 7.
+
+`docs(model, spec)` runs the checks a company document answers to:
+- C1, C2, C4, C5, C7 and L6 through this engine's ids (theme gates/consistency with `refs_module` = company docs/refs);
+- L1-L9 and D1-D4 on the laid-out pages (theme gates/layout.check_doc: the same layout the served file is drawn from; D4's company range
+  is 16-26 body pages);
+- D5 (a title states a finding), D7 (no empty section), D12 (no two titles state the same finding) and the empty-column check, the theme's
+  design checks that read the document alone (the others read a theme's model);
+- N1 (no figure in AI words), N2 (no former name of the company), N3 (no placeholder or cut text), N4 (grammar, P1), the theme's
+  narrative tests run over this document's words;
+- S1-S4 (gates/advice.py).
+
+`whole(built, ...)` is one build's whole grade: its model's report (the K checks, gates/company.py, made by the pipeline) with its
+documents' (theme gates/run.combined). A document that cannot be built or laid out is said in `incomplete` (never a pass). The F checks
+of the theme (piece hash, ranges, units) are the model's K checks here (K1, K7), so they are not run twice."""
+from __future__ import annotations
+
+from typing import Any
+
+from ...theme_engine.contracts import Contract, Finding, GateReport, to_json
+from ...theme_engine.gates.run import _sorted, combined, grade
+
+DOC = "company"
+
+
+def _f(code: str, sev: str, subject: str, message: str) -> Finding:
+    return Finding(code=code, severity=sev, subject=subject, message=message[:300])
+
+
+def _json(spec: Any) -> dict:
+    return to_json(spec) if isinstance(spec, Contract) else dict(spec or {})
+
+
+def design_checks(spec: dict, kind: str = DOC) -> list[Finding]:
+    """D5, D7, D12 and the empty-column check (theme gates/design, the checks that read the document alone)."""
+    from ...theme_engine.gates import design as D
+    out = D.repeat_findings(kind, spec) + D.empty_column_findings(kind, spec)
+    for s in spec.get("sections") or []:
+        subj = f"{kind}:{s.get('id') or ''}"
+        if s.get("kind") not in D.NO_FINDING_OK and not D.states_finding(s.get("headline_spans") or []):
+            out.append(D._f("D5", subj, f"the title states no finding: '{s.get('headline') or s.get('title')}'"))
+        if s.get("kind") not in D.NO_FINDING_OK and not any(b.get("visual") or b.get("kind") == "table" for b in s.get("blocks") or []):
+            out.append(D._f("D7", subj, "an empty section: no picture and no table"))
+    return out
+
+
+def _ai(x, out: list) -> None:
+    if isinstance(x, dict):
+        if x.get("ai") and isinstance(x.get("text"), str):
+            out.append(x.get("bare", x["text"]))
+        for v in x.values():
+            _ai(v, out)
+    elif isinstance(x, list):
+        for v in x:
+            _ai(v, out)
+
+
+def narrative_checks(model, spec: dict, kind: str = DOC) -> list[Finding]:
+    """N1-N4 (theme narrative/text's tests) over this document's words."""
+    import re
+
+    from ...theme_engine.docs import spec as S
+    from ...theme_engine.narrative import text as T
+    olds = [str(o).strip() for o in (model.header.former_names or []) if len(str(o).strip()) >= 3
+            and str(o).strip().lower() not in (model.header.name or "").lower()]
+    out = []
+
+    def look(where: str, t: str, grammar: bool):
+        if not t:
+            return
+        for old in olds:
+            if re.search(rf"(?<![\w&]){re.escape(old)}(?![\w&])", t):
+                out.append(_f("N2", "P0", where, f"former name of {model.header.symbol}: {old}"))
+        if w := T.placeholder(t):
+            out.append(_f("N3", "P0", where, w))
+        if grammar and (w := T.grammar(t, "")):
+            out.append(_f("N4", "P1", where, w))
+    for s in spec.get("sections") or []:
+        sid = s.get("id") or ""
+        look(f"{kind}:{sid}.headline", s.get("headline") or "", True)
+        for b in s.get("blocks") or []:
+            base = f"{kind}:{sid}.{b.get('id') or b.get('kind')}"
+            for t in (b.get("title"), b.get("how_to_read"), b.get("excluded_note")):
+                look(base, t or "", True)
+            for name in ("rows", "meta"):
+                for w, t in S._span_texts(b.get(name), f"{base}.{name}"):         # a list of spans is read whole, its figures left out
+                    look(w, t, len(t.split()) >= 6 and t[-1:] in ".?!")
+            got: list = []
+            _ai(b, got)
+            for d in got:
+                if T.figures_in(d):
+                    out.append(_f("N1", "P0", base, "figures in AI text: " + ", ".join(T.figures_in(d)[:3])))
+    return out
+
+
+def docs(model, spec: Any, kind: str = DOC, laid: bool = True) -> GateReport:
+    """The documents' gates on one company document (see the module's note), graded."""
+    from ...theme_engine import hashing
+    from ...theme_engine.gates import consistency as C
+    from ..docs import refs as R
+    from . import advice
+    js = _json(spec)
+    findings = C.check(model, {kind: js}, None, refs_module=R)
+    findings += design_checks(js, kind) + narrative_checks(model, js, kind) + advice.check(js)
+    notes = []
+    if laid:
+        try:
+            from ...theme_engine.gates import layout as L
+            findings += L.check_doc(kind, js)
+        except Exception as e:
+            notes.append(f"layout: not laid out ({type(e).__name__}: {str(e)[:120]})")
+    r = grade(_sorted(findings), notes)
+    return r.model_copy(update={"stage": "docs", "input_hash": hashing.model_hash(model)})
+
+
+def model_report(built) -> GateReport:
+    """The model's own report (the pipeline's: the K checks); an empty one, said as incomplete, when the build carries none."""
+    rep = getattr(built, "report", None)
+    if isinstance(rep, GateReport):
+        return rep
+    return GateReport(stage="model", grade="incomplete", incomplete=["model: no K checks ran on this build (gates/company.py)"])
+
+
+def whole(built, spec: Any = None, kind: str = DOC) -> GateReport:
+    """One build's whole grade: the model's report with its document's (spec: the build's DocSpec, else made here from the model)."""
+    try:
+        if spec is None:
+            from ..docs import deck
+            spec = deck.build(built.model)
+        d = docs(built.model, spec, kind)
+    except Exception as e:
+        d = GateReport(stage="docs", incomplete=[f"documents: not built ({type(e).__name__}: {str(e)[:120]})"], grade="incomplete")
+    return combined(model_report(built), d)
