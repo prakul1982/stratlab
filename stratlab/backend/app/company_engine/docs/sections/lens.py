@@ -21,6 +21,8 @@ from .base import Ctx, cell, raw, section, text, usable
 
 TILES_MOST = 6
 TILES_WITH_LINES = 4
+DEF_WORDS = 110                  # a measure's definition on the page, cut at a whole clause
+LINE_MIN = 3                     # cdeck2b: a measure is drawn over time from three periods (two are its tile's sparkline and the table)
 LINES_MOST = 6
 POINTS_MOST = 12
 OTHERS_ON_PAGE = 8
@@ -72,12 +74,19 @@ def measures(ctx: Ctx) -> list[dict]:
     for m in out:
         k = m["kpi"]
         # the measure's periods, oldest first by their end: its history (builder A's, phase 2: up to twelve periods) with its values
+        # one point a period: the same figure stated under two wordings of one period ("Sep 2026" and "Quarter to Sep 2026") is one
+        # point, under the wording the model's own value carries
         src = (list(k.history) + list(k.values)) if k else []
-        ends: dict[str, str] = {}
+        own = {v.period.label for v in (k.values if k else [])}
+        by_end: dict[str, str] = {}
         for v in src:
-            if v.period.label and usable(ctx, f"kpi:{k.id}@{v.period.label}"):
-                ends[v.period.label] = max(ends.get(v.period.label, ""), str(v.period.end or ""))
-        m["labels"] = sorted(ends, key=lambda lab: ends[lab])[-POINTS_MOST:]
+            lab = v.period.label
+            if not lab or not usable(ctx, f"kpi:{k.id}@{lab}"):
+                continue
+            e = str(v.period.end or "") or lab
+            if e not in by_end or lab in own:
+                by_end[e] = lab
+        m["labels"] = [by_end[e] for e in sorted(by_end)][-POINTS_MOST:]
         m["shown"] = bool(m["labels"]) and (k is None or k.status != "not_disclosed" or bool(m["labels"]))
         m["median_ref"] = median_ref(ctx, k, m["labels"][-1] if m["labels"] else "")
         m["median"] = bool(m["median_ref"])
@@ -128,6 +137,13 @@ _MONTH_YEAR = re.compile(r"\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)
 SPAN_WORDS = {"3": "quarter to ", "6": "half year to ", "9": "nine months to ", "12": "year to "}
 
 
+def mid(t: str) -> str:
+    """A period's words inside a sentence: "quarter to Sep 2026", never "in Quarter to Sep 2026" (a month's name keeps its capital)."""
+    t = str(t or "")
+    return t[:1].lower() + t[1:] if t[:3] not in {m[:3] for m in ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct",
+                                                                   "Nov", "Dec")} else t
+
+
 def period_words(label: str) -> str:
     """A measure's period as printed: its month and year, with a span said in words ("6 months to Sep 2026, annualised" prints "half year
     to Sep 2026, annualised"): no digit is printed that is not a period's month and year (C1)."""
@@ -169,10 +185,10 @@ def lens(ctx: Ctx):
         return None
     shown = [m for m in ms if m["shown"]]
     hidden = [m for m in ms if not m["shown"]]
-    multi = sum(1 for m in shown if len(m["labels"]) >= 2) >= 2
+    multi = sum(1 for m in shown if len(m["labels"]) >= LINE_MIN) >= 2
     groups = []
     for m in shown:
-        if len(m["labels"]) < 2 or m["id"] in ctx.on_variants:      # cdeck2b: a lender's or insurer's own pages draw these over time
+        if len(m["labels"]) < LINE_MIN or m["id"] in ctx.on_variants:      # cdeck2b: a lender's or insurer's own pages draw these over time
             continue
         pts = [{"label": period_words(lab), "value": raw(ctx, f"kpi:{m['id']}@{lab}"), "cell": cell(ctx, f"kpi:{m['id']}@{lab}")} for lab in m["labels"]]
         g = {"name": _label(m), "key": m["id"], "points": pts}
@@ -195,13 +211,18 @@ def lens(ctx: Ctx):
                        "not disclosed (looked for, not found) or not applicable.",
                        min_h=1.6 if lined else 2.3 if any(len(t["series"]) >= 2 for t in tiles) else 1.9)]
     rest_table = None
-    if rest and not multi:
-        # cdeck2b: with no lines to draw, the measures with no value are each named with what it is and why, in a table on the page
-        rrows = [S.row(m["id"], {"m": _name_cell(m), "what": text(m["definition"] if m["definition"] and not _digits(m["definition"]) else "–"),
-                                 "why": text(STATUS.get(m["gap"], NOT_DISCLOSED) + ": " + (m["why"] or "–"))}) for m in rest[:OTHERS_ON_PAGE]]
-        rest_table = S.table("lens_rest", f"The other {fam.replace('_', ' ')} measures, and why each has no value",
-                             [S.col("m", "Measure"), S.col("what", "What it is"), S.col("why", "Why no value")], rrows,
-                             "Every measure, with its value or why it has none, is in the appendix.", priority=2)
+    if not multi and len(groups) < 2:
+        # cdeck2b: with no lines to draw, what each measure on the tiles is, in a table on the page (every measure, with its value or why
+        # it has none, is in the appendix)
+        from ....theme_engine.narrative.text import whole_clause
+
+        def what(m):
+            d = " ".join(str(m["definition"] or "").split())
+            return text(whole_clause(d, DEF_WORDS) if len(d) > DEF_WORDS else d) if d and not _digits(d) else None
+        rrows = [S.row(m["id"], {"m": _name_cell(m), "what": what(m)}) for m in tiled if what(m) is not None]
+        if len(rrows) >= 2:
+            rest_table = S.table("lens_rest", f"The {fam.replace('_', ' ')} measures, and what each one means", [S.col("m", "Measure"), S.col("what", "What it is")],
+                                 rrows, "Every measure of the family, with its value or why it has none, is in the appendix.", priority=2)
     if rest:
         spans = []
         for gap in STATUS:
@@ -214,8 +235,8 @@ def lens(ctx: Ctx):
             spans.append({"text": "."})
         if rest_table is None:
             blocks.append(S.words("lens_missing", spans + [{"text": " Why, for each, is in the table of every measure."}], priority=2))
-        else:
-            blocks.append(rest_table)
+    if rest_table is not None:
+        blocks.append(rest_table)
     if len(groups) < 2 and ctx.on_variants:
         # cdeck2b: a lender's or insurer's measures over time are on its own pages: which page draws which
         from . import lenders as LV
@@ -273,12 +294,12 @@ def _headline(ctx: Ctx, shown: list[dict]) -> list[dict] | None:
             continue
         ws = []
         if x["median"]:
-            ws.append([name + " was ", H.Ref(f"kpi:{kid}@{last}"), " in " + period_words(last) + ", against a family median of ",
+            ws.append([name + " was ", H.Ref(f"kpi:{kid}@{last}"), " in " + mid(period_words(last)) + ", against a family median of ",
                        H.Ref(x["median_ref"])])
-        if len(x["labels"]) >= 2:
+        if len(x["labels"]) >= LINE_MIN:
             first = x["labels"][0]
-            ws.append([name + " was ", H.Ref(f"kpi:{kid}@{last}"), " in " + period_words(last) + ", from ", H.Ref(f"kpi:{kid}@{first}"), " in " + period_words(first)])
-        ws.append([name + " was ", H.Ref(f"kpi:{kid}@{last}"), " in " + period_words(last)])
+            ws.append([name + " was ", H.Ref(f"kpi:{kid}@{last}"), " in " + mid(period_words(last)) + ", from ", H.Ref(f"kpi:{kid}@{first}"), " in " + mid(period_words(first))])
+        ws.append([name + " was ", H.Ref(f"kpi:{kid}@{last}"), " in " + mid(period_words(last))])
         got = H.first(m, *ws)
         if got:
             return got

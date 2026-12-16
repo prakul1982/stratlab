@@ -79,7 +79,7 @@ def _years(ctx: Ctx, prefix: str) -> list[str]:
 def _deep(ctx: Ctx, pid: str, ms: list[dict]) -> bool:
     """Whether the page has depth of its own: a measure over two periods or more, three measures or more, or (capital, solvency) one
     measure with the net worth over the years behind it. Else its measures stay on the industry page (never a page of a tile or two)."""
-    if any(len(m["labels"]) >= 2 for m in ms) or len(ms) >= MIN_MEASURES:
+    if any(len(m["labels"]) >= L.LINE_MIN for m in ms) or len(ms) >= MIN_MEASURES:
         return True
     return pid in ("lenders_capital", "insurers_solvency") and bool(ms) and len(_years(ctx, "st:net_worth")) >= CAPITAL_YEARS
 
@@ -110,7 +110,7 @@ def _page(ctx: Ctx, pid: str):
         ctx.omit(pid, f"no {words} measure of the company is stored yet" if not held else
                  f"its {words} measures are on the industry's own page: no history of them is stored yet")
         return None
-    lined = [m for m in ms if len(m["labels"]) >= 2][:PANELS_MOST]
+    lined = [m for m in ms if len(m["labels"]) >= L.LINE_MIN][:PANELS_MOST]
     blocks = []
     if len(lined) >= 2:
         groups = []
@@ -203,14 +203,14 @@ def _headline(ctx: Ctx, ms: list[dict]) -> list[dict] | None:
             continue
         kid, last = x["id"], x["labels"][-1]
         ws = []
-        if len(x["labels"]) >= 2:
+        if len(x["labels"]) >= L.LINE_MIN:
             first = x["labels"][0]
-            ws.append([name + " was ", H.Ref(f"kpi:{kid}@{last}"), " in " + L.period_words(last) + ", from ", H.Ref(f"kpi:{kid}@{first}"),
-                       " in " + L.period_words(first)])
+            ws.append([name + " was ", H.Ref(f"kpi:{kid}@{last}"), " in " + L.mid(L.period_words(last)) + ", from ", H.Ref(f"kpi:{kid}@{first}"),
+                       " in " + L.mid(L.period_words(first))])
         if x["median"]:
-            ws.append([name + " was ", H.Ref(f"kpi:{kid}@{last}"), " in " + L.period_words(last) + ", against a family median of ",
+            ws.append([name + " was ", H.Ref(f"kpi:{kid}@{last}"), " in " + L.mid(L.period_words(last)) + ", against a family median of ",
                        H.Ref(x["median_ref"])])
-        ws.append([name + " was ", H.Ref(f"kpi:{kid}@{last}"), " in " + L.period_words(last)])
+        ws.append([name + " was ", H.Ref(f"kpi:{kid}@{last}"), " in " + L.mid(L.period_words(last))])
         got = H.first(m, *ws)
         if got:
             return got

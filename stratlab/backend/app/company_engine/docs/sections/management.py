@@ -102,6 +102,8 @@ def _headline(ctx: Ctx) -> list[dict] | None:
                     H.Ref("mgmt:missed"), " missed"] if usable(ctx, "mgmt:checked") and (ctx.model.management.promises and
                                                                                         any(p.result in ("met", "missed") for p in m.management.promises)) else None,
                    [H.Ref("mgmt:promises"), " promises read from its calls, ", H.Ref("mgmt:pending"), " still in their period"]
+                   if any(p.result == "pending" for p in m.management.promises) else None,
+                   [H.Ref("mgmt:promises"), " promises read from its calls; no filed figure settles any of them yet"]
                    if m.management.promises else None,
                    [H.Ref("mgmt:changes"), " changes of its officers filed, the latest on ", H.Ref("mgmt:change_on@" + str(_latest_change(m)))]
                    if m.management.changes else None)
