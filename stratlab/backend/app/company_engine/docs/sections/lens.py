@@ -23,6 +23,7 @@ TILES_MOST = 6
 TILES_WITH_LINES = 4
 LINES_MOST = 6
 POINTS_MOST = 12
+OTHERS_ON_PAGE = 8
 NOT_DISCLOSED = "Not disclosed"
 STATUS = {"not_disclosed": NOT_DISCLOSED, "not_read_yet": "Not stored yet", "source_unavailable": "Not applicable",
           "not_filed_in_market": "Not filed in this market"}
@@ -196,6 +197,12 @@ def lens(ctx: Ctx):
         rows.append(S.row(kid, {"m": _name_cell(m), "what": text(m["definition"] if m["definition"] and not _digits(m["definition"]) else "–"),
                                 **got, "why": text(m["why"][:1].upper() + m["why"][1:] + "." if m["why"] else "–")}))
     lines = len(groups) >= 2 or len(ms) > TILES_MOST     # with the lines on the page, the full list is in the appendix (one page, never continued)
+    others = [r for r, m in zip(rows, ms) if m["shown"] and m not in tiled][:OTHERS_ON_PAGE]
+    if len(groups) < 2 and others:          # no lines to draw: the disclosed measures the tiles leave out are listed on the page
+        blocks.append(S.table("lens_more", f"The other {word} measures disclosed", [S.col("m", "Measure"), S.col("latest", "Latest", True),
+                              S.col("period", "Period"), S.col("median", "Family median", True)],
+                              [S.row(r["key"], {k: r["cells"][k] for k in ("m", "latest", "period", "median")}) for r in others],
+                              "Every measure, with what it is and why any has no value, is in the appendix.", priority=2))
     blocks.append(S.table("lens_table", f"Every {word} measure", [S.col("m", "Measure"), S.col("what", "What it is"),
                           S.col("latest", "Latest", True), S.col("period", "Period"), S.col("median", "Family median", True), S.col("why", "Why no value")], rows,
                           "As the company disclosed it in its results, presentations or regulatory filings; the family median is printed "

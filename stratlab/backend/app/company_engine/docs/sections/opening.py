@@ -83,7 +83,7 @@ def cover(ctx: Ctx):
         lines.append(S.row("dates", {"what": text("Dates"), "text": dates}))
     lines.append(S.row("disclaimer", {"what": text("Please note"), "text": text(DISCLAIMER)}))
     lines.append(S.row("ai", {"what": text("AI"), "text": text(AI_USE)}))
-    blocks.append(S.table("about", "About this deck", [S.col("what", ""), S.col("text", "")], lines, priority=2))
+    blocks.append(S.table("about", "About this deck", [S.col("what", "About"), S.col("text", "What it says")], lines, priority=2))
     return section("cover", "cover", m.header.name, H.cover(m, sym, ctx.Y), blocks)
 
 
@@ -119,19 +119,22 @@ def findings(ctx: Ctx):
                    (items[0]["text"] if items else None), blocks)
 
 
-def _steps(ctx: Ctx) -> list[dict]:
+FROM_EBITDA = [("ebitda", "EBITDA", "total", 1), ("other_income", "Other income", "delta", 1), ("dep", "Depreciation", "delta", -1),
+               ("interest", "Interest", "delta", -1), ("pbt", "Profit before tax", "total", 1)]
+
+
+def _steps(ctx: Ctx, order: list | None = None) -> list[dict]:
     Y = ctx.Y
-    order = ([("sales", "Revenue", "total", 1), ("interest", "Interest paid", "delta", -1), ("expenses", "Operating costs", "delta", -1),
-              ("other_income", "Other income", "delta", 1), ("dep", "Depreciation", "delta", -1), ("pbt", "Profit before tax", "total", 1),
-              ("profit", "Net profit", "total", 1)] if ctx.lender or ctx.insurer else
+    order = order or ([("sales", "Revenue", "total", 1), ("interest", "Interest paid", "delta", -1), ("expenses", "Operating costs", "delta", -1),
+              ("other_income", "Other income", "delta", 1), ("dep", "Depreciation", "delta", -1), ("pbt", "Profit before tax", "total", 1)]
+             if ctx.lender or ctx.insurer else
              [("sales", "Sales", "total", 1), ("expenses", "Operating costs", "delta", -1), ("other_income", "Other income", "delta", 1),
-              ("dep", "Depreciation", "delta", -1), ("interest", "Interest", "delta", -1), ("pbt", "Profit before tax", "total", 1),
-              ("profit", "Net profit", "total", 1)])
+              ("dep", "Depreciation", "delta", -1), ("interest", "Interest", "delta", -1), ("pbt", "Profit before tax", "total", 1)])
     out = []
     for line, name, kind, sign in order:
         ref = f"st:{line}@{Y}"
         if not usable(ctx, ref):
-            if line in ("sales", "pbt", "profit"):
+            if kind == "total":
                 return []
             continue
         v = raw(ctx, ref)
@@ -139,15 +142,54 @@ def _steps(ctx: Ctx) -> list[dict]:
     return out
 
 
+def reconciles(steps: list[dict]) -> bool:
+    """Whether the filed steps add up to profit before tax as filed (the waterfall's own tolerance): a waterfall is drawn only then, so it
+    never prints a sum of its own. (The step from profit before tax to net profit is tax, which the statements file as a rate only: the
+    waterfall ends at profit before tax.)"""
+    from ....theme_engine.viz.waterfall import TOL
+    if len(steps) < 3:
+        return False
+    run = steps[0]["value"]
+    for s in steps[1:-1]:
+        run += s["value"]
+    return abs(run - steps[-1]["value"]) <= TOL
+
+
+PL_BARS = [("sales", "Sales"), ("expenses", "Operating costs"), ("interest", "Interest"), ("other_income", "Other income"),
+           ("dep", "Depreciation"), ("pbt", "Profit before tax"), ("profit", "Net profit")]
+
+
+def _year_bars(ctx: Ctx):
+    """The year's account line by line, each as filed (when the filed lines do not add up to profit before tax, so no waterfall)."""
+    Y = ctx.Y
+    names = dict(PL_BARS)
+    if ctx.lender or ctx.insurer:
+        names.update(sales="Revenue", interest="Interest paid")
+    items = [{"name": names[k], "value": raw(ctx, f"pl:{Y}@{k}"), "cell": cell(ctx, f"pl:{Y}@{k}")} for k, _n in PL_BARS
+             if usable(ctx, f"pl:{Y}@{k}") and (raw(ctx, f"pl:{Y}@{k}") or 0) >= 0]
+    if len(items) < 3:
+        return None
+    return S.visual("share_bars", "year_lines", f"The year to {Y}, line by line", {"items": items, "keep_order": True, "top_n": len(items)},
+                    "A bar a line of the year's profit and loss account, as filed, in the order the account runs.", min_h=2.8)
+
+
 def business(ctx: Ctx):
     m, sym, Y = ctx.model, ctx.sym, ctx.Y
     steps = _steps(ctx)
-    if not steps:
-        ctx.omit("business", "the latest year's sales, profit before tax or net profit is not stored")
+    ebitda = [] if ctx.lender or ctx.insurer else _steps(ctx, FROM_EBITDA)
+    if reconciles(steps):
+        lead = S.visual("waterfall", "where_sales_went", f"Where the sales of the year to {Y} went", {"steps": steps, "unit": ""},
+                        "Sales on the left; each cost drawn down and other income up, to the profit before tax left.", min_h=2.8)
+    elif reconciles(ebitda):               # the costs line is not stored: from the operating profit (EBITDA) as filed
+        lead = S.visual("waterfall", "where_sales_went", f"From operating profit to profit before tax, the year to {Y}",
+                        {"steps": ebitda, "unit": ""}, "Operating profit (EBITDA) on the left; other income drawn up and depreciation and "
+                                                       "interest down, to the profit before tax left.", min_h=2.8)
+    else:
+        lead = _year_bars(ctx)
+    if lead is None:
+        ctx.omit("business", "the latest year's account is not stored line by line")
         return None
-    blocks = [S.visual("waterfall", "where_sales_went", f"Where the sales of the year to {Y} went",
-                       {"steps": steps, "unit": ""}, "Sales on the left; each cost drawn down and other income up, to profit before tax "
-                                                     "and the net profit left after tax.", min_h=2.8)]
+    blocks = [lead]
     biz = m.business
     rows = []
     if about := _about(ctx):
@@ -161,7 +203,7 @@ def business(ctx: Ctx):
         if d and not figures_in(d) and not banned_in(d):
             rows.append(S.row(f"driver:{i}", {"what": text("What drives sales"), "text": text(d, ai=True)}))
     if rows:
-        blocks.append(S.table("how_it_earns", "How it earns, in the company's own documents", [S.col("what", ""), S.col("text", "")], rows,
+        blocks.append(S.table("how_it_earns", "How it earns, in the company's own documents", [S.col("what", "Kind"), S.col("text", "In its own documents")], rows,
                               "Read by AI from the company's presentations and reports; no figure is taken from these words.", priority=2))
     plans = [p for p in biz.capex_plans if p.what][:6]
     if plans:

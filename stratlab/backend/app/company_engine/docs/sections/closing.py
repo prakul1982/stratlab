@@ -50,7 +50,7 @@ def method(ctx: Ctx):
                                                                     "(never a zero), and few: too few peers for a median.")}))
     rows.append(S.row("ai", {"what": text("AI"), "text": text(AI_USE)}))
     rows.append(S.row("disclaimer", {"what": text("Please note"), "text": text(DISCLAIMER)}))
-    blocks.append(S.table("definitions", "Definitions and sources", [S.col("what", ""), S.col("text", "")], rows, priority=2))
+    blocks.append(S.table("definitions", "Definitions and sources", [S.col("what", "Term"), S.col("text", "What it means here")], rows, priority=2))
     gaps = []
     seen = set()
     for g in m.data_gaps:

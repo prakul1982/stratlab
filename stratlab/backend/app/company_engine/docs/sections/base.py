@@ -117,7 +117,7 @@ def year_table(ctx: Ctx, bid: str, title: str, labels: list[str], rows_def: list
         rows.append(S.row(prefix, {"line": text(lab), **{f"y{i}": safe(ctx, f"{prefix}@{y}") for i, y in enumerate(labels)}}))
     if not rows:
         return None
-    cols = [S.col("line", "")] + [S.col(f"y{i}", y, True) for i, y in enumerate(labels)]
+    cols = [S.col("line", "Line")] + [S.col(f"y{i}", y, True) for i, y in enumerate(labels)]
     return S.table(bid, title, cols, rows, how, priority=priority, appendix=appendix)
 
 

@@ -18,7 +18,8 @@ Ids (each reads only the model; the measure C7 reads from it in brackets, theme 
   pledge_pct); "holders:<quarter label>" (holders): its shareholders' count;
 - "named:<i>:pct" | "named:<i>:change_pts": the i-th named 1% holder's stake and its change on the quarter;
 - "fund:<year label>@<line>" (fund), "uses:<year label>@<line>" (uses): a balance-sheet line as a part of where the money comes from and
-  what it is in (the same statement value as "st:<line>@<year>": one measure a chart);
+  what it is in, "pl:<year label>@<line>" (pl) a profit-and-loss line as a part of one year's account (each the same statement value
+  as "st:<line>@<year>": one measure a chart);
 - "kpi:<id>@<label>" (kpi:<id>), "kpi:<id>:median": a lens measure's value in a period, and its family median;
 - "restated:<i>:before" | "restated:<i>:now": the i-th restated year's line as first filed and as restated;
 - "event:<i>:date": the date of the i-th event of model.events;
@@ -243,7 +244,7 @@ def resolve(model: CompanyModel, ref: str) -> Resolved:
         kind = line_kind(line)
         unit = amount_unit(model) if kind == "amt" else price_unit(model) if kind == "price" else ""
         return _fv(fv, kind, unit)
-    if ref.startswith(("fund:", "uses:")) and "@" in ref:
+    if ref.startswith(("fund:", "uses:", "pl:")) and "@" in ref:
         lab, _, line = ref.split(":", 1)[1].partition("@")
         if line not in AMOUNT_LINES:
             raise UnknownRef(ref)
