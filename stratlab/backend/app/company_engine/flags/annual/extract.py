@@ -286,12 +286,17 @@ def _caro_pages(sec: dict) -> list[list]:
 def from_finder(value: dict | None) -> tuple[dict, dict, dict]:
     """Builder A's stored value (finder.locate) as `read` takes it: (the document, {name: [(page, text)]} in the order to send, {page: its
     section's basis})."""
+    from . import finder                                 # builder A's helpers: the stored value is read only through them
     value = value or {}
-    secs = [s for s in value.get("sections") or [] if isinstance(s, dict) and s.get("kind")]
-    bases = {s.get("basis") or "" for s in secs}
+    bases = {s.get("basis") or "" for k in finder.KINDS for s in finder.sections(value, k) if isinstance(s, dict)}
     pref = "consolidated" if "consolidated" in bases else "standalone" if "standalone" in bases else ""
     other = "standalone" if pref == "consolidated" else "consolidated"
-    by = {(s["kind"], s.get("basis") or ""): s for s in secs}
+
+    class _By:
+        @staticmethod
+        def get(key):
+            return finder.section(value, key[0], key[1])
+    by = _By()
     located: dict[str, list] = {}
     basis_of: dict[int, str] = {}
 
