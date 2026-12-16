@@ -22,10 +22,19 @@ def _connect():
     return psycopg.connect(config.DATABASE_URL, autocommit=False)
 
 
+def outbound_ip() -> str:
+    import urllib.request
+    try:
+        with urllib.request.urlopen("https://api.ipify.org", timeout=10) as r:
+            return r.read().decode().strip()
+    except Exception as e:
+        return f"unknown ({e})"
+
+
 def main() -> None:
     conn = _connect()
     store = Store(conn, config.MODE)
-    store.log("started", None, mode=config.MODE, strategies=config.STRATEGIES)
+    store.log("started", None, mode=config.MODE, strategies=config.STRATEGIES, outbound_ip=outbound_ip())
     kite, token_in_use, inst_day, nfo, mcx = None, None, None, [], []
     while True:
         now = datetime.now(IST).replace(tzinfo=None)
