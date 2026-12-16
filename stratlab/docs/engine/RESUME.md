@@ -24,6 +24,13 @@ Read this file first, then act. Do not re-derive state from the long handoff log
 - **Kite Connect app** (paid, expires 19 Dec): the owner says it renews automatically.
 - **Dhinesh's Pro year.** When dhinesh.nkt@gmail.com signs up, give him Pro for 365 days (owner OK). Run `scratchpad/grant_pro.sh` at each
   health check, then confirm to him in the same email thread.
+- **Done 16 Dec:**
+  - Releases 170, 171 and 172 are live (6804f1d).
+  - Hospital and private-bank were **switched to v2** at 11:43 UTC (A 97, streaks 6 and 3). Downloads are now the engine's files.
+    Rollback: `POST /admin/theme-engine/rollback` with scope theme.
+  - The company golden set is captured. Its long history, segments and report card are null until phase 1 keeps them; then capture
+    it again.
+  - Next: company engine phase 1 (builders A and B, plan §11), then more themes into shadow.
 - **In flight 16 Dec:**
   - Release 170 (PR #526): best-version serving.
   - polish171: builder, worktree `.claude/worktrees/polish171`.
