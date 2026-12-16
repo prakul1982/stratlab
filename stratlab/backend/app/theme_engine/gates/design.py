@@ -45,6 +45,7 @@ from ..contracts import Finding
 MIN_FILL = 0.60
 MAX_PAGES = {"analysis": 32, "guide": 18}          # (round 1; kept for reference)
 BODY_PAGES = {"analysis": (22, 30), "guide": (12, 15)}   # round 2 (the coordinator): body pages only; the appendix keeps every company
+BODY_PAGES["company"] = (16, 26)    # cdeck0 (company plan 3.2 and section 4, additive): a company deck's body; its appendix keeps every statement
 NO_FINDING_OK = frozenset({"appendix"})
 
 
@@ -90,7 +91,7 @@ def page_checks(kind: str, pages: list, pg) -> list[Finding]:
     if hi and body > hi:
         out.append(_f("D4", kind, f"{body} body pages, more than {hi}"))
     primer = any(sid == "earns" for p in pg.pages for sid in (p.sections or [p.section]))
-    if lo and body < lo and (kind == "analysis" or primer):
+    if lo and body < lo and (kind in ("analysis", "company") or primer):
         out.append(_f("D4", kind, f"{body} body pages, fewer than {lo}"))
     return out
 

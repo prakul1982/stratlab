@@ -1508,7 +1508,9 @@
     "enum": [
      "web",
      "analysis",
-     "guide"
+     "guide",
+     "company",
+     "company_web"
     ],
     "title": "Kind",
     "type": "string"

@@ -21,7 +21,12 @@ KPI that no company of the family has is "not disclosed", printed as such, never
 the theme's name, then the definition; a veto puts a family out), picks the theme's family by revenue (C6), computes each family's KPI
 medians over the family's counted whole-company members (aggregates.median, scope "family:<family>"; never pooled across families),
 the counts of KPIs disclosed and not disclosed (C4: every surface prints them), the segment mix (reported segment splits mapped onto
-the taxonomy, else the revenue of the parts mapped onto it) and the who-sells-what matrix, each mapping with its evidence."""
+the taxonomy, else the revenue of the parts mapped onto it) and the who-sells-what matrix, each mapping with its evidence.
+
+cdeck0 (company plan 3.2 and 3.6, additive): a lens file may hold a "company" block, what a company deck of the family shows: its
+valuation basis, the family's own pages, the standard pages it skips, the filings checks it skips and adds, and its peer scatter's axes.
+`problems` checks the block when there is one; `company_block(family)` gives it with the defaults (a manufacturer's) filled in. The theme
+engine never reads it."""
 from __future__ import annotations
 
 import json
@@ -111,6 +116,53 @@ class LensSpec:
 
 
 # ---------- loading and validating the files ----------
+# cdeck0: the "company" block (company plan 3.6)
+VALUATION_BASES = ("pe", "pb", "ev_ebitda", "p_ev")
+COMPANY_SECTIONS = ("cover", "findings", "business", "segments", "lens", "financials", "margins", "cash", "working_capital", "balance",
+                    "lenders", "lenders_quality", "lenders_funding", "lenders_capital", "insurers", "quarters", "peers", "valuation",
+                    "assumes", "management", "ownership", "trades", "risks", "events", "flags", "positives", "changes", "method", "appendix",
+                    "capex")             # "capex": the capex parts of the cash and balance pages (the plan's lender example skips them)
+COMPANY_DEFAULT = {"valuation_basis": "pe", "pages": [], "skip": [], "flags_skip": [], "flags_extra": [],
+                   "peer_scatter": ["ev_ebitda", "sales_growth"]}
+_ID_WORD = re.compile(r"^[a-z][a-z0-9_]{0,40}$")
+
+
+def company_problems(c, where: str = "") -> list[str]:
+    """What is wrong with a lens file's "company" block (empty when it is whole, or when there is none)."""
+    if c is None:
+        return []
+    if not isinstance(c, dict):
+        return [f"{where}: the company block is not an object"]
+    out = []
+    for k in c:
+        if k not in COMPANY_DEFAULT:
+            out.append(f"{where}.company: unknown key {k!r}")
+    if "valuation_basis" in c and c["valuation_basis"] not in VALUATION_BASES:
+        out.append(f"{where}.company: valuation basis {c['valuation_basis']!r} not one of {VALUATION_BASES}")
+    for k in ("pages", "skip"):
+        v = c.get(k, [])
+        if not isinstance(v, list) or any(x not in COMPANY_SECTIONS for x in v):
+            out.append(f"{where}.company: {k} must list company deck sections, got {v!r}")
+    for k in ("flags_skip", "flags_extra"):
+        v = c.get(k, [])
+        if not isinstance(v, list) or any(not isinstance(x, str) or not _ID_WORD.match(x) for x in v):
+            out.append(f"{where}.company: {k} must list check ids, got {v!r}")
+    if set(c.get("pages") or []) & set(c.get("skip") or []):
+        out.append(f"{where}.company: a page both shown and skipped")
+    ps = c.get("peer_scatter", COMPANY_DEFAULT["peer_scatter"])
+    if not (isinstance(ps, list) and len(ps) == 2 and all(isinstance(x, str) and _ID_WORD.match(x) for x in ps) and ps[0] != ps[1]):
+        out.append(f"{where}.company: peer scatter must name two different measures, got {ps!r}")
+    return out
+
+
+def company_block(family: str) -> dict:
+    """The family's "company" block with the defaults filled in (the defaults alone for a family without one, or not in the library)."""
+    d = next((x for x in load_raw().values() if x.get("family") == family), None) or {}
+    c = d.get("company") if isinstance(d.get("company"), dict) else {}
+    return {k: (list(c[k]) if isinstance(c.get(k), list) else c[k]) if k in c else (list(v) if isinstance(v, list) else v)
+            for k, v in COMPANY_DEFAULT.items()}
+
+
 def problems(d: dict, fname: str = "") -> list[str]:
     """What is wrong with one lens file's data (empty when it is whole)."""
     out = []
@@ -164,6 +216,7 @@ def problems(d: dict, fname: str = "") -> list[str]:
                 re.compile(w)
             except re.error as e:
                 out.append(f"{where}.{sid}: bad word pattern {w!r}: {e}")
+    out += company_problems(d.get("company"), where)            # cdeck0: the additive company block, when there is one
     return out
 
 

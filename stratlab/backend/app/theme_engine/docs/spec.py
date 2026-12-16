@@ -41,16 +41,20 @@ _RULE_NO = re.compile(r"\b(?:Sections?|Rules?|Regulations?|Articles?|Schedule|Ch
 
 
 # ---------- cells, rows, blocks ----------
-def ref_cell(model: ThemeModel, ref: str) -> dict:
-    r = refs.resolve(model, ref)
-    return {"text": refs.display(model, ref), "ref": ref, "value": r.value, "kind": r.kind, "state": r.state}
+def ref_cell(model: ThemeModel, ref: str, refs_module=None) -> dict:
+    """A figure's cell. cdeck0 (company plan 3.2, additive): `refs_module` is the id resolver to read it through (the company engine's
+    docs/refs.py, which has this module's API: resolve, display, value, usable, UnknownRef); None is the theme's own, as before."""
+    R = refs_module or refs
+    r = R.resolve(model, ref)
+    return {"text": R.display(model, ref), "ref": ref, "value": r.value, "kind": r.kind, "state": r.state}
 
 
-def safe_cell(model: ThemeModel, ref: str) -> dict:
+def safe_cell(model: ThemeModel, ref: str, refs_module=None) -> dict:
     """A figure's cell, or the "–" of a figure the model does not hold (no ref: nothing to reproduce)."""
+    R = refs_module or refs
     try:
-        return ref_cell(model, ref)
-    except refs.UnknownRef:
+        return ref_cell(model, ref, refs_module)
+    except R.UnknownRef:
         return {"text": fmt.DASH}
 
 
@@ -156,13 +160,15 @@ COUNT_REFS = {"members": "theme:members:count", "layers": "model:layers", "liste
               "lens_not_disclosed": "lens:kpis_not_disclosed:count"}
 
 
-def counts(model: ThemeModel) -> dict[str, dict]:
-    """{name: {"ref", "value", "text"}}: the counts every document prints, resolved once from the model."""
+def counts(model: ThemeModel, refs_module=None) -> dict[str, dict]:
+    """{name: {"ref", "value", "text"}}: the counts every document prints, resolved once from the model. cdeck0: through `refs_module`
+    when given (its own COUNT_REFS when it has them), else the theme's, as before."""
+    R = refs_module or refs
     out = {}
-    for k, r in COUNT_REFS.items():
+    for k, r in getattr(R, "COUNT_REFS", COUNT_REFS).items():
         try:
-            out[k] = {"ref": r, "value": refs.value(model, r), "text": refs.display(model, r)}
-        except refs.UnknownRef:
+            out[k] = {"ref": r, "value": R.value(model, r), "text": R.display(model, r)}
+        except R.UnknownRef:
             continue
     return out
 
@@ -245,15 +251,16 @@ def _f(code: str, sev: str, subject: str, message: str, refs_: list[str] | None 
     return Finding(code=code, severity=sev, subject=subject, message=message[:300], refs=refs_ or [])
 
 
-def c1(spec: DocSpec, model: ThemeModel) -> list[Finding]:
+def c1(spec: DocSpec, model: ThemeModel, refs_module=None) -> list[Finding]:
+    R = refs_module or refs
     out = []
     for where, text, ref, _ in printed(spec):
         if ref == "name:":
             continue
         if ref:
             try:
-                want = refs.display(model, ref)
-            except refs.UnknownRef:
+                want = R.display(model, ref)
+            except R.UnknownRef:
                 out.append(_f("C1", "P0", where, f"names no model id: {ref}", [ref]))
                 continue
             if text != want:
@@ -277,8 +284,8 @@ def c3(spec: DocSpec, model: ThemeModel) -> list[Finding]:
     return out
 
 
-def c4(spec: DocSpec, model: ThemeModel) -> list[Finding]:
-    want = counts(model)
+def c4(spec: DocSpec, model: ThemeModel, refs_module=None) -> list[Finding]:
+    want = counts(model, refs_module)
     if {k: v.get("text") for k, v in (spec.counts or {}).items()} != {k: v["text"] for k, v in want.items()}:
         return [_f("C4", "P0", spec.kind, "the document's counts differ from the model's")]
     return []
@@ -433,8 +440,13 @@ def c7(spec: DocSpec) -> list[Finding]:
     return out
 
 
-def check(spec: DocSpec, model: ThemeModel) -> list[Finding]:
-    """Every check one DocSpec answers to on its own."""
+def check(spec: DocSpec, model: ThemeModel, refs_module=None) -> list[Finding]:
+    """Every check one DocSpec answers to on its own. cdeck0 (company plan 3.2, additive): with `refs_module` (another engine's resolver,
+    e.g. the company engine's docs/refs.py) the checks that read a model only through ids run through it (C1, C4, C5, C7, L6); the
+    theme-shaped ones (C3 on the theme's series, N1-N7 on its companies and claims) are that engine's own gates' to run. Without it,
+    exactly as before."""
+    if refs_module is not None:
+        return c1(spec, model, refs_module) + c4(spec, model, refs_module) + c5(spec) + c7(spec) + lead_visuals(spec)
     return (c1(spec, model) + c3(spec, model) + c4(spec, model) + c5(spec) + c7(spec) + narrative(spec, model) + claims_checks(spec, model)
             + lead_visuals(spec))
 

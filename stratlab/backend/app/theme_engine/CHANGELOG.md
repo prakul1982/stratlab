@@ -5,6 +5,13 @@ and what its artifacts now hold differently. A test checks that every current ve
 
 ## release 3
 
+- 2026-12-16: no stage bump (cdeck0, the company plan's phase 0; additive hooks only, every theme output unchanged and the 21 golden
+  diffs zero). So the company engine can reuse this engine's documents and gates with `subject="company"`: docs/spec.py's `ref_cell`,
+  `safe_cell`, `counts`, `c1`, `c4` and `check` take an optional refs module (the theme's when none); gates/consistency.check takes one
+  (`refs_module`) and its C4 asks the module's own `model_count` when it has one; DocSpec.kind adds "company" and "company_web"
+  (contracts.schema.json regenerated); gates/design.BODY_PAGES["company"] = (16, 26); best.py and known_issues.py take a `subject`
+  (store keys "company:<SYM>", the company's switch and model, PLAIN_COMPANY's words for the reused checks and the K, X and S codes);
+  lens/library.py checks a lens file's optional "company" block and gives it with its defaults (`company_block`); no lens file has one yet.
 - 2026-12-16: model 3, narrative 3, docspec 3, layout 3, gates 2 (polish171, the owner's read of the live hospital and private-bank
   decks; global). Under mode v2 the downloaded deck and guide are the engine's own laid-out documents, the ones graded (files.py; v1,
   shadow and v2data keep v1's renderers), with the known-issues line and last page saying the file's own page numbers. The model's price
