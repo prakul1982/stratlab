@@ -13,6 +13,8 @@ Read this file first, then act. Do not re-derive state from the long handoff log
 - **Parallel agents.** A few at once is fine; watch the usage limits.
 - **Earlier pending items.** He said yes to the creator outreach and the BIMI item. Check which creator drafts are actually pending
   before sending anything, and tell him what goes out. The BIMI DNS record is his to add.
+- **Dhinesh's Pro year.** When dhinesh.nkt@gmail.com signs up, give him Pro for 365 days (owner OK). Run `scratchpad/grant_pro.sh` at each
+  health check, then confirm to him in the same email thread.
 - **In flight 16 Dec:**
   - Release 170 (PR #526): best-version serving.
   - polish171: builder, worktree `.claude/worktrees/polish171`.
