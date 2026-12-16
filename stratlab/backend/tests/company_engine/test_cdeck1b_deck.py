@@ -79,7 +79,12 @@ def test_the_industrys_own_measures_are_on_a_hospitals_deck_with_what_is_not_dis
     lines = next(b for b in sec.blocks if b.id == "lens_lines")
     assert {g["key"] for g in lines.meta["groups"]} == {"arpob", "occupancy"}
     table = next(b for b in sec.blocks if b.id == "lens_table")
-    assert table.meta.get("appendix") and {r["key"] for r in table.rows} == {"arpob", "occupancy", "beds_op", "alos"}
+    # owner, 16 Dec (lens174): the appendix table lists every hospitals measure the lens names (not only the first four), each with its
+    # value or why it has none
+    from app.company_engine.docs.sections import lens as L
+    every = {m["id"] for m in L.family_measures("hospitals")}
+    assert {"arpob", "occupancy", "beds_op", "alos"} <= every and len(every) > 4
+    assert table.meta.get("appendix") and {r["key"] for r in table.rows} == every
     assert [r["cells"]["latest"]["text"] for r in table.rows if r["key"] == "alos"] == ["Not disclosed"]
     head = "".join(x["text"] for x in sec.headline_spans)
     assert head.startswith("ARPOB was ") and "against a family median of" in head
