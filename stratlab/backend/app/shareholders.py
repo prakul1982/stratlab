@@ -15,6 +15,8 @@ job reads each new XBRL once and keeps the last four quarters per company in app
 
 Facts only: names and numbers as filed, listed alphabetically or by stake size within one company. Nobody is ranked,
 called a "superstar" or "smart money", and holdings are only those above 1% at the quarter's end."""
+import contextlib
+import contextvars
 import functools
 import json
 import re
@@ -513,8 +515,25 @@ def ensure_company(symbol: str, nse=None) -> None:
 
 
 # ---------- the search ----------
+_pinned: contextvars.ContextVar = contextvars.ContextVar("holders_index", default=None)
+
+
+@contextlib.contextmanager
+def pinned(index: dict):
+    """Within the block, _index() (so holdings() and the rest) reads `index` in this thread: seo172, the investor list reads the index
+    once for all its people (it is larger than _cache keeps, so each _index() read every stored company again, about 19 s live)."""
+    token = _pinned.set(index)
+    try:
+        yield index
+    finally:
+        _pinned.reset(token)
+
+
 def _index() -> dict[str, dict]:
     """Every stored company's two latest quarters, for the search: {symbol: {"name", "quarters": [prev, latest]}}."""
+    got = _pinned.get()
+    if got is not None:
+        return got
     hit = _cache.get("index")
     if hit is not None:
         return hit

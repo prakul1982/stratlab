@@ -5271,6 +5271,8 @@ def public_verdict_page(token: str, request: Request):
 # ---------- company fact cards: an image and a public link that previews as it ----------
 def company_card(market: str, symbol: str) -> dict:
     hit = company_cards.find(market, symbol)
+    if not hit and stock_pages.list_degraded(company_cards._region(market)):     # seo172
+        err(503, "busy", "Company pages are briefly unavailable. Try again in a minute.")
     if not hit:
         err(404, "not_found", "There's no public page for that company to share.")
     region, sym, co = hit
@@ -6042,6 +6044,9 @@ def stock_prices(region: str, symbol: str, request: Request):
     hit = stock_pages.find(r, symbol) if r and len(symbol) <= 20 else None
     missing = JSONResponse({"detail": {"code": "no_prices", "message": "No prices to chart for that company."}}, status_code=404,
                            headers={"Cache-Control": stock_pages.CHART_MISSING_CACHE})
+    if not hit and stock_pages.list_degraded(r):          # seo172: never "no prices" for a company whose list couldn't be read
+        return JSONResponse({"detail": {"code": "busy", "message": "Prices are busy right now. Try again in a minute."}}, status_code=503,
+                            headers=stock_pages.LIST_BUSY_HEADERS)
     if not hit or hit[0] != symbol:
         return missing
     sym, co = hit
@@ -6103,7 +6108,7 @@ def stock_region_index(region: str, q: str = ""):
             moved = _renamed_redirect(stock_pages.REGIONS[key], region)
             if moved:
                 return moved
-        return HTMLResponse(stock_pages.not_found(None, region), status_code=404)
+        return no_company_page(None, region, tuple(stock_pages.REGIONS.values()))
     if region != region.lower():
         return RedirectResponse(f"/stocks/{region.lower()}", status_code=301)
     return HTMLResponse(stock_pages.index_page(r, q), headers=SEO_HEADERS if q.strip() else page_headers(r))
@@ -6117,6 +6122,8 @@ def _dir_page(request: Request, region: str, want: str, build):
         return HTMLResponse(stock_pages.dir_not_found(r), status_code=404)
     if request.url.path.rstrip("/") != want:
         return RedirectResponse(want, status_code=301)
+    if stock_pages.list_partial(r):              # seo172: no list read whole to build it from: ask again, never a short list kept a day
+        return HTMLResponse(stock_pages.list_busy_page(r, ""), status_code=503, headers=stock_pages.LIST_BUSY_HEADERS)
     body = build(r)
     if body is None:
         return HTMLResponse(stock_pages.dir_not_found(r), status_code=404)
@@ -6146,6 +6153,15 @@ def stock_index_list(request: Request, region: str, slug: str, page: str = "1"):
     return _dir_page(request, region, want, lambda r: stock_pages.index_page_of_list(r, slug.lower(), pg))
 
 
+def no_company_page(r: str | None, symbol: str, regions: tuple = ()) -> HTMLResponse:
+    """seo172: the answer for a company address with no page found: 404, unless the list of companies of its market (or, for an address
+    without one, of any market) couldn't be read whole just now, when a symbol not found may be a company whose list wasn't read: then a
+    503 that asks again (Search Console dropped 127 listed pages answered 404 for an hour on 14 Dec)."""
+    if any(stock_pages.list_degraded(x) for x in (regions or (r,))):
+        return HTMLResponse(stock_pages.list_busy_page(r, symbol), status_code=503, headers=stock_pages.LIST_BUSY_HEADERS)
+    return HTMLResponse(stock_pages.not_found(r, symbol), status_code=404)
+
+
 @app.get("/stocks/{region}/{symbol}/", include_in_schema=False)
 def stock_page_slash(region: str, symbol: str):
     """An address with a trailing slash: one address per company, without it (a relative redirect, so it stays on the
@@ -6153,7 +6169,7 @@ def stock_page_slash(region: str, symbol: str):
     r = stock_pages.REGIONS.get(region.lower())
     hit = stock_pages.find(r, symbol) if r else None
     if not hit:
-        return _renamed_redirect(r, symbol) or HTMLResponse(stock_pages.not_found(r, symbol), status_code=404)
+        return _renamed_redirect(r, symbol) or no_company_page(r, symbol)
     return RedirectResponse(stock_pages.path(r, hit[0]), status_code=301)
 
 
@@ -6167,7 +6183,7 @@ def stock_page(request: Request, region: str, symbol: str, ref: str | None = Non
         return RedirectResponse(f"/stocks/{r.lower()}", status_code=301)       # /stocks/in/browse: the lists' parent
     if not hit:
         moved = _renamed_redirect(r, symbol, ref if ref and referrals.CODE.match(ref) else None)
-        return moved or HTMLResponse(stock_pages.not_found(r, symbol), status_code=404)
+        return moved or no_company_page(r, symbol)
     sym, co = hit
     ref = ref if ref and referrals.CODE.match(ref) else None
     if region != region.lower() or symbol != sym:          # one address per company
@@ -6201,6 +6217,9 @@ def public_company(region: str, symbol: str):
     address in the app. Only what the public page itself shows; 404 when the company has no public page."""
     r = stock_pages.REGIONS.get(region.lower())
     hit = stock_pages.find(r, symbol) if r and len(symbol) <= 20 else None
+    if not hit and stock_pages.list_degraded(r):          # seo172: the list couldn't be read whole: ask again, not "no page"
+        return JSONResponse({"detail": {"code": "busy", "message": "Company pages are briefly unavailable. Try again in a minute."}},
+                            status_code=503, headers=stock_pages.LIST_BUSY_HEADERS)
     if not hit:
         err(404, "not_found", "No public page for that company.")
     sym, co = hit
@@ -6247,15 +6266,31 @@ def robots_txt():
 @app.get("/sitemap.xml")
 def sitemap_index():
     # seo161: as last built (sitemap_cache): a crawler never waits on a rebuild (it timed out at 60 s on 10 Dec)
-    return Response(sitemap_cache.get("index", stock_pages.sitemap_index, fallback=lambda: stock_pages.sitemap_index(dated=False)), media_type="application/xml", headers=SEO_HEADERS)
+    try:
+        xml = sitemap_cache.get("index", stock_pages.sitemap_index, fallback=lambda: stock_pages.sitemap_index(dated=False))
+    except stock_pages.Busy:              # seo172: built in the request (the tests) while the list of companies couldn't be read whole
+        xml = stock_pages.sitemap_index(dated=False)
+    return Response(xml, media_type="application/xml", headers=SEO_HEADERS)
 
 
 @app.get("/sitemaps/{name}.xml")
 def sitemap_file(name: str):
-    xml = sitemap_cache.get(name, lambda: stock_pages.sitemap(name))
+    # seo172 (16 Dec: /sitemaps/investors.xml gave no answer in 60 s): the first ask after a restart waits a few seconds at most for the
+    # file's build (it goes on behind); meanwhile a quick stand-in, or a 503 that asks again, neither kept by the site's cache
+    if not stock_pages.sitemap_name_ok(name):
+        err(404, "not_found", "No such sitemap.")
+    served: dict = {}
+    try:
+        xml = sitemap_cache.get(name, lambda: stock_pages.sitemap(name), fallback=lambda: stock_pages.sitemap_stand_in(name),
+                                wait=sitemap_cache.FILE_WAIT, served=served)
+    except stock_pages.Busy:              # built in the request (the tests): the list of companies couldn't be read whole
+        xml, served["stand_in"] = None, True
+    if xml is None and served.get("stand_in"):
+        return Response("The sitemap is being built. Try again in a few minutes.\n", status_code=503, media_type="text/plain",
+                        headers=stock_pages.LIST_BUSY_HEADERS)
     if xml is None:
         err(404, "not_found", "No such sitemap.")
-    return Response(xml, media_type="application/xml", headers=SEO_HEADERS)
+    return Response(xml, media_type="application/xml", headers={"Cache-Control": "no-store"} if served.get("stand_in") else SEO_HEADERS)
 
 
 # ---------- stock screens: companies filtered by plain facts, from the stored company pages ----------

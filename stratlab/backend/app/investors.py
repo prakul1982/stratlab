@@ -172,6 +172,20 @@ def _individuals() -> dict[str, dict]:
     return out
 
 
+_working = threading.Lock()     # seo172: one working out of the list at a time; whoever asks meanwhile waits for it and takes its result
+
+
+def _where(index: dict, keys: set[str]) -> dict[str, set[str]]:
+    """{name key: the companies whose two latest stored quarters name it}, for the keys asked only (one pass over the index)."""
+    out: dict[str, set[str]] = {}
+    for sym, co in index.items():
+        for q in sorted(co["q"])[-2:]:
+            for r in shareholders._rows(co["q"][q]):
+                if r["key"] in keys:
+                    out.setdefault(r["key"], set()).add(sym)
+    return out
+
+
 def people() -> list[dict]:
     """The index page's list: [{"slug", "name", "keys", "companies", "filed"}], the TOP individuals named above 1% in the most companies'
     latest filings (MIN_COMPANIES or more), most first, then by name. Worked out at most once every FOR seconds."""
@@ -180,7 +194,21 @@ def people() -> list[dict]:
         hit = _memo.get("list")
         if hit and now - hit[0] < FOR:
             return hit[1]
-    ind = _individuals()
+    with _working:
+        with _lock:
+            hit = _memo.get("list")
+            if hit and time.time() - hit[0] < FOR:
+                return hit[1]
+        return _work_out()
+
+
+def _work_out() -> list[dict]:
+    # seo172 (/sitemaps/investors.xml gave no answer in 60 s, 16 Dec): the holders' index (20.8 MB live) is larger than its cache keeps, so
+    # each read of it reads every stored company again (about 19 s), and this list read it once and then again for each of its 100 people.
+    # Now it is read once, and each person's holdings are looked up only in the companies that name them (_where): the same rows.
+    index = shareholders._index()
+    with shareholders.pinned(index):
+        ind = _individuals()
     rows = []
     for keys in merge_names(list(ind), {k: v["companies"] for k, v in ind.items()}):
         cos = set().union(*(ind[k]["companies"] for k in keys))
@@ -197,8 +225,11 @@ def people() -> list[dict]:
     rows.sort(key=lambda r: (-r["companies"], r["name"].lower()))
     # acc123 (LIVE21 N-08: Rekha Jhunjhunwala 22 on the index, 24 on her page): the count is the page's own, the companies where the person's
     # spellings hold a stake (shareholders.holdings: any group of holder, not only the public individuals the first pass reads)
+    where = _where(index, {shareholders.norm(k) for r in rows[:TOP * 2] for k in r["keys"]})
     for r in rows[:TOP * 2]:
-        h = shareholders.holdings(r["keys"])
+        mine = set().union(*(where.get(shareholders.norm(k)) or set() for k in r["keys"]))
+        with shareholders.pinned({s: index[s] for s in mine}):
+            h = shareholders.holdings(r["keys"])
         r["companies"] = max(r["companies"], h["count"])
         # conv133 (LIVE23C-004): what changed this quarter, for the "Well-known investors" strip (the same counts as the person page's summary)
         r["moves"] = {c: sum(1 for x in h["rows"] if x.get("change") == c) for c in ("new", "up", "down", "dropped")}

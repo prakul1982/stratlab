@@ -58,6 +58,11 @@ def _missing(what: str):
                         status_code=404, headers={"Cache-Control": MISSING_CACHE})
 
 
+def _list_busy():
+    return HTMLResponse(_doc(page_title("Prices busy"), "<p>Prices can't be read right now. Try again in a minute.</p>"), status_code=503,
+                        headers=stock_pages.LIST_BUSY_HEADERS)
+
+
 def price_points(series: dict, days: int) -> list[tuple[str, float]]:
     """(day, close) of the series' last `days` days, oldest first."""
     t, c = series.get("t") or [], series.get("c") or []
@@ -111,6 +116,8 @@ def _caption(source: str, as_of: str, back: str, back_text: str) -> str:
 def embed_price(region: str, symbol: str, request: Request, range: str = "1y"):
     R = stock_pages.REGIONS.get((region or "").lower())
     hit = stock_pages.find(R, symbol) if R and 0 < len(symbol or "") <= 20 else None
+    if not hit and stock_pages.list_degraded(R):          # seo172: the list of companies couldn't be read whole: ask again, not "no chart"
+        return _list_busy()
     if not hit or _prices is None:
         return _missing("No price chart for that company.")
     sym, co = hit
@@ -139,6 +146,8 @@ def embed_price_any(symbol: str, request: Request, range: str = "1y"):
     for r in ("in", "us"):
         if 0 < len(symbol or "") <= 20 and stock_pages.find(stock_pages.REGIONS[r], symbol):
             return embed_price(r, symbol, request, range)
+    if any(stock_pages.list_degraded(R) for R in stock_pages.REGIONS.values()):     # seo172
+        return _list_busy()
     return _missing("No price chart for that company.")
 
 

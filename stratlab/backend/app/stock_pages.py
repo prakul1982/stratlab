@@ -180,11 +180,20 @@ def crawler_visit(user_agent: str | None):
     return _crawler_visit.set(is_crawler(user_agent))
 
 
+_read_failed: contextvars.ContextVar = contextvars.ContextVar("stock_pages_read_failed", default=None)
+
+
 def _setting(key: str):
     try:
         raw = db.get_setting(key)
+    except Exception:            # storage down: as if nothing were stored, noted for a caller that must tell the two apart (seo172)
+        failed = _read_failed.get()
+        if failed is not None:
+            failed.append(key)
+        return None
+    try:
         return json.loads(raw) if raw else None
-    except Exception:            # storage down or a damaged value: as if nothing were stored
+    except Exception:            # a damaged value: as if nothing were stored
         return None
 
 
@@ -260,8 +269,17 @@ def with_reporting_name(region: str, symbol: str | None, f: dict | None) -> dict
 
 
 # ---------- which companies have a page ----------
-_companies: dict[str, tuple[float, dict]] = {}
+# seo172 (Search Console, 14 Dec: "Not found (404)" for 170 company pages, 127 of them in the sitemap, all 200 again since): a read of the
+# stored lists that failed was taken for "nothing stored", the list then held only what the reads that worked gave (StratLab's own sector
+# lists at worst), and that list was kept for an hour, every other company's page a 404 meanwhile. Now a list built while a read failed, or
+# with every stored list empty where the last one had rows, is degraded: the last good list is kept (one per market, in memory) and the
+# lists are read again within LIST_RETRY seconds; with no good list yet the degraded one is served meanwhile (`partial`). While the lists
+# are degraded, a symbol not found is a 503 that asks again (list_degraded), never a 404.
+# {region: (served until, the list, whether the last read was degraded)}
+_companies: dict[str, tuple[float, "Listed", bool]] = {}
 _companies_lock = threading.Lock()
+LIST_FOR = 3600                  # seconds a list read whole is served before the lists are read again
+LIST_RETRY = 60                  # ...and a degraded one
 
 
 def save_list(region: str, rows: list[dict]):
@@ -269,7 +287,10 @@ def save_list(region: str, rows: list[dict]):
     if len(rows) >= 100:          # a broken answer keeps the last good list
         _put(f"stocks:list:{region}", {"at": datetime.now(timezone.utc).isoformat(),
                                        "rows": {r["symbol"]: r.get("name") or r["symbol"] for r in rows if r.get("symbol")}})
-        _companies.pop(region, None)
+        with _companies_lock:            # read again at the next ask; the list held stays the last good one should that read fail (seo172)
+            hit = _companies.get(region)
+            if hit:
+                _companies[region] = (0.0, hit[1], hit[2])
         _dir.pop(region, None)
         _dir_index.pop(region, None)
 
@@ -282,8 +303,10 @@ def _seeds(region: str) -> set[str]:
 class Listed(dict):
     """The companies with a page ({page symbol: {name, sym, bse}}), with `twins`: {a BSE-listed page's names (its scrip
     code and its page symbol): the NSE page symbol} for the companies that are listed on both exchanges and so have
-    no page of their own (DK-025)."""
+    no page of their own (DK-025). `stored`: the rows the stored lists gave; `partial`: built while a read of them failed (seo172)."""
     twins: dict[str, str] = {}
+    stored: int = 0
+    partial: bool = False
 
 
 _NAME_DROP = {"ltd", "limited", "the", "co", "company", "india", "inds", "industries", "pvt", "private"}
@@ -352,12 +375,17 @@ def companies(region: str) -> dict[str, dict]:
     NSE page (DK-025). A BSE name, which BSE writes in capitals, is in proper case."""
     with _companies_lock:
         hit = _companies.get(region)
-        if hit and time.time() - hit[0] < 3600:
+        if hit and time.time() < hit[0]:
             return hit[1]
     out: dict[str, dict] = {s: {"name": None, "sym": s, "bse": None} for s in _seeds(region)}
-    own = (_setting(f"stocks:list:{region}") or {}).get("rows") or {}
-    audit = _setting("audit:market-us:list" if region == "US" else "audit:market:list") or {}
-    bse = (_setting("audit:bse-only") or {}) if region == "IN" else {}
+    unread: list[str] = []                # the keys whose read failed (seo172), as _setting notes them
+    token = _read_failed.set(unread)
+    try:
+        own = (_setting(f"stocks:list:{region}") or {}).get("rows") or {}
+        audit = _setting("audit:market-us:list" if region == "US" else "audit:market:list") or {}
+        bse = (_setting("audit:bse-only") or {}) if region == "IN" else {}
+    finally:
+        _read_failed.reset(token)
     for rows in (own, audit):
         for sym, v in rows.items():
             name = v.get("name") if isinstance(v, dict) else v
@@ -373,9 +401,37 @@ def companies(region: str) -> dict[str, dict]:
     if region == "IN":
         listed.twins = twin_pages(out, {c: str((v or {}).get("ts") or "").upper() for c, v in bse.items() if isinstance(v, dict)})
     listed.update({k: v for k, v in out.items() if k not in listed.twins})
+    listed.stored = len(own) + len(audit)
+    last = hit[1] if hit and not getattr(hit[1], "partial", False) else None      # the last good list, however old
+    degraded = bool(unread) or (not listed.stored and last is not None and getattr(last, "stored", 0) > 0)
+    if degraded:
+        listed.partial = True
+        keep = last if last is not None else listed
+        # one line a minute at most per market while it lasts, for the daily check
+        print(f"stock pages: company list degraded: {region} unread={','.join(unread) or '-'} stored={listed.stored}; serving "
+              + (f"the last good list ({len(keep)})" if keep is last else f"a partial list ({len(listed)})") + f", read again in {LIST_RETRY} s")
+        with _companies_lock:
+            _companies[region] = (time.time() + LIST_RETRY, keep, True)
+        return keep
     with _companies_lock:
-        _companies[region] = (time.time(), listed)
+        _companies[region] = (time.time() + LIST_FOR, listed, False)
     return listed
+
+
+def list_degraded(region: str | None) -> bool:
+    """Whether the last read of a market's stored lists of companies failed (seo172): a symbol not found then may be a company whose list
+    couldn't be read, so its address answers 503 and asks again, never 404."""
+    if region not in REGIONS.values():
+        return False
+    companies(region)
+    hit = _companies.get(region)
+    return bool(hit and hit[2])
+
+
+def list_partial(region: str | None) -> bool:
+    """Whether the list of companies served is itself incomplete: built while a read failed, with no good list to keep (seo172). A
+    directory page or sitemap file isn't built from it."""
+    return region in REGIONS.values() and bool(getattr(companies(region), "partial", False))
 
 
 def nse_twins() -> dict[str, str]:
@@ -4489,6 +4545,24 @@ def busy_page(region: str | None, symbol: str, name: str | None = None) -> str:
     return _page(head, None, body)
 
 
+# seo172: sent with list_busy_page, while the list of companies can't be read whole: asked again shortly, never kept by a cache
+LIST_BUSY_HEADERS = {"Retry-After": "120", "Cache-Control": "no-store"}
+
+
+def list_busy_page(region: str | None, symbol: str) -> str:
+    """A company's address while the list of companies can't be read whole (seo172): not "no company page", which a search engine takes
+    as the page gone, but a page that says so and loads itself again. Sent with 503 and LIST_BUSY_HEADERS, kept out of search results."""
+    site = settings.PUBLIC_SITE_URL
+    s = (symbol or "")[:40].upper()
+    path = f"/stocks/{(region or 'IN').lower()}" + (f"/{quote(s, safe='')}" if s else "")
+    head = _head(page_title(f"{s or 'Company pages'}: briefly unavailable"), "Company pages are briefly unavailable.", site + path,
+                 extra=f'<meta http-equiv="refresh" content="{BUSY_REFRESH * 2}">', robots="noindex,follow")
+    body = (f"<h1>{e(s) + ': this' if s else 'This'} page is briefly unavailable</h1>"
+            f'<p class="muted">StratLab can\'t read its list of companies right now. The page loads by itself in about a minute; if it '
+            f'doesn\'t, <a href="{e(path)}">open it again</a> in a few minutes.</p>' + _find_form(region))
+    return _page(head, None, body)
+
+
 def _not_company_page(region: str | None, symbol: str, kind: str) -> str:
     """A fund, an exchange-traded note or an index: what it is, and where it can be charted and tested."""
     site = settings.PUBLIC_SITE_URL
@@ -4891,6 +4965,8 @@ def sitemap_index(dated: bool = True) -> str:
     """The sitemap index. Each file's lastmod is the newest of its own addresses' (seo102: the company files said the companies list's
     refresh day, today, every day, whether or not any page in them changed). seo161: `dated=False` leaves the lastmods out, the quick
     stand-in served while the dated one is first built after a restart (working them out reads every company file's pages)."""
+    if dated:
+        _whole_lists()
     site = settings.PUBLIC_SITE_URL
     names = ["pages", "blog", "directory", "themes", "investors"] + [f"stocks-{r}-{i + 1}" for r, R in REGIONS.items() for i in range(max(1, -(-len(companies(R)) // CHUNK)))]
     known: dict = {}
@@ -4962,11 +5038,38 @@ def _stock_rows(site: str, r: str, i: int, known: dict | None = None) -> list[tu
     return [(site + path(r, s), days.get(s) or listed_day) for s in syms[i * CHUNK:(i + 1) * CHUNK] if listable(region, s, listed)]
 
 
+SITEMAP_FILES = ("pages", "blog", "directory", "themes", "investors")
+SITEMAP_STOCKS = re.compile(r"stocks-(?:" + "|".join(REGIONS) + r")-[0-9]{1,6}\Z")
+
+
+def sitemap_name_ok(name: str) -> bool:
+    """Whether `name` can be a sitemap file (seo172: anything else is a 404 at once, never a build)."""
+    return name in SITEMAP_FILES or bool(SITEMAP_STOCKS.match(name or ""))
+
+
+def _whole_lists() -> None:
+    """seo172: a sitemap that lists companies isn't built from a list read while its storage failed (it would drop most of them, and be
+    kept an hour): Busy, so the copy built before stays, or the first ask gets the stand-in."""
+    if any(list_partial(R) for R in REGIONS.values()):
+        raise Busy()
+
+
+def sitemap_stand_in(name: str) -> str | None:
+    """seo172: what the first ask for a sitemap file after a restart gets while the file is first built and takes longer than a crawler
+    should wait: the investors' file as its index page alone (the people's list is the slow part), else None (answered 503, ask again)."""
+    if name == "investors":
+        from . import investors
+        return _urlset([settings.PUBLIC_SITE_URL + investors.path()])
+    return None
+
+
 def sitemap(name: str) -> str | None:
     """One sitemap file: "pages" (the public site pages, with the day each last changed, and StratLab's own library
     strategies), "blog" (the blog's lists and posts) or "stocks-in-1", "stocks-us-2"… (companies whose page has facts to show; the day is
     when the page's reported content last changed); None for any other name."""
     site = settings.PUBLIC_SITE_URL
+    if name in ("pages", "directory") or name.startswith("stocks-"):
+        _whole_lists()
     if name == "pages":
         return _urlset(_pages_rows(site))
     if name == "blog":                   # the blog's lists and posts (BLOG-1), each with the day it last changed
