@@ -371,7 +371,9 @@ def _after_build(r, sym, built, store, v1, name, env, gate):
         return rec
     rec = _change(STATE, fn)
     _would_serve(r, sym, built, store, v1s, v2s, mode, name)
-    return rec
+    forget()
+    got = states().get(k)                    # with the would-be choice recorded on it
+    return got if isinstance(got, dict) else rec
 
 
 def _would_serve(r: str, sym: str, built, store, v1s: dict | None, v2s: dict, mode: str, name: str) -> None:
