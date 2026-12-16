@@ -324,6 +324,7 @@ def build_index(region: str, store: bool = True) -> dict:
     bought = deals.buys()["buys"] if region == "IN" else {}
     marks = stock_pages.due_marks(region)          # pages behind a results filing a theme saw (stock_pages.mark_due)
     shown, versions = [], []
+    full: list[tuple[float, str]] = []           # speed175: the listed pages with full figures, by market value
     prints: dict[str, tuple[str, str]] = {}       # seo102: what each page reports, for the sitemap's lastmod (stock_pages.note_content)
     closes: dict[str, str | None] = {}            # seo102: each listed page's close: one a month older than the market's newest is left out
     for key, raw in db.all_settings_with_prefix(prefix):
@@ -359,6 +360,8 @@ def build_index(region: str, store: bool = True) -> dict:
             shown.append(sym)
             prints[sym] = (stock_pages.content_print(facts), stock_pages.first_day(facts, ages[sym]))
             closes[sym] = facts.get("price_at")
+            if stock_pages.full_figures(facts):  # speed175: listed first in the sitemap, the largest first
+                full.append((-(stock_pages.shown_cap(facts) or 0.0), sym))
         r = row(region, sym, stored.get("facts") or {})
         if r:
             if region == "IN":
@@ -369,6 +372,7 @@ def build_index(region: str, store: bool = True) -> dict:
     if stale:                                    # seo102: untraded a month: noindex, so not in the sitemap or the directory
         shown = [s for s in shown if s not in stale]
         prints = {s: v for s, v in prints.items() if s not in stale}
+        full = [x for x in full if x[1] not in stale]
     rows.sort(key=lambda r: (r["name"].lower(), r["symbol"]))
     if region == "US":
         with_us_red(rows)
@@ -388,7 +392,8 @@ def build_index(region: str, store: bool = True) -> dict:
         # which stored pages have something to show, for the sitemaps: a page with no price and no numbers is noindex,
         # so it isn't listed (R7V-007)
         try:
-            db.set_setting(stock_pages.BUILT_KEY + region, json.dumps({"at": index["at"], "pages": sorted(ages), "shown": sorted(shown)}))
+            db.set_setting(stock_pages.BUILT_KEY + region, json.dumps({"at": index["at"], "pages": sorted(ages), "shown": sorted(shown),
+                                                                       "full": [sym for _, sym in sorted(full)]}))
         except Exception as e:
             print("screens: could not save the built pages list", region, str(e)[:120])
         # seo102: the day each listed page's reported content last changed, for the sitemap's lastmod

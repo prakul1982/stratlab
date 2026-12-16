@@ -224,3 +224,69 @@ def test_the_peer_lists_are_the_same_as_worked_out_page_by_page(w, monkeypatch, 
         assert rank == want, r["symbol"]
     assert any(stock_pages.industry_rank(region, r["symbol"], {"industry": [r["sector"], r["industry"]], "market_cap": r["market_cap"],
                                                                 "price": 100.0, "price_at": "2026-12-15", "region": region}) for r in rows[:60])
+
+
+# ---------- 4. the company sitemaps lead with the pages with full figures ----------
+def _page_like(base: dict, sym: str, cap, years=("Mar 2024", "Mar 2025", "Mar 2026"), **kw) -> dict:
+    ys = [{**(base["years"][-1]), "year": y} for y in years]
+    return {**base, "symbol": sym, "name": f"{sym.title()} Ltd", "market_cap": cap, "years": ys, **kw}
+
+
+def _sitemap_world(c):
+    import xml.etree.ElementTree as ET
+    assert c.get("/stocks/in/RELIANCE").status_code == 200
+    base = json.loads(db.get_setting("stocks:page:IN:RELIANCE"))["facts"]
+    pages = {"ADANIENT": _page_like(base, "ADANIENT", 300_000.0),            # full figures, the larger
+             "ALKEM": _page_like(base, "ALKEM", 60_000.0),                   # full figures, the smaller
+             "AMBER": _page_like(base, "AMBER", 9_000.0, years=("Mar 2026",)),   # one year only: listed, not among the full ones
+             "ANANTRAJ": _page_like(base, "ANANTRAJ", 5_000.0, price=None)}  # no price: noindex, never listed
+    for sym, f in pages.items():
+        db.set_setting(f"stocks:page:IN:{sym}", json.dumps({"ts": time.time(), "facts": f}))
+    screens.build_index("IN")
+    ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+    root = ET.fromstring(stock_pages.sitemap("stocks-in-1"))
+    return [(u.find(ns + "loc").text.rsplit("/", 1)[1], (u.find(ns + "lastmod").text if u.find(ns + "lastmod") is not None else None)) for u in root]
+
+
+def test_a_page_with_full_figures_is_told_from_a_thin_one(w):
+    c = w["client"]
+    _sitemap_world(c)
+    got = {s: stock_pages.full_figures(json.loads(db.get_setting(f"stocks:page:IN:{s}"))["facts"])
+           for s in ("ADANIENT", "ALKEM", "AMBER", "ANANTRAJ", "RELIANCE")}
+    # RELIANCE's own table ends Mar 2025 beside an Oct 2026 price in the test world: its key figures are n/a (figures_stale)
+    assert got == {"ADANIENT": True, "ALKEM": True, "AMBER": False, "ANANTRAJ": False, "RELIANCE": False}
+    base = json.loads(db.get_setting("stocks:page:IN:ADANIENT"))["facts"]
+    assert not stock_pages.full_figures({**base, "type_unread": True})        # not listable at all
+    assert not stock_pages.full_figures({**base, "market_cap": 9e9})           # a value no company has: no value shown
+    assert not stock_pages.full_figures(None)
+
+
+def test_the_company_sitemap_leads_with_full_pages_by_value_and_leaves_out_noindex_ones(w):
+    c = w["client"]
+    listed = _sitemap_world(c)
+    syms = [s for s, _ in listed]
+    assert syms[:2] == ["ADANIENT", "ALKEM"]                                   # full figures, the largest first
+    assert "AMBER" in syms and "RELIANCE" in syms and "ANANTRAJ" not in syms   # listed after them; a noindex page never
+    rest = syms[2:]
+    assert rest == sorted(rest)                                                # every other listable page A to Z, as before
+    built = json.loads(db.get_setting(stock_pages.BUILT_KEY + "IN"))
+    assert built["full"] == ["ADANIENT", "ALKEM"]
+    days = stock_pages.content_days("IN")
+    assert all(d == days[s] for s, d in listed)                                # each the day its reported content last changed
+    assert 'content="noindex,follow"' in c.get("/stocks/in/ANANTRAJ").text      # what the sitemap leaves out is what the page says
+
+
+def test_the_index_names_only_the_company_files_the_listable_pages_fill(w, monkeypatch):
+    import re
+    c = w["client"]
+    listed = _sitemap_world(c)
+    monkeypatch.setattr(stock_pages, "CHUNK", 2)
+    names = re.findall(r"/sitemaps/(stocks-in-\d+)\.xml", stock_pages.sitemap_index())
+    assert len(names) == -(-len(listed) // 2)                                  # not one a listed company (200 of them here)
+    first = stock_pages.sitemap("stocks-in-1")
+    assert "/stocks/in/ADANIENT" in first and "/stocks/in/ALKEM" in first      # the strongest pages in the first file
+    past = stock_pages.sitemap(f"stocks-in-{len(names) + 1}")                  # within the companies' count: an empty file, not a 404
+    assert past is not None and "<url>" not in past
+    assert stock_pages.sitemap("stocks-in-101") is None                        # beyond it: none, as before
+    plain = re.findall(r"/sitemaps/(stocks-in-\d+)\.xml", stock_pages.sitemap_index(dated=False))
+    assert len(plain) == 100                                                   # the quick stand-in counts the companies, as before

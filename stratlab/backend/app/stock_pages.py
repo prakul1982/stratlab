@@ -2251,6 +2251,20 @@ def sitemap_ok(f: dict | None, newest: str | None = None) -> bool:
     return indexable(f, newest) and not (f or {}).get("type_unread")
 
 
+FULL_YEARS = 2                 # speed175: the years of revenue and profit a page with full figures shows at least
+
+
+def full_figures(f: dict | None, newest: str | None = None) -> bool:
+    """speed175: whether a listed page shows the full set of figures (the pages a company sitemap leads with): it may be listed
+    (sitemap_ok), its market value passes every check, its table has at least FULL_YEARS years with both a revenue and a profit, and its
+    newest year isn't more than about 15 months behind its price (figures_stale)."""
+    if not sitemap_ok(f, newest) or shown_cap(f) is None or figures_stale(f):
+        return False
+    years = [y for y in (f or {}).get("years") or [] if isinstance(y, dict)
+             and str(y.get("year") or "").strip().upper() != "TTM" and _num(y.get("sales")) is not None and _num(y.get("profit")) is not None]
+    return len(years) >= FULL_YEARS
+
+
 STALE_PRICE_DAYS = 30          # seo102: a last close this many days older than the market's newest says the share isn't trading
 
 
@@ -5051,8 +5065,13 @@ def sitemap_index(dated: bool = True) -> str:
     if dated:
         _whole_lists()
     site = settings.PUBLIC_SITE_URL
-    names = ["pages", "blog", "directory", "themes", "investors"] + [f"stocks-{r}-{i + 1}" for r, R in REGIONS.items() for i in range(max(1, -(-len(companies(R)) // CHUNK)))]
     known: dict = {}
+    # speed175: the dated index names as many company files as the market's listable pages fill (counted from every listed company, pages
+    # that can't be listed included, a market's last files could be empty); the quick stand-in counts the companies, as before (a file
+    # within that count answers, an empty one with no address)
+    count = (lambda R: len(_stock_known(R, known)[0])) if dated else (lambda R: len(companies(R)))
+    names = ["pages", "blog", "directory", "themes", "investors"] + [f"stocks-{r}-{i + 1}" for r, R in REGIONS.items()
+                                                                     for i in range(max(1, -(-count(R) // CHUNK)))]
     def day(n: str) -> str:
         if n == "pages":
             return _newest(_pages_rows(site))
@@ -5107,18 +5126,36 @@ def _pages_rows(site: str) -> list[tuple[str, str]]:
 
 
 def _stock_rows(site: str, r: str, i: int, known: dict | None = None) -> list[tuple[str, str | None]] | None:
-    """The rows of "stocks-<r>-<i+1>": the listable companies of that slice A to Z, each with the day its page's reported content last
-    changed (content_days; seo102). A page the change log hasn't seen yet (only before the screens' first gathering of the stored
-    pages, which logs every page it lists) has the companies list's day, as before. None for a file that doesn't exist. `known`
-    keeps a market's listing and change log for the next file of the same call."""
+    """The rows of "stocks-<r>-<i+1>": that slice of the market's listable companies in sitemap order (sitemap_order), each with the day its
+    page's reported content last changed (content_days; seo102). A page the change log hasn't seen yet (only before the screens' first
+    gathering of the stored pages, which logs every page it lists) has the companies list's day, as before. None for a file that doesn't
+    exist (beyond the market's count of companies); a file past the listable pages is empty. `known` keeps a market's order and change log
+    for the next file of the same call."""
     region = REGIONS[r]
-    known = known if known is not None else {}
-    if region not in known:
-        known[region] = (sorted(companies(region)), listing(region), content_days(region), _list_day(region) or None)
-    syms, listed, days, listed_day = known[region]
-    if i < 0 or (i * CHUNK >= len(syms) and i > 0):
+    syms, days, listed_day = _stock_known(region, known if known is not None else {})
+    if i < 0 or (i * CHUNK >= len(companies(region)) and i > 0):          # a file exists within the market's count of companies, as before
         return None
-    return [(site + path(r, s), days.get(s) or listed_day) for s in syms[i * CHUNK:(i + 1) * CHUNK] if listable(region, s, listed)]
+    return [(site + path(r, s), days.get(s) or listed_day) for s in syms[i * CHUNK:(i + 1) * CHUNK]]
+
+
+def _stock_known(region: str, known: dict) -> tuple[list[str], dict, str | None]:
+    """(the market's listable companies in sitemap order, the change log's days, the companies list's day), kept in `known` for the call."""
+    if region not in known:
+        known[region] = (sitemap_order(region), content_days(region), _list_day(region) or None)
+    return known[region]
+
+
+def sitemap_order(region: str) -> list[str]:
+    """speed175: the market's listable companies (listable: never a noindex or thin page) in the order the company sitemaps list them: first
+    the pages with full figures (full_figures, as the screens' last gathering of the stored pages found them), the largest by market value
+    first, then every other listable page A to Z. Before a gathering that kept that list, every listable page A to Z, as before."""
+    listed = listing(region)
+    syms = [s for s in sorted(companies(region)) if listable(region, s, listed)]
+    full = ((_setting(BUILT_KEY + region) or {}).get("full") or []) if listed[3] else []
+    have = set(syms)
+    first = [s for s in dict.fromkeys(str(x) for x in full) if s in have]
+    lead = set(first)
+    return first + [s for s in syms if s not in lead]
 
 
 SITEMAP_FILES = ("pages", "blog", "directory", "themes", "investors")
