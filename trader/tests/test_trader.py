@@ -5,7 +5,7 @@ import pytest
 from trader import config, indicators
 from trader.broker import Broker
 from trader.store import Store
-from trader.strategies import ExpiryZone, NiftyIntraday, BankNiftyCredit, CrudeMini, GoldPetal, NiftyCredit, UsdInr
+from trader.strategies import ExpiryZone, NiftyIntraday, BankNiftyCredit, CrudeMini, GoldPetal, NiftyCredit, UsdInr, ValueAdjust
 
 
 def candles(closes, rng=10):
@@ -447,3 +447,51 @@ def test_expiry_zone_needs_a_return_not_a_contract_already_inside():
     s.step(datetime(2026, 12, 22, 9, 25), chain())
     s.step(datetime(2026, 12, 22, 9, 30), chain())
     assert not store.get("expiry_zone")["open"]
+
+
+class VAKite(FakeKite):
+    """Nifty at 25751, opened at 25650 (up 101): only the call side is in play."""
+    def quote(self, keys):
+        out = {}
+        for k in keys:
+            if k == "NSE:NIFTY 50":
+                out[k] = {"last_price": 25751.0, "ohlc": {"open": 25650.0}}
+            elif k.split(":", 1)[1] in self.prices:
+                bid, ask = self.prices[k.split(":", 1)[1]]
+                out[k] = {"last_price": (bid + ask) / 2, "depth": {"buy": [{"price": bid}], "sell": [{"price": ask}]}}
+        return out
+
+
+def test_value_adjust_buys_a_call_cheap_against_its_mirror_and_the_days_skew():
+    kite, store = VAKite(), Store(None, "paper")
+    s = ValueAdjust(kite, Broker(kite, store, live=False), store)
+    w = lambda k, t: f"NIFTY{EXP_WEEK:%y%m%d}{k}{t}"
+    ce = w(25900, "CE")
+    kite.prices = {ce: (19.5, 20), w(25600, "PE"): (21.5, 22.5), w(25650, "PE"): (23, 24)}
+    s.step(datetime(2026, 12, 16, 10, 0), chain())                   # not expiry day
+    assert store.get("value_adjust") is None
+    s.step(datetime(2026, 12, 22, 10, 0), chain())                   # 10% under the mirror: the day's normal skew
+    st = store.get("value_adjust")
+    assert not st["open"] and st["base"]["CE"] == [pytest.approx(0.1)]
+    s.step(datetime(2026, 12, 22, 10, 0, 30), chain())               # same minute: no second scan
+    kite.prices.update({w(25600, "PE"): (29.5, 30.5), w(25650, "PE"): (31.5, 32.5)})
+    s.step(datetime(2026, 12, 22, 10, 1), chain())                   # now 50% under, 40 points over the skew: buy
+    st = store.get("value_adjust")
+    assert st["open"] and st["entry"] == 20 and st["stop"] == 16 and st["target"] == 30
+    kite.prices[ce] = (24.5, 25)
+    s.step(datetime(2026, 12, 22, 10, 5), chain())
+    assert store.get("value_adjust")["stop"] == 20                   # +20%: stop to the entry
+    kite.prices[ce] = (30, 30.5)
+    s.step(datetime(2026, 12, 22, 10, 9), chain())
+    st = store.get("value_adjust")
+    assert not st["open"] and st["last_pnl"] == pytest.approx(10 * 65) and st["trades"] == 1
+
+
+def test_value_adjust_needs_the_market_to_move_its_way():
+    kite, store = VAKite(), Store(None, "paper")
+    s = ValueAdjust(kite, Broker(kite, store, live=False), store)
+    w = lambda k, t: f"NIFTY{EXP_WEEK:%y%m%d}{k}{t}"
+    kite.prices = {w(25600, "PE"): (5, 5.5), w(25850, "CE"): (39.5, 40), w(25900, "CE"): (39.5, 40)}
+    for m in range(5):                                               # puts look very cheap, but Nifty is up: no put
+        s.step(datetime(2026, 12, 22, 10, m), chain())
+    assert not store.get("value_adjust")["open"]

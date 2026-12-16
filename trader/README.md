@@ -32,6 +32,9 @@ Derivatives only: index, stock, currency and commodity futures and options. No c
 - `expiry_zone` (D-10 "accumulation zone" buy on Nifty expiry day: an OTM option falling back to the base it
   rallied 3x from; stop 30%, target 2x the stop, max 2 a day) also runs in **shadow mode**. Daily option bars could not
   decide it, so it earns a live record first.
+- `value_adjust` (D-13 "value adjustments" on Nifty expiry day: an OTM option on the side the market is moving, 40%+
+  under its mirror option and clearly cheaper than the day's normal call/put skew; stop 20%, target the mirror price)
+  runs in **shadow mode** too. Minute option history doesn't exist to backtest it.
 - Sizing is a fixed risk per trade, halved while the account is >10% below its peak. Every entry checks Zerodha's
   basket margin first (at most 40% of the account). A strategy is benched only after 50+ trades with a negative edge
   at 95% confidence. Rule changes wait for 100 trades unless they fix a bug (weekly review).

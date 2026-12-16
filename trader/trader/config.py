@@ -29,7 +29,7 @@ MAX_OPEN_RISK = _num("TRADER_MAX_OPEN_RISK", 15000)
 EQUITY_FLOOR = _num("TRADER_EQUITY_FLOOR", 75000)
 
 # Which strategies run (comma separated).
-STRATEGIES = [s.strip() for s in _env("TRADER_STRATEGIES", "nifty_spread,banknifty_spread,nifty_intraday,expiry_zone,gold_petal,crude_mini,usdinr").split(",") if s.strip()]
+STRATEGIES = [s.strip() for s in _env("TRADER_STRATEGIES", "nifty_spread,banknifty_spread,nifty_intraday,expiry_zone,value_adjust,gold_petal,crude_mini,usdinr").split(",") if s.strip()]
 
 LOOP_SECONDS = int(_num("TRADER_LOOP_SECONDS", 60))
 
@@ -45,7 +45,7 @@ SKIP_DAYS = {d.strip() for d in _env("TRADER_SKIP_DAYS", "2027-02-01").split(","
 
 # Strategies that run in shadow mode: signals, fills and P&L are simulated and logged, no real order is sent, until
 # they have a live-like record (research: intraday option buying is negative after costs for retail in India).
-SHADOW = {x.strip() for x in _env("TRADER_SHADOW", "nifty_intraday,expiry_zone").split(",") if x.strip()}
+SHADOW = {x.strip() for x in _env("TRADER_SHADOW", "nifty_intraday,expiry_zone,value_adjust").split(",") if x.strip()}
 
 # Block an entry whose margin is more than this share of the account, or more than what is free.
 MAX_MARGIN_FRAC = _num("TRADER_MAX_MARGIN_FRAC", 0.40)

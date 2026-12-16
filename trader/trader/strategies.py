@@ -16,6 +16,12 @@ Expiry day, accumulation zones (shadow until proven; D-10 "Big Money" idea from 
     it buys 1 lot: stop 30% under the entry, target 2x the stop, out by 15:15. At most 2 a day. Daily option bars
     couldn't settle whether this works (the stop and the target are both touched the same day), so it is logged
     in shadow mode to build its own record first.
+  value_adjust: D-13 "value adjustments". On Nifty expiry day (10:00-15:00), once the index has moved 50+ points from
+    its open, an OTM option on that side is compared with its mirror (the opposite option the same distance from spot,
+    the cheaper of the two nearest strikes). Buys 1 lot when it is 40%+ under the mirror AND 25 points of that above
+    the day's own call/put skew so far (puts are normally richer, so a raw comparison flags calls all day). Stop 20%
+    under the entry, moved to the entry at +20%; target the mirror price (capped at 2x after 14:30); out by 15:15;
+    at most 2 a day. Shadow mode: it needs live minute quotes, which no history covers.
   gold_petal (MCX Gold Petal), crude_mini (MCX Crude Oil Mini), usdinr (NSE currency futures). Trend = close vs
     SMA20/SMA50; stop 1.5 x ATR(14), kept with Zerodha as a GTT where it can be (else watched every minute), trailed
     daily; exit when the trend breaks or the contract nears expiry. Each sized so the loss at the stop is at most
@@ -54,7 +60,7 @@ def _candles(kite, token: int, days: int, now: datetime, continuous: bool = Fals
     return [r for r in rows if r["date"].date() < now.date()]
 
 
-ALL_NAMES = ("nifty_spread", "banknifty_spread", "nifty_intraday", "expiry_zone", "gold_petal", "crude_mini", "usdinr")
+ALL_NAMES = ("nifty_spread", "banknifty_spread", "nifty_intraday", "expiry_zone", "value_adjust", "gold_petal", "crude_mini", "usdinr")
 
 
 def budget(store, strategy: str, base: float) -> float:
@@ -541,6 +547,128 @@ class ExpiryZone:
         bid = _best(q, "buy") or float(q["last_price"])
         why = "time" if now.time() >= self.FLAT else "stop" if bid <= st["stop"] else "target" if bid >= st["target"] else None
         if not why:
+            return
+        try:
+            got = self.broker.sell(st["inst"], int(st["qty"]), bid, "MIS", self.name)
+        except OrderFailed as e:
+            self.store.log("ALERT_exit_failed", self.name, reason=why, error=str(e))
+            return
+        pnl = round((got - st["entry"]) * int(st["qty"]), 2)
+        st.update({"open": False, "last_pnl": pnl, "risk": 0})
+        self.store.put(self.name, st)
+        record_result(self.store, self.name, pnl, float(st["r"]) * int(st["qty"]))
+        self.store.log("closed", self.name, reason=why, pnl=pnl)
+
+
+class ValueAdjust:
+    name = "value_adjust"
+    UNDERLYING, INDEX_KEY = "NIFTY", "NSE:NIFTY 50"
+    START, ENTRY_END, LATE, FLAT = dtime(10, 0), dtime(15, 0), dtime(14, 30), dtime(15, 15)
+    MIN_MOVE, MIN_DIST, MAX_DIST, MIN_PX = 50, 50, 400, 3.0
+    MIN_U, MIN_EXCESS, MIN_ROOM = 0.40, 0.25, 0.25
+    STOP_FRAC, TRAIL_AT, MAX_TRADES = 0.20, 0.20, 2
+
+    def __init__(self, kite, broker, store):
+        self.kite, self.broker, self.store = kite, broker, store
+
+    @staticmethod
+    def mid(q: dict) -> float | None:
+        b, a = _best(q, "buy"), _best(q, "sell")
+        return (a + b) / 2 if a and b else None
+
+    @classmethod
+    def mirror_strike(cls, strikes: list[float], spot: float, k: float, opt: str) -> list[float]:
+        """The two listed strikes nearest the mirror point (same distance from spot, other side)."""
+        m = 2 * spot - k
+        return sorted(strikes, key=lambda x: abs(x - m))[:2]
+
+    def step(self, now: datetime, nfo: list[dict]) -> None:
+        exps = sorted({_day(i["expiry"]) for i in nfo if i.get("name") == self.UNDERLYING and i.get("segment") == "NFO-OPT"})
+        if not exps or exps[0] != now.date():
+            return
+        st = self.store.get(self.name) or {}
+        today = now.date().isoformat()
+        if st.get("day") != today:
+            st = {"day": today, "trades": 0, "open": False, "base": {"CE": [], "PE": []}, "slot": None}
+            self.store.put(self.name, st)
+        if st.get("open"):
+            self.manage(st, now)
+            return
+        slot = now.strftime("%H:%M")
+        if not (self.START <= now.time() <= self.ENTRY_END) or st["trades"] >= self.MAX_TRADES or st.get("slot") == slot:
+            return
+        st["slot"] = slot                     # one scan a minute
+        self.scan(st, now, nfo)
+
+    def scan(self, st: dict, now: datetime, nfo: list[dict]) -> None:
+        iq = self.kite.quote([self.INDEX_KEY])[self.INDEX_KEY]
+        spot = float(iq["last_price"])
+        day_open = float((iq.get("ohlc") or {}).get("open") or spot)
+        chain = {(float(i["strike"]), i["instrument_type"]): i for i in nfo if i.get("name") == self.UNDERLYING
+                 and _day(i["expiry"]) == now.date() and abs(float(i["strike"]) - spot) <= self.MAX_DIST + 100}
+        if not chain:
+            return
+        keys = {k: f"NFO:{i['tradingsymbol']}" for k, i in chain.items()}
+        q = self.kite.quote(list(keys.values()))
+        strikes = sorted({k for k, _ in chain})
+        best, us = None, {"CE": [], "PE": []}
+        for (k, t), inst in chain.items():
+            d = (k - spot) if t == "CE" else (spot - k)
+            if not (self.MIN_DIST <= d <= self.MAX_DIST):
+                continue
+            other = "PE" if t == "CE" else "CE"
+            mirrors = [self.mid(q.get(keys.get((m, other)), {})) for m in self.mirror_strike(strikes, spot, k, t)]
+            mirrors = [m for m in mirrors if m]
+            ask = _best(q.get(keys[(k, t)], {}), "sell")
+            if not mirrors or not ask or ask < self.MIN_PX:
+                continue
+            fair = min(mirrors)
+            u = (fair - ask) / ask
+            us[t].append(u)
+            moved = spot - day_open
+            with_move = (t == "CE" and moved >= self.MIN_MOVE) or (t == "PE" and moved <= -self.MIN_MOVE)
+            if with_move and (best is None or u > best[0]):
+                best = (u, inst, ask, fair, t)
+        base = {}
+        for t in ("CE", "PE"):
+            prev = st["base"].get(t, [])
+            base[t] = sorted(prev)[len(prev) // 2] if prev else None
+            if us[t]:
+                st["base"][t] = (prev + [sorted(us[t])[len(us[t]) // 2]])[-60:]
+        self.store.put(self.name, st)
+        if not best:
+            return
+        u, inst, ask, fair, t = best
+        if base[t] is None or u < self.MIN_U or u - base[t] < self.MIN_EXCESS:
+            return                                 # not cheap enough, or only as cheap as this side has been all day
+        target = min(fair, 2 * ask) if now.time() >= self.LATE else fair
+        if target < ask * (1 + self.MIN_ROOM):
+            return
+        inst, lot = _slim(inst), int(inst["lot_size"])
+        try:
+            fill = self.broker.buy(inst, lot, ask, "MIS", self.name)
+        except OrderFailed as e:
+            self.store.log("entry_failed", self.name, error=str(e))
+            return
+        stop_pts = round(self.STOP_FRAC * fill, 2)
+        st.update({"open": True, "inst": inst, "qty": lot, "entry": fill, "stop": round(fill - stop_pts, 2),
+                   "target": round(target, 2), "r": stop_pts, "risk": round(stop_pts * lot, 2),
+                   "trades": st["trades"] + 1})
+        self.store.put(self.name, st)
+        self.store.log("opened", self.name, symbol=inst["tradingsymbol"], entry=fill, fair=round(fair, 2),
+                       undervalued=round(u, 2), skew_baseline=round(base[t], 2), stop=st["stop"], target=st["target"],
+                       spot=spot, qty=lot)
+
+    def manage(self, st: dict, now: datetime) -> None:
+        key = f"NFO:{st['inst']['tradingsymbol']}"
+        q = self.kite.quote([key])[key]
+        bid = _best(q, "buy") or float(q["last_price"])
+        why = "time" if now.time() >= self.FLAT else "stop" if bid <= st["stop"] else "target" if bid >= st["target"] else None
+        if not why:
+            if bid >= st["entry"] * (1 + self.TRAIL_AT) and st["stop"] < st["entry"]:
+                st["stop"] = st["entry"]
+                self.store.put(self.name, st)
+                self.store.log("stop_to_breakeven", self.name)
             return
         try:
             got = self.broker.sell(st["inst"], int(st["qty"]), bid, "MIS", self.name)
