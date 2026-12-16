@@ -14,14 +14,14 @@ and what its artifacts now hold differently. A test checks that every current ve
   mix, expense ratio; IT services' EBIT margin, dollar growth, geography and vertical mix, net hiring, client buckets; pharma's US sales
   and growth, ANDA pipeline, gross margin, chronic share; cement's cost a tonne, volume growth and capacity being added; and so on for
   every family. Each KPI says whether it is core (`core`: an additive, optional field, validated: true or false, core measures listed
-  first); the old measures are all core. The KPI status rows carry `core`. On the page, the deck and the guide the tiles take the
-  disclosed core measures first; the line under the lens table names the core measures not stored, then the wider ones ("Not stored for
-  any company counted: ...; wider measures: ..."); the guide's "what each measure means" shows every measure as a card when the lens
-  reads at most 12, else 9 cards (the core measures disclosed, a median of three companies first, then the extended ones disclosed,
-  then the core ones not disclosed) and names the others under them, with a headline of its own ("What the main measures mean",
-  narrative `lens_means_main`). Known: the two lender goldens' guides (private banks, NBFCs) grade B, not A (D1/L4 P1: the line of
-  measures not stored no longer fits under their lens table, which also lists every disclosed measure beyond the tiles, and goes to a
-  page of its own); tests/theme_engine/test_r3b_lens_docs pins both lists to the lens page, so this waits on the coordinator. New lens units: ₹ lakh, ₹ lakh a year, ₹ a seat km,
+  first); the old measures are all core. The KPI status rows carry `core`. The owner's rule (16 Dec): the lens page (deck, web page
+  and guide) shows the family's CORE measures only: its tiles, its table and its line of measures not stored; the extended ones are in the
+  appendix's table of measures on the deck and the page (each after its definition: its median and how many disclose it, "too few
+  for a median", or "Not stored for any company counted") and in the guide's measure cards, which take every extended measure disclosed first, then the core ones (a median of three
+  companies first), at most 12 cards (9 when the lens reads more, the others named under them), with a headline of its own ("What the
+  main measures mean", narrative `lens_means_main`). Banks' slippage, retail share of loans and credit-deposit ratio are extended (the
+  bank lens page holds no more). test_r3b_lens_docs' lens test was changed for this split (owner approved); a new test checks that no
+  lens page of a golden theme runs onto a continued or near-empty page. New lens units: ₹ lakh, ₹ lakh a year, ₹ a seat km,
   ₹ a kWh, ₹ a kg, ₹ a sq ft and years. The readers (kpi_catalog, measures) read the new measures from the document read; the collector
   (intel/kpi_collect) asks them, core first, within the same daily budget, and reads multi-period tables whose rows leave columns blank.
   Golden snapshots unchanged (they hold membership and aggregates; the new measures are not stored for the golden inputs, so they print

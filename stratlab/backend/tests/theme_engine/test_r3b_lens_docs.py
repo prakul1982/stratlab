@@ -47,30 +47,62 @@ def test_every_golden_theme_shows_its_lens_on_the_page_the_deck_and_the_guide(sl
     docs = three(model, about)
     assert problems(model, docs) == []
     secs = lens_sections(docs)
+    # (changed on purpose, lens174, the owner, 16 Dec 2026: the lens page shows the family's CORE measures, its tiles, table and line;
+    # the extended ones are in the deck's and the page's appendix table, and in the guide's measure cards, every one of them, so nothing
+    # of the wider set is dropped)
+    core = [r for r in rows if r.get("core", True)]
+    ext = [r for r in rows if not r.get("core", True)]
+    cpop = [r for r in core if r["status"] == "populated"]
+    cnd = [r for r in core if r["status"] == "not_disclosed"]
     for kind, sec in secs.items():
         assert sec.blocks[0].kind == "kpi_tiles" and sec.blocks[0].meta["family"] == fam, (slug, kind)
         tiles = sec.blocks[0].meta["tiles"]
         # (changed on purpose, vet, 13 Dec 2026: the measures disclosed by at least three companies first; a median of one bank was a tile)
         from app.theme_engine.docs.sections.lens import tile_order
-        assert [t["key"] for t in tiles] == [r["id"] for r in tile_order(model, pop)][:len(tiles)] and len(tiles) >= min(3, len(pop))
+        assert [t["key"] for t in tiles] == [r["id"] for r in tile_order(model, cpop)][:len(tiles)] and len(tiles) >= min(3, len(cpop))
         table = kpi_table(sec)
         # (changed on purpose, design, 13 Dec, round 2: a measure no company has stored is one honest line under the table, not a row
         # of "not disclosed": the table's rows are the measures disclosed, the line names every other one)
         # (changed on purpose, polish, 13 Dec 2026: in the guide, a table longer than its tiles lists the measures beyond them, the
         # tiles printing the others; a bank's ten measures and its line ran off the page)
-        beyond = [r for r in pop if r["id"] not in {t["key"] for t in tiles}]
+        beyond = [r for r in cpop if r["id"] not in {t["key"] for t in tiles}]
         # (changed on purpose, vet, 13 Dec 2026: the deck and the page too when the table is longer than eight rows: live private banks'
         # whole table, the tiles' four again, went to the appendix and left the tiles alone on a page 49% full)
         from app.theme_engine.docs.sections.lens import LENS_TABLE_MAX
-        want = beyond if beyond and len(beyond) < len(pop) and (kind == "guide" or len(pop) > LENS_TABLE_MAX) else pop
+        want = beyond if beyond and len(beyond) < len(cpop) and (kind == "guide" or len(cpop) > LENS_TABLE_MAX) else cpop
         assert [r["key"] for r in table.rows] == [r["id"] for r in want]
         for r, k in zip(table.rows, want):
             text = r["cells"]["value"]["text"]
             assert text, (slug, k["id"])                                               # never a blank
             assert r["cells"]["value"]["ref"] == k["ref"] and text == refs.display(model, k["ref"])
-        if nd:
+        if cnd:
             assert table.excluded_note.startswith("Not stored for any company counted")
-            assert all(k["name"] in table.excluded_note for k in nd), slug              # never a stand-in figure: named, not shown
+            assert all(k["name"] in table.excluded_note for k in cnd), slug             # never a stand-in figure: named, not shown
+        core_names = [k["name"] for k in core]
+        for k in ext:                                                                   # the lens page names its core measures only
+            assert k["name"] not in table.excluded_note or any(k["name"] in c for c in core_names), (slug, kind, k["id"])
+        assert not {r["key"] for r in table.rows} & {k["id"] for k in ext} and not {t["key"] for t in tiles} & {k["id"] for k in ext}
+        if ext and kind != "guide":
+            # every extended measure in the appendix's table of measures: its definition, then its median where disclosed (the
+            # model's cell), "too few" where fewer than three disclose it, else that none is stored (never a blank, never a stand-in)
+            notes = next(b for s in docs[kind].sections for b in s.blocks if b.id == "notes")
+            got = {r["key"]: r["cells"].get("means") for r in notes.rows}
+            for k in ext:
+                spans = got[f"kpi:{k['id']}"]
+                assert isinstance(spans, list) and spans[0]["text"].startswith(k["definition"].rstrip(".")), (slug, kind, k["id"])
+                if k["status"] == "populated" and refs.usable(model, k["ref"]):
+                    cell = next(sp for sp in spans if sp.get("ref") == k["ref"])
+                    assert cell["text"] == refs.display(model, k["ref"])
+                elif k["status"] == "populated":
+                    assert any(sp.get("ref") == k["ref"] + "#n" for sp in spans) and "too few" in spans[-1]["text"]
+                else:
+                    assert spans[-1]["text"].strip() == "Not stored for any company counted." and not any(sp.get("ref") for sp in spans)
+        if ext and kind == "guide":
+            # every extended measure in the guide's measure cards: a card for each one disclosed (its median), the others named under them
+            means = next(s for s in docs["guide"].sections if s.id == "numbers_means").blocks[0]
+            cards = {i["key"] for i in means.meta["items"]}
+            assert {k["id"] for k in ext if k["status"] == "populated"} <= cards, slug
+            assert all(k["id"] in cards or k["name"] in means.excluded_note for k in ext), slug
         # the segment mix and who sells what: a visual, or words that say "not disclosed"
         kinds = {b.id.split("_", 1)[1]: b for b in sec.blocks if b.id.endswith(("segment_mix", "who_sells_what"))}
         assert set(kinds) == {"segment_mix", "who_sells_what"}

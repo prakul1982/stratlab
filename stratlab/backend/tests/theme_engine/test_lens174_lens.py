@@ -72,31 +72,52 @@ def _docs(slug):
     return model, {k: to_json(v) for k, v in web.all_three(model, about, None, F.golden_primer(slug)).items()}
 
 
-def test_the_lens_line_names_the_core_measures_not_stored_then_the_wider_ones():
+def test_the_lens_page_names_its_core_measures_and_the_appendix_holds_every_wider_one():
     model, docs = _docs("hospitals")
-    t = next(b for s in docs["analysis"]["sections"] for b in s["blocks"] if b["id"] == "lens_kpis")
-    note = t["excluded_note"]
-    core, wider = note.split("; wider measures: ")
-    assert core.startswith("Not stored for any company counted") and "ARPOB" in core and "Cash share of revenue" in core
-    assert "Doctors" in wider and "Cash share" not in wider and "ARPOB" not in wider
+    sec = next(s for s in docs["analysis"]["sections"] if s["id"] == "sector_lens")
+    t = next(b for b in sec["blocks"] if b["id"] == "lens_kpis")
+    assert "ARPOB" in t["excluded_note"] and "Cash share of revenue" in t["excluded_note"] and "Doctors" not in t["excluded_note"]
+    assert not any(b["id"].endswith("lens_kpis_more") for b in sec["blocks"])
+    notes = next(b for s in docs["analysis"]["sections"] for b in s["blocks"] if b["id"] == "notes")
+    means = {r["key"]: r["cells"].get("means") for r in notes["rows"]}
+    for k in LIB["hospitals"].kpis:                         # the wider ones with what is stored (none, for the golden hospitals)
+        if not k.core:
+            assert means[f"kpi:{k.id}"][-1]["text"] == " Not stored for any company counted."
     # every measure of the lens with its definition, in the appendix
     notes = next(b for s in docs["analysis"]["sections"] for b in s["blocks"] if b["id"] == "notes")
     assert {r["key"] for r in notes["rows"] if r["key"].startswith("kpi:")} == {f"kpi:{k.id}" for k in LIB["hospitals"].kpis}
 
 
-def test_the_guide_shows_the_main_measures_as_cards_and_names_the_rest():
-    model, docs = _docs("private-banks")
+def test_the_guide_cards_carry_the_wider_measures_disclosed_and_name_the_rest():
+    model, docs = _docs("nbfcs")
     sec = next(s for s in docs["guide"]["sections"] if s["id"] == "numbers_means")
     b = sec["blocks"][0]
-    rows = model.lens.kpi_status["banks"]
+    rows = model.lens.kpi_status["nbfc"]
     shown = {i["key"] for i in b["meta"]["items"] if not str(i["key"]).startswith("primer:")}
-    assert len(b["meta"]["items"]) <= G.MEANS_MAX
-    a = model.aggregates
-    # the cards go first to the core measures with a median (three companies or more), in the lens's order; one too few disclose, or an
-    # extended one, waits for room and is named below
-    first = [r["id"] for r in rows if r["status"] == "populated" and r["core"] and a[r["ref"]].n >= 3]
-    assert len(rows) > G.MEANS_MAX and len(b["meta"]["items"]) == G.MEANS_NAMED and shown == set(first[:G.MEANS_NAMED])
-    assert "branches" not in shown                         # an extended one (one bank's business update) waits for room: named below
+    assert len(rows) > G.MEANS_MAX and len(b["meta"]["items"]) == G.MEANS_NAMED
+    ext_pop = {r["id"] for r in rows if not r["core"] and r["status"] == "populated"}
+    assert ext_pop == {"disbursements", "customers", "branches"} and ext_pop <= shown       # stored for one or two lenders: on a card
     rest = [r["name"] for r in rows if r["id"] not in shown]
     assert rest and all(n in b["excluded_note"] for n in rest)
     assert sec["headline"].startswith("What the main measures mean")
+
+
+LENS_SECTIONS = ("sector_lens", "lens_season", "numbers", "numbers_seasons", "numbers_means")
+
+
+@pytest.mark.parametrize("slug", F.golden_slugs())
+def test_no_lens_page_runs_over_onto_a_page_of_its_own(slug):
+    """lens174: every block of the lens (deck) and of the numbers that matter (guide) is laid out on its own section's pages: none
+    continued, none spilled to a page at the back (a note alone on a page 8% full), every such page at least 60% full."""
+    from app.theme_engine.gates.layout import laid_out
+    model, docs = _docs(slug)
+    for kind in ("analysis", "guide"):
+        lens_ids = {b["id"] for s in docs[kind]["sections"] if s["id"] in LENS_SECTIONS for b in s["blocks"] if not b.get("meta", {}).get("appendix")}
+        _, pg, _, _ = laid_out(docs[kind])
+        for i, p in enumerate(pg.pages, 1):
+            mine = [x.block for x in p.placements if x.block.split(":")[0] in lens_ids]
+            if not mine:
+                continue
+            # on a page of a lens section (a short section's page may share it: p.sections), never a continuation or the appendix
+            assert set([p.section] + list(p.sections)) & set(LENS_SECTIONS) and p.kind == "section", (slug, kind, i, p.section, p.kind, mine)
+            assert p.fill() >= 0.6, (slug, kind, i, round(p.fill(), 2), mine)

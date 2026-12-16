@@ -317,6 +317,22 @@
    "core": true
   },
   {
+   "id": "pb",
+   "name": "P/B",
+   "definition": "Market value over book value (the valuation basis for lenders and insurers)",
+   "unit": "x",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "pb"
+    }
+   ],
+   "core": true
+  },
+  {
    "id": "slippage",
    "name": "Gross slippage ratio",
    "definition": "Loans newly turned bad in the period over advances, as stated",
@@ -335,7 +351,7 @@
     0,
     15
    ],
-   "core": true
+   "core": false
   },
   {
    "id": "retail_share",
@@ -356,7 +372,7 @@
     0,
     100
    ],
-   "core": true
+   "core": false
   },
   {
    "id": "cd_ratio",
@@ -377,23 +393,7 @@
     30,
     160
    ],
-   "core": true
-  },
-  {
-   "id": "pb",
-   "name": "P/B",
-   "definition": "Market value over book value (the valuation basis for lenders and insurers)",
-   "unit": "x",
-   "direction": "neutral",
-   "period": "year",
-   "source_kind": "page",
-   "figure": [
-    {
-     "bucket": "figures",
-     "key": "pb"
-    }
-   ],
-   "core": true
+   "core": false
   },
   {
    "id": "cost_of_deposits",
