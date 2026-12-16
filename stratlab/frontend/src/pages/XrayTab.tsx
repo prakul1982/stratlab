@@ -3,6 +3,7 @@ import { api } from "../lib/api";
 import { arrowOf, dateOnly, pctPlain, signCls } from "../lib/format";
 import { inrWithUsd, usdRate } from "../lib/usdAbout";
 import { Card, CardHead, DataTable, EmptyState, ErrorState, Notes, PlanNote, Skeleton, Stat, StatRow, type Column } from "../components/kit";
+import { XrayThemes, type FlagsThemes } from "./XrayThemes";
 
 // Portfolio X-ray (feat110): the tab on My Holdings. Facts about the user's own stored holdings, trades and funds: no scores and no
 // advice. Your XIRR beside the index's and the concentration of what you hold are on every plan; the look-through into funds is Basic's; fund overlap and the drawdown history are Pro's. Loaded on its own (a chunk the
@@ -24,6 +25,7 @@ export type Xray = {
   mix?: { sector: Share[]; size: Share[]; size_known: boolean; size_basis: string; funds: Share[]; funds_basis: string };
   overlap?: { pairs: Pair[]; funds: number; note: string | null };
   fall?: { result: Fall | null; stocks: number; left_out: string[]; funds_left_out: string[]; since: string; note: string };
+  flags_themes?: FlagsThemes | null;      // cdeck4a: themes, checks of the filings (their audience only) and what changed
 };
 
 const pct = (v: number | null | undefined, dp = 1) => (v == null ? "–" : pctPlain(v, dp));
@@ -54,6 +56,7 @@ export function XrayTab() {
       <XirrCard x={x} />
       {x.concentration && <ConcentrationCard x={x} rs={rs} />}
       {x.mix && <MixCard x={x} />}
+      {x.flags_themes && <XrayThemes ft={x.flags_themes} />}
       {x.overlap && <OverlapCard o={x.overlap} />}
       {x.fall && <FallCard f={x.fall} rs={rs} />}
       {x.level !== "pro" && <Card label="More in the X-ray"><PlanNote>{x.level === "free" ? `The stocks inside your funds added to yours are on the ${x.plan} plan; ` : ""}how much your funds overlap and your drawdown history are on the {x.plan_pro} plan.</PlanNote></Card>}

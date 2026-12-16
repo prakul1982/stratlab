@@ -465,3 +465,215 @@ def build(level, view: dict, items: list[dict], mf_data: dict, trades: list[dict
                    "note": "Today's quantities of the stocks you hold, at each day's closing price (US stocks in rupees at today's rate). "
                            "It is not your actual past value: trades you made inside the period aren't in it. Mutual funds are left out."}
     return out
+
+
+# ---------- cdeck4a (research pick 3): themes, checks of the filings and "what changed" across the holdings ----------
+# Facts about the user's own holdings, never a call on any of them:
+# - exposure by theme: each stock's themes from the theme library (public_themes.themes_of: the theme pages that list it in a part), and
+#   the share of the money in the stocks held directly that sits in each theme (a stock in two themes counts in both, so the shares can add
+#   to more than 100%; the page says so), the stocks in no theme counted apart;
+# - every open check of the filings that stands out on a holding's own company deck (its stored flag set, company_engine/flagsets.py;
+#   never a filing read here), for COMPANY_FLAGS_AUDIENCE only (admin until the owner widens it after a lawyer's read);
+# - every holding's latest "what changed since its last deck" card (company_engine/changes.latest_card, builder B's), its checks part
+#   emptied for other readers by that function.
+# `weekly_summary` puts these in the words a weekly email would carry; nothing here sends or schedules anything (the owner approves mail).
+HOLDINGS_READ = 40               # the largest holdings whose flag set and card are read (by value)
+THEMES_SHOWN = 12
+CARD_LINES = 6
+NO_THEME = "In no theme"
+THEMES_NOTE = ("A stock counted in two themes is in both, so the shares can add to more than 100%. Themes are the theme pages that list "
+               "the company in one of their parts.")
+FLAGS_NOTE = ("From each company's own deck as last built: a check that stands out is a fact to look into, with its two plain readings "
+              "on the company's deck. A holding whose deck is not built yet has none here.")
+
+
+def company_page(region: str, sym: str) -> str:
+    return f"/research/{'US' if str(region).upper() == 'US' else 'IN'}/{sym}"
+
+
+def _num(v, unit: str = "") -> str:
+    from .theme_engine.docs import fmt
+    u = str(unit or "")
+    if v is None:
+        return fmt.DASH
+    if u == "%":
+        return fmt.pct(v)
+    if "crore" in u or "million" in u or "$" in u:
+        return fmt.amount(v, u)
+    if u in ("₹", "$"):
+        return f"{u}{v:,.2f}"
+    return f"{v:,.2f}".rstrip("0").rstrip(".") + (f" {u}" if u else "")
+
+
+def _chg(v, kind: str) -> str:
+    from .theme_engine.docs import fmt
+    return fmt.pts(v) if kind == "pts" else fmt.chg(v)
+
+
+def card_lines(card: dict | None, most: int = CARD_LINES) -> list[str]:
+    """A "what changed" card (changes.py's shape, company-changes/1) as plain lines, one fact a line, at most `most`."""
+    from .theme_engine.docs import fmt
+    c = card or {}
+    out: list[str] = []
+    res = c.get("results") or {}
+    for row in res.get("rows") or []:
+        parts = []
+        if row.get("qoq") is not None and res.get("prev_quarter"):
+            parts.append(f"{_chg(row['qoq'], row.get('change_kind') or 'pct')} on {res['prev_quarter']}")
+        if row.get("yoy") is not None and res.get("year_ago_quarter"):
+            parts.append(f"{_chg(row['yoy'], row.get('change_kind') or 'pct')} on {res['year_ago_quarter']}")
+        out.append(f"{row.get('name') or row.get('line')}: {_num(row.get('now'), row.get('unit') or '')} in {res.get('quarter') or ''}"
+                   + (f" ({'; '.join(parts)})" if parts else ""))
+    for p in c.get("promises") or []:
+        out.append(f"Promise {'met' if p.get('result') == 'met' else 'missed'}: {p.get('what') or ''}")
+    hold = c.get("holding") or {}
+    for row in hold.get("rows") or []:
+        out.append(f"{str(row.get('category') or '').upper() if row.get('category') in ('fii', 'dii') else str(row.get('category') or '').capitalize()} "
+                   f"holding: {fmt.pct(row.get('from'))} in {hold.get('since_quarter') or ''} to {fmt.pct(row.get('to'))} in {hold.get('quarter') or ''}")
+    p = c.get("pledge") or {}
+    if p:
+        out.append(f"Promoter shares pledged: {fmt.pct(p.get('from'))} in {p.get('since_quarter') or ''} to {fmt.pct(p.get('to'))} in "
+                   f"{p.get('quarter') or ''}")
+    for r_ in c.get("ratings") or []:
+        what = " ".join(x for x in (r_.get("agency"), str(r_.get("action") or "").replace("_", " "), r_.get("rating")) if x)
+        out.append(f"Rating: {what} on {fmt.day(r_.get('date'))}")
+    for b in c.get("business") or []:
+        out.append(f"{b.get('name')}: {_num(b.get('value'), b.get('unit') or '')} in {b.get('period') or ''}")
+    fl = c.get("flags") or {}
+    for f in fl.get("new") or []:
+        out.append(f"Checks of the filings: {f.get('name') or f.get('id')} stands out now")
+    for f in fl.get("cleared") or []:
+        out.append(f"Checks of the filings: {f.get('name') or f.get('id')} no longer stands out")
+    return out[:most]
+
+
+def _held(rows: list[dict], rate) -> list[dict]:
+    """The stocks held directly, each with its value in rupees (US at today's rate; left out with no rate), largest first."""
+    out = []
+    for r_ in rows:
+        if r_.get("kind") not in (None, "stock"):
+            continue
+        cur = 1.0 if r_.get("market") == "IN" else rate
+        v = r_.get("value") if r_.get("value") is not None else r_.get("invested")
+        if cur is None or not v:
+            continue
+        out.append({"symbol": str(r_["symbol"]).upper(), "market": r_.get("market") or "IN", "name": r_.get("name") or r_["symbol"],
+                    "value": float(v) * cur})
+    return sorted(out, key=lambda h: (-h["value"], h["symbol"]))
+
+
+def theme_exposure(held: list[dict], themes_of) -> dict:
+    """The share of the money in the stocks held directly that sits in each theme (themes_of(region) -> {symbol: [(url, theme, part)]})."""
+    total = sum(h["value"] for h in held)
+    if not total:
+        return {"themes": [], "none": None, "total": 0, "note": THEMES_NOTE}
+    by: dict[str, dict] = {}
+    alone: list[dict] = []
+    maps: dict[str, dict] = {}
+    for h in held:
+        mk = h["market"]
+        if mk not in maps:
+            try:
+                maps[mk] = themes_of(mk) or {}
+            except Exception as e:
+                print("xray: themes not read:", mk, type(e).__name__, str(e)[:100])
+                maps[mk] = {}
+        got = maps[mk].get(h["symbol"]) or []
+        if not got:
+            alone.append(h)
+            continue
+        for url, theme, part in {(u, t, p) for u, t, p in got}:
+            t = by.setdefault(f"{mk}:{theme}", {"theme": theme, "url": url, "market": mk, "value": 0.0, "holdings": []})
+            if h["symbol"] not in {x["symbol"] for x in t["holdings"]}:
+                t["value"] += h["value"]
+                t["holdings"].append({"symbol": h["symbol"], "name": h["name"], "part": part, "url": company_page(mk, h["symbol"])})
+    themes = sorted(by.values(), key=lambda t: (-t["value"], t["theme"]))
+    for t in themes:
+        t["pct"] = r(t["value"] / total * 100, 1)
+        t["value"] = r(t["value"])
+    none_v = sum(h["value"] for h in alone)
+    return {"themes": themes[:THEMES_SHOWN], "more": max(0, len(themes) - THEMES_SHOWN), "total": r(total),
+            "none": {"label": NO_THEME, "pct": r(none_v / total * 100, 1), "value": r(none_v), "count": len(alone)} if alone else None,
+            "note": THEMES_NOTE}
+
+
+def holdings_flags(held: list[dict], flagset_of, audience: str = "", env: dict | None = None) -> dict | None:
+    """Every check that stands out on a holding's own company deck (flagset_of(region, symbol) -> flag set | None); None for a reader
+    outside COMPANY_FLAGS_AUDIENCE."""
+    from .company_engine.docs.sections import flags as flags_page
+    if not flags_page.allowed(audience, env):
+        return None
+    rows, built = [], 0
+    for h in held[:HOLDINGS_READ]:
+        try:
+            fs = flagset_of(h["market"], h["symbol"])
+        except Exception as e:
+            print("xray: flag set not read:", h["symbol"], type(e).__name__, str(e)[:100])
+            fs = None
+        if not fs:
+            continue
+        built += 1
+        out = [{"id": f["id"], "name": f.get("name") or f["id"], "period": f.get("period") or ""} for f in fs.get("flags") or [] if f.get("stands_out")]
+        rows.append({"symbol": h["symbol"], "name": h["name"], "url": company_page(h["market"], h["symbol"]), "built_at": fs.get("built_at") or "",
+                     "checks_run": fs.get("checks_run") or 0, "stand_out": out,
+                     "positives": [{"id": p["id"], "name": p.get("name") or p["id"]} for p in fs.get("positives") or []]})
+    rows.sort(key=lambda x: (-len(x["stand_out"]), x["name"]))
+    return {"holdings": rows, "decks": built, "read": min(len(held), HOLDINGS_READ), "count": len(held),
+            "carry": sum(1 for x in rows if x["stand_out"]), "note": FLAGS_NOTE}
+
+
+def holdings_changes(held: list[dict], card_of, audience: str = "") -> dict:
+    """Each holding's latest "what changed since its last deck" card (card_of(region, symbol, audience) -> card | None), newest first."""
+    rows = []
+    for h in held[:HOLDINGS_READ]:
+        try:
+            c = card_of(h["market"], h["symbol"], audience)
+        except Exception as e:
+            print("xray: card not read:", h["symbol"], type(e).__name__, str(e)[:100])
+            c = None
+        if not c:
+            continue
+        lines = card_lines(c)
+        if not lines:
+            continue
+        rows.append({"symbol": h["symbol"], "name": h["name"], "url": company_page(h["market"], h["symbol"]), "date": c.get("date") or "",
+                     "since": c.get("since") or "", "kind": c.get("kind") or "deck", "lines": lines,
+                     "filing": c.get("filing") if isinstance(c.get("filing"), dict) else None})
+    rows.sort(key=lambda x: (x["date"], x["name"]), reverse=True)
+    return {"cards": rows, "read": min(len(held), HOLDINGS_READ)}
+
+
+def flags_and_themes(view: dict, themes_of, flagset_of, card_of, audience: str = "", env: dict | None = None) -> dict:
+    """The X-ray's themes, checks and cards (see the note above): `view` is the holdings page's own view (rows, usd_inr)."""
+    held = _held(view.get("rows") or [], view.get("usd_inr"))
+    return {"themes": theme_exposure(held, themes_of), "flags": holdings_flags(held, flagset_of, audience, env),
+            "changes": holdings_changes(held, card_of, audience)}
+
+
+def weekly_summary(part: dict, now: str | None = None) -> dict:
+    """The words a weekly email of the X-ray would carry ({"subject", "lines", "text"}), facts only: where the money sits by theme, the
+    holdings carrying a check that stands out (when the reader may see them), and what changed. Built only: nothing is sent or scheduled
+    here, and no mail goes out until the owner approves it."""
+    from .theme_engine.docs import fmt
+    now = now or today()
+    lines: list[str] = []
+    th = (part or {}).get("themes") or {}
+    if th.get("themes"):
+        top = th["themes"][:3]
+        lines.append("Where your stocks sit: " + "; ".join(f"{fmt.pct(t['pct'])} in {t['theme']}" for t in top)
+                     + (f"; {fmt.pct(th['none']['pct'])} in no theme" if th.get("none") else "") + ".")
+    fl = (part or {}).get("flags")
+    if fl and fl.get("decks"):
+        lines.append(f"{fl['carry']} of the {fl['decks']} holdings with a company deck built carry a check of the filings that stands out.")
+        for x in [x for x in fl["holdings"] if x["stand_out"]][:5]:
+            lines.append(f"{x['name']}: " + "; ".join(f["name"] for f in x["stand_out"]) + ".")
+    ch = ((part or {}).get("changes") or {}).get("cards") or []
+    if ch:
+        lines.append(f"What changed since the last deck, for {len(ch)} of your holdings:")
+        for c in ch[:5]:
+            lines.append(f"{c['name']} (deck of {fmt.day(c['date'])}): " + "; ".join(c["lines"][:3]) + ".")
+    if not lines:
+        lines.append("Nothing new to report on your holdings this week.")
+    lines.append("Facts from the companies' filings and StratLab's stored figures. Not investment advice.")
+    subject = f"Your holdings this week ({fmt.day(now)})"
+    return {"subject": subject, "lines": lines, "text": "\n".join([subject, ""] + lines)}

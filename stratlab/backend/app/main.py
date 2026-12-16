@@ -4316,16 +4316,29 @@ _XRAY_LOCK = threading.Lock()
 _XRAY_TTL, _XRAY_MAX = 600.0, 32      # an answer is reused for 10 minutes; at most 32 are kept (the oldest goes first)
 
 
+def xray_flags_themes(view: dict, audience: str) -> dict | None:
+    """cdeck4a (research pick 3): the X-ray's exposure by theme, the checks of the filings that stand out on the holdings' own company
+    decks (stored flag sets; COMPANY_FLAGS_AUDIENCE only) and their "what changed" cards. Read from what is stored; never raises."""
+    try:
+        from .company_engine import changes as company_changes, flagsets as company_flagsets
+        return xray.flags_and_themes(view, public_themes.themes_of, company_flagsets.stored, company_changes.latest_card, audience)
+    except Exception as e:
+        print("xray: themes and checks not read:", type(e).__name__, str(e)[:160])
+        return None
+
+
 @app.get("/holdings/xray")
 def holdings_xray(profile=Depends(family.family_profile)):
     """The Portfolio X-ray tab: your XIRR beside the index's on the same cash flows and the concentration of what you hold
-    (everyone); the stocks inside your funds added to yours (Basic and up); fund overlap and the drawdown history (Pro).
+    (everyone); the stocks inside your funds added to yours (Basic and up); fund overlap and the drawdown history (Pro); cdeck4a: your
+    stocks by theme and each holding's "what changed" card (everyone), the checks of the filings across them (COMPANY_FLAGS_AUDIENCE).
     Facts about your stored holdings, trades and funds; never advice. Worked out when asked and kept for 10 minutes
     (a bounded cache, keyed on the person, the plan level and what the answer was worked from)."""
     uid = profile["id"]
     level = "pro" if allows(profile["_plan"], "xray_pro") else "basic" if allows(profile["_plan"], "xray_lookthrough") else "free"
     view, items, mfd, trades, divs = holdings_view(profile), holdings.load(uid)["items"], money_mf.load(uid), tax_lots.load(uid)["trades"], money_dividends.load(uid)["rows"]
-    key = (uid, level, hashlib.sha1(json.dumps([view.get("rows"), view.get("usd_inr"), items, mfd, trades, divs], sort_keys=True, default=str).encode()).hexdigest())
+    audience = company_deck_audience(profile)        # cdeck4a: the checks of the filings across the holdings, COMPANY_FLAGS_AUDIENCE only
+    key = (uid, level, audience, hashlib.sha1(json.dumps([view.get("rows"), view.get("usd_inr"), items, mfd, trades, divs], sort_keys=True, default=str).encode()).hexdigest())
     with _XRAY_LOCK:
         hit = _XRAY_CACHE.get(key)
         if hit and time.time() - hit[0] < _XRAY_TTL:
@@ -4333,6 +4346,7 @@ def holdings_xray(profile=Depends(family.family_profile)):
             return ok(hit[1])
     lists = {"Large": set(breadth.members("nifty50")), "Mid": set(breadth.members("midcap150")), "Small": set(breadth.members("smallcap250"))}
     got = xray.build(level, view, items, mfd, trades, divs, research_hub.chart, lists, pool_map=_investor_pool.map)
+    got["flags_themes"] = xray_flags_themes(view, audience)
     got = {**got, "plan": PLANS[FEATURE_PLAN["xray_lookthrough"]]["name"], "plan_pro": PLANS[FEATURE_PLAN["xray_pro"]]["name"]}
     with _XRAY_LOCK:
         _XRAY_CACHE[key] = (time.time(), got)

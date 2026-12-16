@@ -5,6 +5,7 @@ import { useApp } from "../../lib/app";
 import { fmtDateTime, IST } from "../../lib/format";
 import { deckStaleText, keptSpan } from "./library";
 import { ThemeComparePanel } from "./ThemeComparePanel";
+import { ThemeRollupPanel } from "./ThemeRollupPanel";
 import { EngineSwitchPanel } from "./EngineSwitchPanel";
 import { CompanyDeckPanel } from "./CompanyDeckPanel";
 import { bytesText, hoursText } from "../../lib/usageText";
@@ -189,6 +190,8 @@ export function LibrarySection() {
       </Card>
       {/* r2c (theme engine release 2): a kept theme's v1 figures beside the engine's, and its v2 page's checks */}
       {view && view.themes.length > 0 && <ThemeComparePanel themes={view.themes} />}
+      {/* cdeck4a (company plan 5.4): which companies of a kept theme carry the checks of the filings, and their trends (admin only) */}
+      {view && view.themes.length > 0 && <ThemeRollupPanel themes={view.themes} />}
       {/* r3c (theme engine release 3): which engine serves each theme, both grades, promotion and rollback */}
       {view && <EngineSwitchPanel themes={view.themes} />}
       {/* cdeck1b (company plan 6.1): which deck a company's download is, today's grade beside the engine's, and rollback */}
