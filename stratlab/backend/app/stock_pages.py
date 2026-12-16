@@ -2251,6 +2251,20 @@ def sitemap_ok(f: dict | None, newest: str | None = None) -> bool:
     return indexable(f, newest) and not (f or {}).get("type_unread")
 
 
+FULL_YEARS = 2                 # speed175: the years of revenue and profit a page with full figures shows at least
+
+
+def full_figures(f: dict | None, newest: str | None = None) -> bool:
+    """speed175: whether a listed page shows the full set of figures (the pages a company sitemap leads with): it may be listed
+    (sitemap_ok), its market value passes every check, its table has at least FULL_YEARS years with both a revenue and a profit, and its
+    newest year isn't more than about 15 months behind its price (figures_stale)."""
+    if not sitemap_ok(f, newest) or shown_cap(f) is None or figures_stale(f):
+        return False
+    years = [y for y in (f or {}).get("years") or [] if isinstance(y, dict)
+             and str(y.get("year") or "").strip().upper() != "TTM" and _num(y.get("sales")) is not None and _num(y.get("profit")) is not None]
+    return len(years) >= FULL_YEARS
+
+
 STALE_PRICE_DAYS = 30          # seo102: a last close this many days older than the market's newest says the share isn't trading
 
 
@@ -2414,7 +2428,11 @@ class Pages:
             if len(self.building) > 5000:          # mem100: one lock a company ever built, never let go: the idle ones go
                 self.building = {k: v for k, v in self.building.items() if v.locked()}
             one = self.building.setdefault(key, threading.Lock())
-        with one:                        # two crawlers on the same page: the second waits for the first's build
+        # speed175: the page's lock is held only to see whether a build is under way and start one, never while a build is waited for. It was
+        # held through the wait, so a crawler asking for a page with a stored copy waited behind a person's BUILD_WAIT, or behind the whole
+        # build a job (the screens' indexer, a theme's gaps) waits for, though the stored copy was there to serve. Two asks for the same page
+        # still share one build (`inflight`).
+        with one:
             hit = self.mem.get(key)
             if hit is not None:
                 return hit or None
@@ -2426,17 +2444,17 @@ class Pages:
                         return self._as_served(region, symbol, stored.get("facts"))
                     raise Busy()
                 fut = self._submit(key, lambda: self._build(region, symbol, co, key, stored))
-            # mem100 (live: crawled pages 2-7 s, each a rebuild of a page a day old from the sources): a person's request with a stored
-            # copy to show waits for the build at most BUILD_WAIT seconds, then is served that copy (as when the minute's builds are used
-            # up) while the build finishes behind it, for the next view; anyone else (a job, a page with nothing stored) waits for it
-            wait = BUILD_WAIT if stored and stored.get("facts") and db.in_request() else None
-            if wait is not None and _crawler_visit.get():
-                wait = 0                 # seo102: a crawler is served the stored copy at once, the build going on behind it
-            try:
-                return fut.result(timeout=wait)
-            except FutureTimeout:
-                _served_behind.on = True
-                return self._as_served(region, symbol, stored.get("facts"))
+        # mem100 (live: crawled pages 2-7 s, each a rebuild of a page a day old from the sources): a person's request with a stored
+        # copy to show waits for the build at most BUILD_WAIT seconds, then is served that copy (as when the minute's builds are used
+        # up) while the build finishes behind it, for the next view; anyone else (a job, a page with nothing stored) waits for it
+        wait = BUILD_WAIT if stored and stored.get("facts") and db.in_request() else None
+        if wait is not None and _crawler_visit.get():
+            wait = 0                 # seo102: a crawler is served the stored copy at once, the build going on behind it
+        try:
+            return fut.result(timeout=wait)
+        except FutureTimeout:
+            _served_behind.on = True
+            return self._as_served(region, symbol, stored.get("facts"))
 
     def failed_since(self, region: str, symbol: str, since: float) -> bool:
         """deck139: whether the page's build failed (a source down) at or after `since`, though a stored copy was served."""
@@ -2686,8 +2704,16 @@ def _row_cap(region: str, r: dict | None):
     its page wouldn't show."""
     r = r or {}
     cap = _num(r.get("market_cap"))
-    if cap is None or cap <= 0 or cap_problem({"region": region, "market_cap": cap, "price": r.get("price")}):
+    if cap is None or cap <= 0:
         return None
+    # speed175: the checks cap_problem makes on a value, a price and a market and nothing else, said here directly (13,000 rows went through
+    # the whole of cap_problem each time the index changed: 0.2 s of a company page). tests/test_speed175.py holds the two to the same answer.
+    if cap > CAP_CEILING.get(region, float("inf")):
+        return None
+    if region == "IN":
+        price = _num(r.get("price"))
+        if price and price > 0 and cap * 1e7 / price > IN_SHARES_MAX:
+            return None
     return cap
 
 
@@ -2719,6 +2745,44 @@ def _sized(region: str) -> list[dict]:
     out = sorted(out, key=lambda r: -_num(r["market_cap"]))
     _SIZED[region] = (rows, cos, mark, out)
     return out
+
+
+_VIEWS: dict = {}          # speed175: region -> (the _sized list it was worked out from, its view)
+
+
+def _sized_view(region: str) -> dict:
+    """speed175: what every company page reads out of the market's list by size, worked out once per list (as _sized is) rather than once per
+    page (a page filtered and grouped the market's 13,000 rows three times: ~50 ms): {"sized": the list, "fresh": _fresh_rows of it, "ind" and
+    "sector": {name lower-cased: its fresh rows, largest first}, "own": {symbol: its row}, "newest": the newest close and "at_newest": the
+    symbols at it (None past a few)}. References to the list's own rows, nothing copied."""
+    sized = _sized(region)
+    hit = _VIEWS.get(region)
+    if hit is not None and hit[0] is sized:
+        return hit[1]
+    fresh = _fresh_rows(sized)
+    ind: dict[str, list] = {}
+    sector: dict[str, list] = {}
+    for r in fresh:
+        ind.setdefault(str(r.get("industry") or "").lower(), []).append(r)
+        sector.setdefault(str(r.get("sector") or "").lower(), []).append(r)
+    own: dict = {}
+    for r in sized:
+        own.setdefault(r.get("symbol"), r)
+    days = [str(r.get("price_at") or "")[:10] for r in sized if r.get("price_at")]
+    newest = max(days) if days else None
+    at_newest = [r.get("symbol") for r in sized if r.get("price_at") and str(r["price_at"])[:10] == newest] if newest else []
+    view = {"sized": sized, "fresh": fresh, "ind": ind, "sector": sector, "own": own, "newest": newest,
+            "at_newest": set(at_newest) if len(at_newest) <= 3 else None}
+    _VIEWS[region] = (sized, view)
+    return view
+
+
+def _fresh_without(view: dict, symbol: str) -> list[dict] | None:
+    """The fresh rows of the market's list but `symbol`'s, as _fresh_rows works them out without it: None when its own close is the only newest
+    one (the cut then moves, and the caller works the list out as before)."""
+    if view["newest"] and view["at_newest"] is not None and view["at_newest"] <= {symbol}:
+        return None
+    return [r for r in view["fresh"] if r.get("symbol") != symbol]
 
 
 LARGE_CAP = {"US": 10_000.0, "IN": 20_000.0}       # $ million, ₹ crore: a large company, whose peers should be of its size
@@ -2780,15 +2844,21 @@ def peer_sections(region: str, symbol: str, industry: list[str], cap: float | No
     older than the index's newest are left out (no price for a week says little about their size today)."""
     cos = companies(region)
     ind = _dedupe(industry)
-    sized = _sized(region)
+    view = _sized_view(region)
+    sized = view["sized"]
     if cap is None:
-        cap = next((_num(r.get("market_cap")) for r in sized if r.get("symbol") == symbol), None)
-    rows = _fresh_rows([r for r in sized if r.get("symbol") != symbol])
+        cap = _num((view["own"].get(symbol) or {}).get("market_cap"))
+    rows = _fresh_without(view, symbol)
+    if rows is None:                     # its own close the only newest: the list worked out without it, as it always was
+        rows = _fresh_rows([r for r in sized if r.get("symbol") != symbol])
+        group = lambda key, val: [r for r in rows if str(r.get(key) or "").lower() == val]          # noqa: E731
+    else:                                # speed175: the market's rows grouped once (_sized_view), this company left out
+        group = lambda key, val: [r for r in view["ind" if key == "industry" else "sector"].get(val, []) if r.get("symbol") != symbol]  # noqa: E731
     tidy = proper_name if region == "US" else (lambda n: n)
     say = plain_industry if region == "US" else (lambda t: t)          # the SEC's industry titles, worded for a reader (DK-024)
     name = lambda r: str(tidy(r.get("name") or cos[r["symbol"]]["name"] or r["symbol"]))        # noqa: E731
     out: list[dict] = []
-    same_ind = [r for r in rows if ind and str(r.get("industry") or "").lower() == ind[-1].lower()]
+    same_ind = group("industry", ind[-1].lower()) if ind else []
     large = bool(cap and cap >= LARGE_CAP.get(region, float("inf")))
     if large:
         # a large company's industry is its own size's business, not every filer under the same code (R8V-012: Apple's
@@ -2802,7 +2872,7 @@ def peer_sections(region: str, symbol: str, industry: list[str], cap: float | No
         sp = _sp500_sectors() if region == "US" else {}
         mine = sp.get(symbol)
         broad = bool(ind) and bool(BROAD_INDUSTRY.search(ind[-1]))
-        me = next((r for r in sized if r.get("symbol") == symbol), None) or {}
+        me = view["own"].get(symbol) or {}
 
         def peer(r):
             if mine and r["symbol"] in sp:
@@ -2828,7 +2898,7 @@ def peer_sections(region: str, symbol: str, industry: list[str], cap: float | No
             # conv101 (funnel 27 Nov: Reliance's "Same sector" listed Gulf Oil Lubricants, Veedol and Kotyark above IOC, BPCL and HPCL): the
             # wider sector is there for companies of the large company's own size, so it takes the same PEER_MIN_SHARE rule as its industry
             # peers; a sector whose rest is all small adds no list at all
-            coarse = [r for r in rows if str(r.get("sector") or "").lower() == where.lower() and r["symbol"] not in have
+            coarse = [r for r in group("sector", where.lower()) if r["symbol"] not in have
                       and (_num(r.get("market_cap")) or 0) >= cap * PEER_MIN_SHARE][:PEERS]
         if coarse:
             out.append({"title": "Same sector", "rows": [(r["symbol"], name(r)) for r in coarse],
@@ -2843,7 +2913,7 @@ def peer_sections(region: str, symbol: str, industry: list[str], cap: float | No
         s.pop("_top", None)
     if len(same_ind) < 4 and len(ind) > 1 and not coarse:
         have = {r["symbol"] for r in same_ind}
-        sector = [r for r in rows if r["symbol"] not in have and str(r.get("sector") or "").lower() == ind[0].lower()]
+        sector = [r for r in group("sector", ind[0].lower()) if r["symbol"] not in have]
         sector = sector[:PEERS - len(same_ind)]
         if sector:
             out.append({"title": "Same sector", "rows": [(r["symbol"], name(r)) for r in sector],
@@ -3564,6 +3634,28 @@ def listed_on(f: dict, region: str, symbol: str) -> str:
     return "on NSE and BSE" if ex == "NSE" and symbol in set(nse_twins().values()) else f"on {ex}"
 
 
+_CAL: dict = {}            # speed175: region -> (database client, the stored calendar's text, the calendar as results.load gives it, {symbol: its rows})
+
+
+def _calendar(region: str, symbol: str) -> tuple[dict, list[dict]]:
+    """(the results calendar, `symbol`'s rows of it) for a company page, the calendar parsed and grouped once for each stored text of it
+    rather than on every page (3,000 rows parsed and scanned a page). Read only: the rows are shared by every page."""
+    from . import results
+    raw = db.get_setting(results.KEY + region)
+    hit = _CAL.get(region)
+    try:
+        client = (id(db.sb()), id(results.load))      # a copy read through another database client (a test's world) is never this one's
+    except Exception:
+        client = None
+    if hit is None or hit[0] != client or hit[1] != raw:
+        cal = results.load(region)
+        by: dict[str, list] = {}
+        for r in cal["rows"]:
+            by.setdefault(str(r.get("symbol") or ""), []).append(r)
+        hit = _CAL[region] = (client, raw, cal, by)
+    return hit[2], hit[3].get(symbol.upper(), [])
+
+
 def faq_extras(region: str, symbol: str) -> dict:
     """What the company's page can say that is stored apart from its facts, read without asking any source: its next results
     date (the results calendar) and the named holders above 1% in its latest shareholding pattern (India). Empty parts when
@@ -3571,8 +3663,8 @@ def faq_extras(region: str, symbol: str) -> dict:
     got: dict = {}
     try:
         from . import results
-        cal = results.load(region)
-        nxt = results.lookup(region, symbol, cal=cal)["next"] if cal["rows"] else None
+        cal, mine = _calendar(region, symbol)
+        nxt = results.lookup(region, symbol, cal={"rows": mine})["next"] if cal["rows"] else None
         if nxt:
             got["results"] = {"date": nxt["date"], "when": nxt.get("when"), "purpose": nxt.get("purpose"), "as_of": str(cal.get("at") or "")[:10]}
     except Exception as ex:                      # the calendar unreadable: no such question
@@ -3662,10 +3754,9 @@ def industry_rank(region: str, symbol: str, f: dict | None) -> tuple[int, int, s
     if not ind or figures_stale(f) or cap_text(f) == "–":
         return None
     try:
-        rows = _fresh_rows(_sized(region))
+        same = _sized_view(region)["ind"].get(ind[-1].lower(), [])        # speed175: the fresh rows by industry, worked out once a list
     except Exception:
         return None
-    same = [r for r in rows if str(r.get("industry") or "").lower() == ind[-1].lower()]
     place = next((i + 1 for i, r in enumerate(same) if r.get("symbol") == symbol), None)
     if place is None or len(same) < RANK_MIN:
         return None
@@ -4974,8 +5065,13 @@ def sitemap_index(dated: bool = True) -> str:
     if dated:
         _whole_lists()
     site = settings.PUBLIC_SITE_URL
-    names = ["pages", "blog", "directory", "themes", "investors"] + [f"stocks-{r}-{i + 1}" for r, R in REGIONS.items() for i in range(max(1, -(-len(companies(R)) // CHUNK)))]
     known: dict = {}
+    # speed175: the dated index names as many company files as the market's listable pages fill (counted from every listed company, pages
+    # that can't be listed included, a market's last files could be empty); the quick stand-in counts the companies, as before (a file
+    # within that count answers, an empty one with no address)
+    count = (lambda R: len(_stock_known(R, known)[0])) if dated else (lambda R: len(companies(R)))
+    names = ["pages", "blog", "directory", "themes", "investors"] + [f"stocks-{r}-{i + 1}" for r, R in REGIONS.items()
+                                                                     for i in range(max(1, -(-count(R) // CHUNK)))]
     def day(n: str) -> str:
         if n == "pages":
             return _newest(_pages_rows(site))
@@ -5030,18 +5126,36 @@ def _pages_rows(site: str) -> list[tuple[str, str]]:
 
 
 def _stock_rows(site: str, r: str, i: int, known: dict | None = None) -> list[tuple[str, str | None]] | None:
-    """The rows of "stocks-<r>-<i+1>": the listable companies of that slice A to Z, each with the day its page's reported content last
-    changed (content_days; seo102). A page the change log hasn't seen yet (only before the screens' first gathering of the stored
-    pages, which logs every page it lists) has the companies list's day, as before. None for a file that doesn't exist. `known`
-    keeps a market's listing and change log for the next file of the same call."""
+    """The rows of "stocks-<r>-<i+1>": that slice of the market's listable companies in sitemap order (sitemap_order), each with the day its
+    page's reported content last changed (content_days; seo102). A page the change log hasn't seen yet (only before the screens' first
+    gathering of the stored pages, which logs every page it lists) has the companies list's day, as before. None for a file that doesn't
+    exist (beyond the market's count of companies); a file past the listable pages is empty. `known` keeps a market's order and change log
+    for the next file of the same call."""
     region = REGIONS[r]
-    known = known if known is not None else {}
-    if region not in known:
-        known[region] = (sorted(companies(region)), listing(region), content_days(region), _list_day(region) or None)
-    syms, listed, days, listed_day = known[region]
-    if i < 0 or (i * CHUNK >= len(syms) and i > 0):
+    syms, days, listed_day = _stock_known(region, known if known is not None else {})
+    if i < 0 or (i * CHUNK >= len(companies(region)) and i > 0):          # a file exists within the market's count of companies, as before
         return None
-    return [(site + path(r, s), days.get(s) or listed_day) for s in syms[i * CHUNK:(i + 1) * CHUNK] if listable(region, s, listed)]
+    return [(site + path(r, s), days.get(s) or listed_day) for s in syms[i * CHUNK:(i + 1) * CHUNK]]
+
+
+def _stock_known(region: str, known: dict) -> tuple[list[str], dict, str | None]:
+    """(the market's listable companies in sitemap order, the change log's days, the companies list's day), kept in `known` for the call."""
+    if region not in known:
+        known[region] = (sitemap_order(region), content_days(region), _list_day(region) or None)
+    return known[region]
+
+
+def sitemap_order(region: str) -> list[str]:
+    """speed175: the market's listable companies (listable: never a noindex or thin page) in the order the company sitemaps list them: first
+    the pages with full figures (full_figures, as the screens' last gathering of the stored pages found them), the largest by market value
+    first, then every other listable page A to Z. Before a gathering that kept that list, every listable page A to Z, as before."""
+    listed = listing(region)
+    syms = [s for s in sorted(companies(region)) if listable(region, s, listed)]
+    full = ((_setting(BUILT_KEY + region) or {}).get("full") or []) if listed[3] else []
+    have = set(syms)
+    first = [s for s in dict.fromkeys(str(x) for x in full) if s in have]
+    lead = set(first)
+    return first + [s for s in syms if s not in lead]
 
 
 SITEMAP_FILES = ("pages", "blog", "directory", "themes", "investors")
