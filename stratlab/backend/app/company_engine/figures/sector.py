@@ -436,7 +436,7 @@ def with_history(lz: CompanyLens, inputs: dict, row: dict | None, st=None, ratio
 
 
 # a lender's or insurer's amounts: the two balances a filed growth figure is worked out from ("base": [a year before, the period's end])
-AMOUNT_FROM = {"deposits": "deposit_growth_f", "advances": "advances_growth"}
+AMOUNT_FROM = {"deposits": "deposit_growth_f", "advances": "advances_growth", "gross_premium": "premium_growth"}
 
 
 def sector_inputs(family: str, lender: bool, lz: CompanyLens, inputs: dict):

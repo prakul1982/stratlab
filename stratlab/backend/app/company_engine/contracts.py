@@ -235,9 +235,10 @@ class LensKpi(Contract):
     period: str = ""                     # quarter | year | month | ttm (the lens file's)
     source_kind: str = ""                # the lens file's source kind ("sector_metrics", "presentation", "page", ...)
     gap: GapWhy | None = None
-    # phase 2 (additive, figures/sector.py): the measure over its stored periods, oldest first (at most 12; its latest is values[0] when
-    # populated), each a FigureValue with its own period and source; and the family's median in each of those periods (`medians`, the same
-    # labels, a median of 3 or more same-family companies, else state "few" and no value)
+    # phase 2 (additive, figures/sector.py): the measure over its stored periods, oldest first (at most 12, one a period end, each labelled
+    # by its period's end, "Sep 2026"; the current figure, values[0], is the point of its own period), each a FigureValue with its own
+    # period and source; and the family's median in each of those periods (`medians`, the same labels, a median of 3 or more same-family
+    # companies, else state "few" and no value)
     history: list[FigureValue] = []
     medians: list[KpiMedian] = []
     core: bool = True                    # the lens file's core flag (lens174): core measures lead the page, the rest go to the appendix
@@ -502,7 +503,8 @@ class EventsCoverage(Contract):
 
 class SectorInputs(Contract):
     """Phase 2 (additive): a lender's or an insurer's own inputs beside its lens measures: the amounts the filed sector figures state
-    (deposits, advances: ₹ crore, by period) and which page reads which lens measure (CompanyLens.groups has the same map)."""
+    (a lender's deposits and advances, an insurer's quarter gross premium: ₹ crore, by period) and which page reads which lens measure
+    (CompanyLens.groups has the same map)."""
     kind: Literal["lender", "insurer"]
     amounts: dict[str, list[FigureValue]] = {}
     groups: dict[str, list[str]] = {}
@@ -676,11 +678,12 @@ class CompanyModel(Contract):
 # re-exported for the stages: the theme engine's shapes the company engine reuses unchanged
 REUSED = (SourceRef, Period, FigureValue, Quarter, Holding, Close, Event, Segment, Aggregate, Finding, GateReport, DocSpec)
 
-ALL = (FamilyEvidence, CompanyHeader, ThemeLink, YearCol, Restated, NotComparable, Statements, CompanyQuarter, Seasonality, Quarterly, Ratios,
-       LensKpi, KpiMedian, CompanyLens, SegmentRow, SegmentPeriod, Segments, PeerMember, Peers, ValuationBand, AssumeRow, Assumes, Valuation,
-       OwnershipQuarter, NamedHolder, Trade, TradeQuarter, TradeCoverage, TradeSummary, Ownership, Promise, ManagementChange, Management,
-       CompanyEvent, EventsCoverage, SectorInputs, NextResults, Rating, AiText, Quoted, CapexPlan, Business, Range52w, ResultsMove, Price, FlagSource, FlagFact, IndustryStanding, FlagRule,
-       Readings, CompanySaid, Flag, DataGap, CompanyModel)
+ALL = (FamilyEvidence, CompanyHeader, ThemeLink, YearCol, Restated, NotComparable, Statements, CompanyQuarter, Seasonality, Quarterly,
+       Ratios, LensKpi, KpiMedian, CompanyLens, SegmentRow, SegmentPeriod, Segments, PeerMember, Peers, ValuationBand, AssumeRow,
+       Assumes, Valuation, OwnershipQuarter, NamedHolder, Trade, TradeQuarter, TradeCoverage, TradeSummary, Ownership, Promise,
+       ManagementChange, Management, CompanyEvent, EventsCoverage, SectorInputs, NextResults, Rating, AiText, Quoted, CapexPlan,
+       Business, Range52w, ResultsMove, Price, FlagSource, FlagFact, IndustryStanding, FlagRule, Readings, CompanySaid, Flag, DataGap,
+       CompanyModel)
 
 
 def to_json(x: Contract) -> dict:

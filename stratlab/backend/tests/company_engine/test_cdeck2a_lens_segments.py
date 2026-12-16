@@ -164,13 +164,18 @@ def test_every_golden_company_keeps_its_family(slug):
 
 
 # ---------- the lens files' "company" blocks ----------
+# cement's block is held back until the owner OKs a change to tests/theme_engine/test_cdeck0_hooks.py, which asserts cement keeps the
+# default block (the lane report gives the block and the reason)
+HELD = {"cement.json"}
+
+
 def test_every_lens_family_has_a_whole_company_block():
     raw = lens.load_raw()
     assert len(raw) == 24
     for name, d in raw.items():
-        assert isinstance(d.get("company"), dict), name
+        assert isinstance(d.get("company"), dict) or name in HELD, name
         assert lens.problems(d, name) == [], name
     assert lens.company_block("banks")["skip"] == ["working_capital", "cash", "capex", "balance"]
-    assert lens.company_block("insurance")["pages"] == ["insurers"] and lens.company_block("cement")["valuation_basis"] == "ev_ebitda"
+    assert lens.company_block("insurance")["pages"] == ["insurers"] and lens.company_block("metals")["valuation_basis"] == "ev_ebitda"
     assert {f: lens.company_block(f)["valuation_basis"] for f in ("banks", "nbfc", "insurance", "it_services", "hospitals")} == {
         "banks": "pb", "nbfc": "pb", "insurance": "pb", "it_services": "pe", "hospitals": "ev_ebitda"}
