@@ -6,7 +6,8 @@ Three pieces in the shared store (app/computed.py), each under [region, symbol],
   invoked) as main.deep_base reads them (its DEALS_DAYS window), merged by the row's id, kept TRADE_DAYS back, at most TRADE_MAX rows;
 - "company:filings": its announcements as main.deep_base reads them (about two years, filings.normalise: classified by filings.classify
   when read), merged by id, kept FILING_DAYS back, at most FILING_MAX rows; only what a deck prints is kept (day, category, label,
-  severity, subject, link: never the text);
+  severity, subject, link) and, phase 3, the exchange's summary (`text`, at most TEXT_MAX characters) of the rating and resignation
+  filings only (TEXT_CATEGORIES: figures/ratings.py reads the rating action from it, figures/business.py the reason an officer gave);
 - "company:closes": month-end closes (at most CLOSE_MONTHS months) and the last DAILY_MAX daily closes, from the daily candles the
   server already holds for the company (the deep dive's own price check) and from the upkeep's one long read (figures/upkeep.py); the
   market's index (company_deck.INDEX: NIFTY 50, S&P 500) is kept the same way under its own symbol ("^NSEI", "^GSPC").
@@ -35,7 +36,9 @@ CLOSE_MONTHS = 132                      # 11 years of month ends
 DAILY_MAX = 400                         # sessions of daily closes kept (a year and a half)
 MAX_BYTES = 400 * 1024
 TRADE_FIELDS = ("id", "kind", "date", "filed", "who", "relation", "side", "mode", "qty", "price", "value", "pct_after", "url")
-FILING_FIELDS = ("id", "at", "category", "label", "severity", "subject", "url")
+FILING_FIELDS = ("id", "at", "category", "label", "severity", "subject", "url", "text")
+TEXT_CATEGORIES = ("rating", "rating_down", "rating_revised", "kmp_resign", "officer_change", "auditor_resign", "resign_unnamed")
+TEXT_MAX = 600
 
 
 def _day(v) -> str | None:
@@ -106,7 +109,16 @@ def trade_piece(old: dict | None, rows: list[dict], read_days: int, today: str) 
 def filing_piece(old: dict | None, items: list[dict], read_days: int, today: str) -> dict:
     """The filings piece after one read of `read_days` days of announcements ending `today` (pure)."""
     since = (date.fromisoformat(today) - timedelta(days=read_days)).isoformat() if read_days else None
-    return _merge(old, items, FILING_FIELDS, lambda r: _day(r.get("at")), since, today, FILING_DAYS, FILING_MAX, today)
+    return _merge(old, [with_text(i) for i in items or [] if isinstance(i, dict)], FILING_FIELDS, lambda r: _day(r.get("at")), since,
+                  today, FILING_DAYS, FILING_MAX, today)
+
+
+def with_text(item: dict) -> dict:
+    """An announcement as kept: its summary only when it is a rating or resignation filing (TEXT_CATEGORIES), cut to TEXT_MAX (pure)."""
+    text = str(item.get("text") or "").strip()
+    if item.get("category") in TEXT_CATEGORIES and text:
+        return {**item, "text": text[:TEXT_MAX]}
+    return {k: v for k, v in item.items() if k != "text"}
 
 
 def month_ends(bars) -> list[list]:
