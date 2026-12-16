@@ -24,7 +24,8 @@
    "range": [
     -100,
     300
-   ]
+   ],
+   "core": true
   },
   {
    "id": "import_content",
@@ -44,7 +45,8 @@
    "range": [
     0,
     100
-   ]
+   ],
+   "core": true
   },
   {
    "id": "gross_margin",
@@ -64,7 +66,8 @@
    "range": [
     -50,
     100
-   ]
+   ],
+   "core": true
   },
   {
    "id": "ad_share",
@@ -84,7 +87,29 @@
    "range": [
     0,
     40
-   ]
+   ],
+   "core": true
+  },
+  {
+   "id": "market_share",
+   "name": "Market share",
+   "definition": "The company's share of its main product's market, as stated",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "market_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": true
   },
   {
    "id": "ebitda",
@@ -103,7 +128,8 @@
    "range": [
     -100,
     100
-   ]
+   ],
+   "core": true
   },
   {
    "id": "sales_1y",
@@ -118,7 +144,8 @@
      "bucket": "figures",
      "key": "sales_1y"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "inventory_days",
@@ -142,7 +169,8 @@
    "range": [
     0,
     720
-   ]
+   ],
+   "core": true
   },
   {
    "id": "receivable_days",
@@ -162,7 +190,8 @@
    "range": [
     0,
     720
-   ]
+   ],
+   "core": true
   },
   {
    "id": "pe",
@@ -177,7 +206,92 @@
      "bucket": "figures",
      "key": "pe"
     }
-   ]
+   ],
+   "core": true
+  },
+  {
+   "id": "capacity_util",
+   "name": "Capacity use",
+   "definition": "Output over capacity, as stated",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "capacity_util"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    120
+   ],
+   "core": false
+  },
+  {
+   "id": "ecom_share",
+   "name": "Online share of sales",
+   "definition": "Sales through e-commerce and quick commerce over sales",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "ecom_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": false
+  },
+  {
+   "id": "inhouse_share",
+   "name": "Made in-house share",
+   "definition": "Products the company makes itself over what it sells, as stated",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "inhouse_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": false
+  },
+  {
+   "id": "dealers",
+   "name": "Dealer touchpoints",
+   "definition": "Dealers and retail touchpoints at the period's end",
+   "unit": "count",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "dealers"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    10,
+    1000000
+   ],
+   "core": false
   }
  ],
  "segments": [

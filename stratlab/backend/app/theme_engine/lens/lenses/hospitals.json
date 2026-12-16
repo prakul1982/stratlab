@@ -23,7 +23,8 @@
    "range": [
     5000,
     200000
-   ]
+   ],
+   "core": true
   },
   {
    "id": "occupancy",
@@ -42,7 +43,8 @@
    "range": [
     10,
     100
-   ]
+   ],
+   "core": true
   },
   {
    "id": "beds_op",
@@ -57,7 +59,8 @@
      "bucket": "ops",
      "key": "beds_op"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "alos",
@@ -77,7 +80,155 @@
    "range": [
     1,
     15
-   ]
+   ],
+   "core": true
+  },
+  {
+   "id": "payor_insurance",
+   "name": "Insurance share of revenue",
+   "definition": "Revenue paid by insurers and claims administrators over hospital revenue, from the payor mix the company states",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "payor_insurance"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": true
+  },
+  {
+   "id": "payor_cash",
+   "name": "Cash share of revenue",
+   "definition": "Revenue paid by patients themselves over hospital revenue, from the payor mix the company states",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "payor_cash"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": true
+  },
+  {
+   "id": "payor_govt",
+   "name": "Government schemes' share of revenue",
+   "definition": "Revenue from government and institutional schemes over hospital revenue, from the payor mix the company states",
+   "unit": "%",
+   "direction": "lower",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "payor_govt"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": true
+  },
+  {
+   "id": "intl_patients",
+   "name": "International patients' share of revenue",
+   "definition": "Revenue from patients who travel from abroad over hospital revenue, as the company states it",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "intl_patients"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": true
+  },
+  {
+   "id": "ip_share",
+   "name": "Inpatient share of revenue",
+   "definition": "Revenue from admitted patients over hospital revenue (the inpatient and outpatient split), as the company states it",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "ip_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": true
+  },
+  {
+   "id": "beds_pipeline",
+   "name": "Beds being added",
+   "definition": "Beds the company has under construction or announced, not yet in use, as it states them on its document's date",
+   "unit": "beds",
+   "direction": "neutral",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "beds_pipeline"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    1,
+    100000
+   ],
+   "core": true
+  },
+  {
+   "id": "arpob_growth",
+   "name": "ARPOB growth",
+   "definition": "Average revenue per occupied bed a day against the same period a year earlier, as the company states it",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "arpob_growth"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -50,
+    100
+   ],
+   "core": true
   },
   {
    "id": "ebitda",
@@ -96,7 +247,8 @@
    "range": [
     -100,
     100
-   ]
+   ],
+   "core": true
   },
   {
    "id": "sales_1y",
@@ -111,7 +263,8 @@
      "bucket": "figures",
      "key": "sales_1y"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "roce",
@@ -126,7 +279,8 @@
      "bucket": "figures",
      "key": "roce"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "ev_ebitda",
@@ -141,7 +295,218 @@
      "bucket": "figures",
      "key": "ev_ebitda"
     }
-   ]
+   ],
+   "core": true
+  },
+  {
+   "id": "mature_margin",
+   "name": "EBITDA margin of mature hospitals",
+   "definition": "EBITDA over revenue of the hospitals past their first years of ramp-up, as the company states it",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "mature_margin"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -20,
+    60
+   ],
+   "core": false
+  },
+  {
+   "id": "new_margin",
+   "name": "EBITDA margin of new hospitals",
+   "definition": "EBITDA over revenue of the hospitals still ramping up, as the company states it (negative while they lose money)",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "new_margin"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -100,
+    60
+   ],
+   "core": false
+  },
+  {
+   "id": "ebitda_per_bed",
+   "name": "EBITDA per bed",
+   "definition": "EBITDA a bed, annualised, as the company states it",
+   "unit": "₹ lakh a year",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "ebitda_per_bed"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    1,
+    500
+   ],
+   "core": false
+  },
+  {
+   "id": "capex_per_bed",
+   "name": "Capital cost per bed",
+   "definition": "What adding one bed costs, as the company states it for its projects",
+   "unit": "₹ lakh",
+   "direction": "lower",
+   "period": "year",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "capex_per_bed"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    5,
+    1000
+   ],
+   "core": false
+  },
+  {
+   "id": "oncology_share",
+   "name": "Oncology share of revenue",
+   "definition": "Revenue from cancer care over hospital revenue, from the specialty mix the company states",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "oncology_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": false
+  },
+  {
+   "id": "cardiac_share",
+   "name": "Cardiac sciences share of revenue",
+   "definition": "Revenue from heart care over hospital revenue, from the specialty mix the company states",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "cardiac_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": false
+  },
+  {
+   "id": "doctors",
+   "name": "Doctors",
+   "definition": "Doctors on the company's rolls at the period's end",
+   "unit": "count",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "doctors"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    10,
+    100000
+   ],
+   "core": false
+  },
+  {
+   "id": "hospitals_n",
+   "name": "Hospitals in operation",
+   "definition": "Hospitals the company runs at the period's end",
+   "unit": "count",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "hospitals_n"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    1,
+    2000
+   ],
+   "core": false
+  },
+  {
+   "id": "cities",
+   "name": "Cities served",
+   "definition": "Cities with a hospital of the company at the period's end",
+   "unit": "count",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "cities"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    1,
+    500
+   ],
+   "core": false
+  },
+  {
+   "id": "ip_volume",
+   "name": "Inpatient admissions",
+   "definition": "Patients admitted (or discharged) in the period",
+   "unit": "count",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "ip_volume"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    10,
+    10000000
+   ],
+   "core": false
   }
  ],
  "segments": [

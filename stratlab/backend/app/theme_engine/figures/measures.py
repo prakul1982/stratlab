@@ -219,6 +219,12 @@ def in_unit(kpi: K.Kpi, m: Measure) -> float | None:
         if not rupee or _scale(u) != 1.0:
             return None
         return m.value
+    if kpi.kind == "lakh":                              # lens174: ₹ lakh (a bed's EBITDA, a medical representative's sales)
+        if not rupee or _scale(u) == 1.0:
+            return None
+        return m.value * _scale(u) / 1e5
+    if kpi.kind == "years":
+        return m.value if re.search(r"\byears?\b|\byrs?\b", u, re.I) else None
     if kpi.kind == "mw":
         if re.search(r"\bGW\b", u, re.I):
             return m.value * 1000

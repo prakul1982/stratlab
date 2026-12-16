@@ -19,7 +19,8 @@
      "bucket": "us",
      "key": "ffo_share"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "affo_share",
@@ -34,7 +35,8 @@
      "bucket": "us",
      "key": "affo_share"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "p_ffo",
@@ -49,7 +51,8 @@
      "bucket": "us",
      "key": "p_ffo"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "reit_occupancy",
@@ -69,7 +72,8 @@
    "range": [
     0,
     100
-   ]
+   ],
+   "core": true
   },
   {
    "id": "ss_noi_growth",
@@ -89,7 +93,71 @@
    "range": [
     -100,
     100
-   ]
+   ],
+   "core": true
+  },
+  {
+   "id": "leasing_spread",
+   "name": "Re-leasing spread",
+   "definition": "Rent on renewed and new leases against the rent before, as stated",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "sec_filing",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "leasing_spread"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -50,
+    100
+   ],
+   "core": true
+  },
+  {
+   "id": "wale",
+   "name": "Weighted lease term",
+   "definition": "Rent-weighted remaining lease term, as stated",
+   "unit": "years",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "sec_filing",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "wale"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0.5,
+    30
+   ],
+   "core": true
+  },
+  {
+   "id": "ffo_ps_growth",
+   "name": "FFO per share growth",
+   "definition": "Funds from operations a share against a year earlier",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "sec_filing",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "ffo_ps_growth"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -60,
+    100
+   ],
+   "core": true
   },
   {
    "id": "div_yield",
@@ -104,7 +172,8 @@
      "bucket": "figures",
      "key": "div_yield"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "debt_ebitda",
@@ -119,7 +188,108 @@
      "bucket": "figures",
      "key": "debt_ebitda"
     }
-   ]
+   ],
+   "core": true
+  },
+  {
+   "id": "affo_payout",
+   "name": "AFFO payout ratio",
+   "definition": "Dividends over adjusted funds from operations, as stated",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "quarter",
+   "source_kind": "sec_filing",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "affo_payout"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    20,
+    150
+   ],
+   "core": false
+  },
+  {
+   "id": "tenant_retention",
+   "name": "Tenant retention",
+   "definition": "Expiring leases renewed by their tenants, as stated",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "sec_filing",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "tenant_retention"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    20,
+    100
+   ],
+   "core": false
+  },
+  {
+   "id": "interest_cover",
+   "name": "Interest cover",
+   "definition": "Operating profit over interest, the latest year",
+   "unit": "x",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "interest_cover"
+    }
+   ],
+   "core": false
+  },
+  {
+   "id": "dev_pipeline",
+   "name": "Development pipeline",
+   "definition": "Cost of the properties being developed, as the company states it on its filing's date",
+   "unit": "$ million",
+   "direction": "neutral",
+   "period": "quarter",
+   "source_kind": "sec_filing",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "dev_pipeline"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    1,
+    100000
+   ],
+   "core": false
+  },
+  {
+   "id": "fixed_debt_share",
+   "name": "Fixed-rate share of debt",
+   "definition": "Debt at fixed (or hedged) rates over debt, as stated",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "sec_filing",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "fixed_debt_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": false
   }
  ],
  "segments": [

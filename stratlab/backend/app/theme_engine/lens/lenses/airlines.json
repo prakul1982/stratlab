@@ -23,7 +23,8 @@
    "range": [
     30,
     100
-   ]
+   ],
+   "core": true
   },
   {
    "id": "yield",
@@ -42,7 +43,8 @@
      "bucket": "ops",
      "key": "yield_mile"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "capacity",
@@ -61,7 +63,8 @@
      "bucket": "ops",
      "key": "asm"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "fuel_share",
@@ -81,7 +84,92 @@
    "range": [
     0,
     80
-   ]
+   ],
+   "core": true
+  },
+  {
+   "id": "rask",
+   "name": "RASK",
+   "definition": "Revenue an available seat kilometre, as stated",
+   "unit": "₹ a seat km",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "rask"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    1,
+    30
+   ],
+   "core": true
+  },
+  {
+   "id": "cask",
+   "name": "CASK",
+   "definition": "Cost an available seat kilometre, as stated",
+   "unit": "₹ a seat km",
+   "direction": "lower",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "cask"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    1,
+    30
+   ],
+   "core": true
+  },
+  {
+   "id": "cask_ex_fuel",
+   "name": "CASK, fuel aside",
+   "definition": "Cost an available seat kilometre, fuel left out, as stated",
+   "unit": "₹ a seat km",
+   "direction": "lower",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "cask_ex_fuel"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0.5,
+    30
+   ],
+   "core": true
+  },
+  {
+   "id": "market_share",
+   "name": "Domestic market share",
+   "definition": "The airline's share of domestic passengers, as stated",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "market_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": true
   },
   {
    "id": "ebitda",
@@ -100,7 +188,8 @@
    "range": [
     -100,
     100
-   ]
+   ],
+   "core": true
   },
   {
    "id": "debt_ebitda",
@@ -115,7 +204,8 @@
      "bucket": "figures",
      "key": "debt_ebitda"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "ev_ebitda",
@@ -130,7 +220,134 @@
      "bucket": "figures",
      "key": "ev_ebitda"
     }
-   ]
+   ],
+   "core": true
+  },
+  {
+   "id": "fleet",
+   "name": "Fleet",
+   "definition": "Aircraft in the fleet at the period's end",
+   "unit": "count",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "fleet"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    1,
+    2000
+   ],
+   "core": false
+  },
+  {
+   "id": "ancillary_share",
+   "name": "Ancillary share of revenue",
+   "definition": "Revenue other than fares over revenue, as stated",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "ancillary_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": false
+  },
+  {
+   "id": "intl_capacity_share",
+   "name": "International share of capacity",
+   "definition": "Seat kilometres flown abroad over all seat kilometres, as stated",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "intl_capacity_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": false
+  },
+  {
+   "id": "capacity_growth",
+   "name": "Capacity growth",
+   "definition": "Seat kilometres against the same period a year earlier",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "capacity_growth"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -60,
+    200
+   ],
+   "core": false
+  },
+  {
+   "id": "grounded",
+   "name": "Aircraft on ground",
+   "definition": "Aircraft grounded (for engines or repairs) at the period's end",
+   "unit": "count",
+   "direction": "lower",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "grounded"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    500
+   ],
+   "core": false
+  },
+  {
+   "id": "net_debt",
+   "name": "Net debt",
+   "definition": "Borrowings less cash and liquid investments at the period's end (negative: net cash)",
+   "unit": "₹ crore",
+   "direction": "lower",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "net_debt"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -500000,
+    2000000
+   ],
+   "core": false
   }
  ],
  "segments": [
