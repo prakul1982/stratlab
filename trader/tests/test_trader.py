@@ -495,3 +495,39 @@ def test_value_adjust_needs_the_market_to_move_its_way():
     for m in range(5):                                               # puts look very cheap, but Nifty is up: no put
         s.step(datetime(2026, 12, 22, 10, m), chain())
     assert not store.get("value_adjust")["open"]
+
+
+class MarginKite:
+    def __init__(self, net, span=0.0, exposure=0.0):
+        self.net, self.span, self.exposure = net, span, exposure
+
+    def margins(self):
+        return {"equity": {"net": self.net, "available": {"live_balance": self.net},
+                           "utilised": {"span": self.span, "exposure": self.exposure}},
+                "commodity": {"net": 0, "available": {}, "utilised": {}}}
+
+    def positions(self):
+        return {"day": [], "net": []}
+
+
+def test_equity_counts_blocked_margin():
+    from trader import risk
+    # a spread on: 60k blocked as span + exposure, so Zerodha's net shows only 40k; the account is still 1L
+    assert risk.equity(MarginKite(40000, span=45000, exposure=15000)) == pytest.approx(100000)
+
+
+def test_drawdown_ignores_a_suspect_read_and_floor_does_not_halt_on_it(monkeypatch):
+    from trader import risk
+    monkeypatch.setattr(config, "LIVE", True)
+    store = Store(None, "paper")
+    risk.update_drawdown(MarginKite(99897.5), store)
+    assert store.get("equity_peak") == pytest.approx(99897.5) and float(store.get("dd_mult") or 1.0) == 1.0
+    risk.update_drawdown(MarginKite(12862.5), store)            # the 16 Dec misread
+    assert store.get("equity_peak") == pytest.approx(99897.5) and float(store.get("dd_mult") or 1.0) == 1.0
+    assert not risk.can_open(MarginKite(12862.5), store, "nifty_spread", 1000, 0)
+    assert not store.get("halted")
+    # a real, gradual drawdown still halves the sizing and the floor still halts
+    risk.update_drawdown(MarginKite(85000), store)
+    assert float(store.get("dd_mult")) == 0.5
+    assert not risk.can_open(MarginKite(70000), store, "nifty_spread", 1000, 0)
+    assert store.get("halted")

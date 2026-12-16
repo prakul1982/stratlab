@@ -1,10 +1,47 @@
 """Account-level limits: an equity floor (stop everything), a daily loss limit and a cap on open risk."""
+from datetime import datetime, timedelta, timezone
+
 from . import config
+
+IST = timezone(timedelta(hours=5, minutes=30))
+
+
+SEGMENTS = ("equity", "commodity")
+BLOCKED = ("span", "exposure")      # margin held against open positions: it comes back when they close
+
+
+def _f(x) -> float:
+    try:
+        return float(x or 0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def breakdown(m: dict) -> dict:
+    """The amounts behind equity() per segment (no identifiers), for the log."""
+    out = {}
+    for seg in SEGMENTS:
+        d = m.get(seg) or {}
+        a, u = d.get("available") or {}, d.get("utilised") or {}
+        out[seg] = {"net": _f(d.get("net")), **{k: _f(a.get(k)) for k in ("opening_balance", "live_balance", "cash",
+                    "intraday_payin", "collateral")}, **{k: _f(u.get(k)) for k in ("debits", "span", "exposure",
+                    "option_premium", "m2m_realised", "m2m_unrealised", "payout")}}
+    return out
+
+
+def equity_of(m: dict) -> float:
+    """Account value from kite.margins(): each segment's net (cash after what is used) plus the margin blocked by
+    open positions, which is still the account's money. Zerodha's net alone drops by that margin while a spread is on."""
+    total = 0.0
+    for seg in SEGMENTS:
+        d = m.get(seg) or {}
+        u = d.get("utilised") or {}
+        total += _f(d.get("net")) + sum(_f(u.get(k)) for k in BLOCKED)
+    return total
 
 
 def equity(kite) -> float:
-    m = kite.margins()
-    return sum(float((m.get(seg) or {}).get("net") or 0) for seg in ("equity", "commodity"))
+    return equity_of(kite.margins())
 
 
 def day_pnl(kite) -> float:
@@ -29,8 +66,14 @@ def can_open(kite, store, strategy: str, new_risk: float, open_risk: float, cap:
         return False
     eq = equity(kite)
     if config.LIVE and eq < config.EQUITY_FLOOR:
-        store.put("halted", True)
-        store.log("halted", strategy, equity=eq, floor=config.EQUITY_FLOOR)
+        peak = float(store.get("equity_peak") or 0)
+        if peak and eq < 0.5 * peak:
+            # half the account gone is not what this book's trade sizes can lose: a withdrawal or a misread. Block
+            # the trade, but do not halt for good
+            store.log("blocked", strategy, reason=f"account reads {eq:.0f} vs peak {peak:.0f}: suspect, not halting")
+        else:
+            store.put("halted", True)
+            store.log("halted", strategy, equity=eq, floor=config.EQUITY_FLOOR)
         return False
     return True
 
@@ -60,8 +103,19 @@ def margin_ok(kite, store, strategy: str, legs: list[dict]) -> bool:
 
 def update_drawdown(kite, store) -> None:
     """Track the account's peak; halve every budget while it is more than DRAWDOWN_HALVE below the peak."""
-    eq = equity(kite)
+    m = kite.margins()
+    eq = equity_of(m)
     if eq <= 0:
+        return
+    old_peak = float(store.get("equity_peak") or 0)
+    suspect = bool(old_peak and eq < 0.5 * old_peak)
+    day = datetime.now(IST).date().isoformat()
+    if suspect or store.get("margins_day") != day:     # the amounts behind the number, once a day and when odd
+        store.put("margins_day", day)
+        store.log("margins", None, value=eq, suspect=suspect, segments=breakdown(m))
+    if suspect:
+        # half the account gone is not what this book's trade sizes can lose: a withdrawal or a misread of the funds.
+        # Leave the peak and the sizing alone
         return
     peak = max(float(store.get("equity_peak") or 0), eq)
     store.put("equity_peak", peak)
