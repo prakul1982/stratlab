@@ -13,6 +13,20 @@ A conglomerate (reported segments in 2 or more families, none above CONGLOMERATE
 `diversified` mark (header.diversified), which turns off the family KPIs that need one business. Segments with no stated share decide
 nothing: a company is never marked diversified on names alone.
 
+cdeck2a (phase 2, the owner's open questions settled by rule, for every company):
+- Revenue decides between a company's family and another one (`by_revenue`): each stated segment is placed first by the company's own
+  family's taxonomy (lens segments, theme_engine/lens/mapping.match; a match to the taxonomy's "other businesses" segment is not the
+  family's own business), then by the lens names on its words. When a family unrelated to the company's (RELATED groups: banks, NBFCs,
+  insurers and payments; software and IT services; carmakers and parts; developers and REITs; hospitals and pharma) holds more than
+  REVENUE_MAJORITY of the stated revenue, that family is the company's. With no stated split the theme layer and industry stand: GENSOL's
+  only stored evidence (its theme layer and its "Electrical Equipment" industry, with no segment split stored) keeps it in capital goods,
+  where its revenue as an EPC contractor (solar plants built for others) sits; power's own measures (generation, CUF, MW installed) are
+  an operator's.
+- A diversified company whose own family still leads (`outside_share`): more than OUTSIDE_MIN of the stated segment revenue outside its
+  family and the families related to it (another family, the taxonomy's "other businesses", or a segment no family's words place),
+  with the split stated for at least SPLIT_WHOLE of revenue, marks it diversified and keeps its family (ITC: cigarettes and other FMCG
+  are FMCG's; agri business and paperboards are other businesses). Until a split with shares is stored, nothing marks it.
+
 Every step's answer is kept as evidence (kind theme_layer | industry | words, the words that matched); the chosen family's evidence comes
 first. "" when nothing places the company: its deck then shows the standard pages and no family KPIs, and says so."""
 from __future__ import annotations
@@ -31,6 +45,12 @@ from .contracts import FamilyEvidence
 INDUSTRIES = Path(__file__).with_name("industries.json")
 LENDER_FAMILIES = ("banks", "nbfc", "insurance")
 CONGLOMERATE_MAX = 60.0
+OUTSIDE_MIN = 30.0                  # cdeck2a: more than this % of stated segment revenue outside the company's family marks it diversified
+REVENUE_MAJORITY = 50.0             # cdeck2a: % of stated segment revenue in one unrelated family that makes it the company's family
+SPLIT_WHOLE = 80.0                  # cdeck2a: the stated shares must cover this much of revenue before they decide anything
+RELATED = (frozenset({"banks", "nbfc", "insurance", "payments"}), frozenset({"software", "it_services"}),
+           frozenset({"autos", "auto_components"}), frozenset({"real_estate", "reits"}), frozenset({"hospitals", "pharma"}))
+OUTSIDE = "other businesses"
 
 
 @dataclass
@@ -125,6 +145,74 @@ def conglomerate(segments: list[dict] | None) -> tuple[str, str] | None:
     return fam, f"segments in {len(by)} families, none above {CONGLOMERATE_MAX:g}% ({parts}): the largest segment's family"
 
 
+def related(a: str, b: str) -> bool:
+    return a == b or any(a in g and b in g for g in RELATED)
+
+
+def shares_of(segments: list[dict] | None) -> list[tuple[dict, float]]:
+    """[(segment, share %)] of the segments whose share is stated, or worked out from stated revenues when every segment states one."""
+    segs = [x for x in segments or [] if isinstance(x, dict) and str(x.get("name") or "").strip()]
+    if segs and all(isinstance(x.get("share_pct"), (int, float)) for x in segs):
+        return [(x, float(x["share_pct"])) for x in segs]
+    revs = [x.get("revenue") for x in segs]
+    if segs and all(isinstance(r, (int, float)) and r >= 0 for r in revs) and sum(revs) > 0:
+        return [(x, float(x["revenue"]) / sum(revs) * 100) for x in segs]
+    return [(x, float(x["share_pct"])) for x in segs if isinstance(x.get("share_pct"), (int, float))]
+
+
+def place(seg: dict, family: str) -> str:
+    """The family a stated segment's business is in, for the revenue rules: the company's own family when its own taxonomy places it (not
+    in the taxonomy's "other businesses"), else the family whose lens names its words say, else OUTSIDE."""
+    from ..theme_engine.lens import mapping
+    name = str(seg.get("name") or "")
+    spec = lens.get(family) if family else None
+    tid = mapping.match(spec, name).get("segment") if spec else None
+    if tid and "other" not in tid:
+        return family
+    got = by_words(f"{name}. {seg.get('what') or ''}")
+    if got and not (tid and "other" in tid and not related(got[0], family)):
+        return got[0]
+    return OUTSIDE
+
+
+def revenue_buckets(segments: list[dict] | None, family: str) -> tuple[dict[str, float], float]:
+    """({family or OUTSIDE: share %}, the stated total %) of the segments with a stated share, related families counted as the company's."""
+    by: dict[str, float] = {}
+    total = 0.0
+    for seg, share in shares_of(segments):
+        f = place(seg, family)
+        f = family if family and f != OUTSIDE and related(f, family) else f
+        by[f] = by.get(f, 0.0) + share
+        total += share
+    return by, total
+
+
+def by_revenue(segments: list[dict] | None, family: str) -> tuple[str, str] | None:
+    """(another family, why) when an unrelated family holds more than REVENUE_MAJORITY of the stated segment revenue; else None."""
+    by, total = revenue_buckets(segments, family)
+    if total < SPLIT_WHOLE:
+        return None
+    for f, share in sorted(by.items(), key=lambda kv: (-kv[1], kv[0])):
+        if f not in (OUTSIDE, family) and share / total * 100 > REVENUE_MAJORITY:
+            return f, f"{share / total * 100:.0f}% of its stated segment revenue is in {f}'s business: revenue decides the family"
+    return None
+
+
+def outside_share(segments: list[dict] | None, family: str) -> tuple[float, str] | None:
+    """(the % of stated segment revenue outside the company's family, why) when it is more than OUTSIDE_MIN and the family still leads."""
+    if not family:
+        return None
+    by, total = revenue_buckets(segments, family)
+    if total < SPLIT_WHOLE or by.get(family, 0.0) / total * 100 < REVENUE_MAJORITY - 1e-9:
+        return None
+    out = 100.0 - by.get(family, 0.0) / total * 100
+    if out <= OUTSIDE_MIN + 1e-9:
+        return None
+    parts = ", ".join(f"{f} {v / total * 100:.0f}%" for f, v in sorted(by.items(), key=lambda kv: -kv[1]))
+    return out, (f"{out:.0f}% of its stated segment revenue is outside {family} ({parts}), more than {OUTSIDE_MIN:g}%: diversified, "
+                 f"its family kept")
+
+
 def own_words(inputs: dict) -> str:
     """The company's own description: the long piece's (the source's profile), else the document read's summary."""
     lp = inputs.get("long_piece") if isinstance(inputs.get("long_piece"), dict) else {}
@@ -173,10 +261,21 @@ def pick(inputs: dict) -> FamilyPick:
     elif words:
         family = words[0]
     diversified = False
-    cong = conglomerate(segments_of(inputs))
+    segs = segments_of(inputs)
+    cong = conglomerate(segs)
+    seg_ref = SourceRef(kind="segments", ref=f"{region}:{sym}")
     if cong:
         family, diversified = cong[0], True
-        found.insert(0, (family, FamilyEvidence(kind="words", text=cong[1], source_ref=SourceRef(kind="segments", ref=f"{region}:{sym}"))))
+        found.insert(0, (family, FamilyEvidence(kind="words", text=cong[1], source_ref=seg_ref)))
+    else:
+        rev = by_revenue(segs, family)
+        if rev:
+            family = rev[0]
+            found.insert(0, (family, FamilyEvidence(kind="words", text=rev[1], source_ref=seg_ref)))
+        out = outside_share(segs, family)
+        if out:
+            diversified = True
+            found.insert(0, (family, FamilyEvidence(kind="words", text=out[1], source_ref=seg_ref)))
     evidence = [e for f, e in found if f == family]
     return FamilyPick(family=family, evidence=evidence, diversified=diversified)
 

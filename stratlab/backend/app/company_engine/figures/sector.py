@@ -185,3 +185,301 @@ def company_lens(fig: CompanyFigures, family: str, diversified: bool, lender: bo
                     why=k.gap) for k in kpis if k.status != "populated" and k.gap]
     return CompanyLens(family=family, kpis=kpis, valuation_basis=basis, pages=list(block["pages"]), skip=list(block["skip"]),
                        peer_scatter=list(block["peer_scatter"]), checked_in=checked_in), gaps
+
+
+# ---------- phase 2: each measure over its stored periods, and the family's median in each ----------
+HISTORY_MAX = 12
+MEDIAN_MIN_N = 3
+MAX_MEDIAN_PEERS = 12
+# a page measure's yearly history from the model (lens figure key -> (where, id)): a ratio worked out once (model/ratios' series), a
+# statement line, the year's growth of a line, or the valuation's month-end history at the fiscal year's end
+PAGE_SERIES = {"ebitda": ("ratio", "ebitda_margin"), "net": ("ratio", "net_margin"), "roce": ("line", "roce"), "roe": ("ratio", "roe"),
+               "debt_ebitda": ("ratio", "debt_ebitda"), "debt_equity": ("ratio", "debt_equity"), "interest_cover": ("ratio", "interest_cover"),
+               "sales_1y": ("growth", "sales"), "receivable_days": ("line", "receivable_days"), "inventory_days": ("line", "inventory_days"),
+               "payable_days": ("line", "payable_days"), "pe": ("band", "pe"), "pb": ("band", "pb"), "ev_ebitda": ("band", "ev_ebitda"),
+               "div_yield": ("band", "div_yield")}
+# a peer's yearly history from the theme engine's figures of its stored page (CompanyFigures.history: 5 years)
+PEER_SERIES = {"ebitda": "ebitda", "net": "net", "receivable_days": "receivable_days", "inventory_days": "inventory_days",
+               "payable_days": "payable_days", "sales_1y": "sales"}
+SECTOR_KEYS = {"gnpa_f": "gnpa", "nnpa_f": "nnpa", "nii_growth_f": "nii_growth", "deposit_growth_f": "deposit_growth",
+               "nii_assets_f": "nii_assets", "roa_f": "roa"}
+
+
+def _label_of(end: str | None) -> str:
+    from datetime import date
+    try:
+        return date.fromisoformat(str(end)[:10]).strftime("%b %Y")
+    except ValueError:
+        return ""
+
+
+def _point(key: str, v, end: str | None, unit: str, kind: str, ref: str, as_of: str | None = None) -> FigureValue | None:
+    if not isinstance(v, (int, float)) or isinstance(v, bool) or not end or not _label_of(end):
+        return None
+    return FigureValue(key=key, value=round(float(v), 4), unit=unit, period=Period(label=_label_of(end), end=str(end)[:10]),
+                       source=SourceRef(kind=kind, ref=ref, as_of=as_of or str(end)[:10]))
+
+
+def _keys(kpi: lens.KPI) -> set[str]:
+    return {f.key for f in kpi.figure}
+
+
+def sector_points(kpi: lens.KPI, piece: dict | None) -> list[FigureValue]:
+    """The KPI's figures in the filed sector figures (intel/sector_metrics: the latest period and the earlier ones kept in `history`)."""
+    if not isinstance(piece, dict):
+        return []
+    keys, out = _keys(kpi), []
+    for per in [{"end": piece.get("end"), "metrics": piece.get("metrics")}] + [h for h in piece.get("history") or [] if isinstance(h, dict)]:
+        for mid, m in (per.get("metrics") or {}).items():
+            if (mid in keys or SECTOR_KEYS.get(mid) in keys) and isinstance(m, dict):
+                p = _point(kpi.figure[0].key, m.get("v"), per.get("end"), kpi.unit, "sector_metrics", str(m.get("source") or ""))
+                if p is not None:
+                    out.append(p)
+                    break
+    return out
+
+
+def collected_points(kpi: lens.KPI, rec: dict | None) -> list[FigureValue]:
+    """The KPI's figures the sector collector read from the company's presentations (the latest and the earlier ones it kept)."""
+    if not isinstance(rec, dict):
+        return []
+    keys, out = _keys(kpi), []
+    for r in [rec] + [h for h in rec.get("history") or [] if isinstance(h, dict)]:
+        doc = r.get("doc") if isinstance(r.get("doc"), dict) else {}
+        for m in r.get("measures") or []:
+            if isinstance(m, dict) and m.get("key") in keys:
+                src = m.get("source") if isinstance(m.get("source"), dict) else {}
+                p = _point(kpi.figure[0].key, m.get("v"), m.get("end"), kpi.unit, "presentation", str(src.get("url") or doc.get("url") or ""),
+                           str(src.get("at") or doc.get("filed_at") or "")[:10] or None)
+                if p is not None:
+                    out.append(p)
+    return out
+
+
+def business_points(kpi: lens.KPI, current: FigureValue | None, row: dict | None) -> list[FigureValue]:
+    """The headline business-update measure's points (biz_updates, monthly or quarterly) when this KPI is that measure (its current value is
+    the row's)."""
+    from ...theme_engine.figures.rows import period_end
+    if not isinstance(row, dict) or current is None or not current.usable() or current.source.kind not in ("business_update", "sector_ops"):
+        return []
+    if row.get("value") is None or abs(float(row["value"]) - float(current.value)) > 1e-6 * max(1.0, abs(float(current.value))):
+        return []
+    out = []
+    for p in row.get("points") or []:
+        if isinstance(p, dict):
+            fv = _point(kpi.figure[0].key, p.get("value"), period_end(p.get("period")), kpi.unit, "business_update", str(row.get("url") or ""))
+            if fv is not None:
+                out.append(fv)
+    return out
+
+
+def _year_points(key: str, unit: str, xs: list[FigureValue]) -> list[FigureValue]:
+    return [fv.model_copy(update={"key": key, "unit": unit or fv.unit}) for fv in xs if fv.usable() and fv.period.end]
+
+
+def page_points(kpi: lens.KPI, st, ratios, valuation, fye_month: int | None) -> list[FigureValue]:
+    """A page measure's yearly history from the model's statements, ratios and valuation history (PAGE_SERIES)."""
+    from ..model import ratios as R
+    f = next((f for f in kpi.figure if f.bucket in ("figures", "working_capital") and f.key in PAGE_SERIES), None)
+    if f is None or st is None:
+        return []
+    where, rid = PAGE_SERIES[f.key]
+    if where == "ratio":
+        return _year_points(f.key, kpi.unit, (ratios.series.get(rid) or []) if ratios is not None else [])
+    if where == "line":
+        return _year_points(f.key, kpi.unit, st.lines.get(rid) or [])
+    if where == "growth":
+        xs = st.lines.get(rid) or []
+        out = []
+        for a, b in zip(xs, xs[1:]):
+            g = R.yoy(b.value if b.usable() else None, a.value if a.usable() else None)
+            p = _point(f.key, g, b.period.end, kpi.unit or "%", "ratios", f"ratios:{rid}_yoy:{b.period.label}")
+            if p is not None:
+                out.append(p)
+        return out
+    band = (valuation.history or {}).get(rid) if valuation is not None else None
+    if band is None or not band.series:
+        return []
+    fm = fye_month or 3
+    return [p.model_copy(update={"key": f.key}) for p in band.series if p.period.end and int(p.period.end[5:7]) == fm]
+
+
+def merged_history(points: list[list[FigureValue]], current: FigureValue | None) -> list[FigureValue]:
+    """One point a period end, oldest first, at most HISTORY_MAX, each labelled by its period's end ("Sep 2026"): the current figure's own
+    period first, then the sources in the order given (an earlier source wins a period both state). A page figure that is a filed sector
+    figure of a later period (the stored page's year label on the filing's value) is left to the filing's own period."""
+    by: dict[str, FigureValue] = {}
+    filed = [p for p in (points[0] if points else []) if p.source.kind == "sector_metrics"]
+    if current is not None and current.usable() and current.period.end and _label_of(current.period.end):
+        restamped = current.source.kind == "page" and any(abs((p.value or 0) - (current.value or 0)) < 1e-9 and p.period.end != current.period.end
+                                                          for p in filed)
+        if not restamped:
+            by[current.period.end[:7]] = current.model_copy(update={"period": current.period.model_copy(
+                update={"label": _label_of(current.period.end)})})
+    for xs in points:
+        for p in xs:
+            by.setdefault(p.period.end[:7], p)
+    return [by[k] for k in sorted(by)][-HISTORY_MAX:]
+
+
+def kpi_history(kpi: lens.KPI, current: FigureValue | None, inputs: dict, row: dict | None, st=None, ratios=None, valuation=None,
+                fye_month: int | None = None) -> list[FigureValue]:
+    """The KPI over its stored periods (see the module's phase 2 note)."""
+    kc = inputs.get("kpi_collect") if isinstance(inputs.get("kpi_collect"), dict) else None
+    sm = inputs.get("sector_metrics") if isinstance(inputs.get("sector_metrics"), dict) else None
+    return merged_history([sector_points(kpi, sm), collected_points(kpi, kc), business_points(kpi, current, row),
+                           page_points(kpi, st, ratios, valuation, fye_month)], current)
+
+
+def peer_history(kpi: lens.KPI, peer: dict) -> dict[str, float]:
+    """{period end month "YYYY-MM": value} of one peer's KPI: its filed sector figures, its collected figures and its stored page's
+    yearly history (PEER_SERIES), state "ok" only."""
+    from ..model import ratios as R
+    out: dict[str, float] = {}
+    for p in sector_points(kpi, peer.get("sector_metrics")) + collected_points(kpi, peer.get("kpi_collect")):
+        out.setdefault(p.period.end[:7], p.value)
+    fig = peer.get("figures")
+    f = next((f for f in kpi.figure if f.bucket in ("figures", "working_capital") and f.key in PEER_SERIES), None)
+    if fig is not None and f is not None:
+        xs = (fig.history or {}).get(PEER_SERIES[f.key]) or []
+        if f.key == "sales_1y":
+            for a, b in zip(xs, xs[1:]):
+                g = R.yoy(b.value if b.usable() else None, a.value if a.usable() else None)
+                if g is not None and b.period.end:
+                    out.setdefault(b.period.end[:7], g)
+        else:
+            for x in xs:
+                if x.usable() and x.period.end:
+                    out.setdefault(x.period.end[:7], x.value)
+    return out
+
+
+def medians(history: list[FigureValue], peers: dict[str, dict[str, float]]) -> list:
+    """The family's median of a KPI in each of the company's history periods: of MEDIAN_MIN_N or more same-family peers, else "few"."""
+    import statistics
+    from ..contracts import KpiMedian
+    out = []
+    for p in history:
+        m = p.period.end[:7]
+        got = {s: h[m] for s, h in sorted(peers.items()) if m in h and h[m] is not None}
+        if len(got) >= MEDIAN_MIN_N:
+            out.append(KpiMedian(label=p.period.label, end=p.period.end, value=round(statistics.median(got.values()), 4), n=len(got),
+                                 state="ok", members=sorted(got)))
+        else:
+            out.append(KpiMedian(label=p.period.label, end=p.period.end, n=len(got), state="few", members=sorted(got)))
+    return out
+
+
+def peer_inputs(members, family: str, read_sector, read_facts, region: str) -> dict[str, dict]:
+    """{symbol: {"sector_metrics", "kpi_collect", "figures"}} of up to MAX_MEDIAN_PEERS same-family peers (their stored pieces only)."""
+    from ...theme_engine.figures import company as fig_company
+    from ...theme_engine.figures.facts import Piece
+    out = {}
+    for m in [m for m in members or [] if family and m.family == family][:MAX_MEDIAN_PEERS]:
+        got = {}
+        try:
+            got = dict(read_sector(m.symbol) or {}) if callable(read_sector) else {}
+            facts = read_facts(m.symbol) if callable(read_facts) else None
+            if isinstance(facts, dict) and facts:
+                h = hashing.content_hash({"region": region, "symbol": m.symbol, "facts": facts})
+                got["figures"] = fig_company.company_figures(region, m.symbol, Piece(symbol=m.symbol, region=region, facts=facts, hash=h), family)
+        except Exception as e:                  # a peer that can't be read is left out of the medians, never a failed build
+            print("company sector: peer measures not read:", m.symbol, type(e).__name__, str(e)[:100])
+        if got:
+            out[m.symbol] = got
+    return out
+
+
+LENDER_GROUPS = {"lenders_quality": ("gnpa", "nnpa", "credit_cost", "pcr", "slippage", "stage2", "collection_eff"),
+                 "lenders_funding": ("casa", "deposit_growth", "cost_of_deposits", "cd_ratio", "cost_of_funds", "advances_growth", "lcr"),
+                 "lenders_capital": ("cet1", "crar", "roa", "roe", "nii_assets", "nim")}
+INSURER_GROUPS = {"insurers": ("solvency", "persistency_13", "persistency_61", "vnb_margin", "ape_growth", "combined_ratio", "claims_ratio",
+                               "expense_ratio", "embedded_value", "roev", "premium_growth")}
+
+
+def groups_for(family: str, kpis: list[LensKpi], lender: bool) -> dict[str, list[str]]:
+    """The lender's or insurer's pages -> the lens KPI ids each reads (in page order, only ids the company's lens carries)."""
+    have = {k.id for k in kpis}
+    table = INSURER_GROUPS if family == "insurance" else LENDER_GROUPS if (lender or family in ("banks", "nbfc")) else {}
+    return {page: [i for i in ids if i in have] for page, ids in table.items() if any(i in have for i in ids)}
+
+
+def with_history(lz: CompanyLens, inputs: dict, row: dict | None, st=None, ratios=None, valuation=None, fye_month: int | None = None,
+                 peers: dict[str, dict] | None = None, lender: bool = False) -> CompanyLens:
+    """The lens with each KPI's history and the family's median in each of its periods, the lender's and insurer's page groups and the
+    "company" block's checks (phase 2)."""
+    spec = lens.get(lz.family)
+    if spec is None:
+        return lz
+    by = {k.id: k for k in spec.kpis}
+    out = []
+    for k in lz.kpis:
+        kpi = by.get(k.id)
+        if kpi is None:
+            out.append(k)
+            continue
+        cur = k.values[0] if k.values and k.status == "populated" else None
+        hist = [] if k.gap == "source_unavailable" else kpi_history(kpi, cur, inputs, row, st, ratios, valuation, fye_month)
+        peer_h = {s: peer_history(kpi, p) for s, p in (peers or {}).items()}
+        med = medians(hist, peer_h)
+        fm = next((m for m in reversed(med) if m.state == "ok"), None)
+        upd = {"history": hist, "medians": med, "core": bool(kpi.core)}
+        if k.family_median is None and fm is not None and cur is not None and fm.end == (cur.period.end or "")[:10]:
+            upd["family_median"] = FigureValue(key=kpi.figure[0].key, value=fm.value, unit=kpi.unit,
+                                               period=Period(label=fm.label, end=fm.end),
+                                               source=SourceRef(kind="family_median", ref=f"family:{lz.family}:{k.id}:{fm.end}"))
+        out.append(k.model_copy(update=upd))
+    block = lens.company_block(lz.family)
+    return lz.model_copy(update={"kpis": out, "history_periods": max((len(k.history) for k in out), default=0),
+                                 "groups": groups_for(lz.family, out, lender), "flags_skip": list(block["flags_skip"]),
+                                 "flags_extra": list(block["flags_extra"])})
+
+
+# a lender's or insurer's amounts: the two balances a filed growth figure is worked out from ("base": [a year before, the period's end])
+AMOUNT_FROM = {"deposits": "deposit_growth_f", "advances": "advances_growth"}
+
+
+def sector_inputs(family: str, lender: bool, lz: CompanyLens, inputs: dict):
+    """A lender's or insurer's own inputs beside its lens (contracts.SectorInputs), or None for any other company."""
+    from datetime import date
+    from ..contracts import SectorInputs
+    if not (lender or family in ("banks", "nbfc", "insurance")):
+        return None
+    sm = inputs.get("sector_metrics") if isinstance(inputs.get("sector_metrics"), dict) else {}
+    amounts: dict[str, list[FigureValue]] = {}
+    for name, mid in AMOUNT_FROM.items():
+        by: dict[str, FigureValue] = {}
+        for per in [{"end": sm.get("end"), "metrics": sm.get("metrics")}] + [h for h in sm.get("history") or [] if isinstance(h, dict)]:
+            m = (per.get("metrics") or {}).get(mid)
+            end = str(per.get("end") or "")[:10]
+            if not isinstance(m, dict) or not isinstance(m.get("base"), list) or len(m["base"]) != 2 or not _label_of(end):
+                continue
+            d = date.fromisoformat(end)
+            ago = date(d.year - 1, d.month, d.day if not (d.month == 2 and d.day == 29) else 28).isoformat()
+            for e, v in ((end, m["base"][1]), (ago, m["base"][0])):
+                p = _point(name, v, e, str(m.get("unit") or "₹ crore"), "sector_metrics", str(m.get("source") or ""), end)
+                if p is not None and e[:7] not in by:
+                    by[e[:7]] = p
+        if by:
+            amounts[name] = [by[k] for k in sorted(by)][-HISTORY_MAX:]
+    return SectorInputs(kind="insurer" if family == "insurance" else "lender", amounts=amounts, groups=dict(lz.groups))
+
+
+HISTORY_WANT = 8
+
+
+def history_gaps(lz: CompanyLens) -> list[DataGap]:
+    """One line for the method page: how many populated measures have HISTORY_WANT or more periods stored, and whether the family's
+    medians could be made."""
+    pop = [k for k in lz.kpis if k.status == "populated"]
+    if not pop:
+        return []
+    deep = sum(1 for k in pop if len(k.history) >= HISTORY_WANT)
+    out = []
+    if deep < len(pop):
+        out.append(DataGap(section="lens", what=f"the industry's measures over time: {deep} of {len(pop)} stated measures have {HISTORY_WANT} or "
+                           "more periods stored (earlier periods are kept as new filings and presentations are read)", why="not_read_yet"))
+    if not any(m.state == "ok" for k in pop for m in k.medians):
+        out.append(DataGap(section="lens", what="the family's median of each measure by period: fewer than 3 same-family peers with the "
+                           "measure stored", why="too_few_peers"))
+    return out

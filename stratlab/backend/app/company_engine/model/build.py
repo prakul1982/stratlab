@@ -29,9 +29,12 @@ from ..figures import ownership as O
 from ..figures import price as P
 from ..figures import quarters as Q
 from ..figures import sector as S
+from ..figures import segments as SEG
+from ..figures import trades as T
 from ..versions import ENGINE_VERSION
 from . import peers as PEERS
 from . import ratios as R
+from . import valuation as VAL
 
 VALUATION_KEYS = ("cap", "pe", "pb", "ev_ebitda", "div_yield")
 VALUATION_NAMES = {"cap": "market value", "pe": "P/E", "pb": "P/B", "ev_ebitda": "EV/EBITDA", "div_yield": "dividend yield"}
@@ -43,6 +46,8 @@ class Readers:
     business-update row (biz_updates: an automaker's monthly units, a power company's generation)."""
     peer_facts: Callable[[str], dict | None] | None = None
     business: Callable[[str], dict | None] | None = None
+    # phase 2: a peer's stored sector pieces ({"sector_metrics", "kpi_collect"}), for the family's median of each measure by period
+    peer_sector: Callable[[str], dict | None] | None = None
 
 
 def production_readers(region: str) -> Readers:
@@ -51,7 +56,30 @@ def production_readers(region: str) -> Readers:
     if region == "IN":
         from ...theme_engine.figures import readers as theme_readers
         business = theme_readers.business_reader(region)
-    return Readers(peer_facts=PEERS.production_peer_facts(region), business=business)
+    return Readers(peer_facts=PEERS.production_peer_facts(region), business=business, peer_sector=production_peer_sector(region))
+
+
+def production_peer_sector(region: str) -> Callable[[str], dict | None]:
+    """A peer's stored filed sector figures and collected presentation figures (the store only, never a read from a source)."""
+    def read(sym: str) -> dict | None:
+        from ...intel import kpi_collect, sector_metrics
+        got = {"sector_metrics": sector_metrics.stored(region, sym), "kpi_collect": kpi_collect.stored(sym) if region == "IN" else None}
+        return got if any(got.values()) else None
+    return read
+
+
+def _memo(read):
+    """`read` with its answers kept for this one build (a peer's page is read once for its figures and once for its measures' history);
+    None stays None. Never a module cache: it lives as long as the build."""
+    if not callable(read):
+        return read
+    got: dict = {}
+
+    def once(sym):
+        if sym not in got:
+            got[sym] = read(sym)
+        return got[sym]
+    return once
 
 
 def _breaks(demerger_on: str | None) -> list[tuple[str, str]]:
@@ -65,7 +93,6 @@ def _valuation(fig, lender: bool) -> tuple[Valuation, list[DataGap]]:
                     + ((fv.flags[0] if fv.flags else "not on the stored page") if fv is not None else "not on the stored page"),
                     why="not_read_yet")
             for k, fv in vals.items() if (fv is None or fv.value is None) and not (fv is not None and fv.state == "n.a.")]
-    gaps.append(DataGap(section="valuation", what="the multiple's history (month-end P/E or P/B over 5 to 10 years: phase 2)", why="not_read_yet"))
     return Valuation(close=Close(price=fig.close.price, date=fig.close.date), **vals), gaps
 
 
@@ -111,16 +138,25 @@ def build(inputs: dict, built_at: str = "", readers: Readers | None = None) -> C
 
     ratios = R.compute(st, lender, [d for d, _w in _breaks(demerger_on)], stated={"roa": fig.lender.get("roa")} if lender else None)
     valuation, g_v = _valuation(fig, lender)
-    peers, g_p = PEERS.peer_set(inputs, fp.family, lender, readers.peer_facts if readers else None)
+    peer_facts = _memo(readers.peer_facts) if readers else None
+    peers, g_p = PEERS.peer_set(inputs, fp.family, lender, peer_facts)
     own, g_o = O.ownership(inputs)
-    events, nxt, g_e = E.events(inputs)
+    trades, summary, coverage, g_t = T.trades(inputs)
+    own = own.model_copy(update={"trades": trades, "trade_summary": summary, "trade_coverage": coverage})
+    events, nxt, g_e, ev_cov = E.look_back(inputs)
     origin, piece = L.pick(inputs)
     tables = (piece.get("tables") if isinstance(piece.get("tables"), dict) else piece) if piece else None
     biz, g_b = B.business(inputs)
     mgmt, g_m = B.management(inputs, tables, lender, fye)
     price, g_pr = P.price(inputs)
-    g_seg = [DataGap(section="segments", what="segments by period (phase 2)", why="not_read_yet")]
-    return CompanyModel(header=header, statements=st, quarterly=qs, ratios=ratios, lens=lens, peers=peers, valuation=valuation,
+    valuation, g_vh = VAL.history_and_assumes(valuation, inputs, price.closes_month_end, st, qs.quarters, ratios, peers, fp.family, lender,
+                                              lens.valuation_basis)
+    # phase 2: every measure over its stored periods with the family's median in each, and a lender's or insurer's own inputs
+    peer_in = S.peer_inputs(peers.members, fp.family, readers.peer_sector, peer_facts, region) if readers else {}
+    lens = S.with_history(lens, inputs, row, st, ratios, valuation, fye, peer_in, lender)
+    g_lens += S.history_gaps(lens)
+    segments, g_seg = SEG.segments(inputs, fp.family)
+    return CompanyModel(header=header, statements=st, quarterly=qs, ratios=ratios, lens=lens, segments=segments, peers=peers, valuation=valuation,
                         themes=identity.theme_links(inputs), ownership=own, management=mgmt, events=events, next_results=nxt,
-                        business=biz, price=price,
-                        data_gaps=_gaps(g_st, g_q, g_h, g_lens, g_v, g_p, g_o, g_e, g_b, g_m, g_pr, g_seg))
+                        business=biz, price=price, events_coverage=ev_cov, sector_inputs=S.sector_inputs(fp.family, lender, lens, inputs),
+                        data_gaps=_gaps(g_st, g_q, g_h, g_lens, g_v, g_vh, g_p, g_o, g_t, g_e, g_b, g_m, g_pr, g_seg))
