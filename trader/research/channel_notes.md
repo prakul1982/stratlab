@@ -44,3 +44,13 @@ products. Treat it as a field guide to how the market behaves, not as a track re
 - Straddle-to-VIX "richness" as a timing filter for selling.
 - Nifty-vs-banks divergence as a veto for bullish trades.
 - Hourly close vs 7 EMA as an exit for the MCX trend futures, vs the current daily rule.
+
+## The channel's own option-buy calls, scored against NSE prices (2021–2023, partial)
+825 explicit "BUY <index> <strike> CE/PE <price>" calls were matched to NSE's daily F&O files. The contract expiry is
+the nearest one whose day range includes the stated price. Before costs:
+- **Exit at the same day's close:** 33% winners, average -4.3%, median -13.3%.
+- **Exit at the stated stop/target (default -30%/+60%), checked from the next day:** 22% winners, average -9.5%.
+- By index (exit at close): Nifty -0.2% median, Bank Nifty -13.7%, FinNifty -60%, Midcap Nifty -74%.
+
+Following the calls lost money even before costs, in line with SEBI's figures for retail option buyers. Nothing
+from the calls is used in the bot. The 2024 calls are still being fetched; the weekly review will update this.
