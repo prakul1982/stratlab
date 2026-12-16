@@ -52,7 +52,8 @@ LABELS = {"ai:company": "Company AI reads", "ai:compare": "Head-to-head AI reads
           "company:filings": "Company decks: announcements kept (3 years)",
           "company:closes": "Company decks: month-end closes kept",
           "company:filed": "Company decks: results filings in XBRL read (with related-party lines)",
-          "company:baselines": "Company decks: the families' medians, p10 and p90 for the checks of the filings"}
+          "company:baselines": "Company decks: the families' medians, p10 and p90 for the checks of the filings",
+          "company:flagset": "Company decks: each company's checks of the filings, as its last published deck shows them (flag sets)"}
 # what one hit saves: (seconds of work, AI calls), rough figures from the reads' own timings, for Admin's estimate
 SAVES = {"ai:company": (25, 1), "ai:compare": (20, 1), "ai:ideas": (15, 1), "ai:ask": (15, 1), "ai:sector": (45, 1),
          "ai:sector_claims": (30, 1), "ai:sector_checked3": (120, 12), "ai:pulse": (20, 1), "theme": (180, 14), "theme:dive": (8, 0),

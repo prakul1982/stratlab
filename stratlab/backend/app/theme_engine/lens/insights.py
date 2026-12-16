@@ -165,8 +165,13 @@ def _questions(model: ThemeModel) -> list[Insight]:
     return out
 
 
-def insights(model: ThemeModel) -> list[Insight]:
+def insights(model: ThemeModel, members: dict | None = None) -> list[Insight]:
+    """cdeck4a (company plan 5.4, additive): `members` ({symbol: stored company flag set}, company_engine/flagsets.py), when given, adds
+    the theme-level trends read from the members' own models (`member_trends`), which print only on a model overlaid with their figures
+    (theme_engine/model/rollup.overlay). None (every build until the owner reviews them): the insights are exactly as before."""
     out = _largest_part(model) + _family_rankings(model) + _layer_rankings(model) + _questions(model)
+    if members:
+        out += member_trends(model, members).insights
     seen, uniq = set(), []
     for i in out:
         if i.id not in seen:
@@ -187,4 +192,182 @@ def families_of(model: ThemeModel, ins: Insight) -> set[str]:
             sym = r.split(":")[1]
             if sym in member_layer:
                 out.add(fam.get(member_layer[sym], ""))
+    return out
+
+
+# ---------- cdeck4a (company plan 5.4, phase 4): the theme's hidden trends, from its members' own company models ----------
+# Read only from the members' stored company flag sets (company_engine/flagsets.py: each company's figures over its last years, as its
+# own deck's checks read them), never a filing. Each trend is a fact with its figures, every figure an aggregate the overlay writes
+# ("rollup:trend:..." and "rollup:co:<SYM>:..."), so the documents print it through refs like any other (C1). Gated with the roll-up
+# (COMPANY_FLAGS_AUDIENCE, admin only) until the owner reviews it.
+TREND_MIN = 3                    # companies with the figure a trend needs (each half of the theme, for the margin's)
+CWIP_HIGH = 25.0                 # capital work in progress at or above this share of fixed assets: capacity still being built
+MARGIN_DROP = 2.0                # points the smaller companies' median EBITDA margin fell over two years
+MARGIN_GAP = 1.0                 # ... and by this many points more than the larger companies' did
+WC_RISE = 10.0                   # days a company's working-capital cycle rose over three years to be named
+WC_LINES = (("ccc", "cash conversion cycle"), ("wc_days", "working capital days"))
+
+
+class MemberTrends:
+    """What `member_trends` finds: the insights (figure-free templates) and the aggregates their slots name."""
+
+    def __init__(self):
+        self.insights: list[Insight] = []
+        self.aggregates: dict = {}
+        self.named: dict[str, list[str]] = {}          # trend id -> the companies it names, in order
+        self.columns: dict[str, list[tuple[str, str]]] = {}   # trend id -> [(column label, "rollup:co:<SYM>:<suffix>" with <SYM>)]
+        self.bars: dict[str, tuple[list[str], str, str]] = {}  # trend id -> (companies charted, their figure's id with <SYM>, its name)
+        self.tiles: dict[str, list[tuple[str, str]]] = {}      # trend id -> [(tile label, aggregate id)]
+
+
+def _point(fs: dict, key: str, back: int) -> tuple[str, float] | None:
+    """(label, value) of the company's figure `back` years before its latest stated one (0: the latest); None when either is blank."""
+    pts = ((fs.get("trends") or {}).get(key)) or []
+    if len(pts) <= back or not pts[-1] or pts[-1][2] is None:
+        return None
+    p = pts[-1 - back]
+    return (p[0], float(p[2])) if p and p[2] is not None else None
+
+
+def _median(xs: list[float]) -> float:
+    import statistics
+    return float(statistics.median(xs))
+
+
+def _agg(aid: str, metric: str, method: str, value, members: list[str], of: int, unit: str = "", scope: str = "theme", **extra):
+    from ..contracts import Aggregate
+    return Aggregate(id=aid, metric=metric, method=method, value=None if value is None else round(float(value), 4), n=len(members), of=of,
+                     members=sorted(members), scope=scope, unit=unit, extra=extra)
+
+
+def counted_of(model: ThemeModel) -> dict[str, str]:
+    """{symbol: layer id} of the theme's counted members (a layer with figures of its own: members counted at or above the floor)."""
+    out: dict[str, str] = {}
+    for x in model.layers:
+        a = model.aggregates.get(f"layer:{x.def_.id}:members:count")
+        if x.members and a is not None and not a.extra.get("list_only"):
+            for s in x.members:
+                out.setdefault(s, x.def_.id)
+    return out
+
+
+def _size(model: ThemeModel, sym: str, fs: dict) -> float | None:
+    v = _co_value(model, sym, "revenue")
+    if v is not None:
+        return v
+    p = _point(fs, "sales", 0)
+    return p[1] if p else None
+
+
+def member_trends(model: ThemeModel, members: dict) -> MemberTrends:
+    """The theme's hidden trends from its counted members' flag sets: capacity coming on stream (capital work in progress against fixed
+    assets), margin pressure showing first in the smaller companies (the smaller half by revenue against the larger half, the median EBITDA
+    margin two years apart), and where working capital is stretching (the part whose median working-capital cycle rose most over three
+    years). Each only when enough companies have the figure; pure."""
+    out = MemberTrends()
+    where = counted_of(model)
+    sets = {s: fs for s, fs in (members or {}).items() if s in where and isinstance(fs, dict) and not fs.get("lender")}
+    k = len([s for s in members or {} if s in where])
+    if not sets:
+        return out
+    base = "rollup:decks"
+    # 1. capacity coming on stream
+    cw = {s: p for s in sorted(sets) if (p := _point(sets[s], "cwip_share", 0)) is not None}
+    if len(cw) >= TREND_MIN:
+        high = sorted((s for s in cw if cw[s][1] >= CWIP_HIGH), key=lambda s: (-cw[s][1], s))
+        aggs = {"rollup:trend:cwip_share:median": _agg("rollup:trend:cwip_share:median", "cwip_share", "median", _median([v for _l, v in cw.values()]),
+                                                         list(cw), k, "%"),
+                "rollup:trend:cwip_high": _agg("rollup:trend:cwip_high", "rollup", "count", len(high), high, len(cw))}
+        for s in cw:
+            aggs[f"rollup:co:{s}:cwip_share:latest"] = _agg(f"rollup:co:{s}:cwip_share:latest", "cwip_share", "max", cw[s][1], [s], 1, "%", year=cw[s][0])
+        out.aggregates.update(aggs)
+        if high:
+            out.insights.append(Insight(id="trend:capacity", kind="trend", data_refs=["rollup:trend:cwip_high", "rollup:trend:cwip_share:median"],
+                                        text="In {agg:rollup:trend:cwip_high} of the {agg:rollup:trend:cwip_share:median#n|company|companies} with "
+                                             "the figure, capital work in progress is a quarter or more of fixed assets: capacity still being "
+                                             "built"))
+            out.named["trend:capacity"] = high
+            out.columns["trend:capacity"] = [("Capital work in progress / fixed assets, latest year", "rollup:co:<SYM>:cwip_share:latest")]
+            out.bars["trend:capacity"] = (sorted(cw, key=lambda s: (-cw[s][1], s)), "rollup:co:<SYM>:cwip_share:latest",
+                                          "Capital work in progress / fixed assets, latest year")
+            out.tiles["trend:capacity"] = [("Companies at a quarter or more", "rollup:trend:cwip_high"),
+                                           ("Median share across them", "rollup:trend:cwip_share:median")]
+    # 2. margin pressure showing first in the smaller companies
+    mg = {}
+    for s in sorted(sets):
+        a, b = _point(sets[s], "ebitda_margin", 2), _point(sets[s], "ebitda_margin", 0)
+        size = _size(model, s, sets[s])
+        if a and b and size is not None:
+            mg[s] = (a, b, size)
+    if len(mg) >= 2 * TREND_MIN:
+        order = sorted(mg, key=lambda s: (mg[s][2], s))
+        half = len(order) // 2
+        small, large = order[:half], order[len(order) - half:]
+        meds = {}
+        for side, syms in (("smaller", small), ("larger", large)):
+            for at, i in (("start", 0), ("end", 1)):
+                aid = f"rollup:trend:margin:{side}:{at}"
+                meds[(side, at)] = _median([mg[s][i][1] for s in syms])
+                out.aggregates[aid] = _agg(aid, "ebitda_margin", "median", meds[(side, at)], syms, len(mg), "%")
+        for s in mg:
+            out.aggregates[f"rollup:co:{s}:margin:start"] = _agg(f"rollup:co:{s}:margin:start", "ebitda_margin", "max", mg[s][0][1], [s], 1, "%",
+                                                                 year=mg[s][0][0])
+            out.aggregates[f"rollup:co:{s}:margin:end"] = _agg(f"rollup:co:{s}:margin:end", "ebitda_margin", "max", mg[s][1][1], [s], 1, "%",
+                                                               year=mg[s][1][0])
+        d_small = meds[("smaller", "end")] - meds[("smaller", "start")]
+        d_large = meds[("larger", "end")] - meds[("larger", "start")]
+        if d_small <= -MARGIN_DROP and d_small <= d_large - MARGIN_GAP:
+            out.insights.append(Insight(id="trend:margin_small", kind="trend",
+                                        data_refs=[f"rollup:trend:margin:{a}:{b}" for a in ("smaller", "larger") for b in ("start", "end")],
+                                        text="Margin pressure shows first in the smaller companies: the median EBITDA margin of the smaller "
+                                             "{agg:rollup:trend:margin:smaller:start#n|company|companies} went from "
+                                             "{agg:rollup:trend:margin:smaller:start} to {agg:rollup:trend:margin:smaller:end} over two filed "
+                                             "years, the larger {agg:rollup:trend:margin:larger:start#n}'s from "
+                                             "{agg:rollup:trend:margin:larger:start} to {agg:rollup:trend:margin:larger:end}"))
+            out.named["trend:margin_small"] = sorted(small, key=lambda s: (mg[s][1][1] - mg[s][0][1], s))
+            out.columns["trend:margin_small"] = [("EBITDA margin, two years before", "rollup:co:<SYM>:margin:start"),
+                                                 ("EBITDA margin, latest year", "rollup:co:<SYM>:margin:end")]
+            out.bars["trend:margin_small"] = (sorted(small, key=lambda s: (mg[s][1][1], s)), "rollup:co:<SYM>:margin:end",
+                                              "EBITDA margin of the smaller half, latest year")
+            out.tiles["trend:margin_small"] = [("Smaller half, two years before", "rollup:trend:margin:smaller:start"),
+                                               ("Smaller half, latest year", "rollup:trend:margin:smaller:end"),
+                                               ("Larger half, two years before", "rollup:trend:margin:larger:start"),
+                                               ("Larger half, latest year", "rollup:trend:margin:larger:end")]
+    # 3. where working capital is stretching
+    best = None
+    for line, words in WC_LINES:
+        wc = {s: (a, b) for s in sorted(sets) if (a := _point(sets[s], line, 3)) and (b := _point(sets[s], line, 0)) and a[1] >= 0 and b[1] >= 0}
+        if len(wc) >= TREND_MIN and (best is None or len(wc) > len(best[2])):
+            best = (line, words, wc)
+    if best is not None:
+        line, words, wc = best
+        by_layer: dict[str, list[str]] = {}
+        for s in wc:
+            by_layer.setdefault(where[s], []).append(s)
+        rise = {lid: _median([wc[s][1][1] - wc[s][0][1] for s in syms]) for lid, syms in by_layer.items() if len(syms) >= TREND_MIN}
+        up = sorted((s for s in wc if wc[s][1][1] - wc[s][0][1] >= WC_RISE), key=lambda s: (-(wc[s][1][1] - wc[s][0][1]), s))
+        for s in wc:
+            for at, i in (("start", 0), ("end", 1)):
+                out.aggregates[f"rollup:co:{s}:wc:{at}"] = _agg(f"rollup:co:{s}:wc:{at}", line, "max", wc[s][i][1], [s], 1, "days", year=wc[s][i][0])
+        out.aggregates["rollup:trend:wc_up"] = _agg("rollup:trend:wc_up", "rollup", "count", len(up), up, len(wc), what=words)
+        if rise:
+            lid = max(rise, key=lambda x: (rise[x], x))
+            syms = by_layer[lid]
+            for at, i in (("start", 0), ("end", 1)):
+                aid = f"rollup:trend:wc:{lid}:{at}"
+                out.aggregates[aid] = _agg(aid, line, "median", _median([wc[s][i][1] for s in syms]), syms, len(syms), "days", scope=f"layer:{lid}")
+            if rise[lid] >= WC_RISE and up:
+                out.insights.append(Insight(id=f"trend:wc:{lid}", kind="trend", family=family_of(model, next(x for x in model.layers if x.def_.id == lid)),
+                                            data_refs=[f"rollup:trend:wc:{lid}:start", f"rollup:trend:wc:{lid}:end", "rollup:trend:wc_up"],
+                                            text="Working capital is stretching most in {layer:" + lid + "}: the median " + words + " of its "
+                                                 "{agg:rollup:trend:wc:" + lid + ":start#n|company|companies} with the figure went from "
+                                                 "{agg:rollup:trend:wc:" + lid + ":start} to {agg:rollup:trend:wc:" + lid + ":end} days over three "
+                                                 "years"))
+                out.named[f"trend:wc:{lid}"] = up
+                out.columns[f"trend:wc:{lid}"] = [(words[:1].upper() + words[1:] + ", three years before", "rollup:co:<SYM>:wc:start"),
+                                                  (words[:1].upper() + words[1:] + ", latest year", "rollup:co:<SYM>:wc:end")]
+                out.bars[f"trend:wc:{lid}"] = (up, "rollup:co:<SYM>:wc:end", words[:1].upper() + words[1:] + " in days, latest year")
+                out.tiles[f"trend:wc:{lid}"] = [("Median, three years before", f"rollup:trend:wc:{lid}:start"),
+                                                ("Median, latest year", f"rollup:trend:wc:{lid}:end"),
+                                                ("Companies up ten days or more", "rollup:trend:wc_up")]
     return out

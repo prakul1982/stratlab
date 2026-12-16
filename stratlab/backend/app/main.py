@@ -610,6 +610,8 @@ app.include_router(theme_routes.admin_router)  # /admin/themes/industries/repick
 from .theme_engine import overrides as _engine_overrides  # noqa: E402
 app.include_router(_engine_overrides.router)   # /admin/theme-engine/overrides and /revalidate: the owner's membership overrides and re-validation reports (r1a)
 from .theme_engine import compare_view as _engine_compare  # noqa: E402
+from .theme_engine import rollup_view as _engine_rollup  # noqa: E402  (cdeck4a: a theme's companies' checks and trends, admin only)
+app.include_router(_engine_rollup.router)      # /admin/theme-engine/rollup, /rollup/deck
 app.include_router(_engine_compare.router)     # /admin/theme-engine/compare: a theme's v1 dive beside the engine's, and its v2 page's gates (r2c)
 from .theme_engine import switch as _engine_switch  # noqa: E402
 app.include_router(_engine_switch.router)      # /admin/theme-engine/modes, /mode, /rollback, /auto, /switch: the per-theme switch-over (r3c)

@@ -3,6 +3,13 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## phase 4 (builder A: theme roll-up, Portfolio X-ray flags and themes)
+
+- 2026-12-16: no stage bump (cdeck4a). `flagsets.py`: each company's flag set (its published model's checks, whether each stands out,
+  the positives filed, a few figures over its last years, its "what changed" cards), kept in the shared store (kind "company:flagset")
+  and made from the stored published model when the pointer moves; read by the theme roll-up and the Portfolio X-ray. The model, its
+  key and the decks are unchanged.
+
 ## phase 3 follow-ups (builder B, the owner's decisions)
 
 - 2026-12-16: ENGINE_VERSION company-0.3.0 (phase 3: both builders' readers and checks); flags 2 holds the change below. The owner's
