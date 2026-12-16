@@ -21,7 +21,7 @@ from .sections.base import Ctx
 # cdeck2b (company plan section 4, phase 2): segments (3), the industry's measures (4), a lender's or insurer's own pages in place of 7-9,
 # valuation over time (12), what the price assumes (13, its audience only), management (14), trades (16) and what moves the stock (17)
 SECTIONS = (opening.cover, opening.findings, opening.business, segments.segments, lens.lens, statements.financials, statements.margins,
-            lenders.variants, statements.cash, statements.working_capital, statements.balance, statements.quarters, market.peers,
+            lenders.variants, statements.cash, statements.working_capital, statements.balance, statements.quarters, statements.seasons, market.peers,
             valuation.valuation, assumes.assumes, management.management, market.ownership, trades.trades, risks.risks, market.events,
             closing.method, closing.appendix)
 LEADS_FAMILY = {"share_bars": "bars", "layer_bars": "bars", "event_line": "icons"}     # as the layout names them (D3)

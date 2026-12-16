@@ -21,7 +21,8 @@ from .base import Ctx, cell, raw, section, text, usable
 
 TILES_MOST = 6
 TILES_WITH_LINES = 4
-WHY_WORDS = 72                   # a measure's reason for no value in the appendix table
+TABLE_DEF_WORDS = 60             # a definition in the appendix table of every measure
+WHY_WORDS = 48                   # a measure's reason for no value in the appendix table
 DEF_WORDS = 90                  # a measure's definition on the page, cut at a whole clause
 LINE_MIN = 3                     # cdeck2b: a measure is drawn over time from three periods (two are its tile's sparkline and the table)
 LINES_MOST = 6
@@ -265,8 +266,11 @@ def lens(ctx: Ctx):
                    "median": cell(ctx, m["median_ref"]) if m["median"] else text("–")}
         else:
             got = {"latest": text(STATUS.get(m["gap"], NOT_DISCLOSED)), "period": text("–"), "median": text("–")}
-        rows.append(S.row(kid, {"m": _name_cell(m), "what": text(_short(m["definition"], DEF_WORDS) if m["definition"] and not _digits(m["definition"]) else "–"),
-                                **got, "why": text(_short(m["why"][:1].upper() + m["why"][1:], WHY_WORDS) + "." if m["why"] else "–")}))
+        # one line a row where it can be (a table of every measure on as few appendix pages as it takes, each full): the definition cut
+        # short, the reason in the gap's few words when the model's own would run long
+        why = m["why"] if m["why"] and len(m["why"]) <= WHY_WORDS else SHORT.get(m["gap"] or "", "") if m["why"] else ""
+        rows.append(S.row(kid, {"m": _name_cell(m), "what": text(_short(m["definition"], TABLE_DEF_WORDS) if m["definition"] and not _digits(m["definition"]) else "–"),
+                                **got, "why": text(why[:1].upper() + why[1:] + "." if why else "–")}))
     lines = len(groups) >= 2 or len(ms) > TILES_MOST     # with the lines on the page, the full list is in the appendix (one page, never continued)
     others = [r for r, m in zip(rows, ms) if m["shown"] and m not in tiled and m["id"] not in ctx.on_variants][:OTHERS_ON_PAGE]
     if len(groups) < 2 and others:          # no lines to draw: the disclosed measures the tiles leave out are listed on the page
@@ -274,8 +278,11 @@ def lens(ctx: Ctx):
                               S.col("period", "Period"), S.col("median", "Family median")],
                               [S.row(r["key"], {k: r["cells"][k] for k in ("m", "latest", "period", "median")}) for r in others],
                               "Every measure, with what it is and why any has no value, is in the appendix.", priority=2))
-    blocks.append(S.table("lens_table", f"Every {word} measure", [S.col("m", "Measure"), S.col("what", "What it is"),
-                          S.col("latest", "Latest"), S.col("period", "Period"), S.col("median", "Family median"), S.col("why", "Why no value")], rows,
+    tcols = [S.col("m", "Measure"), S.col("what", "What it is"), S.col("latest", "Latest")]
+    tcols += [S.col("period", "Period")] if shown else []                      # cdeck2b: no column that no row fills
+    tcols += [S.col("median", "Family median")] if any(m["median"] for m in ms) else []
+    tcols += [S.col("why", "Why no value")] if hidden else []
+    blocks.append(S.table("lens_table", f"Every {word} measure", tcols, rows,
                           "As the company disclosed it in its results, presentations or regulatory filings; the family median is printed "
                           "only where enough companies of the family disclose the measure.", priority=3 if lines else 2, appendix=lines))
     return section("lens", "lens", "The industry's own measures", _headline(ctx, shown), blocks)

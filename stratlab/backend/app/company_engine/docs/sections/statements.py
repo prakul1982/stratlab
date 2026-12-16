@@ -40,10 +40,10 @@ def financials(ctx: Ctx):
         blocks.append(S.visual("kpi_tiles", "growth_tiles", "Growth a year", {"tiles": tiles},
                                "Each tile is a compound growth rate a year over the years named; n.m. where the base year is too small "
                                "for a rate to mean anything.", priority=2, min_h=1.4))
-    t = year_table(ctx, "pl_years", f"{what}, profit and margin by year", labels,
-                   [(what, "st:sales"), ("Net profit", "st:profit"), ("Net margin", "rs:net_margin"), ("Earnings a share", "st:eps")],
-                   _restated_note(ctx, ("sales", "profit")))
-    blocks.append(t)
+    # cdeck2b: the year-by-year table is the appendix's profit and loss account (with the net margin): it never fitted this page, and
+    # two copies of one table in the appendix left its last page near empty
+    if note := _restated_note(ctx, ("sales", "profit")):
+        blocks.append(S.words("restated_years", [{"text": note}], priority=3))
     return section("financials", "financials", f"{what} and profit over the years", H.growth(ctx.model, ctx.sym, ctx.Y), blocks)
 
 
@@ -122,8 +122,7 @@ def working_capital(ctx: Ctx):
     blocks = [S.visual("small_multiples", "wc_days", "Working-capital days by year", {"groups": groups, "shared": False, "cols": 2},
                        "A small chart a measure, a point a year: days of sales owed by customers, held as stock and owed to suppliers.",
                        min_h=3.4)]
-    blocks.append(year_table(ctx, "wc_years", "Working-capital days and sales by year", lab[-5:],
-                             [(n, p) for n, p in want] + [("Sales", "st:sales")], "From the company's Ratios table as filed.", priority=2))
+    # cdeck2b: the days year by year are in the appendix's cash flow and ratios table (one copy)
     labs = [y for y in lab if usable(ctx, f"st:ccc@{y}")] or [y for y in lab if usable(ctx, f"st:receivable_days@{y}")]
     Y0 = labs[0] if labs else ctx.Y
     return section("working_capital", "working_capital", "Working capital", H.working_capital(ctx.model, ctx.sym, ctx.Y, Y0), blocks)
@@ -175,11 +174,48 @@ def quarters(ctx: Ctx):
             groups.append({"name": name, "key": field, "points": pts})
     blocks = [S.visual("small_multiples", "quarters", "The quarters", {"groups": groups, "shared": False, "cols": len(groups)},
                        "A small chart a measure, a point a quarter, labelled by the quarter's last month.", min_h=2.6)]
-    rows = []
-    for q in labs[-8:]:
-        rows.append(S.row(q, {"q": text(q), **{f: (cell(ctx, f"q:{f}@{q}") if usable(ctx, f"q:{f}@{q}") else {"text": "–"})
-                                              for f in ("sales", "profit", "opm", "sales_yoy", "profit_yoy")}}))
-    cols = [S.col("q", "Quarter"), S.col("sales", what, True), S.col("profit", "Net profit", True), S.col("opm", "Operating margin", True),
-            S.col("sales_yoy", f"{what} on a year before", True), S.col("profit_yoy", "Profit on a year before", True)]
-    blocks.append(S.table("quarters_table", "The latest quarters", cols, rows, priority=2))
+    # cdeck2b: every quarter, with its change on a year before, is the appendix's table of quarters (one copy)
     return section("quarters", "quarters", "The quarters", H.quarters(ctx.model, ctx.sym, labs[-1]), blocks)
+
+
+MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
+SEASON_MIN_GAP = 2.0             # points away from an even quarter (25%) for the seasons to be a page of their own
+
+
+def _quarter_months(fye_month: int, q: int) -> tuple[str, str]:
+    """The first and last months of fiscal quarter q (Q1: the three months after the year-end month)."""
+    first = (fye_month + 3 * (q - 1)) % 12
+    return MONTHS[first], MONTHS[(first + 2) % 12]
+
+
+def seasons(ctx: Ctx):
+    """cdeck2b (company plan section 4, page 10's seasonality strip): each fiscal quarter's share of a year's sales over the whole years
+    stored, on a page of its own (D20: the seasons share their page with no other picture or table). Drawn when a quarter stands two
+    points or more away from an even quarter; a company whose quarters are even has no page (named on the method page)."""
+    m = ctx.model
+    sh = m.quarterly.seasonality.shares
+    qs = [q for q in ("Q1", "Q2", "Q3", "Q4") if usable(ctx, f"season:{q}")]
+    if len(qs) < 4 or not usable(ctx, "season:n"):
+        ctx.omit("seasons", "no whole fiscal year of quarters is stored")
+        return None
+    if max(abs(sh[q] - 25.0) for q in qs) < SEASON_MIN_GAP:
+        ctx.omit("seasons", "its quarters carry about even shares of the year's sales")
+        return None
+    fye = m.header.fye_month or 3
+    items = [{"label": q, "q": i + 1, "value": raw(ctx, f"season:{q}"), "cell": cell(ctx, f"season:{q}")} for i, q in enumerate(qs)]
+    what = "revenue" if ctx.lender or ctx.insurer else "sales"
+    blocks = [S.visual("seasonality", "seasons", f"Each quarter's share of a year's {what}", {"quarters": items},
+                       f"A column a fiscal quarter: its share of the year's {what}, on average over the whole years stored; the largest is "
+                       "in the accent colour.", min_h=3.6)]
+    words = [{"text": "The fiscal year ends in " + MONTHS[(fye - 1) % 12] + ": "}]
+    for i, q in enumerate(qs):
+        a, b = _quarter_months(fye, i + 1)
+        words.append({"text": ("; " if i else "") + f"{q} runs from {a} to {b}"})
+    words.append({"text": ". Averaged over "})
+    words.append(cell(ctx, "season:n"))
+    words.append({"text": " whole " + ("year" if raw(ctx, "season:n") == 1 else "years") + " of quarters."})
+    blocks.append(S.words("seasons_months", words, priority=2))
+    top = max(qs, key=lambda q: sh[q])
+    a, b = _quarter_months(fye, qs.index(top) + 1)
+    head = H.first(m, ["The " + a + " to " + b + " quarter brings ", H.Ref(f"season:{top}"), " of a year's " + what + " on average"])
+    return section("seasons", "seasons", "The seasons", head, blocks)

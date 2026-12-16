@@ -173,7 +173,11 @@ def business(model, sym: str, Y: str) -> list[dict] | None:
     return first(model,
                  ["Operating costs took ", Ref(f"st:expenses@{Y}"), " of the ", Ref(f"st:sales@{Y}"), " of sales in ", Y,
                   ", and profit before tax was ", Ref(f"st:pbt@{Y}")],
-                 ["Of ", Ref(f"st:sales@{Y}"), " of sales in ", Y, ", ", Ref(f"st:pbt@{Y}"), " was left before tax"])
+                 ["Of ", Ref(f"st:sales@{Y}"), " of sales in ", Y, ", ", Ref(f"st:pbt@{Y}"), " was left before tax"],
+                 # cdeck2b: a company whose profit before tax is not stored line by line (a US filer's page)
+                 ["Of ", Ref(f"st:sales@{Y}"), " of sales in ", Y, ", ", Ref(f"st:ebitda@{Y}"), " was operating profit before depreciation of ",
+                  Ref(f"st:dep@{Y}")],
+                 ["Operating profit (EBITDA) was ", Ref(f"st:ebitda@{Y}"), " in ", Y, ", on sales of ", Ref(f"st:sales@{Y}")])
 
 
 def findings_title(model, sym: str) -> list[dict] | None:

@@ -147,7 +147,10 @@ def ownership(ctx: Ctx):
     m = ctx.model
     qs = [R.holding_label(q.period_end) for q in m.ownership.quarters][-12:]
     qs = [q for q in qs if any(usable(ctx, f"hold:{q}@{k}") for _n, k in CATEGORIES)]
-    if not qs:
+    # cdeck2b: a holding by category with one category alone (the promoters' share, all the stored pages give) says less than the named
+    # holders: they lead the page instead
+    cats = [k for _n, k in CATEGORIES if qs and usable(ctx, f"hold:{qs[-1]}@{k}")]
+    if not qs or (len(cats) < 2 and len([h for h in m.ownership.named if h.pct is not None]) >= NAMED_MIN):
         got = _named_only(ctx)
         if got is None:
             ctx.omit("ownership", "no shareholding quarter is stored")

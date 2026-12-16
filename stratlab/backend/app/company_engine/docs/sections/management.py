@@ -20,7 +20,7 @@ ROWS_ON_PAGE = 8
 ROWS_WITH_CHANGES = 5            # the promises on the page when the officers' changes share it
 CHANGES_ON_PAGE = 6
 CHANGES_TABLE = 3
-QUOTE_WORDS = 160
+QUOTE_WORDS = 110
 ROLE_WORDS = {"CFO": "Chief financial officer", "CS": "Company secretary", "CEO/MD": "Managing director or CEO",
               "independent director": "Independent director", "auditor": "Auditor"}
 KIND_WORDS = {"resigned": "resigned", "appointed": "appointed", "term_ended": "term ended"}
