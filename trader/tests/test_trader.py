@@ -531,3 +531,15 @@ def test_drawdown_ignores_a_suspect_read_and_floor_does_not_halt_on_it(monkeypat
     assert float(store.get("dd_mult")) == 0.5
     assert not risk.can_open(MarginKite(70000), store, "nifty_spread", 1000, 0)
     assert store.get("halted")
+
+
+def test_equity_counts_bought_option_premium():
+    from trader import risk
+
+    class K(MarginKite):
+        def margins(self):
+            m = super().margins()
+            m["equity"]["utilised"]["option_premium"] = 87035.0
+            return m
+    # 16 Dec: the owner's own option buys used 87,035; net showed 12,862.5. The account is still about 1L
+    assert risk.equity(K(12862.5)) == pytest.approx(99897.5)

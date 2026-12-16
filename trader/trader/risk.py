@@ -7,7 +7,8 @@ IST = timezone(timedelta(hours=5, minutes=30))
 
 
 SEGMENTS = ("equity", "commodity")
-BLOCKED = ("span", "exposure")      # margin held against open positions: it comes back when they close
+BLOCKED = ("span", "exposure", "option_premium")   # margin held by positions and premium paid for bought options:
+#                                                      still the account's money (options at cost)
 
 
 def _f(x) -> float:
