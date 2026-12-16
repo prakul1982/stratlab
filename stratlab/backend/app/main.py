@@ -604,6 +604,8 @@ from .company_engine import inputs as company_inputs  # noqa: E402  (cdeck0: the
 app.include_router(company_inputs.router)       # /admin/company-engine/inputs/{region}/{symbol}
 from .company_engine import serve as company_serve, switch as company_switch  # noqa: E402  (cdeck1b: the company deck's modes)
 app.include_router(company_switch.router)       # /admin/company-engine/modes, /mode, /rollback, /known-issues, /compare
+from .company_engine.flags import holds as company_flag_holds  # noqa: E402  (cdeck3b: the owner's holds on the checks of the filings)
+app.include_router(company_flag_holds.router)  # /admin/company-engine/flags, /flags/hold
 app.include_router(theme_routes.admin_router)  # /admin/themes/industries/repick: the owner's switch to have the AI pick a theme's industries again (ex49)
 from .theme_engine import overrides as _engine_overrides  # noqa: E402
 app.include_router(_engine_overrides.router)   # /admin/theme-engine/overrides and /revalidate: the owner's membership overrides and re-validation reports (r1a)

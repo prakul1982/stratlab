@@ -15,7 +15,7 @@ from ...theme_engine.contracts import DocSpec
 from ...theme_engine.docs import spec as S
 from ..contracts import CompanyModel
 from . import refs as R
-from .sections import assumes, closing, lenders, lens, management, market, opening, risks, segments, statements, trades, valuation
+from .sections import assumes, closing, flags, lenders, lens, management, market, opening, positives, risks, segments, statements, trades, valuation
 from .sections.base import Ctx
 
 # cdeck2b (company plan section 4, phase 2): segments (3), the industry's measures (4), a lender's or insurer's own pages in place of 7-9,
@@ -23,7 +23,8 @@ from .sections.base import Ctx
 SECTIONS = (opening.cover, opening.findings, opening.business, segments.segments, lens.lens, statements.financials, statements.margins,
             lenders.variants, statements.cash, statements.working_capital, statements.balance, statements.quarters, statements.seasons, market.peers,
             valuation.valuation, assumes.assumes, management.management, market.ownership, trades.trades, risks.risks, market.events,
-            closing.method, closing.appendix)
+            flags.flags, positives.positives, closing.method, closing.appendix)
+# cdeck3b (company plan section 4, phase 3): what most investors miss (19) and the overlooked positives (20), for COMPANY_FLAGS_AUDIENCE only
 LEADS_FAMILY = {"share_bars": "bars", "layer_bars": "bars", "event_line": "icons"}     # as the layout names them (D3)
 FIXED = frozenset({"cover", "findings", "business", "method", "appendix"})
 
@@ -66,7 +67,9 @@ def skipped(model: CompanyModel) -> set[str]:
 def build(model: CompanyModel, ctx: Ctx | None = None, audience: str = "", unread: list[str] | None = None) -> DocSpec:
     """The deck's DocSpec. `audience` ("" | "basic" | "pro" | "owner" | "admin"): who it is drawn for; page 13 (what the price assumes) is
     in it only for COMPANY_ASSUMES_AUDIENCE and above (sections/assumes.allowed). The served and graded deck is the one for no audience.
-    `unread`: the reads the click started that have not landed (reads.not_read), named on the method page as not read yet."""
+    `unread`: the reads the click started that have not landed (reads.not_read), named on the method page as not read yet. cdeck3b: pages
+    19 and 20 (what most investors miss, the overlooked positives) are in it only for COMPANY_FLAGS_AUDIENCE and above
+    (sections/flags.allowed); for other readers the method page says they come in a later release."""
     ctx = ctx or Ctx(model, audience=audience)
     ctx.unread = list(unread or [])
     skip = skipped(model)

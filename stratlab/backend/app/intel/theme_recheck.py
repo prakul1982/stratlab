@@ -417,6 +417,19 @@ class Job:
                 pass
             except Exception as e:
                 print("theme re-check: company decks upkeep not done:", type(e).__name__, str(e)[:120])
+            # cdeck3b (company plan 5.2): the families' baselines for the checks of the filings, weekly, one family of one market a turn
+            # (company_engine/model/baselines); nothing when every family is fresh
+            try:
+                from ..company_engine.model import baselines
+                if baselines.due():
+                    with _turn("company family baselines"):
+                        got = baselines.tick()
+                    if got:
+                        print(f"theme re-check: company family baselines: {got}")
+            except Yielded:
+                pass
+            except Exception as e:
+                print("theme re-check: company family baselines not built:", type(e).__name__, str(e)[:120])
             return None
         # r69e: no turn held around the whole theme: each phase of the rebuild takes the memory guard's turn only when no other job holds
         # or waits for it (_turn), so a page's price job never waits behind the re-check

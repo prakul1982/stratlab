@@ -36,7 +36,7 @@ from collections.abc import Callable
 from functools import partial
 from typing import Any
 
-from ..viz import bars, diagram, events, flow, lines, matrix, mix, multiples, points, tiles, waterfall
+from ..viz import bars, diagram, events, flow, lines, matrix, mix, multiples, points, strip, tiles, waterfall
 from . import measure as ms
 from . import tokens as tk
 from .paginate import LayoutBlock, SectionSpec
@@ -135,6 +135,8 @@ def _scatter(rows, meta, b):
 
 
 def _dots(rows, meta, b):
+    if meta.get("strip"):                   # cdeck3b (additive): the company's checks against the family's p10-p90 (viz/strip.py)
+        return strip.flag_strip, ([dict(r) for r in rows],), {}
     meds = meta.get("medians") or {}
     out = []
     for g, rs in _grouped(rows, "group", "All"):

@@ -17,7 +17,7 @@ SECTION_WORDS = {"cover": "Cover", "findings": "What the filings show", "busines
                  "risks": "What moves the stock", "flags": "What most investors miss", "assumes": "What the price assumes",
                  "lenders_quality": "Asset quality", "lenders_funding": "Funding and growth", "lenders_capital": "Capital and returns",
                  "insurers_solvency": "Solvency and claims", "insurers_persistency": "Persistency and new business",
-                 "seasons": "The seasons"}
+                 "seasons": "The seasons", "positives": "Overlooked positives"}
 # cdeck2b: phase 2 draws segments, the multiple over the years, management, trades and what moves the stock (each named above when it has
 # nothing to show); the checks of the filings that most investors miss come in a later release (plan section 11, phase 3)
 LATER = [("flags", "The checks of the filings that most investors miss: a later release")]
@@ -80,7 +80,10 @@ def method(ctx: Ctx):
     for i, what in enumerate(ctx.unread):          # one click (plan 6.3): a read started with this deck that has not landed yet
         if not _digits(what):
             gaps.append(S.row(f"unread:{i}", {"where": text("Reads"), "what": text(f"Not read yet: {what}; the next deck has it.")}))
+    from .flags import allowed as flags_allowed
     for sid, words in LATER:
+        if sid == "flags" and flags_allowed(ctx.audience):      # cdeck3b: drawn for this reader (page 19), so not "a later release"
+            continue
         gaps.append(S.row(f"later:{sid}", {"where": text(SECTION_WORDS[sid]), "what": text(words + ".")}))
     blocks.append(S.table("gaps", "What this deck does not show, and why", [S.col("where", "Page"), S.col("what", "Why")], gaps,
                           "A page with no figure to show is left out and named here, never drawn empty.", priority=3))

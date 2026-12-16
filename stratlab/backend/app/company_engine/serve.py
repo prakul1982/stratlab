@@ -85,21 +85,42 @@ def model_key(model) -> str:
     return versions.key("model", hs or [hashing.model_hash(model)])
 
 
-def build(r: str, sym: str, store=None, built_at: str | None = None, inputs: dict | None = None, readers=None) -> Built:
+def build(r: str, sym: str, store=None, built_at: str | None = None, inputs: dict | None = None, readers=None, baselines=None,
+          holds: dict | None = None, extra: dict | None = None) -> Built:
     """One engine build from what is stored (never a live read): the company's stored inputs (inputs.collect), the model
-    (model/build.build with the stored readers), its K report (gates/company.report) and key, and the deck's DocSpec (its method page
-    naming the reads the click started that have not landed: reads.not_read)."""
+    (model/build.build with the stored readers), its checks of the filings (flags/rules.apply: the families' stored baselines and the owner's
+    holds; held checks leave the model and are kept in `Built.flags` for the gate report and Admin), its K report (gates/company.report)
+    and key, and the deck's DocSpec (its method page naming the reads the click started that have not landed: reads.not_read).
+    A build given its own `readers` (a test's, a golden build's) reads no stored baselines or holds unless they are given too."""
     from datetime import datetime, timezone
 
     from . import inputs as I
     from .docs import deck
+    from .flags import rules as FR
     from .gates import company as GC
     from .model import build as MB
     inp = inputs if inputs is not None else I.collect(r, sym)
+    live = readers is None
     model = MB.build(inp, built_at or datetime.now(timezone.utc).isoformat(timespec="seconds"),
                      readers if readers is not None else MB.production_readers(r))
+    if live:
+        from .flags import holds as HO
+        from .model import baselines as BL
+        baselines = BL.stored(r) if baselines is None else baselines
+        holds = HO.holds_for(r, sym) if holds is None else holds
+    try:
+        applied = FR.apply(model, baselines, holds, extra)
+    except Exception as e:                      # the checks never fail a build: the deck is drawn without them, and Admin says why
+        print("company engine: checks of the filings not made:", r, sym, type(e).__name__, str(e)[:160])
+        applied = FR.Applied(model, [], 0)
+    model = applied.model
     from . import reads
-    return Built(model=model, report=GC.report(model, inp), model_key=model_key(model), spec=deck.build(model, unread=reads.not_read(r, sym)))
+    b = Built(model=model, report=GC.report(model, inp), model_key=model_key(model), spec=deck.build(model, unread=reads.not_read(r, sym)),
+              flags=list(applied.held))
+    if live:
+        from .flags import holds as HO
+        HO.note_held(r, sym, applied.held, b.model_key)
+    return b
 
 
 def keep(built: Built, store, r: str, sym: str) -> None:
@@ -341,9 +362,10 @@ def start_reads(r: str, sym: str, runners: dict) -> str:
 
 
 def wide(audience: str) -> bool:
-    """Whether a reader of `audience` gets page 13 (what the price assumes) in the file."""
+    """Whether a reader of `audience` gets page 13 (what the price assumes) or pages 19-20 (what most investors miss) in the file."""
     from .docs.sections import assumes
-    return assumes.allowed(audience)
+    from .docs.sections import flags as flags_page
+    return assumes.allowed(audience) or flags_page.allowed(audience)
 
 
 def _reads_first(r: str, sym: str, runners: dict | None, wait: float) -> bool:
@@ -414,8 +436,11 @@ def v2_file(r: str, sym: str, fmt: str, name: str = "", store=None, builder=None
             return None
         note = known_issues.notice(chosen, known_issues.names_of(model, SUBJECT), "v2", paged=True, subject=SUBJECT)
         from .docs.sections import assumes
-        wide = assumes.allowed(audience) and bool(model.valuation.assumes.grid)
-        fk = (r, sym, fmt, chosen.get("model_key") or b.model_key, known_issues.digest(note), "assumes" if wide else "")
+        from .docs.sections import flags as flags_page
+        wide_a = assumes.allowed(audience) and bool(model.valuation.assumes.grid)
+        wide_f = flags_page.allowed(audience) and bool(model.flags)          # cdeck3b: pages 19 and 20 for COMPANY_FLAGS_AUDIENCE
+        wide = wide_a or wide_f
+        fk = (r, sym, fmt, chosen.get("model_key") or b.model_key, known_issues.digest(note), ("assumes" if wide_a else "") + ("+flags" if wide_f else ""))
         body = _file_get(fk)
         if body is None:
             spec = b.spec if served == "new" and b.spec is not None and not wide else None

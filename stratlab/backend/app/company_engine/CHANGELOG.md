@@ -3,6 +3,20 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## phase 3 (builder B: "What most investors miss" v1)
+
+- 2026-12-16: flags 2, docspec 4, gates 3 (cdeck3b). Flags: the checks of rules.json run on the model (`flags/rules.py`): cash from
+  operations against profit, working-capital days against sales, related parties (once builder A's reader lands), pledges and their
+  invocations, promoter group sales and stake, dilution and the issues behind it, capital work in progress, other income, exceptional
+  items, the group against the listed company, the tax rate, auditor changes, officer and independent-director exits, rating actions,
+  delays or defaults, the families' own measures over time (`flags_extra`), concentration as the company states it, and five overlooked
+  positives; each fact worded by template with its source (`flags/wording.py`), compared with the family's median, p10 and p90 over eight
+  or more companies on the same period basis (`model/baselines.py`, built weekly in the idle turn, kind company:baselines), headlined only
+  when it stands out, held when gate X fails or the owner holds it (`flags/holds.py`, a reason required). The model carries them
+  (`flags`, `positives`) and its key their inputs' hash. DocSpec: pages 19 (what most investors miss, led by the `flag_strip` visual) and
+  20 (overlooked positives), only for COMPANY_FLAGS_AUDIENCE (default admin); the served deck for no one in particular is unchanged.
+  Gates: X1-X9 (`gates/flags.py`) on every printed check and on the deck.
+
 ## phase 2 follow-ups (builder A, from builder B's requests)
 
 - 2026-12-16: figures 3, model 4, docspec 3 (cdeck2a follow-ups). Figures: the price is filled from the kept closes (a year of daily
