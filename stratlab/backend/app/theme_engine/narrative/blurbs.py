@@ -290,6 +290,22 @@ def fallback(model: ThemeModel, sym: str) -> str:
     return out if not re.search(r"\d", _without_name(out, mc.company.name or sym)) and not T.placeholder(out) else ""
 
 
+def candidates(model: ThemeModel, about: dict[str, str] | None = None, ai: dict[str, str] | None = None, limit: int = LIMIT) -> dict[str, list[str]]:
+    """polish171: {symbol: every plain line of the company, best first} (`blurbs` takes the first): a page that needs a shorter line takes
+    the company's next one before a smaller company's."""
+    about, ai = about or {}, ai or {}
+    out = {}
+    for s, mc in sorted(model.companies.items()):
+        name = mc.company.name or s
+        got: list[str] = []
+        for cand in (from_words(about.get(s), name, model, limit), from_ai(ai.get(s), name, model, limit), *_each(about.get(s), name, model, limit)):
+            cand = named(cand, name)
+            if cand and cand not in got and not weak(cand, name) and not problems(cand, model, name):
+                got.append(cand)
+        out[s] = got
+    return out
+
+
 def blurbs(model: ThemeModel, about: dict[str, str] | None = None, ai: dict[str, str] | None = None, limit: int = LIMIT) -> dict[str, str]:
     """{symbol: line} for every company in the model: its own words first (each sentence in turn), else its AI line, each only when it is
     not weak (`weak`); else "" (round 2: a line that only restates the industry is weak, so `fallback` is no longer printed)."""
@@ -340,6 +356,27 @@ def short(line: str, most: int = 170) -> str:
     if first and len(first) <= most:
         return first if first[-1:] in ".!?" else first + "."
     return t if len(t) <= most else ""
+
+
+_CLAUSE = re.compile(r"(?:,\s+(?:including|catering|which|with|and|offering|serving|through|while|committed)\b|\s+(?:including|such as|"
+                     r"through which|along with)\b|;\s)")
+
+
+def trimmed(line: str, most: int, name: str = "") -> str:
+    """polish171 (live hospitals and private banks: the largest companies' lines left out for their length, a smaller company's printed
+    instead): the line's first sentence within `most` characters (`short`), else that sentence up to its last clause boundary that keeps
+    it within `most` ("AU Small Finance Bank provides a range of banking and financial services."), when what is left is still a plain line
+    of the company's own words; "" otherwise (never cut mid-clause, never an ellipsis)."""
+    got = short(line, most)
+    if got:
+        return got
+    first = first_sentence(str(line or "").strip()).rstrip(" .")
+    cuts = [m.start() for m in _CLAUSE.finditer(first) if m.start() <= most - 1]
+    for at in reversed(cuts):
+        cand = first[:at].rstrip(" ,;") + "."
+        if len(cand) <= most and not weak(cand, name) and not T.grammar(cand):
+            return cand
+    return ""
 
 
 def problems(line: str, model: ThemeModel | None = None, name: str = "") -> list[str]:

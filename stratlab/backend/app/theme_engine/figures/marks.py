@@ -32,6 +32,8 @@ STATES: list[tuple[str, str]] = [
     ("n.a.", "not applicable: a lender files no EBITDA margin; a loss has no P/E"),
     ("n.c.", "not comparable: filed on another basis than its part's"),
     ("–", "not stored: the figure is missing, never a zero"),
+    ("few", "fewer than three companies have the figure: too few to compare, so no median is printed; each company's own figure is in "
+            "its row"),
 ]
 NOTE_MAX = 16                 # words of a check's own reason in its note (whole words, never an ellipsis)
 

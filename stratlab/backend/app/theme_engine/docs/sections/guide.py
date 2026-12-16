@@ -107,14 +107,15 @@ def numbers(ctx: Ctx) -> list[DocSection] | None:
     from .lens import NUMBERS_IDS, sector_lens
     m = ctx.model
     secs = sector_lens(ctx, NUMBERS_IDS, "The numbers that matter") or []
-    from .lens import kpi_rows
+    from .lens import kpi_rows, too_few
     rows = kpi_rows(ctx)
     if rows:                 # design round 1: what each measure means, with its median or "not disclosed" (it ran to the appendix)
         items = []
         for k in rows:
             ok = k["status"] == "populated" and usable(ctx, k["ref"])
             items.append({"key": k["id"], "title": S.text_cell(k["name"]), "text": S.text_cell(k["definition"]),
-                          "sub": [{"text": "Median "}, S.ref_cell(m, k["ref"])] if ok else [{"text": "Not disclosed by any company counted"}]})
+                          "sub": [{"text": "Median "}, S.ref_cell(m, k["ref"])] if ok else
+                          [{"text": "Disclosed by too few companies to compare" if too_few(m, k) else "Not disclosed by any company counted"}]})
         secs.append(S.section("numbers_means", "numbers", "The numbers that matter", H.headline("lens_means", m),
                               [S.visual("icons", "numbers_means", "What each measure means", {"items": items, "cols": 3 if len(items) <= 9 else 4},
                                         "Each card is one measure the business is read by: what it is, and the median of the companies "
@@ -184,7 +185,7 @@ def drivers(ctx: Ctx) -> DocSection | None:
     """design round 2: what moves the industry leads with the parts' five years of revenue (the same companies every year, the model's),
     the primer's drivers beside it and the rules in force under them (one page, not three of word cards)."""
     from .depth import trend_revenue
-    tr = trend_revenue(Ctx(ctx.model, ctx.kind, ctx.blurbs, ctx.layer_text, ctx.insights, ctx.primer, []))
+    tr = trend_revenue(Ctx(ctx.model, ctx.kind, ctx.blurbs, ctx.layer_text, ctx.insights, ctx.primer, [], ctx.lines))
     beside = len((ctx.primer or {}).get("drivers") or []) <= BESIDE_MAX
     chart = tr.blocks[0].model_copy(update={"id": "drivers_trend", "span": 8 if beside else 12, "priority": 1}) if tr else None
     cards = _card_block(ctx, "drivers", "What moves it", "drivers", "Each card is one thing that moves the industry, in general.",
@@ -226,12 +227,23 @@ def industry_figures(ctx: Ctx) -> DocSection | None:
         ctx.omit("industry_figures", "the model has no counted member")
         return None
     blocks = []
-    ec = economics(Ctx(ctx.model, ctx.kind, ctx.blurbs, ctx.layer_text, ctx.insights, ctx.primer, []))
+    ec = economics(Ctx(ctx.model, ctx.kind, ctx.blurbs, ctx.layer_text, ctx.insights, ctx.primer, [], ctx.lines))
     from .figures import _span
     if ec:
         blocks += [b.model_copy(update={"id": "industry_" + b.id, "meta": {k: v for k, v in b.meta.items() if k != "table"}, "priority": 1,
                                         "span": _span(ctx)})
                    for b in ec.blocks if b.kind == "layer_bars"]
+    if not blocks:
+        # polish171: no part has a median margin of three companies or more (us-reits: one company's): the parts' revenue leads instead,
+        # so the page still opens on a picture
+        from .base import counted_layers
+        m = ctx.model
+        items = [{"key": x.def_.id, "name": x.def_.name, "value": raw(ctx, f"layer:{x.def_.id}:revenue:sum"),
+                  "cell": S.ref_cell(m, f"layer:{x.def_.id}:revenue:sum")} for x in counted_layers(ctx)
+                 if usable(ctx, f"layer:{x.def_.id}:revenue:sum")]
+        if items:
+            blocks.append(S.visual("share_bars", "industry_revenue", "Revenue, part by part", {"items": items, "top_n": len(items)},
+                                   "Each bar is a part's revenue in its latest year, its companies counted only.", priority=1))
     from .chain import chain_table
     if (t := chain_table(ctx, compact=True)) is not None:
         # design round 2: the parts' table beside their margins, compact, at any number of parts (under them it ran to a page half empty)

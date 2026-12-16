@@ -20,6 +20,22 @@ from .. import hashing, versions
 from ..figures import consolidation, market_value, segments
 from . import aggregates as A
 
+CLOSE_QUORUM = 0.25       # polish171: the share of the companies with a close that the theme's price date needs
+
+
+def prices_as_of(closes: list[str]) -> str | None:
+    """polish171 (live hospitals: "exchange closes of 16 Dec 2026" over a price table whose closes were all 15 Dec, one small company's
+    close a day newer): the theme's price date is the latest close date at least CLOSE_QUORUM of its companies with a close share (a lone
+    newer close does not date the theme), else the most common one; each company's own close keeps its own date."""
+    from collections import Counter
+    c = Counter(d for d in closes if d)
+    if not c:
+        return None
+    total = sum(c.values())
+    held = [d for d in c if c[d] >= CLOSE_QUORUM * total]
+    return max(held) if held else max(c, key=lambda d: (c[d], d))
+
+
 MEDIAN_KEYS = ("ebitda", "net", "roce", "roe", "pe", "pb", "ev_ebitda", "debt_equity", "debt_ebitda", "cfo_to_profit", "interest_cover",
                "sales_1y", "sales_3y", "sales_5y", "profit_1y", "profit_3y", "profit_5y", "div_yield")
 LENDER_MEDIANS = ("nii_assets", "roa", "gnpa", "nnpa", "nii_growth", "deposit_growth")
@@ -199,10 +215,10 @@ def build_model(membership: Membership, companies: dict[str, Company], figures: 
     lens = Lens(family=family or "", kpis=sorted({k for s in whole if s in figs for k in figs[s].ops.kpis}),
                 seasonality=A.seasonality({s: figs[s].quarters for s in whole if s in figs}), peer_shares=peer, capex_intensity=capex.value,
                 working_capital={"state": "unavailable", "why": "not stored until release 3 keeps the Ratios table"})
-    prices = sorted({f.close.date for s, f in figs.items() if s in counted and f.close.date})
+    closes = [f.close.date for s, f in figs.items() if s in counted and f.close.date]
     years = sorted({f.figures["revenue"].period.end for s, f in figs.items() if s in counted and "revenue" in f.figures and f.figures["revenue"].period.end})
     header = Header(theme_id=membership.theme_id, region=membership.region, name=membership.name, engine_version=versions.ENGINE_VERSION,
-                    built_at=built_at, prices_as_of=prices[-1] if prices else None, figures_as_of=years[-1] if years else None,
+                    built_at=built_at, prices_as_of=prices_as_of(closes), figures_as_of=years[-1] if years else None,
                     input_hashes={"membership": hashing.content_hash(membership.model_copy(update={"hash": ""})),
                                   **{f"figures:{s}": figs[s].piece_hash for s in sorted(figs)}})
     model = ThemeModel(header=header, layers=model_layers,

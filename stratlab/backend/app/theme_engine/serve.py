@@ -382,7 +382,8 @@ def _best(md: str, r: str, tid: str, theme: str, m: dict, dive: dict, b, store, 
             note = known_issues.notice(v1c, None, "v1") if v1c else None
             return {**dive, "engine_fallback": "v1", "engine_served": "v1", **({"known_issues": note} if note else {})}
         model = b.model if served == "new" else good_model
-        note = known_issues.notice(chosen, known_issues.names_of(model), "v2")
+        # polish171: under v2 the decks are the engine's own laid-out documents (files.py), so a finding on a page says that page
+        note = known_issues.notice(chosen, known_issues.names_of(model), "v2", paged=md == "v2")
         shown = plan_gate.for_viewer(model, ok, store)
         if served == "new":
             got = {**compat.model_to_dive(shown, r, dive), "engine_grade": b.report.grade, "engine_key": b.model_key}

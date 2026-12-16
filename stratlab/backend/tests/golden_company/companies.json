@@ -1,0 +1,19 @@
+{"note": "cdeck0: the company deck's golden set (docs/engine/company-deck-plan.md section 8): 15 companies, each frozen by tools/company_capture.py through the owner's read-only route (GET /admin/company-engine/inputs/{region}/{symbol}) into tests/golden_company/<slug>/inputs.json.gz (at most 1.5 MB), with truth.yaml (hand-checked facts, flags that must and must not fire) and approved.json (the snapshot, `python -m tools.golden approve --kind company`). slug: the folder; family: the lens family the plan expects; tests: what the company is in the set for; frozen_history: a recall test on filings already made (its inputs are captured once and never re-captured).",
+ "companies": [
+  {"slug": "hdfcbank", "symbol": "HDFCBANK", "region": "IN", "family": "banks", "tests": "Lender pages, P/B basis, no EBITDA/CCC, sector_metrics KPIs"},
+  {"slug": "bajfinance", "symbol": "BAJFINANCE", "region": "IN", "family": "nbfc", "tests": "NBFC lens, AUM and asset quality, dilution (QIP and warrants history)"},
+  {"slug": "hdfclife", "symbol": "HDFCLIFE", "region": "IN", "family": "insurance", "tests": "Insurer pages, VNB/APE not-disclosed handling, P/EV basis absent"},
+  {"slug": "apollohosp", "symbol": "APOLLOHOSP", "region": "IN", "family": "hospitals", "tests": "ARPOB, occupancy, beds; segments (pharmacy, healthcare); theme link to the hospital golden"},
+  {"slug": "ultracemco", "symbol": "ULTRACEMCO", "region": "IN", "family": "cement", "tests": "EBITDA a tonne matched period, capacity, CWIP"},
+  {"slug": "maruti", "symbol": "MARUTI", "region": "IN", "family": "autos", "tests": "Monthly units from business updates, seasonality"},
+  {"slug": "tcs", "symbol": "TCS", "region": "IN", "family": "it_services", "tests": "No inventory, receivable days, headcount and attrition from presentations"},
+  {"slug": "sunpharma", "symbol": "SUNPHARMA", "region": "IN", "family": "pharma", "tests": "US/India mix, R&D, approvals; consolidated vs standalone"},
+  {"slug": "hindunilvr", "symbol": "HINDUNILVR", "region": "IN", "family": "fmcg", "tests": "Volume growth, ad spend, payable days"},
+  {"slug": "itc", "symbol": "ITC", "region": "IN", "family": "fmcg", "diversified": true, "tests": "Conglomerate segments, family evidence, treemap"},
+  {"slug": "tatapower", "symbol": "TATAPOWER", "region": "IN", "family": "power", "tests": "Subsidiaries (standalone vs consolidated gap), debt pages"},
+  {"slug": "bhartiartl", "symbol": "BHARTIARTL", "region": "IN", "family": "telecom", "tests": "ARPU and subscribers, leverage"},
+  {"slug": "voltas", "symbol": "VOLTAS", "region": "IN", "family": "durables", "tests": "Links to the Air conditioners golden theme, seasonality, working capital"},
+  {"slug": "gensoleng", "symbol": "GENSOL", "plan_name": "GENSOLENG (Gensol Engineering Ltd, NSE symbol GENSOL)", "region": "IN", "family": "power", "frozen_history": true, "tests": "Recall test: pledge, rating downgrades, default and management-exit flags must fire from frozen filed inputs, each sourced; worded by template only"},
+  {"slug": "msft", "symbol": "MSFT", "region": "US", "family": "software", "tests": "US path: SEC facts, 8-K items, Form 4, India-only checks said not filed in this market"}
+ ]
+}

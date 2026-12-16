@@ -18,6 +18,7 @@ class Ctx:
     insights: list[Insight] = field(default_factory=list)
     primer: dict | None = None
     omitted: list[dict] = field(default_factory=list)
+    lines: dict[str, list[str]] = field(default_factory=dict)     # polish171: each company's plain lines, best first (blurbs.candidates)
 
     def omit(self, kind: str, why: str, sid: str = "") -> None:
         self.omitted.append({"kind": kind, "id": sid or kind, "why": why})
@@ -111,7 +112,8 @@ def ctx_for(model: ThemeModel, kind: str, about: dict | None = None, ai_blurbs: 
     stored words handed in; pure."""
     from ...lens.insights import insights
     from ...narrative import blurbs, layer_text, primer
-    return Ctx(model=model, kind=kind, blurbs=blurbs.blurbs(model, about, ai_blurbs), layer_text=layer_text.layer_text(model),
+    return Ctx(model=model, kind=kind, blurbs=blurbs.blurbs(model, about, ai_blurbs), lines=blurbs.candidates(model, about, ai_blurbs),
+               layer_text=layer_text.layer_text(model),
                insights=insights(model), primer=primer.validate(primer_raw, model) if primer_raw else None)
 
 

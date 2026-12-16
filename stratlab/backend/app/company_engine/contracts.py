@@ -1,0 +1,557 @@
+"""The company engine's contracts (company plan 3.3): the shapes its stages read and write, as pydantic models.
+
+Rules for these shapes (as the theme engine's, theme_engine/contracts.py):
+- They are a skeleton in phase 0 and frozen after phase 1's day 2: later changes are additive only (a new optional field), never a rename
+  or a removed field.
+- Every model refuses unknown fields (extra="forbid"), so a typo is an error, not a silently dropped value. That is also how the rules
+  that are never printed are held in the shapes: the management report card's score has no field (plan 9.1), so a view carrying it is
+  refused.
+- `to_json(x)` / `from_json(Cls, d)` are the one way in and out, and what hashing.content_hash hashes.
+- `json_schema()` exports every contract as JSON Schema (contracts.schema.json beside this file is its committed copy; a test checks the two
+  agree).
+
+Reused from the theme engine's contracts, unchanged: SourceRef, Period, FigureValue, Quarter, Holding, Close, Event, Segment, Aggregate,
+Finding, GateReport, DocSpec. Statement lines, ratio ids and segment states are closed sets checked on load (STATEMENT_LINES,
+STANDALONE_LINES, RATIO_IDS)."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any, Literal
+
+from pydantic import Field, field_validator, model_validator
+
+from ..theme_engine.contracts import (Aggregate, Close, Contract, DocSpec, Event, FigureValue, Finding, GateReport, Holding, Period, Quarter,
+                                      Segment, SourceRef)
+
+SCHEMA_FILE = Path(__file__).with_name("contracts.schema.json")
+
+StatementBasis = Literal["consolidated", "standalone"]
+FamilyEvidenceKind = Literal["theme_layer", "industry", "words"]
+ValuationBasis = Literal["pe", "pb", "ev_ebitda", "p_ev"]
+KpiStatus = Literal["populated", "not_disclosed"]
+SegmentsState = Literal["ok", "one_segment", "not_disclosed", "not_read_yet"]
+TradeKind = Literal["insider", "sast", "bulk", "block"]
+TradeSide = Literal["bought", "sold", "pledged", "released", "invoked"]
+PromiseResult = Literal["met", "missed", "pending", "unchecked"]
+ChangeRole = Literal["CFO", "CS", "CEO/MD", "independent director", "auditor"]
+ChangeKind = Literal["resigned", "appointed", "term_ended"]
+RatingAction = Literal["upgrade", "downgrade", "reaffirm", "watch", "withdrawn", "not_cooperating"]
+FlagGroup = Literal["cash", "working_capital", "related_party", "pledge", "insider", "dilution", "capex", "other_income", "exceptional",
+                    "consolidation", "auditor", "management", "rating", "concentration", "tax", "positive"]
+FlagDirection = Literal["check", "positive"]
+Standing = Literal["beyond_p90", "above_median", "within_range", "below_p10", "no_comparison"]
+FlagState = Literal["shown", "held", "history"]
+GapWhy = Literal["not_disclosed", "not_read_yet", "not_filed_in_market", "source_unavailable", "too_few_peers"]
+
+# the statement lines (plan 3.3), each a FigureValue a year; capex_reported is a flag a year of its own (Statements.capex_reported)
+STATEMENT_LINES = (
+    # P&L
+    "sales", "expenses", "ebitda", "opm", "other_income", "interest", "dep", "pbt", "tax_pct", "profit", "eps", "dividend_payout",
+    # balance sheet
+    "equity_capital", "reserves", "net_worth", "borrowings", "other_liabilities", "fixed_assets", "cwip", "investments", "other_assets", "cash",
+    # cash flow
+    "cfo", "cfi", "cff", "capex", "fcf",
+    # the Ratios table
+    "receivable_days", "inventory_days", "payable_days", "ccc", "wc_days", "roce",
+    # derived
+    "roe", "shares",
+)
+STANDALONE_LINES = ("sales", "profit", "net_worth", "borrowings")
+# the ratios worked out once (model/ratios.py, the only writer), plan 3.3
+RATIO_IDS = (
+    "sales_cagr_3y", "sales_cagr_5y", "sales_cagr_10y", "profit_cagr_3y", "profit_cagr_5y", "profit_cagr_10y",
+    "ebitda_margin", "net_margin", "roe", "roce", "roa",
+    "cfo_to_profit", "cfo_to_profit_5y", "cfo_to_profit_10y", "capex_to_dep", "fcf_margin",
+    "debt_equity", "debt_ebitda", "interest_cover",
+    "cwip_share", "other_income_share_of_pbt", "effective_tax", "share_count_growth_5y", "dividend_payout",
+)
+
+
+def _closed(names, allowed, what: str):
+    bad = sorted(set(names) - set(allowed))
+    if bad:
+        raise ValueError(f"not {what}: {', '.join(bad)}")
+
+
+# ---------- A: identity ----------
+class FamilyEvidence(Contract):
+    kind: FamilyEvidenceKind
+    text: str
+    source_ref: SourceRef | None = None
+
+
+class CompanyHeader(Contract):
+    symbol: str
+    region: str
+    name: str
+    former_names: list[str] = []
+    exchange: str = ""
+    isin: str = ""
+    industry_path: list[str] = []
+    family: str = ""
+    family_evidence: list[FamilyEvidence] = []
+    basis: StatementBasis = "consolidated"
+    basis_note: str = ""
+    fye_month: int | None = Field(default=None, ge=1, le=12)
+    currency: str = ""
+    unit: str = ""                       # "₹ crore", "$ million"
+    listed_on: str | None = None
+    demerger_on: str | None = None
+    engine_version: str = ""
+    built_at: str = ""                   # ISO; not part of the model's content hash (hashing.model_hash)
+    prices_as_of: str | None = None
+    figures_as_of: str | None = None
+    latest_filing_at: str | None = None
+    input_hashes: dict[str, str] = {}
+
+
+class ThemeLink(Contract):
+    theme_id: str
+    name: str = ""
+    layer_id: str = ""
+    layer_name: str = ""
+    role: str = ""
+    counted: bool = False
+    url: str = ""
+    model_key: str = ""
+
+
+# ---------- B: figures ----------
+class YearCol(Contract):
+    label: str                           # "Mar 2026", from the period end
+    end: str | None = None
+    months: int | None = None
+
+
+class Restated(Contract):
+    year: str
+    line: str
+    before: float | None = None
+    now: float | None = None
+    seen_at: str | None = None
+
+
+class NotComparable(Contract):
+    year: str
+    why: str                             # a 9- or 15-month year, a demerger
+
+
+class Statements(Contract):
+    years: list[YearCol] = []
+    lines: dict[str, list[FigureValue]] = {}           # line id (STATEMENT_LINES) -> a FigureValue a year, in `years` order
+    capex_reported: list[bool] = []                    # a year's capex as reported (True) or estimated from the balance sheet
+    standalone: dict[str, list[FigureValue]] = {}      # STANDALONE_LINES, from the standalone page Screener._both already reads
+    restated: list[Restated] = []
+    not_comparable: list[NotComparable] = []
+    source: SourceRef | None = None
+
+    @field_validator("lines")
+    @classmethod
+    def _lines(cls, v):
+        _closed(v, STATEMENT_LINES, "statement lines")
+        return v
+
+    @field_validator("standalone")
+    @classmethod
+    def _standalone(cls, v):
+        _closed(v, STANDALONE_LINES, "standalone lines")
+        return v
+
+
+class CompanyQuarter(Quarter):
+    """A quarter (theme Quarter: period_end, label from the period end, sales, profit, sales_yoy, state) with the company's own lines."""
+    opm: float | None = None
+    other_income: float | None = None
+    exceptional: float | None = None
+    eps: float | None = None
+    profit_yoy: float | None = None
+
+
+class Seasonality(Contract):
+    shares: dict[str, float] = {}        # "Q1".."Q4" -> share of the year's sales, %
+    years: int = 0
+
+    @field_validator("shares")
+    @classmethod
+    def _quarters(cls, v):
+        _closed(v, ("Q1", "Q2", "Q3", "Q4"), "quarters")
+        return v
+
+
+class Quarterly(Contract):
+    quarters: list[CompanyQuarter] = Field(default=[], max_length=13)
+    seasonality: Seasonality = Seasonality()
+
+
+class Ratios(Contract):
+    """Every ratio and growth rate, worked out once (model/ratios.py): one value (`values`) or a value a year (`series`), by RATIO_IDS."""
+    values: dict[str, FigureValue] = {}
+    series: dict[str, list[FigureValue]] = {}
+
+    @field_validator("values", "series")
+    @classmethod
+    def _ids(cls, v):
+        _closed(v, RATIO_IDS, "ratio ids")
+        return v
+
+
+class LensKpi(Contract):
+    id: str
+    name: str = ""
+    unit: str = ""
+    values: list[FigureValue] = []       # by period
+    family_median: FigureValue | None = None
+    status: KpiStatus = "not_disclosed"
+
+
+class CompanyLens(Contract):
+    family: str = ""
+    kpis: list[LensKpi] = []
+    valuation_basis: ValuationBasis = "pe"
+    pages: list[str] = []                # the lens file's "company" block (theme_engine/lens/library.company_block)
+
+
+class SegmentRow(Contract):
+    name: str
+    revenue: float | None = None
+    share_pct: float | None = None
+    ebit: float | None = None
+    mapped_to: str | None = None         # the lens taxonomy's segment id
+
+
+class SegmentPeriod(Contract):
+    period_end: str | None = None
+    segments: list[SegmentRow] = []
+    source_ref: SourceRef | None = None
+
+
+class Segments(Contract):
+    periods: list[SegmentPeriod] = []
+    state: SegmentsState = "not_read_yet"
+
+
+class PeerMember(Contract):
+    symbol: str
+    name: str = ""
+    figures: dict[str, FigureValue] = {}
+    source: SourceRef | None = None
+
+
+class Peers(Contract):
+    basis: str = ""                      # "theme:<id>/layer:<id>" | "industry:<name>"
+    members: list[PeerMember] = []
+    aggregates: dict[str, Aggregate] = {}
+    self_excluded: bool = True           # the company is never in its own peers' median (K6)
+
+    @model_validator(mode="after")
+    def _self_out(self):
+        if not self.self_excluded:
+            raise ValueError("the company is always outside its own peers' median (K6)")
+        return self
+
+
+class ValuationBand(Contract):
+    series: list[FigureValue] = []       # the multiple at each month end
+    median: FigureValue | None = None
+    p10: FigureValue | None = None
+    p90: FigureValue | None = None
+
+
+class AssumeRow(Contract):
+    discount_rate: float
+    exit_multiple: float
+    implied_growth_10y: float | None = None
+
+
+class Assumes(Contract):
+    """What the price assumes: arithmetic over stated inputs only, never a single "fair value" (S2)."""
+    grid: list[AssumeRow] = []
+    inputs_named: list[str] = []
+    company_history: dict[str, FigureValue] = {}     # "3y", "5y", "10y"
+    family_median: FigureValue | None = None
+
+
+class Valuation(Contract):
+    close: Close = Close()
+    cap: FigureValue | None = None
+    pe: FigureValue | None = None
+    pb: FigureValue | None = None
+    ev_ebitda: FigureValue | None = None
+    div_yield: FigureValue | None = None
+    history: dict[str, ValuationBand] = {}           # metric ("pe" | "pb" | ...) -> its band
+    assumes: Assumes = Assumes()
+
+
+class OwnershipQuarter(Contract):
+    period_end: str
+    promoter: float | None = None
+    fii: float | None = None
+    dii: float | None = None
+    govt: float | None = None
+    public: float | None = None
+    others: float | None = None
+    holders_count: int | None = None
+    pledge_pct: float | None = None
+
+
+class NamedHolder(Contract):
+    holder: str
+    pct: float | None = None
+    change_pts: float | None = None
+    quarter: str = ""
+    kind: str = ""
+
+
+class Trade(Contract):
+    date: str
+    kind: TradeKind
+    who: str = ""
+    category: str = ""
+    side: TradeSide
+    qty: float | None = None
+    value: float | None = None
+    pct_after: float | None = None
+    url: str = ""
+
+
+class TradeSummary(Contract):
+    window: str = ""
+    promoter_net_value: float | None = None
+    insider_net_value: float | None = None
+    pledges: int = 0
+    releases: int = 0
+    invocations: int = 0
+
+
+class Ownership(Contract):
+    quarters: list[OwnershipQuarter] = []
+    named: list[NamedHolder] = []
+    trades: list[Trade] = []
+    trade_summary: TradeSummary = TradeSummary()
+
+
+class Promise(Contract):
+    what: str
+    period: str = ""
+    target: str = ""
+    actual: str = ""
+    result: PromiseResult = "unchecked"
+    quote: str = ""
+    said_on: str | None = None
+    source_ref: SourceRef | None = None
+
+
+class ManagementChange(Contract):
+    date: str
+    role: ChangeRole
+    kind: ChangeKind
+    reason_quote: str | None = None
+    url: str = ""
+
+
+class Management(Contract):
+    """The promises and their results (counts are shown; the report card's score never is, and has no field), and the changes of officers."""
+    promises: list[Promise] = []
+    changes: list[ManagementChange] = []
+
+
+class CompanyEvent(Event):
+    """A theme Event with its label and the rule that rated its severity."""
+    label: str = ""
+    severity_rule: str = ""
+
+
+class NextResults(Contract):
+    date: str | None = None
+    purpose: str = ""
+
+
+class Rating(Contract):
+    date: str
+    agency: str
+    instrument: str = ""
+    rating: str = ""
+    outlook: str = ""
+    action: RatingAction
+    rationale_quote: str | None = None
+    source_ref: SourceRef | None = None
+
+
+class AiText(Contract):
+    text: str
+    source_ref: SourceRef | None = None
+    ai: bool = True                      # N1: no figure in it; measures come only as quote-checked FigureValues
+
+
+class Quoted(Contract):
+    text: str
+    quote: str = ""
+    source_ref: SourceRef | None = None
+
+
+class CapexPlan(Contract):
+    what: str
+    amount: FigureValue | None = None
+    timeline: str = ""
+    status: str = ""
+    quote: str = ""
+    source_ref: SourceRef | None = None
+
+
+class Business(Contract):
+    summary: AiText | None = None
+    customers: list[Quoted] = []
+    drivers: list[str] = []
+    risks_named: list[Quoted] = []
+    capex_plans: list[CapexPlan] = []
+
+
+class Range52w(Contract):
+    low: float | None = None
+    high: float | None = None
+    last: float | None = None
+
+
+class ResultsMove(Contract):
+    results_date: str
+    move_pct: float | None = None
+    index_move_pct: float | None = None
+
+
+class Price(Contract):
+    closes: list[Close] = []             # a year of daily closes
+    closes_month_end: list[Close] = []   # 10 years of month-end closes
+    index_name: str = ""
+    index_rebased: list[Close] = []
+    range_52w: Range52w = Range52w()
+    results_moves: list[ResultsMove] = Field(default=[], max_length=12)
+
+
+# ---------- D: the filings checks ----------
+class FlagSource(Contract):
+    kind: str                            # document kind ("results", "annual_report", "shareholding", "statement", ...)
+    ref: str = ""                        # its URL, or the stored statement and year
+    title: str = ""
+    filed_at: str | None = None
+    page: int | None = None              # v2 facts need one (X1)
+    hash: str = ""
+
+
+class FlagFact(Contract):
+    text_template_id: str                # worded by template only (X3): slots, never free text
+    slots: dict[str, Any] = {}
+    value: FigureValue | None = None
+    source: FlagSource
+
+
+class IndustryStanding(Contract):
+    family: str
+    median: float | None = None
+    p10: float | None = None
+    p90: float | None = None
+    n: int = 0
+    scope: str = ""
+
+
+class FlagRule(Contract):
+    id: str
+    version: int
+    threshold_text: str = ""
+
+
+class Readings(Contract):
+    one: str                             # the two plain readings, always both (plan 9.2)
+    other: str
+
+
+class CompanySaid(Contract):
+    quote: str
+    source: SourceRef
+
+
+class Flag(Contract):
+    id: str                              # the rule's id
+    group: FlagGroup
+    direction: FlagDirection = "check"
+    period: Period = Period()
+    measure: FigureValue | None = None
+    facts: list[FlagFact] = []
+    industry: IndustryStanding | None = None
+    standing: Standing = "no_comparison"
+    rule: FlagRule
+    readings: Readings
+    company_said: CompanySaid | None = None
+    state: FlagState = "shown"
+    held_why: str | None = None
+    first_seen: str | None = None
+    last_seen: str | None = None
+
+
+class DataGap(Contract):
+    section: str
+    what: str
+    why: GapWhy
+
+
+# ---------- C: the company model ----------
+class CompanyModel(Contract):
+    header: CompanyHeader
+    statements: Statements = Statements()
+    quarterly: Quarterly = Quarterly()
+    ratios: Ratios = Ratios()
+    lens: CompanyLens = CompanyLens()
+    segments: Segments = Segments()
+    peers: Peers = Peers()
+    valuation: Valuation = Valuation()
+    themes: list[ThemeLink] = []
+    ownership: Ownership = Ownership()
+    management: Management = Management()
+    events: list[CompanyEvent] = []
+    next_results: NextResults | None = None
+    ratings: list[Rating] = []
+    business: Business = Business()
+    price: Price = Price()
+    flags: list[Flag] = []               # shown and history only: held flags live in the gate report (X9)
+    positives: list[Flag] = []
+    changes: dict[str, Any] | None = None             # phase 4
+    data_gaps: list[DataGap] = []
+
+    @model_validator(mode="after")
+    def _no_held_flags(self):
+        held = [f.id for f in self.flags + self.positives if f.state == "held"]
+        if held:
+            raise ValueError(f"a held flag is never in the model (X9): {', '.join(held)}")
+        return self
+
+
+# re-exported for the stages: the theme engine's shapes the company engine reuses unchanged
+REUSED = (SourceRef, Period, FigureValue, Quarter, Holding, Close, Event, Segment, Aggregate, Finding, GateReport, DocSpec)
+
+ALL = (FamilyEvidence, CompanyHeader, ThemeLink, YearCol, Restated, NotComparable, Statements, CompanyQuarter, Seasonality, Quarterly, Ratios,
+       LensKpi, CompanyLens, SegmentRow, SegmentPeriod, Segments, PeerMember, Peers, ValuationBand, AssumeRow, Assumes, Valuation,
+       OwnershipQuarter, NamedHolder, Trade, TradeSummary, Ownership, Promise, ManagementChange, Management, CompanyEvent, NextResults,
+       Rating, AiText, Quoted, CapexPlan, Business, Range52w, ResultsMove, Price, FlagSource, FlagFact, IndustryStanding, FlagRule,
+       Readings, CompanySaid, Flag, DataGap, CompanyModel)
+
+
+def to_json(x: Contract) -> dict:
+    """A contract as plain JSON data."""
+    return x.model_dump(mode="json", by_alias=True)
+
+
+def from_json(cls: type[Contract], d: dict) -> Contract:
+    return cls.model_validate(d)
+
+
+def json_schema() -> dict:
+    """Every company contract's JSON Schema, keyed by name."""
+    return {c.__name__: c.model_json_schema(by_alias=True) for c in ALL}
+
+
+def schema_text() -> str:
+    return json.dumps(json_schema(), indent=1, sort_keys=True, ensure_ascii=False) + "\n"
+
+
+def write_schema(path: Path = SCHEMA_FILE) -> None:
+    path.write_text(schema_text(), encoding="utf-8")

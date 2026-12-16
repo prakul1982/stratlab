@@ -8,6 +8,18 @@
 
 (`make golden-diff` / `make golden-approve` in stratlab/backend run the second and third.)
 
+cdeck0 (company plan phase 0, section 8): `--kind company` runs check, diff and approve over the company deck's golden set
+(tests/golden_company: companies.json's 15 companies, each with inputs.json.gz from tools/company_capture.py, truth.yaml and approved.json):
+
+    python -m tools.golden check --kind company
+    python -m tools.golden diff --kind company [slug ...]
+    python -m tools.golden approve --kind company [slug ...]
+
+(`make golden-diff KIND=company`.) Until the company engine builds a model (phase 1), a company's snapshot is the inventory of its frozen
+inputs (which parts are stored, how many years, quarters, holdings, deals, filings, peers, and the latest year's and quarter's labels and
+figures), so a re-capture that loses a part or a year shows in the diff; phase 1 adds the model's figures, flags and grade to it.
+The default kind is "theme": every theme command is exactly as before.
+
 The snapshot of a theme is what can be worked out offline from its frozen inputs: its membership (B's compat.membership_from_v1 until
 builder A's universe is in, then universe.build_membership), each member's role and layer, the layers' counts and the dive's aggregates,
 and its agreement with truth.yaml (M11: role >= 98%, layer >= 95%). `diff` prints membership moves and aggregate deltas; nothing changes
@@ -433,13 +445,156 @@ def check() -> list[str]:
     return probs
 
 
+# ---------- cdeck0: the company deck's golden set (tests/golden_company) ----------
+GOLDEN_COMPANY = ROOT / "tests" / "golden_company"
+COMPANY_SCHEMA = "company-inputs/1"
+COMPANY_COUNT = 15
+COMPANY_LIMIT = 1_500_000
+COMPANY_TRUTH_KEYS = ("symbol", "family", "basis")      # what a company's truth.yaml says at least, once it is written
+
+
+def companies(root: pathlib.Path | None = None) -> list[dict]:
+    return json.loads(((root or GOLDEN_COMPANY) / "companies.json").read_text())["companies"]
+
+
+def company_inputs(slug: str, root: pathlib.Path | None = None) -> dict | None:
+    p = (root or GOLDEN_COMPANY) / slug / "inputs.json.gz"
+    return json.loads(gzip.decompress(p.read_bytes())) if p.exists() else None
+
+
+def company_truth(slug: str, root: pathlib.Path | None = None) -> dict | None:
+    p = (root or GOLDEN_COMPANY) / slug / "truth.yaml"
+    return load_truth(p) if p.exists() else None
+
+
+def _n(x) -> int:
+    return len(x) if isinstance(x, (list, dict)) else 0
+
+
+def _cols(table) -> list[str]:
+    return [str(c) for c in ((table or {}).get("cols") or [])] if isinstance(table, dict) else []
+
+
+def company_snapshot(slug: str, root: pathlib.Path | None = None) -> dict | None:
+    """What can be worked out offline from a company's frozen inputs before the company engine builds a model (see the module's note)."""
+    d = company_inputs(slug, root)
+    if not d:
+        return None
+    facts = d.get("page_facts") if isinstance(d.get("page_facts"), dict) else {}
+    page = ((d.get("long") or {}).get("page")) if isinstance(d.get("long"), dict) else None
+    page = page if isinstance(page, dict) else {}
+    years = [y for y in facts.get("years") or [] if isinstance(y, dict)]
+    quarters = [q for q in (d.get("quarters") if isinstance(d.get("quarters"), list) else []) if isinstance(q, dict)]
+    pl = _cols(page.get("pl"))
+    hold = _cols(page.get("shareholding"))
+    fil = d.get("filings") if isinstance(d.get("filings"), dict) else {}
+    parts = ("page_facts", "long", "long_piece", "shareholding", "deals", "report_card", "business", "segments", "kpi_collect",
+             "sector_metrics", "filings", "prices", "peers", "themes")
+    return {"slug": slug, "symbol": d.get("symbol"), "region": d.get("region"), "schema": d.get("schema"), "captured_at": d.get("captured_at"),
+            "parts": {k: d.get(k) not in (None, {}, []) for k in parts},
+            "counts": {"page_years": len(years), "page_quarters": len(quarters), "long_years": len([c for c in pl if c.upper() != "TTM"]),
+                       "long_quarters": len(_cols(page.get("quarters"))), "holding_quarters": len(hold),
+                       "named_quarters": _n(((d.get("shareholding") or {}).get("named") or {}).get("q")),
+                       "deals": _n((d.get("deals") or {}).get("items")), "red_flags": _n(fil.get("red_flags")),
+                       "documents": _n(fil.get("documents")), "segments": _n(d.get("segments")),
+                       "peers": _n((d.get("peers") or {}).get("members")), "themes": _n(d.get("themes")),
+                       "bars": _n((d.get("prices") or {}).get("bars"))},
+            "latest": {"year": (years[-1].get("year") if years else None), "sales": (years[-1].get("sales") if years else None),
+                       "profit": (years[-1].get("profit") if years else None), "quarter": (quarters[-1].get("quarter") if quarters else None),
+                       "long_year": next((c for c in reversed(pl) if c.upper() != "TTM"), None), "basis": page.get("basis")},
+            "trimmed": [x for x in d.get("trimmed") or [] if isinstance(x, str)]}
+
+
+def _flat(x, path: str = "") -> dict:
+    if isinstance(x, dict):
+        out = {}
+        for k, v in x.items():
+            out.update(_flat(v, f"{path}.{k}" if path else str(k)))
+        return out
+    return {path: x}
+
+
+def company_diff(old: dict | None, new: dict) -> list[str]:
+    if not old:
+        return [f"{new['slug']}: no approved snapshot yet ({sum(new['parts'].values())} of {len(new['parts'])} parts stored)"]
+    o, n = _flat({k: v for k, v in old.items() if k != "captured_at"}), _flat({k: v for k, v in new.items() if k != "captured_at"})
+    out = [f"  {k}: {o.get(k)} -> {n.get(k)}" for k in sorted(set(o) | set(n)) if o.get(k) != n.get(k)]
+    return ([f"{new['slug']}: {len(out)} change(s)"] + out) if out else [f"{new['slug']}: no change"]
+
+
+def company_approved(slug: str, root: pathlib.Path | None = None) -> dict | None:
+    p = (root or GOLDEN_COMPANY) / slug / "approved.json"
+    return json.loads(p.read_text()) if p.exists() else None
+
+
+def company_approve(slug: str, root: pathlib.Path | None = None) -> None:
+    s = company_snapshot(slug, root)
+    if s:
+        ((root or GOLDEN_COMPANY) / slug / "approved.json").write_text(json.dumps(s, indent=1, sort_keys=True, ensure_ascii=False) + "\n")
+
+
+def company_check(root: pathlib.Path | None = None) -> list[str]:
+    """The company golden set's problems (empty: it is whole): 15 companies, each captured (<= 1.5 MB, company-inputs/1 of its symbol),
+    with a truth.yaml that names its symbol, family and basis once written."""
+    probs = []
+    cs = companies(root)
+    slugs = [c.get("slug") for c in cs]
+    if len(cs) != COMPANY_COUNT or len(set(slugs)) != COMPANY_COUNT:
+        probs.append(f"companies.json lists {len(cs)} companies ({len(set(slugs))} slugs), not {COMPANY_COUNT}")
+    for c in cs:
+        if not c.get("slug") or not c.get("symbol") or c.get("region") not in ("IN", "US") or not c.get("family"):
+            probs.append(f"{c.get('slug')}: a company needs a slug, a symbol, a region (IN or US) and a family")
+            continue
+        p = (root or GOLDEN_COMPANY) / c["slug"] / "inputs.json.gz"
+        if not p.exists():
+            probs.append(f"{c['slug']}: no inputs.json.gz (python -m tools.company_capture --only {c['slug']})")
+            continue
+        if p.stat().st_size > COMPANY_LIMIT:
+            probs.append(f"{c['slug']}: inputs.json.gz is {p.stat().st_size} bytes (limit 1.5 MB)")
+        d = company_inputs(c["slug"], root) or {}
+        if d.get("schema") != COMPANY_SCHEMA or d.get("symbol") != c["symbol"] or d.get("region") != c["region"]:
+            probs.append(f"{c['slug']}: not a {COMPANY_SCHEMA} capture of {c['region']}:{c['symbol']}")
+        tr = company_truth(c["slug"], root)
+        if tr is not None:
+            missing = [k for k in COMPANY_TRUTH_KEYS if tr.get(k) in (None, "")]
+            if missing:
+                probs.append(f"{c['slug']}: truth.yaml has no {', '.join(missing)}")
+            elif tr.get("symbol") != c["symbol"]:
+                probs.append(f"{c['slug']}: truth.yaml is of {tr.get('symbol')}, not {c['symbol']}")
+    return probs
+
+
+def main_company(cmd: str, slugs: list[str]) -> None:
+    slugs = slugs or [c["slug"] for c in companies() if (GOLDEN_COMPANY / c["slug"] / "inputs.json.gz").exists()]
+    if cmd == "check":
+        probs = company_check()
+        print("\n".join(probs) or "the company golden set is whole")
+        sys.exit(1 if probs else 0)
+    if cmd == "diff":
+        if not slugs:
+            print("no company is captured yet: python -m tools.company_capture")
+        for s in slugs:
+            snap = company_snapshot(s)
+            if snap:
+                print("\n".join(company_diff(company_approved(s), snap)))
+    elif cmd == "approve":
+        for s in slugs:
+            company_approve(s)
+            print(f"{s}: approved")
+    else:
+        sys.exit(f"{cmd} is the theme set's only")
+
+
 def main(argv=None):
     import argparse
     ap = argparse.ArgumentParser(description="The golden set: check, diff, approve, recall, baseline.")
     ap.add_argument("cmd", choices=("check", "diff", "approve", "recall", "baseline"))
     ap.add_argument("slugs", nargs="*")
     ap.add_argument("--pdfs", default=None, help="the folder holding rand3/ rand2/ rand5/ ac/ (recall, baseline)")
+    ap.add_argument("--kind", choices=("theme", "company"), default="theme", help="the theme golden set (default) or the company deck's")
     a = ap.parse_args(argv)
+    if a.kind == "company":
+        return main_company(a.cmd, a.slugs)
     slugs = a.slugs or [t["slug"] for t in themes() if (GOLDEN / t["slug"] / "inputs.json.gz").exists()]
     if a.cmd == "check":
         probs = check()
