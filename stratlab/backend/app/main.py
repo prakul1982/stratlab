@@ -4321,7 +4321,8 @@ def xray_flags_themes(view: dict, audience: str) -> dict | None:
     decks (stored flag sets; COMPANY_FLAGS_AUDIENCE only) and their "what changed" cards. Read from what is stored; never raises."""
     try:
         from .company_engine import changes as company_changes, flagsets as company_flagsets
-        return xray.flags_and_themes(view, public_themes.themes_of, company_flagsets.stored, company_changes.latest_card, audience)
+        return xray.flags_and_themes(view, public_themes.themes_of, company_flagsets.stored, company_changes.latest_card, audience,
+                                     note_of=company_changes.latest_note)
     except Exception as e:
         print("xray: themes and checks not read:", type(e).__name__, str(e)[:160])
         return None

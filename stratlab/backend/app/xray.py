@@ -622,18 +622,38 @@ def holdings_flags(held: list[dict], flagset_of, audience: str = "", env: dict |
             "carry": sum(1 for x in rows if x["stand_out"]), "note": FLAGS_NOTE}
 
 
-def holdings_changes(held: list[dict], card_of, audience: str = "") -> dict:
-    """Each holding's latest "what changed since its last deck" card (card_of(region, symbol, audience) -> card | None), newest first."""
+def _note_row(h: dict, n: dict | None) -> dict | None:
+    """A holding's latest results-day note (changes.latest_note's shape: {"date", "state", "filing", "card", "lines"}) as a row."""
+    if not isinstance(n, dict) or n.get("state", "ok") != "ok":
+        return None
+    lines = [str(x) for x in n.get("lines") or [] if x][:CARD_LINES] or card_lines(n.get("card"))
+    if not lines:
+        return None
+    f = n.get("filing") if isinstance(n.get("filing"), dict) else (n.get("card") or {}).get("filing")
+    return {"symbol": h["symbol"], "name": h["name"], "url": company_page(h["market"], h["symbol"]), "date": n.get("date") or "",
+            "since": ((n.get("card") or {}).get("since") or ""), "kind": "results_day", "lines": lines, "filing": f if isinstance(f, dict) else None}
+
+
+def holdings_changes(held: list[dict], card_of, audience: str = "", note_of=None) -> dict:
+    """Each holding's latest "what changed since its last deck" card (card_of(region, symbol, audience) -> card | None), newest first;
+    with `note_of` (changes.latest_note), a results-day note newer than the card takes its place (it is the latest news)."""
     rows = []
     for h in held[:HOLDINGS_READ]:
+        note = None
+        if note_of is not None:
+            try:
+                note = _note_row(h, note_of(h["market"], h["symbol"], audience))
+            except Exception as e:
+                print("xray: note not read:", h["symbol"], type(e).__name__, str(e)[:100])
         try:
             c = card_of(h["market"], h["symbol"], audience)
         except Exception as e:
             print("xray: card not read:", h["symbol"], type(e).__name__, str(e)[:100])
             c = None
-        if not c:
+        lines = card_lines(c) if c else []
+        if note is not None and (not lines or str(note["date"]) >= str((c or {}).get("date") or "")):
+            rows.append(note)
             continue
-        lines = card_lines(c)
         if not lines:
             continue
         rows.append({"symbol": h["symbol"], "name": h["name"], "url": company_page(h["market"], h["symbol"]), "date": c.get("date") or "",
@@ -643,11 +663,12 @@ def holdings_changes(held: list[dict], card_of, audience: str = "") -> dict:
     return {"cards": rows, "read": min(len(held), HOLDINGS_READ)}
 
 
-def flags_and_themes(view: dict, themes_of, flagset_of, card_of, audience: str = "", env: dict | None = None) -> dict:
-    """The X-ray's themes, checks and cards (see the note above): `view` is the holdings page's own view (rows, usd_inr)."""
+def flags_and_themes(view: dict, themes_of, flagset_of, card_of, audience: str = "", env: dict | None = None, note_of=None) -> dict:
+    """The X-ray's themes, checks and cards (see the note above): `view` is the holdings page's own view (rows, usd_inr); `note_of`
+    (changes.latest_note) adds the results-day notes."""
     held = _held(view.get("rows") or [], view.get("usd_inr"))
     return {"themes": theme_exposure(held, themes_of), "flags": holdings_flags(held, flagset_of, audience, env),
-            "changes": holdings_changes(held, card_of, audience)}
+            "changes": holdings_changes(held, card_of, audience, note_of)}
 
 
 def weekly_summary(part: dict, now: str | None = None) -> dict:

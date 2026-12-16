@@ -68,11 +68,11 @@ function FlagsCard({ f }: { f: NonNullable<FlagsThemes["flags"]> }) {
 function ChangesCard({ c }: { c: FlagsThemes["changes"] }) {
   return (
     <Card label="What changed" testId="xray-changes">
-      <CardHead title="What changed since the last deck" sub="Your holdings whose company deck has a newer version" />
+      <CardHead title="What changed since the last deck" sub="Your holdings whose company deck has a newer version, or a results-day note" />
       <div className="k-stack">
         {c.cards.map((k) => (
           <div key={k.symbol}>
-            <h3 className="k-sub">{company(k)} <span className="k-note">deck of {dateOnly(k.date)}{k.since ? `, since ${dateOnly(k.since)}` : ""}</span></h3>
+            <h3 className="k-sub">{company(k)} <span className="k-note">{k.kind === "results_day" ? "results-day note of" : "deck of"} {dateOnly(k.date)}{k.since ? `, since ${dateOnly(k.since)}` : ""}</span></h3>
             <ul className="k-list">{k.lines.map((l) => <li key={l}>{l}</li>)}</ul>
             {k.filing?.url && <p className="k-note"><a href={k.filing.url} target="_blank" rel="noreferrer">Results filing{k.filing.date ? ` of ${dateOnly(k.filing.date)}` : ""}</a></p>}
           </div>

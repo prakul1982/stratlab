@@ -139,3 +139,18 @@ def test_the_route_reads_the_stored_sets_and_cards(monkeypatch):
     assert main.xray_flags_themes(VIEW, "basic")["flags"] is None
     monkeypatch.setattr(public_themes, "themes_of", lambda r: (_ for _ in ()).throw(RuntimeError("down")))
     assert main.xray_flags_themes(VIEW, "basic")["themes"]["themes"] == []
+
+
+def test_a_newer_results_day_note_takes_the_cards_place():
+    note = {"date": "2026-12-14", "state": "ok", "filing": {"date": "2026-12-14", "title": "Results", "url": "https://example.org/r.pdf"},
+            "card": {**CARD, "kind": "results_day", "date": "2026-12-14"},
+            "lines": ["Sales: ₹66,000 crore in Sep 2026, up 4.0% on Jun 2026"]}
+
+    def note_of(region, sym, audience=""):
+        return note if sym == "TCS" else ({"date": "2026-12-01", "state": "waiting", "lines": ["x"]} if sym == "INFY" else None)
+    got = X.flags_and_themes(VIEW, themes_of, flagset_of, card_of, "pro", note_of=note_of)["changes"]["cards"]
+    assert [(c["symbol"], c["kind"]) for c in got] == [("TCS", "results_day")]          # INFY's note still waiting: not shown
+    assert got[0]["lines"] == note["lines"] and got[0]["filing"]["url"].endswith("r.pdf")
+    older = {**note, "date": "2026-12-01"}
+    got = X.flags_and_themes(VIEW, themes_of, flagset_of, card_of, "pro", note_of=lambda r, s, a="": older if s == "TCS" else None)
+    assert got["changes"]["cards"][0]["kind"] == "deck"                                  # the card is newer than the note
