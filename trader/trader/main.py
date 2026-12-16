@@ -7,7 +7,12 @@ import time
 import traceback
 from datetime import datetime
 
+import urllib3.util.connection
 from kiteconnect import KiteConnect
+
+# Zerodha checks orders against the whitelisted static IPv4. On a machine with IPv6 (the owner's Mac), requests would
+# otherwise go out over a temporary IPv6 address that changes and is not whitelisted.
+urllib3.util.connection.HAS_IPV6 = False
 
 from . import config
 from .broker import Broker
@@ -52,7 +57,7 @@ def main() -> None:
                         kite = KiteConnect(api_key=config.KITE_API_KEY)
                         kite.set_access_token(token)
                         token_in_use = token
-                        test_key = f"{token[-6:]}@{my_ip}"     # once per token and per outbound IP
+                        test_key = f"{token[-6:]}@{my_ip}@v4"     # once per token and per outbound IP
                         if os.environ.get("TRADER_TEST_ORDER") == "1" and store.get("test_order_done") != test_key:
                             store.put("test_order_done", test_key)
                             try:     # 1 NIFTYBEES at Rs 1: far outside the price band, it can never fill

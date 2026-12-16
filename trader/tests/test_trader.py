@@ -211,3 +211,10 @@ def test_usdinr_without_gtt_watches_its_stop():
 def test_crude_sizing_uses_barrels():
     assert CrudeMini.size(130) == 1                    # 1.5 x 130 x 10 = 1950 a lot
     assert CrudeMini.size(200) == 0                    # 3000 a lot: over the limit
+
+
+def test_kite_calls_use_ipv4_only():
+    import socket
+    import urllib3.util.connection as c
+    import trader.main  # noqa: F401  (sets the flag on import)
+    assert c.allowed_gai_family() == socket.AF_INET
