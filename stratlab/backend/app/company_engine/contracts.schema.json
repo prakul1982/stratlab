@@ -1,0 +1,9999 @@
+{
+ "AiText": {
+  "$defs": {
+   "SourceRef": {
+    "additionalProperties": false,
+    "description": "Where a fact came from: a kind (\"page\", \"description\", \"filing\", \"index\", \"sector_metrics\", \"sector_ops\", \"owner\", ...), a reference\n(a URL, a store key or a document id), the content hash of what was read, and its as-of date (ISO).",
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "As Of"
+     },
+     "hash": {
+      "default": "",
+      "title": "Hash",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "ref": {
+      "default": "",
+      "title": "Ref",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "SourceRef",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "properties": {
+   "ai": {
+    "default": true,
+    "title": "Ai",
+    "type": "boolean"
+   },
+   "source_ref": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/SourceRef"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "text": {
+    "title": "Text",
+    "type": "string"
+   }
+  },
+  "required": [
+   "text"
+  ],
+  "title": "AiText",
+  "type": "object"
+ },
+ "AssumeRow": {
+  "additionalProperties": false,
+  "properties": {
+   "discount_rate": {
+    "title": "Discount Rate",
+    "type": "number"
+   },
+   "exit_multiple": {
+    "title": "Exit Multiple",
+    "type": "number"
+   },
+   "implied_growth_10y": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Implied Growth 10Y"
+   }
+  },
+  "required": [
+   "discount_rate",
+   "exit_multiple"
+  ],
+  "title": "AssumeRow",
+  "type": "object"
+ },
+ "Assumes": {
+  "$defs": {
+   "AssumeRow": {
+    "additionalProperties": false,
+    "properties": {
+     "discount_rate": {
+      "title": "Discount Rate",
+      "type": "number"
+     },
+     "exit_multiple": {
+      "title": "Exit Multiple",
+      "type": "number"
+     },
+     "implied_growth_10y": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Implied Growth 10Y"
+     }
+    },
+    "required": [
+     "discount_rate",
+     "exit_multiple"
+    ],
+    "title": "AssumeRow",
+    "type": "object"
+   },
+   "FigureValue": {
+    "additionalProperties": false,
+    "description": "One figure with its provenance. `value` is None unless state is \"ok\", \"one_off\" or \"check\" (then it is kept for display, never for an\naggregate unless \"ok\").",
+    "properties": {
+     "basis": {
+      "default": "consolidated",
+      "enum": [
+       "consolidated",
+       "standalone",
+       "segment"
+      ],
+      "title": "Basis",
+      "type": "string"
+     },
+     "currency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Currency"
+     },
+     "flags": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Flags",
+      "type": "array"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "mark": {
+      "default": "",
+      "title": "Mark",
+      "type": "string"
+     },
+     "note": {
+      "default": "",
+      "title": "Note",
+      "type": "string"
+     },
+     "period": {
+      "$ref": "#/$defs/Period",
+      "default": {
+       "end": null,
+       "label": "",
+       "months": null
+      }
+     },
+     "source": {
+      "$ref": "#/$defs/SourceRef",
+      "default": {
+       "as_of": null,
+       "hash": "",
+       "kind": "page",
+       "ref": ""
+      }
+     },
+     "state": {
+      "default": "ok",
+      "enum": [
+       "ok",
+       "n.a.",
+       "unavailable",
+       "not_comparable",
+       "not_meaningful",
+       "one_off",
+       "check"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "unit": {
+      "default": "",
+      "title": "Unit",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Value"
+     }
+    },
+    "required": [
+     "key"
+    ],
+    "title": "FigureValue",
+    "type": "object"
+   },
+   "Period": {
+    "additionalProperties": false,
+    "properties": {
+     "end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "End"
+     },
+     "label": {
+      "default": "",
+      "title": "Label",
+      "type": "string"
+     },
+     "months": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Months"
+     }
+    },
+    "title": "Period",
+    "type": "object"
+   },
+   "SourceRef": {
+    "additionalProperties": false,
+    "description": "Where a fact came from: a kind (\"page\", \"description\", \"filing\", \"index\", \"sector_metrics\", \"sector_ops\", \"owner\", ...), a reference\n(a URL, a store key or a document id), the content hash of what was read, and its as-of date (ISO).",
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "As Of"
+     },
+     "hash": {
+      "default": "",
+      "title": "Hash",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "ref": {
+      "default": "",
+      "title": "Ref",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "SourceRef",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "description": "What the price assumes: arithmetic over stated inputs only, never a single \"fair value\" (S2).",
+  "properties": {
+   "company_history": {
+    "additionalProperties": {
+     "$ref": "#/$defs/FigureValue"
+    },
+    "default": {},
+    "title": "Company History",
+    "type": "object"
+   },
+   "family_median": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/FigureValue"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "grid": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/AssumeRow"
+    },
+    "title": "Grid",
+    "type": "array"
+   },
+   "inputs_named": {
+    "default": [],
+    "items": {
+     "type": "string"
+    },
+    "title": "Inputs Named",
+    "type": "array"
+   }
+  },
+  "title": "Assumes",
+  "type": "object"
+ },
+ "Business": {
+  "$defs": {
+   "AiText": {
+    "additionalProperties": false,
+    "properties": {
+     "ai": {
+      "default": true,
+      "title": "Ai",
+      "type": "boolean"
+     },
+     "source_ref": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/SourceRef"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "text"
+    ],
+    "title": "AiText",
+    "type": "object"
+   },
+   "CapexPlan": {
+    "additionalProperties": false,
+    "properties": {
+     "amount": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "quote": {
+      "default": "",
+      "title": "Quote",
+      "type": "string"
+     },
+     "source_ref": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/SourceRef"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "status": {
+      "default": "",
+      "title": "Status",
+      "type": "string"
+     },
+     "timeline": {
+      "default": "",
+      "title": "Timeline",
+      "type": "string"
+     },
+     "what": {
+      "title": "What",
+      "type": "string"
+     }
+    },
+    "required": [
+     "what"
+    ],
+    "title": "CapexPlan",
+    "type": "object"
+   },
+   "FigureValue": {
+    "additionalProperties": false,
+    "description": "One figure with its provenance. `value` is None unless state is \"ok\", \"one_off\" or \"check\" (then it is kept for display, never for an\naggregate unless \"ok\").",
+    "properties": {
+     "basis": {
+      "default": "consolidated",
+      "enum": [
+       "consolidated",
+       "standalone",
+       "segment"
+      ],
+      "title": "Basis",
+      "type": "string"
+     },
+     "currency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Currency"
+     },
+     "flags": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Flags",
+      "type": "array"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "mark": {
+      "default": "",
+      "title": "Mark",
+      "type": "string"
+     },
+     "note": {
+      "default": "",
+      "title": "Note",
+      "type": "string"
+     },
+     "period": {
+      "$ref": "#/$defs/Period",
+      "default": {
+       "end": null,
+       "label": "",
+       "months": null
+      }
+     },
+     "source": {
+      "$ref": "#/$defs/SourceRef",
+      "default": {
+       "as_of": null,
+       "hash": "",
+       "kind": "page",
+       "ref": ""
+      }
+     },
+     "state": {
+      "default": "ok",
+      "enum": [
+       "ok",
+       "n.a.",
+       "unavailable",
+       "not_comparable",
+       "not_meaningful",
+       "one_off",
+       "check"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "unit": {
+      "default": "",
+      "title": "Unit",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Value"
+     }
+    },
+    "required": [
+     "key"
+    ],
+    "title": "FigureValue",
+    "type": "object"
+   },
+   "Period": {
+    "additionalProperties": false,
+    "properties": {
+     "end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "End"
+     },
+     "label": {
+      "default": "",
+      "title": "Label",
+      "type": "string"
+     },
+     "months": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Months"
+     }
+    },
+    "title": "Period",
+    "type": "object"
+   },
+   "Quoted": {
+    "additionalProperties": false,
+    "properties": {
+     "quote": {
+      "default": "",
+      "title": "Quote",
+      "type": "string"
+     },
+     "source_ref": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/SourceRef"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "text"
+    ],
+    "title": "Quoted",
+    "type": "object"
+   },
+   "SourceRef": {
+    "additionalProperties": false,
+    "description": "Where a fact came from: a kind (\"page\", \"description\", \"filing\", \"index\", \"sector_metrics\", \"sector_ops\", \"owner\", ...), a reference\n(a URL, a store key or a document id), the content hash of what was read, and its as-of date (ISO).",
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "As Of"
+     },
+     "hash": {
+      "default": "",
+      "title": "Hash",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "ref": {
+      "default": "",
+      "title": "Ref",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "SourceRef",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "properties": {
+   "capex_plans": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/CapexPlan"
+    },
+    "title": "Capex Plans",
+    "type": "array"
+   },
+   "customers": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/Quoted"
+    },
+    "title": "Customers",
+    "type": "array"
+   },
+   "drivers": {
+    "default": [],
+    "items": {
+     "type": "string"
+    },
+    "title": "Drivers",
+    "type": "array"
+   },
+   "risks_named": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/Quoted"
+    },
+    "title": "Risks Named",
+    "type": "array"
+   },
+   "summary": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/AiText"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   }
+  },
+  "title": "Business",
+  "type": "object"
+ },
+ "CapexPlan": {
+  "$defs": {
+   "FigureValue": {
+    "additionalProperties": false,
+    "description": "One figure with its provenance. `value` is None unless state is \"ok\", \"one_off\" or \"check\" (then it is kept for display, never for an\naggregate unless \"ok\").",
+    "properties": {
+     "basis": {
+      "default": "consolidated",
+      "enum": [
+       "consolidated",
+       "standalone",
+       "segment"
+      ],
+      "title": "Basis",
+      "type": "string"
+     },
+     "currency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Currency"
+     },
+     "flags": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Flags",
+      "type": "array"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "mark": {
+      "default": "",
+      "title": "Mark",
+      "type": "string"
+     },
+     "note": {
+      "default": "",
+      "title": "Note",
+      "type": "string"
+     },
+     "period": {
+      "$ref": "#/$defs/Period",
+      "default": {
+       "end": null,
+       "label": "",
+       "months": null
+      }
+     },
+     "source": {
+      "$ref": "#/$defs/SourceRef",
+      "default": {
+       "as_of": null,
+       "hash": "",
+       "kind": "page",
+       "ref": ""
+      }
+     },
+     "state": {
+      "default": "ok",
+      "enum": [
+       "ok",
+       "n.a.",
+       "unavailable",
+       "not_comparable",
+       "not_meaningful",
+       "one_off",
+       "check"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "unit": {
+      "default": "",
+      "title": "Unit",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Value"
+     }
+    },
+    "required": [
+     "key"
+    ],
+    "title": "FigureValue",
+    "type": "object"
+   },
+   "Period": {
+    "additionalProperties": false,
+    "properties": {
+     "end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "End"
+     },
+     "label": {
+      "default": "",
+      "title": "Label",
+      "type": "string"
+     },
+     "months": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Months"
+     }
+    },
+    "title": "Period",
+    "type": "object"
+   },
+   "SourceRef": {
+    "additionalProperties": false,
+    "description": "Where a fact came from: a kind (\"page\", \"description\", \"filing\", \"index\", \"sector_metrics\", \"sector_ops\", \"owner\", ...), a reference\n(a URL, a store key or a document id), the content hash of what was read, and its as-of date (ISO).",
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "As Of"
+     },
+     "hash": {
+      "default": "",
+      "title": "Hash",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "ref": {
+      "default": "",
+      "title": "Ref",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "SourceRef",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "properties": {
+   "amount": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/FigureValue"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "quote": {
+    "default": "",
+    "title": "Quote",
+    "type": "string"
+   },
+   "source_ref": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/SourceRef"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "status": {
+    "default": "",
+    "title": "Status",
+    "type": "string"
+   },
+   "timeline": {
+    "default": "",
+    "title": "Timeline",
+    "type": "string"
+   },
+   "what": {
+    "title": "What",
+    "type": "string"
+   }
+  },
+  "required": [
+   "what"
+  ],
+  "title": "CapexPlan",
+  "type": "object"
+ },
+ "CompanyEvent": {
+  "$defs": {
+   "SourceRef": {
+    "additionalProperties": false,
+    "description": "Where a fact came from: a kind (\"page\", \"description\", \"filing\", \"index\", \"sector_metrics\", \"sector_ops\", \"owner\", ...), a reference\n(a URL, a store key or a document id), the content hash of what was read, and its as-of date (ISO).",
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "As Of"
+     },
+     "hash": {
+      "default": "",
+      "title": "Hash",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "ref": {
+      "default": "",
+      "title": "Ref",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "SourceRef",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "description": "A theme Event with its label and the rule that rated its severity.",
+  "properties": {
+   "date": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Date"
+   },
+   "kind": {
+    "title": "Kind",
+    "type": "string"
+   },
+   "label": {
+    "default": "",
+    "title": "Label",
+    "type": "string"
+   },
+   "severity_rule": {
+    "default": "",
+    "title": "Severity Rule",
+    "type": "string"
+   },
+   "source": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/SourceRef"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "text": {
+    "default": "",
+    "title": "Text",
+    "type": "string"
+   }
+  },
+  "required": [
+   "kind"
+  ],
+  "title": "CompanyEvent",
+  "type": "object"
+ },
+ "CompanyHeader": {
+  "$defs": {
+   "FamilyEvidence": {
+    "additionalProperties": false,
+    "properties": {
+     "kind": {
+      "enum": [
+       "theme_layer",
+       "industry",
+       "words"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "source_ref": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/SourceRef"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "text"
+    ],
+    "title": "FamilyEvidence",
+    "type": "object"
+   },
+   "SourceRef": {
+    "additionalProperties": false,
+    "description": "Where a fact came from: a kind (\"page\", \"description\", \"filing\", \"index\", \"sector_metrics\", \"sector_ops\", \"owner\", ...), a reference\n(a URL, a store key or a document id), the content hash of what was read, and its as-of date (ISO).",
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "As Of"
+     },
+     "hash": {
+      "default": "",
+      "title": "Hash",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "ref": {
+      "default": "",
+      "title": "Ref",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "SourceRef",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "properties": {
+   "basis": {
+    "default": "consolidated",
+    "enum": [
+     "consolidated",
+     "standalone"
+    ],
+    "title": "Basis",
+    "type": "string"
+   },
+   "basis_note": {
+    "default": "",
+    "title": "Basis Note",
+    "type": "string"
+   },
+   "built_at": {
+    "default": "",
+    "title": "Built At",
+    "type": "string"
+   },
+   "currency": {
+    "default": "",
+    "title": "Currency",
+    "type": "string"
+   },
+   "demerger_on": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Demerger On"
+   },
+   "engine_version": {
+    "default": "",
+    "title": "Engine Version",
+    "type": "string"
+   },
+   "exchange": {
+    "default": "",
+    "title": "Exchange",
+    "type": "string"
+   },
+   "family": {
+    "default": "",
+    "title": "Family",
+    "type": "string"
+   },
+   "family_evidence": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/FamilyEvidence"
+    },
+    "title": "Family Evidence",
+    "type": "array"
+   },
+   "figures_as_of": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Figures As Of"
+   },
+   "former_names": {
+    "default": [],
+    "items": {
+     "type": "string"
+    },
+    "title": "Former Names",
+    "type": "array"
+   },
+   "fye_month": {
+    "anyOf": [
+     {
+      "maximum": 12,
+      "minimum": 1,
+      "type": "integer"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Fye Month"
+   },
+   "industry_path": {
+    "default": [],
+    "items": {
+     "type": "string"
+    },
+    "title": "Industry Path",
+    "type": "array"
+   },
+   "input_hashes": {
+    "additionalProperties": {
+     "type": "string"
+    },
+    "default": {},
+    "title": "Input Hashes",
+    "type": "object"
+   },
+   "isin": {
+    "default": "",
+    "title": "Isin",
+    "type": "string"
+   },
+   "latest_filing_at": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Latest Filing At"
+   },
+   "listed_on": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Listed On"
+   },
+   "name": {
+    "title": "Name",
+    "type": "string"
+   },
+   "prices_as_of": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Prices As Of"
+   },
+   "region": {
+    "title": "Region",
+    "type": "string"
+   },
+   "symbol": {
+    "title": "Symbol",
+    "type": "string"
+   },
+   "unit": {
+    "default": "",
+    "title": "Unit",
+    "type": "string"
+   }
+  },
+  "required": [
+   "symbol",
+   "region",
+   "name"
+  ],
+  "title": "CompanyHeader",
+  "type": "object"
+ },
+ "CompanyLens": {
+  "$defs": {
+   "FigureValue": {
+    "additionalProperties": false,
+    "description": "One figure with its provenance. `value` is None unless state is \"ok\", \"one_off\" or \"check\" (then it is kept for display, never for an\naggregate unless \"ok\").",
+    "properties": {
+     "basis": {
+      "default": "consolidated",
+      "enum": [
+       "consolidated",
+       "standalone",
+       "segment"
+      ],
+      "title": "Basis",
+      "type": "string"
+     },
+     "currency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Currency"
+     },
+     "flags": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Flags",
+      "type": "array"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "mark": {
+      "default": "",
+      "title": "Mark",
+      "type": "string"
+     },
+     "note": {
+      "default": "",
+      "title": "Note",
+      "type": "string"
+     },
+     "period": {
+      "$ref": "#/$defs/Period",
+      "default": {
+       "end": null,
+       "label": "",
+       "months": null
+      }
+     },
+     "source": {
+      "$ref": "#/$defs/SourceRef",
+      "default": {
+       "as_of": null,
+       "hash": "",
+       "kind": "page",
+       "ref": ""
+      }
+     },
+     "state": {
+      "default": "ok",
+      "enum": [
+       "ok",
+       "n.a.",
+       "unavailable",
+       "not_comparable",
+       "not_meaningful",
+       "one_off",
+       "check"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "unit": {
+      "default": "",
+      "title": "Unit",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Value"
+     }
+    },
+    "required": [
+     "key"
+    ],
+    "title": "FigureValue",
+    "type": "object"
+   },
+   "LensKpi": {
+    "additionalProperties": false,
+    "properties": {
+     "family_median": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "default": "",
+      "title": "Name",
+      "type": "string"
+     },
+     "status": {
+      "default": "not_disclosed",
+      "enum": [
+       "populated",
+       "not_disclosed"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "unit": {
+      "default": "",
+      "title": "Unit",
+      "type": "string"
+     },
+     "values": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/FigureValue"
+      },
+      "title": "Values",
+      "type": "array"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "title": "LensKpi",
+    "type": "object"
+   },
+   "Period": {
+    "additionalProperties": false,
+    "properties": {
+     "end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "End"
+     },
+     "label": {
+      "default": "",
+      "title": "Label",
+      "type": "string"
+     },
+     "months": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Months"
+     }
+    },
+    "title": "Period",
+    "type": "object"
+   },
+   "SourceRef": {
+    "additionalProperties": false,
+    "description": "Where a fact came from: a kind (\"page\", \"description\", \"filing\", \"index\", \"sector_metrics\", \"sector_ops\", \"owner\", ...), a reference\n(a URL, a store key or a document id), the content hash of what was read, and its as-of date (ISO).",
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "As Of"
+     },
+     "hash": {
+      "default": "",
+      "title": "Hash",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "ref": {
+      "default": "",
+      "title": "Ref",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "SourceRef",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "properties": {
+   "family": {
+    "default": "",
+    "title": "Family",
+    "type": "string"
+   },
+   "kpis": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/LensKpi"
+    },
+    "title": "Kpis",
+    "type": "array"
+   },
+   "pages": {
+    "default": [],
+    "items": {
+     "type": "string"
+    },
+    "title": "Pages",
+    "type": "array"
+   },
+   "valuation_basis": {
+    "default": "pe",
+    "enum": [
+     "pe",
+     "pb",
+     "ev_ebitda",
+     "p_ev"
+    ],
+    "title": "Valuation Basis",
+    "type": "string"
+   }
+  },
+  "title": "CompanyLens",
+  "type": "object"
+ },
+ "CompanyModel": {
+  "$defs": {
+   "Aggregate": {
+    "additionalProperties": false,
+    "description": "One number computed once (model/aggregates.py is the only writer), e.g. id \"layer:<id>:ebitda_margin:median\".",
+    "properties": {
+     "complete": {
+      "default": true,
+      "title": "Complete",
+      "type": "boolean"
+     },
+     "excluded": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/Excluded"
+      },
+      "title": "Excluded",
+      "type": "array"
+     },
+     "extra": {
+      "additionalProperties": true,
+      "default": {},
+      "title": "Extra",
+      "type": "object"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "members": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Members",
+      "type": "array"
+     },
+     "method": {
+      "enum": [
+       "count",
+       "sum",
+       "median",
+       "mean",
+       "weighted",
+       "share",
+       "min",
+       "max",
+       "p10",
+       "p90",
+       "growth",
+       "series"
+      ],
+      "title": "Method",
+      "type": "string"
+     },
+     "metric": {
+      "title": "Metric",
+      "type": "string"
+     },
+     "n": {
+      "default": 0,
+      "title": "N",
+      "type": "integer"
+     },
+     "of": {
+      "default": 0,
+      "title": "Of",
+      "type": "integer"
+     },
+     "scope": {
+      "default": "theme",
+      "title": "Scope",
+      "type": "string"
+     },
+     "unit": {
+      "default": "",
+      "title": "Unit",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Value"
+     }
+    },
+    "required": [
+     "id",
+     "metric",
+     "method"
+    ],
+    "title": "Aggregate",
+    "type": "object"
+   },
+   "AiText": {
+    "additionalProperties": false,
+    "properties": {
+     "ai": {
+      "default": true,
+      "title": "Ai",
+      "type": "boolean"
+     },
+     "source_ref": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/SourceRef"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "text"
+    ],
+    "title": "AiText",
+    "type": "object"
+   },
+   "AssumeRow": {
+    "additionalProperties": false,
+    "properties": {
+     "discount_rate": {
+      "title": "Discount Rate",
+      "type": "number"
+     },
+     "exit_multiple": {
+      "title": "Exit Multiple",
+      "type": "number"
+     },
+     "implied_growth_10y": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Implied Growth 10Y"
+     }
+    },
+    "required": [
+     "discount_rate",
+     "exit_multiple"
+    ],
+    "title": "AssumeRow",
+    "type": "object"
+   },
+   "Assumes": {
+    "additionalProperties": false,
+    "description": "What the price assumes: arithmetic over stated inputs only, never a single \"fair value\" (S2).",
+    "properties": {
+     "company_history": {
+      "additionalProperties": {
+       "$ref": "#/$defs/FigureValue"
+      },
+      "default": {},
+      "title": "Company History",
+      "type": "object"
+     },
+     "family_median": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "grid": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/AssumeRow"
+      },
+      "title": "Grid",
+      "type": "array"
+     },
+     "inputs_named": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Inputs Named",
+      "type": "array"
+     }
+    },
+    "title": "Assumes",
+    "type": "object"
+   },
+   "Business": {
+    "additionalProperties": false,
+    "properties": {
+     "capex_plans": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/CapexPlan"
+      },
+      "title": "Capex Plans",
+      "type": "array"
+     },
+     "customers": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/Quoted"
+      },
+      "title": "Customers",
+      "type": "array"
+     },
+     "drivers": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Drivers",
+      "type": "array"
+     },
+     "risks_named": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/Quoted"
+      },
+      "title": "Risks Named",
+      "type": "array"
+     },
+     "summary": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/AiText"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "title": "Business",
+    "type": "object"
+   },
+   "CapexPlan": {
+    "additionalProperties": false,
+    "properties": {
+     "amount": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "quote": {
+      "default": "",
+      "title": "Quote",
+      "type": "string"
+     },
+     "source_ref": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/SourceRef"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "status": {
+      "default": "",
+      "title": "Status",
+      "type": "string"
+     },
+     "timeline": {
+      "default": "",
+      "title": "Timeline",
+      "type": "string"
+     },
+     "what": {
+      "title": "What",
+      "type": "string"
+     }
+    },
+    "required": [
+     "what"
+    ],
+    "title": "CapexPlan",
+    "type": "object"
+   },
+   "Close": {
+    "additionalProperties": false,
+    "properties": {
+     "date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Date"
+     },
+     "price": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Price"
+     }
+    },
+    "title": "Close",
+    "type": "object"
+   },
+   "CompanyEvent": {
+    "additionalProperties": false,
+    "description": "A theme Event with its label and the rule that rated its severity.",
+    "properties": {
+     "date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Date"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "label": {
+      "default": "",
+      "title": "Label",
+      "type": "string"
+     },
+     "severity_rule": {
+      "default": "",
+      "title": "Severity Rule",
+      "type": "string"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/SourceRef"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "text": {
+      "default": "",
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "CompanyEvent",
+    "type": "object"
+   },
+   "CompanyHeader": {
+    "additionalProperties": false,
+    "properties": {
+     "basis": {
+      "default": "consolidated",
+      "enum": [
+       "consolidated",
+       "standalone"
+      ],
+      "title": "Basis",
+      "type": "string"
+     },
+     "basis_note": {
+      "default": "",
+      "title": "Basis Note",
+      "type": "string"
+     },
+     "built_at": {
+      "default": "",
+      "title": "Built At",
+      "type": "string"
+     },
+     "currency": {
+      "default": "",
+      "title": "Currency",
+      "type": "string"
+     },
+     "demerger_on": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Demerger On"
+     },
+     "engine_version": {
+      "default": "",
+      "title": "Engine Version",
+      "type": "string"
+     },
+     "exchange": {
+      "default": "",
+      "title": "Exchange",
+      "type": "string"
+     },
+     "family": {
+      "default": "",
+      "title": "Family",
+      "type": "string"
+     },
+     "family_evidence": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/FamilyEvidence"
+      },
+      "title": "Family Evidence",
+      "type": "array"
+     },
+     "figures_as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Figures As Of"
+     },
+     "former_names": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Former Names",
+      "type": "array"
+     },
+     "fye_month": {
+      "anyOf": [
+       {
+        "maximum": 12,
+        "minimum": 1,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Fye Month"
+     },
+     "industry_path": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Industry Path",
+      "type": "array"
+     },
+     "input_hashes": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "default": {},
+      "title": "Input Hashes",
+      "type": "object"
+     },
+     "isin": {
+      "default": "",
+      "title": "Isin",
+      "type": "string"
+     },
+     "latest_filing_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Latest Filing At"
+     },
+     "listed_on": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Listed On"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "prices_as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Prices As Of"
+     },
+     "region": {
+      "title": "Region",
+      "type": "string"
+     },
+     "symbol": {
+      "title": "Symbol",
+      "type": "string"
+     },
+     "unit": {
+      "default": "",
+      "title": "Unit",
+      "type": "string"
+     }
+    },
+    "required": [
+     "symbol",
+     "region",
+     "name"
+    ],
+    "title": "CompanyHeader",
+    "type": "object"
+   },
+   "CompanyLens": {
+    "additionalProperties": false,
+    "properties": {
+     "family": {
+      "default": "",
+      "title": "Family",
+      "type": "string"
+     },
+     "kpis": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/LensKpi"
+      },
+      "title": "Kpis",
+      "type": "array"
+     },
+     "pages": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Pages",
+      "type": "array"
+     },
+     "valuation_basis": {
+      "default": "pe",
+      "enum": [
+       "pe",
+       "pb",
+       "ev_ebitda",
+       "p_ev"
+      ],
+      "title": "Valuation Basis",
+      "type": "string"
+     }
+    },
+    "title": "CompanyLens",
+    "type": "object"
+   },
+   "CompanyQuarter": {
+    "additionalProperties": false,
+    "description": "A quarter (theme Quarter: period_end, label from the period end, sales, profit, sales_yoy, state) with the company's own lines.",
+    "properties": {
+     "eps": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Eps"
+     },
+     "exceptional": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Exceptional"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "opm": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Opm"
+     },
+     "other_income": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Other Income"
+     },
+     "period_end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Period End"
+     },
+     "profit": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Profit"
+     },
+     "profit_yoy": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Profit Yoy"
+     },
+     "sales": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Sales"
+     },
+     "sales_yoy": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Sales Yoy"
+     },
+     "state": {
+      "default": "ok",
+      "enum": [
+       "ok",
+       "n.a.",
+       "unavailable",
+       "not_comparable",
+       "not_meaningful",
+       "one_off",
+       "check"
+      ],
+      "title": "State",
+      "type": "string"
+     }
+    },
+    "required": [
+     "period_end",
+     "label"
+    ],
+    "title": "CompanyQuarter",
+    "type": "object"
+   },
+   "CompanySaid": {
+    "additionalProperties": false,
+    "properties": {
+     "quote": {
+      "title": "Quote",
+      "type": "string"
+     },
+     "source": {
+      "$ref": "#/$defs/SourceRef"
+     }
+    },
+    "required": [
+     "quote",
+     "source"
+    ],
+    "title": "CompanySaid",
+    "type": "object"
+   },
+   "DataGap": {
+    "additionalProperties": false,
+    "properties": {
+     "section": {
+      "title": "Section",
+      "type": "string"
+     },
+     "what": {
+      "title": "What",
+      "type": "string"
+     },
+     "why": {
+      "enum": [
+       "not_disclosed",
+       "not_read_yet",
+       "not_filed_in_market",
+       "source_unavailable",
+       "too_few_peers"
+      ],
+      "title": "Why",
+      "type": "string"
+     }
+    },
+    "required": [
+     "section",
+     "what",
+     "why"
+    ],
+    "title": "DataGap",
+    "type": "object"
+   },
+   "Excluded": {
+    "additionalProperties": false,
+    "properties": {
+     "symbol": {
+      "title": "Symbol",
+      "type": "string"
+     },
+     "why": {
+      "title": "Why",
+      "type": "string"
+     }
+    },
+    "required": [
+     "symbol",
+     "why"
+    ],
+    "title": "Excluded",
+    "type": "object"
+   },
+   "FamilyEvidence": {
+    "additionalProperties": false,
+    "properties": {
+     "kind": {
+      "enum": [
+       "theme_layer",
+       "industry",
+       "words"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "source_ref": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/SourceRef"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "text"
+    ],
+    "title": "FamilyEvidence",
+    "type": "object"
+   },
+   "FigureValue": {
+    "additionalProperties": false,
+    "description": "One figure with its provenance. `value` is None unless state is \"ok\", \"one_off\" or \"check\" (then it is kept for display, never for an\naggregate unless \"ok\").",
+    "properties": {
+     "basis": {
+      "default": "consolidated",
+      "enum": [
+       "consolidated",
+       "standalone",
+       "segment"
+      ],
+      "title": "Basis",
+      "type": "string"
+     },
+     "currency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Currency"
+     },
+     "flags": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Flags",
+      "type": "array"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "mark": {
+      "default": "",
+      "title": "Mark",
+      "type": "string"
+     },
+     "note": {
+      "default": "",
+      "title": "Note",
+      "type": "string"
+     },
+     "period": {
+      "$ref": "#/$defs/Period",
+      "default": {
+       "end": null,
+       "label": "",
+       "months": null
+      }
+     },
+     "source": {
+      "$ref": "#/$defs/SourceRef",
+      "default": {
+       "as_of": null,
+       "hash": "",
+       "kind": "page",
+       "ref": ""
+      }
+     },
+     "state": {
+      "default": "ok",
+      "enum": [
+       "ok",
+       "n.a.",
+       "unavailable",
+       "not_comparable",
+       "not_meaningful",
+       "one_off",
+       "check"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "unit": {
+      "default": "",
+      "title": "Unit",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Value"
+     }
+    },
+    "required": [
+     "key"
+    ],
+    "title": "FigureValue",
+    "type": "object"
+   },
+   "Flag": {
+    "additionalProperties": false,
+    "properties": {
+     "company_said": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/CompanySaid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "direction": {
+      "default": "check",
+      "enum": [
+       "check",
+       "positive"
+      ],
+      "title": "Direction",
+      "type": "string"
+     },
+     "facts": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/FlagFact"
+      },
+      "title": "Facts",
+      "type": "array"
+     },
+     "first_seen": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "First Seen"
+     },
+     "group": {
+      "enum": [
+       "cash",
+       "working_capital",
+       "related_party",
+       "pledge",
+       "insider",
+       "dilution",
+       "capex",
+       "other_income",
+       "exceptional",
+       "consolidation",
+       "auditor",
+       "management",
+       "rating",
+       "concentration",
+       "tax",
+       "positive"
+      ],
+      "title": "Group",
+      "type": "string"
+     },
+     "held_why": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Held Why"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "industry": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/IndustryStanding"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "last_seen": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Last Seen"
+     },
+     "measure": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "period": {
+      "$ref": "#/$defs/Period",
+      "default": {
+       "end": null,
+       "label": "",
+       "months": null
+      }
+     },
+     "readings": {
+      "$ref": "#/$defs/Readings"
+     },
+     "rule": {
+      "$ref": "#/$defs/FlagRule"
+     },
+     "standing": {
+      "default": "no_comparison",
+      "enum": [
+       "beyond_p90",
+       "above_median",
+       "within_range",
+       "below_p10",
+       "no_comparison"
+      ],
+      "title": "Standing",
+      "type": "string"
+     },
+     "state": {
+      "default": "shown",
+      "enum": [
+       "shown",
+       "held",
+       "history"
+      ],
+      "title": "State",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "group",
+     "rule",
+     "readings"
+    ],
+    "title": "Flag",
+    "type": "object"
+   },
+   "FlagFact": {
+    "additionalProperties": false,
+    "properties": {
+     "slots": {
+      "additionalProperties": true,
+      "default": {},
+      "title": "Slots",
+      "type": "object"
+     },
+     "source": {
+      "$ref": "#/$defs/FlagSource"
+     },
+     "text_template_id": {
+      "title": "Text Template Id",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "text_template_id",
+     "source"
+    ],
+    "title": "FlagFact",
+    "type": "object"
+   },
+   "FlagRule": {
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "threshold_text": {
+      "default": "",
+      "title": "Threshold Text",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id",
+     "version"
+    ],
+    "title": "FlagRule",
+    "type": "object"
+   },
+   "FlagSource": {
+    "additionalProperties": false,
+    "properties": {
+     "filed_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Filed At"
+     },
+     "hash": {
+      "default": "",
+      "title": "Hash",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Page"
+     },
+     "ref": {
+      "default": "",
+      "title": "Ref",
+      "type": "string"
+     },
+     "title": {
+      "default": "",
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "FlagSource",
+    "type": "object"
+   },
+   "IndustryStanding": {
+    "additionalProperties": false,
+    "properties": {
+     "family": {
+      "title": "Family",
+      "type": "string"
+     },
+     "median": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Median"
+     },
+     "n": {
+      "default": 0,
+      "title": "N",
+      "type": "integer"
+     },
+     "p10": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "P10"
+     },
+     "p90": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "P90"
+     },
+     "scope": {
+      "default": "",
+      "title": "Scope",
+      "type": "string"
+     }
+    },
+    "required": [
+     "family"
+    ],
+    "title": "IndustryStanding",
+    "type": "object"
+   },
+   "LensKpi": {
+    "additionalProperties": false,
+    "properties": {
+     "family_median": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "default": "",
+      "title": "Name",
+      "type": "string"
+     },
+     "status": {
+      "default": "not_disclosed",
+      "enum": [
+       "populated",
+       "not_disclosed"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "unit": {
+      "default": "",
+      "title": "Unit",
+      "type": "string"
+     },
+     "values": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/FigureValue"
+      },
+      "title": "Values",
+      "type": "array"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "title": "LensKpi",
+    "type": "object"
+   },
+   "Management": {
+    "additionalProperties": false,
+    "description": "The promises and their results (counts are shown; the report card's score never is, and has no field), and the changes of officers.",
+    "properties": {
+     "changes": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/ManagementChange"
+      },
+      "title": "Changes",
+      "type": "array"
+     },
+     "promises": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/Promise"
+      },
+      "title": "Promises",
+      "type": "array"
+     }
+    },
+    "title": "Management",
+    "type": "object"
+   },
+   "ManagementChange": {
+    "additionalProperties": false,
+    "properties": {
+     "date": {
+      "title": "Date",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "resigned",
+       "appointed",
+       "term_ended"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "reason_quote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Reason Quote"
+     },
+     "role": {
+      "enum": [
+       "CFO",
+       "CS",
+       "CEO/MD",
+       "independent director",
+       "auditor"
+      ],
+      "title": "Role",
+      "type": "string"
+     },
+     "url": {
+      "default": "",
+      "title": "Url",
+      "type": "string"
+     }
+    },
+    "required": [
+     "date",
+     "role",
+     "kind"
+    ],
+    "title": "ManagementChange",
+    "type": "object"
+   },
+   "NamedHolder": {
+    "additionalProperties": false,
+    "properties": {
+     "change_pts": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Change Pts"
+     },
+     "holder": {
+      "title": "Holder",
+      "type": "string"
+     },
+     "kind": {
+      "default": "",
+      "title": "Kind",
+      "type": "string"
+     },
+     "pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Pct"
+     },
+     "quarter": {
+      "default": "",
+      "title": "Quarter",
+      "type": "string"
+     }
+    },
+    "required": [
+     "holder"
+    ],
+    "title": "NamedHolder",
+    "type": "object"
+   },
+   "NextResults": {
+    "additionalProperties": false,
+    "properties": {
+     "date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Date"
+     },
+     "purpose": {
+      "default": "",
+      "title": "Purpose",
+      "type": "string"
+     }
+    },
+    "title": "NextResults",
+    "type": "object"
+   },
+   "NotComparable": {
+    "additionalProperties": false,
+    "properties": {
+     "why": {
+      "title": "Why",
+      "type": "string"
+     },
+     "year": {
+      "title": "Year",
+      "type": "string"
+     }
+    },
+    "required": [
+     "year",
+     "why"
+    ],
+    "title": "NotComparable",
+    "type": "object"
+   },
+   "Ownership": {
+    "additionalProperties": false,
+    "properties": {
+     "named": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/NamedHolder"
+      },
+      "title": "Named",
+      "type": "array"
+     },
+     "quarters": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/OwnershipQuarter"
+      },
+      "title": "Quarters",
+      "type": "array"
+     },
+     "trade_summary": {
+      "$ref": "#/$defs/TradeSummary",
+      "default": {
+       "insider_net_value": null,
+       "invocations": 0,
+       "pledges": 0,
+       "promoter_net_value": null,
+       "releases": 0,
+       "window": ""
+      }
+     },
+     "trades": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/Trade"
+      },
+      "title": "Trades",
+      "type": "array"
+     }
+    },
+    "title": "Ownership",
+    "type": "object"
+   },
+   "OwnershipQuarter": {
+    "additionalProperties": false,
+    "properties": {
+     "dii": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Dii"
+     },
+     "fii": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Fii"
+     },
+     "govt": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Govt"
+     },
+     "holders_count": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Holders Count"
+     },
+     "others": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Others"
+     },
+     "period_end": {
+      "title": "Period End",
+      "type": "string"
+     },
+     "pledge_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Pledge Pct"
+     },
+     "promoter": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Promoter"
+     },
+     "public": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Public"
+     }
+    },
+    "required": [
+     "period_end"
+    ],
+    "title": "OwnershipQuarter",
+    "type": "object"
+   },
+   "PeerMember": {
+    "additionalProperties": false,
+    "properties": {
+     "figures": {
+      "additionalProperties": {
+       "$ref": "#/$defs/FigureValue"
+      },
+      "default": {},
+      "title": "Figures",
+      "type": "object"
+     },
+     "name": {
+      "default": "",
+      "title": "Name",
+      "type": "string"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/SourceRef"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "symbol": {
+      "title": "Symbol",
+      "type": "string"
+     }
+    },
+    "required": [
+     "symbol"
+    ],
+    "title": "PeerMember",
+    "type": "object"
+   },
+   "Peers": {
+    "additionalProperties": false,
+    "properties": {
+     "aggregates": {
+      "additionalProperties": {
+       "$ref": "#/$defs/Aggregate"
+      },
+      "default": {},
+      "title": "Aggregates",
+      "type": "object"
+     },
+     "basis": {
+      "default": "",
+      "title": "Basis",
+      "type": "string"
+     },
+     "members": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/PeerMember"
+      },
+      "title": "Members",
+      "type": "array"
+     },
+     "self_excluded": {
+      "default": true,
+      "title": "Self Excluded",
+      "type": "boolean"
+     }
+    },
+    "title": "Peers",
+    "type": "object"
+   },
+   "Period": {
+    "additionalProperties": false,
+    "properties": {
+     "end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "End"
+     },
+     "label": {
+      "default": "",
+      "title": "Label",
+      "type": "string"
+     },
+     "months": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Months"
+     }
+    },
+    "title": "Period",
+    "type": "object"
+   },
+   "Price": {
+    "additionalProperties": false,
+    "properties": {
+     "closes": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/Close"
+      },
+      "title": "Closes",
+      "type": "array"
+     },
+     "closes_month_end": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/Close"
+      },
+      "title": "Closes Month End",
+      "type": "array"
+     },
+     "index_name": {
+      "default": "",
+      "title": "Index Name",
+      "type": "string"
+     },
+     "index_rebased": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/Close"
+      },
+      "title": "Index Rebased",
+      "type": "array"
+     },
+     "range_52w": {
+      "$ref": "#/$defs/Range52w",
+      "default": {
+       "high": null,
+       "last": null,
+       "low": null
+      }
+     },
+     "results_moves": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/ResultsMove"
+      },
+      "maxItems": 12,
+      "title": "Results Moves",
+      "type": "array"
+     }
+    },
+    "title": "Price",
+    "type": "object"
+   },
+   "Promise": {
+    "additionalProperties": false,
+    "properties": {
+     "actual": {
+      "default": "",
+      "title": "Actual",
+      "type": "string"
+     },
+     "period": {
+      "default": "",
+      "title": "Period",
+      "type": "string"
+     },
+     "quote": {
+      "default": "",
+      "title": "Quote",
+      "type": "string"
+     },
+     "result": {
+      "default": "unchecked",
+      "enum": [
+       "met",
+       "missed",
+       "pending",
+       "unchecked"
+      ],
+      "title": "Result",
+      "type": "string"
+     },
+     "said_on": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Said On"
+     },
+     "source_ref": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/SourceRef"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "target": {
+      "default": "",
+      "title": "Target",
+      "type": "string"
+     },
+     "what": {
+      "title": "What",
+      "type": "string"
+     }
+    },
+    "required": [
+     "what"
+    ],
+    "title": "Promise",
+    "type": "object"
+   },
+   "Quarterly": {
+    "additionalProperties": false,
+    "properties": {
+     "quarters": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/CompanyQuarter"
+      },
+      "maxItems": 13,
+      "title": "Quarters",
+      "type": "array"
+     },
+     "seasonality": {
+      "$ref": "#/$defs/Seasonality",
+      "default": {
+       "shares": {},
+       "years": 0
+      }
+     }
+    },
+    "title": "Quarterly",
+    "type": "object"
+   },
+   "Quoted": {
+    "additionalProperties": false,
+    "properties": {
+     "quote": {
+      "default": "",
+      "title": "Quote",
+      "type": "string"
+     },
+     "source_ref": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/SourceRef"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "text"
+    ],
+    "title": "Quoted",
+    "type": "object"
+   },
+   "Range52w": {
+    "additionalProperties": false,
+    "properties": {
+     "high": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "High"
+     },
+     "last": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Last"
+     },
+     "low": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Low"
+     }
+    },
+    "title": "Range52w",
+    "type": "object"
+   },
+   "Rating": {
+    "additionalProperties": false,
+    "properties": {
+     "action": {
+      "enum": [
+       "upgrade",
+       "downgrade",
+       "reaffirm",
+       "watch",
+       "withdrawn",
+       "not_cooperating"
+      ],
+      "title": "Action",
+      "type": "string"
+     },
+     "agency": {
+      "title": "Agency",
+      "type": "string"
+     },
+     "date": {
+      "title": "Date",
+      "type": "string"
+     },
+     "instrument": {
+      "default": "",
+      "title": "Instrument",
+      "type": "string"
+     },
+     "outlook": {
+      "default": "",
+      "title": "Outlook",
+      "type": "string"
+     },
+     "rating": {
+      "default": "",
+      "title": "Rating",
+      "type": "string"
+     },
+     "rationale_quote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Rationale Quote"
+     },
+     "source_ref": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/SourceRef"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "date",
+     "agency",
+     "action"
+    ],
+    "title": "Rating",
+    "type": "object"
+   },
+   "Ratios": {
+    "additionalProperties": false,
+    "description": "Every ratio and growth rate, worked out once (model/ratios.py): one value (`values`) or a value a year (`series`), by RATIO_IDS.",
+    "properties": {
+     "series": {
+      "additionalProperties": {
+       "items": {
+        "$ref": "#/$defs/FigureValue"
+       },
+       "type": "array"
+      },
+      "default": {},
+      "title": "Series",
+      "type": "object"
+     },
+     "values": {
+      "additionalProperties": {
+       "$ref": "#/$defs/FigureValue"
+      },
+      "default": {},
+      "title": "Values",
+      "type": "object"
+     }
+    },
+    "title": "Ratios",
+    "type": "object"
+   },
+   "Readings": {
+    "additionalProperties": false,
+    "properties": {
+     "one": {
+      "title": "One",
+      "type": "string"
+     },
+     "other": {
+      "title": "Other",
+      "type": "string"
+     }
+    },
+    "required": [
+     "one",
+     "other"
+    ],
+    "title": "Readings",
+    "type": "object"
+   },
+   "Restated": {
+    "additionalProperties": false,
+    "properties": {
+     "before": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Before"
+     },
+     "line": {
+      "title": "Line",
+      "type": "string"
+     },
+     "now": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Now"
+     },
+     "seen_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Seen At"
+     },
+     "year": {
+      "title": "Year",
+      "type": "string"
+     }
+    },
+    "required": [
+     "year",
+     "line"
+    ],
+    "title": "Restated",
+    "type": "object"
+   },
+   "ResultsMove": {
+    "additionalProperties": false,
+    "properties": {
+     "index_move_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Index Move Pct"
+     },
+     "move_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Move Pct"
+     },
+     "results_date": {
+      "title": "Results Date",
+      "type": "string"
+     }
+    },
+    "required": [
+     "results_date"
+    ],
+    "title": "ResultsMove",
+    "type": "object"
+   },
+   "Seasonality": {
+    "additionalProperties": false,
+    "properties": {
+     "shares": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "default": {},
+      "title": "Shares",
+      "type": "object"
+     },
+     "years": {
+      "default": 0,
+      "title": "Years",
+      "type": "integer"
+     }
+    },
+    "title": "Seasonality",
+    "type": "object"
+   },
+   "SegmentPeriod": {
+    "additionalProperties": false,
+    "properties": {
+     "period_end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Period End"
+     },
+     "segments": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/SegmentRow"
+      },
+      "title": "Segments",
+      "type": "array"
+     },
+     "source_ref": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/SourceRef"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "title": "SegmentPeriod",
+    "type": "object"
+   },
+   "SegmentRow": {
+    "additionalProperties": false,
+    "properties": {
+     "ebit": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Ebit"
+     },
+     "mapped_to": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Mapped To"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "revenue": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Revenue"
+     },
+     "share_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Share Pct"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "title": "SegmentRow",
+    "type": "object"
+   },
+   "Segments": {
+    "additionalProperties": false,
+    "properties": {
+     "periods": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/SegmentPeriod"
+      },
+      "title": "Periods",
+      "type": "array"
+     },
+     "state": {
+      "default": "not_read_yet",
+      "enum": [
+       "ok",
+       "one_segment",
+       "not_disclosed",
+       "not_read_yet"
+      ],
+      "title": "State",
+      "type": "string"
+     }
+    },
+    "title": "Segments",
+    "type": "object"
+   },
+   "SourceRef": {
+    "additionalProperties": false,
+    "description": "Where a fact came from: a kind (\"page\", \"description\", \"filing\", \"index\", \"sector_metrics\", \"sector_ops\", \"owner\", ...), a reference\n(a URL, a store key or a document id), the content hash of what was read, and its as-of date (ISO).",
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "As Of"
+     },
+     "hash": {
+      "default": "",
+      "title": "Hash",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "ref": {
+      "default": "",
+      "title": "Ref",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "SourceRef",
+    "type": "object"
+   },
+   "Statements": {
+    "additionalProperties": false,
+    "properties": {
+     "capex_reported": {
+      "default": [],
+      "items": {
+       "type": "boolean"
+      },
+      "title": "Capex Reported",
+      "type": "array"
+     },
+     "lines": {
+      "additionalProperties": {
+       "items": {
+        "$ref": "#/$defs/FigureValue"
+       },
+       "type": "array"
+      },
+      "default": {},
+      "title": "Lines",
+      "type": "object"
+     },
+     "not_comparable": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/NotComparable"
+      },
+      "title": "Not Comparable",
+      "type": "array"
+     },
+     "restated": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/Restated"
+      },
+      "title": "Restated",
+      "type": "array"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/SourceRef"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "standalone": {
+      "additionalProperties": {
+       "items": {
+        "$ref": "#/$defs/FigureValue"
+       },
+       "type": "array"
+      },
+      "default": {},
+      "title": "Standalone",
+      "type": "object"
+     },
+     "years": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/YearCol"
+      },
+      "title": "Years",
+      "type": "array"
+     }
+    },
+    "title": "Statements",
+    "type": "object"
+   },
+   "ThemeLink": {
+    "additionalProperties": false,
+    "properties": {
+     "counted": {
+      "default": false,
+      "title": "Counted",
+      "type": "boolean"
+     },
+     "layer_id": {
+      "default": "",
+      "title": "Layer Id",
+      "type": "string"
+     },
+     "layer_name": {
+      "default": "",
+      "title": "Layer Name",
+      "type": "string"
+     },
+     "model_key": {
+      "default": "",
+      "title": "Model Key",
+      "type": "string"
+     },
+     "name": {
+      "default": "",
+      "title": "Name",
+      "type": "string"
+     },
+     "role": {
+      "default": "",
+      "title": "Role",
+      "type": "string"
+     },
+     "theme_id": {
+      "title": "Theme Id",
+      "type": "string"
+     },
+     "url": {
+      "default": "",
+      "title": "Url",
+      "type": "string"
+     }
+    },
+    "required": [
+     "theme_id"
+    ],
+    "title": "ThemeLink",
+    "type": "object"
+   },
+   "Trade": {
+    "additionalProperties": false,
+    "properties": {
+     "category": {
+      "default": "",
+      "title": "Category",
+      "type": "string"
+     },
+     "date": {
+      "title": "Date",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "insider",
+       "sast",
+       "bulk",
+       "block"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "pct_after": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Pct After"
+     },
+     "qty": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Qty"
+     },
+     "side": {
+      "enum": [
+       "bought",
+       "sold",
+       "pledged",
+       "released",
+       "invoked"
+      ],
+      "title": "Side",
+      "type": "string"
+     },
+     "url": {
+      "default": "",
+      "title": "Url",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Value"
+     },
+     "who": {
+      "default": "",
+      "title": "Who",
+      "type": "string"
+     }
+    },
+    "required": [
+     "date",
+     "kind",
+     "side"
+    ],
+    "title": "Trade",
+    "type": "object"
+   },
+   "TradeSummary": {
+    "additionalProperties": false,
+    "properties": {
+     "insider_net_value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Insider Net Value"
+     },
+     "invocations": {
+      "default": 0,
+      "title": "Invocations",
+      "type": "integer"
+     },
+     "pledges": {
+      "default": 0,
+      "title": "Pledges",
+      "type": "integer"
+     },
+     "promoter_net_value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Promoter Net Value"
+     },
+     "releases": {
+      "default": 0,
+      "title": "Releases",
+      "type": "integer"
+     },
+     "window": {
+      "default": "",
+      "title": "Window",
+      "type": "string"
+     }
+    },
+    "title": "TradeSummary",
+    "type": "object"
+   },
+   "Valuation": {
+    "additionalProperties": false,
+    "properties": {
+     "assumes": {
+      "$ref": "#/$defs/Assumes",
+      "default": {
+       "company_history": {},
+       "family_median": null,
+       "grid": [],
+       "inputs_named": []
+      }
+     },
+     "cap": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "close": {
+      "$ref": "#/$defs/Close",
+      "default": {
+       "date": null,
+       "price": null
+      }
+     },
+     "div_yield": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "ev_ebitda": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "history": {
+      "additionalProperties": {
+       "$ref": "#/$defs/ValuationBand"
+      },
+      "default": {},
+      "title": "History",
+      "type": "object"
+     },
+     "pb": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "pe": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "title": "Valuation",
+    "type": "object"
+   },
+   "ValuationBand": {
+    "additionalProperties": false,
+    "properties": {
+     "median": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "p10": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "p90": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "series": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/FigureValue"
+      },
+      "title": "Series",
+      "type": "array"
+     }
+    },
+    "title": "ValuationBand",
+    "type": "object"
+   },
+   "YearCol": {
+    "additionalProperties": false,
+    "properties": {
+     "end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "End"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "months": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Months"
+     }
+    },
+    "required": [
+     "label"
+    ],
+    "title": "YearCol",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "properties": {
+   "business": {
+    "$ref": "#/$defs/Business",
+    "default": {
+     "capex_plans": [],
+     "customers": [],
+     "drivers": [],
+     "risks_named": [],
+     "summary": null
+    }
+   },
+   "changes": {
+    "anyOf": [
+     {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Changes"
+   },
+   "data_gaps": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/DataGap"
+    },
+    "title": "Data Gaps",
+    "type": "array"
+   },
+   "events": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/CompanyEvent"
+    },
+    "title": "Events",
+    "type": "array"
+   },
+   "flags": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/Flag"
+    },
+    "title": "Flags",
+    "type": "array"
+   },
+   "header": {
+    "$ref": "#/$defs/CompanyHeader"
+   },
+   "lens": {
+    "$ref": "#/$defs/CompanyLens",
+    "default": {
+     "family": "",
+     "kpis": [],
+     "pages": [],
+     "valuation_basis": "pe"
+    }
+   },
+   "management": {
+    "$ref": "#/$defs/Management",
+    "default": {
+     "changes": [],
+     "promises": []
+    }
+   },
+   "next_results": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/NextResults"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "ownership": {
+    "$ref": "#/$defs/Ownership",
+    "default": {
+     "named": [],
+     "quarters": [],
+     "trade_summary": {
+      "insider_net_value": null,
+      "invocations": 0,
+      "pledges": 0,
+      "promoter_net_value": null,
+      "releases": 0,
+      "window": ""
+     },
+     "trades": []
+    }
+   },
+   "peers": {
+    "$ref": "#/$defs/Peers",
+    "default": {
+     "aggregates": {},
+     "basis": "",
+     "members": [],
+     "self_excluded": true
+    }
+   },
+   "positives": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/Flag"
+    },
+    "title": "Positives",
+    "type": "array"
+   },
+   "price": {
+    "$ref": "#/$defs/Price",
+    "default": {
+     "closes": [],
+     "closes_month_end": [],
+     "index_name": "",
+     "index_rebased": [],
+     "range_52w": {
+      "high": null,
+      "last": null,
+      "low": null
+     },
+     "results_moves": []
+    }
+   },
+   "quarterly": {
+    "$ref": "#/$defs/Quarterly",
+    "default": {
+     "quarters": [],
+     "seasonality": {
+      "shares": {},
+      "years": 0
+     }
+    }
+   },
+   "ratings": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/Rating"
+    },
+    "title": "Ratings",
+    "type": "array"
+   },
+   "ratios": {
+    "$ref": "#/$defs/Ratios",
+    "default": {
+     "series": {},
+     "values": {}
+    }
+   },
+   "segments": {
+    "$ref": "#/$defs/Segments",
+    "default": {
+     "periods": [],
+     "state": "not_read_yet"
+    }
+   },
+   "statements": {
+    "$ref": "#/$defs/Statements",
+    "default": {
+     "capex_reported": [],
+     "lines": {},
+     "not_comparable": [],
+     "restated": [],
+     "source": null,
+     "standalone": {},
+     "years": []
+    }
+   },
+   "themes": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/ThemeLink"
+    },
+    "title": "Themes",
+    "type": "array"
+   },
+   "valuation": {
+    "$ref": "#/$defs/Valuation",
+    "default": {
+     "assumes": {
+      "company_history": {},
+      "family_median": null,
+      "grid": [],
+      "inputs_named": []
+     },
+     "cap": null,
+     "close": {
+      "date": null,
+      "price": null
+     },
+     "div_yield": null,
+     "ev_ebitda": null,
+     "history": {},
+     "pb": null,
+     "pe": null
+    }
+   }
+  },
+  "required": [
+   "header"
+  ],
+  "title": "CompanyModel",
+  "type": "object"
+ },
+ "CompanyQuarter": {
+  "additionalProperties": false,
+  "description": "A quarter (theme Quarter: period_end, label from the period end, sales, profit, sales_yoy, state) with the company's own lines.",
+  "properties": {
+   "eps": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Eps"
+   },
+   "exceptional": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Exceptional"
+   },
+   "label": {
+    "title": "Label",
+    "type": "string"
+   },
+   "opm": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Opm"
+   },
+   "other_income": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Other Income"
+   },
+   "period_end": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Period End"
+   },
+   "profit": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Profit"
+   },
+   "profit_yoy": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Profit Yoy"
+   },
+   "sales": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Sales"
+   },
+   "sales_yoy": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Sales Yoy"
+   },
+   "state": {
+    "default": "ok",
+    "enum": [
+     "ok",
+     "n.a.",
+     "unavailable",
+     "not_comparable",
+     "not_meaningful",
+     "one_off",
+     "check"
+    ],
+    "title": "State",
+    "type": "string"
+   }
+  },
+  "required": [
+   "period_end",
+   "label"
+  ],
+  "title": "CompanyQuarter",
+  "type": "object"
+ },
+ "CompanySaid": {
+  "$defs": {
+   "SourceRef": {
+    "additionalProperties": false,
+    "description": "Where a fact came from: a kind (\"page\", \"description\", \"filing\", \"index\", \"sector_metrics\", \"sector_ops\", \"owner\", ...), a reference\n(a URL, a store key or a document id), the content hash of what was read, and its as-of date (ISO).",
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "As Of"
+     },
+     "hash": {
+      "default": "",
+      "title": "Hash",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "ref": {
+      "default": "",
+      "title": "Ref",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "SourceRef",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "properties": {
+   "quote": {
+    "title": "Quote",
+    "type": "string"
+   },
+   "source": {
+    "$ref": "#/$defs/SourceRef"
+   }
+  },
+  "required": [
+   "quote",
+   "source"
+  ],
+  "title": "CompanySaid",
+  "type": "object"
+ },
+ "DataGap": {
+  "additionalProperties": false,
+  "properties": {
+   "section": {
+    "title": "Section",
+    "type": "string"
+   },
+   "what": {
+    "title": "What",
+    "type": "string"
+   },
+   "why": {
+    "enum": [
+     "not_disclosed",
+     "not_read_yet",
+     "not_filed_in_market",
+     "source_unavailable",
+     "too_few_peers"
+    ],
+    "title": "Why",
+    "type": "string"
+   }
+  },
+  "required": [
+   "section",
+   "what",
+   "why"
+  ],
+  "title": "DataGap",
+  "type": "object"
+ },
+ "FamilyEvidence": {
+  "$defs": {
+   "SourceRef": {
+    "additionalProperties": false,
+    "description": "Where a fact came from: a kind (\"page\", \"description\", \"filing\", \"index\", \"sector_metrics\", \"sector_ops\", \"owner\", ...), a reference\n(a URL, a store key or a document id), the content hash of what was read, and its as-of date (ISO).",
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "As Of"
+     },
+     "hash": {
+      "default": "",
+      "title": "Hash",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "ref": {
+      "default": "",
+      "title": "Ref",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "SourceRef",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "properties": {
+   "kind": {
+    "enum": [
+     "theme_layer",
+     "industry",
+     "words"
+    ],
+    "title": "Kind",
+    "type": "string"
+   },
+   "source_ref": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/SourceRef"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "text": {
+    "title": "Text",
+    "type": "string"
+   }
+  },
+  "required": [
+   "kind",
+   "text"
+  ],
+  "title": "FamilyEvidence",
+  "type": "object"
+ },
+ "Flag": {
+  "$defs": {
+   "CompanySaid": {
+    "additionalProperties": false,
+    "properties": {
+     "quote": {
+      "title": "Quote",
+      "type": "string"
+     },
+     "source": {
+      "$ref": "#/$defs/SourceRef"
+     }
+    },
+    "required": [
+     "quote",
+     "source"
+    ],
+    "title": "CompanySaid",
+    "type": "object"
+   },
+   "FigureValue": {
+    "additionalProperties": false,
+    "description": "One figure with its provenance. `value` is None unless state is \"ok\", \"one_off\" or \"check\" (then it is kept for display, never for an\naggregate unless \"ok\").",
+    "properties": {
+     "basis": {
+      "default": "consolidated",
+      "enum": [
+       "consolidated",
+       "standalone",
+       "segment"
+      ],
+      "title": "Basis",
+      "type": "string"
+     },
+     "currency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Currency"
+     },
+     "flags": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Flags",
+      "type": "array"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "mark": {
+      "default": "",
+      "title": "Mark",
+      "type": "string"
+     },
+     "note": {
+      "default": "",
+      "title": "Note",
+      "type": "string"
+     },
+     "period": {
+      "$ref": "#/$defs/Period",
+      "default": {
+       "end": null,
+       "label": "",
+       "months": null
+      }
+     },
+     "source": {
+      "$ref": "#/$defs/SourceRef",
+      "default": {
+       "as_of": null,
+       "hash": "",
+       "kind": "page",
+       "ref": ""
+      }
+     },
+     "state": {
+      "default": "ok",
+      "enum": [
+       "ok",
+       "n.a.",
+       "unavailable",
+       "not_comparable",
+       "not_meaningful",
+       "one_off",
+       "check"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "unit": {
+      "default": "",
+      "title": "Unit",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Value"
+     }
+    },
+    "required": [
+     "key"
+    ],
+    "title": "FigureValue",
+    "type": "object"
+   },
+   "FlagFact": {
+    "additionalProperties": false,
+    "properties": {
+     "slots": {
+      "additionalProperties": true,
+      "default": {},
+      "title": "Slots",
+      "type": "object"
+     },
+     "source": {
+      "$ref": "#/$defs/FlagSource"
+     },
+     "text_template_id": {
+      "title": "Text Template Id",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "text_template_id",
+     "source"
+    ],
+    "title": "FlagFact",
+    "type": "object"
+   },
+   "FlagRule": {
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "threshold_text": {
+      "default": "",
+      "title": "Threshold Text",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id",
+     "version"
+    ],
+    "title": "FlagRule",
+    "type": "object"
+   },
+   "FlagSource": {
+    "additionalProperties": false,
+    "properties": {
+     "filed_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Filed At"
+     },
+     "hash": {
+      "default": "",
+      "title": "Hash",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Page"
+     },
+     "ref": {
+      "default": "",
+      "title": "Ref",
+      "type": "string"
+     },
+     "title": {
+      "default": "",
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "FlagSource",
+    "type": "object"
+   },
+   "IndustryStanding": {
+    "additionalProperties": false,
+    "properties": {
+     "family": {
+      "title": "Family",
+      "type": "string"
+     },
+     "median": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Median"
+     },
+     "n": {
+      "default": 0,
+      "title": "N",
+      "type": "integer"
+     },
+     "p10": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "P10"
+     },
+     "p90": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "P90"
+     },
+     "scope": {
+      "default": "",
+      "title": "Scope",
+      "type": "string"
+     }
+    },
+    "required": [
+     "family"
+    ],
+    "title": "IndustryStanding",
+    "type": "object"
+   },
+   "Period": {
+    "additionalProperties": false,
+    "properties": {
+     "end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "End"
+     },
+     "label": {
+      "default": "",
+      "title": "Label",
+      "type": "string"
+     },
+     "months": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Months"
+     }
+    },
+    "title": "Period",
+    "type": "object"
+   },
+   "Readings": {
+    "additionalProperties": false,
+    "properties": {
+     "one": {
+      "title": "One",
+      "type": "string"
+     },
+     "other": {
+      "title": "Other",
+      "type": "string"
+     }
+    },
+    "required": [
+     "one",
+     "other"
+    ],
+    "title": "Readings",
+    "type": "object"
+   },
+   "SourceRef": {
+    "additionalProperties": false,
+    "description": "Where a fact came from: a kind (\"page\", \"description\", \"filing\", \"index\", \"sector_metrics\", \"sector_ops\", \"owner\", ...), a reference\n(a URL, a store key or a document id), the content hash of what was read, and its as-of date (ISO).",
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "As Of"
+     },
+     "hash": {
+      "default": "",
+      "title": "Hash",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "ref": {
+      "default": "",
+      "title": "Ref",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "SourceRef",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "properties": {
+   "company_said": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/CompanySaid"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "direction": {
+    "default": "check",
+    "enum": [
+     "check",
+     "positive"
+    ],
+    "title": "Direction",
+    "type": "string"
+   },
+   "facts": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/FlagFact"
+    },
+    "title": "Facts",
+    "type": "array"
+   },
+   "first_seen": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "First Seen"
+   },
+   "group": {
+    "enum": [
+     "cash",
+     "working_capital",
+     "related_party",
+     "pledge",
+     "insider",
+     "dilution",
+     "capex",
+     "other_income",
+     "exceptional",
+     "consolidation",
+     "auditor",
+     "management",
+     "rating",
+     "concentration",
+     "tax",
+     "positive"
+    ],
+    "title": "Group",
+    "type": "string"
+   },
+   "held_why": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Held Why"
+   },
+   "id": {
+    "title": "Id",
+    "type": "string"
+   },
+   "industry": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/IndustryStanding"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "last_seen": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Last Seen"
+   },
+   "measure": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/FigureValue"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "period": {
+    "$ref": "#/$defs/Period",
+    "default": {
+     "end": null,
+     "label": "",
+     "months": null
+    }
+   },
+   "readings": {
+    "$ref": "#/$defs/Readings"
+   },
+   "rule": {
+    "$ref": "#/$defs/FlagRule"
+   },
+   "standing": {
+    "default": "no_comparison",
+    "enum": [
+     "beyond_p90",
+     "above_median",
+     "within_range",
+     "below_p10",
+     "no_comparison"
+    ],
+    "title": "Standing",
+    "type": "string"
+   },
+   "state": {
+    "default": "shown",
+    "enum": [
+     "shown",
+     "held",
+     "history"
+    ],
+    "title": "State",
+    "type": "string"
+   }
+  },
+  "required": [
+   "id",
+   "group",
+   "rule",
+   "readings"
+  ],
+  "title": "Flag",
+  "type": "object"
+ },
+ "FlagFact": {
+  "$defs": {
+   "FigureValue": {
+    "additionalProperties": false,
+    "description": "One figure with its provenance. `value` is None unless state is \"ok\", \"one_off\" or \"check\" (then it is kept for display, never for an\naggregate unless \"ok\").",
+    "properties": {
+     "basis": {
+      "default": "consolidated",
+      "enum": [
+       "consolidated",
+       "standalone",
+       "segment"
+      ],
+      "title": "Basis",
+      "type": "string"
+     },
+     "currency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Currency"
+     },
+     "flags": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Flags",
+      "type": "array"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "mark": {
+      "default": "",
+      "title": "Mark",
+      "type": "string"
+     },
+     "note": {
+      "default": "",
+      "title": "Note",
+      "type": "string"
+     },
+     "period": {
+      "$ref": "#/$defs/Period",
+      "default": {
+       "end": null,
+       "label": "",
+       "months": null
+      }
+     },
+     "source": {
+      "$ref": "#/$defs/SourceRef",
+      "default": {
+       "as_of": null,
+       "hash": "",
+       "kind": "page",
+       "ref": ""
+      }
+     },
+     "state": {
+      "default": "ok",
+      "enum": [
+       "ok",
+       "n.a.",
+       "unavailable",
+       "not_comparable",
+       "not_meaningful",
+       "one_off",
+       "check"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "unit": {
+      "default": "",
+      "title": "Unit",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Value"
+     }
+    },
+    "required": [
+     "key"
+    ],
+    "title": "FigureValue",
+    "type": "object"
+   },
+   "FlagSource": {
+    "additionalProperties": false,
+    "properties": {
+     "filed_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Filed At"
+     },
+     "hash": {
+      "default": "",
+      "title": "Hash",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Page"
+     },
+     "ref": {
+      "default": "",
+      "title": "Ref",
+      "type": "string"
+     },
+     "title": {
+      "default": "",
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "FlagSource",
+    "type": "object"
+   },
+   "Period": {
+    "additionalProperties": false,
+    "properties": {
+     "end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "End"
+     },
+     "label": {
+      "default": "",
+      "title": "Label",
+      "type": "string"
+     },
+     "months": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Months"
+     }
+    },
+    "title": "Period",
+    "type": "object"
+   },
+   "SourceRef": {
+    "additionalProperties": false,
+    "description": "Where a fact came from: a kind (\"page\", \"description\", \"filing\", \"index\", \"sector_metrics\", \"sector_ops\", \"owner\", ...), a reference\n(a URL, a store key or a document id), the content hash of what was read, and its as-of date (ISO).",
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "As Of"
+     },
+     "hash": {
+      "default": "",
+      "title": "Hash",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "ref": {
+      "default": "",
+      "title": "Ref",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "SourceRef",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "properties": {
+   "slots": {
+    "additionalProperties": true,
+    "default": {},
+    "title": "Slots",
+    "type": "object"
+   },
+   "source": {
+    "$ref": "#/$defs/FlagSource"
+   },
+   "text_template_id": {
+    "title": "Text Template Id",
+    "type": "string"
+   },
+   "value": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/FigureValue"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   }
+  },
+  "required": [
+   "text_template_id",
+   "source"
+  ],
+  "title": "FlagFact",
+  "type": "object"
+ },
+ "FlagRule": {
+  "additionalProperties": false,
+  "properties": {
+   "id": {
+    "title": "Id",
+    "type": "string"
+   },
+   "threshold_text": {
+    "default": "",
+    "title": "Threshold Text",
+    "type": "string"
+   },
+   "version": {
+    "title": "Version",
+    "type": "integer"
+   }
+  },
+  "required": [
+   "id",
+   "version"
+  ],
+  "title": "FlagRule",
+  "type": "object"
+ },
+ "FlagSource": {
+  "additionalProperties": false,
+  "properties": {
+   "filed_at": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Filed At"
+   },
+   "hash": {
+    "default": "",
+    "title": "Hash",
+    "type": "string"
+   },
+   "kind": {
+    "title": "Kind",
+    "type": "string"
+   },
+   "page": {
+    "anyOf": [
+     {
+      "type": "integer"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Page"
+   },
+   "ref": {
+    "default": "",
+    "title": "Ref",
+    "type": "string"
+   },
+   "title": {
+    "default": "",
+    "title": "Title",
+    "type": "string"
+   }
+  },
+  "required": [
+   "kind"
+  ],
+  "title": "FlagSource",
+  "type": "object"
+ },
+ "IndustryStanding": {
+  "additionalProperties": false,
+  "properties": {
+   "family": {
+    "title": "Family",
+    "type": "string"
+   },
+   "median": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Median"
+   },
+   "n": {
+    "default": 0,
+    "title": "N",
+    "type": "integer"
+   },
+   "p10": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "P10"
+   },
+   "p90": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "P90"
+   },
+   "scope": {
+    "default": "",
+    "title": "Scope",
+    "type": "string"
+   }
+  },
+  "required": [
+   "family"
+  ],
+  "title": "IndustryStanding",
+  "type": "object"
+ },
+ "LensKpi": {
+  "$defs": {
+   "FigureValue": {
+    "additionalProperties": false,
+    "description": "One figure with its provenance. `value` is None unless state is \"ok\", \"one_off\" or \"check\" (then it is kept for display, never for an\naggregate unless \"ok\").",
+    "properties": {
+     "basis": {
+      "default": "consolidated",
+      "enum": [
+       "consolidated",
+       "standalone",
+       "segment"
+      ],
+      "title": "Basis",
+      "type": "string"
+     },
+     "currency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Currency"
+     },
+     "flags": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Flags",
+      "type": "array"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "mark": {
+      "default": "",
+      "title": "Mark",
+      "type": "string"
+     },
+     "note": {
+      "default": "",
+      "title": "Note",
+      "type": "string"
+     },
+     "period": {
+      "$ref": "#/$defs/Period",
+      "default": {
+       "end": null,
+       "label": "",
+       "months": null
+      }
+     },
+     "source": {
+      "$ref": "#/$defs/SourceRef",
+      "default": {
+       "as_of": null,
+       "hash": "",
+       "kind": "page",
+       "ref": ""
+      }
+     },
+     "state": {
+      "default": "ok",
+      "enum": [
+       "ok",
+       "n.a.",
+       "unavailable",
+       "not_comparable",
+       "not_meaningful",
+       "one_off",
+       "check"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "unit": {
+      "default": "",
+      "title": "Unit",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Value"
+     }
+    },
+    "required": [
+     "key"
+    ],
+    "title": "FigureValue",
+    "type": "object"
+   },
+   "Period": {
+    "additionalProperties": false,
+    "properties": {
+     "end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "End"
+     },
+     "label": {
+      "default": "",
+      "title": "Label",
+      "type": "string"
+     },
+     "months": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Months"
+     }
+    },
+    "title": "Period",
+    "type": "object"
+   },
+   "SourceRef": {
+    "additionalProperties": false,
+    "description": "Where a fact came from: a kind (\"page\", \"description\", \"filing\", \"index\", \"sector_metrics\", \"sector_ops\", \"owner\", ...), a reference\n(a URL, a store key or a document id), the content hash of what was read, and its as-of date (ISO).",
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "As Of"
+     },
+     "hash": {
+      "default": "",
+      "title": "Hash",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "ref": {
+      "default": "",
+      "title": "Ref",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "SourceRef",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "properties": {
+   "family_median": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/FigureValue"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "id": {
+    "title": "Id",
+    "type": "string"
+   },
+   "name": {
+    "default": "",
+    "title": "Name",
+    "type": "string"
+   },
+   "status": {
+    "default": "not_disclosed",
+    "enum": [
+     "populated",
+     "not_disclosed"
+    ],
+    "title": "Status",
+    "type": "string"
+   },
+   "unit": {
+    "default": "",
+    "title": "Unit",
+    "type": "string"
+   },
+   "values": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/FigureValue"
+    },
+    "title": "Values",
+    "type": "array"
+   }
+  },
+  "required": [
+   "id"
+  ],
+  "title": "LensKpi",
+  "type": "object"
+ },
+ "Management": {
+  "$defs": {
+   "ManagementChange": {
+    "additionalProperties": false,
+    "properties": {
+     "date": {
+      "title": "Date",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "resigned",
+       "appointed",
+       "term_ended"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "reason_quote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Reason Quote"
+     },
+     "role": {
+      "enum": [
+       "CFO",
+       "CS",
+       "CEO/MD",
+       "independent director",
+       "auditor"
+      ],
+      "title": "Role",
+      "type": "string"
+     },
+     "url": {
+      "default": "",
+      "title": "Url",
+      "type": "string"
+     }
+    },
+    "required": [
+     "date",
+     "role",
+     "kind"
+    ],
+    "title": "ManagementChange",
+    "type": "object"
+   },
+   "Promise": {
+    "additionalProperties": false,
+    "properties": {
+     "actual": {
+      "default": "",
+      "title": "Actual",
+      "type": "string"
+     },
+     "period": {
+      "default": "",
+      "title": "Period",
+      "type": "string"
+     },
+     "quote": {
+      "default": "",
+      "title": "Quote",
+      "type": "string"
+     },
+     "result": {
+      "default": "unchecked",
+      "enum": [
+       "met",
+       "missed",
+       "pending",
+       "unchecked"
+      ],
+      "title": "Result",
+      "type": "string"
+     },
+     "said_on": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Said On"
+     },
+     "source_ref": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/SourceRef"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "target": {
+      "default": "",
+      "title": "Target",
+      "type": "string"
+     },
+     "what": {
+      "title": "What",
+      "type": "string"
+     }
+    },
+    "required": [
+     "what"
+    ],
+    "title": "Promise",
+    "type": "object"
+   },
+   "SourceRef": {
+    "additionalProperties": false,
+    "description": "Where a fact came from: a kind (\"page\", \"description\", \"filing\", \"index\", \"sector_metrics\", \"sector_ops\", \"owner\", ...), a reference\n(a URL, a store key or a document id), the content hash of what was read, and its as-of date (ISO).",
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "As Of"
+     },
+     "hash": {
+      "default": "",
+      "title": "Hash",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "ref": {
+      "default": "",
+      "title": "Ref",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "SourceRef",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "description": "The promises and their results (counts are shown; the report card's score never is, and has no field), and the changes of officers.",
+  "properties": {
+   "changes": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/ManagementChange"
+    },
+    "title": "Changes",
+    "type": "array"
+   },
+   "promises": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/Promise"
+    },
+    "title": "Promises",
+    "type": "array"
+   }
+  },
+  "title": "Management",
+  "type": "object"
+ },
+ "ManagementChange": {
+  "additionalProperties": false,
+  "properties": {
+   "date": {
+    "title": "Date",
+    "type": "string"
+   },
+   "kind": {
+    "enum": [
+     "resigned",
+     "appointed",
+     "term_ended"
+    ],
+    "title": "Kind",
+    "type": "string"
+   },
+   "reason_quote": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Reason Quote"
+   },
+   "role": {
+    "enum": [
+     "CFO",
+     "CS",
+     "CEO/MD",
+     "independent director",
+     "auditor"
+    ],
+    "title": "Role",
+    "type": "string"
+   },
+   "url": {
+    "default": "",
+    "title": "Url",
+    "type": "string"
+   }
+  },
+  "required": [
+   "date",
+   "role",
+   "kind"
+  ],
+  "title": "ManagementChange",
+  "type": "object"
+ },
+ "NamedHolder": {
+  "additionalProperties": false,
+  "properties": {
+   "change_pts": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Change Pts"
+   },
+   "holder": {
+    "title": "Holder",
+    "type": "string"
+   },
+   "kind": {
+    "default": "",
+    "title": "Kind",
+    "type": "string"
+   },
+   "pct": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Pct"
+   },
+   "quarter": {
+    "default": "",
+    "title": "Quarter",
+    "type": "string"
+   }
+  },
+  "required": [
+   "holder"
+  ],
+  "title": "NamedHolder",
+  "type": "object"
+ },
+ "NextResults": {
+  "additionalProperties": false,
+  "properties": {
+   "date": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Date"
+   },
+   "purpose": {
+    "default": "",
+    "title": "Purpose",
+    "type": "string"
+   }
+  },
+  "title": "NextResults",
+  "type": "object"
+ },
+ "NotComparable": {
+  "additionalProperties": false,
+  "properties": {
+   "why": {
+    "title": "Why",
+    "type": "string"
+   },
+   "year": {
+    "title": "Year",
+    "type": "string"
+   }
+  },
+  "required": [
+   "year",
+   "why"
+  ],
+  "title": "NotComparable",
+  "type": "object"
+ },
+ "Ownership": {
+  "$defs": {
+   "NamedHolder": {
+    "additionalProperties": false,
+    "properties": {
+     "change_pts": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Change Pts"
+     },
+     "holder": {
+      "title": "Holder",
+      "type": "string"
+     },
+     "kind": {
+      "default": "",
+      "title": "Kind",
+      "type": "string"
+     },
+     "pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Pct"
+     },
+     "quarter": {
+      "default": "",
+      "title": "Quarter",
+      "type": "string"
+     }
+    },
+    "required": [
+     "holder"
+    ],
+    "title": "NamedHolder",
+    "type": "object"
+   },
+   "OwnershipQuarter": {
+    "additionalProperties": false,
+    "properties": {
+     "dii": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Dii"
+     },
+     "fii": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Fii"
+     },
+     "govt": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Govt"
+     },
+     "holders_count": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Holders Count"
+     },
+     "others": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Others"
+     },
+     "period_end": {
+      "title": "Period End",
+      "type": "string"
+     },
+     "pledge_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Pledge Pct"
+     },
+     "promoter": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Promoter"
+     },
+     "public": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Public"
+     }
+    },
+    "required": [
+     "period_end"
+    ],
+    "title": "OwnershipQuarter",
+    "type": "object"
+   },
+   "Trade": {
+    "additionalProperties": false,
+    "properties": {
+     "category": {
+      "default": "",
+      "title": "Category",
+      "type": "string"
+     },
+     "date": {
+      "title": "Date",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "insider",
+       "sast",
+       "bulk",
+       "block"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "pct_after": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Pct After"
+     },
+     "qty": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Qty"
+     },
+     "side": {
+      "enum": [
+       "bought",
+       "sold",
+       "pledged",
+       "released",
+       "invoked"
+      ],
+      "title": "Side",
+      "type": "string"
+     },
+     "url": {
+      "default": "",
+      "title": "Url",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Value"
+     },
+     "who": {
+      "default": "",
+      "title": "Who",
+      "type": "string"
+     }
+    },
+    "required": [
+     "date",
+     "kind",
+     "side"
+    ],
+    "title": "Trade",
+    "type": "object"
+   },
+   "TradeSummary": {
+    "additionalProperties": false,
+    "properties": {
+     "insider_net_value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Insider Net Value"
+     },
+     "invocations": {
+      "default": 0,
+      "title": "Invocations",
+      "type": "integer"
+     },
+     "pledges": {
+      "default": 0,
+      "title": "Pledges",
+      "type": "integer"
+     },
+     "promoter_net_value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Promoter Net Value"
+     },
+     "releases": {
+      "default": 0,
+      "title": "Releases",
+      "type": "integer"
+     },
+     "window": {
+      "default": "",
+      "title": "Window",
+      "type": "string"
+     }
+    },
+    "title": "TradeSummary",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "properties": {
+   "named": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/NamedHolder"
+    },
+    "title": "Named",
+    "type": "array"
+   },
+   "quarters": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/OwnershipQuarter"
+    },
+    "title": "Quarters",
+    "type": "array"
+   },
+   "trade_summary": {
+    "$ref": "#/$defs/TradeSummary",
+    "default": {
+     "insider_net_value": null,
+     "invocations": 0,
+     "pledges": 0,
+     "promoter_net_value": null,
+     "releases": 0,
+     "window": ""
+    }
+   },
+   "trades": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/Trade"
+    },
+    "title": "Trades",
+    "type": "array"
+   }
+  },
+  "title": "Ownership",
+  "type": "object"
+ },
+ "OwnershipQuarter": {
+  "additionalProperties": false,
+  "properties": {
+   "dii": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Dii"
+   },
+   "fii": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Fii"
+   },
+   "govt": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Govt"
+   },
+   "holders_count": {
+    "anyOf": [
+     {
+      "type": "integer"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Holders Count"
+   },
+   "others": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Others"
+   },
+   "period_end": {
+    "title": "Period End",
+    "type": "string"
+   },
+   "pledge_pct": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Pledge Pct"
+   },
+   "promoter": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Promoter"
+   },
+   "public": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Public"
+   }
+  },
+  "required": [
+   "period_end"
+  ],
+  "title": "OwnershipQuarter",
+  "type": "object"
+ },
+ "PeerMember": {
+  "$defs": {
+   "FigureValue": {
+    "additionalProperties": false,
+    "description": "One figure with its provenance. `value` is None unless state is \"ok\", \"one_off\" or \"check\" (then it is kept for display, never for an\naggregate unless \"ok\").",
+    "properties": {
+     "basis": {
+      "default": "consolidated",
+      "enum": [
+       "consolidated",
+       "standalone",
+       "segment"
+      ],
+      "title": "Basis",
+      "type": "string"
+     },
+     "currency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Currency"
+     },
+     "flags": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Flags",
+      "type": "array"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "mark": {
+      "default": "",
+      "title": "Mark",
+      "type": "string"
+     },
+     "note": {
+      "default": "",
+      "title": "Note",
+      "type": "string"
+     },
+     "period": {
+      "$ref": "#/$defs/Period",
+      "default": {
+       "end": null,
+       "label": "",
+       "months": null
+      }
+     },
+     "source": {
+      "$ref": "#/$defs/SourceRef",
+      "default": {
+       "as_of": null,
+       "hash": "",
+       "kind": "page",
+       "ref": ""
+      }
+     },
+     "state": {
+      "default": "ok",
+      "enum": [
+       "ok",
+       "n.a.",
+       "unavailable",
+       "not_comparable",
+       "not_meaningful",
+       "one_off",
+       "check"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "unit": {
+      "default": "",
+      "title": "Unit",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Value"
+     }
+    },
+    "required": [
+     "key"
+    ],
+    "title": "FigureValue",
+    "type": "object"
+   },
+   "Period": {
+    "additionalProperties": false,
+    "properties": {
+     "end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "End"
+     },
+     "label": {
+      "default": "",
+      "title": "Label",
+      "type": "string"
+     },
+     "months": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Months"
+     }
+    },
+    "title": "Period",
+    "type": "object"
+   },
+   "SourceRef": {
+    "additionalProperties": false,
+    "description": "Where a fact came from: a kind (\"page\", \"description\", \"filing\", \"index\", \"sector_metrics\", \"sector_ops\", \"owner\", ...), a reference\n(a URL, a store key or a document id), the content hash of what was read, and its as-of date (ISO).",
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "As Of"
+     },
+     "hash": {
+      "default": "",
+      "title": "Hash",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "ref": {
+      "default": "",
+      "title": "Ref",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "SourceRef",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "properties": {
+   "figures": {
+    "additionalProperties": {
+     "$ref": "#/$defs/FigureValue"
+    },
+    "default": {},
+    "title": "Figures",
+    "type": "object"
+   },
+   "name": {
+    "default": "",
+    "title": "Name",
+    "type": "string"
+   },
+   "source": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/SourceRef"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "symbol": {
+    "title": "Symbol",
+    "type": "string"
+   }
+  },
+  "required": [
+   "symbol"
+  ],
+  "title": "PeerMember",
+  "type": "object"
+ },
+ "Peers": {
+  "$defs": {
+   "Aggregate": {
+    "additionalProperties": false,
+    "description": "One number computed once (model/aggregates.py is the only writer), e.g. id \"layer:<id>:ebitda_margin:median\".",
+    "properties": {
+     "complete": {
+      "default": true,
+      "title": "Complete",
+      "type": "boolean"
+     },
+     "excluded": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/Excluded"
+      },
+      "title": "Excluded",
+      "type": "array"
+     },
+     "extra": {
+      "additionalProperties": true,
+      "default": {},
+      "title": "Extra",
+      "type": "object"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "members": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Members",
+      "type": "array"
+     },
+     "method": {
+      "enum": [
+       "count",
+       "sum",
+       "median",
+       "mean",
+       "weighted",
+       "share",
+       "min",
+       "max",
+       "p10",
+       "p90",
+       "growth",
+       "series"
+      ],
+      "title": "Method",
+      "type": "string"
+     },
+     "metric": {
+      "title": "Metric",
+      "type": "string"
+     },
+     "n": {
+      "default": 0,
+      "title": "N",
+      "type": "integer"
+     },
+     "of": {
+      "default": 0,
+      "title": "Of",
+      "type": "integer"
+     },
+     "scope": {
+      "default": "theme",
+      "title": "Scope",
+      "type": "string"
+     },
+     "unit": {
+      "default": "",
+      "title": "Unit",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Value"
+     }
+    },
+    "required": [
+     "id",
+     "metric",
+     "method"
+    ],
+    "title": "Aggregate",
+    "type": "object"
+   },
+   "Excluded": {
+    "additionalProperties": false,
+    "properties": {
+     "symbol": {
+      "title": "Symbol",
+      "type": "string"
+     },
+     "why": {
+      "title": "Why",
+      "type": "string"
+     }
+    },
+    "required": [
+     "symbol",
+     "why"
+    ],
+    "title": "Excluded",
+    "type": "object"
+   },
+   "FigureValue": {
+    "additionalProperties": false,
+    "description": "One figure with its provenance. `value` is None unless state is \"ok\", \"one_off\" or \"check\" (then it is kept for display, never for an\naggregate unless \"ok\").",
+    "properties": {
+     "basis": {
+      "default": "consolidated",
+      "enum": [
+       "consolidated",
+       "standalone",
+       "segment"
+      ],
+      "title": "Basis",
+      "type": "string"
+     },
+     "currency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Currency"
+     },
+     "flags": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Flags",
+      "type": "array"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "mark": {
+      "default": "",
+      "title": "Mark",
+      "type": "string"
+     },
+     "note": {
+      "default": "",
+      "title": "Note",
+      "type": "string"
+     },
+     "period": {
+      "$ref": "#/$defs/Period",
+      "default": {
+       "end": null,
+       "label": "",
+       "months": null
+      }
+     },
+     "source": {
+      "$ref": "#/$defs/SourceRef",
+      "default": {
+       "as_of": null,
+       "hash": "",
+       "kind": "page",
+       "ref": ""
+      }
+     },
+     "state": {
+      "default": "ok",
+      "enum": [
+       "ok",
+       "n.a.",
+       "unavailable",
+       "not_comparable",
+       "not_meaningful",
+       "one_off",
+       "check"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "unit": {
+      "default": "",
+      "title": "Unit",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Value"
+     }
+    },
+    "required": [
+     "key"
+    ],
+    "title": "FigureValue",
+    "type": "object"
+   },
+   "PeerMember": {
+    "additionalProperties": false,
+    "properties": {
+     "figures": {
+      "additionalProperties": {
+       "$ref": "#/$defs/FigureValue"
+      },
+      "default": {},
+      "title": "Figures",
+      "type": "object"
+     },
+     "name": {
+      "default": "",
+      "title": "Name",
+      "type": "string"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/SourceRef"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "symbol": {
+      "title": "Symbol",
+      "type": "string"
+     }
+    },
+    "required": [
+     "symbol"
+    ],
+    "title": "PeerMember",
+    "type": "object"
+   },
+   "Period": {
+    "additionalProperties": false,
+    "properties": {
+     "end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "End"
+     },
+     "label": {
+      "default": "",
+      "title": "Label",
+      "type": "string"
+     },
+     "months": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Months"
+     }
+    },
+    "title": "Period",
+    "type": "object"
+   },
+   "SourceRef": {
+    "additionalProperties": false,
+    "description": "Where a fact came from: a kind (\"page\", \"description\", \"filing\", \"index\", \"sector_metrics\", \"sector_ops\", \"owner\", ...), a reference\n(a URL, a store key or a document id), the content hash of what was read, and its as-of date (ISO).",
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "As Of"
+     },
+     "hash": {
+      "default": "",
+      "title": "Hash",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "ref": {
+      "default": "",
+      "title": "Ref",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "SourceRef",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "properties": {
+   "aggregates": {
+    "additionalProperties": {
+     "$ref": "#/$defs/Aggregate"
+    },
+    "default": {},
+    "title": "Aggregates",
+    "type": "object"
+   },
+   "basis": {
+    "default": "",
+    "title": "Basis",
+    "type": "string"
+   },
+   "members": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/PeerMember"
+    },
+    "title": "Members",
+    "type": "array"
+   },
+   "self_excluded": {
+    "default": true,
+    "title": "Self Excluded",
+    "type": "boolean"
+   }
+  },
+  "title": "Peers",
+  "type": "object"
+ },
+ "Price": {
+  "$defs": {
+   "Close": {
+    "additionalProperties": false,
+    "properties": {
+     "date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Date"
+     },
+     "price": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Price"
+     }
+    },
+    "title": "Close",
+    "type": "object"
+   },
+   "Range52w": {
+    "additionalProperties": false,
+    "properties": {
+     "high": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "High"
+     },
+     "last": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Last"
+     },
+     "low": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Low"
+     }
+    },
+    "title": "Range52w",
+    "type": "object"
+   },
+   "ResultsMove": {
+    "additionalProperties": false,
+    "properties": {
+     "index_move_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Index Move Pct"
+     },
+     "move_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Move Pct"
+     },
+     "results_date": {
+      "title": "Results Date",
+      "type": "string"
+     }
+    },
+    "required": [
+     "results_date"
+    ],
+    "title": "ResultsMove",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "properties": {
+   "closes": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/Close"
+    },
+    "title": "Closes",
+    "type": "array"
+   },
+   "closes_month_end": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/Close"
+    },
+    "title": "Closes Month End",
+    "type": "array"
+   },
+   "index_name": {
+    "default": "",
+    "title": "Index Name",
+    "type": "string"
+   },
+   "index_rebased": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/Close"
+    },
+    "title": "Index Rebased",
+    "type": "array"
+   },
+   "range_52w": {
+    "$ref": "#/$defs/Range52w",
+    "default": {
+     "high": null,
+     "last": null,
+     "low": null
+    }
+   },
+   "results_moves": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/ResultsMove"
+    },
+    "maxItems": 12,
+    "title": "Results Moves",
+    "type": "array"
+   }
+  },
+  "title": "Price",
+  "type": "object"
+ },
+ "Promise": {
+  "$defs": {
+   "SourceRef": {
+    "additionalProperties": false,
+    "description": "Where a fact came from: a kind (\"page\", \"description\", \"filing\", \"index\", \"sector_metrics\", \"sector_ops\", \"owner\", ...), a reference\n(a URL, a store key or a document id), the content hash of what was read, and its as-of date (ISO).",
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "As Of"
+     },
+     "hash": {
+      "default": "",
+      "title": "Hash",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "ref": {
+      "default": "",
+      "title": "Ref",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "SourceRef",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "properties": {
+   "actual": {
+    "default": "",
+    "title": "Actual",
+    "type": "string"
+   },
+   "period": {
+    "default": "",
+    "title": "Period",
+    "type": "string"
+   },
+   "quote": {
+    "default": "",
+    "title": "Quote",
+    "type": "string"
+   },
+   "result": {
+    "default": "unchecked",
+    "enum": [
+     "met",
+     "missed",
+     "pending",
+     "unchecked"
+    ],
+    "title": "Result",
+    "type": "string"
+   },
+   "said_on": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Said On"
+   },
+   "source_ref": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/SourceRef"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "target": {
+    "default": "",
+    "title": "Target",
+    "type": "string"
+   },
+   "what": {
+    "title": "What",
+    "type": "string"
+   }
+  },
+  "required": [
+   "what"
+  ],
+  "title": "Promise",
+  "type": "object"
+ },
+ "Quarterly": {
+  "$defs": {
+   "CompanyQuarter": {
+    "additionalProperties": false,
+    "description": "A quarter (theme Quarter: period_end, label from the period end, sales, profit, sales_yoy, state) with the company's own lines.",
+    "properties": {
+     "eps": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Eps"
+     },
+     "exceptional": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Exceptional"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "opm": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Opm"
+     },
+     "other_income": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Other Income"
+     },
+     "period_end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Period End"
+     },
+     "profit": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Profit"
+     },
+     "profit_yoy": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Profit Yoy"
+     },
+     "sales": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Sales"
+     },
+     "sales_yoy": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Sales Yoy"
+     },
+     "state": {
+      "default": "ok",
+      "enum": [
+       "ok",
+       "n.a.",
+       "unavailable",
+       "not_comparable",
+       "not_meaningful",
+       "one_off",
+       "check"
+      ],
+      "title": "State",
+      "type": "string"
+     }
+    },
+    "required": [
+     "period_end",
+     "label"
+    ],
+    "title": "CompanyQuarter",
+    "type": "object"
+   },
+   "Seasonality": {
+    "additionalProperties": false,
+    "properties": {
+     "shares": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "default": {},
+      "title": "Shares",
+      "type": "object"
+     },
+     "years": {
+      "default": 0,
+      "title": "Years",
+      "type": "integer"
+     }
+    },
+    "title": "Seasonality",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "properties": {
+   "quarters": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/CompanyQuarter"
+    },
+    "maxItems": 13,
+    "title": "Quarters",
+    "type": "array"
+   },
+   "seasonality": {
+    "$ref": "#/$defs/Seasonality",
+    "default": {
+     "shares": {},
+     "years": 0
+    }
+   }
+  },
+  "title": "Quarterly",
+  "type": "object"
+ },
+ "Quoted": {
+  "$defs": {
+   "SourceRef": {
+    "additionalProperties": false,
+    "description": "Where a fact came from: a kind (\"page\", \"description\", \"filing\", \"index\", \"sector_metrics\", \"sector_ops\", \"owner\", ...), a reference\n(a URL, a store key or a document id), the content hash of what was read, and its as-of date (ISO).",
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "As Of"
+     },
+     "hash": {
+      "default": "",
+      "title": "Hash",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "ref": {
+      "default": "",
+      "title": "Ref",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "SourceRef",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "properties": {
+   "quote": {
+    "default": "",
+    "title": "Quote",
+    "type": "string"
+   },
+   "source_ref": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/SourceRef"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "text": {
+    "title": "Text",
+    "type": "string"
+   }
+  },
+  "required": [
+   "text"
+  ],
+  "title": "Quoted",
+  "type": "object"
+ },
+ "Range52w": {
+  "additionalProperties": false,
+  "properties": {
+   "high": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "High"
+   },
+   "last": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Last"
+   },
+   "low": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Low"
+   }
+  },
+  "title": "Range52w",
+  "type": "object"
+ },
+ "Rating": {
+  "$defs": {
+   "SourceRef": {
+    "additionalProperties": false,
+    "description": "Where a fact came from: a kind (\"page\", \"description\", \"filing\", \"index\", \"sector_metrics\", \"sector_ops\", \"owner\", ...), a reference\n(a URL, a store key or a document id), the content hash of what was read, and its as-of date (ISO).",
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "As Of"
+     },
+     "hash": {
+      "default": "",
+      "title": "Hash",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "ref": {
+      "default": "",
+      "title": "Ref",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "SourceRef",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "properties": {
+   "action": {
+    "enum": [
+     "upgrade",
+     "downgrade",
+     "reaffirm",
+     "watch",
+     "withdrawn",
+     "not_cooperating"
+    ],
+    "title": "Action",
+    "type": "string"
+   },
+   "agency": {
+    "title": "Agency",
+    "type": "string"
+   },
+   "date": {
+    "title": "Date",
+    "type": "string"
+   },
+   "instrument": {
+    "default": "",
+    "title": "Instrument",
+    "type": "string"
+   },
+   "outlook": {
+    "default": "",
+    "title": "Outlook",
+    "type": "string"
+   },
+   "rating": {
+    "default": "",
+    "title": "Rating",
+    "type": "string"
+   },
+   "rationale_quote": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Rationale Quote"
+   },
+   "source_ref": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/SourceRef"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   }
+  },
+  "required": [
+   "date",
+   "agency",
+   "action"
+  ],
+  "title": "Rating",
+  "type": "object"
+ },
+ "Ratios": {
+  "$defs": {
+   "FigureValue": {
+    "additionalProperties": false,
+    "description": "One figure with its provenance. `value` is None unless state is \"ok\", \"one_off\" or \"check\" (then it is kept for display, never for an\naggregate unless \"ok\").",
+    "properties": {
+     "basis": {
+      "default": "consolidated",
+      "enum": [
+       "consolidated",
+       "standalone",
+       "segment"
+      ],
+      "title": "Basis",
+      "type": "string"
+     },
+     "currency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Currency"
+     },
+     "flags": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Flags",
+      "type": "array"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "mark": {
+      "default": "",
+      "title": "Mark",
+      "type": "string"
+     },
+     "note": {
+      "default": "",
+      "title": "Note",
+      "type": "string"
+     },
+     "period": {
+      "$ref": "#/$defs/Period",
+      "default": {
+       "end": null,
+       "label": "",
+       "months": null
+      }
+     },
+     "source": {
+      "$ref": "#/$defs/SourceRef",
+      "default": {
+       "as_of": null,
+       "hash": "",
+       "kind": "page",
+       "ref": ""
+      }
+     },
+     "state": {
+      "default": "ok",
+      "enum": [
+       "ok",
+       "n.a.",
+       "unavailable",
+       "not_comparable",
+       "not_meaningful",
+       "one_off",
+       "check"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "unit": {
+      "default": "",
+      "title": "Unit",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Value"
+     }
+    },
+    "required": [
+     "key"
+    ],
+    "title": "FigureValue",
+    "type": "object"
+   },
+   "Period": {
+    "additionalProperties": false,
+    "properties": {
+     "end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "End"
+     },
+     "label": {
+      "default": "",
+      "title": "Label",
+      "type": "string"
+     },
+     "months": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Months"
+     }
+    },
+    "title": "Period",
+    "type": "object"
+   },
+   "SourceRef": {
+    "additionalProperties": false,
+    "description": "Where a fact came from: a kind (\"page\", \"description\", \"filing\", \"index\", \"sector_metrics\", \"sector_ops\", \"owner\", ...), a reference\n(a URL, a store key or a document id), the content hash of what was read, and its as-of date (ISO).",
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "As Of"
+     },
+     "hash": {
+      "default": "",
+      "title": "Hash",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "ref": {
+      "default": "",
+      "title": "Ref",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "SourceRef",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "description": "Every ratio and growth rate, worked out once (model/ratios.py): one value (`values`) or a value a year (`series`), by RATIO_IDS.",
+  "properties": {
+   "series": {
+    "additionalProperties": {
+     "items": {
+      "$ref": "#/$defs/FigureValue"
+     },
+     "type": "array"
+    },
+    "default": {},
+    "title": "Series",
+    "type": "object"
+   },
+   "values": {
+    "additionalProperties": {
+     "$ref": "#/$defs/FigureValue"
+    },
+    "default": {},
+    "title": "Values",
+    "type": "object"
+   }
+  },
+  "title": "Ratios",
+  "type": "object"
+ },
+ "Readings": {
+  "additionalProperties": false,
+  "properties": {
+   "one": {
+    "title": "One",
+    "type": "string"
+   },
+   "other": {
+    "title": "Other",
+    "type": "string"
+   }
+  },
+  "required": [
+   "one",
+   "other"
+  ],
+  "title": "Readings",
+  "type": "object"
+ },
+ "Restated": {
+  "additionalProperties": false,
+  "properties": {
+   "before": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Before"
+   },
+   "line": {
+    "title": "Line",
+    "type": "string"
+   },
+   "now": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Now"
+   },
+   "seen_at": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Seen At"
+   },
+   "year": {
+    "title": "Year",
+    "type": "string"
+   }
+  },
+  "required": [
+   "year",
+   "line"
+  ],
+  "title": "Restated",
+  "type": "object"
+ },
+ "ResultsMove": {
+  "additionalProperties": false,
+  "properties": {
+   "index_move_pct": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Index Move Pct"
+   },
+   "move_pct": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Move Pct"
+   },
+   "results_date": {
+    "title": "Results Date",
+    "type": "string"
+   }
+  },
+  "required": [
+   "results_date"
+  ],
+  "title": "ResultsMove",
+  "type": "object"
+ },
+ "Seasonality": {
+  "additionalProperties": false,
+  "properties": {
+   "shares": {
+    "additionalProperties": {
+     "type": "number"
+    },
+    "default": {},
+    "title": "Shares",
+    "type": "object"
+   },
+   "years": {
+    "default": 0,
+    "title": "Years",
+    "type": "integer"
+   }
+  },
+  "title": "Seasonality",
+  "type": "object"
+ },
+ "SegmentPeriod": {
+  "$defs": {
+   "SegmentRow": {
+    "additionalProperties": false,
+    "properties": {
+     "ebit": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Ebit"
+     },
+     "mapped_to": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Mapped To"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "revenue": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Revenue"
+     },
+     "share_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Share Pct"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "title": "SegmentRow",
+    "type": "object"
+   },
+   "SourceRef": {
+    "additionalProperties": false,
+    "description": "Where a fact came from: a kind (\"page\", \"description\", \"filing\", \"index\", \"sector_metrics\", \"sector_ops\", \"owner\", ...), a reference\n(a URL, a store key or a document id), the content hash of what was read, and its as-of date (ISO).",
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "As Of"
+     },
+     "hash": {
+      "default": "",
+      "title": "Hash",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "ref": {
+      "default": "",
+      "title": "Ref",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "SourceRef",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "properties": {
+   "period_end": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Period End"
+   },
+   "segments": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/SegmentRow"
+    },
+    "title": "Segments",
+    "type": "array"
+   },
+   "source_ref": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/SourceRef"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   }
+  },
+  "title": "SegmentPeriod",
+  "type": "object"
+ },
+ "SegmentRow": {
+  "additionalProperties": false,
+  "properties": {
+   "ebit": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Ebit"
+   },
+   "mapped_to": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Mapped To"
+   },
+   "name": {
+    "title": "Name",
+    "type": "string"
+   },
+   "revenue": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Revenue"
+   },
+   "share_pct": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Share Pct"
+   }
+  },
+  "required": [
+   "name"
+  ],
+  "title": "SegmentRow",
+  "type": "object"
+ },
+ "Segments": {
+  "$defs": {
+   "SegmentPeriod": {
+    "additionalProperties": false,
+    "properties": {
+     "period_end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Period End"
+     },
+     "segments": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/SegmentRow"
+      },
+      "title": "Segments",
+      "type": "array"
+     },
+     "source_ref": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/SourceRef"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "title": "SegmentPeriod",
+    "type": "object"
+   },
+   "SegmentRow": {
+    "additionalProperties": false,
+    "properties": {
+     "ebit": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Ebit"
+     },
+     "mapped_to": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Mapped To"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "revenue": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Revenue"
+     },
+     "share_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Share Pct"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "title": "SegmentRow",
+    "type": "object"
+   },
+   "SourceRef": {
+    "additionalProperties": false,
+    "description": "Where a fact came from: a kind (\"page\", \"description\", \"filing\", \"index\", \"sector_metrics\", \"sector_ops\", \"owner\", ...), a reference\n(a URL, a store key or a document id), the content hash of what was read, and its as-of date (ISO).",
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "As Of"
+     },
+     "hash": {
+      "default": "",
+      "title": "Hash",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "ref": {
+      "default": "",
+      "title": "Ref",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "SourceRef",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "properties": {
+   "periods": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/SegmentPeriod"
+    },
+    "title": "Periods",
+    "type": "array"
+   },
+   "state": {
+    "default": "not_read_yet",
+    "enum": [
+     "ok",
+     "one_segment",
+     "not_disclosed",
+     "not_read_yet"
+    ],
+    "title": "State",
+    "type": "string"
+   }
+  },
+  "title": "Segments",
+  "type": "object"
+ },
+ "Statements": {
+  "$defs": {
+   "FigureValue": {
+    "additionalProperties": false,
+    "description": "One figure with its provenance. `value` is None unless state is \"ok\", \"one_off\" or \"check\" (then it is kept for display, never for an\naggregate unless \"ok\").",
+    "properties": {
+     "basis": {
+      "default": "consolidated",
+      "enum": [
+       "consolidated",
+       "standalone",
+       "segment"
+      ],
+      "title": "Basis",
+      "type": "string"
+     },
+     "currency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Currency"
+     },
+     "flags": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Flags",
+      "type": "array"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "mark": {
+      "default": "",
+      "title": "Mark",
+      "type": "string"
+     },
+     "note": {
+      "default": "",
+      "title": "Note",
+      "type": "string"
+     },
+     "period": {
+      "$ref": "#/$defs/Period",
+      "default": {
+       "end": null,
+       "label": "",
+       "months": null
+      }
+     },
+     "source": {
+      "$ref": "#/$defs/SourceRef",
+      "default": {
+       "as_of": null,
+       "hash": "",
+       "kind": "page",
+       "ref": ""
+      }
+     },
+     "state": {
+      "default": "ok",
+      "enum": [
+       "ok",
+       "n.a.",
+       "unavailable",
+       "not_comparable",
+       "not_meaningful",
+       "one_off",
+       "check"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "unit": {
+      "default": "",
+      "title": "Unit",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Value"
+     }
+    },
+    "required": [
+     "key"
+    ],
+    "title": "FigureValue",
+    "type": "object"
+   },
+   "NotComparable": {
+    "additionalProperties": false,
+    "properties": {
+     "why": {
+      "title": "Why",
+      "type": "string"
+     },
+     "year": {
+      "title": "Year",
+      "type": "string"
+     }
+    },
+    "required": [
+     "year",
+     "why"
+    ],
+    "title": "NotComparable",
+    "type": "object"
+   },
+   "Period": {
+    "additionalProperties": false,
+    "properties": {
+     "end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "End"
+     },
+     "label": {
+      "default": "",
+      "title": "Label",
+      "type": "string"
+     },
+     "months": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Months"
+     }
+    },
+    "title": "Period",
+    "type": "object"
+   },
+   "Restated": {
+    "additionalProperties": false,
+    "properties": {
+     "before": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Before"
+     },
+     "line": {
+      "title": "Line",
+      "type": "string"
+     },
+     "now": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Now"
+     },
+     "seen_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Seen At"
+     },
+     "year": {
+      "title": "Year",
+      "type": "string"
+     }
+    },
+    "required": [
+     "year",
+     "line"
+    ],
+    "title": "Restated",
+    "type": "object"
+   },
+   "SourceRef": {
+    "additionalProperties": false,
+    "description": "Where a fact came from: a kind (\"page\", \"description\", \"filing\", \"index\", \"sector_metrics\", \"sector_ops\", \"owner\", ...), a reference\n(a URL, a store key or a document id), the content hash of what was read, and its as-of date (ISO).",
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "As Of"
+     },
+     "hash": {
+      "default": "",
+      "title": "Hash",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "ref": {
+      "default": "",
+      "title": "Ref",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "SourceRef",
+    "type": "object"
+   },
+   "YearCol": {
+    "additionalProperties": false,
+    "properties": {
+     "end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "End"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "months": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Months"
+     }
+    },
+    "required": [
+     "label"
+    ],
+    "title": "YearCol",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "properties": {
+   "capex_reported": {
+    "default": [],
+    "items": {
+     "type": "boolean"
+    },
+    "title": "Capex Reported",
+    "type": "array"
+   },
+   "lines": {
+    "additionalProperties": {
+     "items": {
+      "$ref": "#/$defs/FigureValue"
+     },
+     "type": "array"
+    },
+    "default": {},
+    "title": "Lines",
+    "type": "object"
+   },
+   "not_comparable": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/NotComparable"
+    },
+    "title": "Not Comparable",
+    "type": "array"
+   },
+   "restated": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/Restated"
+    },
+    "title": "Restated",
+    "type": "array"
+   },
+   "source": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/SourceRef"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "standalone": {
+    "additionalProperties": {
+     "items": {
+      "$ref": "#/$defs/FigureValue"
+     },
+     "type": "array"
+    },
+    "default": {},
+    "title": "Standalone",
+    "type": "object"
+   },
+   "years": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/YearCol"
+    },
+    "title": "Years",
+    "type": "array"
+   }
+  },
+  "title": "Statements",
+  "type": "object"
+ },
+ "ThemeLink": {
+  "additionalProperties": false,
+  "properties": {
+   "counted": {
+    "default": false,
+    "title": "Counted",
+    "type": "boolean"
+   },
+   "layer_id": {
+    "default": "",
+    "title": "Layer Id",
+    "type": "string"
+   },
+   "layer_name": {
+    "default": "",
+    "title": "Layer Name",
+    "type": "string"
+   },
+   "model_key": {
+    "default": "",
+    "title": "Model Key",
+    "type": "string"
+   },
+   "name": {
+    "default": "",
+    "title": "Name",
+    "type": "string"
+   },
+   "role": {
+    "default": "",
+    "title": "Role",
+    "type": "string"
+   },
+   "theme_id": {
+    "title": "Theme Id",
+    "type": "string"
+   },
+   "url": {
+    "default": "",
+    "title": "Url",
+    "type": "string"
+   }
+  },
+  "required": [
+   "theme_id"
+  ],
+  "title": "ThemeLink",
+  "type": "object"
+ },
+ "Trade": {
+  "additionalProperties": false,
+  "properties": {
+   "category": {
+    "default": "",
+    "title": "Category",
+    "type": "string"
+   },
+   "date": {
+    "title": "Date",
+    "type": "string"
+   },
+   "kind": {
+    "enum": [
+     "insider",
+     "sast",
+     "bulk",
+     "block"
+    ],
+    "title": "Kind",
+    "type": "string"
+   },
+   "pct_after": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Pct After"
+   },
+   "qty": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Qty"
+   },
+   "side": {
+    "enum": [
+     "bought",
+     "sold",
+     "pledged",
+     "released",
+     "invoked"
+    ],
+    "title": "Side",
+    "type": "string"
+   },
+   "url": {
+    "default": "",
+    "title": "Url",
+    "type": "string"
+   },
+   "value": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Value"
+   },
+   "who": {
+    "default": "",
+    "title": "Who",
+    "type": "string"
+   }
+  },
+  "required": [
+   "date",
+   "kind",
+   "side"
+  ],
+  "title": "Trade",
+  "type": "object"
+ },
+ "TradeSummary": {
+  "additionalProperties": false,
+  "properties": {
+   "insider_net_value": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Insider Net Value"
+   },
+   "invocations": {
+    "default": 0,
+    "title": "Invocations",
+    "type": "integer"
+   },
+   "pledges": {
+    "default": 0,
+    "title": "Pledges",
+    "type": "integer"
+   },
+   "promoter_net_value": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Promoter Net Value"
+   },
+   "releases": {
+    "default": 0,
+    "title": "Releases",
+    "type": "integer"
+   },
+   "window": {
+    "default": "",
+    "title": "Window",
+    "type": "string"
+   }
+  },
+  "title": "TradeSummary",
+  "type": "object"
+ },
+ "Valuation": {
+  "$defs": {
+   "AssumeRow": {
+    "additionalProperties": false,
+    "properties": {
+     "discount_rate": {
+      "title": "Discount Rate",
+      "type": "number"
+     },
+     "exit_multiple": {
+      "title": "Exit Multiple",
+      "type": "number"
+     },
+     "implied_growth_10y": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Implied Growth 10Y"
+     }
+    },
+    "required": [
+     "discount_rate",
+     "exit_multiple"
+    ],
+    "title": "AssumeRow",
+    "type": "object"
+   },
+   "Assumes": {
+    "additionalProperties": false,
+    "description": "What the price assumes: arithmetic over stated inputs only, never a single \"fair value\" (S2).",
+    "properties": {
+     "company_history": {
+      "additionalProperties": {
+       "$ref": "#/$defs/FigureValue"
+      },
+      "default": {},
+      "title": "Company History",
+      "type": "object"
+     },
+     "family_median": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "grid": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/AssumeRow"
+      },
+      "title": "Grid",
+      "type": "array"
+     },
+     "inputs_named": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Inputs Named",
+      "type": "array"
+     }
+    },
+    "title": "Assumes",
+    "type": "object"
+   },
+   "Close": {
+    "additionalProperties": false,
+    "properties": {
+     "date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Date"
+     },
+     "price": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Price"
+     }
+    },
+    "title": "Close",
+    "type": "object"
+   },
+   "FigureValue": {
+    "additionalProperties": false,
+    "description": "One figure with its provenance. `value` is None unless state is \"ok\", \"one_off\" or \"check\" (then it is kept for display, never for an\naggregate unless \"ok\").",
+    "properties": {
+     "basis": {
+      "default": "consolidated",
+      "enum": [
+       "consolidated",
+       "standalone",
+       "segment"
+      ],
+      "title": "Basis",
+      "type": "string"
+     },
+     "currency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Currency"
+     },
+     "flags": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Flags",
+      "type": "array"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "mark": {
+      "default": "",
+      "title": "Mark",
+      "type": "string"
+     },
+     "note": {
+      "default": "",
+      "title": "Note",
+      "type": "string"
+     },
+     "period": {
+      "$ref": "#/$defs/Period",
+      "default": {
+       "end": null,
+       "label": "",
+       "months": null
+      }
+     },
+     "source": {
+      "$ref": "#/$defs/SourceRef",
+      "default": {
+       "as_of": null,
+       "hash": "",
+       "kind": "page",
+       "ref": ""
+      }
+     },
+     "state": {
+      "default": "ok",
+      "enum": [
+       "ok",
+       "n.a.",
+       "unavailable",
+       "not_comparable",
+       "not_meaningful",
+       "one_off",
+       "check"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "unit": {
+      "default": "",
+      "title": "Unit",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Value"
+     }
+    },
+    "required": [
+     "key"
+    ],
+    "title": "FigureValue",
+    "type": "object"
+   },
+   "Period": {
+    "additionalProperties": false,
+    "properties": {
+     "end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "End"
+     },
+     "label": {
+      "default": "",
+      "title": "Label",
+      "type": "string"
+     },
+     "months": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Months"
+     }
+    },
+    "title": "Period",
+    "type": "object"
+   },
+   "SourceRef": {
+    "additionalProperties": false,
+    "description": "Where a fact came from: a kind (\"page\", \"description\", \"filing\", \"index\", \"sector_metrics\", \"sector_ops\", \"owner\", ...), a reference\n(a URL, a store key or a document id), the content hash of what was read, and its as-of date (ISO).",
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "As Of"
+     },
+     "hash": {
+      "default": "",
+      "title": "Hash",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "ref": {
+      "default": "",
+      "title": "Ref",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "SourceRef",
+    "type": "object"
+   },
+   "ValuationBand": {
+    "additionalProperties": false,
+    "properties": {
+     "median": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "p10": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "p90": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/FigureValue"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "series": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/FigureValue"
+      },
+      "title": "Series",
+      "type": "array"
+     }
+    },
+    "title": "ValuationBand",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "properties": {
+   "assumes": {
+    "$ref": "#/$defs/Assumes",
+    "default": {
+     "company_history": {},
+     "family_median": null,
+     "grid": [],
+     "inputs_named": []
+    }
+   },
+   "cap": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/FigureValue"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "close": {
+    "$ref": "#/$defs/Close",
+    "default": {
+     "date": null,
+     "price": null
+    }
+   },
+   "div_yield": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/FigureValue"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "ev_ebitda": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/FigureValue"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "history": {
+    "additionalProperties": {
+     "$ref": "#/$defs/ValuationBand"
+    },
+    "default": {},
+    "title": "History",
+    "type": "object"
+   },
+   "pb": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/FigureValue"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "pe": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/FigureValue"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   }
+  },
+  "title": "Valuation",
+  "type": "object"
+ },
+ "ValuationBand": {
+  "$defs": {
+   "FigureValue": {
+    "additionalProperties": false,
+    "description": "One figure with its provenance. `value` is None unless state is \"ok\", \"one_off\" or \"check\" (then it is kept for display, never for an\naggregate unless \"ok\").",
+    "properties": {
+     "basis": {
+      "default": "consolidated",
+      "enum": [
+       "consolidated",
+       "standalone",
+       "segment"
+      ],
+      "title": "Basis",
+      "type": "string"
+     },
+     "currency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Currency"
+     },
+     "flags": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Flags",
+      "type": "array"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "mark": {
+      "default": "",
+      "title": "Mark",
+      "type": "string"
+     },
+     "note": {
+      "default": "",
+      "title": "Note",
+      "type": "string"
+     },
+     "period": {
+      "$ref": "#/$defs/Period",
+      "default": {
+       "end": null,
+       "label": "",
+       "months": null
+      }
+     },
+     "source": {
+      "$ref": "#/$defs/SourceRef",
+      "default": {
+       "as_of": null,
+       "hash": "",
+       "kind": "page",
+       "ref": ""
+      }
+     },
+     "state": {
+      "default": "ok",
+      "enum": [
+       "ok",
+       "n.a.",
+       "unavailable",
+       "not_comparable",
+       "not_meaningful",
+       "one_off",
+       "check"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "unit": {
+      "default": "",
+      "title": "Unit",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Value"
+     }
+    },
+    "required": [
+     "key"
+    ],
+    "title": "FigureValue",
+    "type": "object"
+   },
+   "Period": {
+    "additionalProperties": false,
+    "properties": {
+     "end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "End"
+     },
+     "label": {
+      "default": "",
+      "title": "Label",
+      "type": "string"
+     },
+     "months": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Months"
+     }
+    },
+    "title": "Period",
+    "type": "object"
+   },
+   "SourceRef": {
+    "additionalProperties": false,
+    "description": "Where a fact came from: a kind (\"page\", \"description\", \"filing\", \"index\", \"sector_metrics\", \"sector_ops\", \"owner\", ...), a reference\n(a URL, a store key or a document id), the content hash of what was read, and its as-of date (ISO).",
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "As Of"
+     },
+     "hash": {
+      "default": "",
+      "title": "Hash",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "ref": {
+      "default": "",
+      "title": "Ref",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "SourceRef",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "properties": {
+   "median": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/FigureValue"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "p10": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/FigureValue"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "p90": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/FigureValue"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "series": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/FigureValue"
+    },
+    "title": "Series",
+    "type": "array"
+   }
+  },
+  "title": "ValuationBand",
+  "type": "object"
+ },
+ "YearCol": {
+  "additionalProperties": false,
+  "properties": {
+   "end": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "End"
+   },
+   "label": {
+    "title": "Label",
+    "type": "string"
+   },
+   "months": {
+    "anyOf": [
+     {
+      "type": "integer"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Months"
+   }
+  },
+  "required": [
+   "label"
+  ],
+  "title": "YearCol",
+  "type": "object"
+ }
+}
