@@ -92,9 +92,12 @@ def cash(ctx: Ctx):
            if usable(ctx, f"rs:cfo_to_profit@{y}")]
     blocks = []
     if len(pts) >= 2:
+        pct = any((fv.unit == "%") for fv in ctx.model.ratios.series.get("cfo_to_profit") or [] if fv is not None)
         blocks.append(S.visual("time_line", "cfo_to_profit", "Cash from operations to net profit", {"points": pts},
-                               "A point a year: the year's cash from operations as a multiple of its net profit; above one times, the "
-                               "year brought in more cash than it booked as profit.", min_h=2.6))
+                               "A point a year: the year's cash from operations " + ("as a share of its net profit; above a hundred per "
+                                                                                    "cent" if pct else "as a multiple of its net profit; "
+                                                                                    "above one times") +
+                               ", the year brought in more cash than it booked as profit.", min_h=2.6))
     t = year_table(ctx, "cash_years", "Profit into cash by year", labels,
                    [("Net profit", "st:profit"), ("Cash from operations", "st:cfo"), ("Capex", "st:capex"), ("Depreciation", "st:dep"),
                     ("Free cash flow", "st:fcf")],

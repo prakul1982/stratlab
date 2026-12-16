@@ -53,7 +53,8 @@ def cover(ctx: Ctx):
         tile(ctx, f"co:{sym}:{b}", lab, dated(ctx)),
         tile(ctx, f"co:{sym}:{ret}", "Return on equity" if ret == "roe" else "Return on capital employed",
              [{"text": f"in the year to {ctx.Y}"}] if ctx.Y else [], series(ctx, f"rs:{ret}", ctx.years)),
-        tile(ctx, f"co:{sym}:{growth}", "Sales growth", [{"text": gwords[growth]}], series(ctx, "st:sales", ctx.years)),
+        tile(ctx, f"co:{sym}:{growth}", "Revenue growth" if ctx.lender or ctx.insurer else "Sales growth", [{"text": gwords[growth]}],
+             series(ctx, "st:sales", ctx.years)),
         None if ctx.lender or ctx.insurer else tile(ctx, f"co:{sym}:debt_equity", "Debt to equity",
                                                     [{"text": f"in the year to {ctx.Y}"}] if ctx.Y else []),
     ]

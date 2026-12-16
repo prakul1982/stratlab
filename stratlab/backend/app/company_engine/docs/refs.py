@@ -87,9 +87,12 @@ def price_unit(model: CompanyModel) -> str:
 
 
 def kind_of_figure(key: str, unit: str = "") -> str:
-    """How a company figure or a ratio of `key` prints."""
+    """How a company figure or a ratio of `key` prints (a ratio's own unit decides between a multiple and a percentage: model/ratios.py
+    keeps cash from operations over profit as a percentage)."""
     if key in VALUATION:
         return VALUATION[key]
+    if key in X_RATIOS and unit in ("%", "x"):
+        return "pct" if unit == "%" else "x"
     if key in CHG_RATIOS or key.endswith("_growth") or key.startswith("sales_cagr") or key.startswith("profit_cagr"):
         return "chg"
     if key in X_RATIOS:
@@ -266,7 +269,7 @@ def resolve(model: CompanyModel, ref: str) -> Resolved:
         fv = _at(xs, i)
         if fv is not None and fv.period.label and fv.period.label != lab:          # a series kept on its own periods: read by label
             fv = next((x for x in xs if x.period.label == lab), None)
-        return _fv(fv, kind_of_figure(rid))
+        return _fv(fv, kind_of_figure(rid, fv.unit if fv is not None else ""))
     if ref.startswith("q:") and "@" in ref:
         field, _, lab = ref[2:].partition("@")
         if field not in QUARTER_FIELDS:

@@ -127,10 +127,13 @@ def margins(model, sym: str, Y: str, lender: bool) -> list[dict] | None:
 
 
 def cash(model, sym: str, Y: str) -> list[dict] | None:
+    # cdeck2b: "1.1x net profit" as a multiple, "156.1% of net profit" as the percentage model/ratios.py keeps
+    fv = model.ratios.values.get("cfo_to_profit_5y") or model.ratios.values.get("cfo_to_profit_10y")
+    of = " of net profit" if fv is not None and fv.unit == "%" else " net profit"
     return first(model,
-                 ["Cash from operations was ", Ref(f"co:{sym}:cfo_to_profit_10y"), " net profit over ten years, and ",
+                 ["Cash from operations was ", Ref(f"co:{sym}:cfo_to_profit_10y"), of + " over ten years, and ",
                   Ref(f"co:{sym}:cfo_to_profit_5y"), " over five"],
-                 ["Cash from operations was ", Ref(f"co:{sym}:cfo_to_profit_5y"), " net profit over five years"],
+                 ["Cash from operations was ", Ref(f"co:{sym}:cfo_to_profit_5y"), of + " over five years"],
                  ["Cash from operations was ", Ref(f"st:cfo@{Y}"), " in ", Y, " against net profit of ", Ref(f"st:profit@{Y}")])
 
 
