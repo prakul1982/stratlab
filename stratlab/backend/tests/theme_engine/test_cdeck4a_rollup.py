@@ -262,3 +262,27 @@ def test_read_sets_reads_only_the_counted_members(cement):
         return fs(s) if s == "KCP" else None
     got = R.read_sets(model, reader)
     assert set(got) == {"KCP"} and sorted(asked) == sorted(R.counted(model))
+
+
+# ---------- the admin route ----------
+def test_admin_view_and_deck_from_the_kept_model(cement):
+    from app.theme_engine import rollup_view, serve
+    model, about = cement
+    store = Store(MemoryBackend())
+    tid = serve.theme_id("cement", {"_library": "cement"})
+    store.put_model("mk", to_json(model), label=tid, region="IN")
+    store.publish("IN", tid, "mk", hashing.model_hash(model), "A")
+    sets = cement_sets()
+    reader = lambda r, s: sets.get(s)                     # noqa: E731
+    got = rollup_view.view("IN", "cement", store, reader, about)
+    assert got["state"] == "built" and got["kept"] == "published"
+    assert (got["decks"], got["carry"], got["counted"]) == (7, 4, len(R.counted(model)))
+    assert [c["id"] for c in got["checks"]][:3] == ["rating_action", "management_exits", "pledge"]     # two each, by name
+    kcp = [c for c in got["companies"] if c["symbol"] == "KCP"][0]
+    assert kcp["url"] == "/research/IN/KCP" and [f["id"] for f in kcp["stand_out"]] == ["pledge", "management_exits"]
+    assert [t["id"] for t in got["trends"]][0] == "trend:capacity" and got["trends"][0]["text"].endswith(".")
+    assert got["gate"]["counts"]["P0"] == 0 and got["gate"]["grade"] in ("A", "B")
+    assert rollup_view.view("IN", "cement", store, reader, about, gate=False, audience="pro")["state"] == "not_allowed"
+    assert rollup_view.view("IN", "no such theme", store, reader, about)["state"] == "no_model"
+    pdf = rollup_view.deck("IN", "cement", "pdf", store, reader, about)
+    assert pdf[:4] == b"%PDF" and len(pdf) > 10_000

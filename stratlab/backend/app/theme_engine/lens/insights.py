@@ -366,8 +366,9 @@ def member_trends(model: ThemeModel, members: dict) -> MemberTrends:
                 out.named[f"trend:wc:{lid}"] = up
                 out.columns[f"trend:wc:{lid}"] = [(words[:1].upper() + words[1:] + ", three years before", "rollup:co:<SYM>:wc:start"),
                                                   (words[:1].upper() + words[1:] + ", latest year", "rollup:co:<SYM>:wc:end")]
-                out.bars[f"trend:wc:{lid}"] = (up, "rollup:co:<SYM>:wc:end", words[:1].upper() + words[1:] + " in days, latest year")
-                out.tiles[f"trend:wc:{lid}"] = [("Median, three years before", f"rollup:trend:wc:{lid}:start"),
-                                                ("Median, latest year", f"rollup:trend:wc:{lid}:end"),
-                                                ("Companies up ten days or more", "rollup:trend:wc_up")]
+                out.bars[f"trend:wc:{lid}"] = (sorted(up, key=lambda s: (-wc[s][1][1], s)), "rollup:co:<SYM>:wc:end",
+                                               words[:1].upper() + words[1:] + " in days, latest year")
+                out.tiles[f"trend:wc:{lid}"] = [("The part's median in days, three years before", f"rollup:trend:wc:{lid}:start"),
+                                                ("The part's median in days, latest year", f"rollup:trend:wc:{lid}:end"),
+                                                ("Across the theme, up ten days or more", "rollup:trend:wc_up")]
     return out

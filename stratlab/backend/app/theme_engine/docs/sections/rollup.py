@@ -88,11 +88,12 @@ def carriers(ctx: Ctx):
         rows.append(S.row(lid, {"layer": S.layer_cell(m, lid), "decks": S.ref_cell(m, f"rollup:layer:{lid}:decks"),
                                 "carry": S.ref_cell(m, f"rollup:layer:{lid}:carry"),
                                 "checks": S.text_cell("; ".join(names) if names else "No check stands out")}))
+    parts = None
     if rows:
-        blocks.append(S.table("carriers_parts", "Part by part", [S.col("layer", "Part"), S.col("decks", "Decks built", True),
+        parts = (S.table("carriers_parts", "Part by part", [S.col("layer", "Part"), S.col("decks", "Decks built", True),
                                                                   S.col("carry", "Carrying one", True), S.col("checks", "Checks that stand out")],
                               rows, "Each row is a part of the theme: its companies with a company deck built, those carrying a check that stands "
-                                    "out, and which checks.", priority=2))
+                                    "out, and which checks.", priority=3))
     # the companies named
     order = sorted(sets, key=lambda s: (-len(_carried(sets[s])), T.short_name(m.companies[s].company.name) if s in m.companies else s))
     crow = []
@@ -109,6 +110,8 @@ def carriers(ctx: Ctx):
                                                                                     S.col("n", "Checks standing out", True),
                                                                                     S.col("checks", "Which")],
                           crow, note, priority=2))
+    if parts is not None:
+        blocks.append(parts)
     pos = sorted((k.split(":")[2] for k in m.aggregates if k.startswith("rollup:positive:") and k.endswith(":companies:count")),
                  key=lambda p: (-(raw(ctx, f"rollup:positive:{p}:companies:count") or 0), p))
     if pos:
@@ -145,12 +148,12 @@ def _trend_section(ctx: Ctx, n: int, ins, spans: list[dict], prev: str):
     bar_b = S.visual("share_bars", f"trend_bars:{ins.id}", what, {"items": bars, "top_n": len(bars), "keep_order": True},
                      "Each bar is one company's own figure, as its deck states it.", min_h=1.8) if len(bars) >= 2 else None
     tile_b = S.visual("kpi_tiles", f"trend_tiles:{ins.id}", "Across the companies", {"tiles": tiles},
-                      "Each tile is a figure across the companies with a deck built and the figure.", min_h=1.4) if tiles else None
+                      "Each tile is a figure across the companies with a deck built and the figure; a company whose deck is "
+                      "not built yet is not in it.", min_h=1.4) if tiles else None
     order = (tile_b, bar_b) if (prev == "share_bars" or bar_b is None) else (bar_b, tile_b)
     blocks = [b for b in order if b is not None]
-    if len(blocks) == 2:
-        blocks[1] = blocks[1].model_copy(update={"priority": 2, "span": 4})
-        blocks[0] = blocks[0].model_copy(update={"span": 8})
+    if len(blocks) == 2:                                   # the bars wider than the tiles, whichever leads
+        blocks = [b.model_copy(update={"priority": 1 if i == 0 else 2, "span": 7 if b.kind == "share_bars" else 5}) for i, b in enumerate(blocks)]
     cols = (getattr(tr, "columns", {}) or {}).get(ins.id) or []
     named = [s for s in (getattr(tr, "named", {}) or {}).get(ins.id) or [] if s in m.companies][:NAMED_MOST]
     rows = []
@@ -166,9 +169,6 @@ def _trend_section(ctx: Ctx, n: int, ins, spans: list[dict], prev: str):
         blocks.append(S.table(f"trend_named:{ins.id}", "The companies it names", [S.col("name", "Company"), S.col("layer", "Part")] +
                               [S.col(f"v{j}", lab, True) for j, (lab, _t) in enumerate(cols)], rows,
                               "Each row is a company the finding names, with its own figures as its deck states them.", priority=3))
-    blocks.append(S.words(f"trend_how:{ins.id}", [{"text": "Worked out from the theme's companies with a company deck built, each read from "
-                                                           "its own statements as its deck reads them; a company whose deck is not built yet "
-                                                           "is not in these figures."}], priority=4))
     sid = "member_trends" if n == 0 else f"member_trends_{n + 1}"
     return S.section(sid, "member_trends", TREND_TITLE.get(ins.id.split(":")[1], "What the members' own figures show together"),
                      spans + [{"text": "."}] if spans and not str(spans[-1].get("text") or "").endswith(".") else spans, blocks)
