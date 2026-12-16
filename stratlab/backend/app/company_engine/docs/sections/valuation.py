@@ -76,10 +76,11 @@ def valuation(ctx: Ctx):
     if tiles:
         blocks.append(S.visual("kpi_tiles", "multiple_tiles", f"The {lab} today and over the months drawn", {"tiles": tiles},
                                "Each tile is one figure, with its date or the months it is read over.", priority=2, min_h=1.3))
-    yrs = [y for y in ctx.years[-8:] if usable(ctx, f"st:dividend_payout@{y}") or usable(ctx, f"st:eps@{y}")]
+    pay = "st:dividend_payout" if any(usable(ctx, f"st:dividend_payout@{y}") for y in ctx.years) else "rs:dividend_payout"
+    yrs = [y for y in ctx.years[-8:] if usable(ctx, f"{pay}@{y}") or usable(ctx, f"st:eps@{y}")]
     if yrs:
         blocks.append(year_table(ctx, "payout_years", "Earnings and dividends by year", yrs,
-                                 [("Earnings a share", "st:eps"), ("Dividend payout", "st:dividend_payout")],
+                                 [("Earnings a share", "st:eps"), ("Dividend payout", pay)],
                                  "The share of each year's profit paid out as dividends, as filed.", priority=3, appendix=True))
     return section("valuation", "valuation", "Valuation over time", _headline(ctx, k, lab, pts), blocks)
 
