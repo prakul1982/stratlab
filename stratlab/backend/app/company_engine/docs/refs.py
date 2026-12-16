@@ -381,7 +381,8 @@ def _a_form(ref: str) -> bool:
     if head == "trades":
         return rest in ("promoter_net", "insider_net") or rest.startswith(("q:", "n:"))
     if head == "assume":
-        return rest in ("start", "family") or rest.startswith(("hist:", "exit:")) or rest.split("@")[0] in ("family_median", "own_median")
+        return rest in ("start", "family") or rest.startswith(("hist:", "exit:")) or (
+            "@" in rest and rest.split("@")[0] in ("family_median", "own_median"))
     return False
 
 
