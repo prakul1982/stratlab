@@ -105,7 +105,9 @@ class NiftyCredit:
     INDEX_TOKEN, INDEX_KEY = NIFTY_INDEX_TOKEN, "NSE:NIFTY 50"
     VIX_TOKEN = 264969              # NSE:INDIA VIX
     DTE_MIN, DTE_MAX, DTE_EXIT = 30, 50, 21     # exit at 21 days: tastytrade studies; avoids the expiry-week gamma
-    EM_MULT = 0.8                   # short strike distance in expected moves
+    EM_MULT = 0.8                   # short strike distance in expected moves (put spreads)
+    EM_MULT_CALL = 1.0              # call spreads sit further out: with VIX-based moves, Nifty reached a 0.8 EM call
+                                    # strike within 10 days 16% of the time vs 10% for puts (2012-2026, research notes)
     WIDTHS = (50, 100)              # the widest that fits the max-loss cap (after the credit) wins
     COST_PER_SPREAD = 160.0         # 4 legs: brokerage, STT 0.15% on premium sold, exchange fees, GST (estimate)
     MAX_COST_FRAC = 0.15            # skip if costs exceed 15% of the credit
@@ -155,7 +157,7 @@ class NiftyCredit:
                  and _day(i["expiry"]) == expiry}
         if not chain:
             return []
-        target = spot - cls.EM_MULT * em if direction == "up" else spot + cls.EM_MULT * em
+        target = spot - cls.EM_MULT * em if direction == "up" else spot + cls.EM_MULT_CALL * em
         short = min(chain, key=lambda k: abs(k - target))
         out = []
         for w in cls.WIDTHS:

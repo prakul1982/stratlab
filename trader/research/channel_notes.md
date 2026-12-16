@@ -103,3 +103,18 @@ side of the 3 days and exit on stop or opposite signal. 0.05% cost per trade.
 
 Still being processed: the session videos (D-10, D-13, D-14, D-16, D-17, D-18; about 6.7 hours, speech translated with
 a frame every 10 s) and the note albums (D-9 live-market notes, D-12 hedging).
+
+**More tests from the D-session notes (India VIX-based expected move, short strike at 0.8x, 10-day hold, 2012–2026):**
+- **Tight 8–12 day ranges (D-3):** a short strike set from India VIX was no more likely to be reached after a tight range
+  (Nifty 9–10% either way). VIX already prices it, so no rule was added. A realised-volatility move *would* be fooled
+  (touch 17% → 24%), which is one reason the bot sizes from VIX.
+- **Calls vs puts:** short call strikes were reached far more often than short put strikes: Nifty 16% vs 10%, Bank Nifty
+  19–20% vs 11–12%, the same before and after 2019. Rallies are fast and VIX falls in them. **Changed:** call spreads now
+  sell at 1.0 expected move (touch 7% Nifty, 12–13% Bank Nifty) while put spreads stay at 0.8.
+
+**The note albums (D-9 live-market notebook, D-12 hedging):** in this course a "hedge" means *buying* an OTM call and put
+together on expiry day (stop 50% of premium, target 100%), at set times (9:40, 12:00, 13:10, 14:00, 14:50), when the ATM
+straddle is rich. It is a long-volatility intraday trade, and the claimed win rates (65–90%) come with no data. For us it
+means: being short options into expiry-day afternoons is what this crowd attacks — which the 21-DTE exit already avoids.
+His own 2023 account (D-1 photo): +1.51 Cr to -67.65L in about 10 weeks, with charges of 17.7L. That is the risk of
+discretionary option trading without a drawdown rule, and why the bot halves size in a drawdown.

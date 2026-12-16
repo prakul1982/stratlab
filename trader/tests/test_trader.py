@@ -28,7 +28,7 @@ EXP_WEEK, EXP_MONTH = date(2026, 12, 22), date(2027, 1, 27)
 def chain():
     out = []
     for exp in (EXP_WEEK, EXP_MONTH):
-        for k in range(23000, 27000, 50):
+        for k in range(23000, 28000, 50):
             for t in ("CE", "PE"):
                 out.append({"name": "NIFTY", "segment": "NFO-OPT", "instrument_type": t, "strike": float(k),
                             "expiry": exp, "tradingsymbol": f"NIFTY{exp:%y%m%d}{k}{t}", "exchange": "NFO",
@@ -51,7 +51,7 @@ def test_expected_move_and_strikes():
     c = NiftyCredit.candidates(chain(), EXP_MONTH, 25751, em, "up")
     assert [(s["strike"], l["strike"], w) for s, l, w in c] == [(24750, 24700, 50), (24750, 24650, 100)]
     c = NiftyCredit.candidates(chain(), EXP_MONTH, 25751, em, "down")
-    assert c[0][0]["strike"] == 26750 and c[0][0]["instrument_type"] == "CE"
+    assert c[0][0]["strike"] == 27000 and c[0][0]["instrument_type"] == "CE"
 
 
 def test_fake_vix_rank_is_mid_range():
