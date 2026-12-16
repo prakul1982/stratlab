@@ -27,7 +27,8 @@ already holds, and a part that is not stored is null (a data gap, never a zero, 
   ("closes") and the market index's ("index": {code, name, closes}), each with the days its reads covered;
 - filed (phase 3, additive): the company's results filings with the exchange in XBRL as figures/results_xbrl.py keeps them (kind
   "company:filed": the quarters on both bases, segments, the auditor's opinion and the half-years' related-party lines), null until the
-  idle turn has read them. The named holders' quarters (shareholding.named) now carry the promoter pledge ("pl", "pv").
+  idle turn has read them. The named holders' quarters (shareholding.named) now carry the promoter pledge ("pl", "pv");
+- rating_reads (phase 3 follow-up, additive): the quote-checked reads of the company's rating letters ({url: read}), null when none.
 
 The answer is bounded (MAX_BYTES of JSON): long lists are cut to their newest LIST_MAX items, and the largest optional parts are dropped in
 TRIM order until it fits, each cut named in `trimmed`."""
@@ -188,6 +189,14 @@ def filed_piece(region: str, sym: str) -> dict | None:
     return results_xbrl.stored(region, sym)
 
 
+def rating_reads(region: str, sym: str) -> dict | None:
+    """cdeck3a follow-up: the quote-checked reads of rating letters whose summary named no action (figures/ratings.py), None when none."""
+    if region != "IN":
+        return None
+    from .figures import ratings
+    return ratings.stored_reads(region, sym)
+
+
 def themes(region: str, sym: str) -> list[dict]:
     from .. import public_themes
     return [{"url": h, "theme": t, "layer": layer} for h, t, layer in (public_themes.themes_of(region).get(sym) or [])]
@@ -222,6 +231,7 @@ def collect(region: str, sym: str, today: date | None = None) -> dict:
         "themes": _quiet(themes, region, sym),
         "kept": _quiet(kept_pieces, region, sym),
         "filed": _quiet(filed_piece, region, sym),
+        "rating_reads": _quiet(rating_reads, region, sym),
     }
     return bounded(data)
 

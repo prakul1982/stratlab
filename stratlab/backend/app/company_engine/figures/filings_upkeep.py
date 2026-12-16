@@ -8,7 +8,9 @@ pieces' upkeep), `tick` reads one company's filings a turn, at most FILINGS_PER_
 - its shareholding filings (shareholders.py): marked opened (`mark_deck`: its 8 latest quarters are kept), then filled to 8 quarters with
   the promoter pledge parsed (`deck_backfill`: the exchange's list of its filings, then at most shareholders.DECK_READS documents);
 - its results filings in XBRL with their related-party lines and the auditor's opinion (figures/results_xbrl.refresh: the list, then at
-  most results_xbrl.DOCS_PER_TURN documents).
+  most results_xbrl.DOCS_PER_TURN documents);
+- one of its rating letters whose summary names no action (figures/ratings.read_letters: a quote-checked AI read, at most
+  ratings.AI_PER_DAY a day across the app, counted as the company's deck reads).
 Each read goes through the exchange client the app already holds (its rate limit and circuits), each document inside the memory guard's
 turn. State is one settings row (STATE_KEY): the day's count, when each company was last looked at, and the ones left part-read. Nothing
 raises."""
@@ -88,6 +90,10 @@ def fill(region: str, sym: str, nse=None, now: datetime | None = None) -> dict:
         out["results"], out["left"] = got, out["left"] or bool(got.get("left"))
     except Exception as e:
         out["results"] = f"not read: {type(e).__name__}: {str(e)[:80]}"
+    from . import ratings                    # follow-up: one rating letter whose summary names no action (AI, quote-checked, capped)
+    got = ratings.read_letters(region, sym, limit=1, now=now, spend=ratings.deck_spend)
+    if got.get("read") or got.get("why"):
+        out["ratings"] = got
     return out
 
 

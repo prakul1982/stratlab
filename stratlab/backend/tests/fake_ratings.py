@@ -52,3 +52,33 @@ def exits() -> list[dict]:
                  "amber"),
             item(24, "2026-08-20T18:00", "officer_change", "Change in Statutory Auditor",
                  "Completion of the term of the statutory auditor M/s A B C & Co at the conclusion of the AGM; appointment of new auditors.")]
+
+
+# ---------- follow-up: the letters behind filings whose summary names no action, and the AI's replies ----------
+LETTERS = {
+    # gensol_like() r4 (2025-05-20, "has informed the Exchange about Credit Rating")
+    "https://nsearchives.nseindia.com/corporate/r4.pdf": (
+        "Sub: Intimation of Credit Rating under Regulation 30. Dear Sir/Madam, We wish to inform you that India Ratings and Research has "
+        "downgraded the Company's long-term bank facilities to IND D from IND BB. The rating action follows delays in debt servicing. "
+        "This is for your information and records."),
+}
+
+
+def reply(action="downgrade", agency="India Ratings and Research", rating="IND D", previous="IND BB", outlook="", instrument="long-term bank facilities",
+          quote="India Ratings and Research has downgraded the Company's long-term bank facilities to IND D from IND BB.") -> str:
+    import json
+    return json.dumps({"action": action, "agency": agency, "rating": rating, "previous": previous, "outlook": outlook,
+                       "instrument": instrument, "quote": quote})
+
+
+class Letters:
+    """The document reader's stand-in: a letter's text by its link (an unknown link raises, as a dead link does)."""
+
+    def __init__(self, letters=None):
+        self.letters, self.asked = dict(LETTERS if letters is None else letters), []
+
+    def text(self, url):
+        self.asked.append(url)
+        if url not in self.letters:
+            raise ValueError("not found")
+        return self.letters[url]
