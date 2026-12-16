@@ -500,13 +500,52 @@ def ranges() -> dict | None:
     hit = _mem.get(("w52",))
     if hit is not None:
         return hit or None
+    # speed175: every Indian company page reads this report; a request whose copy's ten minutes are over is answered from that copy while one
+    # thread reads it again, and a report too large for the cache above (every NSE security: "cache: not kept, too big") is kept here, one
+    # copy, instead of being read and parsed whole on every page
+    held = _w52.get("value")
+    # (only the copy this cache still vouches for: a cleared cache, a test's or a deploy's, is read again at once)
+    if held is not None and db.in_request() and _mem.get(("w52-mark",)) == _w52.get("mark") and _w52.get("client") == _client_id():
+        if time.time() < _w52.get("until", 0):
+            return held or None
+        with _w52_lock:
+            again = not _w52.get("reading")
+            _w52["reading"] = True
+        if again:
+            try:
+                threading.Thread(target=_stored_ranges, daemon=True, name="w52").start()
+            except RuntimeError:
+                with _w52_lock:
+                    _w52["reading"] = False
+                return _stored_ranges() or None
+        return held or None
+    return _stored_ranges() or None
+
+
+_w52_lock = threading.Lock()
+
+
+def _client_id():
+    """The database client's identity, so a copy read through another client (a test's world) is never served; None with none set up."""
+    try:
+        return id(db.sb())
+    except Exception:
+        return None
+_w52: dict = {}            # speed175: {"value": the report as last read, "until": when it is read again, "reading": a read under way}
+
+
+def _stored_ranges() -> dict:
     try:
         got = db.json_value(db.get_setting(RANGE_KEY), {})
     except Exception:
         got = None
     got = got if isinstance(got, dict) and isinstance(got.get("rows"), dict) else {}
     _mem.set(("w52",), got, 600)
-    return got or None
+    with _w52_lock:
+        mark = int(_w52.get("mark") or 0) + 1
+        _w52.update(value=got, until=time.time() + 600, reading=False, mark=mark, client=_client_id())
+    _mem.set(("w52-mark",), mark, 6 * 3600)
+    return got
 
 
 def save_ranges(day, rows: dict[str, list]) -> int:
@@ -516,6 +555,10 @@ def save_ranges(day, rows: dict[str, list]) -> int:
     got = {"day": _day(day), "rows": rows}
     db.set_setting(RANGE_KEY, json.dumps(got, separators=(",", ":")))
     _mem.set(("w52",), got, 600)
+    with _w52_lock:
+        mark = int(_w52.get("mark") or 0) + 1
+        _w52.update(value=got, until=time.time() + 600, mark=mark, client=_client_id())
+    _mem.set(("w52-mark",), mark, 6 * 3600)
     return len(rows)
 
 

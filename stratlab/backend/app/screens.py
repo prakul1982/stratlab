@@ -427,6 +427,42 @@ def load_index(region: str) -> dict:
         hit = _mem.get(region)
         if hit and time.time() - hit[0] < MEMORY:
             return hit[1]
+        # speed175: a request (a crawled company page: its peers, its rank) is never the one that reads the whole index again when its ten
+        # minutes are over (7 MB of rows, read and ranked: 0.3 s and more of a page): it is answered from the copy there is while one thread
+        # reads it again behind it. A job, and anyone with no copy at all, reads it as before.
+        if hit and db.in_request() and _reread(region):
+            return hit[1]
+    return _read_index(region)
+
+
+_rereading: set = set()
+
+
+def _reread(region: str) -> bool:
+    """speed175: start the one background read of the market's index (call with _mem_lock held); False when no thread could be started."""
+    if region in _rereading:
+        return True
+    _rereading.add(region)
+
+    def run():
+        try:
+            _read_index(region)
+            stock_pages._sized_view(region)          # the company pages' list by size worked out here too, not by the next page
+        except Exception as e:
+            print("screens: index not read again:", region, str(e)[:120])
+        finally:
+            with _mem_lock:
+                _rereading.discard(region)
+    try:
+        threading.Thread(target=run, daemon=True, name="screens-index").start()
+    except RuntimeError:
+        _rereading.discard(region)
+        return False
+    return True
+
+
+def _read_index(region: str) -> dict:
+    """The market's index read from storage into memory."""
     try:
         index = db.json_value(db.get_setting(INDEX_KEY + region), {})
     except Exception:            # storage down: an empty index, tried again next time

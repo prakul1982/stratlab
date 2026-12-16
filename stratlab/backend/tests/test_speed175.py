@@ -1,0 +1,226 @@
+"""speed175: crawled company pages answer fast (Search Console: 13,113 pages "Discovered, currently not indexed", a young slow site crawled
+sparingly).
+
+- a crawler is served a page's stored copy at once even while a job or a person waits on that page's build (the page's lock was held through
+  the wait, so a crawler waited behind it);
+- what every company page reads from the market's whole index, the 52-week report and the theme links is answered from the copy there is
+  when its time is over, read again behind the request; a job, or a first ask with nothing kept, reads as before;
+- the checks of an index row's market value and the page's lists of peers are the same as before, worked out once per list."""
+import json
+import random
+import threading
+import time
+
+import pytest
+
+from app import db, official_close, public_themes, screens, stock_pages
+from tests import world
+
+GOOGLEBOT = "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
+
+
+@pytest.fixture
+def w(monkeypatch):
+    built = world.build(monkeypatch)
+    yield built
+    built["close"]()
+
+
+def _stored(region, symbol, facts, ts=0):
+    db.set_setting(f"stocks:page:{region}:{symbol}", json.dumps({"ts": ts, "facts": facts}))
+
+
+# ---------- 1. a crawler never waits on a build ----------
+def test_a_crawler_gets_the_stored_copy_while_a_job_waits_on_the_same_pages_build(w, monkeypatch):
+    monkeypatch.setattr(stock_pages, "BUILD_WAIT", 2.0)                       # production's (the tests' world waits for every build)
+    go, calls = threading.Event(), []
+
+    def gather(region, co):
+        calls.append(co["sym"])
+        go.wait(10)
+        return {"name": co["name"], "price": 9.0, "v": stock_pages.FACTS_VERSION}
+    store = stock_pages.Pages(gather, per_minute=10)
+    _stored("IN", "SBIN", {"name": "State Bank of India", "price": 7.0, "v": stock_pages.FACTS_VERSION})       # a day old: due a build
+    co = {"sym": "SBIN", "bse": None, "name": "State Bank of India"}
+    job = threading.Thread(target=store.get, args=("IN", "SBIN", co))         # the screens' indexer: no request, waits for the build
+    job.start()
+    for _ in range(100):
+        if calls:
+            break
+        time.sleep(0.02)
+    assert calls == ["SBIN"]
+    token, seen = db._in_request.set(True), stock_pages.crawler_visit(GOOGLEBOT)
+    try:
+        t0 = time.monotonic()
+        got = store.get("IN", "SBIN", co)
+        assert got["price"] == 7.0                    # the stored copy, at once
+        assert time.monotonic() - t0 < 0.5
+    finally:
+        stock_pages._crawler_visit.reset(seen)
+        db._in_request.reset(token)
+    assert calls == ["SBIN"]                                                   # one build, shared
+    go.set()
+    job.join(10)
+    assert store.get("IN", "SBIN", co)["price"] == 9.0
+
+
+def test_a_crawler_is_not_kept_behind_a_persons_wait_for_the_build(w, monkeypatch):
+    monkeypatch.setattr(stock_pages, "BUILD_WAIT", 1.5)
+    go = threading.Event()
+    store = stock_pages.Pages(lambda r, co: go.wait(10) and {"name": co["name"], "price": 9.0, "v": stock_pages.FACTS_VERSION}, per_minute=10)
+    _stored("IN", "SBIN", {"name": "State Bank of India", "price": 7.0, "v": stock_pages.FACTS_VERSION})
+    co = {"sym": "SBIN", "bse": None, "name": "State Bank of India"}
+    got = {}
+
+    def person():
+        token = db._in_request.set(True)
+        try:
+            got["person"] = store.get("IN", "SBIN", co)["price"]
+        finally:
+            db._in_request.reset(token)
+    p = threading.Thread(target=person)
+    p.start()
+    time.sleep(0.2)                                                            # the person is waiting on the build
+    token, seen = db._in_request.set(True), stock_pages.crawler_visit(GOOGLEBOT)
+    try:
+        t0 = time.monotonic()
+        assert store.get("IN", "SBIN", co)["price"] == 7.0
+        assert time.monotonic() - t0 < 0.5
+    finally:
+        stock_pages._crawler_visit.reset(seen)
+        db._in_request.reset(token)
+    p.join(5)
+    assert got["person"] == 7.0                                                # the person had the stored copy after BUILD_WAIT
+    go.set()
+
+
+def test_googlebot_gets_a_stored_page_from_the_site_without_a_rebuild(w, monkeypatch):
+    from app import main
+    monkeypatch.setattr(stock_pages, "BUILD_WAIT", 2.0)
+    c = w["client"]
+    assert c.get("/stocks/in/RELIANCE").status_code == 200
+    old = json.loads(db.get_setting("stocks:page:IN:RELIANCE"))
+    db.set_setting("stocks:page:IN:RELIANCE", json.dumps({**old, "ts": 0}))   # due a rebuild
+    go, calls = threading.Event(), []
+    store = stock_pages.Pages(lambda r, co: calls.append(co["sym"]) or go.wait(10) and None, per_minute=10)
+    monkeypatch.setattr(main, "stock_page_store", store)
+    t0 = time.monotonic()
+    r = c.get("/stocks/in/RELIANCE", headers={"user-agent": GOOGLEBOT})
+    assert r.status_code == 200 and "Reliance Industries" in r.text and 'content="index,follow"' in r.text
+    assert time.monotonic() - t0 < 1.0 and calls == ["RELIANCE"]              # the build started behind it, not waited for
+    go.set()
+
+
+# ---------- 2. the whole-market reads are never a crawled page's ----------
+def test_an_expired_index_is_served_to_a_request_and_read_again_behind_it(w, monkeypatch):
+    index = {"region": "IN", "at": "2026-12-15T06:00:00+00:00", "rows": [{"symbol": "TCS", "name": "TCS", "market_cap": 1.0}]}
+    with screens._mem_lock:
+        screens._mem["IN"] = (time.time() - screens.MEMORY - 5, index)
+    db.set_setting(screens.INDEX_KEY + "IN", json.dumps({**index, "rows": [{"symbol": "INFY", "name": "Infosys", "market_cap": 2.0}]}))
+    reads, real = [], screens._read_index
+    monkeypatch.setattr(screens, "_read_index", lambda region: reads.append(threading.current_thread().name) or real(region))
+    token = db._in_request.set(True)
+    try:
+        assert [r["symbol"] for r in screens.load_index("IN")["rows"]] == ["TCS"]       # the copy there is, at once
+    finally:
+        db._in_request.reset(token)
+    for _ in range(100):
+        if not screens._rereading:
+            break
+        time.sleep(0.02)
+    assert reads == ["screens-index"]                                          # read again on its own thread, not the request's
+    assert [r["symbol"] for r in screens.load_index("IN")["rows"]] == ["INFY"]
+    with screens._mem_lock:                                                    # a job past the ten minutes reads it itself
+        screens._mem["IN"] = (time.time() - screens.MEMORY - 5, index)
+    assert [r["symbol"] for r in screens.load_index("IN")["rows"]] == ["INFY"] and reads[-1] != "screens-index"
+
+
+def test_the_52_week_report_is_kept_when_too_big_for_the_cache_and_read_again_behind_a_request(w, monkeypatch):
+    official_close._mem.clear()
+    official_close.save_ranges("2026-12-15", {"TCS": [1.0, "2026-01-01", 0.5, "2026-06-01"]})
+    official_close._mem.pop(("w52",))                                          # as when the report is too big to keep there
+    reads, real = [], db.get_setting
+    monkeypatch.setattr(db, "get_setting", lambda k: (reads.append(k) if k == official_close.RANGE_KEY else None) or real(k))
+    token = db._in_request.set(True)
+    try:
+        assert official_close.ranges()["rows"]["TCS"][0] == 1.0
+        assert reads == []                                                     # one copy kept, not read and parsed on every page
+        official_close._w52["until"] = 0                                       # its ten minutes over
+        assert official_close.ranges()["rows"]["TCS"][0] == 1.0               # the copy there is, at once
+    finally:
+        db._in_request.reset(token)
+    for th in threading.enumerate():
+        if th.name == "w52":
+            th.join(5)
+    assert reads == [official_close.RANGE_KEY]
+    official_close._mem.clear()                                                # a cleared cache: read again at once
+    db.set_setting(official_close.RANGE_KEY, json.dumps({"day": "2026-12-16", "rows": {"TCS": [2.0, "2026-01-01", 0.5, "2026-06-01"]}}))
+    token = db._in_request.set(True)
+    try:
+        assert official_close.ranges()["rows"]["TCS"][0] == 2.0
+    finally:
+        db._in_request.reset(token)
+
+
+def test_the_theme_links_an_hour_old_are_served_and_worked_out_again_behind_a_request(w, monkeypatch):
+    public_themes._THEMES_OF["IN"] = (time.time() - public_themes.THEMES_OF_FOR - 5, {"TCS": [("/themes/in/it", "IT", "Services")]})
+    done = threading.Event()
+    monkeypatch.setattr(public_themes, "entries", lambda region=None: done.set() or [])
+    token = db._in_request.set(True)
+    try:
+        assert public_themes.themes_of("IN") == {"TCS": [("/themes/in/it", "IT", "Services")]}
+    finally:
+        db._in_request.reset(token)
+    assert done.wait(5)
+    for _ in range(100):
+        if public_themes._THEMES_OF["IN"][1] == {}:
+            break
+        time.sleep(0.02)
+    assert public_themes.themes_of("IN") == {}
+
+
+# ---------- 3. the same answers, worked out once ----------
+def test_an_index_rows_value_check_is_cap_problems(w):
+    rng = random.Random(7)
+    for _ in range(3000):
+        region = rng.choice(["IN", "US"])
+        r = {"symbol": "X", "market_cap": rng.choice([None, -1.0, 0.0, rng.uniform(1, 2e7), "12.5", "x"]),
+             "price": rng.choice([None, 0.0, -3.0, rng.uniform(0.001, 5000), "7"])}
+        cap = stock_pages._num(r.get("market_cap"))
+        want = None if cap is None or cap <= 0 or stock_pages.cap_problem({"region": region, "market_cap": cap, "price": r.get("price")}) else cap
+        assert stock_pages._row_cap(region, r) == want, (region, r)
+
+
+def _rows(n, newest="2026-12-15"):
+    rng = random.Random(11)
+    days = [newest, "2026-12-14", "2026-12-01", "2026-11-20", None]
+    return [{"symbol": f"S{i:03d}", "name": f"Company {i}", "market_cap": rng.uniform(1, 5e5), "price": 100.0, "cap_checked": True,
+             "industry": rng.choice(["Hospital", "Banks", "IT Services", "Cement"]), "sector": rng.choice(["Health Care", "Financials", "Tech"]),
+             "price_at": rng.choice(days)} for i in range(n)]
+
+
+@pytest.mark.parametrize("region", ["IN", "US"])
+def test_the_peer_lists_are_the_same_as_worked_out_page_by_page(w, monkeypatch, region):
+    rows = _rows(400)
+    rows[5]["price_at"] = "2026-12-16"                                         # one company alone at the newest close
+    monkeypatch.setattr(stock_pages, "_index_rows", lambda r: rows)
+    cos = {r["symbol"]: {"name": r["name"]} for r in rows}
+    monkeypatch.setattr(stock_pages, "companies", lambda r, _c=cos: _c)
+    stock_pages._SIZED.clear(), stock_pages._VIEWS.clear()
+    for r in rows[:60]:
+        ind = [r["sector"], r["industry"]]
+        fast = stock_pages.peer_sections(region, r["symbol"], ind)
+        with monkeypatch.context() as m:                                       # page by page, as before
+            m.setattr(stock_pages, "_fresh_without", lambda view, symbol: None)
+            slow = stock_pages.peer_sections(region, r["symbol"], ind)
+        assert fast == slow, r["symbol"]
+        f = {"industry": ind, "market_cap": r["market_cap"], "price": 100.0, "price_at": "2026-12-15", "region": region}
+        rank = stock_pages.industry_rank(region, r["symbol"], f)
+        fresh = stock_pages._fresh_rows(stock_pages._sized(region))
+        same = [x for x in fresh if str(x.get("industry") or "").lower() == r["industry"].lower()]
+        place = next((i + 1 for i, x in enumerate(same) if x["symbol"] == r["symbol"]), None)
+        say = stock_pages.plain_industry if region == "US" else str
+        want = None if stock_pages.cap_text(f) == "–" or place is None or len(same) < stock_pages.RANK_MIN else (place, len(same), say(r["industry"]))
+        assert rank == want, r["symbol"]
+    assert any(stock_pages.industry_rank(region, r["symbol"], {"industry": [r["sector"], r["industry"]], "market_cap": r["market_cap"],
+                                                                "price": 100.0, "price_at": "2026-12-15", "region": region}) for r in rows[:60])

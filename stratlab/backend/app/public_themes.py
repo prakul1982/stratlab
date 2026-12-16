@@ -23,7 +23,7 @@ from urllib.parse import quote
 from fastapi import APIRouter
 from fastapi.responses import HTMLResponse, RedirectResponse
 
-from . import computed, stock_pages
+from . import computed, db, stock_pages
 from .config import settings
 from .intel import theme_base, theme_library
 from .intel.net import TTLCache
@@ -699,25 +699,47 @@ def themes_of(region: str) -> dict[str, list[tuple[str, str, str]]]:
     hit = _THEMES_OF.get(region)
     if hit and now - hit[0] < THEMES_OF_FOR:
         return hit[1]
+    # speed175: a company page (a crawler's, mostly) whose links are an hour old is answered with them while one thread works them out again
+    # (every theme's stored map read: the slowest part of a company page once an hour); a job, or a first ask with nothing kept, waits as before
+    if hit and db.in_request():
+        if _THEMES_OF_LOCK.acquire(blocking=False):
+            def run():
+                try:
+                    _themes_of_now(region)
+                except Exception as ex:
+                    print("public themes: company links not worked out again:", region, str(ex)[:120])
+                finally:
+                    _THEMES_OF_LOCK.release()
+            try:
+                threading.Thread(target=run, daemon=True, name="themes-of").start()
+            except RuntimeError:
+                _THEMES_OF_LOCK.release()
+        return hit[1]
     with _THEMES_OF_LOCK:
-        hit = _THEMES_OF.get(region)
-        if hit and now - hit[0] < THEMES_OF_FOR:
-            return hit[1]
-        known = stock_pages.companies(region)
-        out: dict[str, list[tuple[str, str, str]]] = {}
-        for x in entries(region):
-            p = payload(x)
-            layers = theme_layers(p) if p else []
-            if len(layers) < MIN_LAYERS or len({c["ticker"] for v in layers for c in v["companies"]}) < MIN_MEMBERS:
-                continue
-            label, href = short_label(x["label"]), path(x["region"], x["slug"])
-            for v in layers:
-                for c in v["companies"]:
-                    sym = str(c.get("ticker") or "")
-                    if sym in known and not any(h == href for h, _l, _n in out.get(sym, [])):
-                        out.setdefault(sym, []).append((href, label, v["name"]))
-        _THEMES_OF[region] = (time.time(), out)
-        return out
+        return _themes_of_now(region, now)
+
+
+def _themes_of_now(region: str, now: float | None = None) -> dict[str, list[tuple[str, str, str]]]:
+    """themes_of worked out (call with _THEMES_OF_LOCK held): kept as it is when another thread did it since `now`."""
+    now = time.time() if now is None else now
+    hit = _THEMES_OF.get(region)
+    if hit and now - hit[0] < THEMES_OF_FOR:
+        return hit[1]
+    known = stock_pages.companies(region)
+    out: dict[str, list[tuple[str, str, str]]] = {}
+    for x in entries(region):
+        p = payload(x)
+        layers = theme_layers(p) if p else []
+        if len(layers) < MIN_LAYERS or len({c["ticker"] for v in layers for c in v["companies"]}) < MIN_MEMBERS:
+            continue
+        label, href = short_label(x["label"]), path(x["region"], x["slug"])
+        for v in layers:
+            for c in v["companies"]:
+                sym = str(c.get("ticker") or "")
+                if sym in known and not any(h == href for h, _l, _n in out.get(sym, [])):
+                    out.setdefault(sym, []).append((href, label, v["name"]))
+    _THEMES_OF[region] = (time.time(), out)
+    return out
 
 
 def latest_day() -> str:
