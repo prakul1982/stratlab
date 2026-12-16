@@ -14,7 +14,7 @@ export type Block = {
 };
 export type DocSection = { id: string; title?: string; kind?: string; headline?: string; headline_spans?: Span[]; blocks?: Block[] };
 export type DocSpecWeb = {
-  kind: "web"; theme_id: string; sections: DocSection[]; header?: Record<string, unknown>; counts?: Record<string, unknown>;
+  kind: "web" | "company_web"; theme_id: string; sections: DocSection[]; header?: Record<string, unknown>; counts?: Record<string, unknown>;
   omitted?: { id?: string; section?: string; title?: string; why?: string }[];
 };
 export type WebHeader = {

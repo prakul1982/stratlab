@@ -26,6 +26,7 @@ import { loadEtfGaps } from "../lib/etfGaps";
 import { loadFoChanges } from "../lib/foChanges";
 import { AlertButton } from "../components/AlertForm";
 import { CompanyDeckButton } from "../components/CompanyDeckButton";
+import { CompanyWebPage } from "../components/company/CompanyWebPage";
 import { alertsApi } from "../lib/alerts";
 import { Trash } from "../components/Icons";
 import { liveQuote, useLiveRefresh } from "../lib/liveRefresh";
@@ -422,6 +423,9 @@ function CompanyView() {
         { id: "corporate-actions", label: "Corporate actions" }, { id: "co-news", label: "News" }]} />
       {!c.delisted && <Card id="co-chart"><PriceChart region={region} symbol={c.symbol} currency={ccy} price={c.quote?.price} asOf={c.as_of} /></Card>}
       {region === "IN" && <EtfGapDetailView symbol={c.symbol} price={c.quote?.price} day={c.quote?.at ? dayIn(c.quote.at) : null} quiet />}
+      {/* cdeck4b (company plan 2.1, phase 4): the company deck's facts on its page, only while the company is on the engine's v2 mode (the
+          server says; otherwise nothing shows here): what changed first, the results-day note, and the price-assumes sliders for their audience */}
+      {!c.delisted && <CompanyWebPage region={region === "US" ? "US" : "IN"} symbol={c.symbol} name={c.name} />}
 
       {c.metrics.length > 0 && (
         <Card id="co-numbers">
