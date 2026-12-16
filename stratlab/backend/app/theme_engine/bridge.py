@@ -148,7 +148,8 @@ def adapt(kind: str, meta: dict, title: str) -> tuple[str, list[dict], dict]:
             return [{"date": p.get("date"), "value": num(p.get("value"), p.get("cell"))} for p in xs or []]
         band = {k: num((v or {}).get("value"), (v or {}).get("cell")) for k, v in (meta.get("band") or {}).items() if isinstance(v, dict)}
         marks = [{"date": x.get("date"), "key": txt(x.get("key")), "name": txt(x.get("name"))} for x in meta.get("markers") or []]
-        return kind, pts(meta.get("line")), {**m, "index": pts(meta.get("index")), "band": band, "markers": marks,
+        # drawn through the time lines' entry (layout/blocks._lines reads "events"): the registry of visual kinds is unchanged
+        return "time_lines", pts(meta.get("line")), {**m, "events": True, "index": pts(meta.get("index")), "band": band, "markers": marks,
                                              **{k: txt(meta[k]) for k in ("line_name", "index_name") if meta.get(k)}}
     return kind, [], m
 

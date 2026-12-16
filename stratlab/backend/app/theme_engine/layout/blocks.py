@@ -145,6 +145,8 @@ def _dots(rows, meta, b):
 
 
 def _lines(rows, meta, b):
+    if meta.get("events"):                  # cdeck2b (additive): a dated line with its index, band and markers (viz/events.py)
+        return _events(rows, meta, b)
     series = [{"name": s, "points": [flat(r) for r in rs]} for s, rs in _grouped(rows, "series", field(b, "title", "") or "Series")]
     return lines.time_lines, (series,), _opts(meta, "unit", "dp", "zero", "short")
 
@@ -237,7 +239,6 @@ VISUALS: dict[str, tuple[Callable, str, float, float, float, float]] = {
     "small_multiples": (_multiples, "visual", 2.4, 0.0, 3.8, 5.2),
     "scorecard": (_scorecard, "visual", 1.6, 0.32, 3.6, 5.2),
     "treemap": (_treemap, "visual", 2.4, 0.0, 3.6, 4.8),
-    "price_events": (_events, "visual", 2.6, 0.0, 3.4, 4.4),      # cdeck2b (company plan section 4, additive)
 }
 ALIASES = {"tiles": "kpi_tiles", "kpis": "kpi_tiles", "waterfall": "margin_waterfall", "valuation": "valuation_dots", "scatter": "margin_growth",
            "lines": "time_lines", "timeline": "time_lines", "matrix": "who_sells_what", "chain": "value_chain",
