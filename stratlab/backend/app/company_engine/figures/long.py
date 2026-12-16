@@ -23,7 +23,7 @@ from datetime import date
 from ...theme_engine import hashing
 from ...theme_engine.contracts import FigureValue, Period, SourceRef
 from ...theme_engine.figures.rows import period_end
-from ..contracts import DataGap, NotComparable, Restated, Statements, YearCol
+from ..contracts import ConsolidationGap, ConsolidationYear, DataGap, NotComparable, Restated, Statements, YearCol
 
 YEARS_KEPT = 11                         # 10 years and the year before the first (a 10-year growth rate's base)
 LONG_KIND = "company:long"
@@ -269,8 +269,11 @@ def _reported(tables: dict, key: str) -> bool:
 
 def _standalone(piece: dict, keys: list[str], years: list[YearCol], region: str, symbol: str, money: str, currency: str, h: str,
                 as_of: str | None, origin: str) -> dict[str, list[FigureValue]]:
-    """The standalone page's sales, profit, net worth and borrowings at the consolidated years (K2: a series of their own, never mixed)."""
+    """The standalone page's sales, profit, net worth and borrowings at the consolidated years (K2: a series of their own, never mixed):
+    from the other page's tables, else (phase 3) the piece's standalone summary (figures/keep.py, carried between reads)."""
     other = piece.get("other") if isinstance(piece.get("other"), dict) else None
+    if not other or other.get("basis") != "standalone" or not isinstance(other.get("tables"), dict):
+        other = piece.get("standalone") if isinstance(piece.get("standalone"), dict) else None
     if not other or other.get("basis") != "standalone" or not isinstance(other.get("tables"), dict):
         return {}
     vals, labels = table_values(other["tables"], keys)
@@ -279,6 +282,34 @@ def _standalone(piece: dict, keys: list[str], years: list[YearCol], region: str,
         src = SourceRef(kind=origin, ref=f"{region}:{symbol}:standalone:{labels.get(line, line)}", hash=h, as_of=as_of)
         out[line] = [_fv(line, vals[line][i], y, src, "standalone", money, currency, region, False) for i, y in enumerate(years)]
     return out
+
+
+CONSOLIDATION_YEARS = 10
+
+
+def consolidation(st: Statements) -> ConsolidationGap:
+    """Phase 3: the consolidated profit against the standalone profit by year (the latest CONSOLIDATION_YEARS, oldest first), the gap
+    (consolidated less standalone, in the statements' unit) and in how many of the latest 5 years with both the consolidated was below
+    (pure). "not_filed" for a company whose statements are standalone, "not_read" when no standalone figures are kept."""
+    if st.basis == "standalone":
+        return ConsolidationGap(state="not_filed", source="the company's statements are standalone (it files no consolidated accounts, "
+                                "or they stop earlier)")
+    cons, std = st.lines.get("profit") or [], (st.standalone or {}).get("profit") or []
+    if not cons or not any(fv.usable() for fv in std):
+        return ConsolidationGap(state="not_read", source="the standalone page is not kept with the long piece yet")
+    by_std = {fv.period.label: fv for fv in std}
+    rows = []
+    for c in cons[-CONSOLIDATION_YEARS:]:
+        s = by_std.get(c.period.label)
+        both = c.usable() and s is not None and s.usable()
+        gap = (FigureValue(key="consolidation_gap", value=round(c.value - s.value, 2), unit=c.unit, currency=c.currency, period=c.period,
+                           basis="consolidated", source=c.source, flags=["worked out: consolidated less standalone net profit"])
+               if both else None)
+        rows.append(ConsolidationYear(label=c.period.label, end=c.period.end, consolidated=c, standalone=s, gap=gap,
+                                      consolidated_below=(c.value < s.value) if both else None))
+    last5 = [r for r in rows if r.consolidated_below is not None][-5:]
+    return ConsolidationGap(state="ok", years=rows, below_last5=sum(1 for r in last5 if r.consolidated_below), of_last5=len(last5),
+                            source="the stored long piece: the consolidated page's net profit and the standalone page's, by year")
 
 
 def from_page(pf: dict, region: str, symbol: str, lender: bool, breaks: list[tuple[str, str]]) -> Statements:
@@ -361,4 +392,6 @@ def statements(inputs: dict, lender: bool, breaks: list[tuple[str, str]] | None 
     if st.basis == "standalone":
         gaps.append(DataGap(section="financials", what="consolidated statements: the company files standalone figures only, or its "
                             "consolidated accounts stop earlier", why="not_disclosed"))
+    if st.years:
+        st = st.model_copy(update={"vs_standalone": consolidation(st)})
     return st, gaps
