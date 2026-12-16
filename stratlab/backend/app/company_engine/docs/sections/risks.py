@@ -20,17 +20,20 @@ RISK_WORDS = 180
 
 
 def _closes(ctx: Ctx) -> tuple[str, list[dict]]:
+    """("close" | "month", the points) of the window drawn: of the daily year and the month ends (MONTHS_FROM of them or more), the one the
+    stored index covers most (the index is rebased over one window), the longer when they tie."""
     p = ctx.model.price
-    for field, xs in (("month", p.closes_month_end), ("close", p.closes)):
-        if field == "month" and len(xs) < MONTHS_FROM:
-            continue
+    on_index = {c.date for c in p.index_rebased if c.date}
+    cands = []
+    for field, xs, least in (("month", p.closes_month_end, MONTHS_FROM), ("close", p.closes, MIN_CLOSES)):
         pts = [{"date": c.date, "value": raw(ctx, f"px:{field}@{c.date}"), "cell": cell(ctx, f"px:{field}@{c.date}")}
                for c in xs if c.date and usable(ctx, f"px:{field}@{c.date}")]
-        if field == "close" and pts and len(xs) < MIN_CLOSES:
-            continue
-        if len(pts) >= MIN_CLOSES or (field == "month" and len(pts) >= MONTHS_FROM):
-            return field, sorted(pts, key=lambda x: x["date"])
-    return "", []
+        if len(pts) >= least:
+            cands.append((sum(1 for x in pts if x["date"] in on_index), field == "month", field, sorted(pts, key=lambda x: x["date"])))
+    if not cands:
+        return "", []
+    _n, _m, field, pts = max(cands, key=lambda c: (c[0], c[1]))
+    return field, pts
 
 
 def _index(ctx: Ctx, pts: list[dict]) -> list[dict]:
@@ -81,15 +84,21 @@ def risks(ctx: Ctx):
             if usable(ctx, f"rating:date@{i}"):
                 markers.append({"date": r.date, "key": "A", "name": "rating action"})
         span = "month ends" if field == "month" else "daily closes"
-        iname = m.price.index_name or "the index"
+        iname = "its index"
         meta = {"line": [{"date": p["date"], "value": p["value"], "cell": p["cell"]} for p in pts], "line_name": "The share",
                 "markers": markers}
         if len(idx) >= 2:
             meta.update(index=[{"date": p["date"], "value": p["value"], "cell": p["cell"]} for p in idx], index_name=iname)
+        if len(idx) >= 2 and m.price.index_name:
+            meta["index_name"] = m.price.index_name
         blocks.append(S.visual("price_events", "price_line", f"The share's {span}" + (f" against {iname}" if len(idx) >= 2 else ""), meta,
                                "The line is the share's close" + (f"; the grey line is {iname}, rebased to the share's first close"
                                                                   if len(idx) >= 2 else "") + ". Results days and rating actions are marked "
-                               "under the chart.", min_h=3.2))
+                               "under the chart.", min_h=3.0))
+        said = [{"text": "Closes to "}, cell(ctx, "header:prices_as_of")] if usable(ctx, "header:prices_as_of") else [{"text": "Closes as stored"}]
+        if len(idx) >= 2 and m.price.index_name:
+            said += [{"text": "; the index is "}, {"text": m.price.index_name, "name": "index"}]
+        blocks.append(S.words("price_dates", said + [{"text": "."}], priority=3))
     if len(moves) >= 2:
         own = [{"label": cell(ctx, f"move:date@{i}")["text"], "value": raw(ctx, f"move:pct@{i}"), "cell": cell(ctx, f"move:pct@{i}")}
                for i in moves]

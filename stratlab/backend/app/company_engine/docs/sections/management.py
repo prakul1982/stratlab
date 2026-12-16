@@ -17,7 +17,9 @@ RESULT_WORDS = {"met": "Met", "missed": "Missed", "pending": "Pending", "uncheck
 TILE_SUBS = {"met": "the filed figures reached what was said", "missed": "the filed figures fell short",
              "pending": "its period has not ended yet", "unchecked": "no filed figure says yet"}
 ROWS_ON_PAGE = 8
+ROWS_WITH_CHANGES = 5            # the promises on the page when the officers' changes share it
 CHANGES_ON_PAGE = 6
+CHANGES_TABLE = 3
 QUOTE_WORDS = 160
 ROLE_WORDS = {"CFO": "Chief financial officer", "CS": "Company secretary", "CEO/MD": "Managing director or CEO",
               "independent director": "Independent director", "auditor": "Auditor"}
@@ -43,11 +45,11 @@ def management(ctx: Ctx):
                  for k in ("met", "missed", "pending", "unchecked")]
         blocks.append(S.visual("kpi_tiles", "promise_counts", "What management said, and what the filings showed",
                                {"tiles": tiles}, "Each tile counts the promises from the company's calls by what the filed figures "
-                                                 "showed later. Counts only: no score is kept or printed.", min_h=1.7))
+                                                 "showed later. Counts only: no score is kept or printed.", min_h=1.4))
         order = sorted(range(len(mg.promises)), key=lambda i: (ORDER.get(mg.promises[i].result, 4), str(mg.promises[i].said_on or "")),
                        reverse=False)
         rows = []
-        for i in order[:ROWS_ON_PAGE]:
+        for i in order[:ROWS_WITH_CHANGES if mg.changes else ROWS_ON_PAGE]:
             p = mg.promises[i]
             rows.append(S.row(f"promise:{i}", {
                 "what": quoted(_cut(p.what, 90), "company"), "said": cell(ctx, f"mgmt:said_on@{i}") if usable(ctx, f"mgmt:said_on@{i}") else text("–"),
@@ -68,15 +70,28 @@ def management(ctx: Ctx):
             blocks.append(S.table("promise_quotes", "Every promise, in the company's words", [S.col("said", "Said on"), S.col("quote", "Quote"),
                                   S.col("src", "Source")], quotes, priority=3, appendix=True))
     if mg.changes:
-        items = []
-        for i, c in enumerate(sorted(range(len(mg.changes)), key=lambda j: str(mg.changes[j].date or ""), reverse=True)[:CHANGES_ON_PAGE]):
-            ch = mg.changes[c]
-            items.append({"date": cell(ctx, f"mgmt:change_on@{c}"),
-                          "name": text(f"{ROLE_WORDS.get(ch.role, ch.role)}: {KIND_WORDS.get(ch.kind, ch.kind)}"),
-                          "kind": quoted(_cut(ch.reason_quote, 90) if ch.reason_quote else "No reason filed", "filing")})
-        blocks.append(S.visual("event_line", "officer_changes", "Changes of officers, newest first", {"items": items, "cols": 2},
-                               "Each card is one filed change: its date, the role and the reason given in the filing, where one is.",
-                               priority=1 if not blocks else 2, min_h=1.6))
+        order = sorted(range(len(mg.changes)), key=lambda j: str(mg.changes[j].date or ""), reverse=True)
+        if not blocks:                  # no promise read: the changes lead, a card each
+            items = [{"date": cell(ctx, f"mgmt:change_on@{c}"),
+                      "name": text(f"{ROLE_WORDS.get(mg.changes[c].role, mg.changes[c].role)}: {KIND_WORDS.get(mg.changes[c].kind, mg.changes[c].kind)}"),
+                      "kind": quoted(_cut(mg.changes[c].reason_quote, 90) if mg.changes[c].reason_quote else "No reason filed", "filing")}
+                     for c in order[:CHANGES_ON_PAGE]]
+            blocks.append(S.visual("event_line", "officer_changes", "Changes of officers, newest first", {"items": items, "cols": 2},
+                                   "Each card is one filed change: its date, the role and the reason given in the filing, where one is.",
+                                   min_h=1.6))
+        rows = [S.row(f"change:{c}", {"date": cell(ctx, f"mgmt:change_on@{c}"),
+                                      "role": text(ROLE_WORDS.get(mg.changes[c].role, mg.changes[c].role)),
+                                      "kind": text(KIND_WORDS.get(mg.changes[c].kind, mg.changes[c].kind).capitalize()),
+                                      "why": quoted(_cut(mg.changes[c].reason_quote, 70), "filing") if mg.changes[c].reason_quote else text("No reason filed"),
+                                      "src": {"text": "Filing", "url": mg.changes[c].url} if str(mg.changes[c].url).startswith("http") else text("–")})
+                for c in order]
+        on_page = CHANGES_TABLE if mg.promises else CHANGES_ON_PAGE
+        cols = [S.col("date", "Date"), S.col("role", "Role"), S.col("kind", "Change"), S.col("why", "Reason filed"), S.col("src", "Source")]
+        if mg.promises:
+            blocks.append(S.table("officer_changes_table", "Changes of officers, newest first", cols, rows[:on_page],
+                                  "As filed with the exchange, with the reason where the filing gives one.", priority=2))
+        if len(rows) > on_page or not mg.promises:
+            blocks.append(S.table("officer_changes_all", "Every change of officers filed", cols, rows, priority=3, appendix=True))
     return section("management", "management", "Management: said and done", _headline(ctx), blocks)
 
 

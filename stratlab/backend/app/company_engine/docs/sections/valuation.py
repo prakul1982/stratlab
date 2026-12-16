@@ -56,19 +56,19 @@ def valuation(ctx: Ctx):
                        "should be.", min_h=3.2)]
     tiles = []
     for ref, label, sub in ((f"co:{sym}:{k}", f"{lab} today", dated(ctx)), (f"val:{k}:median", f"{lab}, median", [{"text": "over the months drawn"}]),
-                            (f"val:{k}:p10", f"{lab}, tenth percentile", [{"text": "over the months drawn"}]),
-                            (f"val:{k}:p90", f"{lab}, ninetieth percentile", [{"text": "over the months drawn"}]),
+                            (f"val:{k}:p10", "Tenth percentile", [{"text": "over the months drawn"}]),
+                            (f"val:{k}:p90", "Ninetieth percentile", [{"text": "over the months drawn"}]),
                             (f"co:{sym}:div_yield", "Dividend yield", dated(ctx))):
         if usable(ctx, ref):
             tiles.append({"label": label, "value": cell(ctx, ref), "sub": sub, "series": []})
     if tiles:
         blocks.append(S.visual("kpi_tiles", "multiple_tiles", f"The {lab} today and over the months drawn", {"tiles": tiles},
-                               "Each tile is one figure, with its date or the months it is read over.", priority=2, min_h=1.6))
+                               "Each tile is one figure, with its date or the months it is read over.", priority=2, min_h=1.3))
     yrs = [y for y in ctx.years[-8:] if usable(ctx, f"st:dividend_payout@{y}") or usable(ctx, f"st:eps@{y}")]
     if yrs:
         blocks.append(year_table(ctx, "payout_years", "Earnings and dividends by year", yrs,
                                  [("Earnings a share", "st:eps"), ("Dividend payout", "st:dividend_payout")],
-                                 "The share of each year's profit paid out as dividends, as filed.", priority=3))
+                                 "The share of each year's profit paid out as dividends, as filed.", priority=3, appendix=True))
     return section("valuation", "valuation", "Valuation over time", _headline(ctx, k, lab, pts), blocks)
 
 

@@ -79,7 +79,7 @@ def assumes(ctx: Ctx):
                                       else {"text": "–"}}))
     blocks.append(S.table("assumes_table", f"The {grow} needed at each pair of inputs", [S.col("rate", "Discount rate", True),
                           S.col("mult", "Exit multiple", True), S.col("growth", f"{grow.capitalize()} needed a year", True)], t_rows,
-                          "n.m. where no growth rate makes the arithmetic add up.", priority=3))
+                          "Marked n.m. where no growth rate makes the arithmetic add up.", priority=3))
     tiles = []
     for ref, label in (("assume:history@3y", "Delivered, three years"), ("assume:history@5y", "Delivered, five years"),
                        ("assume:history@10y", "Delivered, ten years"), ("assume:family_median", "Family median, five years")):

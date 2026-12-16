@@ -13,7 +13,7 @@ from .. import refs as R
 from .base import Ctx, cell, quoted, raw, section, source_words, text, usable
 
 PERIODS_MOST = 6                 # bars on the page
-TABLE_PERIODS = 5
+TABLE_PERIODS = 4
 TREEMAP_FROM = 3
 OMIT_WHY = {"one_segment": "the company reports one segment", "not_disclosed": "the company does not report its revenue by segment",
             "not_read_yet": "its segments are not stored yet"}
@@ -80,10 +80,7 @@ def segments(ctx: Ctx):
                                {"groups": groups, "items": [x for g in groups[-1:] for x in g["items"]]},
                                "A bar a period, split by the segments the company reports, in its own names; the figures are as "
                                "the company reported them.", priority=1 if not blocks else 2, min_h=2.4 if len(groups) > 1 else 1.6))
-    blocks.append(_table(ctx, ps, "revenue" if any(usable(ctx, f"seg:revenue@{pi}.{si}") for pi, _l, rows in ps for si, _s in rows) else "share",
-                         "segments_table", "Revenue by segment and period"))
-    if any(usable(ctx, f"seg:ebit@{pi}.{si}") for pi, _l, rows in ps for si, _s in rows):
-        blocks.append(_table(ctx, ps, "ebit", "segments_ebit", "Segment profit (EBIT) by period", priority=3))
+    blocks.append(_table(ctx, ps))
     if src := next((p.source_ref for p in reversed(m.segments.periods) if p.source_ref and p.source_ref.ref), None):
         blocks.append(S.words("segments_source", [{"text": "Source: the company's segment reporting, "},
                                                  ({"text": source_words(src).lower(), "url": src.ref} if str(src.ref).startswith("http")
@@ -91,27 +88,33 @@ def segments(ctx: Ctx):
     return section("segments", "segments", "Segments", _headline(ctx, ps, f), blocks)
 
 
-def _table(ctx: Ctx, ps, f: str, bid: str, title: str, priority: int = 2):
-    labels = [lab for _pi, lab, _r in ps][-TABLE_PERIODS:]
-    by_period = {lab: (pi, rows) for pi, lab, rows in ps}
+def _table(ctx: Ctx, ps):
+    """A row a segment: its revenue (else its share) in each of the latest periods, then its profit before interest and tax (EBIT) in the
+    latest period and the first where the company reports it."""
+    f = "revenue" if any(usable(ctx, f"seg:revenue@{pi}.{si}") for pi, _l, rows in ps for si, _s in rows) else "share"
+    shown = ps[-TABLE_PERIODS:]
+    ebit = [(pi, lab, rows) for pi, lab, rows in shown if any(usable(ctx, f"seg:ebit@{pi}.{si}") for si, _s in rows)]
+    ebit = ([ebit[0]] if len(ebit) > 1 else []) + ebit[-1:]
     names: list[str] = []
-    for lab in labels:
-        for _si, s in by_period[lab][1]:
+    for _pi, _lab, rows in shown:
+        for _si, s in rows:
             if _key(s.name) not in [_key(n) for n in names]:
                 names.append(s.name)
-    rows = []
+    cols_def = [(f, pi, lab, rows) for pi, lab, rows in shown] + [("ebit", pi, lab, rows) for pi, lab, rows in ebit]
+    out = []
     for n in names:
         cells = {"seg": quoted(n, "company")}
-        for i, lab in enumerate(labels):
-            pi, prow = by_period[lab]
-            si = next((si for si, s in prow if _key(s.name) == _key(n)), None)
-            ref = f"seg:{f}@{pi}.{si}" if si is not None else ""
-            cells[f"p{i}"] = cell(ctx, ref) if ref and usable(ctx, ref) else {"text": "–"}
-        rows.append(S.row(_key(n), cells))
-    cols = [S.col("seg", "Segment")] + [S.col(f"p{i}", lab, True) for i, lab in enumerate(labels)]
-    how = {"revenue": "Revenue as the company reported it for each segment.", "share": "Each segment's share of the company's revenue.",
-           "ebit": "Profit before interest and tax as the company reported it for each segment, where it does."}[f]
-    return S.table(bid, title, cols, rows, how, priority=priority)
+        for k, (fld, pi, _lab, rows) in enumerate(cols_def):
+            si = next((si for si, s in rows if _key(s.name) == _key(n)), None)
+            ref = f"seg:{fld}@{pi}.{si}" if si is not None else ""
+            cells[f"c{k}"] = cell(ctx, ref) if ref and usable(ctx, ref) else {"text": "–"}
+        out.append(S.row(_key(n), cells))
+    word = {"revenue": "Revenue", "share": "Share"}[f]
+    cols = [S.col("seg", "Segment")] + [S.col(f"c{k}", f"{'EBIT' if fld == 'ebit' else word}, {lab}", True)
+                                         for k, (fld, _pi, lab, _r) in enumerate(cols_def)]
+    how = ("Revenue as the company reported it for each segment" if f == "revenue" else "Each segment's share of the company's revenue") + \
+        ("; EBIT is the segment's profit before interest and tax, where the company reports it." if ebit else ".")
+    return S.table("segments_table", "Revenue by segment and period", cols, out, how, priority=2)
 
 
 def _headline(ctx: Ctx, ps, f: str) -> list[dict] | None:

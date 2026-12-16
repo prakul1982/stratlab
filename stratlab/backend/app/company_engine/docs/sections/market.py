@@ -117,6 +117,7 @@ CATEGORIES = [("Promoters", "promoter"), ("Foreign investors", "fii"), ("Domesti
               ("Public", "public"), ("Others", "others")]
 
 
+CHART_QUARTERS = 8
 NAMED_MIN = 3                    # named holders a page can lead with when no shareholding quarter by category is stored
 
 
@@ -152,7 +153,7 @@ def ownership(ctx: Ctx):
             ctx.omit("ownership", "no shareholding quarter is stored")
         return got
     bars = []
-    for q in qs:
+    for q in qs[-CHART_QUARTERS:]:          # cdeck2b: the latest eight on the chart, so each bar has room for its labels
         parts = [{"label": n, "value": raw(ctx, f"hold:{q}@{k}"), "cell": cell(ctx, f"hold:{q}@{k}")} for n, k in CATEGORIES
                  if usable(ctx, f"hold:{q}@{k}") and (raw(ctx, f"hold:{q}@{k}") or 0) > 0]
         bars.append({"name": q, "parts": parts})

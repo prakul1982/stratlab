@@ -133,7 +133,7 @@ def price_events(line: list[dict], *, w: float, h: float, index: list[dict] | No
         sc.line(px0, ym, px1, ym, tk.C["muted"], 0.75, dash=[0.05, 0.04], role="median")
         ends.append(Label(end_texts[-1], size, (px1, ym), [(px1 + 0.08, ym - lab_h / 2, "left"), (px1 + 0.08, ym + 0.02, "left"),
                                                             (px1 + 0.08, ym - lab_h - 0.02, "left")], color=tk.C["muted"], role="value",
-                          group=f"{vid}:ends"))
+                          group=f"{vid}:ends", optional=True))
     # the time axis
     for d, t in _ticks(d0, d1):
         x = X(d)
@@ -154,8 +154,9 @@ def price_events(line: list[dict], *, w: float, h: float, index: list[dict] | No
         x, y = X(_day(li["date"])), Y(li["value"])
         sc.circle(x, y, 0.04, tk.C["bar_soft"], role="mark", tip=f"{index_name or 'Index'}: {end_texts[1]}")
         ends.append(Label(end_texts[1], size, (x, y), [(x + 0.08, y - lab_h / 2, "left"), (x + 0.08, y + 0.02, "left"),
-                                                        (x + 0.08, y - lab_h - 0.02, "left")], color=tk.C["muted"], role="value",
-                          group=f"{vid}:ends"))
+                                                        (x + 0.08, y - lab_h - 0.02, "left"), (x + 0.08, y + lab_h, "left"),
+                                                        (x + 0.08, y - 2 * lab_h, "left")], color=tk.C["muted"], role="value",
+                          group=f"{vid}:ends", optional=True))
     x, y = X(_day(last["date"])), Y(last["value"])
     sc.circle(x, y, 0.06, tk.category(0), stroke=tk.C["card"], role="cat:0", tip=f"{line_name or 'Latest'}: {last_txt}")
     obstacles.append(Box(x - 0.06, y - 0.06, 0.12, 0.12))

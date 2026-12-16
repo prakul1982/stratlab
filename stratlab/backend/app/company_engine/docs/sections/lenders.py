@@ -150,8 +150,8 @@ def _latest(ctx: Ctx, pid: str, title: str, ms: list[dict]):
         rows.append(S.row(m["id"], {"m": L._name_cell(m), "latest": cell(ctx, f"kpi:{m['id']}@{last}"), "period": text(L.period_words(last)),
                                     "what": text(m["definition"] if m["definition"] and not any(ch.isdigit() for ch in m["definition"]) else "–"),
                                     "med": cell(ctx, f"kpi:{m['id']}:median") if m["median"] else text("–")}))
-    return S.table(f"{pid}_table", f"{title}: every measure stored", [S.col("m", "Measure"), S.col("latest", "Latest", True),
-                   S.col("period", "Period"), S.col("what", "What it is"), S.col("med", "Family median", True)], rows,
+    return S.table(f"{pid}_table", f"{title}: every measure stored", [S.col("m", "Measure"), S.col("latest", "Latest"),
+                   S.col("period", "Period"), S.col("what", "What it is"), S.col("med", "Family median")], rows,
                    "As disclosed in the company's results, presentations or regulatory filings.", priority=2)
 
 
