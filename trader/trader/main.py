@@ -1,0 +1,63 @@
+"""The trader's loop: once a minute, on weekdays, run each strategy with today's token.
+
+Run: python -m trader.main
+"""
+import time
+import traceback
+from datetime import datetime
+
+from kiteconnect import KiteConnect
+
+from . import config
+from .broker import Broker
+from .store import Store
+from .strategies import GoldPetal, NiftySpread
+from .kite_token import IST, todays_token
+
+
+def _connect():
+    if not config.DATABASE_URL:
+        return None
+    import psycopg
+    return psycopg.connect(config.DATABASE_URL, autocommit=False)
+
+
+def main() -> None:
+    conn = _connect()
+    store = Store(conn, config.MODE)
+    store.log("started", None, mode=config.MODE, strategies=config.STRATEGIES)
+    kite, token_in_use, inst_day, nfo, mcx = None, None, None, [], []
+    while True:
+        now = datetime.now(IST).replace(tzinfo=None)
+        try:
+            if now.weekday() < 5 and now.hour >= 9:
+                token = todays_token(conn, config.KITE_ACCESS_TOKEN)
+                if not token:
+                    if store.get("waiting_day") != now.date().isoformat():
+                        store.put("waiting_day", now.date().isoformat())
+                        store.log("no_token", None, note="waiting for StratLab's daily Kite login")
+                else:
+                    if token != token_in_use:
+                        kite = KiteConnect(api_key=config.KITE_API_KEY)
+                        kite.set_access_token(token)
+                        token_in_use = token
+                    if inst_day != now.date():
+                        nfo, mcx, inst_day = kite.instruments("NFO"), kite.instruments("MCX"), now.date()
+                    broker = Broker(kite, store, config.LIVE)
+                    if "nifty_spread" in config.STRATEGIES:
+                        NiftySpread(kite, broker, store).step(now, nfo)
+                    if "gold_petal" in config.STRATEGIES:
+                        GoldPetal(kite, broker, store).step(now, mcx)
+        except Exception as e:
+            store.log("error", None, error=str(e), trace=traceback.format_exc()[-1500:])
+            if conn is not None:
+                try:
+                    conn.rollback()
+                except Exception:
+                    conn = _connect()
+                    store.conn = conn
+        time.sleep(config.LOOP_SECONDS)
+
+
+if __name__ == "__main__":
+    main()
