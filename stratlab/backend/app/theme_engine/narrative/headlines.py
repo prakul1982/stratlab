@@ -105,6 +105,10 @@ TEMPLATES: dict[str, list[str]] = {
     "lens_means": ["What each of the {agg:lens:kpis_populated:count#of|measure|measures} means; the companies counted disclose "
                    "{agg:lens:kpis_populated:count} of them",
                    "What each measure of the business means"],
+    # lens174: a family reading more measures than the page has cards for (the others named under them)
+    "lens_means_main": ["What the main measures mean; the companies counted disclose {agg:lens:kpis_populated:count} of the "
+                        "{agg:lens:kpis_populated:count#of|measure|measures} the lens reads",
+                        "What the main measures of the business mean"],
     "costs": ["Where the money goes: the main costs of a typical company", "Costs"],
     "drivers": ["What moves the industry, in general", "Drivers"],
     "rules": ["Regulators and rules in force on {agg:header:built_at}", "Regulators and rules"],

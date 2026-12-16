@@ -24,7 +24,8 @@
    "range": [
     0,
     50000
-   ]
+   ],
+   "core": true
   },
   {
    "id": "attrition",
@@ -43,7 +44,8 @@
    "range": [
     0,
     80
-   ]
+   ],
+   "core": true
   },
   {
    "id": "headcount",
@@ -58,7 +60,8 @@
      "bucket": "ops",
      "key": "headcount"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "cc_growth",
@@ -78,7 +81,8 @@
    "range": [
     -50,
     200
-   ]
+   ],
+   "core": true
   },
   {
    "id": "utilisation",
@@ -98,7 +102,8 @@
    "range": [
     30,
     100
-   ]
+   ],
+   "core": true
   },
   {
    "id": "top10_share",
@@ -118,7 +123,113 @@
    "range": [
     0,
     100
-   ]
+   ],
+   "core": true
+  },
+  {
+   "id": "ebit_margin",
+   "name": "EBIT margin",
+   "definition": "Operating profit (EBIT) over revenue, as stated",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "ebit_margin"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -50,
+    60
+   ],
+   "core": true
+  },
+  {
+   "id": "usd_growth",
+   "name": "Dollar revenue growth",
+   "definition": "Revenue in US dollars against a year earlier",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "usd_growth"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -50,
+    200
+   ],
+   "core": true
+  },
+  {
+   "id": "na_share",
+   "name": "North America share of revenue",
+   "definition": "Revenue from North America over revenue",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "na_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": true
+  },
+  {
+   "id": "bfsi_share",
+   "name": "Financial services share of revenue",
+   "definition": "Revenue from banks, financial services and insurers over revenue",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "bfsi_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": true
+  },
+  {
+   "id": "net_adds",
+   "name": "Net headcount added",
+   "definition": "Employees at the period's end less those at its start",
+   "unit": "count",
+   "direction": "neutral",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "net_adds"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -200000,
+    200000
+   ],
+   "core": true
   },
   {
    "id": "ebitda",
@@ -137,7 +248,8 @@
    "range": [
     -100,
     100
-   ]
+   ],
+   "core": true
   },
   {
    "id": "sales_1y",
@@ -152,7 +264,8 @@
      "bucket": "figures",
      "key": "sales_1y"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "roce",
@@ -167,7 +280,8 @@
      "bucket": "figures",
      "key": "roce"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "pe",
@@ -182,7 +296,155 @@
      "bucket": "figures",
      "key": "pe"
     }
-   ]
+   ],
+   "core": true
+  },
+  {
+   "id": "europe_share",
+   "name": "Europe share of revenue",
+   "definition": "Revenue from Europe (Britain included) over revenue",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "europe_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": false
+  },
+  {
+   "id": "top5_share",
+   "name": "Top five clients' share",
+   "definition": "The five largest clients' share of revenue",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "top5_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": false
+  },
+  {
+   "id": "clients_100m",
+   "name": "Clients over a hundred million dollars",
+   "definition": "Clients paying the company a hundred million dollars or more a year",
+   "unit": "count",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "clients_100m"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    500
+   ],
+   "core": false
+  },
+  {
+   "id": "offshore_share",
+   "name": "Offshore share of revenue",
+   "definition": "Revenue from work done offshore over revenue",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "offshore_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": false
+  },
+  {
+   "id": "fixed_price_share",
+   "name": "Fixed-price share of revenue",
+   "definition": "Revenue from fixed-price work over revenue",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "fixed_price_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": false
+  },
+  {
+   "id": "dso",
+   "name": "Days sales outstanding",
+   "definition": "Receivables over a day's revenue, as stated",
+   "unit": "days",
+   "direction": "lower",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "dso"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    10,
+    200
+   ],
+   "core": false
+  },
+  {
+   "id": "usd_revenue",
+   "name": "Revenue in dollars",
+   "definition": "Revenue of the period in US dollars",
+   "unit": "$ million",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "usd_revenue"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    1,
+    100000
+   ],
+   "core": false
   }
  ],
  "segments": [

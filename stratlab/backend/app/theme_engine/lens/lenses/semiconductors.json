@@ -24,7 +24,8 @@
    "range": [
     -50,
     100
-   ]
+   ],
+   "core": true
   },
   {
    "id": "inventory_days",
@@ -48,7 +49,8 @@
    "range": [
     0,
     720
-   ]
+   ],
+   "core": true
   },
   {
    "id": "rd_share",
@@ -67,7 +69,8 @@
      "bucket": "ops",
      "key": "rd_share"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "capex_share",
@@ -86,7 +89,8 @@
      "bucket": "ops",
      "key": "capex_share"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "fcf_margin",
@@ -101,7 +105,8 @@
      "bucket": "us",
      "key": "fcf_margin"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "book_to_bill",
@@ -121,7 +126,50 @@
    "range": [
     0,
     5
-   ]
+   ],
+   "core": true
+  },
+  {
+   "id": "dc_share",
+   "name": "Data centre share of revenue",
+   "definition": "Data-centre sales over revenue, as stated",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "quarter",
+   "source_kind": "sec_filing",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "dc_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": true
+  },
+  {
+   "id": "top_client_share",
+   "name": "Largest client's share of revenue",
+   "definition": "The largest client's sales over revenue, as stated",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "top_client_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": true
   },
   {
    "id": "sales_1y",
@@ -136,7 +184,8 @@
      "bucket": "figures",
      "key": "sales_1y"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "ebitda",
@@ -155,7 +204,8 @@
    "range": [
     -100,
     100
-   ]
+   ],
+   "core": true
   },
   {
    "id": "pe",
@@ -170,7 +220,87 @@
      "bucket": "figures",
      "key": "pe"
     }
-   ]
+   ],
+   "core": true
+  },
+  {
+   "id": "auto_ind_share",
+   "name": "Automotive and industrial share",
+   "definition": "Sales to car and industrial makers over revenue, as stated",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "quarter",
+   "source_kind": "sec_filing",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "auto_ind_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": false
+  },
+  {
+   "id": "china_share",
+   "name": "China share of revenue",
+   "definition": "Sales billed to China over revenue, as filed",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "sec_filing",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "china_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": false
+  },
+  {
+   "id": "sbc_share",
+   "name": "SBC / revenue",
+   "definition": "Stock-based compensation over revenue, the latest year",
+   "unit": "%",
+   "direction": "lower",
+   "period": "year",
+   "source_kind": "sec_filing",
+   "figure": [
+    {
+     "bucket": "us",
+     "key": "sbc_share"
+    }
+   ],
+   "core": false
+  },
+  {
+   "id": "capacity_util",
+   "name": "Capacity use",
+   "definition": "Output over capacity, as stated",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "capacity_util"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    120
+   ],
+   "core": false
   }
  ],
  "segments": [

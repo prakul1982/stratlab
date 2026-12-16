@@ -29,7 +29,8 @@
    "range": [
     10,
     5000
-   ]
+   ],
+   "core": true
   },
   {
    "id": "subscribers",
@@ -45,7 +46,8 @@
      "key": "subscribers"
     }
    ],
-   "reader": "telecom_kpis"
+   "reader": "telecom_kpis",
+   "core": true
   },
   {
    "id": "subscriber_growth",
@@ -65,7 +67,8 @@
    "range": [
     -100,
     300
-   ]
+   ],
+   "core": true
   },
   {
    "id": "data_per_user",
@@ -85,7 +88,8 @@
    "range": [
     0,
     200
-   ]
+   ],
+   "core": true
   },
   {
    "id": "churn",
@@ -105,7 +109,8 @@
    "range": [
     0,
     20
-   ]
+   ],
+   "core": true
   },
   {
    "id": "tenancy",
@@ -125,7 +130,50 @@
    "range": [
     1,
     5
-   ]
+   ],
+   "core": true
+  },
+  {
+   "id": "arpu_growth",
+   "name": "ARPU growth",
+   "definition": "Average revenue per user against the same period a year earlier",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "arpu_growth"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -50,
+    100
+   ],
+   "core": true
+  },
+  {
+   "id": "data_subs",
+   "name": "4G and 5G customers",
+   "definition": "Mobile customers on 4G and 5G at the period's end",
+   "unit": "million",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "data_subs"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0.1,
+    1500
+   ],
+   "core": true
   },
   {
    "id": "ebitda",
@@ -144,7 +192,8 @@
    "range": [
     -100,
     100
-   ]
+   ],
+   "core": true
   },
   {
    "id": "debt_ebitda",
@@ -159,7 +208,8 @@
      "bucket": "figures",
      "key": "debt_ebitda"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "ev_ebitda",
@@ -174,7 +224,155 @@
      "bucket": "figures",
      "key": "ev_ebitda"
     }
-   ]
+   ],
+   "core": true
+  },
+  {
+   "id": "postpaid_share",
+   "name": "Postpaid share of customers",
+   "definition": "Postpaid customers over mobile customers",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "postpaid_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": false
+  },
+  {
+   "id": "home_subs",
+   "name": "Home broadband customers",
+   "definition": "Fixed broadband homes connected at the period's end",
+   "unit": "million",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "home_subs"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0.01,
+    100
+   ],
+   "core": false
+  },
+  {
+   "id": "minutes_per_user",
+   "name": "Minutes a user a month",
+   "definition": "Voice minutes a mobile customer a month",
+   "unit": "count",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "minutes_per_user"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    100,
+    3000
+   ],
+   "core": false
+  },
+  {
+   "id": "towers",
+   "name": "Towers",
+   "definition": "Towers owned at the period's end",
+   "unit": "count",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "towers"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    100,
+    500000
+   ],
+   "core": false
+  },
+  {
+   "id": "sites",
+   "name": "Network sites",
+   "definition": "Mobile network sites (base stations) at the period's end",
+   "unit": "count",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "sites"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    100,
+    3000000
+   ],
+   "core": false
+  },
+  {
+   "id": "capex_q",
+   "name": "Capex",
+   "definition": "Capital spending of the period, as stated",
+   "unit": "₹ crore",
+   "direction": "neutral",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "capex_q"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    1,
+    500000
+   ],
+   "core": false
+  },
+  {
+   "id": "net_debt",
+   "name": "Net debt",
+   "definition": "Borrowings less cash and liquid investments at the period's end (negative: net cash)",
+   "unit": "₹ crore",
+   "direction": "lower",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "net_debt"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -500000,
+    2000000
+   ],
+   "core": false
   }
  ],
  "segments": [

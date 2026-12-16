@@ -24,7 +24,8 @@
    "range": [
     0,
     100
-   ]
+   ],
+   "core": true
   },
   {
    "id": "india_share",
@@ -44,7 +45,8 @@
    "range": [
     0,
     100
-   ]
+   ],
+   "core": true
   },
   {
    "id": "india_growth",
@@ -64,7 +66,8 @@
    "range": [
     -50,
     200
-   ]
+   ],
+   "core": true
   },
   {
    "id": "rd_share",
@@ -88,7 +91,92 @@
    "range": [
     0,
     50
-   ]
+   ],
+   "core": true
+  },
+  {
+   "id": "us_sales",
+   "name": "US sales",
+   "definition": "Sales in the United States in the period, in US dollars",
+   "unit": "$ million",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "us_sales"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    1,
+    20000
+   ],
+   "core": true
+  },
+  {
+   "id": "us_growth",
+   "name": "US sales growth",
+   "definition": "US sales in dollars against a year earlier",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "us_growth"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -60,
+    200
+   ],
+   "core": true
+  },
+  {
+   "id": "gross_margin",
+   "name": "Gross margin",
+   "definition": "Revenue less material costs over revenue, as stated",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "results",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "gross_margin"
+    }
+   ],
+   "reader": "results_lines",
+   "range": [
+    -50,
+    100
+   ],
+   "core": true
+  },
+  {
+   "id": "anda_pending",
+   "name": "ANDAs pending approval",
+   "definition": "Generic drug applications filed with the US regulator and awaiting approval at the period's end",
+   "unit": "count",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "anda_pending"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    1000
+   ],
+   "core": true
   },
   {
    "id": "ebitda",
@@ -107,7 +195,8 @@
    "range": [
     -100,
     100
-   ]
+   ],
+   "core": true
   },
   {
    "id": "sales_1y",
@@ -122,7 +211,8 @@
      "bucket": "figures",
      "key": "sales_1y"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "roce",
@@ -137,7 +227,8 @@
      "bucket": "figures",
      "key": "roce"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "inventory_days",
@@ -161,7 +252,8 @@
    "range": [
     0,
     720
-   ]
+   ],
+   "core": true
   },
   {
    "id": "pe",
@@ -176,7 +268,176 @@
      "bucket": "figures",
      "key": "pe"
     }
-   ]
+   ],
+   "core": true
+  },
+  {
+   "id": "anda_approvals",
+   "name": "ANDA approvals",
+   "definition": "Final approvals of generic drug applications in the period",
+   "unit": "count",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "anda_approvals"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    200
+   ],
+   "core": false
+  },
+  {
+   "id": "anda_filed",
+   "name": "ANDAs filed",
+   "definition": "Generic drug applications filed with the US regulator in the period",
+   "unit": "count",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "anda_filed"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    200
+   ],
+   "core": false
+  },
+  {
+   "id": "row_share",
+   "name": "Rest of world share of revenue",
+   "definition": "Revenue outside India, the US and Europe over revenue",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "row_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": false
+  },
+  {
+   "id": "api_share",
+   "name": "API share of revenue",
+   "definition": "Active ingredients sold to other drug makers over revenue",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "api_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": false
+  },
+  {
+   "id": "chronic_share",
+   "name": "Chronic share of India sales",
+   "definition": "Long-term therapies over India sales, as stated",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "chronic_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": false
+  },
+  {
+   "id": "market_share",
+   "name": "India market share",
+   "definition": "The company's share of the Indian medicine market, as stated",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "market_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": false
+  },
+  {
+   "id": "mr_productivity",
+   "name": "Sales per medical representative",
+   "definition": "India sales a medical representative a month, as stated",
+   "unit": "₹ lakh",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "mr_productivity"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    1,
+    50
+   ],
+   "core": false
+  },
+  {
+   "id": "price_erosion",
+   "name": "US price erosion",
+   "definition": "Fall in the prices of US generics in the period, when a number is stated",
+   "unit": "%",
+   "direction": "lower",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "price_erosion"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    50
+   ],
+   "core": false
   }
  ],
  "segments": [

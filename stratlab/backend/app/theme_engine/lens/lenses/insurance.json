@@ -24,7 +24,8 @@
    "range": [
     -20,
     60
-   ]
+   ],
+   "core": true
   },
   {
    "id": "ape_growth",
@@ -44,7 +45,8 @@
    "range": [
     -100,
     300
-   ]
+   ],
+   "core": true
   },
   {
    "id": "persistency_13",
@@ -63,7 +65,8 @@
    "range": [
     0,
     100
-   ]
+   ],
+   "core": true
   },
   {
    "id": "combined_ratio",
@@ -82,7 +85,8 @@
    "range": [
     50,
     200
-   ]
+   ],
+   "core": true
   },
   {
    "id": "claims_ratio",
@@ -101,7 +105,8 @@
    "range": [
     0,
     200
-   ]
+   ],
+   "core": true
   },
   {
    "id": "solvency",
@@ -120,7 +125,8 @@
    "range": [
     0,
     10
-   ]
+   ],
+   "core": true
   },
   {
    "id": "premium_growth",
@@ -135,7 +141,112 @@
      "bucket": "insurer",
      "key": "premium_growth"
     }
-   ]
+   ],
+   "core": true
+  },
+  {
+   "id": "persistency_61",
+   "name": "Sixty-first-month persistency",
+   "definition": "Policies still paying premium in their sixty-first month, by premium, as stated",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "persistency_61"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": true
+  },
+  {
+   "id": "embedded_value",
+   "name": "Embedded value",
+   "definition": "The insurer's embedded value at the period's end",
+   "unit": "₹ crore",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "embedded_value"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    100,
+    10000000
+   ],
+   "core": true
+  },
+  {
+   "id": "roev",
+   "name": "Return on embedded value",
+   "definition": "Operating return on embedded value, as stated",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "roev"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -20,
+    50
+   ],
+   "core": true
+  },
+  {
+   "id": "expense_ratio",
+   "name": "Expense ratio",
+   "definition": "Operating expenses and commission over premium, as filed",
+   "unit": "%",
+   "direction": "lower",
+   "period": "quarter",
+   "source_kind": "sector_metrics",
+   "figure": [
+    {
+     "bucket": "insurer",
+     "key": "expense_ratio"
+    }
+   ],
+   "range": [
+    0,
+    100
+   ],
+   "core": true
+  },
+  {
+   "id": "protection_share",
+   "name": "Protection share of APE",
+   "definition": "Protection (term) products over APE, as stated",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "protection_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": true
   },
   {
    "id": "roe",
@@ -150,7 +261,8 @@
      "bucket": "figures",
      "key": "roe"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "pb",
@@ -165,7 +277,113 @@
      "bucket": "figures",
      "key": "pb"
     }
-   ]
+   ],
+   "core": true
+  },
+  {
+   "id": "ulip_share",
+   "name": "Unit-linked share of APE",
+   "definition": "Unit-linked products over APE, as stated",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "ulip_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": false
+  },
+  {
+   "id": "banca_share",
+   "name": "Bank partners' share of new business",
+   "definition": "New business sold through banks over new business, as stated",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "banca_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": false
+  },
+  {
+   "id": "agency_share",
+   "name": "Agency share of new business",
+   "definition": "New business sold through the insurer's agents over new business, as stated",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "agency_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": false
+  },
+  {
+   "id": "market_share",
+   "name": "Market share",
+   "definition": "The insurer's share of its market's premium, as stated",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "market_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": false
+  },
+  {
+   "id": "health_share",
+   "name": "Health share of premium",
+   "definition": "Health insurance over gross written premium, as stated",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "health_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": false
   }
  ],
  "segments": [

@@ -1,0 +1,8 @@
+Key metrics Q2FY27 Q2FY26 YoY
+AUM (Rs crore) 52,410 41,980 25%
+Disbursements (Rs crore) 9,820 8,110 21%
+Collection efficiency 98.6% 98.9%
+Stage 2 assets 4.1% 4.6%
+Stage 3 assets 2.2% 2.5%
+Spread 7.9% 8.1%
+Yield on AUM 15.2% 15.0%

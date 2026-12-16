@@ -24,7 +24,8 @@
      "bucket": "us",
      "key": "rpo_cover"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "rpo_growth",
@@ -39,7 +40,8 @@
      "bucket": "us",
      "key": "rpo_growth"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "nrr",
@@ -59,7 +61,8 @@
    "range": [
     50,
     200
-   ]
+   ],
+   "core": true
   },
   {
    "id": "fcf_margin",
@@ -74,7 +77,8 @@
      "bucket": "us",
      "key": "fcf_margin"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "sbc_share",
@@ -89,7 +93,8 @@
      "bucket": "us",
      "key": "sbc_share"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "rd_share",
@@ -108,7 +113,66 @@
      "bucket": "ops",
      "key": "rd_share"
     }
-   ]
+   ],
+   "core": true
+  },
+  {
+   "id": "arr_growth",
+   "name": "ARR growth",
+   "definition": "Annual recurring revenue against a year earlier, as stated",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "sec_filing",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "arr_growth"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -50,
+    300
+   ],
+   "core": true
+  },
+  {
+   "id": "deferred_growth",
+   "name": "Deferred revenue growth",
+   "definition": "Revenue billed but not yet earned against a year earlier, as filed",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "sec_filing",
+   "figure": [
+    {
+     "bucket": "us",
+     "key": "deferred_growth"
+    }
+   ],
+   "core": true
+  },
+  {
+   "id": "subscription_share",
+   "name": "Subscription share of revenue",
+   "definition": "Subscription revenue over revenue, as stated",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "sec_filing",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "subscription_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": true
   },
   {
    "id": "sales_1y",
@@ -123,7 +187,8 @@
      "bucket": "figures",
      "key": "sales_1y"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "ebitda",
@@ -142,7 +207,8 @@
    "range": [
     -100,
     100
-   ]
+   ],
+   "core": true
   },
   {
    "id": "ev_ebitda",
@@ -157,7 +223,71 @@
      "bucket": "figures",
      "key": "ev_ebitda"
     }
-   ]
+   ],
+   "core": true
+  },
+  {
+   "id": "gross_retention",
+   "name": "Gross revenue retention",
+   "definition": "Last year's customers' revenue kept, before upsell, over last year's, as stated",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "sec_filing",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "gross_retention"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    50,
+    100
+   ],
+   "core": false
+  },
+  {
+   "id": "large_customers",
+   "name": "Customers over a hundred thousand dollars",
+   "definition": "Customers paying a hundred thousand dollars or more a year, as stated",
+   "unit": "count",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "sec_filing",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "large_customers"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    1,
+    1000000
+   ],
+   "core": false
+  },
+  {
+   "id": "sm_share",
+   "name": "Sales and marketing, share of revenue",
+   "definition": "Sales and marketing costs over revenue, as stated",
+   "unit": "%",
+   "direction": "lower",
+   "period": "quarter",
+   "source_kind": "sec_filing",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "sm_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": false
   }
  ],
  "segments": [

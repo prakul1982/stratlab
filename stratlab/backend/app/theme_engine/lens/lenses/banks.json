@@ -29,7 +29,8 @@
    "range": [
     0,
     90
-   ]
+   ],
+   "core": true
   },
   {
    "id": "nim",
@@ -49,7 +50,8 @@
    "range": [
     0,
     12
-   ]
+   ],
+   "core": true
   },
   {
    "id": "gnpa",
@@ -68,7 +70,8 @@
    "range": [
     0,
     40
-   ]
+   ],
+   "core": true
   },
   {
    "id": "nnpa",
@@ -87,7 +90,8 @@
    "range": [
     0,
     30
-   ]
+   ],
+   "core": true
   },
   {
    "id": "nii_assets",
@@ -110,7 +114,8 @@
    "range": [
     0,
     12
-   ]
+   ],
+   "core": true
   },
   {
    "id": "roa",
@@ -133,7 +138,8 @@
    "range": [
     -10,
     10
-   ]
+   ],
+   "core": true
   },
   {
    "id": "credit_cost",
@@ -152,7 +158,8 @@
    "range": [
     -5,
     20
-   ]
+   ],
+   "core": true
   },
   {
    "id": "cet1",
@@ -171,7 +178,8 @@
    "range": [
     0,
     60
-   ]
+   ],
+   "core": true
   },
   {
    "id": "deposit_growth",
@@ -190,7 +198,8 @@
      "bucket": "lender",
      "key": "deposit_growth"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "advances_growth",
@@ -205,7 +214,8 @@
      "bucket": "lender",
      "key": "advances_growth"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "nii_growth",
@@ -224,7 +234,87 @@
      "bucket": "lender",
      "key": "nii_growth"
     }
-   ]
+   ],
+   "core": true
+  },
+  {
+   "id": "roe",
+   "name": "ROE",
+   "definition": "Net profit over shareholders' equity, the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "roe"
+    }
+   ],
+   "core": true
+  },
+  {
+   "id": "pcr",
+   "name": "Provision coverage",
+   "definition": "Provisions held against bad loans over gross bad loans at the period's end, technical write-offs left out where both are given",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "pcr"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": true
+  },
+  {
+   "id": "cost_income",
+   "name": "Cost-to-income ratio",
+   "definition": "Operating expenses over net total income, as stated",
+   "unit": "%",
+   "direction": "lower",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "cost_income"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    5,
+    95
+   ],
+   "core": true
+  },
+  {
+   "id": "crar",
+   "name": "Capital adequacy (CRAR)",
+   "definition": "Total capital over risk-weighted assets at the period's end",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "crar"
+    }
+   ],
+   "reader": "bank_presentation",
+   "range": [
+    0,
+    60
+   ],
+   "core": true
   },
   {
    "id": "pb",
@@ -239,7 +329,260 @@
      "bucket": "figures",
      "key": "pb"
     }
-   ]
+   ],
+   "core": true
+  },
+  {
+   "id": "slippage",
+   "name": "Gross slippage ratio",
+   "definition": "Loans newly turned bad in the period over advances, as stated",
+   "unit": "%",
+   "direction": "lower",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "slippage"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    15
+   ],
+   "core": false
+  },
+  {
+   "id": "retail_share",
+   "name": "Retail share of loans",
+   "definition": "Retail loans over gross advances, from the loan mix",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "retail_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": false
+  },
+  {
+   "id": "cd_ratio",
+   "name": "Credit-deposit ratio",
+   "definition": "Advances over deposits at the period's end",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "cd_ratio"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    30,
+    160
+   ],
+   "core": false
+  },
+  {
+   "id": "cost_of_deposits",
+   "name": "Cost of deposits",
+   "definition": "Interest paid on deposits over average deposits, as stated",
+   "unit": "%",
+   "direction": "lower",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "cost_of_deposits"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    1,
+    12
+   ],
+   "core": false
+  },
+  {
+   "id": "yield_loans",
+   "name": "Yield on loans",
+   "definition": "Interest earned on loans over average loans, as stated",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "yield_loans"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    3,
+    30
+   ],
+   "core": false
+  },
+  {
+   "id": "lcr",
+   "name": "Liquidity coverage ratio",
+   "definition": "Liquid assets over a stressed month's outflows, as stated",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "lcr"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    50,
+    500
+   ],
+   "core": false
+  },
+  {
+   "id": "wholesale_share",
+   "name": "Wholesale share of loans",
+   "definition": "Corporate (wholesale) loans over gross advances",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "wholesale_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": false
+  },
+  {
+   "id": "msme_share",
+   "name": "Small business share of loans",
+   "definition": "Loans to small and medium firms over gross advances",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "msme_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": false
+  },
+  {
+   "id": "agri_share",
+   "name": "Farm share of loans",
+   "definition": "Loans to agriculture over gross advances",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "agri_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": false
+  },
+  {
+   "id": "unsecured_share",
+   "name": "Unsecured share of loans",
+   "definition": "Loans with no collateral (personal loans, credit cards) over the loans, as stated",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "unsecured_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": false
+  },
+  {
+   "id": "fee_growth",
+   "name": "Fee income growth",
+   "definition": "Fee and commission income against a year earlier, as stated",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "fee_growth"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -50,
+    200
+   ],
+   "core": false
+  },
+  {
+   "id": "branches",
+   "name": "Branches",
+   "definition": "Branches at the period's end",
+   "unit": "count",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "branches"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    1,
+    50000
+   ],
+   "core": false
   }
  ],
  "segments": [

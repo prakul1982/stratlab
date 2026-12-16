@@ -24,7 +24,8 @@
      "bucket": "ops",
      "key": "orders_held"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "orders_won",
@@ -39,7 +40,8 @@
      "bucket": "ops",
      "key": "orders_won"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "book_to_bill",
@@ -58,7 +60,50 @@
    "range": [
     0,
     10
-   ]
+   ],
+   "core": true
+  },
+  {
+   "id": "order_cover",
+   "name": "Order book to revenue",
+   "definition": "Orders in hand over the trailing year's revenue, as stated",
+   "unit": "x",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "order_cover"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0.1,
+    20
+   ],
+   "core": true
+  },
+  {
+   "id": "govt_order_share",
+   "name": "Government share of order book",
+   "definition": "Orders from government and public-sector customers over the order book, as stated",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "govt_order_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": true
   },
   {
    "id": "ebitda",
@@ -77,7 +122,8 @@
    "range": [
     -100,
     100
-   ]
+   ],
+   "core": true
   },
   {
    "id": "sales_1y",
@@ -92,7 +138,8 @@
      "bucket": "figures",
      "key": "sales_1y"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "receivable_days",
@@ -112,7 +159,8 @@
    "range": [
     0,
     720
-   ]
+   ],
+   "core": true
   },
   {
    "id": "roce",
@@ -127,7 +175,8 @@
      "bucket": "figures",
      "key": "roce"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "pe",
@@ -142,7 +191,92 @@
      "bucket": "figures",
      "key": "pe"
     }
-   ]
+   ],
+   "core": true
+  },
+  {
+   "id": "export_order_share",
+   "name": "Exports share of order book",
+   "definition": "Orders from abroad over the order book",
+   "unit": "%",
+   "direction": "neutral",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "export_order_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": false
+  },
+  {
+   "id": "inflow_growth",
+   "name": "Order inflow growth",
+   "definition": "Orders won against the same period a year earlier",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "inflow_growth"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -90,
+    500
+   ],
+   "core": false
+  },
+  {
+   "id": "bid_pipeline",
+   "name": "Bids in the pipeline",
+   "definition": "Bids submitted or tenders the company is pursuing, as it states them on its document's date",
+   "unit": "₹ crore",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "bid_pipeline"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    1,
+    5000000
+   ],
+   "core": false
+  },
+  {
+   "id": "services_share",
+   "name": "Services share of revenue",
+   "definition": "Services, spares and aftermarket over revenue, as stated",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "services_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": false
   }
  ],
  "segments": [

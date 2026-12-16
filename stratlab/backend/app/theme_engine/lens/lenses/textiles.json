@@ -24,7 +24,8 @@
    "range": [
     0,
     100
-   ]
+   ],
+   "core": true
   },
   {
    "id": "capacity_util",
@@ -44,7 +45,71 @@
    "range": [
     0,
     120
-   ]
+   ],
+   "core": true
+  },
+  {
+   "id": "volume_growth",
+   "name": "Volume growth",
+   "definition": "Volumes sold against the same period a year earlier, as stated",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "volume_growth"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -100,
+    300
+   ],
+   "core": true
+  },
+  {
+   "id": "realisation_kg",
+   "name": "Realisation",
+   "definition": "Sales value a kilogram sold, as stated",
+   "unit": "₹ a kg",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "realisation_kg"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    20,
+    5000
+   ],
+   "core": true
+  },
+  {
+   "id": "value_added_share",
+   "name": "Value-added products' share",
+   "definition": "Value-added (downstream) products over sales, as stated",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "value_added_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": true
   },
   {
    "id": "ebitda",
@@ -63,7 +128,8 @@
    "range": [
     -100,
     100
-   ]
+   ],
+   "core": true
   },
   {
    "id": "sales_1y",
@@ -78,7 +144,8 @@
      "bucket": "figures",
      "key": "sales_1y"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "roce",
@@ -93,7 +160,8 @@
      "bucket": "figures",
      "key": "roce"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "inventory_days",
@@ -117,7 +185,8 @@
    "range": [
     0,
     720
-   ]
+   ],
+   "core": true
   },
   {
    "id": "receivable_days",
@@ -137,7 +206,8 @@
    "range": [
     0,
     720
-   ]
+   ],
+   "core": true
   },
   {
    "id": "debt_equity",
@@ -152,7 +222,8 @@
      "bucket": "figures",
      "key": "debt_equity"
     }
-   ]
+   ],
+   "core": true
   },
   {
    "id": "pe",
@@ -167,7 +238,29 @@
      "bucket": "figures",
      "key": "pe"
     }
-   ]
+   ],
+   "core": true
+  },
+  {
+   "id": "spindles",
+   "name": "Spindles",
+   "definition": "Spinning capacity in spindles at the period's end",
+   "unit": "count",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "spindles"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    1000,
+    5000000
+   ],
+   "core": false
   }
  ],
  "segments": [

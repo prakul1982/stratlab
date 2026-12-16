@@ -5,6 +5,8 @@ A lens file holds:
 - family, name, precedence (the order ties are broken in), the layer-name, theme-name and veto patterns that place a layer in the family;
 - kpis: the family's measures, each with an id, a name, a definition, a unit (UNIT_KIND), a direction (higher | lower | neutral), a period
   (quarter | year | month | ttm), a source kind (SOURCE_KINDS), a plausible range (F7) and `figure`, the FigureValue keys it is read from;
+  lens174: and `core` (optional, true or false): the family's core measures, listed first, which the sector page and the guide show first;
+  the extended ones after them (an analyst's wider set: shown where disclosed, else named in one line, every definition in the appendix);
 - segments: the family's segment taxonomy (id, name, what it means, the words that say it), onto which reported segment names and layer
   names are mapped (lens/mapping.py).
 
@@ -43,13 +45,17 @@ LENS_DIR = Path(__file__).with_name("lenses")
 UNIT_KIND = {"%": "pct", "% chg": "chg", "x": "x", "₹ crore": "amt", "$ million": "amt", "days": "whole", "₹ a day": "whole",
              "₹ a tonne": "whole", "₹ a month": "whole", "₹": "whole", "units": "whole", "count": "whole", "beds": "whole", "rooms": "whole",
              "MW": "whole", "GWh": "whole", "million": "num", "billion": "num", "million tonnes": "num", "MTPA": "num", "GB a month": "num",
-             "million sq ft": "num"}
+             "million sq ft": "num",
+             # lens174: the wider measures' units (a rupee figure that needs its decimal, a lakh, a lease term in years)
+             "₹ lakh": "num", "₹ lakh a year": "num", "₹ a seat km": "num", "₹ a kWh": "num", "₹ a kg": "num", "₹ a sq ft": "whole",
+             "years": "num"}
 DIRECTIONS = ("higher", "lower", "neutral")
 PERIODS = ("quarter", "year", "month", "ttm")
 SOURCE_KINDS = {"page": "Filed accounts", "sector_metrics": "Filed sector figures", "sector_ops": "Filings (operating figures)",
                 "results": "Quarterly results", "annual_report": "Annual report", "presentation": "Investor presentation",
                 "monthly_filing": "Monthly sales filing", "regulator": "Regulator's data", "sec_filing": "SEC filing"}
 BUCKETS = ("figures", "lender", "insurer", "us", "working_capital", "ops")
+KPI_FIELDS = frozenset({"id", "name", "definition", "unit", "direction", "period", "source_kind", "figure", "reader", "range", "core"})
 PERIOD_TEXT = {"quarter": "Quarter", "year": "Year", "month": "Month", "ttm": "Last twelve months"}
 
 # how strongly each source of evidence places a layer in a family (a tie keeps builder A's LayerDef.family, then the lens precedence)
@@ -76,11 +82,12 @@ class KPI:
     figure: tuple[Figure, ...]
     reader: str | None = None
     range: tuple[float, float] | None = None
+    core: bool = False          # lens174: one of the family's core measures (the sector page shows them first); else an extended one
 
     def to_json(self) -> dict:
         return {"id": self.id, "name": self.name, "definition": self.definition, "unit": self.unit, "direction": self.direction,
                 "period": self.period, "source_kind": self.source_kind, "figure": [{"bucket": f.bucket, "key": f.key} for f in self.figure],
-                "reader": self.reader, "range": list(self.range) if self.range else None}
+                "reader": self.reader, "range": list(self.range) if self.range else None, "core": self.core}
 
 
 @dataclass(frozen=True)
@@ -203,6 +210,21 @@ def problems(d: dict, fname: str = "") -> list[str]:
         r = k.get("range")
         if r is not None and not (isinstance(r, list) and len(r) == 2 and r[0] < r[1]):
             out.append(f"{where}.{kid}: bad range {r}")
+        if "core" in k and not isinstance(k["core"], bool):        # lens174: additive, optional
+            out.append(f"{where}.{kid}: core must be true or false, got {k['core']!r}")
+        for f in set(k) - KPI_FIELDS:
+            out.append(f"{where}.{kid}: unknown field {f!r}")
+    kp = d.get("kpis") or []
+    if kp and not any(k.get("core") for k in kp if isinstance(k, dict)) and any("core" in k for k in kp if isinstance(k, dict)):
+        out.append(f"{where}: no core measure")
+    seen_ext = False
+    for k in kp:
+        if not isinstance(k, dict) or "core" not in k:
+            continue
+        if not k["core"]:
+            seen_ext = True
+        elif seen_ext:                     # the file lists its core measures first (the order the pages show them in)
+            out.append(f"{where}.{k.get('id')}: a core measure after an extended one")
     sids = set()
     for s in d.get("segments") or []:
         sid = s.get("id")
@@ -226,7 +248,7 @@ def _spec(d: dict) -> LensSpec:
         vetoes=tuple(Veto(v["says"], v.get("why", "")) for v in d.get("vetoes") or []),
         kpis=tuple(KPI(id=k["id"], name=k["name"], definition=k["definition"], unit=k["unit"], direction=k["direction"], period=k["period"],
                        source_kind=k["source_kind"], figure=tuple(Figure(f["bucket"], f["key"]) for f in k["figure"]), reader=k.get("reader"),
-                       range=tuple(k["range"]) if k.get("range") else None) for k in d["kpis"]),
+                       range=tuple(k["range"]) if k.get("range") else None, core=bool(k.get("core"))) for k in d["kpis"]),
         segments=tuple(Seg(s["id"], s["name"], s["means"], tuple(s["words"])) for s in d["segments"]))
 
 

@@ -65,8 +65,8 @@ def test_a_finished_build_starts_the_next_queued_one(clean, monkeypatch):
             except Exception:
                 pass                                    # the fake build stops each one; only the order matters here
         t = threading.Thread(target=run, daemon=True)
-        threads.append(t)
-        t.start()
+        t.start()                                       # started before it is listed: the drain timer's thread can add one while
+        threads.append(t)                               # the test joins the list, and an unstarted thread can't be joined
         return {"state": "running"}
     monkeypatch.setattr(theme_routes, "later", later)
     monkeypatch.setattr(serve, "build", lambda *a, **k: ran.append(a[1]) or (_ for _ in ()).throw(RuntimeError("stop here")))
