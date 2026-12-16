@@ -417,6 +417,19 @@ class Job:
                 pass
             except Exception as e:
                 print("theme re-check: company decks upkeep not done:", type(e).__name__, str(e)[:120])
+            # cdeck3a (company plan 9.3, phase 3): one company's shareholding and results filings for its deck (the pledge, 8 quarters,
+            # results XBRL with related-party lines), within the day's cap (company_engine/figures/filings_upkeep)
+            try:
+                from ..company_engine.figures import filings_upkeep
+                if filings_upkeep.due():
+                    with _turn("company decks filings"):
+                        got = filings_upkeep.tick()
+                    if got:
+                        print(f"theme re-check: company decks filings: {got}")
+            except Yielded:
+                pass
+            except Exception as e:
+                print("theme re-check: company decks filings not read:", type(e).__name__, str(e)[:120])
             return None
         # r69e: no turn held around the whole theme: each phase of the rebuild takes the memory guard's turn only when no other job holds
         # or waits for it (_turn), so a page's price job never waits behind the re-check
