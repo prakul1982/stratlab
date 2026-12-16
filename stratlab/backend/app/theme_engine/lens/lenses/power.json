@@ -239,7 +239,7 @@
   {
    "id": "regulated_equity",
    "name": "Regulated equity",
-   "definition": "The equity the regulator allows a return on",
+   "definition": "The equity on which the regulator allows a return, as stated",
    "unit": "₹ crore",
    "direction": "higher",
    "period": "quarter",

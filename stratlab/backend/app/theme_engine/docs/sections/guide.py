@@ -13,6 +13,7 @@ from .overview import _insight_item, kpi_tiles
 
 LARGEST = 3
 MEANS_MAX = 12        # design round 2: cards on the page of what each measure means
+MEANS_NAMED = 9       # lens174: the cards when the lens reads more measures than that (the others named in a line under them)
 BESIDE_MAX = 4        # design round 2: up to this many cards stand beside a chart, more go under it
 QUESTIONS_MAX, GLOSSARY_MAX = 5, 6    # design round 2: the questions and the words on one page
 
@@ -110,16 +111,31 @@ def numbers(ctx: Ctx) -> list[DocSection] | None:
     from .lens import kpi_rows, too_few
     rows = kpi_rows(ctx)
     if rows:                 # design round 1: what each measure means, with its median or "not disclosed" (it ran to the appendix)
+        # lens174: a family reads up to thirty measures; a page holds MEANS_MAX cards (MEANS_NAMED with a line naming the rest under
+        # them): the core measures disclosed (a median of three
+        # companies or more first), the extended ones disclosed, then the core ones not disclosed, shown in the lens's order; the others
+        # are named in one line under the cards
+        def shown_(k):
+            return k["status"] == "populated" and (usable(ctx, k["ref"]) or too_few(m, k))
+        pick = (sorted([k for k in rows if shown_(k)], key=lambda k: (not k.get("core", True), not usable(ctx, k["ref"])))
+                + [k for k in rows if not shown_(k) and k.get("core", True)])
+        pick = pick[:MEANS_MAX if len(rows) <= MEANS_MAX else MEANS_NAMED]
+        ids = {k["id"] for k in pick}
+        cards = [k for k in rows if k["id"] in ids]
+        rest = [k["name"] for k in rows if k["id"] not in ids]
         items = []
-        for k in rows:
+        for k in cards:
             ok = k["status"] == "populated" and usable(ctx, k["ref"])
             items.append({"key": k["id"], "title": S.text_cell(k["name"]), "text": S.text_cell(k["definition"]),
                           "sub": [{"text": "Median "}, S.ref_cell(m, k["ref"])] if ok else
                           [{"text": "Disclosed by too few companies to compare" if too_few(m, k) else "Not disclosed by any company counted"}]})
-        secs.append(S.section("numbers_means", "numbers", "The numbers that matter", H.headline("lens_means", m),
+        secs.append(S.section("numbers_means", "numbers", "The numbers that matter",
+                              H.headline("lens_means_main" if rest else "lens_means", m),
                               [S.visual("icons", "numbers_means", "What each measure means", {"items": items, "cols": 3 if len(items) <= 9 else 4},
                                         "Each card is one measure the business is read by: what it is, and the median of the companies "
-                                        "counted that disclose it.")]))
+                                        "counted that disclose it.",
+                                        excluded_note=("The lens also reads: " + ", ".join(rest) + " (each with its median on the "
+                                                       "previous pages where companies disclose it).") if rest else "")]))
     kpis = (ctx.primer or {}).get("kpis") or []
     segs = (ctx.primer or {}).get("segments") or []
     if kpis and rows and secs and secs[-1].id == "numbers_means":
@@ -130,7 +146,8 @@ def numbers(ctx: Ctx) -> list[DocSection] | None:
         blk = secs[-1].blocks[0]
         items = list(blk.meta["items"]) + [{"key": f"primer:{i}", "title": S.text_cell(k["name"], ai=True), "text": S.text_cell(k["means"], ai=True),
                                             "sub": [{"text": "In the industry's words"}]} for i, k in enumerate(extra)]
-        blk = blk.model_copy(update={"meta": {**blk.meta, "items": items[:MEANS_MAX], "cols": 3 if len(items[:MEANS_MAX]) <= 9 else 4}})
+        cap = MEANS_NAMED if blk.excluded_note else MEANS_MAX            # lens174: with the line naming the rest, fewer cards
+        blk = blk.model_copy(update={"meta": {**blk.meta, "items": items[:cap], "cols": 3 if len(items[:cap]) <= 9 else 4}})
         secs[-1] = secs[-1].model_copy(update={"blocks": [blk] + list(secs[-1].blocks[1:])})
         kpis = []
     if kpis:

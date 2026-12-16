@@ -68,8 +68,17 @@ def generic_tiles(ctx: Ctx) -> list[dict]:
 
 def tile_order(m, pop: list[dict]) -> list[dict]:
     """vet (live private banks: a "Net interest margin (median)" tile of 1 of 26 banks): the disclosed measures in the lens file's order,
-    those disclosed by at least BEST_MIN_N companies first."""
-    return sorted(pop, key=lambda k: _kpi_n(m, k["ref"])[0] < H.BEST_MIN_N)
+    those disclosed by at least BEST_MIN_N companies first; lens174: among them, the family's core measures before its extended ones."""
+    return sorted(pop, key=lambda k: (_kpi_n(m, k["ref"])[0] < H.BEST_MIN_N, not k.get("core", True)))
+
+
+def not_disclosed_note(names_core: list[str], names_ext: list[str]) -> str:
+    """lens174: the measures no company counted has stored, in one line: the family's core measures, then its wider ones (named, never
+    shown as a figure; what each is: in the appendix and the guide's cards), said briefly so the line keeps to the lens's page."""
+    lead = "Not stored for any company counted: "
+    if names_core and names_ext:
+        return lead + ", ".join(names_core) + "; wider measures: " + ", ".join(names_ext) + "."
+    return lead + ", ".join(names_core or names_ext) + "." if names_core or names_ext else ""
 
 
 def lens_tiles(ctx: Ctx) -> list[dict]:
@@ -124,7 +133,8 @@ def kpi_table(ctx: Ctx, bid: str, defs: bool = True) -> Block | None:
     if defs:
         return S.table(bid + ":defs", f"{family_name(m.lens.family)}: what each measure of the lens means",
                        [S.col("kpi", "Measure"), S.col("what", "What it is")], out, priority=3, appendix=True)
-    nd = [_measure(k) for k in rows if not (k["status"] == "populated" and refs.usable(m, k["ref"])) and not too_few(m, k)]
+    nd = [k for k in rows if not (k["status"] == "populated" and refs.usable(m, k["ref"])) and not too_few(m, k)]
+    note = not_disclosed_note([k["name"] for k in nd if k.get("core", True)], [k["name"] for k in nd if not k.get("core", True)])
     if not out:
         return None
     return S.table(bid, f"{family_name(m.lens.family)}: the measures the companies disclose",
@@ -134,8 +144,7 @@ def kpi_table(ctx: Ctx, bid: str, defs: bool = True) -> Block | None:
                    "three do: too few to compare). What each measure is: in the appendix." if any(too_few(m, k) for k in rows) else
                    "Each row is one of the family's measures: the median of the companies that disclose it. What each measure is: in the "
                    "appendix.",
-                   excluded_note=("Not stored for any company counted (read from business updates and filed documents where a company "
-                                  "discloses it): " + ", ".join(nd) + ".") if nd else "", priority=2)
+                   excluded_note=note, priority=2)
 
 
 TREEMAP_FROM = 3         # design round 2: segments from which the mix is a treemap (it fills its box at any height; one

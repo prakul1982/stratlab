@@ -5,6 +5,28 @@ and what its artifacts now hold differently. A test checks that every current ve
 
 ## release 3
 
+- 2026-12-16: lens 3, narrative 4, docspec 4 (lens174, the owner's ask: every family's industry measures at an analyst's depth; global).
+  Every lens file holds the measures a sell-side analyst of its sector tracks where companies commonly disclose them, 414 in all (209
+  before): hospitals' payor mix (cash, insurance, government schemes, international), inpatient share, beds being added, ARPOB growth,
+  mature and new hospitals' margins, EBITDA and capital cost per bed, specialty mix, doctors, hospitals and cities; banks' provision
+  coverage, cost-to-income, CRAR, slippage, loan mix, credit-deposit ratio, cost of deposits, ROE; NBFCs' yield, NIM, spread, stage two,
+  collection efficiency, disbursements; insurers' sixty-first-month persistency, embedded value and its return, protection share, channel
+  mix, expense ratio; IT services' EBIT margin, dollar growth, geography and vertical mix, net hiring, client buckets; pharma's US sales
+  and growth, ANDA pipeline, gross margin, chronic share; cement's cost a tonne, volume growth and capacity being added; and so on for
+  every family. Each KPI says whether it is core (`core`: an additive, optional field, validated: true or false, core measures listed
+  first); the old measures are all core. The KPI status rows carry `core`. On the page, the deck and the guide the tiles take the
+  disclosed core measures first; the line under the lens table names the core measures not stored, then the wider ones ("Not stored for
+  any company counted: ...; wider measures: ..."); the guide's "what each measure means" shows every measure as a card when the lens
+  reads at most 12, else 9 cards (the core measures disclosed, a median of three companies first, then the extended ones disclosed,
+  then the core ones not disclosed) and names the others under them, with a headline of its own ("What the main measures mean",
+  narrative `lens_means_main`). Known: the two lender goldens' guides (private banks, NBFCs) grade B, not A (D1/L4 P1: the line of
+  measures not stored no longer fits under their lens table, which also lists every disclosed measure beyond the tiles, and goes to a
+  page of its own); tests/theme_engine/test_r3b_lens_docs pins both lists to the lens page, so this waits on the coordinator. New lens units: ₹ lakh, ₹ lakh a year, ₹ a seat km,
+  ₹ a kWh, ₹ a kg, ₹ a sq ft and years. The readers (kpi_catalog, measures) read the new measures from the document read; the collector
+  (intel/kpi_collect) asks them, core first, within the same daily budget, and reads multi-period tables whose rows leave columns blank.
+  Golden snapshots unchanged (they hold membership and aggregates; the new measures are not stored for the golden inputs, so they print
+  as not disclosed).
+
 - 2026-12-16: no stage bump (cdeck0, the company plan's phase 0; additive hooks only, every theme output unchanged and the 21 golden
   diffs zero). So the company engine can reuse this engine's documents and gates with `subject="company"`: docs/spec.py's `ref_cell`,
   `safe_cell`, `counts`, `c1`, `c4` and `check` take an optional refs module (the theme's when none); gates/consistency.check takes one

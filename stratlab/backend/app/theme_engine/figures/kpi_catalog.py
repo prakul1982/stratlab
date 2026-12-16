@@ -551,7 +551,7 @@ KPIS = (
         r"availability(?: factor)?|\bPAF\b",
         "coal|fuel", "pct"),
     Kpi("regulated_equity", "Regulated equity", "ops", ("power",), "₹ crore", 100, 2000000, "point",
-        "The equity the regulator allows a return on",
+        "The equity on which the regulator allows a return, as stated",
         "regulated equity|regulatory equity",
         "growth|return|%", "money"),
     Kpi("ppa_share", "Capacity under long-term contracts", "ops", ("power",), "%", 0, 100, "point",
