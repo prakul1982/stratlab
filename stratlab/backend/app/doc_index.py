@@ -35,7 +35,7 @@ import hashlib
 import re
 import threading
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from urllib.parse import urlparse
 
 from . import db, doc_store, job_status, leader, run_marks
@@ -69,6 +69,8 @@ AR_MAX_PAGES = 600                       # ...read up to this many pages (the au
 AR_MAX_BYTES = 30 * 1024 * 1024          # ...and this size (docs.MAX_BYTES: a larger report is left unread, never half read)
 AR_MIN_PAGES = 30                        # a filing's PDF shorter than this is a letter or a notice, not the report
 AR_CANDIDATES = 2                        # filings tried a turn for one company's report (each one a download of up to 30 MB)
+AR_LINKS = 2                             # links in a filing shorter than AR_MIN_PAGES followed to the report (each up to 30 MB)
+AR_CYCLE_DAYS = 120                      # filings this close to a company's newest candidate are one year's report (a report, its notice)
 KIND_WORDS = {"transcript": "Call transcript", "presentation": "Investor presentation", "annual_report": "Annual report",
               "earnings_release": "Earnings release"}
 
@@ -312,6 +314,17 @@ class AnnualReader(PageReader):
     max_bytes = AR_MAX_BYTES
     ocr_ok = False
 
+    def _get(self, url: str, extra_hosts: tuple[str, ...], limit: int) -> bytes:
+        # ar186: only the exchange's refusal leaves the company to be tried again later; a company's own site turning away a link
+        # a filing names is that filing holding no readable report (it is remembered and the next filing is tried)
+        from . import docs as D
+        n = self.refusals
+        try:
+            return super()._get(url, extra_hosts, limit)
+        finally:
+            if not D._host_ok((urlparse(url).hostname or "").lower(), ()):
+                self.refusals = n
+
 
 def read_india(reader: PageReader, item: dict) -> tuple[dict, list[tuple[int | None, str]]] | None:
     """One Indian filing's document as passages, following a cover letter to the document it names; None when the filing
@@ -411,23 +424,46 @@ def found_us(sec, co: dict) -> list[dict]:
 AR_SKIP = re.compile(r"newspaper|publication|advertis|business\s+responsibility|brsr|sustainability|\besg\b|e[\s-]*voting|book\s+closure|"
                      r"record\s+date|scrutini[sz]er|voting\s+results|proceedings|outcome\s+of|integrated\s+filing|financial\s+results", re.I)
 AR_STRONG = re.compile(r"annual\s+report|reg(?:ulation)?\.?\s*34", re.I)
+# ar186: the notice of an annual general meeting, which Regulation 34 sends with the annual report (its PDF is often the report with the
+# notice inside, or a covering letter that links it): a weaker candidate, after every filing that names the report
+AR_NOTICE = re.compile(r"\bnotice\b(?:\s+\w+){0,6}?\s+(?:annual\s+general\s+meeting|agm)\b", re.I)
+AR_NOTICE_NOT = re.compile(r"postal\s+ballot|tribunal|\bnclt\b|\bcourt\b|extra[\s-]*ordinary|\begm\b|s(?:c)?rutini[sz]|corrigendum|"
+                           r"addendum|adjourn|postpone|cancel", re.I)
 
 
 def annual_filings(items: list[dict], days: int = AR_DAYS, today: str | None = None) -> list[dict]:
-    """A company's annual report filings among its announcements, newest first: [{"kind", "at", "title", "url"}]. Those whose subject
-    names the report (or Regulation 34) come first; newspaper copies, BRSR and sustainability reports, e-voting and meeting outcomes are
-    left out."""
+    """A company's annual report filings among its announcements, newest first: [{"kind", "at", "title", "url", "strong", "notice"}].
+    Those whose subject names the report (or Regulation 34) come first, then those whose text or file name names it, then the notices of
+    an annual general meeting (the report is sent with the notice); newspaper copies, BRSR and sustainability reports, e-voting, meeting
+    outcomes, proceedings, scrutinizers' reports, postal ballots and tribunal-convened or extraordinary meetings are left out."""
     from . import deepdive
-    since = (datetime.fromisoformat(today) if today else datetime.now(IST)).date() - timedelta(days=days)
-    out = []
+    since = ((datetime.fromisoformat(today) if today else datetime.now(IST)).date() - timedelta(days=days)).isoformat()
+    out, seen = [], set()
     for d in deepdive.documents(items):
-        if d["kind"] != AR_KIND or not str(d.get("at") or "")[:10] or str(d["at"])[:10] < since.isoformat():
+        if d["kind"] != AR_KIND or not str(d.get("at") or "")[:10] or str(d["at"])[:10] < since:
             continue
         title = str(d.get("title") or "")
+        seen.add(d["url"])
         if AR_SKIP.search(title):
             continue
-        out.append({**d, "title": title[:200], "strong": bool(AR_STRONG.search(title))})
-    out.sort(key=lambda d: (not d["strong"], [-ord(c) for c in str(d["at"])[:19]]))
+        out.append({**d, "title": title[:200], "strong": bool(AR_STRONG.search(title)), "notice": False})
+    for i in items:
+        url, at = i.get("url"), str(i.get("at") or "")
+        if not url or url in seen or not at[:10] or at[:10] < since:
+            continue
+        subject, text = str(i.get("subject") or ""), str(i.get("text") or "")
+        hay = f"{subject} {text}"
+        if not AR_NOTICE.search(hay) or AR_SKIP.search(hay) or AR_NOTICE_NOT.search(hay):
+            continue
+        seen.add(url)
+        title = subject if AR_NOTICE.search(subject) else (text or subject)
+        out.append({"kind": AR_KIND, "at": i["at"], "title": title[:200], "url": url, "strong": False, "notice": True})
+    # the newest year's filings first (those within AR_CYCLE_DAYS of the newest candidate: one AGM's report and notice), so last year's
+    # report named in its subject never comes before this year's sent only with the notice; within a year, the strongest first
+    newest = max((str(d["at"])[:10] for d in out), default="")
+    cut = (date.fromisoformat(newest) - timedelta(days=AR_CYCLE_DAYS)).isoformat() if newest else ""
+    out.sort(key=lambda d: (0 if str(d["at"])[:10] >= cut else 1, 0 if d["strong"] else 2 if d["notice"] else 1,
+                            [-ord(c) for c in str(d["at"])[:19]]))
     return out
 
 
@@ -441,14 +477,43 @@ def read_annual(reader: PageReader, item: dict) -> tuple[dict, list[tuple[int | 
         return None
     found, text = got[0]
     link = found.get("url") or item["url"]
+    del got
+    if text.count("\f") + 1 < AR_MIN_PAGES and link not in reader.ocr:
+        # a covering letter or the meeting's notice without the report: the report a link in it names (ar186)
+        linked = _linked_report(reader, found, text, {item["url"], link})
+        if linked is None:
+            return None
+        found, text = linked
+        link = found["url"]
     sha1 = hashlib.sha1(text.encode("utf-8", "replace")).hexdigest()
     parts = text.split("\f")
-    del text, got
+    del text
     if len(parts) < AR_MIN_PAGES or link in reader.ocr:
         return None
     chunks = chunk_annual(parts)
     meta = {"link": link, "host": (urlparse(link).hostname or "").lower(), "pages": len(parts), "ocr": False, "sha1": sha1}
     return meta, chunks
+
+
+def _linked_report(reader: PageReader, d: dict, text: str, seen: set) -> tuple[dict, str] | None:
+    """The annual report a filing shorter than AR_MIN_PAGES links to (a covering letter, or the meeting's notice sent without the report):
+    its PDF links, those naming an annual report first, at most AR_LINKS of them, each read on the site the link names (public addresses
+    only, docs.Docs's checks); the first of AR_MIN_PAGES pages or more. None when none is (the filing is skipped, the next one tried)."""
+    from . import docs as D
+    words = D.KIND_WORDS[AR_KIND]
+    links = sorted((u for u in D.pdf_links(text) if u not in seen), key=lambda u: 0 if words.search(u) else 1)
+    for link in links[:AR_LINKS]:
+        seen.add(link)
+        host = D.host_of(link)
+        try:
+            full = reader.text(link, extra_hosts=(host,) if host else ())
+        except Exception as e:
+            print(f"annual report: {str(d.get('at') or '')[:10]}: {link[:200]}: {str(e)[:200]}")
+            continue
+        if full.count("\f") + 1 >= AR_MIN_PAGES and link not in reader.ocr:
+            return {**d, "url": link, "via": d.get("via") or d["url"]}, full
+        del full
+    return None
 
 
 def annual_universe(opened: list[str] | None = None, cos: list[dict] | None = None) -> list[str]:
