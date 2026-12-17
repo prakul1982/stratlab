@@ -25,7 +25,24 @@ def _connect():
     if not config.DATABASE_URL:
         return None
     import psycopg
-    return psycopg.connect(config.DATABASE_URL, autocommit=False)
+    # A connection left idle overnight can die silently (wifi, NAT, sleep); without these a query on it waits forever
+    # and the loop with it (17 Dec: no sign of life from 23:45 on).
+    return psycopg.connect(config.DATABASE_URL, autocommit=False, connect_timeout=15, keepalives=1,
+                           keepalives_idle=30, keepalives_interval=10, keepalives_count=3,
+                           options="-c statement_timeout=20000")
+
+
+STALL_SECONDS = 600
+_beat = [time.monotonic()]
+
+
+def _watchdog() -> None:
+    """If one pass of the loop takes over STALL_SECONDS, something is hung: exit, and launchd (KeepAlive) restarts."""
+    while True:
+        time.sleep(30)
+        if time.monotonic() - _beat[0] > STALL_SECONDS:
+            print('{"kind": "stalled", "note": "loop stuck; exiting for a restart"}', flush=True)
+            os._exit(3)
 
 
 def outbound_ip() -> str:
@@ -82,8 +99,13 @@ def main() -> None:
     my_ip = outbound_ip()
     store.log("started", None, mode=config.MODE, strategies=config.STRATEGIES, outbound_ip=my_ip)
     kite, token_in_use, inst_day, nfo, mcx, cds = None, None, None, [], [], []
+    import threading
+    threading.Thread(target=_watchdog, daemon=True).start()
     while True:
+        _beat[0] = time.monotonic()
         now = datetime.now(IST).replace(tzinfo=None)
+        if now.minute % 5 == 0:
+            store.mirror.state("heartbeat", now.strftime("%Y-%m-%d %H:%M"))     # Supabase only: shows the loop is alive
         try:
             if now.weekday() < 5 and now.hour >= 9:
                 token = todays_token(conn, config.KITE_ACCESS_TOKEN, (config.SUPABASE_URL, config.SUPABASE_SERVICE_KEY))
@@ -158,8 +180,11 @@ def main() -> None:
                 try:
                     conn.rollback()
                 except Exception:
-                    conn = _connect()
-                    store.conn = conn
+                    try:
+                        conn = _connect()
+                        store.conn = conn
+                    except Exception as e2:
+                        print(f"reconnect failed: {e2}", flush=True)
         time.sleep(config.LOOP_SECONDS)
 
 
