@@ -2735,14 +2735,22 @@ def _sized(region: str) -> list[dict]:
     hit = _SIZED.get(region)
     if hit is not None and hit[0] is rows and hit[1] is cos and hit[2] == mark:
         return hit[3]
-    out = []
+    # seo182 (500 on a company page, 14 Dec: "bad operand type for unary -: 'NoneType'" in the sort): the price job changes an index row in
+    # place (screens.note_price, under the screens' lock, not this one), so a row checked here could have no market value by the time it was
+    # sorted. Each row is now ordered by the value it was checked with, read once, and a row whose value has gone meanwhile is left out of the
+    # list rather than placed by a value it no longer shows (the change bumps screens.version: the next ask works the list out again).
+    kept = []
     for r in rows:
-        if r.get("symbol") not in cos or _row_cap(region, r) is None:
+        if r.get("symbol") not in cos:
+            continue
+        cap = _row_cap(region, r)
+        if cap is None:
             continue
         if region == "US" and not r.get("cap_checked"):
             continue
-        out.append(r)
-    out = sorted(out, key=lambda r: -_num(r["market_cap"]))
+        kept.append((cap, r))
+    kept.sort(key=lambda cr: -cr[0])
+    out = [r for _, r in kept if _num(r.get("market_cap")) is not None]
     _SIZED[region] = (rows, cos, mark, out)
     return out
 

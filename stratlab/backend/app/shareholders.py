@@ -680,14 +680,39 @@ def _index() -> dict[str, dict]:
     out = {}
     try:
         for k, raw in db.all_settings_with_prefix(KEY):
-            co = db.json_value(raw, {})
-            qs = co.get("q") if isinstance(co.get("q"), dict) else {}
-            if qs:
-                keep = sorted(qs)[-2:]
-                out[k[len(KEY):]] = {"name": co.get("name") or k[len(KEY):], "q": {q: qs[q] for q in keep}}
+            e = _entry(k[len(KEY):], db.json_value(raw, {}))
+            if e:
+                out[k[len(KEY):]] = e
     except Exception:
         return {}
     _cache.set("index", out, INDEX_TTL)
+    return out
+
+
+def _entry(symbol: str, co: dict) -> dict | None:
+    """One stored company as the index keeps it: its name and two latest quarters (None when no quarter is stored)."""
+    qs = co.get("q") if isinstance(co.get("q"), dict) else {}
+    if not qs:
+        return None
+    return {"name": co.get("name") or symbol, "q": {q: qs[q] for q in sorted(qs)[-2:]}}
+
+
+def index_of(symbols) -> dict[str, dict]:
+    """seo182: the index (as _index() gives it) of the named companies only, read one company at a time (a person's page names a few dozen;
+    the whole index is 20.8 MB live, larger than _cache keeps, so reading it for one page took about 19 s). The index already held (pinned
+    or kept) answers when there is one."""
+    held = _pinned.get()
+    if held is None:
+        held = _cache.get("index")
+    if held is not None:
+        return {s: held[s] for s in symbols if s in held}
+    syms = sorted(set(symbols))
+    db.prefetch_settings([KEY + s for s in syms])          # one round trip within a request
+    out = {}
+    for s in syms:                                          # a failed read raises: the caller reads the whole index instead
+        e = _entry(s, db.json_value(db.get_setting(KEY + s), {}))
+        if e:
+            out[s] = e
     return out
 
 

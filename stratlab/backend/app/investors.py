@@ -37,6 +37,7 @@ INDIVIDUAL_KINDS = {"Individual", "Non-resident Indian", "Foreign individual"}
 TOP = 50                       # people on the index page
 MIN_COMPANIES = 2              # companies above 1% a person needs to be on it
 FOR = 600                      # seconds the list and each page's rows are kept before they are worked out again
+STALE = 6 * 3600               # seo182: a list older than FOR (and younger than this) answers while one thread works it out again behind it
 MAX_PAGES = 64                 # investor pages' rows kept in memory at once
 CACHE = "public, max-age=600, s-maxage=21600, stale-while-revalidate=86400"
 MISSING_CACHE = "public, max-age=60, s-maxage=300"
@@ -58,7 +59,7 @@ import hashlib  # noqa: E402
 SORT_JS_V = hashlib.sha1(SORT_JS.encode()).hexdigest()[:8]
 
 _lock = threading.Lock()
-_memo: dict = {}               # "list" -> (at, [...]); ("page", slug) -> (at, {...})
+_memo: dict = {}               # "list" -> (at, [...]); "slices" -> {slug: (keys, companies)}; ("page", slug) -> (at, {...})
 
 
 def forget():
@@ -188,18 +189,38 @@ def _where(index: dict, keys: set[str]) -> dict[str, set[str]]:
 
 def people() -> list[dict]:
     """The index page's list: [{"slug", "name", "keys", "companies", "filed"}], the TOP individuals named above 1% in the most companies'
-    latest filings (MIN_COMPANIES or more), most first, then by name. Worked out at most once every FOR seconds."""
+    latest filings (MIN_COMPANIES or more), most first, then by name. Worked out at most once every FOR seconds; seo182: a list older than
+    that (up to STALE) answers at once while one thread works it out again behind it (working it out reads the whole holders' index, about
+    19 s live, and every person page and the sitemap wait on the list)."""
     now = time.time()
     with _lock:
         hit = _memo.get("list")
         if hit and now - hit[0] < FOR:
             return hit[1]
+    if hit and now - hit[0] < STALE:
+        _work_out_behind()
+        return hit[1]
     with _working:
         with _lock:
             hit = _memo.get("list")
             if hit and time.time() - hit[0] < FOR:
                 return hit[1]
         return _work_out()
+
+
+def _work_out_behind() -> None:
+    """Work the list out again in a thread of its own, once at a time (none when a working out is already under way)."""
+    if not _working.acquire(blocking=False):
+        return
+
+    def work():
+        try:
+            _work_out()
+        except Exception as e:          # the list held answers until the next try
+            print("investors list:", str(e)[:120])
+        finally:
+            _working.release()
+    threading.Thread(target=work, daemon=True, name="investors-list").start()
 
 
 def _work_out() -> list[dict]:
@@ -231,6 +252,7 @@ def _work_out() -> list[dict]:
         with shareholders.pinned({s: index[s] for s in mine}):
             h = shareholders.holdings(r["keys"])
         r["companies"] = max(r["companies"], h["count"])
+        r["_cos"] = frozenset(mine)
         # conv133 (LIVE23C-004): what changed this quarter, for the "Well-known investors" strip (the same counts as the person page's summary)
         r["moves"] = {c: sum(1 for x in h["rows"] if x.get("change") == c) for c in ("new", "up", "down", "dropped")}
     rows.sort(key=lambda r: (-r["companies"], r["name"].lower()))
@@ -247,8 +269,14 @@ def _work_out() -> list[dict]:
         seen.add(s)
         r["slug"] = s
         del r["_short"], r["_long"]
+    # seo182: each person's companies (the ones whose two latest quarters name a spelling of theirs, as holdings() finds them), so their page
+    # reads those few companies, not the whole index again (about 19 s live); a few thousand symbols at most, kept with the list it came from
+    slices = {r["slug"]: (tuple(r["keys"]), r.pop("_cos")) for r in rows if "_cos" in r}
+    for r in rows:
+        r.pop("_cos", None)
     with _lock:
         _memo["list"] = (time.time(), rows)
+        _memo["slices"] = slices
     return rows
 
 
@@ -263,7 +291,7 @@ def holdings_of(person: dict) -> dict:
         hit = _memo.get(key)
         if hit and now - hit[0] < FOR:
             return hit[1]
-    got = shareholders.holdings(person["keys"])
+    got = _holdings(person)
     rows = [r for r in got["rows"] if r.get("pct") is not None or r.get("change") == "dropped"]
     for r in rows:
         r["status"] = {"new": "New above 1%", "up": "Up", "down": "Down", "same": "Same", "dropped": "No longer above 1%"}.get(r.get("change"), "")
@@ -277,10 +305,24 @@ def holdings_of(person: dict) -> dict:
            "filed": max((str(r.get("filed") or r.get("quarter") or "")[:10] for r in rows), default="") or None}
     with _lock:
         if len(_memo) > MAX_PAGES:
-            for k in [k for k in _memo if k != "list"][:len(_memo) // 2]:
+            for k in [k for k in _memo if k not in ("list", "slices")][:len(_memo) // 2]:
                 _memo.pop(k, None)
         _memo[key] = (time.time(), out)
     return out
+
+
+def _holdings(person: dict) -> dict:
+    """shareholders.holdings over the person's spellings, read from their own companies when the list has them (seo182), else from the whole
+    index (a person the list doesn't hold, or a read of one of their companies failed)."""
+    with _lock:
+        got = (_memo.get("slices") or {}).get(person.get("slug"))
+    if got and got[0] == tuple(person["keys"]):
+        try:
+            with shareholders.pinned(shareholders.index_of(got[1])):
+                return shareholders.holdings(person["keys"])
+        except Exception as e:
+            print("investor page slice:", str(e)[:120])
+    return shareholders.holdings(person["keys"])
 
 
 def _company_name(symbol: str, filed: str) -> str:
