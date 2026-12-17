@@ -21,6 +21,12 @@ from .strategies import BankNiftyCredit, CrudeMini, ExpiryZone, GoldPetal, Nifty
 from .kite_token import IST, todays_token
 
 
+# Where this copy runs. The control row's "runner" ("mac" by default, or "railway") says which one trades; the
+# other stands by, so the two never trade at once.
+HOST = "railway" if os.environ.get("RAILWAY_ENVIRONMENT") or os.environ.get("RAILWAY_SERVICE_ID") else "mac"
+KNOWN_IPS = {x.strip() for x in os.environ.get("TRADER_KNOWN_IPS", "").split(",") if x.strip()}
+
+
 def _connect():
     if not config.DATABASE_URL:
         return None
@@ -105,7 +111,7 @@ def main() -> None:
         _beat[0] = time.monotonic()
         now = datetime.now(IST).replace(tzinfo=None)
         if now.minute % 5 == 0 and any(x != "none" for x in config.STRATEGIES):
-            store.mirror.state("heartbeat", now.strftime("%Y-%m-%d %H:%M"))     # Supabase only: shows the loop is alive
+            store.mirror.state(f"heartbeat_{HOST}", now.strftime("%Y-%m-%d %H:%M"))     # Supabase only: shows the loop is alive
         try:
             if now.weekday() < 5 and now.hour >= 9:
                 token = todays_token(conn, config.KITE_ACCESS_TOKEN, (config.SUPABASE_URL, config.SUPABASE_SERVICE_KEY))
@@ -140,17 +146,25 @@ def main() -> None:
                     broker = Broker(kite, store, config.LIVE)
                     shadow = Broker(kite, store, False)       # simulated fills for strategies on probation
                     active = [s for s in config.STRATEGIES if s != "none"]
+                    control = store.mirror.control() if active else {}     # a switched-off copy takes no actions
+                    if active and (control.get("runner") or "mac") != HOST:
+                        if store.get(f"standby_{HOST}") != now.date().isoformat():
+                            store.put(f"standby_{HOST}", now.date().isoformat())
+                            store.log("standby", None, host=HOST, runner=control.get("runner") or "mac")
+                        active, control = [], {}
+                    if not active:
+                        time.sleep(config.LOOP_SECONDS)
+                        continue
                     if active and now.minute % 30 == 0 and store.get("ip_slot") != now.strftime("%H:%M"):
                         store.put("ip_slot", now.strftime("%H:%M"))
                         ip = outbound_ip()
-                        if ip != my_ip and not ip.startswith("unknown"):
+                        if ip != my_ip and not ip.startswith("unknown") and ip not in KNOWN_IPS:
                             store.log("ALERT_ip_changed", None, old=my_ip, new=ip,
                                       note="Zerodha will refuse orders until the new IP is whitelisted in Kite")
                             my_ip = ip
                     if active and config.LIVE and now.minute % 15 == 0 and store.get("dd_slot") != now.strftime("%H:%M"):
                         store.put("dd_slot", now.strftime("%H:%M"))
                         risk.update_drawdown(kite, store)
-                    control = store.mirror.control() if active else {}     # a switched-off copy takes no actions
                     config.SKIP_DAYS |= set(control.get("skip_days") or [])     # event days added from outside
                     if control.get("sample_trade") == now.date().isoformat():
                         sample_trade(kite, broker, store, nfo, now, tag=my_ip)

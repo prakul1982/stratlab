@@ -21,6 +21,19 @@ class Broker:
     def sell(self, inst: dict, qty: int, price: float, product: str, strategy: str) -> float:
         return self._order(inst, "SELL", qty, price, product, strategy)
 
+    def call(self, fn, **kw):
+        """An order call. Railway sends traffic out over three static IPs, load-balanced per connection; Zerodha's
+        whitelist may hold only some of them. A refusal for the IP places nothing, so: new connection, try again."""
+        for i in range(8):
+            try:
+                return fn(**kw)
+            except Exception as e:
+                if "not allowed to place orders" not in str(e) or i == 7:
+                    raise
+                import requests
+                self.kite.reqsession = requests.Session()
+                self.store.log("ip_retry", None, attempt=i + 1)
+
     def _order(self, inst: dict, side: str, qty: int, price: float, product: str, strategy: str) -> float:
         price = tick_round(price, inst.get("tick_size") or 0.05)
         info = {"symbol": inst["tradingsymbol"], "exchange": inst["exchange"], "side": side, "qty": qty,
@@ -28,7 +41,7 @@ class Broker:
         if not self.live:
             self.store.log("paper_order", strategy, **info)
             return price
-        oid = self.kite.place_order(variety="regular", exchange=inst["exchange"], tradingsymbol=inst["tradingsymbol"],
+        oid = self.call(self.kite.place_order, variety="regular", exchange=inst["exchange"], tradingsymbol=inst["tradingsymbol"],
                                     transaction_type=side, quantity=qty, product=product, order_type="LIMIT",
                                     price=price, validity="DAY", tag="stratlabtrd")
         t0 = time.monotonic()
@@ -50,12 +63,12 @@ class Broker:
                     touch = float(depth[0]["price"]) if depth and depth[0].get("price") else None
                     if touch and touch != info["price"]:
                         info["price"] = tick_round(touch, tick)
-                        self.kite.modify_order(variety="regular", order_id=oid, price=info["price"])
+                        self.call(self.kite.modify_order, variety="regular", order_id=oid, price=info["price"])
                         self.store.log("order_repriced", strategy, order_id=oid, **info)
                 except Exception as e:
                     self.store.log("reprice_failed", strategy, order_id=oid, error=str(e))
         try:
-            self.kite.cancel_order(variety="regular", order_id=oid)
+            self.call(self.kite.cancel_order, variety="regular", order_id=oid)
         except Exception as e:
             self.store.log("cancel_failed", strategy, order_id=oid, error=str(e))
         last = self.kite.order_history(oid)[-1]
@@ -79,7 +92,7 @@ class Broker:
                 self.kite.delete_gtt(replace_id)
             except Exception as e:
                 self.store.log("gtt_delete_failed", strategy, gtt=replace_id, error=str(e))
-        gid = self.kite.place_gtt(trigger_type="single", tradingsymbol=inst["tradingsymbol"], exchange=inst["exchange"],
+        gid = self.call(self.kite.place_gtt, trigger_type="single", tradingsymbol=inst["tradingsymbol"], exchange=inst["exchange"],
                                   trigger_values=[trigger], last_price=last_price,
                                   orders=[{"transaction_type": side, "quantity": qty, "order_type": "LIMIT",
                                            "product": product, "price": limit}])

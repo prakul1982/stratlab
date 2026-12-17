@@ -556,3 +556,20 @@ def test_limits_grow_with_profits():
     assert not risk.can_open(MarginKite(130000), store, "x", 3300, 0)
     risk.update_drawdown(MarginKite(500000), store)
     assert float(store.get("size_mult")) == pytest.approx(config.MAX_GROW)
+
+
+def test_order_call_retries_an_ip_refusal_on_a_new_connection():
+    store = Store(None, "paper")
+
+    class K:
+        reqsession = None
+        n = 0
+
+        def place_order(self, **kw):
+            self.n += 1
+            if self.n < 3:
+                raise Exception("IP (208.77.246.242) is not allowed to place orders for this app.")
+            return "oid1"
+    k = K()
+    assert Broker(k, store, live=True).call(k.place_order, tradingsymbol="X") == "oid1" and k.n == 3
+    assert k.reqsession is not None
