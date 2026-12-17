@@ -104,7 +104,7 @@ def main() -> None:
     while True:
         _beat[0] = time.monotonic()
         now = datetime.now(IST).replace(tzinfo=None)
-        if now.minute % 5 == 0:
+        if now.minute % 5 == 0 and any(x != "none" for x in config.STRATEGIES):
             store.mirror.state("heartbeat", now.strftime("%Y-%m-%d %H:%M"))     # Supabase only: shows the loop is alive
         try:
             if now.weekday() < 5 and now.hour >= 9:
