@@ -216,8 +216,8 @@
    "medium"
   ],
   "OPTIEMUS": [
-   "core",
-   "Network equipment makers",
+   "excluded",
+   null,
    "medium"
   ],
   "ORIENTCABL": [
@@ -340,7 +340,7 @@
   },
   {
    "id": "network-equipment-makers",
-   "members": 8,
+   "members": 7,
    "name": "Network equipment makers",
    "role": "core"
   },

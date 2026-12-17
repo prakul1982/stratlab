@@ -1490,7 +1490,7 @@
    "medium"
   ],
   "SOLLFEGE": [
-   "core",
+   "adjacent",
    "Industrial machinery and engines makers (smaller)",
    "medium"
   ],
@@ -1811,7 +1811,7 @@
   },
   {
    "id": "industrial-machinery-and-engines-makers-smaller",
-   "members": 74,
+   "members": 73,
    "name": "Industrial machinery and engines makers (smaller)",
    "role": "core"
   },
