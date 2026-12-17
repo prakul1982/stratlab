@@ -210,7 +210,7 @@
   ],
   "ASMS": [
    "core",
-   "Makers of their own products",
+   "Mid-tier digital engineering and cloud services",
    "medium"
   ],
   "ASMTEC": [
@@ -250,7 +250,7 @@
   ],
   "AXISOL": [
    "core",
-   "Makers of their own products",
+   "Mid-tier digital engineering and cloud services",
    "medium"
   ],
   "B2BSOFT": [
@@ -554,7 +554,7 @@
    "high"
   ],
   "GRINDWELL": [
-   "core",
+   "adjacent",
    "Makers of their own products",
    "high"
   ],
@@ -1398,7 +1398,7 @@
   },
   {
    "id": "mid-tier-digital-engineering-and-cloud-services",
-   "members": 83,
+   "members": 85,
    "name": "Mid-tier digital engineering and cloud services",
    "role": "core"
   },
@@ -1446,9 +1446,9 @@
   },
   {
    "id": "makers-of-their-own-products",
-   "members": 3,
+   "members": 0,
    "name": "Makers of their own products",
-   "role": "core"
+   "role": "adjacent"
   }
  ],
  "membership_by": [

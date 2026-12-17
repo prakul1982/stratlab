@@ -34,6 +34,7 @@ class Cand:
     map_verified: bool = False                          # v1's check confirmed the map's placement on its own words
     map_model: str = ""                                 # the map's read of how it earns (theme_check.MODELS id) and that read's confidence
     map_model_confidence: str = ""
+    map_model_tags: list = field(default_factory=list)  # place187: the map's read of the other ways it earns besides (theme_check.MODELS ids)
     about: str | None = None                            # its whole stored description
     about_from: str = "description"                     # description | map_line (no description stored: the map's quoted line)
     segments: list = field(default_factory=list)       # [{name, share_pct}]
@@ -120,6 +121,7 @@ def gather(region: str, theme: str, m: dict, rows: list[dict]) -> tuple[dict[str
             x.map_what = str(c.get("what") or "")
             x.map_verified = bool(c.get("verified"))
             x.map_model, x.map_model_confidence = str(c.get("model") or ""), str(c.get("model_confidence") or "")
+            x.map_model_tags = [str(t) for t in c.get("model_tags") or [] if t]
         x.add("map", f"the theme's map lists it in “{v.get('layer')}”" if v.get("layer") else "the theme's map names it")
         if c.get("must"):
             x.add("must_list", str(c["must"]))

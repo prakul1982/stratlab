@@ -296,8 +296,8 @@
    "medium"
   ],
   "NAGPI": [
-   "core",
-   "Ferro alloy producers",
+   "excluded",
+   null,
    "medium"
   ],
   "NATIONALUM": [
@@ -454,7 +454,7 @@
   },
   {
    "id": "ferro-alloy-producers",
-   "members": 7,
+   "members": 6,
    "name": "Ferro alloy producers",
    "role": "core"
   },

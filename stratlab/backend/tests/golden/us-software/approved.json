@@ -194,7 +194,7 @@
   ],
   "AITX": [
    "core",
-   "Makers of their own products",
+   "Broad software platforms and cloud applications",
    "medium"
   ],
   "AIXI": [
@@ -358,9 +358,9 @@
    "medium"
   ],
   "AVGO": [
-   "core",
-   "Makers of their own products",
-   "high"
+   "conglomerate_segment",
+   "Data and developer infrastructure software",
+   "medium"
   ],
   "AVPT": [
    "core",
@@ -373,7 +373,7 @@
    "high"
   ],
   "AXON": [
-   "core",
+   "adjacent",
    "Makers of their own products",
    "high"
   ],
@@ -713,9 +713,9 @@
    "medium"
   ],
   "CSCO": [
-   "core",
-   "Makers of their own products",
-   "high"
+   "conglomerate_segment",
+   "Data and developer infrastructure software",
+   "medium"
   ],
   "CSPI": [
    "core",
@@ -789,7 +789,7 @@
   ],
   "DDD": [
    "core",
-   "Makers of their own products",
+   "Broad software platforms and cloud applications",
    "medium"
   ],
   "DDI": [
@@ -864,7 +864,7 @@
   ],
   "DRTTF": [
    "core",
-   "Makers of their own products",
+   "Broad software platforms and cloud applications",
    "medium"
   ],
   "DSC": [
@@ -1383,7 +1383,7 @@
    "medium"
   ],
   "IA": [
-   "core",
+   "adjacent",
    "Makers of their own products",
    "medium"
   ],
@@ -1418,7 +1418,7 @@
    "medium"
   ],
   "INFQ": [
-   "core",
+   "adjacent",
    "Makers of their own products",
    "medium"
   ],
@@ -1893,7 +1893,7 @@
    "medium"
   ],
   "NRDS": [
-   "core",
+   "adjacent",
    "Makers of their own products",
    "medium"
   ],
@@ -2173,8 +2173,8 @@
    "high"
   ],
   "PWDY": [
-   "excluded",
-   null,
+   "adjacent",
+   "Makers of their own products",
    "medium"
   ],
   "QBTS": [
@@ -2273,7 +2273,7 @@
    "medium"
   ],
   "RGTI": [
-   "core",
+   "adjacent",
    "Makers of their own products",
    "medium"
   ],
@@ -2444,7 +2444,7 @@
   ],
   "SITS": [
    "core",
-   "Makers of their own products",
+   "Broad software platforms and cloud applications",
    "high"
   ],
   "SJ": [
@@ -2733,7 +2733,7 @@
    "medium"
   ],
   "TTD": [
-   "core",
+   "adjacent",
    "Makers of their own products",
    "medium"
   ],
@@ -3073,7 +3073,7 @@
    "high"
   ],
   "ZIP": [
-   "core",
+   "adjacent",
    "Makers of their own products",
    "medium"
   ],
@@ -3101,7 +3101,7 @@
  "layers": [
   {
    "id": "broad-software-platforms-and-cloud-applications",
-   "members": 199,
+   "members": 203,
    "name": "Broad software platforms and cloud applications",
    "role": "core"
   },
@@ -3167,9 +3167,9 @@
   },
   {
    "id": "makers-of-their-own-products",
-   "members": 13,
+   "members": 0,
    "name": "Makers of their own products",
-   "role": "core"
+   "role": "adjacent"
   },
   {
    "id": "media-and-content",
@@ -3203,8 +3203,8 @@
  "source": "admin",
  "theme": "software",
  "truth": {
-  "layer": 0.906,
+  "layer": 0.969,
   "n": 44,
-  "role": 0.727
+  "role": 0.773
  }
 }

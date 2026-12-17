@@ -21,6 +21,15 @@
    family's, or (no split stated) whose official industry and own words both say another such family's business, is excluded (a supplier
    when its words say it supplies others): Telecom's map counted makers of transmission towers, transformers and chargers.
 
+9. (place187) a stopped business: a company whose own opening says its business has stopped (classify.idle) is counted by nothing:
+   excluded, whatever placed it (checked right after the quote);
+10. (place187) another regulated lender: a company whose official industry is of a regulated lender family (a bank) that none of the
+   theme's is (classify.other_regulated: a non-bank lenders' theme) is never counted: an adjacent participant, listed with its layer;
+11. (place187) a layer of another way of earning (vet.NO_WORK, "Makers of their own products" in Software): a member of the theme's own
+   official industry, of the family the theme's name says, goes to the core layer most of the map's companies of that industry are in; one
+   whose own words make it the theme's but which the map reads as earning the theme's way only besides (its model's tags: Broadcom's
+   software) is a conglomerate's segment there, counted by that segment once its segments are stored.
+
 `adversarial` is the second pass: the AI is asked to challenge the verdicts of the ADVERSARIAL_TOP largest counted companies by revenue and of
 every verdict that conflicts with the company's industry; a challenge backed by a verbatim quote replaces the verdict, one without a quote
 makes it low confidence (precision over recall: a disputed member is listed, never counted)."""
@@ -33,6 +42,7 @@ from . import text as T
 from .candidates import Cand
 from .classify import SEGMENT_MAIN, SEGMENT_MIN, Ctx, Verdict, best_layer, layer_moved_why, layer_work, work_stems
 from .layers import RULES, said
+from .vet import NO_WORK
 
 ADVERSARIAL_TOP = 20
 COUNTED = ("core", "conglomerate_segment")
@@ -155,6 +165,11 @@ def verify(v: Verdict, c: Cand, f: dict, ctx: Ctx, must_sources=()) -> Verdict:
         else:
             v.reasons.append("the answer's quote is not in its stored description")
             v.quote = ""
+    # 9. place187: its own opening says its business has stopped (classify.idle): counted by nothing, whatever placed it
+    if f.get("idle") and v.role in COUNTED:
+        v.role, v.confidence, v.layer = "excluded", "medium", None
+        v.reasons.append(f"its own words say its business has stopped (“{f['idle'][:160]}”): not of the theme, in no figure")
+        return v
     # 2b. r3m: its own first business sentence states a principal business of another kind than the theme's (other_kind): not of the
     # theme, whatever placed it (the map, the official industry, the AI); a supplier when its words say it supplies others
     ok = f.get("other_kind")
@@ -254,10 +269,26 @@ def verify(v: Verdict, c: Cand, f: dict, ctx: Ctx, must_sources=()) -> Verdict:
     x = ctx.layer(v.layer)
     if v.role in COUNTED and x is not None and x.role == "adjacent":
         to = core_layer_for(c, ctx, x, v.quote) if strong_core(f, x, ctx) else None
+        no_work = ctx.vetted.get(x.id) == NO_WORK
+        if to is None and no_work:
+            to = industry_core(c, ctx, f)
+        if to and no_work and also_theme_way(c, ctx):
+            # 11. place187: the map reads it as earning mainly another way (its model), the theme's way only besides (its model's tags):
+            # two businesses, the theme's one of them (Broadcom: semiconductors, and infrastructure software)
+            v.layer, v.role = to[0], "conglomerate_segment"
+            v.confidence = "medium" if v.quote else "low"
+            if not c.segments and "no_segments" not in v.gaps:
+                v.gaps.append("no_segments")
+            v.reasons.append(f"its layer “{x.name}” is of businesses that earn another way than the theme's, and the theme's map reads it as "
+                             f"earning mainly so (“{c.map_model}”), the theme's way only besides (“{', '.join(c.map_model_tags)}”): a "
+                             "conglomerate's segment, " + to[1] + ", counted by that segment once its segments are stored")
+            return v
         if to:
             # vet round 2: counted in the core layer its own words or its official industry say, never in the adjacent layer; one that no
             # core layer's work fits stays the adjacent participant its layer makes it (below)
-            v.reasons.append(f"its layer “{x.name}” is adjacent to the theme, but its own words name “{f.get('hit')}” as its principal business")
+            v.reasons.append(f"its layer “{x.name}” is adjacent to the theme, but its own words name “{f.get('hit')}” as its principal business"
+                             if f.get("hit") else f"its layer “{x.name}” is of businesses that earn another way than the theme's, but its "
+                             "official industry is the theme's own")
             v.layer = to[0]
             v.reasons.append(to[1])
         elif not c.segments and f.get("conglomerate"):
@@ -268,6 +299,12 @@ def verify(v: Verdict, c: Cand, f: dict, ctx: Ctx, must_sources=()) -> Verdict:
                 v.gaps.append("no_segments")
             v.reasons.append(f"a conglomerate ({f['conglomerate']}) in “{x.name}”, a layer adjacent to the theme: listed as one, by its "
                              "segment of that layer's business, in no total")
+            return v
+        elif no_work and f.get("other_family"):
+            # place187: a layer of another way of earning lists only companies that are participants of the theme: one whose main business
+            # is another family's (the rule 8 below applies to it as it did when its layer was counted) is left out
+            v.role, v.confidence, v.layer = ("supplier" if f.get("supplier_says") else "excluded"), "medium", None
+            v.reasons.append(f"its main business is not the theme's: {f['other_family']['why']}; left out of the theme's layers, in no figure")
             return v
         else:
             v.role = "adjacent"
@@ -310,7 +347,40 @@ def verify(v: Verdict, c: Cand, f: dict, ctx: Ctx, must_sources=()) -> Verdict:
     if of and (v.role == "core" or (v.role == "adjacent" and of.get("by") == "industry_words")):
         v.role, v.confidence, v.layer = ("supplier" if f.get("supplier_says") else "excluded"), "medium", None
         v.reasons.append(f"its main business is not the theme's: {of['why']}; left out of the theme's layers, in no figure")
+        return v
+    # 10. place187: another regulated lender (a bank in a non-bank lenders' theme) is never counted, whatever placed it: an adjacent
+    # participant, listed with its layer, in no total
+    rg = f.get("other_regulated")
+    if rg and v.role in COUNTED:
+        v.role, v.confidence = "adjacent", "medium"
+        v.reasons.append(f"its official industry (“{rg['industry']}”) is of another regulated lender than the theme's ({rg['family']}): an "
+                         "adjacent participant, listed with its layer, in no total")
     return v
+
+
+def industry_core(c: Cand, ctx: Ctx, f: dict) -> tuple[str, str] | None:
+    """place187: (core layer id, why) for a company of the theme's own official industry, that industry of the family the theme's name says
+    (ctx.home's first), in a layer of another way of earning (vet.NO_WORK): the core layer most of the map's companies of its industry are
+    in; None else (Software's NerdWallet, filed as "Computer Processing & Data Preparation", an IT services industry, stays the adjacent
+    participant its layer makes it)."""
+    if not f.get("industry_theme") or not c.industry or not ctx.home:
+        return None
+    from ...company_engine import family as FA
+    ind = FA.by_industry(c.industry)
+    if not ind or ind[0] != ctx.home[0]:
+        return None
+    lid = ctx.industry_layer.get(T.norm(c.industry[-1]))
+    y = ctx.layer(lid) if lid else None
+    if y is None or y.role != "core":
+        return None
+    return y.id, f"counted in “{y.name}”, where the map puts most companies of its official industry (“{c.industry[-1]}”)"
+
+
+def also_theme_way(c: Cand, ctx: Ctx) -> bool:
+    """place187: whether the theme's map reads the company as earning the theme's own way only besides its main way (a tag of its model)."""
+    from ...intel import theme_check as TC
+    home = ctx.home_earns
+    return bool(home) and TC.model_family(c.map_model) != home and any(TC.model_family(t) == home for t in c.map_model_tags or [])
 
 
 # ---------- the second pass ----------
