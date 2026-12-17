@@ -116,7 +116,7 @@ def _family(uid: str) -> int:
 ALERT_KEYS = ("stock_alerts.KEY", "scan.ALERT_KEY", "results.ALERT_KEY", "corp_actions.ALERT_KEY", "intel.filings.ALERT_KEY",
               "breadth.ALERT_KEY", "fo_changes.ALERT_KEY", "shareholders.FOLLOW_KEY", "screens.KEY", "market_events.USER_KEY", "ipo.USER_KEY")
 PREF_KEYS = ("daily_report.PREFS", "lifecycle.PREFS", "lifecycle.SEEN", "alerts.CONFIRMED", "alerts.ALERT_OFF", "push.PREFIX",
-             "first_steps.KEY", "plan_interest.KEY", "newsletter_prefs.PREFIX", "alerts.TG_VERIFY")
+             "first_steps.KEY", "plan_interest.KEY", "newsletter_prefs.PREFIX", "alerts.TG_VERIFY", "engine_mail.OPTOUT")
 WATCHLIST = "watchlist:"
 
 
@@ -135,11 +135,14 @@ def _alerts(uid: str) -> int:
 
 
 def _prefs(uid: str) -> int:
-    from . import lifecycle
+    from . import engine_mail, lifecycle
     tips_off = not lifecycle.tips_on(uid)
+    kinds_off = engine_mail.offs(uid)
     n = _setting_keys(*_keys(PREF_KEYS))(uid)
     if tips_off:
         lifecycle.set_tips(uid, False)          # the account stays, so a "no tips" choice does too
+    for kind in kinds_off:                      # mail188: and so does turning off one of the engine's emails
+        engine_mail.set_wants(uid, kind, False)
     return n
 
 
