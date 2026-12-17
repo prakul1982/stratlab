@@ -5,6 +5,20 @@ and what its artifacts now hold differently. A test checks that every current ve
 
 ## release 3
 
+- 2026-12-17: membership 8 (strict188, the owner's stricter rule: official industry alone never makes a company core). A company of the
+  theme's own official industry whose own words say it earns another way than the theme's companies (theme_check.stated_model over its
+  opening, the head of its description for one the map placed; making words in its opening with no trading word; never one item
+  of a list of what it offers), the map reading it
+  the same way (its model's family), and which names none of the theme's own work (no principal word of the theme's product, no word of
+  its map layer's work, no segment of the theme's business) is no core member: an adjacent participant in its map layer, or left out
+  when the map placed it in no layer of its own; in a layer of another way of earning its official industry no longer moves it into a
+  core layer (classify.other_way, verify rule 12). Words that are silent (none stored, or stating no way of earning) leave the official
+  industry's support as before. Software's robot, 3D printer and building-interiors makers (AITX, DDD, DRTTF) and IT services' maker of
+  engineering products (Axis Solutions) are adjacent in "Makers of their own products"; traders filed under a theme's industry
+  (Padmanabh in chemicals, Dhanalaxmi Roto in textiles, Maitri in metals, Sollfege in capital goods) adjacent in their map layer;
+  Panache Digilife (a contract electronics maker) in IT services, Optiemus (a handset distributor by its opening) in telecom, Yogi (a
+  real estate developer) among the lenders and Howard Hughes (a developer) among the REITs left out. Truth agreement equal in every
+  theme; all 21 grades unchanged.
 - 2026-12-17: membership 7 (place187: four wrong placements in the golden decks, each by a global rule). (1) A theme's name saying
   "Non-bank" is no banks family (rules.json "families"), and a company whose official industry is of a regulated lender family none of
   the theme's is (a bank among non-bank lenders, an NBFC among banks) is never counted: an adjacent participant (Union Bank of India had
