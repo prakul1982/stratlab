@@ -162,6 +162,7 @@ def build(region: str, theme: str, m: dict, src=None, *, ask=None, answers: dict
                                                                                                     "operators providers services products"))
     ctx.home = CL.home_families(name, info["industries"])        # tel182: the theme's own lens families (classify.other_family)
     ctx.earns = VT.map_families(m)                                # tel182: how the map reads each layer's companies as earning
+    ctx.home_earns = VT.home_family(m, ctx.earns)                 # place187: the theme's own way of earning (the map's, of most of its companies)
     ctx.unsaid = CL.unsaid_layers(m, cands, ctx)
     if ctx.unsaid and len(ctx.unsaid) < len(ctx.layers):
         ctx.layers = [x for x in ctx.layers if x.id not in ctx.unsaid]      # r3m: not of the theme's work: no one is placed there
