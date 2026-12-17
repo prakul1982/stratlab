@@ -361,6 +361,16 @@
           "email": "traderscoastal@gmail.com",
           "greeting": "Coastal Traders team",
           "topic": "intraday, swing and options strategies on Nifty in Kannada"
+        },
+        {
+          "email": "udupafinance@gmail.com",
+          "greeting": "Akshatha",
+          "topic": "intraday and swing setups that combine VWAP, ORB, Supertrend, EMA and volume"
+        },
+        {
+          "email": "precisetradingideas@gmail.com",
+          "greeting": "MK Talks team",
+          "topic": "momentum portfolio rebalancing, TradingView options indicators and Zerodha automation"
         }
       ]
     }
