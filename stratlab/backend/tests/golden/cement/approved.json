@@ -78,8 +78,8 @@
    "high"
   ],
   "AIAENG": [
-   "adjacent",
-   "Industrial equipment and components makers",
+   "supplier",
+   null,
    "medium"
   ],
   "ALIVUS": [
@@ -98,8 +98,8 @@
    "high"
   ],
   "BEML": [
-   "adjacent",
-   "Industrial equipment and components makers",
+   "supplier",
+   null,
    "medium"
   ],
   "BIGBLOC": [
@@ -160,7 +160,7 @@
   "HEIDELBERG": [
    "core",
    "Cement integrated producers (larger)",
-   "medium"
+   "high"
   ],
   "INDIACEM": [
    "core",
@@ -178,8 +178,8 @@
    "high"
   ],
   "JPPOWER": [
-   "adjacent",
-   "Steel, coal and chemicals suppliers",
+   "excluded",
+   null,
    "medium"
   ],
   "JSWCEMENT": [
@@ -193,9 +193,9 @@
    "medium"
   ],
   "KAKATCEM": [
-   "customer",
-   null,
-   "medium"
+   "core",
+   "Cement integrated producers (smaller)",
+   "high"
   ],
   "KCP": [
    "core",
@@ -218,9 +218,9 @@
    "high"
   ],
   "KIRLPNU": [
-   "unconfirmed",
+   "supplier",
    null,
-   "low"
+   "medium"
   ],
   "MANGLMCEM": [
    "core",
@@ -273,9 +273,9 @@
    "medium"
   ],
   "SGMART": [
-   "unconfirmed",
+   "supplier",
    null,
-   "low"
+   "medium"
   ],
   "SHIVACEM": [
    "core",
@@ -293,14 +293,14 @@
    "high"
   ],
   "SKCIL": [
-   "customer",
-   null,
-   "medium"
+   "core",
+   "Cement integrated producers (smaller)",
+   "high"
   ],
   "SKFINDIA": [
-   "unconfirmed",
+   "supplier",
    null,
-   "low"
+   "medium"
   ],
   "SRICC": [
    "core",
@@ -318,9 +318,9 @@
    "low"
   ],
   "TRITURBINE": [
-   "unconfirmed",
+   "supplier",
    null,
-   "low"
+   "medium"
   ],
   "ULTRACEMCO": [
    "core",
@@ -353,7 +353,7 @@
   },
   {
    "id": "cement-integrated-producers-smaller",
-   "members": 8,
+   "members": 10,
    "name": "Cement integrated producers (smaller)",
    "role": "core"
   },
@@ -389,8 +389,8 @@
  "source": "admin",
  "theme": "cement",
  "truth": {
-  "layer": 0.731,
+  "layer": 0.808,
   "n": 40,
-  "role": 0.575
+  "role": 0.775
  }
 }

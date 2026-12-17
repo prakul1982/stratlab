@@ -125,17 +125,17 @@
   "ANSALAPI": [
    "core",
    "Residential developers (smaller)",
-   "high"
+   "medium"
   ],
   "ANSALBU": [
    "core",
    "Residential developers (smaller)",
-   "high"
+   "medium"
   ],
   "ANSALHSG": [
    "core",
    "Residential developers (smaller)",
-   "medium"
+   "high"
   ],
   "ANTARIKSH": [
    "excluded",
@@ -170,7 +170,7 @@
   "ASHIANA": [
    "core",
    "Residential developers (larger)",
-   "medium"
+   "high"
   ],
   "ATALREAL": [
    "adjacent",
@@ -180,7 +180,7 @@
   "ATHCON": [
    "excluded",
    null,
-   "high"
+   "medium"
   ],
   "BARODARY": [
    "core",
@@ -340,7 +340,7 @@
   "GANESHHOU": [
    "core",
    "Residential developers (larger)",
-   "high"
+   "medium"
   ],
   "GARNET": [
    "adjacent",
@@ -360,7 +360,7 @@
   "GODREJPROP": [
    "core",
    "Residential developers (larger)",
-   "medium"
+   "high"
   ],
   "GOLDENTOBC": [
    "excluded",
@@ -375,7 +375,7 @@
   "GYANDEV": [
    "excluded",
    null,
-   "high"
+   "medium"
   ],
   "HAMPTON": [
    "excluded",
@@ -460,7 +460,7 @@
   "KESAR": [
    "core",
    "Residential developers (larger)",
-   "medium"
+   "high"
   ],
   "KMFBLDR": [
    "excluded",
@@ -470,7 +470,7 @@
   "KOLTEPATIL": [
    "core",
    "Residential developers (larger)",
-   "medium"
+   "high"
   ],
   "KRETTOSYS": [
    "excluded",
@@ -505,7 +505,7 @@
   "LODHA": [
    "core",
    "Residential developers (larger)",
-   "medium"
+   "high"
   ],
   "LOTUSDEV": [
    "core",
@@ -560,7 +560,7 @@
   "MIIL": [
    "core",
    "Residential developers (smaller)",
-   "high"
+   "medium"
   ],
   "MINDSPACE-RR": [
    "core",
@@ -575,7 +575,7 @@
   "MODIPON": [
    "excluded",
    null,
-   "high"
+   "medium"
   ],
   "MODIS": [
    "core",
@@ -600,7 +600,7 @@
   "NATIONSTD": [
    "core",
    "Residential developers (larger)",
-   "high"
+   "medium"
   ],
   "NAUKRI": [
    "excluded",
@@ -645,7 +645,7 @@
   "OBEROIRLTY": [
    "core",
    "Residential developers (larger)",
-   "medium"
+   "high"
   ],
   "OMAXE": [
    "core",
@@ -750,7 +750,7 @@
   "PSTITANIA": [
    "core",
    "Rent-yielding commercial property trusts",
-   "medium"
+   "high"
   ],
   "PUROHITCON": [
    "excluded",
@@ -765,7 +765,7 @@
   "PVP": [
    "core",
    "Residential developers (larger)",
-   "medium"
+   "high"
   ],
   "RADHEDE": [
    "excluded",
@@ -780,7 +780,7 @@
   "RAINBOWF": [
    "core",
    "Residential developers (larger)",
-   "medium"
+   "high"
   ],
   "RAJABAH": [
    "core",
@@ -803,14 +803,14 @@
    "medium"
   ],
   "RAYMOND": [
-   "unconfirmed",
+   "excluded",
    null,
-   "low"
+   "medium"
   ],
   "RAYMONDREL": [
    "core",
    "Residential developers (larger)",
-   "medium"
+   "high"
   ],
   "RDBIPL": [
    "core",
@@ -890,12 +890,12 @@
   "SHRADHA": [
    "adjacent",
    "Engineering and construction contracts",
-   "high"
+   "medium"
   ],
   "SHRICON": [
    "excluded",
    null,
-   "high"
+   "medium"
   ],
   "SHRIKRISH": [
    "core",
@@ -955,7 +955,7 @@
   "SOBHA": [
    "core",
    "Residential developers (larger)",
-   "high"
+   "medium"
   ],
   "SSPDL": [
    "core",
@@ -1000,7 +1000,7 @@
   "TARC": [
    "core",
    "Residential developers (larger)",
-   "high"
+   "medium"
   ],
   "TATIAGLOB": [
    "excluded",
@@ -1141,6 +1141,6 @@
  "truth": {
   "layer": 0.897,
   "n": 42,
-  "role": 0.81
+  "role": 0.833
  }
 }

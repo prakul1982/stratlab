@@ -146,7 +146,7 @@
   "ARM": [
    "adjacent",
    "Designs licensed for royalties",
-   "medium"
+   "high"
   ],
   "ASML": [
    "adjacent",
@@ -201,7 +201,7 @@
   "CRUS": [
    "core",
    "Analog and power integrated device makers",
-   "medium"
+   "high"
   ],
   "DIOD": [
    "core",
@@ -216,7 +216,7 @@
   "ENTG": [
    "core",
    "Parts, component and ingredient makers",
-   "high"
+   "medium"
   ],
   "FORM": [
    "core",
@@ -231,12 +231,12 @@
   "GFS": [
    "adjacent",
    "Contract wafer foundries",
-   "medium"
+   "high"
   ],
   "GSIT": [
    "core",
    "Fabless chip design",
-   "medium"
+   "high"
   ],
   "GUER": [
    "core",
@@ -276,7 +276,7 @@
   "INTC": [
    "core",
    "Fabless chip design",
-   "medium"
+   "high"
   ],
   "IPGP": [
    "core",
@@ -426,7 +426,7 @@
   "NVTS": [
    "core",
    "Analog and power integrated device makers",
-   "medium"
+   "high"
   ],
   "NXPI": [
    "core",
@@ -461,7 +461,7 @@
   "PLAB": [
    "core",
    "Contract wafer foundries",
-   "high"
+   "medium"
   ],
   "POET": [
    "adjacent",
@@ -481,7 +481,7 @@
   "Q": [
    "core",
    "Analog and power integrated device makers",
-   "high"
+   "medium"
   ],
   "QCOM": [
    "core",
@@ -546,7 +546,7 @@
   "SNPS": [
    "core",
    "Design software and IP licensing",
-   "high"
+   "medium"
   ],
   "SODI": [
    "core",
@@ -591,7 +591,7 @@
   "TSEM": [
    "adjacent",
    "Contract wafer foundries",
-   "medium"
+   "high"
   ],
   "TSM": [
    "adjacent",
@@ -611,7 +611,7 @@
   "UMC": [
    "adjacent",
    "Contract wafer foundries",
-   "medium"
+   "high"
   ],
   "VIAV": [
    "core",
@@ -626,7 +626,7 @@
   "WOLF": [
    "core",
    "Analog and power integrated device makers",
-   "medium"
+   "high"
   ]
  },
  "layers": [

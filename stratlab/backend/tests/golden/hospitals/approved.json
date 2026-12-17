@@ -195,7 +195,7 @@
   "DRAGARWQ": [
    "core",
    "Speciality hospitals",
-   "medium"
+   "high"
   ],
   "EARKART": [
    "adjacent",
@@ -220,7 +220,7 @@
   "FORTIS": [
    "core",
    "Large multi-specialty hospital networks",
-   "high"
+   "medium"
   ],
   "FORTISMLR": [
    "excluded",
@@ -310,7 +310,7 @@
   "KIMS": [
    "core",
    "Regional hospital groups",
-   "high"
+   "medium"
   ],
   "KKSHL": [
    "excluded",
@@ -348,9 +348,9 @@
    "medium"
   ],
   "LINDEINDIA": [
-   "unconfirmed",
-   null,
-   "low"
+   "adjacent",
+   "Medical device and consumables makers",
+   "medium"
   ],
   "LOOKS": [
    "excluded",
@@ -415,7 +415,7 @@
   "NH": [
    "core",
    "Large multi-specialty hospital networks",
-   "high"
+   "medium"
   ],
   "NOVELIX": [
    "adjacent",
@@ -485,12 +485,12 @@
   "SHALBY": [
    "core",
    "Speciality hospitals",
-   "high"
+   "medium"
   ],
   "SHANMUGA": [
    "core",
    "Regional hospital groups",
-   "medium"
+   "high"
   ],
   "SHARMEH": [
    "core",

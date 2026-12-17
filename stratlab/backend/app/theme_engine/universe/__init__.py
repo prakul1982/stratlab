@@ -152,7 +152,7 @@ def build(region: str, theme: str, m: dict, src=None, *, ask=None, answers: dict
     # industry_far's kin: the official industries of the companies whose own words name the product as their business, and of the map's
     # own layers' members its check confirmed
     kin = sorted({c.industry[-1] for c in cands.values() if c.industry and (
-        (c.about and (h := T.find_phrase(c.about, head_phrases)) and not T.list_item(c.about, h[1]))
+        (c.about and (h := T.own_phrase(T.own_words(c.about), head_phrases)) and not T.list_item(c.about, h[1]))
         or (c.map_layer and not c.map_official and c.map_verified))})
     from ...intel import theme_data as D
     ctx = CL.Ctx(region=region, theme=name, theme_id=tid, layers=layers, phrases=rc.phrases, theme_industries=list(info["industries"]),

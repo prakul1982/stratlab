@@ -126,9 +126,9 @@
    "high"
   ],
   "BEML": [
-   "unconfirmed",
+   "supplier",
    null,
-   "low"
+   "medium"
   ],
   "BHARATFORG": [
    "core",
@@ -233,7 +233,7 @@
   "KRISHNADEF": [
    "core",
    "Precision aerospace components and drones",
-   "high"
+   "medium"
   ],
   "LAXMIPATI": [
    "core",
@@ -298,7 +298,7 @@
   "PTCIL": [
    "core",
    "Specialty alloys and forged components",
-   "high"
+   "medium"
   ],
   "ROSSTECH": [
    "core",
@@ -313,7 +313,7 @@
   "SIGMAADV": [
    "core",
    "Precision aerospace components and drones",
-   "medium"
+   "high"
   ],
   "SIKA": [
    "core",
@@ -328,7 +328,7 @@
   "SWANDEF": [
    "core",
    "Naval shipbuilding",
-   "high"
+   "medium"
   ],
   "TANAA": [
    "core",

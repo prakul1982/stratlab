@@ -73,9 +73,9 @@
    "medium"
   ],
   "360ONE": [
-   "excluded",
+   "unconfirmed",
    null,
-   "medium"
+   "low"
   ],
   "AADHARHFC": [
    "core",
@@ -90,7 +90,7 @@
   "AASTAFIN": [
    "core",
    "Diversified consumer and SME lending",
-   "high"
+   "medium"
   ],
   "AAVAS": [
    "core",
@@ -165,12 +165,12 @@
   "ALFL": [
    "excluded",
    null,
-   "high"
+   "medium"
   ],
   "ALFREDHE": [
    "excluded",
    null,
-   "medium"
+   "high"
   ],
   "AMARNATH": [
    "excluded",
@@ -198,14 +198,14 @@
    "low"
   ],
   "ANGELONE": [
-   "excluded",
+   "customer",
    null,
    "medium"
   ],
   "ANJANIFIN": [
    "excluded",
    null,
-   "high"
+   "medium"
   ],
   "ANNAINFRA": [
    "excluded",
@@ -280,7 +280,7 @@
   "BAJAJHFL": [
    "core",
    "Housing finance",
-   "medium"
+   "high"
   ],
   "BAJFINANCE": [
    "core",
@@ -320,7 +320,7 @@
   "BFLAFL": [
    "core",
    "Vehicle finance and small lending NBFCs",
-   "high"
+   "medium"
   ],
   "BOMOXY-B1": [
    "core",
@@ -350,12 +350,12 @@
   "CANFINHOME": [
    "core",
    "Housing finance",
-   "medium"
+   "high"
   ],
   "CAPFIN": [
    "excluded",
    null,
-   "high"
+   "medium"
   ],
   "CAPTRUST": [
    "core",
@@ -365,7 +365,7 @@
   "CEEJAY": [
    "core",
    "Vehicle finance and small lending NBFCs",
-   "high"
+   "medium"
   ],
   "CGCL": [
    "core",
@@ -385,7 +385,7 @@
   "CIFL": [
    "core",
    "Diversified consumer and SME lending",
-   "medium"
+   "high"
   ],
   "CILSEC": [
    "excluded",
@@ -405,7 +405,7 @@
   "COMFINCAP": [
    "core",
    "Diversified consumer and SME lending",
-   "high"
+   "medium"
   ],
   "CONSOFINVT": [
    "core",
@@ -470,12 +470,12 @@
   "DHARFIN": [
    "excluded",
    null,
-   "high"
+   "medium"
   ],
   "DHENUBUILD": [
    "core",
    "Diversified consumer and SME lending",
-   "high"
+   "medium"
   ],
   "DHRUVCA": [
    "excluded",
@@ -485,7 +485,7 @@
   "DHUNINV": [
    "core",
    "Investment and holding finance companies",
-   "medium"
+   "high"
   ],
   "DHVIJAFIN": [
    "excluded",
@@ -610,7 +610,7 @@
   "GILADAFINS": [
    "excluded",
    null,
-   "high"
+   "medium"
   ],
   "GKCONS": [
    "excluded",
@@ -640,7 +640,7 @@
   "GOYALASS": [
    "excluded",
    null,
-   "high"
+   "medium"
   ],
   "GRANDOAK": [
    "core",
@@ -650,7 +650,7 @@
   "GSBFIN": [
    "excluded",
    null,
-   "high"
+   "medium"
   ],
   "GSLSEC": [
    "excluded",
@@ -713,8 +713,8 @@
    "medium"
   ],
   "ICICIBANK": [
-   "adjacent",
-   "Vehicle finance and small lending NBFCs",
+   "excluded",
+   null,
    "medium"
   ],
   "IFCI": [
@@ -750,7 +750,7 @@
   "INDIAHOME": [
    "excluded",
    null,
-   "high"
+   "medium"
   ],
   "INDIANVSH": [
    "excluded",
@@ -805,12 +805,12 @@
   "IREDA": [
    "core",
    "Infrastructure and power-sector financiers",
-   "high"
+   "medium"
   ],
   "IRFC": [
    "core",
    "Infrastructure and power-sector financiers",
-   "high"
+   "medium"
   ],
   "ISFL": [
    "excluded",
@@ -835,12 +835,12 @@
   "JAYBHCR": [
    "excluded",
    null,
-   "high"
+   "medium"
   ],
   "JIOFIN": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Diversified consumer and SME lending",
+   "high"
   ],
   "JJFINCOR": [
    "excluded",
@@ -850,7 +850,7 @@
   "JMJFIN": [
    "core",
    "Gold loan lenders and small NBFCs",
-   "medium"
+   "high"
   ],
   "JPTRLES": [
    "excluded",
@@ -865,7 +865,7 @@
   "KALYANCAP": [
    "core",
    "Investment and holding finance companies",
-   "high"
+   "medium"
   ],
   "KAPILRAJ": [
    "excluded",
@@ -885,7 +885,7 @@
   "KEYCORP": [
    "excluded",
    null,
-   "high"
+   "medium"
   ],
   "KIDUJA": [
    "excluded",
@@ -895,7 +895,7 @@
   "KIFS": [
    "core",
    "Diversified consumer and SME lending",
-   "medium"
+   "high"
   ],
   "KIRANVYPAR": [
    "core",
@@ -935,12 +935,12 @@
   "KZLFIN": [
    "excluded",
    null,
-   "high"
+   "medium"
   ],
   "LADDERUP": [
    "core",
    "Diversified consumer and SME lending",
-   "high"
+   "medium"
   ],
   "LANDMARC": [
    "excluded",
@@ -960,7 +960,7 @@
   "LEADFIN": [
    "excluded",
    null,
-   "high"
+   "medium"
   ],
   "LIBORDFIN": [
    "excluded",
@@ -1008,8 +1008,8 @@
    "high"
   ],
   "MANGIND": [
-   "excluded",
-   null,
+   "adjacent",
+   "Diversified consumer and SME lending",
    "medium"
   ],
   "MANRAJH": [
@@ -1020,7 +1020,7 @@
   "MANSIFIN": [
    "excluded",
    null,
-   "high"
+   "medium"
   ],
   "MANTRA": [
    "core",
@@ -1070,7 +1070,7 @@
   "MINOLTAF": [
    "excluded",
    null,
-   "high"
+   "medium"
   ],
   "MMLF": [
    "excluded",
@@ -1120,7 +1120,7 @@
   "MTPL": [
    "excluded",
    null,
-   "high"
+   "medium"
   ],
   "MUFIN": [
    "core",
@@ -1135,7 +1135,7 @@
   "MUTHOOTCAP": [
    "core",
    "Vehicle finance and small lending NBFCs",
-   "medium"
+   "high"
   ],
   "MUTHOOTFIN": [
    "core",
@@ -1185,7 +1185,7 @@
   "NORTHARC": [
    "core",
    "Diversified consumer and SME lending",
-   "medium"
+   "high"
   ],
   "NORTHLINK": [
    "excluded",
@@ -1220,12 +1220,12 @@
   "PANAFIC": [
    "excluded",
    null,
-   "medium"
+   "high"
   ],
   "PARAGONF": [
    "excluded",
    null,
-   "high"
+   "medium"
   ],
   "PASUFIN": [
    "excluded",
@@ -1275,7 +1275,7 @@
   "POONAWALLA": [
    "core",
    "Diversified consumer and SME lending",
-   "medium"
+   "high"
   ],
   "PREMCAPM": [
    "excluded",
@@ -1340,7 +1340,7 @@
   "RANJITSE": [
    "excluded",
    null,
-   "medium"
+   "high"
   ],
   "RBLBANK": [
    "unconfirmed",
@@ -1365,7 +1365,7 @@
   "REPCOHOME": [
    "core",
    "Housing finance",
-   "medium"
+   "high"
   ],
   "RFLL": [
    "excluded",
@@ -1435,12 +1435,12 @@
   "SATIN": [
    "core",
    "Microfinance lenders",
-   "high"
+   "medium"
   ],
   "SAUMYA": [
    "excluded",
    null,
-   "medium"
+   "high"
   ],
   "SBFC": [
    "core",
@@ -1463,7 +1463,7 @@
    "medium"
   ],
   "SGFIN": [
-   "adjacent",
+   "core",
    "Diversified consumer and SME lending",
    "medium"
   ],
@@ -1675,7 +1675,7 @@
   "TFSL": [
    "excluded",
    null,
-   "high"
+   "medium"
   ],
   "TITANSEC": [
    "excluded",
@@ -1845,7 +1845,7 @@
   },
   {
    "id": "diversified-consumer-and-sme-lending",
-   "members": 61,
+   "members": 63,
    "name": "Diversified consumer and SME lending",
    "role": "core"
   },

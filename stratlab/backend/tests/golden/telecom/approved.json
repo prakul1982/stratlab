@@ -101,14 +101,14 @@
    "medium"
   ],
   "ASTRAMICRO": [
-   "excluded",
+   "supplier",
    null,
    "medium"
   ],
   "BBOX": [
-   "excluded",
+   "unconfirmed",
    null,
-   "medium"
+   "low"
   ],
   "BHARTIARTL": [
    "core",
@@ -156,9 +156,9 @@
    "medium"
   ],
   "EXIDEIND": [
-   "unconfirmed",
+   "excluded",
    null,
-   "low"
+   "medium"
   ],
   "GTL": [
    "core",
@@ -178,7 +178,7 @@
   "IDEA": [
    "core",
    "Mobile and broadband operators",
-   "medium"
+   "high"
   ],
   "IFCI": [
    "excluded",
@@ -203,7 +203,7 @@
   "MROTEK": [
    "core",
    "Network equipment makers",
-   "high"
+   "medium"
   ],
   "MTNL": [
    "core",
@@ -228,7 +228,7 @@
   "PACEDIGITK": [
    "core",
    "Telecom infrastructure services and EPC",
-   "high"
+   "medium"
   ],
   "PUNJCOMMU": [
    "core",
@@ -243,7 +243,7 @@
   "RAILTEL": [
    "core",
    "Tower infrastructure",
-   "high"
+   "medium"
   ],
   "RCOM": [
    "core",
@@ -273,7 +273,7 @@
   "STLTECH": [
    "core",
    "Fibre and cable manufacturing",
-   "high"
+   "medium"
   ],
   "STML": [
    "core",

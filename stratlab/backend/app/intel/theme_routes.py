@@ -1546,8 +1546,15 @@ def _about_reader(region: str, names: dict, limit: int = DESCRIBE_READS):
 def kept_about(region: str):
     """symbol -> the company's whole stored description or None, for a dive (theme_data.sub_members): from memory or storage only, each
     looked up once a dive; the lines of its filings that stand in for a missing description are not its description."""
-    read, seen = _about_reader(region, {}, 0), {}
+    return stored_words(_about_reader(region, {}, 0))
 
+
+def stored_words(read):
+    """harness184: symbol -> the company's whole stored description or None, from `read` (symbol -> what is stored for it, as _about_reader
+    gives it: its description, or the lines of its own filings standing in for a missing one), each looked up once. The one reading of a
+    stored description: production's (kept_about) and the golden harness's (tools/golden.GoldenSource, on a capture's stored descriptions),
+    so an offline build reads a company's words exactly as the live one does."""
+    seen: dict = {}
     raw: dict = {}
 
     def about(sym):
@@ -1563,7 +1570,8 @@ def kept_about(region: str):
         return str(raw.get(sym) or "").startswith("From its own filings:")
     about.filed_only = filed_only
     # r68e: the opening of its stored description read as another company's, when that is why it has none ("" else)
-    about.other_of = lambda sym: (about(sym), "" if seen.get(sym) else read.other_of(sym))[1]
+    other_of = getattr(read, "other_of", None)
+    about.other_of = lambda sym: (about(sym), "" if seen.get(sym) or not callable(other_of) else other_of(sym))[1]
     return about
 
 
