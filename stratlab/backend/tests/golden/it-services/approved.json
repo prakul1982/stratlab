@@ -141,7 +141,7 @@
   "ACEENGITEC": [
    "excluded",
    null,
-   "high"
+   "medium"
   ],
   "ACESOFT": [
    "core",
@@ -161,7 +161,7 @@
   "ADROITINFO": [
    "core",
    "IT infrastructure, cloud and systems integration",
-   "high"
+   "medium"
   ],
   "ADSL": [
    "core",
@@ -171,7 +171,7 @@
   "AEIM": [
    "core",
    "Software product licences and platforms",
-   "high"
+   "medium"
   ],
   "AEONXDIGI": [
    "core",
@@ -246,7 +246,7 @@
   "AVANCE": [
    "core",
    "Software product licences and platforms",
-   "high"
+   "medium"
   ],
   "AXISOL": [
    "core",
@@ -341,7 +341,7 @@
   "COFORGE": [
    "core",
    "Mid-tier digital engineering and cloud services",
-   "medium"
+   "high"
   ],
   "CONTCHM": [
    "excluded",
@@ -411,7 +411,7 @@
   "DEVIT": [
    "core",
    "Mid-tier digital engineering and cloud services",
-   "high"
+   "medium"
   ],
   "DIGISPICE": [
    "core",
@@ -456,7 +456,7 @@
   "EIMS": [
    "core",
    "Software product licences and platforms",
-   "medium"
+   "high"
   ],
   "EKENNIS": [
    "excluded",
@@ -466,11 +466,11 @@
   "ELNET": [
    "core",
    "Mid-tier digital engineering and cloud services",
-   "high"
+   "medium"
   ],
   "EMIL": [
-   "conglomerate_segment",
-   "Healthcare and digital business process services",
+   "customer",
+   null,
    "medium"
   ],
   "EMPOWER": [
@@ -541,12 +541,12 @@
   "GLOBTIER": [
    "core",
    "Mid-tier digital engineering and cloud services",
-   "high"
+   "medium"
   ],
   "GNFC": [
-   "unconfirmed",
+   "supplier",
    null,
-   "low"
+   "medium"
   ],
   "GOLDTECH": [
    "core",
@@ -631,7 +631,7 @@
   "IDENTIXWEB": [
    "excluded",
    null,
-   "high"
+   "medium"
   ],
   "IDREAM": [
    "core",
@@ -784,7 +784,7 @@
    "medium"
   ],
   "LOGICIEL": [
-   "adjacent",
+   "core",
    "Mid-tier digital engineering and cloud services",
    "medium"
   ],
@@ -806,7 +806,7 @@
   "MAHAVEER": [
    "excluded",
    null,
-   "high"
+   "medium"
   ],
   "MAPMYINDIA": [
    "core",
@@ -861,7 +861,7 @@
   "MUDUNURU": [
    "excluded",
    null,
-   "high"
+   "medium"
   ],
   "NBL": [
    "core",
@@ -899,8 +899,8 @@
    "medium"
   ],
   "NIKSTECH": [
-   "adjacent",
-   "Mid-tier digital engineering and cloud services",
+   "excluded",
+   null,
    "medium"
   ],
   "NINSYS": [
@@ -914,7 +914,7 @@
    "medium"
   ],
   "OCTAWARE": [
-   "adjacent",
+   "core",
    "Mid-tier digital engineering and cloud services",
    "medium"
   ],
@@ -961,7 +961,7 @@
   "ORCHASP": [
    "core",
    "Mid-tier digital engineering and cloud services",
-   "high"
+   "medium"
   ],
   "ORIENTTECH": [
    "core",
@@ -974,9 +974,9 @@
    "medium"
   ],
   "PANABYTE": [
-   "adjacent",
-   "Mid-tier digital engineering and cloud services",
-   "medium"
+   "excluded",
+   null,
+   "high"
   ],
   "PANACHE": [
    "core",
@@ -1036,7 +1036,7 @@
   "RAMINFO": [
    "core",
    "Mid-tier digital engineering and cloud services",
-   "high"
+   "medium"
   ],
   "RATEGAIN": [
    "core",
@@ -1129,8 +1129,8 @@
    "medium"
   ],
   "SHRAAITECH": [
-   "customer",
-   null,
+   "core",
+   "Software product licences and platforms",
    "medium"
   ],
   "SIGMA": [
@@ -1231,7 +1231,7 @@
   "TCS": [
    "core",
    "Large-scale outsourcing and managed services",
-   "high"
+   "medium"
   ],
   "TECHM": [
    "core",
@@ -1251,7 +1251,7 @@
   "TERASOFT": [
    "core",
    "IT infrastructure, cloud and systems integration",
-   "medium"
+   "high"
   ],
   "TITANIN": [
    "core",
@@ -1341,7 +1341,7 @@
   "WIPRO": [
    "core",
    "Large-scale outsourcing and managed services",
-   "high"
+   "medium"
   ],
   "WITS": [
    "core",
@@ -1398,7 +1398,7 @@
   },
   {
    "id": "mid-tier-digital-engineering-and-cloud-services",
-   "members": 81,
+   "members": 83,
    "name": "Mid-tier digital engineering and cloud services",
    "role": "core"
   },
@@ -1410,7 +1410,7 @@
   },
   {
    "id": "software-product-licences-and-platforms",
-   "members": 53,
+   "members": 54,
    "name": "Software product licences and platforms",
    "role": "core"
   },

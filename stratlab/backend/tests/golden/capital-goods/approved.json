@@ -146,7 +146,7 @@
   ],
   "ADVAIT": [
    "core",
-   "Cables, transformers and electrical equipment makers",
+   "Power and transmission project contractors",
    "medium"
   ],
   "AEL": [
@@ -165,9 +165,9 @@
    "medium"
   ],
   "AIIL": [
-   "unconfirmed",
-   null,
-   "low"
+   "adjacent",
+   "Banks and lending finance companies",
+   "medium"
   ],
   "AIRFLOA": [
    "core",
@@ -475,9 +475,9 @@
    "medium"
   ],
   "EDELWEISS": [
-   "adjacent",
-   "Capital markets and asset management",
-   "medium"
+   "unconfirmed",
+   null,
+   "low"
   ],
   "EIMCOELECO": [
    "core",
@@ -730,7 +730,7 @@
    "medium"
   ],
   "IGL": [
-   "excluded",
+   "supplier",
    null,
    "medium"
   ],
@@ -812,7 +812,7 @@
   "IRFC": [
    "adjacent",
    "Banks and lending finance companies",
-   "medium"
+   "high"
   ],
   "ITL": [
    "core",
@@ -1799,7 +1799,7 @@
   },
   {
    "id": "cables-transformers-and-electrical-equipment-makers",
-   "members": 56,
+   "members": 55,
    "name": "Cables, transformers and electrical equipment makers",
    "role": "core"
   },
@@ -1817,7 +1817,7 @@
   },
   {
    "id": "power-and-transmission-project-contractors",
-   "members": 18,
+   "members": 19,
    "name": "Power and transmission project contractors",
    "role": "core"
   },

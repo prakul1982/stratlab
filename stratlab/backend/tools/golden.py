@@ -258,11 +258,13 @@ class GoldenSource:
 
     def __init__(self, data: dict):
         self.data = data
-        about: dict = {}
-        for v in ((data.get("map") or {}).get("value_chain") or []) + ((data.get("map") or {}).get("sub_themes") or []):
-            for c in v.get("companies") or []:
-                if c.get("ticker") and c.get("what"):
-                    about.setdefault(c["ticker"], c["what"])
+        # harness184: a company's words are read exactly as production's src.about reads them (theme_routes.kept_about): its whole stored
+        # description, through the same reading (theme_routes.stored_words: the lines of its own filings are not its description), never
+        # the map's line before it. The map's line (cut at about 200 characters) was read first here until harness184, so an offline build
+        # could place a company by words the live one never read, and miss what its whole description says. With no stored description
+        # the universe itself falls back to the map's line (universe.build_membership, about_from "map_line"), as it does live.
+        stored = {s: e for s, e in (data.get("evidence") or {}).items()}          # an admin capture: the stored descriptions as read live
+        stand_in: dict = {}
         # int163: the company pages' words stand in for stored descriptions only in a public capture (no `evidence`): an admin capture
         # holds the stored descriptions the live placement reads, and its company pages (or its interim ones) never go before them
         for s, c in ((data.get("companies") or {}) if not data.get("evidence") else {}).items():
@@ -270,21 +272,25 @@ class GoldenSource:
             if isinstance(a, dict):          # r1m: the public page's {profile, wiki}: its text, never the dict written out as JSON
                 a = next((str(a[k]) for k in ("profile", "wiki") if isinstance(a.get(k), str) and a[k].strip()), None)
             if isinstance(a, str) and a.strip():
-                about.setdefault(s, a)
-        for s, e in (data.get("evidence") or {}).items():
-            if isinstance(e, str):
-                about.setdefault(s, e)
+                stand_in.setdefault(s, a)
         # r1m: the captured dive's rows: the line of each member's own stored words v1 read (its last resort as a description here) and
         # the figures v1 read from its stored page (a public capture keeps no page facts: these stand in for them, as the live app reads them)
         self._rows = {r["symbol"]: r for b in (data.get("dive") or {}).get("layers") or [] for r in b.get("companies") or []
                       if isinstance(r, dict) and r.get("symbol")}
         for s, r in self._rows.items():
             if isinstance(r.get("what"), str) and r["what"].strip():
-                about.setdefault(s, r["what"])
-        self._about = about
+                stand_in.setdefault(s, r["what"])
 
-    def about(self, sym):
-        return self._about.get(sym)
+        def read(sym):
+            # what is stored for the company, as theme_routes._about_reader answers: the capture's stored record when it holds one (even an
+            # empty one: then it has none, as live), else the capture's stand-in for a record it did not take (a company page, the dive's row)
+            if sym in stored:
+                return stored[sym] if isinstance(stored[sym], str) else None
+            return stand_in.get(sym)
+        from app.intel.theme_routes import stored_words
+        self.about = stored_words(read)
+        # every description this source answers, as it answers it (int163's check that none is a page's dict written out)
+        self._about = {s: a for s in sorted(set(stored) | set(stand_in)) if (a := self.about(s))}
 
     def __getattr__(self, name):
         # design round 2: a capture that holds the members' stored document reads (the admin route's "documents", from the release that

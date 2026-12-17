@@ -70,7 +70,7 @@
   "AANJAAY": [
    "adjacent",
    "Distribution and trading",
-   "high"
+   "medium"
   ],
   "AAREYDRUGS": [
    "core",
@@ -95,7 +95,7 @@
   "ACHYUT": [
    "adjacent",
    "Distribution and trading",
-   "high"
+   "medium"
   ],
   "ACUTAAS": [
    "core",
@@ -109,7 +109,7 @@
   ],
   "ADVENZYMES": [
    "core",
-   "Active ingredient and intermediate makers",
+   "Export-focused generic formulation makers",
    "medium"
   ],
   "ADVIKLA": [
@@ -203,9 +203,9 @@
    "medium"
   ],
   "APPL": [
-   "customer",
-   null,
-   "medium"
+   "adjacent",
+   "Distribution and trading",
+   "high"
   ],
   "ASTALLTD": [
    "core",
@@ -600,7 +600,7 @@
   "KABRADG": [
    "adjacent",
    "Distribution and trading",
-   "high"
+   "medium"
   ],
   "KERALAYUR": [
    "core",
@@ -670,7 +670,7 @@
   "MANGALAM": [
    "core",
    "Active ingredient and intermediate makers",
-   "high"
+   "medium"
   ],
   "MANKIND": [
    "core",
@@ -690,7 +690,7 @@
   "MEDICAPQ": [
    "excluded",
    null,
-   "high"
+   "medium"
   ],
   "MEDICO": [
    "core",
@@ -800,7 +800,7 @@
   "PHARMAID": [
    "core",
    "Contract research and manufacturing services",
-   "high"
+   "medium"
   ],
   "PHRMASI": [
    "core",
@@ -810,7 +810,7 @@
   "PPLPHARMA": [
    "core",
    "Contract research and manufacturing services",
-   "medium"
+   "high"
   ],
   "RAJNISH": [
    "core",
@@ -1055,12 +1055,12 @@
   "VEERHEALTH": [
    "core",
    "Domestic branded formulation companies",
-   "high"
+   "medium"
   ],
   "VENMAX": [
    "excluded",
    null,
-   "high"
+   "medium"
   ],
   "VENUSREM": [
    "core",
@@ -1105,7 +1105,7 @@
   "VRL": [
    "core",
    "Export-focused generic formulation makers",
-   "high"
+   "medium"
   ],
   "WANBURY": [
    "core",
@@ -1161,7 +1161,7 @@
  "layers": [
   {
    "id": "active-ingredient-and-intermediate-makers",
-   "members": 42,
+   "members": 41,
    "name": "Active ingredient and intermediate makers",
    "role": "core"
   },
@@ -1173,7 +1173,7 @@
   },
   {
    "id": "export-focused-generic-formulation-makers",
-   "members": 77,
+   "members": 78,
    "name": "Export-focused generic formulation makers",
    "role": "core"
   },

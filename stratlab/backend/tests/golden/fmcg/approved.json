@@ -267,7 +267,7 @@
    "medium"
   ],
   "CLEAN": [
-   "excluded",
+   "supplier",
    null,
    "medium"
   ],
@@ -462,8 +462,8 @@
    "medium"
   ],
   "GSLTD": [
-   "core",
-   "Branded packaged foods manufacturing (larger)",
+   "adjacent",
+   "Value retail supermarket chains",
    "medium"
   ],
   "GUJJUBHAI": [
@@ -712,7 +712,7 @@
    "medium"
   ],
   "NHCFOODS": [
-   "core",
+   "adjacent",
    "Branded packaged foods manufacturing (larger)",
    "medium"
   ],
@@ -1052,7 +1052,7 @@
    "medium"
   ],
   "TERAI": [
-   "core",
+   "adjacent",
    "Bottled drinks, coffee and packaged foods",
    "medium"
   ],
@@ -1206,7 +1206,7 @@
   },
   {
    "id": "branded-packaged-foods-manufacturing-larger",
-   "members": 45,
+   "members": 43,
    "name": "Branded packaged foods manufacturing (larger)",
    "role": "core"
   },
@@ -1224,7 +1224,7 @@
   },
   {
    "id": "bottled-drinks-coffee-and-packaged-foods",
-   "members": 10,
+   "members": 9,
    "name": "Bottled drinks, coffee and packaged foods",
    "role": "core"
   },

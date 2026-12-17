@@ -101,8 +101,8 @@
    "medium"
   ],
   "AMFORG": [
-   "adjacent",
-   "Component and systems suppliers (larger)",
+   "excluded",
+   null,
    "medium"
   ],
   "APOLLOTYRE": [
@@ -118,7 +118,7 @@
   "ASAHIINDIA": [
    "core",
    "Component and systems suppliers (larger)",
-   "high"
+   "medium"
   ],
   "ASAL": [
    "core",
@@ -183,7 +183,7 @@
   "BANCOINDIA": [
    "core",
    "Component and systems suppliers (larger)",
-   "high"
+   "medium"
   ],
   "BELRISE": [
    "core",
@@ -191,14 +191,14 @@
    "high"
   ],
   "BERGEPAINT": [
-   "adjacent",
-   "Component and systems suppliers (larger)",
+   "supplier",
+   null,
    "medium"
   ],
   "BGWTATO": [
    "core",
    "Component and systems suppliers (smaller)",
-   "high"
+   "medium"
   ],
   "BHARATFORG": [
    "core",
@@ -218,7 +218,7 @@
   "BIMETAL": [
    "core",
    "Component and systems suppliers (smaller)",
-   "high"
+   "medium"
   ],
   "BOSCHLTD": [
    "core",
@@ -232,7 +232,7 @@
   ],
   "CASTROLIND": [
    "core",
-   "Component and systems suppliers (larger)",
+   "Battery, tractor and engine-part makers",
    "high"
   ],
   "CEATLTD": [
@@ -358,7 +358,7 @@
   "GABRIEL": [
    "core",
    "Component and systems suppliers (larger)",
-   "high"
+   "medium"
   ],
   "GALLARD": [
    "core",
@@ -383,7 +383,7 @@
   "GSAUTO": [
    "core",
    "Component and systems suppliers (smaller)",
-   "high"
+   "medium"
   ],
   "HEROMOTOCO": [
    "core",
@@ -518,7 +518,7 @@
   "LAKPRE": [
    "core",
    "Component and systems suppliers (smaller)",
-   "high"
+   "medium"
   ],
   "LAPL": [
    "core",
@@ -633,7 +633,7 @@
   "MUNJALAU": [
    "core",
    "Component and systems suppliers (smaller)",
-   "medium"
+   "high"
   ],
   "MUNJALSHOW": [
    "core",
@@ -663,17 +663,17 @@
   "OMAXAUTO": [
    "core",
    "Component and systems suppliers (smaller)",
-   "medium"
+   "high"
   ],
   "PAVNAIND": [
    "core",
    "Component and systems suppliers (smaller)",
-   "high"
+   "medium"
   ],
   "PORWAL": [
    "core",
    "Component and systems suppliers (smaller)",
-   "high"
+   "medium"
   ],
   "PPAP": [
    "core",
@@ -783,7 +783,7 @@
   "SEDEMAC": [
    "core",
    "Component and systems suppliers (larger)",
-   "medium"
+   "high"
   ],
   "SEKURITIND": [
    "core",
@@ -833,7 +833,7 @@
   "SINTERCOM": [
    "core",
    "Component and systems suppliers (smaller)",
-   "high"
+   "medium"
   ],
   "SJS": [
    "core",
@@ -913,7 +913,7 @@
   "TATAELXSI": [
    "adjacent",
    "Engineering and IT services providers",
-   "high"
+   "medium"
   ],
   "TATATECH": [
    "adjacent",
@@ -933,7 +933,7 @@
   "TIINDIA": [
    "core",
    "Component and systems suppliers (larger)",
-   "high"
+   "medium"
   ],
   "TIRUPATIIN": [
    "core",
@@ -961,9 +961,9 @@
    "medium"
   ],
   "TVSHLTD": [
-   "excluded",
+   "unconfirmed",
    null,
-   "medium"
+   "low"
   ],
   "TVSMOTOR": [
    "core",
@@ -1008,7 +1008,7 @@
   "VARROC": [
    "core",
    "Component and systems suppliers (larger)",
-   "medium"
+   "high"
   ],
   "VELJAN": [
    "core",
@@ -1059,7 +1059,7 @@
  "layers": [
   {
    "id": "component-and-systems-suppliers-larger",
-   "members": 70,
+   "members": 69,
    "name": "Component and systems suppliers (larger)",
    "role": "core"
   },
@@ -1101,7 +1101,7 @@
   },
   {
    "id": "battery-tractor-and-engine-part-makers",
-   "members": 5,
+   "members": 6,
    "name": "Battery, tractor and engine-part makers",
    "role": "core"
   },

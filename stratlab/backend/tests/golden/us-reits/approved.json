@@ -408,7 +408,7 @@
   "EXR": [
    "core",
    "Industrial, cold storage and self-storage",
-   "medium"
+   "high"
   ],
   "FBRT": [
    "core",
@@ -678,7 +678,7 @@
   "NHP": [
    "core",
    "Healthcare property owners",
-   "medium"
+   "high"
   ],
   "NLCP": [
    "core",
@@ -786,9 +786,9 @@
    "medium"
   ],
   "PRLEQ": [
-   "adjacent",
-   "Mortgage REITs",
-   "medium"
+   "excluded",
+   null,
+   "high"
   ],
   "PRXA": [
    "core",
@@ -798,7 +798,7 @@
   "PSA": [
    "core",
    "Industrial, cold storage and self-storage",
-   "medium"
+   "high"
   ],
   "PSTL": [
    "core",
@@ -923,12 +923,12 @@
   "SPG": [
    "core",
    "Retail and net lease landlords",
-   "medium"
+   "high"
   ],
   "SQFT": [
-   "adjacent",
+   "core",
    "Mortgage REITs",
-   "medium"
+   "high"
   ],
   "STAG": [
    "core",
@@ -953,7 +953,7 @@
   "SUI": [
    "core",
    "Residential landlords",
-   "medium"
+   "high"
   ],
   "SUNS": [
    "core",
@@ -973,7 +973,7 @@
   "TPTS": [
    "core",
    "Mortgage REITs",
-   "medium"
+   "high"
   ],
   "TRTX": [
    "core",
@@ -1043,7 +1043,7 @@
   "WY": [
    "core",
    "Mortgage REITs",
-   "high"
+   "medium"
   ],
   "XRN": [
    "core",
@@ -1095,7 +1095,7 @@
   },
   {
    "id": "mortgage-reits",
-   "members": 63,
+   "members": 64,
    "name": "Mortgage REITs",
    "role": "core"
   },

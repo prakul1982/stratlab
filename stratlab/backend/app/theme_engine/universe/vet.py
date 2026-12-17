@@ -172,7 +172,7 @@ def _named_for_product(theme: str, x: LayerDef) -> bool:
 def _says_product(c, phrases: list[dict]) -> bool:
     """Whether a company's own words name the theme's product as its principal business (never as one item of a list)."""
     about = T.own_words(c.about or "") if c.about else ""
-    hit = T.find_phrase(about, phrases) if about else None
+    hit = T.own_phrase(about, phrases) if about else None        # harness184: its first business sentence, never whom it serves
     return bool(hit) and not T.list_item(c.about or "", hit[1])
 
 

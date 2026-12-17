@@ -106,12 +106,12 @@
   "ADANIENSOL": [
    "core",
    "Power transmission and grid networks",
-   "medium"
+   "high"
   ],
   "ADANIGREEN": [
    "core",
    "Renewable power producers",
-   "high"
+   "medium"
   ],
   "ADANIPOWER": [
    "core",
@@ -124,14 +124,14 @@
    "medium"
   ],
   "AMTL": [
-   "excluded",
-   null,
+   "adjacent",
+   "Power equipment and transformer makers (smaller)",
    "medium"
   ],
   "ANNU": [
-   "adjacent",
-   "Engineering and construction contracts",
-   "medium"
+   "unconfirmed",
+   null,
+   "low"
   ],
   "ANZEN": [
    "core",
@@ -186,7 +186,7 @@
   "CESC": [
    "core",
    "Integrated power distribution",
-   "high"
+   "medium"
   ],
   "CGPOWER": [
    "adjacent",
@@ -339,14 +339,14 @@
    "high"
   ],
   "ISCITRUST": [
-   "adjacent",
-   "Thermal and hydro generation",
+   "excluded",
+   null,
    "medium"
   ],
   "JDCABLES": [
    "adjacent",
    "Cable and wire makers",
-   "high"
+   "medium"
   ],
   "JNPR": [
    "core",
@@ -531,7 +531,7 @@
   "RELINFRA": [
    "core",
    "Integrated power distribution",
-   "high"
+   "medium"
   ],
   "RPOWER": [
    "core",
@@ -596,7 +596,7 @@
   "SURANAT&P": [
    "core",
    "Thermal and hydro generation",
-   "high"
+   "medium"
   ],
   "SUSAN": [
    "adjacent",
@@ -616,7 +616,7 @@
   "SYSTEMATIC": [
    "adjacent",
    "Cable and wire makers",
-   "high"
+   "medium"
   ],
   "TARAPUR": [
    "adjacent",
@@ -639,9 +639,9 @@
    "high"
   ],
   "TEJASNET": [
-   "adjacent",
-   "Power equipment and transformer makers (smaller)",
-   "high"
+   "unconfirmed",
+   null,
+   "low"
   ],
   "THERMAX": [
    "adjacent",
@@ -666,7 +666,7 @@
   "TRIVENIPT": [
    "core",
    "Power transmission and grid networks",
-   "medium"
+   "high"
   ],
   "UEL": [
    "core",
@@ -724,8 +724,8 @@
    "high"
   ],
   "WAAREE": [
-   "excluded",
-   null,
+   "adjacent",
+   "Power equipment and transformer makers (smaller)",
    "medium"
   ],
   "WAAREEINDO": [
@@ -734,9 +734,9 @@
    "medium"
   ],
   "WPIL": [
-   "unconfirmed",
-   null,
-   "low"
+   "adjacent",
+   "Power equipment and transformer makers (smaller)",
+   "medium"
   ]
  },
  "layers": [
