@@ -52,6 +52,9 @@ class Broker:
             time.sleep(0.5)
             last = self.kite.order_history(oid)[-1]
             if last["status"] == "COMPLETE":
+                mine = list(self.store.get("my_symbols") or [])
+                if inst["tradingsymbol"] not in mine:
+                    self.store.put("my_symbols", (mine + [inst["tradingsymbol"]])[-200:])
                 self.store.log("order_filled", strategy, order_id=oid, avg=last["average_price"],
                                seconds=round(time.monotonic() - t0, 1), **info)
                 return float(last["average_price"])

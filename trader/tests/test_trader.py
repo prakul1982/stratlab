@@ -573,3 +573,15 @@ def test_order_call_retries_an_ip_refusal_on_a_new_connection():
     k = K()
     assert Broker(k, store, live=True).call(k.place_order, tradingsymbol="X") == "oid1" and k.n == 3
     assert k.reqsession is not None
+
+
+def test_day_loss_counts_only_the_traders_own_symbols():
+    from trader import risk
+    store = Store(None, "paper")
+
+    class K:
+        def positions(self):
+            return {"day": [{"tradingsymbol": "OWNERS", "m2m": -14453}, {"tradingsymbol": "MINE", "m2m": -200}]}
+    assert risk.day_pnl(K(), store) == 0
+    store.put("my_symbols", ["MINE"])
+    assert risk.day_pnl(K(), store) == -200

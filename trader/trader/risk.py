@@ -45,8 +45,13 @@ def equity(kite) -> float:
     return equity_of(kite.margins())
 
 
-def day_pnl(kite) -> float:
-    return sum(float(p.get("m2m") or 0) for p in (kite.positions().get("day") or []))
+def day_pnl(kite, store=None) -> float:
+    """Today's P&L of the trader's own positions only: the owner trades this account by hand too, and those trades
+    must not use up (or add to) the trader's daily loss limit. Own = a symbol the trader has had a fill in (store
+    'my_symbols'). Without a store, every position counts."""
+    mine = set(store.get("my_symbols") or []) if store is not None else None
+    return sum(float(p.get("m2m") or 0) for p in (kite.positions().get("day") or [])
+               if mine is None or p.get("tradingsymbol") in mine)
 
 
 def can_open(kite, store, strategy: str, new_risk: float, open_risk: float, cap: float | None = None) -> bool:
@@ -62,7 +67,7 @@ def can_open(kite, store, strategy: str, new_risk: float, open_risk: float, cap:
     if open_risk + new_risk > config.MAX_OPEN_RISK * g:
         store.log("blocked", strategy, reason=f"open risk {open_risk + new_risk:.0f} over {config.MAX_OPEN_RISK * g:.0f}")
         return False
-    pnl = day_pnl(kite)
+    pnl = day_pnl(kite, store)
     if pnl <= -config.MAX_DAILY_LOSS * g:
         store.log("blocked", strategy, reason=f"day loss {pnl:.0f} hit the daily limit")
         return False
