@@ -50,3 +50,8 @@ SHADOW = {x.strip() for x in _env("TRADER_SHADOW", "nifty_intraday,expiry_zone,v
 # Block an entry whose margin is more than this share of the account, or more than what is free.
 MAX_MARGIN_FRAC = _num("TRADER_MAX_MARGIN_FRAC", 0.40)
 DRAWDOWN_HALVE = _num("TRADER_DRAWDOWN_HALVE", 0.10)
+
+# Profits are put to work: every rupee limit above scales with the account over BASE_EQUITY (1.3L -> x1.3), up to
+# MAX_GROW, re-read every 15 minutes. Below the base nothing shrinks except through the drawdown halving.
+BASE_EQUITY = _num("TRADER_BASE_EQUITY", 100000)
+MAX_GROW = _num("TRADER_MAX_GROW", 2.0)

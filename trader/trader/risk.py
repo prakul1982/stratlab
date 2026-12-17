@@ -54,15 +54,16 @@ def can_open(kite, store, strategy: str, new_risk: float, open_risk: float, cap:
     if store.get("halted"):
         store.log("blocked", strategy, reason="halted: equity floor was hit; a person must clear trader.state 'halted'")
         return False
-    cap = config.MAX_RISK_PER_TRADE if cap is None else cap
+    g = float(store.get("size_mult") or 1.0)
+    cap = config.MAX_RISK_PER_TRADE * g if cap is None else cap
     if new_risk > cap:
         store.log("blocked", strategy, reason=f"risk {new_risk:.0f} over per-trade limit {cap:.0f}")
         return False
-    if open_risk + new_risk > config.MAX_OPEN_RISK:
-        store.log("blocked", strategy, reason=f"open risk {open_risk + new_risk:.0f} over {config.MAX_OPEN_RISK:.0f}")
+    if open_risk + new_risk > config.MAX_OPEN_RISK * g:
+        store.log("blocked", strategy, reason=f"open risk {open_risk + new_risk:.0f} over {config.MAX_OPEN_RISK * g:.0f}")
         return False
     pnl = day_pnl(kite)
-    if pnl <= -config.MAX_DAILY_LOSS:
+    if pnl <= -config.MAX_DAILY_LOSS * g:
         store.log("blocked", strategy, reason=f"day loss {pnl:.0f} hit the daily limit")
         return False
     eq = equity(kite)
@@ -121,6 +122,10 @@ def update_drawdown(kite, store) -> None:
     peak = max(float(store.get("equity_peak") or 0), eq)
     store.put("equity_peak", peak)
     mult = 0.5 if eq < peak * (1 - config.DRAWDOWN_HALVE) else 1.0
+    g = round(min(config.MAX_GROW, max(1.0, eq / config.BASE_EQUITY)) * 20) / 20     # steps of 0.05
+    if g != float(store.get("size_mult") or 1.0):
+        store.put("size_mult", g)
+        store.log("profit_sizing", None, equity=eq, mult=g)
     if mult != float(store.get("dd_mult") or 1.0):
         store.put("dd_mult", mult)
         store.log("drawdown_sizing", None, equity=eq, peak=peak, mult=mult)

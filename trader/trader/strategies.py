@@ -71,7 +71,12 @@ def budget(store, strategy: str, base: float) -> float:
     s = ((store.get("stats") or {}).get(strategy) or {})
     if s.get("benched"):
         return 0.0
-    return base * float(store.get("dd_mult") or 1.0)
+    return base * float(store.get("dd_mult") or 1.0) * grow(store)
+
+
+def grow(store) -> float:
+    """How much the account is above its starting size (1.0 to config.MAX_GROW; store 'size_mult', set every 15 min)."""
+    return float(store.get("size_mult") or 1.0)
 
 
 def bench_check(rs: list[float]) -> bool:

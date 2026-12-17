@@ -543,3 +543,16 @@ def test_equity_counts_bought_option_premium():
             return m
     # 16 Dec: the owner's own option buys used 87,035; net showed 12,862.5. The account is still about 1L
     assert risk.equity(K(12862.5)) == pytest.approx(99897.5)
+
+
+def test_limits_grow_with_profits():
+    from trader import risk
+    from trader.strategies import budget
+    store = Store(None, "paper")
+    risk.update_drawdown(MarginKite(130000), store)              # 30k of profit on the 1L start
+    assert float(store.get("size_mult")) == pytest.approx(1.3)
+    assert budget(store, "nifty_spread", 2500) == pytest.approx(3250)
+    assert risk.can_open(MarginKite(130000), store, "x", 3200, 0)          # 3,200 fits the grown 3,250 cap
+    assert not risk.can_open(MarginKite(130000), store, "x", 3300, 0)
+    risk.update_drawdown(MarginKite(500000), store)
+    assert float(store.get("size_mult")) == pytest.approx(config.MAX_GROW)
