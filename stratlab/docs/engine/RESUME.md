@@ -5,6 +5,18 @@ Kept in the repository (stratlab/docs/engine/) so it survives a machine restart.
 
 Read this file first, then act. Do not re-derive state from the long handoff log; it is history only.
 
+## 0a. State at 17 Dec 2026 01:00 UTC (latest; read before section 0)
+
+- Live: Release 181 (main b7a01c6). All five company-deck phases are built and live, shadow-only: users still get today's company deck; the auto switch is OFF.
+  - R176 widened measures (core on lens page, extended in appendix/guide). R177-178 phase 2 (full depth, price line). R179 phase 3 "What most investors miss" v1. R180 phase 4 (what changed, results-day notes stored only, company web page, theme roll-up admin-only, X-ray themes/cards). R181 phase 5 (annual reports: rules finder 10/day, quote-checked AI extract <= 4 calls/company/yr, 25/day).
+  - Flags, roll-up, price-assumes sliders: COMPANY_FLAGS_AUDIENCE / COMPANY_ASSUMES_AUDIENCE = admin only.
+- Theme engine v2 for users: hospital, private-bank, it-service, cement, insurance (all A 97). Telecom shadow (B 94).
+- Owner standing OK (16 Dec): "do as per need no need to stop and ask for simple things". Still ask for: mail/Telegram sending, money, anything irreversible.
+- Owner dropped: trader-session reply; lawyer read on SEBI.
+- Open owner questions: send results-day note + weekly X-ray email? widen flags audience beyond admin?
+- Next: (1) verify first live reads of filings (store kind company:filed) and annual reports (company:ar_sections, company:annual_reads) — readers were built on fixtures (exchange 403 in the sandbox); (2) recapture the 15 golden companies a few days after 16 Dec (kept closes need time), regrade; (3) then decide the company auto switch; (4) phase-5 done-when: 10 goldens citing real AR pages + owner spot check of 20 pages.
+- Running notes: scratchpad lanes20/handoff.md (may be lost on machine replacement; this file is the durable copy).
+
 ## 0. Owner approvals, 16 Dec 2026 (latest; read first)
 - **Switch to v2.** Switch hospital and private-bank to v2 once Release 171 (polish171: engine renderers for downloads plus 10 global
   fixes) is live and both decks read clean. Use `PUT /admin/theme-engine/mode`; rollback is one click.
