@@ -5,6 +5,25 @@ and what its artifacts now hold differently. A test checks that every current ve
 
 ## release 3
 
+- 2026-12-17: membership 9, model 4, docspec 6 (gold190: the live shadow builds of three golden themes graded B: US Software and US
+  Semiconductors B 94, D2 "a continued page of 'Events'" on analysis page 22 and M6; Air conditioners B 91, D4 21 body pages, M4 its
+  "Metals and mixed AC-related makers (larger)" and "(smaller)" one business in two parts, M6, and Vedanta, a metals group, listed as a
+  conglomerate member). Docspec 6: the dated events line draws its cards three to a row from nine and four from thirteen (two up to
+  eight, as before), so its sixteen fit one page; two to a row it needed more than a page from eleven on and its second half had a page
+  of its own. Model 4: the lens's family_ratios["one_layer_justified"] (which M6 has always read) is set from the figures when the part
+  over M6's share of revenue holds it because one company is that large: its largest company holds at least a quarter of the theme's
+  revenue and, without it, the part holds no more than M6's share of the rest (model/build.one_layer_justified); a part dominant for its
+  breadth keeps its M6 (US Software: Microsoft 40% of the theme, its part 33% of the rest without it; US Semiconductors: Nvidia 28%, 39%;
+  Cement: UltraTech 31%, 35%; the other golden themes' M6 parts stand: private banks, insurance, IT services, pharma, hospitals, telecom
+  and real estate hold most of the rest too, or their largest company is under a quarter of the theme). Membership 9: (1) a size split of the map (a layer its check halved by market value)
+  that leaves a half showing fewer than its floor of companies (a core half its counted, an adjacent half its listed) is undone and the
+  membership built again with that layer whole, as v1's unsplit_unshown undoes it for the deck (universe/layers.thin_halves,
+  joined_halves); (2) verify rule 6: a conglomerate whose own words name an input and never the theme's product, its only word of its
+  layer's work an input too, is a supplier, never a member (Vedanta's "copper" in a layer the map first named "Metal inputs for coils
+  and tubes"; Grasim's viscose fibre and DCM Shriram's chlor-alkali, words of their layers' own work, stay conglomerate members). Live
+  Air conditioners: one part of LG, Voltas, Blue Star, Amber, Subros, Bosch Home Comfort, Epack and four more (Amber, Epack and Blue
+  Star had been adjacent in "Appliance retail" by their official industry's placement), 23 body pages. Golden diff: no change in any of
+  the 21 themes; grades unchanged but US Software, US Semiconductors and Cement (A 97 to A 100).
 - 2026-12-17: membership 8 (strict188, the owner's stricter rule: official industry alone never makes a company core). A company of the
   theme's own official industry whose own words say it earns another way than the theme's companies (theme_check.stated_model over its
   opening, the head of its description for one the map placed; making words in its opening with no trading word; never one item

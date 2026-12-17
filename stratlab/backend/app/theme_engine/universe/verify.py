@@ -44,7 +44,7 @@ import re
 
 from . import text as T
 from .candidates import Cand
-from .classify import SEGMENT_MAIN, SEGMENT_MIN, Ctx, Verdict, best_layer, layer_moved_why, layer_work, work_stems
+from .classify import MATERIALS, SEGMENT_MAIN, SEGMENT_MIN, Ctx, Verdict, best_layer, layer_moved_why, layer_work, work_stems
 from .layers import RULES, said
 from .vet import NO_WORK
 
@@ -256,7 +256,14 @@ def verify(v: Verdict, c: Cand, f: dict, ctx: Ctx, must_sources=()) -> Verdict:
                     v.gaps.append("no_segments")      # its words don't say: a segment of the product would
     # 6. supplier: an input maker the AI took for the theme's own
     # (harness184: never one of the theme's own official industry: Ludlow Jute's "rubber-bonded jute cloth" makes no jute maker a supplier)
-    if v.role == "core" and f.get("far") and f.get("material") and not f.get("hit") and not f.get("industry_theme"):
+    # gold190 (live Air conditioners: Vedanta, "exploration, production and sale of zinc, lead, silver, copper, aluminium ...", listed as a
+    # conglomerate member of "Metals and mixed AC-related makers", a layer the map first named "Metal inputs for coils and tubes"): so is a
+    # conglomerate (by its official industry) whose own words name an input and never the theme's product, and whose only words of its
+    # layer's work are an input too ("copper"), though its industry is near a layer the map named for those inputs: it has no segment of
+    # the theme's business to be counted by, only goods the theme's makers buy (a group whose words say its layer's own work, Grasim's
+    # "viscose staple fibre" among man-made fibre makers, DCM Shriram's "chlor-alkali", stays the conglomerate member it is)
+    input_only = bool(f.get("conglomerate")) and bool(MATERIALS.fullmatch(str(f.get("layer_work") or "").strip()))
+    if v.role == "core" and (f.get("far") or input_only) and f.get("material") and not f.get("hit") and not f.get("industry_theme"):
         v.role, v.confidence = "supplier", "medium"
         v.reasons.append(f"its own words name {f['material']}, an input, and never “{product}”: a supplier, never counted")
         return v

@@ -10,6 +10,7 @@ from .base import Ctx, counted_layers
 NOTE = "Dated source: a dated headline or filing from a listed outlet mentions it (not a check of it). General background: AI, no source."
 EVENT_WORDS = {"results_due": "Results due", "results_filed": "Results filed", "action": "Corporate action", "red_flag": "Red flag",
                "fund_raise": "Fund raise", "insider_buy": "Insider buying", "pledge": "Pledge"}
+LINE_MAX = 16          # the dated events drawn on the line (all of them are in the table)
 
 
 def claim_items(ctx: Ctx) -> list[dict]:
@@ -82,10 +83,16 @@ def events(ctx: Ctx) -> DocSection | None:
         ctx.omit("events", "no dated event of a company counted")
         return None
     rows.sort(key=lambda r: (r["date"], r["key"]))
-    items = [{"key": r["key"], "date": r["cells"]["on"], "name": r["cells"]["name"], "kind": r["cells"]["kind"]} for r in rows[:16]]
+    items = [{"key": r["key"], "date": r["cells"]["on"], "name": r["cells"]["name"], "kind": r["cells"]["kind"]} for r in rows[:LINE_MAX]]
+    # gold190 (live US software and semiconductors, analysis page 22 "a continued page of 'Events'"): the line's cards (a date, a name, a
+    # kind) drawn two to a row needed more than a page from 11 events on, so the line was cut in two and its second half had a page of its
+    # own (D2); up to eight stay two to a row (as before), up to twelve three, sixteen four, so that the line always fits one page
+    # (layout: 4.85 in of 5.28 for twelve or sixteen cards of the longest names)
+    cols = 2 if len(items) <= 8 else 3 if len(items) <= 12 else 4
     blocks = [S.visual("event_line", "event_line", "Dated events", {"items": items, "members": [i["key"] for i in items], "table": "events_table",
+                                                                   "cols": cols,
                                                                    "dropped": [{"member": r["key"], "why": "beyond the first sixteen"}
-                                                                               for r in rows[16:]]},
+                                                                               for r in rows[LINE_MAX:]]},
                        "Each mark is one company's dated event: results due or filed, a corporate action or a red flag."),
               S.table("events_table", "Events", [S.col("on", "Date", True), S.col("name", "Company"), S.col("kind", "Kind"),
                                                 S.col("what", "What")], rows)]
