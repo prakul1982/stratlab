@@ -55,6 +55,7 @@ from . import money_mf_nav
 from . import money_mf_ter
 from . import money_mf_behaviour
 from . import money_dividends, xray
+from . import engine_mail  # noqa: E402  (mail188: the company engine's results-day note and weekly X-ray emails)
 from . import sip_test
 from . import run_marks
 from . import fixed_income
@@ -1752,6 +1753,8 @@ def _unsubscribe(t: str, act: bool = True) -> str | None:
     uid, what = got
     if act and what in ("tips", "all"):
         lifecycle.set_tips(uid, False)
+    if act and what in engine_mail.NAMES:                  # mail188: one of the engine's emails, the rest stay
+        engine_mail.unsubscribe(uid, what)
     if act and what in ("screens", "all"):
         screens.mute(uid)
     if act and what in ("advance_tax", "all"):
@@ -1760,7 +1763,7 @@ def _unsubscribe(t: str, act: bool = True) -> str | None:
         alerts.set_alert_emails(uid, False)
     if act and what == "daily_report":
         change_prefs(uid, lambda cur: {**cur, "daily_report": False})
-    if act and what not in ("tips", "screens", "advance_tax", alerts.ALERT_EMAILS, "daily_report"):
+    if act and what not in ("tips", "screens", "advance_tax", alerts.ALERT_EMAILS, "daily_report", *engine_mail.NAMES):
         newsletter_prefs.set(uid, {k: "off" for k in newsletter_prefs.KEYS} if what == "all" else {what: "off"})
     return alerts.NEWSLETTER_NAMES[what]
 
@@ -9280,7 +9283,7 @@ def admin_moderate_library(eid: str, req: ModerateReq, _=Depends(admin.admin_pro
 
 
 # the owner's test sends an hour: every lifecycle email and the plain test in one sitting (R93-006: 5 left 6 unsent)
-TEST_MAILS_HOUR = 15
+TEST_MAILS_HOUR = 17
 
 
 @app.post("/admin/alerts/test")
@@ -9439,7 +9442,8 @@ def _outreach_status() -> dict:
 @app.get("/admin/lifecycle")
 def admin_lifecycle(_=Depends(admin.admin_profile)):
     """The lifecycle emails, for Admin → Services, and how the hourly sweep last went."""
-    return {"emails": [{"kind": k, "name": n, "transactional": t} for k, (n, t) in lifecycle.EMAILS.items()],
+    return {"emails": [{"kind": k, "name": n, "transactional": t, **({"on": engine_mail.kind_on(k)} if k in engine_mail.KINDS else {})}
+                       for k, (n, t) in lifecycle.EMAILS.items()],
             "job": lifecycle_job.status, "email_ready": alerts.email_ready(), "outreach": _outreach_status(), "tax_reminders": _tax_remind_counts()}
 
 
@@ -9455,6 +9459,21 @@ def _tax_remind_counts() -> dict:
 def admin_lifecycle_preview(kind: str, profile=Depends(admin.admin_profile)):
     """One lifecycle email with made-up details, as the user would see it. Nothing is sent."""
     return lifecycle.preview(lifecycle_kind(kind), profile)
+
+
+class LifecycleSwitchReq(BaseModel):
+    on: bool
+
+
+@app.post("/admin/lifecycle/{kind}/switch")
+def admin_lifecycle_switch(kind: str, req: LifecycleSwitchReq, profile=Depends(admin.admin_profile)):
+    """mail188: turn the results-day note or the weekly X-ray email on or off for everyone (each is on unless turned off here or named in
+    LIFECYCLE_OFF). Returns both switches."""
+    if kind not in engine_mail.KINDS:
+        err(404, "not_found", "That email has no switch.")
+    out = engine_mail.set_kind_on(kind, req.on)
+    log.info("admin %s: lifecycle email %s %s", profile.get("email"), kind, "on" if req.on else "off")
+    return {"switches": out}
 
 
 @app.post("/admin/lifecycle/{kind}/test")

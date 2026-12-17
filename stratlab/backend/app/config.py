@@ -144,6 +144,8 @@ class Settings:
     # GROWTH_ON: growth switches on unless Admin turned one off ("emails,weekly_index"); MAKER_NAME / MAKER_BACKGROUND: "Who makes
     # StratLab" when Admin holds no name. Unset: as before (switches off, the block hidden)
     GROWTH_ON = _env("GROWTH_ON")
+    # mail188: lifecycle emails not sent, a comma list of kinds ("results_note,xray_weekly"); each is on unless named here or turned off in Admin
+    LIFECYCLE_OFF = _env("LIFECYCLE_OFF")
     MAKER_NAME = _env("MAKER_NAME")
     MAKER_BACKGROUND = _env("MAKER_BACKGROUND")
     # outreach138: StratLab's approved outreach email (app/outreach.py), from outreach@ through the Zoho Mail API. OUTREACH_ON is the

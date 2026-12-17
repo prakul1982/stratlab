@@ -35,6 +35,7 @@ TIP_TRIES = 3                                            # attempts at one tips 
 RETRIES = 4                                              # account emails: tries before giving up, within a day
 RETRY_WINDOW = timedelta(hours=26)
 GAP = timedelta(hours=20)                                # at most one tips email a day
+KEEP_KEYS = timedelta(days=60)                           # mail188: an engine email's record is dropped this long after it went
 HOURS = (8, 21)                                          # India time: the sweep runs from 8 am to 9 pm
 
 # kind: (name for Admin, transactional)
@@ -55,6 +56,10 @@ EMAILS = {
     "growth_day2": ("Day 2: your first test, new wording (off until you approve it)", False),
     "founding_reminder": ("Founding-member prices end in 7 days, Free accounts (off until you approve it)", False),
     "free_deck": ("Your free theme deck this month, Free accounts (off until you approve it)", False),
+    # mail188 (owner, 17 Dec: "keep sending mails"): the company engine's results-day note and the weekly Portfolio X-ray, each with its own
+    # one-click unsubscribe and an Admin switch (on unless turned off); built and chosen in engine_mail.py
+    "results_note": ("Results-day note, to people who watch or hold the company", False),
+    "xray_weekly": ("Portfolio X-ray, weekly (Saturday), to people with holdings", False),
 }
 ORDER = ("trial_end", "promo_end", "trial_before", "promo_before", "founding_reminder", "welcome", "day2", "free_deck", "inactive")   # most urgent first
 FOUNDING_REMIND_DAYS = 7                                 # the founding reminder goes this many days before the offer ends
@@ -107,7 +112,17 @@ def tips_on(uid: str) -> bool:
 
 def set_tips(uid: str, on: bool) -> dict:
     db.set_setting(PREFS + uid, json.dumps({"uid": uid, "tips": bool(on)}))
+    if on:                                     # mail188: tips and reminders on again turns on each of its emails turned off from a link
+        from . import engine_mail
+        for kind in engine_mail.offs(uid):
+            engine_mail.set_wants(uid, kind, True)
     return {"tips": bool(on)}
+
+
+def category(kind: str) -> str:
+    """The one-click unsubscribe type of a tips email: "tips", or the engine emails' own (engine_mail.CATEGORY)."""
+    from . import engine_mail
+    return engine_mail.CATEGORY.get(kind, CATEGORY)
 
 
 def sent(uid: str) -> dict:
@@ -122,6 +137,28 @@ def _capped(record: dict, key: str) -> bool:
         return int(t["n"]) >= TIP_TRIES
     except (KeyError, TypeError, ValueError):
         return False
+
+
+def _claim_many(uid: str, keys: list[str], now: datetime) -> list[str]:
+    """mail188: _claim for several keys of one tips email (a results-day email naming several companies): records each key not sent yet
+    and not out of tries, in one atomic change; returns the keys this caller won. Keys of the engine emails older than KEEP_KEYS go."""
+    won: list[str] = []
+
+    def mark(raw):
+        have = db.json_value(raw, {})
+        won.clear()
+        won.extend(k for k in dict.fromkeys(keys) if k not in have and not _capped(have, k))
+        if not won:
+            return None
+        cut = (now - KEEP_KEYS).isoformat()
+        for k, v in list(have.items()):
+            base = k[len("tries:"):] if k.startswith("tries:") else k
+            at = v.get("at") if isinstance(v, dict) else v
+            if base.split(":")[0] in ("results_note", "xray_weekly") and isinstance(at, str) and at < cut:
+                have.pop(k, None)
+        return json.dumps({**have, **{k: now.isoformat() for k in won}})
+    db.update_setting(SENT + uid, mark)
+    return list(won)
 
 
 def _claim(uid: str, key: str, now: datetime, capped: bool = False) -> bool:
@@ -374,6 +411,9 @@ def build(kind: str, profile: dict, ctx: dict | None = None) -> tuple[str, str, 
                         ("See your invites", "/invite"), transactional=tx, label="Invite reward", extra=[includes, rules])
     if kind in ("growth_welcome", "growth_day2", "founding_reminder", "free_deck"):
         return growth_email(kind, profile, ctx)
+    if kind in ("results_note", "xray_weekly"):
+        from . import engine_mail
+        return engine_mail.build(kind, ctx)
     raise ValueError(f"Unknown email: {kind}")
 
 
@@ -492,6 +532,9 @@ def sample(kind: str, now: datetime | None = None) -> dict:
         return {"end": offers.FOUNDING_UNTIL}
     if kind == "free_deck":
         return {"month": now.astimezone(IST).strftime("%B")}
+    if kind in ("results_note", "xray_weekly"):
+        from . import engine_mail
+        return engine_mail.sample(kind, now)
     return {}
 
 
@@ -521,11 +564,13 @@ def send(profile: dict, kind: str, key: str | None = None, ctx: dict | None = No
         return False
     if not transactional and not tips_on(uid):
         return False
+    if not _engine_allowed(uid, kind):
+        return False
     if not _claim(uid, key, now, capped=not transactional):
         return False
     try:
         subject, html, text = build(kind, profile, ctx)
-        html, text, headers = kit.finish(html, text, uid, None if transactional else CATEGORY)
+        html, text, headers = kit.finish(html, text, uid, None if transactional else category(kind))
         alerts.send_email(to, subject, text, html=html, headers=headers)
     except Exception as e:
         _release(uid, key, None if transactional else now)
@@ -538,10 +583,39 @@ def send(profile: dict, kind: str, key: str | None = None, ctx: dict | None = No
     return True
 
 
+def _engine_allowed(uid: str, kind: str) -> bool:
+    """mail188: an engine email goes only while its switch is on and the person has not turned it off from its link."""
+    from . import engine_mail
+    return kind not in engine_mail.KINDS or (engine_mail.kind_on(kind) and engine_mail.wants(uid, kind))
+
+
+def send_many(profile: dict, kind: str, keys: list[str], ctx: dict, now: datetime | None = None) -> bool:
+    """mail188: one tips email about several things, each sent once (a results-day email naming several companies: ctx["notes"], each with
+    its "key"). Only the items whose key this caller wins are in it; a send that fails forgets them again and counts the try, as send() does."""
+    now = _now(now)
+    uid, to = profile.get("id"), address(profile)
+    if not uid or not to or not alerts.email_ready() or not tips_on(uid) or not _engine_allowed(uid, kind):
+        return False
+    won = _claim_many(uid, keys, now)
+    if not won:
+        return False
+    ctx = {**ctx, "notes": [x for x in ctx.get("notes") or [] if x.get("key") in won]}
+    try:
+        subject, html, text = build(kind, profile, ctx)
+        html, text, headers = kit.finish(html, text, uid, category(kind))
+        alerts.send_email(to, subject, text, html=html, headers=headers)
+    except Exception as e:
+        for k in won:
+            _release(uid, k, now)
+        print(f"lifecycle email {kind} failed:", str(e)[:160])
+        return False
+    return True
+
+
 def send_test(kind: str, profile: dict, to: str) -> str:
     """Admin's test: the email with made-up details, to `to`, marked as a test and not recorded. Returns the subject."""
     subject, html, text = build(kind, profile, sample(kind))
-    html, text, headers = kit.finish(html, text, profile["id"], None if EMAILS[kind][1] else CATEGORY)
+    html, text, headers = kit.finish(html, text, profile["id"], None if EMAILS[kind][1] else category(kind))
     subject = f"[Test] {subject}"
     alerts.send_email(to, subject, text, html=html, headers=headers)
     return subject
@@ -721,16 +795,25 @@ def sweep(now: datetime | None = None) -> int:
         if founding_end and payers is None:    # who has paid is unknown: nobody is reminded rather than a payer
             founding_end = None
     count = 0
+    from . import engine_mail
+    engine = engine_mail.Pass(now)           # mail188: results-day notes and the weekly X-ray, after the emails above (one tips email a day)
     for p in db.all_profiles():
         uid = p.get("id")
         if not uid or uid in off or not address(p):
             continue
+        went = False
         for kind, key, ctx in due(p, now, records.get(uid, {}), seen_days.get(uid), end, lambda: ran_backtest(uid),
                                   growth=grow, founding_end=founding_end, paid=lambda: uid in (payers or set()),
                                   decks=lambda: decks_this_month(uid, now) > 0):
             if send(p, kind, key, ctx, now):
                 count += 1
+                went = True
                 break
+        if not went:
+            try:
+                count += 1 if engine.send(p, records.get(uid, {})) else 0
+            except Exception as e:             # one person's failure doesn't stop the rest
+                print("lifecycle: engine email failed:", uid, str(e)[:160])
     return count + retry_pending(now)
 
 
