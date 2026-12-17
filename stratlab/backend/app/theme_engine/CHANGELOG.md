@@ -5,6 +5,30 @@ and what its artifacts now hold differently. A test checks that every current ve
 
 ## release 3
 
+- 2026-12-17: membership 6, layout 6 (harness184: the golden harness read the map's cut one-line description of a company before its
+  whole stored description, unlike production; read as production reads it, 19 of 21 golden themes changed membership, some wrongly:
+  Info Edge a core residential developer, IndusInd Bank a core microfinance lender, defence 11 moves, us-software 9; global rules, every
+  theme). Harness: tools/golden.GoldenSource reads a capture's stored descriptions through production's own reading
+  (theme_routes.stored_words, which kept_about now is: the lines of its filings are not its description), the map's line never first;
+  with none stored the universe falls back to the map's line itself (about_from "map_line"), as live. Membership: (1) the theme's
+  product is a company's business as its opening states it (universe/text.opening: its sentences up to its first business sentence,
+  its history aside, and each sentence in which it names itself and says what it is), never as whom it serves (text.for_whom: "serving
+  customers across the telecom ... sectors", "tools for companies in Aerospace, Defence ...", "to retail, SME and corporate customers")
+  nor as a secondary business ("also", "apart from the small presence of"); said only past the opening, or as whom it serves, it is a
+  mention: never the principal business (but in a theme with no official industry, a sentence that names the product as what it does),
+  evidence only for a company of the theme's own official industry (past the opening) or the map's own placement (as whom it serves),
+  holding the company in its map layer, and one of a long list of what it makes ("including ..., Air Conditioners, ...") adjacent;
+  (2) a map layer's work said only past the opening counts for a company of the theme's own official industry only; (3) the main-business
+  family rule reads a company's opening first, its own name and whom it serves blanked (Exicom: EV chargers and critical power, not
+  telecom), and also leaves out an adjacent participant that its words alone make adjacent with no segment split stated (Deepak
+  Fertilisers in Real estate); (4) a parent's or group's businesses are no veto's words (Torrent Power), and the core layer an adjacent
+  layer's member moves to is read from its opening; (5) a retailer's or distributor's words make a customer only before the product
+  ("deals in ... Portland Cement, sugar, ... and distribution of power" is a cement maker); (6) a list's commas never count a founding
+  clause's or a closed bracket's; (7) an input material never makes a company of the theme's own official industry a supplier.
+  Layout: the appendix's pages of whole blocks are laid out again (paginate.repack, an exhaustive search over at most 12 blocks) when a
+  page stays under the fill rule and no single block's move fills it, the layout whose emptiest page is fullest (golden Telecom read as
+  production reads it: 82% and 59%, now 75% and 66%). All 21 golden themes' grades unchanged; truth agreement equal or better in each.
+
 - 2026-12-17: docspec 5, layout 5 (tel183: live Telecom after Release 182 graded B 88, D3 on analysis pages 7 and 8 and D1 on page 26;
   global rules, every theme and document). Docspec: the part pages choose their picture (the largest by revenue, or where they stand,
   a scatter) knowing which parts can draw a scatter (three of their largest with a pair of measures; chain.alternate): no two pages in a

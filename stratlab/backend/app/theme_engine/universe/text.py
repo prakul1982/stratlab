@@ -206,6 +206,240 @@ def own_words(text: str) -> str:
     return "".join(out)
 
 
+# harness184 (the golden harness read the map's cut line before a company's whole stored description, unlike production: read whole, a theme's
+# word anywhere in it placed the company, Info Edge's "99acres.com (online real estate)" among its brands a core residential developer, IndusInd
+# Bank's "It is also India's 2nd largest microfinance lender" a core microfinance lender, Jyoti CNC's "tools for companies in Aerospace,
+# Defence ..." a core defence maker): what a company states as its own business is its first business sentence, and a word of it said as
+# whom it serves is its customers' business, never its own.
+# A full stop after a legal form, an initial or an abbreviation ends no sentence ("Swan Mills Ltd. (SML), a manufacturer ..."); one after
+# "R&D" does
+_LEAD_END = re.compile(r"(?<![\s.][A-Z]\.)(?<!^[A-Z]\.)(?<!\bInc\.)(?<!\bINC\.)(?<!\bCorp\.)(?<!\bLtd\.)(?<!\bLTD\.)(?<!\bCo\.)(?<!\bPvt\.)(?<!\bNo\.)"
+                       r"(?<!\bSt\.)(?<!\bDr\.)(?<=[.!?])\s+(?=[A-Z0-9“\"(])"
+                       # a page's section heading run into the text with no full stop ("... Small Finance Bank Business Overview: CSFBL ...")
+                       r"|\s+(?=(?:Business|Company|Corporate)\s+(?:Overview|Profile|Segments?|Verticals?|Divisions?|Model|Description|"
+                       r"Footprint|Areas?|evolution)\b|Products?\s+(?:Offerings?|Portfolio|Profile|Range|&\s+Applications)\b|Parentage\b|"
+                       r"Market\s+Position\b|Industries\s+Served\b|Key\s+Highlights?\b)")
+
+
+def sentences(text: str) -> list[tuple[int, int]]:
+    """harness184: the (start, end) of each sentence of `text`, a page's section heading run into it ending one too, positions kept."""
+    t = str(text or "")
+    out, start = [], 0
+    for m in _LEAD_END.finditer(t):
+        if t[start:m.start()].strip():
+            out.append((start, m.start()))
+        start = m.end()
+    if t[start:].strip():
+        out.append((start, len(t.rstrip())))
+    return out
+
+
+LEAD_MAX = 3                  # harness184: the sentences a description's opening runs to at most
+# what a company does, besides v1's business words (theme_data.BUSINESS): "NCC Limited undertakes turnkey EPC contracts and BOT projects"
+_DOES = re.compile(r"\b(?:undertak\w*|construct\w*|builds?|building|execut\w*|manag(?:es|ing)|owns|runs|lends|lending|financ(?:es|ing)|"
+                   r"trad(?:es|ing)|invests?|investing)\b", re.I)
+
+
+def lead_span(text: str) -> tuple[int, int]:
+    """harness184: the (start, end) of a company's opening in `text`: its sentences from the first up to its first business sentence (v1's
+    theme_data.business_sentence reading: one that names what it does, another company's name aside), at most LEAD_MAX, a sentence that
+    tells only its history ("JFSL was originally incorporated as ... in July, 1999 under the Companies Act 1956": a word of its founding with
+    no verb of what it does now) blanked out by the caller's reading (own_phrase); (0, 0) with no words."""
+    spans = sentences(text)
+    if not spans:
+        return 0, 0
+    from ...intel import theme_data as D
+    t = str(text or "")
+    end = spans[min(len(spans), LEAD_MAX) - 1][1]
+    for a, b in spans[:LEAD_MAX]:
+        said = D._NAMED_COMPANY.sub("another company", t[a:b])
+        if (D.BUSINESS.search(said) or _DOES.search(said)) and not history_only(t, a, b):
+            end = b
+            break
+    return spans[0][0], end
+
+
+# a founding clause that opens a sentence ("Incorporated in 2003, GSS Infotech Ltd in the business of IT & ITES"): the rest is what it does
+_FOUNDED_LEAD = re.compile(r"^\s*(?:originally\s+)?(?:incorporated|established|founded|set\s+up|formed|promoted)\b[^,.;]{0,60}?\b(?:in|on)\s+"
+                           r"(?:\w+\s+)?(?:\d{1,2}(?:st|nd|rd|th)?,?\s+)?(?:1[89]|20)\d\d\s*,", re.I)
+
+
+def history_only(text: str, a: int, b: int) -> bool:
+    """harness184: whether the sentence [a, b) of `text` tells only the company's history (v1's business_sentence reading: a word of its
+    founding and no verb of what it does now, another company's name aside), a founding clause it opens with read as no history."""
+    from ...intel import theme_data as D
+    s = D._NAMED_COMPANY.sub("another company", _FOUNDED_LEAD.sub("", str(text or "")[a:b]))
+    return bool(D._HISTORY.search(s)) and not D._NOW_VERB.search(s)
+
+
+_SELF_HEAD = re.compile(r"\s*(?:[A-Z][\w&-]*(?:\s+[A-Z&][\w&-]*){0,3}\s*:\s*)?")       # a run-in heading ("Market Position :")
+_SELF_IS = re.compile(r"\b(?:is|are)\b")
+_NAME_PLAIN = {"the", "limited", "ltd", "inc", "corp", "corporation", "company", "co", "india", "indian", "plc", "llc", "holdings", "group"}
+
+
+def self_spans(text: str, name: str) -> list[tuple[int, int]]:
+    """harness184: the sentences, in the opening of `text` (DESCRIBED_HEAD), in which the company names itself and says what it is (its
+    name's first word opening the sentence, a run-in heading aside, and "is" or "are" within its first 200 characters: "Science
+    Applications International Corporation (herein referred to as "SAIC" ...) is a leading provider of ... information technology
+    ("IT") services"): its own account of its business as much as its first business sentence is."""
+    words = [w for w in re.findall(r"[A-Za-z][\w&'-]*", str(name or "")) if w.lower() not in _NAME_PLAIN and len(w) >= 3]
+    if not words:
+        return []
+    t = str(text or "")
+    out = []
+    for a, b in sentences(t):
+        if a >= DESCRIBED_HEAD:
+            break
+        h = _SELF_HEAD.match(t, a)
+        st = h.end() if h else a
+        if t[st:st + len(words[0])].lower() == words[0].lower() and _SELF_IS.search(t[st:min(b, st + 200)]):
+            out.append((a, b))
+    return out
+
+
+def opening(text: str, name: str = "") -> str:
+    """harness184: a company's opening as own_phrase reads it (lead_span, its history aside, and each sentence in which it names itself and
+    says what it is), the rest blanked, positions kept."""
+    t = str(text or "")
+    a, b = lead_span(t)
+    work = list(" " * a + t[a:b])
+    for x, y in sentences(t[:b]):
+        if history_only(t, x, y):
+            work[x:y] = " " * (y - x)
+    for x, y in self_spans(t, name):
+        if x >= b:
+            work += list(" " * (x - len(work))) + list(t[x:y])
+    return "".join(work)
+
+
+def whom_blanked(text: str) -> str:
+    """harness184: `text` with each word said as whom the company serves (for_whom) blanked, positions kept: its own words about its own
+    business ("serving customers across the telecom and data centre sectors" says no telecom business of its own)."""
+    t = str(text or "")
+    out = list(t)
+    for m in re.finditer(r"[A-Za-z][\w&'-]{2,}", t):
+        if for_whom(t, m.start(), m.end()):
+            out[m.start():m.end()] = " " * (m.end() - m.start())
+    return "".join(out)
+
+
+_LIST_OPEN = re.compile(r"\b(?:including|includes|such as|like|comprising|namely|viz\.?)\s", re.I)
+
+
+def list_size(text: str, a: int) -> int:
+    """harness184: the commas of the list the phrase at `a` is an item of, when its sentence (sentences) opens one before it in so many
+    words ("including", "such as", "like", "comprising", "namely"): from that word to the sentence's end; 0 when none does. LG
+    Electronics' "across key categories, including washing machines, refrigerators, panel televisions, inverter air conditioners and
+    microwaves" is 3; Havells' "a wide spectrum of products, including Industrial & Domestic Circuit Protection Devices, Cables & Wires,
+    Motors, Fans, ..." a dozen."""
+    t = str(text or "")
+    s, e = next(((x, y) for x, y in sentences(t) if x <= a < y), (a, a))
+    opens = [m.end() for m in _LIST_OPEN.finditer(t, s, a)]
+    return _ASIDE.sub(",", t[opens[-1]:e]).count(",") if opens else 0
+
+
+# words that introduce whom a company serves, right before a list holding the phrase ("serving customers across the", "tools for companies in",
+# "used by", "caters to industries like", "lending to")
+_FOR_WHOM_HEAD = re.compile(r"\b(?:serv(?:e|es|ed|ing)|cater(?:s|ed|ing)?\s+to|used\s+(?:by|in|across)|for\s+(?:use\s+(?:by|in)\s+)?"
+                            r"(?:(?:the|its|their|our|major|leading|key)\s+)?(?:companies|customers|clients|players|industries|sectors|OEMs|"
+                            r"manufacturers|users)\s+(?:in|across|of|like|such\s+as|including)|(?:customers|clients|end[- ]users|industries|"
+                            r"sectors|segments|markets)\s+(?:in|across|like|such\s+as|including|served|of)|industries\s+served|"
+                            r"(?:suppl(?:y|ies|ying)|sell(?:s|ing)?|lend(?:s|ing)?|loans?|financ(?:e|es|ed|ing))\s+(?:(?:its|their)\s+products\s+)?"
+                            r"to(?:\s+(?:the|its))?|financed\s+projects\s+across(?:\s+sectors\s+such\s+as)?)\s+", re.I)
+# the words a list of industries may hold between its head and the phrase, or between the phrase and the noun that says they are customers
+_LIST_WORD = re.compile(r"(?:[A-Za-z][\w&'’/.-]*|\d[\w+]*)$")
+_LIST_STOP = {"to", "for", "of", "by", "with", "from", "which", "that", "who", "whose", "through", "via", "including", "such", "as", "is",
+              "are", "was", "were", "its", "our", "their", "it", "we", "they", "has", "have", "provides", "offers", "makes", "manufactures"}
+_CUSTOMER_NOUN = re.compile(r"industr(?:y|ies)|sectors?|customers?|clients?|end[- ]?users?|verticals?|markets?|segments?|providers?|"
+                            r"organi[sz]ations?|networks?", re.I)
+_LIST_MAX = 160
+_TOKEN_RX = re.compile(r"[A-Za-z][\w&'’-]*(?:\.[A-Za-z][\w&'’-]*)*|\d[\w+]*|[,&/().;:]")
+
+
+def _list_words(chunk: str) -> list[str] | None:
+    """The words of a run of list items (commas, "and", "or", "&", "/" and brackets between), or None when anything else is in it."""
+    ws = []
+    for tok in re.split(r"[\s,;()]+|(?<=\w)/(?=\w)", chunk):
+        if not tok or tok.lower() in ("and", "or", "&", "the", "etc", "etc.", "other", "others"):
+            continue
+        if tok.lower() in _LIST_STOP or not _LIST_WORD.match(tok):
+            return None
+        ws.append(tok)
+    return ws
+
+
+def for_whom(text: str, a: int, b: int) -> bool:
+    """harness184: whether the phrase at [a, b) of `text` is said as whom the company serves, never its own business: it is an item of a
+    list of industries a head word introduces ("serving customers across the telecom and data centre sectors", "tools for companies in
+    Aerospace, Defence ...", "used by telecom service providers, utilities, governments, and defence networks", "lending to microfinance"),
+    or of a list a customer noun closes ("to retail, SME and corporate customers", "in the aerospace, defense, energy, and oil and gas
+    industries"). Read in its own sentence, never past a clause's end."""
+    t = str(text or "")
+    s, e = sentence_at(t, a)
+    before = t[max(s, a - _LIST_MAX):a]
+    cut = max(before.rfind(";"), before.rfind(":"))
+    before = before[cut + 1:] if cut >= 0 else before
+    heads = list(_FOR_WHOM_HEAD.finditer(before))
+    if heads and _list_words(before[heads[-1].end():]) is not None:
+        return True
+    after = t[b:min(e, b + _LIST_MAX)]
+    # the phrase's own words run on to the noun ("telecom service providers", "Telecom ducting segments") or a list closed by it
+    n, listed = 0, False
+    for tok in _TOKEN_RX.findall(after):
+        low = tok.lower()
+        if tok in ".;:" or low in _LIST_STOP:
+            return False
+        if tok in ",&/()" or low in ("and", "or"):
+            listed = listed or tok in ",&" or low in ("and", "or")      # "OEM/ODM" is one thing, no list
+            continue
+        if low in ("the", "etc", "etc.", "other", "others"):
+            continue
+        if _CUSTOMER_NOUN.fullmatch(low):
+            # whom it serves only when the phrase is one of a list ("retail, SME and corporate customers"): "a telecom operator" is its own
+            # business, and so is a sentence that says what the company is ("X is a leading telecom and broadband operator")
+            lead = t[s:a]
+            return (listed or bool(re.search(r"(?:,|\band|&|\bor)\s*(?:the\s+)?$", lead))) and not re.search(
+                r"\b(?:is|are|as)\s+(?:an?|the|one\s+of\s+the)\s+(?:[\w-]+\s+){0,4}$", lead)
+        n += 1
+        if n > 12:
+            return False
+    return False
+
+
+_SECONDARY = re.compile(r"\b(?:also|apart from|besides|other than|in addition to|small presence (?:of|in)|minor)\b[^.;:]{0,60}$", re.I)
+
+
+def secondary(text: str, a: int) -> bool:
+    """harness184: whether the phrase at `a` names a business the company says is secondary to its own ("operates businesses mainly in the
+    Industrial Chemicals, Fertilizers apart from the small presence of IT services", "It also manufactures advanced intermediates in
+    Pharma"): in its sentence, within the clause before it."""
+    t = str(text or "")
+    s, _e = sentence_at(t, a)
+    return bool(_SECONDARY.search(t[max(s, a - 80):a]))
+
+
+def own_phrase(text: str, phrases: list[dict], whole: bool = False, served: bool = False, name: str = "") -> tuple[dict, int, int] | None:
+    """harness184: (the phrase, start, end) of the first of `phrases` a company's own business sentence (lead_span) states as its business
+    (`whole`: anywhere in the opening of its words, DESCRIBED_HEAD; `name`: and each sentence in which it names itself and says what it is,
+    self_spans), never one said as whom it serves (for_whom; `served`: that one too) or as a secondary business of its own (secondary;
+    `whole`: that one too); None when it states none. Positions are in `text`."""
+    t = str(text or "")
+    if not t.strip():
+        return None
+    # a sentence of its history is no account of its business now ("as Swan Mills Ltd., a textile maker"); one past the opening in which it
+    # names itself and says what it is, is (`name`)
+    work = t[:DESCRIBED_HEAD] if whole else opening(t, name)
+    for _ in range(12):
+        got = find_phrase(work, phrases, len(work))
+        if not got:
+            return None
+        if whole or not secondary(t, got[1]):
+            if not for_whom(t, got[1], got[2]) or (served and not long_list_item(t, got[1])):
+                return got       # whom it serves, `served`: never one of a long list of sectors (L&T's "... Process Industries and Defence, ...")
+        work = work[:got[1]] + " " * (got[2] - got[1]) + work[got[2]:]
+    return None
+
+
 def quote_around(text: str, a: int, b: int, most: int = QUOTE_MAX) -> str:
     """A verbatim slice of `text`: the sentence holding [a, b), cut to at most `most` characters around the match on word boundaries."""
     text = str(text or "")
@@ -251,7 +485,12 @@ def list_item(text: str, a: int) -> bool:
     """Whether the phrase at position `a` is one item of a list of products in its sentence (two commas or more before it in that
     sentence): "washing machines, refrigerators, panel televisions, inverter air conditioners" says ACs as one product among many."""
     s, _e = sentence_at(text, a)
-    before = str(text or "")[s:a]
+    # harness184: a closed bracket before it is an aside, never items of a list (SAIC's "(herein referred to as "SAIC," the "Company,"
+    # "we," "us," or "our") is a leading provider of ... information technology ("IT") services")
+    before = re.sub(r"\([^()]*\)", lambda m: " " * len(m.group(0)), str(text or "")[s:a])
+    # harness184: a founding clause it opens with ("Incorporated in 2003, Le Merite Exports Ltd is in the business of manufacturing,
+    # purchase and sale of textiles") is no item of a list
+    before = _FOUNDED_LEAD.sub(lambda m: " " * len(m.group(0)), before)
     # r3m: an acronym in brackets right after the words it spells ("engineering, procurement, and construction (EPC)") names them as one
     # thing: their commas are no list of products
     acr = re.match(r"[A-Z]{2,5}", str(text or "")[a:])

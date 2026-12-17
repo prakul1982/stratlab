@@ -53,7 +53,9 @@ def vetoes_of(c: Cand, ctx: Ctx, layer_id) -> list[str]:
     words of another) and v1's kind_bar and lend_kind_bar."""
     x = ctx.layer(layer_id)
     lname = x.name if x else ""
-    words = " ".join(str(c.about or c.map_what or "")[:T.DESCRIBED_HEAD].split()).lower()
+    # harness184: its own words (a parent's or group's businesses are not its own: Torrent Power, "a part of Torrent Group which has presence
+    # across pharmaceutical, power and city gas distribution business", is no city-gas business)
+    words = " ".join((T.own_words(c.about) if c.about else str(c.map_what or ""))[:T.DESCRIBED_HEAD].split()).lower()
     out = []
     for v in RULES["vetoes"]:
         if (said(v["layer"], lname) or said(v["layer"], ctx.theme)) and words and re.search(v["company"], words, re.I):
@@ -72,12 +74,19 @@ def vetoes_of(c: Cand, ctx: Ctx, layer_id) -> list[str]:
     return out
 
 
+def _opening(c: Cand) -> str:
+    """harness184: a company's opening, as its business is read (T.opening over its own words): never a group's other businesses later in
+    its whole description (Tech Mahindra's "The group manages 150 companies across 22 major industries, including ... automotive
+    components ..." moved it into Automotive's component makers); the map's line when no description is stored."""
+    return T.opening(T.own_words(c.about), c.name) if c.about else str(c.map_what or "")
+
+
 def core_layer_for(c: Cand, ctx: Ctx, x0, quote: str = "") -> tuple[str, str] | None:
     """vet round 2: (core layer id, why) for a company whose own words make it the theme's though its map layer is adjacent: the core layer
     whose work its quote or opening says most (a word none of the adjacent layer's name says), else the core layer most of the map's
     companies of its official industry are in; None when neither says one."""
     bad = work_stems(" ".join([x0.name] + list(x0.includes))) if x0 is not None else set()
-    words = work_stems(f"{quote} {str(c.about or c.map_what or '')[:T.DESCRIBED_HEAD]}") - work_stems(c.name)
+    words = work_stems(f"{quote} {_opening(c)}") - work_stems(c.name)
     best = None
     for y in ctx.layers:
         if y.role != "core":
@@ -100,7 +109,7 @@ def replace_vetoed(c: Cand, ctx: Ctx, vetoed: str | None, quote: str = "") -> tu
     is of "City gas distribution"); None when no layer is (it is then excluded)."""
     x0 = ctx.layer(vetoed)
     bad = work_stems(" ".join([x0.name] + list(x0.includes))) if x0 is not None else set()
-    words = work_stems(f"{quote} {str(c.about or c.map_what or '')[:T.DESCRIBED_HEAD]}")
+    words = work_stems(f"{quote} {_opening(c)}")
     best = None
     for y in ctx.layers:
         if y.id == vetoed:
@@ -227,11 +236,12 @@ def verify(v: Verdict, c: Cand, f: dict, ctx: Ctx, must_sources=()) -> Verdict:
                 if not c.segments and "no_segments" not in v.gaps:
                     v.gaps.append("no_segments")      # its words don't say: a segment of the product would
     # 6. supplier: an input maker the AI took for the theme's own
-    if v.role == "core" and f.get("far") and f.get("material") and not f.get("hit"):
+    # (harness184: never one of the theme's own official industry: Ludlow Jute's "rubber-bonded jute cloth" makes no jute maker a supplier)
+    if v.role == "core" and f.get("far") and f.get("material") and not f.get("hit") and not f.get("industry_theme"):
         v.role, v.confidence = "supplier", "medium"
         v.reasons.append(f"its own words name {f['material']}, an input, and never “{product}”: a supplier, never counted")
         return v
-    if v.role in COUNTED + ("adjacent",):
+    if v.role in COUNTED + ("adjacent",) and not f.get("mention"):          # harness184: a mention holds it in its map layer
         moved = layer_moved_why(c, ctx, v.quote)
         if moved and moved not in v.reasons:
             v.reasons.append(moved)
@@ -291,8 +301,13 @@ def verify(v: Verdict, c: Cand, f: dict, ctx: Ctx, must_sources=()) -> Verdict:
     # 8. tel182: a company still counted whole whose main business is another lens family's (classify.other_family: its stated segment
     # revenue, else its official industry and its own words both) is not of the theme, whatever placed it (Telecom's map counted
     # transmission-tower, transformer and charger makers); an adjacent participant or a conglomerate's segment is already in no total
+    # harness184: so is one its own words alone make adjacent (one item of a long list, one product among others), no segment revenue
+    # stated: a company whose official industry and own words both say another, unrelated family's business is no participant of the theme
+    # on a word of a list (Deepak Fertilisers' "fertlisers, agri services, bulk chemicals, mining chemicals and real estate" in Real estate);
+    # one whose stated segments hold the theme's business as a line of its own stays the adjacent participant it is, and a member of a
+    # layer the map marks adjacent was listed with its layer above
     of = f.get("other_family")
-    if of and v.role == "core":
+    if of and (v.role == "core" or (v.role == "adjacent" and of.get("by") == "industry_words")):
         v.role, v.confidence, v.layer = ("supplier" if f.get("supplier_says") else "excluded"), "medium", None
         v.reasons.append(f"its main business is not the theme's: {of['why']}; left out of the theme's layers, in no figure")
     return v

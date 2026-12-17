@@ -276,6 +276,59 @@ class _Paginator:
                 thin.rows.append(ids)
                 self.moves.append({"action": "rebalance", "blocks": ids, "from": self.pages.index(q), "to": self.pages.index(thin),
                                    "why": "an appendix page under the fill rule"})
+        if any(q.fill() < tk.TARGET_FILL for q in pages):
+            self.repack(pages)
+
+    REPACK_ROWS = 12          # harness184: the whole blocks a repack of the appendix's pages weighs at most (its search is exhaustive)
+
+    def repack(self, pages: list[PagePlan]):
+        """harness184 (the golden Telecom deck read as production reads its descriptions: its appendix's second page 59% full, a block
+        too big to move alone: 82% and 59% where 75% and 66% can be): the whole blocks of the appendix's pages of whole blocks laid out
+        again on as many pages, each block's rows kept in their order, the layout whose emptiest page is fullest, when it is fuller than
+        now; each page's blocks one under another from the top, as before. More than REPACK_ROWS blocks are left as they are."""
+        rows = []
+        for q in pages:
+            for ids in q.rows:
+                pls = [pl for pl in q.placements if pl.block in ids]
+                top = min(pl.box.y for pl in pls)
+                rows.append((ids, pls, top, max(pl.box.bottom for pl in pls) - top, sum(pl.box.area for pl in pls)))
+        k = len(pages)
+        if k < 2 or len(rows) > self.REPACK_ROWS:
+            return
+        now = min(q.fill() for q in pages)
+        best: list = [now + 1e-9, None]
+        load, area, who = [0.0] * k, [0.0] * k, [0] * len(rows)
+
+        def go(i: int, opened: int):
+            if i == len(rows):
+                if opened == k and min(area) / CONTENT.area > best[0]:
+                    best[0], best[1] = min(area) / CONTENT.area, list(who)
+                return
+            _ids, _pls, _top, h, a = rows[i]
+            for j in range(min(opened + 1, k)):              # page j only once the pages before it hold a block (no mirror layouts)
+                gap = ROW_GAP if load[j] else 0.0
+                if load[j] + gap + h > CONTENT.h + 1e-6:
+                    continue
+                load[j] += gap + h
+                area[j] += a
+                who[i] = j
+                go(i + 1, max(opened, j + 1))
+                load[j] -= gap + h
+                area[j] -= a
+        go(0, 0)
+        if best[1] is None:
+            return
+        for q in pages:
+            q.placements = [pl for pl in q.placements if not any(pl in r[1] for r in rows)]
+            q.rows = []
+        for (ids, pls, top, h, _a), j in zip(rows, best[1]):
+            q = pages[j]
+            y = q.bottom() + ROW_GAP if q.placements else CONTENT.y
+            for pl in pls:
+                q.placements.append(Placement(pl.block, Box(pl.box.x, y + pl.box.y - top, pl.box.w, pl.box.h), pl.part, pl.shortened))
+            q.rows.append(ids)
+        self.moves.append({"action": "repack", "pages": sorted({self.pages.index(q) for q in pages}), "fill": round(best[0], 3),
+                           "why": "an appendix page under the fill rule no single block's move could fill"})
 
     # ---------- tel182: a group's band row stays with its group ----------
     def _table_of(self, page: PagePlan, pl: Placement) -> TableSpec:
