@@ -19,6 +19,15 @@ Bounded and polite by design:
 Universe: NIFTY 500 call transcripts and investor presentations; S&P 500 annual reports (the business, risk factors and
 management's discussion) and earnings releases (8-K exhibit 99), over the last DOC_DAYS. US call transcripts are not
 filed with the SEC, so they are not covered.
+
+cdeck5a (company plan section 5, phase 5): India's annual reports (kind "annual_report") for the NIFTY 500 and every company
+whose deck was opened (`annual_universe`, the opened ones first), the newest report only, read once a year. They are not
+looked for by the nightly run: the company decks' annual report batch (company_engine/flags/annual/batch.py) reads one a
+turn in the idle turn, within its day's cap, through the helpers here (`annual_filings`, `AnnualReader`, `read_annual`):
+the whole report up to AR_MAX_PAGES pages and AR_MAX_BYTES (the existing document cap, so the download's memory is what an
+investor deck's already is), in the pdf child process, never through OCR (a scanned report is left unread), its passages
+kept with their lines (`chunk_annual`) so the report's headings stay findable, and stored here with their page numbers.
+A company's older annual reports are dropped from the index once a newer one is stored (`keep_newest_annual`).
 """
 from __future__ import annotations
 
@@ -54,6 +63,12 @@ US_KINDS = ("annual_report", "earnings_release")
 COVER_CHARS = 8000                       # m53: a stored earnings release shorter than this whose text is the 8-K itself is its cover page
 RECHECK_CAP = 20                         # ...read again at most this many a run (the release exhibit by its name: sec.release_doc), once each
 RECHECK_KEY = "docidx:covers"            # JSON list of the filings already read again, never again
+AR_KIND = "annual_report"
+AR_DAYS = 450                            # India: an annual report filed within this many days is the company's newest
+AR_MAX_PAGES = 600                       # ...read up to this many pages (the auditor's report and notes are past the middle)
+AR_MAX_BYTES = 30 * 1024 * 1024          # ...and this size (docs.MAX_BYTES: a larger report is left unread, never half read)
+AR_MIN_PAGES = 30                        # a filing's PDF shorter than this is a letter or a notice, not the report
+AR_CANDIDATES = 2                        # filings tried a turn for one company's report (each one a download of up to 30 MB)
 KIND_WORDS = {"transcript": "Call transcript", "presentation": "Investor presentation", "annual_report": "Annual report",
               "earnings_release": "Earnings release"}
 
@@ -193,6 +208,30 @@ def chunk_text(text: str, limit: int = CHUNK_CHARS) -> list[tuple[int | None, st
     return chunk_pages([_SECTION_TAG.sub("", text or "")], limit, numbered=False)
 
 
+def chunk_annual(pages: list[str | None], limit: int = CHUNK_CHARS) -> list[tuple[int | None, str]]:
+    """cdeck5a: an annual report's pages as passages that keep their lines (a heading stays on its own line, so the company decks'
+    finder can tell "Key Audit Matters" the heading from the words in a sentence): each page's lines packed into passages of up to
+    `limit` characters, never across a page, the repeated headers and footers left out, a line longer than `limit` cut as
+    chunk_pages cuts a paragraph."""
+    pages = [clean(p) if p else "" for p in pages]
+    drop = repeated_lines(pages)
+    out: list[tuple[int | None, str]] = []
+    for no, text in enumerate(pages, start=1):
+        buf = ""
+        for ln in (x.strip() for x in text.splitlines()):
+            if not ln or (drop and _DIGITS.sub("#", ln.lower()) in drop):
+                continue
+            for piece in _pieces(ln, limit):
+                if buf and len(buf) + 1 + len(piece) > limit:
+                    out.append((no, buf))
+                    buf = piece
+                else:
+                    buf = f"{buf}\n{piece}" if buf else piece
+        if buf:
+            out.append((no, buf))
+    return [(p, t) for p, t in out if len(t.strip()) >= 20]
+
+
 # ---------- reading the exchange's documents, page by page ----------
 class Refused(Exception):
     """The source turned the request away or didn't answer (try again later, and count it for the breaker)."""
@@ -203,6 +242,10 @@ class PageReader:
     exchanges' hosts or the company's own site, on public addresses, size and page caps, OCR of scans), but the pages are
     kept apart (joined with a form feed, so each passage keeps its page number), nothing is cached, and the exchanges'
     hosts are asked at most once every EXCHANGE_GAP_S."""
+
+    max_pages: int | None = None           # None: docs.MAX_PAGES and docs.MAX_BYTES
+    max_bytes: int | None = None
+    ocr_ok = True                          # a scan is read through OCR
 
     def __init__(self, docs, gap: float = EXCHANGE_GAP_S, sleep=time.sleep, clock=time.monotonic):
         self.docs, self.gap, self.sleep, self.clock = docs, gap, sleep, clock
@@ -231,20 +274,27 @@ class PageReader:
         from .intel.net import SourceError
         if not D.allowed(url, extra_hosts):
             raise SourceError("the exchange", "That document isn't on the exchange's or the company's own site.")
-        buf = self._get(url, extra_hosts, D.MAX_BYTES)
+        buf = self._get(url, extra_hosts, self.max_bytes or D.MAX_BYTES)
         if not buf[:5].startswith(b"%PDF"):
             raise SourceError("the exchange", "The link didn't return a PDF.")
         try:
-            pages, count = pdf_proc.page_texts(buf, D.MAX_PAGES)
+            pages, count = pdf_proc.page_texts(buf, self.max_pages or D.MAX_PAGES)
         except Exception as e:
             raise SourceError("the exchange", f"The PDF couldn't be read ({e.__class__.__name__}).") from None
-        tidy = [D._tidy(p) if p else "" for p in pages]
-        if D.scanned("\n".join(tidy), count):
+        tidy = [self._tidy(p) if p else "" for p in pages]
+        del pages
+        if self.ocr_ok and D.scanned("\n".join(tidy), count):
             read = self.docs._ocr(buf)
             if read:
                 self.ocr.add(url)
                 return read
+        del buf                                # the download's memory goes before the pages are joined
         return "\f".join(tidy)
+
+    @staticmethod
+    def _tidy(page: str) -> str:
+        from . import docs as D
+        return D._tidy(page)
 
     def page(self, url: str, extra_hosts: tuple[str, ...] = ()) -> str:
         from . import docs as D
@@ -253,6 +303,14 @@ class PageReader:
         if u.scheme != "https" or not D._host_ok(u.hostname, extra_hosts):
             raise SourceError("the exchange", "That page isn't on a site the company's filing named.")
         return self._get(url, extra_hosts, 2 * 1024 * 1024).decode("utf-8", "replace")
+
+
+class AnnualReader(PageReader):
+    """PageReader for an Indian annual report (cdeck5a): up to AR_MAX_PAGES pages and AR_MAX_BYTES, its lines kept (docs._tidy joins
+    nothing, but a run of blank lines is one), and never read through OCR (a scanned report of 300 pages is left unread)."""
+    max_pages = AR_MAX_PAGES
+    max_bytes = AR_MAX_BYTES
+    ocr_ok = False
 
 
 def read_india(reader: PageReader, item: dict) -> tuple[dict, list[tuple[int | None, str]]] | None:
@@ -347,6 +405,76 @@ def found_us(sec, co: dict) -> list[dict]:
     return [{"url": d["url"], "region": "US", "symbol": co["symbol"], "kind": d["kind"], "filed_at": d["at"][:10],
              "title": d.get("title"), "company": co.get("company"), "sector": co.get("sector")}
             for d in S.documents(subs, DOC_DAYS) if d["kind"] in US_KINDS]
+
+
+# ---------- India's annual reports (cdeck5a) ----------
+AR_SKIP = re.compile(r"newspaper|publication|advertis|business\s+responsibility|brsr|sustainability|\besg\b|e[\s-]*voting|book\s+closure|"
+                     r"record\s+date|scrutini[sz]er|voting\s+results|proceedings|outcome\s+of|integrated\s+filing|financial\s+results", re.I)
+AR_STRONG = re.compile(r"annual\s+report|reg(?:ulation)?\.?\s*34", re.I)
+
+
+def annual_filings(items: list[dict], days: int = AR_DAYS, today: str | None = None) -> list[dict]:
+    """A company's annual report filings among its announcements, newest first: [{"kind", "at", "title", "url"}]. Those whose subject
+    names the report (or Regulation 34) come first; newspaper copies, BRSR and sustainability reports, e-voting and meeting outcomes are
+    left out."""
+    from . import deepdive
+    since = (datetime.fromisoformat(today) if today else datetime.now(IST)).date() - timedelta(days=days)
+    out = []
+    for d in deepdive.documents(items):
+        if d["kind"] != AR_KIND or not str(d.get("at") or "")[:10] or str(d["at"])[:10] < since.isoformat():
+            continue
+        title = str(d.get("title") or "")
+        if AR_SKIP.search(title):
+            continue
+        out.append({**d, "title": title[:200], "strong": bool(AR_STRONG.search(title))})
+    out.sort(key=lambda d: (not d["strong"], [-ord(c) for c in str(d["at"])[:19]]))
+    return out
+
+
+def read_annual(reader: PageReader, item: dict) -> tuple[dict, list[tuple[int | None, str]]] | None:
+    """One annual report's filing as passages with their page numbers (chunk_annual), following a cover letter to the report it names;
+    None when the filing holds no report (no readable PDF, a scan, or fewer than AR_MIN_PAGES pages)."""
+    from . import deepdive
+    d = {"kind": AR_KIND, "at": item["filed_at"], "title": item.get("title") or KIND_WORDS[AR_KIND], "url": item["url"]}
+    got = deepdive.readable(reader, [d], 1, [])
+    if not got:
+        return None
+    found, text = got[0]
+    link = found.get("url") or item["url"]
+    sha1 = hashlib.sha1(text.encode("utf-8", "replace")).hexdigest()
+    parts = text.split("\f")
+    del text, got
+    if len(parts) < AR_MIN_PAGES or link in reader.ocr:
+        return None
+    chunks = chunk_annual(parts)
+    meta = {"link": link, "host": (urlparse(link).hostname or "").lower(), "pages": len(parts), "ocr": False, "sha1": sha1}
+    return meta, chunks
+
+
+def annual_universe(opened: list[str] | None = None, cos: list[dict] | None = None) -> list[str]:
+    """India's companies whose annual reports are read, in the order they are taken: the companies whose deck was opened (`opened`,
+    newest opened first), then the NIFTY 500 (doc_index.universe's order, or `cos` when the caller has read it). Symbols, each once."""
+    out = list(dict.fromkeys(s for s in (opened or []) if s))
+    have = set(out)
+    for co in (universe("IN") if cos is None else cos):
+        if co["symbol"] not in have:
+            out.append(co["symbol"])
+            have.add(co["symbol"])
+    return out
+
+
+def keep_newest_annual(store, symbol: str, keep_url: str) -> int:
+    """Drop a company's other annual reports from the index once its newest (`keep_url`) is stored: one report a company is kept (the
+    disk the index takes stays bounded). How many were dropped."""
+    gone = 0
+    try:
+        for d in store.of_company("IN", symbol, 50):
+            if d.get("kind") == AR_KIND and d.get("url") != keep_url:
+                store.delete(int(d["id"]))
+                gone += 1
+    except Exception as e:
+        print("doc index: older annual reports not dropped:", symbol, str(e)[:120])
+    return gone
 
 
 # ---------- the run ----------

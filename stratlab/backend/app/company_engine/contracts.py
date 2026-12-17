@@ -787,6 +787,42 @@ class ConsolidationGap(Contract):
     source: str = ""
 
 
+# phase 5 (additive, builder B): the annual report's facts, read by AI with quote checks (flags/annual/extract.py)
+class AnnualFact(Contract):
+    """One fact the annual report states, kept only when its quote stands word for word on `page` (the PDF's page, from 1) and its
+    figure (when it has one) is in the quote in the stated unit and the report's own year (intel/kpi_collect's rules)."""
+    check: str                           # the check it is for ("auditor_remarks", "contingent_liabilities", "capitalised_costs", ...)
+    kind: str                            # what it is ("emphasis", "kam", "total", "capitalised", "cwip_over_3y", "customer", ...)
+    value: float | None = None           # ₹ crore for an amount, % for a share; None for a remark
+    unit: str = ""                       # "₹ crore" | "%" | ""
+    stated: str = ""                     # the figure as written, with its unit
+    basis: str = ""                      # "consolidated" | "standalone" | "" (the page's own heading)
+    quote: str
+    page: int
+
+
+class AnnualSection(Contract):
+    section: str                         # "auditor", "contingent", "capex", "concentration"
+    state: Literal["read", "not_read", "not_found"] = "not_read"
+    why: str = ""                        # in plain words, no figure (not_read, not_found)
+    pages: list[int] = []
+    code: str = ""                       # "budget", "ai", "reply", "not_found" (a budget's not_read is tried again later)
+
+
+class AnnualReport(Contract):
+    """The company's latest annual report as read (once a year): its own details and the facts kept."""
+    title: str = ""
+    url: str
+    filed_at: str
+    year_end: str                        # ISO date of the year it reports
+    year_label: str                      # "Mar 2026"
+    read_at: str = ""
+    reader: str = "ai_quote_checked"
+    facts: list[AnnualFact] = []
+    sections: list[AnnualSection] = []
+    hash: str = ""
+
+
 # ---------- D: the filings checks ----------
 class FlagSource(Contract):
     kind: str                            # document kind ("results", "annual_report", "shareholding", "statement", ...)
@@ -882,6 +918,7 @@ class CompanyModel(Contract):
     changes_coverage: ChangesCoverage | None = None
     results_filed: ResultsFiled | None = None
     related_party: RelatedParty | None = None
+    annual_report: AnnualReport | None = None        # phase 5 (additive, builder B)
 
     @model_validator(mode="after")
     def _no_held_flags(self):
@@ -899,7 +936,7 @@ ALL = (FamilyEvidence, CompanyHeader, ThemeLink, YearCol, Restated, NotComparabl
        Assumes, Valuation, OwnershipQuarter, NamedHolder, Trade, TradeQuarter, TradeCoverage, TradeSummary, Ownership, Promise,
        ManagementChange, Management, ChangesCoverage, CompanyEvent, EventsCoverage, SectorInputs, NextResults, Rating, AiText, Quoted, CapexPlan,
        Business, Range52w, ResultsMove, Price, RatingFiling, RatingsCoverage, PledgeQuarter, FiledPeriod, AuditOpinion, ResultsFiled,
-       RptRow, RptPeriod, RelatedParty, ConsolidationYear, ConsolidationGap, FlagSource, FlagFact, IndustryStanding, FlagRule, Readings, CompanySaid, Flag, DataGap,
+       RptRow, RptPeriod, RelatedParty, ConsolidationYear, ConsolidationGap, AnnualFact, AnnualSection, AnnualReport, FlagSource, FlagFact, IndustryStanding, FlagRule, Readings, CompanySaid, Flag, DataGap,
        CompanyModel)
 
 

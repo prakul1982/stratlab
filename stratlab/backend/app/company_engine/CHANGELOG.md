@@ -3,6 +3,25 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## phase 5 (builder B: "What most investors miss" v2, annual reports)
+
+- 2026-12-16: ENGINE_VERSION company-0.5.0 (phase 5 merged: India's annual reports read in the idle turn, 10 companies a day, deck-opened
+  first, into the search index with their pages (cdeck5a: doc_index's annual_report kind, flags/annual/batch.py); their sections located by
+  rules (flags/annual/finder.py, FINDER 2: the statements' unit line per basis and the CWIP schedule's date kept); and read by AI with
+  quote checks into the five v2 checks (cdeck5b)).
+
+- 2026-12-16: model 7, flags 3, docspec 6 (cdeck5b). Model: `annual_report` (additive) holds the company's latest annual report as read by
+  AI with quote checks (`flags/annual/extract.py`: a fact is kept only when its quote stands word for word on the page it names and its
+  figure is in the quote, in its unit and the report's year; every call counted in a per-day budget; a part not read says why), put on
+  the model by `serve.build` from the shared store (kind company:annual_reads), its hash in the header's input hashes. Flags: new checks
+  auditor_remarks (emphasis of matter, modified opinion, going-concern doubt, CARO default, disputed dues, loans given, key audit
+  matters), contingent_liabilities (against net worth, the family's median), capitalised_costs (borrowing costs capitalised against those
+  charged to profit); cwip_stuck 2 (the ageing schedule's share open over three years where the report is read) and concentration 2 (the
+  report's stated shares); every annual-report fact cites its page (X1). With no report read the v1 checks are unchanged. Baselines add
+  the three annual-report measures. DocSpec: page 19 lists every annual-report fact with its page, figure and the report's own words,
+  linked at the page; the method page names the report, its filing month and that AI read it with quote checks, and the AI-use line says
+  so where such a check is printed for the reader.
+
 ## phase 4 (builder B: what changed, the results-day note, the company web page)
 
 - 2026-12-16: ENGINE_VERSION company-0.4.0 (phase 4 merged: what changed, results-day notes, the company web page, the theme roll-up and the Portfolio X-ray's themes, checks and cards).
