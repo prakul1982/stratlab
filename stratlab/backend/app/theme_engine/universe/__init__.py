@@ -95,9 +95,26 @@ def _order(cands: dict[str, CA.Cand]) -> list[str]:
     return sorted(cands, key=lambda s: (min((rank.get(x, 99) for x in cands[s].sources), default=99), -(cands[s].cap or 0), s))
 
 
-def build(region: str, theme: str, m: dict, src=None, *, ask=None, answers: dict | None = None, record: bool = False, store=None,
-          descriptions=None, segment_pool=None, must_lists=None, index=None, overrides: dict | None = None, page_status=None,
-          rows: list | None = None, budget: int = BUDGET, model: str = "ai:quick") -> Build:
+def build(region: str, theme: str, m: dict, src=None, **kw) -> Build:
+    """The theme's membership with everything it was built from (see the module's note and `_build`). gold190: a size split of the map
+    (a layer its check halved by market value) that leaves a half with fewer than its floor of companies counted is undone and the
+    membership built again on the map with that layer whole (layers.thin_halves, joined_halves): one business is one part, M4."""
+    b = _build(region, theme, m, src, **kw)
+    # what each part shows: a core part its companies counted; an adjacent part (which counts no one) the companies listed with it
+    adjacent = {x.id for x in b.membership.layers if x.role == "adjacent"}
+    shown = Counter(d.layer_id for d in b.membership.decisions if d.layer_id and (
+        d.role in ("adjacent", "conglomerate_segment") if d.layer_id in adjacent else d.counted()))
+    thin = LA.thin_halves(m or {}, shown)
+    if not thin:
+        return b
+    b2 = _build(region, theme, LA.joined_halves(m, thin), src, **kw)
+    b2.layers_how["joined_halves"] = [LA.HALF.sub("", x) for x in thin]
+    return b2
+
+
+def _build(region: str, theme: str, m: dict, src=None, *, ask=None, answers: dict | None = None, record: bool = False, store=None,
+           descriptions=None, segment_pool=None, must_lists=None, index=None, overrides: dict | None = None, page_status=None,
+           rows: list | None = None, budget: int = BUDGET, model: str = "ai:quick") -> Build:
     """The theme's membership with everything it was built from (see the module's note). Readers not given are the live app's when `src` is
     the app's own (theme_routes.sources marks it with `pieces`), else empty."""
     m = m or {}

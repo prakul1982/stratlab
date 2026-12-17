@@ -21,6 +21,35 @@ from ..figures import consolidation, market_value, segments
 from . import aggregates as A
 
 CLOSE_QUORUM = 0.25       # polish171: the share of the companies with a close that the theme's price date needs
+ONE_COMPANY_MIN = 0.25    # gold190: the share of the theme's revenue one company holds for it alone to explain a part over M6's limit
+
+
+def one_layer_justified(layers: list[ModelLayer], aggs: dict[str, Aggregate], rev: dict[str, float | None]) -> dict | None:
+    """gold190 (live US Software: "Broad software platforms and cloud applications" 60% of revenue, Microsoft alone 40%; live US
+    Semiconductors: "Fabless chip design" 56%, Nvidia alone 28%): whether the part holding more than M6's share of the theme's revenue
+    (gates/membership.ONE_LAYER_MAX) holds it because one company is that large, read from the figures alone: its largest company holds at
+    least ONE_COMPANY_MIN of the theme's revenue, and without that company the part would hold no more than M6's share of the rest. The
+    concentration is then the market's (a company no map can split), not a part drawn too wide. {"layer", "company", "share",
+    "company_share", "rest_share"} when so (the lens's family_ratios["one_layer_justified"], which M6 reads); None else, and with no part
+    over the limit. A part over the limit for its breadth (most of the rest too) is never justified: M6 stands."""
+    from ..gates.membership import ONE_LAYER_MAX
+    tot = aggs.get("theme:revenue:sum")
+    total = tot.value if tot is not None and tot.value else 0.0
+    if total <= 0 or len(layers) < 2:
+        return None
+    for ml in layers:
+        a = aggs.get(f"layer:{ml.def_.id}:revenue:sum")
+        if a is None or not a.value or a.value / total <= ONE_LAYER_MAX:
+            continue
+        top = max(((rev.get(s) or 0.0, s) for s in ml.members), default=(0.0, ""))
+        if not top[1] or top[0] / total < ONE_COMPANY_MIN or total <= top[0]:
+            return None
+        rest = (a.value - top[0]) / (total - top[0])
+        if rest > ONE_LAYER_MAX:
+            return None
+        return {"layer": ml.def_.id, "company": top[1], "share": round(a.value / total, 4), "company_share": round(top[0] / total, 4),
+                "rest_share": round(rest, 4)}
+    return None
 
 
 def prices_as_of(closes: list[str]) -> str | None:
@@ -214,7 +243,8 @@ def build_model(membership: Membership, companies: dict[str, Company], figures: 
             peer[x.id] = [{"symbol": s, "share": round(v / tot * 100, 1)} for s, v in sorted(rev.items(), key=lambda t: -(t[1] or 0))[:5] if v]
     lens = Lens(family=family or "", kpis=sorted({k for s in whole if s in figs for k in figs[s].ops.kpis}),
                 seasonality=A.seasonality({s: figs[s].quarters for s in whole if s in figs}), peer_shares=peer, capex_intensity=capex.value,
-                working_capital={"state": "unavailable", "why": "not stored until release 3 keeps the Ratios table"})
+                working_capital={"state": "unavailable", "why": "not stored until release 3 keeps the Ratios table"},
+                family_ratios={k: v for k, v in {"one_layer_justified": one_layer_justified(model_layers, aggs, all_rev)}.items() if v})
     closes = [f.close.date for s, f in figs.items() if s in counted and f.close.date]
     years = sorted({f.figures["revenue"].period.end for s, f in figs.items() if s in counted and "revenue" in f.figures and f.figures["revenue"].period.end})
     header = Header(theme_id=membership.theme_id, region=membership.region, name=membership.name, engine_version=versions.ENGINE_VERSION,
