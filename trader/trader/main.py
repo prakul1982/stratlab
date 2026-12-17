@@ -23,7 +23,7 @@ from .kite_token import IST, todays_token
 
 # Where this copy runs. The control row's "runner" ("mac" by default, or "railway") says which one trades; the
 # other stands by, so the two never trade at once.
-HOST = "railway" if os.environ.get("RAILWAY_ENVIRONMENT") or os.environ.get("RAILWAY_SERVICE_ID") else "mac"
+HOST = os.environ.get("TRADER_HOST") or ("railway" if os.environ.get("RAILWAY_ENVIRONMENT") or os.environ.get("RAILWAY_SERVICE_ID") else "mac")
 KNOWN_IPS = {x.strip() for x in os.environ.get("TRADER_KNOWN_IPS", "").split(",") if x.strip()}
 
 
