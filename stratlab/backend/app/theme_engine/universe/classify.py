@@ -58,6 +58,7 @@ class Ctx:
     branded: bool = False                              # vet round 2: the theme's companies earn on their brands (vet.branded_theme)
     home: tuple = ()                                   # tel182: the theme's own lens families, its name's first (home_families)
     earns: dict = field(default_factory=dict)          # tel182: layer id -> how the map reads its companies as earning (its model family)
+    home_earns: str = ""                               # place187: the theme's own way of earning (vet: the map's family of most of its companies)
 
     @property
     def theme_words(self) -> set:
@@ -133,13 +134,58 @@ def layer_work(x: LayerDef, ctx: "Ctx") -> set:
 def mapped_layer(c: Cand, ctx: "Ctx") -> str | None:
     """The layer the theme's map placed the company in, when the build kept it (by its id, which a rename keeps, its name, or the name of
     a layer merged into it); None for a company the map placed in no AI layer of its own (an official industry's group, or not at all)."""
+    x = map_layer_def(c, ctx)
+    if x is None or x.id in ctx.unsaid:
+        return None
+    return form_layer(c, ctx, x) if not_of_form(c, x) else x.id
+
+
+def map_layer_def(c: Cand, ctx: "Ctx") -> LayerDef | None:
+    """The theme's layer the map's AI placed the company in, as the build kept it (by its id, its name, or the name of a layer merged
+    into it); None for a company the map placed in no AI layer of its own."""
     if not c.map_layer or c.map_official:
         return None
     lid, k = layer_id(c.map_layer), T.norm(c.map_layer)
-    for x in ctx.layers:
-        if x.id == lid or T.norm(x.name) == k or k in {T.norm(w) for w in x.includes}:
-            return None if x.id in ctx.unsaid else x.id
-    return None
+    return next((x for x in ctx.layers if x.id == lid or T.norm(x.name) == k or k in {T.norm(w) for w in x.includes}), None)
+
+
+# place187: a layer named for a legal form of company (investment trusts: REITs, InvITs) holds only companies of that form
+TRUST_LAYER = re.compile(r"\btrusts?\b|\bREITs?\b|\bInvITs?\b", re.I)
+TRUST_SAYS = re.compile(r"\binvestment trusts?\b|\bREITs?\b|\bInvITs?\b|\b(?:business|real estate|property|infrastructure) trusts?\b", re.I)
+
+
+def not_of_form(c: Cand, x: LayerDef) -> bool:
+    """place187: whether the map placed the company in a layer named for investment trusts (REITs, InvITs: "Rent-yielding commercial
+    property trusts") though it is no trust: neither its name, nor its official industry, nor its own opening says it is one (Coromandel
+    Engineering, which "executes civil construction and property-development work", had been counted there). Its placement there is then
+    no placement: it is placed by `form_layer`."""
+    if not TRUST_LAYER.search(x.name):
+        return False
+    if TRUST.search(str(c.name or "")) or TRUST_SAYS.search(str(c.name or "")) or TRUST_LAYER.search(" ".join(c.industry or [])):
+        return False
+    if not c.about:
+        return False                    # missing words never move a company
+    return not TRUST_SAYS.search(T.opening(T.own_words(c.about), c.name))
+
+
+def form_layer(c: Cand, ctx: "Ctx", x: LayerDef) -> str | None:
+    """place187: the layer of a company the map placed in a layer of a legal form it is not of (`not_of_form`): the layer of the same way of
+    earning (the map's model family) whose work its own opening says most (The Phoenix Mills, "operation & management of malls": "Mall
+    owners"), else the layer most of the map's companies of its official industry are in (Coromandel Engineering, "Residential, Commercial
+    Projects": a residential developer), else None (its own words and official industry place it, best_layer)."""
+    fam = ctx.earns.get(x.id)
+    words = work_stems(T.opening(T.own_words(c.about or ""), c.name)) - work_stems(c.name)
+    best = None
+    for y in ctx.layers:
+        if y.id == x.id or y.id in ctx.unsaid or not fam or ctx.earns.get(y.id) != fam or TRUST_LAYER.search(y.name):
+            continue
+        hit = words & layer_work(y, ctx)
+        if hit and (best is None or len(hit) > best[0]):
+            best = (len(hit), y.id)
+    if best:
+        return best[1]
+    lid = ctx.industry_layer.get(T.norm(c.industry[-1])) if c.industry else None
+    return lid if lid and lid != x.id and ctx.layer(lid) is not None else None
 
 
 def _unwide(text) -> str:
@@ -344,6 +390,10 @@ def trust_layer(c: Cand, ctx: Ctx) -> str | None:
 
 def layer_moved_why(c: Cand, ctx: Ctx, quote: str = "") -> str:
     """Why a company is not in its map layer (a reason for its decision), "" when it is."""
+    x0 = map_layer_def(c, ctx)
+    if x0 is not None and x0.id not in ctx.unsaid and not_of_form(c, x0):
+        return (f"the theme's map placed it in “{x0.name}”, a layer of investment trusts, but neither its name, its official industry nor "
+                "its own words say it is one: placed by its own words and official industry")
     mapped = mapped_layer(c, ctx)
     mv = clear_move(c, ctx, mapped, quote) if mapped else None
     return mv[1] if mv else ""
@@ -499,6 +549,8 @@ def features(c: Cand, ctx: Ctx) -> dict:
     f["kin_only"] = c.sources <= {"industry_kin", "description_index"} and "industry_kin" in c.sources
     f["other_kind"] = other_kind(c, ctx)
     f["other_family"] = other_family(c, ctx)
+    f["idle"] = idle(c)
+    f["other_regulated"] = other_regulated(c, ctx)
     # r3m: a retailer: the map read its way of earning as retail (high or medium confidence) and its own opening sentence says so
     f["retailer"] = c.map_model == "retail" and c.map_model_confidence in ("high", "medium") and bool(RETAILER_SAYS.search(opening))
     return f
@@ -561,6 +613,45 @@ def other_kind(c: Cand, ctx: Ctx) -> dict | None:
     except Exception as e:                      # a v1 predicate on a shape it never saw: no kind read from it
         print("theme engine: principal kind not read:", c.symbol, type(e).__name__, str(e)[:100])
     return None
+
+
+# ---------- place187: a business that has stopped; a bank among non-bank lenders ----------
+# Harig Crankshafts, filed as "Residential, Commercial Projects", was counted a residential developer: "used to manufacture automotive crank
+# shafts ..., but operations have been discontinued since FY11 ... with plans to diversify into real estate development". A company whose own
+# opening says its business has stopped (discontinued, stopped, ceased, non-operational, dormant, under liquidation) is counted by nothing:
+# not its official industry, not the map's placement, not a word of a plan (verify: excluded).
+IDLE_SAYS = re.compile(
+    r"\b(?:operations?|business(?:es)?|production|manufacturing|activit(?:y|ies))\s+(?:has|have|had|was|were)\s+(?:been\s+|remained\s+)?"
+    r"(?:discontinued|ceased|suspended|stopped|closed)\b|\b(?:discontinued|ceased|suspended|stopped|closed)\s+(?:all\s+|its\s+)?"
+    r"(?:business\s+)?(?:operations|production|manufacturing)\b|\bno (?:business )?operations\b|\b(?:near-?)?dormant\b|"
+    r"\bnon-?operational\b|\bunder liquidation\b", re.I)
+
+
+def idle(c: Cand) -> str:
+    """place187: the words of a company's own opening (T.opening: its sentences up to its first business sentence, its history aside) that
+    say its business has stopped ("operations have been discontinued since FY11", "reported no business operations", "stopped manufacturing
+    ferro-manganese"); "" when none do, or no words are stored (missing words never remove a member)."""
+    if not c.about:
+        return ""
+    op = T.opening(T.own_words(c.about), c.name)
+    mm = IDLE_SAYS.search(op)
+    return T.quote_around(c.about, mm.start(), mm.end()) if mm else ""
+
+
+def other_regulated(c: Cand, ctx: "Ctx") -> dict | None:
+    """place187: {"family", "industry"} when the company's official industry is of a regulated lender family (company_engine.family's
+    LENDER_FAMILIES: banks, NBFCs, insurers) that none of the theme's own families is, in a theme of such a family. The lens families keep
+    them related (a bank and an NBFC both lend), but each is a licence of its own: Union Bank of India, filed as a public sector bank, is
+    no non-bank lender however the map placed it (it led Non-bank lenders' "Diversified consumer and SME lending"). None else."""
+    from ...company_engine import family as FA
+    regulated = set(FA.LENDER_FAMILIES)
+    home = tuple(ctx.home or ())
+    if not home or not regulated & set(home) or not c.industry:
+        return None
+    ind = FA.by_industry(c.industry)
+    if not ind or ind[0] not in regulated or ind[0] in home:
+        return None
+    return {"family": ind[0], "industry": ind[1]}
 
 
 # ---------- tel182: a main business of another lens family ----------

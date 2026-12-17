@@ -5,6 +5,21 @@ and what its artifacts now hold differently. A test checks that every current ve
 
 ## release 3
 
+- 2026-12-17: membership 7 (place187: four wrong placements in the golden decks, each by a global rule). (1) A theme's name saying
+  "Non-bank" is no banks family (rules.json "families"), and a company whose official industry is of a regulated lender family none of
+  the theme's is (a bank among non-bank lenders, an NBFC among banks) is never counted: an adjacent participant (Union Bank of India had
+  led Non-bank lenders' "Diversified consumer and SME lending"). (2) A company whose own opening says its business has stopped
+  (discontinued, stopped, ceased, non-operational, dormant, under liquidation) is excluded whatever placed it (Harig Crankshafts in Real
+  estate's residential developers; Silveroak Commercials, a company under liquidation, among the lenders; Nagpur Power, which stopped
+  making ferro alloys). (3) A layer named for investment trusts (REITs, InvITs) holds only companies whose name, official industry or
+  own opening says they are one; another the map put there goes to the layer of the same way of earning whose work its own words say,
+  else to its official industry's layer (Coromandel Engineering, a builder, out of "Rent-yielding commercial property trusts"; The
+  Phoenix Mills into "Mall owners", as truth says). (4) A core layer whose name says no work of its own, only how its companies earn,
+  of a way of earning that is not the theme's own (Software's "Makers of their own products") is of another business: adjacent (vet);
+  a member of the theme's own official industry of the family the theme's name says goes to its industry's core layer, and one the
+  map reads as earning the theme's way only besides (its model's tags) is a conglomerate's segment in the core layer its words say
+  (Broadcom, Cisco: truth). Truth agreement: real-estate layer 0.897 -> 0.966, us-software role 0.727 -> 0.773 and layer 0.906 ->
+  0.969, every other theme equal; all 21 grades unchanged.
 - 2026-12-17: membership 6, layout 6 (harness184: the golden harness read the map's cut one-line description of a company before its
   whole stored description, unlike production; read as production reads it, 19 of 21 golden themes changed membership, some wrongly:
   Info Edge a core residential developer, IndusInd Bank a core microfinance lender, defence 11 moves, us-software 9; global rules, every

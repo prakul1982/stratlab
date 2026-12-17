@@ -1518,8 +1518,8 @@
    "medium"
   ],
   "SILVERO": [
-   "core",
-   "Diversified consumer and SME lending",
+   "excluded",
+   null,
    "medium"
   ],
   "SMARTFIN": [
@@ -1718,7 +1718,7 @@
    "medium"
   ],
   "UNIONBANK": [
-   "core",
+   "adjacent",
    "Diversified consumer and SME lending",
    "medium"
   ],
@@ -1845,7 +1845,7 @@
   },
   {
    "id": "diversified-consumer-and-sme-lending",
-   "members": 63,
+   "members": 61,
    "name": "Diversified consumer and SME lending",
    "role": "core"
   },

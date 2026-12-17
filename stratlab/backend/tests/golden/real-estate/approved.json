@@ -244,7 +244,7 @@
   ],
   "COROENGG": [
    "core",
-   "Rent-yielding commercial property trusts",
+   "Residential developers (larger)",
    "medium"
   ],
   "COUNCODOS": [
@@ -383,8 +383,8 @@
    "high"
   ],
   "HARCR": [
-   "core",
-   "Residential developers (smaller)",
+   "excluded",
+   null,
    "medium"
   ],
   "HBESD": [
@@ -684,7 +684,7 @@
   ],
   "PHOENIXLTD": [
    "core",
-   "Rent-yielding commercial property trusts",
+   "Mall owners",
    "medium"
   ],
   "PIRAMALFIN": [
@@ -1097,25 +1097,25 @@
   },
   {
    "id": "residential-developers-larger",
-   "members": 79,
+   "members": 80,
    "name": "Residential developers (larger)",
    "role": "core"
   },
   {
    "id": "residential-developers-smaller",
-   "members": 27,
+   "members": 26,
    "name": "Residential developers (smaller)",
    "role": "core"
   },
   {
    "id": "rent-yielding-commercial-property-trusts",
-   "members": 8,
+   "members": 6,
    "name": "Rent-yielding commercial property trusts",
    "role": "core"
   },
   {
    "id": "mall-owners-and-operators",
-   "members": 1,
+   "members": 2,
    "name": "Mall owners",
    "role": "core"
   },
@@ -1139,7 +1139,7 @@
  "source": "admin",
  "theme": "real estate",
  "truth": {
-  "layer": 0.897,
+  "layer": 0.966,
   "n": 42,
   "role": 0.833
  }
