@@ -551,6 +551,7 @@ def features(c: Cand, ctx: Ctx) -> dict:
     f["other_family"] = other_family(c, ctx)
     f["idle"] = idle(c)
     f["other_regulated"] = other_regulated(c, ctx)
+    f["other_way"] = other_way(c, ctx, f)
     # r3m: a retailer: the map read its way of earning as retail (high or medium confidence) and its own opening sentence says so
     f["retailer"] = c.map_model == "retail" and c.map_model_confidence in ("high", "medium") and bool(RETAILER_SAYS.search(opening))
     return f
@@ -752,6 +753,83 @@ def other_family(c: Cand, ctx: Ctx) -> dict | None:
     return {"family": got[0], "by": "industry_words", "industry": ind[1],
             "why": (f"its official industry (“{ind[1]}”) is {name(ind[0])}'s and its own words say {name(got[0])}'s business most "
                     f"({said}), not {theme_fams}'s")}
+
+
+# ---------- strict188: of the theme's official industry, but its own words say another business ----------
+# Software's 3D printer maker, a robot maker and a maker of building interiors, and IT services' maker of engineering products, were counted
+# core only because their official industry is the theme's ("Services-Prepackaged Software", "Computers - Software & Consulting"). Official
+# industry alone never makes a company the theme's: one whose own words say it earns another way than the theme's companies do, and name
+# none of the theme's own work, is no core member. The way it earns is read as the app reads it everywhere (theme_check.stated_model: making,
+# trading, developing property, ... in so many words), in its opening, and checked against the theme's map, whose own reading of the company
+# must be of the same family (two readings, as other_family's). A company whose words are silent keeps what its official industry says.
+def theme_ways(ctx: Ctx) -> set[str]:
+    """strict188: the theme's own ways of earning (theme_check's model families): the map's family of most of its companies, and that of each
+    core layer (an adjacent layer's aside); the families of making (own products, parts, contract making) are one way here."""
+    from ...intel import theme_check as TC
+    out = {ctx.home_earns} | {ctx.earns.get(x.id) or "" for x in ctx.layers if x.role == "core"}
+    out.discard("")
+    return out | (set(TC.MAKING_FAMILIES) if out & set(TC.MAKING_FAMILIES) else set())
+
+
+def _way_said(md: str, words: str) -> re.Match | None:
+    """strict188: the words that say a way of earning (`md`, a theme_check model) in a company's words, for its quote."""
+    from ...intel import theme_check as TC
+    fam = TC.model_family(md)
+    rxs = [TC.MODEL_SAYS.get(md), TC.OWN_SAYS.get(md), TC.MAKER_SAYS if fam in TC.MAKING_FAMILIES else None,
+           TC.DISTRIBUTOR_SAYS if fam == "resale" else None, TC.TRADER_SAYS if fam == "resale" else None, TC.MAKING_ANY]
+    for rx in rxs:
+        mm = re.search(rx, words, re.I) if rx else None
+        if mm:
+            return mm
+    return None
+
+
+def other_way(c: Cand, ctx: Ctx, f: dict) -> dict | None:
+    """strict188: {"model", "family", "quote", "why"} when a company of the theme's official industry earns another way than the theme's
+    companies by its own words (the note above), else None:
+    1. its own words name none of the theme's own work: no principal word of the theme's product (one item of a list, or a word past its
+       opening, is none), no word of its map layer's work, no segment of the theme's business;
+    2. its opening (T.opening: up to its first business sentence, its own name and whom it serves blanked) states a way of earning
+       (theme_check.stated_model), or says it makes things with no word of trading (a maker's way); one the map placed in a layer of its own
+       is read on to the head of its description (T.DESCRIBED_HEAD) when its opening states none, as other_family reads it;
+    3. the words that state it are no item of a list of what it offers (T.list_item);
+    4. that way's family is none of the theme's (theme_ways), and the map reads the company as earning the same family's way (c.map_model).
+    None with no words stored, or words too vague to state a way (missing words never remove a member: its official industry still
+    supports the map's placement)."""
+    if not c.about or not f.get("industry_theme"):
+        return None
+    seg = f.get("seg")
+    if (f.get("hit") and f.get("principal") and not f.get("term_only")) or f.get("layer_work") or (
+            seg and seg.get("pct") is not None and seg["pct"] >= SEGMENT_MIN):
+        return None
+    from ...intel import theme_check as TC
+    own = T.own_words(c.about)
+    reads = [(T.opening(own, c.name), True)] + ([(own[:T.DESCRIBED_HEAD], False)] if f.get("map_placed") else [])
+    md, said = "", None
+    for words, lead in reads:
+        words = T.whom_blanked(_blank_name(words, c.name, True))
+        if not words.strip():
+            continue
+        md = TC.stated_model(words)
+        if not md and lead and re.search(TC.MAKING_ANY, words, re.I) and not re.search(TC.TRADER_SAYS, words, re.I):
+            md = "manufacturing"          # its opening says it makes things, and names no trading: a maker's way
+        if md:
+            said = _way_said(md, words)
+            break
+    if said is not None and T.list_item(c.about, said.start()):
+        return None                       # one item of a list of what it offers is no way it earns ("..., Blockchain based Payment Networks")
+    fam = TC.model_family(md)
+    ways = theme_ways(ctx)
+    if not fam or not ways or fam in ways:
+        return None
+    mf = TC.model_family(c.map_model)
+    if not mf or not (mf == fam or {mf, fam} <= set(TC.MAKING_FAMILIES)):
+        return None
+    quote = T.quote_around(c.about, said.start(), said.end()) if said else f.get("opening") or ""
+    what = TC.MODELS[md][1] if md in TC.MODELS else md
+    return {"model": md, "family": fam, "quote": quote,
+            "why": (f"its own words say it earns as one of “{what}” (“{quote[:140]}”), not as the theme's companies do, and name none of the "
+                    f"theme's own work: its official industry (“{(c.industry or [''])[-1]}”) alone never makes it the theme's")}
 
 
 def conglomerate_of(c: Cand, ctx: Ctx) -> str:

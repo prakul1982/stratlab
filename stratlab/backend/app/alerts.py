@@ -391,6 +391,9 @@ NEWSLETTER_NAMES = {"market_in": "the India market brief", "market_us": "the US 
                     "advance_tax": "the advance tax reminders",
                     "alert_emails": "alert emails (your alerts, reminders and the admin notes)",
                     "daily_report": "the daily paper trading report",
+                    # mail188: the company engine's emails (engine_mail.NAMES), each with its own link
+                    "results_notes": "the results-day notes on your stocks",
+                    "xray_weekly": "the weekly Portfolio X-ray email",
                     "all": "all StratLab newsletters, tips and reminders"}
 
 

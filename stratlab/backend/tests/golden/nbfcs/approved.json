@@ -1798,8 +1798,8 @@
    "medium"
   ],
   "YOGI": [
-   "core",
-   "Diversified consumer and SME lending",
+   "excluded",
+   null,
    "medium"
   ],
   "ZARCOLEA": [
@@ -1845,7 +1845,7 @@
   },
   {
    "id": "diversified-consumer-and-sme-lending",
-   "members": 61,
+   "members": 60,
    "name": "Diversified consumer and SME lending",
    "role": "core"
   },

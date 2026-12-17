@@ -29,6 +29,10 @@
    official industry, of the family the theme's name says, goes to the core layer most of the map's companies of that industry are in; one
    whose own words make it the theme's but which the map reads as earning the theme's way only besides (its model's tags: Broadcom's
    software) is a conglomerate's segment there, counted by that segment once its segments are stored.
+12. (strict188) official industry alone: a core verdict for a company of the theme's own official industry whose own words say it earns
+   another way than the theme's companies and name none of the theme's work (classify.other_way; the map reads it the same way) is an
+   adjacent participant in its map layer, or unconfirmed when the map placed it in no layer of its own; in a layer of another way of
+   earning, rule 11 never moves it into a core layer by its official industry. Words that are silent leave the official industry's support.
 
 `adversarial` is the second pass: the AI is asked to challenge the verdicts of the ADVERSARIAL_TOP largest counted companies by revenue and of
 every verdict that conflicts with the company's industry; a challenge backed by a verbatim quote replaces the verdict, one without a quote
@@ -267,10 +271,26 @@ def verify(v: Verdict, c: Cand, f: dict, ctx: Ctx, must_sources=()) -> Verdict:
                          "participant, listed with its layer, in no total")
         return v
     x = ctx.layer(v.layer)
+    ow = f.get("other_way") if v.role == "core" else None
+    if ow and (x is None or x.role != "adjacent"):
+        # 12. strict188: of the theme's official industry, but its own words say it earns another way and name none of the theme's work
+        # (classify.other_way): its official industry alone never makes it core. An adjacent participant in the layer the map placed it in;
+        # one the map placed in no layer of its own is left out as another business is (rule 8: a supplier when its words say it supplies)
+        v.quote = ow["quote"] if T.quote_in(ow["quote"], c.about or "") else v.quote
+        if f.get("map_placed") and f.get("mapped_layer"):
+            v.role, v.confidence, v.layer = "adjacent", "medium", f["mapped_layer"]
+            v.reasons.append(f"{ow['why']}: an adjacent participant in its map layer, listed with it, in no total")
+        else:
+            v.role, v.confidence, v.layer = ("supplier" if f.get("supplier_says") else "excluded"), "medium", None
+            v.reasons.append(f"{ow['why']}, and the theme's map placed it in no layer of its own: left out of the theme's layers, in no figure")
+        return v
     if v.role in COUNTED and x is not None and x.role == "adjacent":
         to = core_layer_for(c, ctx, x, v.quote) if strong_core(f, x, ctx) else None
         no_work = ctx.vetted.get(x.id) == NO_WORK
-        if to is None and no_work:
+        if to is None and no_work and ow:
+            # 12. strict188: in a layer of another way of earning, its official industry alone never moves it into a core layer
+            v.reasons.append(ow["why"])
+        elif to is None and no_work:
             to = industry_core(c, ctx, f)
         if to and no_work and also_theme_way(c, ctx):
             # 11. place187: the map reads it as earning mainly another way (its model), the theme's way only besides (its model's tags):

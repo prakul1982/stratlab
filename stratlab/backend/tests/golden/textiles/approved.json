@@ -375,7 +375,7 @@
    "high"
   ],
   "DHANROTO": [
-   "core",
+   "adjacent",
    "Home textiles and fabric makers (larger)",
    "medium"
   ],
@@ -1770,7 +1770,7 @@
   },
   {
    "id": "home-textiles-and-fabric-makers-larger",
-   "members": 97,
+   "members": 96,
    "name": "Home textiles and fabric makers (larger)",
    "role": "core"
   },

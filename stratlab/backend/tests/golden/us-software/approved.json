@@ -193,8 +193,8 @@
    "medium"
   ],
   "AITX": [
-   "core",
-   "Broad software platforms and cloud applications",
+   "adjacent",
+   "Makers of their own products",
    "medium"
   ],
   "AIXI": [
@@ -788,8 +788,8 @@
    "medium"
   ],
   "DDD": [
-   "core",
-   "Broad software platforms and cloud applications",
+   "adjacent",
+   "Makers of their own products",
    "medium"
   ],
   "DDI": [
@@ -863,8 +863,8 @@
    "medium"
   ],
   "DRTTF": [
-   "core",
-   "Broad software platforms and cloud applications",
+   "adjacent",
+   "Makers of their own products",
    "medium"
   ],
   "DSC": [
@@ -3101,7 +3101,7 @@
  "layers": [
   {
    "id": "broad-software-platforms-and-cloud-applications",
-   "members": 203,
+   "members": 200,
    "name": "Broad software platforms and cloud applications",
    "role": "core"
   },

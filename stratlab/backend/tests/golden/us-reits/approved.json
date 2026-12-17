@@ -496,8 +496,8 @@
    "medium"
   ],
   "HHH": [
-   "core",
-   "Mortgage REITs",
+   "excluded",
+   null,
    "medium"
   ],
   "HIW": [
@@ -1095,7 +1095,7 @@
   },
   {
    "id": "mortgage-reits",
-   "members": 64,
+   "members": 63,
    "name": "Mortgage REITs",
    "role": "core"
   },
