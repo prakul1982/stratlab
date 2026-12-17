@@ -220,9 +220,37 @@ def layers(ctx: Ctx) -> list[DocSection]:
     """A page for each large part; their pictures alternate between the largest by revenue and where they stand (a scatter), ending on
     the scatter, so no two pages in a row lead with the same kind of picture."""
     own = own_page_layers(ctx)
+    plan = [(len(own) - 1 - i) % 2 == 0 for i in range(len(own))]
+    can = [_scatter(ctx, x.def_.id, by_revenue(ctx, x.members)[:TOP_N], is_lender_layer(ctx, x.def_.id)) is not None for x in own]
     out = []
-    for i, x in enumerate(own):
-        s = layer(ctx, x, scatter=(len(own) - 1 - i) % 2 == 0)
+    for x, sc in zip(own, alternate(plan, can)):
+        s = layer(ctx, x, scatter=sc)
         if s:
             out.append(s)
     return out
+
+
+def alternate(plan: list[bool], can: list[bool]) -> list[bool]:
+    """tel183 (live Telecom, D3 on two pages: the Enterprise part's scatter had two of its three companies with a pair of measures, so its
+    page fell back to the bars the page before led with, and the page after led with bars as planned): which pages draw the scatter (True)
+    and which the bars, chosen knowing which parts can draw a scatter (`can`), so no two pages in a row lead with the same picture where
+    any choice avoids it; among those, the one closest to `plan` (the alternation ending on the scatter). A plan every part can draw is
+    kept as it is."""
+    REPEAT = 100                    # more than any number of pages off the plan
+    best: dict[bool, tuple[int, list[bool]]] = {}
+    for i, want in enumerate(plan):
+        nxt: dict[bool, tuple[int, list[bool]]] = {}
+        for k in (True, False):
+            if k and not can[i]:
+                continue
+            off = int(k != want)
+            if not best:
+                nxt[k] = (off, [k])
+                continue
+            cost, path = min(((c + off + (REPEAT if p == k else 0), pth) for p, (c, pth) in best.items()),
+                             key=lambda cp: (cp[0], [a != b for a, b in zip(cp[1], plan)]))
+            nxt[k] = (cost, path + [k])
+        best = nxt
+    if not best:
+        return []
+    return min(best.values(), key=lambda cp: (cp[0], [a != b for a, b in zip(cp[1], plan)]))[1]

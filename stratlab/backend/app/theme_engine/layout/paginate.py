@@ -179,9 +179,103 @@ class _Paginator:
         for p in self.pages:            # round 4: a body page's pictures take the room left under them (a scatter, a waterfall or a
             if p.kind != "appendix":    # scorecard sat in the top half of an otherwise empty page), up to each one's own maximum
                 self.grow(p, pictures_only=True)
+        self.leads()
         self.appendix_pages()
+        self.rebalance()
         self.bands()
         return Pagination(self.pages, self.moves, self.blocks, self.problems)
+
+    # ---------- tel183: no two pages in a row lead with the same kind of picture; no thin appendix page ----------
+    def _lead(self, page: PagePlan | None) -> str | None:
+        """The kind of picture a section's page leads with (its first placement's, as gates/design D3 reads it), None for a table, words
+        or a page that is not a section's."""
+        if page is None or page.kind != "section" or not page.placements:
+            return None
+        return lead_kind(self.blocks.get(page.placements[0].block))
+
+    def leads(self):
+        """tel183 (live Telecom: three part pages in a row led with a bar chart): a section's page that would lead with the kind of picture
+        the page before it leads with leads instead with another row of its own section that draws a picture of another kind (and not the
+        next page's kind), when it has one; the rows keep their heights and the gaps between them, only their order changes. A page with
+        no such row is left as it is (the design gate reports it)."""
+        prev = None
+        for i, p in enumerate(self.pages):
+            lead = self._lead(p)
+            if lead is not None and lead == prev:
+                nxt = self._lead(self.pages[i + 1]) if i + 1 < len(self.pages) else None
+                if self._lead_with_other(i, p, {prev, nxt}):
+                    lead = self._lead(p)
+            prev = lead if p.kind == "section" else None
+
+    def _lead_with_other(self, i: int, p: PagePlan, avoid: set) -> bool:
+        own = {b.id for b in self.section_of(p.section).blocks}
+        geo = []
+        for ids in p.rows:
+            pls = [pl for pl in p.placements if pl.block in ids]
+            if not pls:
+                return False
+            top = min(pl.box.y for pl in pls)
+            geo.append((ids, pls, top, max(pl.box.bottom for pl in pls) - top))
+        pick = None
+        for k, (ids, pls, _t, _h) in enumerate(geo[1:], 1):
+            blks = [self.blocks[x] for x in ids]
+            kind = lead_kind(blks[0])
+            if (kind is not None and kind not in avoid and all(x in own for x in ids) and all(b.kind in ("visual", "tiles") for b in blks)
+                    and all(b.priority <= 2 for b in blks) and not any(pl.part for pl in pls)):
+                pick = k
+                break
+        if pick is None:
+            return False
+        gaps = [geo[j + 1][2] - (geo[j][2] + geo[j][3]) for j in range(len(geo) - 1)]
+        order = [pick] + [j for j in range(len(geo)) if j != pick]
+        y = geo[0][2]
+        for n, j in enumerate(order):
+            ids, pls, top, h = geo[j]
+            for pl in pls:
+                pl.box = Box(pl.box.x, pl.box.y + y - top, pl.box.w, pl.box.h)
+            y += h + (gaps[n] if n < len(gaps) else 0.0)
+        p.rows = [geo[j][0] for j in order]
+        p.placements = [pl for j in order for pl in geo[j][1]] + [pl for pl in p.placements if not any(pl.block in g[0] for g in geo)]
+        self.moves.append({"action": "lead", "page": i, "block": geo[pick][0][0], "why": "the page before leads with the same kind of picture"})
+        return True
+
+    def rebalance(self):
+        """tel183 (live Telecom: the appendix's blocks packed first fit left its second page 57% full): an appendix page of whole blocks
+        under the fill rule takes a whole block from another such page that stays at or over the rule, the move that leaves the emptier of
+        the two fullest, until it meets the rule or no block can move. Split tables' pages are left as they are."""
+        pages = [q for q in self.pages if q.kind == "appendix" and q.section == "appendix" and q.placements
+                 and all(pl.part is None for pl in q.placements) and all(len(r) == 1 for r in q.rows)]
+        for thin in pages:
+            while thin.fill() < tk.TARGET_FILL:
+                best = None
+                for q in pages:
+                    if q is thin:
+                        continue
+                    for ids in q.rows:
+                        pls = [pl for pl in q.placements if pl.block in ids]
+                        top = min(pl.box.y for pl in pls)
+                        h = max(pl.box.bottom for pl in pls) - top
+                        area = sum(pl.box.area for pl in pls)
+                        left, got = (q.used() - area) / CONTENT.area, (thin.used() + area) / CONTENT.area
+                        if h > self.room(thin) + 1e-6 or left < tk.TARGET_FILL:
+                            continue
+                        if best is None or min(left, got) > best[0] + 1e-9:
+                            best = (min(left, got), q, ids, pls, top, h)
+                if best is None:
+                    break
+                _s, q, ids, pls, top, h = best
+                below = [pl for pl in q.placements if pl not in pls and pl.box.y > top + 1e-6]
+                shift = (min(pl.box.y for pl in below) - top) if below else 0.0
+                for pl in below:
+                    pl.box = Box(pl.box.x, pl.box.y - shift, pl.box.w, pl.box.h)
+                y0 = thin.bottom() + ROW_GAP
+                for pl in pls:
+                    q.placements.remove(pl)
+                    thin.placements.append(Placement(pl.block, Box(pl.box.x, y0 + pl.box.y - top, pl.box.w, pl.box.h), pl.part, pl.shortened))
+                q.rows.remove(ids)
+                thin.rows.append(ids)
+                self.moves.append({"action": "rebalance", "blocks": ids, "from": self.pages.index(q), "to": self.pages.index(thin),
+                                   "why": "an appendix page under the fill rule"})
 
     # ---------- tel182: a group's band row stays with its group ----------
     def _table_of(self, page: PagePlan, pl: Placement) -> TableSpec:
@@ -762,6 +856,18 @@ class _Paginator:
             if all(h <= CONTENT.h + 1e-6 for _a, _b, h in parts) or n > 400:
                 return [p for p in parts if p[1] > p[0]]
             n += up
+
+
+BAR_KINDS = frozenset({"share_bars", "layer_bars"})      # one family to the eye: "no two plain bar charts in a row" (gates/design D3)
+
+
+def lead_kind(b: LayoutBlock | None) -> str | None:
+    """What kind of picture a layout block draws, as the design gate's D3 reads a page's lead (its visual's name; the bar charts as one
+    kind); None for a table or words."""
+    if b is None or b.kind not in ("visual", "tiles"):
+        return None
+    k = getattr(b, "vkind", "") or b.kind
+    return "bar chart" if k in BAR_KINDS else k.replace("_", " ")
 
 
 def paginate(sections: list[SectionSpec]) -> Pagination:
