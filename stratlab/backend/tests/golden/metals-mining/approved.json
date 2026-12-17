@@ -266,7 +266,7 @@
    "medium"
   ],
   "MAITRI": [
-   "core",
+   "adjacent",
    "Aluminium",
    "medium"
   ],
@@ -466,7 +466,7 @@
   },
   {
    "id": "aluminium",
-   "members": 12,
+   "members": 11,
    "name": "Aluminium",
    "role": "core"
   }

@@ -249,8 +249,8 @@
    "medium"
   ],
   "AXISOL": [
-   "core",
-   "Mid-tier digital engineering and cloud services",
+   "adjacent",
+   "Makers of their own products",
    "medium"
   ],
   "B2BSOFT": [
@@ -979,8 +979,8 @@
    "high"
   ],
   "PANACHE": [
-   "core",
-   "Mid-tier digital engineering and cloud services",
+   "excluded",
+   null,
    "medium"
   ],
   "PCS": [
@@ -1044,8 +1044,8 @@
    "medium"
   ],
   "RCCEMEN": [
-   "excluded",
-   null,
+   "adjacent",
+   "Makers of their own products",
    "medium"
   ],
   "REDINGTON": [
@@ -1398,7 +1398,7 @@
   },
   {
    "id": "mid-tier-digital-engineering-and-cloud-services",
-   "members": 85,
+   "members": 83,
    "name": "Mid-tier digital engineering and cloud services",
    "role": "core"
   },

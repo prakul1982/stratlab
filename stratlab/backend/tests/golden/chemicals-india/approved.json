@@ -973,7 +973,7 @@
    "medium"
   ],
   "PADMAIND": [
-   "core",
+   "adjacent",
    "Specialty and performance chemicals (smaller)",
    "medium"
   ],
@@ -1476,7 +1476,7 @@
   },
   {
    "id": "specialty-and-performance-chemicals-smaller",
-   "members": 79,
+   "members": 78,
    "name": "Specialty and performance chemicals (smaller)",
    "role": "core"
   },
