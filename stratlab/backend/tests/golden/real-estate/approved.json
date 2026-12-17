@@ -268,8 +268,8 @@
    "high"
   ],
   "DEEPAKFERT": [
-   "core",
-   "Makers of their own products",
+   "excluded",
+   null,
    "medium"
   ],
   "DHARAN": [
@@ -1008,8 +1008,8 @@
    "medium"
   ],
   "TECHM": [
-   "core",
-   "Project and consulting services",
+   "excluded",
+   null,
    "medium"
   ],
   "THAKDEV": [
@@ -1127,14 +1127,8 @@
   },
   {
    "id": "project-and-consulting-services",
-   "members": 2,
-   "name": "Project and consulting services",
-   "role": "core"
-  },
-  {
-   "id": "makers-of-their-own-products",
    "members": 1,
-   "name": "Makers of their own products",
+   "name": "Project and consulting services",
    "role": "core"
   }
  ],
@@ -1147,6 +1141,6 @@
  "truth": {
   "layer": 0.897,
   "n": 42,
-  "role": 0.762
+  "role": 0.81
  }
 }

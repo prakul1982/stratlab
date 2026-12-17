@@ -91,8 +91,8 @@
    "medium"
   ],
   "APARINDS": [
-   "core",
-   "Fibre and cable manufacturing",
+   "excluded",
+   null,
    "medium"
   ],
   "APOLLOPIPE": [
@@ -147,12 +147,12 @@
   ],
   "DIGIFIBRE": [
    "core",
-   "Network equipment makers",
+   "Tower infrastructure",
    "medium"
   ],
   "EXICOM": [
-   "core",
-   "Electrical and power equipment makers",
+   "excluded",
+   null,
    "medium"
   ],
   "EXIDEIND": [
@@ -256,13 +256,13 @@
    "medium"
   ],
   "SHILCTECH": [
-   "core",
-   "Electrical and power equipment makers",
-   "high"
+   "excluded",
+   null,
+   "medium"
   ],
   "SKIPPER": [
-   "core",
-   "Electrical and power equipment makers",
+   "excluded",
+   null,
    "medium"
   ],
   "STLNETWORK": [
@@ -334,19 +334,19 @@
  "layers": [
   {
    "id": "fibre-and-cable-manufacturing",
-   "members": 4,
+   "members": 3,
    "name": "Fibre and cable manufacturing",
    "role": "core"
   },
   {
    "id": "network-equipment-makers",
-   "members": 9,
+   "members": 8,
    "name": "Network equipment makers",
    "role": "core"
   },
   {
    "id": "tower-infrastructure",
-   "members": 5,
+   "members": 6,
    "name": "Tower infrastructure",
    "role": "core"
   },
@@ -369,12 +369,6 @@
    "role": "core"
   },
   {
-   "id": "electrical-and-power-equipment-makers",
-   "members": 3,
-   "name": "Electrical and power equipment makers",
-   "role": "core"
-  },
-  {
    "id": "telecom-cable-and-equipment-manufacturers",
    "members": 3,
    "name": "Telecom cable and equipment manufacturers",
@@ -388,7 +382,7 @@
  "source": "admin",
  "theme": "telecom",
  "truth": {
-  "layer": 0.897,
+  "layer": 0.931,
   "n": 29,
   "role": 1.0
  }

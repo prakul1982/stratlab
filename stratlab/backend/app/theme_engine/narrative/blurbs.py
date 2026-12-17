@@ -80,6 +80,11 @@ def _text_of(about) -> str:
     return str(about or "")
 
 
+# tel182: the next section's heading run into a stored description with no full stop between ("GTL Infrastructure Ltd provides passive
+# telecom infrastructure sharing and energy management solutions Business"; 29 of the golden themes' descriptions end so)
+_RUN_IN = re.compile(r"\s+Business(?:\s+(?:Overview|Segments?|Verticals?|Highlights?|Profile))?\s*[:…]?\s*$")
+
+
 def _sentences_ok(t: str, name: str, model: ThemeModel | None, limit: int) -> str:
     from ...intel import theme_base as B
     from ... import guide_primer as P
@@ -93,6 +98,7 @@ def _sentences_ok(t: str, name: str, model: ThemeModel | None, limit: int) -> st
         s = rewrite(s, name) if name else s                     # round 4: said plainly of the company by its printed name
         if not s:
             continue
+        s = _RUN_IN.sub("", s) if s[-1:] not in ".!?" else s      # tel182: "... energy management solutions Business": a heading run in
         s = s if s[-1:] in ".!?" else s + "."
         if name and _not_a_fact(s, name):
             continue
@@ -362,6 +368,9 @@ _CLAUSE = re.compile(r"(?:,\s+(?:including|catering|which|with|and|offering|serv
                      r"through which|along with)\b|;\s)")
 
 
+_SERIAL = re.compile(r",\s+and\b")
+
+
 def trimmed(line: str, most: int, name: str = "") -> str:
     """polish171 (live hospitals and private banks: the largest companies' lines left out for their length, a smaller company's printed
     instead): the line's first sentence within `most` characters (`short`), else that sentence up to its last clause boundary that keeps
@@ -371,7 +380,13 @@ def trimmed(line: str, most: int, name: str = "") -> str:
     if got:
         return got
     first = first_sentence(str(line or "").strip()).rstrip(" .")
-    cuts = [m.start() for m in _CLAUSE.finditer(first) if m.start() <= most - 1]
+    marks = list(_CLAUSE.finditer(first))
+    cuts = []
+    for i, m in enumerate(marks):
+        # tel182: the ", and" of a list ("engineering, procurement, and construction (EPC) services") ends no clause: cut there, the line
+        # read "provides engineering, procurement."
+        if m.start() <= most - 1 and not (_SERIAL.match(m.group(0)) and "," in first[(marks[i - 1].end() if i else 0):m.start()]):
+            cuts.append(m.start())
     for at in reversed(cuts):
         cand = first[:at].rstrip(" ,;") + "."
         if len(cand) <= most and not weak(cand, name) and not T.grammar(cand):

@@ -56,6 +56,8 @@ class Ctx:
     unsaid: dict = field(default_factory=dict)         # r3m: layer id -> why the map's layer is not of the theme's work (unsaid_layers)
     vetted: dict = field(default_factory=dict)         # vet: layer id -> the other business its layer is of (vet.py: its kind)
     branded: bool = False                              # vet round 2: the theme's companies earn on their brands (vet.branded_theme)
+    home: tuple = ()                                   # tel182: the theme's own lens families, its name's first (home_families)
+    earns: dict = field(default_factory=dict)          # tel182: layer id -> how the map reads its companies as earning (its model family)
 
     @property
     def theme_words(self) -> set:
@@ -281,6 +283,9 @@ def best_layer(c: Cand, ctx: Ctx, quote: str = "") -> str | None:
     if mapped:
         mv = clear_move(c, ctx, mapped, quote)
         return mv[0] if mv else mapped
+    rent = trust_layer(c, ctx)
+    if rent:
+        return rent
     # r3m: its quote names the phrase of one layer's own name (an acronym the name states alone, or the words of an item of the name with
     # one of the theme's, all of them: "EPC" of "Telecom infrastructure services and EPC"; never the theme's own acronym alone, as "IT" of
     # "IT infrastructure"): that layer
@@ -320,6 +325,21 @@ def best_layer(c: Cand, ctx: Ctx, quote: str = "") -> str | None:
         w = layer_work(x, ctx)
         return (len(ev & w) + len(inds & w), len(ev & (work_stems(x.definition) - ctx.theme_words)), x.role == "core", -x.order)
     return max(ctx.layers, key=score).id
+
+
+# tel182: an investment trust (an InvIT or a REIT, by its name) owns assets and earns rent on them: its official industry is the industry of
+# what it owns ("Telecom - Equipment & Accessories" for a trust of fibre lines), never its business
+TRUST = re.compile(r"\binfrastructure (?:investment )?trust\b|\bInvITs?\b|\binvestment trust\b|\bREITs?\b", re.I)
+
+
+def trust_layer(c: Cand, ctx: Ctx) -> str | None:
+    """tel182: for an investment trust the map placed in no layer of its own (Digital Fibre Infrastructure Trust, in Telecom's "Other"
+    group, had gone by its official industry to "Network equipment makers"), the theme's one core layer whose companies the map reads as
+    earning rent and leases on what they own (its model family "property"); None when it is no trust, or no single such layer is there."""
+    if not TRUST.search(str(c.name or "")):
+        return None
+    rent = [x.id for x in ctx.layers if x.role == "core" and ctx.earns.get(x.id) == "property"]
+    return rent[0] if len(rent) == 1 else None
 
 
 def layer_moved_why(c: Cand, ctx: Ctx, quote: str = "") -> str:
@@ -426,6 +446,7 @@ def features(c: Cand, ctx: Ctx) -> dict:
         f["commodity"] = commodity_processor(c.name, c.about or c.map_what or "")
     f["kin_only"] = c.sources <= {"industry_kin", "description_index"} and "industry_kin" in c.sources
     f["other_kind"] = other_kind(c, ctx)
+    f["other_family"] = other_family(c, ctx)
     # r3m: a retailer: the map read its way of earning as retail (high or medium confidence) and its own opening sentence says so
     f["retailer"] = c.map_model == "retail" and c.map_model_confidence in ("high", "medium") and bool(RETAILER_SAYS.search(opening))
     return f
@@ -484,6 +505,96 @@ def other_kind(c: Cand, ctx: Ctx) -> dict | None:
     except Exception as e:                      # a v1 predicate on a shape it never saw: no kind read from it
         print("theme engine: principal kind not read:", c.symbol, type(e).__name__, str(e)[:100])
     return None
+
+
+# ---------- tel182: a main business of another lens family ----------
+# The Telecom map counted makers of transmission towers, transformers, cables for power and chargers (its layer "Electrical and power
+# equipment makers", and Apar Industries in its fibre and cable makers) as telecom companies, in its totals. The rule, for every theme,
+# in the spirit of the company engine's family.by_revenue: a company whose stated segment revenue puts most of it in another, unrelated
+# lens family's business, or (no split stated) whose official industry and own words both say another such family's business, is not
+# the theme's: it is left out of the theme's layers and figures, with the reason.
+_NOT_PROPERTY = re.compile(r"\bintellectual property\b", re.I)    # patents and designs, never a property business (the REITs lens's "property")
+
+
+def home_families(theme: str, industries=()) -> tuple:
+    """The theme's own lens families: the family its name says (rules.json "families", then the lens library's rule on its name), then the
+    families of its official industries (company_engine/industries.json); the name's first. () when none is known."""
+    from ...company_engine import family as FA
+    from ..lens import library as lens
+    from .layers import family_of
+    out = [family_of(theme), lens.family_for(LayerDef(id="theme", name=theme), theme)[0]]
+    for i in industries or ():
+        got = FA.by_industry([i])
+        out.append(got[0] if got else "")
+    return tuple(dict.fromkeys(f for f in out if f))
+
+
+def _home(fam: str, home) -> bool:
+    from ...company_engine import family as FA
+    return any(FA.related(fam, h) for h in home)
+
+
+def words_family(text: str, home=()) -> tuple[str, list[str]] | None:
+    """(family, the words that say it) of the lens family whose names a company's own words say most (each of a family's alternatives
+    counted once; the theme's own family wins a tie, then the lens precedence); a lens whose veto the words say is out. None when no
+    family's names are said."""
+    from ...company_engine import family as FA
+    from ..lens import library as lens
+    text = _NOT_PROPERTY.sub(" ", str(text or ""))
+    score: dict[str, int] = {}
+    for fam, sp in lens.load().items():
+        if any(lens.says(v.says, text) for v in sp.vetoes):
+            continue
+        n = FA._hits([sp.names], text)
+        if n:
+            score[fam] = n
+    if not score:
+        return None
+    top = max(score.values())
+    best = sorted((f for f in score if score[f] == top), key=lambda f: (not _home(f, home), lens.get(f).precedence, f))[0]
+    said = [m.group(0) for c in lens._compiled(lens.get(best).names) for m in [c.search(text)] if m]
+    return best, said
+
+
+def other_family(c: Cand, ctx: Ctx) -> dict | None:
+    """tel182: {"family", "by", "why"} when the company's main business is another lens family's than the theme's (see the note above):
+    1. its segments state a split for at least SPLIT_WHOLE of revenue (company_engine.family.revenue_buckets, each segment placed by the
+       theme's family's taxonomy, then the lens names): more than REVENUE_MAJORITY in one family unrelated to the theme's makes it that
+       family's; a split that gives the theme's families a majority, or none to any, keeps it (the conglomerate rule reads the rest);
+    2. no split stated: its official industry is of a family unrelated to the theme's (industries.json), and the lens family its own words
+       say most (words_family, over the opening of its own description) is unrelated to the theme's too.
+    None when the theme's families are not known, or either reading is missing (missing words never remove a member)."""
+    home = tuple(ctx.home or ())
+    if not home:
+        return None
+    from ...company_engine import family as FA
+    from ..lens import library as lens
+
+    def name(f):
+        sp = lens.get(f)
+        return sp.name if sp else f
+    theme_fams = " or ".join(dict.fromkeys(name(h) for h in home))
+    by, total = FA.revenue_buckets(c.segments or [], home[0]) if c.segments else ({}, 0.0)
+    if total >= FA.SPLIT_WHOLE:
+        own = sum(v for f, v in by.items() if f != FA.OUTSIDE and _home(f, home))
+        if own / total * 100 >= FA.REVENUE_MAJORITY:
+            return None
+        for f, v in sorted(by.items(), key=lambda kv: (-kv[1], kv[0])):
+            if f != FA.OUTSIDE and not _home(f, home) and v / total * 100 > FA.REVENUE_MAJORITY:
+                return {"family": f, "by": "revenue",
+                        "why": f"{v / total * 100:.0f}% of its stated segment revenue is in {name(f)}'s business, not {theme_fams}'s"}
+        return None
+    ind = FA.by_industry(c.industry)
+    if not ind or _home(ind[0], home):
+        return None
+    words = T.own_words(c.about or "")[:T.DESCRIBED_HEAD] if c.about else ""
+    got = words_family(words, home) if words.strip() else None
+    if not got or _home(got[0], home):
+        return None
+    said = ", ".join(f"“{w}”" for w in got[1][:3])
+    return {"family": got[0], "by": "industry_words", "industry": ind[1],
+            "why": (f"its official industry (“{ind[1]}”) is {name(ind[0])}'s and its own words say {name(got[0])}'s business most "
+                    f"({said}), not {theme_fams}'s")}
 
 
 def conglomerate_of(c: Cand, ctx: Ctx) -> str:
