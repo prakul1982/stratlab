@@ -90,7 +90,7 @@ def test_a_member_whose_own_words_make_it_the_themes_is_counted_in_a_core_layer(
     for x in b.membership.decisions:
         if x.counted() and x.layer_id:
             assert roles[x.layer_id] == "core", (x.symbol, x.layer_id)
-    s = _d("us-software")["SAIC"]
+    s = _d("us-software")["EPAM"]   # SAIC, read whole, is a government IT contractor (adjacent, as CACI in truth)
     assert s.counted() and any("counted in “" in r for r in s.reasons)
 
 
