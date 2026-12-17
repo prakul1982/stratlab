@@ -37,7 +37,8 @@ def equity_of(m: dict) -> float:
     for seg in SEGMENTS:
         d = m.get(seg) or {}
         u = d.get("utilised") or {}
-        total += _f(d.get("net")) + sum(_f(u.get(k)) for k in BLOCKED)
+        # premium shows negative on a day options are sold (money received, already in net): only premium paid counts
+        total += _f(d.get("net")) + sum(max(0.0, _f(u.get(k))) for k in BLOCKED)
     return total
 
 

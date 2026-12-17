@@ -585,3 +585,14 @@ def test_day_loss_counts_only_the_traders_own_symbols():
     assert risk.day_pnl(K(), store) == 0
     store.put("my_symbols", ["MINE"])
     assert risk.day_pnl(K(), store) == -200
+
+
+def test_equity_ignores_negative_premium_from_options_sold():
+    from trader import risk
+
+    class K(MarginKite):
+        def margins(self):
+            m = super().margins()
+            m["equity"]["utilised"]["option_premium"] = -132645.25     # 17 Dec: the owner sold his options
+            return m
+    assert risk.equity(K(133791.35)) == pytest.approx(133791.35)
