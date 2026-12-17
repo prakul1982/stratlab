@@ -110,7 +110,9 @@ def host_of(url: str) -> str | None:
 
 HREF = re.compile(r"""<a\b[^>]*?href\s*=\s*["']([^"'#]+)["'][^>]*>(.*?)</a>""", re.I | re.S)
 KIND_WORDS = {"transcript": re.compile(r"transcript|con\.?\s?call|concall|earnings[\s_-]?call", re.I),
-              "presentation": re.compile(r"presentation|investor[\s_-]?(?:deck|update)|earnings[\s_-]?update", re.I)}
+              "presentation": re.compile(r"presentation|investor[\s_-]?(?:deck|update)|earnings[\s_-]?update", re.I),
+              # ar186: a covering letter's link to the annual report it sends (doc_index.read_annual) is followed first
+              "annual_report": re.compile(r"annual[\s_%20-]*report|integrated[\s_%20-]*report|(?<![a-z])ar[\s_-]?(?:fy)?[\s_-]?20\d\d", re.I)}
 
 
 def page_pdfs(html: str, base: str, kind: str | None = None) -> list[str]:
