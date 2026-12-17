@@ -160,6 +160,8 @@ def build(region: str, theme: str, m: dict, src=None, *, ask=None, answers: dict
                  theme_name=name, map_words=D._stems(" ".join(f"{v.get('layer') or ''} {v.get('was') or ''}" for v in m.get("value_chain") or []
                                                               if not v.get("official"))) - D._stems("other companies group groups makers "
                                                                                                     "operators providers services products"))
+    ctx.home = CL.home_families(name, info["industries"])        # tel182: the theme's own lens families (classify.other_family)
+    ctx.earns = VT.map_families(m)                                # tel182: how the map reads each layer's companies as earning
     ctx.unsaid = CL.unsaid_layers(m, cands, ctx)
     if ctx.unsaid and len(ctx.unsaid) < len(ctx.layers):
         ctx.layers = [x for x in ctx.layers if x.id not in ctx.unsaid]      # r3m: not of the theme's work: no one is placed there

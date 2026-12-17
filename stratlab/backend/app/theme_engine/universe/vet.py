@@ -144,6 +144,9 @@ def _families(m: dict) -> dict[str, str]:
             if v.get("layer") and isinstance(v.get("model"), dict) and (v.get("model") or {}).get("family")}
 
 
+map_families = _families          # tel182: the public name classify's trust rule reads it by
+
+
 def _home_family(m: dict, fam: dict) -> str:
     """The theme's own way of earning: the family of most of the companies the map placed in its AI layers ("" when the map reads none)."""
     from collections import Counter

@@ -5,6 +5,22 @@ and what its artifacts now hold differently. A test checks that every current ve
 
 ## release 3
 
+- 2026-12-17: membership 5, narrative 5, layout 4 (tel182: the Telecom map counted power-equipment makers; global rules, every theme).
+  Membership: (1) a company still counted whole whose main business is another lens family's than the theme's is excluded, with the
+  reason (a supplier when its words say it supplies others): its stated segment revenue puts more than half in one family unrelated to
+  the theme's (company_engine/family.revenue_buckets, as the company engine's by_revenue), or, with no split stated, its official
+  industry (company_engine/industries.json) and the family its own words say most (classify.words_family) are both unrelated to the
+  theme's families (the family its name says and its official industries'; classify.home_families). An adjacent participant and a
+  conglomerate's segment are untouched (already in no total). Telecom: Skipper, Shilchar Technologies, Exicom Tele-Systems and Apar
+  Industries leave the counted members (the "Electrical and power equipment makers" part goes); textiles: Fineotex Chemicals and SRF;
+  real estate: Deepak Fertilisers and Tech Mahindra (its truth file's exclusions). (2) An investment trust (an InvIT or a REIT, by its
+  name) the map placed in no layer of its own goes to the theme's one core layer whose companies the map reads as earning rent
+  (classify.trust_layer), never by its official industry: Digital Fibre Infrastructure Trust leaves "Network equipment makers" for
+  "Tower infrastructure". Narrative: a company's line drops a heading run into its stored description with no full stop ("... solutions
+  Business"), and a line is never cut at the ", and" of a list ("provides engineering, procurement."). Layout: a banded table split
+  across pages never ends a part on a group's band row, and a part that opens inside a group repeats the group's band, where its page
+  has room (paginate._Paginator.bands).
+
 - 2026-12-16: no stage bump (cdeck4a, the company plan's phase 4, additive; every served document unchanged and the 21 golden snapshots
   unchanged). The theme roll-up: `model/rollup.py` (the counted members' stored company flag sets as "rollup:" aggregates on a copy of
   the model, never on the model kept or served), `docs/sections/rollup.py` ("Which companies in this theme carry these", and one page a

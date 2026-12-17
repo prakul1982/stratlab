@@ -17,6 +17,9 @@
 7. the conglomerate rule: the theme's segment under SEGMENT_MAIN of revenue makes a conglomerate_segment member, counted by that segment;
    a principal segment of another business with the product only one line of a list makes it adjacent; a company filed as diversified with
    no segments stored is unconfirmed (data gap no_segments).
+8. (tel182) another family's main business: a company still counted whole whose stated segment revenue is mostly another, unrelated lens
+   family's, or (no split stated) whose official industry and own words both say another such family's business, is excluded (a supplier
+   when its words say it supplies others): Telecom's map counted makers of transmission towers, transformers and chargers.
 
 `adversarial` is the second pass: the AI is asked to challenge the verdicts of the ADVERSARIAL_TOP largest counted companies by revenue and of
 every verdict that conflicts with the company's industry; a challenge backed by a verbatim quote replaces the verdict, one without a quote
@@ -285,6 +288,13 @@ def verify(v: Verdict, c: Cand, f: dict, ctx: Ctx, must_sources=()) -> Verdict:
                 v.gaps.append("no_segments")
             v.reasons.append(f"a conglomerate ({f['conglomerate']}): counted by its segment of the theme's business once its segments are "
                              "stored; none is stored yet, so it is listed in its layer and in no revenue or market-value total")
+    # 8. tel182: a company still counted whole whose main business is another lens family's (classify.other_family: its stated segment
+    # revenue, else its official industry and its own words both) is not of the theme, whatever placed it (Telecom's map counted
+    # transmission-tower, transformer and charger makers); an adjacent participant or a conglomerate's segment is already in no total
+    of = f.get("other_family")
+    if of and v.role == "core":
+        v.role, v.confidence, v.layer = ("supplier" if f.get("supplier_says") else "excluded"), "medium", None
+        v.reasons.append(f"its main business is not the theme's: {of['why']}; left out of the theme's layers, in no figure")
     return v
 
 

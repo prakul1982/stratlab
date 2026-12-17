@@ -89,6 +89,7 @@ class Placement:
     box: Box
     part: tuple[int, int] | None = None   # a table's rows on this page
     shortened: bool = False
+    banded: bool = False                  # tel182: a part that opens inside a group repeats the group's band on top (`bands`)
 
 
 @dataclass
@@ -179,7 +180,69 @@ class _Paginator:
             if p.kind != "appendix":    # scorecard sat in the top half of an otherwise empty page), up to each one's own maximum
                 self.grow(p, pictures_only=True)
         self.appendix_pages()
+        self.bands()
         return Pagination(self.pages, self.moves, self.blocks, self.problems)
+
+    # ---------- tel182: a group's band row stays with its group ----------
+    def _table_of(self, page: PagePlan, pl: Placement) -> TableSpec:
+        """The table a placement draws its part from, as compose draws it."""
+        b = self.blocks[pl.block]
+        if page.kind == "appendix" and b.id in self.tables:
+            return self.tables[b.id]
+        return b.table.shortened() if pl.shortened else b.table
+
+    @staticmethod
+    def _resize(page: PagePlan, pl: Placement, h: float, apply: bool) -> bool:
+        """Whether a placement can take height `h` on its page, the blocks under it (in its columns) moved down by the change; with
+        `apply`, it does."""
+        grow = h - pl.box.h
+        under = [x for x in page.placements if x is not pl and x.box.y > pl.box.y + 1e-6
+                 and x.box.x < pl.box.x + pl.box.w - 1e-6 and pl.box.x < x.box.x + x.box.w - 1e-6]
+        if pl.box.y + h > CONTENT.bottom + 1e-6 or any(x.box.y + x.box.h + grow > CONTENT.bottom + 1e-6 for x in under):
+            return False
+        if apply:
+            for x in under:
+                x.box = Box(x.box.x, x.box.y + grow, x.box.w, x.box.h)
+            pl.box = Box(pl.box.x, pl.box.y, pl.box.w, h)
+        return True
+
+    def bands(self):
+        """tel182: a banded table split across pages keeps each group's band row with its group (the band is a group's name across the
+        table: the Telecom deck's company list ended a page on the band "Tower infrastructure", its companies on the next page under no
+        name). Every cut is chosen so (a band row opens the next part: the split, even_parts, steal, even_out, as two_up_parts); this
+        pass, for every split table but a two-up one (with_band draws its parts already), is the last word:
+        1. a part never ends on a band row: the band moves to the top of the next part, when the next part's page has room for it;
+        2. a part that opens inside a group repeats the group's band on top (with_band), when its page has room for it.
+        Each move is recorded; where a page has no room, the part stays as it was."""
+        parts: dict[str, list[tuple[PagePlan, Placement]]] = {}
+        for page in self.pages:
+            for pl in page.placements:
+                b = self.blocks.get(pl.block)
+                if b is not None and b.kind == "table" and not b.two_up and pl.part is not None:
+                    parts.setdefault(pl.block, []).append((page, pl))
+        for bid, got in parts.items():
+            got.sort(key=lambda x: x[1].part[0])
+            for (pq, q), (pp, nx) in zip(got, got[1:]):
+                t = self._table_of(pq, q)
+                (a, e), (e2, f) = q.part, nx.part
+                if e != e2 or not t.bands or not t.band(e - 1) or e - 1 <= a:
+                    continue
+                hp = measure_table(self._table_of(pp, nx).part(e - 1, f), nx.box.w).height
+                if self._resize(pp, nx, hp, apply=True):
+                    q.part, nx.part = (a, e - 1), (e - 1, f)
+                    q.box = Box(q.box.x, q.box.y, q.box.w, measure_table(t.part(a, e - 1), q.box.w).height)
+                    self.moves.append({"action": "band", "block": bid, "rows": [e - 1, f], "page": self.pages.index(pp),
+                                       "why": "a band row never ends a part"})
+            for page, pl in got:
+                t = self._table_of(page, pl)
+                a, f = pl.part
+                if not a or not t.bands or t.band(a) or not any(t.band(i) for i in range(a)):
+                    continue
+                h = measure_table(with_band(t, a, f), pl.box.w).height
+                if self._resize(page, pl, h, apply=True):
+                    pl.banded = True
+                    self.moves.append({"action": "band", "block": bid, "rows": [a, f], "page": self.pages.index(page),
+                                       "why": "the group's band repeated over a part that opens inside it"})
 
     def section(self, sec: SectionSpec):
         page = self.new_page(sec, "section")
@@ -244,6 +307,8 @@ class _Paginator:
                        and lay.height_of(k - 1, len(t.rows)) <= CONTENT.h
                        and (page.used() + ws[0] * lay.height_of(0, k - 1)) / CONTENT.area >= tk.TARGET_FILL):
                     k -= 1
+                if 0 < k < len(t.rows) and t.band(k - 1):
+                    k -= 1                  # tel182: a band row opens the next part, never ends this one
                 if k >= tk.MIN_PART_ROWS:
                     base = (st.get("part") or (0, len(t.rows)))[0]
                     self.place_row(page, row, [lay.height_of(0, k)], parts=[(base, base + k)], short=[st.get("short")])
@@ -479,6 +544,8 @@ class _Paginator:
             hp = measure_table(t.part(e - k, e), pl.box.w).height
             if hp + ROW_GAP + h_p > CONTENT.h + 1e-6:
                 break
+            if t.band(e - k - 1):
+                continue                    # tel182: a band row never ends a part
             q_fill = (q.used() - pl.box.w * (pl.box.h - hq)) / CONTENT.area
             p_fill = (p.used() + pl.box.w * hp) / CONTENT.area
             if q_fill >= tk.TARGET_FILL and p_fill >= tk.TARGET_FILL:
@@ -507,6 +574,8 @@ class _Paginator:
             grow = hp - nx.box.h
             if p.bottom() + grow > CONTENT.bottom + 1e-6:
                 break
+            if t.band(e - k - 1):
+                continue                    # tel182: a band row never ends a part
             q_fill = (q.used() - pl.box.w * (pl.box.h - hq)) / CONTENT.area
             p_fill = (p.used() + nx.box.w * grow) / CONTENT.area
             if q_fill < tk.TARGET_FILL:
@@ -540,6 +609,8 @@ class _Paginator:
                     acc += lay.row_h[k]
                     k += 1
                 k = max(k, start + 1)
+                if k < n_rows and k - 1 > start and t.band(k - 1):
+                    k -= 1                  # tel182: a band row opens the next part, never ends this one
                 if 0 < n_rows - k < tk.MIN_PART_ROWS:
                     k = n_rows if measure_table(t.part(start, n_rows), w).height <= CONTENT.h + 1e-6 else max(start + 1, n_rows - tk.MIN_PART_ROWS)
                 parts.append((start, k, measure_table(t.part(start, k), w).height))
@@ -626,6 +697,8 @@ class _Paginator:
                     # design round 2: the part is drawn as a table of its own (its columns from its own rows), so it is measured so too
                     while k >= tk.MIN_PART_ROWS and measure_table(t.part(0, k), CONTENT.w).height > room + 1e-6:
                         k -= 1
+                    if 0 < k < len(t.rows) and t.band(k - 1):
+                        k -= 1              # tel182: a band row opens the next part, never ends this one
                     if k >= tk.MIN_PART_ROWS:
                         self.place_row(q, [b], [measure_table(t.part(0, k), CONTENT.w).height], parts=[(0, k)])
                         self.moves.append({"action": "split", "block": b.id, "page": self.pages.index(q), "rows": [0, k]})
@@ -764,7 +837,7 @@ def compose(pg: Pagination, footer: str = SOURCE, extra: int = 0) -> list[Scene]
                 if page.kind == "appendix" and b.id in pg.tables:
                     t = pg.tables[b.id]
                 if pl.part:
-                    t = with_band(t, *pl.part) if b.two_up else t.part(*pl.part)
+                    t = with_band(t, *pl.part) if (b.two_up or pl.banded) else t.part(*pl.part)
                 child = table_scene(t, pl.box.w, b.id)
             elif b.kind == "text":
                 child = Scene(pl.box.w, pl.box.h, kind="text", id=b.id)
