@@ -91,12 +91,18 @@ def test_the_agm_notice_is_the_only_candidate_among_meetings_outcomes_newspaper_
     assert one[0]["at"] == "2026-05-30T18:15"
 
 
-def test_a_filing_that_names_the_report_comes_before_the_notice_however_old():
+def test_within_a_year_a_filing_that_names_the_report_comes_first_and_this_years_notice_before_last_years_report():
     named = item("2025-10-01T10:00", "agm", "Reg. 34 (1) Annual Report.", "", "X_AR.pdf")
     in_text = item("2025-11-01T10:00", "agm", SM, "The company has submitted the Annual Report for the year", "X_LETTER.pdf")
     got = doc_index.annual_filings(ONE + [in_text, named], today=TODAY)
-    assert [c["url"] for c in got] == [named["url"], in_text["url"], ONE_NOTICE]
-    assert [(c["strong"], c["notice"]) for c in got] == [(True, False), (False, False), (False, True)]
+    # last year's report (more than AR_CYCLE_DAYS before this year's notice) never comes before this year's notice
+    assert [c["url"] for c in got] == [ONE_NOTICE, named["url"], in_text["url"]]
+    assert [(c["strong"], c["notice"]) for c in got] == [(False, True), (True, False), (False, False)]
+    # within one year (the report and its notice): the filing naming the report first, then the one whose text names it, then the notice
+    named_now = item("2026-05-20T10:00", "agm", "Reg. 34 (1) Annual Report.", "", "X_AR26.pdf")
+    in_text_now = item("2026-05-25T10:00", "agm", SM, "The company has submitted the Annual Report for the year", "X_LETTER26.pdf")
+    got = doc_index.annual_filings(ONE + [in_text, named, in_text_now, named_now], today=TODAY)
+    assert [c["url"] for c in got] == [named_now["url"], in_text_now["url"], ONE_NOTICE, named["url"], in_text["url"]]
     # a filing that names both the notice and the report is one candidate, a strong one
     both = item("2026-05-30T18:15", "agm", "Notice of AGM and Annual Report", "", "ACC_1_30052026181010_ACC_Covering_Letter.pdf")
     got = doc_index.annual_filings([both], today=TODAY)

@@ -35,7 +35,7 @@ import hashlib
 import re
 import threading
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from urllib.parse import urlparse
 
 from . import db, doc_store, job_status, leader, run_marks
@@ -70,6 +70,7 @@ AR_MAX_BYTES = 30 * 1024 * 1024          # ...and this size (docs.MAX_BYTES: a l
 AR_MIN_PAGES = 30                        # a filing's PDF shorter than this is a letter or a notice, not the report
 AR_CANDIDATES = 2                        # filings tried a turn for one company's report (each one a download of up to 30 MB)
 AR_LINKS = 2                             # links in a filing shorter than AR_MIN_PAGES followed to the report (each up to 30 MB)
+AR_CYCLE_DAYS = 120                      # filings this close to a company's newest candidate are one year's report (a report, its notice)
 KIND_WORDS = {"transcript": "Call transcript", "presentation": "Investor presentation", "annual_report": "Annual report",
               "earnings_release": "Earnings release"}
 
@@ -457,7 +458,12 @@ def annual_filings(items: list[dict], days: int = AR_DAYS, today: str | None = N
         seen.add(url)
         title = subject if AR_NOTICE.search(subject) else (text or subject)
         out.append({"kind": AR_KIND, "at": i["at"], "title": title[:200], "url": url, "strong": False, "notice": True})
-    out.sort(key=lambda d: (0 if d["strong"] else 2 if d["notice"] else 1, [-ord(c) for c in str(d["at"])[:19]]))
+    # the newest year's filings first (those within AR_CYCLE_DAYS of the newest candidate: one AGM's report and notice), so last year's
+    # report named in its subject never comes before this year's sent only with the notice; within a year, the strongest first
+    newest = max((str(d["at"])[:10] for d in out), default="")
+    cut = (date.fromisoformat(newest) - timedelta(days=AR_CYCLE_DAYS)).isoformat() if newest else ""
+    out.sort(key=lambda d: (0 if str(d["at"])[:10] >= cut else 1, 0 if d["strong"] else 2 if d["notice"] else 1,
+                            [-ord(c) for c in str(d["at"])[:19]]))
     return out
 
 
