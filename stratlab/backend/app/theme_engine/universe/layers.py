@@ -283,6 +283,57 @@ def design(theme: str, m: dict, cands: dict, asker, terms=()) -> tuple[list[Laye
     return layers, expected, how
 
 
+# ---------- the map's halves of one group (gold190) ----------
+HALF = re.compile(r"\s*\((?:larger|smaller)\)$")
+HALF_LINE = re.compile(r" The (?:larger|smaller) half of one group by market value; .*$")
+
+
+def halves(m: dict) -> list[tuple[dict, dict]]:
+    """The map's layers its check split into a larger and a smaller half by market value (theme_base: a layer of too many of the theme's
+    companies, with no two ways of earning to split it by): [(larger, smaller)], both halves present."""
+    vc = [v for v in (m or {}).get("value_chain") or [] if isinstance(v, dict)]
+    out = []
+    for v in vc:
+        if v.get("scale") != "larger":
+            continue
+        sib = next((x for x in vc if x.get("scale") == "smaller" and x.get("layer") == v.get("sibling")), None)
+        if sib is not None:
+            out.append((v, sib))
+    return out
+
+
+def thin_halves(m: dict, shown: dict[str, int]) -> list[str]:
+    """gold190 (live Air conditioners: "Metals and mixed AC-related makers (larger)" with 2 companies counted and "(smaller)" with 6, one
+    business shown as two parts, M4): the larger halves' names of the map's size splits that the build leaves a half of showing fewer than
+    MIN_MEMBERS companies (`shown`: {layer id: the companies it shows}: a core part's counted, an adjacent part's listed). A split by market
+    value is no split of the business: it is kept only while each half holds the floor the split keeps for each part (theme_base.SPLIT_PART,
+    as v1's unsplit_unshown undoes it, R40)."""
+    return [a["layer"] for a, b in halves(m)
+            if min(shown.get(layer_id(" ".join(str(x.get("layer") or "").split())), 0) for x in (a, b)) < MIN_MEMBERS]
+
+
+def joined_halves(m: dict, larger: list[str]) -> dict:
+    """The map with each named size split undone (`larger`: the larger halves' names, thin_halves): one layer of both halves' companies at
+    the larger's place, the map's own name (no "(larger)"/"(smaller)"), the halves' description, and their line without the halves' words."""
+    pairs = [(a, b) for a, b in halves(m) if a["layer"] in set(larger)]
+    if not pairs:
+        return m
+    vc = list(m.get("value_chain") or [])
+    for a, b in pairs:
+        one = {k: x for k, x in a.items() if k not in ("scale", "sibling", "by_model")}
+        one["layer"] = HALF.sub("", str(a["layer"]))
+        one["description"] = a.get("description") or b.get("description") or ""
+        one["companies"] = list(a.get("companies") or []) + list(b.get("companies") or [])
+        md = a.get("model") if isinstance(a.get("model"), dict) else None
+        if md:
+            one["model"] = {**md, "line": HALF_LINE.sub("", str(md.get("line") or "")),
+                            "known": (md.get("known") or 0) + ((b.get("model") or {}).get("known") or 0),
+                            "of": (md.get("of") or 0) + ((b.get("model") or {}).get("of") or 0)}
+        vc[vc.index(a)] = one
+        vc.remove(b)
+    return {**m, "value_chain": vc}
+
+
 # ---------- the map's adjacent layers (r1m) ----------
 def company_adjacency(c: dict, theme: str, sector: str, about: str | None, segments, layer: str, lwords: set, description: str = "") -> dict | None:
     """v1's reading of a map company as an adjacent participant (theme_data d53, c54, deck105: the theme's kind, the scope kinds, a
