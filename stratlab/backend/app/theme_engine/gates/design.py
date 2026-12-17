@@ -132,9 +132,10 @@ WORD_CARDS = frozenset({"icons", "lanes", "nodes"})   # word cards (round 1 left
 
 
 def _visual_kind(b) -> str:
-    """What kind of picture a layout block draws (its visual's name; the bar charts as one kind)."""
-    k = getattr(b, "vkind", "") or b.kind
-    return "bar chart" if k in BARS else k.replace("_", " ")
+    """What kind of picture a layout block draws (its visual's name; the bar charts as one kind): the paginator's own reading (tel183: it
+    picks another lead by the same rule, layout/paginate.lead_kind)."""
+    from ..layout.paginate import lead_kind
+    return lead_kind(b) or ""
 
 
 def _sections(spec: Any) -> list[dict]:

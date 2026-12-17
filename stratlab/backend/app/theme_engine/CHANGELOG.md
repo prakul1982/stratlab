@@ -5,6 +5,17 @@ and what its artifacts now hold differently. A test checks that every current ve
 
 ## release 3
 
+- 2026-12-17: docspec 5, layout 5 (tel183: live Telecom after Release 182 graded B 88, D3 on analysis pages 7 and 8 and D1 on page 26;
+  global rules, every theme and document). Docspec: the part pages choose their picture (the largest by revenue, or where they stand,
+  a scatter) knowing which parts can draw a scatter (three of their largest with a pair of measures; chain.alternate): no two pages in a
+  row lead with the same picture where any choice avoids it, else the plan as before (live: the Enterprise part's scatter had two of its
+  three companies, so it fell back to the bars the page before led with). Layout: (1) a section's page that would lead with the kind of
+  picture the page before it leads with leads with another row of its own section drawing another kind (not the next page's either),
+  the rows keeping their heights and gaps (paginate._Paginator.leads; paginate.lead_kind, which gates/design D3 now reads too); (2) an
+  appendix page of whole blocks under the fill rule takes a whole block from another such page that stays at or over it, the move
+  leaving the emptier of the two fullest (paginate._Paginator.rebalance; live: the second appendix page was 57% full). The golden
+  documents had neither finding: their grades are unchanged.
+
 - 2026-12-17: membership 5, narrative 5, layout 4 (tel182: the Telecom map counted power-equipment makers; global rules, every theme).
   Membership: (1) a company still counted whole whose main business is another lens family's than the theme's is excluded, with the
   reason (a supplier when its words say it supplies others): its stated segment revenue puts more than half in one family unrelated to
