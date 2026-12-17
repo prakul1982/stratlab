@@ -89,13 +89,13 @@
    "high"
   ],
   "HAVELLS": [
-   "unconfirmed",
-   null,
-   "low"
+   "adjacent",
+   "Electronics manufacturing services for appliances",
+   "medium"
   ],
   "IFBIND": [
-   "excluded",
-   null,
+   "adjacent",
+   "Branded AC makers and marketers (larger)",
    "medium"
   ],
   "KAYNES": [
@@ -111,7 +111,7 @@
   "KRN": [
    "core",
    "Branded AC makers and marketers (larger)",
-   "high"
+   "medium"
   ],
   "LGEINDIA": [
    "core",
@@ -154,7 +154,7 @@
    "high"
   ],
   "VOEPL": [
-   "conglomerate_segment",
+   "adjacent",
    "Electronics manufacturing services for appliances",
    "medium"
   ],
@@ -201,7 +201,7 @@
  "source": "admin",
  "theme": "air conditioner room acs and cooling component",
  "truth": {
-  "layer": 0.7,
+  "layer": 0.8,
   "n": 32,
   "role": 0.875
  }

@@ -116,8 +116,8 @@
    "medium"
   ],
   "ATGL": [
-   "adjacent",
-   "Primary steel and stainless producers",
+   "supplier",
+   null,
    "medium"
   ],
   "BHAGYANGR": [
@@ -188,7 +188,7 @@
   "HINDCOPPER": [
    "core",
    "Aluminium and copper mining and smelting",
-   "high"
+   "medium"
   ],
   "HINDZINC": [
    "core",
@@ -406,7 +406,7 @@
    "medium"
   ],
   "VEDL": [
-   "core",
+   "conglomerate_segment",
    "Zinc, lead and silver mining",
    "medium"
   ],
@@ -448,7 +448,7 @@
   },
   {
    "id": "zinc-lead-and-silver-mining-and-smelting",
-   "members": 2,
+   "members": 1,
    "name": "Zinc, lead and silver mining",
    "role": "core"
   },

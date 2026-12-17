@@ -145,12 +145,12 @@
   "ADVI": [
    "excluded",
    null,
-   "high"
+   "medium"
   ],
   "AEYE": [
    "core",
    "Broad software platforms and cloud applications",
-   "high"
+   "medium"
   ],
   "AGMH": [
    "adjacent",
@@ -165,7 +165,7 @@
   "AI": [
    "core",
    "Broad software platforms and cloud applications",
-   "high"
+   "medium"
   ],
   "AIAI": [
    "core",
@@ -300,7 +300,7 @@
   "ARQQ": [
    "adjacent",
    "Broad software platforms and cloud applications",
-   "high"
+   "medium"
   ],
   "ASAN": [
    "core",
@@ -310,7 +310,7 @@
   "ASFT": [
    "excluded",
    null,
-   "medium"
+   "high"
   ],
   "ASUR": [
    "core",
@@ -460,7 +460,7 @@
   "BLZE": [
    "core",
    "Broad software platforms and cloud applications",
-   "high"
+   "medium"
   ],
   "BMBL": [
    "core",
@@ -599,7 +599,7 @@
   ],
   "CEVA": [
    "core",
-   "Broad software platforms and cloud applications",
+   "Data and developer infrastructure software",
    "high"
   ],
   "CGNT": [
@@ -645,12 +645,12 @@
   "CLOQ": [
    "excluded",
    null,
-   "high"
+   "medium"
   ],
   "CLPS": [
    "adjacent",
    "Broad software platforms and cloud applications",
-   "high"
+   "medium"
   ],
   "CLVT": [
    "core",
@@ -668,9 +668,9 @@
    "high"
   ],
   "CNET": [
-   "core",
-   "Broad software platforms and cloud applications",
-   "high"
+   "adjacent",
+   "Ad-funded consumer platforms and games",
+   "medium"
   ],
   "COUR": [
    "adjacent",
@@ -720,7 +720,7 @@
   "CSPI": [
    "core",
    "Broad software platforms and cloud applications",
-   "high"
+   "medium"
   ],
   "CSQR": [
    "adjacent",
@@ -760,12 +760,12 @@
   "CYCU": [
    "core",
    "Security software subscriptions",
-   "medium"
+   "high"
   ],
   "CYN": [
    "excluded",
    null,
-   "high"
+   "medium"
   ],
   "DAIC": [
    "core",
@@ -865,7 +865,7 @@
   "DRTTF": [
    "core",
    "Makers of their own products",
-   "high"
+   "medium"
   ],
   "DSC": [
    "adjacent",
@@ -960,7 +960,7 @@
   "EHVVF": [
    "adjacent",
    "Broad software platforms and cloud applications",
-   "high"
+   "medium"
   ],
   "ELRY": [
    "adjacent",
@@ -1015,17 +1015,17 @@
   "FATN": [
    "core",
    "Broad software platforms and cloud applications",
-   "high"
+   "medium"
   ],
   "FCCN": [
-   "adjacent",
+   "core",
    "Broad software platforms and cloud applications",
    "medium"
   ],
   "FDCT": [
    "core",
    "Broad software platforms and cloud applications",
-   "medium"
+   "high"
   ],
   "FDS": [
    "adjacent",
@@ -1144,8 +1144,8 @@
   ],
   "GDS": [
    "adjacent",
-   "IT services and government contractors",
-   "high"
+   "Ad-funded consumer platforms and games",
+   "medium"
   ],
   "GDYN": [
    "core",
@@ -1270,7 +1270,7 @@
   "GTLB": [
    "core",
    "Data and developer infrastructure software",
-   "medium"
+   "high"
   ],
   "GTM": [
    "core",
@@ -1300,7 +1300,7 @@
   "HCAT": [
    "core",
    "Broad software platforms and cloud applications",
-   "high"
+   "medium"
   ],
   "HCTI": [
    "core",
@@ -1330,7 +1330,7 @@
   "HNGE": [
    "core",
    "Broad software platforms and cloud applications",
-   "high"
+   "medium"
   ],
   "HNIT": [
    "core",
@@ -1400,7 +1400,7 @@
   "IDN": [
    "core",
    "Broad software platforms and cloud applications",
-   "high"
+   "medium"
   ],
   "IDXX": [
    "unconfirmed",
@@ -1410,7 +1410,7 @@
   "IFBD": [
    "adjacent",
    "Broad software platforms and cloud applications",
-   "high"
+   "medium"
   ],
   "IIIV": [
    "core",
@@ -1555,7 +1555,7 @@
   "KNRX": [
    "adjacent",
    "Ad-funded consumer platforms and games",
-   "high"
+   "medium"
   ],
   "KOAN": [
    "core",
@@ -1580,7 +1580,7 @@
   "LAWR": [
    "adjacent",
    "Broad software platforms and cloud applications",
-   "high"
+   "medium"
   ],
   "LCFY": [
    "adjacent",
@@ -1835,7 +1835,7 @@
   "NABL": [
    "core",
    "Broad software platforms and cloud applications",
-   "high"
+   "medium"
   ],
   "NAVN": [
    "core",
@@ -1930,7 +1930,7 @@
   "NTWK": [
    "core",
    "Broad software platforms and cloud applications",
-   "high"
+   "medium"
   ],
   "NVDA": [
    "adjacent",
@@ -1955,7 +1955,7 @@
   "NXTT": [
    "core",
    "Broad software platforms and cloud applications",
-   "high"
+   "medium"
   ],
   "NYAX": [
    "adjacent",
@@ -1980,7 +1980,7 @@
   "OMQS": [
    "core",
    "Broad software platforms and cloud applications",
-   "high"
+   "medium"
   ],
   "ONEI": [
    "adjacent",
@@ -2005,7 +2005,7 @@
   "ORCL": [
    "core",
    "Broad software platforms and cloud applications",
-   "high"
+   "medium"
   ],
   "ORKT": [
    "adjacent",
@@ -2105,7 +2105,7 @@
   "PHUN": [
    "core",
    "Broad software platforms and cloud applications",
-   "medium"
+   "high"
   ],
   "PINS": [
    "adjacent",
@@ -2235,7 +2235,7 @@
   "RBBN": [
    "core",
    "Broad software platforms and cloud applications",
-   "high"
+   "medium"
   ],
   "RBLX": [
    "adjacent",
@@ -2250,7 +2250,7 @@
   "RCAT": [
    "core",
    "Broad software platforms and cloud applications",
-   "high"
+   "medium"
   ],
   "RDAR": [
    "core",
@@ -2280,7 +2280,7 @@
   "RIME": [
    "core",
    "Broad software platforms and cloud applications",
-   "high"
+   "medium"
   ],
   "RLNDF": [
    "adjacent",
@@ -2378,8 +2378,8 @@
    "medium"
   ],
   "SAIC": [
-   "core",
-   "Enterprise application subscriptions",
+   "adjacent",
+   "IT services and government contractors",
    "high"
   ],
   "SAIL": [
@@ -2400,12 +2400,12 @@
   "SBIG": [
    "core",
    "Broad software platforms and cloud applications",
-   "high"
+   "medium"
   ],
   "SCDA": [
    "core",
    "Data and developer infrastructure software",
-   "medium"
+   "high"
   ],
   "SDCH": [
    "core",
@@ -2480,7 +2480,7 @@
   "SMRT": [
    "core",
    "Broad software platforms and cloud applications",
-   "high"
+   "medium"
   ],
   "SMSI": [
    "core",
@@ -2535,7 +2535,7 @@
   "SPAI": [
    "core",
    "Broad software platforms and cloud applications",
-   "high"
+   "medium"
   ],
   "SPCX": [
    "adjacent",
@@ -2578,7 +2578,7 @@
    "medium"
   ],
   "STEM": [
-   "adjacent",
+   "core",
    "Broad software platforms and cloud applications",
    "medium"
   ],
@@ -2625,7 +2625,7 @@
   "TAOP": [
    "adjacent",
    "Broad software platforms and cloud applications",
-   "high"
+   "medium"
   ],
   "TASK": [
    "adjacent",
@@ -2660,7 +2660,7 @@
   "TEAM": [
    "core",
    "Enterprise application subscriptions",
-   "medium"
+   "high"
   ],
   "TEGO": [
    "excluded",
@@ -2760,7 +2760,7 @@
   "TYL": [
    "core",
    "Enterprise application subscriptions",
-   "high"
+   "medium"
   ],
   "U": [
    "core",
@@ -2815,7 +2815,7 @@
   "VERX": [
    "core",
    "Enterprise application subscriptions",
-   "high"
+   "medium"
   ],
   "VIA": [
    "core",
@@ -2950,7 +2950,7 @@
   "WORX": [
    "core",
    "Broad software platforms and cloud applications",
-   "high"
+   "medium"
   ],
   "WRD": [
    "adjacent",
@@ -3000,7 +3000,7 @@
   "XTKGF": [
    "adjacent",
    "Broad software platforms and cloud applications",
-   "high"
+   "medium"
   ],
   "XYZ": [
    "adjacent",
@@ -3095,7 +3095,7 @@
   "ZSPC": [
    "core",
    "Broad software platforms and cloud applications",
-   "high"
+   "medium"
   ]
  },
  "layers": [
@@ -3107,13 +3107,13 @@
   },
   {
    "id": "data-and-developer-infrastructure-software",
-   "members": 21,
+   "members": 22,
    "name": "Data and developer infrastructure software",
    "role": "core"
   },
   {
    "id": "enterprise-application-subscriptions",
-   "members": 41,
+   "members": 40,
    "name": "Enterprise application subscriptions",
    "role": "core"
   },

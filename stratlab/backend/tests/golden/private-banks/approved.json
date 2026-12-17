@@ -51,9 +51,9 @@
    "medium"
   ],
   "CAPITALSFB": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Small finance banks",
+   "high"
   ],
   "CENTRUM": [
    "adjacent",
@@ -83,7 +83,7 @@
   "EQUITASBNK": [
    "core",
    "Small finance banks",
-   "high"
+   "medium"
   ],
   "ESAFSFB": [
    "core",
@@ -156,9 +156,9 @@
    "high"
   ],
   "SURYODAY": [
-   "unconfirmed",
-   null,
-   "low"
+   "core",
+   "Small finance banks",
+   "high"
   ],
   "TMB": [
    "core",
@@ -202,7 +202,7 @@
   },
   {
    "id": "small-finance-banks",
-   "members": 6,
+   "members": 8,
    "name": "Small finance banks",
    "role": "core"
   }
