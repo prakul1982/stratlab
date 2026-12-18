@@ -78,6 +78,10 @@ def valuation(ctx: Ctx):
                             (f"co:{sym}:div_yield", "Dividend yield", dated(ctx))):
         if usable(ctx, ref):
             tiles.append({"label": label, "value": cell(ctx, ref), "sub": sub, "series": []})
+    # cfix193 (the GENSOL deck, a company paying no dividend: its multiples over the months had no close named on the page, S4): with no
+    # dividend yield to carry the close's date, the share price at the dated close does
+    if tiles and not usable(ctx, f"co:{sym}:div_yield") and usable(ctx, f"co:{sym}:close") and dated(ctx):
+        tiles.append({"label": "Share price", "value": cell(ctx, f"co:{sym}:close"), "sub": dated(ctx), "series": []})
     if tiles:
         blocks.append(S.visual("kpi_tiles", "multiple_tiles", f"The {lab} at the latest month end and over the months drawn",
                                {"tiles": tiles},

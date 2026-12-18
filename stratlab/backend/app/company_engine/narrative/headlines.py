@@ -174,12 +174,20 @@ def quarters(model, sym: str, Q: str) -> list[dict] | None:
                  ["Sales in the ", Q, " quarter were ", Ref(f"q:sales@{Q}"), " and net profit ", Ref(f"q:profit@{Q}")])
 
 
-def peers(model, sym: str, basis: str, metric_label: str) -> list[dict] | None:
+def peers(model, sym: str, basis: str, metric_label: str, measures: list[tuple[str, str]] | None = None) -> list[dict] | None:
+    """The peers page's finding: the company's multiple against the peers' median, dated by the close. cfix193 (the live GENSOL deck, a
+    company with no multiple of its own at the close: the page fell back to its title, "Peers and valuation", D5, and printed the peers'
+    market values and multiples with no date, S4): with no multiple of its own, its market value at the dated close and one of its
+    `measures` (key, words) against the peers' median, else its market value at the dated close alone. Every wording carries the close."""
+    dated = [" at the close of ", Ref("header:prices_as_of")]
+    valued = [Name(sym), " is valued at ", Ref(f"co:{sym}:cap"), *dated]
     return first(model,
                  [Name(sym), " is valued at ", Ref(f"co:{sym}:{basis}"), " " + metric_label + " against a peer median of ",
-                  Ref(f"co:peers:{basis}"), " at the close of ", Ref("header:prices_as_of")],
-                 [Name(sym), " is valued at ", Ref(f"co:{sym}:{basis}"), " " + metric_label + " at the close of ", Ref("header:prices_as_of"),
-                  "; its peers are compared below"])
+                  Ref(f"co:peers:{basis}"), *dated],
+                 [Name(sym), " is valued at ", Ref(f"co:{sym}:{basis}"), " " + metric_label, *dated, "; its peers are compared below"],
+                 *([*valued, "; its " + words + " was ", Ref(f"co:{sym}:{k}"), ", against a peer median of ", Ref(f"co:peers:{k}")]
+                   for k, words in (measures or [])),
+                 [*valued, "; its peers are compared below"])
 
 
 def ownership(model, sym: str, Q: str, Q0: str) -> list[dict] | None:

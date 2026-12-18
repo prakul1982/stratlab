@@ -19,8 +19,11 @@ PEER_COLS = [("cap", "Market value"), ("sales_cagr_5y", "Sales growth, five year
 LENDER_SKIP = {"ebitda_margin", "roce", "ev_ebitda"}
 
 
-def _scatter_axes(ctx: Ctx, b: str) -> tuple[str, str]:
-    """(x, y) of the peers' scatter: the lens's peer_scatter when the model has both for the company, else a return against the multiple."""
+def _scatter_axes(ctx: Ctx, b: str, cols: list[str] | None = None) -> tuple[str, str]:
+    """(x, y) of the peers' scatter: the lens's peer_scatter when the model has both for the company, else a return against the multiple.
+    cfix193 (the live GENSOL deck: no P/E of its own, so its scatter of P/E against ROCE had no dot of the company's while it said "The
+    company is marked", W3): with no family multiple of its own, another multiple the company and two or more of the companies have, each
+    against its own return; with none, the family's pair (the company is then said not to be drawn)."""
     try:
         from ....theme_engine.lens import library
         ps = library.company_block(ctx.family).get("peer_scatter") or []
@@ -31,7 +34,18 @@ def _scatter_axes(ctx: Ctx, b: str) -> tuple[str, str]:
         y, x = (alias.get(ps[0], ps[0]), alias.get(ps[1], ps[1]))
         if usable(ctx, f"co:{ctx.sym}:{x}") and usable(ctx, f"co:{ctx.sym}:{y}"):
             return x, y
-    return SCATTER_X.get(b, "roce" if not ctx.lender else "roe"), b
+    default = (SCATTER_X.get(b, "roce" if not ctx.lender else "roe"), b)
+    for x, y in [default] + [(SCATTER_X[k], k) for k in SCATTER_X if k != b]:
+        if (x, y) != default and cols is not None and not {x, y} <= set(cols):          # a pair two or more of the companies have
+            continue
+        if usable(ctx, f"co:{ctx.sym}:{x}") and usable(ctx, f"co:{ctx.sym}:{y}"):
+            return x, y
+    return default
+
+
+# cfix193: the peers page's finding with no multiple of the company's own: one of its returns or margins against the peers' median
+HEAD_WORDS = {"roce": "ROCE", "roe": "ROE", "ebitda_margin": "EBITDA margin", "net_margin": "net margin",
+              "sales_cagr_5y": "sales growth over five years"}
 
 
 def peers(ctx: Ctx):
@@ -46,7 +60,7 @@ def peers(ctx: Ctx):
     if not members or not cols:
         ctx.omit("peers", "no peer has figures stored" if not members else "no measure is shared with the peers")
         return None
-    x, y = _scatter_axes(ctx, b)
+    x, y = _scatter_axes(ctx, b, [k for k, _l in cols])
     syms = [sym] + [p.symbol for p in members]
     rows = [S.row(s, {"name": name_cell(ctx, s), **{k: (cell(ctx, f"co:{s}:{k}") if usable(ctx, f"co:{s}:{k}") else {"text": "–"})
                                                      for k, _l in cols}}) for s in syms]
@@ -72,7 +86,7 @@ def peers(ctx: Ctx):
                                                                                     "label": [p["name"] for p in pts], "table": "peer_table",
                                                                                     "members": [p["symbol"] for p in pts], "dropped": dropped},
                                f"A dot a company: across, its {xl.lower() if not xl[:2].isupper() else xl}; up, its "
-                               f"{yl.lower() if not yl[:2].isupper() else yl}. The company is marked.", min_h=3.2))
+                               f"{yl.lower() if not yl[:2].isupper() else yl}. " + _marked(ctx, pts, x, y), min_h=3.2))
     else:
         for k in [b] + [k for k, _l in cols if k != b]:          # the family's multiple, else the first measure two or more have
             items = [{"name": H.short_name(m, s), "value": raw(ctx, f"co:{s}:{k}"), "cell": cell(ctx, f"co:{s}:{k}")} for s in syms
@@ -100,10 +114,23 @@ def peers(ctx: Ctx):
         t = next((x for x in link if x.counted), link[0])
         blocks.append(S.words("theme_link", [{"text": f"Part of the {t.name} theme" + (f", in its {t.layer_name} part" if t.layer_name else "")
                                                        + ": its deck compares the whole part.", **({"url": t.url} if t.url else {})}], priority=3))
-    head = H.peers(m, sym, b, METRIC_WORDS.get(b, "earnings")) if len(members) >= PEERS_MIN else H.first(
+    measures = list({k: HEAD_WORDS[k] for k in [x, *HEAD_WORDS] if k in HEAD_WORDS and k in dict(cols)}.items())   # the scatter's first
+    head = H.peers(m, sym, b, METRIC_WORDS.get(b, "earnings"), measures) if len(members) >= PEERS_MIN else H.first(
         m, [H.Name(sym), " is valued at ", H.Ref(f"co:{sym}:{b}"), " " + METRIC_WORDS.get(b, "earnings") + " at the close of ",
-            H.Ref("header:prices_as_of")])
+            H.Ref("header:prices_as_of")],
+        # cfix193: no multiple of its own at the close: its market value at the dated close (D5, S4)
+        [H.Name(sym), " is valued at ", H.Ref(f"co:{sym}:cap"), " at the close of ", H.Ref("header:prices_as_of"),
+         "; its peers are compared below"])
     return section("peers", "peers", "Peers and valuation", head, blocks)
+
+
+def _marked(ctx: Ctx, pts: list[dict], x: str, y: str) -> str:
+    """The scatter's last line: the company is marked when one of the dots is its own; else (cfix193, W3) it says plainly that the
+    company is not drawn and which of its measures is missing."""
+    if any(p["symbol"] == ctx.sym for p in pts):
+        return "The company is marked."
+    gone = [_label(k) for k in (x, y) if not usable(ctx, f"co:{ctx.sym}:{k}")]
+    return f"{H.short_name(ctx.model, ctx.sym)} is not drawn: no {' or '.join(gone) or 'figure'} of its own is stored."
 
 
 def _label(k: str) -> str:

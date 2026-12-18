@@ -3,6 +3,20 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## cfix193 (the live shadow build of GENSOL, 18 Dec: B 91 on its "Peers and valuation" page)
+
+- 2026-12-18: narrative 4, docspec 9 (cfix193). A company with no multiple of its own at the close (no P/E, P/B or EV/EBITDA stored)
+  beside peers that have them. Narrative: `headlines.peers` falls back to the company's market value at the dated close with one of its
+  returns or margins against the peers' median ("Gensol Engineering is valued at ₹35 cr at the close of 17 Dec 2026; its ROCE was 14.0%,
+  against a peer median of 2.1%"), else its market value at the dated close; every wording carries the close (the live page fell back to
+  its title, "Peers and valuation", P1 D5, and with it went the only close date on the page, so the peers' market values and multiples
+  printed undated, P1 S4). DocSpec: with fewer than four peers the page falls back the same way; the peers' scatter is drawn on another
+  multiple the company and its peers have (each against its own return) when it has none of the family's, else its last line says
+  plainly that the company is not drawn and which of its measures is missing, never "The company is marked" with no dot of its own (P1
+  W3); the "Valuation over time" tiles of a company paying no dividend (no dated yield tile) end with the share price at the dated close,
+  so its month-end multiples name their close (P1 S4, the local build). A company with its own multiple and a dividend yield is
+  unchanged: the five live decks of cfix192 rebuild byte for byte, the 15 golden decks are unchanged (they store no peers or closes).
+
 ## cfix192 (the live shadow builds of APOLLOHOSP, ULTRACEMCO, BAJFINANCE, HDFCLIFE and HDFCBANK, 18 Dec: F, F, B 94, B 94, B 88 on layout)
 
 - 2026-12-18: identity 3, docspec 8, layout 2 (cfix192). Identity: the conglomerate rule places each stated segment against the company's
