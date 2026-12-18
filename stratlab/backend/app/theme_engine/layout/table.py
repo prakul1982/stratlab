@@ -95,7 +95,11 @@ def text_widths(t: TableSpec, cols: list[int], rest: float) -> list[float]:
     if t.name_col in cols:
         need = max([_two_lines(r[t.name_col], s) for r in t.rows] + [0.5]) + 2 * PAD_X + SLACK
         floor = 0.8 * (len(cols) - 1)
-        out[t.name_col] = max(min(need, rest * 0.45, rest - floor), min(natural[t.name_col], rest / len(cols)))
+        # cfix192: the name column may pass 45% of the room when the other text columns still get their whole one-line width (live
+        # ULTRACEMCO's capex plans: a plan named in 150 characters took 3 lines beside a "When" column half empty). Only a name that
+        # needs more than 45% for two lines is affected; no other column wraps more than it did.
+        most = max(rest * 0.45, rest - sum(natural[c] for c in cols if c != t.name_col))
+        out[t.name_col] = max(min(need, most, rest - floor), min(natural[t.name_col], rest / len(cols)))
         free = rest - out[t.name_col]
     others = [c for c in cols if c != t.name_col]
     if others:

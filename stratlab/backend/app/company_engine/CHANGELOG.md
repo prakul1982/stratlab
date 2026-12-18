@@ -3,6 +3,23 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## cfix192 (the live shadow builds of APOLLOHOSP, ULTRACEMCO, BAJFINANCE, HDFCLIFE and HDFCBANK, 18 Dec: F, F, B 94, B 94, B 88 on layout)
+
+- 2026-12-18: identity 3, docspec 8, layout 2 (cfix192). Identity: the conglomerate rule places each stated segment against the company's
+  own family (theme layer, industry, own words), as the revenue rules already did (`family.segment_families(segments, family)` through
+  `family.place`), never by the first lens family its words name: live HDFC Bank's loan book ("Retail loans: ... auto/two-wheeler,
+  payments, agri" 53%) made it "autos 53%, banks 21%", a diversified carmaker, so its deck drew a maker's pages ("Profit into cash" 22%
+  full, no visual) on a lender's statements. A lender's deck draws no cash page (unchanged); the family was the defect. Golden families
+  unchanged. DocSpec: the cover's "About this deck" table says the family and the theme in one row ("Read as"), so it fits beside the
+  tiles with a three-line AI row (a rating letter read) and a two-line description (live ULTRACEMCO and HDFCBANK: 2.80 in where the cover
+  has 2.66; the table, with the disclaimer and the AI line, went to the appendix and left the cover 49% full). Layout (the theme engine's
+  layout 7): markers under a price line whose letters would touch share one label ("A R"; live APOLLOHOSP and ULTRACEMCO, P0 L5); a
+  table's name column may pass 45% of the table when the other text columns keep their one-line width (live ULTRACEMCO's 150-character
+  capex plan took 3 lines, P0 L1/L3); an appendix page holding a part of a table taller than a page takes a whole block from another
+  appendix page that stays at or over the fill rule (live APOLLOHOSP, BAJFINANCE, HDFCLIFE, HDFCBANK: two pages at 55-60%, P1 D1).
+  Golden decks: apollohosp B 91, maruti, hindunilvr and itc B 94 to A 97, tatapower A 97 to A 100 (their appendix D1s); the others
+  unchanged.
+
 ## cfix191 (the live MARUTI deck's page-by-page read: six reader-visible defects under an A 100)
 
 - 2026-12-18: model 8, narrative 3, docspec 7, gates 5 (cfix191). Model: a peer's figures and the peers' medians are kept under the
