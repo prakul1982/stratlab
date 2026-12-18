@@ -278,6 +278,52 @@ class _Paginator:
                                    "why": "an appendix page under the fill rule"})
         if any(q.fill() < tk.TARGET_FILL for q in pages):
             self.repack(pages)
+        self.fill_parts()
+
+    def fill_parts(self):
+        """cfix192 (live APOLLOHOSP, BAJFINANCE, HDFCLIFE, HDFCBANK: a table taller than a page split into even parts a page each, every
+        part 55-60% full, when no appendix page had room for five of its rows first): an appendix page still under the fill rule, a table's
+        part on it or not, takes a whole block from another appendix page that stays at or over the rule (the move that leaves the emptier
+        of the two fullest, as `rebalance`), placed under what it holds, until it meets the rule or no block can move. Parts never move;
+        a two-up table's pages neither give nor take."""
+        def two_up(q: PagePlan) -> bool:
+            return any(self.blocks.get(pl.block) is not None and self.blocks[pl.block].two_up for pl in q.placements)
+        pages = [q for q in self.pages if q.kind == "appendix" and q.section == "appendix" and q.placements and not two_up(q)]
+        for thin in pages:
+            while thin.fill() < tk.TARGET_FILL:
+                best = None
+                for q in pages:
+                    if q is thin:
+                        continue
+                    for ids in q.rows:
+                        pls = [pl for pl in q.placements if pl.block in ids]
+                        if not pls or any(pl.part is not None for pl in pls):
+                            continue
+                        if any(i.endswith(":note") or any(f"{i}:note" in r for r in q.rows) for i in ids):
+                            continue                # a table's note stays with it
+                        top = min(pl.box.y for pl in pls)
+                        h = max(pl.box.bottom for pl in pls) - top
+                        area = sum(pl.box.area for pl in pls)
+                        left, got = (q.used() - area) / CONTENT.area, (thin.used() + area) / CONTENT.area
+                        if h > self.room(thin) + 1e-6 or left < tk.TARGET_FILL:
+                            continue
+                        if best is None or min(left, got) > best[0] + 1e-9:
+                            best = (min(left, got), q, ids, pls, top, h)
+                if best is None:
+                    break
+                _s, q, ids, pls, top, h = best
+                below = [pl for pl in q.placements if pl not in pls and pl.box.y > top + 1e-6]
+                shift = (min(pl.box.y for pl in below) - top) if below else 0.0
+                for pl in below:
+                    pl.box = Box(pl.box.x, pl.box.y - shift, pl.box.w, pl.box.h)
+                y0 = thin.bottom() + ROW_GAP
+                for pl in pls:
+                    q.placements.remove(pl)
+                    thin.placements.append(Placement(pl.block, Box(pl.box.x, y0 + pl.box.y - top, pl.box.w, pl.box.h), pl.part, pl.shortened))
+                q.rows.remove(ids)
+                thin.rows.append(ids)
+                self.moves.append({"action": "rebalance", "blocks": ids, "from": self.pages.index(q), "to": self.pages.index(thin),
+                                   "why": "an appendix page under the fill rule (a table's part on it)"})
 
     REPACK_ROWS = 12          # harness184: the whole blocks a repack of the appendix's pages weighs at most (its search is exhaustive)
 

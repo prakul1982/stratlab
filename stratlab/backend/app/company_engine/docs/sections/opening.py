@@ -69,12 +69,15 @@ def cover(ctx: Ctx):
     lines = []
     if about:
         lines.append(S.row("about", {"what": text("What it does"), "text": text(about, ai=True)}))
+    # cfix192: the family and the theme are said in one row ("Read as"), so the table keeps a row's height in hand beside the tiles. Live
+    # ULTRACEMCO and HDFCBANK (a rating letter read, so a three-line AI row, and a two-line description) needed 2.80 in where the cover
+    # has 2.66; the whole table, the disclaimer and the AI line with it, went to the appendix and left the cover half empty.
     fam = ctx.family.replace("_", " ")
-    if fam:
-        lines.append(S.row("family", {"what": text("Read as"), "text": text(f"A company of the {fam} family: its pages and measures are "
-                                                                              "that family's.")}))
+    read_as = [{"text": f"A company of the {fam} family: its pages and measures are that family's."}] if fam else []
     if tl := _theme_line(ctx):
-        lines.append(S.row("theme", {"what": text("Theme"), "text": tl[0]}))
+        read_as += [{"text": " "}, tl[0]] if read_as else [tl[0]]
+    if read_as:
+        lines.append(S.row("family", {"what": text("Read as"), "text": read_as}))
     dates = []
     for ref, words in (("header:prices_as_of", "Prices as of "), ("header:figures_as_of", "figures to "),
                        ("header:latest_filing_at", "latest filing read "), ("header:next_results", "next results due ")):
