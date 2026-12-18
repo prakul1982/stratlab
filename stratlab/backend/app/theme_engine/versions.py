@@ -19,7 +19,7 @@ STAGE_VERSION = {
     "lens": 3,            # D: the lens library (release 3)
     "narrative": 5,       # E (release 2)
     "docspec": 6,         # F (release 2)
-    "layout": 6,          # G (release 2)
+    "layout": 7,          # G (release 2)
 }
 
 

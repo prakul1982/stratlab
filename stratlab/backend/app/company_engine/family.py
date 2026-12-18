@@ -123,21 +123,30 @@ def by_theme_layers(links: list[dict]) -> list[tuple[str, str]]:
     return out
 
 
-def segment_families(segments: list[dict] | None) -> list[tuple[str, float, str]]:
-    """[(family, share %, segment name)] of the segments with a stated share whose name or description places them in a family."""
+def segment_families(segments: list[dict] | None, family: str = "") -> list[tuple[str, float, str]]:
+    """[(family, share %, segment name)] of the segments with a stated share whose name or description places them in a family.
+    cfix192: with the company's own family (theme layer, industry, own words) known, each segment is placed the way the revenue rules
+    place it (`place`: the own family's names and taxonomy weighed against the other family's names, the own family winning a tie), not
+    by the first lens family its words name. A lender's loan book described by what it lends against ("auto/two-wheeler" loans) is still
+    the lender's business; read by its words alone it put a bank in the carmakers' family."""
     out = []
     for s in segments or []:
         if not isinstance(s, dict) or not isinstance(s.get("share_pct"), (int, float)):
             continue
-        got = by_words(f"{s.get('name') or ''}. {s.get('what') or ''}")
+        if family:
+            f = place(s, family)
+            got = (f, "") if f != OUTSIDE else None
+        else:
+            got = by_words(f"{s.get('name') or ''}. {s.get('what') or ''}")
         if got:
             out.append((got[0], float(s["share_pct"]), str(s.get("name") or "")))
     return out
 
 
-def conglomerate(segments: list[dict] | None) -> tuple[str, str] | None:
-    """(the largest segment's family, why) when the segments fall in 2 or more families with none above CONGLOMERATE_MAX; else None."""
-    fams = segment_families(segments)
+def conglomerate(segments: list[dict] | None, family: str = "") -> tuple[str, str] | None:
+    """(the largest segment's family, why) when the segments fall in 2 or more families with none above CONGLOMERATE_MAX; else None.
+    `family`: the company's family from its theme layer, industry or own words (cfix192: segments placed against it, `segment_families`)."""
+    fams = segment_families(segments, family)
     by: dict[str, float] = {}
     for f, share, _n in fams:
         by[f] = by.get(f, 0.0) + share
@@ -279,7 +288,7 @@ def pick(inputs: dict) -> FamilyPick:
         family = words[0]
     diversified = False
     segs = segments_of(inputs)
-    cong = conglomerate(segs)
+    cong = conglomerate(segs, family)
     seg_ref = SourceRef(kind="segments", ref=f"{region}:{sym}")
     if cong:
         family, diversified = cong[0], True

@@ -55,6 +55,35 @@ def _ticks(lo: date, hi: date) -> list[tuple[date, str]]:
     return out
 
 
+MARK_GAP = 0.04          # cfix192: the least room between two markers' letters under the plot (in)
+
+
+def mark_keys(marks: list[tuple[float, str, str]], size: float) -> list[tuple[float, float, list[str], str]]:
+    """cfix192: the markers' letters under the plot as [(first x, last x, the distinct letters in date order, the first date)]. Markers
+    whose letters would touch (live APOLLOHOSP and ULTRACEMCO: a rating action and a results day a few days apart, 'A' printed over 'R')
+    share one label centred under their triangles ("A R"), each letter said once; a merged label that then reaches its neighbour takes it
+    in too. Every triangle and rule is still drawn at its own date."""
+    out: list[list] = []
+    for x, key, day in sorted(marks, key=lambda m: (m[0], m[2])):
+        if out:
+            x0, x1, keys, d0 = out[-1]
+            text = " ".join(keys + ([key] if key not in keys else []))
+            prev_right = (x0 + x1) / 2 + (ms.width(" ".join(keys), size) + 0.02) / 2
+            if x - (ms.width(key, size) + 0.02) / 2 < prev_right + MARK_GAP:
+                out[-1] = [x0, x, text.split(" "), d0]
+                while len(out) > 1:                 # the wider label may now reach the one before it
+                    a0, a1, ak, ad = out[-2]
+                    b0, b1, bk, _bd = out[-1]
+                    a_right = (a0 + a1) / 2 + (ms.width(" ".join(ak), size) + 0.02) / 2
+                    b_left = (b0 + b1) / 2 - (ms.width(" ".join(bk), size) + 0.02) / 2
+                    if b_left >= a_right + MARK_GAP:
+                        break
+                    out[-2:] = [[a0, b1, ak + [k for k in bk if k not in ak], ad]]
+                continue
+        out.append([x, x, [key], day])
+    return [(a, b, k, d) for a, b, k, d in out]
+
+
 def price_events(line: list[dict], *, w: float, h: float, index: list[dict] | None = None, band: dict | None = None,
                  markers: list[dict] | None = None, unit: str = "", dp: int = 1, title: str = "", line_name: str = "",
                  index_name: str = "", how: str = "", vid: str = "price_events"):
@@ -169,10 +198,12 @@ def price_events(line: list[dict], *, w: float, h: float, index: list[dict] | No
         mx = X(_day(m["date"]))
         sc.line(mx, box.y, mx, plot_bottom, tk.C["line2"], 0.5, dash=[0.02, 0.04], role="marker")
         sc.poly([(mx - 0.045, ty + 0.08), (mx + 0.045, ty + 0.08), (mx, ty)], tk.C["accent"], role="marker")
-        if m.get("key"):
-            kw = ms.width(str(m["key"]), size) + 0.02
-            sc.text(mx - kw / 2, ty + 0.08, kw, str(m["key"]), size, h=lab_h, align="center", color=tk.C["accent"], role="marker",
-                    group=f"{vid}:marks:{m.get('date')}")
+    for x0, x1, keys, day in mark_keys([(X(_day(m["date"])), str(m["key"]), str(m.get("date"))) for m in mk if m.get("key")], size):
+        t = " ".join(keys)
+        kw = ms.width(t, size) + 0.02
+        cx = min(max((x0 + x1) / 2, box.x + kw / 2), box.right - kw / 2)
+        sc.text(cx - kw / 2, ty + 0.08, kw, t, size, h=lab_h, align="center", color=tk.C["accent"], role="marker",
+                group=f"{vid}:marks:{day}")
     place_labels(sc, ends, obstacles=obstacles, area=Box(px0, box.y, box.right - px0, plot_bottom - box.y))
     sc.meta.update({"points": len(pts), "index": len(idx), "markers": len(mk), "band": bool(b)})
     return sc

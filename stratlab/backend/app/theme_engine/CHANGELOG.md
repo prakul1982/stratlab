@@ -5,6 +5,13 @@ and what its artifacts now hold differently. A test checks that every current ve
 
 ## release 3
 
+- 2026-12-18: layout 7 (cfix192, the company decks' live shadow builds). (1) viz/events: markers under a price line whose letters would
+  touch (a rating action and a results day days apart: "'A' collides with 'R'", P0 L5) share one label centred under their triangles,
+  each letter once ("A R"; `mark_keys`); every triangle and rule is still drawn at its own date. (2) layout/table.text_widths: a name
+  column whose names need more than 45% of the table for two lines may take the room the other text columns leave at their one-line
+  width; a table whose names fit 45% is laid out as before. (3) layout/paginate `fill_parts`: an appendix page under the fill rule with a
+  table's part on it takes a whole block (its note with it, never a part, never from a two-up page) from another appendix page that stays
+  at or over the rule, after `rebalance` and `repack`; a deck with no appendix page under the rule is laid out as before.
 - 2026-12-17: membership 9, model 4, docspec 6 (gold190: the live shadow builds of three golden themes graded B: US Software and US
   Semiconductors B 94, D2 "a continued page of 'Events'" on analysis page 22 and M6; Air conditioners B 91, D4 21 body pages, M4 its
   "Metals and mixed AC-related makers (larger)" and "(smaller)" one business in two parts, M6, and Vedanta, a metals group, listed as a
