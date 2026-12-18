@@ -208,4 +208,6 @@ test("LIVE20B-001/003: a strategy page leads with its verdict; Plans opens on Ye
   await expect(page.getByText("Founding-member prices for the first 100 members. 97 of 100 places left.")).toBeVisible();
   await expect(page.getByTestId("founding-basic")).toHaveText("Founding price until 31 Dec, kept on renewal");
   await expect(page.getByTestId("regular-yearly")).toHaveText("Regular yearly prices after 31 Dec 2026: Basic ₹6,999, Pro ₹19,999.");
+  // a /me or /pricing refetch still in flight when the test ends must not fail it as the page closes
+  await page.unrouteAll({ behavior: "ignoreErrors" });
 });
