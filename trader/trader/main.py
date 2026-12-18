@@ -99,6 +99,22 @@ def sample_trade(kite, broker, store, nfo, now, commodity: bool = False, tag: st
         store.log(kind, "sample", symbol=inst["tradingsymbol"], ok=False, error=f"{type(e).__name__}: {e}")
 
 
+def ip_test(kite, store) -> None:
+    """Whether Zerodha takes orders from this IP, at no cost: buy 1 NIFTYBEES at Rs 1, far outside the price band, so
+    it is rejected (or, if it sits open, cancelled at once). A PermissionException means the IP is not whitelisted."""
+    try:
+        oid = kite.place_order(variety="regular", exchange="NSE", tradingsymbol="NIFTYBEES", transaction_type="BUY",
+                               quantity=1, product="CNC", order_type="LIMIT", price=1, validity="DAY", tag="iptest")
+        time.sleep(1)
+        hist = kite.order_history(oid)[-1]
+        if hist.get("status") not in ("REJECTED", "CANCELLED", "COMPLETE"):
+            kite.cancel_order(variety="regular", order_id=oid)
+        store.log("test_order", None, ok=True, order_id=oid, status=hist.get("status"),
+                  message=hist.get("status_message"))
+    except Exception as e:
+        store.log("test_order", None, ok="not allowed to place orders" not in str(e), error=f"{type(e).__name__}: {e}")
+
+
 def main() -> None:
     conn = _connect()
     store = Store(conn, config.MODE, Mirror(config.SUPABASE_URL, config.SUPABASE_SERVICE_KEY))
@@ -127,15 +143,7 @@ def main() -> None:
                         test_key = f"{token[-6:]}@{my_ip}@v4"     # once per token and per outbound IP
                         if os.environ.get("TRADER_TEST_ORDER") == "1" and store.get("test_order_done") != test_key:
                             store.put("test_order_done", test_key)
-                            try:     # 1 NIFTYBEES at Rs 1: far outside the price band, it can never fill
-                                oid = kite.place_order(variety="regular", exchange="NSE", tradingsymbol="NIFTYBEES",
-                                                       transaction_type="BUY", quantity=1, product="CNC",
-                                                       order_type="LIMIT", price=1, validity="DAY", tag="iptest")
-                                hist = kite.order_history(oid)[-1]
-                                store.log("test_order", None, order_id=oid, status=hist.get("status"),
-                                          message=hist.get("status_message"))
-                            except Exception as e:
-                                store.log("test_order", None, error=f"{type(e).__name__}: {e}")
+                            ip_test(kite, store)
                     if inst_day != now.date():
                         nfo, mcx, inst_day = kite.instruments("NFO"), kite.instruments("MCX"), now.date()
                         try:
@@ -165,6 +173,10 @@ def main() -> None:
                     if active and config.LIVE and now.minute % 15 == 0 and store.get("dd_slot") != now.strftime("%H:%M"):
                         store.put("dd_slot", now.strftime("%H:%M"))
                         risk.update_drawdown(kite, store)
+                    if control.get("ip_test") == now.date().isoformat() and \
+                            store.get("ip_test_done") != f"{now.date()}@{my_ip}":
+                        store.put("ip_test_done", f"{now.date()}@{my_ip}")
+                        ip_test(kite, store)
                     config.SKIP_DAYS |= set(control.get("skip_days") or [])     # event days added from outside
                     if control.get("sample_trade") == now.date().isoformat():
                         sample_trade(kite, broker, store, nfo, now, tag=my_ip)
