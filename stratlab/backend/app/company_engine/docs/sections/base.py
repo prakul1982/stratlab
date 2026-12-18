@@ -3,6 +3,7 @@ that make the theme engine's blocks (theme docs/spec) through this engine's ids 
 figure is a ref'd cell the model holds (C1), and a chart is one measure (C7)."""
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 
 from ....theme_engine.contracts import Block, DocSection
@@ -155,11 +156,93 @@ def year_table(ctx: Ctx, bid: str, title: str, labels: list[str], rows_def: list
 
 
 def section(sid: str, kind: str, title: str, headline: list[dict] | None, blocks: list[Block]) -> DocSection | None:
-    blocks = [b for b in blocks if b is not None]
+    blocks = said_once([b for b in blocks if b is not None])
     if not blocks:
         return None
     from ...narrative.headlines import plain
     return S.section(sid, kind, title, headline or plain(title), blocks)
+
+
+# ---------- cfix191: a sentence of ours is said once on a section's pages ----------
+_SENTENCE = re.compile(r"[^.!?]*[.!?]+(?=\s+[A-Z\u2018\u201c'\"(]|\s*$)\s*")     # an end: a capital after it, or the text's end
+SENTENCE_WORDS = 3                 # a sentence of fewer words ("n.a.", "Source.") is a mark, not a sentence: never dropped
+
+
+def sentence_key(t: str) -> str:
+    return " ".join(str(t or "").lower().split()).rstrip(".!? ")
+
+
+def sentences(t: str) -> list[str]:
+    """A text's sentences, each with the space after it (the text's own characters: "".join gives the text back)."""
+    t = str(t or "")
+    out, at = [], 0
+    for m in _SENTENCE.finditer(t):
+        if m.end() > at:
+            out.append(t[at:m.end()])
+            at = m.end()
+    if at < len(t):
+        out.append(t[at:])
+    return out
+
+
+def _once(t: str, seen: set) -> str:
+    keep = []
+    for x in sentences(t):
+        k = sentence_key(x)
+        whole = x.rstrip()[-1:] in ".!?"
+        if whole and len(k.split()) >= SENTENCE_WORDS:
+            if k in seen:
+                continue
+            seen.add(k)
+        keep.append(x)
+    return "".join(keep).strip() if keep != sentences(t) else t
+
+
+def said_once(blocks: list[Block]) -> list[Block]:
+    """The blocks with every sentence of our own words said once (the live MARUTI deck's "Arithmetic on today's price, not a forecast."
+    twice in a row, and once more on the page before): a how-to-read line's, an excluded note's or a words block's sentence already said
+    earlier in the section is left out (a words block left with nothing is dropped). Tables, cards and others' words are not ours to cut
+    (gates/reading W4 reads a sentence printed twice on a page)."""
+    seen: set = set()
+    out = []
+    for b in blocks:
+        upd = {}
+        for f in ("how_to_read", "excluded_note"):
+            t = getattr(b, f) or ""
+            got = _once(t, seen) if t else t
+            if got != t:
+                upd[f] = got
+        if b.kind == "text":
+            rows, changed = [], False
+            for r in b.rows:
+                sp = []
+                for x in r.get("spans") or []:
+                    if isinstance(x, dict) and set(x) == {"text"}:
+                        got = _once(x["text"], seen)
+                        changed |= got != x["text"]
+                        if got:
+                            sp.append({"text": got + (" " if got != x["text"] and x["text"].endswith(" ") else "")})
+                        continue
+                    sp.append(x)
+                rows.append({**r, "spans": sp})
+            if changed:
+                if not any(str(x.get("text") or "").strip() for r in rows for x in r.get("spans") or [] if isinstance(x, dict)):
+                    continue
+                upd["rows"] = rows
+        out.append(b.model_copy(update=upd) if upd else b)
+    return out
+
+
+# cfix191 (the live MARUTI deck's pages 2, 15 and 16, half empty): a list of cards fills a page only when it has CARDS_TWO_UP or more, two to
+# a row; a shorter list is one card to a row, down the page, and fewer than CARDS_MIN cards lead no page (the section lists them in the
+# appendix and the method page says so), as the named holders lead the ownership page only from three (gates/reading W6)
+CARDS_TWO_UP = 6
+CARDS_MIN = 3
+
+
+def card_cols(n: int) -> int:
+    """How many cards to a row in a list of `n` (two from CARDS_TWO_UP, else one)."""
+    return 2 if n >= CARDS_TWO_UP else 1
 
 
 def tile(ctx: Ctx, ref: str, label: str, sub=None, series: list | None = None) -> dict | None:

@@ -92,5 +92,6 @@ def _headline(ctx: Ctx, order: list[int]) -> list[dict] | None:
                     H.Ref("trades:insider_net_value")],
                    ["Promoters' trades came to a net ", H.Ref("trades:promoter_net_value"), " over the window stored; the latest trade was on ",
                     H.Ref(f"trade:date@{i0}")],
-                   [H.Ref("trades:n"), " trades filed over the window stored, the latest on ", H.Ref(f"trade:date@{i0}"), ": ",
+                   [H.Count("trades:n", " trade filed over the window stored", " trades filed over the window stored"), ", the latest on ",
+                    H.Ref(f"trade:date@{i0}"), ": ",
                     H.Quote(_who(t)), " " + SIDE_WORDS.get(t.side, t.side)])

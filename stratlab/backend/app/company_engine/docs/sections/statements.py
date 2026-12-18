@@ -73,7 +73,9 @@ def margins(ctx: Ctx):
         own, med = f"co:{ctx.sym}:{rid}", f"co:peers:{rid}"
         if usable(ctx, own):
             rows.append(S.row(rid, {"m": text(name), "own": cell(ctx, own), "peers": cell(ctx, med) if usable(ctx, med) else {"text": "–"}}))
-    if rows:
+    # cfix191: the company's yearly ratios now print as its own figure (docs/refs.own_figure), so the table is drawn only where a peers'
+    # median stands beside one (a column no row fills is D16, and "beside the peers' median" with none says nothing)
+    if rows and any(r["cells"]["peers"].get("ref") for r in rows):
         blocks.append(S.table("margins_vs_peers", f"The year to {ctx.Y} beside the peers' median", [S.col("m", "Measure"),
                               S.col("own", "Company", True), S.col("peers", "Peer median", True)], rows,
                               "The peer median is printed only where four or more peers have the figure.", priority=2))

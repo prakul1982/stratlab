@@ -56,7 +56,9 @@ def test_what_the_price_assumes_with_the_own_median(rich):
 def test_the_family_median_is_an_exit_when_four_peers_give_one(rich):
     peers = rich.peers.model_copy(update={"enough": True, "aggregates": {
         "pe": Aggregate(id="peers:pe", metric="pe", method="median", value=25.0, n=5, of=5),
-        "profit_3y": Aggregate(id="peers:profit_3y", metric="profit_3y", method="median", value=11.0, n=5, of=5)}})
+        # cfix191: the family median beside the company's five years is the peers' five-year profit growth, kept under the company's
+        # own id (model/peers.OWN_KEY); it was their three-year growth ("profit_3y") under a five-year label
+        "profit_cagr_5y": Aggregate(id="peers:profit_cagr_5y", metric="profit_cagr_5y", method="median", value=11.0, n=5, of=5)}})
     a = V.assumes(rich.valuation, "hospitals", False, rich.statements, rich.ratios, peers, rich.valuation.history)
     assert list(a.exits) == ["family_median", "own_median"] and len(a.grid) == 6 and a.family_median.value == 11.0
     assert a.grid[0].implied_growth_10y == pytest.approx(V.implied_growth(40.0, 25.0, 10.0), abs=1e-4)

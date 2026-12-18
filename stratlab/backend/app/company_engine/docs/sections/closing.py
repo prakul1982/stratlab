@@ -253,5 +253,5 @@ def appendix(ctx: Ctx):
                               rows, appendix=True, priority=3))
     if not blocks:
         return None
-    return section("appendix", "appendix", "Appendix", H.first(m, ["The statements behind this deck: ", H.Ref("model:years"),
-                                                                    " years, on the ", basis, " basis"]), blocks)
+    head = H.first(m, ["The statements behind this deck: ", H.Count("model:years", " year", " years"), ", on the ", basis, " basis"])
+    return section("appendix", "appendix", "Appendix", head, blocks)

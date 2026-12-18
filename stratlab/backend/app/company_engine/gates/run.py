@@ -11,7 +11,11 @@ B >= 85, C >= 70; any P0 is an F and the build is not published). Company plan s
   narrative tests run over this document's words;
 - S1-S4 (gates/advice.py);
 - cdeck3b: X1-X9 (gates/flags.py) on the checks of the filings the document prints (pages 19 and 20, for COMPANY_FLAGS_AUDIENCE), the
-  held ones (`held`: the build's, Built.flags) never among them.
+  held ones (`held`: the build's, Built.flags) never among them;
+- cfix191: W1-W6 (gates/reading.py), what a reader sees on the pages: a unit said twice, an axis in another unit than its figures, the
+  company missing from its own comparison, a sentence printed twice, a count of one with a plural, a half-empty page. Any of them holds
+  the grade under A (`held_under_a`: grade B at best, its score at most HELD_SCORE), so a deck with one is never promoted (switch's
+  PROMOTE_GRADE): the live MARUTI deck carried all six and graded A 100.
 
 cdeck4b: `parity(model, {"company": deck, "company_web": page})` is P1 between the deck and its web page (one id prints one string in
 both; every fact the deck prints is on the page), run before a web page is served (serve.v2_web).
@@ -27,6 +31,7 @@ from ...theme_engine.contracts import Contract, Finding, GateReport, to_json
 from ...theme_engine.gates.run import _sorted, combined, grade
 
 DOC = "company"
+HELD_SCORE = 94                 # cfix191: the best score of a deck with a reader-visible defect (W1-W6): under A's 95
 
 
 def _f(code: str, sev: str, subject: str, message: str) -> Finding:
@@ -106,18 +111,29 @@ def docs(model, spec: Any, kind: str = DOC, laid: bool = True, held: list | None
     from ..docs import refs as R
     from . import advice
     from . import flags as X
+    from . import reading as W
     js = _json(spec)
     findings = C.check(model, {kind: js}, None, refs_module=R)
     findings += design_checks(js, kind) + narrative_checks(model, js, kind) + advice.check(js) + X.check_doc(model, js, held)
+    findings += W.check(js, model, laid=False)
     notes = []
     if laid:
         try:
             from ...theme_engine.gates import layout as L
-            findings += L.check_doc(kind, js)
+            findings += L.check_doc(kind, js) + W.w6(js)
         except Exception as e:
             notes.append(f"layout: not laid out ({type(e).__name__}: {str(e)[:120]})")
-    r = grade(_sorted(findings), notes)
+    r = held_under_a(grade(_sorted(findings), notes))
     return r.model_copy(update={"stage": "docs", "input_hash": hashing.model_hash(model)})
+
+
+def held_under_a(r: GateReport) -> GateReport:
+    """cfix191: a report with a reader-visible defect (gates/reading W1-W6) graded B at best, its score at most HELD_SCORE; any other
+    grade (B, C, F, incomplete) is as the findings make it."""
+    from .reading import READER_CODES
+    if r.grade == "A" and any(f.code in READER_CODES for f in r.findings):
+        return r.model_copy(update={"grade": "B", "score": min(r.score, HELD_SCORE)})
+    return r
 
 
 def model_report(built) -> GateReport:
@@ -137,7 +153,7 @@ def whole(built, spec: Any = None, kind: str = DOC) -> GateReport:
         d = docs(built.model, spec, kind, held=getattr(built, "flags", None))
     except Exception as e:
         d = GateReport(stage="docs", incomplete=[f"documents: not built ({type(e).__name__}: {str(e)[:120]})"], grade="incomplete")
-    return combined(model_report(built), d)
+    return held_under_a(combined(model_report(built), d))
 
 
 # ---------- cdeck4b (company plan 2.1, phase 4 "done when": parity between the company deck and its web page) ----------

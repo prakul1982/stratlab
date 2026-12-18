@@ -5,12 +5,15 @@ from __future__ import annotations
 from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
 from .. import refs as R
-from .base import Ctx, cell, dated, name_cell, quoted, raw, section, text, usable
+from .base import Ctx, card_cols, cell, dated, name_cell, quoted, raw, section, text, usable
 from .opening import BASIS_LABEL, basis
 
 PEERS_MIN = 4
 SCATTER_X = {"pe": "roce", "ev_ebitda": "roce", "pb": "roe", "p_ev": "roe"}
-METRIC_WORDS = {"pe": "times earnings", "pb": "times book value", "ev_ebitda": "times EBITDA", "p_ev": "times embedded value"}
+# cfix191 (the live MARUTI deck: "valued at 31.8x times earnings"): the multiple's cell prints its "x", so the words after it never say
+# "times" again (gates/reading W1)
+METRIC_WORDS = {"pe": "earnings", "pb": "book value", "ev_ebitda": "EBITDA", "p_ev": "embedded value"}
+AXIS_UNIT = {"x": "x", "pct": "%", "chg": "%"}
 PEER_COLS = [("cap", "Market value"), ("sales_cagr_5y", "Sales growth, five years"), ("ebitda_margin", "EBITDA margin"),
              ("net_margin", "Net margin"), ("roce", "ROCE"), ("roe", "ROE"), ("pe", "P/E"), ("pb", "P/B"), ("ev_ebitda", "EV/EBITDA")]
 LENDER_SKIP = {"ebitda_margin", "roce", "ev_ebitda"}
@@ -36,8 +39,10 @@ def peers(ctx: Ctx):
     b = basis(ctx)
     lender = ctx.lender or ctx.insurer
     members = [p for p in m.peers.members if any(f.usable() for f in p.figures.values())]
+    # a column two or more of the companies fill (cfix191: a column that one row alone fills, the company's or a peer's, compares nothing:
+    # the live MARUTI deck's "Sales growth, five years" filled for the company only, gates/reading W3)
     cols = [(k, lab) for k, lab in PEER_COLS if not (lender and k in LENDER_SKIP)
-            and (usable(ctx, f"co:{sym}:{k}") or any(usable(ctx, f"co:{p.symbol}:{k}") for p in members))]
+            and sum(1 for s in [sym] + [p.symbol for p in members] if usable(ctx, f"co:{s}:{k}")) >= 2]
     if not members or not cols:
         ctx.omit("peers", "no peer has figures stored" if not members else "no measure is shared with the peers")
         return None
@@ -47,17 +52,23 @@ def peers(ctx: Ctx):
                                                      for k, _l in cols}}) for s in syms]
     table = S.table("peer_table", "The company and its peers", [S.col("name", "Company")] + [S.col(k, lab, True) for k, lab in cols], rows,
                     "Market value and multiples " + _close_words(ctx) + "; other figures for each company's latest filed year.", priority=2)
+    # the company's dot is its own colour, named in the key ("<its name>", "Peers"): cfix191, it was keyed "self" once the company had
+    # its own ROCE and ROE to be drawn with
     pts, dropped = [], []
     for s in syms:
         if usable(ctx, f"co:{s}:{x}") and usable(ctx, f"co:{s}:{y}"):
             pts.append({"name": H.short_name(m, s), "symbol": s, "x": raw(ctx, f"co:{s}:{x}"), "y": raw(ctx, f"co:{s}:{y}"),
-                        "cells": {"x": cell(ctx, f"co:{s}:{x}"), "y": cell(ctx, f"co:{s}:{y}")}, "group": "self" if s == sym else ""})
+                        "cells": {"x": cell(ctx, f"co:{s}:{x}"), "y": cell(ctx, f"co:{s}:{y}")},
+                        "group": H.short_name(m, sym) if s == sym else "Peers"})
         else:
             dropped.append({"member": s, "why": f"no {_label(x)} or {_label(y)} stored"})
     blocks = []
     xl, yl = _label(x), _label(y)
     if len(pts) >= 3:
-        blocks.append(S.visual("scatter", "peer_scatter", f"{yl} against {xl}", {"points": pts, "x_label": xl, "y_label": yl,
+        # cfix191 (the live MARUTI deck's "P/E (%)"): each axis names its own measure's unit (a multiple "x", a return "%"), never the
+        # chart's one default unit for both
+        blocks.append(S.visual("scatter", "peer_scatter", f"{yl} against {xl}", {"points": pts, "x_label": _axis(ctx, x, xl),
+                                                                                    "y_label": _axis(ctx, y, yl), "unit": "",
                                                                                     "label": [p["name"] for p in pts], "table": "peer_table",
                                                                                     "members": [p["symbol"] for p in pts], "dropped": dropped},
                                f"A dot a company: across, its {xl.lower() if not xl[:2].isupper() else xl}; up, its "
@@ -89,14 +100,24 @@ def peers(ctx: Ctx):
         t = next((x for x in link if x.counted), link[0])
         blocks.append(S.words("theme_link", [{"text": f"Part of the {t.name} theme" + (f", in its {t.layer_name} part" if t.layer_name else "")
                                                        + ": its deck compares the whole part.", **({"url": t.url} if t.url else {})}], priority=3))
-    head = H.peers(m, sym, b, METRIC_WORDS.get(b, "times earnings")) if len(members) >= PEERS_MIN else H.first(
-        m, [H.Name(sym), " is valued at ", H.Ref(f"co:{sym}:{b}"), " " + METRIC_WORDS.get(b, "times earnings") + " at the close of ",
+    head = H.peers(m, sym, b, METRIC_WORDS.get(b, "earnings")) if len(members) >= PEERS_MIN else H.first(
+        m, [H.Name(sym), " is valued at ", H.Ref(f"co:{sym}:{b}"), " " + METRIC_WORDS.get(b, "earnings") + " at the close of ",
             H.Ref("header:prices_as_of")])
     return section("peers", "peers", "Peers and valuation", head, blocks)
 
 
 def _label(k: str) -> str:
     return dict(PEER_COLS).get(k, k.replace("_", " ").capitalize())
+
+
+def _axis(ctx: Ctx, k: str, label: str) -> str:
+    """An axis's label with its measure's own unit ("P/E (x)", "ROCE (%)"): the unit the measure's cells print in (docs/refs)."""
+    try:
+        own = R.own_figure(ctx.model, k)
+    except R.UnknownRef:
+        own = None
+    u = AXIS_UNIT.get(R.kind_of_figure(k, getattr(own, "unit", "") or ""), "")
+    return f"{label} ({u})" if u else label
 
 
 def _close_words(ctx: Ctx) -> str:
@@ -204,7 +225,7 @@ def events(ctx: Ctx):
         return None
     items = [{"date": cell(ctx, f"event:{i}:date"), "name": quoted(e.label or e.kind.replace("_", " ").capitalize(), "filing"),
               "kind": quoted(_cut(e.text, CARD_WORDS), "filing")} for i, e in evs[:CARDS_MOST]]
-    blocks = [S.visual("event_line", "events", "Filings and events, newest first", {"items": items, "cols": 2},
+    blocks = [S.visual("event_line", "events", "Filings and events, newest first", {"items": items, "cols": card_cols(len(items))},
                        "Each card is one filing with the exchange: its date, what kind it is and its own title.", min_h=2.4)]
     rows = [S.row(f"e{i}", {"date": cell(ctx, f"event:{i}:date"), "what": quoted(_cut(e.text or e.label or e.kind, LIST_WORDS), "filing"),
                             "link": {"text": "Filing", "url": e.source.ref} if e.source and e.source.ref.startswith("http") else {"text": "–"}})

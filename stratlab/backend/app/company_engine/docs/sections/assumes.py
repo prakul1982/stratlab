@@ -81,7 +81,11 @@ def assumes(ctx: Ctx):
                                       else {"text": "–"}}))
     blocks.append(S.table("assumes_table", f"The {grow} needed at each pair of inputs", [S.col("rate", "Discount rate", True),
                           S.col("mult", "Exit multiple", True), S.col("growth", f"{grow.capitalize()} needed a year", True)], t_rows,
-                          "Marked n.m. where no growth rate makes the arithmetic add up.", priority=3))
+                          "Marked n.m. where no growth rate makes the arithmetic add up.", priority=3,
+                          # cfix191 (the live MARUTI deck's page 15: the delivered growth and the inputs line alone on a second, half-empty
+                          # page): the grid's own figures as a table go to the appendix, so the grid, what was delivered and the inputs
+                          # share one page
+                          appendix=True))
     tiles = []
     for ref, label in (("assume:history@3y", "Delivered, three years"), ("assume:history@5y", "Delivered, five years"),
                        ("assume:history@10y", "Delivered, ten years"), ("assume:family_median", "Family median, five years")):
