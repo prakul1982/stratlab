@@ -18,8 +18,8 @@ COMPANY_STAGE_VERSION = {
     "figures": 4,         # B: long statements, quarters, ownership, trades, events, sector KPIs, segments, business read, prices
     "model": 8,           # C: ratios and growth once, peer aggregates, valuation history, family baselines
     "flags": 3,           # D: the filings checks and the cover's findings
-    "narrative": 3,       # E: figure-free titles with slots, the company's own-words line
-    "docspec": 8,         # F: the company deck's and web page's DocSpecs
+    "narrative": 4,       # E: figure-free titles with slots, the company's own-words line
+    "docspec": 9,         # F: the company deck's and web page's DocSpecs
     "layout": 2,          # G: pages, scenes and files (the theme engine's layout and renderers)
     "gates": 5,           # H: K, X and S checks with the reused C, N, L, D and F checks, grades
 }
