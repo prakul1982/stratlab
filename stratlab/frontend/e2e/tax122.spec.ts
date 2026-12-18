@@ -180,3 +180,28 @@ test("the landing JS budget: the page is its own lazy chunk, under the landing's
   expect(js.some((j) => /\/(auth|account|main|Login)-/.test(j.url)), "the sign-in library, the app or the landing page's code came with it").toBe(false);
   expect(js.some((j) => /\/TaxReportPage-|\/TaxToolsPage-/.test(j.url))).toBe(false);
 });
+
+// tax195 (live 15-18 Dec: the page said "due 15 December" after that day): the page names the next due date by the calendar as it draws. The
+// browser's day moves to 18 Dec 2026 here (the fake world's server stays at 28 Oct, so nothing the server works out is checked): 15 March.
+test("tax195: on 18 Dec the page names the next due date, 15 March: headline, title, calculator, 234C line, sample and reminder line", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.clock.install({ time: new Date("2026-12-18T10:00:00+05:30") });
+  await page.route("**/*", (r) => {
+    const host = new URL(r.request().url()).hostname;
+    return host === "127.0.0.1" || host === "localhost" || host === "demo.supabase.co" ? r.fallback() : r.fulfill({ status: 200, body: "{}", contentType: "application/json" });
+  });
+  await page.goto("/tax/advance-tax");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Advance tax due 15 March: see what your share sales owe", { timeout: 30_000 });
+  await expect(page).toHaveTitle("Advance tax on share sales: what you owe by 15 Mar · StratLab");
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /the advance tax due by 15 March\.$/);
+  await expect(page.getByTestId("tax-typed").getByRole("heading", { name: "Your 15 Mar amount, from one number" })).toBeVisible();
+  await expect(page.getByTestId("tax-first-cta")).toHaveText("Show my 15 Mar amount");
+  await expect(page.getByTestId("tax-miss")).toHaveText("Miss 15 Mar and section 234C adds 1% a month on the shortfall: ₹169 on the sample below.");
+  await expect(page.getByTestId("tax-sample-next")).toHaveText("Next due 15 Mar: ₹16,900");
+  await expect(page.locator('.txl-ladder tr[data-next="1"] th')).toHaveText("15 Mar");
+  await expect(page.getByTestId("tax-sample-ladder")).toContainText("FY 2026-27");
+  await expect(page.getByTestId("tax-remind-form")).toContainText("A week before and the day before 15 Mar, 15 Jun, 15 Sep and 15 Dec.");
+  expect(await page.locator(".txl-hero").innerText()).not.toMatch(/due 15 December|Your 15 Dec|Miss 15 Dec|Next due 15 Dec/);
+  expect(errors).toEqual([]);
+});

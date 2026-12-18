@@ -11,7 +11,11 @@ const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const W = await import("../src/content/taxLanding.ts");
 
 test("the page's words: the headline and the opening line are the brief's; only brokers the importers read are listed", () => {
-  assert.equal(W.TAX_HEADLINE, "Advance tax due 15 December: see what your share sales owe");
+  // (changed on purpose, tax195: the next due date follows the calendar): on a day up to 15 December (the test clock's 28 Oct 2026, and 15 Dec itself) the headline is the brief's
+  const dec = W.nextAdvanceTaxDue(new Date("2026-12-15T23:59:00+05:30"));
+  assert.equal(W.taxHeadline(W.nextAdvanceTaxDue()), "Advance tax due 15 December: see what your share sales owe");
+  assert.equal(W.taxHeadline(dec), "Advance tax due 15 December: see what your share sales owe");
+  assert.equal(W.taxHeadline(W.nextAdvanceTaxDue(new Date("2026-12-18T10:00:00+05:30"))), "Advance tax due 15 March: see what your share sales owe");
   assert.equal(W.TAX_LEDE, "Upload your broker's tax P&L or tradebook (Zerodha, Groww, Upstox, Angel One…) and get short-term and long-term gains, F&O and intraday business income, the ₹1.25 lakh exemption and the instalment due. Free.");
   const py = read("../backend/app/holdings_file.py");
   const brand = [...py.match(/BRAND = \[([\s\S]*?)\]\n/)[1].matchAll(/\("[a-z]+", "([^"]+)"\)/g)].map((m) => m[1]);
@@ -21,7 +25,8 @@ test("the page's words: the headline and the opening line are the brief's; only 
 });
 
 test("facts and arithmetic only: no investment words, no tips, no company names, in the page, its words or the ad kit's rules", () => {
-  const all = [W.TAX_HEADLINE, W.TAX_LEDE, W.TAX_DESCRIPTION, W.TAX_FILES_LINE, ...W.TAX_TRUST, W.TAX_ASSUME, W.TAX_SIGNUP_TITLE, ...W.TAX_SIGNUP_LINES, W.TAX_REMIND_LABEL,
+  const dues = ["2026-05-01", "2026-08-01", "2026-11-01", "2027-02-01"].map((d) => W.nextAdvanceTaxDue(new Date(`${d}T12:00:00+05:30`)));   // (changed on purpose, tax195: the next due date follows the calendar)
+  const all = [...dues.flatMap((d) => [W.taxHeadline(d), W.taxTitle(d), W.taxDescription(d), W.taxMissLine(d), W.taxCalcTitle(d), W.taxBtnCalc(d), W.taxRemindMeLine(d)]), W.TAX_LEDE, W.TAX_FILES_LINE, ...W.TAX_TRUST, W.TAX_ASSUME, W.TAX_SIGNUP_TITLE, ...W.TAX_SIGNUP_LINES, W.TAX_REMIND_LABEL,
     ...W.TAX_FAQ.flatMap((f) => [f.q, f.a]), read("src/pages/TaxLanding.tsx")].join("\n");
   assert.doesNotMatch(all, /\b(invest\w*|returns|profits?|stocks? to buy|tips?|you should|buy now|recommend\w*|accumulate|multibagger|guaranteed)\b/i);
   assert.doesNotMatch(all, /\b(RELIANCE|TCS|INFY|HDFCBANK|NIFTY|SENSEX|ADANI)\b/);
@@ -63,7 +68,9 @@ test("prerender: both addresses, one canonical (/tax/advance-tax), indexable, in
   assert.equal(sitemapPages().filter((p) => p.path === "/tax/advance-tax").length, 1);
   assert.ok(!sitemapPages().some((p) => p.path === "/tax"));
   assert.match(read("../backend/app/site_pages.py"), /\("\/tax\/advance-tax", "2026-12-03"\)/);
-  assert.ok(W.TAX_TITLE.length <= 64 && W.TAX_DESCRIPTION.length >= 120 && W.TAX_DESCRIPTION.length <= 260, "title and description lengths");
+  // (changed on purpose, tax195: the next due date follows the calendar): every due date's title and description keep the lengths
+  for (const d of ["2026-05-01", "2026-08-01", "2026-11-01", "2027-02-01"].map((x) => W.nextAdvanceTaxDue(new Date(`${x}T12:00:00+05:30`))))
+    assert.ok(W.taxTitle(d).length <= 64 && W.taxDescription(d).length >= 120 && W.taxDescription(d).length <= 260, `title and description lengths, ${d.long}`);
 });
 
 test("its own lazy chunk and stylesheet: nothing in the landing page's start-up imports it; the visitor view and entry load it by address", async () => {
@@ -78,7 +85,7 @@ test("its own lazy chunk and stylesheet: nothing in the landing page's start-up 
   assert.match(read("src/pages/TaxLanding.tsx"), /import "\.\/taxlanding\.css";/);
   for (const f of ["src/entry.tsx", "src/visitor/visitorMain.tsx", "src/visitor/VisitorApp.tsx", "src/pages/Login.tsx", "src/content/seo.ts"])
     assert.doesNotMatch(read(f), /from "[./]+(pages\/|content\/)?(TaxLanding|taxLanding)"/, f);
-  assert.doesNotMatch(read("src/content/seo.ts"), /Advance tax due 15 December|TAX_HEADLINE/, "its words stay out of the landing page's download");
+  assert.doesNotMatch(read("src/content/seo.ts"), /Advance tax due 15 |TAX_HEADLINE|taxHeadline|nextAdvanceTaxDue/, "its words stay out of the landing page's download");      // (changed on purpose, tax195: the next due date follows the calendar)
 });
 
 test("events: tax_landing_view, tax_tryout_run and tax_signup, with utm words kept and Meta's click id as the source", async () => {

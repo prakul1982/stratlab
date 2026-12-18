@@ -4,10 +4,54 @@
  * nothing. The brokers are the ones the importers read (backend/app/holdings_file.py BRAND: unit/tax122.test.mjs and tests/test_tax122_tryout.py
  * keep them equal); the rules are the ones the tax report and Tax tools work out (backend/app/tax_lots.py, money_advance_tax.py). */
 export const TAX_PATH = "/tax/advance-tax";
-export const TAX_TITLE = "Advance tax on share sales: what you owe by 15 Dec · StratLab";
-export const TAX_HEADLINE = "Advance tax due 15 December: see what your share sales owe";
+
+/* tax195 (live from 15 Dec to 18 Dec: the page still said "due 15 December" after that day had passed): the page names the NEXT advance-tax due
+ * date, by a rule, not a date written here. The four instalments are backend/app/money_advance_tax.py's INSTALMENTS (unit/tax195.test.mjs keeps
+ * them equal): 15% by 15 June, 45% by 15 September, 75% by 15 December, all of it by 15 March. A due date counts as passed once its day has
+ * ended in India (IST), as the backend's schedule has it (today > due date: the day itself still names it). The SPA works it out as it draws
+ * (TaxLanding), the build for the static HTML, its title and description (scripts/seoPages.mjs: the build's day decides there, the SPA corrects
+ * it on load). Each dated line is a function of that due date (taxTitle, taxHeadline, taxMissLine...), never a constant. */
+/** [month, day, cumulative share %] in the financial year's order, as money_advance_tax.INSTALMENTS. */
+export const ADVANCE_TAX_INSTALMENTS: readonly (readonly [number, number, number])[] = [[6, 15, 15], [9, 15, 45], [12, 15, 75], [3, 15, 100]];
+/** Section 234C's months of interest on each instalment's shortfall (money_advance_tax.MONTHS_234C). */
+export const MONTHS_234C = [3, 3, 3, 1] as const;
+const MONTH_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const IST_MS = 330 * 60_000;
+const pad2 = (n: number) => String(n).padStart(2, "0");
+export type AdvanceDue = {
+  /** YYYY-MM-DD */ date: string;
+  /** "15 March" */ long: string;
+  /** "15 Mar" */ short: string;
+  /** cumulative share of the year's tax due by it: 15, 45, 75 or 100 */ pct: number;
+  /** the instalment's place in its financial year, 0 (June) to 3 (March), as the backend numbers them */ n: number;
+  /** its financial year: "FY 2026-27" */ fy: string;
+};
+function dueOf(year: number, n: number): AdvanceDue {
+  const [m, d, pct] = ADVANCE_TAX_INSTALMENTS[n];
+  const start = m >= 4 ? year : year - 1;
+  const long = `${d} ${MONTH_LONG[m - 1]}`;
+  return { date: `${year}-${pad2(m)}-${pad2(d)}`, long, short: long.slice(0, d >= 10 ? 6 : 5), pct, n, fy: `FY ${start}-${pad2((start + 1) % 100)}` };
+}
+/** The next advance-tax due date on or after today in India: 18 Dec 2026 → 15 March 2027; 15 Dec itself → 15 December. */
+export function nextAdvanceTaxDue(now: Date = new Date()): AdvanceDue {
+  const ist = new Date(now.getTime() + IST_MS);
+  const y = ist.getUTCFullYear();
+  const today = `${y}-${pad2(ist.getUTCMonth() + 1)}-${pad2(ist.getUTCDate())}`;
+  // a calendar year's due dates in date order: March (the last of the year before's), June, September, December
+  for (const year of [y, y + 1]) for (const n of [3, 0, 1, 2]) { const due = dueOf(year, n); if (due.date >= today) return due; }
+  throw new Error("unreachable: a due date falls in every quarter");
+}
+/** The due dates left in its financial year, from this one: 15 June → all four, 15 March → itself. */
+export function dueDatesLeft(due: AdvanceDue): AdvanceDue[] {
+  const year = Number(due.date.slice(0, 4));
+  return [0, 1, 2, 3].filter((n) => n >= due.n).map((n) => dueOf(n === 3 && due.n !== 3 ? year + 1 : year, n));
+}
+const listed = (w: string[]) => (w.length > 1 ? `${w.slice(0, -1).join(", ")} and ${w[w.length - 1]}` : w[0]);
+export const taxTitle = (due: AdvanceDue) => `Advance tax on share sales: what you owe by ${due.short} · StratLab`;
+export const taxHeadline = (due: AdvanceDue) => `Advance tax due ${due.long}: see what your share sales owe`;
+export const taxDescription = (due: AdvanceDue) => "Upload your broker's tax P&L or tradebook, no sign-in: short-term and long-term gains, F&O and intraday income, "
+  + `the ₹1.25 lakh exemption and the advance tax due by ${listed(dueDatesLeft(due).map((d) => d.long))}.`;
 export const TAX_LEDE = "Upload your broker's tax P&L or tradebook (Zerodha, Groww, Upstox, Angel One…) and get short-term and long-term gains, F&O and intraday business income, the ₹1.25 lakh exemption and the instalment due. Free.";
-export const TAX_DESCRIPTION = "Upload your broker's tax P&L or tradebook, no sign-in: short-term and long-term gains, F&O and intraday income, the ₹1.25 lakh exemption and the advance tax due by 15 December and 15 March.";
 /** The brokers whose files the importers read (holdings_file.BRAND), in the order the page lists them. */
 export const TAX_BROKERS = ["Zerodha", "Groww", "Upstox", "Angel One", "ICICI Direct", "HDFC Securities"];
 export const TAX_FILES_LINE = `Reads files from ${TAX_BROKERS.slice(0, -1).join(", ")} and ${TAX_BROKERS[TAX_BROKERS.length - 1]}: the tax P&L or the tradebook, as .csv, .xlsx or .zip. F&O, commodity and currency results are read from Zerodha's tax P&L for now.`;
@@ -44,7 +88,8 @@ export const TAX_PASS_LINE = "No plan needed: the tax pass is ₹499 once and op
 export const TAX_REMIND_LABEL = "Email me before each advance-tax date (free)";
 // remind145 (owner, 6 Dec): a visitor not ready to sign up leaves an address; one confirmation email, reminders only once it is pressed
 export const TAX_REMIND_ME_TITLE = "Not ready? Get an email before each due date";
-export const TAX_REMIND_ME_LINE = "A week before and the day before 15 Dec, 15 Mar, 15 Jun and 15 Sep. Free, no account, one click to stop.";
+/** tax195: the four dates from the next one on: "15 Mar, 15 Jun, 15 Sep and 15 Dec" after 15 Dec. */
+export const taxRemindMeLine = (due: AdvanceDue) => `A week before and the day before ${listed([0, 1, 2, 3].map((k) => dueOf(2000, (due.n + k) % 4).short))}. Free, no account, one click to stop.`;
 export const TAX_REMIND_ME_CONSENT = "Email me advance tax reminders. I can unsubscribe in one click from any email.";
 
 export const TAX_FAQ: { q: string; a: string }[] = [
@@ -60,11 +105,11 @@ export const TAX_FAQ: { q: string; a: string }[] = [
     a: "Section 234C adds interest of 1% a month on the shortfall: 3 months for each of the first three instalments and 1 month for the last. Section 234B adds 1% a month from 1 April when less than 90% of the tax was paid as advance tax by 31 March. The interest runs until the tax is paid." },
 ];
 
-/** The page as the build writes it: its heading and opening words in the plain block, its FAQ as structured data (scripts/seoPages.mjs). */
-export const TAX_PAGE = { path: TAX_PATH, title: TAX_TITLE, description: TAX_DESCRIPTION, index: true, canonical: TAX_PATH, heading: TAX_HEADLINE,
-  summary: [TAX_LEDE, TAX_FILES_LINE, TAX_TRUST.join(" "), TAX_ASSUME] };
-/** /tax is the same page: its canonical address is the longer one. */
-export const TAX_ALIAS = { ...TAX_PAGE, path: "/tax" };
+/** The page as the build writes it: its heading and opening words in the plain block, its FAQ as structured data (scripts/seoPages.mjs).
+ * tax195: its title, description and heading name the next due date from `due` (the build's day). */
+export const taxPage = (due: AdvanceDue) => ({ path: TAX_PATH, title: taxTitle(due), description: taxDescription(due), index: true, canonical: TAX_PATH,
+  heading: taxHeadline(due), summary: [TAX_LEDE, TAX_FILES_LINE, TAX_TRUST.join(" "), TAX_ASSUME] });
+// /tax is the same page (scripts/seoPages.mjs writes it from taxPage too): its canonical address is the longer one.
 
 /** utm_source and the other utm words, or Meta's click id, as analytics takes them: short words only (lib/analytics cleanProps). */
 const word = (v: string | null) => { const s = (v ?? "").trim().toLowerCase(); return /^[a-z][a-z0-9_-]{0,23}$/.test(s) ? s : undefined; };
@@ -75,26 +120,28 @@ export function taxSource(search: string): { source: string; medium?: string; ca
 
 /** conv129: the first screen's sample ladder, the one the ad shows: ₹16,900 of tax for the year in four cumulative instalments. Made-up numbers,
  * labelled so on the page. The backend's built-in sample gives the same figures (tests/test_conv129_typed.py), and unit/conv129.test.mjs keeps
- * these in step with it. Dates are for FY 2026-27 (the title says so). */
+ * these in step with it. The page labels it with the next due date's financial year (tax195: it said FY 2026-27 always). */
 export const TAX_SAMPLE_TAX = 16900;
 export const TAX_SAMPLE_LADDER: { date: string; pct: number; due: number }[] = [
   { date: "15 Jun", pct: 15, due: 2535 }, { date: "15 Sep", pct: 45, due: 7605 }, { date: "15 Dec", pct: 75, due: 12675 }, { date: "15 Mar", pct: 100, due: 16900 },
 ];
-export const TAX_SAMPLE_NEXT = "15 Dec";
+/** tax195: the sample's row for the next due date ("15 Mar" after 15 Dec), the one the first screen names. */
+export const taxSampleNext = (due: AdvanceDue) => due.short;
 export const TAX_SAMPLE_LABEL = "Sample · made-up numbers";
 export const TAX_SAMPLE_NOTE = "A sample, not yours: ₹16,900 of tax for the year, paid in four cumulative instalments. Yours will differ.";
-/** conv133 (LIVE23C-001/002): "do I need to pay" and the cost of missing 15 Dec, said in the first screen. Section 207 (₹10,000 after TDS) and 234C
- * (1% a month, 3 months for the first three instalments): the same rules as the FAQ. The sample's own interest is worked out from the ladder above. */
+/** conv133 (LIVE23C-001/002): "do I need to pay" and the cost of missing the next date, said in the first screen. Section 207 (₹10,000 after TDS)
+ * and 234C (1% a month, 3 months for the first three instalments, 1 for the last): the same rules as the FAQ. The sample's own interest is worked
+ * out from the ladder above, on the next due date's row (tax195: it was always 15 Dec's). */
 export const TAX_WHO_LINE = "Do I need to pay? Yes if your tax after TDS is ₹10,000 or more; share or F&O income often is.";
-const sampleDec = TAX_SAMPLE_LADDER.find((i) => i.date === "15 Dec")?.due ?? 0;
-export const TAX_SAMPLE_234C = Math.round(sampleDec * 0.01 * 3);
-export const TAX_MISS_LINE = `Miss 15 Dec and section 234C adds 1% a month on the shortfall: ₹${TAX_SAMPLE_234C.toLocaleString("en-IN")} on the sample below.`;
+export const taxSample234C = (due: AdvanceDue) => Math.round((TAX_SAMPLE_LADDER[due.n]?.due ?? 0) * 0.01 * MONTHS_234C[due.n]);
+export const taxMissLine = (due: AdvanceDue) =>
+  `Miss ${due.short} and section 234C adds 1% a month on the shortfall: ₹${taxSample234C(due).toLocaleString("en-IN")} on the sample below.`;
 export const TAX_BTN_SAMPLE = "See how this is worked out";
 export const TAX_BTN_OWN = "Use my own file";
 export const TAX_BTN_TYPED = "Type my own numbers";
 /** calc134: the calculator first: the visitor's own figures, typed, before the sample. */
-export const TAX_CALC_TITLE = "Your 15 Dec amount, from one number";
-export const TAX_BTN_CALC = "Show my 15 Dec amount";
+export const taxCalcTitle = (due: AdvanceDue) => `Your ${due.short} amount, from one number`;
+export const taxBtnCalc = (due: AdvanceDue) => `Show my ${due.short} amount`;
 /** one160: the same button once the live answer shows under the box: the full working (every instalment, the exemption, the next step). */
 export const TAX_BTN_FULL = "See the full working";
 export const TAX_QUICK_LABEL = "This year's gains from shares or F&O, in rupees";
