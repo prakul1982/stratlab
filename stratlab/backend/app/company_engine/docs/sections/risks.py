@@ -149,13 +149,14 @@ def risks(ctx: Ctx):
             rows.append(S.row(f"risk:{i}", {"risk": c, "src": ({"text": source_words(src), "url": src.ref} if src and str(src.ref).startswith("http")
                                                                else text(source_words(src)))}))
         if not blocks and len(named) < CARDS_MIN:
-            # cfix191: too few to lead a page (one or two cards on an empty page): listed in the appendix, and the method page says why
-            ctx.omit("risks", "no closes or results-day moves are stored for the company yet, and too few risks are named in its "
-                              "documents for a page of their own; each is listed in the appendix")
-            return section("risks", "appendix", "Appendix", None, [S.table(
+            # cfix191: too few to lead a page (one or two cards on an empty page): they join the filings page, whose cards leave it
+            # room (base.join; deck.build places them, and the method page says where)
+            ctx.join("risks", ("events",), S.table(
                 "risks_named", "Risks the company names", [S.col("risk", "In its own documents"), S.col("src", "Where")], rows,
                 "Read by AI from the company's presentations and reports and checked against its own words; no figure is taken from these "
-                "lines.", priority=3, appendix=True)])
+                "lines.", priority=2), "no closes or results-day moves are stored for the company yet, and too few risks are named in "
+                "its documents for a page of their own")
+            return None
         if not blocks:              # no closes or results-day moves: the risks it names lead, a card each, with where it names them
             cards = [{"title": text(source_words(m.business.risks_named[i].source_ref)) if m.business.risks_named[i].source_ref else text("Its documents"),
                       "text": c} for i, c in named]

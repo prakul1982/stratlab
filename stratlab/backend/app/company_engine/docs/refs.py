@@ -26,7 +26,8 @@ Ids (each reads only the model; the measure C7 reads from it in brackets, theme 
 - cdeck2b (phase 2's pages; each "<kind>:<measure>@<key>", so a chart is one measure):
   "seg:<share|revenue|ebit|ebit_margin>@<period i>.<segment i>",
   "val:<metric>@<month>" | "val:<metric>:median|p10|p90|current", "assume:<growth|rate|multiple>@<i>" | "assume:history@<3y|5y|10y>" |
-  "assume:family_median", "mgmt:<met|missed|pending|unchecked|checked|promises|changes>" | "mgmt:said_on@<i>" | "mgmt:change_on@<i>",
+  "assume:family_median", "mgmt:<met|missed|pending|unchecked|checked|promises|changes|resigned|appointed|term_ended>" |
+  "mgmt:said_on@<i>" | "mgmt:change_on@<i>",
   "trade:<value|qty|pct_after|date>@<i>" | "trades:<promoter_net_value|insider_net_value|pledges|releases|invocations|n>" |
   "tradeq:<promoter_net_value|insider_net_value>@<i>", "move:<pct|index_pct|date>@<i>", "rating:date@<i>",
   "px:close@<date>" | "px:month@<date>" | "px:index@<date>";
@@ -485,6 +486,7 @@ PROMISE_RESULTS = ("met", "missed", "pending", "unchecked")
 
 def _management(model: CompanyModel, ref: str) -> Resolved:
     """"mgmt:<met|missed|pending|unchecked|promises|changes>": counts of the promises (by result) and the officer changes, never a score;
+    "mgmt:<resigned|appointed|term_ended>": the officer changes of one kind (cfix191);
     "mgmt:said_on@<i>": the date the i-th promise was made; "mgmt:change_on@<i>": the date of the i-th change."""
     body = ref[5:]
     mg = model.management
@@ -503,7 +505,12 @@ def _management(model: CompanyModel, ref: str) -> Resolved:
         return Resolved(sum(1 for p in mg.promises if p.result in ("met", "missed")), "count")
     if body == "changes":
         return Resolved(len(mg.changes), "count")
+    if body in CHANGE_KINDS:                    # cfix191: the officers' changes counted by kind
+        return Resolved(sum(1 for c in mg.changes if c.kind == body), "count")
     raise UnknownRef(ref)
+
+
+CHANGE_KINDS = ("resigned", "appointed", "term_ended")
 
 
 TRADE_FIELDS = {"value": "amt", "qty": "count", "pct_after": "pct", "date": "date"}

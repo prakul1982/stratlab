@@ -57,6 +57,7 @@ class Ctx:
     on_variants: set = field(default_factory=set)
     variant_heads: set = field(default_factory=set)
     unread: list = field(default_factory=list)          # the reads the click started that have not landed (reads.not_read)
+    joins: list = field(default_factory=list)           # cfix191: a page's few items joining another body page (`join`)
 
     @property
     def sym(self) -> str:
@@ -88,6 +89,12 @@ class Ctx:
 
     def omit(self, sid: str, why: str) -> None:
         self.omitted.append({"kind": sid, "id": sid, "why": why})
+
+    def join(self, sid: str, into: tuple[str, ...], block: Block, why: str) -> None:
+        """cfix191: a page's few items (too few for a page of their own) join the first of `into`'s body pages the deck draws, so the body
+        keeps them and no near-empty page is drawn (deck.build places them and names the page on the method page; with none of `into`
+        drawn they go to the appendix)."""
+        self.joins.append({"id": sid, "into": tuple(into), "block": block, "why": why})
 
     def defer(self, sid: str, why: str) -> None:
         """A page this phase does not draw for the company's family (the lender variants of pages 7-9 come in phase 2)."""

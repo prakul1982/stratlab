@@ -216,11 +216,46 @@ def test_w6_the_pages_are_not_half_empty(specs):
     assert blk(s, "assumes_table")["meta"].get("appendix")
 
 
-def test_w6_one_officer_change_is_listed_in_the_appendix_and_named_on_the_method_page(specs):
-    s = sec(specs[""], "management")
-    assert s["kind"] == "appendix" and [b["id"] for b in s["blocks"]] == ["officer_changes_all"]
-    gaps = blk(sec(specs[""], "method"), "gaps")
-    assert any("too few changes of its officers" in r["cells"]["what"]["text"] for r in gaps["rows"] if r["key"] == "left:management")
+def test_w6_one_officer_change_keeps_its_page_filled_for_every_reader(maruti, specs):
+    # a filed auditor resignation is material: it stays in the body for every reader, on a page its counts, card and table fill
+    for aud in ("", "admin"):
+        s = sec(specs[aud], "management")
+        assert s["kind"] == "management" and [b["id"] for b in s["blocks"]] == ["change_counts", "officer_changes", "officer_changes_table"]
+        assert not blk(s, "officer_changes_table")["meta"].get("appendix")
+        row = blk(s, "officer_changes_table")["rows"][0]["cells"]
+        assert row["role"]["text"] == "Auditor" and row["kind"]["text"] == "Resigned" and row["src"].get("url")
+    tiles = {t["label"]: t["value"]["text"] for t in blk(sec(specs[""], "management"), "change_counts")["meta"]["tiles"]}
+    assert tiles == {"Changes of officers": "1", "Resignations": "1", "Appointments": "0", "Terms ended": "0"}
+    assert not [o for o in specs[""]["omitted"] if o["id"] == "management"]
+
+
+def test_few_named_risks_join_the_filings_page_and_the_method_page_says_so():
+    b = serve.build("IN", "BHARTIARTL", built_at=BUILT_AT, inputs=FX.golden("bhartiartl"), readers=MB.Readers())
+    js = to_json(b.spec)
+    assert "risks" not in [s["kind"] for s in js["sections"]]
+    ev = sec(js, "events")
+    t = blk(ev, "risks_named")
+    assert not t["meta"].get("appendix") and len(t["rows"]) < B.CARDS_MIN
+    from app.theme_engine.gates.layout import laid_out
+    _p, pg, _r, _a = laid_out(js)
+    assert any(pl.block == "risks_named" for p in pg.pages if p.kind != "appendix" for pl in p.placements)     # on a body page
+    gaps = blk(sec(js, "method"), "gaps")
+    assert any("they are on the page 'Filings and events'" in r["cells"]["what"]["text"] for r in gaps["rows"] if r["key"] == "left:risks")
+
+
+def test_the_method_page_holds_its_definitions_and_one_reason_is_said_once():
+    from app.theme_engine.gates.layout import laid_out
+    for slug in ("bajfinance", "hdfcbank"):
+        c = FX.companies()[slug]
+        b = serve.build(c["region"], c["symbol"], built_at=BUILT_AT, inputs=FX.golden(slug), readers=MB.Readers())
+        js = to_json(b.spec)
+        _p, pg, _r, _a = laid_out(js)
+        page = next(p for p in pg.pages if p.section == "method" and p.kind == "section")
+        assert {pl.block for pl in page.placements} >= {"how_made", "definitions"}, slug
+        gaps = blk(sec(js, "method"), "gaps")["rows"]
+        family = [r for r in gaps if "not a page of this family's deck" in r["cells"]["what"]["text"]]
+        assert len(family) == 1 and family[0]["key"] == "left:cash+working_capital+balance", slug
+        assert family[0]["cells"]["where"]["text"] == "Profit into cash; Working capital; Balance sheet"
 
 
 def test_w6_reads_a_page_of_one_card(maruti, monkeypatch):
@@ -237,8 +272,7 @@ def test_w6_no_golden_findings_page_is_half_empty(slug):
     js = to_json(b.spec)
     assert not [f for f in W.w6(js) if f.subject == "company:page 2"], slug
     got = W.check(js, b.model)
-    # the one reader defect left on the golden set: BAJFINANCE's method page (its definitions table laid out in the appendix)
-    assert [(f.code, f.subject) for f in got] == ([("W6", "company:page 12")] if slug == "bajfinance" else []), got
+    assert got == [], [(f.code, f.subject, f.message) for f in got]
 
 
 # ---------- the grade ----------

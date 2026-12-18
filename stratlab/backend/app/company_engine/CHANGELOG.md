@@ -16,9 +16,13 @@ and what its artifacts now hold differently. A test checks that every current ve
   them beside its peers, on its own scatter, on the findings page's scorecard and lines and on the cover's tiles; "valued at 31.8x earnings"
   (never "x times"); the peers' scatter names each axis's own unit ("P/E (x)", "ROCE (%)") and keys the company's dot by its name; a peers'
   column one company alone fills is not printed; a sentence of ours is said once on a section's pages (`sections/base.said_once`); a short
-  list of cards is one to a row when alone on its page (`base.card_cols`), and fewer than three (officer changes with no promise read, named
-  risks with no closes) lead no page: they are listed in the appendix and the method page says why; the price-assumes grid's table is in
-  the appendix, so the grid, the growth delivered and the inputs share one page. Gates: W1-W6 (`gates/reading.py`: a unit said twice, an
+  list of cards is one to a row when alone on its page (`base.card_cols`). Fewer than three officer changes with no promise read keep
+  their page (a filed change is material, for every reader), led by the changes counted by kind ("mgmt:<resigned|appointed|term_ended>"),
+  then a card and a table row each with the reason and the filing; fewer than three named risks with no closes join the filings page
+  (`Ctx.join`, placed by `deck._joined`, the method page saying where), so no body content moves to the appendix. The price-assumes grid's
+  table is in the appendix, so the grid, the growth delivered and the inputs share one page. The method diagram's words are held to three
+  lines a step, so the definitions table fits beside it for every company, and pages left out for the same reason share one row of the
+  method page's table, the reason said once. Gates: W1-W6 (`gates/reading.py`: a unit said twice, an
   axis in another unit than its figures, the company missing from its own comparison, a sentence printed twice, a count of one with a
   plural, a half-empty page), each P1, and any of them holds the grade under A (`gates/run.held_under_a`: B at best, score at most 94).
 

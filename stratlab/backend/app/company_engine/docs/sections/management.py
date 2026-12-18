@@ -6,8 +6,9 @@ with the reasons filed.
 Counts only: met, missed, pending, can't check. Never a score, rank or letter (plan 9.1: the report card's score has no field in the model).
 A promise is the company's words (its quote, target and actual are printed as they are, as another's words); its result is the tracker's
 word. A company with no promise read from its calls and no officer change filed has no page: it is named on the method page (not read
-yet). cfix191: one with no promise read and fewer than CARDS_MIN changes has no page either: its changes are listed in the appendix and
-the method page says so. Nothing here computes a number: the counts are "mgmt:*" ids of the model."""
+yet). cfix191: one with no promise read and fewer than CARDS_MIN changes keeps its page (a change filed is material), led by the changes
+counted by kind, then each change as a card and as a table row with its reason and filing. Nothing here computes a number: the counts
+are "mgmt:*" ids of the model."""
 from __future__ import annotations
 
 from ....theme_engine.docs import spec as S
@@ -20,8 +21,6 @@ TILE_SUBS = {"met": "the filed figures reached what was said", "missed": "the fi
 ROWS_ON_PAGE = 8
 ROWS_WITH_CHANGES = 5            # the promises on the page when the officers' changes share it
 CHANGES_ON_PAGE = 6
-# cfix191 (the live MARUTI deck's page 16: one card on an empty page): with no promise read, the changes lead a page only when there are
-# base.CARDS_MIN or more of them; with fewer, they are listed in the appendix and the method page says why
 CHANGES_TABLE = 3
 QUOTE_WORDS = 110
 ROLE_WORDS = {"CFO": "Chief financial officer", "CS": "Company secretary", "CEO/MD": "Managing director or CEO",
@@ -81,13 +80,20 @@ def management(ctx: Ctx):
         if quotes:
             blocks.append(S.table("promise_quotes", "Every promise, in the company's words", [S.col("said", "Said on"), S.col("quote", "Quote"),
                                   S.col("src", "Source")], quotes, priority=3, appendix=True))
+    # cfix191 (the live MARUTI deck's page 16: one card on an empty page): a change filed is material and stays on the page for every
+    # reader; with no promise read and fewer than base.CARDS_MIN changes, the page leads with the changes counted by kind (as the promises
+    # are counted by result), then a card each, one to a row, and the table with each reason and its filing on the page itself
     few = not mg.promises and len(mg.changes) < CARDS_MIN
     if few:
-        ctx.omit("management", "no promise from its calls has been read yet and too few changes of its officers are filed for a page of "
-                               "their own; each is listed in the appendix")
+        tiles = [{"label": label, "value": cell(ctx, f"mgmt:{k}"), "sub": [{"text": "filed over the window read"}], "series": []}
+                 for k, label in (("changes", "Changes of officers"), ("resigned", "Resignations"), ("appointed", "Appointments"),
+                                  ("term_ended", "Terms ended"))]
+        blocks.append(S.visual("kpi_tiles", "change_counts", "The changes of its officers, by kind", {"tiles": tiles},
+                               "Each tile counts the changes of its officers (chief financial officer, company secretary, managing director "
+                               "or CEO, independent directors, auditor) filed with the exchange over the window read.", min_h=1.4))
     if mg.changes:
         order = sorted(range(len(mg.changes)), key=lambda j: str(mg.changes[j].date or ""), reverse=True)
-        if not blocks and not few:      # no promise read: the changes lead, a card each
+        if not mg.promises:             # no promise read: the changes lead (after their counts when few), a card each
             items = [{"date": cell(ctx, f"mgmt:change_on@{c}"),
                       "name": text(f"{ROLE_WORDS.get(mg.changes[c].role, mg.changes[c].role)}: {KIND_WORDS.get(mg.changes[c].kind, mg.changes[c].kind)}"),
                       "kind": quoted(_cut(mg.changes[c].reason_quote, 90), "filing") if mg.changes[c].reason_quote else text(no_reason(mg.changes[c]))}
@@ -104,13 +110,11 @@ def management(ctx: Ctx):
                 for c in order]
         on_page = CHANGES_TABLE if mg.promises else CHANGES_ON_PAGE
         cols = [S.col("date", "Date"), S.col("role", "Role"), S.col("kind", "Change"), S.col("why", "Reason filed"), S.col("src", "Source")]
-        if mg.promises:
+        if mg.promises or few:
             blocks.append(S.table("officer_changes_table", "Changes of officers, newest first", cols, rows[:on_page],
                                   "As filed with the exchange, with the reason where the filing gives one.", priority=2))
-        if len(rows) > on_page or not mg.promises:
+        if len(rows) > on_page or not (mg.promises or few):
             blocks.append(S.table("officer_changes_all", "Every change of officers filed", cols, rows, priority=3, appendix=True))
-    if few:                             # its changes in the appendix alone: no page of its own (an appendix section leads with no picture)
-        return section("management", "appendix", "Appendix", _headline(ctx), blocks)
     return section("management", "management", "Management: said and done", _headline(ctx), blocks)
 
 

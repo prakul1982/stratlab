@@ -225,7 +225,9 @@ def events(ctx: Ctx):
         return None
     items = [{"date": cell(ctx, f"event:{i}:date"), "name": quoted(e.label or e.kind.replace("_", " ").capitalize(), "filing"),
               "kind": quoted(_cut(e.text, CARD_WORDS), "filing")} for i, e in evs[:CARDS_MOST]]
-    blocks = [S.visual("event_line", "events", "Filings and events, newest first", {"items": items, "cols": card_cols(len(items))},
+    joined = any("events" in j["into"] for j in ctx.joins)          # cfix191: another page's few items join this page (base.join)
+    blocks = [S.visual("event_line", "events", "Filings and events, newest first",
+                       {"items": items, "cols": 2 if joined else card_cols(len(items))},
                        "Each card is one filing with the exchange: its date, what kind it is and its own title.", min_h=2.4)]
     rows = [S.row(f"e{i}", {"date": cell(ctx, f"event:{i}:date"), "what": quoted(_cut(e.text or e.label or e.kind, LIST_WORDS), "filing"),
                             "link": {"text": "Filing", "url": e.source.ref} if e.source and e.source.ref.startswith("http") else {"text": "–"}})

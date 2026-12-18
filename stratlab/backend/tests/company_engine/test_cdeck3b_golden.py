@@ -32,13 +32,6 @@ RANK = {"A": 5, "B": 4, "C": 3, "F": 1}
 # phase 2's whole grades (cdeck2a report, its follow-ups): every golden company keeps its grade or better
 PHASE2 = {"hdfcbank": 97, "bajfinance": 94, "hdfclife": 97, "apollohosp": 91, "ultracemco": 97, "maruti": 94, "tcs": 97, "sunpharma": 100,
           "hindunilvr": 94, "itc": 94, "tatapower": 97, "bhartiartl": 97, "voltas": 97, "gensoleng": 97, "msft": 91}
-# cfix191: two floors moved, each by the one finding named in MOVED (asserted below), never by a deck made worse:
-# - bajfinance (94 -> 91): the new reader check W6 (gates/reading.py) reads its method page half empty, as it already was (the definitions
-#   table, a few hundredths of an inch too tall beside the diagram, is laid out in the appendix); its findings page is fuller than it was;
-# - tatapower (97 -> 94): its one-card management page ("1 changes of its officers filed": W5 and W6) leaves the body for the appendix
-#   (docs/sections/management.py, base.CARDS_MIN), leaving 15 body pages: D4.
-FLOOR = {**PHASE2, "bajfinance": 91, "tatapower": 94}
-MOVED = {"bajfinance": ("W6", "company:page 12"), "tatapower": ("D4", "company")}
 
 
 def _inputs(slug):
@@ -120,9 +113,7 @@ def test_the_gensol_recall_fires_every_filed_event_with_its_filing():
 def test_the_served_deck_is_unchanged_and_keeps_its_grade(plain, slug):
     b = plain[slug]
     r = run.whole(b, b.spec)
-    assert r.counts["P0"] == 0 and r.score >= FLOOR[slug], (slug, r.grade, r.score, [(f.code, f.subject) for f in r.findings])
-    if slug in MOVED:
-        assert MOVED[slug] in {(f.code, f.subject) for f in r.findings}, (slug, [(f.code, f.subject) for f in r.findings])
+    assert r.counts["P0"] == 0 and r.score >= PHASE2[slug], (slug, r.grade, r.score, [(f.code, f.subject) for f in r.findings])
     kinds = [s.kind for s in b.spec.sections]
     assert "flags" not in kinds and "positives" not in kinds
     method = next(s for s in b.spec.sections if s.kind == "method")
