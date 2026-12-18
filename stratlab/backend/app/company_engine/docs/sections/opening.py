@@ -5,7 +5,7 @@ from ....theme_engine.docs import spec as S
 from ...gates.advice import banned_in
 from ...narrative import findings as FI
 from ...narrative import headlines as H
-from .base import DISCLAIMER, ai_use, Ctx, cell, dated, quoted, raw, section, series, text, tile, usable
+from .base import DISCLAIMER, ai_use, Ctx, card_cols, cell, dated, quoted, raw, section, series, text, tile, usable
 
 BASIS_LABEL = {"pe": ("P/E", "earnings"), "pb": ("P/B", "book value"), "ev_ebitda": ("EV/EBITDA", "EBITDA"), "p_ev": ("P/EV", "embedded value")}
 
@@ -110,7 +110,9 @@ def findings(ctx: Ctx):
                                "page); the shading only orders the two cells of a column.", min_h=1.6))
     if items:
         blocks.append(S.visual("icons", "findings", "What the filings show", {"items": [{"key": i["key"], "badge": "", "text": i["text"]}
-                                                                                        for i in items], "cols": 2},
+                                                                                        for i in items],
+                                                                     # one to a row only when the list is alone on its page
+                                                                     "cols": 2 if blocks else card_cols(len(items))},
                                "Each line is a filed figure; the peers' median is beside it where four or more peers have it.",
                                priority=2, min_h=2.0))
     if not blocks:

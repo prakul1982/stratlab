@@ -3,6 +3,29 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## cfix191 (the live MARUTI deck's page-by-page read: six reader-visible defects under an A 100)
+
+- 2026-12-18: model 8, narrative 3, docspec 7, gates 5 (cfix191). Model: a peer's figures and the peers' medians are kept under the
+  company's own ids (`model/peers.OWN_KEY`: "sales_cagr_5y", "sales_cagr_3y", "profit_cagr_5y", "profit_cagr_3y", "ebitda_margin",
+  "net_margin"), never the theme engine's row keys ("sales_5y", "ebitda", "net", ...) that no page read, so every peer's five-year sales
+  growth, EBITDA and net margin print and their medians stand beside the company's; the peers' five-year profit growth is kept, and "What
+  the price assumes" prints it as the family median beside the company's five years (it was their three-year growth under that label).
+  Narrative: `headlines.Count`, a count's words in the singular for one ("1 change of its officers filed", "1 filing classified", "Built
+  from 1 year"); a lender's "Revenue ... was" (its "Sales ... were" with the noun changed and the verb not). DocSpec: the company's own
+  yearly ratios (ROCE, ROE, the margins, debt to equity) print as its own figure in their latest year (`docs/refs.own_figure`), so it has
+  them beside its peers, on its own scatter, on the findings page's scorecard and lines and on the cover's tiles; "valued at 31.8x earnings"
+  (never "x times"); the peers' scatter names each axis's own unit ("P/E (x)", "ROCE (%)") and keys the company's dot by its name; a peers'
+  column one company alone fills is not printed; a sentence of ours is said once on a section's pages (`sections/base.said_once`); a short
+  list of cards is one to a row when alone on its page (`base.card_cols`). Fewer than three officer changes with no promise read keep
+  their page (a filed change is material, for every reader), led by the changes counted by kind ("mgmt:<resigned|appointed|term_ended>"),
+  then a card and a table row each with the reason and the filing; fewer than three named risks with no closes join the filings page
+  (`Ctx.join`, placed by `deck._joined`, the method page saying where), so no body content moves to the appendix. The price-assumes grid's
+  table is in the appendix, so the grid, the growth delivered and the inputs share one page. The method diagram's words are held to three
+  lines a step, so the definitions table fits beside it for every company, and pages left out for the same reason share one row of the
+  method page's table, the reason said once. Gates: W1-W6 (`gates/reading.py`: a unit said twice, an
+  axis in another unit than its figures, the company missing from its own comparison, a sentence printed twice, a count of one with a
+  plural, a half-empty page), each P1, and any of them holds the grade under A (`gates/run.held_under_a`: B at best, score at most 94).
+
 ## phase 5 (builder B: "What most investors miss" v2, annual reports)
 
 - 2026-12-16: ENGINE_VERSION company-0.5.0 (phase 5 merged: India's annual reports read in the idle turn, 10 companies a day, deck-opened

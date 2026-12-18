@@ -6,8 +6,8 @@ measure reading take this module as their `refs_module`.
 Ids (each reads only the model; the measure C7 reads from it in brackets, theme docs/spec.measure_of):
 - "header:prices_as_of" | "header:figures_as_of" | "header:latest_filing_at" | "header:built_at" | "header:next_results": dates;
 - "co:<SYM>:<key>" (<key>): the company's own figure (SYM is the header's symbol): its valuation ("cap", "pe", "pb", "ev_ebitda",
-  "div_yield"), "close" and "close_date", a ratio worked out once (contracts.RATIO_IDS: model.ratios.values); a peer's figure
-  (SYM a member of model.peers: its figures[key]);
+  "div_yield"), "close" and "close_date", a ratio worked out once (contracts.RATIO_IDS: model.ratios.values) or a yearly ratio in its
+  latest year (model.ratios.series); a peer's figure (SYM a member of model.peers: its figures[key], under the same ids);
 - "co:peers:<metric>" (<metric>), "co:peers:<metric>#n" | "#of" | "#p10" | "#p90": the peers' aggregate of a metric (model.peers.aggregates:
   its median; a median of fewer than MEDIAN_MIN_N companies prints "few", never a number);
 - "st:<line>@<year label>" (st:<line>): one year of a statement line (model.statements.lines), "sa:<line>@<year label>" the standalone's;
@@ -26,7 +26,8 @@ Ids (each reads only the model; the measure C7 reads from it in brackets, theme 
 - cdeck2b (phase 2's pages; each "<kind>:<measure>@<key>", so a chart is one measure):
   "seg:<share|revenue|ebit|ebit_margin>@<period i>.<segment i>",
   "val:<metric>@<month>" | "val:<metric>:median|p10|p90|current", "assume:<growth|rate|multiple>@<i>" | "assume:history@<3y|5y|10y>" |
-  "assume:family_median", "mgmt:<met|missed|pending|unchecked|checked|promises|changes>" | "mgmt:said_on@<i>" | "mgmt:change_on@<i>",
+  "assume:family_median", "mgmt:<met|missed|pending|unchecked|checked|promises|changes|resigned|appointed|term_ended>" |
+  "mgmt:said_on@<i>" | "mgmt:change_on@<i>",
   "trade:<value|qty|pct_after|date>@<i>" | "trades:<promoter_net_value|insider_net_value|pledges|releases|invocations|n>" |
   "tradeq:<promoter_net_value|insider_net_value>@<i>", "move:<pct|index_pct|date>@<i>", "rating:date@<i>",
   "px:close@<date>" | "px:month@<date>" | "px:index@<date>";
@@ -161,13 +162,17 @@ def statement(model: CompanyModel, line: str, label: str, standalone: bool = Fal
 
 
 def own_figure(model: CompanyModel, key: str) -> FigureValue | None:
+    """The company's own figure of a key: its valuation's, a ratio worked out once over years (ratios.values), else a ratio of each year
+    (ratios.series: ROCE, ROE, the margins, debt to equity, ...) in its latest year. cfix191 (the live MARUTI deck: its ROCE and ROE "–"
+    beside its peers' and on the medians' table, while page 7 drew them): a yearly ratio was read from `values` alone, where it never is."""
     v = model.valuation
     if key in VALUATION:
         return getattr(v, key)
     if key in model.ratios.values:
         return model.ratios.values[key]
     if key in RATIO_IDS:
-        return None
+        ser = model.ratios.series.get(key) or []
+        return ser[-1] if ser else None
     raise UnknownRef(key)
 
 
@@ -481,6 +486,7 @@ PROMISE_RESULTS = ("met", "missed", "pending", "unchecked")
 
 def _management(model: CompanyModel, ref: str) -> Resolved:
     """"mgmt:<met|missed|pending|unchecked|promises|changes>": counts of the promises (by result) and the officer changes, never a score;
+    "mgmt:<resigned|appointed|term_ended>": the officer changes of one kind (cfix191);
     "mgmt:said_on@<i>": the date the i-th promise was made; "mgmt:change_on@<i>": the date of the i-th change."""
     body = ref[5:]
     mg = model.management
@@ -499,7 +505,12 @@ def _management(model: CompanyModel, ref: str) -> Resolved:
         return Resolved(sum(1 for p in mg.promises if p.result in ("met", "missed")), "count")
     if body == "changes":
         return Resolved(len(mg.changes), "count")
+    if body in CHANGE_KINDS:                    # cfix191: the officers' changes counted by kind
+        return Resolved(sum(1 for c in mg.changes if c.kind == body), "count")
     raise UnknownRef(ref)
+
+
+CHANGE_KINDS = ("resigned", "appointed", "term_ended")
 
 
 TRADE_FIELDS = {"value": "amt", "qty": "count", "pct_after": "pct", "date": "date"}

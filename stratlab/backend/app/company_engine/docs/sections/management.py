@@ -6,12 +6,14 @@ with the reasons filed.
 Counts only: met, missed, pending, can't check. Never a score, rank or letter (plan 9.1: the report card's score has no field in the model).
 A promise is the company's words (its quote, target and actual are printed as they are, as another's words); its result is the tracker's
 word. A company with no promise read from its calls and no officer change filed has no page: it is named on the method page (not read
-yet). Nothing here computes a number: the counts are "mgmt:*" ids of the model."""
+yet). cfix191: one with no promise read and fewer than CARDS_MIN changes keeps its page (a change filed is material), led by the changes
+counted by kind, then each change as a card and as a table row with its reason and filing. Nothing here computes a number: the counts
+are "mgmt:*" ids of the model."""
 from __future__ import annotations
 
 from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
-from .base import Ctx, cell, quoted, section, text, usable
+from .base import CARDS_MIN, Ctx, card_cols, cell, quoted, section, text, usable
 
 RESULT_WORDS = {"met": "Met", "missed": "Missed", "pending": "Pending", "unchecked": "Can't check yet"}
 TILE_SUBS = {"met": "the filed figures reached what was said", "missed": "the filed figures fell short",
@@ -78,14 +80,26 @@ def management(ctx: Ctx):
         if quotes:
             blocks.append(S.table("promise_quotes", "Every promise, in the company's words", [S.col("said", "Said on"), S.col("quote", "Quote"),
                                   S.col("src", "Source")], quotes, priority=3, appendix=True))
+    # cfix191 (the live MARUTI deck's page 16: one card on an empty page): a change filed is material and stays on the page for every
+    # reader; with no promise read and fewer than base.CARDS_MIN changes, the page leads with the changes counted by kind (as the promises
+    # are counted by result), then a card each, one to a row, and the table with each reason and its filing on the page itself
+    few = not mg.promises and len(mg.changes) < CARDS_MIN
+    if few:
+        tiles = [{"label": label, "value": cell(ctx, f"mgmt:{k}"), "sub": [{"text": "filed over the window read"}], "series": []}
+                 for k, label in (("changes", "Changes of officers"), ("resigned", "Resignations"), ("appointed", "Appointments"),
+                                  ("term_ended", "Terms ended"))]
+        blocks.append(S.visual("kpi_tiles", "change_counts", "The changes of its officers, by kind", {"tiles": tiles},
+                               "Each tile counts the changes of its officers (chief financial officer, company secretary, managing director "
+                               "or CEO, independent directors, auditor) filed with the exchange over the window read.", min_h=1.4))
     if mg.changes:
         order = sorted(range(len(mg.changes)), key=lambda j: str(mg.changes[j].date or ""), reverse=True)
-        if not blocks:                  # no promise read: the changes lead, a card each
+        if not mg.promises:             # no promise read: the changes lead (after their counts when few), a card each
             items = [{"date": cell(ctx, f"mgmt:change_on@{c}"),
                       "name": text(f"{ROLE_WORDS.get(mg.changes[c].role, mg.changes[c].role)}: {KIND_WORDS.get(mg.changes[c].kind, mg.changes[c].kind)}"),
                       "kind": quoted(_cut(mg.changes[c].reason_quote, 90), "filing") if mg.changes[c].reason_quote else text(no_reason(mg.changes[c]))}
                      for c in order[:CHANGES_ON_PAGE]]
-            blocks.append(S.visual("event_line", "officer_changes", "Changes of officers, newest first", {"items": items, "cols": 2},
+            blocks.append(S.visual("event_line", "officer_changes", "Changes of officers, newest first",
+                                   {"items": items, "cols": card_cols(len(items))},
                                    "Each card is one filed change: its date, the role and the reason given in the filing, where one is.",
                                    min_h=1.6))
         rows = [S.row(f"change:{c}", {"date": cell(ctx, f"mgmt:change_on@{c}"),
@@ -96,10 +110,10 @@ def management(ctx: Ctx):
                 for c in order]
         on_page = CHANGES_TABLE if mg.promises else CHANGES_ON_PAGE
         cols = [S.col("date", "Date"), S.col("role", "Role"), S.col("kind", "Change"), S.col("why", "Reason filed"), S.col("src", "Source")]
-        if mg.promises:
+        if mg.promises or few:
             blocks.append(S.table("officer_changes_table", "Changes of officers, newest first", cols, rows[:on_page],
                                   "As filed with the exchange, with the reason where the filing gives one.", priority=2))
-        if len(rows) > on_page or not mg.promises:
+        if len(rows) > on_page or not (mg.promises or few):
             blocks.append(S.table("officer_changes_all", "Every change of officers filed", cols, rows, priority=3, appendix=True))
     return section("management", "management", "Management: said and done", _headline(ctx), blocks)
 
@@ -107,14 +121,19 @@ def management(ctx: Ctx):
 def _headline(ctx: Ctx) -> list[dict] | None:
     m = ctx.model
     return H.first(m,
-                   ["Of the ", H.Ref("mgmt:checked"), " promises from its calls the filings can settle, ", H.Ref("mgmt:met"), " were met and ",
-                    H.Ref("mgmt:missed"), " missed"] if usable(ctx, "mgmt:checked") and (ctx.model.management.promises and
-                                                                                        any(p.result in ("met", "missed") for p in m.management.promises)) else None,
-                   [H.Ref("mgmt:promises"), " promises read from its calls, ", H.Ref("mgmt:pending"), " still in their period"]
+                   # cfix191: a count of one takes the singular ("1 change of its officers filed", gates/reading W5)
+                   ["Of the ", H.Count("mgmt:checked", " promise", " promises"), " from its calls the filings can settle, ",
+                    H.Count("mgmt:met", " was met", " were met"), " and ", H.Ref("mgmt:missed"), " missed"]
+                   if usable(ctx, "mgmt:checked") and (ctx.model.management.promises and
+                                                      any(p.result in ("met", "missed") for p in m.management.promises)) else None,
+                   [H.Count("mgmt:promises", " promise", " promises"), " read from its calls, ", H.Ref("mgmt:pending"), " still in "
+                    + ("its" if sum(1 for p in m.management.promises if p.result == "pending") == 1 else "their") + " period"]
                    if any(p.result == "pending" for p in m.management.promises) else None,
-                   [H.Ref("mgmt:promises"), " promises read from its calls; no filed figure settles any of them yet"]
+                   [H.Count("mgmt:promises", " promise read from its calls; no filed figure settles it yet",
+                            " promises read from its calls; no filed figure settles any of them yet")]
                    if m.management.promises else None,
-                   [H.Ref("mgmt:changes"), " changes of its officers filed, the latest on ", H.Ref("mgmt:change_on@" + str(_latest_change(m)))]
+                   [H.Count("mgmt:changes", " change of its officers filed", " changes of its officers filed"), ", the latest on ",
+                    H.Ref("mgmt:change_on@" + str(_latest_change(m)))]
                    if m.management.changes else None)
 
 

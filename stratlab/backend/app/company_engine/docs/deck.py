@@ -89,6 +89,7 @@ def build(model: CompanyModel, ctx: Ctx | None = None, audience: str = "", unrea
         for sec in (got if isinstance(got, list) else [got]):
             if sec is not None:
                 built.append(sec)
+    built = _joined(ctx, built)
     meth = closing.method(ctx)
     body = [s for s in built if s.kind != "appendix"]
     app = [s for s in built if s.kind == "appendix"]
@@ -100,6 +101,24 @@ def build(model: CompanyModel, ctx: Ctx | None = None, audience: str = "", unrea
             header[k] = S.ref_cell(model, f"header:{k}", R)
     return DocSpec(kind="company", theme_id=f"{h.region}:{h.symbol}", sections=sections, header=header, counts=S.counts(model, R),
                    omitted=list(ctx.omitted))
+
+
+def _joined(ctx: Ctx, built: list) -> list:
+    """cfix191: each page's few items (Ctx.join) placed at the foot of the first body page of theirs the deck draws, the page they would
+    have had named on the method page with where they are; with none drawn, in the appendix."""
+    from ...theme_engine.docs import spec as S
+    from .sections.closing import SECTION_WORDS
+    out = list(built)
+    for j in ctx.joins:
+        k = next((i for i, s in enumerate(out) if s.kind in j["into"] and s.kind != "appendix"), None)
+        if k is not None:
+            out[k] = out[k].model_copy(update={"blocks": list(out[k].blocks) + [j["block"]]})
+            ctx.omit(j["id"], f"{j['why']}; they are on the page '{SECTION_WORDS.get(out[k].kind, out[k].title)}'")
+        else:
+            b = j["block"].model_copy(update={"meta": {**j["block"].meta, "appendix": True}, "priority": 3})
+            out.append(S.section(j["id"], "appendix", "Appendix", [{"text": "Appendix"}], [b]))
+            ctx.omit(j["id"], f"{j['why']}; they are listed in the appendix")
+    return out
 
 
 def body_pages(spec) -> int:

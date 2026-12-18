@@ -18,7 +18,8 @@ named inputs only: never a "fair value", a target, a single base case or a word 
        today's multiple x (1 + r)^N = exit multiple x (1 + g)^N   =>   g = ((today's multiple / exit multiple) x (1 + r)^N)^(1/N) - 1
    for profit at the P/E (dividends not counted), or for book value at the P/B (a lender's or an insurer's; r is then a stated cost of
    equity). Beside it, what the company delivered over 3, 5 and 10 years (profit CAGR, model/ratios; a lender's book-value growth, worked
-   out by model/ratios.growth) and the family's median of 3-year profit growth when the peers give one. Labelled "not a forecast".
+   out by model/ratios.growth) and the family's median of 5-year profit growth when the peers give one (cfix191: it was the 3-year).
+   Labelled "not a forecast".
 Pure: everything is read from the model's own parts and the inputs passed in."""
 from __future__ import annotations
 
@@ -226,10 +227,12 @@ def assumes(val: Valuation, family: str, lender: bool, st: Statements, ratios, p
             if fv is not None:
                 hist[f"{n}y"] = fv
     fam = None
-    a5 = (peers.aggregates or {}).get("profit_3y") if peers is not None and peers.enough and not book else None
+    # cfix191: the peers' five-year profit growth (model/peers keeps it under the company's own id), the years the page names beside the
+    # company's own five ("Family median, five years"); it was their three-year growth under that label
+    a5 = (peers.aggregates or {}).get("profit_cagr_5y") if peers is not None and peers.enough and not book else None
     if a5 is not None and a5.value is not None and a5.n >= 3:
         fam = FigureValue(key="profit_growth_family_median", value=_r(a5.value), unit="%", period=Period(label=f"{a5.n} peers"),
-                          source=SourceRef(kind="peers", ref="co:peers:profit_3y"))
+                          source=SourceRef(kind="peers", ref="co:peers:profit_cagr_5y"))
     named = [f"today's {WORDS[metric]} ({now.period.label if now is not None else 'not stated'})", f"{YEARS} years",
              "discount rates " + ", ".join(f"{r:g}%" for r in DISCOUNT_RATES) + (" (a stated cost of equity)" if book else ""),
              "exit multiples: " + (", ".join({"family_median": "the family's median among the peers", "own_median": "the company's own "

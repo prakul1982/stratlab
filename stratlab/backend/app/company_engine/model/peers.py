@@ -9,7 +9,13 @@ Each peer's figures are the theme engine's figures of its stored page (theme_eng
 is placed by its own industry (family.by_industry) and, failing that, left "" (never assumed the company's). Only peers of the company's
 own family with figures are counted, and a median is made only from MIN_PEERS or more of them (aggregates.median, the theme engine's
 one writer of a median; F7 bounds applied by the figures stage). With fewer, `enough` is False, no median is kept and the peer page says
-"too few peers" (K6). The company is never in its own peers' median (`self_excluded`)."""
+"too few peers" (K6). The company is never in its own peers' median (`self_excluded`).
+
+cfix191 (the live MARUTI deck: its own ROCE and ROE "–" beside its peers', every peer's five-year sales growth "–", no scorecard on its
+findings page): a peer's figures and the peers' medians are kept under the company's own ids (contracts.RATIO_IDS: "sales_cagr_5y",
+"ebitda_margin", "net_margin", "profit_cagr_5y", ...), the ids every page and the company's own figures are read by, never under the theme
+engine's row keys ("sales_5y", "ebitda", "net", ...), which no page asked for (`OWN_KEY`). The five-year profit growth is kept too, the
+family median "What the price assumes" prints beside the company's five years."""
 from __future__ import annotations
 
 from typing import Callable
@@ -23,8 +29,16 @@ from ..family import by_industry, industry_path
 
 MIN_PEERS = 4
 MAX_PEERS = 15
-METRICS = ("cap", "revenue", "sales_3y", "sales_5y", "profit_3y", "ebitda", "net", "roce", "roe", "debt_equity", "pe", "pb", "ev_ebitda",
-           "div_yield")
+METRICS = ("cap", "revenue", "sales_3y", "sales_5y", "profit_3y", "profit_5y", "ebitda", "net", "roce", "roe", "debt_equity", "pe", "pb",
+           "ev_ebitda", "div_yield")
+# the theme engine's row key of a figure -> the company's own id of the same measure (contracts.RATIO_IDS); the others are the same id
+OWN_KEY = {"sales_3y": "sales_cagr_3y", "sales_5y": "sales_cagr_5y", "profit_3y": "profit_cagr_3y", "profit_5y": "profit_cagr_5y",
+           "ebitda": "ebitda_margin", "net": "net_margin"}
+
+
+def own_key(k: str) -> str:
+    """The company's own id of a peer figure's theme row key ("sales_5y" -> "sales_cagr_5y"; "roce" -> "roce")."""
+    return OWN_KEY.get(k, k)
 
 
 def basis_of(inputs: dict) -> str:
@@ -49,7 +63,7 @@ def _member(sym: str, name: str, region: str, facts: dict | None) -> PeerMember:
     except Exception as e:                      # a peer page that can't be read: listed with no figures, never counted
         print("company peers: figures not read:", sym, type(e).__name__, str(e)[:100])
         return PeerMember(symbol=sym, name=name or str(facts.get("name") or ""), family=family)
-    figs = {k: cf.figures[k] for k in METRICS if k in cf.figures}
+    figs = {own_key(k): cf.figures[k].model_copy(update={"key": own_key(k)}) for k in METRICS if k in cf.figures}
     return PeerMember(symbol=sym, name=name or str(facts.get("name") or ""), family=family, figures=figs,
                       source=SourceRef(kind="page", ref=f"{region}:{sym}", hash=h, as_of=str(facts.get("built_at") or "")[:10] or None))
 
@@ -76,10 +90,11 @@ def peer_set(inputs: dict, family: str, lender: bool, peer_facts: Callable[[str]
         for k in METRICS:
             if lender and k in NOT_FOR_LENDERS:
                 continue
-            vals: dict[str, FigureValue | None] = {m.symbol: m.figures.get(k) for m in counted}
-            a = aggregates.median(scope, k, vals)
+            ck = own_key(k)
+            vals: dict[str, FigureValue | None] = {m.symbol: m.figures.get(ck) for m in counted}
+            a = aggregates.median(scope, ck, vals)
             if a.n:
-                aggs[k] = a
+                aggs[ck] = a
     gaps = []
     if not callable(peer_facts) and members:
         gaps.append(DataGap(section="peers", what="the peers' stored page figures (not in this build's inputs)", why="not_read_yet"))

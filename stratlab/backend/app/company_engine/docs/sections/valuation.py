@@ -15,7 +15,7 @@ from .base import Ctx, cell, dated, raw, section, usable, year_table
 from .opening import BASIS_LABEL, basis
 
 MIN_MONTHS = 12
-WORDS = {"pe": "times earnings", "pb": "times book value", "ev_ebitda": "times EBITDA", "p_ev": "times embedded value"}
+WORDS = {"pe": "earnings", "pb": "book value", "ev_ebitda": "EBITDA", "p_ev": "embedded value"}   # cfix191: after an "x" cell, never "times"
 
 
 def metric(ctx: Ctx) -> str | None:

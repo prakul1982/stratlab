@@ -150,4 +150,5 @@ def test_too_few_peers_means_no_median():
 def test_a_lenders_peers_have_no_ebitda_median():
     inp = FX.capture(peers=peers_input(5))
     p, _ = P.peer_set(inp, "banks", True, peer_facts({f"P{i}": ("Banks", "Private Sector Bank") for i in range(5)}))
-    assert p.enough and not set(p.aggregates) & {"ebitda", "roce", "ev_ebitda", "debt_equity"}
+    # cfix191: the peers' medians are kept under the company's own ids (model/peers.OWN_KEY): the EBITDA margin's is "ebitda_margin"
+    assert p.enough and not set(p.aggregates) & {"ebitda_margin", "ebitda", "roce", "ev_ebitda", "debt_equity"}

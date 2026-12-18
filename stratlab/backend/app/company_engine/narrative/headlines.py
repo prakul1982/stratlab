@@ -28,6 +28,15 @@ class Quote:
     text: str
 
 
+@dataclass(frozen=True)
+class Count:
+    """A count's slot and the words after it, `one` when the count is one and `many` otherwise (cfix191, the live MARUTI deck's "1 changes
+    of its officers filed"): "1 change of its officers filed", "3 changes of its officers filed" (gates/reading W5)."""
+    id: str
+    one: str
+    many: str
+
+
 def cell(model, ref: str) -> dict:
     from ...theme_engine.docs import spec as S
     return S.ref_cell(model, ref, R)
@@ -48,6 +57,11 @@ def spans(model, parts) -> list[dict] | None:
             if not R.usable(model, p.id):
                 return None
             out.append(cell(model, p.id))
+        elif isinstance(p, Count):
+            if not R.usable(model, p.id):
+                return None
+            out.append(cell(model, p.id))
+            out.append({"text": p.one if R.value(model, p.id) == 1 else p.many})
         elif isinstance(p, Name):
             out.append({"text": short_name(model, p.symbol), "name": p.symbol})
         elif isinstance(p, Quote):
@@ -86,9 +100,13 @@ def revenue_words(model, parts):
     """A lender's or an insurer's top line is its revenue, never its "sales" (cdeck2b): the same wording with the word changed."""
     if (model.header.family or model.lens.family) not in LENDING:
         return parts
-    out = []
+    out, said = [], False
     for p in parts:
         if isinstance(p, str):
+            # cfix191 (the golden HDFC Bank deck: "Revenue in the Sep 2026 quarter were"): the verb of "Sales ... were" follows the noun
+            if said or p.startswith("Sales"):
+                said = True
+                p = p.replace(" were ", " was ")
             p = p.replace("Sales", "Revenue").replace(" sales", " revenue")
         out.append(p)
     return out
@@ -174,17 +192,17 @@ def ownership(model, sym: str, Q: str, Q0: str) -> list[dict] | None:
 def events(model, sym: str) -> list[dict] | None:
     # cdeck2b: the filings stored may reach back three years (builder A's look-back), so the count is not said to be a year's
     return first(model,
-                 [Ref("model:events"), " filings classified, the latest on ", Ref("event:0:date"), "; the next results are due on ",
-                  Ref("header:next_results")],
-                 [Ref("model:events"), " filings classified, the latest on ", Ref("event:0:date")],
+                 [Count("model:events", " filing classified", " filings classified"), ", the latest on ", Ref("event:0:date"),
+                  "; the next results are due on ", Ref("header:next_results")],
+                 [Count("model:events", " filing classified", " filings classified"), ", the latest on ", Ref("event:0:date")],
                  ["The next results are due on ", Ref("header:next_results")])
 
 
 def method(model, sym: str) -> list[dict] | None:
     return first(model,
-                 ["Built from ", Ref("model:years"), " years of filed figures to ", Ref("header:figures_as_of"), " and closes of ",
-                  Ref("header:prices_as_of")],
-                 ["Built from ", Ref("model:years"), " years of filed figures to ", Ref("header:figures_as_of")])
+                 ["Built from ", Count("model:years", " year", " years"), " of filed figures to ", Ref("header:figures_as_of"),
+                  " and closes of ", Ref("header:prices_as_of")],
+                 ["Built from ", Count("model:years", " year", " years"), " of filed figures to ", Ref("header:figures_as_of")])
 
 
 def business(model, sym: str, Y: str) -> list[dict] | None:
@@ -200,8 +218,8 @@ def business(model, sym: str, Y: str) -> list[dict] | None:
 
 def findings_title(model, sym: str) -> list[dict] | None:
     return first(model,
-                 [Name(sym), " against the median of its ", Ref("co:peers:roce#n"), " peers with figures"],
-                 [Name(sym), " against the median of its ", Ref("co:peers:roe#n"), " peers with figures"],
+                 [Name(sym), " against the median of its ", Count("co:peers:roce#n", " peer with figures", " peers with figures")],
+                 [Name(sym), " against the median of its ", Count("co:peers:roe#n", " peer with figures", " peers with figures")],
                  ["What the filings of ", Name(sym), " show"])
 
 

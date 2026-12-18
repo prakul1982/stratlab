@@ -50,7 +50,8 @@ def test_no_golden_deck_asks_for_a_button_and_every_page_left_out_is_named(build
     assert "assumes" not in [s.kind for s in b.spec.sections]
     method = next(s for s in b.spec.sections if s.kind == "method")
     gaps = next(x for x in method.blocks if x.id == "gaps")
-    named = {r["key"].split(":", 1)[1].split(":")[0] for r in gaps.rows if r["key"].startswith(("left:", "gap:"))}
+    # cfix191: pages left out for the same reason share a row, keyed "left:<id>+<id>..."
+    named = {i for r in gaps.rows if r["key"].startswith(("left:", "gap:")) for i in r["key"].split(":", 1)[1].split(":")[0].split("+")}
     for o in b.spec.omitted:
         if not any(ch.isdigit() for ch in o["why"]):
             assert o["id"] in named, (slug, o)

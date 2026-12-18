@@ -25,8 +25,10 @@ LATER = [("flags", "The checks of the filings that most investors miss: a later 
 
 def method(ctx: Ctx):
     m = ctx.model
-    parts = [{"name": text("Stored filings"), "what": text("The company's statements, quarters, shareholding and filings as the exchange "
-                                                         "and the company filed them, and the closing prices."), "products": []},
+    # cfix191: each step's words held to three lines, so the definitions table fits beside the diagram on this page for every company
+    # (four lines left a long-worded company's table, by a few hundredths of an inch, in the appendix and this page half empty: W6)
+    parts = [{"name": text("Stored filings"), "what": text("The statements, quarters, shareholding and filings as filed with the exchange, "
+                                                         "and the closing prices."), "products": []},
              {"name": text("One company model"), "what": text("Every figure read once with its source and period; every ratio and growth "
                                                             "rate worked out once."), "products": []},
              {"name": text("Checks"), "what": text("Figures reproduce their source; every printed number names its figure; facts, not "
@@ -69,13 +71,21 @@ def method(ctx: Ctx):
         details.setdefault(g.section, []).append(line)
     gaps = []
     done = set()
+    same: dict[str, int] = {}       # cfix191: pages left out for the same reason and nothing more share one row, the reason said once
     for o in ctx.omitted:
         if o["id"] in done or _digits(o["why"]):
             continue
         done.add(o["id"])
         more = details.pop(o["id"], [])[:GAP_DETAILS]
-        gaps.append(S.row(f"left:{o['id']}", {"where": text(SECTION_WORDS.get(o["id"], o["id"].replace("_", " ").capitalize())),
-                                              "what": text("; ".join([f"Not drawn: {o['why']}"] + more) + ".")}))
+        where = SECTION_WORDS.get(o["id"], o["id"].replace("_", " ").capitalize())
+        if not more and o["why"] in same:
+            r = gaps[same[o["why"]]]
+            r["key"] += f"+{o['id']}"
+            r["cells"]["where"] = text(f"{r['cells']['where']['text']}; {where}")
+            continue
+        if not more:
+            same[o["why"]] = len(gaps)
+        gaps.append(S.row(f"left:{o['id']}", {"where": text(where), "what": text("; ".join([f"Not drawn: {o['why']}"] + more) + ".")}))
     for sec, lines in details.items():
         for k in range(0, len(lines), GAP_DETAILS):
             gaps.append(S.row(f"gap:{sec}:{k}", {"where": text(SECTION_WORDS.get(sec, sec.replace('_', ' ').capitalize())),
@@ -253,5 +263,5 @@ def appendix(ctx: Ctx):
                               rows, appendix=True, priority=3))
     if not blocks:
         return None
-    return section("appendix", "appendix", "Appendix", H.first(m, ["The statements behind this deck: ", H.Ref("model:years"),
-                                                                    " years, on the ", basis, " basis"]), blocks)
+    head = H.first(m, ["The statements behind this deck: ", H.Count("model:years", " year", " years"), ", on the ", basis, " basis"])
+    return section("appendix", "appendix", "Appendix", head, blocks)
