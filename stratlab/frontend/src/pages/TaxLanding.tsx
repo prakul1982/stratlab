@@ -4,11 +4,12 @@ import { EmailWay } from "../components/EmailWay";
 import { Google } from "../components/IconsLite";
 import { Logo } from "../components/Logo";
 import { absolute } from "../content/seo";
-import { chromeIntent, inAppBrowser, TAX_ASSUME, TAX_BTN_SAMPLE, TAX_BTN_CALC, TAX_BTN_FULL, TAX_BTN_UPLOAD, TAX_CALC_NOTE, TAX_CALC_TITLE, TAX_MORE_BTN, TAX_QUICK_LABEL, TAX_UPLOAD_Q, TAX_DESCRIPTION, TAX_FAQ, TAX_FILES_LINE, TAX_FIRST_EVENT, TAX_HEADLINE,
-  TAX_INAPP_WORDS, TAX_CAL_BTN, TAX_CAL_EVENT, TAX_LEAVE_EVENT, TAX_CAL_NOTE, TAX_LEDE, TAX_MISS_LINE, TAX_NEXT_LINES, TAX_PASS_LINE, TAX_PATH, TAX_WHO_LINE, TAX_REMIND_LABEL, TAX_REMIND_ME_CONSENT, TAX_REMIND_ME_LINE, TAX_REMIND_ME_TITLE, TAX_SAMPLE_LABEL, TAX_SAMPLE_LADDER, TAX_SAMPLE_NEXT, TAX_SAMPLE_NOTE, TAX_SAMPLE_TAX, TAX_SIGNUP_LINES,
-  TAX_SIGNUP_NOTE, TAX_SIGNUP_TITLE, TAX_TITLE, TAX_TRIAL_LINE, TAX_TRUST, taxSource, TAX_OTHER_ADD, TAX_OTHER_LABEL, TAX_SALARY_HINT, TAX_INSTANT_SIGNUP_LINE, TAX_FOCUS_EVENT,
+import { chromeIntent, inAppBrowser, TAX_ASSUME, TAX_BTN_SAMPLE, TAX_BTN_FULL, TAX_BTN_UPLOAD, TAX_CALC_NOTE, TAX_MORE_BTN, TAX_QUICK_LABEL, TAX_UPLOAD_Q, TAX_FAQ, TAX_FILES_LINE, TAX_FIRST_EVENT,
+  TAX_INAPP_WORDS, TAX_CAL_BTN, TAX_CAL_EVENT, TAX_LEAVE_EVENT, TAX_CAL_NOTE, TAX_LEDE, TAX_NEXT_LINES, TAX_PASS_LINE, TAX_PATH, TAX_WHO_LINE, TAX_REMIND_LABEL, TAX_REMIND_ME_CONSENT, TAX_REMIND_ME_TITLE, TAX_SAMPLE_LABEL, TAX_SAMPLE_LADDER, TAX_SAMPLE_NOTE, TAX_SAMPLE_TAX, TAX_SIGNUP_LINES,
+  TAX_SIGNUP_NOTE, TAX_SIGNUP_TITLE, TAX_TRIAL_LINE, TAX_TRUST, taxSource, TAX_OTHER_ADD, TAX_OTHER_LABEL, TAX_SALARY_HINT, TAX_INSTANT_SIGNUP_LINE, TAX_FOCUS_EVENT,
   TAX_ALIVE_EVENT, TAX_ALIVE_SECS, TAX_EXAMPLE, TAX_EXAMPLE_ASK, TAX_EXAMPLE_CHANGE, TAX_EXAMPLE_EVENT, TAX_EXAMPLE_SALARY_NOTE, TAX_EXAMPLE_TAG,
-  taxExampleAnswer, taxExampleBody, taxExampleBox, taxExampleLead } from "../content/taxLanding";
+  taxExampleAnswer, taxExampleBody, taxExampleBox, taxExampleLead, nextAdvanceTaxDue, taxBtnCalc, taxCalcTitle, taxDescription, taxHeadline, taxMissLine, taxRemindMeLine,
+  taxSampleNext, taxTitle } from "../content/taxLanding";
 import { downloadCalendar } from "../lib/taxCalendar";
 import { inr } from "../lib/format";
 import { doNotTrack, track, trackLeave } from "../lib/analytics";
@@ -155,7 +156,7 @@ function RemindMe({ src }: { src: ReturnType<typeof taxSource> }) {
   return (
     <form className="lp-card txl-remindme" onSubmit={send} data-testid="tax-remind-form" aria-labelledby="txl-rm-h">
       <h2 id="txl-rm-h" className="txl-calc-h">{TAX_REMIND_ME_TITLE}</h2>
-      <p className="small muted">{TAX_REMIND_ME_LINE}</p>
+      <p className="small muted">{taxRemindMeLine(nextAdvanceTaxDue())}</p>
       <div className="txl-rm-row">
         <label className="txl-fld"><span className="sr-only">Your email address</span>
           <input name="email" type="email" inputMode="email" autoComplete="email" placeholder="you@example.com" maxLength={254} disabled={state.s === "busy"} data-testid="tax-remind-email" /></label>
@@ -170,6 +171,8 @@ function RemindMe({ src }: { src: ReturnType<typeof taxSource> }) {
 export function TaxLanding() {
   const { pathname, search } = useLocation();
   const src = taxSource(search);
+  // tax195: the next advance-tax due date, by the calendar as the page draws (the build's static HTML names the one on its own day)
+  const due = nextAdvanceTaxDue(), sampleNext = taxSampleNext(due);
   const [error, setError] = useState<string | null>(() => signInProblem(location.search, location.hash, signInUnfinished()));
   const [phase, setPhase] = useState<Phase>({ s: "idle" });
   const [remind, setRemind] = useState(false);
@@ -267,9 +270,10 @@ export function TaxLanding() {
   const kind = pathname.replace(/\/+$/, "") === "/tax" ? "tax" : "advance";
   // its own title, description and canonical address, set after the visitor half's own (as the ad landing does)
   useEffect(() => {
-    document.title = TAX_TITLE;
-    applySeo({ description: TAX_DESCRIPTION, canonical: absolute(TAX_PATH), index: true }, TAX_TITLE);
-  }, []);
+    const title = taxTitle(due);
+    document.title = title;
+    applySeo({ description: taxDescription(due), canonical: absolute(TAX_PATH), index: true }, title);
+  }, [due.date]);          // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (seen.current) return;
     seen.current = true;
@@ -344,15 +348,15 @@ export function TaxLanding() {
       <main id="main" tabIndex={-1} className="lp-wrap txl-main">
         <section className="txl-hero" aria-labelledby="txl-h1">
           <span className="eyebrow">Tax tool · for people who sell shares</span>
-          <h1 id="txl-h1" className="serif txl-h1">{TAX_HEADLINE}</h1>
+          <h1 id="txl-h1" className="serif txl-h1">{taxHeadline(due)}</h1>
           <div className="txl-know"><p className="txl-who" data-testid="tax-who">{TAX_WHO_LINE}</p>
-          <p className="small txl-miss" data-testid="tax-miss">{TAX_MISS_LINE}</p></div>
+          <p className="small txl-miss" data-testid="tax-miss">{taxMissLine(due)}</p></div>
           {/* calc134 (5 Dec, the ad's visitors: 79 views, 1 tap on "See how this is worked out", 0 sign-ups): the visitor's own 15 Dec amount
               comes first, from four typed figures (the in-app browsers most of them arrive in can't pick a file); the sample is the worked example under it */}
           {/* calc136 (5 Dec: 35 views, 0 uses of the four-figure form; the ad that brings most visitors asks for their broker's tax P&L): one
               number first, its kind a tap; the other figures one tap away; the broker-file button right under it, for everyone */}
           <form className="lp-card txl-calc" onSubmit={typedGo} data-testid="tax-typed" aria-labelledby="txl-calc-h">
-            <h2 id="txl-calc-h" className="txl-calc-h">{TAX_CALC_TITLE}</h2>
+            <h2 id="txl-calc-h" className="txl-calc-h">{taxCalcTitle(due)}</h2>
             {!more && (<>
               <div className="txl-kinds" role="radiogroup" aria-label="Where the gains are from: short-term or long-term shares, or F&O and intraday">
                 {([["stcg", "Short-term"], ["ltcg", "Long-term"], ["business", "F&O"]] as const).map(([k, l]) => (
@@ -383,7 +387,7 @@ export function TaxLanding() {
               ))}
               <label className="txl-fld"><span>{TAX_OTHER_LABEL}</span><input name="other" inputMode="decimal" autoComplete="off" placeholder="₹0" disabled={busy} data-testid="tax-other" value={other} onChange={(e) => setOther(e.target.value)} /></label>
             </div>}
-            <button type="submit" className="btn lp-cta txl-cta" disabled={busy} data-testid="tax-first-cta">{instant.s === "ok" && !instant.ex && !more ? TAX_BTN_FULL : TAX_BTN_CALC}</button>
+            <button type="submit" className="btn lp-cta txl-cta" disabled={busy} data-testid="tax-first-cta">{instant.s === "ok" && !instant.ex && !more ? TAX_BTN_FULL : taxBtnCalc(due)}</button>
             {/* conv158, moved by tax165 (owner: the offer in the first screen): the 7-day Pro trial right under the calculator's button */}
             <p className="small txl-trial" data-testid="tax-trial">{TAX_TRIAL_LINE}</p>
             {!more && <button type="button" className="txl-linkbtn small" onClick={() => { endExample("more"); setMore(true); }} data-testid="tax-more">{TAX_MORE_BTN}</button>}
@@ -395,12 +399,12 @@ export function TaxLanding() {
           </div>
           <section className="lp-card txl-sample" aria-labelledby="txl-sample-h" data-testid="tax-sample-ladder">
             <h2 id="txl-sample-h" className="sr-only">A sample: advance tax by due date</h2>
-            <div className="txl-s-top"><span className="badge warn">{TAX_SAMPLE_LABEL}</span><span className="small muted">FY 2026-27</span></div>
-            <p className="txl-next" data-testid="tax-sample-next">Next due {TAX_SAMPLE_NEXT}: <b className="txl-big">{rs(TAX_SAMPLE_LADDER.find((i) => i.date === TAX_SAMPLE_NEXT)?.due)}</b></p>
+            <div className="txl-s-top"><span className="badge warn">{TAX_SAMPLE_LABEL}</span><span className="small muted">{due.fy}</span></div>
+            <p className="txl-next" data-testid="tax-sample-next">Next due {sampleNext}: <b className="txl-big">{rs(TAX_SAMPLE_LADDER.find((i) => i.date === sampleNext)?.due)}</b></p>
             <table className="txl-table txl-ladder">
               <caption className="sr-only">Sample advance tax by due date, of {rs(TAX_SAMPLE_TAX)} for the year</caption>
               <tbody>{TAX_SAMPLE_LADDER.map((i) => (
-                <tr key={i.date} data-next={i.date === TAX_SAMPLE_NEXT ? "1" : undefined}><th scope="row">{i.date}</th><td>{i.pct}%</td><td className="txl-r txl-num">{rs(i.due)}</td></tr>
+                <tr key={i.date} data-next={i.date === sampleNext ? "1" : undefined}><th scope="row">{i.date}</th><td>{i.pct}%</td><td className="txl-r txl-num">{rs(i.due)}</td></tr>
               ))}</tbody>
             </table>
             <p className="small muted txl-s-note">{TAX_SAMPLE_NOTE}</p>

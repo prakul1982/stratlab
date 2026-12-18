@@ -9,11 +9,14 @@ register("data:text/javascript," + encodeURIComponent(`export async function res
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const W = await import("../src/content/taxLanding.ts");
 
-test("the sample ladder is the ad's: ₹16,900 in four plain shares, 15 Dec next", () => {
+test("the sample ladder is the ad's: ₹16,900 in four plain shares, the next due date's row named", () => {
   assert.equal(W.TAX_SAMPLE_TAX, 16900);
   assert.deepEqual(W.TAX_SAMPLE_LADDER.map((i) => [i.date, i.pct, i.due]), [["15 Jun", 15, 2535], ["15 Sep", 45, 7605], ["15 Dec", 75, 12675], ["15 Mar", 100, 16900]]);
   for (const i of W.TAX_SAMPLE_LADDER) assert.equal(i.due, Math.round(W.TAX_SAMPLE_TAX * i.pct / 100));
-  assert.equal(W.TAX_SAMPLE_NEXT, "15 Dec");
+  // (changed on purpose, tax195: the next due date follows the calendar): the row named is the next due date's, 15 Dec on the test clock's 28 Oct 2026, 15 Mar after 15 Dec
+  assert.equal(W.taxSampleNext(W.nextAdvanceTaxDue()), "15 Dec");
+  assert.equal(W.taxSampleNext(W.nextAdvanceTaxDue(new Date("2026-12-18T10:00:00+05:30"))), "15 Mar");
+  for (const d of ["2026-05-01", "2026-08-01", "2026-11-01", "2027-02-01"]) assert.ok(W.TAX_SAMPLE_LADDER.some((i) => i.date === W.taxSampleNext(W.nextAdvanceTaxDue(new Date(`${d}T12:00:00+05:30`))))); 
   assert.match(W.TAX_SAMPLE_LABEL, /Sample/);
 });
 
@@ -51,12 +54,17 @@ test("the page: sample ladder before the buttons, the sample button before the f
   for (const e of ["tax_landing_view", "tax_tryout_run", "tax_signup"]) assert.ok(t.includes(e));
 });
 
-test("conv133: the first screen says who must pay and what missing 15 Dec costs (the sample's own interest); the calendar file is made in the browser", async () => {
+test("conv133: the first screen says who must pay and what missing the next due date costs (the sample's own interest); the calendar file is made in the browser", async () => {
   const t = read("src/pages/TaxLanding.tsx");
   assert.ok(t.indexOf('data-testid="tax-who"') < t.indexOf('data-testid="tax-sample-ladder"'));
   assert.match(W.TAX_WHO_LINE, /₹10,000/);
-  assert.match(W.TAX_MISS_LINE, /234C/); assert.match(W.TAX_MISS_LINE, /1% a month/);
-  assert.equal(W.TAX_SAMPLE_234C, Math.round(12675 * 0.01 * 3));      // 380: 3 months on the 15 Dec instalment
+  // (changed on purpose, tax195: the next due date follows the calendar): the instalment named is the next one; 3 months of 234C on the first three, 1 on March's
+  const dec = W.nextAdvanceTaxDue(), mar = W.nextAdvanceTaxDue(new Date("2026-12-18T10:00:00+05:30"));
+  assert.match(W.taxMissLine(dec), /234C/); assert.match(W.taxMissLine(dec), /1% a month/);
+  assert.equal(W.taxSample234C(dec), Math.round(12675 * 0.01 * 3));      // 380: 3 months on the 15 Dec instalment
+  assert.equal(W.taxMissLine(dec), "Miss 15 Dec and section 234C adds 1% a month on the shortfall: ₹380 on the sample below.");
+  assert.equal(W.taxSample234C(mar), Math.round(16900 * 0.01 * 1));      // 169: 1 month on the 15 Mar instalment
+  assert.equal(W.taxMissLine(mar), "Miss 15 Mar and section 234C adds 1% a month on the shortfall: ₹169 on the sample below.");
   assert.equal(W.TAX_CAL_EVENT, "tax_calendar_add");
   assert.ok(t.includes("tax_landing_view") && t.includes("tax_tryout_run") && t.includes("tax_signup") && t.includes("TAX_FIRST_EVENT"));
   const { calendarText } = await import("../src/lib/taxCalendar.ts");

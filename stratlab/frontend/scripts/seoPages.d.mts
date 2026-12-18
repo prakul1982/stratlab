@@ -6,7 +6,7 @@ export function pageHtml(template: string, page: { title: string; description: s
   heading?: string; summary?: string[]; faq?: boolean; body?: string; after?: string; readable?: boolean }): string;
 export function legalBody(path: string, heading: string): string;
 export const NOT_FOUND_LINKS: string;
-export function pageFiles(template: string): [string, string][];
+export function pageFiles(template: string, fonts?: string[], pub?: string[], now?: Date): [string, string][];
 export function libraryFiles(template: string, entries?: Record<string, unknown>): [string, string][];
 export function apiBase(env?: Record<string, string | undefined>, vercel?: unknown): string | null;
 export function libraryEntries(env?: Record<string, string | undefined>, get?: typeof fetch): Promise<Record<string, unknown>>;
