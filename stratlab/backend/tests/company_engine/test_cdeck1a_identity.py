@@ -81,14 +81,22 @@ def test_every_kpi_of_the_family_is_carried_with_a_value_or_why_not():
 
 
 def test_a_hospitals_arpob_occupancy_and_beds_say_why_they_are_missing():
+    # (changed on purpose, gold196: recaptured inputs 19 Dec) APOLLOHOSP's recapture holds its document read and the collector's read of its
+    # latest presentation, so its ARPOB, occupancy, beds and length of stay are stated, each with its period and source; the measures it
+    # still lacks say why, and the collector's held and not-found reads are read on ULTRACEMCO's capture (they were APOLLOHOSP's on 16 Dec)
     m = MB.build(FX.golden("apollohosp"))
     got = {k.id: k for k in m.lens.kpis}
     assert {"arpob", "occupancy", "beds_op", "alos"} <= set(got)
-    assert got["arpob"].gap == "not_disclosed" and "looked for in its latest presentation" in got["arpob"].values[0].flags[0]
-    assert got["occupancy"].gap == "not_read_yet" and got["occupancy"].values[0].flags[0].startswith(S.NOT_STORED)
-    assert "held by the collector's check" in got["occupancy"].values[0].flags[0]
+    for k in ("arpob", "occupancy", "beds_op", "alos"):
+        v = got[k].values[0]
+        assert got[k].status == "populated" and v.value is not None and v.period.end and v.source.kind == "document_read", k
+    assert got["payor_insurance"].gap == "not_disclosed" and got["payor_insurance"].values[0].flags[0].startswith("not disclosed: looked for in")
     assert all(k.values and (k.status == "populated") == (k.gap is None) for k in m.lens.kpis)
-    assert any(g.section == "lens" and "ARPOB" in g.what for g in m.data_gaps)
+    assert any(g.section == "lens" and "payor_insurance" in g.what for g in m.data_gaps)
+    u = {k.id: k for k in MB.build(FX.golden("ultracemco")).lens.kpis}
+    assert u["cem_realisation"].gap == "not_disclosed" and "looked for in its latest presentation" in u["cem_realisation"].values[0].flags[0]
+    assert u["cem_util"].gap == "not_read_yet" and u["cem_util"].values[0].flags[0].startswith(S.NOT_STORED)
+    assert "held by the collector's check" in u["cem_util"].values[0].flags[0]
 
 
 def test_a_kpi_no_source_is_stored_for_is_not_stored_yet():

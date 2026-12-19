@@ -146,8 +146,12 @@ def test_w3_reads_a_blank_own_figure_a_one_row_column_and_a_missing_dot(maruti, 
     s = sec(bad, "peers")
     t = blk(s, "peer_table")
     next(r for r in t["rows"] if r["key"] == sym)["cells"]["roce"] = {"text": "–"}
-    for r in t["rows"][2:]:                  # the column left filled by one row (here a peer's: the golden company has five years alone)
-        r["cells"]["sales_cagr_5y"] = {"text": "–"}
+    # the column left filled by one row, the company's own: (changed on purpose, gold196: recaptured inputs 19 Dec) the recapture keeps
+    # MARUTI's 11-year statements, so its own five-year growth prints, and every peer's is blanked here (on 16 Dec the company's was "–" and
+    # all peers' but the first were blanked)
+    for r in t["rows"]:
+        if r["key"] != sym:
+            r["cells"]["sales_cagr_5y"] = {"text": "–"}
     next(r for r in blk(s, "peer_medians")["rows"] if r["key"] == "roe")["cells"]["own"] = {"text": "–"}
     sc = blk(s, "peer_scatter")["meta"]
     sc["points"] = [p for p in sc["points"] if p["symbol"] != sym]
@@ -230,12 +234,18 @@ def test_w6_one_officer_change_keeps_its_page_filled_for_every_reader(maruti, sp
 
 
 def test_few_named_risks_join_the_filings_page_and_the_method_page_says_so():
-    b = serve.build("IN", "BHARTIARTL", built_at=BUILT_AT, inputs=FX.golden("bhartiartl"), readers=MB.Readers())
+    # (changed on purpose, gold196: recaptured inputs 19 Dec) BHARTIARTL's recapture keeps its daily closes, so its risks are listed under
+    # its price line; MSFT (no closes stored) names three short risks, too short to fill half a page as cards (base.under_half), and they
+    # join its filings page
+    b = serve.build("US", "MSFT", built_at=BUILT_AT, inputs=FX.golden("msft"), readers=MB.Readers())
     js = to_json(b.spec)
     assert "risks" not in [s["kind"] for s in js["sections"]]
     ev = sec(js, "events")
     t = blk(ev, "risks_named")
-    assert not t["meta"].get("appendix") and len(t["rows"]) < B.CARDS_MIN
+    assert not t["meta"].get("appendix") and len(t["rows"]) < B.CARDS_TWO_UP
+    bh = serve.build("IN", "BHARTIARTL", built_at=BUILT_AT, inputs=FX.golden("bhartiartl"), readers=MB.Readers())
+    rk = sec(to_json(bh.spec), "risks")
+    assert blk(rk, "price_line") and blk(rk, "risks_named")
     from app.theme_engine.gates.layout import laid_out
     _p, pg, _r, _a = laid_out(js)
     assert any(pl.block == "risks_named" for p in pg.pages if p.kind != "appendix" for pl in p.placements)     # on a body page

@@ -289,7 +289,13 @@ def test_each_golden_company_says_what_its_filings_readers_hold(slug):
     inp = FX1.golden(slug)
     m = MB.build(inp, "2026-12-16T00:00:00+00:00")
     us = inp["region"] == "US"
-    assert m.results_filed.state == ("not_filed" if us else "not_read") and m.related_party.state == m.results_filed.state
+    # (changed on purpose, gold196: recaptured inputs 19 Dec) the recaptures keep the results filings read (results_filed "ok" for every
+    # Indian company but GENSOL's frozen capture) and, for two companies, the pledge filings: each reader holds what its capture holds
+    # or says it is not read
+    assert m.results_filed.state in (("not_filed",) if us else ("not_read", "ok"))
+    assert m.related_party.state in (("not_filed",) if us else ("not_read", "ok"))
     assert m.ratings_coverage.state in (("not_filed",) if us else ("not_read", "ok", "not_filed"))
-    assert m.ownership.pledge_state == ("not_filed" if us else "not_read") and m.changes_coverage is not None
+    assert m.ownership.pledge_state in (("not_filed",) if us else ("not_read", "ok")) and m.changes_coverage is not None
+    if not us and not inp.get("filed"):
+        assert m.results_filed.state == "not_read", slug                # nothing kept: said not read, never invented
     assert m.statements.vs_standalone is None or m.statements.vs_standalone.state in ("ok", "not_read", "not_filed")
