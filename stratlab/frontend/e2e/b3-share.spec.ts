@@ -85,7 +85,8 @@ test("a finished theme is shared as a teaser of its layers, and its public pages
   const phone = info.project.name === "phone";
   const me = who(info, 1);
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]).catch(() => undefined);
-  await open(page, `/research/themes?region=IN&q=${encodeURIComponent(THEME)}`, "The whole chain in one table", me.session);
+  // (changed on purpose, e2e198: rm199 serves the engine's page, whose ready line is "Figures from the theme's model", not v1's "The whole chain in one table")
+  await open(page, `/research/themes?region=IN&q=${encodeURIComponent(THEME)}`, "Figures from the theme's model", me.session);
   // the button shows once the map and its checks are finished (only then is the theme kept in the library)
   await expect(page.getByTestId("share-research")).toBeVisible({ timeout: 120_000 });
   const token = await share(page, /^\/research\/share\/theme$/);
