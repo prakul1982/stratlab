@@ -125,10 +125,8 @@ def test_a_name_on_two_lines_gets_a_row_of_two_lines():
         return {f.code for f in checks.check_scene(matrix.who_sells_what(rs, ["Industrial", "Retail"], w=4.0, h=h))}
     # at 4.0 in the twelve rows shared evenly gave the two-line name a row of one and a half lines: it ran into its neighbours (L5) and
     # nothing asked for more height; now the rows that do not fit are said (L1), so the block is given more, and at 4.5 in all fit
-    # (changed on purpose, ui197: the how-to-read line is no longer printed under the visual, so the rows have its 0.4 in: 3.5 in is
-    # where they no longer fit, 4.0 in now fits all)
-    assert codes(3.5) == {"L1"}
-    assert codes(4.0) == set()
+    assert codes(4.0) == {"L1"}
+    assert codes(4.5) == set()
 
 
 # ---------- round 2: marks with v1's meanings, decided once in figures ----------
