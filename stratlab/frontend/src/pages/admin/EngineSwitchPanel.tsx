@@ -11,7 +11,7 @@ import { globalLine, gradeText, servedText, whyText, type KnownIssueRow, type Kn
  * and audited (the log below). */
 
 type ThemeRef = { id: string; label: string; q: string; region: string };
-const MODES = [{ value: "v2", label: "v2" }, { value: "last_good", label: "Last passing build only" }];
+const MODES = [{ value: "v2", label: "v2" }, { value: "last_good", label: "Last good" }];
 /** int198: the menu's value for a stored mode (nothing stored, or a retired one the backend reads as v2, shows v2). */
 const shown = (m: string | null | undefined) => (m === "last_good" ? "last_good" : "v2");
 

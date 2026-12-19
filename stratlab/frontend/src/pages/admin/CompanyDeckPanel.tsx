@@ -35,7 +35,7 @@ export function companyAutoLine(s: CompanySwitches): string {
 type IssueRow = { region: string; symbol: string; name: string; mode: string; served: string; why: string; urgent: boolean; known_issues: number; grade: string | null; score: number | null };
 type Issues = { companies: IssueRow[]; shadow: IssueRow[] };
 
-const MODES = [{ value: "v2", label: "v2" }, { value: "last_good", label: "Last passing build only" }];
+const MODES = [{ value: "v2", label: "v2" }, { value: "last_good", label: "Last good" }];
 /** int198: the menu's value for a stored mode (nothing stored, or a retired one the backend reads as v2, shows v2). */
 const shown = (m: string | null | undefined) => (m === "last_good" ? "last_good" : "v2");
 const WHY: Record<string, string> = { rollback_all: "every company rolled back", company: "set here", env_company: "set in the environment",
@@ -96,7 +96,7 @@ export function CompanyDeckPanel() {
   ];
   return (
     <Card label="Company decks" testId="company-decks">
-      <CardHead title="Company decks" info="How a company's download is served. v2 serves the company engine's build (a build with a P0 gives way to the last passing one); Last passing build only serves the last build that passed its checks and builds nothing new. Roll back serves a company, or every company, its last passing build only at once; a company with none answers that it is not ready." />
+      <CardHead title="Company decks" info="How a company's download is served. v2 serves the company engine's build (a build with a P0 gives way to the last passing one); Last good serves only the last build that passed its checks and builds nothing new. Roll back serves a company, or every company, its last passing build only at once; a company with none answers that it is not ready." />
       {!s ? <Skeleton label="Reading the company decks' switches" lines={3} /> : (
         <>
           <p className="k-small" data-testid="company-decks-global">{companyGlobalLine(s)}</p>

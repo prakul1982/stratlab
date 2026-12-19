@@ -25,9 +25,10 @@ test("Admin → Library carries the company decks' switches, each change through
   // (changed on purpose, int198: rm199 retired today's deck; a rollback serves the last passing build only)
   assert.match(p, /<ConfirmDialog title=\{ask\.scope === "all" \? "Serve every company its last passing build only\?"/);
   // int198: the mode menus offer v2 and the last passing build only; no v1, shadow or v2 figures, no "Shadow it"
+  // (changed on purpose, int198 ui-lint: the option reads "Last good", short enough that the company table's actions column fits 1280px)
   for (const f of ["src/pages/admin/CompanyDeckPanel.tsx", "src/pages/admin/EngineSwitchPanel.tsx"]) {
     const src = read(f);
-    assert.match(src, /const MODES = \[\{ value: "v2", label: "v2" \}, \{ value: "last_good", label: "Last passing build only" \}\];/, f);
+    assert.match(src, /const MODES = \[\{ value: "v2", label: "v2" \}, \{ value: "last_good", label: "Last good" \}\];/, f);
     assert.ok(!/value: "(v1|shadow|v2data|default)"|>Shadow it<|label: "v2 figures"/.test(src), f);
   }
 });
