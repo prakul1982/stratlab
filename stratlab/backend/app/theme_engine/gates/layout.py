@@ -42,7 +42,14 @@ def laid_out(spec: Any):
     from ..layout.paginate import compose, paginate
     sp = a_spec(spec)
     pg = paginate(blocks.to_sections(sp))
-    return compose(pg, source_line(spec)), pg, list(sp.required), list(sp.appendix_blocks)
+    return compose(pg, source_line(spec), subject=subject_of(spec)), pg, list(sp.required), list(sp.appendix_blocks)
+
+
+def subject_of(spec: Any) -> str:
+    """ui197: what a document is about, named over each page's title ("HDFC Bank Ltd", "Cement"): its header's name."""
+    from ..contracts import Contract, to_json
+    d = to_json(spec) if isinstance(spec, Contract) else dict(spec or {})
+    return str((d.get("header") or {}).get("name") or "")
 
 
 def source_line(spec: Any) -> str:

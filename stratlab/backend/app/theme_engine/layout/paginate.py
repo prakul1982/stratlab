@@ -978,38 +978,72 @@ def paginate(sections: list[SectionSpec]) -> Pagination:
 
 # ---------- pages as scenes ----------
 
-KICKER_Y = 0.36            # the section's name, small, over the page's action title
+KICKER_Y = 0.32           # the deck's subject and the section's name, small capitals, over the page's action title
 TITLE_Y = KICKER_Y + 0.26
 SOURCE = "Source: the companies' filed figures and exchange closes; StratLab analysis. Not investment advice."
+MARK_H = 0.44              # ui197: the StratLab mark at the top right of every page, as the v1 decks drew it
+MARK_ROOM = 0.6            # the width the kicker and the title leave it
+NOT_ADVICE = "Not investment advice."
 
 
-def title_size(text: str, w: float = tk.CONTENT_W, lines: int = 2) -> float:
+def title_size(text: str, w: float = tk.CONTENT_W - MARK_ROOM, lines: int = 2) -> float:
     """The action title's size: the title size, stepped down a point at a time to TITLE_MIN, the first at which it takes `lines` lines
-    with its words whole (a longer title is set at TITLE_MIN and reported by the scene: never cut)."""
+    with its words whole in the serif (a longer title is set at TITLE_MIN and reported by the scene: never cut)."""
     s = float(tk.TITLE)
-    while s > tk.TITLE_MIN and not ms.fit_lines(text, s, w, lines, True)[1]:
+    while s > tk.TITLE_MIN and not ms.fit_lines(text, s, w, lines, head=True)[1]:
         s -= 1.0
     return s
 
 
-def _frame(page: PagePlan, n: int, of: int, footer: str) -> Scene:
-    """A page's frame (design round 1): white paper; the section's name small in the accent over the page's action title (its finding in
-    one sentence, with its figure: the section's headline), in navy, on up to two lines; a hairline and the source line at the foot,
-    the page number on the right. No band, no box, no ornament."""
+def kicker_of(subject: str, section: str, w: float = tk.CONTENT_W - MARK_ROOM) -> str:
+    """The line over a page's title: "HDFC BANK LTD · WHO OWNS IT" (the v1 decks' eyebrow), the section's name alone when both do not fit
+    one line."""
+    parts = [x for x in (str(subject or "").strip(), str(section or "").strip()) if x]
+    if len(parts) == 2 and parts[0].lower() == parts[1].lower():          # the cover section is named by the subject itself
+        parts = parts[:1]
+    for cand in (" · ".join(parts).upper(), str(section or "").strip().upper()):
+        if cand and ms.width(cand, tk.KICKER, True) <= w:
+            return cand
+    return ""
+
+
+def footer_parts(footer: str, n: int, of: int) -> tuple[str, str]:
+    """The foot of a page as the v1 decks set it: "StratLab · <the source line>" on the left, "Not investment advice · n / N" on the
+    right (the source line's own "Not investment advice." moved there)."""
+    left, right = str(footer or "").strip(), f"{n} / {of}"
+    if left.endswith(NOT_ADVICE):
+        left = left[: -len(NOT_ADVICE)].rstrip(" .;,") + ("." if left[: -len(NOT_ADVICE)].rstrip().endswith(".") else "")
+        right = f"Not investment advice · {n} / {of}"
+    if left and not left.startswith("StratLab") and not left.startswith("Made with"):
+        left = f"StratLab · {left}"
+    return left.rstrip(), right
+
+
+def _frame(page: PagePlan, n: int, of: int, footer: str, subject: str = "") -> Scene:
+    """A page's frame. ui197 (the owner, of the round-1 white pages: "the previous ones had good design"): the v1 decks' frame again,
+    on the new layout: warm paper; the deck's subject and the section's name in small capitals over the page's action title (its finding
+    in one sentence, with its figure: the section's headline), set in the serif on up to two lines; the StratLab mark at the top right;
+    a rule and the source line at the foot, "Not investment advice" and the page number on the right."""
     sc = Scene(tk.PAGE_W, tk.PAGE_H, kind="page", id=f"page{n}", bg=tk.C["paper"])
-    kicker = page.title if page.headline else ""
+    kicker = kicker_of(subject, page.title if page.headline else "")
     title = page.headline or page.title
+    tw = tk.CONTENT_W - MARK_ROOM
     if kicker:
-        sc.text(tk.MARGIN, KICKER_Y, tk.CONTENT_W, kicker, tk.KICKER, max_lines=1, h=ms.lh(tk.KICKER), bold=True, color=tk.C["accent"],
+        sc.text(tk.MARGIN, KICKER_Y, tw, kicker, tk.KICKER, max_lines=1, h=ms.lh(tk.KICKER), bold=True, color=tk.C["muted"],
                 role="kicker")
-    size = title_size(title)
-    sc.text(tk.MARGIN, TITLE_Y, tk.CONTENT_W, title, size, max_lines=2, h=min(2 * ms.lh(size), tk.CONTENT_Y - TITLE_Y - tk.S2), head=True,
+    size = title_size(title, tw)
+    sc.text(tk.MARGIN, TITLE_Y, tw, title, size, max_lines=2, h=min(2 * ms.lh(size), tk.CONTENT_Y - TITLE_Y - tk.S2), head=True,
             color=tk.C["ink"], role="title")
+    from . import brand
+    brand.mark(sc, tk.PAGE_W - tk.MARGIN - brand.mark_width(MARK_H), KICKER_Y, MARK_H)
     fy = tk.PAGE_H - tk.MARGIN / 2 - tk.FOOTER
-    sc.line(tk.MARGIN, fy, tk.PAGE_W - tk.MARGIN, fy, tk.C["line"], 0.6, role="rule")
-    sc.text(tk.MARGIN, fy + 0.06, tk.CONTENT_W - 1.0, footer, tk.SMALL, max_lines=1, color=tk.C["muted"], role="footer")
-    sc.text(tk.PAGE_W - tk.MARGIN - 1.0, fy + 0.06, 1.0, f"{n} / {of}", tk.SMALL, max_lines=1, color=tk.C["muted"], align="right",
-            role="footer")
+    left, right = footer_parts(footer, n, of)
+    rw = ms.width(right, tk.SMALL) + 0.05
+    sc.line(tk.MARGIN, fy, tk.PAGE_W - tk.MARGIN, fy, tk.C["line2"], 0.75, role="rule")
+    if left and ms.width(left, tk.SMALL) > tk.CONTENT_W - rw - tk.S4:
+        left = footer
+    sc.text(tk.MARGIN, fy + 0.06, tk.CONTENT_W - rw - tk.S4, left, tk.SMALL, max_lines=1, color=tk.C["muted"], role="footer")
+    sc.text(tk.PAGE_W - tk.MARGIN - rw, fy + 0.06, rw, right, tk.SMALL, max_lines=1, color=tk.C["muted"], align="right", role="footer")
     return sc
 
 
@@ -1026,13 +1060,14 @@ def with_band(t: TableSpec, start: int, end: int) -> TableSpec:
                      t.pad_y)
 
 
-def compose(pg: Pagination, footer: str = SOURCE, extra: int = 0) -> list[Scene]:
+def compose(pg: Pagination, footer: str = SOURCE, extra: int = 0, subject: str = "", start: int = 1) -> list[Scene]:
     """The pages as scenes: title band, headline, footer and each placed block (visuals built at their box's size, tables drawn from
     their rows on this page, header repeated). polish171: `extra` pages the served file adds after these (the known-issues list), so each
-    page's number says the file's whole count."""
+    page's number says the file's whole count; ui197: `start` is the first page's number,
+    `subject` the deck's subject named over each page's title."""
     out = []
-    for n, page in enumerate(pg.pages, 1):
-        sc = _frame(page, n, len(pg.pages) + extra, footer)
+    for n, page in enumerate(pg.pages, start):
+        sc = _frame(page, n, len(pg.pages) + extra + start - 1, footer, subject)
         kinds = []
         for pl in page.placements:
             b = pg.blocks[pl.block]

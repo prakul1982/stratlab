@@ -4,6 +4,7 @@ a collision only when no candidate is free."""
 from __future__ import annotations
 
 import math
+import re
 from dataclasses import dataclass
 
 from ..layout import measure as ms
@@ -12,6 +13,16 @@ from ..layout.grid import Box
 from ..layout.scene import Dropped, Scene, Text
 
 HOW = tk.SMALL
+
+
+PERIOD = re.compile(r"^(?:(?:Q[1-4]|H[12]|9M)\s*)?(?:FY\s?'?\d{2,4}|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+'?\d{2,4}|"
+                    r"(?:19|20)\d{2}(?:-\d{2})?)$", re.I)
+
+
+def periods(groups: list[dict]) -> bool:
+    """Whether the bars are one whole over time (each group named by a period: "Mar 2025", "FY26", "Q1 FY26", "2024"), not several
+    wholes side by side."""
+    return len(groups) > 1 and all(PERIOD.match(str(g.get("name") or "").strip()) for g in groups)
 
 
 def nice_ticks(lo: float, hi: float, n: int = 4) -> list[float]:
@@ -61,20 +72,17 @@ def how_lines(w: float) -> int:
 
 
 def frame(kind: str, w: float, h: float, title: str = "", how: str = "", vid: str = "") -> tuple[Scene, Box]:
-    """A visual's scene with its title on top and its "how to read" line at the bottom; the plot box between them."""
+    """A visual's scene with its title on top and the plot box under it; its "how to read" kept on the scene (ui197: not printed)."""
     sc = Scene(w, h, kind=kind, id=vid or kind, title=title, how_to_read=how)
     sc.meta["width_class"] = "narrow" if narrow(w) else "wide"
     top, bottom = 0.0, h
     if title:
         t = sc.text(0, 0, w, title, tk.BODY, bold=True, max_lines=2, color=tk.C["ink2"], role="title")
         top = t.need_h() + tk.S2
-    if how:
-        lines = ms.wrap(how, HOW, w)
-        hh = len(lines) * ms.lh(HOW)
-        sc.text(0, h - hh, w, how, HOW, max_lines=how_lines(w), color=tk.C["muted"], role="how")
-        bottom = h - hh - tk.S2
-    else:
+    if not how:
         sc.overflow.append(f"{sc.id}: no 'how to read' line")
+    # ui197 (the owner, of a sentence under every chart: the v1 decks had "very little meta-text"): the "how to read" stays the visual's
+    # own (the scene carries it, the web's hover reads it, the gates still ask every visual for one) but is not printed under it
     return sc, Box(0, top, w, max(0.0, bottom - top))
 
 

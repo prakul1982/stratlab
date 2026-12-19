@@ -35,8 +35,13 @@ def _fits(sc: Scene, vid: str, need: float, box: Box) -> None:
         sc.overflow.append(f"{vid}: needs {need:.2f} in, has {box.h:.2f}")
 
 
+FIGURE = 18               # ui197: a card's leading figure, in the serif
+CARD_PAD = tk.S2
+
+
 def _item_h(it: dict, tw: float, size: float) -> float:  # noqa: D103
-    hh = len(ms.wrap(it["title"], size, tw, True)) * ms.lh(size) if it.get("title") else 0.0
+    hh = (ms.lh(FIGURE) + tk.S1) if it.get("figure") else 0.0
+    hh += len(ms.wrap(it["title"], size, tw, True)) * ms.lh(size) if it.get("title") else 0.0
     hh += (tk.S1 + len(ms.wrap(it["text"], size, tw)) * ms.lh(size)) if it.get("text") else 0.0
     hh += (tk.S1 + len(ms.wrap(it["sub"], tk.SMALL, tw)) * ms.lh(tk.SMALL)) if it.get("sub") else 0.0
     return max(BADGE, hh)
@@ -54,11 +59,26 @@ def icons(items: list[dict], *, w: float, h: float, cols: int = 2, size: float =
     gx = tk.S5
     cw = (box.w - gx * (cols - 1)) / cols
     marks = numbered or any(str(it.get("badge") or "") for it in shown)
+    cards = not marks and sum(1 for it in shown if it.get("figure")) * 2 >= len(shown)
     lead = BADGE if marks else 0.04 + tk.S1
     tw = cw - lead - tk.S2
+    if cards:                # ui197: findings with their figures as cards, each leading with its figure large (the v1 decks' tiles),
+        # side by side: up to four a row, two rows alike
+        lead, gx = CARD_PAD - tk.S2, tk.S3
+        size = tk.SMALL
+        if not narrow(w):
+            cols = min(4, len(shown)) if len(shown) <= 4 else min(4, -(-len(shown) // 2))
     rows = -(-len(shown) // cols)
-    rh = [max(_item_h(it, tw, size) for it in shown[r * cols:(r + 1) * cols]) for r in range(rows)]
-    gap = tk.S3 if rows < 2 else min(tk.S6, max(tk.S3, (box.h - sum(rh)) / (rows - 1)))
+    if cards:
+        cw = (box.w - gx * (cols - 1)) / cols
+        tw = cw - 2 * CARD_PAD
+        rows = -(-len(shown) // cols)
+    rh = [max(_item_h(it, tw, size) for it in shown[r * cols:(r + 1) * cols]) + (2 * CARD_PAD if cards else 0.0) for r in range(rows)]
+    if cards and rows > 0:       # the cards share the height they are given, a row's cards alike
+        spare = box.h - sum(rh) - tk.S3 * (rows - 1)
+        if spare > 0:
+            rh = [x + min(spare / rows, 0.6) for x in rh]
+    gap = tk.S3 if rows < 2 or cards else min(tk.S6, max(tk.S3, (box.h - sum(rh)) / (rows - 1)))
     _fits(sc, vid, sum(rh) + tk.S3 * (rows - 1), box)
     y = box.y
     for r in range(rows):
@@ -69,12 +89,18 @@ def icons(items: list[dict], *, w: float, h: float, cols: int = 2, size: float =
             it = shown[k]
             x = box.x + c * (cw + gx)
             badge = str(it.get("badge") or (k + 1 if numbered else ""))
-            if badge:                 # a mark or an order: the badge as bold text in the accent, no circle
+            if cards:
+                sc.rect(x, y, cw, rh[r], tk.C["card"], stroke=tk.C["line"], stroke_w=0.75, radius=0.06, role="tile")
+            elif badge:               # a mark or an order: the badge as bold text in the accent, no circle
                 sc.text(x, y, BADGE, badge, tk.BODY, h=ms.lh(tk.BODY), max_lines=1, bold=True, color=tk.C["accent"], role="number")
             else:                     # design round 1: a short rule in the accent, no decorative numbered circle
                 sc.rect(x, y + 0.03, 0.04, max(ms.lh(size), _item_h(it, tw, size) - 0.06), tk.C["accent"], role="rule")
             tx = x + lead + tk.S2
-            yy = y
+            yy = y + (CARD_PAD if cards else 0.0)
+            if cards and it.get("figure"):
+                sc.text(tx, yy, tw, it["figure"], FIGURE, h=ms.lh(FIGURE), max_lines=1, head=True, color=tk.C["ink"], role="number",
+                        group=f"{vid}:figure:{k}")
+                yy += ms.lh(FIGURE) + tk.S1
             if it.get("title"):
                 t = sc.text(tx, yy, tw, it["title"], size, bold=True, color=tk.C["ink"], role="label")
                 yy += t.need_h() + tk.S1
@@ -85,6 +111,81 @@ def icons(items: list[dict], *, w: float, h: float, cols: int = 2, size: float =
                 sc.text(tx, yy, tw, it["sub"], tk.SMALL, color=tk.C["muted"], role="label")
         y += rh[r] + gap
     sc.meta["cols"] = cols
+    return sc
+
+
+CHIP_H = 0.3
+
+
+def _chip_rows(names: list[str], w: float, size: float) -> list[list[tuple[str, float]]]:
+    rows: list[list[tuple[str, float]]] = [[]]
+    x = 0.0
+    for n in names:
+        cw = min(ms.width(n, size) + 2 * tk.S2 + 0.02, w)
+        if rows[-1] and x + cw > w + 1e-6:
+            rows.append([])
+            x = 0.0
+        rows[-1].append((n, cw))
+        x += cw + tk.S1
+    return rows
+
+
+def _parts(sc: Scene, box: Box, shown: list[dict], vid: str) -> Scene:
+    """ui197 (the live Cement guide's "The parts of the industry": a label box and one line of names a part, two-thirds of the page
+    empty): a row a part: its name on its band with its count, its revenue as a bar on one scale (the largest part the longest), and its
+    largest companies as chips; the rows share the page's height."""
+    lab, size = tk.BODY, tk.SMALL
+    lw = max(min(2.4, box.w * 0.2), max(two_line_width(ln["title"], lab, True) for ln in shown) + 2 * tk.S2 + 0.01)
+    vals = [ln["value"] for ln in shown if isinstance(ln.get("value"), (int, float)) and ln["value"] > 0]
+    top = max(vals) if vals else 0.0
+    bw = (box.w - lw) * 0.36 if top else 0.0
+    vw = max([ms.width(ln.get("display") or "", size, True) for ln in shown] + [0.0]) + tk.S2
+    cx0 = box.x + lw + tk.S3 + (bw + vw + tk.S3 if top else 0.0)
+    cw_ = box.right - cx0
+    plan = []
+    for ln in shown:
+        th = len(ms.wrap(ln["title"], lab, lw - 2 * tk.S2, True)) * ms.lh(lab)
+        ch = ms.lh(size) if ln.get("count") else 0.0
+        rows = _chip_rows(ln.get("chips") or [], cw_, size)
+        need = max(th + ch + 2 * tk.S1 + (tk.S1 if ch else 0.0), len(rows) * (CHIP_H + tk.S1) - tk.S1 + 2 * tk.S1)
+        plan.append((ln, th, ch, rows, need))
+    total = sum(p[4] for p in plan)
+    gap = tk.S1
+    _fits(sc, vid, total + gap * (len(plan) - 1), box)
+    extra = max(0.0, (box.h - total - gap * (len(plan) - 1)) / len(plan))
+    extra = min(extra, 0.5)
+    y = box.y
+    for ln, th, ch, rows, need in plan:
+        hh = need + extra
+        sc.rect(box.x, y, lw, hh, tk.C["chip"], radius=0.04, role="band")
+        ty = y + (hh - th - ch - (tk.S1 if ch else 0.0)) / 2
+        sc.text(box.x + tk.S2, ty, lw - 2 * tk.S2, ln["title"], lab, h=th, bold=True, color=tk.C["ink"], role="name", max_lines=2)
+        if ch:
+            sc.text(box.x + tk.S2, ty + th + tk.S1, lw - 2 * tk.S2, ln["count"], size, h=ch, max_lines=1, color=tk.C["muted"], role="label")
+        if top:
+            bx = box.x + lw + tk.S3
+            v = ln.get("value")
+            if isinstance(v, (int, float)) and v > 0:
+                L = max(0.02, bw * v / top)
+                bh = min(0.34, hh * 0.5)
+                sc.rect(bx, y + (hh - bh) / 2, L, bh, tk.category(0), role="cat:0", tip=f"{ln['title']}: {ln.get('display') or ''}")
+                sc.text(bx + L + tk.S1, y + (hh - ms.lh(size)) / 2, vw, ln.get("display") or "", size, h=ms.lh(size), max_lines=1, bold=True,
+                        color=tk.C["ink"], role="value", group=f"{vid}:revenue")
+            else:                 # no revenue stored for the part: said, never a blank row
+                sc.text(bx + tk.S2, y + (hh - ms.lh(size)) / 2, bw, "no revenue stored", size, h=ms.lh(size), max_lines=1,
+                        color=tk.C["muted"], role="note")
+            sc.line(bx, y, bx, y + hh, tk.C["line2"], 0.75, role="zero")
+        cy = y + (hh - (len(rows) * (CHIP_H + tk.S1) - tk.S1)) / 2
+        for r in rows:
+            x = cx0
+            for name, cw in r:
+                sc.rect(x, cy, cw, CHIP_H, tk.C["card"], stroke=tk.C["line"], stroke_w=0.75, radius=0.06, role="chip")
+                sc.text(x + tk.S2, cy + (CHIP_H - ms.lh(size)) / 2, cw - 2 * tk.S2, name, size, h=ms.lh(size), max_lines=1,
+                        color=tk.C["ink"], role="label")
+                x += cw + tk.S1
+            cy += CHIP_H + tk.S1
+        y += hh + gap
+    sc.meta["form"] = "parts"
     return sc
 
 
@@ -102,6 +203,8 @@ def lanes(items: list[dict], *, w: float, h: float, size: float = tk.SMALL, titl
     shown = _usable(sc, items)
     if not shown:
         return sc
+    if not narrow(w) and not any(ln.get("steps") for ln in shown) and any(ln.get("chips") for ln in shown):
+        return _parts(sc, box, shown, vid)
     lab = tk.BODY
     # the name column is as wide as the longest name needs for two lines (L3), from 18% to 35% of the width; past that the lanes are
     # laid out as at the narrow class (each name a band over its steps)

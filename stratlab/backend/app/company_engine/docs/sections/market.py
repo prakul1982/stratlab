@@ -228,7 +228,7 @@ def ownership(ctx: Ctx):
     if len(hc) >= 2:
         blocks.append(S.table("holders_count", "Shareholders by quarter", [S.col("q", "Quarter"), S.col("n", "Shareholders", True)],
                               [S.row(q, {"q": text(q), "n": cell(ctx, f"holders:{q}")}) for q in hc[-6:]], priority=3))
-    return section("ownership", "ownership", "Who owns it", H.ownership(m, ctx.sym, qs[-1], qs[0]), blocks)
+    return section("ownership", "ownership", "Who owns it", H.ownership(m, ctx.sym, qs[-1], qs[-CHART_QUARTERS:][0]), blocks)
 
 
 EVENTS_MOST = 12

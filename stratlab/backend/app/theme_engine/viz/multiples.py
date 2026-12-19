@@ -1,6 +1,6 @@
 """Design round 2 visuals:
-- small multiples: one small line chart a group (a part of the theme) over the same years, its first and latest figures printed, on a
-  shared scale (ratios, comparable across panels) or each on its own (amounts of very different sizes, said in the how-to-read);
+- small multiples: one small line chart a group (a part of the theme) over the same years, on its value axis (ui197: labelled ticks and
+  grid lines), its latest figure printed, on a shared scale (ratios, comparable across panels) or each on its own (amounts of very different sizes, said in the how-to-read);
 - scorecard: a heat table, a row a part and a column a measure, each cell shaded from light to the ink by where it stands among the
   rows (the measure's direction says which end is better), its figure printed in it;
 - treemap: a segment mix as rectangles whose areas are the shares (squarified), each named with its share; round 4: the smallest folded into
@@ -15,7 +15,7 @@ from ..layout import measure as ms
 from ..layout import tokens as tk
 from ..layout.grid import Box
 from ..layout.scene import Scene
-from .base import drop, frame, names_note, narrow, note, show, span_domain
+from .base import drop, frame, names_note, narrow, nice_ticks, note, show, span_domain, tick_text
 from .mix import text_on
 
 PANEL_GAP = 0.22
@@ -70,36 +70,64 @@ def small_multiples(groups: list[dict], *, w: float, h: float, shared: bool = Tr
                 top = my + lab_h + tk.S1
         pts = g["points"]
         lo, hi = (glo, ghi) if shared else span_domain([p["value"] for p in pts] + ([med] if med is not None else []), 0.15)
-        first, last = show(pts[0]["value"], pts[0].get("display")), show(pts[-1]["value"], pts[-1].get("display"))
-        lw = max(ms.width(first, size), ms.width(last, size, True)) + tk.S1
-        pad = 0.05 if pw - 2 * lw >= 0.8 else 0.0            # round 4: the first and last figures clear of the line's end dots, with room
-        px0, px1 = x0 + lw + pad, x0 + pw - lw - pad
+        last = show(pts[-1]["value"], pts[-1].get("display"))
+        lw = ms.width(last, size, True) + tk.S1
         py0, py1 = top + lab_h / 2 + 0.02, y0 + ph - lab_h - tk.S1
+        # ui197 (the owner: "the previous ones had good design"; v1's charts had a value axis, the round-1 panels floated with no scale):
+        # each panel has its value axis, labelled ticks on the left and grid lines behind the line, as few ticks as read apart
+        unit_ = _unit(pts, unit)
+        ticks: list[float] = []
+        for k_ in (4, 3, 2):
+            tt = nice_ticks(lo, hi, k_)
+            tlo, thi = min(lo, tt[0]), max(hi, tt[-1])
+            if len(tt) < 2 or (py1 - py0) / (len(tt) - 1) >= lab_h + 0.02:
+                ticks, lo, hi = tt, tlo, thi
+                break
+        labels = tick_text(ticks, unit_) if ticks else []
+        tw = (max(ms.width(t_, size) for t_ in labels) + tk.S1) if labels else 0.0
+        px0, px1 = x0 + tw + tk.S1, x0 + pw - lw - tk.S1
         if py1 - py0 < 0.25 or px1 - px0 < 0.4:
             sc.overflow.append(f"{vid}: the panel of '{g['name']}' is too small ({pw:.2f} x {ph:.2f} in)")
             continue
         X = lambda k, px0=px0, px1=px1, n_=len(pts): px0 + k / (n_ - 1) * (px1 - px0)
         Y = lambda v, lo=lo, hi=hi, py0=py0, py1=py1: py1 - (v - lo) / (hi - lo) * (py1 - py0)
-        sc.line(px0, py1, px1, py1, tk.C["line"], 0.5, role="grid")
+        grp = f"{vid}:yticks" if shared else f"{vid}:{g['name']}:yticks"
+        for t_, s_ in zip(ticks, labels):
+            sc.line(px0, Y(t_), px1, Y(t_), tk.C["line"], 0.5, role="grid")
+            sc.text(x0, Y(t_) - lab_h / 2, tw, s_, size, h=lab_h, align="right", color=tk.C["muted"], role="tick", group=grp)
+        sc.line(px0, py1, px1, py1, tk.C["line2"], 0.75, role="axis")
+        if lo < 0 < hi:
+            sc.line(px0, Y(0), px1, Y(0), tk.C["ink2"], 0.75, role="zero")
         if med is not None:
             sc.line(px0, Y(med), px1, Y(med), tk.C["muted"], 0.75, dash=[0.05, 0.04], role="median")
         for k in range(len(pts) - 1):
-            sc.line(X(k), Y(pts[k]["value"]), X(k + 1), Y(pts[k + 1]["value"]), tk.C["bar"], 1.6, role="series")
-        sc.circle(X(0), Y(pts[0]["value"]), 0.03, tk.C["bar_soft"], role="mark")
+            sc.line(X(k), Y(pts[k]["value"]), X(k + 1), Y(pts[k + 1]["value"]), tk.category(0), 1.6, role="series")
+        if len(pts) <= 16:
+            for k in range(len(pts) - 1):
+                sc.circle(X(k), Y(pts[k]["value"]), 0.025, tk.category(0), role="mark")
         sc.circle(X(len(pts) - 1), Y(pts[-1]["value"]), 0.045, tk.C["accent"], role="highlight",
                   tip=f"{g['name']}: {last} in {pts[-1].get('label', '')}")
-        yf = min(max(Y(pts[0]["value"]) - lab_h / 2, top), py1 - lab_h - 0.02)      # above the year labels, never on them
         yl = min(max(Y(pts[-1]["value"]) - lab_h / 2, top), py1 - lab_h - 0.02)
-        sc.text(x0, yf, lw - tk.S1 / 2, first, size, h=lab_h, max_lines=1, align="right", color=tk.C["muted"], role="number",
-                group=f"{vid}:{g['name']}:first" if not shared else f"{vid}:first")
-        sc.text(px1 + tk.S1 / 2, yl, lw - tk.S1 / 2, last, size, h=lab_h, max_lines=1, bold=True, color=tk.C["ink"], role="number",
+        sc.text(px1 + tk.S1, yl, lw - tk.S1 / 2, last, size, h=lab_h, max_lines=1, bold=True, color=tk.C["ink"], role="number",
                 group=f"{vid}:{g['name']}:last" if not shared else f"{vid}:last")
         a, b = str(pts[0].get("label", "")), str(pts[-1].get("label", ""))
         wa, wb = ms.width(a, size) + 0.02, ms.width(b, size) + 0.02
-        if px0 + wa + tk.S2 < px1 - wb:      # the first year under the line's start when there is room beside the latest
+        if px0 + wa + tk.S2 < px1 - wb:      # the first period under the line's start when there is room beside the latest
             sc.text(px0, py1 + tk.S1 / 2, wa, a, size, h=lab_h, max_lines=1, color=tk.C["muted"], role="tick")
+            mid = len(pts) // 2
+            c_ = str(pts[mid].get("label", "")) if 0 < mid < len(pts) - 1 else ""
+            wc = ms.width(c_, size) + 0.02
+            if c_ and px0 + wa + tk.S3 < X(mid) - wc / 2 and X(mid) + wc / 2 + tk.S3 < px1 - wb:
+                sc.text(X(mid) - wc / 2, py1 + tk.S1 / 2, wc, c_, size, h=lab_h, max_lines=1, align="center", color=tk.C["muted"],
+                        role="tick")
         sc.text(px1 - wb, py1 + tk.S1 / 2, wb, b, size, h=lab_h, max_lines=1, align="right", color=tk.C["muted"], role="tick")
     return sc
+
+
+def _unit(pts: list[dict], unit: str) -> str:
+    """The unit a panel's own display strings print with ("%" for 14.3%, "x" for 2.4x), else the chart's."""
+    ends = {str(p.get("display") or "").strip()[-1:] for p in pts if p.get("display")}
+    return "%" if ends == {"%"} else "x" if ends == {"x"} else unit if unit in ("%", "x") else ""
 
 
 def _median(g: dict) -> float | None:

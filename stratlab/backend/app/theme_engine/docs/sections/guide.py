@@ -58,9 +58,12 @@ def lanes(ctx: Ctx) -> DocSection | None:
     rest = [x for x in counted_ if x.def_.id not in big]
     for x in [x for x in counted_ if x.def_.id in big]:     # design round 1: the largest parts with a company counted (the others a line)
         top = by_cap(ctx, x.members or x.adjacent)[:LARGEST]
+        rref = f"layer:{x.def_.id}:revenue:sum"
         lanes_.append({"key": x.def_.id, "name": x.def_.name, "text": S.text_cell(ctx.layer_text.get(x.def_.id, "")),
                        "items": [S.name_cell(m, s) for s in top],
-                       "sub": count_spans(ctx, f"layer:{x.def_.id}:members:count", "company counted", "companies counted")})
+                       "sub": count_spans(ctx, f"layer:{x.def_.id}:members:count", "company counted", "companies counted"),
+                       # ui197: the part's revenue, drawn as a bar beside its name (a picture of how big each part is)
+                       **({"revenue": S.ref_cell(m, rref)} if usable(ctx, rref) else {})})
     if rest:                # the smaller parts as one last lane: each named, with its count
         lanes_.append({"key": "rest", "name": "The smaller parts", "text": S.text_cell(""),
                        "items": [[S.layer_cell(m, x.def_.id), {"text": " ("}] + count_spans(ctx, f"layer:{x.def_.id}:members:count", "company",
@@ -73,6 +76,12 @@ def lanes(ctx: Ctx) -> DocSection | None:
                        "Each lane is one part of the industry: what it does, and its largest companies by market value.", min_h=3.0)]
 
     return S.section("lanes", "lanes", "The parts of the industry", H.for_section("lanes", m), blocks)
+
+
+def _lower_first(t: str) -> str:
+    """A phrase's first letter in lower case to go after a colon, unless its first word is an acronym or a name in capitals ("CAPEX")."""
+    w = t.split(" ", 1)[0]
+    return t if not t or len(w) > 1 and w[1:2].isupper() else t[:1].lower() + t[1:]
 
 
 def earns(ctx: Ctx) -> DocSection | None:
@@ -93,10 +102,15 @@ def earns(ctx: Ctx) -> DocSection | None:
         return None
     blocks = [S.visual("nodes", "earns", "How each part earns", {"parts": nodes},
                        "Each row is one part: the steps by which it earns, in order, and what it sells.", min_h=3.0)]
-    first = nodes[0]
-    step = (first["steps"] or [{}])[0].get("title") if first["steps"] else None
-    head = ([S.layer_cell(ctx.model, first["key"]), {"text": " earns first by "}] + [dict(step, ai=True) if isinstance(step, dict) else
-                                                                                    {"text": str(step), "ai": True}]
+    first = next((x for x in nodes if x["steps"]), nodes[0])
+    step = first["steps"][0].get("title") if first["steps"] else None
+    # ui197 (the live Cement guide: "Pan-India integrated producers earns first by Quarry limestone"): the step is the primer's own words,
+    # a verb phrase, said after a colon with its first letter in lower case (an acronym kept): "The first step for Pan-India integrated
+    # producers: quarry limestone"
+    if isinstance(step, dict):
+        step = dict(step, text=_lower_first(str(step.get("text") or "")), ai=True)
+    head = ([{"text": "The first step for "}, S.layer_cell(ctx.model, first["key"]), {"text": ": "},
+             step if isinstance(step, dict) else {"text": _lower_first(str(step)), "ai": True}]
             if step else H.for_section("earns", ctx.model))
     return S.section("earns", "earns", "How each part earns", head, blocks)
 

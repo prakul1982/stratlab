@@ -8,6 +8,7 @@ from .base import drop, frame, names_note, note, two_line_width
 
 MIN_SPAN = 0.1            # a sparkline's value span is at least 10% of its largest absolute value
 TILE_MIN = 1.45           # the narrowest a tile may be: tiles wrap onto another row before they get narrower
+VALUE_SIZE = 24           # ui197: a tile's figure, in the serif, where the tile has room (else the title size, else the heading's)
 
 
 def kpi_tiles(tiles: list[dict], *, w: float, h: float, title: str = "",
@@ -25,10 +26,10 @@ def kpi_tiles(tiles: list[dict], *, w: float, h: float, title: str = "",
         return sc
     n = len(shown)
     gap = tk.S3
-    pad0 = tk.S2
+    pad0 = tk.S3
     # a tile is as wide as its value on one line (at 15 pt) and its label and sub line on two each need: tiles wrap onto more rows
     # (the narrow class) rather than shrink their words
-    need = max([TILE_MIN] + [max(ms.width(t["value"], tk.HEADING, True), two_line_width(t["label"], tk.SMALL),
+    need = max([TILE_MIN] + [max(ms.width(t["value"], tk.HEADING, head=True), two_line_width(t["label"], tk.SMALL),
                                  two_line_width(t["sub"], tk.SMALL) if t.get("sub") else 0.0) + 2 * pad0 + 0.01 for t in shown])
     per = n
     while per > 1 and (box.w - gap * (per - 1)) / per < need:
@@ -37,21 +38,22 @@ def kpi_tiles(tiles: list[dict], *, w: float, h: float, title: str = "",
     tw = (box.w - gap * (per - 1)) / per
     th = (box.h - gap * (rows - 1)) / rows
     sc.meta["tiles_per_row"] = per
-    pad = tk.S2
+    pad = tk.S3
     for i, t in enumerate(shown):
         r, c = divmod(i, per)
         x = box.x + c * (tw + gap)
         top = box.y + r * (th + gap)
         bottom = top + th
-        # design round 1: no box; a rule over each tile, the figure in navy
-        sc.line(x, top, x + tw, top, tk.C["ink"], 1.5, role="tile")
+        # ui197: the v1 decks' card again: a rounded tile on the card colour with a soft border, the figure large in the serif
+        sc.rect(x, top, tw, th, tk.C["card"], stroke=tk.C["line"], stroke_w=0.75, radius=0.06, role="tile")
         y = top + pad
         lab = sc.text(x + pad, y, tw - 2 * pad, t["label"], tk.SMALL, max_lines=2, color=tk.C["muted"], role="label")
         y += lab.need_h() + tk.S1
         sub_h = (ms.text_height([t["sub"]], tk.SMALL, tw - 2 * pad) + tk.S1) if t.get("sub") else 0.0
         room = bottom - pad - y - tk.S1 - sub_h
-        vsize = tk.TITLE if ms.width(t["value"], tk.TITLE, True) <= tw - 2 * pad and ms.lh(tk.TITLE) <= room else tk.HEADING
-        sc.text(x + pad, y, tw - 2 * pad, t["value"], vsize, max_lines=1, bold=True, color=tk.C["ink"], role="number")
+        vsize = next((z for z in (VALUE_SIZE, tk.TITLE, tk.HEADING) if ms.width(t["value"], z, head=True) <= tw - 2 * pad
+                      and ms.lh(z) <= room), tk.HEADING)
+        sc.text(x + pad, y, tw - 2 * pad, t["value"], vsize, max_lines=1, head=True, color=tk.C["ink"], role="number")
         y += ms.lh(vsize) + tk.S1
         if t.get("sub"):
             sub = sc.text(x + pad, y, tw - 2 * pad, t["sub"], tk.SMALL, max_lines=2, color=tk.C["ink2"], role="label")
