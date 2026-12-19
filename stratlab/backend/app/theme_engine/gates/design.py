@@ -405,6 +405,8 @@ def explainer_findings(kind: str, spec: Any) -> list[Finding]:
     from ..viz import icons as I
     out: list[Finding] = []
     seen: list = []
+    # D23 reads a guide built on the explainer's primer (PRIMER_VERSION 4): a primer kept before it asked for eight words at most
+    explained = any(s.get("id") in ("makes", "making", "types") for s in _sections(spec))
     for s in _sections(spec):
         sid = s.get("id") or ""
         for b in s.get("blocks") or []:
@@ -428,7 +430,7 @@ def explainer_findings(kind: str, spec: Any) -> list[Finding]:
                                       + ", ".join(x["title"] for x in steps)[:120]))
                     if names:
                         seen.append(names)
-            if b.get("id") == "glossary" and len(meta.get("items") or []) < GP.GLOSSARY_MIN:
+            if b.get("id") == "glossary" and explained and len(meta.get("items") or []) < GP.GLOSSARY_MIN:
                 out.append(Finding(code="D23", severity="P2", subject=f"{kind}:{sid}",
                                    message=f"{len(meta.get('items') or [])} words to know, fewer than {GP.GLOSSARY_MIN}"))
     return out
