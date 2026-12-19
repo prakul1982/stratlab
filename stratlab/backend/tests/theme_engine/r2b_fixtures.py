@@ -182,5 +182,8 @@ def primer_for(model) -> dict:
                   {"name": "An old export scheme", "line": "It paid exporters a rebate.", "in_force": "ended"},
                   {"name": "Standards bureau", "line": "It sets product standards.", "in_force": "yes"}],
         "questions": ["How much of its revenue comes from its largest buyer?", "How much of its capacity is in use?"],
-        "glossary": [{"term": "Capacity", "means": "The most a plant can make."}, {"term": "Dealer", "means": "A shop that resells goods."}],
+        # (changed on purpose, guide201: the words to know are ten or more; fewer are asked for again and counted by the gate, D23)
+        "glossary": [{"term": "Capacity", "means": "The most a plant can make."}, {"term": "Dealer", "means": "A shop that resells goods."}]
+                    + [{"term": t, "means": f"An industry word: {t.lower()}."} for t in ("Order book", "Lead time", "Spares", "Warranty",
+                                                                                       "Channel", "Tender", "Licence", "Royalty")],
     }

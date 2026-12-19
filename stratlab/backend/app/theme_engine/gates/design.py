@@ -48,7 +48,7 @@ from typing import Any
 from ..contracts import Finding
 
 MIN_FILL = 0.60
-MAX_PAGES = {"analysis": 32, "guide": 18}          # (round 1; kept for reference)
+MAX_PAGES = {"analysis": 32, "guide": 24}          # guide201: 24 (the explainer's pages)          # (round 1; kept for reference)
 BODY_PAGES = {"analysis": (22, 30), "guide": (12, 22)}   # round 2 (the coordinator): body pages only; the appendix keeps every company
 BODY_PAGES["company"] = (16, 26)    # cdeck0 (company plan 3.2 and section 4, additive): a company deck's body; its appendix keeps every statement
 NO_FINDING_OK = frozenset({"appendix"})

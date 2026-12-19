@@ -408,6 +408,9 @@ def drivers(ctx: Ctx) -> DocSection | None:
 def rules(ctx: Ctx) -> DocSection | None:
     """The rules in force: under the revenue trend (drivers); a page of their own when the model has no five-year trend."""
     from .depth import trend_revenue
+    if not (ctx.primer or {}).get("rules"):
+        _no_primer(ctx, "rules", "rules")
+        return None
     if trend_revenue(Ctx(ctx.model, ctx.kind, ctx.blurbs, ctx.layer_text, ctx.insights, ctx.primer, [], ctx.lines)) is not None:
         return None
     xs = (ctx.primer or {}).get("rules") or []

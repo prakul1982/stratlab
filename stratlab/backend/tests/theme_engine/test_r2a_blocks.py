@@ -63,6 +63,11 @@ BLOCKS = {
     # (changed on purpose, ui197: the guide's parts with their own steps, a lane a part, drawn by the lanes)
     "part_steps": Block(kind="part_steps", id="part_steps", visual=True, rows=fx.LANES),
     "nodes": Block(kind="nodes", id="nodes", visual=True, rows=fx.ITEMS[:4]),
+    # (changed on purpose, guide201: the guide's explainer: cards led by a drawn icon, and how a product is made as an illustrated flow)
+    "icon_cards": Block(kind="icon_cards", id="icon_cards", visual=True, rows=[{**r, "icon": k} for r, k in zip(fx.ITEMS, ("factory", "truck",
+                                                                                                                       "house", "shop", "bolt", "gear"))]),
+    "step_flow": Block(kind="step_flow", id="step_flow", visual=True, rows=[{**r, "icon": k} for r, k in zip(fx.ITEMS[:6], ("mine", "kiln", "factory",
+                                                                                                                          "bag", "truck", "house"))]),
     # design round 2: five-year small multiples, a heat scorecard and a treemap of segment shares
     "small_multiples": Block(kind="small_multiples", id="trend", visual=True,
                              rows=[{"group": g, "label": f"Mar {2021 + i}", "value": cellv(100.0 + i * k, f"{100 + i * k:,}")}

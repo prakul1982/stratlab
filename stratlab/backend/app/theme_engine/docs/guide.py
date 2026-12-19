@@ -17,8 +17,18 @@ SECTIONS = (G.makes, G.making, G.types, G.costs, G.why, G.earns, G.words, G.ques
             G.numbers, G.industry_figures, stories.claims, G.drivers, G.rules)
 
 
+# a guide whose primer holds none of the explainer (kept before PRIMER_VERSION 4, or none at all): the numbers lead, as before guide201
+PLAIN_SECTIONS = (overview.cover, G.money_flow, G.lanes, G.earns, G.numbers, G.costs, stories.claims, G.drivers, G.rules, G.industry_figures,
+                  G.questions, G.words)
+
+
+def explains(ctx: Ctx) -> bool:
+    p = ctx.primer or {}
+    return bool(p.get("makes") or p.get("making") or p.get("types"))
+
+
 def build(model: ThemeModel, primer: dict | None = None, about: dict | None = None, ctx: Ctx | None = None) -> DocSpec:
     """`primer`: the stored primer (v1's kept shape or a v2 answer), checked here (narrative/primer.validate)."""
     ctx = ctx or ctx_for(model, "guide", about, None, primer)
     ctx.kind = "guide"
-    return assemble(ctx, SECTIONS)
+    return assemble(ctx, SECTIONS if explains(ctx) else PLAIN_SECTIONS)
