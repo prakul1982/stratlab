@@ -16,7 +16,7 @@ MEANS_MAX = 12        # design round 2: cards on the page of what each measure m
 MEANS_NAMED = 9       # lens174: the cards when the lens reads more measures than that (the others named in a line under them)
 BESIDE_MAX = 4        # design round 2: up to this many cards stand beside a chart, more go under it
 QUESTIONS_MAX, GLOSSARY_MAX = 5, 15   # guide201: five questions, each with what good looks like; up to fifteen words to know, a page of their own
-EARNS_PAGE = 4        # guide201: the most parts a page of how each part earns draws (more: two pictures, each its own finding)
+EARNS_PAGE = 4        # guide201: more parts than this: the picture's own title is left off, so they fit one page
 WHY_MAX = 5           # guide201: the drivers on the page of why the industry behaves as it does
 
 
@@ -39,8 +39,18 @@ def _no_primer(ctx: Ctx, kind: str, what: str) -> None:
 # the model's. A list the primer does not hold (asked for twice: guide_primer.ask_missing) leaves its page out, said in the omitted list,
 # never filled with words that would fit any industry.
 
-def _drawn_items(xs: list[dict], sub=None) -> list[dict]:
-    return [{"key": f"i{i}", "icon": x.get("icon") or "", "title": S.text_cell(x["title"], ai=True), "text": S.text_cell(x.get("text") or "", ai=True),
+# guide201: an item the primer names no icon for (a primer kept before icons were asked for) is drawn with its kind's (a driver's) or the
+# list's own; a key the primer names that the library does not draw is a neutral dot, counted by the gate (D21)
+KIND_ICON = {"demand": "chart", "prices": "tag", "input costs": "flame", "regulation": "gavel", "cycle": "chart", "seasonality": "calendar",
+             "competition": "people", "technology": "chip", "funding": "coins"}
+
+
+def _icon(x: dict, default: str) -> str:
+    return str(x.get("icon") or KIND_ICON.get(str(x.get("kind") or ""), "") or default)
+
+
+def _drawn_items(xs: list[dict], sub=None, default: str = "dot") -> list[dict]:
+    return [{"key": f"i{i}", "icon": _icon(x, default), "title": S.text_cell(x["title"], ai=True), "text": S.text_cell(x.get("text") or "", ai=True),
              **({"sub": sub(x)} if sub and sub(x) else {})} for i, x in enumerate(xs)]
 
 
@@ -79,7 +89,7 @@ def making(ctx: Ctx) -> DocSection | None:
     if not xs:
         _no_primer(ctx, "making", "how the product is made")
         return None
-    steps = [{"key": f"s{i}", "icon": x.get("icon") or "", "title": S.text_cell(x["title"], ai=True),
+    steps = [{"key": f"s{i}", "icon": x.get("icon") or "dot", "title": S.text_cell(x["title"], ai=True),
               "text": S.text_cell(x.get("text") or "", ai=True)} for i, x in enumerate(xs)]
     blocks = [S.visual("nodes", "making", "From raw material to the buyer", {"steps": steps},
                        "Read the steps in order, left to right and row by row: each circle is one step, with its name and what happens there.",
@@ -106,7 +116,7 @@ def why(ctx: Ctx) -> DocSection | None:
     if not xs:
         _no_primer(ctx, "why", "what moves the industry")
         return None
-    blocks = [S.visual("icons", "why", "What moves it", {"items": _drawn_items(xs), "drawn": True, "cols": 3 if len(xs) >= 5 else _cols(len(xs))},
+    blocks = [S.visual("icons", "why", "What moves it", {"items": _drawn_items(xs, default="chart"), "drawn": True, "cols": 3 if len(xs) >= 5 else _cols(len(xs))},
                        "Each card is one thing that moves the whole industry, in general: not a statement about any one company.", min_h=3.0)]
     return S.section("why", "why", "Why it behaves the way it does", primer_headline("What moves it most: ", xs[0]["title"]), blocks)
 
@@ -181,13 +191,23 @@ def earns(ctx: Ctx) -> DocSection | None:
     parts = (ctx.primer or {}).get("parts") or {}
     products = (ctx.primer or {}).get("products") or []
     nodes = []
+    # guide201: a layer split by market value ("(larger)", "(smaller)") is one business: the primer's part is found by its name for
+    # either half, and drawn once, under the name without the half's mark (the other half is neither repeated nor "not covered")
+    from .... import guide_primer as GP
+    by_norm = {GP.norm(p.get("part")): p for p in parts.values() if isinstance(p, dict)}
+    halves: set = set()
     for x in shown_layers(ctx):
-        p = parts.get(x.def_.id) or {}
+        key = GP.norm(x.def_.name)
+        if key in halves:
+            continue
+        p = parts.get(x.def_.id) or by_norm.get(key) or {}
+        if GP._HALF_NAME.search(x.def_.name) and p.get("steps"):
+            halves.add(key)
         steps = [{"title": S.text_cell(s["title"], ai=True), "text": S.text_cell(s["text"], ai=True)} for s in p.get("steps") or []]
         prods = [{"title": S.text_cell(q["product"], ai=True), "text": S.text_cell(q.get("line") or "", ai=True)} for q in products
                  if q["layer"] == x.def_.id]
         if steps or prods:
-            nodes.append({"key": x.def_.id, "name": x.def_.name, "what": S.text_cell(p.get("what") or ctx.layer_text.get(x.def_.id, ""),
+            nodes.append({"key": x.def_.id, "name": GP._HALF_NAME.sub("", x.def_.name).strip() if key in halves else x.def_.name, "what": S.text_cell(p.get("what") or ctx.layer_text.get(x.def_.id, ""),
                                                                                      ai=bool(p.get("what"))),
                           "steps": steps, "products": prods})
     if not nodes:
@@ -195,20 +215,15 @@ def earns(ctx: Ctx) -> DocSection | None:
         return None
     # guide201: a part the primer gave no steps of its own for (asked twice; generic or repeated steps are left out) is said to be not
     # covered, never given another part's chain
-    left = [x.def_.name for x in shown_layers(ctx) if not any(n["key"] == x.def_.id and n["steps"] for n in nodes)]
+    covered = {GP.norm(n["name"]) for n in nodes if n["steps"]}
+    left = [x.def_.name for x in shown_layers(ctx) if not any(n["key"] == x.def_.id and n["steps"] for n in nodes)
+            and GP.norm(x.def_.name) not in covered]
     note = ("How these parts earn is not covered by the industry primer: " + ", ".join(left) + ".") if left else ""
     how = "Each row is one part: the steps by which it earns, in order, and what it sells."
-    # guide201: more parts than a page holds are two pictures, the second with its own finding (its first part's first step), never a
-    # "continued" page (D2)
-    k = -(-len(nodes) // 2) if len(nodes) > EARNS_PAGE else len(nodes)
-    blocks = [S.visual("nodes", "earns", "How each part earns", {"parts": nodes[:k]}, how, min_h=3.0, excluded_note="" if nodes[k:] else note)]
-    if nodes[k:]:
-        more = nodes[k]
-        st = more["steps"][0]["title"] if more["steps"] else None
-        hs = ([{"text": "The first step for "}, S.layer_cell(ctx.model, more["key"]), {"text": ": "},
-               dict(st, text=_lower_first(str(st.get("text") or "")), ai=True)] if isinstance(st, dict) else [])
-        blocks.append(S.visual("nodes", "earns_more", "How each part earns", {"parts": nodes[k:], **({"headline_spans": hs} if hs else {})},
-                               how, min_h=3.0, excluded_note=note))
+    # guide201: many parts drawn on one page, the picture's own title left off (the page's title says it): a page of steps split in two
+    # was a "continued" page (D2) or two pages of steps in a row (D3)
+    blocks = [S.visual("nodes", "earns", "" if len(nodes) > EARNS_PAGE else "How each part earns", {"parts": nodes}, how, min_h=3.0,
+                       excluded_note=note)]
     first = next((x for x in nodes if x["steps"]), nodes[0])
     step = first["steps"][0].get("title") if first["steps"] else None
     # ui197 (the live Cement guide: "Pan-India integrated producers earns first by Quarry limestone"): the step is the primer's own words,
@@ -340,13 +355,13 @@ def costs(ctx: Ctx) -> DocSection | None:
     if xs and fall is None:
         # no bridge (a lenders' theme): the cost lines drawn as the money's way out, an icon a line, the largest first (a flow, not a page
         # of cards after the types' cards)
-        steps = [{"key": f"c{i}", "icon": x.get("icon") or "", "title": S.text_cell(x["title"], ai=True),
+        steps = [{"key": f"c{i}", "icon": _icon(x, "coins"), "title": S.text_cell(x["title"], ai=True),
                   "text": S.text_cell(x.get("text") or "", ai=True)} for i, x in enumerate(xs)]
         cards = S.visual("nodes", "costs", "Where the money goes, the largest cost first", {"steps": steps},
                          "Each circle is one of a typical company's main costs, the largest first; none is stored as a share of revenue "
                          "for the companies counted, so each is named without a number.", min_h=3.0)
     elif xs:
-        items = _drawn_items(xs, sub=lambda x: _stored(ctx, x.get("figure") or ""))
+        items = _drawn_items(xs, sub=lambda x: _stored(ctx, x.get("figure") or ""), default="coins")
         bare = [x["title"] for x, it in zip(xs, items) if not it.get("sub")]
         note = ("Not stored as a share of revenue for the companies counted, so named without a number: " + ", ".join(bare) + "."
                 if bare and len(bare) < len(xs) else

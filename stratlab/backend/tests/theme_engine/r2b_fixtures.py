@@ -148,6 +148,10 @@ def synthetic():
     return tuple(out)
 
 
+_NOUNS = ("orders", "plants", "dealers", "contracts", "exports", "licences", "fleets", "stores", "projects", "clients", "networks", "patents",
+          "brands", "routes", "hubs", "sites")
+
+
 def primer_for(model) -> dict:
     """An AI answer for this model's layers: actors and flows by name (one flow between two actors neither of which is the centre), steps
     and products for each layer, a rule that ended, measures, costs, drivers, questions and a glossary."""
@@ -162,10 +166,10 @@ def primer_for(model) -> dict:
                                  {"from": "The companies", "to": "Suppliers", "for": "parts"},
                                  {"from": "Lenders", "to": "Buyers", "for": "loans"},
                                  {"from": "Buyers", "to": "Lenders", "for": "interest"}]},
+        # guide201 (changed on purpose, guide201: one generic chain repeated across parts is now left out): each part its own steps
         "parts": [{"part": p, "what": "They make and sell what the part is named for.",
-                   "steps": [{"step": "Buy materials", "line": "They purchase materials from suppliers."},
-                             {"step": "Make goods", "line": "They turn materials into finished goods."},
-                             {"step": "Offer to dealers", "line": "They offer the goods to dealers and large buyers."}]} for p in parts],
+                   "steps": [{"step": f"{v} {_NOUNS[i % len(_NOUNS)]}", "line": f"They {v.lower()} {_NOUNS[i % len(_NOUNS)]} of their own."}
+                             for v in ("Win", "Run", "Grow")]} for i, p in enumerate(parts)],
         "products": [{"part": p, "product": "Finished goods", "line": "The goods the part is named for."} for p in parts],
         "segments": [{"name": "Domestic", "means": "Sales within the country."}, {"name": "Exports", "means": "Sales abroad."}],
         "kpis": [{"name": "Capacity use", "means": "How much of the plant's capacity is in use.", "worked_out": "Output over capacity."},

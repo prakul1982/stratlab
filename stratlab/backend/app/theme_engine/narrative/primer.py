@@ -133,6 +133,19 @@ def validate(raw, model: ThemeModel, today: date | None = None, figure_ids=()) -
         lo, hi = P.LIMITS["steps"]
         out["parts"][d.id] = {"layer": d.id, "part": d.name, "what": _plain(p.get("what"), 130, dropped),
                               "steps": steps[:hi] if len(steps) >= lo else []}
+    # guide201: steps that would fit any business, or the same steps as another part's, are left out (the guide says the part is not
+    # covered rather than repeat one generic chain across parts)
+    seen: list = []
+    for p in out["parts"].values():
+        names = {x["title"].lower() for x in p["steps"]}
+        if p["steps"] and P.generic_steps(p["steps"]):
+            dropped.append({"text": ", ".join(x["title"] for x in p["steps"])[:200], "why": "steps that would fit any business"})
+            p["steps"] = []
+        elif names and any(len(names & o) * 3 >= 2 * min(len(names), len(o)) for o in seen):
+            dropped.append({"text": ", ".join(x["title"] for x in p["steps"])[:200], "why": "the same steps as another part"})
+            p["steps"] = []
+        elif names:
+            seen.append(names)
     ids = set(figure_ids or ())
     for k in _items(raw, "kpis"):
         if not isinstance(k, dict):
