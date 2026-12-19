@@ -37,6 +37,9 @@ SOURCE_WORDS = {"page": "the stored page", "sector_metrics": "the filed sector f
                 "results": "the quarterly results", "annual_report": "the annual report", "presentation": "the investor presentation read",
                 "monthly_filing": "the monthly sales filings (business updates)", "regulator": "the regulator's data",
                 "sec_filing": "the SEC filings"}
+# a lens source kind -> the words sector_reads.checked_in says when that source was looked in (the monthly sales filings are the business
+# updates): a KPI whose own source is not among those looked in is "not stored yet", never "not disclosed"
+OWN_SOURCE_LOOKED = {"monthly_filing": "its business updates"}
 FAMILY_VALUATION = {"banks": "pb", "nbfc": "pb", "insurance": "pb"}     # only where the family's lens file has no "company" block
 
 
@@ -143,6 +146,12 @@ def _why(fv: FigureValue | None, kpi: lens.KPI) -> tuple[str, list[str]]:
     first = flags[0] if flags else ""
     if first.startswith("not disclosed") and "none of its" in first:
         return "not_read_yet", [f"{NOT_STORED}: {first[len('not disclosed: '):]}", *flags[1:]]
+    own = OWN_SOURCE_LOOKED.get(kpi.source_kind)
+    if first.startswith("not disclosed") and own and own not in first:
+        # gold196 (the recaptured MARUTI, 19 Dec: its document read and segment split now stored, the month's units sold, read only from
+        # the monthly sales filings, printed "not disclosed"): looked for in other sources while its own is not stored is not stored yet
+        return "not_read_yet", [f"{NOT_STORED}: {SOURCE_WORDS.get(kpi.source_kind, 'its source')} is not stored for the company; "
+                                f"{first[len('not disclosed: '):]}", *flags[1:]]
     if first.startswith("not disclosed"):
         return "not_disclosed", flags
     return "not_read_yet", [f"{NOT_STORED}: {SOURCE_WORDS.get(kpi.source_kind, 'its source')} does not hold it", *flags]

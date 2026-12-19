@@ -1,7 +1,7 @@
 """cdeck1a (company plan sections 8, 10 and 12): a CompanyModel built from each golden company's frozen inputs, with no AI and no read
 beyond them: zero K P0, every family KPI carried with a value or the reason it has none, nothing invented where the inputs are empty
-(long history, segments, report cards and sector figures are null in today's captures); the leak test (A, B, A byte-identical) and the
-build's memory budget."""
+(long history, segments, report cards and sector figures were null in the 16 Dec captures; gold196's 19 Dec recapture holds most of them,
+and each check below reads what its own capture holds); the leak test (A, B, A byte-identical) and the build's memory budget."""
 import tracemalloc
 
 import pytest
@@ -79,7 +79,10 @@ def test_what_is_not_stored_is_said_never_invented(models, slug):
         assert m.management.promises == [] and any(g.section == "management" and "report card" in g.what for g in m.data_gaps)
     if not inp.get("business"):
         assert m.business.summary is None and any(g.section == "business" for g in m.data_gaps)
-    if not (inp.get("prices") or {}).get("bars"):
+    # (changed on purpose, gold196: recaptured inputs 19 Dec) the captures now keep the deep dive's daily closes (kept.closes.daily), which
+    # figures/price reads when the server's candles (prices.bars) are not held: only with neither stored are the closes empty and said so
+    kept_daily = (((inp.get("kept") or {}).get("closes") or {}).get("daily")) if isinstance(inp.get("kept"), dict) else None
+    if not (inp.get("prices") or {}).get("bars") and not kept_daily:
         assert m.price.closes == [] and any("daily closes" in g.what for g in m.data_gaps)
     assert not m.peers.enough and m.peers.aggregates == {}       # the captures hold the peers' names, not their figures
     assert len({(g.section, g.what, g.why) for g in m.data_gaps}) == len(m.data_gaps)

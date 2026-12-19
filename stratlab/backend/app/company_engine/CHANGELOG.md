@@ -3,6 +3,30 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## gold196 (the 15 golden companies' inputs recaptured from production, 19 Dec: 8 named quarters, segments, document reads, long statements)
+
+- 2026-12-19: identity 4, figures 5, docspec 10 (gold196). Identity and figures: a segment split that lists a subtotal beside its parts (a
+  row whose name says it is a total and whose share, else revenue, is the sum of two or more other rows, those its name leads first) leaves
+  it out, and shares that summed to the whole with it counted are restated over the rows left (`family.without_subtotals`, read by the
+  family rules and the segments page): APOLLOHOSP's "Apollo HealthCo (total)" 30.1% beside its offline 26.5% and online 3.7% parts counted
+  a third of its revenue twice and marked it diversified, its hospital measures (ARPOB, occupancy, beds) turned off; it is one hospitals
+  business again (hospitals 51.2%, pharmacies 43.2%, clinics 5.6%); shares that add up to more than the whole, and to the whole without
+  one row alone, are two cuts and that row is left out (MARUTI's domestic models, 100% of domestic volume, beside "Exports" 15.5% of
+  total volume drew a mix of 115.5%). Figures: the sector collector's read of a KPI itself comes before a
+  figure matched by its name for the same period (the theme engine's `measures.pick`, theme figures 3: BHARTIARTL's mobile subscribers
+  377.2 million, never its "Total customer base (consolidated)" 692.6 million with homes and Africa in it); a KPI read only from the
+  monthly sales filings, with those filings not stored, is "not stored yet" with where else it was looked for, never "not disclosed"
+  (MARUTI's units sold). DocSpec: the company's description keeps its sentences before the first one with a figure (MSFT's "... Fiscal
+  2026 revenue was $331.8 billion" dropped the whole description from the cover and the business page); the cover says the description
+  in the whole clauses that keep "About this deck" beside the tiles (`base.on_first_page`, the paginator's own measure; SUNPHARMA and
+  VOLTAS, a three-line description beside the rating letters' AI line, sent the table to the appendix and left the cover 49% full, D1 and
+  W6), the business page printing it whole; the flags page with fewer than three checks standing out keeps the checks run beside them,
+  what stands out first, the rest in the appendix (one card on the page drew 29% of it, W6, on seven golden admin decks); "What changed"
+  keeps as many of the other changes as fit under its tiles and results (the results filings' margin and EPS rows made the table taller
+  and the five rows went to the appendix whole); named risks too short to fill half a page as cards join the filings page as fewer than
+  three do (`base.under_half`; MSFT's three one-line risks drew 45% of a page). Golden decks on the recaptured inputs: 13 at A 100 for both
+  readers with 16-22 body pages; GENSOL (frozen) and MSFT A 97 on D4 alone (13 and 14 body pages, their stored inputs are thin).
+
 ## cfix193 (the live shadow build of GENSOL, 18 Dec: B 91 on its "Peers and valuation" page)
 
 - 2026-12-18: narrative 4, docspec 9 (cfix193). A company with no multiple of its own at the close (no P/E, P/B or EV/EBITDA stored)

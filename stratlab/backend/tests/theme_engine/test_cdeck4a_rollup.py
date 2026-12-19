@@ -190,7 +190,10 @@ def test_admin_variant_of_cement_passes_the_gate_with_ultracemcos_real_set(cemen
     assert p0 == [] and rep.grade in ("A", "B"), (rep.grade, [(f.code, f.subject, f.message) for f in rep.findings])
     secs = {s["kind"]: s for s in js["analysis"]["sections"]}
     assert "carriers" in secs and "member_trends" in secs
-    assert secs["carriers"]["headline"].startswith("4 of the 7 companies with a company deck built carry")
+    # (changed on purpose, gold196: recaptured inputs 19 Dec) ULTRACEMCO's recapture keeps its results filings, and its own exceptional
+    # items in 3 of its last 7 quarters stand out, so it carries a check too: 5 of the 7 (4 on the 16 Dec capture)
+    ultra_out = any(f["stands_out"] for f in ultracemco_set["flags"])
+    assert ultra_out and secs["carriers"]["headline"].startswith(f"{4 + ultra_out} of the 7 companies with a company deck built carry")
     named = [b for b in secs["carriers"]["blocks"] if b["id"] == "carriers_named"][0]
     urls = {r["key"]: r["cells"]["name"]["url"] for r in named["rows"]}
     assert urls["KCP"] == "/research/IN/KCP" and set(urls) == set(cement_sets()) - {"NOTAMEMBER"}

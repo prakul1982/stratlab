@@ -5,7 +5,7 @@ from ....theme_engine.docs import spec as S
 from ...gates.advice import banned_in
 from ...narrative import findings as FI
 from ...narrative import headlines as H
-from .base import DISCLAIMER, ai_use, Ctx, card_cols, cell, dated, quoted, raw, section, series, text, tile, usable
+from .base import DISCLAIMER, ai_use, Ctx, card_cols, cell, dated, on_first_page, quoted, raw, section, series, text, tile, usable
 
 BASIS_LABEL = {"pe": ("P/E", "earnings"), "pb": ("P/B", "book value"), "ev_ebitda": ("EV/EBITDA", "EBITDA"), "p_ev": ("P/EV", "embedded value")}
 
@@ -26,9 +26,17 @@ def _about(ctx: Ctx) -> str:
     """The company's own one-line description (the business read's summary), when it carries no figure (N1) and none of the words the
     advice line bans (S1: AI's words are ours)."""
     from ....theme_engine.narrative.text import figures_in, whole_clause
+    from .base import sentences
     s = ctx.model.business.summary
-    t = (s.text if s else "") or ""
-    t = whole_clause(" ".join(t.split()), 300) if t else ""
+    t = " ".join(((s.text if s else "") or "").split())
+    # gold196 (the recaptured MSFT, 19 Dec: "... Fiscal 2026 revenue was $331.8 billion, up 18%." after two sentences of what it does, and
+    # the whole description was dropped from the cover and the business page): its leading sentences that carry no figure are kept
+    kept = ""
+    for x in sentences(t):
+        if figures_in(x) or banned_in(x):
+            break
+        kept += x
+    t = whole_clause(kept.strip(), 300) if kept.strip() else ""
     return "" if not t or figures_in(t) or banned_in(t) else t
 
 
@@ -64,8 +72,33 @@ def cover(ctx: Ctx):
         return None
     caption = "Each tile is one figure of the company" + ("; the line under a tile is the same figure over the years" if any(
         len(t["series"]) >= 2 for t in tiles) else "") + "."
-    blocks = [S.visual("kpi_tiles", "cover_tiles", f"{H.short_name(m, sym)} in figures", {"tiles": tiles}, caption, min_h=2.4)]
+    lead = S.visual("kpi_tiles", "cover_tiles", f"{H.short_name(m, sym)} in figures", {"tiles": tiles}, caption, min_h=2.4)
     about = _about(ctx)
+    # gold196 (the recaptured SUNPHARMA and VOLTAS, 19 Dec: a three-line description beside the rating letters' AI line made the table
+    # 2.70 in where the cover has 2.66, and the whole table went to the appendix, the cover 49% full): the description is said in its
+    # whole clauses that keep the table on the cover (`base.on_first_page`), else none; the business page prints it whole. When even that does not
+    # keep it on the cover, it is drawn as it was
+    first = None
+    for words in _shorter(about):
+        sec = section("cover", "cover", m.header.name, H.cover(m, sym, ctx.Y), [lead, _about_table(ctx, words)])
+        first = first or sec
+        if on_first_page(sec):
+            return sec
+    return first
+
+
+def _shorter(about: str) -> list[str]:
+    """The description, then its shorter whole-clause cuts (each shorter than the one before), then none."""
+    from ....theme_engine.narrative.text import whole_clause
+    out = [about] if about else []
+    for n in (200, 160, 120, 90, 60):
+        t = whole_clause(about, n) if about else ""
+        if t and len(t) < len(out[-1]) and not t.endswith("…"):
+            out.append(t)
+    return out + [""]
+
+
+def _about_table(ctx: Ctx, about: str):
     lines = []
     if about:
         lines.append(S.row("about", {"what": text("What it does"), "text": text(about, ai=True)}))
@@ -87,8 +120,7 @@ def cover(ctx: Ctx):
         lines.append(S.row("dates", {"what": text("Dates"), "text": dates}))
     lines.append(S.row("disclaimer", {"what": text("Please note"), "text": text(DISCLAIMER)}))
     lines.append(S.row("ai", {"what": text("AI"), "text": text(ai_use(ctx.model))}))
-    blocks.append(S.table("about", "About this deck", [S.col("what", "About"), S.col("text", "What it says")], lines, priority=2))
-    return section("cover", "cover", m.header.name, H.cover(m, sym, ctx.Y), blocks)
+    return S.table("about", "About this deck", [S.col("what", "About"), S.col("text", "What it says")], lines, priority=2)
 
 
 SCORE_COLS = [("sales_cagr_5y", "Sales growth, five years", "higher"), ("ebitda_margin", "EBITDA margin", "higher"),

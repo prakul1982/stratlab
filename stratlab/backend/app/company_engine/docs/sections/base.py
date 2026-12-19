@@ -252,6 +252,31 @@ def card_cols(n: int) -> int:
     return 2 if n >= CARDS_TWO_UP else 1
 
 
+def on_first_page(sec: DocSection | None, ids: set[str] | None = None) -> bool:
+    """gold196: whether a section's blocks (or those of `ids`) are all laid out on its first page, by the paginator's own measure (theme
+    gates/layout.laid_out on the section alone), so a section can keep on its page what fits there and send the rest to the appendix."""
+    from ....theme_engine.contracts import DocSpec
+    from ....theme_engine.gates.layout import laid_out
+    if sec is None:
+        return False
+    want = set(ids) if ids is not None else {b.id for b in sec.blocks if not (b.meta or {}).get("appendix")}
+    _p, pg, _r, _a = laid_out(DocSpec(kind="company", theme_id=sec.id, sections=[sec]))
+    first = next((p for p in pg.pages if p.section == sec.id and p.kind != "appendix"), None)
+    return first is not None and {pl.block for pl in first.placements} >= want
+
+
+def under_half(block: Block) -> bool:
+    """gold196: whether a block alone on a page draws under half of it (gates/reading W6's measure: the height its content needs at the
+    page's full width, over the page's content area), so a list of short cards does not lead a page of its own."""
+    from ....theme_engine.bridge import any_block
+    from ....theme_engine.contracts import to_json
+    from ....theme_engine.layout import blocks as LB
+    from ....theme_engine.layout.paginate import CONTENT
+    from ...gates.reading import HALF
+    need = LB.to_layout_block(any_block(to_json(block))).need(CONTENT.w)
+    return need * CONTENT.w < HALF * CONTENT.area
+
+
 def tile(ctx: Ctx, ref: str, label: str, sub=None, series: list | None = None) -> dict | None:
     if not usable(ctx, ref):
         return None

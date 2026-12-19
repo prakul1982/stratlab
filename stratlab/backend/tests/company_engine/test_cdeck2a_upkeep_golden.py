@@ -96,7 +96,10 @@ def test_the_golden_set_gains_depth(goldens):
     """Page measures over the stored years, segments where stored, a bank's deposits, the NBFC's stored deal days."""
     by = {s: m for s, (_i, m) in goldens.items()}
     tcs = {k.id: k for k in by["tcs"].lens.kpis}
-    assert len(tcs["ebitda"].history) == 5 and len(tcs["sales_1y"].history) == 4
+    # (changed on purpose, gold196: recaptured inputs 19 Dec) TCS's recapture keeps its 11-year statements (long_piece), so the page
+    # measures run over every stored year (5 and 4 on the 16 Dec capture's five years)
+    assert len(by["tcs"].statements.years) == 11
+    assert len(tcs["ebitda"].history) == 11 and len(tcs["sales_1y"].history) == 10
     assert by["sunpharma"].segments.state == "ok" and len(by["sunpharma"].segments.periods[0].segments) == 5
     assert by["hdfcbank"].sector_inputs.amounts["deposits"][-1].value == 3327448.9
     assert by["bajfinance"].ownership.trades and sum(by["bajfinance"].ownership.trade_summary.counts.values()) == len(by["bajfinance"].ownership.trades)

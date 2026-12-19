@@ -9,8 +9,10 @@ Three stored sources, none read from the network here:
 
 Each becomes a Measure with its value as a number, its unit as filed, its period end (the period's last day, from the period the filing names,
 never its filing date: F8) and span, and its source. `pick(kpi, measures)` chooses the KPI's figure: the newest period that states it, the
-company's own total before a segment's, a filed figure before a read one; two different figures for the same period and rank, neither called
-the total, are kept in state "check" with both said, never one guessed."""
+company's own total before a segment's, a filed figure before a read one, the sector collector's read of the KPI itself (its "key") before a
+figure matched by its name (gold196: Bharti Airtel's "Total customer base (consolidated)", homes and Africa in it, was taken over the
+collector's "Mobile subscribers" of the same quarter for the mobile-subscribers KPI); two different figures for the same period and rank,
+neither called the total, are kept in state "check" with both said, never one guessed."""
 from __future__ import annotations
 
 import math
@@ -37,6 +39,7 @@ class Measure(NamedTuple):
     own: bool = True
     rank: int = 0
     change: float | None = None  # its change on the same period a year earlier, in %, as the filing or the read states it
+    key: str = ""               # gold196: the KPI the sector collector read it for (intel/kpi_collect's "key"), "" for a measure read by name
 
 
 SPAN_MONTHS = {"month": 1, "quarter": 3, "half": 6, "nine_months": 9, "year": 12}
@@ -180,7 +183,8 @@ def from_document(business: dict | None) -> list[Measure]:
         end, span = _doc_period(m.get("period") or "")
         s = m.get("source") or {}
         src = SourceRef(kind="document_read", ref=str(s.get("url") or s.get("title") or ""), as_of=str(s.get("at") or "")[:10] or None)
-        out.append(Measure(str(m["name"]), None, v, unit, end, span, src, str(m.get("quote") or ""), True, 2, change_of(m.get("change"))))
+        out.append(Measure(str(m["name"]), None, v, unit, end, span, src, str(m.get("quote") or ""), True, 2, change_of(m.get("change")),
+                           str(m.get("key") or "")))
     return out
 
 
@@ -280,6 +284,8 @@ def pick(kpi: K.Kpi, measures: list[Measure]) -> FigureValue | None:
         at = [x for x in at if not x[0].segment]
     top = min(x[0].rank for x in at)                       # a filed figure before a presentation's, before a document read's
     at = [x for x in at if x[0].rank == top]
+    if any(x[0].key == kpi.key for x in at):              # gold196: the collector's read of this very KPI before a name's match
+        at = [x for x in at if x[0].key == kpi.key]
     if any(_TOTAL.search(x[0].name) for x in at):          # a figure called the total before the others
         at = [x for x in at if _TOTAL.search(x[0].name)]
     vals = sorted({round(v, 6) for _, v in at})

@@ -10,7 +10,7 @@ from __future__ import annotations
 from ....theme_engine.docs import spec as S
 from ...gates.advice import banned_in
 from ...narrative import headlines as H
-from .base import CARDS_MIN, Ctx, card_cols, cell, quoted, raw, section, source_words, text, usable
+from .base import CARDS_MIN, Ctx, card_cols, cell, quoted, raw, section, source_words, text, under_half, usable
 
 MIN_CLOSES = 20
 MONTHS_FROM = 24             # month-end closes are drawn over the years when there are at least this many; else the year's daily closes
@@ -148,22 +148,23 @@ def risks(ctx: Ctx):
             src = r.source_ref
             rows.append(S.row(f"risk:{i}", {"risk": c, "src": ({"text": source_words(src), "url": src.ref} if src and str(src.ref).startswith("http")
                                                                else text(source_words(src)))}))
-        if not blocks and len(named) < CARDS_MIN:
+        cards = [{"title": text(source_words(m.business.risks_named[i].source_ref)) if m.business.risks_named[i].source_ref else text("Its documents"),
+                  "text": c} for i, c in named]
+        lead = S.visual("icons", "risks_cards", "The risks the company names in its own documents", {"items": cards, "cols": card_cols(len(cards))},
+                        "Each card is one risk as the company names it, read by AI from its presentations and reports and checked against its "
+                        "own words; no figure is taken from these lines.", min_h=2.4)
+        if not blocks and (len(named) < CARDS_MIN or under_half(lead)):
             # cfix191: too few to lead a page (one or two cards on an empty page): they join the filings page, whose cards leave it
-            # room (base.join; deck.build places them, and the method page says where)
+            # room (base.join; deck.build places them, and the method page says where). gold196 (the recaptured MSFT, 19 Dec: three
+            # one-line risks on a page of their own, 45% drawn, W6): so do cards too short to fill half a page
             ctx.join("risks", ("events",), S.table(
                 "risks_named", "Risks the company names", [S.col("risk", "In its own documents"), S.col("src", "Where")], rows,
                 "Read by AI from the company's presentations and reports and checked against its own words; no figure is taken from these "
-                "lines.", priority=2), "no closes or results-day moves are stored for the company yet, and too few risks are named in "
-                "its documents for a page of their own")
+                "lines.", priority=2), "no closes or results-day moves are stored for the company yet, and the risks named in its "
+                "documents are too few to fill a page of their own")
             return None
         if not blocks:              # no closes or results-day moves: the risks it names lead, a card each, with where it names them
-            cards = [{"title": text(source_words(m.business.risks_named[i].source_ref)) if m.business.risks_named[i].source_ref else text("Its documents"),
-                      "text": c} for i, c in named]
-            blocks.append(S.visual("icons", "risks_cards", "The risks the company names in its own documents",
-                                   {"items": cards, "cols": card_cols(len(cards))},
-                                   "Each card is one risk as the company names it, read by AI from its presentations and reports and checked "
-                                   "against its own words; no figure is taken from these lines.", min_h=2.4))
+            blocks.append(lead)
             return section("risks", "risks", "What moves the stock", H.first(m, [H.Name(ctx.sym), " names its own risks in its "
                                                                                   "documents; no closes are stored for it yet"]), blocks)
         blocks.append(S.table("risks_named", "Risks the company names", [S.col("risk", "In its own documents"), S.col("src", "Where")], rows,

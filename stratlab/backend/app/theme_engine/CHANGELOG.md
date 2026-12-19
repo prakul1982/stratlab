@@ -5,6 +5,11 @@ and what its artifacts now hold differently. A test checks that every current ve
 
 ## release 3
 
+- 2026-12-19: figures 3 (gold196, the company engine's recaptured golden inputs). figures/measures.pick: among the measures of a KPI's newest
+  period and best rank, the sector collector's read of that KPI itself (its "key", intel/kpi_collect) comes before a measure matched by
+  its name, and so before one called the total: BHARTIARTL's document read listed "Total customer base (consolidated)" 692.6 million (homes,
+  DTH and Africa in it) beside the collector's "Mobile subscribers" 377.2 million of the same quarter, and the subscribers KPI took the
+  total. A company with no keyed read of a KPI, or one whose keyed read is of an older period, is read as before.
 - 2026-12-18: layout 7 (cfix192, the company decks' live shadow builds). (1) viz/events: markers under a price line whose letters would
   touch (a rating action and a results day days apart: "'A' collides with 'R'", P0 L5) share one label centred under their triangles,
   each letter once ("A R"; `mark_keys`); every triangle and rule is still drawn at its own date. (2) layout/table.text_widths: a name
