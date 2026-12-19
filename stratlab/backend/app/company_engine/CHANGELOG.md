@@ -6,7 +6,11 @@ and what its artifacts now hold differently. A test checks that every current ve
 ## int198 (Release 198: ui197, lens200 and rm199 together)
 
 - 2026-12-19: docspec 14 (int198). ui197 and lens200 each moved docspec to 13, so it is 14 with both lanes' changes in it (ui197's
-  ownership headline and findings list beside the scorecard; lens200's industry page named by the lens's own name).
+  ownership headline and findings list beside the scorecard; lens200's industry page named by the lens's own name). And the industry
+  page stays one page: a balance over a year's flow is said once ("year to Dec 2025", was "Dec 2025, over the fiscal year to Dec 2025",
+  two lines on a US tile), and the measures with no value are one line of their names (units and why in the table of every measure;
+  retail names eleven). The treemap gives a segment stated at zero an empty tile named in its note (BSE's and HDFCAMC's decks were not
+  laid out: a division by zero).
 
 ## lens200 (every company deck carries its industry's own measures: seven industries that had no lens)
 

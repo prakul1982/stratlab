@@ -179,7 +179,13 @@ def _bars(sc: Scene, box: Box, groups: list[dict], cats: list[str], merged: set[
 
 
 def _squarify(values: list[float], box: Box) -> list[Box]:
-    """Squarified treemap (Bruls, Huizing and van Wijk 2000) of `values` (largest first) in `box`."""
+    """Squarified treemap (Bruls, Huizing and van Wijk 2000) of `values` (largest first) in `box`. int198: a part of no size (a segment
+    stated at zero, BSE's and HDFCAMC's) has no area: it gets an empty tile (named in the note under the map, as any tile too small for its
+    name) and never enters the layout's ratios (it divided by zero)."""
+    if any(v <= 0 for v in values):
+        pos = _squarify([v for v in values if v > 0], box) if any(v > 0 for v in values) else []
+        it = iter(pos)
+        return [next(it) if v > 0 else Box(box.x, box.y, 0, 0) for v in values]
     out: list[Box] = []
     total = sum(values)
     if total <= 0:
