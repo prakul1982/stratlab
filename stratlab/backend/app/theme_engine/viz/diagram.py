@@ -35,12 +35,13 @@ def _fits(sc: Scene, vid: str, need: float, box: Box) -> None:
         sc.overflow.append(f"{vid}: needs {need:.2f} in, has {box.h:.2f}")
 
 
-FIGURE = 18               # ui197: a card's leading figure, in the serif
-CARD_PAD = tk.S2
+FIGURE = 18               # ui197: a card's leading figure, in the serif (larger, 24 to 36 pt, where every card's figure fits)
+CARD_PAD = tk.S3
+CARDS_MIN = 3             # cards from three findings: one or two stay lines beside the table they lead
 
 
-def _item_h(it: dict, tw: float, size: float) -> float:  # noqa: D103
-    hh = (ms.lh(FIGURE) + tk.S1) if it.get("figure") else 0.0
+def _item_h(it: dict, tw: float, size: float, fig: float = FIGURE) -> float:  # noqa: D103
+    hh = (ms.lh(fig) + tk.S1) if it.get("figure") else 0.0
     hh += len(ms.wrap(it["title"], size, tw, True)) * ms.lh(size) if it.get("title") else 0.0
     hh += (tk.S1 + len(ms.wrap(it["text"], size, tw)) * ms.lh(size)) if it.get("text") else 0.0
     hh += (tk.S1 + len(ms.wrap(it["sub"], tk.SMALL, tw)) * ms.lh(tk.SMALL)) if it.get("sub") else 0.0
@@ -59,21 +60,33 @@ def icons(items: list[dict], *, w: float, h: float, cols: int = 2, size: float =
     gx = tk.S5
     cw = (box.w - gx * (cols - 1)) / cols
     marks = numbered or any(str(it.get("badge") or "") for it in shown)
-    cards = not marks and sum(1 for it in shown if it.get("figure")) * 2 >= len(shown)
+    cp = CARD_PAD
+    cards = not marks and len(shown) >= CARDS_MIN and sum(1 for it in shown if it.get("figure")) * 2 >= len(shown)
     lead = BADGE if marks else 0.04 + tk.S1
     tw = cw - lead - tk.S2
     if cards:                # ui197: findings with their figures as cards, each leading with its figure large (the v1 decks' tiles),
         # side by side: up to four a row, two rows alike
-        lead, gx = CARD_PAD - tk.S2, tk.S3
+        cp = CARD_PAD if len(shown) > 4 else tk.S4          # a few cards stand larger, with more air
+        lead, gx = cp - tk.S2, tk.S3
         size = tk.SMALL
-        if not narrow(w):
-            cols = min(4, len(shown)) if len(shown) <= 4 else min(4, -(-len(shown) // 2))
+        if not narrow(w):        # a list set in k columns is cards k + 1 a row (at most four): each card wide enough for its figure large
+            cols = max(1, min(4, cols + 1, len(shown)))
     rows = -(-len(shown) // cols)
+    fig = FIGURE
     if cards:
         cw = (box.w - gx * (cols - 1)) / cols
-        tw = cw - 2 * CARD_PAD
+        tw = cw - 2 * cp
         rows = -(-len(shown) // cols)
-    rh = [max(_item_h(it, tw, size) for it in shown[r * cols:(r + 1) * cols]) + (2 * CARD_PAD if cards else 0.0) for r in range(rows)]
+        # the largest figure at which every card's figure fits its width and the cards fit the height given: four cards or fewer,
+        # 36 or 30 pt (a page of a few findings is their large figures); more, down to 18 pt (they share a page with others)
+        sizes = (36, 30) if len(shown) <= 4 else (36, 30, 24, FIGURE)
+        fits_w = [z for z in sizes if all(ms.width(it.get("figure") or "", z, head=True) <= tw for it in shown)]
+        for z in fits_w or [FIGURE]:
+            fig, size = z, tk.BODY if z >= 30 else tk.SMALL
+            hh = sum(max(_item_h(it, tw, size, fig) for it in shown[r * cols:(r + 1) * cols]) + 2 * cp for r in range(rows))
+            if hh + tk.S3 * (rows - 1) <= box.h + 1e-6:
+                break
+    rh = [max(_item_h(it, tw, size, fig) for it in shown[r * cols:(r + 1) * cols]) + (2 * cp if cards else 0.0) for r in range(rows)]
     if cards and rows > 0:       # the cards share the height they are given, a row's cards alike
         spare = box.h - sum(rh) - tk.S3 * (rows - 1)
         if spare > 0:
@@ -96,11 +109,11 @@ def icons(items: list[dict], *, w: float, h: float, cols: int = 2, size: float =
             else:                     # design round 1: a short rule in the accent, no decorative numbered circle
                 sc.rect(x, y + 0.03, 0.04, max(ms.lh(size), _item_h(it, tw, size) - 0.06), tk.C["accent"], role="rule")
             tx = x + lead + tk.S2
-            yy = y + (CARD_PAD if cards else 0.0)
+            yy = y + (cp if cards else 0.0)
             if cards and it.get("figure"):
-                sc.text(tx, yy, tw, it["figure"], FIGURE, h=ms.lh(FIGURE), max_lines=1, head=True, color=tk.C["ink"], role="number",
+                sc.text(tx, yy, tw, it["figure"], fig, h=ms.lh(fig), max_lines=1, head=True, color=tk.C["ink"], role="number",
                         group=f"{vid}:figure:{k}")
-                yy += ms.lh(FIGURE) + tk.S1
+                yy += ms.lh(fig) + tk.S1
             if it.get("title"):
                 t = sc.text(tx, yy, tw, it["title"], size, bold=True, color=tk.C["ink"], role="label")
                 yy += t.need_h() + tk.S1

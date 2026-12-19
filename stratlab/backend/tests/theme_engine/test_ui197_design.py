@@ -136,9 +136,11 @@ def test_findings_with_figures_are_figure_led_cards():
     rows = bridge._items_rows([{"title": "", "text": words}, {"title": "", "text": [{"text": "ROE was "},
                                                                                    {"text": "14.3%", "ref": "co:X:roe", "kind": "pct"}]}])
     assert [r.get("figure") for r in rows] == ["+18.6%", "14.3%"]
-    sc = diagram.icons(rows, w=12, h=2.0)
-    assert sum(1 for it in sc.items if isinstance(it, Rect) and it.role == "tile") == 2 and "+18.6%" in _texts(sc, "number")
+    sc = diagram.icons(rows + rows[:1], w=12, h=3.2)
+    assert sum(1 for it in sc.items if isinstance(it, Rect) and it.role == "tile") == 3 and "+18.6%" in _texts(sc, "number")
     assert check_scene(sc) == []
+    # one or two findings stay lines (beside the table they lead)
+    assert not [it for it in diagram.icons(rows, w=12, h=2.0).items if isinstance(it, Rect) and it.role == "tile"]
 
 
 def test_parts_with_their_own_steps_are_lanes_a_row_a_part(cement):
