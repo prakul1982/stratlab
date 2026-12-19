@@ -147,7 +147,10 @@ def findings(ctx: Ctx):
         blocks.append(S.visual("icons", "findings", "What the filings show", {"items": [{"key": i["key"], "badge": "", "text": i["text"]}
                                                                                         for i in items],
                                                                      # one to a row only when the list is alone on its page
-                                                                     "cols": 2 if blocks else card_cols(len(items))},
+                                                                     "cols": 2 if blocks else card_cols(len(items)),
+                                                                     # ui197: beside the scorecard the findings are a list led by their
+                                                                     # figures; alone, cards each with its figure large
+                                                                     **({"beside": True} if blocks else {})},
                                "Each line is a filed figure; the peers' median is beside it where four or more peers have it.",
                                priority=2, min_h=2.0))
     if not blocks:

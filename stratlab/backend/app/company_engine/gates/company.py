@@ -66,8 +66,8 @@ def source_values(inputs: dict) -> dict[tuple[str, str], float]:
         return out
     pf = inputs.get("page_facts") if isinstance(inputs.get("page_facts"), dict) else {}
     raw = {"sales": "sales", "profit": "profit", "net_worth": "worth", "borrowings": "debt", "cfo": "cfo"}
-    for y in pf.get("years") or []:
-        yc = L.year_of((y or {}).get("year")) if isinstance(y, dict) else None
+    for y in L.page_rows(pf)[0]:          # sweep198: the page's rows on one basis, as the statements read them
+        yc = L.year_of(y.get("year"))
         if yc is None:
             continue
         for line, k in raw.items():

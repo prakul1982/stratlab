@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "unit": "in",
   "page": {
     "w": 13.333,
@@ -27,16 +27,20 @@
       "sans": "IBMPlexSans-Regular.ttf",
       "sans_bold": "IBMPlexSans-SemiBold.ttf",
       "fallback": "DejaVuSans.ttf",
-      "fallback_bold": "DejaVuSans-Bold.ttf"
+      "fallback_bold": "DejaVuSans-Bold.ttf",
+      "serif": "Fraunces-SemiBold.ttf",
+      "serif_measure": "DejaVuSerif.ttf"
     },
     "web_families": {
-      "sans": "'IBM Plex Sans', 'DejaVu Sans', Arial, sans-serif"
+      "sans": "'IBM Plex Sans', 'DejaVu Sans', Arial, sans-serif",
+      "serif": "'Fraunces', Georgia, 'DejaVu Serif', serif"
     },
     "pptx_families": {
-      "sans": "Calibri"
+      "sans": "Calibri",
+      "serif": "Georgia"
     },
     "kicker": 11,
-    "title_min": 16
+    "title_min": 14
   },
   "space_pt": [
     4,
@@ -47,37 +51,43 @@
     32
   ],
   "color": {
-    "paper": "FFFFFF",
-    "paper2": "F4F6F9",
-    "card": "F4F6F9",
-    "ink": "0E2240",
-    "ink2": "333B47",
-    "muted": "6B7380",
-    "line": "E3E7ED",
-    "line2": "C5CCD6",
-    "chip": "EDF1F6",
+    "paper": "F5F1E8",
+    "paper2": "EFE9DC",
+    "card": "FFFDF8",
+    "ink": "1D1B17",
+    "ink2": "2E2B25",
+    "muted": "5C574D",
+    "line": "E2DAC8",
+    "line2": "D8CFBA",
+    "chip": "ECE6D8",
     "white": "FFFFFF",
-    "up": "17804F",
-    "down": "C0392B",
-    "up_soft": "E1F2E9",
-    "down_soft": "F8E3E0",
-    "accent": "E0592A",
-    "accent_soft": "FCE9E1",
-    "bar": "2B4A74",
-    "bar_soft": "A9B7CB",
-    "rest": "C9CFD8",
-    "missing": "FFFFFF",
-    "navy": "0E2240"
+    "up": "0F7452",
+    "down": "B23B3B",
+    "up_soft": "DDF1E8",
+    "down_soft": "F6E0DE",
+    "accent": "B4500F",
+    "accent_soft": "F6E6DA",
+    "bar": "1F4FB5",
+    "bar_soft": "AFC0E6",
+    "rest": "C9C1AE",
+    "missing": "FFFDF8",
+    "navy": "1D1B17",
+    "dark": "141311",
+    "dark2": "1F1D1A",
+    "dark_line": "34312A",
+    "on_dark": "EFE9DC",
+    "dark_muted": "B3AC9C",
+    "brand": "12C48A"
   },
   "categorical": [
-    "2B4A74",
-    "D54304",
-    "01876B",
-    "C395AB",
-    "2FB5FE",
-    "F18210",
-    "8E5BB5",
-    "7B361B"
+    "1F4FB5",
+    "1E8A80",
+    "E49F36",
+    "B9A5B4",
+    "3A9AFF",
+    "483E69",
+    "7B361B",
+    "CB7913"
   ],
   "palette_rules": {
     "min_delta_e_ok": 10.0,

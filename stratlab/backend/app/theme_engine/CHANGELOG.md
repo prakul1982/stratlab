@@ -5,6 +5,44 @@ and what its artifacts now hold differently. A test checks that every current ve
 
 ## release 3
 
+- 2026-12-19: docspec 8, layout 9 (ui197 round 2 and the merge of lane-sweep198). The merge: both lanes moved docspec to 7, so it is 8
+  with both lanes' changes in it. Layout 9 (ui197 round 2, the owner: "the space is not properly used and filled"): every page's drawn
+  fill is measured (layout/fill.py, tools/page_fill: the share of the content area drawn on and the tallest empty band); two short pages
+  share one (paginate.merge_short: never under the document's least number of body pages, never two pages in a row led alike, the
+  seasons always alone); a body page's tables are set larger (12 pt, more air) and its tiles grown into the room left (breathe), tiles
+  never stretch past their content; short lists and lanes use the height they are given (larger words, taller lanes); an appendix table a
+  few rows over a page is set closer onto one page, an appendix page's tables take a little more air; small-multiples panels are never
+  narrower than 2.6 in (telecom's guide panels were too small for their value axes). The guide's parts page says a part's own reason
+  for no revenue total (sweep198's size_why).
+- 2026-12-19: layout 8, docspec 7 (ui197, the owner reading the new-engine HDFC Bank deck and the Cement guide: "bad ui"; "why you
+  fucked up the design the previous ones had good design"; "more infographics"). Layout: the v1 decks' design system on the engine's
+  renderers, for every document (company deck, analysis deck, industry guide; PDF, PPTX and the web's scenes): tokens 3 (the warm paper,
+  ink and lines of v1, a colour-blind-safe palette led by v1's blue, the accent v1's orange; titles, cover names and big figures in
+  Fraunces SemiBold, measured at the wider of Fraunces and DejaVu Serif so PowerPoint's Georgia fits); every page's frame (the subject and
+  the section in small capitals, the serif title, the StratLab mark at the top right, "StratLab · <source>" and "Not investment advice ·
+  n / N" at the foot); the served file opens with v1's dark cover (unnumbered: the pages keep the numbers the grade gave them); tiles are
+  rounded cards with their figure in the serif; a list of findings with figures is figure-led cards; a figure over the years (share bars
+  of periods in their order) is columns on a labelled value axis, the latest in the accent; small multiples have a value axis with
+  labelled ticks and grid lines; the how-to-read line is kept on each scene but no longer printed under each visual. Stacked bars: a part
+  too narrow for its value is never labelled outside its bar (HDFCBANK's 0.2% government holding was printed under each bar, across the
+  gap and the axis, twice run together); bars of one whole over time name it once in the legend with its latest value, other bars in the
+  note under the chart. Guide: parts with their own steps (the primer's "How each part earns") are lanes, a row a part, never one
+  numbered line of six parts; the parts page draws each part's revenue as a bar on one scale and its largest companies as chips. DocSpec:
+  the guide's parts carry their revenue; the earns headline reads "The first step for <part>: <step>" (was "<part> earns first by
+  Quarry limestone").
+
+- 2026-12-19: docspec 7 (sweep198, every library theme built offline from production's stored inputs). A company page's headline never
+  starts or ends the change it states at a part year (docs/sections/depth.profile): Allcargo Global, in the logistics and the ports and
+  shipping themes, "went from ₹5,642 cr in Mar 2024 8m to ₹12,758 cr in Mar 2026", the part year's months a bare number (C1, P0) and
+  eight months set against twelve; the change now runs between its first and latest whole years. A part's "Listed with it but not
+  counted" line says each company by its name span (docs/sections/chain): US consumer retail's "707 Cayman Holdings" in a plain sentence
+  failed C1 (P0). A part with a company counted and no revenue total says why (docs/sections/base.size_why: under its floor of
+  companies, M5, "too few companies for a total"; else none of its companies has a revenue figure stored), on the value chain's stage and
+  in the parts' table's note ("no median and no total"): the golden Cement guide drew "Branded cement with specialty products" (J K
+  Cements and Dalmia Bharat, two counted under a floor of three) as "no revenue stored", though both file revenue. The same lane's company engine fix
+  (docs/spec.c1 sets aside the document's own subject's name when it holds a digit) reads no library theme differently: no theme's
+  name holds a digit.
+
 - 2026-12-19: figures 3 (gold196, the company engine's recaptured golden inputs). figures/measures.pick: among the measures of a KPI's newest
   period and best rank, the sector collector's read of that KPI itself (its "key", intel/kpi_collect) comes before a measure matched by
   its name, and so before one called the total: BHARTIARTL's document read listed "Total customer base (consolidated)" 692.6 million (homes,

@@ -270,6 +270,10 @@ def test_the_method_page_holds_its_definitions_and_one_reason_is_said_once():
 
 def test_w6_reads_a_page_of_one_card(maruti, monkeypatch):
     monkeypatch.setattr(MG, "CARDS_MIN", 1)       # the rule off: one change leads a page of its own, as on the live deck
+    # (changed on purpose, ui197 round 2: two short pages now share one, so the page of one card is merged away; W6's reading of such a
+    # page is checked with that merge off)
+    from app.theme_engine.layout import paginate as PG
+    monkeypatch.setattr(PG, "SHORT", 0.0)
     js = to_json(deck.build(maruti))
     assert sec(js, "management")["kind"] == "management"
     assert any("half empty" in f.message for f in W.w6(js))

@@ -23,6 +23,7 @@ from dataclasses import dataclass
 from typing import Callable
 
 from ...theme_engine.contracts import Close, FigureValue
+from ...theme_engine.figures.rows import NOT_FOR_LENDERS
 from .. import family as F
 from .. import identity
 from ..contracts import CompanyModel, DataGap, Quarterly, ResultsFiled, Valuation
@@ -96,6 +97,13 @@ def _breaks(demerger_on: str | None) -> list[tuple[str, str]]:
 def _valuation(fig, lender: bool) -> tuple[Valuation, list[DataGap]]:
     figs = fig.figures
     vals: dict[str, FigureValue | None] = {k: figs.get(k) for k in VALUATION_KEYS}
+    # sweep198 (JIOFIN in the wide sample: an NBFC whose stored page is not marked a bank carried an EV/EBITDA): a lender or an insurer is
+    # never valued on a multiple that is not for lenders (K7; the month-end history leaves it out the same way)
+    for k in VALUATION_KEYS:
+        fv = vals.get(k)
+        if lender and k in NOT_FOR_LENDERS and fv is not None and fv.value is not None:
+            vals[k] = FigureValue(key=fv.key, unit=fv.unit, state="n.a.", flags=["does not apply to a lender"], source=fv.source,
+                                  period=fv.period)
     gaps = [DataGap(section="valuation", what=f"{VALUATION_NAMES[k]}: "
                     + ((fv.flags[0] if fv.flags else "not on the stored page") if fv is not None else "not on the stored page"),
                     why="not_read_yet")

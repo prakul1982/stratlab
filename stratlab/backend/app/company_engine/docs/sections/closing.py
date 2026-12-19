@@ -214,7 +214,8 @@ QUARTER_COLS = 12
 def appendix(ctx: Ctx):
     m = ctx.model
     years = ctx.years[-10:]
-    chunks = [years[i:i + CHUNK] for i in range(0, len(years), CHUNK)] if len(years) > CHUNK else [years]
+    # sweep198: a company with no stored year has no statement table (it is named on the method page), never a crash on an empty span
+    chunks = [years[i:i + CHUNK] for i in range(0, len(years), CHUNK)] if len(years) > CHUNK else ([years] if years else [])
     blocks = []
     basis = m.header.basis
     # cdeck2b: the three statements in one table a span of years, a band row naming each (one table taller than a page flows into the room

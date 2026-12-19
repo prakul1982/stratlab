@@ -48,7 +48,7 @@ class SvgRenderer(Canvas):
         self.parts.append(f'<circle cx="{_n(cx)}" cy="{_n(cy)}" r="{_n(r)}" fill="#{fill}"{s}>{body}</circle>')
 
     def text_line(self, ax, baseline, top, line_h, text, size, color, bold, head, anchor, width):
-        fam = FAM["sans"]                     # one family: a head line is the SemiBold
+        fam = FAM.get("serif", FAM["sans"]) if head else FAM["sans"]       # ui197: a head line in the serif
         wt = ' font-weight="600"' if bold or head else ""
         self.parts.append(f'<text x="{_n(ax)}" y="{_n(baseline)}" font-size="{size:g}" font-family="{escape(fam)}"{wt} fill="#{color}" '
                           f'text-anchor="{anchor}">{escape(text)}</text>')

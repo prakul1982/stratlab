@@ -105,10 +105,14 @@ def peers(ctx: Ctx):
             med_rows.append(S.row(k, {"m": text(lab), "own": cell(ctx, f"co:{sym}:{k}") if usable(ctx, f"co:{sym}:{k}") else {"text": "–"},
                                       "med": cell(ctx, f"co:peers:{k}"), "n": cell(ctx, f"co:peers:{k}#n")}))
     if med_rows:
+        named = _digit_name(ctx)
         blocks.append(S.table("peer_medians", "The company beside its peers' medians", [S.col("m", "Measure"), S.col("own", "Company", True),
-                              S.col("med", "Peer median", True), S.col("n", "Peers with it", True)], med_rows, _basis_words(ctx), priority=3))
+                              S.col("med", "Peer median", True), S.col("n", "Peers with it", True)], med_rows,
+                              _basis_words(ctx, with_name=not named), priority=3))
+        if named:           # sweep198: an industry named with a digit ("2/3 Wheelers") is printed as a name, never as a bare number (C1)
+            blocks.append(S.words("peer_basis", _basis_spans(ctx), priority=3))
     else:
-        blocks.append(S.words("peer_note", [{"text": f"Too few peers with figures to print a median (four are needed). {_basis_words(ctx)}"}],
+        blocks.append(S.words("peer_note", [{"text": "Too few peers with figures to print a median (four are needed). "}, *_basis_spans(ctx)],
                               priority=3))
     if link := [t for t in m.themes if t.name]:
         t = next((x for x in link if x.counted), link[0])
@@ -151,10 +155,26 @@ def _close_words(ctx: Ctx) -> str:
     return "at the latest close stored for each company"
 
 
-def _basis_words(ctx: Ctx) -> str:
+def _digit_name(ctx: Ctx) -> bool:
+    """Whether the peers' industry is named with a digit ("2/3 Wheelers"): its name is then printed as a name span (_basis_spans)."""
+    kind, _, what = (ctx.model.peers.basis or "").partition(":")
+    return kind == "industry" and any(ch.isdigit() for ch in what)
+
+
+def _basis_spans(ctx: Ctx) -> list[dict]:
+    """The peers' basis as spans, the industry's name a name span (its digits are part of the name, never a figure: C1). sweep198:
+    BAJAJ-AUTO, EICHERMOT, HEROMOTOCO, TVSMOTOR and OLAELEC's industry "2/3 Wheelers" printed as words failed C1 (P0)."""
+    kind, _, what = (ctx.model.peers.basis or "").partition(":")
+    if kind == "industry" and what:
+        return [{"text": "Peers: companies of the same industry ("}, {"text": what, "name": what},
+                {"text": "), the company itself left out of every median."}]
+    return [{"text": _basis_words(ctx)}]
+
+
+def _basis_words(ctx: Ctx, with_name: bool = True) -> str:
     b = ctx.model.peers.basis or ""
     kind, _, what = b.partition(":")
-    if kind == "industry" and what:
+    if kind == "industry" and what and with_name:
         return f"Peers: companies of the same industry ({what}), the company itself left out of every median."
     if kind == "theme":
         return "Peers: the companies counted in the same part of its theme, the company itself left out of every median."
@@ -166,6 +186,7 @@ CATEGORIES = [("Promoters", "promoter"), ("Foreign investors", "fii"), ("Domesti
 
 
 CHART_QUARTERS = 8
+MOVED_PTS = 0.1                  # ui197: a holder's share said "against" the chart's first quarter when it moved this many points or more
 NAME_CHARS = 40                 # a holder's name on the chart, cut at a whole word (the table under it has the whole name)
 NAMED_MIN = 3                    # named holders a page can lead with when no shareholding quarter by category is stored
 
@@ -228,7 +249,10 @@ def ownership(ctx: Ctx):
     if len(hc) >= 2:
         blocks.append(S.table("holders_count", "Shareholders by quarter", [S.col("q", "Quarter"), S.col("n", "Shareholders", True)],
                               [S.row(q, {"q": text(q), "n": cell(ctx, f"holders:{q}")}) for q in hc[-6:]], priority=3))
-    return section("ownership", "ownership", "Who owns it", H.ownership(m, ctx.sym, qs[-1], qs[0]), blocks)
+    q0 = qs[-CHART_QUARTERS:][0]
+    moved = {k for k in ("promoter", "fii") if usable(ctx, f"hold:{qs[-1]}@{k}") and usable(ctx, f"hold:{q0}@{k}")
+             and abs((raw(ctx, f"hold:{qs[-1]}@{k}") or 0) - (raw(ctx, f"hold:{q0}@{k}") or 0)) >= MOVED_PTS}
+    return section("ownership", "ownership", "Who owns it", H.ownership(m, ctx.sym, qs[-1], q0, moved), blocks)
 
 
 EVENTS_MOST = 12

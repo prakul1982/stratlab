@@ -1,9 +1,11 @@
 """Text measured with the real fonts (ported from v1 deck.py `_fonts`, `_face`, `_measure`, `_width`, `wrap`, `_lh`, `fit`; v1 is left as it
 is until release 3).
 
-One sans-serif family throughout (design round 1): IBM Plex Sans, regular for text and SemiBold for titles, labels and headings (a
-"head" line is set in the SemiBold), falling back per line to DejaVu Sans when a line has a character Plex lacks, exactly as the PDF
-renderer draws them. PowerPoint sets the same lines in Calibri, which is narrower than Plex, so every line measured here fits there.
+IBM Plex Sans, regular for text and SemiBold for labels, falling back per line to DejaVu Sans when a line has a character Plex lacks,
+exactly as the PDF renderer draws them; PowerPoint sets the same lines in Calibri, which is narrower than Plex. ui197 (the owner: "the
+previous ones had good design"): a "head" line (a page's title, a cover's name, a tile's figure) is set in the v1 decks' serif, Fraunces
+SemiBold (DejaVu Serif where Fraunces lacks a character, the rupee sign), and measured at the wider of Fraunces and DejaVu Serif, so it
+fits where PowerPoint sets it in Georgia too.
 
 Rules the engine keeps here (plan section 4): nothing is set below the 11 pt floor (`fit` never goes under it), and nothing is cut with
 an ellipsis: a text either fits its box whole or the caller is told it does not (`fit_lines` returns ok=False) and must move or
@@ -22,6 +24,7 @@ FONT_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__
 _FACES = {
     "TE-Sans": "IBMPlexSans-Regular.ttf", "TE-SansBold": "IBMPlexSans-SemiBold.ttf",
     "TE-Fb": "DejaVuSans.ttf", "TE-FbBold": "DejaVuSans-Bold.ttf",
+    "TE-Serif": "Fraunces-SemiBold.ttf", "TE-SerifFb": "DejaVuSerif.ttf",
 }
 _cover: dict[str, set] = {}
 _lock = threading.Lock()
@@ -44,20 +47,23 @@ def fonts() -> None:
 
 
 def face(text: str, bold: bool = False, head: bool = False) -> str:
-    """The registered face a line is drawn in: Plex Sans (SemiBold for a bold or head line), or DejaVu Sans when the line has a character
-    Plex lacks."""
+    """The registered face a line is drawn in: Plex Sans (SemiBold for a bold line), or DejaVu Sans when the line has a character Plex
+    lacks; a head line in Fraunces SemiBold, or DejaVu Serif when Fraunces lacks one of its characters."""
     fonts()
-    strong = bold or head
-    name = "TE-SansBold" if strong else "TE-Sans"
+    if head:
+        return "TE-Serif" if all(ord(ch) in _cover["TE-Serif"] for ch in str(text)) else "TE-SerifFb"
+    name = "TE-SansBold" if bold else "TE-Sans"
     if all(ord(ch) in _cover[name] for ch in str(text)):
         return name
-    return "TE-FbBold" if strong else "TE-Fb"
+    return "TE-FbBold" if bold else "TE-Fb"
 
 
 @lru_cache(maxsize=50_000)
 def _measure(text: str, size: float, bold: bool, head: bool) -> float:
     from reportlab.pdfbase import pdfmetrics
     fonts()
+    if head:                 # the wider of the two serifs: what fits here fits in Fraunces, DejaVu Serif and PowerPoint's Georgia
+        return max(pdfmetrics.stringWidth(text, f, size) for f in ("TE-Serif", "TE-SerifFb")) / 72.0
     return pdfmetrics.stringWidth(text, face(text, bold, head), size) / 72.0
 
 

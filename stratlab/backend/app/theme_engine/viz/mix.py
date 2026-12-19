@@ -2,16 +2,18 @@
 shares: promoters, FIIs, DIIs, public), both from one stacked-bar core.
 
 Rules kept here: bars start at zero (a stacked bar's first part sits on the zero line); a part's value prints inside it when it fits,
-else beside it with a leader line, else it is reported as a collision (never hidden); at most 8 categories get a palette colour, the
+else it is named with its value off the bars (ui197: never under or beside its bar, over the gap between rows): in the legend, once,
+for a part too small in every bar of one whole over time ("Government 0.2%"), else in the note under the chart; at most 8 categories get a palette colour, the
 rest are summed into "Other" in the neutral colour and named under the chart; a part with no figure is dropped and named."""
 from __future__ import annotations
+
+import re
 
 from ..layout import measure as ms
 from ..layout import tokens as tk
 from ..layout.grid import Box
 from ..layout.scene import Scene
 from .base import (
-    Label,
     drop,
     frame,
     legend,
@@ -19,7 +21,7 @@ from .base import (
     names_note,
     narrow,
     note,
-    place_labels,
+    periods,
     show,
 )
 
@@ -46,9 +48,10 @@ def _categories(groups: list[dict], order: list[str] | None) -> tuple[list[str],
 
 
 def _stacked(sc: Scene, box: Box, groups: list[dict], cats: list[str], merged: set[str], *, share: bool, unit: str, dp: int,
-             side: list[str] | None = None, vid: str = "") -> list[str]:
+             side: list[str] | None = None, vid: str = "") -> list[tuple[int, str, str, str]]:
     """One horizontal stacked bar per group. share=True: each bar is its group's 100%; else bars share a zero-based scale. A part's
-    value prints inside it, else beside it with a leader line; the parts with no free place are returned ("Group: part value")."""
+    value prints inside it when it fits; the parts too narrow for it are returned as (group index, category, "Group: part value", value),
+    never labelled outside their bar."""
     size = tk.SMALL
     color = {c: (tk.C["rest"] if c == OTHER else tk.category(i)) for i, c in enumerate(cats)}
     nar = narrow(box.w)
@@ -65,7 +68,7 @@ def _stacked(sc: Scene, box: Box, groups: list[dict], cats: list[str], merged: s
     bar_h = max(0.12, min(0.42, (slot - name_h - side_h) * 0.55))
     if slot - name_h - side_h < 0.16:
         sc.overflow.append(f"{vid}: no room for {len(groups)} bars ({box.h:.2f} in)")
-    labels = []
+    small: list[tuple[int, str, str, str]] = []
     for gi, g in enumerate(groups):
         y = box.y + gi * slot
         cy = y + name_h + (slot - name_h - side_h) / 2
@@ -97,15 +100,10 @@ def _stacked(sc: Scene, box: Box, groups: list[dict], cats: list[str], merged: s
                 sc.text(x + (seg - tw) / 2, cy - ms.lh(size) / 2, tw + 0.002, text, size, h=ms.lh(size), color=text_on(color[c]),
                         role="value", group=f"{vid}:values")
             else:
-                ax, ay = x + seg / 2, cy
-                lh = ms.lh(size)
-                tag = f"{g['name']}: {c} {text}" if len(groups) > 1 else f"{c} {text}"
-                labels.append(Label(text, size, (ax, ay), [(ax, cy - bar_h / 2 - lh - 0.01, "center"), (ax, cy + bar_h / 2 + 0.01, "center"),
-                                                            (ax + 0.2, cy - bar_h / 2 - lh - 0.01, "left"),
-                                                            (ax - 0.2, cy + bar_h / 2 + 0.01, "right"),
-                                                            (ax + 0.45, cy - bar_h / 2 - lh - 0.01, "left"),
-                                                            (ax - 0.45, cy + bar_h / 2 + 0.01, "right")], role="value", group=f"{vid}:values",
-                                    optional=True, tag=tag))
+                # ui197 ("bad ui": a 0.2% part's label drawn under its bar, over the gap between rows and across the axis, two of them
+                # run together): a part too narrow for its value is never labelled outside its bar; it is named with its value in the
+                # legend or the note under the chart (_bars)
+                small.append((gi, c, f"{g['name']}: {c} {text}" if len(groups) > 1 else f"{c} {text}", text))
             x += seg
         if side[gi]:
             if nar:
@@ -114,23 +112,68 @@ def _stacked(sc: Scene, box: Box, groups: list[dict], cats: list[str], merged: s
                 sh = len(ms.wrap(side[gi], size, sw - tk.S2)) * ms.lh(size)
                 sc.text(x1 + tk.S2, cy - sh / 2, sw - tk.S2, side[gi], size, h=sh, max_lines=2, color=tk.C["ink2"], role="label")
     sc.line(x0, box.y, x0, box.bottom, tk.C["ink2"], 0.75, role="zero")
-    return [lb.tag for lb in place_labels(sc, labels, area=box)]
+    return small
 
 
-def _bars(sc: Scene, box: Box, groups: list[dict], cats: list[str], merged: set[str], **kw) -> None:
-    """The stacked bars with, under them, a note naming the parts too small to label on the bars (each with its value): drawn as a
-    child scene, re-laid out until the note's height is settled."""
-    reserve, line, need = 0.0, "", 0.0
-    for _ in range(4):
-        child = Scene(box.w, max(0.1, box.h - reserve), kind="bars", id=kw.get("vid", ""))
+def small_split(groups: list[dict], skipped: list[tuple[int, str, str, str]]) -> tuple[dict[str, str], list[str]]:
+    """ui197: where the parts too narrow for their value are named. Bars of one whole over time: a part too narrow in every bar it is
+    drawn in is named once, in the legend, with its latest value ("Government 0.2%"); the rest are listed in the note under the chart, a
+    part too small in several bars once with the range of its values ("Government 0.1% to 0.3%")."""
+    per: dict[str, set] = {}
+    for gi, c, _tag, _t in skipped:
+        per.setdefault(c, set()).add(gi)
+    tiny: dict[str, str] = {}
+    if periods(groups):
+        drawn: dict[str, set] = {}
+        for gi, g in enumerate(groups):
+            for p in g["parts"]:
+                if (p.get("value") or 0) > 0:
+                    drawn.setdefault(p["name"], set()).add(gi)
+        last = {c: t for gi, c, _tag, t in sorted(skipped)}
+        tiny = {c: last[c] for c, gis in per.items() if c in drawn and gis >= drawn[c] and c != OTHER}
+    out: list[str] = []
+    done: set[str] = set()
+    for _gi, c, tag, _t in skipped:
+        if c in tiny or c in done:
+            continue
+        mine = [t for _g, c2, _tg, t in skipped if c2 == c]
+        if len(mine) < 2:
+            out.append(tag)
+            continue
+        # a part too small in several bars is named once, with the range of its values ("Government 0.1% to 0.3%"), never a line a bar
+        done.add(c)
+        nums = sorted(((float(m.group(0).replace(",", "").replace("−", "-")), t) for t in mine
+                       if (m := re.search(r"[−-]?\d[\d,]*(?:\.\d+)?", t))), key=lambda x: x[0])
+        if len(nums) == len(mine):
+            lo, hi = nums[0][1], nums[-1][1]
+            out.append(f"{c} {lo}" if lo == hi else f"{c} {lo} to {hi}")
+        else:
+            out.extend(tg for _g, c2, tg, _t in skipped if c2 == c)
+    return tiny, out
+
+
+def _bars(sc: Scene, box: Box, groups: list[dict], cats: list[str], merged: set[str], entries: list[tuple[str, str]] | None = None,
+          **kw) -> None:
+    """The legend (when `entries` are given) and the stacked bars with, under them, a note naming the parts too small to label on the
+    bars (each with its value): drawn as a child scene, re-laid out until the legend's and the note's heights are settled. ui197: on
+    bars of one whole over time a part too small in every bar is named in the legend with its latest value instead."""
+    reserve, top, line, need, tiny = 0.0, 0.0, "", 0.0, {}
+    for _ in range(6):
+        shown = [(f"{c} {tiny[c]}" if c in tiny else c, col) for c, col in (entries or [])]
+        lg = (legend_height(shown, box.w) + tk.S2) if shown else 0.0
+        child = Scene(box.w, max(0.1, box.h - lg - reserve), kind="bars", id=kw.get("vid", ""))
         skipped = _stacked(child, Box(0, 0, child.w, child.h), groups, cats, merged, **kw)
-        line = names_note("Small parts", skipped, most=len(skipped)) if skipped else ""
+        now, rest = small_split(groups, skipped)
+        line = names_note("Small parts", rest, most=len(rest)) if rest else ""
         need = (ms.text_height([line], tk.SMALL, box.w) + tk.S2) if line else 0.0
-        if need <= reserve + 1e-6:
+        if need <= reserve + 1e-6 and now == tiny and abs(lg - top) < 1e-6:
             break
-        reserve = need
-    sc.place(box.x, box.y, child)
-    sc.meta["small_parts"] = skipped
+        reserve, tiny, top = max(reserve, need), now, lg
+    if shown:
+        legend(sc, box, shown)
+    sc.place(box.x, box.y + top, child)
+    sc.meta["small_parts"] = [tag for _gi, _c, tag, _t in skipped]
+    sc.meta["small_in_legend"] = dict(tiny)
     if line:
         sc.text(box.x, box.bottom - (need - tk.S2), box.w, line, tk.SMALL, color=tk.C["muted"], role="note")
 
@@ -228,10 +271,11 @@ def _treemap(sc: Scene, box: Box, parts: list[dict], unit: str, dp: int, share: 
 def segment_mix(groups: list[dict], *, w: float, h: float, form: str = "auto", share: bool = True, unit: str = "%", dp: int = 1,
                 order: list[str] | None = None, title: str = "", how: str = "", vid: str = "segment_mix") -> Scene:
     """groups: [{"name", "parts": [{"name", "value", "display"}]}]: each group's revenue by segment (or a theme's revenue by layer).
-    form: "bars" (one stacked bar a group), "treemap" (one group as tiles), "auto" (a treemap for one group of 5 or more parts, else
-    bars). share=True prints each part as its share of the group."""
+    form: "bars" (one stacked bar a group), "treemap" (one group as tiles), "auto" (a treemap for one group of two or more parts, else
+    bars; ui197: one whole drawn as one thin bar across an empty plot, MSFT's segments and TCS's balance sheet, is its tiles instead).
+    share=True prints each part as its share of the group."""
     if form == "auto":
-        form = "treemap" if len(groups) == 1 and len(groups[0].get("parts") or []) >= 5 else "bars"
+        form = "treemap" if len(groups) == 1 and len(groups[0].get("parts") or []) >= 2 else "bars"
     how = how or ("Each tile's area is its share of the whole." if form == "treemap" else
                   "Each bar is one whole split into its parts, left to right in the legend's order; bars start at zero.")
     sc, box = frame("segment_mix", w, h, title, how, vid)
@@ -263,10 +307,7 @@ def segment_mix(groups: list[dict], *, w: float, h: float, form: str = "auto", s
     if merged:
         box = note(sc, box, names_note(OTHER, sorted(merged), most=10))
     sc.meta["merged"] = sorted(merged)
-    lg = legend_height(entries, box.w)
-    legend(sc, box, entries)
-    box = box.below(lg, tk.S2)
-    _bars(sc, box, shown, cats, merged, share=share, unit=unit, dp=dp, vid=vid)
+    _bars(sc, box, shown, cats, merged, entries, share=share, unit=unit, dp=dp, vid=vid)
     return sc
 
 
@@ -297,8 +338,5 @@ def ownership_bars(holders: list[dict], *, w: float, h: float, title: str = "", 
         return sc
     cats, merged = _categories(groups, HOLDER_ORDER)
     entries = [(c, tk.C["rest"] if c == OTHER else tk.category(i)) for i, c in enumerate(cats)]
-    lg = legend_height(entries, box.w)
-    legend(sc, box, entries)
-    box = box.below(lg, tk.S2)
-    _bars(sc, box, groups, cats, merged, share=True, unit="%", dp=dp, side=side, vid=vid)
+    _bars(sc, box, groups, cats, merged, entries, share=True, unit="%", dp=dp, side=side, vid=vid)
     return sc

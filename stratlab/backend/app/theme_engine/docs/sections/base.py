@@ -38,6 +38,19 @@ def shown_layers(ctx: Ctx) -> list[ModelLayer]:
     return [x for x in ctx.model.layers if x.members or x.adjacent]
 
 
+def size_why(ctx: Ctx, lid: str) -> str:
+    """sweep198 (the golden Cement guide: "Branded cement with specialty products", J K Cements and Dalmia Bharat, drawn "no revenue
+    stored" though both file revenue): why a part with a company counted has no revenue total, in words with no figure: "" when it has
+    one; a part under its floor of companies (M5: a list, with no median and no total computed) says so; else none of its counted
+    companies has a revenue figure stored. Every document that draws a part's size says the part's own reason, never a guess."""
+    if usable(ctx, f"layer:{lid}:revenue:sum"):
+        return ""
+    a = ctx.model.aggregates.get(f"layer:{lid}:members:count")
+    if a is not None and a.extra.get("list_only"):
+        return "too few companies for a total"
+    return "no revenue figure stored for its companies"
+
+
 def counted_layers(ctx: Ctx) -> list[ModelLayer]:
     """Layers with figures of their own (counted members at or above the floor, M5)."""
     out = []

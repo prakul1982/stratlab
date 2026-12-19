@@ -16,6 +16,7 @@ from .base import (
     names_note,
     nice_ticks,
     note,
+    periods,
     place_labels,
     show,
     tick_text,
@@ -152,6 +153,14 @@ def share_bars(items: list[dict], *, w: float, h: float, top_n: int = 8, unit: s
     if not keep_order:          # design round 2: a measure where lower is better comes best (lowest) first, in the order given
         have.sort(key=lambda i: -i["value"])
     top, rest = have[:top_n], have[top_n:]
+    if keep_order and not rest and len(top) >= 3 and periods([{"name": i["name"]} for i in top]):
+        # ui197 (the v1 decks' column charts by year: "charts with real axes, gridlines, ticks and value labels"): a figure over the years
+        # is columns, oldest on the left, on a labelled value axis, the latest in the accent (the page's headline is about it)
+        box = note(sc, box, names_note("No figure", [m["name"] for m in missing]))
+        qs = [{"label": i["name"], "value": i["value"], "display": i.get("display")} for i in top]
+        _columns(sc, box, qs, unit, dp, vid, None, qs[-1])
+        sc.meta["form"] = "columns"
+        return sc
     # design round 1: one ink for the bars, the accent only where it means something (the largest, the one the page is about)
     rows = [{"name": i["name"], "value": i["value"], "display": i.get("display"), "color": tk.category(0), "role": "cat:0",
              "highlight": k == 0 and len(top) > 1} for k, i in enumerate(top)]
@@ -183,6 +192,51 @@ def layer_bars(layers: list[dict], *, w: float, h: float, unit: str = "%", dp: i
     return sc
 
 
+def _columns(sc: Scene, box, qs: list[dict], unit: str, dp: int, vid: str, short: dict[str, str] | None = None,
+             hl: dict | None = None) -> None:
+    """Columns, one a period, oldest on the left, from zero: a value axis on the left with labelled ticks and grid lines behind the
+    columns, each column's value over it, the periods under them (grouped or stacked at a narrow width, every label whole). `hl`, a
+    column in the accent. When the values do not fit over their columns, the periods are drawn as rows instead."""
+    lo, hi = zero_domain([q["value"] for q in qs])
+    ticks = nice_ticks(lo, hi, 4)
+    lo, hi = min(lo, ticks[0]), max(hi, ticks[-1])
+    size = tk.SMALL
+    tw = max(ms.width(fmt(t, "", 0), size) for t in ticks) + tk.S1
+    lab_h = ms.lh(size)
+    px0, px1 = box.x + tw + tk.S1, box.right
+    slot = (px1 - px0) / len(qs)
+    vtexts = [show(q["value"], q.get("display"), "", dp) for q in qs]
+    if max(ms.width(v, size) for v in vtexts) > slot * 0.95:
+        # the values do not fit over their columns (the narrow class, large figures): the periods as rows, oldest on top
+        rows = [{"name": q["label"], "value": q["value"], "display": vtexts[i], "color": tk.category(0), "role": "cat:0",
+                 "highlight": q is hl} for i, q in enumerate(qs)]
+        _hbars(sc, box, rows, unit, dp, vid=vid)
+        sc.meta["axis"] = "rows"
+        return
+    ax = axis_labels([q["label"] for q in qs], slot, size, short)
+    ax_h = ax["rows"] * lab_h + (0.04 if ax["groups"] else 0.0)
+    py0, py1 = box.y + lab_h, box.bottom - ax_h - tk.S1
+    Y = lambda v: py1 - (v - lo) / (hi - lo) * (py1 - py0)
+    for t in ticks:
+        sc.line(px0, Y(t), px1, Y(t), tk.C["line"], 0.5, role="grid")
+        sc.text(box.x, Y(t) - lab_h / 2, tw, fmt(t, "", 0), size, h=lab_h, align="right", color=tk.C["muted"], role="tick", group=f"{vid}:ticks")
+    bw = slot * 0.62
+    labels = []
+    for i, q in enumerate(qs):
+        cx = px0 + slot * (i + 0.5)
+        top, base = Y(max(q["value"], 0)), Y(min(q["value"], 0))
+        v = vtexts[i]
+        on = q is hl
+        sc.rect(cx - bw / 2, top, bw, max(base - top, 0.002), tk.C["accent"] if on else tk.category(0), role="highlight" if on else "cat:0",
+                tip=f"{q['label']}: {v}")
+        labels.append(Label(v, size, (cx, top), [(cx, top - lab_h, "center"), (cx, top - 2 * lab_h, "center")], role="value",
+                            group=f"{vid}:values"))
+    draw_axis_labels(sc, ax, px0, slot, py1 + tk.S1, size, vid)
+    sc.meta["axis"] = ax["mode"]
+    sc.line(px0, Y(0), px1, Y(0), tk.C["ink2"], 0.75, role="zero")
+    place_labels(sc, labels, area=box)
+
+
 def seasonality(quarters: list[dict], *, w: float, h: float, unit: str = "cr", dp: int = 0, title: str = "",
                 how: str = "Each column is a quarter's revenue, oldest first; the largest is in the accent colour.",
                 short: dict[str, str] | None = None, vid: str = "seasonality") -> Scene:
@@ -198,25 +252,8 @@ def seasonality(quarters: list[dict], *, w: float, h: float, unit: str = "cr", d
         return sc
     # design round 1: one ink; the largest quarter in the accent (four quarter shares: the season's peak; eight quarters: the largest)
     busiest = max(qs, key=lambda q: q["value"]) if len(qs) > 1 else None
-    lo, hi = zero_domain([q["value"] for q in qs])
-    ticks = nice_ticks(lo, hi, 4)
-    lo, hi = min(lo, ticks[0]), max(hi, ticks[-1])
-    size = tk.SMALL
-    tw = max(ms.width(fmt(t, "", 0), size) for t in ticks) + tk.S1
-    lab_h = ms.lh(size)
-    px0, px1 = box.x + tw + tk.S1, box.right
-    slot = (px1 - px0) / len(qs)
-    vtexts = [show(q["value"], q.get("display"), "", dp) for q in qs]
-    if max(ms.width(v, size) for v in vtexts) > slot * 0.95:
-        # the values do not fit over their columns (the narrow class, large figures): the quarters as rows, oldest on top
-        rows = []
-        for i, q in enumerate(qs):
-            qi = int(q.get("q") or (i % 4) + 1) - 1
-            rows.append({"name": q["label"], "value": q["value"], "display": vtexts[i], "color": tk.category(0), "role": "cat:0",
-                         "highlight": q is busiest})
-        _hbars(sc, box, rows, unit, dp, vid=vid)
-        sc.meta["axis"] = "rows"
-        return sc
+    _columns(sc, box, qs, unit, dp, vid, short, busiest)
+    return sc
     ax = axis_labels([q["label"] for q in qs], slot, size, short)
     ax_h = ax["rows"] * lab_h + (0.04 if ax["groups"] else 0.0)
     py0, py1 = box.y + lab_h, box.bottom - ax_h - tk.S1

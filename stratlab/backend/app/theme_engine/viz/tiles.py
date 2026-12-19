@@ -8,6 +8,8 @@ from .base import drop, frame, names_note, note, two_line_width
 
 MIN_SPAN = 0.1            # a sparkline's value span is at least 10% of its largest absolute value
 TILE_MIN = 1.45           # the narrowest a tile may be: tiles wrap onto another row before they get narrower
+SPARK_MIN = 0.35           # round 2: the least height a tile's line keeps under a larger figure
+VALUE_SIZE = 24           # ui197: a tile's figure, in the serif, where the tile has room (else the title size, else the heading's)
 
 
 def kpi_tiles(tiles: list[dict], *, w: float, h: float, title: str = "",
@@ -28,7 +30,7 @@ def kpi_tiles(tiles: list[dict], *, w: float, h: float, title: str = "",
     pad0 = tk.S2
     # a tile is as wide as its value on one line (at 15 pt) and its label and sub line on two each need: tiles wrap onto more rows
     # (the narrow class) rather than shrink their words
-    need = max([TILE_MIN] + [max(ms.width(t["value"], tk.HEADING, True), two_line_width(t["label"], tk.SMALL),
+    need = max([TILE_MIN] + [max(ms.width(t["value"], tk.HEADING, head=True), two_line_width(t["label"], tk.SMALL),
                                  two_line_width(t["sub"], tk.SMALL) if t.get("sub") else 0.0) + 2 * pad0 + 0.01 for t in shown])
     per = n
     while per > 1 and (box.w - gap * (per - 1)) / per < need:
@@ -43,15 +45,27 @@ def kpi_tiles(tiles: list[dict], *, w: float, h: float, title: str = "",
         x = box.x + c * (tw + gap)
         top = box.y + r * (th + gap)
         bottom = top + th
-        # design round 1: no box; a rule over each tile, the figure in navy
-        sc.line(x, top, x + tw, top, tk.C["ink"], 1.5, role="tile")
+        # ui197: the v1 decks' card again: a rounded tile on the card colour with a soft border, the figure large in the serif
+        sc.rect(x, top, tw, th, tk.C["card"], stroke=tk.C["line"], stroke_w=0.75, radius=0.06, role="tile")
         y = top + pad
         lab = sc.text(x + pad, y, tw - 2 * pad, t["label"], tk.SMALL, max_lines=2, color=tk.C["muted"], role="label")
         y += lab.need_h() + tk.S1
         sub_h = (ms.text_height([t["sub"]], tk.SMALL, tw - 2 * pad) + tk.S1) if t.get("sub") else 0.0
-        room = bottom - pad - y - tk.S1 - sub_h
-        vsize = tk.TITLE if ms.width(t["value"], tk.TITLE, True) <= tw - 2 * pad and ms.lh(tk.TITLE) <= room else tk.HEADING
-        sc.text(x + pad, y, tw - 2 * pad, t["value"], vsize, max_lines=1, bold=True, color=tk.C["ink"], role="number")
+        room = bottom - pad - y - tk.S1 - sub_h - (SPARK_MIN if len([v for v in (t.get("series") or []) if v is not None]) >= 2 else 0.0)
+        # round 2: the figure as large as the tile's height and width allow (a tile given more height shows a larger figure, never more
+        # empty card)
+        vsize = next((z for z in (48, 40, 36, 30, VALUE_SIZE, tk.TITLE, tk.HEADING) if ms.width(t["value"], z, head=True) <= tw - 2 * pad
+                      and ms.lh(z) <= room), tk.HEADING)
+        figure = any(ch.isdigit() for ch in str(t["value"]))
+        if not figure:          # ui197: a value that is no figure ("Not disclosed") in the muted ink, never set as a big figure
+            vsize = tk.HEADING if ms.width(t["value"], tk.HEADING) <= tw - 2 * pad else tk.BODY
+        has_line = len([v for v in (t.get("series") or []) if v is not None]) >= 2
+        if not has_line:        # round 2: a tile with no line sets its figure and sub line in the middle of the room under its label
+            spare = room - ms.lh(vsize)
+            if spare > 0.1:
+                y += spare / 2
+        sc.text(x + pad, y, tw - 2 * pad, t["value"], vsize, max_lines=1, head=figure, color=tk.C["ink"] if figure else tk.C["muted"],
+                role="number")
         y += ms.lh(vsize) + tk.S1
         if t.get("sub"):
             sub = sc.text(x + pad, y, tw - 2 * pad, t["sub"], tk.SMALL, max_lines=2, color=tk.C["ink2"], role="label")

@@ -9,8 +9,9 @@ from tests.theme_engine import r2b_fixtures as F
 A_KINDS = {"share_bars", "layer_bars", "seasonality", "kpi_tiles", "value_chain", "money_flow", "ownership", "valuation_dots", "time_lines",
            "icons", "lanes", "nodes", "segment_mix", "who_sells_what",
            "margin_growth",       # (changed on purpose, design, 13 Dec: a part's page shows where its companies stand, B's scatter)
-           "small_multiples", "scorecard", "treemap", "margin_waterfall"}  # (changed on purpose, design, 13 Dec, round 2: five-year trends, a
+           "small_multiples", "scorecard", "treemap", "margin_waterfall",  # (changed on purpose, design, 13 Dec, round 2: five-year trends, a
 # scorecard, a treemap, the margin bridge)
+           "part_steps"}          # (changed on purpose, ui197: the guide's parts with their own steps, a lane a part, never one line of parts)
 
 
 def visuals():
@@ -107,7 +108,8 @@ def test_a_document_as_as_layout_reads_it_tables_text_appendix_and_tall_visuals_
     assert len(parts) > 1 and ids[0] == "lanes" and all(i.startswith("lanes") for i in ids[:len(parts)])          # 30 lanes: in parts
     # (changed on purpose, design, 13 Dec: no "continued" anywhere; the later parts carry on untitled)
     assert sum(len(p.rows) for p in parts) == 30 and parts[1].title == ""
-    assert parts[0].rows[0] == {"title": "Part 0", "sub": "Co 00, Co 01, Co 02", "steps": []}
+    # (changed on purpose, ui197: a lane carries its companies as chips and its count; the parts page draws them)
+    assert parts[0].rows[0] == {"title": "Part 0", "sub": "Co 00, Co 01, Co 02", "steps": [], "chips": ["Co 00", "Co 01", "Co 02"], "count": ""}
     t = next(b for b in sp.sections[0].blocks if b.id == "t")
     assert t.rows == [{"n": {"text": "5", "ref": "r", "value": 5}}] and not t.visual
     assert next(b for b in sp.sections[0].blocks if b.id == "w").rows == [{"text": "Five 5 of them."}]

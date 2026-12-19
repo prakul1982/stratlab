@@ -79,7 +79,7 @@ def cover(ctx: Ctx) -> DocSection | None:
     blocks = [S.visual("kpi_tiles", "cover_tiles", "The theme in figures", {"tiles": tiles}, tiles_caption(ctx, tiles), min_h=1.6)]
     facts = finding_items(ctx)
     if facts:
-        blocks.append(S.visual("icons", "findings", "What the figures show", {"items": facts, "cols": 2},
+        blocks.append(S.visual("icons", "findings", "What the figures show", {"items": facts, "cols": 2, "fallback": True},
                                findings_caption(ctx), priority=2, min_h=2.0))
     # the dates are said at the foot of every page, in the source line (gates/layout.source_line), from the document header's cells
     return S.section("cover", "cover", m.header.name, H.for_section("cover", m), blocks)
@@ -137,7 +137,7 @@ def findings(ctx: Ctx) -> DocSection | None:
         return None
     blocks = []
     if facts:
-        blocks.append(S.visual("icons", "findings", "What the figures show", {"items": facts, "cols": 2},
+        blocks.append(S.visual("icons", "findings", "What the figures show", {"items": facts, "cols": 2, "fallback": True},
                                "Each finding compares like with like: companies within one part, or parts of one line of business.", min_h=2.4))
     if asks:
         blocks.append(S.visual("icons", "questions_raised", "Questions the figures raise", {"items": asks, "cols": 2},
