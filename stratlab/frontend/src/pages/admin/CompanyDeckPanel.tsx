@@ -72,8 +72,8 @@ export function CompanyDeckPanel() {
   };
   const cols: Column<CompanyRow>[] = [
     { key: "c", header: "Company", rowHeader: true, wrap: true, cell: (r) => <>{r.name} ({r.symbol}, {r.region}){r.urgent && <> <Badge tone="warn" dot={false}>Urgent</Badge></>}</> },
-    { key: "m", header: "Served", wrap: true, cell: (r) => `${r.mode} (${WHY[r.why] ?? r.why})${r.serve ? `; ${servedText(r.serve)}` : ""}` },
-    { key: "b", header: "Grade", cell: (r) => gradeText(r.v2 ?? undefined) },
+    // int198 fix (ui-lint R27/R29 at 1280px on CI's fonts): the grade rides in the Served cell, so the actions column stays in view
+    { key: "m", header: "Served, grade", wrap: true, cell: (r) => `${r.mode} (${WHY[r.why] ?? r.why})${r.serve ? `; ${servedText(r.serve)}` : ""}; grade ${gradeText(r.v2 ?? undefined)}` },
     { key: "s", header: "Clean builds", wrap: true, cell: (r) => `${r.clean_streak ?? 0} of ${r.need} (passing ${r.streak})${r.last_why ? `; ${r.last_why}` : ""}` },
     { key: "f", header: "Last findings", wrap: true, cell: (r) => (r.v2?.findings ?? []).slice(0, 3).map((f) => `${f.code} ${f.severity}: ${f.message}`).join("; ") || "–" },
     { key: "x", header: "", action: true, cell: (r) => (
