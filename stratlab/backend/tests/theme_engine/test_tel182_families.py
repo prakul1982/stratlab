@@ -81,14 +81,17 @@ def test_a_other_family_by_stated_segment_revenue():
 
 def test_a_telecom_counts_no_power_equipment_maker():
     d = _d("telecom")
+    # (changed on purpose, int198: a company of another family that a supplier or equipment layer places is an adjacent participant,
+    # listed with its layer and in no total, never excluded; the owner's tel182 ask, no power-equipment maker counted, still holds)
     for s in ("SKIPPER", "SHILCTECH", "EXICOM", "APARINDS"):
-        assert d[s].role in ("excluded", "supplier") and not d[s].counted(), s
+        assert d[s].role in ("excluded", "supplier", "adjacent") and not d[s].counted(), s
         assert any("its main business is not the theme's" in r for r in d[s].reasons), (s, d[s].reasons)
     assert not d["EXIDEIND"].counted()
     for s in ("BHARTIARTL", "JPL", "IDEA", "INDUSTOWER", "HFCL", "STLTECH", "VINDHYATEL", "TEJASNET", "BONDADA", "TATACOMM"):
         assert d[s].counted(), s
-    names = {x.name for x in _gold("telecom").membership.layers}
-    assert "Electrical and power equipment makers" not in names
+    g = _gold("telecom").membership
+    power = {x.id for x in g.layers if x.name == "Electrical and power equipment makers"}
+    assert not [dc for dc in g.decisions if dc.layer_id in power and dc.role in ("core", "conglomerate_segment")]
 
 
 def test_a_other_themes_change_only_where_their_main_business_is_another():

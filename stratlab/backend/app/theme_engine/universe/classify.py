@@ -755,6 +755,37 @@ def other_family(c: Cand, ctx: Ctx) -> dict | None:
                     f"({said}), not {theme_fams}'s")}
 
 
+# ---------- int198: a value-chain supplier of another family is adjacent, never left out ----------
+# lens200's families made other_family (tel182) leave out the suppliers a theme's value chain names: Garden Reach (a shipyard) in Ports
+# and shipping's "Shipbuilding and repair", PACCAR (a truck maker) in Railroads and trucking's "Rail and truck equipment makers", Lloyds
+# Engineering in Oil and gas's "Oilfield services and equipment makers", and KEC (an EPC contractor that lays oil and gas pipelines). The
+# owner's decision: a member that a supplier, equipment or value-chain layer places, or whose own opening says it is the contractor that
+# builds the theme's plant, is an adjacent participant (listed with its layer, in no total), never excluded. Every other company of
+# another family stays excluded.
+# (a layer of contractors is not one: the theme's own work done for hire, where a company of another business is a slip of the map, The
+# GEO Group's prisons in Homebuilders' "Specialty and commercial construction contractors"; a contractor is kept by its own words below)
+SUPPLIER_LAYER = re.compile(r"\bequipment\b|\bsuppliers?\b|\bshipbuild\w*|\bshipyards?\b|\bcomponents?\b|\bmachinery\b", re.I)
+CONTRACTOR_SAYS = re.compile(r"\bEPC\b|\bengineering,? procurement,? (?:and )?construction\b|\b(?:turnkey|engineering|EPC) contractors?\b",
+                             re.I)
+
+
+def value_chain_supplier(c: Cand, ctx: Ctx, layer_id) -> str | None:
+    """int198: why a company of another lens family stays in the theme as an adjacent participant (the note above), else None: the layer
+    that places it supplies the theme's businesses by its name (equipment, suppliers, shipbuilding, components, machinery), or
+    its own opening says it is an EPC or engineering contractor and a layer of the theme places it."""
+    x = ctx.layer(layer_id) if layer_id else None
+    if x is None:
+        return None
+    m = SUPPLIER_LAYER.search(x.name or "")
+    if m:
+        return f"the theme's value chain places it in “{x.name}”, a layer that supplies the theme's businesses"
+    own = T.opening(T.own_words(c.about or ""), c.name) if c.about else ""
+    m = CONTRACTOR_SAYS.search(own)
+    if m:
+        return f"its own words say it is a contractor that builds the theme's plant (“{m.group(0)}”), placed in “{x.name}”"
+    return None
+
+
 # ---------- strict188: of the theme's official industry, but its own words say another business ----------
 # Software's 3D printer maker, a robot maker and a maker of building interiors, and IT services' maker of engineering products, were counted
 # core only because their official industry is the theme's ("Services-Prepackaged Software", "Computers - Software & Consulting"). Official

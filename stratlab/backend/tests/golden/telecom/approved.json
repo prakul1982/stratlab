@@ -151,13 +151,13 @@
    "medium"
   ],
   "EXICOM": [
-   "excluded",
-   null,
+   "adjacent",
+   "Electrical and power equipment makers",
    "medium"
   ],
   "EXIDEIND": [
-   "excluded",
-   null,
+   "adjacent",
+   "Electrical and power equipment makers",
    "medium"
   ],
   "GTL": [
@@ -256,13 +256,13 @@
    "medium"
   ],
   "SHILCTECH": [
-   "excluded",
-   null,
+   "adjacent",
+   "Electrical and power equipment makers",
    "medium"
   ],
   "SKIPPER": [
-   "excluded",
-   null,
+   "adjacent",
+   "Electrical and power equipment makers",
    "medium"
   ],
   "STLNETWORK": [
@@ -366,6 +366,12 @@
    "id": "telecom-infrastructure-services-and-epc",
    "members": 7,
    "name": "Telecom infrastructure services and EPC",
+   "role": "core"
+  },
+  {
+   "id": "electrical-and-power-equipment-makers",
+   "members": 0,
+   "name": "Electrical and power equipment makers",
    "role": "core"
   },
   {

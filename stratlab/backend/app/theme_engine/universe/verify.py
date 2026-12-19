@@ -44,7 +44,8 @@ import re
 
 from . import text as T
 from .candidates import Cand
-from .classify import MATERIALS, SEGMENT_MAIN, SEGMENT_MIN, Ctx, Verdict, best_layer, layer_moved_why, layer_work, work_stems
+from .classify import (MATERIALS, SEGMENT_MAIN, SEGMENT_MIN, Ctx, Verdict, best_layer, layer_moved_why, layer_work, value_chain_supplier,
+                       work_stems)
 from .layers import RULES, said
 from .vet import NO_WORK
 
@@ -372,6 +373,15 @@ def verify(v: Verdict, c: Cand, f: dict, ctx: Ctx, must_sources=()) -> Verdict:
     # layer the map marks adjacent was listed with its layer above
     of = f.get("other_family")
     if of and (v.role == "core" or (v.role == "adjacent" and of.get("by") == "industry_words")):
+        # int198: a supplier a value-chain layer places (or an EPC contractor of the theme's plant) is an adjacent participant, listed
+        # with its layer, in no total (classify.value_chain_supplier), when its own words name the theme's product or that layer's work;
+        # a company whose words say it supplies others stays a supplier
+        chain = None if f.get("supplier_says") else value_chain_supplier(c, ctx, v.layer)
+        if chain and _names_work(T.own_words(c.about or ""), ctx, v.layer):      # its own words name that work: a placement, not a slip
+            v.role, v.confidence = "adjacent", "medium"
+            v.reasons.append(f"its main business is not the theme's ({of['why']}), but {chain}: an adjacent participant, listed with its "
+                             "layer, in no total")
+            return v
         v.role, v.confidence, v.layer = ("supplier" if f.get("supplier_says") else "excluded"), "medium", None
         v.reasons.append(f"its main business is not the theme's: {of['why']}; left out of the theme's layers, in no figure")
         return v
