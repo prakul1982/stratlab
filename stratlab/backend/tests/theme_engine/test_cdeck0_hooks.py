@@ -203,7 +203,9 @@ def test_the_company_wording_covers_the_plans_k_x_and_s_codes():
 # ---------- lens/library.py: the additive "company" block ----------
 def test_the_lens_library_loads_as_before_and_gives_each_family_the_default_company_block():
     L.load.cache_clear()
-    assert len(L.load()) == 24
+    # (changed on purpose, lens200: seven new lens families, oil and gas, ports, logistics, exchanges and brokers, asset managers, retail
+    # and e-commerce, film exhibition)
+    assert len(L.load()) == 31
     assert all(L.problems(d, f) == [] for f, d in L.load_raw().items())
     # owner, 16 Dec (cdeck2a): every family now has its own block (cement leads with EV/EBITDA), so the default is checked on a family
     # with no lens file

@@ -1,0 +1,455 @@
+{
+ "family": "retail",
+ "precedence": 29,
+ "name": "Retail and e-commerce",
+ "names": "(?:general|specialty|speciality|online|stock-holding|store|value|discount|fashion|apparel|grocery|lifestyle|beauty|omni-?channel|big-box|e-?commerce) retail(?:ers?|ing)?\\b|retail (?:store )?chains?|retail stores|\\bretailing\\b|supermarkets?|hypermarkets?|department stores?|e-?commerce|online (?:marketplaces?|shopping)|quick commerce|marketplaces?|food delivery|mass merchants?|warehouse clubs?|grocers?|store chains?|mail-order|catalog(?:ue)? houses",
+ "theme": "retail|e-?commerce",
+ "vetoes": [
+  {
+   "says": "\\bbank|financ|lend|\\bloans?\\b|insur|fuel|petrol|\\bREITs?\\b|mall owners?|propert|pharmac|health",
+   "why": "a retail bank, fuel retailing, mall owners and pharmacies are read by their own lenses"
+  }
+ ],
+ "kpis": [
+  {
+   "id": "stores",
+   "name": "Stores",
+   "definition": "Stores open at the period's end",
+   "unit": "count",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "stores"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    1,
+    100000
+   ],
+   "core": true
+  },
+  {
+   "id": "retail_area",
+   "name": "Retail area",
+   "definition": "Selling space of the stores open at the period's end",
+   "unit": "million sq ft",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "retail_area"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0.001,
+    1000
+   ],
+   "core": true
+  },
+  {
+   "id": "revenue_sqft",
+   "name": "Revenue per square foot",
+   "definition": "Revenue over the average selling space, a year, as stated",
+   "unit": "₹ a sq ft",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "revenue_sqft"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    100,
+    500000
+   ],
+   "core": true
+  },
+  {
+   "id": "sssg",
+   "name": "Same-store sales growth",
+   "definition": "Sales of stores open a year or more against the same period a year earlier, as stated",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "sssg"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -60,
+    100
+   ],
+   "core": true
+  },
+  {
+   "id": "gmv",
+   "name": "Gross merchandise value",
+   "definition": "The value of goods and orders sold through the platform in the period",
+   "unit": "₹ crore",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "gmv"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    1,
+    10000000
+   ],
+   "core": true
+  },
+  {
+   "id": "take_rate",
+   "name": "Take rate",
+   "definition": "Revenue over gross merchandise value, as stated",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "retail_take_rate"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": true
+  },
+  {
+   "id": "inventory_days",
+   "name": "Inventory days",
+   "definition": "Inventory over the year's cost of sales, in days, from the filed accounts",
+   "unit": "days",
+   "direction": "lower",
+   "period": "year",
+   "source_kind": "accounts",
+   "figure": [
+    {
+     "bucket": "working_capital",
+     "key": "inventory_days"
+    },
+    {
+     "bucket": "us",
+     "key": "inventory_days"
+    }
+   ],
+   "reader": "ratios_table",
+   "range": [
+    0,
+    730
+   ],
+   "core": true
+  },
+  {
+   "id": "asset_turns",
+   "name": "Asset turns",
+   "definition": "The year's revenue over the fixed assets at the year's end (net block), from the filed accounts",
+   "unit": "x",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "accounts",
+   "figure": [
+    {
+     "bucket": "working_capital",
+     "key": "fixed_asset_turnover"
+    }
+   ],
+   "reader": "ratios_table",
+   "range": [
+    0,
+    50
+   ],
+   "core": true
+  },
+  {
+   "id": "ebitda",
+   "name": "EBITDA margin",
+   "definition": "Earnings before interest, tax, depreciation and amortisation over revenue, the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "accounts",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "ebitda"
+    }
+   ],
+   "range": [
+    -100,
+    100
+   ],
+   "core": true
+  },
+  {
+   "id": "sales_1y",
+   "name": "Revenue growth",
+   "definition": "Revenue of the latest year against the year before",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "accounts",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "sales_1y"
+    }
+   ],
+   "range": [
+    -100,
+    1000
+   ],
+   "core": true
+  },
+  {
+   "id": "pe",
+   "name": "P/E",
+   "definition": "Price over the last twelve months' earnings per share",
+   "unit": "x",
+   "direction": "neutral",
+   "period": "ttm",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "pe"
+    }
+   ],
+   "core": true
+  },
+  {
+   "id": "gmv_growth",
+   "name": "GMV growth",
+   "definition": "Gross merchandise value against the same period a year earlier, as stated",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "gmv_growth"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -60,
+    300
+   ],
+   "core": false
+  },
+  {
+   "id": "orders",
+   "name": "Orders",
+   "definition": "Orders delivered in the period",
+   "unit": "million",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "orders"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0.001,
+    50000
+   ],
+   "core": false
+  },
+  {
+   "id": "aov",
+   "name": "Average order value",
+   "definition": "The value of an order, the period's average, as stated",
+   "unit": "₹",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "aov"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    10,
+    1000000
+   ],
+   "core": false
+  },
+  {
+   "id": "contribution_margin",
+   "name": "Contribution margin",
+   "definition": "Contribution profit over revenue (or over order value), as stated",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "contribution_margin"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -50,
+    100
+   ],
+   "core": false
+  },
+  {
+   "id": "mtu",
+   "name": "Monthly transacting users",
+   "definition": "Customers who ordered in a month, the period's average",
+   "unit": "million",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "mtu"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0.1,
+    1000
+   ],
+   "core": false
+  },
+  {
+   "id": "roce",
+   "name": "Return on capital employed",
+   "definition": "Operating profit over the capital employed in the business, the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "accounts",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "roce"
+    }
+   ],
+   "range": [
+    -100,
+    200
+   ],
+   "core": false
+  }
+ ],
+ "segments": [
+  {
+   "id": "grocery",
+   "name": "Grocery and staples",
+   "means": "Food, groceries and daily needs",
+   "words": [
+    "grocer",
+    "\\bfood\\b",
+    "\\bFMCG\\b",
+    "staples",
+    "daily needs"
+   ]
+  },
+  {
+   "id": "fashion",
+   "name": "Fashion and lifestyle",
+   "means": "Clothes, footwear and accessories",
+   "words": [
+    "apparel",
+    "fashion",
+    "clothing",
+    "footwear",
+    "lifestyle"
+   ]
+  },
+  {
+   "id": "beauty",
+   "name": "Beauty and personal care",
+   "means": "Cosmetics and personal care",
+   "words": [
+    "beauty",
+    "cosmetic",
+    "personal care"
+   ]
+  },
+  {
+   "id": "general_merchandise",
+   "name": "General merchandise",
+   "means": "Home goods, toys and electronics",
+   "words": [
+    "general merchandise",
+    "\\bhome\\b",
+    "\\btoys?\\b",
+    "electronic",
+    "\\bkids?\\b"
+   ]
+  },
+  {
+   "id": "food_delivery",
+   "name": "Food delivery",
+   "means": "Restaurant meals ordered online",
+   "words": [
+    "food delivery",
+    "restaurant"
+   ]
+  },
+  {
+   "id": "quick_commerce",
+   "name": "Quick commerce",
+   "means": "Groceries delivered within minutes",
+   "words": [
+    "quick commerce",
+    "q-?commerce",
+    "dark stores?"
+   ]
+  },
+  {
+   "id": "marketplace",
+   "name": "Online marketplace",
+   "means": "Others' goods sold online for a fee",
+   "words": [
+    "marketplace",
+    "e-?commerce",
+    "online"
+   ]
+  }
+ ],
+ "company": {
+  "valuation_basis": "pe",
+  "flags_extra": [
+   "inventory_days_rise"
+  ],
+  "peer_scatter": [
+   "ev_ebitda",
+   "sales_growth"
+  ]
+ }
+}

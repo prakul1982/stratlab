@@ -1,0 +1,375 @@
+{
+ "family": "oil_gas",
+ "precedence": 24,
+ "name": "Oil and gas",
+ "names": "\\boil\\b|crude|refiner(?:y|ies)|refining|upstream|exploration and production|\\bE&P\\b|petroleum|fuel retail|oilfield|\\bLNG\\b|natural gas|gas transmission|gas marketing|regasif|oil majors?|midstream",
+ "theme": "\\boil\\b|petroleum|refin|natural gas",
+ "vetoes": [
+  {
+   "says": "edible|cooking oil|vegetable oil|palm|essential oil|seed oil|oil ?seeds?",
+   "why": "edible oils are consumer staples"
+  }
+ ],
+ "kpis": [
+  {
+   "id": "grm",
+   "name": "Gross refining margin",
+   "definition": "What refining earns a barrel of crude it processes, in US dollars, as the company states it",
+   "unit": "$ a barrel",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "grm"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -20,
+    40
+   ],
+   "core": true
+  },
+  {
+   "id": "throughput",
+   "name": "Crude throughput",
+   "definition": "Crude oil processed in the company's refineries in the period",
+   "unit": "million tonnes",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "crude_throughput"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0.01,
+    150
+   ],
+   "core": true
+  },
+  {
+   "id": "capacity_util",
+   "name": "Refinery capacity use",
+   "definition": "Crude processed over refining capacity, as stated",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "capacity_util"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    130
+   ],
+   "core": true
+  },
+  {
+   "id": "production",
+   "name": "Oil and gas output",
+   "definition": "Oil and gas produced in the period, in tonnes of oil equivalent, as stated",
+   "unit": "million tonnes",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "og_production"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0.01,
+    300
+   ],
+   "core": true
+  },
+  {
+   "id": "realisation",
+   "name": "Crude oil realisation",
+   "definition": "The price realised a barrel of crude oil sold, in US dollars, as stated",
+   "unit": "$ a barrel",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "crude_realisation"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    10,
+    200
+   ],
+   "core": true
+  },
+  {
+   "id": "sales_volume",
+   "name": "Fuel sales volume",
+   "definition": "Petroleum products sold in the period, as stated",
+   "unit": "million tonnes",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "product_sales"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0.01,
+    200
+   ],
+   "core": true
+  },
+  {
+   "id": "ebitda",
+   "name": "EBITDA margin",
+   "definition": "Earnings before interest, tax, depreciation and amortisation over revenue, the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "accounts",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "ebitda"
+    }
+   ],
+   "range": [
+    -100,
+    100
+   ],
+   "core": true
+  },
+  {
+   "id": "debt_ebitda",
+   "name": "Debt / EBITDA",
+   "definition": "Borrowings at the year's end over the year's EBITDA",
+   "unit": "x",
+   "direction": "lower",
+   "period": "year",
+   "source_kind": "accounts",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "debt_ebitda"
+    }
+   ],
+   "range": [
+    -50,
+    50
+   ],
+   "core": true
+  },
+  {
+   "id": "inventory_days",
+   "name": "Inventory days",
+   "definition": "Inventory over the year's cost of sales, in days, from the filed accounts",
+   "unit": "days",
+   "direction": "lower",
+   "period": "year",
+   "source_kind": "accounts",
+   "figure": [
+    {
+     "bucket": "working_capital",
+     "key": "inventory_days"
+    },
+    {
+     "bucket": "us",
+     "key": "inventory_days"
+    }
+   ],
+   "reader": "ratios_table",
+   "range": [
+    0,
+    730
+   ],
+   "core": true
+  },
+  {
+   "id": "roce",
+   "name": "Return on capital employed",
+   "definition": "Operating profit over the capital employed in the business, the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "accounts",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "roce"
+    }
+   ],
+   "range": [
+    -100,
+    200
+   ],
+   "core": true
+  },
+  {
+   "id": "ev_ebitda",
+   "name": "EV/EBITDA",
+   "definition": "Enterprise value over EBITDA (the valuation basis for capital-heavy businesses)",
+   "unit": "x",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "ev_ebitda"
+    }
+   ],
+   "core": true
+  },
+  {
+   "id": "net_debt",
+   "name": "Net debt",
+   "definition": "Borrowings less cash and liquid investments at the period's end (negative: net cash)",
+   "unit": "₹ crore",
+   "direction": "lower",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "net_debt"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -500000,
+    2000000
+   ],
+   "core": false
+  },
+  {
+   "id": "sales_1y",
+   "name": "Revenue growth",
+   "definition": "Revenue of the latest year against the year before",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "accounts",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "sales_1y"
+    }
+   ],
+   "range": [
+    -100,
+    1000
+   ],
+   "core": false
+  },
+  {
+   "id": "asset_turns",
+   "name": "Asset turns",
+   "definition": "The year's revenue over the fixed assets at the year's end (net block), from the filed accounts",
+   "unit": "x",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "accounts",
+   "figure": [
+    {
+     "bucket": "working_capital",
+     "key": "fixed_asset_turnover"
+    }
+   ],
+   "reader": "ratios_table",
+   "range": [
+    0,
+    50
+   ],
+   "core": false
+  }
+ ],
+ "segments": [
+  {
+   "id": "refining",
+   "name": "Refining",
+   "means": "Turning crude oil into fuels",
+   "words": [
+    "refin",
+    "\\bO2C\\b",
+    "oil to chemicals",
+    "downstream"
+   ]
+  },
+  {
+   "id": "marketing",
+   "name": "Fuel marketing",
+   "means": "Selling fuels through pumps and to industry",
+   "words": [
+    "marketing",
+    "fuel retail",
+    "retail outlets",
+    "\\bLPG\\b",
+    "lubricant"
+   ]
+  },
+  {
+   "id": "exploration_production",
+   "name": "Exploration and production",
+   "means": "Finding and producing oil and gas",
+   "words": [
+    "exploration",
+    "\\bE&P\\b",
+    "upstream",
+    "oil and gas",
+    "oil & gas",
+    "crude"
+   ]
+  },
+  {
+   "id": "gas",
+   "name": "Gas transmission and marketing",
+   "means": "Moving, importing and selling natural gas",
+   "words": [
+    "\\bgas\\b",
+    "\\bLNG\\b",
+    "pipeline",
+    "regasif"
+   ]
+  },
+  {
+   "id": "petrochemicals",
+   "name": "Petrochemicals",
+   "means": "Chemicals and polymers made from oil and gas",
+   "words": [
+    "petrochem",
+    "polymer",
+    "chemicals",
+    "polyester"
+   ]
+  }
+ ],
+ "company": {
+  "valuation_basis": "ev_ebitda",
+  "flags_extra": [
+   "cwip_stuck",
+   "inventory_days_rise"
+  ],
+  "peer_scatter": [
+   "ev_ebitda",
+   "ebitda_margin"
+  ]
+ }
+}

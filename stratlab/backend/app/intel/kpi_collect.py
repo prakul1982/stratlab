@@ -464,6 +464,89 @@ ASKS: dict[str, tuple] = {
         ("value_added_share", "value-added (downstream) products' share of sales, in %", r"value[- ]added|\bVAP\b"),
         ("spindles", "installed spindles (spinning capacity) at the period's end", "spindles?"),
     ),
+    # lens200: the industries that had no lens (their lens files' measures, core first, then extended)
+    "oil_gas": (
+        ("grm", "gross refining margin (GRM) of the period, in US dollars a barrel, as reported (not a benchmark or regional margin)",
+         r"\bGRMs?\b|refining margin|\$ ?/ ?bbl|per barrel"),
+        ("crude_throughput", "crude oil processed (refinery throughput) in the period, in million tonnes (MMT)", r"throughput|crude processed|\bMMT\b"),
+        ("capacity_util", "refinery capacity utilisation of the period, in %", r"utili[sz]ation"),
+        ("og_production", "oil and gas produced in the period, in million tonnes of oil equivalent (MMTOE)", r"production|\bMMTOE\b|oil equivalent"),
+        ("crude_realisation", "the price realised a barrel of crude oil sold in the period, in US dollars a barrel",
+         r"reali[sz]ation|reali[sz]ed price|\$ ?/ ?bbl|per barrel"),
+        ("product_sales", "petroleum products sold (sales volume) in the period, in million tonnes", r"sales volume|products? sold|\bMMT\b"),
+        ("net_debt", "net debt (borrowings less cash) at the period's end, in rupees, negative when the company holds net cash",
+         "net (?:debt|cash|borrowings?)"),
+    ),
+    "ports": (
+        ("cargo_volume", "cargo handled (cargo volumes) in the period, in million tonnes (MMT)", r"cargo|volumes?|\bMMT\b"),
+        ("container_volume", "containers handled in the period, in TEUs (twenty-foot equivalent units)", r"container|\bTEUs?\b"),
+        ("port_realisation", "port revenue (realisation) per tonne of cargo handled in the period, in rupees", r"per tonne|/ ?tonne|reali[sz]ation"),
+        ("capacity_util", "capacity utilisation of the ports of the period, in %", r"utili[sz]ation"),
+        ("port_capacity", "cargo handling capacity at the period's end, in million tonnes a year (MTPA); never a planned or target capacity",
+         r"capacity|\bMTPA\b"),
+        ("market_share", "the company's share of the country's port cargo, in %", "market share"),
+        ("volume_growth", "cargo volume growth on the same period a year earlier, in %", r"growth|volume"),
+        ("net_debt", "net debt (borrowings less cash) at the period's end, in rupees, negative when the company holds net cash",
+         "net (?:debt|cash|borrowings?)"),
+    ),
+    "logistics": (
+        ("shipments", "shipments, parcels or consignments carried in the period", r"shipments?|parcels?|consignments?"),
+        ("freight_tonnage", "freight carried or handled in the period, in million tonnes", r"tonnage|tonnes|freight"),
+        ("container_volume", "containers handled in the period, in TEUs (twenty-foot equivalent units)", r"container|\bTEUs?\b"),
+        ("revenue_per_shipment", "revenue per shipment (or per parcel) of the period, in rupees", r"per (?:shipment|parcel)|yield"),
+        ("realisation_teu", "revenue (realisation) per TEU of the period, in rupees", r"per TEU|reali[sz]ation"),
+        ("volume_growth", "volume growth on the same period a year earlier, in %", r"volume|growth"),
+        ("warehouse_space", "warehouse space the company runs at the period's end, in million square feet", r"warehous|sq\.? ?ft"),
+        ("vehicle_fleet", "trucks, rakes or vessels the company runs at the period's end", r"fleet|trucks|rakes|vessels"),
+    ),
+    "capital_markets": (
+        ("adtv", "average daily turnover (ADTV) of the period on the exchange, or of the broker's clients, in rupees",
+         r"\bADTV\b|average daily|turnover"),
+        ("market_share", "the company's market share (of turnover, clients or accounts) of the period, in %", "market share"),
+        ("active_clients", "active clients (NSE active clients, or clients who traded) at the period's end", r"active clients|clients"),
+        ("accounts", "demat (beneficial owner) or trading accounts held with the company at the period's end", r"demat|\bBO\b|accounts"),
+        ("revenue_per_client", "average revenue per client of the period, in rupees", r"per client|\bARPC\b|\bARPU\b"),
+        ("cost_income", "cost-to-income ratio of the period, in %", "cost[- ]to[- ]income|cost ?/ ?income|cost-income"),
+        ("orders_day", "average orders a day of the period, in millions", r"orders|\bADO\b"),
+        ("mtf_book", "the margin trading (client funding) book at the period's end, in rupees", r"margin trading|\bMTF\b|client funding"),
+    ),
+    "asset_managers": (
+        ("amc_aum", "quarterly average assets under management (QAAUM) of the period, in rupees", r"\bAUM\b|\bQAAUM\b|assets under management"),
+        ("equity_share", "equity funds' share of the assets under management, in %", r"equity|asset mix|AUM mix"),
+        ("market_share", "the company's share of the industry's assets under management, in %", "market share"),
+        ("aum_yield", "revenue (management fee) yield on average assets under management of the period, in %", r"yield"),
+        ("sip_flows", "monthly SIP flows (money put in through systematic investment plans) of the latest month, in rupees",
+         r"\bSIP\b|systematic"),
+        ("opex_aum", "operating expenses over average assets under management of the period, in %", r"opex|operating (?:cost|expenses?)"),
+        ("aum_growth", "growth in assets under management on the same period a year earlier, in %", r"\bAUM\b|growth"),
+        ("unique_investors", "unique investors at the period's end", r"unique investors|investor base|investors"),
+        ("cost_income", "cost-to-income ratio of the period, in %", "cost[- ]to[- ]income|cost ?/ ?income|cost-income"),
+    ),
+    "retail": (
+        ("stores", "stores open at the period's end", r"stores"),
+        ("retail_area", "retail (selling) area of the stores open at the period's end, in million square feet", r"area|sq\.? ?ft|square feet"),
+        ("revenue_sqft", "revenue per square foot of selling area, a year, in rupees", r"per sq\.? ?ft|per square f|/ ?sq\.? ?ft"),
+        ("sssg", "same-store (like-for-like) sales growth of the period, in %", r"same[- ]store|\bSSSG\b|like[- ]for[- ]like|\bLFL\b"),
+        ("gmv", "gross merchandise value (GMV, or gross order value) of the period, in rupees", r"\bGMV\b|\bGOV\b|gross (?:merchandi|order)"),
+        ("retail_take_rate", "the take rate (revenue over GMV) of the period, in %", r"take[- ]rate"),
+        ("gmv_growth", "GMV growth on the same period a year earlier, in %", r"\bGMV\b|\bGOV\b|growth"),
+        ("orders", "orders delivered in the period", r"orders"),
+        ("aov", "average order value of the period, in rupees", r"average order value|\bAOV\b|basket"),
+        ("contribution_margin", "contribution margin of the period, in %", r"contribution"),
+        ("mtu", "monthly transacting users (customers who ordered in a month) of the period", r"transacting|\bMTUs?\b|monthly active"),
+    ),
+    "cinemas": (
+        ("screens", "screens open at the period's end", r"screens"),
+        ("footfalls", "footfalls (admissions, tickets sold) of the period", r"footfalls?|admits|admissions"),
+        ("atp", "average ticket price (ATP) of the period, in rupees", r"\bATP\b|ticket price"),
+        ("sph", "spend per head (SPH) on food and drink of the period, in rupees", r"\bSPH\b|spend per head"),
+        ("cinema_occupancy", "seat occupancy of the period, in %", r"occupancy"),
+        ("ad_revenue", "advertising revenue of the period, in rupees", r"advertis|ad revenue|ad income"),
+        ("screen_pipeline", "screens signed or being built, not yet open (the screen pipeline), as the document states it at its date",
+         r"pipeline|signed|to be added|under (?:construction|development)", "pipeline"),
+        ("net_debt", "net debt (borrowings less cash) at the period's end, in rupees, negative when the company holds net cash",
+         "net (?:debt|cash|borrowings?)"),
+    ),
 }
 # the sector_ops profile measures (metric_registry ids, read back by sector_reads._profile_from_document) the collector asks too
 PROFILE_ITEMS: dict[str, tuple[Item, ...]] = {
@@ -502,7 +585,7 @@ PROFILE_ITEMS: dict[str, tuple[Item, ...]] = {
 }
 # a catalogue KPI's kind -> how the collector checks and keeps its unit
 _KIND_OF = {"pct": "pct", "money": "money", "rate_in": "rate", "lakh": "lakh", "usd_m": "usd_m", "x": "x", "days": "days", "mtonnes": "mtonnes",
-            "msqft": "msqft", "mw": "mw", "years": "years", "gb": "gb"}
+            "msqft": "msqft", "mw": "mw", "years": "years", "gb": "gb", "usd_rate": "usd_rate"}
 SEGMENT_WORDS = r"segment|revenue from operations|segment revenue"
 _NOT_SEGMENT = re.compile(r"inter-?\s?segment|eliminat|unallocat|reconcil|\btotal\b|less:|corporate|others? \(net\)|grand", re.I)
 _PLAN = re.compile(r"\b(?:target|targets|guidance|guided|planned|plans? to|expected to|expects?|aims?|by FY\s?'?\d|will be|will reach|"
@@ -560,7 +643,8 @@ def asked_item(key: str, ask: str, words: str, plan: str = "", change: bool = Fa
 
 # the name a measure is kept under where its catalogue label is not one its catalogue names say (the readers find it by that name)
 SAYS = {"fuel_share": "Fuel cost share", "capacity_util": "Capacity utilisation", "ev_share": "EV share", "rm_share": "Raw material cost to revenue",
-        "cc_growth": "Constant currency growth", "ebitda_t": "EBITDA per tonne"}
+        "cc_growth": "Constant currency growth", "ebitda_t": "EBITDA per tonne",
+        "og_production": "Oil and gas production", "realisation_teu": "Revenue per TEU"}       # lens200
 
 
 _ITEMS: dict[str, tuple[Item, ...]] = {}
@@ -948,6 +1032,14 @@ def in_unit(kind: str, v: float, unit: str, near: str) -> tuple[float | None, st
         if sc is None or sc[0] not in ("million", "billion", "thousand") or not re.search(sc[1], near, re.I):
             return None, f"a dollar amount needs its scale (million, billion) beside it: {u or 'none'}"
         return v * sc[2] / 1e6, ""
+    if kind == "usd_rate":                 # lens200: US dollars a barrel (a refiner's margin, a producer's realisation)
+        if not re.search(r"\$|\busd\b|us\$|dollar", u, re.I) or not re.search(r"\$|\busd\b|us\$|dollar", near, re.I):
+            return None, f"not in US dollars: {u or 'none'}"
+        if not re.search(r"\bbbls?\b|barrel", u + " " + near, re.I):
+            return None, "a barrel is not written beside it"
+        if sc is not None:
+            return None, f"a dollar rate a barrel has no scale: {u}"
+        return v, ""
     if kind == "x":                        # a multiple ("1.2x", "3.1 times")
         return (v, "") if re.search(r"^\s*(?:x|times|×)\s*$", u, re.I) and re.search(r"\d\s*(?:x|×)(?![a-z])|\btimes\b", near, re.I) else \
             (None, f"a multiple's x is not written beside it: {u or 'none'}")
@@ -987,7 +1079,7 @@ def value_text(kind: str, v: float, word: str = "") -> str:
     return {"pct": f"{x}%", "money": f"₹ {x} crore", "rate": f"₹ {x}", "count": f"{x} {word}".strip(), "million": f"{x} million",
             "mtonnes": f"{x} million tonnes", "days": f"{x} days", "gb": f"{x} GB", "lakh": f"₹ {x} lakh", "usd_m": f"$ {x} million",
             "x": f"{x}x", "mw": f"{x} MW", "gwh": f"{x} GWh", "msqft": f"{x} million sq ft", "years": f"{x} years",
-            "billion": f"{x} billion"}.get(kind, x)
+            "billion": f"{x} billion", "usd_rate": f"$ {x}"}.get(kind, x)
 
 
 def change_of(change, quote: str) -> float | None:

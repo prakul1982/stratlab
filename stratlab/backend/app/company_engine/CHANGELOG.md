@@ -3,6 +3,20 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## lens200 (every company deck carries its industry's own measures: seven industries that had no lens)
+
+- 2026-12-19: identity 6, figures 7, model 10 (lens200). Identity: industries.json places the exchange, Screener and US SIC industries of
+  oil and gas and refiners, ports, logistics and shipping, exchanges, depositories and brokers, asset managers, retail and e-commerce,
+  and film exhibition in the seven new lens families (theme_engine/lens: oil_gas, ports, logistics, capital_markets, asset_managers,
+  retail, cinemas), and their theme layers place them too; ports with logistics, and exchanges and brokers with asset managers, are
+  related families (one business for the conglomerate rules). The sample's 21 companies with no family (ADANIPORTS, AMZN, ANGELONE, BPCL,
+  BSE, CDSL, CONCOR, DELHIVERY, DMART, ETERNAL, FIRSTCRY, HDFCAMC, IOC, MCX, NYKAA, ONGC, PVRINOX, SWIGGY, TRENT, WMT, XOM) now have one;
+  RELIANCE's theme layer "Refining and petrochemicals" reads it as oil and gas (it was chemicals). Figures: each lens measure is read the
+  way the others are (a measure no stored source states is "not stored yet" or "not disclosed", never a figure); the measures worked out
+  from the filed accounts (source kind "accounts": EBITDA margin, debt over EBITDA, asset turns, inventory and debtor days, ROCE, ROE, net
+  margin, revenue growth) are on the industry page, so every company of these industries shows several figures there. Model: asset
+  turns (the year's sales over its fixed assets) has its yearly history from the statements' lines (`sector.PAGE_SERIES` "over").
+
 ## sweep198 (the engine over a wide sample of production's stored inputs: 241 companies across every family, read-only, offline)
 
 - 2026-12-19: identity 5 (sweep198, round 3). industries.json places "Beverages" in FMCG and "Gold And Silver Ores" in metals (KO and

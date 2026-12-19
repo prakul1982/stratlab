@@ -18,7 +18,8 @@ cdeck2a (phase 2, the owner's open questions settled by rule, for every company)
 - Revenue decides between a company's family and another one (`by_revenue`): each stated segment is placed first by the company's own
   family's taxonomy (lens segments, theme_engine/lens/mapping.match; a match to the taxonomy's "other businesses" segment is not the
   family's own business), then by the lens names on its words. When a family unrelated to the company's (RELATED groups: banks, NBFCs,
-  insurers and payments; software and IT services; carmakers and parts; developers and REITs; hospitals and pharma) holds more than
+  insurers and payments; software and IT services; carmakers and parts; developers and REITs; hospitals and pharma; lens200: ports and
+  logistics; exchanges and brokers and asset managers) holds more than
   REVENUE_MAJORITY of the stated revenue, that family is the company's. With no stated split the theme layer and industry stand: GENSOL's
   only stored evidence (its theme layer and its "Electrical Equipment" industry, with no segment split stored) keeps it in capital goods,
   where its revenue as an EPC contractor (solar plants built for others) sits; power's own measures (generation, CUF, MW installed) are
@@ -52,7 +53,9 @@ OUTSIDE_MIN = 30.0                  # cdeck2a: more than this % of stated segmen
 REVENUE_MAJORITY = 50.0             # cdeck2a: % of stated segment revenue in one unrelated family that makes it the company's family
 SPLIT_WHOLE = 80.0                  # cdeck2a: the stated shares must cover this much of revenue before they decide anything
 RELATED = (frozenset({"banks", "nbfc", "insurance", "payments"}), frozenset({"software", "it_services"}),
-           frozenset({"autos", "auto_components"}), frozenset({"real_estate", "reits"}), frozenset({"hospitals", "pharma"}))
+           frozenset({"autos", "auto_components"}), frozenset({"real_estate", "reits"}), frozenset({"hospitals", "pharma"}),
+           # lens200: a port's own rail and trucking arm, an exchange's or broker's fund business, are one business with it
+           frozenset({"ports", "logistics"}), frozenset({"capital_markets", "asset_managers"}))
 OUTSIDE = "other businesses"
 
 
