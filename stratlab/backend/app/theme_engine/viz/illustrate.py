@@ -21,9 +21,9 @@ from . import icons as I
 from .base import frame, narrow
 from .diagram import _fits, _usable
 
-CARD_GROW = (15.0, 14.0, 13.0, 12.0)        # an icon card's name size, the largest that fits (its line a point under, 11 pt at least)
-ICON_D = (0.78, 0.66, 0.56, 0.46)           # an icon card's disc, the largest that suits its card
-CARD_SPARE = 0.7                            # the most a row of cards grows by to share the height given
+CARD_GROW = (18.0, 16.0, 15.0, 14.0, 13.0, 12.0, 11.0)      # an icon card's name size, the largest that fits (its line a point under, 11 pt at least)
+ICON_D = (1.0, 0.9, 0.78, 0.66, 0.56, 0.46, 0.4)           # an icon card's disc, the largest that suits its card
+CARD_SPARE = 1.0                            # the most a row of cards grows by to share the height given
 
 
 def _words(it: dict, size: float, tw: float) -> list[tuple[str, str, float, bool]]:
@@ -58,9 +58,12 @@ def icon_cards(items: list[dict], *, w: float, h: float, cols: int = 0, title: s
     rows = -(-n // cols)
     gx = gy = tk.S3
     cw = (box.w - gx * (cols - 1)) / cols
-    pad = tk.S3
+
+    def pad_of(size):          # a card set small (12 pt or under) keeps less air round its words
+        return tk.S3 if size > 12 else tk.S2
 
     def card_h(it, size, d):
+        pad = pad_of(size)
         return max(d, _words_h(it, size, cw - 2 * pad - d - tk.S3)) + 2 * pad
 
     plan = None
@@ -78,11 +81,12 @@ def icon_cards(items: list[dict], *, w: float, h: float, cols: int = 0, title: s
         size, d = CARD_GROW[-1], ICON_D[-1]
         plan = (size, d, [max(card_h(it, size, d) for it in shown[r * cols:(r + 1) * cols]) for r in range(rows)])
     size, d, rh = plan
+    pad = pad_of(size)
     _fits(sc, vid, sum(rh) + gy * (rows - 1), box)
     spare = box.h - sum(rh) - gy * (rows - 1)
     if spare > 0:
         rh = [x + min(spare / rows, CARD_SPARE) for x in rh]
-    y = box.y
+    y = box.y + max(0.0, (box.h - sum(rh) - gy * (rows - 1)) / 2)     # what height is still left: above and below the cards alike
     for r in range(rows):
         for c in range(cols):
             k = r * cols + c
@@ -108,8 +112,8 @@ def icon_cards(items: list[dict], *, w: float, h: float, cols: int = 0, title: s
 
 
 STEP_CELL = 1.75            # the narrowest a step of the flow is laid out in, across
-STEP_D = (1.0, 0.9, 0.8, 0.7, 0.6, 0.5)
-STEP_SIZES = (15.0, 14.0, 13.0, 12.0)
+STEP_D = (1.4, 1.25, 1.1, 1.0, 0.9, 0.8, 0.7, 0.6, 0.5)
+STEP_SIZES = (18.0, 16.0, 15.0, 14.0, 13.0, 12.0)
 ROW_GAP = 0.42              # the least room between two rows of the flow (the arrow that turns runs in it)
 ARROW_W = 1.6
 

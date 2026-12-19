@@ -6,7 +6,8 @@ On a document's laid-out pages (`pages`: the analysis deck and the guide, as gat
 - D2 (P1) a "continued" page: a page a section could not fit on one and that has no finding of its own (or a title saying "continued");
 - D3 (P1) the same kind of chart leading two pages in a row ("no two plain bar charts in a row"); round 2: word cards too (icons, lanes,
   nodes), so the guide is covered as the deck is;
-- D4 (P1) a deck's body (its pages before the appendix) outside its range: the analysis deck 22-30 pages, the guide at most 15, and with
+- D4 (P1) a deck's body (its pages before the appendix) outside its range: the analysis deck 22-30 pages, the guide at most 22 (guide201:
+  15 before the beginner's explainer's eight pages: what it makes, how, its types, where each rupee goes, why, the words, the questions), and with
   its primer's pages (how each part earns) at least 12 (round 2: the appendix keeps every company, owner decision 10, and is not counted);
 On the documents themselves (`docs`: DocSpecs or their JSON):
 - D5 (P1) a page title that states no finding: a section's headline with no figure, company, part or primer statement in it (the
@@ -44,7 +45,7 @@ from ..contracts import Finding
 
 MIN_FILL = 0.60
 MAX_PAGES = {"analysis": 32, "guide": 18}          # (round 1; kept for reference)
-BODY_PAGES = {"analysis": (22, 30), "guide": (12, 15)}   # round 2 (the coordinator): body pages only; the appendix keeps every company
+BODY_PAGES = {"analysis": (22, 30), "guide": (12, 22)}   # round 2 (the coordinator): body pages only; the appendix keeps every company
 BODY_PAGES["company"] = (16, 26)    # cdeck0 (company plan 3.2 and section 4, additive): a company deck's body; its appendix keeps every statement
 NO_FINDING_OK = frozenset({"appendix"})
 
