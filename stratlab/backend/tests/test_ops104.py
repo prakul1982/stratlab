@@ -8,6 +8,7 @@
 from app import main  # noqa: F401, I001  (main first: it loads the modules in the order they need)
 import io
 import logging
+import threading
 import time
 from datetime import datetime, timedelta, timezone
 
@@ -246,9 +247,13 @@ def test_the_mirrors_read_keeps_the_strings_of_unchanged_rows_and_takes_the_memo
     fake.tables["app_settings"][2]["value"] = json.dumps({"i": "changed"})
     turns = []
     real_heavy = memguard.heavy
+    me = threading.get_ident()
 
+    # (changed on purpose, int198: rm199's jobs can take a memory turn on another thread while this runs in the full suite, e.g.
+    # "corp-actions-universe"; only this thread's turns are the reload's own, and exactly one is still required)
     def heavy(name, force_release=False):
-        turns.append((name, force_release))
+        if threading.get_ident() == me:
+            turns.append((name, force_release))
         return real_heavy(name, force_release)
     monkeypatch.setattr(memguard, "heavy", heavy)
     db._reload("stocks:", time.monotonic())
