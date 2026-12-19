@@ -1,6 +1,6 @@
 """Design round 1 (the owner's "no issues" acceptance): the design checks D1-D7 (gates/design.py) each fire on a page or a document made to
 break them and stay quiet on the golden documents; company lines that are a biography, a name or boilerplate are never printed; the design
-tokens are the new design's (white paper, navy ink, one accent, one sans family)."""
+tokens are the new design's (ui197: the v1 decks' warm paper and serif titles again, one accent, one sans family for text)."""
 import pytest
 
 from app.theme_engine.contracts import to_json
@@ -20,14 +20,17 @@ def codes(found):
 
 
 def test_the_tokens_are_the_new_designs():
+    # (changed on purpose, ui197: the owner, of round 1's white pages, "the previous ones had good design": the v1 decks' warm paper,
+    # ink and serif titles again, on the same checks: one accent outside the palette, a colour-blind-safe palette, one sans family for
+    # text)
     c = tk.C
-    assert c["paper"] == "FFFFFF" and c["ink"] == "0E2240" and c["accent"] not in tk.CATEGORICAL
+    assert c["paper"] == "F5F1E8" and c["ink"] == "1D1B17" and c["accent"] not in tk.CATEGORICAL
     assert tk.palette_report()["ok"]
     faces = tk.TYPE["faces"]
-    assert faces["sans"].startswith("IBMPlexSans") and faces["sans_bold"].startswith("IBMPlexSans") and "serif" not in faces
-    assert set(tk.TYPE["pptx_families"]) == {"sans"}
-    # a head line is set in the sans family's SemiBold, never a serif
-    assert ms.face("Hospitals", head=True) == ms.face("Hospitals", bold=True) == "TE-SansBold"
+    assert faces["sans"].startswith("IBMPlexSans") and faces["sans_bold"].startswith("IBMPlexSans") and faces["serif"].startswith("Fraunces")
+    assert set(tk.TYPE["pptx_families"]) == {"sans", "serif"}
+    # a head line (a title, a big figure) is set in the serif; a bold line in the sans family's SemiBold
+    assert ms.face("Hospitals", head=True) == "TE-Serif" and ms.face("Hospitals", bold=True) == "TE-SansBold"
 
 
 def test_d1_to_d4_fire_on_pages_made_to_break_them():

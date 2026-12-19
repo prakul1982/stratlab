@@ -57,14 +57,31 @@ def _items_rows(items: list[dict]) -> list[dict]:
         title = i.get("title") if i.get("title") is not None else i.get("tag")
         if not txt(title) and i.get("side"):
             title = str(i["side"]).capitalize()
-        out.append({"title": txt(title), "text": txt(i.get("text") if i.get("text") is not None else i.get("claim")),
-                    "sub": txt(i.get("sub") if i.get("sub") is not None else i.get("cite")), "badge": _badge(i.get("badge"))})
+        words = i.get("text") if i.get("text") is not None else i.get("claim")
+        out.append({"title": txt(title), "text": txt(words),
+                    "sub": txt(i.get("sub") if i.get("sub") is not None else i.get("cite")), "badge": _badge(i.get("badge")),
+                    **({"figure": f} if (f := _figure(words)) else {})})
     return out
+
+
+FIGURE_KINDS = ("amt", "pct", "x", "chg", "ratio", "num", "count")
+
+
+def _figure(words: Any) -> str:
+    """ui197 (the owner: "more infographics ... the fastest and easiest way to understand"): the first figure of an item's words (a span
+    the model printed from a reference: an amount, a share, a multiple, a change), which the card leads with in large type; "" for none."""
+    if not isinstance(words, list):
+        return ""
+    for sp in words:
+        if isinstance(sp, dict) and sp.get("ref") and str(sp.get("kind") or "") in FIGURE_KINDS and str(sp.get("text") or "").strip():
+            return str(sp["text"]).strip()
+    return ""
 
 
 def adapt(kind: str, meta: dict, title: str) -> tuple[str, list[dict], dict]:
     """(builder A's kind, its rows, its meta) for builder B's visual kind and meta."""
-    m = {k: v for k, v in meta.items() if k in ("top_n", "unit", "dp", "cols", "short", "headline_spans", "appendix_ok", "keep_order")}
+    m = {k: v for k, v in meta.items() if k in ("top_n", "unit", "dp", "cols", "short", "headline_spans", "appendix_ok", "keep_order", "beside",
+                                                     "fallback")}
     if kind == "kpi_tiles":
         return kind, [{"label": txt(t.get("label")), "value": t.get("value"), "sub": txt(t.get("sub")), "series": t.get("series") or []}
                       for t in meta.get("tiles") or []], m
@@ -95,11 +112,24 @@ def adapt(kind: str, meta: dict, title: str) -> tuple[str, list[dict], dict]:
     if kind == "lanes":
         # a lane: the part's name, its largest companies in one line under it (B's items are names, not steps of how it earns: as A's
         # steps each name took a box and a page of lanes ran off the page)
-        return kind, [{"title": txt(x.get("name")), "sub": ", ".join(t for t in (txt(i) for i in x.get("items") or []) if t), "steps": []}
+        return kind, [{"title": txt(x.get("name")), "sub": ", ".join(t for t in (txt(i) for i in x.get("items") or []) if t), "steps": [],
+                       "chips": [t for t in (txt(i) for i in x.get("items") or []) if t], "count": txt(x.get("sub")),
+                       **({"why": txt(x.get("why"))} if txt(x.get("why")) else {}),
+                       **({"value": (x.get("revenue") or {}).get("value"), "display": txt(x.get("revenue"))}
+                          if isinstance(x.get("revenue"), dict) and isinstance((x.get("revenue") or {}).get("value"), (int, float)) else {})}
                       for x in meta.get("lanes") or []], m
     if kind == "nodes":
+        parts = meta.get("parts") or []
+        if any(x.get("steps") for x in parts):
+            # ui197 (the live Cement guide, "How each part earns": six different parts drawn as steps 1 to 6 of one line, under "each row
+            # is one part: the steps by which it earns"): parts with their own steps are lanes, a row a part, its steps in order across it
+            # (its own kind, "part_steps": a picture of steps, not the parts page's sizes and companies before it, D3)
+            return "part_steps", [{"title": txt(x.get("name")),
+                              "sub": ", ".join(t for t in (txt(p.get("title")) for p in x.get("products") or []) if t),
+                              "steps": [{"title": txt(st.get("title")), "text": txt(st.get("text"))} for st in x.get("steps") or []]}
+                             for x in parts], m
         return kind, [{"title": txt(x.get("name")), "text": txt(x.get("what")),
-                       "sub": ", ".join(txt(p.get("title")) for p in x.get("products") or [])} for x in meta.get("parts") or []], m
+                       "sub": ", ".join(txt(p.get("title")) for p in x.get("products") or [])} for x in parts], m
     if kind == "event_line":
         return "icons", [{"title": txt(x.get("date")), "text": txt(x.get("name")), "sub": txt(x.get("kind")), "badge": ""}
                          for x in meta.get("items") or []], m
@@ -206,7 +236,7 @@ def any_block(block: dict):
                            splittable=bool(block.get("splittable")), columns=list(block.get("columns") or []), visual=False)
 
 
-SPLIT_KINDS = ("lanes", "icons", "nodes", "value_chain")       # drawn in parts when one picture is taller than a page
+SPLIT_KINDS = ("lanes", "part_steps", "icons", "nodes", "value_chain")       # drawn in parts when one picture is taller than a page
 # rel164 (live Capital goods, 13 parts, and Software (US), 16): a value chain whose numbered cards need more than a page (5.31 and 5.23 in
 # of 4.53) ran off it (L1) and into its how-to-read line (L5); it is drawn in parts like the lanes, each later part numbering on
 PAGE_ROOM = 0.99     # of the content height (design round 1: the headline is the page title, above the content area; a visual that

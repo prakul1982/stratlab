@@ -75,7 +75,8 @@ def test_an_engine_version_served_under_v2_is_drawn_from_its_own_documents_pdf_a
         first = " ".join(sh.text_frame.text for sh in prs.slides[0].shapes if sh.has_text_frame)
         assert files.page_text(want[0]).split()[0] in first
         last = " ".join(sh.text_frame.text for sh in prs.slides[-1].shapes if sh.has_text_frame)
-        assert f"{len(want)} / {len(want)}" in last               # numbered as the file's own pages
+        # (changed on purpose, ui197: the file opens with v1's cover, unnumbered; the pages after it keep the grade's numbers)
+        assert f"{len(want) - 1} / {len(want) - 1}" in last       # numbered as the file's own pages
 
 
 def test_the_known_issues_line_and_last_page_carry_the_files_own_page_numbers(batteries):
@@ -86,10 +87,13 @@ def test_the_known_issues_line_and_last_page_carry_the_files_own_page_numbers(ba
     plain = files.pages_of(spec)
     pages = files.pages_of(spec, ki)
     assert len(pages) == len(plain) + 1
+    # (changed on purpose, ui197: the file opens with v1's cover, unnumbered, the notice's line on it; the pages after it are numbered as
+    # the grade numbered them, so "page 2" of a finding is the page printed "2 / N")
     cover = files.page_text(pages[0])
-    assert "Under review: 3 known issues, listed on the last page" in cover and f"1 / {len(pages)}" in cover
+    assert "Under review: 3 known issues, listed on the last page" in cover and " / " not in cover
+    assert f"1 / {len(pages) - 1}" in files.page_text(pages[1])
     last = files.page_text(pages[-1])
-    assert last.startswith("Known issues") and f"{len(pages)} / {len(pages)}" in last
+    assert "KNOWN ISSUES" in last and f"{len(pages) - 1} / {len(pages) - 1}" in last           # its name in the small capitals
     assert "The analysis deck: pages 2 and 3" in last and "The industry guide: page 2" in last
     # a company named is looked up in the file's own pages (by the name the pages print)
     first = sorted(model.companies)[0]

@@ -149,12 +149,20 @@ def _table(bid, n, prio=3):
     return LayoutBlock(bid, "table", priority=prio, table=t, appendix=True, splittable=n > 5)
 
 
-def test_a_thin_page_of_a_split_table_takes_a_small_block():
+def test_a_thin_page_of_a_split_table_takes_a_small_block(monkeypatch):
     # an 18-row table splits 9 + 9 (each part 55% of a page: no page had room for five of its rows); before cfix192 the two one-row
     # tables stayed on the page of the 11-row one (88%) and the parts' pages were left at 55%
     sec = SectionSpec("s", "A section", "A headline", [
         LayoutBlock("words", "text", priority=1, paras=["A finding."]),
         _table("big", 18), _table("mid", 11), _table("one", 1), _table("two", 1)])
+    # (changed on purpose, ui197 round 2: a table a few rows over a page is now set closer onto one page, never a page and a part: the
+    # 18-row table takes one page and no part is left thin; the cfix192 rule is checked below with that closer setting off)
+    pg = paginate([sec])
+    app = [p for p in pg.pages if p.kind == "appendix"]
+    assert len(app) == 2 and not any(pl.part for p in app for pl in p.placements) and all(p.fill() >= tk.TARGET_FILL for p in app)
+    from app.theme_engine.layout import paginate as PG
+    from app.theme_engine.layout.table import PAD_Y
+    monkeypatch.setattr(PG, "DENSE_PAD", PAD_Y)
     pg = paginate([sec])
     app = [p for p in pg.pages if p.kind == "appendix"]
     assert len(app) == 3 and sum(1 for p in app if any(pl.part for pl in p.placements)) == 2

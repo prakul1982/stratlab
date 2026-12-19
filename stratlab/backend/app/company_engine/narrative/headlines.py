@@ -190,10 +190,18 @@ def peers(model, sym: str, basis: str, metric_label: str, measures: list[tuple[s
                  [*valued, "; its peers are compared below"])
 
 
-def ownership(model, sym: str, Q: str, Q0: str) -> list[dict] | None:
+def ownership(model, sym: str, Q: str, Q0: str | None, moved: set | None = None) -> list[dict] | None:
+    """ui197: `Q0` is the first quarter the page's chart draws, so the headline's change is the one the chart shows; a company with no
+    promoter (a widely held bank) says its foreign investors' share against that quarter too (HDFCBANK: 39.4% in Sep 2026, against 49.2% in
+    Dec 2024, the page's clearest change, was "Foreign investors held 39.4% of the shares in Sep 2026"). `moved`: the holders whose share
+    moved by a tenth of a point or more over the chart; one that did not is said without "against" (TCS: never "71.8%, against 71.8%")."""
+    moved = moved or set()
     return first(model,
-                 ["Promoters held ", Ref(f"hold:{Q}@promoter"), " of the shares in ", Q, ", against ", Ref(f"hold:{Q0}@promoter"), " in ", Q0],
+                 ["Promoters held ", Ref(f"hold:{Q}@promoter"), " of the shares in ", Q, ", against ", Ref(f"hold:{Q0}@promoter"), " in ", Q0]
+                 if Q0 and "promoter" in moved else None,
                  ["Promoters held ", Ref(f"hold:{Q}@promoter"), " of the shares in ", Q],
+                 ["Foreign investors held ", Ref(f"hold:{Q}@fii"), " of the shares in ", Q, ", against ", Ref(f"hold:{Q0}@fii"), " in ", Q0]
+                 if Q0 and "fii" in moved else None,
                  ["Foreign investors held ", Ref(f"hold:{Q}@fii"), " of the shares in ", Q])
 
 

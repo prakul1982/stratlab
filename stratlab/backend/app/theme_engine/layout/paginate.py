@@ -15,7 +15,7 @@ Every move is recorded in the report, and whatever still breaks a rule is left f
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from . import measure as ms
 from . import tokens as tk
@@ -25,6 +25,13 @@ from .table import TableSpec, measure_table, table_scene
 from .templates import SPAN_COLS, page_template
 
 ROW_GAP = tk.S4
+BREATHE_MIN = 0.3          # ui197 round 2: the room a page must have left before its tables and tiles grow into it (breathe)
+TABLE_STYLES = ((tk.BODY, 0.16), (tk.BODY, 0.12), (tk.BODY, 0.09), (tk.BODY, 0.06), (tk.SMALL, 0.10), (tk.SMALL, 0.08))   # larger first
+APPENDIX_STYLES = ((tk.SMALL, 0.09), (tk.SMALL, 0.07))     # an appendix table keeps its size, its rows a little apart
+TILES_GROW = 0.6           # the most a row of tiles with lines grows by (their figures and lines larger)
+TILES_GROW_PLAIN = 0.25    # and a row of tiles with figures only (a larger figure, no empty card)
+DENSE_PAD = 0.02           # ui197 round 2: an appendix table's row padding when that keeps it on one page
+SHORT = 0.5                # ui197 round 2: a page whose blocks need under half the content height is short (merge_short)
 TIGHT_GAP = tk.S3          # rows on a page that has to hold one more block (compress): 12 pt apart instead of 16
 
 
@@ -50,6 +57,7 @@ class LayoutBlock:
     up: int = 2                            # how many parts side by side (two, or three narrower ones)
     headline: str = ""                     # a block that may open a page of its own carries that page's action title (design round 1)
     vkind: str = ""                        # a visual's kind (share_bars, scatter, ...), for the design gate (gates/design D3)
+    spark: bool = False                    # ui197 round 2: tiles that draw a line under their figures (they may grow more: breathe)
 
     def need(self, w: float, table: TableSpec | None = None) -> float:
         if self.kind == "table":
@@ -90,6 +98,7 @@ class Placement:
     part: tuple[int, int] | None = None   # a table's rows on this page
     shortened: bool = False
     banded: bool = False                  # tel182: a part that opens inside a group repeats the group's band on top (`bands`)
+    style: tuple[float, float] | None = None   # ui197 round 2: a table set larger on a page with room (its size and row padding)
 
 
 @dataclass
@@ -143,8 +152,9 @@ def _widths(row: list[LayoutBlock]) -> list[tuple[int, int]]:
 
 
 class _Paginator:
-    def __init__(self, sections: list[SectionSpec]):
+    def __init__(self, sections: list[SectionSpec], floor: int = 0):
         self.sections = sections
+        self.floor = floor              # ui197 round 2: the least number of body pages the document keeps (merge_short)
         self.pages: list[PagePlan] = []
         self.moves: list[dict] = []
         self.problems: list[dict] = []
@@ -176,13 +186,18 @@ class _Paginator:
                 self.blocks[b.id] = b
             self.section(sec)
         self.fill_rule()
+        self.merge_short()
         for p in self.pages:            # round 4: a body page's pictures take the room left under them (a scatter, a waterfall or a
             if p.kind != "appendix":    # scorecard sat in the top half of an otherwise empty page), up to each one's own maximum
                 self.grow(p, pictures_only=True)
+                self.breathe(p)
         self.leads()
         self.appendix_pages()
         self.rebalance()
         self.bands()
+        for p in self.pages:            # ui197 round 2: an appendix page's tables take the room left (more air in each row, size kept)
+            if p.kind == "appendix":
+                self.breathe(p, appendix=True)
         return Pagination(self.pages, self.moves, self.blocks, self.problems)
 
     # ---------- tel183: no two pages in a row lead with the same kind of picture; no thin appendix page ----------
@@ -452,6 +467,12 @@ class _Paginator:
             ws = [columns(c0, n).w for c0, n in _widths(row)]
             tables = [st.get("table") or b.table for b in row]
             needs = [b.need(w, t) for b, w, t in zip(row, ws, tables)]
+            if len(row) > 1 and max(needs) > CONTENT.h + 1e-6:
+                # ui197 (IN Capital markets: the margins bars beside the economics table needed 6.20 in of a 5.28 in page): blocks set
+                # side by side that need more than a page so are stacked, each across the page
+                queue[0:0] = [([b], dict(st)) for b in row]
+                self.moves.append({"action": "stack", "blocks": [b.id for b in row], "why": "side by side they need more than a page"})
+                continue
             room = self.room(page)
             if max(needs) <= room + 1e-6:
                 hs = [min(max(b.ideal(w) if b.kind not in ("table", "text") else nd, nd), room) for b, w, nd in zip(row, ws, needs)]
@@ -603,7 +624,7 @@ class _Paginator:
             pl = [p for p in page.placements if p.block in ids]
             blks = [self.blocks[i] for i in ids]
             if all(b.kind in ("table", "text") for b in blks) or any(p.part for p in pl) or (pictures_only and any(b.kind == "tiles" for b in blks)):
-                continue
+                continue      # tiles grow only on a page under the fill rule (their figures then set larger: viz/tiles)
             # a visual beside a table grows with the row (design round 1); the table keeps its rows at the top of its box
             blks_v = [(b, p) for b, p in zip(blks, pl) if b.kind not in ("table", "text")]
             cur = pl[0].box.h
@@ -647,6 +668,129 @@ class _Paginator:
             i += 1
         self.float_back()
         self.fold()
+
+    # ---------- ui197 round 2: two short pages share one ----------
+    def _row_needs(self, page: PagePlan) -> list[float]:
+        """Each row's height at what its blocks need (a table's part at its rows' height, a visual at its least height)."""
+        out = []
+        for ids in page.rows:
+            hs = []
+            for pl in page.placements:
+                if pl.block not in ids:
+                    continue
+                b = self.blocks[pl.block]
+                if b.kind == "table":
+                    t = self._table_of(page, pl)
+                    hs.append(pl.box.h if pl.part else measure_table(t, pl.box.w).height)
+                elif pl.part:
+                    hs.append(pl.box.h)
+                else:
+                    hs.append(min(pl.box.h, b.need(pl.box.w)))
+            out.append(max(hs) if hs else 0.0)
+        return out
+
+    def _need_h(self, page: PagePlan) -> float:
+        rn = self._row_needs(page)
+        return sum(rn) + ROW_GAP * max(0, len(rn) - 1)
+
+    def _restack(self, page: PagePlan, y: float, heights: list[float]) -> float:
+        """The page's rows one under another from `y`, each at the height given (its blocks keep their columns); the bottom."""
+        for ids, h in zip(page.rows, heights):
+            pls = [pl for pl in page.placements if pl.block in ids]
+            top = min((pl.box.y for pl in pls), default=y)
+            for pl in pls:
+                pl.box = Box(pl.box.x, y + (pl.box.y - top), pl.box.w, min(pl.box.h, h) if pl.part else h)
+            y += h + ROW_GAP
+        return y - ROW_GAP
+
+    def merge_short(self):
+        """ui197 round 2 (the owner: "the space is not properly used and filled"): a page whose blocks need under half the content
+        height shares a page with its neighbour (the one after it) when both fit on one at what they need: the first page's rows at their
+        needed heights, the second's under them; the merged page keeps the first page's title and finding, and every section it holds.
+        Never the first page (the cover's), never an appendix page, and never below the document's least number of body pages
+        (`self.floor`)."""
+        if self.floor <= 0:
+            return
+        i = 1
+        while i < len(self.pages) - 1:
+            a, b = self.pages[i], self.pages[i + 1]
+            body = sum(1 for p in self.pages if p.kind != "appendix")
+            if a.kind == "appendix" or b.kind == "appendix" or body - 1 < self.floor:
+                i += 1
+                continue
+            ha, hb = self._need_h(a), self._need_h(b)
+            after = self.pages[i + 2] if i + 2 < len(self.pages) else None
+            before = self.pages[i - 1]
+            lead_a = lead_kind(self.blocks.get(a.placements[0].block)) if a.placements else None
+            lead_b = lead_kind(self.blocks.get(b.placements[0].block)) if b.placements else None
+            if (min(ha, hb) > SHORT * CONTENT.h or ha + ROW_GAP + hb > CONTENT.h + 1e-6
+                    or any(getattr(self.blocks.get(pl.block), "vkind", "") == "seasonality" for pl in a.placements + b.placements)):
+                # the seasons stand on a page of their own (D20)
+                i += 1
+                continue
+            # never two pages in a row led alike (D3): the second page's rows go first when only that order keeps it
+            first, second = a, b
+            if lead_a is not None and lead_a == self._lead(after):
+                if lead_b is None or lead_b == self._lead(before) or lead_b == self._lead(after) or b.kind != "section":
+                    i += 1
+                    continue
+                first, second = b, a
+            bottom = self._restack(first, CONTENT.y, self._row_needs(first))
+            self._restack(second, bottom + ROW_GAP, self._row_needs(second))
+            if first is b:
+                a.rows = b.rows + a.rows
+                a.placements = b.placements + a.placements
+                a.title, a.headline, a.section = b.title, b.headline or a.headline, b.section
+                a.sections = b.sections + [s for s in a.sections if s not in b.sections]
+                a.kind = "section"
+                self.moves.append({"action": "merge_short", "pages": [i, i + 1], "why": "two short pages share one", "order": "swapped"})
+                del self.pages[i + 1]
+                self.grow(a)
+                continue
+            a.placements.extend(b.placements)
+            a.rows.extend(b.rows)
+            a.sections.extend(s for s in b.sections if s not in a.sections)
+            if not a.headline and b.headline:
+                a.headline = b.headline
+            self.moves.append({"action": "merge_short", "pages": [i, i + 1], "why": "two short pages share one"})
+            del self.pages[i + 1]
+            self.grow(a)
+
+    def breathe(self, page: PagePlan, appendix: bool = False):
+        """ui197 round 2 ("the space is not properly used and filled"): a body page with room left under its blocks sets its tables
+        larger (12 pt, more air in each row) and lets its tiles grow (their figures larger), the rows below moving down, while the room
+        lasts; text is never set under its own size and nothing goes past the page."""
+        spare = CONTENT.bottom - page.bottom()
+        if spare < BREATHE_MIN:
+            return
+        for pl in sorted(page.placements, key=lambda x: x.box.y):
+            b = self.blocks[pl.block]
+            if b.kind != "table" or b.two_up or (pl.part and not appendix) or pl.banded:
+                continue
+            t = self._table_of(page, pl)
+            if pl.part:
+                t = t.part(*pl.part)
+            for size, pad in (APPENDIX_STYLES if appendix else TABLE_STYLES):
+                if size < t.size or pad < t.pad_y:
+                    continue
+                h2 = measure_table(replace(t, size=size, pad_y=pad), pl.box.w).height
+                if h2 > pl.box.h + 1e-6 and h2 - pl.box.h <= spare + 1e-6 and self._resize(page, pl, h2, apply=False):
+                    spare -= h2 - pl.box.h
+                    self._resize(page, pl, h2, apply=True)
+                    pl.style = (size, pad)
+                    break
+        for ids in page.rows:
+            blks = [self.blocks[i] for i in ids]
+            if appendix or spare < BREATHE_MIN or not all(bk.kind == "tiles" for bk in blks):
+                continue
+            pls = [pl for pl in page.placements if pl.block in ids]
+            if any(pl.part for pl in pls):
+                continue
+            add = min(spare, TILES_GROW if any(bk.spark for bk in blks) else TILES_GROW_PLAIN)
+            if all(self._resize(page, pl, pl.box.h + add, apply=False) for pl in pls):
+                for pl in pls:
+                    self._resize(page, pl, pl.box.h + add, apply=True)
+                spare -= add
 
     def float_back(self):
         """A page under the fill rule takes the secondary rows (priority 3 and up: a dates line, a note) that follow it in its section
@@ -838,6 +982,12 @@ class _Paginator:
         order = sorted(self.appendix, key=lambda bt: (0 if bt[0].two_up else 2 if tall(bt) else 1, -bt[0].need(CONTENT.w, bt[1])))
         late = []           # design round 2: a multi-column list that takes less than a page goes under another appendix page's tables
         for b, t in order:
+            if (b.kind == "table" and t is not None and not b.two_up and b.need(CONTENT.w, t) > CONTENT.h + 1e-6
+                    and measure_table(replace(t, pad_y=DENSE_PAD), CONTENT.w).height <= CONTENT.h + 1e-6):
+                # ui197 round 2: a table that runs onto a second page by a few rows is set closer (its size kept) and takes one page,
+                # never a page and a thin part
+                t = replace(t, pad_y=DENSE_PAD)
+                self.moves.append({"action": "dense", "block": b.id, "why": "one page set closer, not a page and a part"})
             if t is not None:
                 self.tables[b.id] = t
             if b.two_up and b.kind == "table" and t is not None and len(t.rows) >= 2 * tk.MIN_PART_ROWS:
@@ -969,8 +1119,10 @@ def lead_kind(b: LayoutBlock | None) -> str | None:
     return "bar chart" if k in BAR_KINDS else k.replace("_", " ")
 
 
-def paginate(sections: list[SectionSpec]) -> Pagination:
-    p = _Paginator(list(sections))
+def paginate(sections: list[SectionSpec], floor: int = 0) -> Pagination:
+    """`floor`: the document's least number of body pages; with it, two short pages share one while the body keeps at least that many
+    (ui197 round 2). Without it (0), no page is merged that way, as before."""
+    p = _Paginator(list(sections), floor)
     out = p.run()
     out.tables = p.tables
     return out
@@ -978,38 +1130,72 @@ def paginate(sections: list[SectionSpec]) -> Pagination:
 
 # ---------- pages as scenes ----------
 
-KICKER_Y = 0.36            # the section's name, small, over the page's action title
+KICKER_Y = 0.32           # the deck's subject and the section's name, small capitals, over the page's action title
 TITLE_Y = KICKER_Y + 0.26
 SOURCE = "Source: the companies' filed figures and exchange closes; StratLab analysis. Not investment advice."
+MARK_H = 0.44              # ui197: the StratLab mark at the top right of every page, as the v1 decks drew it
+MARK_ROOM = 0.4            # the width the kicker and the title leave it (the mark is 0.18 in wide)
+NOT_ADVICE = "Not investment advice."
 
 
-def title_size(text: str, w: float = tk.CONTENT_W, lines: int = 2) -> float:
+def title_size(text: str, w: float = tk.CONTENT_W - MARK_ROOM, lines: int = 2) -> float:
     """The action title's size: the title size, stepped down a point at a time to TITLE_MIN, the first at which it takes `lines` lines
-    with its words whole (a longer title is set at TITLE_MIN and reported by the scene: never cut)."""
+    with its words whole in the serif (a longer title is set at TITLE_MIN and reported by the scene: never cut)."""
     s = float(tk.TITLE)
-    while s > tk.TITLE_MIN and not ms.fit_lines(text, s, w, lines, True)[1]:
+    while s > tk.TITLE_MIN and not ms.fit_lines(text, s, w, lines, head=True)[1]:
         s -= 1.0
     return s
 
 
-def _frame(page: PagePlan, n: int, of: int, footer: str) -> Scene:
-    """A page's frame (design round 1): white paper; the section's name small in the accent over the page's action title (its finding in
-    one sentence, with its figure: the section's headline), in navy, on up to two lines; a hairline and the source line at the foot,
-    the page number on the right. No band, no box, no ornament."""
+def kicker_of(subject: str, section: str, w: float = tk.CONTENT_W - MARK_ROOM) -> str:
+    """The line over a page's title: "HDFC BANK LTD · WHO OWNS IT" (the v1 decks' eyebrow), the section's name alone when both do not fit
+    one line."""
+    parts = [x for x in (str(subject or "").strip(), str(section or "").strip()) if x]
+    if len(parts) == 2 and parts[0].lower() == parts[1].lower():          # the cover section is named by the subject itself
+        parts = parts[:1]
+    for cand in (" · ".join(parts).upper(), str(section or "").strip().upper()):
+        if cand and ms.width(cand, tk.KICKER, True) <= w:
+            return cand
+    return ""
+
+
+def footer_parts(footer: str, n: int, of: int) -> tuple[str, str]:
+    """The foot of a page as the v1 decks set it: "StratLab · <the source line>" on the left, "Not investment advice · n / N" on the
+    right (the source line's own "Not investment advice." moved there)."""
+    left, right = str(footer or "").strip(), f"{n} / {of}"
+    if left.endswith(NOT_ADVICE):
+        left = left[: -len(NOT_ADVICE)].rstrip(" .;,") + ("." if left[: -len(NOT_ADVICE)].rstrip().endswith(".") else "")
+        right = f"Not investment advice · {n} / {of}"
+    if left and not left.startswith("StratLab") and not left.startswith("Made with"):
+        left = f"StratLab · {left}"
+    return left.rstrip(), right
+
+
+def _frame(page: PagePlan, n: int, of: int, footer: str, subject: str = "") -> Scene:
+    """A page's frame. ui197 (the owner, of the round-1 white pages: "the previous ones had good design"): the v1 decks' frame again,
+    on the new layout: warm paper; the deck's subject and the section's name in small capitals over the page's action title (its finding
+    in one sentence, with its figure: the section's headline), set in the serif on up to two lines; the StratLab mark at the top right;
+    a rule and the source line at the foot, "Not investment advice" and the page number on the right."""
     sc = Scene(tk.PAGE_W, tk.PAGE_H, kind="page", id=f"page{n}", bg=tk.C["paper"])
-    kicker = page.title if page.headline else ""
+    kicker = kicker_of(subject, page.title if page.headline else "")
     title = page.headline or page.title
+    tw = tk.CONTENT_W - MARK_ROOM
     if kicker:
-        sc.text(tk.MARGIN, KICKER_Y, tk.CONTENT_W, kicker, tk.KICKER, max_lines=1, h=ms.lh(tk.KICKER), bold=True, color=tk.C["accent"],
+        sc.text(tk.MARGIN, KICKER_Y, tw, kicker, tk.KICKER, max_lines=1, h=ms.lh(tk.KICKER), bold=True, color=tk.C["muted"],
                 role="kicker")
-    size = title_size(title)
-    sc.text(tk.MARGIN, TITLE_Y, tk.CONTENT_W, title, size, max_lines=2, h=min(2 * ms.lh(size), tk.CONTENT_Y - TITLE_Y - tk.S2), head=True,
+    size = title_size(title, tw)
+    sc.text(tk.MARGIN, TITLE_Y, tw, title, size, max_lines=2, h=min(2 * ms.lh(size), tk.CONTENT_Y - TITLE_Y - tk.S2), head=True,
             color=tk.C["ink"], role="title")
+    from . import brand
+    brand.mark(sc, tk.PAGE_W - tk.MARGIN - brand.mark_width(MARK_H), KICKER_Y, MARK_H)
     fy = tk.PAGE_H - tk.MARGIN / 2 - tk.FOOTER
-    sc.line(tk.MARGIN, fy, tk.PAGE_W - tk.MARGIN, fy, tk.C["line"], 0.6, role="rule")
-    sc.text(tk.MARGIN, fy + 0.06, tk.CONTENT_W - 1.0, footer, tk.SMALL, max_lines=1, color=tk.C["muted"], role="footer")
-    sc.text(tk.PAGE_W - tk.MARGIN - 1.0, fy + 0.06, 1.0, f"{n} / {of}", tk.SMALL, max_lines=1, color=tk.C["muted"], align="right",
-            role="footer")
+    left, right = footer_parts(footer, n, of)
+    rw = ms.width(right, tk.SMALL) + 0.05
+    sc.line(tk.MARGIN, fy, tk.PAGE_W - tk.MARGIN, fy, tk.C["line2"], 0.75, role="rule")
+    if left and ms.width(left, tk.SMALL) > tk.CONTENT_W - rw - tk.S4:
+        left = footer
+    sc.text(tk.MARGIN, fy + 0.06, tk.CONTENT_W - rw - tk.S4, left, tk.SMALL, max_lines=1, color=tk.C["muted"], role="footer")
+    sc.text(tk.PAGE_W - tk.MARGIN - rw, fy + 0.06, rw, right, tk.SMALL, max_lines=1, color=tk.C["muted"], align="right", role="footer")
     return sc
 
 
@@ -1026,13 +1212,14 @@ def with_band(t: TableSpec, start: int, end: int) -> TableSpec:
                      t.pad_y)
 
 
-def compose(pg: Pagination, footer: str = SOURCE, extra: int = 0) -> list[Scene]:
+def compose(pg: Pagination, footer: str = SOURCE, extra: int = 0, subject: str = "", start: int = 1) -> list[Scene]:
     """The pages as scenes: title band, headline, footer and each placed block (visuals built at their box's size, tables drawn from
     their rows on this page, header repeated). polish171: `extra` pages the served file adds after these (the known-issues list), so each
-    page's number says the file's whole count."""
+    page's number says the file's whole count; ui197: `start` is the first page's number,
+    `subject` the deck's subject named over each page's title."""
     out = []
-    for n, page in enumerate(pg.pages, 1):
-        sc = _frame(page, n, len(pg.pages) + extra, footer)
+    for n, page in enumerate(pg.pages, start):
+        sc = _frame(page, n, len(pg.pages) + extra + start - 1, footer, subject)
         kinds = []
         for pl in page.placements:
             b = pg.blocks[pl.block]
@@ -1043,6 +1230,8 @@ def compose(pg: Pagination, footer: str = SOURCE, extra: int = 0) -> list[Scene]
                     t = pg.tables[b.id]
                 if pl.part:
                     t = with_band(t, *pl.part) if (b.two_up or pl.banded) else t.part(*pl.part)
+                if pl.style:
+                    t = replace(t, size=pl.style[0], pad_y=pl.style[1])
                 child = table_scene(t, pl.box.w, b.id)
             elif b.kind == "text":
                 child = Scene(pl.box.w, pl.box.h, kind="text", id=b.id)

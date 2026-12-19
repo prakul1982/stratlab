@@ -11,7 +11,7 @@ from ...narrative import layer_text as LT
 from .. import refs
 from .. import spec as S
 from ...narrative import blurbs as BL
-from .base import Ctx, by_revenue, counted_layers, is_lender_layer, label, margin_key, raw, shown_layers, theme_margin_key, usable
+from .base import Ctx, by_revenue, counted_layers, is_lender_layer, label, margin_key, raw, shown_layers, size_why, theme_margin_key, usable
 
 TOP_N = 5            # the largest companies a part's page shows (all of them are in the appendix)
 OWN_MIN = 3          # a part has a page of its own from this many companies counted
@@ -69,6 +69,8 @@ def value_chain(ctx: Ctx) -> DocSection | None:
         sub = S_count(ctx, f"layer:{lid}:members:count", "company counted", "companies counted")
         if usable(ctx, f"layer:{lid}:revenue:sum"):
             sub += [{"text": ", revenue "}, S.ref_cell(m, f"layer:{lid}:revenue:sum")]
+        elif why := size_why(ctx, lid):
+            sub += [{"text": f"; {why}"}]          # sweep198: a part with no total says why, never a silent blank
         top = by_revenue(ctx, x.members)[:LARGEST]
         st.append({"key": lid, "name": x.def_.name, "text": S.text_cell("Largest: " + _names(ctx, top) if top else ""), "sub": sub})
     # design round 1: the stages carry each part's count, revenue and largest companies; each part's market value is on the valuation
@@ -116,7 +118,8 @@ def chain_table(ctx: Ctx, compact: bool = False) -> "S.Block | None":
         rows.append(S.row(lid, cells, note=label(mk)))
     if compact:
         cols = [c for c in cols if c["id"] != "cap"]
-    return S.table("chain_table", "Each part's size", cols, rows, "A part below its floor of companies is a list: it has no median.")
+    return S.table("chain_table", "Each part's size", cols, rows,
+                   "A part below its floor of companies is a list: it has no median and no total.")
 
 
 def S_count(ctx: Ctx, ref: str, one: str, many: str) -> list[dict]:
@@ -208,11 +211,19 @@ def layer(ctx: Ctx, x, scatter: bool = False) -> DocSection | None:
                                 "cols": 3}, "Each company in its own words, said of it by name; a company whose words say nothing plain has no line here.",
                                priority=2, min_h=1.2))
     what = [t for t in (LT.what(m, lid), LT.scope(m, lid), LT.role_line(m, lid)) if t]
+    spans = [{"text": " ".join(what)}] if what else []
     if x.adjacent:
-        what.append("Listed with it but not counted: " + _names(ctx, by_revenue(ctx, x.adjacent)[:LARGEST])
-                    + (" and others" if len(x.adjacent) > LARGEST else "") + " (each with why in the appendix).")
-    if what:
-        blocks.append(S.words(f"what:{lid}", [{"text": " ".join(what)}], priority=3))
+        # sweep198 (US consumer retail: "Listed with it but not counted: ..., 707 Cayman Holdings" failed C1, P0): each company is said by
+        # its name span, its digits part of the name, never a figure
+        names = by_revenue(ctx, x.adjacent)[:LARGEST]
+        spans.append({"text": (" " if spans else "") + "Listed with it but not counted: "})
+        for i, s_ in enumerate(names):
+            if i:
+                spans.append({"text": ", "})
+            spans.append(S.name_cell(m, s_))
+        spans.append({"text": (" and others" if len(x.adjacent) > LARGEST else "") + " (each with why in the appendix)."})
+    if spans:
+        blocks.append(S.words(f"what:{lid}", spans, priority=3))
     return S.section(f"layer:{lid}", "layer", x.def_.name, H.for_section("layer", m, lid), blocks)
 
 

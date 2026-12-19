@@ -118,7 +118,7 @@ def _issue_chunks(rows: list[list[str]], intro_h: float) -> list[list[list[str]]
     return chunks or [[]]
 
 
-def issue_pages(rows: list[list[str]], count: int, intro: str, start: int, of: int, footer: str) -> list:
+def issue_pages(rows: list[list[str]], count: int, intro: str, start: int, of: int, footer: str, subject: str = "") -> list:
     """The "Known issues" page(s) as scenes in the documents' own frame, numbered from `start` of `of`."""
     from .layout import measure as ms
     from .layout import tokens as tk
@@ -130,7 +130,8 @@ def issue_pages(rows: list[list[str]], count: int, intro: str, start: int, of: i
     head = f"{count} point{'s' if count != 1 else ''} in this version our checks flagged, in plain words, with where each is"
     for k, chunk in enumerate(chunks):
         title = ISSUES_TITLE + (f" ({k + 1} of {len(chunks)})" if len(chunks) > 1 else "")
-        sc = _frame(PagePlan(section="known-issues", title=title, headline=head, kind="appendix"), start + k, of, footer)
+        sc = _frame(PagePlan(section="known-issues", title=title, headline=head, kind="appendix"), start + k, of, footer,
+                    subject)
         y = tk.CONTENT_Y
         if intro:
             sc.text(tk.CONTENT_X, y, tk.CONTENT_W, intro, tk.BODY, color=tk.C["ink2"], role="prose")
@@ -144,13 +145,126 @@ def issue_pages(rows: list[list[str]], count: int, intro: str, start: int, of: i
 
 
 def cover_line(scene, line: str) -> None:
-    """The notice's line on the first page, on the kicker's row at the right, in the accent."""
+    """The notice's line on the cover, on the mark's row at the right."""
     from .layout import measure as ms
     from .layout import tokens as tk
-    from .layout.paginate import KICKER_Y
     w = min(tk.CONTENT_W * 0.6, ms.width(line, tk.KICKER, True) + 0.05)
-    scene.text(tk.PAGE_W - tk.MARGIN - w, KICKER_Y, w, line, tk.KICKER, max_lines=1, h=ms.lh(tk.KICKER), bold=True, color=tk.C["accent"],
-               align="right", role="notice")
+    scene.text(tk.PAGE_W - tk.MARGIN - w, COVER_MARK_Y + 0.12, w, line, tk.KICKER, max_lines=1, h=ms.lh(tk.KICKER), bold=True,
+               color=tk.C["brand"] if scene.bg == tk.C["dark"] else tk.C["accent"], align="right", role="notice")
+
+
+# ---------- ui197: the cover, as the v1 decks drew it ----------
+
+COVER_MARK_Y = 0.5
+REGION = {"IN": "India", "US": "United States"}
+KIND_WORDS = {"company": "COMPANY DEEP DIVE", "analysis": "THEME DEEP DIVE", "guide": "INDUSTRY GUIDE"}
+COVER_TILES = 6
+
+
+def _plain(v) -> str:
+    """The text of a cell, a list of spans or a string."""
+    if isinstance(v, dict):
+        return str(v.get("text") or "")
+    if isinstance(v, list):
+        return "".join(_plain(x) for x in v)
+    return "" if v is None else str(v)
+
+
+def cover_facts(spec: dict) -> dict:
+    """What the cover prints, all of it the document's own words and figures: the name, the kicker (the listing and the kind of
+    document), the description (a company's "What it does", else the cover section's headline), the cover tiles' labels and values, and
+    the date the document was made."""
+    d = spec or {}
+    h = d.get("header") or {}
+    kind = str(d.get("kind") or "")
+    secs = d.get("sections") or []
+    sec = next((x for x in secs if x.get("id") == "cover"), None) or (secs[0] if secs else {})
+    sym, region = str(h.get("symbol") or ""), str(h.get("region") or "")
+    if kind == "company":
+        where = (f"NSE: {sym}" if region == "IN" else sym) if sym else REGION.get(region, region)
+    else:
+        where = REGION.get(region, region)
+    kicker = " · ".join(x for x in (where, KIND_WORDS.get(kind, "")) if x).upper()
+    about = ""
+    tiles: list[tuple[str, str]] = []
+    for b in sec.get("blocks") or []:
+        if b.get("kind") == "kpi_tiles" and not tiles:
+            for t in (b.get("meta") or {}).get("tiles") or []:
+                v = _plain(t.get("value")).strip()
+                if v and v not in ("–", "-"):
+                    tiles.append((str(t.get("label") or ""), v))
+        if b.get("kind") == "table" and not about:
+            for r in b.get("rows") or []:
+                if r.get("key") == "about":
+                    about = _plain((r.get("cells") or {}).get("text")).strip()
+    about = about or _plain(sec.get("headline_spans") or sec.get("headline")).strip()
+    built = _plain(h.get("built_at")).strip()
+    whose = "the company's own words" if kind == "company" else "the companies' own words"
+    foot = f"Prepared {built} with StratLab. " if built else "Prepared with StratLab. "
+    foot += f"Reported figures and {whose}. Not investment advice."
+    name = str(h.get("name") or sec.get("title") or "")
+    if name.isupper() and len(name) > 6:            # a name filed in capitals ("MICROSOFT CORP") in ordinary case, as the pages print it
+        from .narrative.text import short_name
+        name = short_name(name)
+    return {"name": name, "kicker": kicker, "about": about, "tiles": tiles[:COVER_TILES],
+            "foot": foot}
+
+
+def _sentences(text: str) -> list[str]:
+    import re
+    return [x.strip() for x in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9₹$])", text) if x.strip()]
+
+
+def cover_page(spec: dict) -> Any:
+    """The cover (the v1 decks' first slide): dark, the StratLab mark and name, the listing and kind in the mark's green, the name large
+    in the serif, the description in whole sentences, a row of figure cards and the line saying what the document is. Unnumbered: the
+    pages after it keep the numbers the grade gave them."""
+    from .layout import brand
+    from .layout import measure as ms
+    from .layout import tokens as tk
+    from .layout.scene import Scene
+    f = cover_facts(spec)
+    C = tk.C
+    sc = Scene(tk.PAGE_W, tk.PAGE_H, kind="page", id="cover", bg=C["dark"])
+    M, W = tk.MARGIN, tk.CONTENT_W
+    brand.mark(sc, M, COVER_MARK_Y, 0.62)
+    sc.text(M + brand.mark_width(0.62) + 0.12, COVER_MARK_Y + 0.1, 3.0, "StratLab", 19, head=True, color=C["on_dark"], role="brand")
+    y = 1.55
+    if f["kicker"]:
+        sc.text(M, y, W, f["kicker"], 12, max_lines=1, bold=True, color=C["brand"], role="kicker")
+        y += ms.lh(12) + tk.S2
+    size = next((z for z in (40, 36, 32, 28) if ms.fit_lines(f["name"], z, W - 1.0, 1, head=True)[1]), 28)
+    t = sc.text(M, y, W - 1.0, f["name"], size, max_lines=2, head=True, color=C["on_dark"], role="title")
+    y += t.need_h() + tk.S4
+    tile_h = 1.15 if f["tiles"] else 0.0
+    tiles_y = tk.PAGE_H - 0.8 - tk.S4 - tile_h
+    room = tiles_y - tk.S5 - y
+    aw = min(W * 0.66, 8.6)
+    paras = _sentences(f["about"])
+    while paras:
+        z = ms.fit([" ".join(paras)], aw, room, 14, 12)
+        if z is not None:
+            sc.text(M, y, aw, " ".join(paras), z, color=C["dark_muted"], role="about")
+            break
+        paras = paras[:-1]
+    n = len(f["tiles"])
+    if n:
+        gap = tk.S3
+        tw = min(2.1, (W - gap * (n - 1)) / n)
+        pad = 0.14
+        for i, (lab, val) in enumerate(f["tiles"]):
+            x = M + i * (tw + gap)
+            sc.rect(x, tiles_y, tw, tile_h, C["dark2"], stroke=C["dark_line"], stroke_w=0.75, radius=0.06, role="tile")
+            if ms.fit_lines(lab, tk.SMALL, tw - 2 * pad, 2)[1]:      # a label on up to two lines ("Return on capital employed")
+                sc.text(x + pad, tiles_y + pad, tw - 2 * pad, lab, tk.SMALL, max_lines=2, color=C["dark_muted"], role="label")
+            vz = next((z for z in (24, 22, 20, 18, 16, 14, 12) if ms.width(val, z, head=True) <= tw - 2 * pad), 12)
+            sc.text(x + pad, tiles_y + tile_h - pad - ms.lh(vz), tw - 2 * pad, val, vz, max_lines=1, head=True, color=C["on_dark"],
+                    role="number")
+    fy = tk.PAGE_H - tk.MARGIN / 2 - tk.FOOTER
+    sc.line(M, fy, tk.PAGE_W - M, fy, C["dark_line"], 0.75, role="rule")
+    sc.text(M, fy + 0.06, W, f["foot"], tk.SMALL, max_lines=1, color=C["dark_muted"], role="footer")
+    sc.meta.update({"page_kind": "cover", "section": "cover"})
+    return sc
 
 
 def footer_of(spec: dict, mark: str | None) -> str:
@@ -180,30 +294,37 @@ def footer_of(spec: dict, mark: str | None) -> str:
 
 
 def pages_of(spec: dict, ki: dict | None = None, mark: str | None = None) -> list:
-    """The document's pages as served: laid out as the gates lay it out (the same pages, the same order), with the known-issues line and
-    page(s) when the version has any, the mark on a Free plan's file."""
+    """The document's pages as served: ui197, the cover first (unnumbered), then the pages laid out as the gates lay them out (the same
+    pages, the same order and numbers), with the known-issues line (on the cover) and page(s) when the version has any, the mark on a Free
+    plan's file (on the cover's foot too)."""
     from .bridge import a_spec
+    from .gates.layout import body_floor, subject_of
     from .layout import blocks
     from .layout import measure as ms
     from .layout import tokens as tk
     from .layout.paginate import compose, paginate
     sp = a_spec(spec)
-    pg = paginate(blocks.to_sections(sp))
+    pg = paginate(blocks.to_sections(sp), floor=body_floor(spec))
     footer = footer_of(spec, mark)
+    subject = subject_of(spec)
+    cover = cover_page(spec)
+    if mark:
+        cover.text(tk.MARGIN, tk.PAGE_H - tk.MARGIN / 2 - tk.FOOTER - ms.lh(tk.SMALL) - tk.S1, tk.CONTENT_W, mark, tk.SMALL, max_lines=1,
+                   color=tk.C["dark_muted"], role="footer")
     items = (ki or {}).get("items") or []
     if not items:
-        return compose(pg, footer)
+        return [cover] + compose(pg, footer, subject=subject)
     count = int(ki.get("count") or len(items))
     intro = str(ki.get("intro") or "")
     # the pages are drawn once to find where each name is printed (their text does not depend on the page count), then numbered
-    body = compose(pg, footer)
+    body = compose(pg, footer, subject=subject)
     rows = issue_rows(body, ki)
     intro_h = (len(ms.wrap(intro, tk.BODY, tk.CONTENT_W)) * ms.lh(tk.BODY) + tk.S3) if intro else 0.0
     extra = len(_issue_chunks(rows, intro_h))
-    body = compose(pg, footer, extra=extra)
+    body = compose(pg, footer, extra=extra, subject=subject)
     of = len(body) + extra
-    cover_line(body[0], str(ki.get("line") or f"Under review: {count} known issue{'s' if count != 1 else ''}, listed on the last page"))
-    return body + issue_pages(rows, count, intro, len(body) + 1, of, footer)
+    cover_line(cover, str(ki.get("line") or f"Under review: {count} known issue{'s' if count != 1 else ''}, listed on the last page"))
+    return [cover] + body + issue_pages(rows, count, intro, len(body) + 1, of, footer, subject)
 
 
 def draw(pages: list, fmt: str, title: str) -> bytes:

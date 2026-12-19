@@ -9,6 +9,8 @@
 A page the model cannot fill (too few parts, years or companies with the figures) is left out with why (ctx.omit), never drawn half."""
 from __future__ import annotations
 
+import re
+
 from ...contracts import DocSection
 from ...narrative import blurbs as BL
 from ...narrative import text as T
@@ -409,6 +411,7 @@ HIST = (("sales", "Revenue"), ("ebitda", "EBITDA margin"), ("net", "Net margin")
 # loans, so its page draws its own measures over the years where stored (return on assets, gross NPA), else its net profit; never that cash
 LENDER_HIST = (("sales", "Revenue"), ("net", "Net margin"), ("roa", "Return on assets"), ("gnpa", "Gross NPA"), ("profit", "Net profit"))
 HIST_SHOWN = 4
+PART_YEAR = re.compile(r"\s\d+m\b")          # sweep198: a part year's label ("Mar 2024 8m", figures/rows)
 
 
 def profile(ctx: Ctx, sym: str, i: int) -> DocSection | None:
@@ -454,7 +457,17 @@ def profile(ctx: Ctx, sym: str, i: int) -> DocSection | None:
     head = [{"text": f"{what[:1].upper()}{what[1:]} at "}, S.name_cell(m, sym)]
     if refs.usable(m, share):
         head += [{"text": ", with "}, S.ref_cell(m, share), {"text": " of the revenue of "}, S.layer_cell(m, lid), {"text": ","}]
-    head += [{"text": " went from "}, rv[0]["cell"], {"text": f" in {rv[0]['label']} to "}, rv[-1]["cell"], {"text": f" in {rv[-1]['label']}"}]
+    # sweep198 (Allcargo Global in the logistics and ports themes: "went from ₹5,642 cr in Mar 2024 8m to ₹12,758 cr in Mar 2026"): a part
+    # year is never the start or the end of the change the headline states (its months' digit printed as a number, C1, and eight months
+    # set against twelve); the change runs between the first and the latest whole years, else the latest whole year is stated alone
+    whole = [p for p in rv if not PART_YEAR.search(str(p["label"]))]
+    if len(whole) >= 2:
+        head += [{"text": " went from "}, whole[0]["cell"], {"text": f" in {whole[0]['label']} to "}, whole[-1]["cell"],
+                 {"text": f" in {whole[-1]['label']}"}]
+    elif whole:
+        head += [{"text": " was "}, whole[-1]["cell"], {"text": f" in {whole[-1]['label']}"}]
+    else:
+        return None
     # round 4: the kicker is the company's printed name ("UltraTech Cement", not "UltraTech Cement Ltd"), as everywhere else
     return S.section(f"profile:{sym}", "profile", S.name_cell(m, sym)["text"], head, blocks)
 

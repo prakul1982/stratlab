@@ -74,6 +74,9 @@ PAGE_WC_KEYS = ("receivable_days", "inventory_days", "payable_days", "ccc", "wc_
 NO_CAPEX_ON_PAGE = ("the stored page keeps capex only as a share of sales rounded to 0.1%: the amount is not stored, and none is "
                     "worked back from the share")
 _COL = re.compile(r"^\s*([A-Za-z]{3})[a-z]*\.?\s+(\d{4})(?:\s+(\d+)m)?\s*$")
+# sweep198 (IRFC, JIOFIN in the wide sample): the stored page marks a year of the standalone accounts "Mar 2022 (S)" (a "6m" may follow);
+# a company with no consolidated accounts has every year marked, one whose consolidated accounts start later has its first years marked
+STANDALONE_MARK = re.compile(r"\s*\(S\)")
 
 
 def _n(v):
@@ -114,6 +117,29 @@ def _aligned(table: dict | None, prefixes, keys: list[str]) -> tuple[str | None,
         return None, [None] * len(keys)
     at = {col_key(c): _n(v) for c, v in zip((table or {}).get("cols") or [], vals)}
     return label, [at.get(k) for k in keys]
+
+
+def unmark(col) -> str:
+    """A column without the standalone mark ("Mar 2022 (S)" -> "Mar 2022", "Mar 2021 (S) 6m" -> "Mar 2021 6m")."""
+    return STANDALONE_MARK.sub("", str(col or "")).strip()
+
+
+def page_rows(pf: dict) -> tuple[list[dict], str, list[str]]:
+    """sweep198: (the stored page's year rows on one basis, that basis, the marked years left out). Never a mix of bases (K2): when every
+    year is marked standalone, the rows are the standalone accounts' (their labels unmarked) and the basis is standalone; when only some
+    are, those are left out (they are named as a data gap) and the rest stand on the page's basis."""
+    rows = [y for y in pf.get("years") or [] if isinstance(y, dict)]
+    marked = [y for y in rows if STANDALONE_MARK.search(str(y.get("year") or ""))]
+    basis = "standalone" if pf.get("basis") == "standalone" else "consolidated"
+    if marked and len(marked) == len(rows):
+        out = [{**y, "year": unmark(y.get("year"))} for y in rows]
+        return [y for y in out if year_of(y["year"]) is not None], "standalone", []
+    return [y for y in rows if year_of(y.get("year")) is not None], basis, [str(y.get("year")) for y in marked]
+
+
+def page_basis(pf: dict) -> str:
+    """The stored page's basis as its year rows stand (page_rows)."""
+    return page_rows(pf)[1]
 
 
 # ---------- the source's tables as lines ----------
@@ -314,16 +340,17 @@ def consolidation(st: Statements) -> ConsolidationGap:
 
 def from_page(pf: dict, region: str, symbol: str, lender: bool, breaks: list[tuple[str, str]]) -> Statements:
     """Statements from the stored page facts' years (5 at most) and its Ratios table rows. No capex amount (NO_CAPEX_ON_PAGE)."""
-    basis = "standalone" if pf.get("basis") == "standalone" else "consolidated"
     money = str(pf.get("unit") or ("$ million" if region == "US" else "₹ crore"))
     currency = str(pf.get("currency") or ("USD" if region == "US" else "INR"))
     h = hashing.content_hash({"region": region, "symbol": symbol, "facts": pf})
     as_of = str(pf.get("built_at") or "")[:10] or None
-    rows = [y for y in pf.get("years") or [] if isinstance(y, dict) and year_of(y.get("year")) is not None]
+    rows, basis, _left = page_rows(pf)
     years = [year_of(y["year"]) for y in rows]
     keys = [col_key(y["year"]) for y in rows]
     wc = pf.get("wc_table") if isinstance(pf.get("wc_table"), dict) else {}
-    wc_at = {k: {col_key(c): _n(v) for c, v in zip(wc.get("cols") or [], (wc.get("rows") or {}).get(k) or [])} for k in PAGE_WC_KEYS}
+    marked_all = basis == "standalone" and pf.get("basis") != "standalone"
+    wc_at = {k: {col_key(unmark(c) if marked_all else c): _n(v) for c, v in zip(wc.get("cols") or [], (wc.get("rows") or {}).get(k) or [])}
+             for k in PAGE_WC_KEYS}
 
     def src(what):
         return SourceRef(kind="page", ref=f"{region}:{symbol}:{basis}:{what}", hash=h, as_of=as_of)
@@ -379,6 +406,10 @@ def statements(inputs: dict, lender: bool, breaks: list[tuple[str, str]] | None 
         st = from_tables(piece, region, sym, lender, breaks, origin)
     elif pf:
         st = from_page(pf, region, sym, lender, breaks)
+        left = page_rows(pf)[2]
+        if left:
+            gaps.append(DataGap(section="financials", what=f"{', '.join(left)}: the standalone accounts' years before the consolidated ones "
+                                "start, left out so the series stays on one basis", why="source_unavailable"))
         gaps.append(DataGap(section="financials", what=f"{len(st.years)} years stored: the 10-year history is kept from the company's next "
                             "whole read of its figures (the long piece)", why="not_read_yet"))
         if not lender:

@@ -41,8 +41,24 @@ def laid_out(spec: Any):
     from ..layout import blocks
     from ..layout.paginate import compose, paginate
     sp = a_spec(spec)
-    pg = paginate(blocks.to_sections(sp))
-    return compose(pg, source_line(spec)), pg, list(sp.required), list(sp.appendix_blocks)
+    pg = paginate(blocks.to_sections(sp), floor=body_floor(spec))
+    return compose(pg, source_line(spec), subject=subject_of(spec)), pg, list(sp.required), list(sp.appendix_blocks)
+
+
+def body_floor(spec: Any) -> int:
+    """ui197 round 2: the least number of body pages a document of its kind keeps (gates/design BODY_PAGES), the floor two short pages
+    sharing one never goes under; 0 (no such merge) for a kind with none."""
+    from ..contracts import Contract, to_json
+    from .design import BODY_PAGES
+    d = to_json(spec) if isinstance(spec, Contract) else dict(spec or {})
+    return int((BODY_PAGES.get(str(d.get("kind") or "")) or (0, 0))[0])
+
+
+def subject_of(spec: Any) -> str:
+    """ui197: what a document is about, named over each page's title ("HDFC Bank Ltd", "Cement"): its header's name."""
+    from ..contracts import Contract, to_json
+    d = to_json(spec) if isinstance(spec, Contract) else dict(spec or {})
+    return str((d.get("header") or {}).get("name") or "")
 
 
 def source_line(spec: Any) -> str:

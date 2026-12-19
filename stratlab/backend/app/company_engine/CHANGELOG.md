@@ -3,6 +3,53 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## merge of lane-sweep198 into lane-ui197, and ui197 round 2
+
+- 2026-12-19: docspec 13, layout 4. The merge: both lanes moved docspec to 12, so it is 13 with both lanes' changes in it. ui197 round 2:
+  the findings beside the scorecard are a list led by their figures (`beside`); layout 4 is the theme engine's layout 9 (page fill:
+  short pages share one, tables and tiles use the room left, appendix tables flow).
+
+## ui197 (the owner's read of the HDFC Bank deck: "bad ui", "the previous ones had good design")
+
+- 2026-12-19: narrative 5, docspec 12, layout 3 (ui197). Narrative and DocSpec: the ownership page's headline says the change its chart
+  shows: the share against the first quarter the chart draws (was the first of up to twelve stored), and a company with no promoter says
+  its foreign investors' share against that quarter (HDFCBANK: "Foreign investors held 39.4% of the shares in Sep 2026, against 49.2% in
+  Dec 2024"). Layout: the theme engine's layout 8 (the v1 decks' design system: cover, frame, cards, axes; stacked bars' small parts in
+  the legend or the note, never outside their bar), which draws the company deck.
+
+## sweep198 (the engine over a wide sample of production's stored inputs: 241 companies across every family, read-only, offline)
+
+- 2026-12-19: identity 5 (sweep198, round 3). industries.json places "Beverages" in FMCG and "Gold And Silver Ores" in metals (KO and
+  NEM had no family, so no industry measures). The sample's other unplaced companies (oil and gas, refiners, ports, logistics, capital
+  markets, retail and e-commerce, film exhibition: 21 of 241) have no lens family yet; their decks show the standard pages and say so.
+
+- 2026-12-19: flags 4, gates 6, docspec 12 (sweep198, round 2). Another's stored words cut with an ellipsis at their end are printed to
+  their last whole clause (`words.uncut`, read by docs/sections/base.quoted and the flags' quoted slots): the stored page cuts a long
+  filing's name at a word ("... APL Healthcare Limited, a…": AUROPHARMA's flags page) and a call's quote can trail off ("... within the
+  span of this year...": RELIANCE's management page); a printed ellipsis failed L1 (P0). Gates: the document's own subject's name is a
+  name, its digits never a figure (the theme engine's docs/spec.c1 sets aside `own_names`, the header's name and its short form, only
+  when it holds a digit): One 97 Communications Ltd (PAYTM) failed C1 on its cover's title and "One 97 Communications in figures".
+
+- 2026-12-19: figures 6, model 9, docspec 12 (sweep198, round 1). Figures: a stored page whose year rows are marked "(S)" (the standalone
+  accounts) is read on one basis (`long.page_rows`): every year marked reads them as the standalone accounts (IRFC, which files no
+  consolidated ones, had no year read and its appendix crashed); only the first years marked (JIOFIN's consolidated accounts start a year
+  later) leaves them out and names them as a data gap; K1 reads the source's years the same way. A lens figure outside its lens KPI's own
+  range is held in state "check" with its F7 flag (`sector.in_range`): SBICARD's stored NII over assets of 25.52% against the NBFC lens's
+  0 to 25 came through "ok" and failed K7. Model: a lender or an insurer is never valued on a multiple not for lenders, whatever its stored
+  page says (JIOFIN, an NBFC whose page is not marked a bank, carried an EV/EBITDA of 72.5x: K7). DocSpec: the appendix of a company with
+  no stored year draws no statement table (it crashed on an empty span); an industry named with a digit ("2/3 Wheelers": BAJAJ-AUTO,
+  EICHERMOT, HEROMOTOCO, TVSMOTOR, OLAELEC) is printed as a name span on the peers page, never as a bare number (C1, P0); the cash page of
+  a company with years of losses, where cash over profit means nothing, leads with its cash from operations, net profit and free cash
+  flow a small chart a line (IDEA's and OLAELEC's page was a lone table 22% full with no lead visual: L6, W6, grade C); a lens measure
+  held by its range check says "read, held by a check".
+
+## chg197 (the "What changed since the last deck" page counts only changes a reader can see)
+
+- 2026-12-19: docspec 11 (chg197). A market multiple of the company's lens (P/E, P/B, EV/EBITDA, dividend yield: `model.build.VALUATION_NAMES`)
+  is dated by each day's close, so it is never "a later figure of the industry's own measures"; and a measure whose period and reading
+  are the same as the last deck's is not a change. HDFCBANK's 19 Dec deck drew a whole page for "P/B 2.2x in Dec 2026; the last deck had
+  2.2x in Dec 2026"; with nothing else changed, the page is not drawn.
+
 ## gold196 (the 15 golden companies' inputs recaptured from production, 19 Dec: 8 named quarters, segments, document reads, long statements)
 
 - 2026-12-19: identity 4, figures 5, docspec 10 (gold196). Identity and figures: a segment split that lists a subtotal beside its parts (a

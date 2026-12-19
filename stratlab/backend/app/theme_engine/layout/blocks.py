@@ -209,7 +209,7 @@ def _treemap(rows, meta, b):
 
 
 def _icons(rows, meta, b):
-    return diagram.icons, ([flat(r) for r in rows],), _opts(meta, "cols")
+    return diagram.icons, ([flat(r) for r in rows],), _opts(meta, "cols", "beside", "fallback")
 
 
 def _lanes(rows, meta, b):
@@ -237,6 +237,7 @@ VISUALS: dict[str, tuple[Callable, str, float, float, float, float]] = {
     "who_sells_what": (_matrix, "visual", 1.4, 0.3, 3.0, 5.0),
     "icons": (_icons, "visual", 1.0, 0.0, 3.0, 4.6),
     "lanes": (_lanes, "visual", 2.4, 0.0, 3.6, 5.2),
+    "part_steps": (_lanes, "visual", 2.4, 0.0, 3.6, 5.2),        # ui197: each part's own steps, a lane a part (the guide's "how each part earns")
     "nodes": (_nodes, "visual", 2.0, 0.0, 2.8, 3.8),
     "small_multiples": (_multiples, "visual", 2.4, 0.0, 3.8, 5.2),
     "scorecard": (_scorecard, "visual", 1.6, 0.32, 3.6, 5.2),
@@ -413,8 +414,10 @@ def to_layout_block(block) -> LayoutBlock:
         lo, ideal, most = _min_h(block, k)
         build = visual_builder(block)
         ok = checker(build, most)
+        spark = k == "kpi_tiles" and any(len([v for v in (r.get("series") or []) if v is not None]) >= 2
+                                         for r in (block.rows or []) if isinstance(r, dict))
         return LayoutBlock(kind=VISUALS[k][1], build=build, min_h=lo, ideal_h=ideal, max_h=most, splittable=False, fit=fitter(build, lo, ok),
-                           ok=ok, vkind=k, **common)
+                           ok=ok, vkind=k, spark=spark, **common)
     return LayoutBlock(kind="visual", build=_unknown(k, block.id or k), min_h=float(block.min_h or 1.0), splittable=False, **common)
 
 

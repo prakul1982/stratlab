@@ -296,9 +296,15 @@ def _ratings(model, prev: dict) -> list[dict]:
 def _business(model, prev: dict) -> list[dict]:
     before = {k["id"]: k for k in prev.get("lens") or []}
     out = []
+    from .model.build import VALUATION_NAMES
     for k in _lens_latest(model):
         b = before.get(k["id"])
         if not b or k["end"] <= (b.get("end") or ""):
+            continue
+        # chg197: a market multiple (P/E, P/B, EV/EBITDA, dividend yield) is dated by each day's close, so a later day is never a later
+        # figure of the industry's own measures (HDFCBANK's 19 Dec deck: "P/B 2.2x in Dec 2026; the last deck had 2.2x in Dec 2026");
+        # and a measure whose reading and period read the same as the last deck's has nothing for the reader to see
+        if k["id"] in VALUATION_NAMES or (k["label"] == b.get("label") and _num(b.get("value")) == k["value"]):
             continue
         ck = "pts" if k["unit"] in ("%",) else "pct"
         out.append({"id": k["id"], "name": k["name"], "unit": k["unit"], "period": k["label"], "end": k["end"], "value": k["value"],

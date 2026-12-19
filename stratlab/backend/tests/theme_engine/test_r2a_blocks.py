@@ -60,6 +60,8 @@ BLOCKS = {
                             rows=[{"name": r["name"], "cells": {f"p{fx.PRODUCTS.index(k)}": v for k, v in r["cells"].items()}} for r in fx.SELLS]),
     "icons": Block(kind="icons", id="icons", visual=True, rows=fx.ITEMS),
     "lanes": Block(kind="lanes", id="lanes", visual=True, rows=fx.LANES),
+    # (changed on purpose, ui197: the guide's parts with their own steps, a lane a part, drawn by the lanes)
+    "part_steps": Block(kind="part_steps", id="part_steps", visual=True, rows=fx.LANES),
     "nodes": Block(kind="nodes", id="nodes", visual=True, rows=fx.ITEMS[:4]),
     # design round 2: five-year small multiples, a heat scorecard and a treemap of segment shares
     "small_multiples": Block(kind="small_multiples", id="trend", visual=True,

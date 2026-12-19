@@ -18,7 +18,7 @@ from app.theme_engine.viz import (
     tiles,
     waterfall,
 )
-from app.theme_engine.viz.base import axis_labels, span_domain, tick_text
+from app.theme_engine.viz.base import KEYED, axis_labels, span_domain, tick_text
 
 from .r2a_fixtures import (
     DROPS,
@@ -46,7 +46,8 @@ def rects(sc, pred=lambda r: True):
 @pytest.mark.parametrize("cls", sorted(tk.WIDTH_CLASSES))
 def test_every_visual_is_clean_at_both_width_classes(name, cls):
     sc = VISUALS[name](w=tk.WIDTH_CLASSES[cls], h=4.2, title="A title for the visual")
-    assert sc.how_to_read and any(t.role == "how" for t, *_ in sc.walk() if isinstance(t, Text))
+    # (changed on purpose, ui197: the how-to-read is kept on every scene, printed under a visual only where it is a key to its marks)
+    assert sc.how_to_read and any(t.role == "how" for t, *_ in sc.walk() if isinstance(t, Text)) == (sc.kind in KEYED)
     assert sc.meta["width_class"] == cls
     assert [d.member for d in sc.dropped] == DROPS[name] and all(d.why for d in sc.dropped)
     assert checks.check_scene(sc) == [], [f.message for f in checks.check_scene(sc)]
@@ -217,7 +218,8 @@ def test_axis_labels_shorten_without_hiding():
     assert sc.meta["axis"] == "grouped" and checks.check_scene(sc) == []
     shown = texts(sc)
     assert shown.count("FY24") == 1 and shown.count("FY25") == 1 and shown.count("Q1") == 2
-    tiny = bars.seasonality([{"label": lb, "value": 100.0} for lb in ["Dec 2024", "Mar 2025", "Jun 2025", "Sep 2025"] * 2], w=2.0, h=3)
+    # (changed on purpose, ui197: the how-to-read line no longer takes 0.4 in under the chart: 2.6 in is the room the 3 in gave)
+    tiny = bars.seasonality([{"label": lb, "value": 100.0} for lb in ["Dec 2024", "Mar 2025", "Jun 2025", "Sep 2025"] * 2], w=2.0, h=2.6)
     assert any(f.code == "L1" for f in checks.check_scene(tiny))          # too narrow even grouped: reported, not hidden
 
 
