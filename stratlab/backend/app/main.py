@@ -3440,9 +3440,9 @@ def _keep_reads(sym: str, items, insider, days: int) -> None:
         kept.keep_filings("IN", sym, items, days)
         if insider is not None and not getattr(insider, "stale_at", None):
             kept.keep_trades("IN", sym, list(insider), filings_mod.DEALS_DAYS)
-        from . import company_deck
-        kept.keep_closes("IN", sym, company_deck._bars_from_cache(sym, "IN"), "the server's daily candles")
-        kept.keep_closes("IN", company_deck.INDEX["IN"][0], company_deck._index_from_cache("IN"), "the server's daily candles")
+        from .deckkit import market as market_cache
+        kept.keep_closes("IN", sym, market_cache.bars_from_cache(sym, "IN"), "the server's daily candles")
+        kept.keep_closes("IN", market_cache.INDEX["IN"][0], market_cache.index_from_cache("IN"), "the server's daily candles")
     except Exception as e:
         print("company kept: not kept:", sym, type(e).__name__, str(e)[:100])
 

@@ -12,7 +12,7 @@ import pytest
 
 from app import deck
 from app import guide_deck as G
-from app import guide_primer as GP
+from app.deckkit import primer as GP          # rm199: moved from app/guide_primer.py
 from tests.fake_theme_structures import _theme
 from tests.test_guide164 import ADVICE, all_texts, chemicals, nbfc_in, us_retail, view_of
 from tests.test_research_api import api  # noqa: F401  (the research API on the fake sources)

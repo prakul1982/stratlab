@@ -40,31 +40,31 @@ _END_WORD = re.compile(r"\b(?:and|or|of|the|a|an|for|in|to|with|by|on|at|from|it
 # ---------- words ----------
 def sentences(text: str, limit: int) -> str:
     """Whole sentences up to `limit` characters (deck.sentences): never stops mid-sentence; "" when the first sentence alone is longer."""
-    from ... import deck
+    from ...deckkit import text as deck
     got = deck.sentences(text, limit)
     return "" if got.endswith("…") else got
 
 
 def whole_clause(text: str, limit: int) -> str:
-    from ... import deck
+    from ...deckkit import text as deck
     return deck.whole_clause(text, limit)
 
 
 def split_sentences(text: str) -> list[str]:
-    from ... import deck
+    from ...deckkit import text as deck
     return [s.strip() for s in deck._SENT.split(re.sub(r"\s+", " ", str(text or "")).strip()) if s.strip()]
 
 
 def plural(name: str) -> bool:
-    from ... import guide_deck
-    return guide_deck.plural_name(name)
+    from ...deckkit.text import plural_name
+    return plural_name(name)
 
 
 # ---------- the checks (N1-N4) ----------
 def figures_in(text: str) -> list[str]:
     """The figures a text states (N1): every digit run once years, periods ("Sep 2026"), dates and a rule's own number ("Section 234C") are
     set aside, and every share said in words ("two-thirds", "per cent")."""
-    from ... import guide_primer as P
+    from ...deckkit import primer as P
     t = _DATE.sub(" ", _PERIOD.sub(" ", str(text or "")))
     t = P._YEAR.sub(" ", P._RULE_NO.sub(" ", t))
     got = re.findall(r"\d[\d,.]*", t)
@@ -168,7 +168,7 @@ def problems(text: str, model: ThemeModel | None = None, theme: str = "", ai: bo
 def clean_ai(text, limit: int) -> str:
     """AI prose for a page: its sentences that state no figure and pass the prose and advice rules (guide_primer.plain), whole, up to
     `limit` characters; "" when none do."""
-    from ... import guide_primer as P
+    from ...deckkit import primer as P
     got = P.plain(text, limit)
     return got if got and not problems(got) else ""
 
@@ -210,7 +210,7 @@ def short_name(name: str) -> str:
     family or group name: "Birla Corporation", "Welspun Corp", "Crypto Co" stay whole), or for a US-style filer whose one word is no
     ordinary English word ("Microsoft Corp" -> "Microsoft"; `_bare_ok`), initials closed up ("K C P Ltd" -> "KCP"), a name
     filed in capitals in ordinary case. Unambiguous by construction: never shorter than the words that name the company."""
-    from ... import deck as D
+    from ...deckkit import text as D
     full = re.sub(r"\s+", " ", D.clean_name(name or "")).strip()
     t = full
     while True:

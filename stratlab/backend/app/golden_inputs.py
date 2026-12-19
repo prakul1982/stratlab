@@ -57,7 +57,8 @@ def _documents(region: str, sym: str):
 
 
 def collect(q: str, region: str, profile: dict) -> dict:
-    from . import computed, guide_primer
+    from . import computed
+    from .deckkit import primer as guide_primer
     from .intel import sector_metrics, theme_library, theme_routes
     R = theme_routes._routes()
     base = json.loads(theme_routes.placement_inputs(q, region, profile).body)

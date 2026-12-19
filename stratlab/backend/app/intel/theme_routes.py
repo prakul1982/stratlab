@@ -2804,7 +2804,7 @@ REGION_WORD = {"IN": "India", "US": "US"}
 
 def market_day(r: str) -> date:
     """r60b (LIVE9A-005): today in the theme's own market (New York for a US theme, India otherwise), as its deck dates itself."""
-    from .. import deck as _deck
+    from ..deckkit import market as _deck
     return datetime.now(timezone.utc).astimezone(_deck.market_tz(r)).date()
 
 
@@ -2866,8 +2866,8 @@ def deck_key(r: str, theme: str, format: str, today, stamp: int, biz: bool, seen
     (sector_metrics.VERSION) too, so a deploy changing only those never serves that day's older file from memory. e84 (LIVE20B-003: the
     sample Consumer durables deck "Prices as of 19 Nov 2026", made at 18:30 IST before the evening run brought the 20 Nov closes, kept for
     the rest of the day): the close its prices are at (the dive's as_of), so a deck made before a newer close is made again after it."""
-    from .. import deck
-    return (r, theme.lower(), format, today.isoformat(), stamp, biz, seen, theme_base.RULES, deck.THEME_DECK_VERSION,
+    from ..deckkit.versions import THEME_DECK_VERSION
+    return (r, theme.lower(), format, today.isoformat(), stamp, biz, seen, theme_base.RULES, THEME_DECK_VERSION,
             f"td{theme_data.DIVE_TEXT}", f"sm{sector_metrics.VERSION}") + ((f"px{prices}",) if prices else ()) \
         + (waiting,)          # what the dive still waits for: last, as before
 
@@ -3008,7 +3008,7 @@ def primer_for(r: str, theme: str, m: dict, wait: float | None = None) -> tuple[
     a map: guide_primer.stored); else it is asked for once, in the theme AI parts' background thread (later: a second request joins the one
     running, a failed one is asked again only FAIL_WAIT after), and waited for at most PRIMER_WAIT. ({} or None, False) when it gave nothing
     usable or failed: the guide is made without it."""
-    from .. import guide_primer
+    from ..deckkit import primer as guide_primer
     got = guide_primer.stored(r, theme, m)
     if got is not None:
         return got, False
@@ -3025,7 +3025,8 @@ def primer_for(r: str, theme: str, m: dict, wait: float | None = None) -> tuple[
 def guide_file(R, r: str, theme: str, m: dict, profile: dict, format: str, marked: bool = False, primer: dict | None = None) -> bytes:
     """The guide's file for the checked map: the one kept today for the same read (DECK_CACHE, under the analysis deck's key, the guide's
     version and the primer it is built on), else made from the same view as the analysis deck, with the industry primer (guide168)."""
-    from .. import guide_deck, guide_primer
+    from .. import guide_deck
+    from ..deckkit import primer as guide_primer
     today = datetime.now(R.IST).date()
     stamp = int(float(m.get("generated_at") or 0))
     replaced_n = (m.get("placements") or {}).get("replaced")
@@ -3209,14 +3210,14 @@ def one_unit_section(sec: dict) -> dict:
     """r66e (LIVE12A-006: the app's Private banks page still "₹33,275 billion", "₹1,702 billion" beside "₹ crore" figures; r63e's one-unit rule
     held only for the deck's table): the page's operating figures in one money unit for the whole section, as the deck prints them
     (deck.one_money_unit: rupees in crore, another currency in the scale most of its rows file)."""
-    from .. import deck
+    from ..deckkit import figures as deckfig
     groups = [("layers", i, g) for i, g in enumerate(sec.get("layers") or [])] + [("subs", i, g) for i, g in enumerate(sec.get("subs") or [])]
     flat = []
     for kind, i, g in groups:
         flat.append({"group": (kind, i)})
         flat += list(g.get("rows") or [])
     out, at = {}, None
-    for r in deck.one_money_unit(flat):
+    for r in deckfig.one_money_unit(flat):
         if isinstance(r, dict) and "group" in r:
             at = r["group"]
             out[at] = []

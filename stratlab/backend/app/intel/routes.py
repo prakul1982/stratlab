@@ -1233,7 +1233,7 @@ def sector_served(r: str, payload: dict) -> dict:
     out = theme_routes.own_whats(r, theme_routes.with_caps(payload, index_rows(r)))      # e82: one source of own words
     # deck162 (the owner, 10 Dec: the Fans theme listed a consumption ETF, a manufacturing ETF and a small-cap 250 ETF as its funds): the page
     # shows only the funds whose own name says the theme's work, as the deck does (deck.theme_funds), stored reads included
-    from ..deck import theme_funds
+    from ..deckkit.figures import theme_funds
     out = {**out, "etfs": theme_funds(out.get("etfs") or [], str(out.get("sector") or ""))}
     return {**{k: v for k, v in out.items() if k != "_library"}, "ai": None}
 

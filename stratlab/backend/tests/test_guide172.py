@@ -22,7 +22,7 @@ import pytest
 from app import computed
 from app import deck
 from app import guide_deck as G
-from app import guide_primer as GP
+from app.deckkit import primer as GP          # rm199: moved from app/guide_primer.py
 from tests.test_guide164 import ADVICE, all_texts
 
 FIX = pathlib.Path(__file__).parent / "fixtures" / "guide172"

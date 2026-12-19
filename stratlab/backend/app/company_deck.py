@@ -11,6 +11,8 @@ import re
 from datetime import date, datetime, timezone
 from urllib.parse import urlparse
 
+from .deckkit.market import INDEX, _bars_from_cache, _index_from_cache  # noqa: F401  (rm199: moved out, shared with the company engine)
+
 PRICE_DAYS = 252                 # about a year of trading days on the price chart
 PRICE_MIN = 30                   # fewer closes than this: no price chart
 YEAR_DAYS = 350                  # fix187: closes spanning at least this many days are "the year" and its range the 52-week one
@@ -18,7 +20,6 @@ HOLDERS = (("promoters", "Promoters"), ("fiis", "Foreign institutions"), ("diis"
            ("public", "Public"), ("others", "Others"))
 PEERS_SHOWN = 8
 EVENTS_SHOWN = 9
-INDEX = {"IN": ("^NSEI", "NIFTY 50"), "US": ("^GSPC", "S&P 500")}
 AI_NOTE = "Written by AI from the company's reported figures and filings, and stored; an AI read can miss or misread things."
 
 
@@ -92,34 +93,6 @@ def link_text(url: str) -> str:
     except ValueError:
         host = ""
     return host or "Link"
-
-
-# ---------- what the server stores (no source is asked anything while the deck is made) ----------
-def _bars_from_cache(sym: str, region: str) -> list[dict] | None:
-    """The company's daily candles as the scan cache holds them (the deep dive's own price check has just read them), or None.
-    fix187 (every live company deck, 12 Dec: no "Share price over the year" page in TCS, Polycab, Subros or Apple): `sec` is app.intel's,
-    never app's; the import failed outside the try, so gather left the price out for every company."""
-    try:
-        from . import main, scan, universes
-        from .intel import sec
-        s = sec.price_symbol(sym) if region == "US" else sym
-        ids, _ = universes.resolve(main.markets, region, [{"symbol": s}])
-        hit = scan._cache.get(ids[0]) if ids else None
-    except Exception:
-        return None
-    bars = hit[1] if isinstance(hit, tuple) else hit
-    return bars or None
-
-
-def _index_from_cache(region: str) -> list[dict] | None:
-    from . import scan
-    code, name = INDEX[region]
-    for key in (f"{region}:{code}", f"{region}:{name}"):
-        hit = scan._cache.get(key)
-        bars = hit[1] if isinstance(hit, tuple) else hit
-        if bars:
-            return bars
-    return None
 
 
 def closed_day(region: str) -> str:

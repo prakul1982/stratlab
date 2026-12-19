@@ -86,9 +86,9 @@ def _row(kind: str, hk: str) -> str:
 def _deck_versions() -> list:
     """What a kept theme deck is made from, by version: the membership rules, the deck's own layout and words, the dive's sentences and the
     sector figures' rules."""
-    from . import deck
+    from .deckkit.versions import THEME_DECK_VERSION
     from .intel import sector_metrics, theme_base, theme_data
-    return [theme_base.RULES, deck.THEME_DECK_VERSION, theme_data.DIVE_TEXT, sector_metrics.VERSION]
+    return [theme_base.RULES, THEME_DECK_VERSION, theme_data.DIVE_TEXT, sector_metrics.VERSION]
 
 
 # A kind whose result depends on code versions its caller's key doesn't all name: those versions are put in the key here, so nothing worked

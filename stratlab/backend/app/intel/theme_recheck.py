@@ -49,9 +49,9 @@ _running: dict = {}        # {"theme": [market, name]} while one is being worked
 
 def mark() -> str:
     """The versions a stored theme's read and dive rest on, as one string: a change in any of them queues every stored theme."""
-    from .. import deck
+    from ..deckkit.versions import THEME_DECK_VERSION
     from . import sector_metrics, theme_base, theme_data
-    return f"r{theme_base.RULES}.td{theme_data.DIVE_TEXT}.sm{sector_metrics.VERSION}.dk{deck.THEME_DECK_VERSION}"
+    return f"r{theme_base.RULES}.td{theme_data.DIVE_TEXT}.sm{sector_metrics.VERSION}.dk{THEME_DECK_VERSION}"
 
 
 def _load() -> dict:

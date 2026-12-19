@@ -233,7 +233,7 @@ def file_for(kind: str, fmt: str, r: str, theme: str, m: dict, dive: dict, profi
         sector = (m or {}).get("sector") or theme
         mark = None
         if marked:
-            from .. import deck
+            from ..deckkit import mark as deck
             mark = f"{deck.MADE_WITH} · {deck.theme_address(r, sector)}"
         return draw(pages_of(spec, dive.get("known_issues"), mark), fmt, title_of(kind, sector))
     except Exception as e:                      # the download never breaks: v1's file instead

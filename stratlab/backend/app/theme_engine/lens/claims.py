@@ -79,7 +79,7 @@ def ended_scheme(text: str, today: date | None = None, region: str = "") -> dict
 
 
 def _ended(text: str, today: date | None, region: str) -> str | None:
-    from ... import guide_primer
+    from ...deckkit import primer as guide_primer
     s = ended_scheme(text, today, region)
     if s:
         return f"names a scheme that has ended: {s['name']}" + (f" (replaced by {s['replaced_by']})" if s.get("replaced_by") else "")

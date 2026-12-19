@@ -24,7 +24,8 @@ import re
 from datetime import datetime, timezone
 
 from . import deck as D
-from . import guide_primer as GP
+from .deckkit import primer as GP
+from .deckkit.text import _ONE_THING, plural_name  # noqa: E402,F401  (rm199: moved out, shared with the theme engine)
 from .deck import (BLUE, BLUE_SOFT, BODY_MIN, BOT, CAT, CHIP, CW, DOWN, DOWN_SOFT, INK, INK2, MUTED, M, ON_DARK, DARK_MUTED, TOP,
                    UP, UP_SOFT, WHITE, Slide, _lh, _n, _pc, _chg, _times, wrap, fit)
 from .deepdive import money
@@ -415,18 +416,6 @@ def main_business(v: dict, parts: list, kinds: list) -> tuple[str, list, bool]:
 def kind_name(kind: str, region: str | None) -> str:
     name = KINDS[kind][0]
     return "Lenders" if kind == "lender" and region == "US" else name
-
-
-_ONE_THING = re.compile(r"(?:ss|us|is|ics|as|news)$", re.I)
-
-
-def plural_name(name: str) -> bool:
-    """guide183 (the live guides' p2: "Private banks has 20 listed companies", "Hospitals has 78", "Textiles has 96"): whether a theme's name
-    is a plural ("Private banks", "Utilities (Indian power, ...)", "NBFCs"), read from its last word before any bracket; a name ending in a
-    word like "travel", "Electronics" or "Gas" is one thing."""
-    head = re.sub(r"\s*\([^)]*\)\s*$", "", str(name or "")).strip()
-    last = re.sub(r"[^A-Za-z]", "", head.split()[-1]) if head.split() else ""
-    return len(last) > 2 and last[-1] in "sS" and not _ONE_THING.search(last)
 
 
 def has_(name: str) -> str:

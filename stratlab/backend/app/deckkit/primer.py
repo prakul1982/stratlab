@@ -1,4 +1,6 @@
-"""guide168 (the owner's verdict on the live Airlines and travel guide, 11 Dec: "you need to work on them so much"): the industry primer
+"""rm199: moved unchanged from app/guide_primer.py (the industry primer is the theme engine guide's, not the v1 deck's).
+
+guide168 (the owner's verdict on the live Airlines and travel guide, 11 Dec: "you need to work on them so much"): the industry primer
 the "How the industry works" guide (guide_deck.py) is built around: how the money flows between the industry's actors, how each part of the
 value chain earns, the industry's own measures, its main costs, what moves it, the regulators and rules of its market, questions to ask
 when reading a company of it, and its own words.
@@ -14,7 +16,7 @@ import json
 import re
 import time
 
-from . import deck as D
+from . import text as D          # rm199: the text rules moved out of deck.py (deckkit/text.py), unchanged
 
 PRIMER_VERSION = 3                    # part of the stored primer's key: a change of prompt or rules writes it again (guide183, rel158, 11 Dec: 3, the prompt asks for rules, regulators and schemes in force on today's date, with an "in_force" field and as_of)
 # guide172: 2 (the live Airlines guide's "Hotels and resorts" and the NBFC guide's "Vehicle finance" parts given no steps, the generic
@@ -363,7 +365,7 @@ def ask_text(region: str | None, sector: str, m: dict, figures: dict) -> str:
 def figure_ids(region: str | None) -> dict:
     """{id: label} of the industry measures StratLab can store for companies (metric_registry): the sector operating measures and the
     lenders' and insurers' figures; a measure of the primer names one of these when it is exactly that measure."""
-    from .intel.metric_registry import METRICS
+    from ..intel.metric_registry import METRICS
     return {x.id: x.label for x in METRICS if x.group and x.group not in ("us", "orders") and (not getattr(x, "regions", None) or (region or "IN") in x.regions)}
 
 
@@ -374,7 +376,7 @@ def primer_key(region: str | None, theme: str, m: dict) -> list:
 def stored(region: str | None, theme: str, m: dict) -> dict | None:
     """The primer kept for this map: the checked primer, {} when the answer gave nothing usable lately (the guide is made without one),
     None when none is kept (the route asks for it)."""
-    from . import computed
+    from .. import computed
     got = computed.get(KIND, primer_key(region, theme, m))
     val = (got or {}).get("value")
     if not isinstance(val, dict):
@@ -388,7 +390,7 @@ def write(region: str | None, theme: str, m: dict, ask) -> dict:
     """Ask the AI for the primer once (`ask`: theme_routes._ask, the theme AI parts' JSON answer), check it and keep it; an answer with
     nothing usable is kept as such (asked again after RETRY_AFTER) and raises, so the job says it failed. guide172: when the answer is usable
     but gave no usable steps for some parts, those parts alone are asked about once more (ask_missing): at most two AI calls a map, kept."""
-    from . import computed
+    from .. import computed
     sector = str(m.get("sector") or theme)
     figs = figure_ids(region)
     names = part_names(m)

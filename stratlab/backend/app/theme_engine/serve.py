@@ -413,7 +413,7 @@ def words_for(r: str, theme: str, m: dict, model, readers) -> tuple[dict, dict |
                 about[s] = got
     primer = None
     try:
-        from .. import guide_primer
+        from ..deckkit import primer as guide_primer
         primer = guide_primer.stored(r, theme, m)
     except Exception as e:
         print("theme engine: no kept primer:", type(e).__name__, str(e)[:120])
