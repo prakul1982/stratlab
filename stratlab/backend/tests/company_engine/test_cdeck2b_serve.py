@@ -1,8 +1,8 @@
-"""cdeck2b (company plan 6.3 and 6.4, phase 2): one click and the automatic switch.
+"""cdeck2b (company plan 6.3 and 6.4, phase 2): one click and the switch.
 
-- the automatic rule (theme_engine/switch.py's): a shadow company is served v2 after PROMOTE_N clean builds in a row (passed, grade A),
-  only while the rule is on and once the golden set passes; a build that is not clean takes it back to shadow; rollback and the owner's
-  own mode always win; every promotion and demotion is audited;
+- (changed on purpose, rm199: there is no shadow and no automatic promotion out of it; every company is on v2) each build is graded and
+  its streak of passing and clean builds recorded for Admin; the owner's rollback and own mode are kept, and the automatic switch is
+  stored and shown, serving nothing;
 - one click: the reads a deck is missing start with the click (within a daily budget counted per company), the click answers 202 while
   they run, the build waits for them, and a read that has not landed is named on the method page;
 - page 13 is in the served file only for its audience."""
@@ -25,15 +25,12 @@ def gate(grade: str, p0: int = 0):
     return lambda b: GateReport(stage="whole", grade=grade, score=score, passed=not p0, counts={"P0": p0, "P1": 1, "P2": 0})
 
 
-V1 = {"grade": "C", "score": 75, "counts": {"P0": 0, "P1": 8, "P2": 1}, "findings": [], "key": "company-v1:IN:ACME"}
-
-
 def build_n(store, n: int, grade: str = "A", p0: int = 0, start: int = 0, sym: str = "ACME"):
     rec = None
     for i in range(start, start + n):
         b = built()
         b.model_key = f"engine:company:model:{sym.lower()}{i}"
-        rec = switch.after_build("IN", sym, b, store, V1, name="Acme Cement Ltd", gate=gate(grade, p0))
+        rec = switch.after_build("IN", sym, b, store, name="Acme Cement Ltd", gate=gate(grade, p0))
     return rec
 
 
@@ -46,84 +43,46 @@ def shadow_acme(settings, monkeypatch):  # noqa: F811
     return Store(MemoryBackend())
 
 
-def test_three_clean_builds_are_counted_but_nothing_switches_while_the_rule_is_off(shadow_acme):
-    rec = build_n(shadow_acme, 3)
-    assert rec["clean_streak"] == 3 and rec["streak"] == 3
-    assert switch.resolve("IN", "ACME") == ("shadow", "env_company")
-    assert switch.auto_rule() == (False, 3, "default")
-
-
-def test_with_the_rule_on_three_clean_builds_in_a_row_switch_a_company_to_v2(shadow_acme, monkeypatch):
+def test_builds_are_counted_and_nothing_is_promoted_a_company_stored_in_shadow_is_on_v2(shadow_acme, monkeypatch):
+    # (changed on purpose, rm199: three clean builds switched a shadow company to v2 with the rule on; there is no shadow any more)
     monkeypatch.setenv("COMPANY_ENGINE_AUTO_PROMOTE", "on")
     monkeypatch.setenv("COMPANY_ENGINE_GOLDEN_GATE", "off")
-    build_n(shadow_acme, 2)
-    assert switch.served_mode("IN", "ACME") == "shadow"
-    build_n(shadow_acme, 1, start=2)
-    assert switch.resolve("IN", "ACME") == ("v2", "promoted")
-    assert [x for x in switch.audit_log() if x.get("action") == "promoted" and x.get("symbol") == "ACME"]
+    rec = build_n(shadow_acme, 3)
+    assert rec["clean_streak"] == 3 and rec["streak"] == 3 and "v1" not in rec
+    assert switch.resolve("IN", "ACME") == ("v2", "env_company")
+    assert not [x for x in switch.audit_log() if x.get("action") in ("promoted", "demoted")]
     row = next(r for r in switch.overview()["companies"] if r["symbol"] == "ACME")
-    assert row["promoted"] is True and row["clean_streak"] == 3 and row["need"] == 3
-    # the same build counted twice adds nothing
+    assert row["promoted"] is False and row["clean_streak"] == 3 and row["need"] == 3 and row["v1"] is None
     b = built()
     b.model_key = "engine:company:model:acme2"
-    assert switch.after_build("IN", "ACME", b, shadow_acme, V1, gate=gate("A"))["clean_streak"] == 3
+    assert switch.after_build("IN", "ACME", b, shadow_acme, gate=gate("A"))["clean_streak"] == 3     # the same build counted twice: nothing
+    rec = build_n(shadow_acme, 1, grade="B", start=3)
+    assert rec["streak"] == 4 and rec["clean_streak"] == 0
+    rec = build_n(shadow_acme, 1, grade="F", p0=1, start=4)
+    assert rec["streak"] == 0 and rec["last_ok"] is False
 
 
-def test_a_build_below_grade_a_or_one_that_fails_breaks_the_streak_and_a_promoted_company_goes_back(shadow_acme, monkeypatch):
-    monkeypatch.setenv("COMPANY_ENGINE_AUTO_PROMOTE", "on")
-    monkeypatch.setenv("COMPANY_ENGINE_GOLDEN_GATE", "off")
-    rec = build_n(shadow_acme, 3, grade="B")
-    assert rec["streak"] == 3 and rec["clean_streak"] == 0 and switch.served_mode("IN", "ACME") == "shadow"
-    build_n(shadow_acme, 3, start=3)
-    assert switch.served_mode("IN", "ACME") == "v2"
-    rec = build_n(shadow_acme, 1, grade="F", p0=1, start=6)
-    assert rec["clean_streak"] == 0 and rec["last_ok"] is False and switch.served_mode("IN", "ACME") == "shadow"
-    assert [x for x in switch.audit_log() if x.get("action") == "demoted"]
-
-
-def test_automatic_switching_waits_for_the_golden_set(shadow_acme, monkeypatch):
-    monkeypatch.setenv("COMPANY_ENGINE_AUTO_PROMOTE", "on")
+def test_rollback_and_the_owners_own_mode(shadow_acme, monkeypatch):
+    # (changed on purpose, rm199: the rollback serves the last passing build only, and a retired mode set by hand is stored as v2)
     build_n(shadow_acme, 3)
-    ready, waiting = switch.golden_ready()
-    assert not ready and len(waiting) == 15 and switch.served_mode("IN", "ACME") == "shadow"
-    for k in switch.GOLDEN[:-1]:
-        r, _, s = k.partition(":")
-        b = built()
-        b.model_key = f"engine:company:model:{s.lower()}"
-        switch.after_build(r, s, b, shadow_acme, V1, gate=gate("A"))
-    assert switch.golden_ready()[1] == ["US:MSFT"] and switch.served_mode("IN", "ACME") == "shadow"
-    b = built()
-    b.model_key = "engine:company:model:msft"
-    switch.after_build("US", "MSFT", b, shadow_acme, V1, gate=gate("B"))
-    assert switch.golden_ready() == (True, []) and switch.served_mode("IN", "ACME") == "v2"
-    assert switch.overview()["auto"]["golden_ready"] is True
-
-
-def test_rollback_and_the_owners_own_mode_win_over_promotion(shadow_acme, monkeypatch):
-    monkeypatch.setenv("COMPANY_ENGINE_AUTO_PROMOTE", "on")
-    monkeypatch.setenv("COMPANY_ENGINE_GOLDEN_GATE", "off")
-    build_n(shadow_acme, 3)
-    assert switch.served_mode("IN", "ACME") == "v2"
     switch.rollback("all", by="owner", reason="test")
-    assert switch.resolve("IN", "ACME") == ("v1", "rollback_all")
+    assert switch.resolve("IN", "ACME") == ("last_good", "rollback_all")
     switch.lift(by="owner")
     switch.set_mode("company", "v1", "IN", "ACME", by="owner")
-    assert switch.resolve("IN", "ACME") == ("v1", "company")
-    switch.set_mode("company", "shadow", "IN", "ACME", by="owner")
-    # taken out of shadow by hand, the company starts its streak again when it comes back
-    assert switch.states()["IN:ACME"]["clean_streak"] == 0 and switch.resolve("IN", "ACME") == ("shadow", "company")
+    assert switch.resolve("IN", "ACME") == ("v2", "company")
+    switch.set_mode("company", "last_good", "IN", "ACME", by="owner")
+    # a company's mode changed by hand starts its streak again
+    assert switch.states()["IN:ACME"]["clean_streak"] == 0 and switch.resolve("IN", "ACME") == ("last_good", "company")
 
 
-def test_the_owners_stored_switch_wins_over_the_environment(shadow_acme, monkeypatch):
-    monkeypatch.setenv("COMPANY_ENGINE_AUTO_PROMOTE", "on")
-    monkeypatch.setenv("COMPANY_ENGINE_GOLDEN_GATE", "off")
+def test_the_owners_stored_automatic_switch_is_kept_and_shown_and_serves_nothing(shadow_acme, monkeypatch):
+    # (changed on purpose, rm199: it promoted shadow companies; there are none)
     build_n(shadow_acme, 3)
     switch.set_auto(False, 3, by="owner", reason="hold")
-    assert switch.auto_rule()[:2] == (False, 3) and switch.served_mode("IN", "ACME") == "shadow"
+    assert switch.auto_rule()[:2] == (False, 3) and switch.served_mode("IN", "ACME") == "v2"
     switch.set_auto(True, 4, by="owner")
-    assert switch.served_mode("IN", "ACME") == "shadow"
-    build_n(shadow_acme, 1, start=3)
-    assert switch.served_mode("IN", "ACME") == "v2"
+    assert switch.auto_rule()[:2] == (True, 4) and switch.served_mode("IN", "ACME") == "v2"
+    assert switch.overview()["auto"]["on"] is True and switch.golden_ready()[0] is False
 
 
 # ---------- one click ----------

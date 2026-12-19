@@ -350,22 +350,3 @@ def test_the_free_deck_route_gives_one_marked_pdf_a_month(monkeypatch):
     assert made[-1] == ("Defence", "pptx", False)
 
 
-def test_a_marked_deck_is_kept_apart_from_the_shared_store(monkeypatch):
-    from app import computed, deck
-    from app.intel import theme_routes as T
-    from tests.test_export import MAP
-    put = []
-    monkeypatch.setattr(computed, "put", lambda *a, **k: put.append(a))
-    monkeypatch.setattr(computed, "get", lambda *a, **k: None)
-    built = []
-    monkeypatch.setattr(deck, "build_theme_gated", lambda v, pdf=False, marked=False: built.append(marked) or (b"%PDF-" + (b"M" if marked else b"P"), {}))
-    monkeypatch.setattr(T, "deck_view", lambda r, m, dive, extras: {})
-    monkeypatch.setattr(T, "deck_extras", lambda *a, **k: {})
-    monkeypatch.setattr(T, "dive_of", lambda r, theme, m: {"as_of": "2026-11-27"})
-    monkeypatch.setattr(T, "figures_waiting", lambda dive: 0)
-    T.DECK_CACHE._d.clear()
-    R = SimpleNamespace(IST=IST)
-    a = T.deck_file(R, "IN", "Test theme", MAP, {"id": "u"}, "pdf", False, marked=True)
-    b = T.deck_file(R, "IN", "Test theme", MAP, {"id": "u"}, "pdf", False)
-    assert (a, b) == (b"%PDF-M", b"%PDF-P") and built == [True, False] and len(put) == 1     # only the unmarked one is shared
-    assert T.deck_file(R, "IN", "Test theme", MAP, {"id": "u"}, "pdf", False, marked=True) == a and built == [True, False]

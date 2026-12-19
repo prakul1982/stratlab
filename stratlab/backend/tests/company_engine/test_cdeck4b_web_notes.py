@@ -201,7 +201,7 @@ def web_route(api, settings, monkeypatch):  # noqa: F811
     from app import main
     c, who, _calls, usage = api
     asked = []
-    monkeypatch.setattr(main.company_serve, "v2_web", lambda r, sym, name="", audience="": asked.append((r, sym, audience)) or
+    monkeypatch.setattr(main.company_serve, "v2_web", lambda r, sym, name="", audience="", last_good=False: asked.append((r, sym, audience)) or
                         {"engine_mode": "v2", "docspec_web": {"kind": "company_web", "sections": []}})
     return c, who, usage, asked
 
@@ -209,11 +209,10 @@ def web_route(api, settings, monkeypatch):  # noqa: F811
 from tests.test_deepdive import api  # noqa: E402,F401  (api is a fixture)
 
 
-def test_the_route_serves_todays_page_unless_the_company_is_on_v2(web_route, monkeypatch):
+def test_the_route_serves_the_engines_page_by_default(web_route, monkeypatch):
+    # (changed on purpose, rm199: off v2, the old default, the route served today's page; every company is on the engine now)
     c, who, usage, asked = web_route
     who["p"] = {"id": "u1", "plan": "pro", "_plan": "pro"}
-    assert c.get("/research/deep/ACME/web").json() == {"engine_mode": "v1"} and asked == []
-    monkeypatch.setenv("COMPANY_ENGINE", "v2")
     got = c.get("/research/deep/ACME/web").json()
     assert got["engine_mode"] == "v2" and got["docspec_web"]["kind"] == "company_web" and asked == [("IN", "ACME", "pro")]
 
@@ -240,7 +239,8 @@ def test_off_v2_no_note_is_built_and_no_card_or_note_is_read(settings, monkeypat
     assert got == {} and made == []
     store = Store(MemoryBackend())
     CH._put(CH.KIND, "IN", "HOSPX", {"schema": CH.STORE_SCHEMA, "card": {"schema": CH.SCHEMA, "counts": {}}, "notes": [{"date": "x"}]}, store)
-    assert CH.latest_card("IN", "HOSPX", store=store) is None and CH.latest_note("IN", "HOSPX", store=store) is None     # v1 by default
+    # (changed on purpose, rm199: every company is on the engine by default, so its card and note are served; they were not under v1)
+    assert CH.latest_card("IN", "HOSPX", store=store) is not None and CH.latest_note("IN", "HOSPX", store=store) is not None
     assert CH.latest_card("IN", "HOSPX", store=store, served_only=False) is not None
 
 

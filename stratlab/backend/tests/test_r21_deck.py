@@ -168,7 +168,9 @@ def test_the_deck_answers_preparing_while_the_map_is_written_then_the_file_count
     from app import main as _m
     _m.app.dependency_overrides[_m.current_profile] = lambda: {"id": "u1", "_plan": "basic", "plan": "basic"}    # the api fixture clears it
     from app.intel import routes
+    from tests.engine_standin import engine_files
     monkeypatch.setattr(routes, "public_facts", lambda region, sym: None)
+    engine_files(monkeypatch)                  # (changed on purpose, rm199: the deck is the engine's; its file stood in here)
     real = T.map_for_deck
     state = {"pending": True}
 

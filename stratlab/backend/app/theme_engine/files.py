@@ -1,11 +1,10 @@
 """The theme's downloaded analysis deck and industry guide drawn by the engine itself (polish171, the owner's ask: users download what the
 engine graded).
 
-Under mode "v2", when the dive served is an engine version (the new build or the last good one, best.py's choice), the deck and the guide a
-user downloads are the engine's own documents: the model's DocSpecs (docs/web.all_three, with the companies' stored words and the kept
+When the dive served is an engine version (the new build or the last good one, best.py's choice), the deck and the guide a user downloads
+are the engine's own documents (rm199: the only ones; v1's renderers are gone): the model's DocSpecs (docs/web.all_three, with the companies' stored words and the kept
 primer, exactly as the switch's grade builds them), laid out as the gates lay them out (gates/layout.laid_out: bridge.a_spec ->
 layout/blocks -> paginate -> compose) and drawn by render/pdf.py or render/pptx.py. So the file is the one that was graded, page for page.
-Under v1, shadow and v2data nothing here runs: v1's renderers (deck.py, guide_deck.py) draw the files exactly as before.
 
 - The known-issues notice of the version served (known_issues.py, "known_issues" on the dive) is on the file as on v1's: a line on the
   first page, "Under review: N known issues, listed on the last page", and the last page(s), "Known issues", each item with where it is,
@@ -28,12 +27,9 @@ MIME = {"pdf": "application/pdf", "pptx": "application/vnd.openxmlformats-office
 
 
 def renders(r: str, theme: str, m: dict | None, dive: dict | None, env: dict | None = None) -> bool:
-    """Whether the theme's files are the engine's own: mode v2 and an engine version served (not v1's dive, nor its fallback)."""
+    """Whether the dive served is an engine version the files can be drawn from (not "not ready", rm199)."""
     dive = dive or {}
-    if not dive.get("engine_key") or dive.get("engine_fallback") in ("v1", "not_ready") or dive.get("engine_served") in ("v1", "none"):
-        return False
-    from . import serve
-    return serve.served_mode(r, serve.theme_id(theme, m), env) == "v2"
+    return bool(dive.get("engine_key")) and dive.get("engine_fallback") not in ("v1", "not_ready") and dive.get("engine_served") not in ("v1", "none")
 
 
 def key_part(r: str, theme: str, m: dict | None, dive: dict | None, env: dict | None = None) -> tuple:

@@ -1,24 +1,23 @@
-"""The best version served (serve170, the owner, 13 Dec): whenever a theme is served by the engine (v2data, v2), and as the decision recorded
-for each shadow build, the version served is chosen among candidates graded with the same checks (the switch's: switch.summary of the
-whole gate for an engine build, v1_grade's review of v1's deck for v1):
+"""The best version served (serve170, the owner, 13 Dec): whenever a theme or a company is served by its engine, the version served is
+chosen among candidates graded with the same checks (the switch's: switch.summary of the whole gate):
 
 1. "new": the build just made;
 2. "good": the last good build kept in the store (store.good: the last build whose whole grade had no P0; before the first such build
-   since this rule, the publish pointer's model, graded the same way);
-3. "v1": v1's deck as v1_grade graded it (the switch's kept findings, else its record), never graded here.
+   since this rule, the publish pointer's model, graded the same way).
 
-- The candidate with no P0 and the highest score is served; on equal scores the newer build, and v1 only when it grades strictly better.
+(rm199: v1's deck is gone, and with it the third candidate, "v1", and the earlier rule, `legacy`, that could fall back to it.)
+
+- The candidate with no P0 and the highest score is served; on equal scores the newer build.
 - rm199 (the owner: "scrap the old one fully"): a candidate with a P0 is never served. When every candidate has a P0 (or there is none),
   nothing is served (`served` None): the caller answers "not ready" and records it (served "none", urgent), and Admin lists it.
 
-Nothing here runs unless a theme is on the engine. A build's grade is worked out once and kept (at most GRADES_KEPT a theme and market,
-the newest kept, under one store key), so a page view grades a model only the first time it is served. The choice is recorded on the
-theme's switch row ("serve"), written only when it changes; under shadow it is what WOULD be served ("would": true) and v1 is served
-exactly as before.
+A build's grade is worked out once and kept (at most GRADES_KEPT a theme and market, the newest kept, under one store key), so a page view
+grades a model only the first time it is served. The choice is recorded on the theme's switch row ("serve"), written only when it
+changes.
 
 cdeck0 (company plan 3.2 and 6.2, additive): every function takes a `subject`, "theme" (the default: everything exactly as before, the same
 store keys) or "company" (the company engine's decks, `tid` its symbol). A company's store keys carry the subject as a prefix
-("company:<SYM>"), so no theme key changes; its switch (the grades kept, v1's grade, the switch row) and its model contract are the company
+("company:<SYM>"), so no theme key changes; its switch (the grades kept, the switch row) and its model contract are the company
 engine's own (SWITCHES, MODELS), imported only when a company is served."""
 from __future__ import annotations
 
@@ -28,8 +27,8 @@ from types import SimpleNamespace
 STAGE = "gates"
 GRADES_KEPT = 4
 LISTED = 8                         # findings each candidate keeps in the switch row (the served one keeps its P0s for the notice)
-PRIO = {"new": 2, "good": 1, "v1": 0}
-WORDS = {"new": "the new build", "good": "the last good build", "v1": "v1's deck"}
+PRIO = {"new": 2, "good": 1}
+WORDS = {"new": "the new build", "good": "the last good build"}
 SUBJECTS = ("theme", "company")
 SWITCHES = {"theme": "app.theme_engine.switch", "company": "app.company_engine.switch"}          # the company's from phase 1
 MODELS = {"theme": ("app.theme_engine.contracts", "ThemeModel"), "company": ("app.company_engine.contracts", "CompanyModel")}
@@ -158,24 +157,6 @@ def good_candidate(store, r: str, tid: str, new_key: str, words=None, gate=None,
     return None, None
 
 
-def v1_candidate(store, r: str, tid: str, subject: str = "theme") -> dict | None:
-    """v1's deck as v1_grade graded it (the switch's kept findings, else its record), or None when it has no grade yet."""
-    got = None
-    try:
-        switch = _switch(subject)
-        got = switch.kept_findings(store, r, tid, "v1")
-    except Exception:
-        got = None
-    if not got:
-        try:
-            got = (_switch(subject).states().get(f"{r}:{tid}") or {}).get("v1")
-        except Exception:
-            got = None
-    if not isinstance(got, dict) or got.get("grade") is None:
-        return None
-    return {**got, "id": "v1"}
-
-
 # ---------- the rule ----------
 def choose(cands: list[dict]) -> dict:
     """{"served": id or None, "urgent", "why", "legacy"} from graded candidates (see the module's note). `served` None: no candidate passes
@@ -193,11 +174,6 @@ def choose(cands: list[dict]) -> dict:
     least = min(cands, key=lambda c: (p0(c), -score(c), -PRIO[c["id"]]))
     return {"served": None, "urgent": True, "legacy": False,
             "why": f"no build passes: every one graded has a P0 ({WORDS[least['id']]} the fewest, {p0(least)}, score {score(least)})"}
-
-
-def legacy(new_passed: bool, has_pointer: bool) -> str:
-    """The earlier rule: the new build when its model's gates pass, else the publish pointer's model, else v1."""
-    return "new" if new_passed else "good" if has_pointer else "v1"
 
 
 def decision(cands: list[dict], pick: dict, served: str, mode: str, would: bool, served_summary: dict | None) -> dict:

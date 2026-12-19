@@ -211,12 +211,3 @@ def test_gather_reads_only_what_is_stored(monkeypatch):
     assert "peers" not in c and "price" not in c and "holding" not in c          # a part that can't be read is left out
 
 
-def test_the_company_deck_route_carries_the_new_pages(api, monkeypatch):  # noqa: F811
-    from app import main
-    c, who, _calls, _usage = api
-    monkeypatch.setattr(main.company_deck, "gather", lambda sym, region, base: {"region": region, "holding": VIEWS["tcs"]["company"]["holding"]})
-    who["p"] = {"id": "u1", "plan": "pro", "_plan": "pro"}
-    r = c.get("/research/deep/ACME/deck?format=pdf")
-    assert r.status_code == 200
-    text = " ".join(p.extract_text() for p in PdfReader(io.BytesIO(r.content)).pages)
-    assert "Who owns it" in text and "Margins and returns by year" in text and "Quarterly results" in text

@@ -88,3 +88,75 @@ def test_the_sample_deck_is_only_ever_one_the_engine_drew():
     assert sample_deck.pick([v1_row], versions=None) is None
     assert sample_deck.pick([v1_row, engine_row], versions=None)["id"] == "b"
     assert sample_deck.engine_drawn(engine_row) and not sample_deck.engine_drawn(v1_row)
+
+
+# ---------- moved from the v1 deck's tests (tests/test_export.py, test_guide164.py, test_price102.py): the routes' rules, on the engine's files ----------
+@pytest.fixture
+def deck_routes(monkeypatch, kept):  # noqa: F811
+    """The theme deck and guide routes on the research API's fake sources, the engine's file drawn as a stand-in (its own tests draw it)."""
+    from fastapi.testclient import TestClient
+
+    from app import db, main
+    from app.auth import current_profile
+    from app.intel import theme_routes as T
+    usage: list = []
+    monkeypatch.setattr(db, "add_usage", lambda uid, k: usage.append(k))
+    monkeypatch.setattr(db, "count_usage", lambda uid, k, since=None: usage.count(k))
+    monkeypatch.setattr(T, "map_for_deck", lambda R_, profile, region, q, wait=8.0, pending=None: (region, q, {"sector": q, "generated_at": 1}))
+    monkeypatch.setattr(T, "primer_for", lambda r, theme, m, wait=None: ({}, False))
+    made = []
+    monkeypatch.setattr(T, "deck_file", lambda R_, r, theme, m, profile, fmt, biz, marked=False: made.append(("deck", fmt)) or
+                        (b"%PDF-engine" if fmt == "pdf" else b"PK-engine"))
+    monkeypatch.setattr(T, "guide_file", lambda R_, r, theme, m, profile, fmt, marked=False, primer=None: made.append(("guide", fmt)) or
+                        (b"%PDF-guide" if fmt == "pdf" else b"PK-guide"))
+    who = {"p": {"id": "u1", "_plan": "basic", "plan": "basic"}}
+    main.app.dependency_overrides[current_profile] = lambda: who["p"]
+    try:
+        yield TestClient(main.app), usage, made
+    finally:
+        main.app.dependency_overrides.pop(current_profile, None)
+
+
+def test_the_deck_route_sends_both_formats_as_one_deck_and_stops_at_the_plan_limit(deck_routes):
+    # (moved, rm199: tests/test_export.py's route test drew v1's deck; the rules are the route's, on the engine's file)
+    c, usage, made = deck_routes
+    r = c.get("/research/theme-dive/deck?q=AI%20data%20centers&region=US&format=pdf")
+    assert r.status_code == 200 and r.headers["content-type"] == "application/pdf" and r.content == b"%PDF-engine"
+    from app.intel import theme_routes as T
+    want = T.deck_file_name("AI data centers", "US", "pdf", T.market_day("US"))
+    assert r.headers["content-disposition"] == f'attachment; filename="{want}"' and want.startswith("StratLab - AI data centers theme (US) - ")
+    assert usage.count("deck") == 1 and "deck:theme:US:ai-data-centers" in usage
+    r = c.get("/research/theme-dive/deck?q=AI%20data%20centers&region=US&format=pptx")      # the same theme's other format: no second count
+    assert r.status_code == 200 and r.content == b"PK-engine" and r.headers["content-disposition"].endswith('.pptx"') and usage.count("deck") == 1
+    usage.extend(["deck"] * 4)                                                                 # Basic: five decks a month
+    r = c.get("/research/theme-dive/deck?q=AI%20chips&region=US&format=pdf")
+    assert r.status_code == 402 and r.json()["detail"]["code"] == "deck_limit"
+    assert r.json()["detail"]["message"].startswith("You've made 5 slide decks this month.")
+    assert c.get("/research/theme-dive/deck?q=AI%20data%20centers&region=US&format=doc").status_code == 400
+    assert made == [("deck", "pdf"), ("deck", "pptx")]
+
+
+def test_the_guide_route_sends_a_file_counted_with_the_analysis_deck_as_one(deck_routes):
+    # (moved, rm199: tests/test_guide164.py's route test drew v1's guide; the guide is the engine's now)
+    c, usage, made = deck_routes
+    r = c.get("/research/theme-dive/guide?q=AI%20data%20centers&region=US&format=pdf")
+    assert r.status_code == 200 and r.headers["content-type"] == "application/pdf" and r.content == b"%PDF-guide"
+    assert "industry guide (US)" in r.headers["content-disposition"] and r.headers["content-disposition"].endswith('.pdf"')
+    assert usage.count("deck") == 1 and "deck:theme:US:ai-data-centers" in usage
+    d = c.get("/research/theme-dive/deck?q=AI%20data%20centers&region=US&format=pdf")         # the analysis deck of the same theme: no second count
+    assert d.status_code == 200 and usage.count("deck") == 1
+    p = c.get("/research/theme-dive/guide?q=AI%20data%20centers&region=US&format=pptx")
+    assert p.status_code == 200 and p.content == b"PK-guide" and usage.count("deck") == 1
+    assert c.get("/research/theme-dive/guide?q=AI%20data%20centers&region=US&format=doc").status_code == 400
+
+
+def test_a_marked_deck_is_kept_apart_from_the_shared_store(monkeypatch, kept):  # noqa: F811
+    # (moved, rm199: tests/test_price102.py's test of v1's marked deck; the engine draws both)
+    T, put, made = _route(monkeypatch, "IN:batteries=v2")
+    drawn = []
+    monkeypatch.setattr(files, "file_for", lambda kind, fmt, *a, **k: drawn.append(k.get("marked")) or
+                        (b"%PDF-M" if k.get("marked") else b"%PDF-P"))
+    a = T.deck_file(R, "IN", "Batteries", M, {"id": "u"}, "pdf", False, marked=True)
+    b = T.deck_file(R, "IN", "Batteries", M, {"id": "u"}, "pdf", False)
+    assert (a, b) == (b"%PDF-M", b"%PDF-P") and drawn == [True, False] and len(put) == 1     # only the unmarked one is shared
+    assert T.deck_file(R, "IN", "Batteries", M, {"id": "u"}, "pdf", False, marked=True) == a and drawn == [True, False]

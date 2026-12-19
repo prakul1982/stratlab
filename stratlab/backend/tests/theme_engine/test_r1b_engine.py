@@ -274,6 +274,12 @@ def test_compat_fills_every_key_of_the_dive_without_a_v1_dive():
     ids = {x.def_.name: x.def_.id for x in b.model.layers}
     for b_ in dive["layers"]:
         assert b_["revenue"] == b.model.aggregates[f"layer:{ids[b_['layer']]}:revenue:sum"].value
+
+
+def test_the_v1_deck_and_guide_read_compats_view():
+    # (split out, rm199: the dive above is the engine's and stays; this view is v1's deck's and goes with it)
+    mem, comps, pages = theme()
+    b = built(mem, comps, pages)
     from app import deck, guide_deck
     from tests.test_r18_deck import NOW
     v = compat.model_to_view(b.model, "IN", {"sector": "Batteries", "value_chain": []})
@@ -308,21 +314,28 @@ def test_the_v1_bridge_reads_the_map_and_dive_as_a_membership():
 
 
 # ---------- serving ----------
-def test_the_flag_is_v1_everywhere_by_default_and_per_theme_overrides_parse():
-    assert serve.mode("IN", "defence", {}) == "v1"
-    env = {"THEME_ENGINE": "v1", "THEME_ENGINE_THEMES": "IN:air-conditioners=v2data, US:reits=shadow,IN:x=nonsense"}
-    assert serve.mode("IN", "air-conditioners", env) == "v2data" and serve.mode("US", "reits", env) == "shadow"
-    assert serve.mode("IN", "x", env) == "v1" and serve.mode("IN", "y", {"THEME_ENGINE": "bogus"}) == "v1"
+def test_the_flag_is_v2_everywhere_by_default_and_per_theme_overrides_parse():
+    # (changed on purpose, rm199: v1 was the default; v1, shadow and v2data are retired and read as v2)
+    assert serve.mode("IN", "defence", {}) == "v2"
+    env = {"THEME_ENGINE": "v1", "THEME_ENGINE_THEMES": "IN:air-conditioners=v2data, US:reits=last_good,IN:x=nonsense"}
+    assert serve.mode("IN", "air-conditioners", env) == "v2" and serve.mode("US", "reits", env) == "last_good"
+    assert serve.mode("IN", "x", env) == "v2" and serve.mode("IN", "y", {"THEME_ENGINE": "bogus"}) == "v2"
 
 
-def test_under_v1_the_hook_returns_the_same_dive_and_runs_nothing(monkeypatch):
+def test_the_hook_serves_the_engine_and_an_engine_error_never_breaks_the_page(monkeypatch):
+    # (changed on purpose, rm199: under v1, the old default, the hook returned the same dive and ran nothing; the engine serves every theme
+    # now, and with no version that passes the page keeps the theme's own dive, said "not ready")
     from app.intel import theme_routes as T
+    from app.theme_engine import best
     monkeypatch.delenv("THEME_ENGINE", raising=False)
     monkeypatch.delenv("THEME_ENGINE_THEMES", raising=False)
-    monkeypatch.setattr(pipeline, "run", lambda *a, **k: 1 / 0)
+    monkeypatch.setattr(serve, "served_mode", lambda r, tid, env=None: serve.mode(r, tid, env))      # no settings table here
+    monkeypatch.setattr(best, "record", lambda *a, **k: None)
     monkeypatch.setattr(serve, "build", lambda *a, **k: 1 / 0)
+    monkeypatch.setattr(serve, "_readers", lambda r, theme: (object(), None, None))
     dive = {"layers": [], "sector": "X"}
-    assert T.engine_dive("IN", "Defence", {"sector": "Defence"}, dive) is dive
+    got = T.engine_dive("IN", "Defence", {"sector": "Defence"}, dive, None)
+    assert got["engine_fallback"] == "not_ready" and got["layers"] == [] and got["sector"] == "X"
 
 
 def test_v2data_serves_the_engine_on_a_pass_the_last_known_good_on_a_fail_and_v1_with_neither(monkeypatch):
@@ -351,13 +364,16 @@ def test_v2data_serves_the_engine_on_a_pass_the_last_known_good_on_a_fail_and_v1
     assert got["engine_fallback"] == "not_ready" and got["marker"] == "v1" and "crashed" in got["engine_not_ready"]
 
 
-def test_shadow_serves_v1_and_builds_behind_within_its_hourly_budget(monkeypatch):
+def test_background_builds_run_within_their_hourly_budget(monkeypatch):
+    # (changed on purpose, rm199: "shadow" is no longer a mode that serves v1; the background build behind a page, now only the engine's
+    # own for the lens's AI asks, keeps its hourly budget)
     from app.intel import theme_routes as T
     ran = []
     monkeypatch.setattr(T, "later", lambda key, work, wait=None: ran.append(key) or {"state": "done"})
+    monkeypatch.setattr(T, "job_of", lambda key: None)
     monkeypatch.setattr(serve, "_shadow_runs", [])
     v1 = {"layers": [], "marker": "v1"}
-    env = {"THEME_ENGINE": "shadow"}
-    for _ in range(serve.SHADOW_PER_HOUR + 3):
-        assert serve.dive_for("IN", "Batteries", {"sector": "Batteries"}, v1, store.Store(store.MemoryBackend()), None, env) is v1
+    for i in range(serve.SHADOW_PER_HOUR + 3):
+        serve.shadow("IN", "Batteries", {"sector": "Batteries", "generated_at": i}, v1, store.Store(store.MemoryBackend()), None)
     assert len(ran) == serve.SHADOW_PER_HOUR
+    assert serve.mode("IN", "batteries", {"THEME_ENGINE": "shadow"}) == "v2"

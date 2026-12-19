@@ -294,7 +294,9 @@ def test_the_dive_carries_the_log_as_the_plan_shows_it(api, monkeypatch):
 def test_the_workbook_route_is_basic_and_up_and_counts_as_the_theme_s_deck(api, monkeypatch):
     from app import main
     from app.intel import routes
+    from tests.engine_standin import engine_files
     monkeypatch.setattr(routes, "public_facts", lambda region, sym: None)
+    engine_files(monkeypatch)                  # (changed on purpose, rm199: the slides are the engine's; their file stood in here)
     r = api.get("/research/theme-dive/workbook?q=AI%20data%20centers&region=US")
     assert r.status_code == 402 and r.json()["detail"]["code"] == "upgrade_required" and "Basic" in r.json()["detail"]["message"]
     assert api.usage == []

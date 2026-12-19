@@ -1,13 +1,12 @@
-"""The engine's description index (universe/recall.nightly), once a night, only while some theme is served or shadowed by the engine.
+"""The engine's description index (universe/recall.nightly), once a night, for every market (rm199: every theme is served by the engine).
 
 No thread of its own: the theme re-check job (intel/theme_recheck.Job.tick) calls `due` on its idle look (every IDLE seconds, on the leader
 only) and, when it says so, `tick` in the memory guard's turn. A night's run is claimed once (run_marks), reads stored descriptions only
-(at most recall.DESCRIBED_SCAN a market) and keeps one index a market in the store; nothing runs while every theme is on v1 (the default).
+(at most recall.DESCRIBED_SCAN a market) and keeps one index a market in the store.
 Admin -> Data and jobs shows it (`admin_row`); POST /admin/theme-engine/index runs it now."""
 from __future__ import annotations
 
 import json
-import os
 import time
 from datetime import datetime, timedelta, timezone
 
@@ -19,21 +18,8 @@ REGIONS = ("IN", "US")
 
 
 def regions(env: dict | None = None) -> list[str]:
-    """The markets with a theme the engine serves or shadows (THEME_ENGINE, THEME_ENGINE_THEMES); none while every theme is on v1."""
-    from . import serve
-    env = os.environ if env is None else env
-    if str(env.get("THEME_ENGINE") or "v1").strip() in ("v2data", "shadow", "v2"):
-        return list(REGIONS)
-    got = {k.split(":", 1)[0] for k, v in serve.overrides(env).items() if v != "v1" and ":" in k}
-    # r3c: and the owner's stored choices (switch.py, set from Admin)
-    try:
-        from . import switch
-        every, stored = switch.any_on_engine(env)
-    except Exception:
-        every, stored = False, set()
-    if every:
-        return list(REGIONS)
-    return sorted(x for x in got | stored if x in REGIONS)
+    """The markets whose description index is made: every market (rm199: every theme is served by the engine)."""
+    return list(REGIONS)
 
 
 def due(now: datetime, env: dict | None = None) -> list[str]:

@@ -347,7 +347,9 @@ def test_the_deck_route_answers_202_on_a_stale_map_then_the_file(api, monkeypatc
     import time
 
     from app.intel import routes
+    from tests.engine_standin import engine_files
     monkeypatch.setattr(routes, "public_facts", lambda region, sym: None)
+    engine_files(monkeypatch)                  # (changed on purpose, rm199: the deck is the engine's; its file stood in here)
     q = "/research/theme-dive/deck?q=AI%20data%20centers&region=US&format=pdf"
     r = None
     for _ in range(20):                                   # the theme's first map and its check, written in the background (R21)

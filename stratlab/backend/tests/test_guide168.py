@@ -320,6 +320,8 @@ def test_the_guide_route_says_preparing_while_the_primer_is_written_then_sends_i
     _main.app.dependency_overrides[_main.current_profile] = lambda: {"id": "u1", "_plan": "basic", "plan": "basic"}
     monkeypatch.setattr(routes, "public_facts", lambda region, sym: None)
     monkeypatch.setattr(theme_routes, "PRIMER_WAIT", 0.05)
+    from tests.engine_standin import engine_files
+    engine_files(monkeypatch)                  # (changed on purpose, rm199: the guide is the engine's; its file stood in here)
     for k_ in [k_ for k_ in theme_routes._jobs if k_[0] == "primer"]:          # a primer job another test left (failed, so not asked again)
         del theme_routes._jobs[k_]
     release, asked = threading.Event(), []

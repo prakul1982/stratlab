@@ -2656,29 +2656,28 @@ def map_coverage(m: dict) -> dict | None:
 
 
 def engine_dive(r: str, theme: str, m: dict, dive: dict, profile: dict | None = None) -> dict:
-    """r1b: the theme engine's one hook (app/theme_engine/serve.py): the dive the theme's THEME_ENGINE flag serves. Under "v1", the default
-    everywhere, `dive` itself, untouched, and nothing else runs. r2c: the viewer's profile, so the engine's figures from business updates
-    and document reads are shown only on a plan with business updates (plan_gate, v1's biz_updates._allowed)."""
+    """r1b: the theme engine's one hook (app/theme_engine/serve.py): the dive the engine serves (rm199: every theme; "not_ready" when no
+    version passes). r2c: the viewer's profile, so the engine's figures from business updates and document reads are shown only on a plan
+    with business updates (plan_gate, v1's biz_updates._allowed)."""
     from ..theme_engine import serve
     return serve.dive_for(r, theme, m, dive, profile=profile)
 
 
 def engine_key(r: str, theme: str, m: dict, dive: dict) -> tuple:
-    """rel-r1: what the engine adds to a deck's or guide's key (serve.deck_key_part): nothing under "v1" (the default) or "shadow", so v1's keys
-    and kept files are as they were; under "v2data" the mode and the model the dive was made from."""
+    """rel-r1: what the engine adds to a deck's or guide's key (serve.deck_key_part): the mode and the model the dive was made from."""
     from ..theme_engine import serve
     return serve.deck_key_part(r, theme, m, dive)
 
 
 def engine_drawn(r: str, theme: str, m: dict, dive: dict) -> tuple:
-    """polish171: what a deck's or guide's key adds when the engine draws the file itself (theme_engine/files.key_part: mode v2 and an
-    engine version served): its renderer and the versions its documents are made by; nothing otherwise (v1, shadow and v2data files are
-    v1's, under their keys as before)."""
+    """polish171: what a deck's or guide's key adds when the engine draws the file itself (theme_engine/files.key_part: an engine version
+    served): its renderer and the versions its documents are made by; nothing otherwise (rm199: the deck and the guide are then "not
+    ready")."""
     try:
         from ..theme_engine import files
         return files.key_part(r, theme, m, dive)
     except Exception as e:
-        print("theme engine: drawn-file check failed, v1's renderer:", type(e).__name__, str(e)[:120])
+        print("theme engine: drawn-file check failed:", type(e).__name__, str(e)[:120])
         return ()
 
 
@@ -2700,16 +2699,6 @@ class DeckNotReady(Exception):
         what = "industry guide" if kind == "guide" else "deck"
         super().__init__(f"The {theme} {what} isn't ready: the newest build of this theme did not pass our checks and no earlier build has. "
                          "We have been told and are looking at it.")
-
-
-def engine_serves(r: str, theme: str, m: dict) -> bool:
-    """rm199: whether the theme's files are the engine's alone (mode v2): then a file the engine cannot give is "not ready", never v1's."""
-    try:
-        from ..theme_engine import serve
-        return serve.served_mode(r, serve.theme_id(theme, m)) == "v2"
-    except Exception as e:
-        print("theme engine: mode not read:", type(e).__name__, str(e)[:120])
-        return False
 
 
 def drawn_file(kind: str, key: tuple, label: str, r: str, theme: str, m: dict, dive: dict, profile: dict, format: str, marked: bool,
@@ -2932,8 +2921,8 @@ def deck_file(R, r: str, theme: str, m: dict, profile: dict, format: str, biz: b
     """A theme deck's file for the checked map: the one kept today for the same read (DECK_CACHE, the shared store), else made, kept with
     its publication gate and the close its prices are at (theme_dive_deck; e85: the sample deck's refresh too, refresh_sample).
     price102: `marked` (Free's deck) puts "Made with StratLab · stratlab.studio" and the theme's public link on every page; it is kept in
-    memory only, under its own key, so it is never the sample deck nor the file a paid plan gets."""
-    from .. import deck
+    memory only, under its own key, so it is never the sample deck nor the file a paid plan gets. rm199: the engine's own file only (the
+    version the dive serves); with no version that passes, DeckNotReady."""
     today = datetime.now(R.IST).date()
     stamp = int(float(m.get("generated_at") or 0))
     replaced_n = (m.get("placements") or {}).get("replaced")         # r572: a map placed again on new words is a new read of the theme
@@ -2943,41 +2932,21 @@ def deck_file(R, r: str, theme: str, m: dict, profile: dict, format: str, biz: b
     # still waits for; a deck made while they are read is kept under that count and made again from the fuller dive once they are in
     dive = engine_dive(r, theme, m, dive_of(r, theme, m), profile)
     waiting = figures_waiting(dive)
-    # polish171: under v2 an engine version's deck is the engine's own laid-out document, the one its gates graded (theme_engine/files.py),
-    # under a key of its own; under v1, shadow and v2data the file is v1's as before
+    # polish171: an engine version's deck is the engine's own laid-out document, the one its gates graded (theme_engine/files.py), under a
+    # key of its own; rm199: with no engine version served, none (never v1's, nor one kept from before)
     drawn = engine_drawn(r, theme, m, dive)
-    if not drawn and engine_serves(r, theme, m):
-        raise DeckNotReady(theme, "deck")      # rm199: under v2 the deck is the engine's or none (never v1's, nor one kept from before)
+    if not drawn:
+        raise DeckNotReady(theme, "deck")
     key = deck_key(r, theme, format, today, f"{stamp}.{replaced_n}" if replaced_n else stamp, biz, seen, waiting,
                    str(dive.get("as_of") or "")[:10]) + engine_key(r, theme, m, dive) + drawn
     if marked:
         key = key + ("made-with",)
     body = DECK_CACHE.get(key)
-    if body is None and drawn:
+    if body is None:
+        # R20: kept in the shared store too (a restart or a deploy doesn't redraw it), with its gate for Admin -> Library and the sample
+        # deck; R29: not while it still waits for filed figures; price102: a Free plan's marked file in memory only
         return drawn_file("analysis", key, f"{theme} ({format.upper()}, {today.isoformat()})", r, theme, m, dive, profile, format, marked,
                           keep=not marked and not waiting)
-    if body is None and marked:
-        view = deck_view(r, m, dive, deck_extras(r, theme, m, profile, apart=apart_symbols(dive)))
-        body, _gate = deck.build_theme_gated(view, pdf=format == "pdf", marked=True)
-        DECK_CACHE.set(key, body, DECK_TTL, size=len(body))
-    if body is None:                           # R20: the file is kept in the shared store too, so a restart or a deploy doesn't rebuild it
-        import base64
-        from .. import computed
-        got = computed.get("deck:theme", list(key))
-        if got and isinstance(got.get("value"), str):
-            try:
-                body = base64.b64decode(got["value"])
-            except ValueError:
-                body = None
-        if body is None:
-            view = deck_view(r, m, dive, deck_extras(r, theme, m, profile, apart=apart_symbols(dive)))
-            body, gate = deck.build_theme_gated(view, pdf=format == "pdf")
-            # R27: the publication gate's result (pass or fail per item, what was dropped) is kept with the deck, for Admin -> Library;
-            # R29: a deck still waiting for filed figures isn't kept in the shared store (it is made again once they are in)
-            if not waiting:
-                computed.put("deck:theme", list(key), base64.b64encode(body).decode(), label=f"{theme} ({format.upper()}, {today.isoformat()})", region=r,
-                             meta={"gate": gate, "prices": str(dive.get("as_of") or "")[:10]})        # e84: the close its prices are at
-        DECK_CACHE.set(key, body, DECK_TTL, size=len(body))
     return body
 
 
@@ -2991,7 +2960,7 @@ def guide_file_name(theme: str, r: str, fmt: str, day: date) -> str:
 
 @router.get("/theme-dive/guide")
 def theme_dive_guide(q: str, region: str = "IN", format: str = "pdf", profile=Depends(current_profile)):
-    """The theme's "How the industry works" guide as slides (guide_deck.build_guide_gated): counted as the theme's deck of the month (the
+    """The theme's "How the industry works" guide as slides (the theme engine's docs/guide.py): counted as the theme's deck of the month (the
     analysis deck's own mark), a file made today for the same read of the theme kept in DECK_CACHE and sent again at once."""
     from .. import main
     if format not in ("pptx", "pdf"):
@@ -3007,7 +2976,7 @@ def theme_dive_guide(q: str, region: str = "IN", format: str = "pdf", profile=De
         return JSONResponse({"preparing": True, "retry_after": DECK_RETRY,
                              "message": "Preparing the guide: the theme is being checked again under the current rules." if m.get("_older")
                              else "Preparing the guide: the AI map is being written."}, status_code=202)
-    # guide168: the guide is built around the theme's industry primer (guide_primer.py), written once a map in the background; while it is
+    # guide168: the guide is built around the theme's industry primer (deckkit/primer.py), written once a map in the background; while it is
     # being written the page asks again, as it does for the map; a primer that failed is not waited for (the guide's fallbacks stand in)
     primer, writing = primer_for(r, theme, m)
     if writing:
@@ -3049,9 +3018,9 @@ def primer_for(r: str, theme: str, m: dict, wait: float | None = None) -> tuple[
 
 
 def guide_file(R, r: str, theme: str, m: dict, profile: dict, format: str, marked: bool = False, primer: dict | None = None) -> bytes:
-    """The guide's file for the checked map: the one kept today for the same read (DECK_CACHE, under the analysis deck's key, the guide's
-    version and the primer it is built on), else made from the same view as the analysis deck, with the industry primer (guide168)."""
-    from .. import guide_deck
+    """The guide's file for the checked map: the one kept today for the same read (DECK_CACHE, under the analysis deck's key and the primer
+    it is built on), else drawn by the engine (docs/guide.py) with the industry primer (guide168). rm199: the engine's own guide only; with
+    no version that passes, DeckNotReady."""
     from ..deckkit import primer as guide_primer
     today = datetime.now(R.IST).date()
     stamp = int(float(m.get("generated_at") or 0))
@@ -3059,23 +3028,17 @@ def guide_file(R, r: str, theme: str, m: dict, profile: dict, format: str, marke
     seen = (NEWS_CACHE.get((r, theme.lower(), int(float(theme_base.for_figures(m)[0].get("generated_at") or 0)))) is not None,
             bool((IPO_CACHE.get((r, theme.lower(), stamp)) or {}).get("checked")))
     dive = engine_dive(r, theme, m, dive_of(r, theme, m), profile)
-    drawn = engine_drawn(r, theme, m, dive)          # polish171: the engine draws the guide under v2 (an engine version served)
-    if not drawn and engine_serves(r, theme, m):
-        raise DeckNotReady(theme, "guide")     # rm199: under v2 the guide comes only from the engine (docs/guide.py)
+    drawn = engine_drawn(r, theme, m, dive)          # polish171: the engine draws the guide (an engine version served)
+    if not drawn:
+        raise DeckNotReady(theme, "guide")     # rm199: the guide comes only from the engine (docs/guide.py)
     key = deck_key(r, theme, format, today, f"{stamp}.{replaced_n}" if replaced_n else stamp, False, seen, figures_waiting(dive),
-                   str(dive.get("as_of") or "")[:10]) + ("guide", guide_deck.GUIDE_VERSION, f"pr{guide_primer.PRIMER_VERSION}",
+                   str(dive.get("as_of") or "")[:10]) + ("guide", f"pr{guide_primer.PRIMER_VERSION}",
                                                          guide_primer.digest(primer)) + (("made-with",) if marked else ()) \
         + engine_key(r, theme, m, dive) + drawn
     body = DECK_CACHE.get(key)
-
-    if body is None and drawn:
-        # polish171: the engine's own guide, the one graded (theme_engine/files.py), on its own key; v1's under v1, shadow and v2data
-        return drawn_file("guide", key, "", r, theme, m, dive, profile, format, marked, keep=False, primer=primer)
     if body is None:
-        view = deck_view(r, m, dive, deck_extras(r, theme, m, profile, apart=apart_symbols(dive)))
-        view["primer"] = primer or {}
-        body, _gate = guide_deck.build_guide_gated(view, pdf=format == "pdf", marked=marked)
-        DECK_CACHE.set(key, body, DECK_TTL, size=len(body))
+        # polish171: the engine's own guide, the one graded (theme_engine/files.py), on its own key
+        return drawn_file("guide", key, "", r, theme, m, dive, profile, format, marked, keep=False, primer=primer)
     return body
 
 

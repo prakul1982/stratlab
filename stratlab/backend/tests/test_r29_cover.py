@@ -79,9 +79,13 @@ def test_a_kept_deck_is_keyed_by_the_figures_still_being_read_and_one_made_meanw
     monkeypatch.setattr(T, "map_for_deck", lambda R, profile, region, q, pending=None: ("US", "Banks", m))
     monkeypatch.setattr(main, "check_deep", lambda *a, **k: None)
     monkeypatch.setattr(T, "dive_of", lambda r, theme, m_, refresh=False, by=None: dives["now"])
-    monkeypatch.setattr(T, "deck_view", lambda r, m_, dive, extra=None: {"waiting": len(dive["metrics_pending"])})
-    monkeypatch.setattr(T, "deck_extras", lambda *a, **k: {})
-    monkeypatch.setattr(deck, "build_theme_gated", lambda v, pdf=False: built.append(v["waiting"]) or (f"deck {v['waiting']}".encode(), {}))
+    # (changed on purpose, rm199: the deck is the engine's, drawn from the dive served; its file stood in here)
+    from tests.engine_standin import engine_files
+
+    def file_for(kind, fmt, r, theme, m_, dive, profile, **k):
+        built.append(len(dive["metrics_pending"]))
+        return f"deck {len(dive['metrics_pending'])}".encode()
+    engine_files(monkeypatch, file_for)
     real_get = computed.get
     monkeypatch.setattr(computed, "get", lambda kind, key, **kw: None if kind == "deck:theme" else real_get(kind, key, **kw))
     monkeypatch.setattr(computed, "put", lambda kind, key, value, **kw: stored.append(key))
@@ -95,7 +99,8 @@ def test_a_kept_deck_is_keyed_by_the_figures_still_being_read_and_one_made_meanw
     finally:
         T.DECK_CACHE._d.clear()
     assert a.body == b"deck 2" and b.body == b"deck 0" and c.body == b"deck 0" and built == [2, 0]
-    assert len(stored) == 1 and stored[0][-1] == 0                 # only the deck with every figure read is kept in the shared store
+    # only the deck with every figure read is kept in the shared store (changed on purpose, rm199: the engine's parts follow the count it waits for)
+    assert len(stored) == 1 and stored[0][stored[0].index("engine") - 1] == 0
 
 
 def test_a_kept_dive_still_waiting_queues_the_reads_the_worker_dropped(monkeypatch):

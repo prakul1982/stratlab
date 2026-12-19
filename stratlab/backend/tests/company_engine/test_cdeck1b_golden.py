@@ -70,7 +70,9 @@ def test_the_banks_deck_shows_its_filed_measures(builds):
     assert {"casa", "nim", "gnpa", "nnpa", "cet1"} <= shown
 
 
-def test_a_golden_shadow_build_runs_end_to_end(monkeypatch):
+def test_a_golden_click_build_runs_end_to_end(monkeypatch):
+    # (changed on purpose, rm199: was "a golden shadow build", graded beside today's deck; the shadow builds are gone with it, and a click's
+    # build is graded and recorded the same way)
     kv = {}
 
     def update(key, fn, tries=10):
@@ -80,20 +82,19 @@ def test_a_golden_shadow_build_runs_end_to_end(monkeypatch):
         return kv.get(key)
     monkeypatch.setattr(db, "get_setting", lambda k: kv.get(k))
     monkeypatch.setattr(db, "update_setting", update)
-    monkeypatch.setenv("COMPANY_ENGINE_COMPANIES", "IN:ULTRACEMCO=shadow")
     switch.forget()
-
-    @contextlib.contextmanager
-    def turn(_name=""):
-        yield True
+    serve._clicks.clear()
+    serve._files.clear()
     try:
         store = Store(MemoryBackend())
-        rec = serve.run_shadow("IN", "ULTRACEMCO", "UltraTech Cement Ltd", store=store, turn=turn,
-                               builder=lambda r, s, st: serve.build(r, s, st, BUILT_AT, FX.golden("ultracemco"), MB.Readers()),
-                               v1_grader=lambda r, s, st, pdf=None, view=None: {"grade": "C", "score": 74, "counts": {"P0": 0, "P1": 8, "P2": 2},
-                                                                                 "findings": [], "key": "v1"})
+        body = serve.v2_file("IN", "ULTRACEMCO", "pdf", "UltraTech Cement Ltd", store=store, wait=120,
+                             builder=lambda r, s, st: serve.build(r, s, st, BUILT_AT, FX.golden("ultracemco"), MB.Readers()))
+        assert isinstance(body, bytes) and body[:4] == b"%PDF"
+        switch.forget()
+        rec = switch.states()["IN:ULTRACEMCO"]
         assert rec["last_ok"] is True and rec["v2"]["counts"]["P0"] == 0 and rec["serve"]["served"] == "new"
         assert store.published("IN", "company:ULTRACEMCO") is not None
     finally:
         switch.forget()
-        serve._last.clear()
+        serve._clicks.clear()
+        serve._files.clear()

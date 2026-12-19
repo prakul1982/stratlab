@@ -195,35 +195,6 @@ def test_the_analysis_deck_is_unchanged_by_the_guide():
     assert not any(b["kind"] == "nodes" for s in deck.theme_plan(full_view())[0] for b in s.blocks)
 
 
-def test_the_guide_route_sends_a_pdf_counted_with_the_analysis_deck_as_one(api):
-    from app import main as _main
-    from app.intel import routes
-    from app.intel import theme_routes
-    _main.app.dependency_overrides[_main.current_profile] = lambda: {"id": "u1", "_plan": "basic", "plan": "basic"}
-    routes_pf = routes.public_facts
-    try:
-        routes.public_facts = lambda region, sym: None
-        r = api.get("/research/theme-dive/guide?q=AI%20data%20centers&region=US&format=pdf")
-        assert r.status_code == 200 and r.headers["content-type"] == "application/pdf" and r.content[:5] == b"%PDF-"
-        assert "industry guide (US)" in r.headers["content-disposition"] and r.headers["content-disposition"].endswith('.pdf"')
-        assert api.usage.count("deck") == 1 and "deck:theme:US:ai-data-centers" in api.usage
-        built = []
-        real = G.build_guide_gated
-        G.build_guide_gated = lambda v, pdf=False, marked=False: built.append(pdf) or real(v, pdf, marked)
-        try:          # the same file again today: sent from the kept copy
-            again = api.get("/research/theme-dive/guide?q=AI%20data%20centers&region=US&format=pdf")
-        finally:
-            G.build_guide_gated = real
-        assert again.status_code == 200 and again.content == r.content and built == []
-        d = api.get("/research/theme-dive/deck?q=AI%20data%20centers&region=US&format=pdf")      # the analysis deck of the same theme: no second count
-        assert d.status_code == 200 and api.usage.count("deck") == 1
-        p = api.get("/research/theme-dive/guide?q=AI%20data%20centers&region=US&format=pptx")
-        assert p.status_code == 200 and p.content[:2] == b"PK" and api.usage.count("deck") == 1
-        assert api.get("/research/theme-dive/guide?q=AI%20data%20centers&region=US&format=doc").status_code == 400
-        assert len(theme_routes.DECK_CACHE._d) >= 1
-    finally:
-        routes.public_facts = routes_pf
-        theme_routes.DECK_CACHE._d.clear()          # the files this test made stay in this test (the deck route's own tests start from none)
 
 
 

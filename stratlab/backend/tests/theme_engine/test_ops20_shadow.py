@@ -16,7 +16,7 @@ import pytest
 
 from app import computed, db
 from app.intel import theme_library, theme_routes
-from app.theme_engine import serve, store, switch, v1_grade
+from app.theme_engine import serve, store, switch
 from tests.theme_engine.test_r3c_switch import M, V1_DIVE, gate_of, kept, setup_pages, v1  # noqa: F401  (kept: the fixture)
 
 
@@ -39,33 +39,35 @@ def said(fn) -> str:
 
 # ---------- the theme's id ----------
 def test_a_choice_stored_under_another_spelling_of_a_theme_is_that_themes(kept):
-    kept[switch.SETTING] = json.dumps({"themes": {"IN:hospitals": {"mode": "shadow", "at": "2026-12-12T22:41:10+00:00"},
-                                                  "IN:private-banks": {"mode": "shadow", "at": "2026-12-12T22:41:11+00:00"},
-                                                  "IN:it-services": {"mode": "shadow", "at": "2026-12-12T22:41:11+00:00"}}})
+    # (changed on purpose, rm199: shadow and v1 are retired, read as v2; the spellings are shown with the rollback, last_good)
+    kept[switch.SETTING] = json.dumps({"themes": {"IN:hospitals": {"mode": "last_good", "at": "2026-12-12T22:41:10+00:00"},
+                                                  "IN:private-banks": {"mode": "last_good", "at": "2026-12-12T22:41:11+00:00"},
+                                                  "IN:it-services": {"mode": "last_good", "at": "2026-12-12T22:41:11+00:00"}}})
     switch.forget()
     # the pages' ids: serve.theme_id of the library's names
     for name in ("hospital", "private bank", "it service"):
         tid = serve.theme_id(name, {"_library": name})
-        assert switch.resolve("IN", tid, {})[:2] == ("shadow", "theme"), tid
-    assert switch.resolve("US", "hospital", {})[0] == "v1"                      # another market's theme is not this one
-    assert switch.resolve("IN", "hospital-chain", {})[0] == "v1"                # nor another theme
-    # the newest choice among the spellings wins (the owner's v1 for "hospital" a second after "hospitals")
-    kept[switch.SETTING] = json.dumps({"themes": {"IN:hospitals": {"mode": "shadow", "at": "2026-12-12T22:41:10+00:00"},
-                                                  "IN:hospital": {"mode": "v1", "at": "2026-12-12T22:41:11+00:00"}}})
+        assert switch.resolve("IN", tid, {})[:2] == ("last_good", "theme"), tid
+    assert switch.resolve("US", "hospital", {})[0] == "v2"                      # another market's theme is not this one
+    assert switch.resolve("IN", "hospital-chain", {})[0] == "v2"                # nor another theme
+    # the newest choice among the spellings wins (the owner's v2 for "hospital" a second after "hospitals"; a stored "shadow" reads as v2)
+    kept[switch.SETTING] = json.dumps({"themes": {"IN:hospitals": {"mode": "last_good", "at": "2026-12-12T22:41:10+00:00"},
+                                                  "IN:hospital": {"mode": "shadow", "at": "2026-12-12T22:41:11+00:00"}}})
     switch.forget()
-    assert switch.resolve("IN", "hospital", {})[0] == "v1" and switch.resolve("IN", "hospitals", {})[0] == "v1"
+    assert switch.resolve("IN", "hospital", {})[0] == "v2" and switch.resolve("IN", "hospitals", {})[0] == "v2"
 
 
 def test_a_choice_made_now_is_stored_under_the_library_themes_id_and_replaces_the_other_spellings(kept, monkeypatch):
-    kept[switch.SETTING] = json.dumps({"themes": {"IN:private-banks": {"mode": "shadow", "at": "2026-12-12T22:41:11+00:00"}}})
+    # (changed on purpose, rm199: the modes are v2 and last_good; a retired one is stored as v2)
+    kept[switch.SETTING] = json.dumps({"themes": {"IN:private-banks": {"mode": "last_good", "at": "2026-12-12T22:41:11+00:00"}}})
     switch.forget()
     asked = []
     monkeypatch.setattr(theme_library, "find", lambda r, q: asked.append((r, q)) or ({"name": "private bank"} if "bank" in q else None))
     line = switch.set_mode("theme", "v2data", "IN", "private-banks", by="owner@example.com")
     assert asked == [("IN", "private banks")]
-    assert line["theme_id"] == "private-bank" and line["asked"] == "private-banks" and line["from"] == "shadow"
+    assert line["theme_id"] == "private-bank" and line["asked"] == "private-banks" and line["from"] == "last_good" and line["to"] == "v2"
     assert set(json.loads(kept[switch.SETTING])["themes"]) == {"IN:private-bank"}
-    assert switch.resolve("IN", "private-bank", {})[:2] == ("v2data", "theme")
+    assert switch.resolve("IN", "private-bank", {})[:2] == ("v2", "theme")
     # an id no library theme has is stored as given (and no "asked")
     line = switch.set_mode("theme", "shadow", "IN", "batteries")
     assert line["theme_id"] == "batteries" and "asked" not in line
@@ -98,13 +100,13 @@ def test_a_part_that_said_why_it_failed_is_marked_failed_without_the_generic_lin
 def test_each_shadow_attempt_says_in_one_line_what_came_of_it(kept, jobs, monkeypatch):
     readers = setup_pages(monkeypatch)
     monkeypatch.setattr(switch, "doc_gate", gate_of(grade="A"))
-    monkeypatch.setattr(v1_grade, "grade", v1("F"))
     switch.set_mode("theme", "shadow", "IN", "batteries")
     st = store.Store(store.MemoryBackend())
     out = said(lambda: serve.shadow("IN", "Batteries", M, V1_DIVE, st, readers, wait=60))
     lines = [x for x in out.splitlines() if x.startswith("theme engine shadow:")]
     assert len(lines) == 1 and lines[0].startswith("theme engine shadow: IN batteries: built in ")
-    assert "v2 A" in lines[0] and "against v1 F: passed" in lines[0] and "streak 1" in lines[0]
+    # (changed on purpose, rm199: the build is graded on its own; no v1 grade beside it)
+    assert "graded A" in lines[0] and ": passed" in lines[0] and "v1" not in lines[0] and "streak 1" in lines[0]
     assert serve.shadow_status("IN", "batteries")["outcome"] == "built"
     switch.forget()
     assert switch.states()["IN:batteries"]["builds"]

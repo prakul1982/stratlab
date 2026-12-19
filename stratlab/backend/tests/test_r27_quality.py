@@ -328,6 +328,8 @@ def test_a_deck_made_through_the_route_carries_its_gate_into_admin_library(lib, 
     from app.intel import routes, theme_routes
     real = routes.public_facts
     routes.public_facts = lambda region, sym: None
+    from tests.engine_standin import engine_files
+    engine_files(monkeypatch)                     # (changed on purpose, rm199: the deck is the engine's; its file stood in here)
     theme_routes.DECK_CACHE._d.clear()            # the process's kept files: never another test's deck (nor ours left for the next)
     try:
         r = lib.get("/research/theme-dive/deck?q=AI%20data%20centers&region=US&format=pdf")
@@ -340,8 +342,9 @@ def test_a_deck_made_through_the_route_carries_its_gate_into_admin_library(lib, 
         decks = lib.get("/admin/stored").json()["decks"]
     finally:
         main.app.dependency_overrides.pop(admin.admin_profile, None)
-    assert len(decks) == 1 and decks[0]["gate"]["of"] == 10 and len(decks[0]["gate"]["items"]) == 10
-    assert all({"id", "label", "ok", "dropped", "note"} <= set(x) for x in decks[0]["gate"]["items"])
+    # (changed on purpose, rm199: the gate kept is the engine's (theme_routes.engine_gate): its grade and its known issues)
+    assert len(decks) == 1 and decks[0]["gate"]["engine"] is True and decks[0]["gate"]["of"] == 2 and len(decks[0]["gate"]["items"]) == 2
+    assert all({"id", "label", "ok"} <= set(x) for x in decks[0]["gate"]["items"])
 
 
 # ---------- 6. methodology once ----------

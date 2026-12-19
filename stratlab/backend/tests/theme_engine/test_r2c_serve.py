@@ -44,9 +44,10 @@ def setup(monkeypatch, docs):
     return mem, comps, (D.Sources(TODAY, facts=pages.get), pages.get, None)
 
 
-def test_v2_is_a_mode_never_the_default_and_its_decks_are_keyed_like_v2data():
-    assert serve.mode("IN", "batteries", {}) == "v1" and serve.mode("IN", "batteries", {"THEME_ENGINE": "v2"}) == "v2"
-    assert serve.mode("IN", "batteries", ENV) == "v2" and serve.mode("IN", "other", ENV) == "v1"
+def test_v2_is_the_default_and_its_decks_are_keyed_by_the_model():
+    # (changed on purpose, rm199: v2 is the default everywhere; it was a mode never the default)
+    assert serve.mode("IN", "batteries", {}) == "v2" and serve.mode("IN", "batteries", {"THEME_ENGINE": "v1"}) == "v2"
+    assert serve.mode("IN", "batteries", ENV) == "v2" and serve.mode("IN", "other", {"THEME_ENGINE_THEMES": "IN:other=last_good"}) == "last_good"
     assert serve.deck_key_part("IN", "Batteries", {}, {"engine_key": "k"}, ENV) == ("engine", "v2", "k")
 
 
@@ -100,15 +101,12 @@ def test_without_docs_web_or_on_an_error_the_engines_dive_is_served_without_a_pa
     assert "docspec_web" not in got and got["engine_web_fallback"] == "error" and got["members"] == 6
 
 
-def test_v2data_and_v1_never_carry_a_page(monkeypatch):
+def test_the_retired_modes_read_as_v2_and_carry_the_page(monkeypatch):
+    # (changed on purpose, rm199: v2data and v1 carried no page; they are retired and read as v2)
     mem, comps, readers = setup(monkeypatch, builders())
-    called = []
-    monkeypatch.setattr(serve_web, "with_page", lambda *a, **k: called.append(1) or {})
-    got = serve.dive_for("IN", "Batteries", {"sector": "Batteries"}, V1, store.Store(store.MemoryBackend()), readers,
-                         {"THEME_ENGINE_THEMES": "IN:batteries=v2data"})
-    assert "docspec_web" not in got and "engine_mode" not in got and got["members"] == 6
-    assert serve.dive_for("IN", "Batteries", {"sector": "Batteries"}, V1, None, readers, {}) is V1
-    assert called == []
+    for env in ({"THEME_ENGINE_THEMES": "IN:batteries=v2data"}, {"THEME_ENGINE": "v1"}, {}):
+        got = serve.dive_for("IN", "Batteries", {"sector": "Batteries"}, V1, store.Store(store.MemoryBackend()), readers, env)
+        assert got["docspec_web"] and got["engine_mode"] == "v2" and got["members"] == 6
 
 
 def test_scenes_come_only_from_visual_blocks():

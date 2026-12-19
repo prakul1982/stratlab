@@ -21,7 +21,7 @@ from tests.theme_engine.test_r3c_switch import gate_of, kept, report, run, v1  #
 
 M = {"sector": "Batteries"}
 V1_DIVE = {"layers": [], "sector": "Batteries", "marker": "v1"}
-ENV = {"THEME_ENGINE_THEMES": "IN:batteries=v2data"}
+ENV = {"THEME_ENGINE_THEMES": "IN:batteries=v2data"}          # (rm199: a retired mode, read as v2)
 
 
 def cand(id_, score=90, p0=0, grade=None, key=""):
@@ -29,20 +29,21 @@ def cand(id_, score=90, p0=0, grade=None, key=""):
 
 
 # ---------- the rule ----------
-def test_the_candidate_with_no_p0_and_the_highest_score_is_served_and_v1_only_when_it_grades_strictly_better():
+def test_the_candidate_with_no_p0_and_the_highest_score_is_served_and_v1_is_never_a_candidate():
+    # (changed on purpose, rm199: v1's deck is gone; a "v1" candidate is not one any more)
     assert best.choose([cand("new", 88), cand("good", 97), cand("v1", 60)])["served"] == "good"
     assert best.choose([cand("new", 97), cand("good", 97)])["served"] == "new"              # equal scores: the newer build
-    assert best.choose([cand("new", 97), cand("v1", 97)])["served"] == "new"               # v1 only when it grades better
     got = best.choose([cand("new", 91), cand("v1", 98)])
-    assert got["served"] == "v1" and not got["urgent"] and "v1's deck has no P0 and the highest score" in got["why"]
-    got = best.choose([cand("new", 99, p0=1), cand("good", 70), cand("v1", 100, p0=2)])
+    assert got["served"] == "new" and not got["urgent"] and "v1" not in got["why"]
+    got = best.choose([cand("new", 99, p0=1), cand("good", 70), cand("v1", 100)])
     assert got["served"] == "good" and not got["urgent"]                                    # a P0 loses to any score without one
+    assert best.PRIO == {"new": 2, "good": 1} and not hasattr(best, "v1_candidate") and not hasattr(best, "legacy")
 
 
 def test_when_every_candidate_has_a_p0_nothing_is_served_and_the_theme_is_urgent():
     # (changed on purpose, rm199, the owner: "scrap the old one fully"): a version with a P0 is never served; with none passing, nothing is
     # (the caller answers "not ready"), the theme is urgent and why names the fewest P0
-    got = best.choose([cand("new", 90, p0=2), cand("good", 95, p0=3), cand("v1", 40, p0=6)])
+    got = best.choose([cand("new", 90, p0=2), cand("good", 95, p0=3)])
     assert got["served"] is None and got["urgent"] and not got["legacy"] and "the new build the fewest, 2" in got["why"]
     got = best.choose([cand("new", 90, p0=1), cand("good", 92, p0=1)])
     assert got["served"] is None and not got["legacy"] and got["urgent"] and "no build passes" in got["why"]
@@ -123,7 +124,7 @@ def test_a_passing_build_is_served_and_kept_as_the_last_good_one_then_a_failing_
     first = got["engine_key"]
     assert st.good("IN", "batteries")["model_key"] == first
     row = served_row()
-    assert row["served"] == "new" and not row["urgent"] and row["known_issues"] == 0 and row["mode"] == "v2data" and not row["would"]
+    assert row["served"] == "new" and not row["urgent"] and row["known_issues"] == 0 and row["mode"] == "v2" and not row["would"]
     # the next build has a P0: the last good build is served, with no notice (it has none)
     monkeypatch.setattr(pipeline, "membership_for", lambda *a, **k: (bad_of(mem), comps))
     got = serve.dive_for("IN", "Batteries", M, V1_DIVE, st, readers, ENV)
@@ -131,7 +132,7 @@ def test_a_passing_build_is_served_and_kept_as_the_last_good_one_then_a_failing_
     assert "known_issues" not in got
     row = served_row()
     assert row["served"] == "good" and not row["urgent"] and [c["id"] for c in row["candidates"]] == ["new", "good"]
-    assert serve.deck_key_part("IN", "Batteries", M, got, ENV) == ("engine", "v2data", first)
+    assert serve.deck_key_part("IN", "Batteries", M, got, ENV) == ("engine", "v2", first)
     # a version graded once is not graded again (the grade is kept)
     calls = []
     monkeypatch.setattr(switch, "whole_gate", lambda *a, **k: calls.append(1) / 0)
@@ -167,7 +168,7 @@ def test_when_every_version_has_a_p0_none_is_served_the_theme_is_not_ready_and_u
     assert "no build passes" in got["engine_not_ready"] and "known_issues" not in got
     row = served_row()
     assert row["urgent"] and row["known_issues"] == 1 and row["served"] == "none" and [c["id"] for c in row["candidates"]] == ["new"]
-    assert serve.deck_key_part("IN", "Batteries", M, got, ENV) == ("engine", "v2data", "fallback:not_ready")
+    assert serve.deck_key_part("IN", "Batteries", M, got, ENV) == ("engine", "v2", "fallback:not_ready")
     monkeypatch.setenv("THEME_ENGINE_THEMES", ENV["THEME_ENGINE_THEMES"])       # Admin reads the mode as served, from the environment here
     c = TestClient(main.app)
     assert c.get("/admin/theme-engine/known-issues").status_code in (401, 403)
@@ -190,29 +191,11 @@ def test_the_worst_themes_come_first_in_admin(kept):
     kept[switch.SETTING] = json.dumps({"themes": {f"IN:{t}": {"mode": "v2"} for t in ("a", "b", "c")} | {"IN:d": {"mode": "shadow"}}})
     sv = lambda n, score, urgent=True, would=False: {"served": "new", "known_issues": n, "score": score, "urgent": urgent, "would": would}  # noqa: E731
     kept[switch.STATE] = json.dumps({"IN:a": {"serve": sv(1, 90)}, "IN:b": {"serve": sv(3, 95)}, "IN:c": {"serve": sv(1, 70)},
-                                     "IN:d": {"serve": sv(2, 80, would=True)}})
+                                     "IN:d": {"serve": sv(2, 80, would=True)}, "IN:e": {"serve": sv(0, 60)}})
     got = switch.known_issues_list({})
-    assert [x["theme_id"] for x in got["themes"]] == ["b", "c", "a"] and [x["theme_id"] for x in got["shadow"]] == ["d"]
-
-
-def test_shadow_still_serves_v1_exactly_and_records_only_what_would_be_served(kept, monkeypatch):
-    st = store.Store(store.MemoryBackend())
-    switch.set_mode("theme", "shadow", "IN", "batteries")
-    rec = run(st, "m1", gate=gate_of(grade="F", p0=2), rebuild=lambda *a: (_ for _ in ()).throw(RuntimeError("x")))
-    sv = rec["serve"]
-    assert sv["would"] and sv["mode"] == "shadow" and sv["served"] == "new" and sv["urgent"] and sv["known_issues"] == 2   # v1 F has 3
-    rec = run(st, "m2", gate=gate_of(grade="A"))
-    sv = rec["serve"]
-    assert sv["would"] and sv["served"] == "new" and not sv["urgent"] and st.good("IN", "batteries")["model_key"] == "m2"
-    from app.theme_engine.contracts import to_json
-    from tests.theme_engine.test_r1b_engine import built
-    st.put_model("m2", to_json(built(*theme()).model))                             # the last good build's model, kept as serve.keep keeps it
-    rec = run(st, "m3", gate=gate_of(grade="F", p0=1))
-    assert rec["serve"]["served"] == "good" and rec["serve"]["model_key"] == "m2"
-    from app.intel import theme_routes
-    monkeypatch.setattr(theme_routes, "later", lambda key, work, wait=None: {"state": "done"})
-    assert serve.dive_for("IN", "Batteries", M, V1_DIVE, st, None, {}) is V1_DIVE          # what readers get is unchanged
-    assert switch.known_issues_list({})["themes"] == []                                  # nothing served with issues
+    # (changed on purpose, rm199: a theme stored "shadow" is served v2; a decision kept from shadow ("would") is no longer listed, and a
+    # theme with nothing to serve (served "none", urgent) is)
+    assert [x["theme_id"] for x in got["themes"]] == ["b", "c", "a", "e"] and got["shadow"] == []
 
 
 # ---------- the decks ----------

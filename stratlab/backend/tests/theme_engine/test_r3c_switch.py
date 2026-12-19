@@ -1,7 +1,10 @@
-"""r3c (release 3, builder C): the switch-over machinery. The default stays v1 everywhere; a theme's mode is the owner's stored choice over
-the environment's (per theme and for all themes, with a global rollback); shadow serves v1 exactly and grades the engine's build against v1
-(the whole gate, v1's deck reviewed); automatic promotion (off by default) after N passing builds; one stricter rebuild on a failure and an
-admin alert when that fails too; one-click rollback per theme and for all. Fake builds and a dict for the settings table: no network."""
+"""r3c (release 3, builder C): the switch machinery. A theme's mode is the owner's stored choice over the environment's (per theme and for
+all themes, with a global rollback); each background build is graded (the whole gate) and recorded; one stricter rebuild on a failure and an
+admin alert when that fails too; one-click rollback per theme and for all. Fake builds and a dict for the settings table: no network.
+
+(changed on purpose, rm199, the owner: "scrap the old one fully and let the new one take over everything"): v2 is the default everywhere;
+"v1", "shadow" and "v2data" are retired (stored or set, they read as v2); the rollback serves the last passing build only ("last_good");
+a build is graded on its own floor (no P0, every check run, B or better), never against v1's deck; there is no promotion out of shadow."""
 import contextlib
 import io
 import json
@@ -61,41 +64,48 @@ def gate_of(**kw):
     return lambda model, about=None, primer=None: report(**kw)
 
 
-def run(st, key, *, base="shadow", gate=None, v1g=None, rebuild=None, alert=None, kept_fn=None):
+def run(st, key, *, base="v2", gate=None, v1g=None, rebuild=None, alert=None, kept_fn=None):
     return switch.after_build("IN", "Batteries", M, V1_DIVE, fake_built(key), st, None, base=base, env={}, gate=gate or gate_of(grade="B", p1=3),
-                              v1_grader=v1g or v1(), rebuild=rebuild, words=({}, None), alert=alert or (lambda s, t: None),
-                              keep=kept_fn or (lambda *a: None))
+                              rebuild=rebuild, words=({}, None), alert=alert or (lambda s, t: None), keep=kept_fn or (lambda *a: None))
 
 
 # ---------- the served mode ----------
-def test_the_default_is_v1_everywhere_and_a_v1_theme_is_served_v1s_own_dive_untouched(kept):
-    assert switch.resolve("IN", "batteries", {}) == ("v1", "default", "v1")
-    assert serve.served_mode("IN", "batteries", {}) == "v1"
-    assert serve.dive_for("IN", "Batteries", M, V1_DIVE, None, None, {}) is V1_DIVE
-    assert serve.deck_key_part("IN", "Batteries", M, {"engine_key": "k"}, {}) == ()
-    assert switch.auto_rule({}, {}) == (False, switch.PROMOTE_N, "default")          # automatic promotion is off by default
+def test_the_default_is_v2_everywhere_and_the_retired_modes_read_as_v2(kept):
+    # (changed on purpose, rm199: the default was v1, and v1, shadow and v2data were modes of their own)
+    assert switch.resolve("IN", "batteries", {}) == ("v2", "default", "v2")
+    assert serve.served_mode("IN", "batteries", {}) == "v2" and serve.MODES == ("v2", "last_good")
+    for old in ("v1", "shadow", "v2data"):
+        assert serve.mode("IN", "batteries", {"THEME_ENGINE": old}) == "v2"
+        assert switch.resolve("IN", "batteries", {"THEME_ENGINE_THEMES": f"IN:batteries={old}"})[:2] == ("v2", "env_theme")
+    kept[switch.SETTING] = json.dumps({"themes": {"IN:batteries": {"mode": "shadow", "at": "x"}}, "all": {"mode": "v1"}})
+    switch.forget()
+    assert switch.resolve("IN", "batteries", {})[:2] == ("v2", "theme") and switch.resolve("IN", "other", {})[:2] == ("v2", "all")
+    assert serve.deck_key_part("IN", "Batteries", M, {"engine_key": "k"}, {}) == ("engine", "v2", "k")
+    assert switch.auto_rule({}, {}) == (False, switch.PROMOTE_N, "default")
 
 
 def test_where_a_mode_comes_from_the_owners_choice_over_the_environment_and_a_global_rollback_over_everything(kept):
-    env = {"THEME_ENGINE": "shadow", "THEME_ENGINE_THEMES": "IN:batteries=v2data"}
-    assert switch.resolve("IN", "other", env)[:2] == ("shadow", "env")
-    assert switch.resolve("IN", "batteries", env)[:2] == ("v2data", "env_theme")
-    switch.set_mode("all", "v2data", by="owner@example.com")
-    assert switch.resolve("IN", "other", env)[:2] == ("v2data", "all")          # the stored global over the environment's
-    assert switch.resolve("IN", "batteries", env)[:2] == ("v2data", "env_theme")     # the environment's per theme over a global
-    switch.set_mode("theme", "shadow", "in", "batteries", by="owner@example.com")
-    assert switch.resolve("IN", "batteries", env)[:2] == ("shadow", "theme")      # the owner's per theme over everything but a rollback
+    # (changed on purpose, rm199: the modes are v2 and last_good; a global rollback serves the last passing build, never v1)
+    env = {"THEME_ENGINE": "v2", "THEME_ENGINE_THEMES": "IN:batteries=last_good"}
+    assert switch.resolve("IN", "other", env)[:2] == ("v2", "env")
+    assert switch.resolve("IN", "batteries", env)[:2] == ("last_good", "env_theme")
+    switch.set_mode("all", "last_good", by="owner@example.com")
+    assert switch.resolve("IN", "other", env)[:2] == ("last_good", "all")          # the stored global over the environment's
+    assert switch.resolve("IN", "batteries", env)[:2] == ("last_good", "env_theme")
+    switch.set_mode("theme", "v2", "in", "batteries", by="owner@example.com")
+    assert switch.resolve("IN", "batteries", env)[:2] == ("v2", "theme")           # the owner's per theme over everything but a rollback
     switch.rollback("all", by="owner@example.com", reason="something looks off")
-    assert switch.resolve("IN", "batteries", env)[:2] == ("v1", "rollback_all") and switch.resolve("US", "x", env)[0] == "v1"
-    assert serve.dive_for("IN", "Batteries", M, V1_DIVE, None, None, env) is V1_DIVE
+    assert switch.resolve("IN", "batteries", env)[:2] == ("last_good", "rollback_all") and switch.resolve("US", "x", env)[0] == "last_good"
     switch.lift(by="owner@example.com")
-    assert switch.resolve("IN", "batteries", env)[:2] == ("shadow", "theme")
+    assert switch.resolve("IN", "batteries", env)[:2] == ("v2", "theme")
     switch.rollback("all", by="owner@example.com")
-    switch.set_mode("all", "shadow", by="owner@example.com")                    # choosing a global mode lifts the rollback too
-    assert switch.resolve("US", "x", {})[:2] == ("shadow", "all")
+    switch.set_mode("all", "v2", by="owner@example.com")                           # choosing a global mode lifts the rollback too
+    assert switch.resolve("US", "x", {})[:2] == ("v2", "all")
+    switch.set_mode("theme", "shadow", "IN", "batteries")                          # a retired mode is stored as v2
+    assert json.loads(kept[switch.SETTING])["themes"]["IN:batteries"]["mode"] == "v2"
     switch.set_mode("theme", "default", "IN", "batteries")
     switch.set_mode("all", "default")
-    assert switch.resolve("IN", "batteries", {})[:2] == ("v1", "default")
+    assert switch.resolve("IN", "batteries", {})[:2] == ("v2", "default")
     with pytest.raises(ValueError):
         switch.set_mode("theme", "v2", "EU", "batteries")
     with pytest.raises(ValueError):
@@ -103,73 +113,59 @@ def test_where_a_mode_comes_from_the_owners_choice_over_the_environment_and_a_gl
 
 
 def test_every_change_is_audited_with_who_what_and_why(kept):
-    switch.set_mode("theme", "shadow", "IN", "batteries", by="owner@example.com", reason="try the engine")
+    switch.set_mode("theme", "v2", "IN", "batteries", by="owner@example.com", reason="try the engine")
     switch.rollback("theme", "IN", "batteries", by="owner@example.com")
     switch.set_auto(True, 2, by="owner@example.com", reason="golden set passes")
     log = json.loads(kept[switch.AUDIT])
-    assert [(x["action"], x.get("to")) for x in log] == [("mode", "shadow"), ("rollback", "v1"), ("auto_promotion", {"on": True, "n": 2})]
+    # (changed on purpose, rm199: a theme's rollback is to its last passing build, "last_good", no longer to v1)
+    assert [(x["action"], x.get("to")) for x in log] == [("mode", "v2"), ("rollback", "last_good"), ("auto_promotion", {"on": True, "n": 2})]
     assert all(x["by"] == "owner@example.com" and x["at"] for x in log)
-    assert log[0]["reason"] == "try the engine" and log[0]["from"] is None and log[1]["from"] == "shadow" and log[1]["theme_id"] == "batteries"
+    assert log[0]["reason"] == "try the engine" and log[0]["from"] is None and log[1]["from"] == "v2" and log[1]["theme_id"] == "batteries"
     assert switch.audit_log(2)[0]["action"] == "auto_promotion"                  # newest first
 
 
 # ---------- the rule ----------
-def test_a_build_passes_when_v2_has_no_p0_every_check_ran_and_it_grades_b_or_better_and_at_least_v1():
+def test_a_build_passes_when_it_has_no_p0_every_check_ran_and_it_grades_b_or_better():
+    # (changed on purpose, rm199: no comparison with v1's deck, which is gone)
     s = switch.summary
-    assert switch.judge({"grade": "F"}, s(report("B", p1=3)))[0] is True
-    assert switch.judge({"grade": "A"}, s(report("A")))[0] is True
-    no, why = switch.judge({"grade": "A"}, s(report("B", p1=3)))
-    assert no is False and "below v1's A" in why
-    no, why = switch.judge({"grade": "F"}, s(report("C", p1=8)))
+    assert switch.judge(s(report("B", p1=3)))[0] is True and switch.judge(s(report("A")))[0] is True
+    no, why = switch.judge(s(report("C", p1=8)))
     assert no is False and "below B" in why
-    no, why = switch.judge({"grade": "F"}, s(report(p0=1)))
+    no, why = switch.judge(s(report(p0=1)))
     assert no is False and "1 P0" in why
-    assert switch.judge(None, s(report("A")))[0] is None                       # no v1 grade yet: undecided
-    assert switch.judge({"grade": "F"}, s(report("incomplete", incomplete=["documents: not built"])))[0] is None
+    assert switch.judge(s(report("incomplete", incomplete=["documents: not built"])))[0] is None
 
 
-# ---------- grading shadow builds ----------
-def test_shadow_builds_count_towards_v2_and_with_the_rule_on_a_theme_is_promoted_after_n(kept):
+# ---------- grading the engine's builds ----------
+def test_each_build_is_graded_on_its_own_and_recorded_with_its_streak_and_findings_for_admin(kept):
+    # (changed on purpose, rm199: no shadow and no promotion; a build is recorded for Admin, graded on its own floor)
     st = store.Store(store.MemoryBackend())
-    switch.set_mode("theme", "shadow", "IN", "batteries", by="owner@example.com")
     for k in ("m1", "m2"):
         rec = run(st, k)
-    assert rec["streak"] == 2 and rec["v1"]["grade"] == "F" and rec["v2"]["grade"] == "B" and rec["last_ok"] is True
+    assert rec["streak"] == 2 and "v1" not in rec and rec["v2"]["grade"] == "B" and rec["last_ok"] is True
     assert run(st, "m2")["streak"] == 2 and len(json.loads(kept[switch.STATE])["IN:batteries"]["builds"]) == 2   # the same model: once
-    rec = run(st, "m3")
-    assert rec["streak"] == 3
-    assert switch.resolve("IN", "batteries", {})[:2] == ("shadow", "theme")      # the rule is off: still shadow, v1 served
+    assert run(st, "m3")["streak"] == 3
     switch.set_auto(True, 3, by="owner@example.com")
-    assert switch.resolve("IN", "batteries", {}) == ("v2", "promoted", "shadow")
-    assert serve.deck_key_part("IN", "Batteries", M, {"engine_key": "k"}, {}) == ("engine", "v2", "k")
-    # a rollback of the theme: v1, its streak cleared
+    assert switch.resolve("IN", "batteries", {})[:2] == ("v2", "default")          # nothing to promote
     switch.rollback("theme", "IN", "batteries", by="owner@example.com")
-    assert switch.resolve("IN", "batteries", {})[:2] == ("v1", "theme")
+    assert switch.resolve("IN", "batteries", {})[:2] == ("last_good", "theme")
     assert json.loads(kept[switch.STATE])["IN:batteries"]["streak"] == 0
-    # the findings of each side are kept for Admin
-    assert switch.kept_findings(st, "IN", "batteries", "v1")["findings"][0]["code"] == "C4"
+    assert switch.kept_findings(st, "IN", "batteries", "v1") is None
     assert [f["code"] for f in switch.kept_findings(st, "IN", "batteries", "v2")["findings"]] == ["L4"] * 3
 
 
-def test_promotion_by_a_build_is_audited_and_a_global_rollback_clears_every_streak(kept):
+def test_a_global_rollback_clears_every_streak(kept):
     st = store.Store(store.MemoryBackend())
-    switch.set_auto(True, 2, by="owner@example.com")
-    switch.set_mode("all", "shadow", by="owner@example.com")
     run(st, "m1")
     run(st, "m2")
-    assert switch.resolve("IN", "batteries", {})[0] == "v2"
-    assert switch.audit_log(1)[0] | {"at": ""} == {"at": "", "by": "auto", "action": "promoted", "scope": "theme", "region": "IN",
-                                                    "theme_id": "batteries", "from": "shadow", "to": "v2",
-                                                    "reason": "2 builds in a row graded B with v1 at F"}
     switch.rollback("all", by="owner@example.com")
-    assert switch.resolve("IN", "batteries", {})[0] == "v1" and json.loads(kept[switch.STATE])["IN:batteries"]["streak"] == 0
+    assert switch.resolve("IN", "batteries", {})[0] == "last_good" and json.loads(kept[switch.STATE])["IN:batteries"]["streak"] == 0
     switch.lift(by="owner@example.com")
-    assert switch.resolve("IN", "batteries", {})[0] == "shadow"                  # it must pass 2 builds again
+    assert switch.resolve("IN", "batteries", {})[0] == "v2"
 
 
 def test_a_failed_build_gets_one_stricter_rebuild_and_passing_it_builds_the_theme_strictly(kept):
     st = store.Store(store.MemoryBackend())
-    switch.set_mode("theme", "shadow", "IN", "batteries")
     asked, kept_b = [], []
 
     def rebuild(r, theme_, m, dive, store_, readers):
@@ -183,54 +179,36 @@ def test_a_failed_build_gets_one_stricter_rebuild_and_passing_it_builds_the_them
     assert switch.is_strict("IN", "batteries")
 
 
-def test_when_the_stricter_rebuild_fails_too_the_theme_stays_on_v1_and_the_admins_are_told_once(kept):
+def test_when_the_stricter_rebuild_fails_too_the_theme_is_held_and_the_admins_are_told_once(kept):
+    # (changed on purpose, rm199: held means its last passing build serves, or "not ready"; it no longer "stays on v1")
     st = store.Store(store.MemoryBackend())
-    switch.set_mode("theme", "shadow", "IN", "batteries")
-    switch.set_auto(True, 1)
     told, asked = [], []
     alert = lambda s, t: told.append((s, t))           # noqa: E731
     rebuild = lambda *a: asked.append(1) or fake_built("strict")     # noqa: E731
     rec = run(st, "m1", gate=gate_of(grade="F", p0=1), rebuild=rebuild, alert=alert)
     assert asked == [1] and rec["held"] and rec["alerted"] and rec["streak"] == 0 and not rec["strict"]
-    assert told[0][0] == "Theme engine: Batteries (IN) stays on v1" and "stricter rebuild (industry layers only)" in told[0][1]
-    assert switch.resolve("IN", "batteries", {})[0] == "shadow"
+    assert told[0][0] == "Theme engine: Batteries (IN) did not pass its checks" and "stricter rebuild (industry layers only)" in told[0][1]
+    assert "last passing build is served" in told[0][1] and "v1" not in told[0][1]
     rec = run(st, "m2", gate=gate_of(grade="F", p0=1), rebuild=rebuild, alert=alert)
     assert asked == [1] and len(told) == 1 and rec["held"]                       # one rebuild and one alert in an episode
     rec = run(st, "m3", gate=gate_of(grade="A"), rebuild=rebuild, alert=alert)
     assert rec["held"] is None and not rec["alerted"] and rec["streak"] == 1      # a build that passes ends the episode
-    switch.forget()
-    assert switch.resolve("IN", "batteries", {})[0] == "v2"
 
 
-def test_a_v2_grade_below_v1s_fails_and_with_no_v1_grade_a_build_is_undecided(kept):
-    st = store.Store(store.MemoryBackend())
-    told = []
-    rec = run(st, "m1", v1g=v1("A"), gate=gate_of(grade="B", p1=3), rebuild=lambda *a: fake_built("s", "B"), alert=lambda s, t: told.append(s))
-    assert rec["last_ok"] is False and "below v1's A" in rec["last_why"] and rec["held"] and told
-    rec = run(st, "m2", v1g=lambda *a, **k: None, gate=gate_of(grade="A"))
-    assert rec["last_ok"] is None and rec["last_why"] == "no v1 grade yet" and rec["streak"] == 0 and rec["v1"]["grade"] == "A"
-
-
-def test_outside_shadow_a_build_is_graded_but_never_rebuilt_or_alerted(kept):
-    st = store.Store(store.MemoryBackend())
-    asked, told = [], []
-    rec = run(st, "m1", base="v2data", gate=gate_of(p0=1), rebuild=lambda *a: asked.append(1), alert=lambda s, t: told.append(s))
-    assert rec["last_ok"] is False and not rec["held"] and asked == [] and told == []
-
-
-def test_a_grading_error_never_breaks_the_shadow_build(kept):
+def test_a_grading_error_never_breaks_the_background_build(kept):
     def boom(*a, **k):
         raise RuntimeError("no pdf")
-    assert run(store.Store(store.MemoryBackend()), "m1", v1g=boom) is None
+    assert run(store.Store(store.MemoryBackend()), "m1", gate=boom, rebuild=boom) is not None
+    assert switch.after_build("IN", "Batteries", M, V1_DIVE, None, store.Store(store.MemoryBackend())) is None
 
 
 def test_data_coverage_caveats_grade_by_score_and_any_other_incomplete_check_leaves_a_build_undecided():
     cav = report("incomplete", p1=2, incomplete=["must-lists: no must-consider list was read", "segments: 1 conglomerate member(s) (ITC)"])
     s = switch.summary(cav)
-    assert s["grade"] == "B" and s["incomplete"] == [] and len(s["caveats"]) == 2 and switch.judge({"grade": "F"}, s)[0] is True
+    assert s["grade"] == "B" and s["incomplete"] == [] and len(s["caveats"]) == 2 and switch.judge(s)[0] is True
     s = switch.summary(report("incomplete", p1=6, incomplete=["must-lists: none", "figures: none of the 6 counted members has stored figures"]))
     assert s["grade"] == "incomplete" and s["incomplete"] == ["figures: none of the 6 counted members has stored figures"]
-    assert switch.judge({"grade": "F"}, s)[0] is None
+    assert switch.judge(s)[0] is None
     assert switch.summary(report("incomplete", p1=6, incomplete=["segments: x"]))["grade"] == "C"
 
 
@@ -250,43 +228,41 @@ def setup_pages(monkeypatch):
     return (D.Sources(TODAY, facts=pages.get), pages.get, None)
 
 
-def test_shadow_serves_v1s_dive_untouched_and_builds_and_grades_the_engine_behind_it(kept, monkeypatch):
+def test_the_background_build_is_graded_and_recorded_behind_the_page(kept, monkeypatch):
+    # (changed on purpose, rm199: was "shadow serves v1's dive untouched"; the background build is now only the engine's own, for the lens's
+    # AI asks, and it is graded the same way)
     from app.intel import theme_routes
     readers = setup_pages(monkeypatch)
     monkeypatch.setattr(serve, "_shadow_runs", [])
     monkeypatch.setattr(theme_routes, "later", lambda key, work, wait=None: work())
     monkeypatch.setattr(switch, "doc_gate", gate_of(grade="A"))
-    monkeypatch.setattr(v1_grade, "grade", v1("F"))
-    switch.set_mode("theme", "shadow", "IN", "batteries")
     st = store.Store(store.MemoryBackend())
-    got = serve.dive_for("IN", "Batteries", M, V1_DIVE, st, readers, {})
-    assert got is V1_DIVE                                                          # v1 exactly as today
+    serve.shadow("IN", "Batteries", M, V1_DIVE, st, readers)
     switch.forget()
     rec = switch.states()["IN:batteries"]
     # the hand-made theme reads no must-consider list: a caveat (M7 tests nothing), so the build is graded by its score and passes
-    assert rec["v1"]["grade"] == "F" and rec["v2"]["grade"] == "A" and rec["last_ok"] is True and rec["builds"][0]["model_key"]
+    assert "v1" not in rec and rec["v2"]["grade"] == "A" and rec["last_ok"] is True and rec["builds"][0]["model_key"]
     assert [x.split(":")[0] for x in rec["v2"]["caveats"]] == ["must-lists"] and rec["v2"]["incomplete"] == [] and rec["streak"] == 1
     assert st.get("gates", ["shadow:IN:batteries"])["model_key"] == rec["builds"][0]["model_key"]
 
 
-def test_a_promoted_theme_is_served_the_engines_dive_and_rolling_it_back_serves_v1_again(kept, monkeypatch):
+def test_the_rollback_serves_the_last_passing_build_and_builds_nothing(kept, monkeypatch):
+    # (changed on purpose, rm199: rolling a theme back served v1's dive; now its last passing build, or "not ready" with none)
     readers = setup_pages(monkeypatch)
     monkeypatch.setattr(serve, "shadow", lambda *a, **k: None)
-    switch.set_mode("theme", "shadow", "IN", "batteries")
-    switch.set_auto(True, 1)
-    kept[switch.STATE] = json.dumps({"IN:batteries": {"streak": 1, "held": None}})
-    switch.forget()
-    got = serve.dive_for("IN", "Batteries", M, V1_DIVE, store.Store(store.MemoryBackend()), readers, {})
-    assert got is not V1_DIVE and got["members"] == 6 and got.get("engine_key")
+    st = store.Store(store.MemoryBackend())
+    got = serve.dive_for("IN", "Batteries", M, V1_DIVE, st, readers, {})
+    assert got is not V1_DIVE and got["members"] == 6 and got["engine_served"] == "new"
     switch.rollback("theme", "IN", "batteries", by="owner@example.com")
-    assert serve.dive_for("IN", "Batteries", M, V1_DIVE, store.Store(store.MemoryBackend()), readers, {}) is V1_DIVE
+    monkeypatch.setattr(serve, "build", lambda *a, **k: pytest.fail("the rollback builds nothing"))
+    again = serve.dive_for("IN", "Batteries", M, V1_DIVE, st, readers, {})
+    assert again["engine_key"] == got["engine_key"] and again["engine_served"] == "good"
+    none = serve.dive_for("IN", "Batteries", M, V1_DIVE, store.Store(store.MemoryBackend()), readers, {})
+    assert none["engine_fallback"] == "not_ready" and none["marker"] == "v1" and "rollback" in none["engine_not_ready"]
 
 
-def test_the_nightly_index_runs_for_a_market_with_a_stored_engine_theme(kept):
-    assert nightly.regions({}) == []
-    switch.set_mode("theme", "shadow", "US", "reits")
-    assert nightly.regions({}) == ["US"]
-    switch.set_mode("all", "shadow")
+def test_the_nightly_index_runs_for_every_market(kept):
+    # (changed on purpose, rm199: every theme is on the engine, so every market is indexed)
     assert nightly.regions({}) == ["IN", "US"]
 
 
@@ -397,36 +373,37 @@ def test_the_kept_deck_is_the_newest_current_pdf_of_the_theme(monkeypatch):
 
 
 # ---------- Admin ----------
-def test_the_admin_routes_are_the_owners_only_and_list_every_theme_with_both_grades(kept):
+def test_the_admin_routes_are_the_owners_only_and_list_every_theme_with_its_grade(kept):
+    # (changed on purpose, rm199: the modes are v2 and last_good, a retired one is stored as v2, the rollback is to the last passing build)
     from app import admin, main
     c = TestClient(main.app)
     assert c.get("/admin/theme-engine/modes").status_code in (401, 403)
-    assert c.put("/admin/theme-engine/mode", json={"scope": "all", "mode": "shadow"}).status_code in (401, 403)
+    assert c.put("/admin/theme-engine/mode", json={"scope": "all", "mode": "v2"}).status_code in (401, 403)
     assert c.post("/admin/theme-engine/rollback", json={"scope": "all"}).status_code in (401, 403)
     main.app.dependency_overrides[admin.admin_profile] = lambda: {"id": "ad", "email": "owner@example.com"}
     try:
-        assert c.put("/admin/theme-engine/mode", json={"scope": "theme", "mode": "shadow", "region": "XX", "theme_id": "b"}).status_code == 400
+        assert c.put("/admin/theme-engine/mode", json={"scope": "theme", "mode": "v2", "region": "XX", "theme_id": "b"}).status_code == 400
         assert c.put("/admin/theme-engine/mode", json={"scope": "theme", "mode": "fast", "region": "IN", "theme_id": "b"}).status_code == 422
         ok = c.put("/admin/theme-engine/mode", json={"scope": "theme", "mode": "shadow", "region": "IN", "theme_id": "batteries",
                                                      "reason": "try it"}).json()
-        assert ok["ok"] and ok["change"]["by"] == "owner@example.com" and ok["change"]["to"] == "shadow"
+        assert ok["ok"] and ok["change"]["by"] == "owner@example.com" and ok["change"]["to"] == "v2"
         run(store.Store(store.MemoryBackend()), "m1")
         got = c.get("/admin/theme-engine/modes").json()
         row = next(x for x in got["themes"] if x["theme_id"] == "batteries")
-        assert (row["mode"], row["why"], row["stored"], row["streak"], row["need"]) == ("shadow", "theme", "shadow", 1, switch.PROMOTE_N)
-        assert row["v1"]["grade"] == "F" and row["v2"]["grade"] == "B" and row["v2"]["findings"][0]["code"] == "L4" and row["builds"]
+        assert (row["mode"], row["why"], row["stored"], row["streak"], row["need"]) == ("v2", "theme", "v2", 1, switch.PROMOTE_N)
+        assert row["v1"] is None and row["v2"]["grade"] == "B" and row["v2"]["findings"][0]["code"] == "L4" and row["builds"]
         assert got["auto"] == {"on": False, "n": switch.PROMOTE_N, "from": "default"} and got["audit"][0]["action"] == "mode"
+        assert got["env"]["default"] == "v2"
         assert c.put("/admin/theme-engine/auto", json={"on": True, "n": 1}).json()["change"]["to"] == {"on": True, "n": 1}
-        assert c.get("/admin/theme-engine/modes").json()["themes"][0]["mode"] == "v2"
         one = c.get("/admin/theme-engine/switch/IN/batteries").json()
-        assert one["promoted"] and one["v2"]["grade"] == "B" and set(one["findings"]) == {"v1", "v2"}     # (the shared store's lists)
+        assert not one["promoted"] and one["v2"]["grade"] == "B" and one["findings"]["v1"] is None
         assert c.post("/admin/theme-engine/rollback", json={"scope": "all", "reason": "bad page"}).json()["ok"]
         assert c.get("/admin/theme-engine/modes").json()["rollback_all"]["by"] == "owner@example.com"
-        assert serve.served_mode("IN", "batteries", {}) == "v1"
+        assert serve.served_mode("IN", "batteries", {}) == "last_good"
         assert c.delete("/admin/theme-engine/rollback").json()["change"]["lifted"] is True
         # a library theme named, its id made as the page's (serve.theme_id)
-        assert c.put("/admin/theme-engine/mode", json={"scope": "theme", "mode": "shadow", "region": "US", "q": "Semiconductors (US)"}).json()["change"]["theme_id"] == "semiconductors-us"
-        assert c.post("/admin/theme-engine/rollback", json={"scope": "theme", "region": "IN", "theme_id": "batteries"}).json()["change"]["to"] == "v1"
+        assert c.put("/admin/theme-engine/mode", json={"scope": "theme", "mode": "v2", "region": "US", "q": "Semiconductors (US)"}).json()["change"]["theme_id"] == "semiconductors-us"
+        assert c.post("/admin/theme-engine/rollback", json={"scope": "theme", "region": "IN", "theme_id": "batteries"}).json()["change"]["to"] == "last_good"
         assert [x["action"] for x in json.loads(kept[switch.AUDIT])] == ["mode", "auto_promotion", "rollback", "lift_rollback", "mode", "rollback"]
     finally:
         main.app.dependency_overrides.pop(admin.admin_profile, None)
@@ -436,10 +413,11 @@ def test_the_admin_routes_are_the_owners_only_and_list_every_theme_with_both_gra
 
 def test_the_comparison_carries_the_themes_switch_line_with_its_full_findings(kept):
     st = store.Store(store.MemoryBackend())
-    switch.set_mode("theme", "shadow", "IN", "batteries")
+    switch.set_mode("theme", "v2", "IN", "batteries")
     run(st, "m1", gate=gate_of(grade="B", p1=3))
     switch.forget()
     got = V.view("IN", "Batteries", "", st, v1_reader=lambda *a: None, builders={})
     sw = got["switch"]
-    assert got["mode"] == "shadow" and sw["mode"] == "shadow" and sw["v1"]["grade"] == "F" and sw["v2"]["grade"] == "B"
-    assert len(sw["v2"]["findings"]) == 3 and sw["v1"]["findings"][0]["subject"] == "page 3"
+    # (changed on purpose, rm199: no v1 grade; the mode is v2)
+    assert got["mode"] == "v2" and sw["mode"] == "v2" and sw["v1"] is None and sw["v2"]["grade"] == "B"
+    assert len(sw["v2"]["findings"]) == 3
