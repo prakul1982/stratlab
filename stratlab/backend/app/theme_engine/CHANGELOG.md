@@ -8,7 +8,9 @@ and what its artifacts now hold differently. A test checks that every current ve
 - 2026-12-19: docspec 7 (sweep198, every library theme built offline from production's stored inputs). A company page's headline never
   starts or ends the change it states at a part year (docs/sections/depth.profile): Allcargo Global, in the logistics and the ports and
   shipping themes, "went from ₹5,642 cr in Mar 2024 8m to ₹12,758 cr in Mar 2026", the part year's months a bare number (C1, P0) and
-  eight months set against twelve; the change now runs between its first and latest whole years. The same lane's company engine fix
+  eight months set against twelve; the change now runs between its first and latest whole years. A part's "Listed with it but not
+  counted" line says each company by its name span (docs/sections/chain): US consumer retail's "707 Cayman Holdings" in a plain sentence
+  failed C1 (P0). The same lane's company engine fix
   (docs/spec.c1 sets aside the document's own subject's name when it holds a digit) reads no library theme differently: no theme's
   name holds a digit.
 

@@ -40,3 +40,19 @@ def test_a_profile_with_whole_years_reads_as_before():
     head = _profile(web.all_three(model, about), "ULTRACEMCO").headline_spans
     assert [sp["ref"] for sp in head if sp.get("ref", "").startswith("co:ULTRACEMCO:hist:sales:")] == [
         "co:ULTRACEMCO:hist:sales:Mar 2022", "co:ULTRACEMCO:hist:sales:Mar 2026"]
+
+
+def test_a_company_listed_beside_a_part_is_said_by_its_name_span():
+    """US consumer retail: "Listed with it but not counted: ..., 707 Cayman Holdings" printed the name in a plain sentence (C1, P0)."""
+    model, about = F.golden("cement")
+    lid, sym = "cement-integrated-producers-larger", "GRASIM"
+    mc = model.companies[sym]
+    m2 = model.model_copy(update={"companies": {**model.companies, sym: mc.model_copy(
+        update={"company": mc.company.model_copy(update={"name": "707 Cayman Holdings Inc"})})}})
+    docs = web.all_three(m2, about)
+    sec = next(s for s in docs["analysis"].sections if s.id == f"layer:{lid}")
+    spans = [sp for b in sec.blocks if b.id == f"what:{lid}" for r in b.rows for sp in r["spans"]]
+    assert {"text": "707 Cayman Holdings", "name": sym} in spans
+    assert "Listed with it but not counted: " in "".join(sp["text"] for sp in spans)
+    for kind in ("analysis", "web"):
+        assert not [f for f in S.c1(docs[kind], m2) if "707" in f.message], kind
