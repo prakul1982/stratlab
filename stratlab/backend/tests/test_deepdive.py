@@ -501,7 +501,9 @@ def test_a_refused_deck_uses_no_deep_dive(api, monkeypatch):
     c, who, _calls, usage = api
     monkeypatch.setattr(main, "deep_base", lambda sym, region="IN", years=2, trades=True: {"sym": sym})
     monkeypatch.setattr(main, "deep_view", lambda sym, base: {"symbol": sym})
-    monkeypatch.setattr(main.deck, "build", lambda view: b"PK")
+    # (changed on purpose, rm199: the company's deck is the engine's; its file stood in here, and no read is started)
+    monkeypatch.setattr(main.company_serve, "v2_file", lambda *a, **k: b"PK")
+    monkeypatch.setattr(main, "company_deck_reads", lambda sym, region, base: {})
     r = c.get("/research/deep/BBB/deck")
     assert r.status_code == 402 and r.json()["detail"]["code"] == "deck_limit"
     assert usage.count("deepdive") == 0 and usage.count("deck") == 0
