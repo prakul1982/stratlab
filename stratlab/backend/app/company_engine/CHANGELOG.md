@@ -5,6 +5,10 @@ and what its artifacts now hold differently. A test checks that every current ve
 
 ## sweep198 (the engine over a wide sample of production's stored inputs: 241 companies across every family, read-only, offline)
 
+- 2026-12-19: identity 5 (sweep198, round 3). industries.json places "Beverages" in FMCG and "Gold And Silver Ores" in metals (KO and
+  NEM had no family, so no industry measures). The sample's other unplaced companies (oil and gas, refiners, ports, logistics, capital
+  markets, retail and e-commerce, film exhibition: 21 of 241) have no lens family yet; their decks show the standard pages and say so.
+
 - 2026-12-19: flags 4, gates 6, docspec 12 (sweep198, round 2). Another's stored words cut with an ellipsis at their end are printed to
   their last whole clause (`words.uncut`, read by docs/sections/base.quoted and the flags' quoted slots): the stored page cuts a long
   filing's name at a word ("... APL Healthcare Limited, a…": AUROPHARMA's flags page) and a call's quote can trail off ("... within the

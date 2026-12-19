@@ -11,7 +11,7 @@ from ...narrative import layer_text as LT
 from .. import refs
 from .. import spec as S
 from ...narrative import blurbs as BL
-from .base import Ctx, by_revenue, counted_layers, is_lender_layer, label, margin_key, raw, shown_layers, theme_margin_key, usable
+from .base import Ctx, by_revenue, counted_layers, is_lender_layer, label, margin_key, raw, shown_layers, size_why, theme_margin_key, usable
 
 TOP_N = 5            # the largest companies a part's page shows (all of them are in the appendix)
 OWN_MIN = 3          # a part has a page of its own from this many companies counted
@@ -69,6 +69,8 @@ def value_chain(ctx: Ctx) -> DocSection | None:
         sub = S_count(ctx, f"layer:{lid}:members:count", "company counted", "companies counted")
         if usable(ctx, f"layer:{lid}:revenue:sum"):
             sub += [{"text": ", revenue "}, S.ref_cell(m, f"layer:{lid}:revenue:sum")]
+        elif why := size_why(ctx, lid):
+            sub += [{"text": f"; {why}"}]          # sweep198: a part with no total says why, never a silent blank
         top = by_revenue(ctx, x.members)[:LARGEST]
         st.append({"key": lid, "name": x.def_.name, "text": S.text_cell("Largest: " + _names(ctx, top) if top else ""), "sub": sub})
     # design round 1: the stages carry each part's count, revenue and largest companies; each part's market value is on the valuation
@@ -116,7 +118,8 @@ def chain_table(ctx: Ctx, compact: bool = False) -> "S.Block | None":
         rows.append(S.row(lid, cells, note=label(mk)))
     if compact:
         cols = [c for c in cols if c["id"] != "cap"]
-    return S.table("chain_table", "Each part's size", cols, rows, "A part below its floor of companies is a list: it has no median.")
+    return S.table("chain_table", "Each part's size", cols, rows,
+                   "A part below its floor of companies is a list: it has no median and no total.")
 
 
 def S_count(ctx: Ctx, ref: str, one: str, many: str) -> list[dict]:

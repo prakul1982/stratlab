@@ -219,3 +219,12 @@ def test_another_s_words_in_a_deck_cell_are_uncut():
     from app.company_engine.docs.sections.base import quoted
     assert quoted("we expect commissioning of the fields within the span of this year...", "company") == {
         "text": "we expect commissioning of the fields within the span of this year", "outlet": "company"}
+
+
+# ---------- industries the sample found unplaced ----------
+def test_a_beverages_maker_and_a_gold_miner_are_read_through_their_lens_families():
+    """KO ("Beverages") and NEM ("Gold And Silver Ores") had no family, so no industry measures: industries.json now places them."""
+    from app.company_engine import family as F
+    for industry, fam in ((("Manufacturing", "Beverages"), "fmcg"), (("Resources", "Gold And Silver Ores"), "metals")):
+        inp = FX.capture(region="US", symbol="EXAMPLE", industry=industry)
+        assert F.pick(inp).family == fam, industry
