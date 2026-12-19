@@ -5,6 +5,23 @@ and what its artifacts now hold differently. A test checks that every current ve
 
 ## release 3
 
+- 2026-12-19: layout 8, docspec 7 (ui197, the owner reading the new-engine HDFC Bank deck and the Cement guide: "bad ui"; "why you
+  fucked up the design the previous ones had good design"; "more infographics"). Layout: the v1 decks' design system on the engine's
+  renderers, for every document (company deck, analysis deck, industry guide; PDF, PPTX and the web's scenes): tokens 3 (the warm paper,
+  ink and lines of v1, a colour-blind-safe palette led by v1's blue, the accent v1's orange; titles, cover names and big figures in
+  Fraunces SemiBold, measured at the wider of Fraunces and DejaVu Serif so PowerPoint's Georgia fits); every page's frame (the subject and
+  the section in small capitals, the serif title, the StratLab mark at the top right, "StratLab · <source>" and "Not investment advice ·
+  n / N" at the foot); the served file opens with v1's dark cover (unnumbered: the pages keep the numbers the grade gave them); tiles are
+  rounded cards with their figure in the serif; a list of findings with figures is figure-led cards; a figure over the years (share bars
+  of periods in their order) is columns on a labelled value axis, the latest in the accent; small multiples have a value axis with
+  labelled ticks and grid lines; the how-to-read line is kept on each scene but no longer printed under each visual. Stacked bars: a part
+  too narrow for its value is never labelled outside its bar (HDFCBANK's 0.2% government holding was printed under each bar, across the
+  gap and the axis, twice run together); bars of one whole over time name it once in the legend with its latest value, other bars in the
+  note under the chart. Guide: parts with their own steps (the primer's "How each part earns") are lanes, a row a part, never one
+  numbered line of six parts; the parts page draws each part's revenue as a bar on one scale and its largest companies as chips. DocSpec:
+  the guide's parts carry their revenue; the earns headline reads "The first step for <part>: <step>" (was "<part> earns first by
+  Quarry limestone").
+
 - 2026-12-19: figures 3 (gold196, the company engine's recaptured golden inputs). figures/measures.pick: among the measures of a KPI's newest
   period and best rank, the sector collector's read of that KPI itself (its "key", intel/kpi_collect) comes before a measure matched by
   its name, and so before one called the total: BHARTIARTL's document read listed "Total customer base (consolidated)" 692.6 million (homes,

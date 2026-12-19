@@ -128,7 +128,7 @@ def _scenes(sc):
 
 
 BARS = frozenset({"share_bars", "layer_bars"})        # one family to the eye: "no two plain bar charts in a row"
-WORD_CARDS = frozenset({"icons", "lanes", "nodes"})   # word cards (round 1 left them out of D3; round 2 reads them as any picture)
+WORD_CARDS = frozenset({"icons", "lanes", "nodes", "part_steps"})   # word cards (round 1 left them out of D3; round 2 reads them as any picture)
 
 
 def _visual_kind(b) -> str:

@@ -166,6 +166,7 @@ CATEGORIES = [("Promoters", "promoter"), ("Foreign investors", "fii"), ("Domesti
 
 
 CHART_QUARTERS = 8
+MOVED_PTS = 0.1                  # ui197: a holder's share said "against" the chart's first quarter when it moved this many points or more
 NAME_CHARS = 40                 # a holder's name on the chart, cut at a whole word (the table under it has the whole name)
 NAMED_MIN = 3                    # named holders a page can lead with when no shareholding quarter by category is stored
 
@@ -228,7 +229,10 @@ def ownership(ctx: Ctx):
     if len(hc) >= 2:
         blocks.append(S.table("holders_count", "Shareholders by quarter", [S.col("q", "Quarter"), S.col("n", "Shareholders", True)],
                               [S.row(q, {"q": text(q), "n": cell(ctx, f"holders:{q}")}) for q in hc[-6:]], priority=3))
-    return section("ownership", "ownership", "Who owns it", H.ownership(m, ctx.sym, qs[-1], qs[-CHART_QUARTERS:][0]), blocks)
+    q0 = qs[-CHART_QUARTERS:][0]
+    moved = {k for k in ("promoter", "fii") if usable(ctx, f"hold:{qs[-1]}@{k}") and usable(ctx, f"hold:{q0}@{k}")
+             and abs((raw(ctx, f"hold:{qs[-1]}@{k}") or 0) - (raw(ctx, f"hold:{q0}@{k}") or 0)) >= MOVED_PTS}
+    return section("ownership", "ownership", "Who owns it", H.ownership(m, ctx.sym, qs[-1], q0, moved), blocks)
 
 
 EVENTS_MOST = 12

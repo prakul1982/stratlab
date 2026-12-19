@@ -7,7 +7,7 @@ from app.theme_engine.layout import tokens as tk
 from app.theme_engine.layout.scene import Line, Rect, Scene, Text
 from app.theme_engine.render import svg
 from app.theme_engine.viz import bars
-from app.theme_engine.viz.base import Label, nice_ticks, place_labels, zero_domain
+from app.theme_engine.viz.base import KEYED, Label, nice_ticks, place_labels, zero_domain
 
 from .r2a_fixtures import DROPS, VISUALS
 
@@ -16,7 +16,8 @@ from .r2a_fixtures import DROPS, VISUALS
 def test_every_visual_renders_cleanly(name):
     for cls, w in tk.WIDTH_CLASSES.items():
         sc = VISUALS[name](w=w, h=4.2)
-        assert sc.how_to_read and any(isinstance(t, Text) and t.role == "how" for t, *_ in sc.walk())
+        # (changed on purpose, ui197: the how-to-read is kept on every scene, printed under a visual only where it is a key to its marks)
+        assert sc.how_to_read and any(isinstance(t, Text) and t.role == "how" for t, *_ in sc.walk()) == (sc.kind in KEYED)
         assert [d.member for d in sc.dropped] == DROPS[name]
         assert all(d.why for d in sc.dropped)
         assert svg.render(sc).startswith("<svg")

@@ -982,7 +982,7 @@ KICKER_Y = 0.32           # the deck's subject and the section's name, small cap
 TITLE_Y = KICKER_Y + 0.26
 SOURCE = "Source: the companies' filed figures and exchange closes; StratLab analysis. Not investment advice."
 MARK_H = 0.44              # ui197: the StratLab mark at the top right of every page, as the v1 decks drew it
-MARK_ROOM = 0.6            # the width the kicker and the title leave it
+MARK_ROOM = 0.4            # the width the kicker and the title leave it (the mark is 0.18 in wide)
 NOT_ADVICE = "Not investment advice."
 
 

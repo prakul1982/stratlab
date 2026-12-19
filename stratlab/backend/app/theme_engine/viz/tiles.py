@@ -26,7 +26,7 @@ def kpi_tiles(tiles: list[dict], *, w: float, h: float, title: str = "",
         return sc
     n = len(shown)
     gap = tk.S3
-    pad0 = tk.S3
+    pad0 = tk.S2
     # a tile is as wide as its value on one line (at 15 pt) and its label and sub line on two each need: tiles wrap onto more rows
     # (the narrow class) rather than shrink their words
     need = max([TILE_MIN] + [max(ms.width(t["value"], tk.HEADING, head=True), two_line_width(t["label"], tk.SMALL),
@@ -38,7 +38,7 @@ def kpi_tiles(tiles: list[dict], *, w: float, h: float, title: str = "",
     tw = (box.w - gap * (per - 1)) / per
     th = (box.h - gap * (rows - 1)) / rows
     sc.meta["tiles_per_row"] = per
-    pad = tk.S3
+    pad = tk.S2
     for i, t in enumerate(shown):
         r, c = divmod(i, per)
         x = box.x + c * (tw + gap)
@@ -53,7 +53,11 @@ def kpi_tiles(tiles: list[dict], *, w: float, h: float, title: str = "",
         room = bottom - pad - y - tk.S1 - sub_h
         vsize = next((z for z in (VALUE_SIZE, tk.TITLE, tk.HEADING) if ms.width(t["value"], z, head=True) <= tw - 2 * pad
                       and ms.lh(z) <= room), tk.HEADING)
-        sc.text(x + pad, y, tw - 2 * pad, t["value"], vsize, max_lines=1, head=True, color=tk.C["ink"], role="number")
+        figure = any(ch.isdigit() for ch in str(t["value"]))
+        if not figure:          # ui197: a value that is no figure ("Not disclosed") in the muted ink, never set as a big figure
+            vsize = tk.HEADING if ms.width(t["value"], tk.HEADING) <= tw - 2 * pad else tk.BODY
+        sc.text(x + pad, y, tw - 2 * pad, t["value"], vsize, max_lines=1, head=figure, color=tk.C["ink"] if figure else tk.C["muted"],
+                role="number")
         y += ms.lh(vsize) + tk.S1
         if t.get("sub"):
             sub = sc.text(x + pad, y, tw - 2 * pad, t["sub"], tk.SMALL, max_lines=2, color=tk.C["ink2"], role="label")

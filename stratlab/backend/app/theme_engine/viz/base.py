@@ -13,6 +13,8 @@ from ..layout.grid import Box
 from ..layout.scene import Dropped, Scene, Text
 
 HOW = tk.SMALL
+# ui197: the visuals whose "how to read" is a key to their marks (printed under them); every other visual's labels say what it shows
+KEYED = frozenset({"layer_bars", "who_sells_what", "valuation", "margin_growth", "flag_strip", "scorecard"})
 
 
 PERIOD = re.compile(r"^(?:(?:Q[1-4]|H[12]|9M)\s*)?(?:FY\s?'?\d{2,4}|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+'?\d{2,4}|"
@@ -79,10 +81,16 @@ def frame(kind: str, w: float, h: float, title: str = "", how: str = "", vid: st
     if title:
         t = sc.text(0, 0, w, title, tk.BODY, bold=True, max_lines=2, color=tk.C["ink2"], role="title")
         top = t.need_h() + tk.S2
-    if not how:
+    if how and kind in KEYED:
+        lines = ms.wrap(how, HOW, w)
+        hh = len(lines) * ms.lh(HOW)
+        sc.text(0, h - hh, w, how, HOW, max_lines=how_lines(w), color=tk.C["muted"], role="how")
+        bottom = h - hh - tk.S2
+    elif not how:
         sc.overflow.append(f"{sc.id}: no 'how to read' line")
     # ui197 (the owner, of a sentence under every chart: the v1 decks had "very little meta-text"): the "how to read" stays the visual's
-    # own (the scene carries it, the web's hover reads it, the gates still ask every visual for one) but is not printed under it
+    # own (the scene carries it, the web's hover reads it, the gates still ask every visual for one) but is printed under it only where
+    # its marks mean something no label on it says (KEYED: a whisker's range, a ring for "does not sell", a dot's colour)
     return sc, Box(0, top, w, max(0.0, bottom - top))
 
 

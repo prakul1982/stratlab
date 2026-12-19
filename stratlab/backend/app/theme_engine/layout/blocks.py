@@ -237,6 +237,7 @@ VISUALS: dict[str, tuple[Callable, str, float, float, float, float]] = {
     "who_sells_what": (_matrix, "visual", 1.4, 0.3, 3.0, 5.0),
     "icons": (_icons, "visual", 1.0, 0.0, 3.0, 4.6),
     "lanes": (_lanes, "visual", 2.4, 0.0, 3.6, 5.2),
+    "part_steps": (_lanes, "visual", 2.4, 0.0, 3.6, 5.2),        # ui197: each part's own steps, a lane a part (the guide's "how each part earns")
     "nodes": (_nodes, "visual", 2.0, 0.0, 2.8, 3.8),
     "small_multiples": (_multiples, "visual", 2.4, 0.0, 3.8, 5.2),
     "scorecard": (_scorecard, "visual", 1.6, 0.32, 3.6, 5.2),

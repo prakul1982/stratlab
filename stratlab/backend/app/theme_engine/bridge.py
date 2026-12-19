@@ -121,7 +121,8 @@ def adapt(kind: str, meta: dict, title: str) -> tuple[str, list[dict], dict]:
         if any(x.get("steps") for x in parts):
             # ui197 (the live Cement guide, "How each part earns": six different parts drawn as steps 1 to 6 of one line, under "each row
             # is one part: the steps by which it earns"): parts with their own steps are lanes, a row a part, its steps in order across it
-            return "lanes", [{"title": txt(x.get("name")),
+            # (its own kind, "part_steps": a picture of steps, not the parts page's sizes and companies before it, D3)
+            return "part_steps", [{"title": txt(x.get("name")),
                               "sub": ", ".join(t for t in (txt(p.get("title")) for p in x.get("products") or []) if t),
                               "steps": [{"title": txt(st.get("title")), "text": txt(st.get("text"))} for st in x.get("steps") or []]}
                              for x in parts], m
@@ -233,7 +234,7 @@ def any_block(block: dict):
                            splittable=bool(block.get("splittable")), columns=list(block.get("columns") or []), visual=False)
 
 
-SPLIT_KINDS = ("lanes", "icons", "nodes", "value_chain")       # drawn in parts when one picture is taller than a page
+SPLIT_KINDS = ("lanes", "part_steps", "icons", "nodes", "value_chain")       # drawn in parts when one picture is taller than a page
 # rel164 (live Capital goods, 13 parts, and Software (US), 16): a value chain whose numbered cards need more than a page (5.31 and 5.23 in
 # of 4.53) ran off it (L1) and into its how-to-read line (L5); it is drawn in parts like the lanes, each later part numbering on
 PAGE_ROOM = 0.99     # of the content height (design round 1: the headline is the page title, above the content area; a visual that

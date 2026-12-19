@@ -7,6 +7,8 @@ for a part too small in every bar of one whole over time ("Government 0.2%"), el
 rest are summed into "Other" in the neutral colour and named under the chart; a part with no figure is dropped and named."""
 from __future__ import annotations
 
+import re
+
 from ..layout import measure as ms
 from ..layout import tokens as tk
 from ..layout.grid import Box
@@ -115,7 +117,8 @@ def _stacked(sc: Scene, box: Box, groups: list[dict], cats: list[str], merged: s
 
 def small_split(groups: list[dict], skipped: list[tuple[int, str, str, str]]) -> tuple[dict[str, str], list[str]]:
     """ui197: where the parts too narrow for their value are named. Bars of one whole over time: a part too narrow in every bar it is
-    drawn in is named once, in the legend, with its latest value ("Government 0.2%"); the rest are listed in the note under the chart."""
+    drawn in is named once, in the legend, with its latest value ("Government 0.2%"); the rest are listed in the note under the chart, a
+    part too small in several bars once with the range of its values ("Government 0.1% to 0.3%")."""
     per: dict[str, set] = {}
     for gi, c, _tag, _t in skipped:
         per.setdefault(c, set()).add(gi)
@@ -128,7 +131,25 @@ def small_split(groups: list[dict], skipped: list[tuple[int, str, str, str]]) ->
                     drawn.setdefault(p["name"], set()).add(gi)
         last = {c: t for gi, c, _tag, t in sorted(skipped)}
         tiny = {c: last[c] for c, gis in per.items() if c in drawn and gis >= drawn[c] and c != OTHER}
-    return tiny, [tag for _gi, c, tag, _t in skipped if c not in tiny]
+    out: list[str] = []
+    done: set[str] = set()
+    for _gi, c, tag, _t in skipped:
+        if c in tiny or c in done:
+            continue
+        mine = [t for _g, c2, _tg, t in skipped if c2 == c]
+        if len(mine) < 2:
+            out.append(tag)
+            continue
+        # a part too small in several bars is named once, with the range of its values ("Government 0.1% to 0.3%"), never a line a bar
+        done.add(c)
+        nums = sorted(((float(m.group(0).replace(",", "").replace("−", "-")), t) for t in mine
+                       if (m := re.search(r"[−-]?\d[\d,]*(?:\.\d+)?", t))), key=lambda x: x[0])
+        if len(nums) == len(mine):
+            lo, hi = nums[0][1], nums[-1][1]
+            out.append(f"{c} {lo}" if lo == hi else f"{c} {lo} to {hi}")
+        else:
+            out.extend(tg for _g, c2, tg, _t in skipped if c2 == c)
+    return tiny, out
 
 
 def _bars(sc: Scene, box: Box, groups: list[dict], cats: list[str], merged: set[str], entries: list[tuple[str, str]] | None = None,
@@ -250,10 +271,11 @@ def _treemap(sc: Scene, box: Box, parts: list[dict], unit: str, dp: int, share: 
 def segment_mix(groups: list[dict], *, w: float, h: float, form: str = "auto", share: bool = True, unit: str = "%", dp: int = 1,
                 order: list[str] | None = None, title: str = "", how: str = "", vid: str = "segment_mix") -> Scene:
     """groups: [{"name", "parts": [{"name", "value", "display"}]}]: each group's revenue by segment (or a theme's revenue by layer).
-    form: "bars" (one stacked bar a group), "treemap" (one group as tiles), "auto" (a treemap for one group of 5 or more parts, else
-    bars). share=True prints each part as its share of the group."""
+    form: "bars" (one stacked bar a group), "treemap" (one group as tiles), "auto" (a treemap for one group of two or more parts, else
+    bars; ui197: one whole drawn as one thin bar across an empty plot, MSFT's segments and TCS's balance sheet, is its tiles instead).
+    share=True prints each part as its share of the group."""
     if form == "auto":
-        form = "treemap" if len(groups) == 1 and len(groups[0].get("parts") or []) >= 5 else "bars"
+        form = "treemap" if len(groups) == 1 and len(groups[0].get("parts") or []) >= 2 else "bars"
     how = how or ("Each tile's area is its share of the whole." if form == "treemap" else
                   "Each bar is one whole split into its parts, left to right in the legend's order; bars start at zero.")
     sc, box = frame("segment_mix", w, h, title, how, vid)

@@ -202,7 +202,11 @@ def cover_facts(spec: dict) -> dict:
     whose = "the company's own words" if kind == "company" else "the companies' own words"
     foot = f"Prepared {built} with StratLab. " if built else "Prepared with StratLab. "
     foot += f"Reported figures and {whose}. Not investment advice."
-    return {"name": str(h.get("name") or sec.get("title") or ""), "kicker": kicker, "about": about, "tiles": tiles[:COVER_TILES],
+    name = str(h.get("name") or sec.get("title") or "")
+    if name.isupper() and len(name) > 6:            # a name filed in capitals ("MICROSOFT CORP") in ordinary case, as the pages print it
+        from .narrative.text import short_name
+        name = short_name(name)
+    return {"name": name, "kicker": kicker, "about": about, "tiles": tiles[:COVER_TILES],
             "foot": foot}
 
 
@@ -232,7 +236,7 @@ def cover_page(spec: dict) -> Any:
     size = next((z for z in (40, 36, 32, 28) if ms.fit_lines(f["name"], z, W - 1.0, 1, head=True)[1]), 28)
     t = sc.text(M, y, W - 1.0, f["name"], size, max_lines=2, head=True, color=C["on_dark"], role="title")
     y += t.need_h() + tk.S4
-    tile_h = 1.05 if f["tiles"] else 0.0
+    tile_h = 1.15 if f["tiles"] else 0.0
     tiles_y = tk.PAGE_H - 0.8 - tk.S4 - tile_h
     room = tiles_y - tk.S5 - y
     aw = min(W * 0.66, 8.6)
@@ -251,8 +255,8 @@ def cover_page(spec: dict) -> Any:
         for i, (lab, val) in enumerate(f["tiles"]):
             x = M + i * (tw + gap)
             sc.rect(x, tiles_y, tw, tile_h, C["dark2"], stroke=C["dark_line"], stroke_w=0.75, radius=0.06, role="tile")
-            if ms.fit_lines(lab, tk.SMALL, tw - 2 * pad, 1)[1]:
-                sc.text(x + pad, tiles_y + pad, tw - 2 * pad, lab, tk.SMALL, max_lines=1, color=C["dark_muted"], role="label")
+            if ms.fit_lines(lab, tk.SMALL, tw - 2 * pad, 2)[1]:      # a label on up to two lines ("Return on capital employed")
+                sc.text(x + pad, tiles_y + pad, tw - 2 * pad, lab, tk.SMALL, max_lines=2, color=C["dark_muted"], role="label")
             vz = next((z for z in (24, 22, 20, 18, 16, 14, 12) if ms.width(val, z, head=True) <= tw - 2 * pad), 12)
             sc.text(x + pad, tiles_y + tile_h - pad - ms.lh(vz), tw - 2 * pad, val, vz, max_lines=1, head=True, color=C["on_dark"],
                     role="number")

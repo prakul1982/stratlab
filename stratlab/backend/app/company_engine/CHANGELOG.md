@@ -3,6 +3,14 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## ui197 (the owner's read of the HDFC Bank deck: "bad ui", "the previous ones had good design")
+
+- 2026-12-19: narrative 5, docspec 12, layout 3 (ui197). Narrative and DocSpec: the ownership page's headline says the change its chart
+  shows: the share against the first quarter the chart draws (was the first of up to twelve stored), and a company with no promoter says
+  its foreign investors' share against that quarter (HDFCBANK: "Foreign investors held 39.4% of the shares in Sep 2026, against 49.2% in
+  Dec 2024"). Layout: the theme engine's layout 8 (the v1 decks' design system: cover, frame, cards, axes; stacked bars' small parts in
+  the legend or the note, never outside their bar), which draws the company deck.
+
 ## chg197 (the "What changed since the last deck" page counts only changes a reader can see)
 
 - 2026-12-19: docspec 11 (chg197). A market multiple of the company's lens (P/E, P/B, EV/EBITDA, dividend yield: `model.build.VALUATION_NAMES`)
