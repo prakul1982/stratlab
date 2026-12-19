@@ -118,6 +118,10 @@ def adapt(kind: str, meta: dict, title: str) -> tuple[str, list[dict], dict]:
                        **({"value": (x.get("revenue") or {}).get("value"), "display": txt(x.get("revenue"))}
                           if isinstance(x.get("revenue"), dict) and isinstance((x.get("revenue") or {}).get("value"), (int, float)) else {})}
                       for x in meta.get("lanes") or []], m
+    if kind == "nodes" and meta.get("steps"):
+        # guide201: how the product is made and reaches its buyer, an illustrated flow (viz/illustrate.step_flow)
+        return "step_flow", [{"title": txt(x.get("title")), "text": txt(x.get("text")), "icon": str(x.get("icon") or "")}
+                             for x in meta.get("steps") or []], m
     if kind == "nodes":
         parts = meta.get("parts") or []
         if any(x.get("steps") for x in parts):
@@ -172,7 +176,10 @@ def adapt(kind: str, meta: dict, title: str) -> tuple[str, list[dict], dict]:
                                   "group": p.get("group") or ""} for p in meta.get("points") or []], \
             {**m, **{k: meta[k] for k in ("x_label", "y_label", "unit", "label") if k in meta}}
     if kind == "icons":
-        return kind, _items_rows(meta.get("items") or []), m
+        rows = _items_rows(meta.get("items") or [])
+        if meta.get("drawn"):          # guide201: cards led by a drawn icon (viz/illustrate.icon_cards)
+            return "icon_cards", [{**r, "icon": str(i.get("icon") or "")} for r, i in zip(rows, meta.get("items") or [])], m
+        return kind, rows, m
     if kind == "price_events":          # cdeck2b (company plan section 4, additive): a dated line, the index beside it, a band, markers
         def pts(xs):
             return [{"date": p.get("date"), "value": num(p.get("value"), p.get("cell"))} for p in xs or []]
@@ -236,7 +243,7 @@ def any_block(block: dict):
                            splittable=bool(block.get("splittable")), columns=list(block.get("columns") or []), visual=False)
 
 
-SPLIT_KINDS = ("lanes", "part_steps", "icons", "nodes", "value_chain")       # drawn in parts when one picture is taller than a page
+SPLIT_KINDS = ("lanes", "part_steps", "icons", "nodes", "value_chain", "icon_cards")       # drawn in parts when one picture is taller than a page
 # rel164 (live Capital goods, 13 parts, and Software (US), 16): a value chain whose numbered cards need more than a page (5.31 and 5.23 in
 # of 4.53) ran off it (L1) and into its how-to-read line (L5); it is drawn in parts like the lanes, each later part numbering on
 PAGE_ROOM = 0.99     # of the content height (design round 1: the headline is the page title, above the content area; a visual that

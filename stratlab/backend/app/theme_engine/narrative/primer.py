@@ -25,7 +25,7 @@ from . import text as T
 ACTORS = (3, 8)
 MIN_FLOWS = 3
 MAX_FLOWS = 12
-LIMITS = {"kpis": 8, "costs": 6, "drivers": 8, "rules": 6, "questions": 6, "glossary": 8, "products": 16, "segments": 8}
+LIMITS = {"kpis": 8, "costs": 6, "drivers": 8, "rules": 6, "questions": 6, "glossary": 15, "products": 16, "segments": 8}
 
 
 def _P():
@@ -161,16 +161,20 @@ def validate(raw, model: ThemeModel, today: date | None = None, figure_ids=()) -
                 if key == "drivers":
                     kind = str(c.get("kind") or "").strip().lower()
                     item["kind"] = kind if kind in P.DRIVER_KINDS else ""
+                if key in ("drivers", "costs"):          # guide201: the item's drawn icon, and a cost line's stored measure
+                    item["icon"] = P.icon_key(c.get("icon"))
+                    if key == "costs" and c.get("figure") and (not ids or str(c["figure"]) in ids):
+                        item["figure"] = str(c["figure"])
                 out[key].append(item)
     for q in _items(raw, "questions"):
         q = _plain(q if isinstance(q, str) else q.get("question"), 150, dropped)
         if q and q.endswith("?") and q not in out["questions"]:
             out["questions"].append(q)
-    for g in _items(raw, "glossary"):
-        if isinstance(g, dict):
-            t, x = _label(g.get("term"), 30, 4, dropped), _plain(g.get("means"), 130, dropped)
-            if t and x and not any(t.lower() == y["term"].lower() for y in out["glossary"]):
-                out["glossary"].append({"term": t, "means": x})
+    out["glossary"] = [g for g in P.glossary_of(_items(raw, "glossary"), dropped) if not T.problems(g["term"]) and not T.problems(g["means"])]
+    # guide201: the beginner's explainer: what it makes and who buys it, how it is made, its types, the questions with what good looks like
+    ex = P.explainer(raw, ids, dropped)
+    for k, v in ex.items():
+        out[k] = [x for x in v if not any(T.problems(str(x.get(f) or "")) for f in ("title", "text", "question", "good") if x.get(f))]
     for p in _items(raw, "products"):
         if isinstance(p, dict) and (d := layers.get(P.norm(p.get("part")))):
             t, x = _label(p.get("product"), 34, 5, dropped), _plain(p.get("line"), 120, dropped)
@@ -187,7 +191,8 @@ def validate(raw, model: ThemeModel, today: date | None = None, figure_ids=()) -
         if len(out[key]) < 2:
             out[key] = []
     out["dropped"] = dropped
-    usable = out["money_flow"] or any(p["steps"] for p in out["parts"].values()) or out["kpis"] or out["rules"] or out["drivers"]
+    usable = (out["money_flow"] or any(p["steps"] for p in out["parts"].values()) or out["kpis"] or out["rules"] or out["drivers"]
+              or out.get("making") or out.get("makes"))
     return out if usable else None
 
 
