@@ -94,7 +94,7 @@ def measures(ctx: Ctx) -> list[dict]:
         m["median"] = bool(m["median_ref"])
         m["gap"] = (k.gap if k and k.gap in STATUS else "not_disclosed") if not m["shown"] else None
         m["why"] = reason(k, m["gap"]) if not m["shown"] else ""
-        m["held"] = bool(k and not m["shown"] and "held by the collector" in _flag(k))
+        m["held"] = bool(k and not m["shown"] and ("held by the collector" in _flag(k) or _flag(k).startswith("F7:")))
     return out
 
 

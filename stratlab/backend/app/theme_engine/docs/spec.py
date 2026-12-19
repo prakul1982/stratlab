@@ -253,9 +253,21 @@ def _f(code: str, sev: str, subject: str, message: str, refs_: list[str] | None 
     return Finding(code=code, severity=sev, subject=subject, message=message[:300], refs=refs_ or [])
 
 
+def own_names(spec: DocSpec) -> list[str]:
+    """sweep198: the document's own subject's name as it is printed (spec.header's name and its short form), longest first, when it holds a
+    digit: its digits are part of the name, never a figure (One 97 Communications Ltd, PAYTM: its cover's title and "One 97 Communications
+    in figures" failed C1). Empty for a name with no digit, so nothing else is read differently."""
+    name = (spec.header or {}).get("name")
+    if not isinstance(name, str) or not any(ch.isdigit() for ch in name):
+        return []
+    from ..narrative.text import short_name
+    return sorted({n for n in (name.strip(), short_name(name)) if n}, key=len, reverse=True)
+
+
 def c1(spec: DocSpec, model: ThemeModel, refs_module=None) -> list[Finding]:
     R = refs_module or refs
     out = []
+    own = own_names(spec)
     for where, text, ref, _ in printed(spec):
         if ref == "name:":
             continue
@@ -267,9 +279,15 @@ def c1(spec: DocSpec, model: ThemeModel, refs_module=None) -> list[Finding]:
                 continue
             if text != want:
                 out.append(_f("C1", "P0", where, f"prints {text!r}, the model gives {want!r}", [ref]))
-        elif nums := numbers_in(text):
+        elif nums := numbers_in(_without(text, own)):
             out.append(_f("C1", "P0", where, f"a number with no model id: {', '.join(nums[:3])} in {text[:80]!r}"))
     return out
+
+
+def _without(text: str, names: list[str]) -> str:
+    for n in names:
+        text = text.replace(n, " ")
+    return text
 
 
 def c3(spec: DocSpec, model: ThemeModel) -> list[Finding]:

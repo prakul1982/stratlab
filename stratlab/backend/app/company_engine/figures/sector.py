@@ -175,6 +175,20 @@ def collector_notes(inputs: dict) -> dict[str, tuple[str, str]]:
     return out
 
 
+def in_range(fv: FigureValue, kpi: lens.KPI) -> FigureValue:
+    """sweep198 (SBICARD's stored page: NII over assets 25.52% against the NBFC lens's 0 to 25): an "ok" figure outside its lens KPI's own
+    plausible range is kept for display in state "check" with its F7 flag, never counted (the module's note; K7), whichever reader wrote it
+    (the theme engine's readers bound only the catalog's measures, so a page's lender figure came through as "ok")."""
+    rng = getattr(kpi, "range", None)
+    if fv.state != "ok" or fv.value is None or not rng or len(rng) != 2:
+        return fv
+    lo, hi = rng
+    if lo <= fv.value <= hi:
+        return fv
+    return fv.model_copy(update={"state": "check", "flags": [f"F7: outside the measure's range {lo:g} to {hi:g}{kpi.unit if kpi.unit == '%' else ''}; "
+                                                              "held by a check", *fv.flags]})
+
+
 def lens_kpi(fig: CompanyFigures, kpi: lens.KPI, family: str, diversified: bool, region: str, sym: str,
              notes: dict[str, tuple[str, str]] | None = None) -> LensKpi:
     base = dict(id=kpi.id, name=kpi.name, unit=kpi.unit, definition=kpi.definition, direction=kpi.direction, period=kpi.period,
@@ -185,6 +199,7 @@ def lens_kpi(fig: CompanyFigures, kpi: lens.KPI, family: str, diversified: bool,
                           source=SourceRef(kind="lens", ref=f"{region}:{sym}:{family}:{kpi.id}"))
         return LensKpi(**base, values=[off], status="not_disclosed", gap="source_unavailable")
     if fv is not None and fv.value is not None:
+        fv = in_range(fv, kpi)
         return LensKpi(**base, values=[fv], status="populated")       # a "check" figure keeps its state and F7 flag (K7 reads them)
     gap, flags = _why(fv, kpi)
     note = next(((notes or {})[f.key] for f in kpi.figure if f.key in (notes or {})), None)

@@ -100,6 +100,16 @@ def cash(ctx: Ctx):
                                                                                     "cent" if pct else "as a multiple of its net profit; "
                                                                                     "above one times") +
                                ", the year brought in more cash than it booked as profit.", min_h=2.6))
+    else:
+        # sweep198 (IDEA and OLAELEC, years of losses: cash from operations over a loss is not meaningful, so the page had only its
+        # table, 22% full, and led with no visual): the lines themselves, a small chart a line, lead the page
+        groups = [g for g in (group(ctx, n, p, labels) for n, p in (("Cash from operations", "st:cfo"), ("Net profit", "st:profit"),
+                                                                    ("Free cash flow", "st:fcf"))) if g]
+        if groups:
+            blocks.append(S.visual("small_multiples", "cash_lines", "Cash from operations and net profit by year",
+                                   {"groups": groups, "shared": False, "cols": 2},
+                                   "A small chart a line, each on its own scale, a point a year: with a loss in a year, the cash it brought "
+                                   "in is set beside the loss, as their ratio means nothing then.", min_h=3.4))
     t = year_table(ctx, "cash_years", "Profit into cash by year", labels,
                    [("Net profit", "st:profit"), ("Cash from operations", "st:cfo"), ("Capex", "st:capex"), ("Depreciation", "st:dep"),
                     ("Free cash flow", "st:fcf")],

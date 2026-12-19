@@ -362,7 +362,8 @@ def spans(tid: str, slots: dict, ref_of: Callable[[str], dict]) -> list[dict]:
         if k in FIGURE_KINDS or k == "date":
             out.append(ref_of(x))
         elif k == "quoted":
-            out.append({"text": str(slots.get(x) or ""), "outlet": "filing"})
+            from ..words import uncut          # sweep198: a stored cut ("... Limited, a…") is printed to its last whole clause (L1)
+            out.append({"text": uncut(str(slots.get(x) or "")), "outlet": "filing"})
         else:
             out.append({"text": label_text(k, slots.get(x))})
     merged: list[dict] = []

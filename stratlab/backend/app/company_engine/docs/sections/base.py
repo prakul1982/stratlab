@@ -129,8 +129,11 @@ def name_cell(ctx: Ctx, sym: str) -> dict:
 
 
 def quoted(t: str, src: str = "filing") -> dict:
-    """Another's words printed as they are (a filing's title, a holder's name): never read for a figure of ours (theme spec PROPER)."""
-    return {"text": str(t or ""), "outlet": src}
+    """Another's words printed as they are (a filing's title, a holder's name): never read for a figure of ours (theme spec PROPER).
+    sweep198: words the store kept cut, with an ellipsis at their end, are printed to their last whole clause (uncut)."""
+    from ...words import uncut
+    return {"text": uncut(str(t or "")), "outlet": src}
+
 
 
 def years_with(ctx: Ctx, prefix: str, most: int = 10) -> list[str]:
