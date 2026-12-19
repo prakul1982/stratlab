@@ -279,7 +279,8 @@ def without_subtotals(segments: list | None) -> list:
     3.7%, so a third of its revenue was counted twice, the shares summed over it, and the double count, placed in no family of the
     company's, marked it diversified): a row whose name says it is a total and whose share (else revenue) is the sum of two or more other
     rows, those its name leads when any (else all the others), is a subtotal of rows already listed and is left out. Shares that summed to
-    the whole with it counted (shares of the listed segments) are restated over the rows left, their own sum, rounded to 0.1. Pure."""
+    the whole with it counted (shares of the listed segments) are restated over the rows left, their own sum, rounded to 0.1. Shares that
+    add up to more than the whole, and to the whole without one row alone, are two cuts: that row is left out. Pure."""
     segs = [x for x in segments or [] if isinstance(x, dict)]
     drop = set()
     for i, s in enumerate(segs):
@@ -296,6 +297,15 @@ def without_subtotals(segments: list | None) -> list:
             if abs(sum(got) - own) <= (tol if tol is not None else max(0.01 * abs(own), 0.5)):
                 drop.add(i)
             break
+    shares = [_num(s.get("share_pct")) for i, s in enumerate(segs) if i not in drop]
+    if not drop and len(shares) >= 3 and all(v is not None for v in shares) and sum(shares) > 100.0 + 1.0:
+        # gold196 (the recaptured MARUTI: its domestic models' shares of domestic volume, 100% between them, and "Exports 15.5% of total
+        # sales volume" beside them, a mix of 115.5%): shares over the whole where leaving out one row alone makes them the whole again
+        # are two cuts of the company, and that row, another cut, is left out of the split
+        one = [i for i in range(len(segs)) if abs(sum(shares) - shares[i] - 100.0) <= SUBTOTAL_TOL]
+        if len(one) == 1:
+            drop.add(one[0])
+            return [s for i, s in enumerate(segs) if i not in drop]
     if not drop:
         return list(segments or [])
     kept = [s for i, s in enumerate(segs) if i not in drop]

@@ -10,7 +10,9 @@ and what its artifacts now hold differently. A test checks that every current ve
   it out, and shares that summed to the whole with it counted are restated over the rows left (`family.without_subtotals`, read by the
   family rules and the segments page): APOLLOHOSP's "Apollo HealthCo (total)" 30.1% beside its offline 26.5% and online 3.7% parts counted
   a third of its revenue twice and marked it diversified, its hospital measures (ARPOB, occupancy, beds) turned off; it is one hospitals
-  business again (hospitals 51.2%, pharmacies 43.2%, clinics 5.6%). Figures: the sector collector's read of a KPI itself comes before a
+  business again (hospitals 51.2%, pharmacies 43.2%, clinics 5.6%); shares that add up to more than the whole, and to the whole without
+  one row alone, are two cuts and that row is left out (MARUTI's domestic models, 100% of domestic volume, beside "Exports" 15.5% of
+  total volume drew a mix of 115.5%). Figures: the sector collector's read of a KPI itself comes before a
   figure matched by its name for the same period (the theme engine's `measures.pick`, theme figures 3: BHARTIARTL's mobile subscribers
   377.2 million, never its "Total customer base (consolidated)" 692.6 million with homes and Africa in it); a KPI read only from the
   monthly sales filings, with those filings not stored, is "not stored yet" with where else it was looked for, never "not disclosed"

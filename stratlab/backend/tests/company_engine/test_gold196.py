@@ -66,6 +66,16 @@ def test_a_subtotal_beside_its_parts_is_left_out_and_the_shares_restated():
     assert F.without_subtotals(plain) == plain
 
 
+def test_a_row_of_another_cut_is_left_out_of_a_mix_over_the_whole():
+    segs = [{"name": "Cars", "share_pct": 47.8}, {"name": "UVs", "share_pct": 40.2}, {"name": "Vans", "share_pct": 6.3},
+            {"name": "LCV", "share_pct": 1.8}, {"name": "Other makers", "share_pct": 3.9}, {"name": "Exports", "share_pct": 15.5}]
+    assert [s["name"] for s in F.without_subtotals(segs)] == ["Cars", "UVs", "Vans", "LCV", "Other makers"]
+    two = [{"name": "A", "share_pct": 60.0}, {"name": "B", "share_pct": 50.0}, {"name": "C", "share_pct": 10.0}]
+    assert F.without_subtotals(two) == two                      # no one row makes it whole: nothing is guessed
+    m = MB.build(FX.golden("maruti"), BUILT_AT)
+    assert abs(sum(r.share_pct for r in m.segments.periods[0].segments) - 100) < 0.5
+
+
 def test_apollo_is_read_as_one_hospitals_business_with_its_measures_on():
     m = MB.build(FX.golden("apollohosp"), BUILT_AT)
     assert m.header.family == "hospitals" and not m.header.diversified
