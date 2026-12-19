@@ -202,6 +202,18 @@ def test_each_industry_s_measures_are_read_from_the_company_s_own_words_and_unit
         assert fv is None or fv.value is not None or fv.flags[0].startswith(K.NOT_DISCLOSED)
 
 
+def test_one_terminal_s_volume_is_never_read_as_the_company_s():
+    """The in-logistic capture's ADANIPORTS business update: "CWIT handled highest ever monthly volume at 134,960 TEUs in Mar'26" (one
+    terminal abroad) beside the company's own "Total cargo volume" of 50 MMT in Nov 2026."""
+    row = {"metric": "Total cargo volume", "unit": "MMT", "span": "month", "period": "2026-11", "value": 50.0, "change_year": 22.0,
+           "filed": "2026-12-02", "url": "u", "measures": [
+               {"metric": "Total cargo volume", "unit": "MMT", "period": "2026-11", "value": 50.0, "own": True},
+               {"metric": "Container volume at CWIT", "unit": "TEUs", "period": "2026-03", "value": 134960.0, "own": True}]}
+    got = sector_reads.read_company("ports", "ADANIPORTS", "IN", row)["ops"]
+    assert got["cargo_volume"].value == 50.0 and got["cargo_volume"].period.end == "2026-11-30"
+    assert got["container_volume"].value is None
+
+
 def test_a_margin_not_in_dollars_a_barrel_is_never_read_as_one():
     got = sector_reads.read_company("oil_gas", "X", "IN", None, _doc(("Gross refining margin", "Rs 650 crore", "Q2 FY27")))["ops"]
     assert got["grm"].value is None and got["grm"].flags[0].startswith(K.NOT_DISCLOSED)
