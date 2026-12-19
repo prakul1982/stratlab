@@ -41,7 +41,8 @@ def test_only_the_owner_gets_a_companys_inputs_and_only_by_get(w):
 
 
 def test_the_capture_holds_every_stored_part_and_reads_no_source(w, monkeypatch):
-    from app import company_deck, company_tables, deepdive, main, public_themes, redflags, results
+    from app import company_tables, deepdive, main, public_themes, redflags, results
+    from app.deckkit import market as market_cache          # rm199: the candle-cache helpers moved out of company_deck.py
     from app.intel import kpi_collect, routes, sector_metrics
     today = date(2026, 12, 16)
     facts = {"name": "Tata Consultancy Services Ltd", "years": [{"year": "Mar 2026", "sales": 255000.0}], "quarters": [{"quarter": "Sep 2026"}],
@@ -62,7 +63,7 @@ def test_the_capture_holds_every_stored_part_and_reads_no_source(w, monkeypatch)
                                                                     {"id": 2, "symbol": "INFY", "at": "2026-11-02"}])
     monkeypatch.setattr(redflags, "current", lambda r, rows: rows)
     monkeypatch.setattr(results, "lookup", lambda r, s: {"next": {"date": "2027-01-09"}, "last": None})
-    monkeypatch.setattr(company_deck, "_bars_from_cache", lambda s, r: [{"t": "2026-12-15T00:00:00", "c": 3400.0, "h": 1}])
+    monkeypatch.setattr(market_cache, "bars_from_cache", lambda s, r: [{"t": "2026-12-15T00:00:00", "c": 3400.0, "h": 1}])  # rm199: moved
     monkeypatch.setattr(company_tables, "_peers", lambda r, s, see: {"basis": "industry", "basis_words": "same industry", "as_of": "2026-12-15",
                                                                     "rows": [{"symbol": "INFY", "name": "Infosys Ltd", "pe": 25.0}]})
     monkeypatch.setattr(public_themes, "themes_of", lambda r: {"TCS": [("/themes/in/it", "IT services", "Large IT services")]})

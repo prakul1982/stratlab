@@ -134,27 +134,6 @@ def test_the_floor_takes_small_or_stale_companies_and_leaves_the_rest():
     assert D.theme_period([{"year": "Mar 2026", "revenue": 5, "status": "core"}] * 3 + [{"year": "Dec 2025", "revenue": 5, "status": "core"}]) == "Mar 2026"
 
 
-def test_the_deck_lists_the_floors_companies_once_in_its_appendix():
-    """Fails on R88: the deck printed Tahmar's row of n.m. in the layer's table; now one appendix page lists it, with why, and no layer
-    table holds it."""
-    from app import deck
-    from app.intel import theme_routes as TR
-    from tests.test_r18_deck import NOW
-    dive = _alco_dive()
-    m = {"sector": "Alcoholic beverages", "value_chain": [], "placements": {"checked": True}}
-    slides = deck.theme_plan(TR.deck_view("IN", m, dive), now=NOW)[0]
-    # (rel90: the roll's pages are records kept with the deck, read with it: deck.with_held)
-    slides = deck.with_held(slides)
-    small = [s for s in slides if s.title.startswith(deck.DUST_TITLE)]
-    assert len(small) == 1
-    rows = [r for b in small[0].blocks if b["kind"] == "table" for r in b["rows"] if not isinstance(r, dict)]
-    assert rows == [["Tahmar Enterprises Ltd", "Grain distilling and extra neutral alcohol", "revenue of ₹2.3 crore in Mar 2026 and no market value"]]
-    # (the method page names it with the floor's line, rel90: a name, never a row of figures)
-    others = [r for s in slides if not s.title.startswith((deck.DUST_TITLE, deck.METHOD_TITLE)) for b in s.blocks if b["kind"] == "table"
-              for r in b["rows"] if not isinstance(r, dict) and any("Tahmar" in str(x) for x in r)]
-    assert not others
-
-
 # ---------- 4. Indian flagships with no stored words of their own: a profile page under the company's earlier name ----------
 KPIL = ("Kalpataru Power Transmission Ltd is a global EPC player with diversified interest in power transmission and distribution, oil and gas "
         "pipeline, railways and biomass based power generation.")
@@ -454,12 +433,10 @@ def test_a_new_listing_is_in_no_52_week_or_150_day_count():
 def test_a_revenue_on_an_unchecked_basis_is_said_so_on_the_theme_page_and_the_deck_row():
     """Fails on R88: IGL Spirits' ₹8,416 crore (its listing note: ₹2,801 crore combined net revenue for FY2026) was printed on the public
     theme page as any other revenue; the page now marks it "revenue basis not confirmed", as the deck's row does."""
-    from app import deck
     from app import public_themes as P
     dive = {"layers": [{"layer": "Other", "companies": [{"symbol": "IGLSPIRITS", "basis_apart": "its revenue ... only stored year"},
                                                        {"symbol": "MONIKA"}]}]}
     assert P.basis_apart_of(dive) == {"IGLSPIRITS"} and P.BASIS_NOTE == "revenue basis not confirmed"
-    assert deck.ROLL_TAG[D.BASIS_KIND] == "basis not confirmed" and D.BASIS_KIND == P.BASIS_NOTE
 
 
 def test_every_count_of_companies_with_figures_leaves_out_the_floors_companies():
@@ -495,24 +472,6 @@ def test_the_demerger_rule_fires_on_the_live_shape_a_successor_with_its_first_ye
     # guard: with no successor in the theme, the demerging company stays, its figures the whole company's
     alone = _alco_dive({"INDIAGLYCO": ig}, corp={"INDIAGLYCO": [{"kind": "demerger", "ex_date": "2026-09-02"}]}, spirits=("INDIAGLYCO",))
     assert "INDIAGLYCO" in alone["company_wide"] and not alone["too_small"][1:]
-
-
-def test_every_row_printing_an_unchecked_basis_revenue_carries_the_mark():
-    """Fails on R90 (the live deck: IGL Spirits' "₹8,416 cr" and its margins unmarked in "Every company's figures", its smaller-layers row
-    marked): every row that prints its revenue carries "(basis not confirmed)", the note says P/E and P/B do not rest on revenue."""
-    from app import deck
-    from app.intel import theme_routes as TR
-    from tests.test_r18_deck import NOW
-    from tests.test_theme1 import facts
-    igl = facts("IGLSPIRITS", "IGL Spirits Ltd", [8416] * 4, [5.8] * 4, [244] * 4, cap=5068,
-                industry=("Fast Moving Consumer Goods", "Beverages", "Breweries & Distilleries"))
-    igl["years"] = igl["years"][-1:]
-    dive = _alco_dive({"IGLSPIRITS": igl})
-    slides = deck.with_held(deck.theme_plan(TR.deck_view("IN", {"sector": "Alcoholic beverages", "value_chain": [], "placements": {}}, dive),
-                                            now=NOW)[0])
-    rows = [r for s in slides for b in s.blocks if b["kind"] == "table" for r in b["rows"] if not isinstance(r, dict)
-            and str(r[0]).startswith("IGL Spirits") and any("8,416" in str(x) for x in r)]          # (a row of the company's figures)
-    assert rows and all("basis not confirmed" in str(r[0]) for r in rows), rows
 
 
 def test_insider_list_reads_documents_on_the_exchanges_new_archive_host():

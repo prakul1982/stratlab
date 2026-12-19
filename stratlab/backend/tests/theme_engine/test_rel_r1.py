@@ -10,15 +10,16 @@ from app.theme_engine import compat, nightly, serve, store
 from tests.theme_engine.test_r1b_engine import built, theme
 
 
-def test_deck_keys_change_only_for_a_theme_served_by_the_engine():
+def test_deck_keys_carry_the_mode_and_the_model_of_every_theme():
+    # (changed on purpose, rm199: every theme is served by the engine; v1 and shadow keys were v1's own)
     m = {"sector": "Batteries"}
     dive = {"engine_key": "model:sha256:abc"}
-    assert serve.deck_key_part("IN", "Batteries", m, dive, {}) == ()
-    assert serve.deck_key_part("IN", "Batteries", m, dive, {"THEME_ENGINE": "shadow"}) == ()
-    env = {"THEME_ENGINE_THEMES": "IN:batteries=v2data"}
-    assert serve.deck_key_part("IN", "Batteries", m, dive, env) == ("engine", "v2data", "model:sha256:abc")
-    assert serve.deck_key_part("IN", "Batteries", m, {"engine_fallback": "v1"}, env) == ("engine", "v2data", "fallback:v1")
-    assert serve.deck_key_part("US", "Batteries", m, dive, env) == ()
+    assert serve.deck_key_part("IN", "Batteries", m, dive, {}) == ("engine", "v2", "model:sha256:abc")
+    assert serve.deck_key_part("IN", "Batteries", m, dive, {"THEME_ENGINE": "shadow"}) == ("engine", "v2", "model:sha256:abc")
+    env = {"THEME_ENGINE_THEMES": "IN:batteries=last_good"}
+    assert serve.deck_key_part("IN", "Batteries", m, dive, env) == ("engine", "last_good", "model:sha256:abc")
+    assert serve.deck_key_part("IN", "Batteries", m, {"engine_fallback": "not_ready"}, env) == ("engine", "last_good", "fallback:not_ready")
+    assert serve.deck_key_part("US", "Batteries", m, dive, env) == ("engine", "v2", "model:sha256:abc")
 
 
 def test_the_v2data_dive_names_the_model_it_was_made_from(monkeypatch):
@@ -65,15 +66,13 @@ NIGHT = datetime(2026, 12, 12, 22, 0, tzinfo=timezone.utc)          # 03:30 IST
 DAY = datetime(2026, 12, 12, 6, 0, tzinfo=timezone.utc)             # 11:30 IST
 
 
-def test_the_index_is_due_only_at_night_and_only_with_a_theme_on_the_engine(monkeypatch):
+def test_the_index_is_due_only_at_night_for_every_market(monkeypatch):
+    # (changed on purpose, rm199: every theme is on the engine, so every market is indexed each night)
     from app import run_marks
     monkeypatch.setattr(run_marks, "status", lambda *a, **k: None)
-    assert nightly.regions({}) == [] and nightly.due(NIGHT, {}) == []
-    assert nightly.regions({"THEME_ENGINE": "shadow"}) == ["IN", "US"]
-    env = {"THEME_ENGINE_THEMES": "US:reits=shadow,IN:x=v1"}
-    assert nightly.regions(env) == ["US"] and nightly.due(NIGHT, env) == ["US"] and nightly.due(DAY, env) == []
+    assert nightly.regions({}) == ["IN", "US"] and nightly.due(NIGHT, {}) == ["IN", "US"] and nightly.due(DAY, {}) == []
     monkeypatch.setattr(run_marks, "status", lambda *a, **k: "done")
-    assert nightly.due(NIGHT, env) == []
+    assert nightly.due(NIGHT, {}) == []
 
 
 def test_a_night_runs_once_and_keeps_its_outcome(monkeypatch):
@@ -91,5 +90,5 @@ def test_a_night_runs_once_and_keeps_its_outcome(monkeypatch):
     assert nightly.tick(NIGHT, env, store=object(), build=lambda r, st: built_for.append(r) or Idx()) is None     # once a night
     assert run_marks.read(nightly.RUN_KEY)["status"] == "done" and nightly.status()["companies"]["IN"] == 42
     row = nightly.admin_row()
-    assert row["id"] == "engine-index" and row["schedule"] == "Off" and row["state"] == "ok"           # this process: every theme on v1
+    assert row["id"] == "engine-index" and row["schedule"] != "Off" and row["state"] == "ok"     # (changed on purpose, rm199: on for every market)
     assert row["run"] == [{"label": "Run now", "path": "/admin/theme-engine/index"}] and "42 companies" in row["log"][0]

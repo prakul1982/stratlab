@@ -16,7 +16,7 @@ import sys
 import httpx
 import pytest
 
-from app import deck, public_themes, stock_pages
+from app import public_themes, stock_pages
 from app.intel import sec
 from app.intel import theme_base as B
 from app.intel import theme_changes as C
@@ -228,18 +228,6 @@ def test_e77_a_way_of_earning_takes_a_company_into_a_layer_only_where_its_words_
     assert B.model_said("We are a fabless company; our products are made by foundries.", "fabless", tw)
     assert B.model_said("", "fabless", tw) and B.sells_layer(fab, named, "", None, tw, "fabless") is True
     assert B.model_said("makes graphics processors", "fabless", tw)          # what a fabless company is of: its chips (theme_check.MODEL_OF)
-
-
-# ---------- 3. counts that add up ----------
-def test_e77_the_notes_companies_line_says_those_listed_twice():
-    """Fails before: the REITs deck's notes said "195 companies in all, each in one layer: 199 from the exchange's official industries."."""
-    assert deck.who_companies(195, 199, 0, 0, 4, 0) == ("195 companies in all, each in one layer: 199 from the exchange's official industries, "
-                                                         "less 4 listed twice under another symbol, counted once.")
-    assert deck.who_companies(584, 588, 0, 2, 6, 0) == ("584 companies in all, each in one layer: 588 from the exchange's official industries, "
-                                                         "2 added by the AI from other industries, less 6 listed twice under another symbol, counted once.")
-    # (guard) as before where nothing is listed twice; the rest by where it came from
-    assert deck.who_companies(10, 8, 0, 1, 0, 1) == ("10 companies in all, each in one layer: 8 from the exchange's official industries, "
-                                                      "1 added by the AI from other industries, 1 kept on their own words from other industries.")
 
 
 # ---------- 4. change-log churn ----------

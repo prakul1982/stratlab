@@ -1,17 +1,8 @@
 """Round 20: the owner on Chrome, live."""
 from datetime import datetime, timezone
 
-from app import deck
 from app.intel.news import plain_headline
 from tests.test_investor import view_for_deck
-
-
-def test_the_deck_footer_is_dated_in_ist_like_the_page():
-    # 21:38 UTC on 14 Oct is 03:08 IST on 15 Oct: the page said 15 Oct, the footer 14 Oct (R20-016)
-    _, footer = deck.plan(view_for_deck(), now=datetime(2026, 10, 14, 21, 38, tzinfo=timezone.utc))
-    assert footer.endswith("· Deep dive · 15 Oct 2026")
-    _, footer = deck.plan(view_for_deck(), now=datetime(2026, 10, 14, 10, 0, tzinfo=timezone.utc))
-    assert footer.endswith("· 14 Oct 2026")
 
 
 def test_headlines_that_tell_the_reader_to_buy_or_sell_are_not_shown():

@@ -29,7 +29,7 @@ LIMITS = {"kpis": 8, "costs": 6, "drivers": 8, "rules": 6, "questions": 6, "glos
 
 
 def _P():
-    from ... import guide_primer
+    from ...deckkit import primer as guide_primer
     return guide_primer
 
 

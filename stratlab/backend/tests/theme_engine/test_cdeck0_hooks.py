@@ -150,9 +150,8 @@ def test_a_companys_last_good_build_is_read_as_a_company_model():
     assert best.good_candidate(st, "IN", "TCS", "mk-new") == (None, None)                        # a theme of that id has none
 
 
-def test_a_company_without_its_switch_yet_has_no_v1_grade_and_records_nothing_and_raises_nothing(capsys):
-    st = store.Store(store.MemoryBackend())
-    assert best.v1_candidate(st, "IN", "TCS", subject="company") is None
+def test_a_company_without_its_switch_yet_records_nothing_and_raises_nothing(capsys):
+    # (changed on purpose, rm199: there is no v1 candidate to ask about any more)
     best.record("IN", "TCS", {"served": "new"}, "TCS", subject="company")
     assert "served version not recorded" in capsys.readouterr().out
 

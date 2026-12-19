@@ -132,7 +132,7 @@ def test_the_v2_pages_words_are_the_stored_descriptions_and_the_kept_primer(monk
     base, _ = F.golden("private-banks")
     sym = next(iter(base.companies))
     src = SimpleNamespace(about=lambda s: {"description": f"{s} takes deposits and lends."} if s == sym else None)
-    import app.guide_primer as GP
+    import app.deckkit.primer as GP          # rm199: moved from app/guide_primer.py
     monkeypatch.setattr(GP, "stored", lambda r, theme, m: {"money_flow": {"actors": []}})
     about, primer = serve.words_for("IN", "Private banks", {}, base, (src, None, None))
     assert about == {sym: {"description": f"{sym} takes deposits and lends."}} and primer == {"money_flow": {"actors": []}}

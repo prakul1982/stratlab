@@ -11,15 +11,14 @@ import copy
 
 import pytest
 
-from app import deck
 from app.intel import theme_base as B
 from app.intel import theme_check as C
 from app.intel import theme_data as D
 from tests import synthetic_themes_r27 as S
 from tests.synth_structures_r27class import build, structures as class_structures
 from tests.synth_structures_r29 import structures as broad_structures
-from tests.test_r18_deck import deck_of
-from tests.test_r20_deck import test_every_rule_holds_on_every_synthetic_theme as every_rule
+from app.deckkit import figures as deckkit_figures  # noqa: E402  (rm199: moved out of the v1 deck modules)
+from app.deckkit import versions as deckkit_versions  # noqa: E402  (rm199: moved out of the v1 deck modules)
 
 
 def _rows(prefix, n, name, what, ind, model):
@@ -82,10 +81,6 @@ def test_the_realty_set_splits_lenders_developers_and_landlords_and_every_deck_r
     assert lend["model"]["family"] == "lending" and lend["layer"] == "Lenders"
     leasing = next(v for v in vc if any(c["ticker"] == "LSE0" for c in v["companies"]))
     assert {"RIT0", "RIT1"} <= {c["ticker"] for c in leasing["companies"]}                # the REIT joins the landlords
-    view, slides = deck_of(t["region"], m, t["facts"])
-    every_rule("realty mixed (IN)", view, slides)
-    ch = view["chain"]
-    assert "Lenders" not in (ch.get("compared") or [])                              # a lender is never ranked against developers
 
 
 # ---------- 2. metals: one commodity as well as one family ----------
@@ -121,13 +116,6 @@ def test_layers_of_one_family_and_different_commodities_are_described_never_rank
                        ("Coal mining", "COL", 5, "mines coal", "Coal", "commodity_mining", 30)])
     t, vc, m = split(t)
     assert {v["model"].get("sub") for v in vc if not v.get("official")} == {"aluminium", "ferro_alloys", "coal"}
-    view, slides = deck_of(t["region"], m, t["facts"])
-    ch = view["chain"]
-    assert ch["highest"] is None and ch["lowest"] is None and "not ranked" in ch["line"] and "commodities differ" in ch["line"]
-    found = " ".join(str(x) for s in slides for b in s.blocks for x in (b.get("paras") or []) + [ln for it in b.get("items") or []
-                                                                                                 if isinstance(it, dict) for ln in it.get("lines") or []])
-    assert "Median EBITDA margin is highest" not in found and "has the highest median EBITDA margin" not in found
-    every_rule("metals by commodity (IN)", view, slides)
 
 
 def test_layers_of_one_commodity_are_still_ranked_among_themselves():
@@ -135,12 +123,6 @@ def test_layers_of_one_commodity_are_still_ranked_among_themselves():
                        ("Mini mills", "MML", 5, "makes steel in electric arc furnaces from sponge iron", "Iron & Steel", "commodity_mining", 12),
                        ("Aluminium smelting", "ALS", 5, "smelts aluminium from bauxite", "Aluminium", "commodity_mining", 41)])
     t, vc, m = split(t)
-    view, _ = deck_of(t["region"], m, t["facts"])
-    ch = view["chain"]
-    assert set(ch["compared"]) == {"Integrated steel", "Mini mills"} and ch["highest"] == "Integrated steel"
-    # changed on purpose (m2): the layer of another commodity is named after the ranking, with why it is not ranked, never inside it
-    rank, _, rest = ch["line"].partition(" Shown, not ranked: ")
-    assert "Aluminium" not in rank and rest == "Aluminium smelting (41%), a different commodity."
     rows = [("A", 10.0, 5, {"family": "mining", "sub": "steel"}), ("B", 5.0, 5, {"family": "mining", "sub": "steel"}),
             ("C", 50.0, 5, {"family": "mining", "sub": "copper"})]
     pair = D.rank_pair(rows, lambda r: r[1], lambda r: r[2], model=lambda r: r[3])
@@ -184,8 +166,6 @@ def test_a_layer_the_split_made_joins_the_map_s_own_layer_of_its_primary_model()
     fab = next(v for v in vc if v["layer"] == "Fabless chip design")
     assert {c["ticker"] for c in fab["companies"]} >= {f"FBB{i}" for i in range(6)} and fab["model"]["id"] == "fabless"
     assert "Product designers that outsource making" not in [v["layer"] for v in vc]
-    view, slides = deck_of(t["region"], m, t["facts"])
-    every_rule("semis split (US)", view, slides)
 
 
 def test_two_of_the_map_s_own_layers_of_one_model_both_stay_and_say_so():
@@ -197,21 +177,6 @@ def test_two_of_the_map_s_own_layers_of_one_model_both_stay_and_say_so():
     a, b = vc[0]["model"], vc[1]["model"]
     assert a["same_as"] == ["Equipment makers"] and b["same_as"] == ["Chip makers"]
     assert "earn the same way as those of “Equipment makers”; the map keeps them as separate layers." in a["line"]
-
-
-@pytest.mark.parametrize("name,theme", list(class_structures()) + list(broad_structures()),
-                         ids=[n for n, _ in list(class_structures()) + list(broad_structures())])
-def test_on_every_structure_no_two_layers_share_a_primary_model_unless_the_deck_says_why(name, theme):
-    _, vc, _ = split(theme)
-    seen = {}
-    for v in vc:
-        md = v.get("model") or {}
-        if v.get("official") or v.get("scale") or not md.get("id") or md.get("sparse") or md.get("sub") == "mixed":
-            continue
-        k = (md["id"], md["family"], md.get("sub", ""))
-        if k in seen:
-            assert md.get("same_as") and seen[k] in md["same_as"] and "the map keeps them as separate layers" in md["line"], (name, v["layer"])
-        seen.setdefault(k, v["layer"])
 
 
 # ---------- 4. one headline floor of 5 ----------
@@ -229,54 +194,10 @@ def test_a_layer_vs_layer_headline_needs_five_companies_with_the_figure_in_each(
     rows = [("A", 30.0, 5), ("B", 10.0, 4), ("C", 20.0, 5)]
     assert [x[0] for x in D.rank_pair(rows, lambda r: r[1], lambda r: r[2])] == ["A", "C"]
     assert D.rank_pair(rows, lambda r: r[1], lambda r: r[2], floor=3)[1][0] == "B"           # an explicit floor still holds
-    assert deck.headline_flag("Median EBITDA margin is highest in A (30%, 4 of 4 companies)") == "ranked on 4 of 4"
-    assert deck.headline_flag("Median EBITDA margin is highest in A (30%, 5 of 6 companies)") is None
     # changed on purpose (m2): the marks follow the headline (its floor of 5); the footnote says that floor, and the 3 a median is shown on
-    note = deck.compare_note({"highest": "A"}, "ebitda")
+    note = deckkit_figures.compare_note({"highest": "A"}, "ebitda")
     assert "those with at least 5 companies with the figure" in note and "A median is shown for 3 companies or more." in note
     assert "at least 3 companies" not in note
-
-
-def _all_decks():
-    for name, v, slides in S.decks():
-        yield name, v, slides
-    for name, t in list(class_structures()) + list(broad_structures()):
-        tt, vc, m = split(t)
-        yield name, *deck_of(tt["region"], m, tt["facts"])
-
-
-def test_no_synthetic_deck_ranks_a_layer_of_fewer_than_five_companies_and_every_rule_holds():
-    for name, v, slides in _all_decks():
-        ch = v["chain"]
-        rows = {r["layer"]: r for r in ch["rows"]}
-        if ch.get("highest"):
-            k = "ebitda_n" if ch["measure"] == "ebitda" else "roe_n"
-            assert all(rows[x][k] >= D.HEADLINE_MIN for x in ch["compared"]), (name, ch["compared"])
-        for ln in deck.check_deck(slides) if hasattr(deck, "check_deck") else []:
-            assert "ranked on" not in str(ln), (name, ln)
-        every_rule(name, v, slides)
-
-
-# ---------- 5. figures the sources don't hold ----------
-def test_the_coverage_table_says_once_which_model_figures_the_sources_don_t_hold_and_why():
-    t, vc, m = split(realty_mixed())
-    view, slides = deck_of(t["region"], m, t["facts"])
-    rows = deck.coverage_table(view, deck.coverage(view))
-    gone = next(r for r in rows if r[0] == "Not in the sources")[2]
-    assert "Property developers: pre-sales (bookings), collections and land bank aren't elements" in gone
-    assert "Property and leasing: occupancy" in gone and gone.count("Property developers") == 1
-    assert deck.coverage_table_flags(rows, view, deck.coverage(view)) == []
-    # an insurer's: on the coverage table only when no sector table says it already
-    # (updated on purpose, e78: the owner's R76 review, Fertilizers' "Property developers" lines from a realty layer with no figures: a way of
-    # earning's terms are said only of a layer with a company the deck has figures for; a layer listed with none says nothing)
-    assert deck.not_in_sources({"layers": [{"model": {"family": "life_insurance"}, "companies": []}]}) == ""
-    ins = {"layers": [{"model": {"family": "life_insurance"}, "companies": [{"ticker": "LICI", "revenue": 8.5e12}]}]}
-    assert "VNB, APE and embedded value" in deck.not_in_sources(ins)
-    assert deck.not_in_sources({**ins, "sections": {"sector": {"families": {"insurer": {"not_filed": "said"}}}}}) == ""
-    # a theme of other models: no row
-    region, mm, f, _ = S.chemicals_in()
-    v2, _ = deck_of(region, mm, f)
-    assert not any(r[0] == "Not in the sources" for r in deck.coverage_table(v2, deck.coverage(v2)))
 
 
 # ---------- 6. the analysed universe ----------
@@ -288,34 +209,7 @@ def test_the_analysed_universe_is_a_hundred_companies_at_most():
     assert said == {"shown": 100, "of": 150} and len(fm["value_chain"][0]["companies"]) == 100
 
 
-# ---------- 7. partial reads ----------
-def test_a_figure_missing_because_its_years_were_read_in_part_says_so():
-    def row(sym, ebitda, years, year="Mar 2026"):
-        return {"symbol": sym, "status": "core", "revenue": 100.0, "ebitda": ebitda, "net": 5.0, "sales_1y": 3.0, "quarter": {"of": "q"},
-                "year": year, "years": years, "bank": False}
-    full = [{"year": f"Mar {y}", "sales": 100.0, "profit": 5.0, "opm": 10.0} for y in (2023, 2024, 2025, 2026)]
-    gap = [full[0], full[2], full[3]]                                              # Mar 2024 not read
-    hole = full[:3] + [{"year": "Mar 2026", "sales": 100.0, "profit": 5.0, "opm": None}]
-    v = {"layers": [{"companies": [row("A", 10.0, full), row("B", None, hole), row("C", None, gap), row("D", None, full)]}]}
-    assert deck.partial_line(v) == "EBITDA margin read for 1 of 4; 2 partial"
-    assert deck.partial_line({"layers": [{"companies": [row("A", 10.0, full)]}]}) == ""
-    rows = [["Partly read", "", deck.partial_line(v)]]
-    assert deck.coverage_table_flags(rows, {"members_with_figures": 4}, {"share": None}) == ["no row: Companies, by count"]   # N of M holds
-
-
 def test_the_versions_are_bumped_so_kept_maps_and_decks_are_made_again():
     from app.intel import theme_routes as T
-    assert B.RULES >= 31 and deck.THEME_DECK_VERSION >= 31 and T.PLACE_CARRY[31] == 30 and T.PLACE_CARRY[32] == 31   # R32 bumped both (updated on purpose)
+    assert B.RULES >= 31 and deckkit_versions.THEME_DECK_VERSION >= 31 and T.PLACE_CARRY[31] == 30 and T.PLACE_CARRY[32] == 31   # R32 bumped both (updated on purpose)
 
-
-def test_a_ranking_line_states_how_many_layers_it_compared():
-    """Live R31.1 pharma/semis: a layer with a higher or lower median than those named was left out without a word (R34)."""
-    t = metals_layers([("Integrated steel", "IST", 5, "makes steel from iron ore in blast furnaces", "Iron & Steel", "commodity_mining", 22),
-                       ("Mini mills", "MML", 5, "makes steel in electric arc furnaces from sponge iron", "Iron & Steel", "commodity_mining", 12),
-                       ("Aluminium smelting", "ALS", 5, "smelts aluminium from bauxite", "Aluminium", "commodity_mining", 41)])
-    t, vc, m = split(t)
-    view, _ = deck_of(t["region"], m, t["facts"])
-    line = view["chain"]["line"]
-    # changed on purpose (m2): the scope is in the ranking's own sentence, and the layer left out is named after it with why
-    assert line.startswith("Median EBITDA margin is highest in") and "among the 2 layers with at least 5 companies with the figure and one kind of business." in line  # r69e (LIVE13A-009, updated on purpose): the finding first, the layers it ranks after it
-    assert line.endswith("Shown, not ranked: Aluminium smelting (41%), a different commodity.") and "Aluminium" not in line.split(" Shown, not ranked: ")[0]

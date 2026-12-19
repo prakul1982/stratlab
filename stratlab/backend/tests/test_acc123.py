@@ -101,13 +101,11 @@ def test_one_rounded_gap_in_the_headline_and_the_card_N12():
 
 
 def test_the_size_tile_names_members_with_no_market_value_N02():
-    from app import deck
     from app.intel import theme_data as D
     rows = [{"symbol": "NVDA", "name": "Nvidia", "cap": 3.6e12}, {"symbol": "AVGO", "name": "Broadcom", "cap": 1.0e12},
             {"symbol": "TSM", "name": "TSMC", "cap": None, "abroad": True}]
     size = D.size_section(rows)
     assert size["no_value_n"] == 1 and size["no_value"][0]["name"] == "TSMC" and size["with_value"] == 2
-    assert "TSMC" in deck.no_value_words(size) and deck.no_value_words({"total_cap": 1}) == ""
 
 
 def test_the_screens_roe_says_its_basis_N06():

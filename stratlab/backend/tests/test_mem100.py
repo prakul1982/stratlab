@@ -14,7 +14,7 @@ import time
 
 import pytest
 
-from app import db, deck, results, screens, stock_pages
+from app import db, results, screens, stock_pages
 from tests import world
 
 
@@ -166,18 +166,6 @@ def test_a_dive_reads_the_indexs_revenues_once_for_all_its_companies(w, monkeypa
     rows2 = rows + [{"symbol": "INFY", "sales": 50.0, "sales_year": "Mar 2026", "sales_unit": "₹ crore"}]
     monkeypatch.setattr(R, "index_rows", lambda region: rows2)
     assert set(theme_routes._index_sales("IN")) == {"TCS", "INFY"}          # another index: read again
-
-
-def test_the_widths_a_deck_measured_are_let_go_once_it_is_made():
-    deck._measure.cache_clear()
-    with deck._one_deck():
-        w1 = deck._width("Steel makers turn ore and coal into steel", 12)
-        with deck._one_deck():                              # another deck made at the same time
-            deck._width("Coal India", 12)
-        assert deck._measure.cache_info().currsize == 2     # still being made: kept
-        assert deck._width("Steel makers turn ore and coal into steel", 12) == w1
-    assert deck._measure.cache_info().currsize == 0
-    assert deck._width("Steel makers turn ore and coal into steel", 12) == w1      # the same width when asked again
 
 
 def test_a_large_value_is_counted_at_least_at_what_it_holds():

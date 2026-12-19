@@ -1,7 +1,7 @@
 """reit149 (LIVE25 A: the REITs deck ranked its layers on ROE, a figure depreciation of the buildings sets): property owners' layers with no
 EBITDA ranking are set side by side on FFO as a share of revenue, of one FFO basis, before ROE; a lender's still on ROE."""
-from app import deck
 from app.intel import theme_data as D
+from app.deckkit import figures as deckkit_figures  # noqa: E402  (rm199: moved out of the v1 deck modules)
 
 PROPERTY = {"family": "property", "primary": "landlord"}
 
@@ -40,6 +40,6 @@ def test_layers_with_no_ffo_still_rank_on_roe():
 
 def test_the_deck_names_the_measure_it_ranked_on():
     chain = {"highest": "A", "lowest": "B", "line": "x"}
-    assert "FFO as a share of revenue" in deck.compare_note(chain, "ffo_share")
-    assert "return on equity" in deck.compare_note(chain, "roe") and "EBITDA margin" in deck.compare_note(chain, "ebitda")
+    assert "FFO as a share of revenue" in deckkit_figures.compare_note(chain, "ffo_share")
+    assert "return on equity" in deckkit_figures.compare_note(chain, "roe") and "EBITDA margin" in deckkit_figures.compare_note(chain, "ebitda")
     assert D.MEASURE_LABEL["ffo_share"] == "FFO / revenue"

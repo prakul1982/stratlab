@@ -307,22 +307,6 @@ def test_free_makes_one_theme_pdf_a_month_and_nothing_else():
     assert (pub["free"]["deck_kinds"], pub["free"]["deck_formats"], pub["free"]["deck_mark"]) == (["theme"], ["pdf"], True)
 
 
-def test_every_page_of_a_marked_deck_says_made_with_stratlab_and_the_themes_link(monkeypatch):
-    from pypdf import PdfReader
-    from app import deck
-    from tests.test_export import view
-    monkeypatch.setattr(deck, "theme_address", lambda region, sector: "stratlab.studio/themes/in/test-theme")
-    v = view()
-    marked, _ = deck.build_theme_gated(v, pdf=True, marked=True)
-    pages = [p.extract_text() or "" for p in PdfReader(io.BytesIO(marked)).pages]
-    assert len(pages) > 3
-    for i, t in enumerate(pages):
-        flat = " ".join(t.split())
-        assert "Made with StratLab · stratlab.studio" in flat and "stratlab.studio/themes/in/test-theme" in flat, i
-    plain, _ = deck.build_theme_gated(v, pdf=True)
-    assert all("Made with StratLab" not in (p.extract_text() or "") for p in PdfReader(io.BytesIO(plain)).pages)
-
-
 def test_the_free_deck_route_gives_one_marked_pdf_a_month(monkeypatch):
     from app import main
     from app.intel import theme_routes
@@ -349,23 +333,3 @@ def test_the_free_deck_route_gives_one_marked_pdf_a_month(monkeypatch):
     theme_routes.theme_dive_deck("Defence", "IN", "pptx", profile=basic)
     assert made[-1] == ("Defence", "pptx", False)
 
-
-def test_a_marked_deck_is_kept_apart_from_the_shared_store(monkeypatch):
-    from app import computed, deck
-    from app.intel import theme_routes as T
-    from tests.test_export import MAP
-    put = []
-    monkeypatch.setattr(computed, "put", lambda *a, **k: put.append(a))
-    monkeypatch.setattr(computed, "get", lambda *a, **k: None)
-    built = []
-    monkeypatch.setattr(deck, "build_theme_gated", lambda v, pdf=False, marked=False: built.append(marked) or (b"%PDF-" + (b"M" if marked else b"P"), {}))
-    monkeypatch.setattr(T, "deck_view", lambda r, m, dive, extras: {})
-    monkeypatch.setattr(T, "deck_extras", lambda *a, **k: {})
-    monkeypatch.setattr(T, "dive_of", lambda r, theme, m: {"as_of": "2026-11-27"})
-    monkeypatch.setattr(T, "figures_waiting", lambda dive: 0)
-    T.DECK_CACHE._d.clear()
-    R = SimpleNamespace(IST=IST)
-    a = T.deck_file(R, "IN", "Test theme", MAP, {"id": "u"}, "pdf", False, marked=True)
-    b = T.deck_file(R, "IN", "Test theme", MAP, {"id": "u"}, "pdf", False)
-    assert (a, b) == (b"%PDF-M", b"%PDF-P") and built == [True, False] and len(put) == 1     # only the unmarked one is shared
-    assert T.deck_file(R, "IN", "Test theme", MAP, {"id": "u"}, "pdf", False, marked=True) == a and built == [True, False]

@@ -1,27 +1,21 @@
-"""Serving a theme's dive by its THEME_ENGINE flag (plan 8, builder B item 5; plan 9).
+"""Serving a theme's dive, web page, deck and guide by the theme engine (plan 8, builder B item 5; plan 9; rm199).
 
-Flag, per theme, from the environment only (so the default costs nothing: no store or database read under "v1"):
-- THEME_ENGINE: the default mode for every theme, "v1" unless set ("v1" | "v2data" | "shadow" | "v2");
-- THEME_ENGINE_THEMES: per-theme modes, "IN:air-conditioners=v2data,US:reits=shadow" (theme ids are theme_data.slug of the library name).
+rm199 (the owner: "scrap the old one fully and let the new one take over everything"): the engine serves every theme. The modes "v1",
+"shadow" and "v2data" are gone (a mode of theirs still stored or set reads as "v2": `norm`); MODES:
+- v2 (the default everywhere): the engine builds the theme on its page (from the theme's checked map and dive, which stay: the membership
+  is built from them) and serves the best version that passes, the new build or the last passing one (`_best`, best.py): the engine's
+  dive (compat.model_to_dive) with its web page, {"header", "docspec_web", "scenes"} (serve_web.py), and its own deck and guide
+  (files.py). With no version that passes (a crash or a P0 in the new build, and no earlier passing build), the theme's own dive is shown,
+  marked "engine_fallback": "not_ready", the decks and the guide answer "not ready" (theme_routes), and Admin is told (the switch row's
+  "serve": served "none", urgent).
+- last_good (the rollback): the last passing build only; nothing is built on a page view.
 
-Modes (theme_routes' one hook, `engine_dive`, calls `dive_for` with the dive v1 made):
-- v1: that dive, untouched. Nothing else runs.
-- shadow: that dive, untouched; the engine builds the theme behind the page (theme_routes.later, at most SHADOW_PER_HOUR builds an hour
-  in the process) and keeps its gate report and the model (store stage "gates" under "shadow:<region>:<theme>", and "engine:model"), for compare_engines.
-- v2data: the engine's dive (compat.model_to_dive) when its gates pass, and the publish pointer moves to it; when they fail, the
-  last-known-good model's dive (the pointer's); with none, v1's dive, marked "engine_fallback": "v1" (release 1's stand-in for the 202
-  "being rebuilt", since v1 is still live). An engine error never breaks the page: v1's dive is served.
-- v2 (release 2): v2data's dive, plus the model's web page, {"header", "docspec_web", "scenes"} (serve_web.py), when the documents' gates
-  pass (else the last page that passed, else none: the dive says why in "engine_web_fallback" and the page shows its v1 cards). The page
-  switches to its DocSpecView only when the dive carries docspec_web, so nothing changes for a theme that is not on v2.
+The environment: THEME_ENGINE (the default mode) and THEME_ENGINE_THEMES (per-theme modes, "IN:air-conditioners=last_good"; theme ids are
+theme_data.slug of the library name). The mode served is `served_mode`: the owner's stored choices (switch.py: per theme and for all
+themes, and a global rollback, set from Admin) over the environment's.
 
-Release 3 (switch.py): the mode served is `served_mode`: the owner's stored choices (per theme and for all themes, and a global rollback,
-set from Admin) over the environment's, and a theme in shadow promoted to v2 by the automatic rule when it is on. `mode` stays the
-environment's alone. Each shadow build is graded against v1 there (switch.after_build).
-
-serve170 (best.py, known_issues.py): under v2data and v2 the version served is the best of the new build, the last good build and v1's
-deck, graded with the switch's checks (`_best`); a version served with a P0 carries the known-issues notice ("known_issues"), which the
-decks, the guide and the page show and the deck's key carries.
+`shadow` is the engine's background build (no longer a mode): a page's build that left names for the lens's AI step asks for them behind
+the page, at most SHADOW_PER_HOUR builds an hour, and the switch grades it (switch.after_build).
 """
 from __future__ import annotations
 
@@ -30,7 +24,8 @@ import os
 import threading
 import time
 
-MODES = ("v1", "v2data", "shadow", "v2")
+MODES = ("v2", "last_good")
+RETIRED = ("v1", "shadow", "v2data")       # rm199: read as "v2" wherever they are still stored or set
 SHADOW_PER_HOUR = 6
 _shadow_lock = threading.Lock()
 _shadow_runs: list = []          # times of the shadow builds started this hour (bounded by SHADOW_PER_HOUR)
@@ -41,20 +36,25 @@ def theme_id(theme: str, m: dict | None = None) -> str:
     return theme_data.slug((m or {}).get("_library") or theme)
 
 
+def norm(mode) -> str | None:
+    """A mode as it is served: one of MODES, a retired one ("v1", "shadow", "v2data") as "v2" (rm199), anything else None."""
+    m = str(mode or "").strip()
+    return "v2" if m in RETIRED else m if m in MODES else None
+
+
 def overrides(env: dict | None = None) -> dict[str, str]:
     env = os.environ if env is None else env
     out = {}
     for part in str(env.get("THEME_ENGINE_THEMES") or "").split(","):
         k, _, v = part.strip().partition("=")
-        if k and v.strip() in MODES:
-            out[k.strip()] = v.strip()
+        if k and norm(v):
+            out[k.strip()] = norm(v)
     return out
 
 
 def mode(region: str, tid: str, env: dict | None = None) -> str:
     env = os.environ if env is None else env
-    default = str(env.get("THEME_ENGINE") or "v1").strip()
-    return overrides(env).get(f"{region}:{tid}") or (default if default in MODES else "v1")
+    return overrides(env).get(f"{region}:{tid}") or norm(env.get("THEME_ENGINE")) or "v2"
 
 
 def served_mode(r: str, tid: str, env: dict | None = None) -> str:
@@ -190,10 +190,10 @@ def _outcome(rec: dict | None, b) -> str:
     key = str(getattr(b, "model_key", "") or "")[:19]
     if not rec:
         return f"model {key}, not graded (the switch's line says why)"
-    v1, v2 = rec.get("v1") or {}, rec.get("v2") or {}
+    v2 = rec.get("v2") or {}
     verdict = {True: "passed", False: "not passed"}.get(rec.get("last_ok"), "undecided")
     why = rec.get("last_why") or ""
-    return (f"model {key}, v2 {v2.get('grade') or '?'} ({v2.get('score')}) against v1 {v1.get('grade') or '?'}: {verdict}"
+    return (f"model {key}, graded {v2.get('grade') or '?'} ({v2.get('score')}): {verdict}"
             + (f" ({why})" if why else "") + f"; streak {rec.get('streak', 0)}")
 
 
@@ -299,91 +299,83 @@ def _drain() -> None:
 
 
 def dive_for(r: str, theme: str, m: dict, dive: dict, store=None, readers=None, env: dict | None = None, profile: dict | None = None) -> dict:
-    """The dive the flag serves (see the module's note). Under "v1" it returns `dive` itself, having done nothing else. Under v2data and
-    v2 the model is the viewer's (plan_gate.for_viewer: no business-update or document-read figure unless their plan has business updates,
-    as v1's rule; no `profile` is not allowed)."""
+    """The dive served (see the module's note). The model is the viewer's (plan_gate.for_viewer: no business-update or document-read
+    figure unless their plan has business updates, as v1's rule; no `profile` is not allowed)."""
     tid = theme_id(theme, m)
     md = served_mode(r, tid, env)
-    if md == "v1":
-        return dive
     try:
-        if md == "shadow":
-            shadow(r, theme, m, dive, store, readers)
-            return dive
-        from . import compat, plan_gate
-        from .contracts import ThemeModel
+        from . import plan_gate
         from .store import Store
         store = store if store is not None else Store()
         live = readers is None
         readers = readers or _readers(r, theme)
         ok = plan_gate.allowed(profile)
+        if md == "last_good":                   # the rollback: the last passing build only, nothing built
+            return _best(md, r, tid, theme, m, dive, None, store, readers, ok,
+                         "the rollback serves the last passing build only, and none is kept")
         asker = lens_asker(store)
-        b = build(r, theme, m, dive, store, readers, asker=asker)
-        keep(b, store, r, tid)
-        if live:
+        b, crashed = None, ""
+        try:
+            b = build(r, theme, m, dive, store, readers, asker=asker)
+            keep(b, store, r, tid)
+        except Exception as e:              # rm199: a build that crashed gives way to the last passing build
+            crashed = f"the newest build crashed ({type(e).__name__}: {str(e)[:120]})"
+            print(f"theme engine: {r} {tid}: build failed: {type(e).__name__}: {str(e)[:160]}{_where(e)}")
+            b = None
+        if b is not None and live:
             note_opened(r, tid, b)
-        if asker.skipped and hasattr(readers[0], "pieces"):
+        if b is not None and asker.skipped and hasattr(readers[0], "pieces"):
             # names the lens rules left and no kept answer maps: asked behind the page (the app's own sources only, as universe/ does:
             # theme_routes.sources marks them with `pieces`), within the background builds' hourly budget and the lens's call budget
             shadow(r, theme, m, dive, store, readers)
-        # serve170: the best version served (best.py): the new build, the last good one and v1's deck, graded with the same checks
-        picked = _best(md, r, tid, theme, m, dive, b, store, readers, ok)
-        if picked is not None:
-            return picked
-        if b.report.passed:
-            shown = plan_gate.for_viewer(b.model, ok, store)
-            got = {**compat.model_to_dive(shown, r, dive), "engine_grade": b.report.grade, "engine_key": b.model_key,
-                   **({"engine_plan": "gated"} if shown is not b.model else {})}
-            return _web(md, got, shown, r, tid, store, theme, m, readers, gated=shown is not b.model)
-        ptr = store.published(r, tid)
-        kept = store.get_model(ptr["model_key"]) if ptr else None
-        if kept is not None:
-            model = ThemeModel.model_validate(kept)
-            shown = plan_gate.for_viewer(model, ok, store)
-            got = {**compat.model_to_dive(shown, r, dive), "engine_grade": ptr.get("grade"), "engine_key": ptr["model_key"],
-                   "engine_fallback": "last_known_good", **({"engine_plan": "gated"} if shown is not model else {})}
-            return _web(md, got, shown, r, tid, store, theme, m, readers, gated=shown is not model)
-        return {**dive, "engine_fallback": "v1"}
-    except Exception as e:                  # the engine never breaks a page: v1's dive
-        print("theme engine: not served, v1's dive instead:", type(e).__name__, str(e)[:160])
-        return {**dive, "engine_fallback": "v1"}
+        # serve170: the best version served (best.py): the new build and the last good one, graded with the same checks
+        return _best(md, r, tid, theme, m, dive, b, store, readers, ok, crashed)
+    except Exception as e:                  # the engine never breaks a page: the theme's own dive, said not ready (rm199)
+        print("theme engine: not served:", type(e).__name__, str(e)[:160])
+        return not_ready(dive, r, tid, theme, m, md, f"not served: {type(e).__name__}: {str(e)[:120]}")
 
 
-def _best(md: str, r: str, tid: str, theme: str, m: dict, dive: dict, b, store, readers, ok: bool) -> dict | None:
-    """serve170: the dive of the best version (best.py), with the known-issues notice when the version served has a P0, and the choice
-    recorded on the switch row. When every engine build graded has a P0 and v1's deck has no grade yet, the earlier rule chooses (the new
-    build when its model's gates pass, else the publish pointer's model, else v1), the notice still said for an engine version. None on an
-    error: dive_for then serves by the earlier rule. Never raises."""
+def not_ready(dive: dict, r: str, tid: str, theme: str, m: dict | None, md: str, why: str, cands: list | None = None,
+              new: dict | None = None) -> dict:
+    """rm199: no engine version passes: the theme's own dive (its map and members; the page shows its cards), marked "engine_fallback":
+    "not_ready", and the choice recorded on the switch row (served "none", urgent, with why and the new build's P0 count), where Admin
+    lists the engine's problems. The decks and the guide then answer "not ready" (theme_routes), never v1's files. Never raises."""
+    try:
+        from . import best
+        pick = {"served": None, "urgent": True, "legacy": False, "why": why}
+        best.record(r, tid, best.decision(list(cands or []), pick, "none", md, False, new), (m or {}).get("_library") or theme)
+    except Exception as e:
+        print("theme engine: not-ready not recorded:", type(e).__name__, str(e)[:120])
+    return {**dive, "engine_fallback": "not_ready", "engine_served": "none", "engine_not_ready": why}
+
+
+def _best(md: str, r: str, tid: str, theme: str, m: dict, dive: dict, b, store, readers, ok: bool, crashed: str = "") -> dict:
+    """serve170: the dive of the best version (best.py) and the choice recorded on the switch row. rm199: only a version that passes (no
+    P0) is served, the new build's or the last passing one's; with none (or `b` None: the build crashed, `crashed` says how, and no
+    earlier build passes), `not_ready`. Never raises."""
     try:
         from . import best, compat, known_issues, plan_gate
-        from .contracts import ThemeModel
         words = None
-        summ = best.graded(store, r, tid, b.model_key)
-        if summ is None:                                # graded once a model: the words are read only then
-            words = words_for(r, theme, m, b.model, readers)
-            summ = best.grade_build(store, r, tid, b, words)
-        new = {**summ, "id": "new", "model_key": b.model_key}
-        best.note_good(store, r, tid, b.model_key, new)
-        good, good_model = best.good_candidate(store, r, tid, b.model_key, lambda model: words_for(r, theme, m, model, readers))
-        v1c = best.v1_candidate(store, r, tid)
-        cands = [c for c in (new, good, v1c) if c]
+        new = None
+        if b is not None:
+            summ = best.graded(store, r, tid, b.model_key)
+            if summ is None:                            # graded once a model: the words are read only then
+                words = words_for(r, theme, m, b.model, readers)
+                summ = best.grade_build(store, r, tid, b, words)
+            new = {**summ, "id": "new", "model_key": b.model_key}
+            best.note_good(store, r, tid, b.model_key, new)
+        good, good_model = best.good_candidate(store, r, tid, b.model_key if b is not None else "",
+                                               lambda model: words_for(r, theme, m, model, readers))
+        cands = [c for c in (new, good) if c]
         pick = best.choose(cands)
         served = pick["served"]
-        if served is None:                              # the earlier rule (see the note)
-            ptr = store.published(r, tid)
-            kept = store.get_model(ptr["model_key"]) if ptr and ptr.get("model_key") != b.model_key else None
-            served = best.legacy(b.report.passed, kept is not None)
-            if served == "good" and (good is None or good.get("model_key") != ptr["model_key"]):
-                good = {**(best.graded(store, r, tid, ptr["model_key"]) or {"grade": ptr.get("grade")}), "id": "good", "model_key": ptr["model_key"]}
-                good_model = ThemeModel.model_validate(kept)
-        chosen = {"new": new, "good": good, "v1": v1c}.get(served)
+        chosen = {"new": new, "good": good}.get(served or "")
+        model = (b.model if served == "new" else good_model) if chosen is not None else None
+        if model is None:
+            return not_ready(dive, r, tid, theme, m, md, crashed or pick["why"], cands, new)
         best.record(r, tid, best.decision(cands, pick, served, md, False, chosen), (m or {}).get("_library") or theme)
-        if served == "v1":
-            note = known_issues.notice(v1c, None, "v1") if v1c else None
-            return {**dive, "engine_fallback": "v1", "engine_served": "v1", **({"known_issues": note} if note else {})}
-        model = b.model if served == "new" else good_model
         # polish171: under v2 the decks are the engine's own laid-out documents (files.py), so a finding on a page says that page
-        note = known_issues.notice(chosen, known_issues.names_of(model), "v2", paged=md == "v2")
+        note = known_issues.notice(chosen, known_issues.names_of(model), "v2", paged=True)      # rm199: the files are the engine's in every mode
         shown = plan_gate.for_viewer(model, ok, store)
         if served == "new":
             got = {**compat.model_to_dive(shown, r, dive), "engine_grade": b.report.grade, "engine_key": b.model_key}
@@ -393,8 +385,8 @@ def _best(md: str, r: str, tid: str, theme: str, m: dict, dive: dict, b, store, 
         got = {**got, "engine_served": served, **({"engine_plan": "gated"} if shown is not model else {}), **({"known_issues": note} if note else {})}
         return _web(md, got, shown, r, tid, store, theme, m, readers, gated=shown is not model, words=words if served == "new" and words is not None else None)
     except Exception as e:
-        print("theme engine: best version not chosen, the earlier rule serves:", type(e).__name__, str(e)[:160])
-        return None
+        print("theme engine: best version not chosen:", type(e).__name__, str(e)[:160])
+        return not_ready(dive, r, tid, theme, m, md, f"the version served could not be chosen: {type(e).__name__}: {str(e)[:120]}")
 
 
 def words_for(r: str, theme: str, m: dict, model, readers) -> tuple[dict, dict | None]:
@@ -413,7 +405,7 @@ def words_for(r: str, theme: str, m: dict, model, readers) -> tuple[dict, dict |
                 about[s] = got
     primer = None
     try:
-        from .. import guide_primer
+        from ..deckkit import primer as guide_primer
         primer = guide_primer.stored(r, theme, m)
     except Exception as e:
         print("theme engine: no kept primer:", type(e).__name__, str(e)[:120])
@@ -422,22 +414,17 @@ def words_for(r: str, theme: str, m: dict, model, readers) -> tuple[dict, dict |
 
 def _web(md: str, got: dict, model, r: str, tid: str, store, theme: str = "", m: dict | None = None, readers=None, gated: bool = False,
          words: tuple | None = None) -> dict:
-    """Under "v2", the model's web page added to the engine's dive (serve_web.with_page), from the companies' stored words and the kept
-    primer (`words`, when already read); under v2data the dive as it is."""
-    if md != "v2":
-        return got
+    """The model's web page added to the engine's dive (serve_web.with_page), from the companies' stored words and the kept primer
+    (`words`, when already read)."""
     from . import serve_web
     about, primer = words if words is not None else words_for(r, theme, m or {}, model, readers)
     return serve_web.with_page(got, model, r, tid, store, builders=serve_web.doc_builders(about, primer), variant="gated" if gated else "all")
 
 
 def deck_key_part(r: str, theme: str, m: dict, dive: dict, env: dict | None = None) -> tuple:
-    """What a theme's deck and guide keys (theme_routes.deck_file, guide_file) add for the engine: nothing under "v1" or "shadow" (the dive
-    served is v1's, so v1's kept files stay good), else the mode and the model the dive was made from (or the fallback it fell to), so a
-    theme flipped to v2data never gets a deck kept from v1's dive, and a new model is a new file."""
+    """What a theme's deck and guide keys (theme_routes.deck_file, guide_file) add for the engine: the mode and the model the dive was
+    made from (or the fallback it fell to), so a new model is a new file."""
     md = served_mode(r, theme_id(theme, m), env)
-    if md not in ("v2data", "v2"):
-        return ()
     # r2c: a deck made from the plan-gated model is a file of its own (a viewer never gets one kept for a plan with more)
     plan = ("gated",) if dive.get("engine_plan") == "gated" else ()
     # serve170: a file of a version with known issues carries their list (cover line, last page): its own key, so the list is never kept on

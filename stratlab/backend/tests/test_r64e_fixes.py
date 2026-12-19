@@ -110,27 +110,6 @@ def test_3b_a_map_pick_whose_words_say_a_word_of_its_layer_stays():
     assert got["O"][0] == "Network equipment makers", got["O"]
 
 
-# ---------- 6. the 34 decks' text: the universe line's sources add up ----------
-def test_6_a_company_listed_twice_is_said_in_the_universe_line_so_the_sources_add_up():
-    """Fails before: the live R63 US Steel and metals deck, "180 companies (177 in the exchange's industry list, 6 added by the AI)", 183
-    sources for 180 companies, three of them a second listing of a company counted once (Electric utilities "128 companies (131 in the
-    exchange's industry list)", Biotech, REITs, Software, Regional banks and four more the same); Telecom US printed "1 more, their source
-    not kept with this read" for two kept on their own words less one listed twice."""
-    from app import deck
-    twice = [{"ticker": t, "name": t, "kept": "K"} for t in ("A1", "A2", "A3")]
-    got = deck.membership_words({"placements": {"base": 177, "named": 0, "added": 6, "same_company": twice}}, 180)
-    assert got.startswith("180 companies (177 in the exchange's industry list, 6 added by the AI, less 3 listed twice under another symbol, "
-                          "counted once)"), got
-    got = deck.membership_words({"placements": {"base": 131, "named": 0, "added": 0, "same_company": twice}}, 128)
-    assert got.startswith("128 companies (131 in the exchange's industry list, less 3 listed twice under another symbol, counted once)"), got
-    v = {"placements": {"base": 90, "named": 0, "added": 9, "same_company": twice[:1]},
-         "members": [{"symbol": "NOK", "name": "Nokia Corp", "source": "words"}, {"symbol": "CSCO", "name": "Cisco Systems, Inc.", "source": "words"}]}
-    got = deck.membership_words(v, 100)
-    assert got.startswith("100 companies (90 in the exchange's industry list, 9 added by the AI, 2 kept on their own words from other industries "
-                          "(Nokia Corp, Cisco Systems, Inc.), less 1 listed twice under another symbol, counted once)"), got
-    assert "source not kept" not in got
-
-
 def test_6b_a_stored_reason_ends_on_a_whole_word_and_closes_its_quote():
     """Fails before: the live R63 decks' change logs printed reasons cut where the stored text was cut: US Steel and metals "and “Additionally,
     Ferroglobe currently has (i) quart)" and "nothing of “Makers of thei)", Insurance "... Policybazaar and Paisab;"."""
@@ -149,24 +128,6 @@ def test_6b_a_stored_reason_ends_on_a_whole_word_and_closes_its_quote():
     kept = snap["kept_layers"]["Distribution and aggregation"]
     assert len(kept) <= 200 and kept.endswith("…”") and not kept.endswith("Paisab…”"), kept
     assert TC.clip_words("a short reason", 200) == "a short reason"
-
-
-def test_6c_a_layer_renamed_in_the_change_log_says_why():
-    """Fails before: the live R63 Fertilizers deck's "“Urea and nitrogen producers” renamed “Urea producers and mixed chemicals makers”" and
-    US Steel and metals' four renames, printed with no reason (deck_diff: "(no reason)"): the AI's name, or the placement's own reason."""
-    from datetime import date
-    from app import deck
-    e = {"d": "2026-11-17", "layers": [{"kind": "renamed", "from": ["Urea and nitrogen producers"], "to": ["Urea producers and mixed chemicals makers"], "n": 9},
-                                       {"kind": "renamed", "from": ["Regional integrated producers"], "to": ["Cement integrated producers"], "n": 12}]}
-    v = {"changes": {"entries": [e]}, "coverage": {},
-         "placements": {"contract": {"layers": [{"layer": "Regional integrated producers", "renamed": "Cement integrated producers (larger)",
-                                                 "why": "none of its companies' own words say a word of “Regional integrated producers”"}]}}}
-    row = deck.cohort_row(v, date(2026, 11, 17))[2]
-    assert "“Urea and nitrogen producers” renamed “Urea producers and mixed chemicals makers” (the AI's name for the companies it holds, 9 of them in it before)" in row, row
-    assert "renamed “Cement integrated producers” (none of its companies' own words say a word of “Regional integrated producers”)" in row, row
-    import deck_diff as DD
-    log = DD.log_rows(row)
-    assert all(why for _, why in log["layers"]), log["layers"]
 
 
 def test_3c_a_layer_none_of_whose_companies_say_its_name_keeps_the_map_s_picks():

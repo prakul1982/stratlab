@@ -1,6 +1,5 @@
 """deck119: LIVE20A 010-014 (description-verified names the product; must-consider recall; figures pending; one figure set with its basis;
 lead measures by theme type)."""
-from app import deck
 from app.intel import must_consider, theme_data as td
 
 
@@ -96,18 +95,6 @@ def test_figures_basis_per_row_and_date():
     assert us["rows"][0]["basis"] == "10-K annual report"
 
 
-def test_deck_pages_for_pending_and_basis():
-    v = {"region": "IN", "figures_pending": [{"symbol": "ELXSI", "name": "Tata Elxsi", "cap": 36000.0, "share": 2.1}],
-         "figures_basis": {"stored_on": "2026-12-01", "rows": [{"symbol": "A", "name": "A Ltd", "basis": "standalone", "year": "Mar 2026", "built": "2026-12-01"}]}}
-    sl = []
-    deck._figures_pending(sl, v, "Theme · Appendix")
-    deck._figure_basis(sl, v, "Theme · Appendix")
-    assert [s.title for s in sl] == [deck.PENDING_TITLE, deck.BASIS_TITLE]
-    assert "Figures as stored on" in sl[1].headline if hasattr(sl[1], "headline") else True
-    empty = []
-    deck._figures_pending(empty, {}, "x")
-    deck._figure_basis(empty, {}, "x")
-    assert empty == []
 
 
 # ---- 014
@@ -116,33 +103,3 @@ def _reit(n=4, ffo=True):
             **({"ffo_share": 40.0 + i, "p_ffo": 15.0 + i, "div_yield": 4.0 + i} if ffo else {})} for i in range(n)]
     return {"sector": "Retail REITs", "region": "US", "layers": [{"layer": "L", "companies": cos}]}
 
-
-def test_reit_leads_with_ffo_pffo_yield():
-    v = _reit()
-    assert deck.lead_kind(v) == "reit"
-    labels = [t[0] for t in deck.lead_tiles(v, "reit")]
-    assert "Median FFO / revenue" in labels and "Median P/FFO" in labels and "Median dividend yield" in labels          # (changed on purpose, deck143: a measure in lower case inside a phrase)
-    tiles = deck.findings_tiles({**v, "sections": {}}, {}, str, str)
-    assert tiles and tiles[0][0] == "Median FFO / revenue"
-    assert any("P/FFO 16.5x" in ln for ln in deck.lead_lines(v, "reit"))
-
-
-def test_reit_without_ffo_says_not_stored_with_the_source():
-    v = {**_reit(ffo=False), "region": "IN"}
-    assert deck.lead_kind(v) == "reit"
-    lines = deck.lead_lines(v, "reit")
-    assert any(ln.startswith("Not stored:") and "NDCF" in ln for ln in lines)
-    assert deck.lead_tiles(v, "reit") == []
-
-
-def test_bank_lead_measures_and_honest_gaps():
-    cos = [{"symbol": f"B{i}", "name": f"B{i}", "revenue": 100.0, "profit": 10.0, "status": "core", "bank": True, "gnpa": 1.0 + i,
-            "deposit_growth": 10.0 + i} for i in range(4)]
-    v = {"sector": "Regional banks", "region": "US", "layers": [{"layer": "L", "companies": cos}],
-         "sections": {"sector": {"families": {"bank": {"medians": {"cet1": {"median": 11.5, "n": 4}}}}}}}
-    assert deck.lead_kind(v) == "bank"
-    m = {x["key"]: x for x in deck.lead_values(v, "bank")}
-    assert m["cet1"]["stored"] and m["cet1"]["median"] == 11.5 and m["gnpa"]["median"] == 2.5 and not m["nim"]["stored"]
-    lines = deck.lead_lines(v, "bank")
-    assert any("NIM" in ln and ln.startswith("Not stored") for ln in lines)
-    assert deck.lead_kind({"sector": "Cement", "layers": [{"companies": [{"status": "core", "revenue": 1.0}]}]}) == ""

@@ -295,16 +295,6 @@ def test_r2_4b_the_design_of_processor_cores_is_no_fabless_chip_maker_s_words():
     assert C.stated_model("Industry: Semiconductors. Q Inc. designs and sells chips that foundries make for it.") == "fabless"
 
 
-def test_r2_5_a_layer_page_under_min_5_rows_goes_on_to_a_continued_page_and_a_hotel_named_layer_says_why_it_has_no_measures():
-    from app import deck
-    rows_ = [{"layer": "Restaurants and food service and hotels and resorts", "ops": None, "model": {"id": "consumer_services"}},
-             {"layer": "Quick-service chains", "ops": None, "model": {"id": "consumer_services"}}]
-    assert deck.profile_short(rows_) == [("Restaurants and food service and hotels and resorts", "hotel operators")]
-    said = deck.profile_summary([], deck.profile_short(rows_))
-    assert said == ("Operating profiles: Restaurants and food service and hotels and resorts, hotel operators: fewer than half of its companies "
-                    "are hotel operators, so no measures of theirs are shown.")
-
-
 def test_r2_5b_deck_check_reads_a_coverage_row_s_last_layer_and_a_state_only_in_its_rows():
     page = ("THEME · COVERAGE\nCoverage\n companies with figures: Large national banks 4 of 4 · Government-owned infrastructure financiers 2 of 2 "
             "Each figure EBITDA margin 12\n In common: they earn mainly from interest. Its companies earn the same way as those of “Large national "

@@ -3,12 +3,10 @@ before use, coverage is one table of four kinds, unknown models of a kept placem
 how many companies are in the figures. Synthetic only: no real company's name or figure."""
 import copy
 
-from app import deck
 from app.intel import theme_base as B
 from app.intel import theme_data as D
 from app.intel import theme_routes as T
 from tests import synthetic_themes_r27 as S
-from tests.test_r18_deck import deck_of
 from tests.test_r25_class import it_mixed
 from tests.test_theme1 import facts
 
@@ -41,35 +39,6 @@ def _texts(slides):
 HEAVY_LIGHT = {"utilities": (S.utilities_in, {"PG": 3.0, "PT": 0.1, "PD": 1.0}),
                "telecom": (S.telecom_in, {"TS": 3.0, "TI": 2.0, "TE": 0.1}),
                "metals": (S.metals_mining_in, {"ST": 0.2, "AL": 0.3, "MN": 3.0, "VEDL": 1.0})}
-
-
-def test_layers_of_very_different_capital_needs_are_described_never_ranked(monkeypatch):
-    # R31: a test of the ranking rules on fixtures of 3 or 4 companies a layer, run at the marks' floor (COMPARE_MIN); the headline floor
-    # of 5 (HEADLINE_MIN) on the same fixtures is tested in tests/test_r31_bound.py
-    monkeypatch.setattr("app.intel.theme_data.HEADLINE_MIN", 3)
-    for name, (fn, pbs) in HEAVY_LIGHT.items():
-        region, m, f, market = _with_debt(fn, pbs)
-        v, slides = deck_of(region, m, f, index_rows=lambda mk=market: mk)
-        ch = v["chain"]
-        assert ch["highest"] is None and ch["lowest"] is None, name
-        assert ch["line"].startswith("Median EBITDA margin by layer: ") and "not ranked" in ch["line"] and "highest" not in ch["line"], name
-        found = " ".join(_texts(slides))
-        assert "Median EBITDA margin is highest" not in found and "Fastest revenue growth" not in found, name
-
-
-def test_layers_alike_in_capital_needs_are_still_ranked(monkeypatch):
-    # R31: a test of the ranking rules on fixtures of 3 or 4 companies a layer, run at the marks' floor (COMPARE_MIN); the headline floor
-    # of 5 (HEADLINE_MIN) on the same fixtures is tested in tests/test_r31_bound.py
-    monkeypatch.setattr("app.intel.theme_data.HEADLINE_MIN", 3)
-    for name, (fn, pbs) in HEAVY_LIGHT.items():
-        region, m, f, market = _with_debt(fn, {k: 1.0 for k in pbs})
-        v, _ = deck_of(region, m, f, index_rows=lambda mk=market: mk)
-        assert v["chain"]["highest"] and "highest" in v["chain"]["line"], name
-    # no capital figure at all (no debt or price to book): nothing to compare, the R29 rules alone decide
-    region, m, f, _ = S.utilities_in()
-    from tests.gl50_read import read
-    assert deck_of(region, read(m), f)[0]["chain"]["highest"]           # gl50 (updated on purpose): the way of earning read
-    assert deck_of(region, m, f)[0]["chain"]["highest"] is None         # gl50 (R50): none read, none ranked
 
 
 def test_capital_per_revenue_and_the_threefold_rule(monkeypatch):
@@ -131,54 +100,6 @@ def test_other_income_sign_and_ebitda_checks():
     assert a["verify"]["ebitda"]["state"] == D.UNVERIFIED and "no operating profit to check it against" in a["verify"]["ebitda"]["why"]
 
 
-def test_a_held_figure_leaves_medians_and_is_named_on_the_data_confidence_page():
-    region, m, f, market = S.telecom_in()
-    sym = m["value_chain"][0]["companies"][0]["ticker"]
-    f[sym].update(roce=-1.7, book_value=-3.3)
-    f[sym]["years"][-1]["profit"] = f[sym]["years"][-1]["sales"] * 0.77
-    v, slides = deck_of(region, m, f, index_rows=lambda: market)
-    held = v["checks"]["held"]
-    # (updated on purpose, R48): the positive net profit beside the negative ROCE is reconciled with the stored lines first: they give negative
-    # capital employed, so the ROCE is held (invalid) and the 77% net margin, above its EBITDA margin with no line to cover it, is shown with
-    # † and left out of the net-margin median, never held as "–" for the signs alone
-    assert [x["key"] for x in held if x["symbol"] == sym] == ["roce", "roe"]
-    lay = v["layers"][0]
-    assert lay["stats"]["net"]["n"] == len(lay["companies"]) - 1 and sym in lay["one_off"]
-    conf = deck.joined(deck.with_held(slides))  # deck89 (changed on purpose, owner 25 Nov): the data-confidence page is the appendix's "Method and coverage" · deck89 round 2 (changed on purpose, coordinator 25 Nov: the full records are kept with the deck, on the theme's page, not printed)
-    row = next(r for b in conf.blocks if b["kind"] == "table" for r in b["rows"] if r[0] == "Figure checks")
-    assert "ROCE −1.7%" in row[1] and D.CHECKS["neg_capital"] in row[1] and deck.ANOMALY_WHY in row[2]
-    assert not any(w in row[1] + row[2] for w in ("because", "due to", "one-off gain"))
-
-
-# ---------- 3. coverage: one table, four kinds ----------
-def test_every_synthetic_deck_has_the_coverage_table_and_it_reconciles():
-    for name, v, slides in S.decks():
-        # R44 (updated on purpose): the checks' longer rows (verified figures, the coverage of informative layers) can need the room, and the
-        # coverage then has a page of its own (d1); the table is checked wherever it is
-        tab = deck.table_with(deck.with_held(slides), deck.COVERAGE_HEAD)          # deck89 (changed on purpose): the table's rows over every page it runs on · deck89 round 2 (changed on purpose, coordinator 25 Nov: the full records are kept with the deck, on the theme's page, not printed)
-        kinds = [r[0] for r in tab["rows"]]
-        # tx2 (R46, updated on purpose): the screening populations first (considered = screened out + members), then the companies by count
-        assert kinds[:2] == ["Screening", "Companies, by count"] and "Each figure" in kinds and "Each layer" in kinds, name
-        mv = next((r for r in tab["rows"] if r[0] == "Market value"), None)
-        if mv:
-            assert mv[1].endswith("%") and "market value" in mv[2] and "not of companies" in mv[2], name
-        cov = deck.coverage(v)
-        assert deck.coverage_table_flags(tab["rows"], v, cov) == [], name
-        gate = deck.publication_gate(slides, v)
-        assert not [d for d in gate["dropped"] if d["text"].startswith("coverage:")], name
-
-
-def test_the_coverage_gate_catches_a_count_above_its_whole_and_value_said_as_companies():
-    name, v, slides = next(S.decks())
-    cov = deck.coverage(v)
-    rows = deck.coverage_table(v, cov)
-    bad = [["Companies, by count", f"{cov['total'] + 1} of {cov['total']}", "companies"]] + [
-        [r[0], r[1] + " companies" if r[0] == "Market value" else r[1], r[2]] for r in rows[1:]]
-    flags = deck.coverage_table_flags(bad, v, cov)
-    assert any("above" in x for x in flags) and any("market value" in x for x in flags)
-    assert deck.coverage_table_flags(rows[2:], v, cov)[0].startswith("no row")
-
-
 # ---------- 4. unknown models of a kept placement asked again, once ----------
 def _ask(calls):
     def ask(system, text):
@@ -224,14 +145,6 @@ def test_a_placement_kept_under_the_rules_before_carries_over(monkeypatch):
     # rv51 (R51, updated on purpose): once found, the walk goes on back for an earlier answer of the same map (at most EARLIER_MAX versions)
     assert seen[:2] == [B.RULES, T.PLACE_CARRY[B.RULES]] and got["kept"]["assign"]["X"]["layer"] == "L"
     assert len(seen) == 2 + T.EARLIER_MAX and len(seen) == len(set(seen))
-
-
-# ---------- 5. a layer page's header ----------
-def test_a_layer_header_says_how_many_are_in_the_figures():
-    amt = lambda x: deck.money(x, "₹ crore")             # noqa: E731
-    cos = [{"symbol": "A", "revenue": 32493.0}] + [{"symbol": s, "revenue": 900.0, "model_out": True} for s in "BCD"]
-    assert deck.layer_head({"n": 1, "revenue": 32493.0}, cos, amt) == "4 companies (1 in the layer's calculations), revenue of those ₹32,493 cr"
-    assert deck.layer_head({"n": 2, "revenue": 1800.0}, [{"symbol": "B", "revenue": 900.0}, {"symbol": "C", "revenue": 900.0}], amt) == "2 companies, revenue ₹1,800 cr together"
 
 
 # ---------- 6. software product companies never sit in a services layer ----------

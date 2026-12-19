@@ -4,12 +4,11 @@ SEC company facts), shown for the right families only, and valuation peers of si
 only where a sector has too few (and said). Synthetic filings only; no source is called."""
 import pytest
 
-from app import deck
 from app.intel import sector_metrics as S
 from app.intel import theme_data as D
 from tests.test_export import plain, table_of, texts
-from tests.test_r18_deck import bank_theme, deck_of
-from tests.test_r20_deck import co, placements, test_every_rule_holds_on_every_synthetic_theme as every_rule, us_map_theme
+from tests.test_r18_deck import bank_theme
+from tests.test_r20_deck import co, placements, us_map_theme
 from tests.test_theme1 import facts
 
 
@@ -196,42 +195,6 @@ def reader_of(pieces, asked=None):
     return get
 
 
-def test_a_bank_theme_shows_its_filed_figures_in_the_layer_tables_findings_economics_and_a_page_of_its_own():
-    region, m, f = bank_theme()[:3]
-    pieces = bank_pieces(f)
-    asked = []
-    v, slides = deck_of(region, m, f, metrics=reader_of(pieces, asked))
-    assert asked and all(fam == "bank" for _, fam in asked)
-    fams = v["sections"]["sector"]["families"]
-    placed = {c["symbol"] for x in v["layers"] for c in x["companies"] if c.get("status") != "unverified"} & set(pieces)
-    assert set(fams) == {"bank"} and fams["bank"]["n"] == len(placed) >= 8
-    assert {"gnpa_f", "cet1", "advances_growth", "credit_cost", "roa_f"} <= set(fams["bank"]["keys"])
-    t = texts(slides)
-    sector = table_of(slides, "Sector operating figures: banks")
-    assert sector["head"][0] == "Company" and "CET1 ratio" in sector["head"] and "Credit cost" in sector["head"] and sector["head"][-1] == "Period"
-    assert plain(sector["rows"])[0][-1] == "Sep 2026" and plain(sector["rows"])[-1][0] == "Median (companies)"
-    assert "From the quarterly results filed with the exchange (banking format)" in t
-    # changed on purpose (R25): how each filed figure is worked out is on the one page of how the figures are built, with its period, source and limits
-    notes = table_of(deck.with_held(slides), deck.NOTES_TITLE)          # deck89 round 2 (changed on purpose, coordinator 25 Nov: the full records are kept with the deck, on the theme's page, not printed)
-    assert notes["head"] == ["Figure", "What it measures, how it is worked out", "Period and source", "Limitation"]
-    how = {r[0]: r[1] for x in deck.with_held(slides) if x.title.startswith(deck.NOTES_TITLE) for b in x.blocks if b["kind"] == "table" for r in plain(b["rows"])}
-    assert how["Credit cost"].startswith("Provisions other than tax for the year to date, annualised") and "CET1 ratio" in how
-    assert "NIM and CASA aren't elements of the banking results format" in texts(deck.with_held(slides))          # deck89 round 2 (changed on purpose, coordinator 25 Nov: the full records are kept with the deck, on the theme's page, not printed)
-    # one number per metric: the filed gross NPA replaces the page tables' own, in the layer tables too
-    row = next(c for x in v["layers"] for c in x["companies"] if c["symbol"] == "PVT0")
-    assert row["gnpa"] == row["gnpa_f"] == pieces["PVT0"]["metrics"]["gnpa_f"]["v"] != f["PVT0"]["lender"]["gnpa"]
-    layer = next(s for s in slides if s.title.startswith("Layer 1 ·"))
-    head = next(b for b in layer.blocks if b["kind"] == "table")["head"]
-    assert "Gross NPA" in head and "Deposit growth" in head and "SBC / revenue" not in head and "Solvency" not in head
-    body = plain(next(b for b in layer.blocks if b["kind"] == "table")["rows"])
-    assert next(r for r in body if r[0] == "Private Lender 0 Ltd")[head.index("Gross NPA")] == "1.4%" == f"{row['gnpa_f']:.1f}%"      # the filed figure
-    findings = next(s for s in slides if s.title == "Key findings")
-    # deck89 (changed on purpose, owner 25 Nov): the findings are one card of plain sentences; the sector's filed figures are a line of it
-    assert any(ln.startswith(f"Median of the {len(placed)} banks with filed figures: gross NPA ") for ln in deck.findings_lines(slides))
-    assert len(next(b for b in findings.blocks if b["kind"] == "cards")["items"]) <= 6
-    assert "Median advances growth" in t and "The figures show the two rates, not the funding mix." in t
-    assert "SBC" not in t and "Solvency" not in t and "Combined ratio" not in t
-    every_rule("banks with filed figures", v, slides)
 
 
 def insurer_theme():
@@ -253,63 +216,6 @@ def insurer_theme():
     return "IN", m, f, pieces
 
 
-def test_an_insurer_theme_shows_solvency_and_the_general_insurers_ratios_never_a_banks_or_a_us_companys():
-    region, m, f, pieces = insurer_theme()
-    v, slides = deck_of(region, m, f, metrics=reader_of(pieces))
-    fam = v["sections"]["sector"]["families"]["insurer"]
-    # changed on purpose (R27): each type of insurer has its own medians; the family's own only of figures with one meaning across types
-    assert fam["n"] == 6 and fam["medians"]["solvency"]["n"] == 6 and "combined_ratio" not in fam["medians"]
-    assert fam["types"]["general"]["medians"]["combined_ratio"]["n"] == 3 and fam["types"]["life"]["medians"]["persistency_13"]["n"] == 3
-    sector = table_of(slides, "Sector operating figures: insurers")
-    assert {"Solvency ratio", "Claims ratio", "Combined ratio", "13th-month persistency"} <= set(sector["head"])
-    rows = {r[0]: r for r in plain(sector["rows"])}
-    assert rows["Life Co 0 Ltd"][sector["head"].index("Solvency ratio")] == "1.90x" and rows["General Co 0 Ltd"][sector["head"].index("Solvency ratio")] == "2.30x"
-    gen = next(s for s in slides if "General insurance" in s.title and s.title.startswith("Layer"))
-    head = next(b for b in gen.blocks if b["kind"] == "table")["head"]
-    assert "Solvency" in head and "Combined ratio" in head and "Gross NPA" not in head
-    t = texts(deck.with_held(slides))  # deck89 round 2 (changed on purpose, coordinator 25 Nov: the full records are kept with the deck, on the theme's page, not printed)
-    assert "Median combined ratio" in t and "VNB, APE and embedded value aren't elements of the insurance results formats" in t
-    assert "CET1" not in t and "SBC" not in t and "RPO" not in t
-    every_rule("insurers with filed figures", v, slides)
-
-
-def test_a_us_theme_shows_sbc_rpo_deferred_revenue_and_fcf_and_an_indian_industrial_theme_shows_none():
-    region, m, f = us_map_theme()
-    pieces = {}
-    for i, sym in enumerate(sorted(f)):
-        got = S.us_figures(companyfacts())
-        got.pop("_end")
-        got = {k: {**x, "v": round(x["v"] + i, 1)} for k, x in got.items()}
-        pieces[sym] = {"family": "us", "end": "2026-01-31", "metrics": got}
-    asked = []
-    v, slides = deck_of(region, m, f, metrics=reader_of(pieces, asked))
-    assert {fam for _, fam in asked} == {"us"}
-    sector = table_of(slides, "Sector operating figures: US companies")
-    assert {"SBC / revenue", "RPO growth", "Deferred revenue growth", "FCF margin", "RPO / revenue"} <= set(sector["head"])
-    assert plain(sector["rows"])[0][-1] == "FY Jan 2026"
-    t = texts(slides)
-    assert "Median RPO growth" in t and "Gross NPA" not in t and "Solvency" not in t
-    every_rule("US with filed figures", v, slides)
-    # an Indian theme of manufacturers: no family, so no reading, no page, no column
-    cos = [co(f"MK{i}", f"Maker {i} Ltd", "makes auto parts", "Auto Components & Equipments") for i in range(4)]
-    mk = {"sector": "Auto parts", "summary": "", "sub_themes": [], "tailwinds": [], "risks": [], "generated_at": 1.0, "placements": placements(4),
-          "value_chain": [{"layer": "Parts", "description": "Parts.", "companies": cos}]}
-    fk = {c["ticker"]: facts(c["ticker"], c["name"], [900, 1000, 1100, 1200 + i], [15, 16, 17, 18], [60, 70, 80, 90], cap=50000 - i * 500) for i, c in enumerate(cos)}
-    asked = []
-    v2, slides2 = deck_of("IN", mk, fk, metrics=reader_of({}, asked))
-    assert asked == [] and v2["sections"]["sector"] == {} and not any(s.title.startswith("Sector operating figures") for s in slides2)
-
-
-def test_figures_not_read_yet_are_pending_and_the_dive_says_which():
-    region, m, f = bank_theme()[:3]
-    v, slides = deck_of(region, m, f, metrics=lambda s, fam: None)
-    placed = {c["symbol"] for x in v["layers"] for c in x["companies"]}
-    # R29: a family with none read yet is stated with its count ("read for 0 of 8 so far"), never silently absent; it has no page of figures
-    fam = v["sections"]["sector"]["families"]["bank"]
-    assert fam["keys"] == [] and fam["n"] == 0 and fam["pending"] == len(placed) and set(v["sections"]["sector"]["pending"]) == placed and len(placed) >= 8
-    assert not any(s.title.startswith("Sector operating figures") for s in slides)
-    lines = [ln for s in slides for b in s.blocks if b["kind"] == "cards" for it in b["items"] for ln in it.get("lines") or []]
-    assert any(ln.startswith(f"Filed figures read for 0 of {len(placed)} banks so far; {len(placed)} still being read") for ln in lines)
 
 
 def test_the_reader_serves_a_kept_piece_reads_within_its_budget_and_queues_the_rest(monkeypatch):
@@ -339,9 +245,6 @@ def test_peers_are_of_similar_value_in_the_same_sector_outside_the_theme_else_wi
     got = D.peers_section(rows, fin + other + huge)
     # A: ten financial companies of similar value outside the theme; B: too few metal companies: no comparable peer set, left out
     assert got["pe"]["sets"] == {"sector": 1, "none": 1} and got["pe"]["peers"] == 15.0 and got["pe"]["n"] == 1 and got["pe"]["none"] == 1
-    assert deck.peer_set_words(got["pe"]) == "(own sector, similar market value, outside this theme)"          # lane s3-r40: "this theme", no "the the" on a wrap (updated on purpose)
-    assert "with comparable peers (own sector, similar market value, outside this theme)" in deck.pe_peer_line(got["pe"])
-    assert deck.pe_peer_line(got["pe"]).endswith("; 1 with no comparable peer set (left out)")
     # four outside the theme and one of the theme's own of the same sector: the theme's other companies are counted
     # (changed on purpose, rel106 merging lane-ai117 024: a company needs PEER_MIN = 5 comparable peers, was 10; nine outside the theme are now enough
     # by themselves ("sector": 2), so the theme's own are counted only where fewer than five are outside it)
@@ -350,7 +253,6 @@ def test_peers_are_of_similar_value_in_the_same_sector_outside_the_theme_else_wi
     with_mate = D.peers_section([rows[0], theme_mate], fin[:4] + [{**theme_mate, "market_cap": 9000}] + other)
     assert with_mate["pe"]["sets"].get("sector_theme") == 1
     mk = D.peers_section(rows[1:], other)
-    assert mk["pe"]["sets"] == {"none": 1} and mk["pe"]["n"] == 0 and deck.peer_set_words(mk["pe"]) == "(no comparable peer set)"
     # a lender is never a non-lender's peer (the same kind of accounts)
     banks = [{**m, "bank": True} for m in fin]
     assert D.peers_section(rows[:1], banks)["pe"]["sets"] == {"none": 1}

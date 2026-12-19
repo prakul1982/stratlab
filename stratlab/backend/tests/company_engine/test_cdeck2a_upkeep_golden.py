@@ -116,13 +116,14 @@ def test_a_company_with_every_piece_stored_builds_a_whole_deck_at_b_or_better():
 
 
 def test_the_deep_dive_keeps_what_it_read(monkeypatch):
-    from app import company_deck, main
+    from app import main
+    from app.deckkit import market as company_deck          # rm199: the candle-cache helpers moved out of company_deck.py
     got = []
     monkeypatch.setattr(kept, "keep_filings", lambda *a, **k: got.append(("filings", a[1], len(a[2] or []), a[3])))
     monkeypatch.setattr(kept, "keep_trades", lambda *a, **k: got.append(("trades", a[1], len(a[2]), a[3])))
     monkeypatch.setattr(kept, "keep_closes", lambda *a, **k: got.append(("closes", a[1], len(a[2] or []))))
-    monkeypatch.setattr(company_deck, "_bars_from_cache", lambda s, r: [{"t": "2026-11-28", "c": 10.0}])
-    monkeypatch.setattr(company_deck, "_index_from_cache", lambda r: [{"t": "2026-11-28", "c": 20.0}, {"t": "2026-11-27", "c": 19.0}])
+    monkeypatch.setattr(company_deck, "bars_from_cache", lambda s, r: [{"t": "2026-11-28", "c": 10.0}])
+    monkeypatch.setattr(company_deck, "index_from_cache", lambda r: [{"t": "2026-11-28", "c": 20.0}, {"t": "2026-11-27", "c": 19.0}])
     main._keep_reads("TCS", FX.announcements(), FX.insider_rows(), 732)
     assert got == [("filings", "TCS", 5, 732), ("trades", "TCS", 6, 365), ("closes", "TCS", 1), ("closes", "^NSEI", 2)]
     got.clear()

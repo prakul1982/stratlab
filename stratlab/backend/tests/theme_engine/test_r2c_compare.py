@@ -22,7 +22,8 @@ def test_the_comparison_sets_the_v1_dive_beside_the_engines_figure_by_figure_and
     v1["chain"]["rows"].append({"layer": "Old layer", "n": 2, "revenue": 10.0})
     got = V.view("IN", "Batteries", "", st, v1_reader=lambda r, q, label: {"dive": v1, "at": 1.0}, builders={})
     rows = {x["key"]: x for x in got["rows"]}
-    assert got["theme_id"] == "batteries" and got["mode"] == "v1" and got["v1"]["at"] == 1.0
+    # (changed on purpose, rm199: v2 is the default mode)
+    assert got["theme_id"] == "batteries" and got["mode"] == "v2" and got["v1"]["at"] == 1.0
     assert got["v2"]["kept"] == "published" and got["v2"]["grade"] == b.report.grade
     assert rows["members"] == {"key": "members", "label": "Companies counted", "v1": 7, "v2": 6, "same": False}
     assert rows["ebitda"]["v1"] == 99.0 and not rows["ebitda"]["same"] and rows["with_figures"]["same"]

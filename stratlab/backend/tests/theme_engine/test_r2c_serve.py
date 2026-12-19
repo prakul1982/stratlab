@@ -44,9 +44,10 @@ def setup(monkeypatch, docs):
     return mem, comps, (D.Sources(TODAY, facts=pages.get), pages.get, None)
 
 
-def test_v2_is_a_mode_never_the_default_and_its_decks_are_keyed_like_v2data():
-    assert serve.mode("IN", "batteries", {}) == "v1" and serve.mode("IN", "batteries", {"THEME_ENGINE": "v2"}) == "v2"
-    assert serve.mode("IN", "batteries", ENV) == "v2" and serve.mode("IN", "other", ENV) == "v1"
+def test_v2_is_the_default_and_its_decks_are_keyed_by_the_model():
+    # (changed on purpose, rm199: v2 is the default everywhere; it was a mode never the default)
+    assert serve.mode("IN", "batteries", {}) == "v2" and serve.mode("IN", "batteries", {"THEME_ENGINE": "v1"}) == "v2"
+    assert serve.mode("IN", "batteries", ENV) == "v2" and serve.mode("IN", "other", {"THEME_ENGINE_THEMES": "IN:other=last_good"}) == "last_good"
     assert serve.deck_key_part("IN", "Batteries", {}, {"engine_key": "k"}, ENV) == ("engine", "v2", "k")
 
 
@@ -68,17 +69,23 @@ def test_under_v2_the_dive_carries_the_web_page_header_docspec_and_scenes_at_bot
 
 
 def test_a_page_whose_gates_fail_is_not_served_the_last_page_that_passed_is(monkeypatch):
+    # (changed on purpose, rm199: a build whose page has a P0 is not served at all, its engine dive with v1's cards included; the last
+    # passing build is served whole, its page with it; with none, the theme's own dive, said "not ready", with no page)
     mem, comps, readers = setup(monkeypatch, builders(bad=True))
+    got = serve.dive_for("IN", "Batteries", {"sector": "Batteries"}, V1, store.Store(store.MemoryBackend()), readers, ENV)
+    assert "docspec_web" not in got and got["engine_fallback"] == "not_ready" and "engine_key" not in got and got["marker"] == "v1"
     st = store.Store(store.MemoryBackend())
-    got = serve.dive_for("IN", "Batteries", {"sector": "Batteries"}, V1, st, readers, ENV)
-    assert "docspec_web" not in got and got["engine_web_fallback"] == "gates" and got["web_grade"] == "F" and got["web_counts"]["P0"] == 1
-    assert got["members"] == 6                                     # the engine's dive is still served (the page shows its v1 cards)
     monkeypatch.setattr(serve_web, "doc_builders", lambda *a, **k: builders())
     good = serve.dive_for("IN", "Batteries", {"sector": "Batteries"}, V1, st, readers, ENV)
-    assert "engine_web_fallback" not in good
+    assert "engine_web_fallback" not in good and good["docspec_web"] and good["engine_served"] == "new"
+    # a new model whose page fails: the last passing build, with its page
+    fewer = mem.model_copy(update={"decisions": [d for d in mem.decisions if d.symbol != "PA2"]})
+    monkeypatch.setattr(pipeline, "membership_for", lambda *a, **k: (fewer, comps))
     monkeypatch.setattr(serve_web, "doc_builders", lambda *a, **k: builders(bad=True))
     got = serve.dive_for("IN", "Batteries", {"sector": "Batteries"}, V1, st, readers, ENV)
-    assert got["engine_web_fallback"] == "last_known_good" and got["docspec_web"] == good["docspec_web"] and got["web_grade"] == "F"
+    assert got["engine_key"] == good["engine_key"] and got["engine_fallback"] == "last_known_good"
+    # (the page is drawn here with the failing builders, so serve_web shows the last page that passed: the good build's own)
+    assert got["docspec_web"] == good["docspec_web"] and got["engine_web_fallback"] == "last_known_good"
 
 
 def test_without_docs_web_or_on_an_error_the_engines_dive_is_served_without_a_page(monkeypatch):
@@ -94,15 +101,12 @@ def test_without_docs_web_or_on_an_error_the_engines_dive_is_served_without_a_pa
     assert "docspec_web" not in got and got["engine_web_fallback"] == "error" and got["members"] == 6
 
 
-def test_v2data_and_v1_never_carry_a_page(monkeypatch):
+def test_the_retired_modes_read_as_v2_and_carry_the_page(monkeypatch):
+    # (changed on purpose, rm199: v2data and v1 carried no page; they are retired and read as v2)
     mem, comps, readers = setup(monkeypatch, builders())
-    called = []
-    monkeypatch.setattr(serve_web, "with_page", lambda *a, **k: called.append(1) or {})
-    got = serve.dive_for("IN", "Batteries", {"sector": "Batteries"}, V1, store.Store(store.MemoryBackend()), readers,
-                         {"THEME_ENGINE_THEMES": "IN:batteries=v2data"})
-    assert "docspec_web" not in got and "engine_mode" not in got and got["members"] == 6
-    assert serve.dive_for("IN", "Batteries", {"sector": "Batteries"}, V1, None, readers, {}) is V1
-    assert called == []
+    for env in ({"THEME_ENGINE_THEMES": "IN:batteries=v2data"}, {"THEME_ENGINE": "v1"}, {}):
+        got = serve.dive_for("IN", "Batteries", {"sector": "Batteries"}, V1, store.Store(store.MemoryBackend()), readers, env)
+        assert got["docspec_web"] and got["engine_mode"] == "v2" and got["members"] == 6
 
 
 def test_scenes_come_only_from_visual_blocks():

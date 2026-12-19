@@ -11,7 +11,6 @@ from pathlib import Path
 
 import pytest
 
-from app import deck
 from app.intel import metric_registry as R
 from app.intel import sector_ops as O
 from tests.test_export import plain
@@ -180,24 +179,6 @@ def test_the_dive_reads_the_operating_measures_of_the_companies_the_profile_fits
     assert list(ops) == ["hospital"] and [c["symbol"] for c in ops["hospital"]["fit"]] == ["HX0", "HX1", "HX2"]   # the diagnostics labs aren't
     assert asked == [(("HX0", "HX1", "HX2"), O.BY_PROFILE["hospital"].query)]       # one search for the profile's companies, nothing else read
     assert ops["hospital"]["figs"]["HX0"]["occupancy"]["v"] == 73.0
-    v = T.deck_view("IN", m, dive)
-    slides = deck.theme_plan(v, now=NOW)[0]
-    page = [s for s in slides if s.title.startswith(f"{deck.SECTOR_TITLE}: hospital operators")]
-    assert len(page) == 1
-    t = next(b for b in page[0].blocks if b["kind"] == "table")
-    assert t["head"] == ["Company", "Operational beds", "Bed capacity", "Bed occupancy", "Source", "Period"]
-    rows = plain(t["rows"])
-    hx0 = next(r for r in rows if r[0].startswith("Hospital HX 0"))
-    assert hx0[1:] == ["8,522", "–", "73%", "Presentation, p. 15", "Sep 2026"]
-    med = next(r for r in rows if r[0].startswith("Median"))
-    # occupancy stated by 2 of the 3 chains: no median under 3 companies (deck89, changed on purpose, owner 25 Nov: no placeholder cell, "–",
-    # and the page's note says once why); the companies' own figures on their rows
-    note = deck.page_said(slides, page[0].title)          # deck89 (changed on purpose): its note in full among the appendix's notes
-    assert med[3] == "–" and deck.FEW_NOTE in note
-    assert "ARPOB (₹ a day): stated in none of these companies' documents the app holds" in note
-    assert page[0].subtitle == "2 hospital operators whose own documents state these measures, each with its period and source; 1 more without"
-    notes = [r for s in deck.with_held(slides) if s.title.startswith(deck.NOTES_TITLE) for b in s.blocks if b["kind"] == "table" for r in plain(b["rows"])]  # deck89 round 2 (changed on purpose, coordinator 25 Nov: the full records are kept with the deck, on the theme's page, not printed)
-    assert ["Bed occupancy", R.BY_ID["occupancy"].definition, R.BY_ID["occupancy"].source] in [r[:3] for r in notes]
 
 
 def test_a_theme_none_of_whose_companies_states_a_measure_has_no_page_and_no_column_of_n_a():
@@ -208,9 +189,6 @@ def test_a_theme_none_of_whose_companies_states_a_measure_has_no_page_and_no_col
     m, f = _hospital_theme()
     dive = D.build("IN", "Hospitals", m, D.Sources(TODAY, facts=f.get))         # nothing in the filings index
     assert dive["sections"]["ops"]["profiles"]["hospital"]["figs"] == {}
-    slides = deck.theme_plan(T.deck_view("IN", m, dive), now=NOW)[0]
-    assert not any(s.title.startswith(f"{deck.SECTOR_TITLE}: hospital") for s in slides)
-    assert not deck.sector_paged(T.deck_view("IN", m, dive))
 
 
 def test_the_filings_index_passages_are_read_by_one_bounded_search_of_the_latest_documents():
@@ -265,16 +243,3 @@ def test_a_us_airline_theme_states_the_load_factor_median_of_the_airlines_that_s
     read = _passages_for({"AL0": "DAL", "AL1": "UAL", "AL2": "LUV"})
     dive = D.build("US", "Airlines", m, D.Sources(TODAY, facts=f.get, passages=read))
     assert [c["symbol"] for c in dive["sections"]["ops"]["profiles"]["airline"]["fit"]] == ["AL0", "AL1", "AL2", "AL3"]
-    v = T.deck_view("US", m, dive)
-    slides = deck.theme_plan(v, now=NOW)[0]
-    page = next(s for s in slides if s.title.startswith(f"{deck.SECTOR_TITLE}: airlines"))
-    assert page.subtitle == ("Median of the 3 airlines with filed figures: passenger load factor 83.9% (3 of 4), "
-                             "passenger yield (cents per RPM) 21.86 (3 of 4); 1 more without")
-    t = next(b for b in page.blocks if b["kind"] == "table")
-    assert t["head"] == ["Company", "Passenger load factor", "ASMs (million)", "RPMs (million)", "Passenger yield (cents per RPM)", "Source", "Period"]
-    rows = plain(t["rows"])
-    assert next(r for r in rows if r[0].startswith("Passenger AL 1"))[1:5] == ["83.9%", "88,538", "74,278", "21.86"]
-    from tests.test_r20_deck import test_every_rule_holds_on_every_synthetic_theme as every_rule
-    every_rule("airlines", v, slides)                   # every rule of the theme deck holds with the page in it
-    gated = deck.build_theme_gated(v, pdf=False)[1]
-    assert not [x for x in (gated.get("failed") or []) if "operating" in str(x).lower()], gated

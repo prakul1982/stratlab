@@ -1,23 +1,27 @@
-"""The switch-over (release 3, builder C; plan 9): which engine serves each theme, the grades that decide it, automatic promotion and rollback.
+"""The switch (release 3, builder C; plan 9): which version of the engine serves each theme, the grades kept for Admin, and rollback.
 
-Modes (serve.MODES): "v1" (the default everywhere), "shadow" (v1 is served exactly as before; the engine builds behind the page and is
-graded), "v2data" and "v2". Where a theme's mode comes from, first match wins:
-1. a global rollback the owner pressed (stored): "v1" for every theme, whatever else says;
-2. the theme's own mode, stored by the owner (PUT /admin/theme-engine/mode, scope "theme");
+rm199 (the owner: "scrap the old one fully and let the new one take over everything"): v1's deck and guide are gone, and with them the
+"v1", "shadow" and "v2data" modes, the automatic promotion out of shadow and the grading against v1's deck (v1_grade.py). Modes
+(serve.MODES):
+- "v2" (the default everywhere): the better of the page's new build and the last good build (serve.py, best.py), the engine's own web
+  page, deck and guide;
+- "last_good": the last passing build only, nothing built on a page view (the rollback).
+A mode stored or set in the environment before (a theme's row, the global mode, THEME_ENGINE or THEME_ENGINE_THEMES) of "v1", "shadow" or
+"v2data" reads as "v2" (serve.norm), so nothing stored needs changing. Where a theme's mode comes from, first match wins:
+1. a global rollback the owner pressed (stored): "last_good" for every theme, whatever else says;
+2. the theme's own mode, stored by the owner (PUT /admin/theme-engine/mode, scope "theme"; POST /admin/theme-engine/rollback, scope
+   "theme", stores "last_good");
 3. the theme's mode in the environment (THEME_ENGINE_THEMES, serve.overrides);
 4. a global mode stored by the owner (PUT /admin/theme-engine/mode, scope "all");
-5. the environment's global mode (THEME_ENGINE), else "v1".
-Then automatic promotion: a theme whose mode is "shadow" is served "v2" when the rule is on (its own switch, off by default) and its last
-PROMOTE_N counted builds each passed (`judge`) and it is not held.
+5. the environment's global mode (THEME_ENGINE), else "v2".
 
-Each shadow build (serve.shadow, within the background builds' hourly budget) is graded here (`after_build`):
-- v2: the whole gate, the model's (M, F) with its three documents' (web page at both widths, analysis deck and guide laid out page by page:
-  C, P, N, L1-L9), one grade (gates/run.combined);
-- v1: the reviewer's deterministic pass on v1's deck PDF (v1_grade.py);
-- passed: v2 has no P0, every check ran (data-coverage caveats aside: CAVEATS), its grade is B or better and at least v1's. A build of a
-  model already counted adds nothing.
-- A build that fails gets one stricter rebuild (strict.py: industry layers only). If that passes, the theme is built strictly from then on;
-  if it fails too, the theme is held on v1 (never promoted) and the admins are told once (alerts.tell_admins), until a build passes again.
+Each background build (serve.shadow: the lens's AI asks behind a page, within the background builds' hourly budget) is graded here
+(`after_build`): the whole gate, the model's (M, F) with its three documents' (web page at both widths, analysis deck and guide laid out
+page by page: C, P, N, L1-L9), one grade (gates/run.combined). It passes when it has no P0, every check ran (data-coverage caveats aside:
+CAVEATS) and its grade is B or better (its own floor; no comparison with v1). A build that fails gets one stricter rebuild (strict.py:
+industry layers only); if that passes, the theme is built strictly from then on; if it fails too, the theme is held (its last passing
+build serves, or "not ready") and the admins are told once (alerts.tell_admins), until a build passes again. The automatic-promotion
+switch (PUT /admin/theme-engine/auto) is kept and shown, but there is no shadow to promote from: it serves nothing.
 
 Stored as JSON in the settings table, like the owner's membership overrides: SETTING (the owner's choices), STATE (each theme's grades, its
 recent builds and its streak; bounded) and AUDIT (who changed what, when and why; the newest AUDIT_KEEP). Reads are cached in the process
@@ -43,7 +47,7 @@ AUDIT_KEEP = 200
 BUILDS_KEPT = 10
 LISTED_FINDINGS = 8               # findings each side kept in the state for Admin's list (the full list is in the store)
 STORED_FINDINGS = 60
-STATE_MAX = 400                   # themes the state keeps (the oldest not promoted dropped first)
+STATE_MAX = 400                   # themes the state keeps (the oldest dropped first)
 TTL = 30.0
 TTL_FAILED = 5.0
 PROMOTE_N = 3
@@ -131,25 +135,26 @@ def auto_rule(env: dict | None = None, cfg: dict | None = None) -> tuple[bool, i
 
 
 def base_mode(r: str, tid: str, env: dict | None = None, cfg: dict | None = None) -> tuple[str, str]:
-    """(mode, where it came from) before promotion: "rollback_all" | "theme" | "env_theme" | "all" | "env" | "default"."""
-    from .serve import MODES, overrides
+    """(mode, where it came from): "rollback_all" | "theme" | "env_theme" | "all" | "env" | "default"; a retired mode stored anywhere
+    reads as "v2" (serve.norm)."""
+    from .serve import norm, overrides
     env = os.environ if env is None else env
     cfg = stored() if cfg is None else cfg
     if cfg.get("rollback_all"):
-        return "v1", "rollback_all"
+        return "last_good", "rollback_all"
     t = stored_for(cfg.get("themes") or {}, r, tid)
-    if isinstance(t, dict) and t.get("mode") in MODES:
-        return t["mode"], "theme"
+    if isinstance(t, dict) and norm(t.get("mode")):
+        return norm(t.get("mode")), "theme"
     e = overrides(env).get(f"{r}:{tid}")
     if e:
         return e, "env_theme"
     a = cfg.get("all")
-    if isinstance(a, dict) and a.get("mode") in MODES:
-        return a["mode"], "all"
-    default = str(env.get("THEME_ENGINE") or "").strip()
-    if default in MODES:
+    if isinstance(a, dict) and norm(a.get("mode")):
+        return norm(a.get("mode")), "all"
+    default = norm(env.get("THEME_ENGINE"))
+    if default:
         return default, "env"
-    return "v1", "default"
+    return "v2", "default"
 
 
 # ops20 (live 12 Dec 22:41 UTC: the owner put "IN:hospitals", "IN:private-banks" and "IN:it-services" in shadow; their pages' ids are the
@@ -169,15 +174,15 @@ def canon(r: str, tid: str) -> str:
 
 def stored_for(themes: dict, r: str, tid: str) -> dict | None:
     """The owner's stored choice for a theme: under its id, or under another spelling of it (`canon`); the newest when there are several."""
-    from .serve import MODES
+    from .serve import norm
     k = f"{r}:{tid}"
     t = themes.get(k)
     c = canon(r, tid)
-    same = [v for x, v in themes.items() if x != k and isinstance(v, dict) and v.get("mode") in MODES and x.startswith(f"{r}:")
+    same = [v for x, v in themes.items() if x != k and isinstance(v, dict) and norm(v.get("mode")) and x.startswith(f"{r}:")
             and canon(r, x[len(r) + 1:]) == c]
     if not same:
         return t
-    return max(([t] if isinstance(t, dict) and t.get("mode") in MODES else []) + same, key=lambda v: str(v.get("at") or ""))
+    return max(([t] if isinstance(t, dict) and norm(t.get("mode")) else []) + same, key=lambda v: str(v.get("at") or ""))
 
 
 def library_id(r: str, tid: str) -> str:
@@ -196,19 +201,9 @@ def library_id(r: str, tid: str) -> str:
     return tid
 
 
-def promoted(rec: dict | None, on: bool, n: int) -> bool:
-    rec = rec or {}
-    return bool(on) and int(rec.get("streak") or 0) >= n and not rec.get("held")
-
-
 def resolve(r: str, tid: str, env: dict | None = None, cfg: dict | None = None, st: dict | None = None) -> tuple[str, str, str]:
-    """(the mode served, where it came from, the mode before promotion)."""
-    cfg = stored() if cfg is None else cfg
+    """(the mode served, where it came from, the same mode again: there is no promotion any more, rm199)."""
     base, why = base_mode(r, tid, env, cfg)
-    if base == "shadow":
-        on, n, _ = auto_rule(env, cfg)
-        if on and promoted((states() if st is None else st).get(f"{r}:{tid}"), on, n):
-            return "v2", "promoted", base
     return base, why, base
 
 
@@ -225,14 +220,8 @@ def is_strict(r: str, tid: str) -> bool:
 
 
 def any_on_engine(env: dict | None = None) -> tuple[bool, set[str]]:
-    """(every market, the markets with a theme) the stored choices put on the engine (for the nightly index; serve's env is read there)."""
-    cfg = stored()
-    if cfg.get("rollback_all"):
-        return False, set()
-    a = cfg.get("all")
-    if isinstance(a, dict) and a.get("mode") in ("v2data", "shadow", "v2"):
-        return True, set()
-    return False, {k.split(":", 1)[0] for k, v in (cfg.get("themes") or {}).items() if isinstance(v, dict) and v.get("mode") not in (None, "v1")}
+    """(every market, the markets with a theme) on the engine, for the nightly index: every market (rm199: every theme is on the engine)."""
+    return True, set()
 
 
 # ---------- the owner's changes, audited ----------
@@ -282,10 +271,11 @@ def _change(key: str, fn) -> Any:
 
 def set_mode(scope: str, mode: str, region: str = "", theme_id: str = "", by: str = "", reason: str = "", action: str = "mode") -> dict:
     """The owner's mode for one theme (scope "theme") or every theme (scope "all"); mode "default" clears it. Choosing a global mode also
-    lifts a global rollback. ValueError when refused."""
-    from .serve import MODES
-    if mode not in MODES + ("default",):
+    lifts a global rollback. A retired mode ("v1", "shadow", "v2data") is stored as "v2" (rm199). ValueError when refused."""
+    from .serve import MODES, norm
+    if mode != "default" and not norm(mode):
         raise ValueError(f"mode must be one of {', '.join(MODES)} or default")
+    mode = norm(mode) or mode
     reason = " ".join(str(reason or "").split())[:300]
     entry = {"mode": mode, "by": by, "at": _now_iso(), "reason": reason}
     if scope == "theme":
@@ -304,8 +294,7 @@ def set_mode(scope: str, mode: str, region: str = "", theme_id: str = "", by: st
                 themes[k] = entry
             return was
         was = _change(SETTING, fn)
-        if mode in ("default", "v1", "v2data", "v2"):
-            reset(r, tid)                       # a theme taken out of shadow by hand starts its streak again when it comes back
+        reset(r, tid)                           # a theme's mode changed by hand starts its streak, hold and strict build again
         return audit({"by": by, "action": action, "scope": "theme", "region": r, "theme_id": tid, "from": was, "to": mode, "reason": reason,
                       **({"asked": asked} if asked != tid else {})})
     if scope == "all":
@@ -332,11 +321,12 @@ def reset(r: str, tid: str | None = None) -> None:
 
 
 def rollback(scope: str, region: str = "", theme_id: str = "", by: str = "", reason: str = "") -> dict:
-    """One click back to v1: one theme (its stored mode set to "v1", its streak and strict build cleared), or every theme (a stored
-    rollback that wins over every other setting, every streak cleared). Lifted by `lift` or by choosing a global mode."""
+    """One click to the last passing build only (rm199: no longer v1, which is gone): one theme (its stored mode set to "last_good", its
+    streak and strict build cleared), or every theme (a stored rollback that wins over every other setting, every streak cleared). Lifted
+    by `lift` or by choosing a global mode."""
     reason = " ".join(str(reason or "").split())[:300] or "rollback"
     if scope == "theme":
-        return set_mode("theme", "v1", region, theme_id, by, reason, action="rollback")
+        return set_mode("theme", "last_good", region, theme_id, by, reason, action="rollback")
     if scope == "all":
         entry = {"by": by, "at": _now_iso(), "reason": reason}
         _change(SETTING, lambda d: d.__setitem__("rollback_all", entry))
@@ -395,21 +385,16 @@ def summary(report, findings_max: int = STORED_FINDINGS) -> dict:
             "findings": [{"code": f.code, "severity": f.severity, "subject": f.subject, "message": str(f.message)[:240]} for f in fs[:findings_max]]}
 
 
-def judge(v1: dict | None, v2: dict) -> tuple[bool | None, str]:
-    """(True: the build passes; False: it fails; None: undecided, why). Passes when v2 has no P0, every check ran, its grade is B or better
-    and at least v1's."""
+def judge(v2: dict) -> tuple[bool | None, str]:
+    """(True: the build passes; False: it fails; None: undecided, why). Passes when it has no P0, every check ran and its grade is B or
+    better (rm199: its own floor only; no comparison with v1's deck, which is gone)."""
     p0 = int((v2.get("counts") or {}).get("P0") or 0)
     if p0 or v2.get("passed") is False:
-        return False, f"the v2 build has {p0} P0 finding{'s' if p0 != 1 else ''}"
+        return False, f"the build has {p0} P0 finding{'s' if p0 != 1 else ''}"
     if v2.get("grade") == "incomplete" or v2.get("incomplete"):
-        return None, "some v2 checks could not run: " + "; ".join(v2.get("incomplete") or [])[:200]
-    g2 = RANK.get(str(v2.get("grade")), 0)
-    if g2 < RANK[MIN_GRADE]:
-        return False, f"the v2 grade {v2.get('grade')} is below {MIN_GRADE}"
-    if not v1 or v1.get("grade") not in RANK:
-        return None, "no v1 grade yet"
-    if g2 < RANK[v1["grade"]]:
-        return False, f"the v2 grade {v2.get('grade')} is below v1's {v1['grade']}"
+        return None, "some checks could not run: " + "; ".join(v2.get("incomplete") or [])[:200]
+    if RANK.get(str(v2.get("grade")), 0) < RANK[MIN_GRADE]:
+        return False, f"the grade {v2.get('grade')} is below {MIN_GRADE}"
     return True, ""
 
 
@@ -473,45 +458,44 @@ def _listed(summ: dict | None) -> dict | None:
 
 def after_build(r: str, theme: str, m: dict, dive: dict | None, built, store, readers=None, *, base: str | None = None, env: dict | None = None,
                 gate=None, v1_grader=None, rebuild=None, words=None, alert=None, keep=None) -> dict | None:
-    """Grade one engine build of a theme against v1 and record it (see the module's note); returns the theme's record. Never raises."""
+    """Grade one engine build of a theme and record it (see the module's note); returns the theme's record. `v1_grader` is ignored (rm199:
+    v1's deck is gone; the argument stays for old callers). Never raises."""
     from . import serve
     tid = serve.theme_id(theme, m)
     try:
-        return _after_build(r, tid, theme, m, dive, built, store, readers, base, env, gate, v1_grader, rebuild, words, alert, keep)
+        return _after_build(r, tid, theme, m, dive, built, store, readers, base, env, gate, rebuild, words, alert, keep)
     except Exception as e:
         print("theme engine: switch build not graded:", type(e).__name__, str(e)[:160])
         return None
 
 
-def _after_build(r, tid, theme, m, dive, built, store, readers, base, env, gate, v1_grader, rebuild, words, alert, keep):
-    from . import serve, v1_grade
+def _after_build(r, tid, theme, m, dive, built, store, readers, base, env, gate, rebuild, words, alert, keep):
+    from . import serve
     k = f"{r}:{tid}"
     base = base or base_mode(r, tid, env)[0]
     try:
         prev = _load(STATE, {}).get(k) or {}
     except Exception:
         prev = {}
-    v1 = (v1_grader or v1_grade.grade)(r, theme, m, dive, store)
-    v1s = summary(v1) if v1 else None
     last = (prev.get("builds") or [{}])[-1]
-    if last.get("model_key") == built.model_key and last.get("v1_key") == (v1s or {}).get("key"):
-        return prev                              # this model against this v1 deck is graded already
+    if last.get("model_key") == built.model_key:
+        return prev                              # this model is graded already
     if words is None and readers is not None:
         words = serve.words_for(r, theme, m, built.model, readers)
     v2s = summary(whole_gate(built, words, gate))
     _graded(store, r, tid, built.model_key, v2s)
-    ok, why = judge(v1s, v2s)
+    ok, why = judge(v2s)
     strict = bool(prev.get("strict"))
     tried = bool(prev.get("strict_tried"))
     held_now = False
     model_key = built.model_key
-    if ok is False and base == "shadow":
+    if ok is False:
         if not strict and not tried:
             tried = True
             try:
                 b2 = (rebuild or strict_build)(r, theme, m, dive, store, readers)
                 s2 = summary(whole_gate(b2, words, gate))
-                ok2, why2 = judge(v1s, s2)
+                ok2, why2 = judge(s2)
             except Exception as e:
                 b2, s2, ok2, why2 = None, None, False, f"the stricter rebuild failed: {type(e).__name__}: {str(e)[:120]}"
             if b2 is not None and s2 is not None:
@@ -524,18 +508,15 @@ def _after_build(r, tid, theme, m, dive, built, store, readers, base, env, gate,
                 held_now = True
         else:
             held_now = True
-    _keep_findings(store, r, tid, "v1", v1s)
     _keep_findings(store, r, tid, "v2", v2s)
-    _would_serve(r, tid, theme, m, built, store, v1s, v2s, model_key, words, gate, env)
     on, n, _ = auto_rule(env)
     out: dict = {}
 
     def fn(d):
         rec = d.get(k) if isinstance(d.get(k), dict) else {}
-        before = promoted(rec, on, n)
         counts = ok is True and model_key != rec.get("counted_key")
-        entry = {"at": _now_iso(), "model_key": built.model_key, "v1_key": (v1s or {}).get("key"), "v1": (v1s or {}).get("grade"),
-                 "v2": v2s.get("grade"), "score": v2s.get("score"), "ok": ok, "why": why, "strict": strict}
+        entry = {"at": _now_iso(), "model_key": built.model_key, "v2": v2s.get("grade"), "score": v2s.get("score"), "ok": ok, "why": why,
+                 "strict": strict}
         streak = int(rec.get("streak") or 0)
         if ok is True:
             streak, held, tried_ = (streak + 1 if counts else streak), None, False
@@ -544,28 +525,26 @@ def _after_build(r, tid, theme, m, dive, built, store, readers, base, env, gate,
         else:
             held, tried_ = rec.get("held"), tried
         rec = {**rec, "region": r, "theme_id": tid, "theme": (m or {}).get("_library") or theme, "at": entry["at"], "base": base,
-               "v1": _listed(v1s) or rec.get("v1"), "v2": _listed(v2s), "streak": streak, "need": n, "strict": strict, "strict_tried": tried_,
+               "v2": _listed(v2s), "streak": streak, "need": n, "strict": strict, "strict_tried": tried_,
                "held": held, "builds": (list(rec.get("builds") or []) + [entry])[-BUILDS_KEPT:], "last_ok": ok, "last_why": why,
                "counted_key": model_key if counts else rec.get("counted_key", ""),
                "alerted": False if ok is True else bool(rec.get("alerted"))}
+        rec.pop("v1", None)
         d[k] = rec
         if len(d) > STATE_MAX:
-            for old in sorted((x for x in d if x != k and not promoted(d[x], on, n)), key=lambda x: str(d[x].get("at") or ""))[:len(d) - STATE_MAX]:
+            for old in sorted((x for x in d if x != k), key=lambda x: str(d[x].get("at") or ""))[:len(d) - STATE_MAX]:
                 d.pop(old, None)
-        out.update(rec=rec, before=before, after=promoted(rec, on, n))
+        out.update(rec=rec)
         return rec
     _change(STATE, fn)
     rec = out["rec"]
-    if base == "shadow" and out["after"] and not out["before"]:
-        audit({"by": "auto", "action": "promoted", "scope": "theme", "region": r, "theme_id": tid, "from": "shadow", "to": "v2",
-               "reason": f"{rec['streak']} builds in a row graded {v2s.get('grade')} with v1 at {(v1s or {}).get('grade')}"})
-    if base == "shadow" and rec.get("held") and not rec.get("alerted"):
+    if rec.get("held") and not rec.get("alerted"):
         name = rec.get("theme") or tid
-        text = (f"The theme engine's build of {name} ({r}) failed its switch check and so did its stricter rebuild (industry layers only), "
-                f"so the theme stays on v1. {why}. v2 grade {v2s.get('grade')} (score {v2s.get('score')}), v1 grade "
-                f"{(v1s or {}).get('grade') or 'not known'}. Admin -> Library -> Engine comparison shows the findings.")
+        text = (f"The theme engine's build of {name} ({r}) failed its checks and so did its stricter rebuild (industry layers only), "
+                f"so the theme's last passing build is served, or \"not ready\" when it has none. {why}. Grade {v2s.get('grade')} "
+                f"(score {v2s.get('score')}). Admin -> Library -> Engine comparison shows the findings.")
         try:
-            (alert or _alert)(f"Theme engine: {name} ({r}) stays on v1", text)
+            (alert or _alert)(f"Theme engine: {name} ({r}) did not pass its checks", text)
         except Exception as e:
             print("theme engine: admin alert not sent:", type(e).__name__, str(e)[:100])
         _change(STATE, lambda d: (d.get(k) or {}).__setitem__("alerted", True) if isinstance(d.get(k), dict) else None)
@@ -584,32 +563,9 @@ def _graded(store, r: str, tid: str, model_key: str, summ: dict) -> None:
         print("theme engine: build grade not kept for serving:", type(e).__name__, str(e)[:100])
 
 
-def _would_serve(r, tid, theme, m, built, store, v1s, v2s, model_key, words, gate, env) -> None:
-    """Under shadow, the version that WOULD be served (best.choose over this build, the last good one and v1's deck), recorded on the switch
-    row; what is served is unchanged (v1). A theme served by the engine records its own choice where it is served (serve._best)."""
-    from . import best
-    try:
-        if resolve(r, tid, env)[0] != "shadow":
-            return
-        new = {**v2s, "id": "new", "model_key": model_key}
-        good, _model = best.good_candidate(store, r, tid, model_key, words, gate)
-        v1c = {**v1s, "id": "v1"} if v1s and v1s.get("grade") is not None else None
-        cands = [c for c in (new, good, v1c) if c]
-        pick = best.choose(cands)
-        served = pick["served"]
-        if served is None:
-            ptr = store.published(r, tid)
-            served = best.legacy(bool(getattr(built.report, "passed", False)) and model_key == built.model_key,
-                                 bool(ptr and ptr.get("model_key") not in ("", model_key)))
-        chosen = {"new": new, "good": good, "v1": v1c}.get(served)
-        best.record(r, tid, best.decision(cands, pick, served, "shadow", True, chosen), (m or {}).get("_library") or theme)
-    except Exception as e:
-        print("theme engine: the version that would be served not recorded:", type(e).__name__, str(e)[:100])
-
-
 def known_issues_list(env: dict | None = None) -> dict:
-    """Admin: the themes served by the engine whose served version has known issues (or that no build passes), worst first (most P0, then
-    the lowest score); and, apart, the shadow themes whose would-be version has them."""
+    """Admin: the themes whose served version has known issues or that no build passes (served "none", urgent: rm199's "not ready"), worst
+    first (most P0, then the lowest score). ("shadow" stays in the answer, empty: there is no shadow any more.)"""
     forget()
     cfg, st = stored(), states()
     served, would = [], []
@@ -622,10 +578,8 @@ def known_issues_list(env: dict | None = None) -> dict:
         line = {"region": r, "theme_id": tid, "theme": rec.get("theme") or tid, "mode": mode, "served": sv.get("served"), "why": sv.get("why"),
                 "urgent": bool(sv.get("urgent")), "known_issues": int(sv.get("known_issues") or 0), "grade": sv.get("grade"),
                 "score": sv.get("score"), "at": sv.get("at"), "candidates": sv.get("candidates") or []}
-        if mode in ("v2data", "v2") and not sv.get("would"):
+        if not sv.get("would"):
             served.append(line)
-        elif mode == "shadow" and sv.get("would"):
-            would.append(line)
 
     def worst(x):
         try:
@@ -643,10 +597,10 @@ def row(k: str, rec: dict | None, cfg: dict, env: dict | None = None, st: dict |
     rec = rec or {}
     on, n, _ = auto_rule(env, cfg)
     return {"region": r, "theme_id": tid, "theme": rec.get("theme") or tid, "mode": mode, "why": why, "base": base,
-            "stored": ((cfg.get("themes") or {}).get(k) or {}).get("mode"), "v1": rec.get("v1"), "v2": rec.get("v2"),
+            "stored": ((cfg.get("themes") or {}).get(k) or {}).get("mode"), "v1": None, "v2": rec.get("v2"),
             "streak": int(rec.get("streak") or 0), "need": n, "strict": bool(rec.get("strict")), "held": rec.get("held"),
             "last_ok": rec.get("last_ok"), "last_why": rec.get("last_why") or "", "at": rec.get("at"), "builds": list(rec.get("builds") or [])[-5:],
-            "promoted": mode == "v2" and why == "promoted",
+            "promoted": False,
             # serve170: the version served (or, under shadow, the one that would be) and why, and whether no candidate passes
             "serve": rec.get("serve"), "urgent": bool((rec.get("serve") or {}).get("urgent"))}
 
@@ -660,7 +614,8 @@ def overview(env: dict | None = None) -> dict:
     on, n, src = auto_rule(env, cfg)
     rows = [row(k, st.get(k), cfg, env, st) for k in keys if ":" in k]
     rows.sort(key=lambda x: (x["region"], x["theme"].lower()))
-    return {"env": {"default": str(env.get("THEME_ENGINE") or "v1"), "themes": overrides(env)}, "all": cfg.get("all"),
+    from .serve import norm
+    return {"env": {"default": norm(env.get("THEME_ENGINE")) or "v2", "themes": overrides(env)}, "all": cfg.get("all"),
             "rollback_all": cfg.get("rollback_all"), "auto": {"on": on, "n": n, "from": src}, "themes": rows, "audit": audit_log(50)}
 
 
@@ -678,7 +633,7 @@ def _by(profile: dict) -> str:
 
 class ModeBody(BaseModel):
     scope: Literal["theme", "all"]
-    mode: Literal["v1", "shadow", "v2data", "v2", "default"]
+    mode: Literal["v2", "last_good", "default", "v1", "shadow", "v2data"]          # rm199: "v1", "shadow", "v2data" retired: stored as "v2"
     region: str = ""
     theme_id: str = ""
     q: str = ""                     # the library theme's name, when the theme's id is not given (serve.theme_id makes it)
@@ -755,6 +710,5 @@ def switch_route(region: str, theme_id: str, _=Depends(_admin())):
     cfg, st = stored(), states()
     st_ = Store()
     from .serve import shadow_status
-    return {**row(f"{r}:{tid}", st.get(f"{r}:{tid}"), cfg, None, st), "findings": {"v1": kept_findings(st_, r, tid, "v1"),
-                                                                                "v2": kept_findings(st_, r, tid, "v2")},
+    return {**row(f"{r}:{tid}", st.get(f"{r}:{tid}"), cfg, None, st), "findings": {"v1": None, "v2": kept_findings(st_, r, tid, "v2")},
             "shadow_last": shadow_status(r, tid)}         # ops20: this process's last shadow attempt for the theme, and what came of it

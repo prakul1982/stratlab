@@ -21,16 +21,16 @@ import sys
 
 import pytest
 
-from app import computed, deck
+from app import computed
 from app.intel import theme_base as B, theme_check as T, theme_data as D, theme_routes as TR
 from tests import test_exact_replay as X
 from tests.test_export import texts
-from tests.test_r18_deck import deck_of
 from tests.test_r48_compare import chem
 from tests.test_r48_reconcile import co
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
 import deck_check  # noqa: E402
+from app.deckkit import versions as deckkit_versions  # noqa: E402  (rm199: moved out of the v1 deck modules)
 
 LIVE = pathlib.Path(__file__).parent / "fixtures" / "themes_live" / "inputs_r49"
 ONLINE, STORES = "Online stock-holding retailers", "Store retailers of home, auto and beauty goods"
@@ -55,40 +55,6 @@ def replay(d: dict, key: str, kept=None, ask=None) -> tuple[dict, dict]:
                         carried=d["kept_version"] != B.RULES, previous=d.get("previous") or {})
 
 
-def retail_deck():
-    d = inputs("retail")
-    out, _ = replay(d, "retail")
-    f = {}
-    for v in out["value_chain"]:
-        base = next((x for k, x in OPM.items() if v["layer"].startswith(k)), 8.0)
-        for i, c in enumerate(v["companies"]):
-            sales = 1000.0 + 37 * i
-            f[c["ticker"]] = co(c["ticker"], c.get("name") or c["ticker"], sales, base + (i % 3) - 1, sales * (base - 4) / 100)
-    return out, deck_of("US", {**out, "sector": d["theme"], "sub_themes": out.get("sub_themes") or []}, f, theme=d["theme"])
-
-
-# ---------- P0 Consumer retail: a layer's business model from its own records ----------
-def test_the_live_retail_layers_are_compared_on_how_their_companies_earn_not_on_the_map_s_old_labels():
-    """Fails before: theme_data.named_fit didn't exist; the deck kept "platforms and marketplaces" and "parts, component and ingredient
-    makers" (the map's name for the layer) and ranked two layers of four."""
-    out, (v, slides) = retail_deck()
-    vc = {x["layer"]: x for x in out["value_chain"]}
-    # by_model still reads the map's earlier names ("Online marketplaces"; "Home improvement, auto parts and beauty" before the rename) ...
-    assert vc[ONLINE]["was"] == "Online marketplaces" and vc[ONLINE]["model"]["named"] == "platform"
-    assert vc[STORES]["model"]["named"] == "components" and vc[STORES]["model"]["family"] == "resale"
-    # ... but neither is the layer's own: its name states retail, its companies resell, its description says "the margin on goods that others make"
-    assert "named" not in D.named_fit(vc[ONLINE]["model"], vc[ONLINE]) and "named" not in D.named_fit(vc[STORES]["model"], vc[STORES])
-    ch = v["chain"]
-    assert ch["highest"] == STORES and ch["lowest"] == ONLINE and len(ch["compared"]) == 4          # the R48 deck's four layers again
-    t = texts(slides)
-    assert "a different business model" not in t and "the map's name for the layer" not in t
-    assert {x["layer"]: x["why"] for x in ch["basis"]["left"]} == {
-        "Apparel and consumer brand owners": "a different kind of business", "Platforms and marketplaces": "fewer than 5 companies with the figure",
-        "Other consumer retail companies": "companies outside the map's layers"}
-    got = deck_check.check_text(t)["counts"]
-    assert got["biz label"] == 0 and got["biz making"] == 0
-
-
 def test_a_business_model_is_kept_only_where_the_layer_s_own_name_or_definition_states_it():
     lb = T.layer_business
     # the same layer: its own name states it (Chemicals' custom synthesis layer, a contract maker's model beside makers of their own products)
@@ -104,18 +70,6 @@ def test_a_business_model_is_kept_only_where_the_layer_s_own_name_or_definition_
     # a name stating another way of earning contradicts it; an unknown model is nothing
     assert lb("platform", "Online retailers and marketplaces", family="resale") == ("", "")
     assert lb("unknown", "Anything") == ("", "")
-
-
-def test_the_chemicals_custom_synthesis_layer_says_its_model_is_read_from_its_own_name():
-    """(updated on purpose from ex49's "(the map's name for the layer)": the same layer, read from its own name)."""
-    make = {"id": "manufacturing", "family": "making", "known": 6, "of": 6}
-    m, f = chem(model=make)
-    m["value_chain"][0]["model"] = {**make, "named": "contract_manufacturing"}
-    v, slides = deck_of("IN", m, f)
-    left = {x["layer"]: x["why"] for x in v["chain"]["basis"]["left"]}
-    assert left["Custom synthesis manufacturers"] == "a different business model: contract manufacturing (stated by the layer's own name)"
-    assert v["chain"]["highest"] == "Chlor-alkali and soda ash producers"           # kept: the manufacturing-only comparison
-    assert deck_check.check_text(texts(slides))["counts"]["biz label"] == 0
 
 
 # the live R49 Consumer retail deck, p.3 and p.9 (pdftotext -layout), and the live R49 Chemicals deck's reason
@@ -252,7 +206,7 @@ def test_kept_placement_joins_the_nearest_earlier_answer_of_the_same_map(monkeyp
 
 
 def test_versions():
-    assert B.RULES == 87 and TR.PLACE_CARRY[87] == 86 and TR.PLACE_CARRY[86] == 85 and TR.PLACE_CARRY[85] == 84 and TR.PLACE_CARRY[78] == 77 and TR.PLACE_CARRY[77] == 76 and TR.PLACE_CARRY[76] == 75 and TR.PLACE_CARRY[75] == 74 and TR.PLACE_CARRY[74] == 73 and TR.PLACE_CARRY[73] == 72 and TR.PLACE_CARRY[72] == 71 and TR.PLACE_CARRY[71] == 70 and TR.PLACE_CARRY[70] == 69 and TR.PLACE_CARRY[69] == 68 and TR.PLACE_CARRY[68] == 67 and TR.PLACE_CARRY[67] == 66 and TR.PLACE_CARRY[66] == 65 and TR.PLACE_CARRY[65] == 64 and TR.PLACE_CARRY[64] == 63 and TR.PLACE_CARRY[63] == 62 and TR.PLACE_CARRY[62] == 61 and TR.PLACE_CARRY[61] == 60 and TR.PLACE_CARRY[60] == 59 and TR.PLACE_CARRY[59] == 58 and TR.PLACE_CARRY[58] == 57 and TR.PLACE_CARRY[57] == 56 and TR.PLACE_CARRY[56] == 55 and TR.PLACE_CARRY[55] == 54 and TR.PLACE_CARRY[54] == 53 and TR.PLACE_CARRY[53] == 52 and TR.PLACE_CARRY[52] == 51 and TR.PLACE_CARRY[51] == 50 and TR.PLACE_CARRY[50] == 49 and deck.THEME_DECK_VERSION == 114 and D.DIVE_TEXT == 70          # (changed on purpose, fix188, 12 Dec: dive text 70: companies recalled on a word of their description, layers of financiers or of the theme's suppliers and other-principal members out of the core figures); (changed on purpose, fix187, 12 Dec: dive text 69: a layer's line says no cause the figures don't show); (changed on purpose, rel160 merging deck181, 12 Dec: deck 114); (changed on purpose, p0ac, 12 Dec: rules 87); (changed on purpose, depth184, 11 Dec: rules 86, dive text 68); (changed on purpose, rel158 merging place182 and guide183, 11 Dec: rules 85, dive text 67, deck 113); (changed on purpose, deck180: deck 112); (changed on purpose, deck180: dive text 66); (changed on purpose, deck177: deck 111); (changed on purpose, fix175: rules 84, EARLIER_MAX 39, deck 110); (changed on purpose, deck127: rules 81, dive text 64, deck 103, 4 Dec); rel106 (changed on purpose, rel106 merging lane-deck105 and lane-ai117 together, 3 Dec: dive text 61, each lane bumped to 60); (changed on purpose, deck105: dive text 60, deck 100, 3 Dec); rel104 (changed on purpose, rel104 merging lane-deck101 and lane-data100 together, 2 Dec: dive text 59, deck 99, each above Release 103's 57/97); deck101 (changed on purpose, every live R99 deck read again 27 Nov: dive text 58, deck 98, Release 102 taking deck 97); data100 (changed on purpose, company data wrong at the source, 27 Nov: dive text 58, deck 97); conv101 (changed on purpose: deck 97, every page's footer names the site and the theme's public page); deck99 (changed on purpose, the deck96 audit's open items, 27 Nov: dive text 57, deck 96); rel98 (fix98 and map98 together, 27 Nov: dive text 56, deck 95, changed on purpose); map98 (a company of the map's own layers whose own first business sentence states another principal business listed as other work); fix98 (changed on purpose, members no longer listed: dive text 55, deck 94); deck96 (changed on purpose, every live theme deck checked 26 Nov: dive text 54, deck 93); e90 (changed on purpose, the live R90 alcobev deck: dive text 53 so the kept dives carry the demerger and revenue-basis fixes); deck89 (changed on purpose, owner 25 Nov: the theme deck remade as research): deck 92; e89 (the owner's Alcoholic beverages deck, 25 Nov): RULES 80, PLACE_CARRY[80] = 79, EARLIER_MAX 35, dive text 52 (changed on purpose, e89); e85 (LIVE21A, the R84 decks): deck 91, dive text 51 (updated on purpose); e84 (LIVE20A, the R82 decks): RULES 79, PLACE_CARRY[79] = 78, EARLIER_MAX 34, deck 90, dive text 50, blog GEN 12 (updated on purpose); e83 (LIVE19A, the R81 decks): RULES 78, PLACE_CARRY[78] = 77, EARLIER_MAX 33, deck 89, dive text 49, blog GEN 11 (updated on purpose); e82 (LIVE18A, the R80 decks): RULES 77, PLACE_CARRY[77] = 76, EARLIER_MAX 32, deck 88, dive text 48 (updated on purpose); e81 (LIVE17A, the R79 decks): RULES 76, PLACE_CARRY[76] = 75, EARLIER_MAX 31, deck 87, dive text 47 (updated on purpose); e80 (LIVE16A, the R78 decks): RULES 75, PLACE_CARRY[75] = 74, EARLIER_MAX 30, deck 86, dive text 46 (updated on purpose); e79 (the live R77 decks): RULES 74, PLACE_CARRY[74] = 73, EARLIER_MAX 29, deck 85, dive text 45 (updated on purpose); e78 (the live R76 decks): RULES 73, PLACE_CARRY[73] = 72, EARLIER_MAX 28, deck 84, dive text 44 (updated on purpose); e77 (the live R76 decks): RULES 72, PLACE_CARRY[72] = 71, EARLIER_MAX 27, deck 83, dive text 43 (updated on purpose); fix20 (the live R75 decks): RULES 71 kept, deck 82, dive text 42 (updated on purpose); r69e (R69): RULES 71, PLACE_CARRY[71] = 70, EARLIER_MAX 26, deck 81, dive text 41 (updated on purpose); r68e (R68): RULES 70, PLACE_CARRY[70] = 69, EARLIER_MAX 25, deck 80, dive text 40 (updated on purpose); r67e (R67): RULES 69, PLACE_CARRY[69] = 68, EARLIER_MAX 24, deck 79, dive text 39 (updated on purpose); r66e (R66): RULES 68, PLACE_CARRY[68] = 67, EARLIER_MAX 23, deck 78, dive text 38 (updated on purpose); r65e (R65): RULES 67, PLACE_CARRY[67] = 66, EARLIER_MAX 22, deck 77, dive text 37 (updated on purpose); r64e (R64): RULES 66, PLACE_CARRY[66] = 65, EARLIER_MAX 21, deck 76, dive text 36 (updated on purpose); r63e (R63): RULES 65, PLACE_CARRY[65] = 64, EARLIER_MAX 20, deck 75, dive text 35 (updated on purpose); r62 (R62): RULES 64, PLACE_CARRY[64] = 63, EARLIER_MAX 19, deck 74, dive text 34 (updated on purpose); r60 (R60): RULES 63, PLACE_CARRY[63] = 62, EARLIER_MAX 18, deck 73, dive text 33 (updated on purpose); r59 (R59): RULES 62, PLACE_CARRY[62] = 61, EARLIER_MAX 17, deck 72, dive text 32 (updated on purpose); r582 (R58.2): RULES 61, PLACE_CARRY[61] = 60, EARLIER_MAX 16, deck 71, dive text 31 (updated on purpose); r581 (R58.1): RULES 60, PLACE_CARRY[60] = 59, EARLIER_MAX 15, deck 70, dive text 30 (updated on purpose); r58 (R58): RULES 59, PLACE_CARRY[59] = 58, EARLIER_MAX 14, deck 69, dive text 29 (updated on purpose); r572 (R57.2): RULES 58, PLACE_CARRY[58] = 57, EARLIER_MAX 13, deck 68, dive text 28 (updated on purpose); r571 (R57.1): RULES 57, PLACE_CARRY[57] = 56 (updated on purpose); p57 (R56 review): RULES 56, PLACE_CARRY[56] = 55, deck 67, dive text 27 (updated on purpose); t56 (R55 review): RULES 55, PLACE_CARRY[55] = 54, deck 66, dive text 26 (updated on purpose); v55 (R55 review): RULES 54, PLACE_CARRY[54] = 53, deck 65, dive text 25 (updated on purpose); c54 (R53 review): RULES 53, PLACE_CARRY[53] = 52, deck 64, dive text 24 (updated on purpose); d53 (R53): RULES 52, PLACE_CARRY[52] = 51, deck 63, dive text 23 (updated on purpose)  # (changed on purpose, deck119: dive text 62, deck 101, 3 Dec) # (changed on purpose, rel108 merging lane-acc123 and lane-deck119: dive text 63, deck 102) # (changed on purpose, deck171: deck 109, 11 Dec)
+    assert B.RULES == 87 and TR.PLACE_CARRY[87] == 86 and TR.PLACE_CARRY[86] == 85 and TR.PLACE_CARRY[85] == 84 and TR.PLACE_CARRY[78] == 77 and TR.PLACE_CARRY[77] == 76 and TR.PLACE_CARRY[76] == 75 and TR.PLACE_CARRY[75] == 74 and TR.PLACE_CARRY[74] == 73 and TR.PLACE_CARRY[73] == 72 and TR.PLACE_CARRY[72] == 71 and TR.PLACE_CARRY[71] == 70 and TR.PLACE_CARRY[70] == 69 and TR.PLACE_CARRY[69] == 68 and TR.PLACE_CARRY[68] == 67 and TR.PLACE_CARRY[67] == 66 and TR.PLACE_CARRY[66] == 65 and TR.PLACE_CARRY[65] == 64 and TR.PLACE_CARRY[64] == 63 and TR.PLACE_CARRY[63] == 62 and TR.PLACE_CARRY[62] == 61 and TR.PLACE_CARRY[61] == 60 and TR.PLACE_CARRY[60] == 59 and TR.PLACE_CARRY[59] == 58 and TR.PLACE_CARRY[58] == 57 and TR.PLACE_CARRY[57] == 56 and TR.PLACE_CARRY[56] == 55 and TR.PLACE_CARRY[55] == 54 and TR.PLACE_CARRY[54] == 53 and TR.PLACE_CARRY[53] == 52 and TR.PLACE_CARRY[52] == 51 and TR.PLACE_CARRY[51] == 50 and TR.PLACE_CARRY[50] == 49 and deckkit_versions.THEME_DECK_VERSION == 114 and D.DIVE_TEXT == 70          # (changed on purpose, fix188, 12 Dec: dive text 70: companies recalled on a word of their description, layers of financiers or of the theme's suppliers and other-principal members out of the core figures); (changed on purpose, fix187, 12 Dec: dive text 69: a layer's line says no cause the figures don't show); (changed on purpose, rel160 merging deck181, 12 Dec: deck 114); (changed on purpose, p0ac, 12 Dec: rules 87); (changed on purpose, depth184, 11 Dec: rules 86, dive text 68); (changed on purpose, rel158 merging place182 and guide183, 11 Dec: rules 85, dive text 67, deck 113); (changed on purpose, deck180: deck 112); (changed on purpose, deck180: dive text 66); (changed on purpose, deck177: deck 111); (changed on purpose, fix175: rules 84, EARLIER_MAX 39, deck 110); (changed on purpose, deck127: rules 81, dive text 64, deck 103, 4 Dec); rel106 (changed on purpose, rel106 merging lane-deck105 and lane-ai117 together, 3 Dec: dive text 61, each lane bumped to 60); (changed on purpose, deck105: dive text 60, deck 100, 3 Dec); rel104 (changed on purpose, rel104 merging lane-deck101 and lane-data100 together, 2 Dec: dive text 59, deck 99, each above Release 103's 57/97); deck101 (changed on purpose, every live R99 deck read again 27 Nov: dive text 58, deck 98, Release 102 taking deck 97); data100 (changed on purpose, company data wrong at the source, 27 Nov: dive text 58, deck 97); conv101 (changed on purpose: deck 97, every page's footer names the site and the theme's public page); deck99 (changed on purpose, the deck96 audit's open items, 27 Nov: dive text 57, deck 96); rel98 (fix98 and map98 together, 27 Nov: dive text 56, deck 95, changed on purpose); map98 (a company of the map's own layers whose own first business sentence states another principal business listed as other work); fix98 (changed on purpose, members no longer listed: dive text 55, deck 94); deck96 (changed on purpose, every live theme deck checked 26 Nov: dive text 54, deck 93); e90 (changed on purpose, the live R90 alcobev deck: dive text 53 so the kept dives carry the demerger and revenue-basis fixes); deck89 (changed on purpose, owner 25 Nov: the theme deck remade as research): deck 92; e89 (the owner's Alcoholic beverages deck, 25 Nov): RULES 80, PLACE_CARRY[80] = 79, EARLIER_MAX 35, dive text 52 (changed on purpose, e89); e85 (LIVE21A, the R84 decks): deck 91, dive text 51 (updated on purpose); e84 (LIVE20A, the R82 decks): RULES 79, PLACE_CARRY[79] = 78, EARLIER_MAX 34, deck 90, dive text 50, blog GEN 12 (updated on purpose); e83 (LIVE19A, the R81 decks): RULES 78, PLACE_CARRY[78] = 77, EARLIER_MAX 33, deck 89, dive text 49, blog GEN 11 (updated on purpose); e82 (LIVE18A, the R80 decks): RULES 77, PLACE_CARRY[77] = 76, EARLIER_MAX 32, deck 88, dive text 48 (updated on purpose); e81 (LIVE17A, the R79 decks): RULES 76, PLACE_CARRY[76] = 75, EARLIER_MAX 31, deck 87, dive text 47 (updated on purpose); e80 (LIVE16A, the R78 decks): RULES 75, PLACE_CARRY[75] = 74, EARLIER_MAX 30, deck 86, dive text 46 (updated on purpose); e79 (the live R77 decks): RULES 74, PLACE_CARRY[74] = 73, EARLIER_MAX 29, deck 85, dive text 45 (updated on purpose); e78 (the live R76 decks): RULES 73, PLACE_CARRY[73] = 72, EARLIER_MAX 28, deck 84, dive text 44 (updated on purpose); e77 (the live R76 decks): RULES 72, PLACE_CARRY[72] = 71, EARLIER_MAX 27, deck 83, dive text 43 (updated on purpose); fix20 (the live R75 decks): RULES 71 kept, deck 82, dive text 42 (updated on purpose); r69e (R69): RULES 71, PLACE_CARRY[71] = 70, EARLIER_MAX 26, deck 81, dive text 41 (updated on purpose); r68e (R68): RULES 70, PLACE_CARRY[70] = 69, EARLIER_MAX 25, deck 80, dive text 40 (updated on purpose); r67e (R67): RULES 69, PLACE_CARRY[69] = 68, EARLIER_MAX 24, deck 79, dive text 39 (updated on purpose); r66e (R66): RULES 68, PLACE_CARRY[68] = 67, EARLIER_MAX 23, deck 78, dive text 38 (updated on purpose); r65e (R65): RULES 67, PLACE_CARRY[67] = 66, EARLIER_MAX 22, deck 77, dive text 37 (updated on purpose); r64e (R64): RULES 66, PLACE_CARRY[66] = 65, EARLIER_MAX 21, deck 76, dive text 36 (updated on purpose); r63e (R63): RULES 65, PLACE_CARRY[65] = 64, EARLIER_MAX 20, deck 75, dive text 35 (updated on purpose); r62 (R62): RULES 64, PLACE_CARRY[64] = 63, EARLIER_MAX 19, deck 74, dive text 34 (updated on purpose); r60 (R60): RULES 63, PLACE_CARRY[63] = 62, EARLIER_MAX 18, deck 73, dive text 33 (updated on purpose); r59 (R59): RULES 62, PLACE_CARRY[62] = 61, EARLIER_MAX 17, deck 72, dive text 32 (updated on purpose); r582 (R58.2): RULES 61, PLACE_CARRY[61] = 60, EARLIER_MAX 16, deck 71, dive text 31 (updated on purpose); r581 (R58.1): RULES 60, PLACE_CARRY[60] = 59, EARLIER_MAX 15, deck 70, dive text 30 (updated on purpose); r58 (R58): RULES 59, PLACE_CARRY[59] = 58, EARLIER_MAX 14, deck 69, dive text 29 (updated on purpose); r572 (R57.2): RULES 58, PLACE_CARRY[58] = 57, EARLIER_MAX 13, deck 68, dive text 28 (updated on purpose); r571 (R57.1): RULES 57, PLACE_CARRY[57] = 56 (updated on purpose); p57 (R56 review): RULES 56, PLACE_CARRY[56] = 55, deck 67, dive text 27 (updated on purpose); t56 (R55 review): RULES 55, PLACE_CARRY[55] = 54, deck 66, dive text 26 (updated on purpose); v55 (R55 review): RULES 54, PLACE_CARRY[54] = 53, deck 65, dive text 25 (updated on purpose); c54 (R53 review): RULES 53, PLACE_CARRY[53] = 52, deck 64, dive text 24 (updated on purpose); d53 (R53): RULES 52, PLACE_CARRY[52] = 51, deck 63, dive text 23 (updated on purpose)  # (changed on purpose, deck119: dive text 62, deck 101, 3 Dec) # (changed on purpose, rel108 merging lane-acc123 and lane-deck119: dive text 63, deck 102) # (changed on purpose, deck171: deck 109, 11 Dec)
 
 
 # ---------- P1: a financial company's other income; verified against arithmetic reproduced; † medians ----------
@@ -273,54 +227,3 @@ def test_a_bank_s_other_income_is_never_called_income_outside_operations():
     assert D.other_income_words({"profile": "other"}) == "income outside operations"
     assert D.other_income_words({"profile": "insurer", "bank": True}) == "other income"
 
-
-def test_a_figure_whose_arithmetic_alone_was_reproduced_is_not_called_verified():
-    """Fails before: every kept case was "verified", the bank's whose large other income nothing explained included."""
-    r = bank_row()
-    st = D.figure_states([{**r, "status": "core", "source": {"document": "annual results, consolidated", "period": "Mar 2026"}}])
-    assert st[0]["checked"] == "arithmetic" and deck.only_arithmetic(st[0]) and deck.state_word(st[0]) == "arithmetic reproduced"
-    row = deck.verified_row(st)
-    assert row[1].startswith("1 unusual figure, arithmetic reproduced (net profit over revenue worked out again, nothing more checked): HDFC Bank "
-                             "Limited, net margin 22.7% (net profit ₹79,219 crore over revenue ₹348,615 crore, Mar 2026: 22.7%")
-    # a net margin above EBITDA covered by its statement lines is verified: the calculation, its basis and the lines
-    lines = {"other_income": 400.0, "interest": 20.0, "dep": 30.0, "pbt": 450.0, "tax_pct": 25.0, "op": 100.0}
-    x = D.company_row("IN", "G", co("G", "Gain Co Ltd", 1000.0, 10.0, 337.5, lines=lines))
-    sx = D.figure_states([{**x, "status": "core", "source": {"document": "annual results, consolidated"}}])[0]
-    assert sx["state"] == D.VERIFIED and sx["checked"] == "lines" and deck.state_word(sx) == "verified"
-    # with no accounting basis stored, the arithmetic alone
-    assert deck.state_word({**sx, "source": {"document": "annual results (consolidated or standalone is not stored on the page)"}}) == "arithmetic reproduced"
-    both = deck.verified_row([sx] + st)
-    assert both[1].startswith("2 unusual figures checked: 1 verified against their own filed figures, 1 arithmetic reproduced only: Gain Co Ltd")
-
-
-def test_a_layer_page_gives_its_net_median_with_the_dagger_companies_when_leaving_them_out_moves_it():
-    m, f = chem()
-    lay = m["value_chain"][0]
-    for c in lay["companies"][:3]:
-        x = f[c["ticker"]]
-        x["years"][-1]["profit"] = x["years"][-1]["sales"] * 0.6                # net 60% against an EBITDA margin about 22%: †, no line covers it
-        x["net"] = 60.0
-    v, slides = deck_of("IN", m, f)
-    b = next(x for x in v["layers"] if x["layer"] == lay["layer"])
-    assert len(b["one_off"]) == 3
-    page = next(s for s in slides if s.title.endswith("· " + lay["layer"]))
-    assert "with the 3 † companies" in page.subtitle
-
-
-# ---------- P2: the cohort since the previous version ----------
-def test_every_deck_lists_the_companies_added_removed_or_moved_into_other_since_the_previous_version():
-    """Fails before: no deck said what changed in its cohort; the change log was on the theme's page only."""
-    e = {"d": "2026-11-12", "cause": "rules", "counts": {"added": 1, "removed": 1, "moved": 2},
-         "added": [{"symbol": "GVPTECH", "name": "GVP Infotech Ltd", "layer": "Engineering R&D services"}],
-         "removed": [{"symbol": "Z", "name": "Zed Ltd", "layer": "L", "why": "another business (filed under IT Enabled Services)"}],
-         "moved": [{"symbol": "BBOX", "name": "Black Box Ltd", "from": "IT infrastructure, cloud and systems integration", "to": "Other IT service companies"},
-                   {"symbol": "C", "name": "Cee Ltd", "from": "A", "to": "B"}]}
-    v = {"changes": {"entries": [e]}, "coverage": {"other_name": "Other IT service companies"}}
-    row = deck.cohort_row(v)
-    # d53 (R53, updated on purpose: our deck reviewer, moves between layers were never logged): the move between two layers is listed and counted
-    assert row[0] == "Since the previous version" and row[1] == "4"
-    assert row[2] == ("On 12 Nov 2026, against the version stored before it, after a re-check under new placement rules: added 1: GVP Infotech Ltd; "          # r68e (R68): a move into "Other" says what it takes from the informative layers (updated on purpose)
-                      "removed 1: Zed Ltd (another business (filed under IT Enabled Services)); moved into “Other IT service companies” 1 (1 company fewer in its informative layers): Black Box Ltd "
-                      "(from “IT infrastructure, cloud and systems integration”); moved between layers 1: Cee Ltd (from “A” to “B”).")
-    assert deck.cohort_row({"changes": {"entries": []}})[2] == "No earlier stored version of this theme's figures to compare with."
-    assert deck.cohort_row({}) is None

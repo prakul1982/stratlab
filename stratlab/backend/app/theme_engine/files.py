@@ -1,11 +1,10 @@
 """The theme's downloaded analysis deck and industry guide drawn by the engine itself (polish171, the owner's ask: users download what the
 engine graded).
 
-Under mode "v2", when the dive served is an engine version (the new build or the last good one, best.py's choice), the deck and the guide a
-user downloads are the engine's own documents: the model's DocSpecs (docs/web.all_three, with the companies' stored words and the kept
+When the dive served is an engine version (the new build or the last good one, best.py's choice), the deck and the guide a user downloads
+are the engine's own documents (rm199: the only ones; v1's renderers are gone): the model's DocSpecs (docs/web.all_three, with the companies' stored words and the kept
 primer, exactly as the switch's grade builds them), laid out as the gates lay them out (gates/layout.laid_out: bridge.a_spec ->
 layout/blocks -> paginate -> compose) and drawn by render/pdf.py or render/pptx.py. So the file is the one that was graded, page for page.
-Under v1, shadow and v2data nothing here runs: v1's renderers (deck.py, guide_deck.py) draw the files exactly as before.
 
 - The known-issues notice of the version served (known_issues.py, "known_issues" on the dive) is on the file as on v1's: a line on the
   first page, "Under review: N known issues, listed on the last page", and the last page(s), "Known issues", each item with where it is,
@@ -15,7 +14,7 @@ Under v1, shadow and v2data nothing here runs: v1's renderers (deck.py, guide_de
 - Files are made on demand, as v1's are, and kept only where theme_routes keeps v1's (DECK_CACHE, bounded, and the shared store); their key
   carries `key_part` (the renderer and the versions of the stages the documents are made by), so a file of one version or renderer is
   never served for another.
-- Never raises: on any error `file_for` returns None and the route draws v1's file, kept under no key."""
+- Never raises: on any error `file_for` returns None and the route answers "not ready" (rm199: never v1's file)."""
 from __future__ import annotations
 
 from typing import Any
@@ -28,12 +27,9 @@ MIME = {"pdf": "application/pdf", "pptx": "application/vnd.openxmlformats-office
 
 
 def renders(r: str, theme: str, m: dict | None, dive: dict | None, env: dict | None = None) -> bool:
-    """Whether the theme's files are the engine's own: mode v2 and an engine version served (not v1's dive, nor its fallback)."""
+    """Whether the dive served is an engine version the files can be drawn from (not "not ready", rm199)."""
     dive = dive or {}
-    if not dive.get("engine_key") or dive.get("engine_fallback") == "v1" or dive.get("engine_served") == "v1":
-        return False
-    from . import serve
-    return serve.served_mode(r, serve.theme_id(theme, m), env) == "v2"
+    return bool(dive.get("engine_key")) and dive.get("engine_fallback") not in ("v1", "not_ready") and dive.get("engine_served") not in ("v1", "none")
 
 
 def key_part(r: str, theme: str, m: dict | None, dive: dict | None, env: dict | None = None) -> tuple:
@@ -339,7 +335,7 @@ def title_of(kind: str, sector: str) -> str:
 def file_for(kind: str, fmt: str, r: str, theme: str, m: dict, dive: dict, profile: dict | None, marked: bool = False,
              primer: dict | None = None, store=None, readers=None) -> bytes | None:
     """The engine's file of `kind` ("analysis" | "guide") in `fmt` ("pdf" | "pptx") for the served dive, or None (not an engine version,
-    no model kept, or any error: the route then draws v1's)."""
+    no model kept, or any error: the route then answers "not ready", rm199)."""
     if kind not in KINDS or fmt not in MIME or not (dive or {}).get("engine_key"):
         return None
     try:
@@ -354,9 +350,9 @@ def file_for(kind: str, fmt: str, r: str, theme: str, m: dict, dive: dict, profi
         sector = (m or {}).get("sector") or theme
         mark = None
         if marked:
-            from .. import deck
+            from ..deckkit import mark as deck
             mark = f"{deck.MADE_WITH} · {deck.theme_address(r, sector)}"
         return draw(pages_of(spec, dive.get("known_issues"), mark), fmt, title_of(kind, sector))
-    except Exception as e:                      # the download never breaks: v1's file instead
-        print("theme engine: file not drawn, v1's instead:", type(e).__name__, str(e)[:160])
+    except Exception as e:                      # the download never breaks: the route answers "not ready" (rm199)
+        print("theme engine: file not drawn:", type(e).__name__, str(e)[:160])
         return None

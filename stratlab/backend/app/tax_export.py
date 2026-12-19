@@ -185,7 +185,7 @@ def to_pdf(y: dict, names: dict, below: dict | None = None, paid: dict | None = 
     from reportlab.lib.styles import ParagraphStyle
     from reportlab.lib.units import mm
     from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
-    from .deck import _fonts
+    from .deckkit.fonts import _fonts
     from xml.sax.saxutils import escape
     _fonts()
     body = ParagraphStyle("b", fontName="Body", fontSize=9.5, leading=13)

@@ -118,28 +118,3 @@ MAP = {
 def _src():
     return D.Sources(TODAY, facts=FACTS.get, index_rows=lambda: [{"symbol": "X", "pe": 22.0, "opm": 10.8, "net_margin": 5.9, "roce": 9.2, "sales_cagr_3y": 10.1}])
 
-
-def alco_view() -> dict:
-    """The alcoholic-beverages theme as the deck reads it, with the parts the page reads on its own (prices, the latest quarter)."""
-    dive = D.build("IN", "Alcoholic beverages", copy.deepcopy(MAP), _src())
-    v = T.deck_view("IN", copy.deepcopy(MAP), dive)
-    weeks = ["2026-09-07", "2026-09-14", "2026-09-21", "2026-09-28", "2026-10-05", "2026-10-12", "2026-10-19", "2026-10-26", "2026-11-02",
-             "2026-11-09", "2026-11-16", "2026-11-23"]
-    theme = [100, 99.1, 97.8, 98.6, 96.2, 95.0, 93.9, 95.4, 94.1, 92.8, 93.5, 92.2]
-    bench = [100, 100.6, 101.2, 100.4, 101.9, 102.8, 102.1, 103.5, 104.0, 103.1, 104.4, 105.2]
-    v["prices"] = {"companies": [], "benchmark": "Nifty 500", "returns_to": "2026-11-23",
-                   "median": {"1M": {"median": 8.2, "n": 18}, "3M": {"median": -7.7, "n": 18}, "1Y": {"median": -22.5, "n": 17}, "3Y": None},
-                   "returns": {"1M": {"theme": 4.6, "bench": 10.8}, "3M": {"theme": -9.5, "bench": 0.9}, "1Y": {"theme": -17.2, "bench": -0.2},
-                               "3Y": {"theme": None, "bench": 34.6}},
-                   "line": {"weeks": weeks, "theme": theme, "bench": bench, "rs": [round(t / b * 100, 1) for t, b in zip(theme, bench)]}}
-    sec = v["sections"]
-    # (changed on purpose, e89: the latest quarter is of the companies in the theme's figures, as theme_data.quarter_section reads them: the
-    # floor's companies and a business demerged since its year, the dive's "too_small", are in it no more than in any other figure)
-    apart = {x["symbol"] for x in dive.get("too_small") or []}
-    qc = [(r[0], r[1], round(r[5] / 3 + 2, 1), round(r[7] - 5, 1)) for r in ROWS[:28] if r[0] not in apart]
-    sales = sorted(x[2] for x in qc)
-    sec["quarter"] = {"quarter": "Sep 2026", "companies": [{"symbol": s, "name": n, "of": "Sep 2026", "sales": a, "profit": p} for s, n, a, p in qc],
-                      "sales_up": sum(1 for x in qc if x[2] > 0), "sales_down": sum(1 for x in qc if x[2] <= 0),
-                      "profit_up": sum(1 for x in qc if x[3] > 0), "profit_down": sum(1 for x in qc if x[3] <= 0),
-                      "sales": {"n": len(qc), "median": sales[len(sales) // 2], "min": sales[0], "max": sales[-1]}, "profit": None}
-    return v

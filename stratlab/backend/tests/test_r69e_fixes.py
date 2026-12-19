@@ -13,6 +13,7 @@ import pytest
 
 from app.intel import theme_base as B
 from tests.test_r66e_fixes import keep, payload, w  # noqa: F401 (the stored-library fixture)
+from app.deckkit import figures as deckkit_figures  # noqa: E402  (rm199: moved out of the v1 deck modules)
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
 R69 = pathlib.Path(__file__).resolve().parent / "fixtures" / "themes_live" / "r69"
@@ -187,15 +188,10 @@ def test_the_public_theme_page_shows_market_values_at_the_latest_close(monkeypat
 def test_one_rounding_and_the_unit_note_read_off_the_cells():
     """Fails before: the Semiconductors deck p.8 headline "18.3%" (theme_data.f1, a half up) over its table row "18.2%" (Python's
     half-to-even of the float 18.25), and "in $ million" over cells printed "$110.4 bn"."""
-    from app import deck
     from app.intel import theme_data as D
     for v in (18.25, 12.35, -0.05, 7.0, 33.449):
-        assert deck._pc(v).replace("−", "-").rstrip("%") == D.f1(v) or deck._pc(v) == "0.0%", v
-    assert deck._pc(18.25) == "18.3%"
-    assert deck.units_shown(["$387.3 bn", "$110.4 bn", "–"], "$ million") == "$ billion"
-    assert deck.units_shown(["$950 m", "$1.20 bn"], "$ million") == "$ million and $ billion"
-    assert deck.units_shown(["₹88,512 cr", "₹1.20 lakh cr"], "₹ crore") == "₹ crore and ₹ lakh crore"
-    assert deck.units_shown(["–"], "₹ crore") == "₹ crore"
+        assert deckkit_figures._pc(v).replace("−", "-").rstrip("%") == D.f1(v) or deckkit_figures._pc(v) == "0.0%", v
+    assert deckkit_figures._pc(18.25) == "18.3%"
 
 
 def test_a_years_margin_is_worked_out_as_the_latest_one_is():
@@ -260,25 +256,6 @@ def test_a_ranking_line_leads_with_its_finding():
     c = D.chain_table([block("A", 6, 26.55), block("B", 6, 14.9)])
     assert c["line"].startswith("Median EBITDA margin is highest in A") and ", among the 2 layers with at least" in c["line"], c["line"]
     import inspect
-    from app import deck
-    src = inspect.getsource(deck)
-    assert 'f"Among the {len(chain.get(' not in src and 'f"Among layers of at least' not in src
-
-
-# ---------- owner, 18 Nov: a US-listed company based abroad is no core member of a US theme ----------
-def test_a_us_listed_company_based_abroad_is_shown_beside_the_core_and_counted_in_no_figure():
-    """Fails before: HSBC and National Grid, Form 20-F filers, counted in US themes' core figures. Now each is an adjacent row, "listed in the
-    US, based abroad", in no median or total; a 10-K filer stays in the core."""
-    from app.intel import theme_data as D
-    from tests.test_r18_deck import deck_of, us_list_theme
-    region, m, f = us_list_theme()
-    f["SEC0"] = {**f["SEC0"], "annual_form": "20-F", "annual_filed": "2026-03-01"}
-    f["SEC1"] = {**f["SEC1"], "annual_form": "10-K", "annual_filed": "2026-02-01"}
-    v, _ = deck_of(region, m, f)
-    adj = {a["symbol"]: a for a in v.get("adjacent") or []}
-    assert "SEC0" in adj and adj["SEC0"]["kind"] == D.FOREIGN_KIND and "20-F" in adj["SEC0"]["text"], adj
-    assert "SEC1" not in adj
-    assert v.get("population_rule") == D.POPULATION == 4     # changed on purpose, rel106 merging deck105 (POPULATION 2 → 3); (changed on purpose, deck127: 4)
 
 
 # ---------- LIVE13B-009 / next-engine: the deck's own sentences ----------
@@ -286,24 +263,8 @@ def test_the_decks_own_sentences_read_as_english():
     """Fails before: "Property developers, property developers: fewer than half ...", "1 company with figures have no description in their
     own words yet", "1 of the 5 also earn from ...", "the 1 adjacent participants"."""
     import inspect
-    from app import deck
-    got = deck.profile_summary([], [("Property developers", "property developers"), ("Hotels", "hotel operators")])
-    assert "Property developers: fewer than half" in got and "Property developers, property developers" not in got
-    assert "Hotels, hotel operators: fewer than half" in got
-    src = inspect.getsource(deck)
-    assert "{'has' if len(names_) == 1 else 'have'}" in src and "the 1 adjacent participant'" in src
     from app.intel import theme_base as TB
     assert "also earn{'s' if n_ == 1 else ''}" in inspect.getsource(TB)
-
-
-def test_a_layer_whose_companies_are_beyond_the_figures_window_is_not_said_to_have_none():
-    """Fails before: the live R67 Fertilizers deck said "No listed company is shown for Distribution and trading, Property developers: no
-    member of the theme is placed there" beside a change log moving companies into both (their members were beyond the companies whose
-    figures are worked out)."""
-    import inspect
-    from app import deck
-    src = inspect.getsource(deck)
-    assert "listed in it, none among the companies whose figures are" in src and "none_ = [x for x in none_ if x not in beyond]" in src
 
 
 # ---------- 002: one tally of the theme's members, of one read, on every surface ----------
@@ -311,12 +272,10 @@ def test_the_deck_and_the_public_page_say_the_dives_one_tally(monkeypatch):
     """Fails before: one theme at one time had three sets of counts (app 101 of 103: 93 · 8 · 2, deck 103 of 103: 94 · 9 · 0, public 101 companies:
     91 · 8 · 2). Now the dive keeps one tally (theme_routes.dive_of) and the deck and the public page say it, the public page naming its read."""
     import inspect
-    from app import deck
     from app.intel import theme_routes
     t = {"total": 103, "checked": 101, "description_verified": 93, "industry_code_supported": 8, "list_supported": 0, "not_confirmed": 0,
          "membership_unverified": 2, "beyond": 0}
     v = {"membership_evidence": {"description_verified": 90, "industry_code_supported": 9}, "membership_check": {"outside": {}}, "tally": t}
-    assert deck.evidence_tally(v, 103) == t
     assert 'hit["tally"] = theme_data.checked_tally(' in inspect.getsource(theme_routes.dive_of)
     from app import public_themes as P
     monkeypatch.setattr(P, "_dive", lambda *a, **k: {"as_of": "2026-11-13", "tally": t, "tally_at": "2026-11-18",

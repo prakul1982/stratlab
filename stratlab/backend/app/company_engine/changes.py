@@ -491,7 +491,7 @@ def stored(r: str, sym: str, store=None) -> dict | None:
 
 def _served(r: str, sym: str) -> bool:
     from . import serve
-    return serve.served_mode(r, sym) == "v2"
+    return serve.served_mode(r, sym) in ("v2", "last_good")          # rm199: every mode serves the engine's deck
 
 
 def latest_card(r: str, sym: str, audience: str = "", store=None, served_only: bool = True) -> dict | None:

@@ -21,7 +21,6 @@ from datetime import date, datetime, timezone
 
 import pytest
 
-from app import deck as DK
 from app.intel import theme_base as B
 from app.intel import theme_check as C
 from app.intel import theme_data as D
@@ -64,23 +63,6 @@ def layers(vc) -> dict:
 
 def row(out, sym):
     return next(c for v in out["value_chain"] for c in v["companies"] if c["ticker"] == sym)
-
-
-def deck(key: str, out: dict | None = None):
-    from tests.test_export import texts
-    from tests.test_r18_deck import deck_of
-    from tests.test_r48_reconcile import co
-    d = inputs(key)
-    out = out or replay(key)
-    f = {}
-    for li, v in enumerate(out["value_chain"]):
-        base = 6.0 + 3.3 * (li % 7)
-        for i, c in enumerate(v["companies"]):
-            sales = 1000.0 + 37 * i
-            f[c["ticker"]] = co(c["ticker"], c.get("name") or c["ticker"], sales, base + (i % 3) - 1, sales * (base - 4) / 100)
-    v, slides = deck_of(d["region"], {**out, "sector": d["theme"], "sub_themes": out.get("sub_themes") or []}, f, theme=d["theme"],
-                        about=d["evidence"].get)
-    return v, "\f".join(texts([s]) for s in DK.with_held(slides))          # deck89 round 2 (changed on purpose, coordinator 25 Nov: the full records are kept with the deck, on the theme's page, not printed)
 
 
 # ---------- 1 P0 identity before exclusion ----------
@@ -139,12 +121,6 @@ def test_adyen_with_no_words_is_not_checked_yet_never_a_company_whose_words_desc
     assert status == "unverified" and D.evidence_state(ady, words, None, None, status) == "membership_unverified"
     rec = D.theme_record(ady, status, None)
     assert "listed as an unsponsored depositary receipt of Adyen; no description of Adyen is stored yet" in rec["why"]
-    v, text = deck("payments", out=inputs("payments"))          # the map as served (the replay's map makes every placed company a base one)
-    assert not any(x["name"].startswith("Adyen") for x in v["checks"]["unverified"])
-    assert any(x["name"].startswith("Adyen") and "unsponsored depositary receipt of Adyen" in x["why"] for x in v["checks"]["unchecked"])
-    flat = " ".join(text.split())
-    assert "whose membership is not checked yet: " in flat and "(not checked yet): Adyen Nv-Unspon ADR, listed as an unsponsored" in flat
-    assert DC.check_text(text)["counts"]["identity unresolved"] == 0
 
 
 def test_a_payments_platform_whose_own_words_fit_is_in_a_payments_theme_when_its_check_gave_no_answer():
@@ -170,11 +146,6 @@ def test_indo_national_is_screened_out_of_fmcg_never_parked_in_other_on_the_live
     assert "NIPPOBATRY" not in layers(out["value_chain"])
     off = next(x for x in out["placements"]["off_industry"] if x["ticker"] == "NIPPOBATRY")
     assert off["scope"] == "batteries, torches and electrical goods" and "which the theme's definition doesn't include" in off["why"]
-    assert DK.off_industry_line({"placements": out["placements"]}) == (
-        "Outside the theme's definition: High Energy Batteries (India) Ltd (filed under Household Products; no description of its own; its "
-        "name names batteries, torches and electrical goods); Indo National Ltd (filed under Household Products; its principal business is of "
-        # r67e (P0-1, updated on purpose): the words of its own sentence that name the kind quoted beside it
-        "batteries, torches and electrical goods: its own words, “manufactures and markets batteries”).")
     # every other company keeps its live layer (the one other difference is the replay's own, before this change too)
     live = layers(inputs("fmcg")["value_chain"])
     assert {s for s, x in layers(out["value_chain"]).items() if live.get(s) != x} == {"GPAPL"}
@@ -314,19 +285,6 @@ def test_one_contract_manufacturer_alone_stays_in_other_with_that_said_on_the_li
     assert B.fallback_layer(vc, lambda s: "", "Medical devices") == (vc, None)
 
 
-# ---------- 5 P1 coverage ----------
-def test_the_membership_checks_progress_is_said_apart_from_the_companies_with_figures():
-    v = {"membership_evidence": {"description_verified": 60, "industry_code_supported": 40},
-         "membership_check": {"outside": {f"S{i}": "industry_code_supported" for i in range(60)},
-                              "history": [["2026-11-07", 100, 820, 60], ["2026-11-14", 160, 820, 60]]},     # h56: the tally's points (updated on purpose)
-         "figures": {"of": 820, "shown": 100}}
-    r = DK.progress_row(v, {"total": 820, "n": 98})
-    assert r[1] == "160 of 820 (20%)" and "Checked share after each stored version: 12% (07 Nov 2026) → 20% (14 Nov 2026)" in r[2]
-    assert r[2].endswith("Membership checks only: figures are worked out for 100 of the 820 companies (98 with figures), a count of its own "
-                         "that the checks don't change.")
-    assert DC.check_text("Membership checked 160 of 820 " + r[2])["counts"]["coverage blur"] == 0
-
-
 # ---------- deck_check ----------
 def test_deck_check_finds_exclusions_on_unread_words_out_of_scope_others_stage_mismatches_and_blurred_coverage():
     t = ("Membership 2 companies with figures whose own words describe other work: WISeQey Corp., Adyen Nv-Unspon ADR. Listed.\n"
@@ -360,9 +318,3 @@ def test_deck_check_fails_the_live_r54_payments_biotech_and_fmcg_texts_on_the_ne
            "+1.3%     39.2%    28.1%     22.0%      150.7x        6.9x\n")
     assert DC.check_text(bio)["counts"]["stage mismatch"] == 1
 
-
-def test_the_replayed_decks_pass_the_new_rules():
-    for key in ("payments", "biotech", "meddev", "fmcg"):
-        _, text = deck(key)
-        got = DC.check_text(text)["counts"]
-        assert got["identity unresolved"] == got["stage mismatch"] == got["out of scope in Other"] == got["coverage blur"] == 0, key
