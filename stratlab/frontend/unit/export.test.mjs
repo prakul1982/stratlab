@@ -129,16 +129,22 @@ test("the audit as a class: every page whose main content is a table offers its 
 });
 
 test("DECK (5 Nov): the decks wear the app's own look: the mark's shapes and colours, the paper and ink, as the app has them", async () => {
-  const deck = read("../backend/app/deck.py");
+  // (changed on purpose, int198: rm199 deleted app/deck.py; the decks' mark is app/deckkit/mark.py's and the engine's
+  // layout/brand.py's, their paper and ink the engine's layout/tokens.json)
   const { MARK, MARK_COLORS, MARK_VIEWBOX } = await import("../src/lib/brand.ts");
+  const MARK_VIEWBOX_OF = () => MARK_VIEWBOX.split(" ").join(", ");
+  const deck = read("../backend/app/deckkit/mark.py");
+  assert.ok(read("../backend/app/theme_engine/layout/brand.py").includes(`MARK_BOX = (${MARK_VIEWBOX_OF()})`));
   for (const k of ["ribbon", "green", "red"]) assert.ok(deck.includes(`"${k}": "${MARK[k]}"`), `the deck's ${k} path is brand.ts's`);
   for (const k of ["greenWick", "redWick"]) { const w = MARK[k]; assert.ok(deck.includes(`"${k}": (${w.x}, ${w.y}, ${w.width}, ${w.height})`), k); }
   assert.ok(deck.includes(`MARK_BOX = (${MARK_VIEWBOX.split(" ").join(", ")})`));
   assert.ok(deck.includes(`"greenWick": "${MARK_COLORS.greenWick.slice(1)}"`) && deck.includes(`"redWick": "${MARK_COLORS.redWick.slice(1)}"`));
   const css = read("src/styles.css");
-  for (const [token, name] of [["paper", "PAPER"], ["ink", "INK"], ["muted", "MUTED"], ["card", "CARD"], ["up", "UP"], ["down", "DOWN"], ["blue", "BLUE"]]) {
+  const tokens = JSON.parse(read("../backend/app/theme_engine/layout/tokens.json"));
+  const colours = JSON.stringify(tokens);
+  for (const [token, name] of [["paper", "paper"], ["ink", "ink"], ["muted", "muted"], ["card", "card"], ["up", "up"], ["down", "down"], ["blue", "bar"]]) {
     const hex = css.match(new RegExp(`--${token}: #([0-9A-F]{6});`))[1];
-    assert.match(deck, new RegExp(`\\b${name}\\b[^\\n]*= [^\\n]*"${hex}"`), `${name} is --${token}`);
+    assert.ok(colours.includes(`"${name}":"${hex}"`), `the decks' ${name} is --${token}`);
   }
 });
 
