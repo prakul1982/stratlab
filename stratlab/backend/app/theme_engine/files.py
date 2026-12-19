@@ -298,13 +298,13 @@ def pages_of(spec: dict, ki: dict | None = None, mark: str | None = None) -> lis
     pages, the same order and numbers), with the known-issues line (on the cover) and page(s) when the version has any, the mark on a Free
     plan's file (on the cover's foot too)."""
     from .bridge import a_spec
-    from .gates.layout import subject_of
+    from .gates.layout import body_floor, subject_of
     from .layout import blocks
     from .layout import measure as ms
     from .layout import tokens as tk
     from .layout.paginate import compose, paginate
     sp = a_spec(spec)
-    pg = paginate(blocks.to_sections(sp))
+    pg = paginate(blocks.to_sections(sp), floor=body_floor(spec))
     footer = footer_of(spec, mark)
     subject = subject_of(spec)
     cover = cover_page(spec)

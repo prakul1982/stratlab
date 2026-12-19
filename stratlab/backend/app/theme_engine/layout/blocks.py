@@ -414,8 +414,10 @@ def to_layout_block(block) -> LayoutBlock:
         lo, ideal, most = _min_h(block, k)
         build = visual_builder(block)
         ok = checker(build, most)
+        spark = k == "kpi_tiles" and any(len([v for v in (r.get("series") or []) if v is not None]) >= 2
+                                         for r in (block.rows or []) if isinstance(r, dict))
         return LayoutBlock(kind=VISUALS[k][1], build=build, min_h=lo, ideal_h=ideal, max_h=most, splittable=False, fit=fitter(build, lo, ok),
-                           ok=ok, vkind=k, **common)
+                           ok=ok, vkind=k, spark=spark, **common)
     return LayoutBlock(kind="visual", build=_unknown(k, block.id or k), min_h=float(block.min_h or 1.0), splittable=False, **common)
 
 

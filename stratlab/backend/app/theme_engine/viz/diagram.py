@@ -40,6 +40,8 @@ FIGURE = 18               # ui197: a card's leading figure, in the serif (larger
 CARD_PAD = tk.S3
 CARDS_MIN = 3             # cards from three findings: one or two stay lines beside the table they lead
 LED_MAX = 1.7             # the widest a list's figure column is
+GROW_SIZES = (16.0, 14.0)  # round 2: the sizes a short list's words take where the height given allows
+LIST_GAP_MAX = 0.7         # round 2: a short list spreads down the height it is given, its rows at most this far apart
 
 
 def _item_h(it: dict, tw: float, size: float, fig: float = FIGURE) -> float:  # noqa: D103
@@ -87,20 +89,34 @@ def icons(items: list[dict], *, w: float, h: float, cols: int = 2, size: float =
         # 36 or 30 pt (a page of a few findings is their large figures); more, down to 18 pt (they share a page with others)
         sizes = (36, 30) if len(shown) <= 4 else (36, 30, 24, FIGURE)
         fits_w = [z for z in sizes if all(ms.width(it.get("figure") or "", z, head=True) <= tw for it in shown)]
+        # round 2 ("the space is not properly used"): their words as large as the height given lets them be, 16 pt at most
+        done = False
         for z in fits_w or [FIGURE]:
-            fig, size = z, tk.BODY if z >= 30 else tk.SMALL
-            hh = sum(max(_item_h(it, tw, size, fig) for it in shown[r * cols:(r + 1) * cols]) + 2 * cp for r in range(rows))
-            if hh + tk.S3 * (rows - 1) <= box.h + 1e-6:
+            for ts in GROW_SIZES + ((tk.BODY if z >= 30 else tk.SMALL),):
+                fig, size = z, ts
+                hh = sum(max(_item_h(it, tw, size, fig) for it in shown[r * cols:(r + 1) * cols]) + 2 * cp for r in range(rows))
+                if hh + tk.S3 * (rows - 1) <= box.h + 1e-6:
+                    done = True
+                    break
+            if done:
                 break
-    if led:
-        rh = [max(max(ms.lh(FIGURE), _item_h({**it, "figure": ""}, tw, size)) for it in shown[r * cols:(r + 1) * cols]) for r in range(rows)]
-    else:
-        rh = [max(_item_h(it, tw, size, fig) for it in shown[r * cols:(r + 1) * cols]) + (2 * cp if cards else 0.0) for r in range(rows)]
+
+    def heights(sz):
+        if led:
+            return [max(max(ms.lh(FIGURE), _item_h({**it, "figure": ""}, tw, sz)) for it in shown[r * cols:(r + 1) * cols])
+                    for r in range(rows)]
+        return [max(_item_h(it, tw, sz, fig) for it in shown[r * cols:(r + 1) * cols]) + (2 * cp if cards else 0.0) for r in range(rows)]
+    if not cards:                # round 2: a short list set larger where its height allows (16 pt at most), never under its own size
+        for ts in [z for z in GROW_SIZES if z > size] + [size]:
+            if sum(heights(ts)) + tk.S3 * (rows - 1) <= box.h + 1e-6 or ts == size:
+                size = ts
+                break
+    rh = heights(size)
     if cards and rows > 0:       # the cards share the height they are given, a row's cards alike
         spare = box.h - sum(rh) - tk.S3 * (rows - 1)
         if spare > 0:
             rh = [x + min(spare / rows, 0.6) for x in rh]
-    gap = tk.S3 if rows < 2 or cards else min(tk.S6, max(tk.S3, (box.h - sum(rh)) / (rows - 1)))
+    gap = tk.S3 if rows < 2 or cards else min(LIST_GAP_MAX, max(tk.S3, (box.h - sum(rh)) / (rows - 1)))
     _fits(sc, vid, sum(rh) + tk.S3 * (rows - 1), box)
     y = box.y
     for r in range(rows):
@@ -140,6 +156,7 @@ def icons(items: list[dict], *, w: float, h: float, cols: int = 2, size: float =
 
 
 CHIP_H = 0.3
+LANE_GROW = 0.6            # round 2: the most a lane grows by to share the height it is given
 
 
 def _chip_rows(names: list[str], w: float, size: float) -> list[list[tuple[str, float]]]:
@@ -257,6 +274,9 @@ def lanes(items: list[dict], *, w: float, h: float, size: float = tk.SMALL, titl
             plan.append((ln, max(0.6, need), cells))
         total = sum(p[1] for p in plan) + tk.S2 * (len(plan) - 1)
         _fits(sc, vid, total, box)
+        # round 2: the lanes share the height they are given (each at most LANE_GROW taller), their words centred in them
+        extra = min(LANE_GROW, max(0.0, box.h - total - tk.S3 * (len(plan) - 1)) / len(plan))
+        plan = [(ln, lh_ + extra, cells) for ln, lh_, cells in plan]
         gap = tk.S2 if len(plan) < 2 else min(tk.S5, max(tk.S2, (box.h - sum(p[1] for p in plan)) / (len(plan) - 1)))
         y = box.y
         for i, (ln, lh_, cells) in enumerate(plan):
@@ -276,9 +296,12 @@ def lanes(items: list[dict], *, w: float, h: float, size: float = tk.SMALL, titl
             for k, (st, (sx, cw, tw)) in enumerate(zip(ln.get("steps") or [], cells)):
                 sc.poly(_chevron(sx, y, cw, y + lh_, k == 0), tk.C["chip"], role="step")
                 tx = sx + (TIP if k else 0) + tk.S1
-                t = sc.text(tx, y + tk.S1, tw, st["title"], size, bold=True, color=tk.C["ink"], role="label")
+                ch = len(ms.wrap(st["title"], size, tw, True)) * ms.lh(size)
+                ch += (tk.S1 + len(ms.wrap(st["text"], size, tw)) * ms.lh(size)) if st.get("text") else 0.0
+                ty0 = y + max(tk.S1, (lh_ - ch) / 2)
+                t = sc.text(tx, ty0, tw, st["title"], size, bold=True, color=tk.C["ink"], role="label")
                 if st.get("text"):
-                    sc.text(tx, y + tk.S1 + t.need_h() + tk.S1, tw, st["text"], size, color=tk.C["ink2"], role="label")
+                    sc.text(tx, ty0 + t.need_h() + tk.S1, tw, st["text"], size, color=tk.C["ink2"], role="label")
             y += lh_ + gap
         return sc
     # narrow (or names too long for a column): each lane's name as a band, its steps numbered one under another (a lane with no steps:

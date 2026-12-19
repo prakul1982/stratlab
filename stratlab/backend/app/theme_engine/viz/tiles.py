@@ -8,6 +8,7 @@ from .base import drop, frame, names_note, note, two_line_width
 
 MIN_SPAN = 0.1            # a sparkline's value span is at least 10% of its largest absolute value
 TILE_MIN = 1.45           # the narrowest a tile may be: tiles wrap onto another row before they get narrower
+SPARK_MIN = 0.35           # round 2: the least height a tile's line keeps under a larger figure
 VALUE_SIZE = 24           # ui197: a tile's figure, in the serif, where the tile has room (else the title size, else the heading's)
 
 
@@ -50,8 +51,10 @@ def kpi_tiles(tiles: list[dict], *, w: float, h: float, title: str = "",
         lab = sc.text(x + pad, y, tw - 2 * pad, t["label"], tk.SMALL, max_lines=2, color=tk.C["muted"], role="label")
         y += lab.need_h() + tk.S1
         sub_h = (ms.text_height([t["sub"]], tk.SMALL, tw - 2 * pad) + tk.S1) if t.get("sub") else 0.0
-        room = bottom - pad - y - tk.S1 - sub_h
-        vsize = next((z for z in (VALUE_SIZE, tk.TITLE, tk.HEADING) if ms.width(t["value"], z, head=True) <= tw - 2 * pad
+        room = bottom - pad - y - tk.S1 - sub_h - (SPARK_MIN if len([v for v in (t.get("series") or []) if v is not None]) >= 2 else 0.0)
+        # round 2: the figure as large as the tile's height and width allow (a tile given more height shows a larger figure, never more
+        # empty card)
+        vsize = next((z for z in (36, 30, VALUE_SIZE, tk.TITLE, tk.HEADING) if ms.width(t["value"], z, head=True) <= tw - 2 * pad
                       and ms.lh(z) <= room), tk.HEADING)
         figure = any(ch.isdigit() for ch in str(t["value"]))
         if not figure:          # ui197: a value that is no figure ("Not disclosed") in the muted ink, never set as a big figure

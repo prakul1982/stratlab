@@ -19,6 +19,7 @@ from .base import drop, frame, names_note, narrow, nice_ticks, note, show, span_
 from .mix import text_on
 
 PANEL_GAP = 0.22
+PANEL_MIN_W = 2.6           # ui197: the narrowest a panel is laid out (its value axis takes about 0.5 in of it)
 
 
 def _mix(a: str, b: str, t: float) -> str:
@@ -45,6 +46,8 @@ def small_multiples(groups: list[dict], *, w: float, h: float, shared: bool = Tr
         return sc
     n = len(shown)
     cols = cols or (1 if narrow(w) else min(n, 4 if n > 6 else 3 if n > 2 else n))
+    # ui197: a panel keeps room for its value axis, its name on two lines and its latest figure: never narrower than PANEL_MIN_W
+    cols = max(1, min(cols, int((box.w + PANEL_GAP) // (PANEL_MIN_W + PANEL_GAP)) or 1))
     rows = -(-n // cols)
     pw = (box.w - PANEL_GAP * (cols - 1)) / cols
     ph = (box.h - PANEL_GAP * (rows - 1)) / rows
