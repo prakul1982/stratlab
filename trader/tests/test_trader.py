@@ -1,0 +1,598 @@
+from datetime import date, datetime, timedelta
+
+import pytest
+
+from trader import config, indicators
+from trader.broker import Broker
+from trader.store import Store
+from trader.strategies import ExpiryZone, NiftyIntraday, BankNiftyCredit, CrudeMini, GoldPetal, NiftyCredit, UsdInr, ValueAdjust
+
+
+def candles(closes, rng=10):
+    start = datetime(2026, 12, 15) - timedelta(days=len(closes) - 1)      # the last candle is yesterday
+    return [{"date": start + timedelta(days=i), "open": c, "high": c + rng, "low": c - rng, "close": c}
+            for i, c in enumerate(closes)]
+
+
+def test_trend_and_atr():
+    assert indicators.trend(candles([100 + i for i in range(60)])) == "up"
+    assert indicators.trend(candles([200 - i for i in range(60)])) == "down"
+    assert indicators.trend(candles([100] * 60)) is None
+    assert indicators.trend(candles([100] * 10)) is None
+    assert indicators.atr(candles([100] * 30)) == pytest.approx(20)
+
+
+EXP_WEEK, EXP_MONTH = date(2026, 12, 22), date(2027, 1, 27)
+
+
+def chain():
+    out = []
+    for exp in (EXP_WEEK, EXP_MONTH):
+        for k in range(23000, 28000, 50):
+            for t in ("CE", "PE"):
+                out.append({"name": "NIFTY", "segment": "NFO-OPT", "instrument_type": t, "strike": float(k),
+                            "expiry": exp, "tradingsymbol": f"NIFTY{exp:%y%m%d}{k}{t}", "exchange": "NFO",
+                            "lot_size": 65, "tick_size": 0.05, "instrument_token": k})
+    return out
+
+
+def sym(k, t):
+    return f"NIFTY{EXP_MONTH:%y%m%d}{k}{t}"
+
+
+def test_pick_expiry_takes_the_month_out():
+    assert NiftyCredit.pick_expiry(chain(), date(2026, 12, 16)) == EXP_MONTH      # 42 days
+    assert NiftyCredit.pick_expiry(chain(), date(2027, 1, 10)) is None            # 17 days: too close
+
+
+def test_expected_move_and_strikes():
+    em = NiftyCredit.expected_move(25751, 14.5, 42)
+    assert em == pytest.approx(1266.6, abs=1)
+    c = NiftyCredit.candidates(chain(), EXP_MONTH, 25751, em, "up")
+    assert [(s["strike"], l["strike"], w) for s, l, w in c] == [(24750, 24700, 50), (24750, 24650, 100)]
+    c = NiftyCredit.candidates(chain(), EXP_MONTH, 25751, em, "down")
+    assert c[0][0]["strike"] == 27000 and c[0][0]["instrument_type"] == "CE"
+
+
+def test_fake_vix_rank_is_mid_range():
+    rows = FakeKite().historical_data(NiftyCredit.VIX_TOKEN, None, None, "day")
+    assert NiftyCredit.iv_rank([r["close"] for r in rows]) == pytest.approx(0.5625)
+
+
+def test_iv_rank():
+    assert NiftyCredit.iv_rank([10.0] * 50 + [20.0] * 49 + [15.0]) == pytest.approx(0.5)
+    assert NiftyCredit.iv_rank([15.0] * 10) is None
+
+
+def test_gold_size_respects_risk():
+    lots = GoldPetal.size(280)                         # 1.5 x 280 = 420 a lot; 2500 / 420 -> 5
+    assert lots == 5 and lots * 420 <= config.MAX_RISK_PER_TRADE
+    assert GoldPetal.size(5000) == 0                   # too volatile for the limit
+
+
+class FakeKite:
+    def __init__(self):
+        self.prices = {}            # symbol -> (bid, ask)
+        self.closes = [25000 + 10 * i for i in range(80)]
+        self.vix = [10.0] * 100 + [18.0] * 100 + [14.5] * 50               # 14.5 in a 10-18 range: rank 0.56
+
+    def historical_data(self, token, frm, to, interval, continuous=False):
+        return candles(self.vix if token == NiftyCredit.VIX_TOKEN else self.closes, getattr(self, "rng", 10))
+
+    def ltp(self, keys):
+        return {k: {"last_price": 14.5 if "VIX" in k else 25751.0} for k in keys}
+
+    def quote(self, keys):
+        out = {}
+        for k in keys:
+            bid, ask = self.prices[k.split(":", 1)[1]]
+            out[k] = {"last_price": (bid + ask) / 2, "depth": {"buy": [{"price": bid}], "sell": [{"price": ask}]}}
+        return out
+
+    def margins(self):
+        return {"equity": {"net": 100000}, "commodity": {"net": 0}}
+
+    def positions(self):
+        return {"day": [], "net": []}
+
+
+def test_nifty_credit_paper_round_trip():
+    kite, store = FakeKite(), Store(None, "paper")
+    nfo = chain()
+    S, L = sym(24750, "PE"), sym(24650, "PE")
+    kite.prices = {S: (60, 61), L: (34, 35), sym(24700, "PE"): (47, 48)}   # w100 credit 25: max loss 75 x 65 = 4875
+    strat = NiftyCredit(kite, Broker(kite, store, live=False), store)
+    strat.step(datetime(2026, 12, 16, 10, 0), nfo)
+    st = store.get("nifty_spread")
+    assert st["open"] and st["width"] == 100 and st["credit"] == 25 and st["risk"] == pytest.approx(4875)
+    assert st["short"]["tradingsymbol"] == S
+    # in between: nothing happens
+    kite.prices = {S: (50, 51), L: (30, 31)}
+    strat.step(datetime(2026, 12, 18, 11, 0), nfo)
+    assert store.get("nifty_spread")["open"]
+    # cost to close 12 <= half the credit: take profit
+    kite.prices = {S: (26, 27), L: (15, 16)}
+    strat.step(datetime(2026, 12, 22, 11, 0), nfo)
+    st = store.get("nifty_spread")
+    assert not st["open"] and st["last_pnl"] == pytest.approx((25 - (27 - 15)) * 65)
+    assert store.get("stats")["nifty_spread"]["wins"] == 1
+
+
+def test_nifty_credit_stop_at_twice_the_credit():
+    kite, store = FakeKite(), Store(None, "paper")
+    S, L = sym(24750, "PE"), sym(24650, "PE")
+    kite.prices = {S: (60, 61), L: (34, 35)}
+    strat = NiftyCredit(kite, Broker(kite, store, live=False), store)
+    strat.step(datetime(2026, 12, 16, 10, 0), chain())
+    kite.prices = {S: (130, 131), L: (55, 56)}                         # cost 76 >= 3 x 25
+    strat.step(datetime(2026, 12, 17, 10, 0), chain())
+    st = store.get("nifty_spread")
+    assert not st["open"] and st["last_pnl"] == pytest.approx((25 - 76) * 65)
+
+
+def test_nifty_credit_skips_low_volatility_and_thin_credit():
+    kite, store = FakeKite(), Store(None, "paper")
+    kite.vix = [20.0] * 200 + [12.0] * 50                                # VIX at the bottom of its range
+    kite.prices = {sym(24750, "PE"): (60, 61), sym(24650, "PE"): (34, 35)}
+    NiftyCredit(kite, Broker(kite, store, live=False), store).step(datetime(2026, 12, 16, 10, 0), chain())
+    assert not (store.get("nifty_spread") or {}).get("open")
+    kite2, store2 = FakeKite(), Store(None, "paper")
+    kite2.prices = {sym(24750, "PE"): (20, 21), sym(24650, "PE"): (9, 10), sym(24700, "PE"): (14, 15)}  # credits 10/5
+    NiftyCredit(kite2, Broker(kite2, store2, live=False), store2).step(datetime(2026, 12, 16, 10, 0), chain())
+    assert not (store2.get("nifty_spread") or {}).get("open")
+
+
+def test_gold_petal_paper_entry_and_stop():
+    kite, store = FakeKite(), Store(None, "paper")
+    kite.closes = [13000 - 5 * i for i in range(80)]    # a downtrend
+    mcx = [{"name": "GOLDPETAL", "segment": "MCX-FUT", "expiry": date(2027, 1, 30), "tradingsymbol": "GOLDPETAL27JANFUT",
+            "exchange": "MCX", "lot_size": 1, "tick_size": 1.0, "instrument_token": 1}]
+    kite.prices = {"GOLDPETAL27JANFUT": (12600, 12601)}
+    g = GoldPetal(kite, Broker(kite, store, live=False), store)
+    g.step(datetime(2026, 12, 16, 10, 5), mcx)
+    st = store.get("gold_petal")
+    assert st["open"] and st["direction"] == "down" and st["qty"] >= 1
+    assert st["stop"] > st["entry"] and st["risk"] <= config.MAX_RISK_PER_TRADE
+    kite.prices = {"GOLDPETAL27JANFUT": (st["stop"] + 5, st["stop"] + 6)}
+    g.step(datetime(2026, 12, 17, 10, 5), mcx)
+    st2 = store.get("gold_petal")
+    assert not st2["open"] and st2["last_pnl"] < 0
+
+
+def test_credit_time_exit_at_21_days_and_cost_filter():
+    kite, store = FakeKite(), Store(None, "paper")
+    S, L = sym(24750, "PE"), sym(24650, "PE")
+    kite.prices = {S: (60, 61), L: (34, 35)}
+    strat = NiftyCredit(kite, Broker(kite, store, live=False), store)
+    strat.step(datetime(2026, 12, 16, 10, 0), chain())
+    kite.prices = {S: (50, 51), L: (30, 31)}                           # no target hit
+    strat.step(datetime(2027, 1, 5, 10, 0), chain())                   # 22 days left: hold
+    assert store.get("nifty_spread")["open"]
+    strat.step(datetime(2027, 1, 6, 10, 0), chain())                   # 21 days left: out
+    assert store.get("nifty_spread")["last_pnl"] == pytest.approx((25 - 21) * 65)
+    # a credit of 15 x 65 = 975: costs of 160 are 16% of it -> skipped
+    kite2, store2 = FakeKite(), Store(None, "paper")
+    kite2.prices = {S: (50, 51), L: (35, 36), sym(24700, "PE"): (42, 43)}   # w50 credit 7: too thin
+    NiftyCredit(kite2, Broker(kite2, store2, live=False), store2).step(datetime(2026, 12, 16, 10, 0), chain())
+    assert not (store2.get("nifty_spread") or {}).get("open")
+
+
+def test_banknifty_uses_its_own_chain():
+    bn = [{"name": "BANKNIFTY", "segment": "NFO-OPT", "instrument_type": "PE", "strike": float(k), "expiry": EXP_MONTH,
+           "tradingsymbol": f"BN{k}PE", "exchange": "NFO", "lot_size": 30, "tick_size": 0.05, "instrument_token": k}
+          for k in range(50000, 60000, 100)]
+    assert BankNiftyCredit.pick_expiry(chain() + bn, date(2026, 12, 16)) == EXP_MONTH
+    c = BankNiftyCredit.candidates(chain() + bn, EXP_MONTH, 57000, 2000, "up")
+    assert [(s["strike"], l["strike"], w) for s, l, w in c] == [(55400, 55300, 100), (55400, 55200, 200)]
+
+
+class NoGttBroker(Broker):
+    def stop_gtt(self, *a, **k):
+        raise RuntimeError("GTT not supported for CDS")
+
+
+def test_usdinr_without_gtt_watches_its_stop():
+    kite, store = FakeKite(), Store(None, "paper")
+    kite.closes = [84 + 0.02 * i for i in range(80)]    # uptrend
+    kite.rng = 0.1                                      # ATR 0.2: 1.5 x 0.2 x 1000 = 300 a lot
+    cds = [{"name": "USDINR", "segment": "CDS-FUT", "expiry": date(2027, 1, 27), "tradingsymbol": "USDINR27JANFUT",
+            "exchange": "CDS", "lot_size": 1, "tick_size": 0.0025, "instrument_token": 2}]
+    kite.prices = {"USDINR27JANFUT": (85.6, 85.6025)}
+    u = UsdInr(kite, NoGttBroker(kite, store, live=False), store)
+    u.step(datetime(2026, 12, 16, 10, 5), cds)
+    st = store.get("usdinr")
+    assert st["open"] and st["gtt"] is None and 1 <= st["qty"] <= UsdInr.MAX_LOTS
+    assert st["risk"] <= config.MAX_RISK_PER_TRADE
+    kite.prices = {"USDINR27JANFUT": (st["stop"] - 0.01, st["stop"])}   # same day, at 11:00: the watch exits
+    u.step(datetime(2026, 12, 16, 11, 0), cds)
+    assert not store.get("usdinr")["open"] and store.get("usdinr")["last_pnl"] < 0
+
+
+def test_crude_sizing_uses_barrels():
+    assert CrudeMini.size(130) == 1                    # 1.5 x 130 x 10 = 1950 a lot
+    assert CrudeMini.size(200) == 0                    # 3000 a lot: over the limit
+
+
+def test_kite_calls_use_ipv4_only():
+    import socket
+    import urllib3.util.connection as c
+    import trader.main  # noqa: F401  (sets the flag on import)
+    assert c.allowed_gai_family() == socket.AF_INET
+
+
+def test_intraday_multi_timeframe_round_trip():
+    kite, store = FakeKite(), Store(None, "paper")
+    kite.closes = [25000 + 25 * i for i in range(80)]           # every timeframe up, last bar a breakout
+    nfo = chain()
+    ce = f"NIFTY{EXP_WEEK:%y%m%d}25750CE"
+    kite.prices = {ce: (139, 140)}
+    s = NiftyIntraday(kite, Broker(kite, store, live=False), store)
+    assert NiftyIntraday.pick_expiry(nfo, date(2026, 12, 16)) == EXP_WEEK
+    assert NiftyIntraday.pick_expiry(nfo, date(2026, 12, 21)) == EXP_MONTH      # 1 day left: next one
+    s.step(datetime(2026, 12, 16, 10, 0), nfo)
+    st = store.get("nifty_intraday")
+    assert st["open"] and st["inst"]["tradingsymbol"] == ce and st["entry"] == 140
+    assert st["r"] == pytest.approx(35) and st["target"] == pytest.approx(210) and st["risk"] <= config.MAX_RISK_PER_TRADE
+    s.step(datetime(2026, 12, 16, 10, 1), nfo)                   # same bar: nothing new
+    kite.prices = {ce: (176, 177)}                               # +1R: stop to breakeven
+    s.step(datetime(2026, 12, 16, 10, 2), nfo)
+    assert store.get("nifty_intraday")["stop"] == 140
+    kite.prices = {ce: (211, 212)}                               # target
+    s.step(datetime(2026, 12, 16, 10, 3), nfo)
+    st = store.get("nifty_intraday")
+    assert not st["open"] and st["last_pnl"] == pytest.approx((211 - 140) * 65) and st["trades"] == 1
+
+
+def test_intraday_needs_agreement_and_squares_off():
+    kite, store = FakeKite(), Store(None, "paper")
+    kite.closes = [25000] * 80                                   # flat: no signal
+    s = NiftyIntraday(kite, Broker(kite, store, live=False), store)
+    s.step(datetime(2026, 12, 16, 10, 0), chain())
+    assert not (store.get("nifty_intraday") or {}).get("open")
+    kite.closes = [25000 + 25 * i for i in range(80)]
+    ce = f"NIFTY{EXP_WEEK:%y%m%d}25750CE"
+    kite.prices = {ce: (139, 140)}
+    store.put("nifty_intraday", {})
+    s.step(datetime(2026, 12, 16, 11, 0), chain())
+    kite.prices = {ce: (145, 146)}
+    s.step(datetime(2026, 12, 16, 15, 10), chain())             # 15:10: flat
+    st = store.get("nifty_intraday")
+    assert not st["open"] and st["last_pnl"] == pytest.approx(5 * 65)
+
+
+def test_mirror_is_off_without_supabase():
+    from trader.store import Mirror
+    assert Mirror(None, None).base is None
+    assert Mirror("https://x.supabase.co/", "k").base == "https://x.supabase.co/rest/v1"
+
+
+class FakeLiveKite(FakeKite):
+    """Live order path: the order fills only after it is re-priced to the touch."""
+    def __init__(self):
+        super().__init__()
+        self.orders, self.modified = {}, []
+
+    def place_order(self, **o):
+        self.orders["1"] = dict(o, status="OPEN")
+        return "1"
+
+    def modify_order(self, variety, order_id, price):
+        self.modified.append(price)
+        self.orders[order_id].update(price=price, status="COMPLETE")
+
+    def order_history(self, oid):
+        o = self.orders[oid]
+        return [{"status": o["status"], "average_price": o["price"], "filled_quantity": 0}]
+
+
+def test_live_order_chases_the_price(monkeypatch):
+    import trader.broker as b
+    monkeypatch.setattr(b.time, "sleep", lambda s: None)
+    kite, store = FakeLiveKite(), Store(None, "live")
+    ce = f"NIFTY{EXP_WEEK:%y%m%d}25750CE"
+    kite.prices = {ce: (141, 142)}
+    inst = {"tradingsymbol": ce, "exchange": "NFO", "tick_size": 0.05}
+    fill = Broker(kite, store, live=True).buy(inst, 65, 140, "MIS", "t")
+    assert fill == 142 and kite.modified == [142]
+
+
+def test_sample_trade_paper():
+    from trader.main import sample_trade
+    kite, store = FakeKite(), Store(None, "paper")
+    pe = f"NIFTY{EXP_WEEK:%y%m%d}25750PE"
+    kite.prices = {pe: (120, 121)}
+    sample_trade(kite, Broker(kite, store, live=False), store, chain(), datetime(2026, 12, 17, 9, 25))
+    ev = [e for e in store.events if e["kind"] == "sample_trade"][0]["detail"]
+    assert ev["ok"] and ev["symbol"] == pe and ev["pnl_before_costs"] == pytest.approx(-65)
+    sample_trade(kite, Broker(kite, store, live=False), store, chain(), datetime(2026, 12, 17, 9, 30))
+    assert len([e for e in store.events if e["kind"] == "sample_trade"]) == 1         # once a day
+
+
+def test_budget_fixed_risk_and_bench_on_evidence():
+    from trader.strategies import budget, record_result
+    store = Store(None, "paper")
+    for _ in range(30):
+        record_result(store, "x", 1500, 2500)
+    assert budget(store, "x", 2500) == 2500                      # no upsizing after a winning streak
+    store.put("dd_mult", 0.5)
+    assert budget(store, "x", 2500) == 1250                      # account drawdown halves it
+    store.put("dd_mult", 1.0)
+    for _ in range(49):
+        record_result(store, "y", -1000, 2500)
+    assert budget(store, "y", 2500) == 2500                      # 49 trades: not enough to judge
+    record_result(store, "y", -1200, 2500)
+    assert budget(store, "y", 2500) == 0                         # 50 trades, clearly negative: benched
+    assert any(e["kind"] == "strategy_benched" for e in store.events)
+
+
+
+def test_sample_trade_commodity():
+    from trader.main import sample_trade
+    kite, store = FakeKite(), Store(None, "paper")
+    mcx = [{"name": "GOLDPETAL", "segment": "MCX-FUT", "expiry": date(2027, 1, 30), "tradingsymbol": "GOLDPETAL27JANFUT",
+            "exchange": "MCX", "lot_size": 1, "tick_size": 1.0, "instrument_token": 1}]
+    kite.prices = {"GOLDPETAL27JANFUT": (12672, 12674)}
+    sample_trade(kite, Broker(kite, store, live=False), store, mcx, datetime(2026, 12, 16, 16, 0), commodity=True)
+    ev = [e for e in store.events if e["kind"] == "sample_trade"][0]["detail"]
+    assert ev["ok"] and ev["qty"] == 1 and ev["pnl_before_costs"] == -2
+
+
+def test_main_loop_runs_one_full_pass_without_errors(monkeypatch):
+    import trader.main as tm
+
+    class Stop(Exception):
+        pass
+
+    class K(FakeKite):
+        def __init__(self, api_key=None):
+            super().__init__()
+            self.prices = {}
+
+        def set_access_token(self, t):
+            pass
+
+        def instruments(self, ex):
+            return chain() if ex == "NFO" else []
+
+        def quote(self, keys):
+            return {k: {"last_price": 100.0, "depth": {"buy": [{"price": 99}], "sell": [{"price": 101}]}} for k in keys}
+
+    events = []
+    real_store = tm.Store
+
+    def store_factory(*a, **k):
+        s = real_store(None, "paper")
+        events.append(s)
+        return s
+
+    monkeypatch.setattr(tm, "KiteConnect", K)
+    monkeypatch.setattr(tm, "Store", store_factory)
+    monkeypatch.setattr(tm, "todays_token", lambda *a: "tok123456")
+    monkeypatch.setattr(tm, "outbound_ip", lambda: "1.2.3.4")
+    monkeypatch.setattr(tm, "_connect", lambda: None)
+    monkeypatch.setattr(tm.time, "sleep", lambda s: (_ for _ in ()).throw(Stop()))
+
+    class FixedDT:
+        @staticmethod
+        def now(tz=None):
+            return datetime(2026, 12, 16, 10, 5)
+    monkeypatch.setattr(tm, "datetime", FixedDT)
+    with pytest.raises(Stop):
+        tm.main()
+    errors = [e for e in events[0].events if e["kind"] == "error"]
+    assert not errors, errors
+
+
+def test_three_day_veto_and_wide_legs():
+    from trader.strategies import against_3day, spread_frac
+    up = candles([100 + i for i in range(10)])
+    assert not against_3day(up, "up")
+    broke = up + [{"date": up[-1]["date"], "open": 90, "high": 95, "low": 70, "close": 80}]
+    assert against_3day(broke, "up") and not against_3day(broke, "down")
+    assert spread_frac({"depth": {"buy": [{"price": 95}], "sell": [{"price": 100}]}}) == pytest.approx(0.05)
+    kite, store = FakeKite(), Store(None, "paper")
+    S, L = sym(24750, "PE"), sym(24650, "PE")
+    kite.prices = {S: (55, 61), L: (34, 35), sym(24700, "PE"): (40, 48)}      # short leg 10% wide: skipped
+    NiftyCredit(kite, Broker(kite, store, live=False), store).step(datetime(2026, 12, 16, 10, 0), chain())
+    assert not (store.get("nifty_spread") or {}).get("open")
+
+
+def test_intraday_skips_expiry_day():
+    kite, store = FakeKite(), Store(None, "paper")
+    kite.closes = [25000 + 25 * i for i in range(80)]
+    kite.prices = {f"NIFTY{EXP_MONTH:%y%m%d}25750CE": (139, 140)}
+    NiftyIntraday(kite, Broker(kite, store, live=False), store).step(datetime(2026, 12, 22, 10, 0), chain())
+    assert not (store.get("nifty_intraday") or {}).get("open")
+
+
+class ZoneKite(FakeKite):
+    """One option (token 25900) with a base at 20 that a later bar took to 70 (3.5x) in the past sessions."""
+    def historical_data(self, token, frm, to, interval, continuous=False):
+        if interval != "15minute":
+            return super().historical_data(token, frm, to, interval, continuous)
+        if token != 25900:
+            return []
+        d = datetime(2026, 12, 18, 13, 0)
+        return [{"date": d, "open": 25, "high": 26, "low": 20, "close": 22},
+                {"date": d + timedelta(minutes=15), "open": 22, "high": 70, "low": 22, "close": 65},
+                {"date": datetime(2026, 12, 22, 9, 15), "open": 40, "high": 41, "low": 5, "close": 40}]
+
+
+def test_expiry_zone_buys_the_return_to_the_base():
+    kite, store = ZoneKite(), Store(None, "paper")
+    s = ExpiryZone(kite, Broker(kite, store, live=False), store)
+    ce = f"NIFTY{EXP_WEEK:%y%m%d}25900CE"
+    s.step(datetime(2026, 12, 16, 10, 0), chain())                   # not an expiry day: nothing
+    assert store.get("expiry_zone") is None
+    assert ExpiryZone.zone(kite.historical_data(25900, None, None, "15minute"), EXP_WEEK) == 20
+    kite.prices = {ce: (40, 41)}
+    s.step(datetime(2026, 12, 22, 9, 25), chain())                   # scan; above the zone: armed
+    st = store.get("expiry_zone")
+    assert [z["inst"]["tradingsymbol"] for z in st["zones"]] == [ce] and not st["open"]
+    kite.prices = {ce: (20.5, 21)}                                   # back into 20-22: buy
+    s.step(datetime(2026, 12, 22, 10, 0), chain())
+    st = store.get("expiry_zone")
+    assert st["open"] and st["entry"] == 21 and st["stop"] == pytest.approx(14.7) and st["target"] == pytest.approx(33.6)
+    kite.prices = {ce: (34, 35)}
+    s.step(datetime(2026, 12, 22, 11, 0), chain())
+    st = store.get("expiry_zone")
+    assert not st["open"] and st["last_pnl"] == pytest.approx(13 * 65) and st["trades"] == 1
+
+
+def test_expiry_zone_needs_a_return_not_a_contract_already_inside():
+    kite, store = ZoneKite(), Store(None, "paper")
+    s = ExpiryZone(kite, Broker(kite, store, live=False), store)
+    ce = f"NIFTY{EXP_WEEK:%y%m%d}25900CE"
+    kite.prices = {ce: (20.5, 21)}                                   # inside the zone from the first look
+    s.step(datetime(2026, 12, 22, 9, 25), chain())
+    s.step(datetime(2026, 12, 22, 9, 30), chain())
+    assert not store.get("expiry_zone")["open"]
+
+
+class VAKite(FakeKite):
+    """Nifty at 25751, opened at 25650 (up 101): only the call side is in play."""
+    def quote(self, keys):
+        out = {}
+        for k in keys:
+            if k == "NSE:NIFTY 50":
+                out[k] = {"last_price": 25751.0, "ohlc": {"open": 25650.0}}
+            elif k.split(":", 1)[1] in self.prices:
+                bid, ask = self.prices[k.split(":", 1)[1]]
+                out[k] = {"last_price": (bid + ask) / 2, "depth": {"buy": [{"price": bid}], "sell": [{"price": ask}]}}
+        return out
+
+
+def test_value_adjust_buys_a_call_cheap_against_its_mirror_and_the_days_skew():
+    kite, store = VAKite(), Store(None, "paper")
+    s = ValueAdjust(kite, Broker(kite, store, live=False), store)
+    w = lambda k, t: f"NIFTY{EXP_WEEK:%y%m%d}{k}{t}"
+    ce = w(25900, "CE")
+    kite.prices = {ce: (19.5, 20), w(25600, "PE"): (21.5, 22.5), w(25650, "PE"): (23, 24)}
+    s.step(datetime(2026, 12, 16, 10, 0), chain())                   # not expiry day
+    assert store.get("value_adjust") is None
+    s.step(datetime(2026, 12, 22, 10, 0), chain())                   # 10% under the mirror: the day's normal skew
+    st = store.get("value_adjust")
+    assert not st["open"] and st["base"]["CE"] == [pytest.approx(0.1)]
+    s.step(datetime(2026, 12, 22, 10, 0, 30), chain())               # same minute: no second scan
+    kite.prices.update({w(25600, "PE"): (29.5, 30.5), w(25650, "PE"): (31.5, 32.5)})
+    s.step(datetime(2026, 12, 22, 10, 1), chain())                   # now 50% under, 40 points over the skew: buy
+    st = store.get("value_adjust")
+    assert st["open"] and st["entry"] == 20 and st["stop"] == 16 and st["target"] == 30
+    kite.prices[ce] = (24.5, 25)
+    s.step(datetime(2026, 12, 22, 10, 5), chain())
+    assert store.get("value_adjust")["stop"] == 20                   # +20%: stop to the entry
+    kite.prices[ce] = (30, 30.5)
+    s.step(datetime(2026, 12, 22, 10, 9), chain())
+    st = store.get("value_adjust")
+    assert not st["open"] and st["last_pnl"] == pytest.approx(10 * 65) and st["trades"] == 1
+
+
+def test_value_adjust_needs_the_market_to_move_its_way():
+    kite, store = VAKite(), Store(None, "paper")
+    s = ValueAdjust(kite, Broker(kite, store, live=False), store)
+    w = lambda k, t: f"NIFTY{EXP_WEEK:%y%m%d}{k}{t}"
+    kite.prices = {w(25600, "PE"): (5, 5.5), w(25850, "CE"): (39.5, 40), w(25900, "CE"): (39.5, 40)}
+    for m in range(5):                                               # puts look very cheap, but Nifty is up: no put
+        s.step(datetime(2026, 12, 22, 10, m), chain())
+    assert not store.get("value_adjust")["open"]
+
+
+class MarginKite:
+    def __init__(self, net, span=0.0, exposure=0.0):
+        self.net, self.span, self.exposure = net, span, exposure
+
+    def margins(self):
+        return {"equity": {"net": self.net, "available": {"live_balance": self.net},
+                           "utilised": {"span": self.span, "exposure": self.exposure}},
+                "commodity": {"net": 0, "available": {}, "utilised": {}}}
+
+    def positions(self):
+        return {"day": [], "net": []}
+
+
+def test_equity_counts_blocked_margin():
+    from trader import risk
+    # a spread on: 60k blocked as span + exposure, so Zerodha's net shows only 40k; the account is still 1L
+    assert risk.equity(MarginKite(40000, span=45000, exposure=15000)) == pytest.approx(100000)
+
+
+def test_drawdown_ignores_a_suspect_read_and_floor_does_not_halt_on_it(monkeypatch):
+    from trader import risk
+    monkeypatch.setattr(config, "LIVE", True)
+    store = Store(None, "paper")
+    risk.update_drawdown(MarginKite(99897.5), store)
+    assert store.get("equity_peak") == pytest.approx(99897.5) and float(store.get("dd_mult") or 1.0) == 1.0
+    risk.update_drawdown(MarginKite(12862.5), store)            # the 16 Dec misread
+    assert store.get("equity_peak") == pytest.approx(99897.5) and float(store.get("dd_mult") or 1.0) == 1.0
+    assert not risk.can_open(MarginKite(12862.5), store, "nifty_spread", 1000, 0)
+    assert not store.get("halted")
+    # a real, gradual drawdown still halves the sizing and the floor still halts
+    risk.update_drawdown(MarginKite(85000), store)
+    assert float(store.get("dd_mult")) == 0.5
+    assert not risk.can_open(MarginKite(70000), store, "nifty_spread", 1000, 0)
+    assert store.get("halted")
+
+
+def test_equity_counts_bought_option_premium():
+    from trader import risk
+
+    class K(MarginKite):
+        def margins(self):
+            m = super().margins()
+            m["equity"]["utilised"]["option_premium"] = 87035.0
+            return m
+    # 16 Dec: the owner's own option buys used 87,035; net showed 12,862.5. The account is still about 1L
+    assert risk.equity(K(12862.5)) == pytest.approx(99897.5)
+
+
+def test_limits_grow_with_profits():
+    from trader import risk
+    from trader.strategies import budget
+    store = Store(None, "paper")
+    risk.update_drawdown(MarginKite(130000), store)              # 30k of profit on the 1L start
+    assert float(store.get("size_mult")) == pytest.approx(1.3)
+    assert budget(store, "nifty_spread", 2500) == pytest.approx(3250)
+    assert risk.can_open(MarginKite(130000), store, "x", 3200, 0)          # 3,200 fits the grown 3,250 cap
+    assert not risk.can_open(MarginKite(130000), store, "x", 3300, 0)
+    risk.update_drawdown(MarginKite(500000), store)
+    assert float(store.get("size_mult")) == pytest.approx(config.MAX_GROW)
+
+
+def test_order_call_retries_an_ip_refusal_on_a_new_connection():
+    store = Store(None, "paper")
+
+    class K:
+        reqsession = None
+        n = 0
+
+        def place_order(self, **kw):
+            self.n += 1
+            if self.n < 3:
+                raise Exception("IP (208.77.246.242) is not allowed to place orders for this app.")
+            return "oid1"
+    k = K()
+    assert Broker(k, store, live=True).call(k.place_order, tradingsymbol="X") == "oid1" and k.n == 3
+    assert k.reqsession is not None
+
+
+def test_day_loss_counts_only_the_traders_own_symbols():
+    from trader import risk
+    store = Store(None, "paper")
+
+    class K:
+        def positions(self):
+            return {"day": [{"tradingsymbol": "OWNERS", "m2m": -14453}, {"tradingsymbol": "MINE", "m2m": -200}]}
+    assert risk.day_pnl(K(), store) == 0
+    store.put("my_symbols", ["MINE"])
+    assert risk.day_pnl(K(), store) == -200
+
+
+def test_equity_ignores_negative_premium_from_options_sold():
+    from trader import risk
+
+    class K(MarginKite):
+        def margins(self):
+            m = super().margins()
+            m["equity"]["utilised"]["option_premium"] = -132645.25     # 17 Dec: the owner sold his options
+            return m
+    assert risk.equity(K(133791.35)) == pytest.approx(133791.35)
