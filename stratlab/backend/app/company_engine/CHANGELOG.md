@@ -3,6 +3,13 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## chg197 (the "What changed since the last deck" page counts only changes a reader can see)
+
+- 2026-12-19: docspec 11 (chg197). A market multiple of the company's lens (P/E, P/B, EV/EBITDA, dividend yield: `model.build.VALUATION_NAMES`)
+  is dated by each day's close, so it is never "a later figure of the industry's own measures"; and a measure whose period and reading
+  are the same as the last deck's is not a change. HDFCBANK's 19 Dec deck drew a whole page for "P/B 2.2x in Dec 2026; the last deck had
+  2.2x in Dec 2026"; with nothing else changed, the page is not drawn.
+
 ## gold196 (the 15 golden companies' inputs recaptured from production, 19 Dec: 8 named quarters, segments, document reads, long statements)
 
 - 2026-12-19: identity 4, figures 5, docspec 10 (gold196). Identity and figures: a segment split that lists a subtotal beside its parts (a

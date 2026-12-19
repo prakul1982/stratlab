@@ -19,7 +19,7 @@ COMPANY_STAGE_VERSION = {
     "model": 8,           # C: ratios and growth once, peer aggregates, valuation history, family baselines
     "flags": 3,           # D: the filings checks and the cover's findings
     "narrative": 4,       # E: figure-free titles with slots, the company's own-words line
-    "docspec": 10,         # F: the company deck's and web page's DocSpecs
+    "docspec": 11,         # F: the company deck's and web page's DocSpecs
     "layout": 2,          # G: pages, scenes and files (the theme engine's layout and renderers)
     "gates": 5,           # H: K, X and S checks with the reused C, N, L, D and F checks, grades
 }
