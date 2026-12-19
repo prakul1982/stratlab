@@ -2,7 +2,7 @@
  "family": "retail",
  "precedence": 29,
  "name": "Retail and e-commerce",
- "names": "(?:general|specialty|speciality|online|stock-holding|store|value|discount|fashion|apparel|grocery|lifestyle|beauty|omni-?channel|big-box|e-?commerce) retail(?:ers?|ing)?\\b|retail (?:store )?chains?|retail stores|\\bretailing\\b|supermarkets?|hypermarkets?|department stores?|e-?commerce|online (?:marketplaces?|shopping)|quick commerce|marketplaces?|food delivery|mass merchants?|warehouse clubs?|grocers?|store chains?|mail-order|catalog(?:ue)? houses",
+ "names": "(?:general|specialty|speciality|online|stock-holding|store|value|discount|fashion|apparel|grocery|lifestyle|beauty|omni-?channel|big-box|e-?commerce) retail(?:ers?|ing)?\\b|retail (?:store )?chains?|retail stores|supermarkets?|hypermarkets?|department stores?|e-?commerce|online (?:marketplaces?|shopping)|quick commerce|marketplaces?|food delivery|mass merchants?|warehouse clubs?|grocers?|store chains?|mail-order|catalog(?:ue)? houses",
  "theme": "retail|e-?commerce",
  "vetoes": [
   {

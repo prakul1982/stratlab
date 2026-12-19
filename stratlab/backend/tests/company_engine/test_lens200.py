@@ -85,7 +85,12 @@ def test_the_accounts_source_is_a_known_kind_and_the_barrel_a_known_unit():
 def test_the_sampled_companies_with_no_lens_are_placed_in_their_industry_s_family(slug, fam, kind):
     fp = F.pick(capture(slug))
     assert fp.family == fam and fp.evidence[0].kind == kind
-    assert F.by_industry(F.industry_path(capture(slug)))[0] == fam            # the industry alone says the same (industries.json)
+    ind = F.by_industry(F.industry_path(capture(slug)))
+    if slug == "pvrinox":
+        # "Film Production, Distribution & Exhibition" also files producers and distributors: the cinema chain is placed by its theme layer
+        assert ind is None
+    else:
+        assert ind[0] == fam                                                  # the industry alone says the same (industries.json)
 
 
 def test_industries_json_names_only_lens_families():

@@ -2,7 +2,7 @@
  "family": "logistics",
  "precedence": 26,
  "name": "Logistics",
- "names": "logistic|freight|courier|express (?:parcel|delivery|cargo|transport|logistics)|parcels?\\b|warehous|supply chain|rail container|container (?:train|rail|freight)|inland (?:container )?depot|\\bCFS\\b|\\bICD\\b|truck(?:ing|load)|\\bLTL\\b|road transport|railroads?|intermodal|shipping|ship owners?|tankers?|dry bulk|vessel owners?|cold chain|\\b3PL\\b|third-party logistics|last-mile",
+ "names": "(?:contract|container|integrated|end-to-end|third-party|express|e-commerce|cold chain|rail|road|freight) logistics|logistics (?:services?|service providers?|providers?|compan(?:y|ies)|operators?|solutions?|parks?|carriers?|networks?|firms?)|freight|courier|express (?:parcel|delivery|cargo|transport)|parcel deliver\\w*|warehousing (?:and|&)|supply chain managers?|rail container|container (?:train|rail|freight)|inland (?:container )?depot|\\bCFS\\b|\\bICD\\b|truck(?:ing|load)|\\bLTL\\b|road transport|railroads?|intermodal|shipping|ship owners?|tankers?|dry bulk|vessel owners?|cold chain|\\b3PL\\b|third-party logistics|last-mile",
  "theme": "logistic|freight|trucking|railroad|shipping",
  "vetoes": [
   {

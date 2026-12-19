@@ -2,7 +2,7 @@
  "family": "oil_gas",
  "precedence": 24,
  "name": "Oil and gas",
- "names": "\\boil\\b|crude|refiner(?:y|ies)|refining|upstream|exploration and production|\\bE&P\\b|petroleum|fuel retail|oilfield|\\bLNG\\b|natural gas|gas transmission|gas marketing|regasif|oil majors?|midstream",
+ "names": "\\boil\\b|crude|refiner(?:y|ies)|refining|upstream|exploration and production|\\bE&P\\b|petroleum|fuel retail|oilfield|\\bLNG (?:import|terminals?|regasif\\w*|liquefaction|export)|liquefaction|natural gas|gas transmission|gas marketing|regasif|oil majors?|midstream",
  "theme": "\\boil\\b|petroleum|refin|natural gas",
  "vetoes": [
   {
