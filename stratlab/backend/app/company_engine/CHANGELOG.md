@@ -5,6 +5,9 @@ and what its artifacts now hold differently. A test checks that every current ve
 
 ## lens200 (every company deck carries its industry's own measures: seven industries that had no lens)
 
+- 2026-12-19: docspec 13 (lens200). The industry page's titles name the family by its lens file's own name in a sentence ("The oil and
+  gas measures, latest period", "Every non-bank lenders measure"), never by its id with the underscores dropped ("oil gas", "nbfc").
+
 - 2026-12-19: identity 6, figures 7, model 10 (lens200). Identity: industries.json places the exchange, Screener and US SIC industries of
   oil and gas and refiners, ports, logistics and shipping, exchanges, depositories and brokers, asset managers, retail and e-commerce,
   and film exhibition in the seven new lens families (theme_engine/lens: oil_gas, ports, logistics, capital_markets, asset_managers,
