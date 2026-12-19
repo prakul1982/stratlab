@@ -204,54 +204,6 @@ ISSUES = {"count": 2, "p0": 2, "line": "x", "intro": known_issues.INTRO, "more":
                     {"what": known_issues.PLAIN["M8"], "where": "Mine A", "find": ["Mine A"], "pages": []}]}
 
 
-def _texts(sl):
-    from app import deck
-    return " ".join(deck.slide_texts(sl))
-
-
-def test_the_analysis_deck_and_the_guide_say_it_on_the_cover_and_list_it_on_the_last_page_in_pdf_and_pptx():
-    from pptx import Presentation
-
-    from app import deck, guide_deck
-    from tests.test_deck_look import full_view
-    v = full_view()
-    plain, _ = deck.theme_plan(v)
-    slides = deck.with_known_issues(deck.theme_plan(v)[0], ISSUES, "Test · Known issues")
-    assert len(slides) == len(plain) + 1 and slides[-1].title == "Known issues"
-    assert "Under review: 2 known issues, listed on the last page" in _texts(slides[0])
-    last = slides[-1]
-    rows = next(b for b in last.blocks if b["kind"] == "table")["rows"]
-    assert rows[0] == [known_issues.PLAIN["C1"], "The analysis deck"]
-    assert rows[1][0] == known_issues.PLAIN["M8"] and rows[1][1].startswith("Mine A: page")       # the pages of this file that print it
-    # nothing without known issues: the deck is as it was
-    assert [s.title for s in deck.with_known_issues(deck.theme_plan(v)[0], None)] == [s.title for s in plain]
-    assert "Under review" not in _texts(deck.with_known_issues(deck.theme_plan(v)[0], {"count": 0, "items": []})[0])
-    for pdf in (True, False):
-        body, gate = deck.build_theme_gated({**v, "known_issues": ISSUES}, pdf=pdf)
-        assert not (gate or {}).get("printed")                                                 # nothing cut with an ellipsis
-        if not pdf:
-            prs = Presentation(io.BytesIO(body))
-            texts = [" ".join(sh.text_frame.text for sh in s.shapes if sh.has_text_frame) for s in prs.slides]
-            assert "Under review: 2 known issues, listed on the last page" in texts[0] and "Known issues" in texts[-1]
-        else:
-            assert body[:4] == b"%PDF"
-    gv = {**v, "primer": {}, "known_issues": ISSUES}
-    g_slides, _ = guide_deck.guide_plan(gv)
-    g = deck.with_known_issues(g_slides, ISSUES, "Test · Known issues")
-    assert g[-1].title == "Known issues" and "Under review: 2 known issues" in _texts(g[0])
-    for pdf in (True, False):
-        body, _gate = guide_deck.build_guide_gated(gv, pdf=pdf)
-        if not pdf:
-            prs = Presentation(io.BytesIO(body))
-            assert len(prs.slides) == len(guide_deck.guide_plan({**v, "primer": {}})[0]) + 1
-
-
-def test_the_deck_view_carries_the_notice_only_when_the_dive_has_one():
-    from app.intel import theme_routes as T
-    assert "known_issues" not in T.deck_view("IN", M, {"layers": []})
-    assert T.deck_view("IN", M, {"layers": [], "known_issues": ISSUES})["known_issues"] == ISSUES
-
-
 @pytest.mark.parametrize("code", sorted(known_issues.PLAIN))
 def test_every_plain_sentence_is_calm_and_names_no_code(code):
     text = known_issues.PLAIN[code]

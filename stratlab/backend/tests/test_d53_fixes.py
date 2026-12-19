@@ -23,10 +23,8 @@ from datetime import datetime, timezone
 
 import pytest
 
-from app import deck
 from app.intel import theme_base as B, theme_changes as TC, theme_data as D, theme_routes as TR
 from tests import test_exact_replay as X
-from tests.test_r18_deck import deck_of
 from tests.test_r48_reconcile import co
 
 LIVE = pathlib.Path(__file__).parent / "fixtures" / "themes_live"
@@ -61,18 +59,6 @@ def where(out: dict) -> dict:
     return {c["ticker"]: ("Other" if v.get("official") else X._HALF.sub("", v["layer"]), c) for v in out["value_chain"] for c in v["companies"]}
 
 
-def synthetic_deck(d: dict, out: dict):
-    """The replayed map with synthetic figures (each layer's index sets its margin), built into a dive and a deck (gl52's mkdeck)."""
-    f = {}
-    for li, v in enumerate(out["value_chain"]):
-        base = 6.0 + 3.3 * (li % 7)
-        for i, c in enumerate(v["companies"]):
-            sales = 1000.0 + 37 * i
-            f[c["ticker"]] = co(c["ticker"], c.get("name") or c["ticker"], sales, base + (i % 3) - 1, sales * (base - 4) / 100)
-    out = {**out, "sector": d["theme"], "sub_themes": out.get("sub_themes") or []}
-    return deck_of(d["region"], out, f, theme=d["theme"], about=d["evidence"].get)
-
-
 EARLIER_OFF = ("CDW", "FCFS", "EZPW", "SPH", "TMS", "LIVE")
 
 
@@ -91,7 +77,6 @@ def test_a_company_an_earlier_version_dropped_as_another_business_stays_out_on_t
     assert all(off[s]["before"] for s in EARLIER_OFF)
     assert off["SPH"]["why"] == ("filed under Miscellaneous retail; an earlier version of the theme found its own words describe another business, "
                                  "and no words of its own are read since")
-    assert "Found to be in another business by an earlier version of the theme" in deck.off_industry_line({"placements": out["placements"]})
     # one whose own words are read now is judged on them: words of a store retailer bring it back, named with why
     ev = {**inputs("inputs_r52/retail.json")["evidence"], "TMS": "Tile Shop operates specialty retail stores selling tiles to homeowners."}
     back = replay(inputs("inputs_r52/retail.json"), evidence=ev, off_before=earlier)
@@ -158,44 +143,10 @@ def test_earlier_exclusions_are_kept_from_one_version_to_the_next_and_every_addi
     got3 = TC.apply(got, v3)
     assert "its own words read now show the theme's work" in got3["log"][-1]["added"][0]["why"]
     assert TC.off_memory(got3) == {}
-    # the deck's cohort row says each addition's reason
-    row = deck.cohort_row({"changes": {"entries": [got["log"][-1]]}, "coverage": {}})
-    assert "added 1: Ccc (filed under X, an official industry of the theme)" in row[2]
-
-
-# ---------- 2. core vs adjacent ----------
-def test_device_makers_are_adjacent_in_the_hospitals_theme_on_the_live_r52_inputs():
-    """Fails before: the Hospitals deck counted its device makers (Poly Medicure) in its totals and ranked their layer."""
-    d = inputs("inputs_r52/hosp.json")
-    v, slides = synthetic_deck(d, replay(inputs("inputs_r52/hosp.json")))
-    adj = {x["name"]: x for x in v["adjacent"]}
-    assert adj["Poly Medicure Ltd"]["kind"] == "medical device and supplies makers" and adj["Poly Medicure Ltd"]["where"] == "industry"
-    lay = {b["layer"]: b for b in v["layers"]}
-    assert lay["Medical device and consumables makers"]["adjacent"]["theme"] == "hospitals and care providers"
-    assert "Contract research and life-science services" in {b["layer"] for b in v["layers"] if b.get("adjacent")}
-    assert "Large multi-specialty hospital networks" not in {b["layer"] for b in v["layers"] if b.get("adjacent")}
-    ch = v["chain"]
-    assert "Medical device and consumables makers" not in ch["compared"] and ch["highest"] and ch["highest"] not in lay or not lay[ch["highest"]].get("adjacent")
-    text = "\n".join(str(x) for s in slides for x in s.texts()) if hasattr(slides[0], "texts") else ""
-    rows = deck.confidence_rows(v, {"total": 100, "n": 90, "share": 90, "of_what": "x"}, D.date(2026, 11, 14))
-    core = next(r for r in rows if r[0] == "Core and adjacent")
-    assert core[1].startswith("The theme's core members are hospitals and care providers;") and "Poly Medicure" in core[1]
-    del text
 
 
 def test_hospital_operators_are_adjacent_in_the_medical_devices_theme_and_out_of_its_size():
     d = inputs("inputs_r52/meddev.json")
-    v, _ = synthetic_deck(d, replay(inputs("inputs_r52/meddev.json")))
-    adj = {x["name"]: x for x in v["adjacent"]}
-    assert adj["HCA Healthcare, Inc."]["kind"] == "hospitals and care providers"
-    lay = {b["layer"]: b for b in v["layers"]}
-    assert lay["Hospital and care facility operators"].get("adjacent") and not lay["Implantable devices"].get("adjacent")
-    # a care operator the placement put in a device layer is listed there, out of its figures, with why
-    jr = next(c for b in v["layers"] for c in b["companies"] if c["name"] == "Jrsis Health Care Corp")
-    assert not jr["calc"]["in"] and jr["calc"]["label"] == "adjacent participant, another kind of business than the theme's"
-    # the theme's size and medians are of its core members only
-    size_syms = {c["symbol"] for c in v["sections"]["size"].get("largest") or []} if isinstance(v["sections"]["size"].get("largest"), list) else set()
-    assert "HCA" not in size_syms
     assert D.theme_kind("Medical devices") == "medical device and supplies makers" and D.theme_kind("Semiconductors") == ""
 
 
@@ -234,22 +185,6 @@ def test_a_company_spending_ahead_of_its_revenue_is_apart_from_the_margin_median
     assert D.in_median(dev, "net") is None and D.in_median(biz, "ebitda") == 20.0
     b = D.layer_block("L", [{**dev, "status": "core"}, {**biz, "status": "core"}], set())
     assert b["stats"]["ebitda"]["median"] == 20.0 and b["stats"]["ebitda"]["n"] == 1 and b["developers"] == ["Dev Labs Ltd"]
-    assert deck.part_note({**dev}, ("ebitda", "net")) == "partial: EBITDA margin apart (costs over twice revenue), net margin apart (costs over twice revenue)"
-
-
-# ---------- 4. coverage honesty ----------
-def test_the_membership_row_says_the_real_count_without_words_and_a_partial_map_says_so():
-    """Fails before: "Every company with figures has words of its own ... Nothing held back." beside companies with no words, and a map of
-    100 checked of 821 read as whole."""
-    v = {"layers": [{"layer": "L", "companies": [{"symbol": "A", "name": "Alpha Inc", "status": "core", "revenue": 10.0, "what": "We make chips."},
-                                                 {"symbol": "B", "name": "Beta Inc", "status": "core", "revenue": 12.0, "what": None}]}],
-         "membership": {"placed": 100, "confirmed": 100, "not_confirmed": 0}, "checks": {}}
-    rows = {r[0]: r for r in deck.confidence_rows(v, {"total": 821}, D.date(2026, 11, 14))}
-    assert rows["Membership"][1] == "1 company with figures have no description in their own words yet: Beta." or rows["Membership"][1].startswith("1 company with figures")
-    assert rows["Membership"][2] != "Nothing held back."
-    # l55 (R55, updated on purpose): the membership check's count, said as such, apart from the count with figures
-    assert rows["Partial map"][1].startswith("A partial map: membership checked for 100 of the theme's 821 companies (12%); 721 are not checked yet")
-    assert deck.partial_map({**v, "membership": {"placed": 700}}, {"total": 821}) == ""
 
 
 # ---------- 6. integrity ----------
@@ -269,11 +204,6 @@ def test_one_company_under_two_symbols_is_merged_before_any_median_or_total():
                                                  "companies": [{"ticker": "ICICILIFE", "name": "ICICI Life Insurance Ltd", "what": "a life insurer", "verified": True},
                                                                {"ticker": "ICICIPRULI", "name": "ICICI Prudential Life Insurance Company Ltd", "what": "a life insurer", "verified": True}]}],
          "sub_themes": [], "placements": {"checked": True}}
-    v, _ = deck_of("IN", m, {"ICICILIFE": ICICI_A, "ICICIPRULI": ICICI_B})
-    assert [c["symbol"] for c in v["layers"][0]["companies"]] in (["ICICILIFE"], ["ICICIPRULI"])
-    assert len(v["duplicates"]) == 1
-    row = next(r for r in deck.confidence_rows(v, {"total": 2}, D.date(2026, 11, 14)) if r[0] == "Same company twice")
-    assert "listed under two symbols with the same latest year, revenue and net profit" in row[1]
 
 
 def test_a_line_names_layers_as_the_dive_shows_them():
@@ -286,14 +216,6 @@ def test_a_line_names_layers_as_the_dive_shows_them():
     assert B.renamed_after_split([{"layer": "X"}], {"X"}, {"X": {"name": "Y"}})[0]["aka"] == ["X"]
 
 
-def test_the_figure_sources_head_counts_arithmetic_only_figures_apart_from_the_verified():
-    recs = [{"state": "verified_extreme", "checked": "arithmetic", "source": {"document": "annual results, consolidated"}},
-            {"state": "verified_extreme", "checked": "lines", "source": {"document": "annual results, consolidated"}}]
-    assert [deck.only_arithmetic(x) for x in recs] == [True, False]
-    slides = []
-    deck._figure_sources(slides, {"region": "IN", "checks": {"states": [{**x, "symbol": f"S{i}", "name": f"Co {i}", "key": "net", "value": 22.7,
-                                                                         "checks": [], "why": "", "lines": []} for i, x in enumerate(recs)]}}, "X")
-    assert slides and slides[0].subtitle.startswith("2 checked figures, 1 verified, 1 arithmetic reproduced only:")
 
 
 def test_a_layer_the_previous_live_read_had_lost_with_no_new_layer_taking_its_companies_is_flagged():

@@ -5,7 +5,7 @@ import json
 
 from pptx import Presentation
 
-from app import checklist, deck, deepdive, industry
+from app import checklist, deepdive, industry
 from app.intel.screener import parse
 from tests.test_deepdive import FakeDocs, company
 from tests.test_investor import view_for_deck
@@ -94,19 +94,6 @@ def test_presentation_read_pulls_the_measures(monkeypatch):
     assert out["business"]["industry"] == "Hospitals"
 
 
-def test_deck_shows_measures_and_price_to_book_for_financials():
-    v = view_for_deck()
-    v["reads"]["business"]["measures"] = [{"name": "ARPOB", "value": "Rs 62,000", "period": "Q1 FY27", "change": None, "quote": "",
-                                           "source": {"title": "Deck", "at": "2026-08-01", "url": "u", "kind": "presentation"}}]
-    v["reads"]["business"]["industry"] = "Hospitals"
-    text = " ".join(sh.text_frame.text for s in Presentation(io.BytesIO(deck.build(v))).slides for sh in s.shapes if sh.has_text_frame)
-    assert "Hospitals measures" in text and "P/E" in text
-    v["checklist"]["industry"] = {"group": "lender", "label": "Bank or lender", "path": [], "note": ""}
-    v["snapshot"]["pb"] = 2.4
-    text = " ".join(sh.text_frame.text for s in Presentation(io.BytesIO(deck.build(v))).slides for sh in s.shapes if sh.has_text_frame)
-    assert "P/B" in text and "2.4" in text and "P/E" not in text
-
-
 def test_valuation_fits_the_business():
     p = company()                                       # operating profit isn't in the sample P&L: add it, TTM last
     p["pl"]["rows"]["Operating Profit"] = [15, 18, 22, 27, 31, 38, 40]
@@ -159,7 +146,6 @@ def test_measures_are_also_read_from_call_transcripts(monkeypatch):
                         (None, None), industry.measures({"industry_path": ["Hospital"]}))
     assert "[S2] transcript" in seen[0] and "occupancy was 68%" in seen[0]
     assert out["business"]["measures"][0]["source"]["title"] == "Q1 call"
-
 
 
 def test_low_promoter_stake_fails_only_when_falling():

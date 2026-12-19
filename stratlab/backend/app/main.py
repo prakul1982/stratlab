@@ -27,7 +27,6 @@ from zoneinfo import ZoneInfo
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from . import tax_pass  # noqa: E402  (pass146: the tax pass unlocks the tax features)
 from . import family
-from . import company_deck  # noqa: E402  (cdeck186: the company page's other sections in the company deck)
 from fastapi.concurrency import run_in_threadpool
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
@@ -74,7 +73,7 @@ from . import last_session
 from . import money_itr, money_us_routes
 from . import rules, rules_watch
 from . import suggest
-from . import admin, audit, compute, invoices, pricing, basket, platform_check, billing, checklist, db, deck, deepdive, fixtures, importer, industry, investor, report_card, universes
+from . import admin, audit, compute, invoices, pricing, basket, platform_check, billing, checklist, db, deepdive, fixtures, importer, industry, investor, report_card, universes
 from .ai_providers import last_from_cache
 from .ai_providers import health as ai_health
 from . import ai_admin, ai_providers, library_admin
@@ -5067,20 +5066,6 @@ def tax_export_file(fy: int = Query(..., ge=2000, le=2100), format: str = Query(
                         headers={"Content-Disposition": f'attachment; filename="{name}.pdf"'})
     return Response(tax_export.to_csv(y, y["rows"], c["names"], paid), media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": f'attachment; filename="{name}.csv"'})
-
-
-def deck_cover(sym: str, base: dict) -> str:
-    """The deck cover's description: the first paragraph of the one the company page leads "What they do" with (its
-    encyclopedia entry, as the page last read it), else the first of the filed profile (DD-053: the cover opened with the
-    profile's history paragraph, the page's second). Never a fresh call to the encyclopedia while the deck is made."""
-    p = base.get("p") or {}
-    try:
-        w = research_hub.wiki.company(p.get("name") or sym, cached=True)
-    except Exception:
-        w = None
-    text = str((w or {}).get("extract") or p.get("about") or "")
-    first = next((x.strip() for x in re.split(r"\n\s*\n|\n", text) if len(x.strip()) > 30), text.strip())
-    return first[:1200]
 
 
 def company_deck_reads(sym: str, region: str, base: dict) -> dict:

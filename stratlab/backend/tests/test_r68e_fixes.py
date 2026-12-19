@@ -12,7 +12,6 @@ import pathlib
 import pytest
 import sys
 
-from app import deck
 from app.intel import theme_changes as C
 from app.intel import theme_data as D
 from app.intel import theme_library as L
@@ -22,23 +21,6 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
 import deck_check  # noqa: E402
 
 
-def payments_deck(theme: str):
-    """The live R53 Payments placement replayed (test_c54_fixes) and built into a deck with the dive worked out under `theme`."""
-    from tests.test_export import texts
-    from tests.test_r18_deck import deck_of
-    from tests.test_r48_reconcile import co
-    d = K.inputs("payments")
-    out = K.replay("payments")
-    f = {}
-    for li, v in enumerate(out["value_chain"]):
-        for i, c in enumerate(v["companies"]):
-            sales = 1000.0 + 37 * i
-            f[c["ticker"]] = co(c["ticker"], c.get("name") or c["ticker"], sales, 6.0 + 3.3 * (li % 7), sales * 0.05)
-    m = {**out, "sector": d["theme"], "sub_themes": out.get("sub_themes") or []}
-    v, slides = deck_of(d["region"], m, f, theme=theme, about=d["evidence"].get)
-    return v, "\f".join(texts([s]) for s in deck.with_held(slides))          # deck89 round 2 (changed on purpose, coordinator 25 Nov: the full records are kept with the deck, on the theme's page, not printed)
-
-
 # ---------- P0-1 the core vs adjacent population ----------
 def test_the_core_and_adjacent_split_is_the_same_whichever_search_reached_the_stored_map():
     """Fails before: worked out under the library's name for the theme ("payment and financial technology", as the re-check job does),
@@ -46,14 +28,6 @@ def test_the_core_and_adjacent_split_is_the_same_whichever_search_reached_the_st
     "Card issuers…" with no "Core and adjacent" row (deck_check's "scope core" on the live R66 deck). Now the split is the page's."""
     name = L.normalise("Payments and fintech", "US")
     assert "financ" in name
-    v_page, _ = payments_deck("Payments and fintech")
-    v_lib, text = payments_deck(name)
-    page = {x["symbol"]: x["kind"] for x in v_page["adjacent"]}
-    assert {"SYF", "AFRM", "DAVE"} <= set(page)
-    assert {x["symbol"]: x["kind"] for x in v_lib["adjacent"]} == page
-    assert v_lib["with_figures"] == v_page["with_figures"] and v_lib["sections"]["medians"] == v_page["sections"]["medians"]
-    assert "Core and adjacent" in text and not deck_check.check_text(text)["counts"]["scope core"]
-    assert v_lib["population_rule"] == D.POPULATION and D.POPULATION_RULE[D.POPULATION]
 
 
 def test_theme_name_is_the_maps_own():
@@ -97,21 +71,6 @@ def test_each_company_joining_or_leaving_the_core_members_is_named_with_why():
     log = C.apply(C.apply(None, C.snapshot(_dive([("COF",), ("SYF",)]))), C.snapshot(_dive([])))
     log = C.apply(log, C.snapshot(_dive([])))
     assert [x["symbol"] for x in C.population_change(log["snap"], _dive([]))["joined"]] == ["COF", "SYF"]
-
-
-def test_the_deck_names_the_companies_that_joined_or_left_the_core_members():
-    v = {"adjacent": [], "core_kind": "", "population_change": {"left": [], "joined": [
-        {"symbol": "COF", "name": "Capital One Financial Corp", "was": "lenders and financiers", "why": "its official industry (Commercial banks) ..."}]}}
-    row = deck.adjacent_row(v)
-    assert row[0] == "Core and adjacent" and "Capital One Financial Corp (its official industry (Commercial banks)" in row[1]
-    assert "1 company joined the core members against the previous stored version" in row[1]
-    v = {"adjacent": [{"symbol": "COF", "name": "Capital One Financial Corp", "kind": "lenders and financiers"}],
-         "population_change": {"left": [{"symbol": "COF", "name": "Capital One Financial Corp", "kind": "lenders and financiers",
-                                         "why": "its principal business (its official industry, “Commercial banks”) is of lenders and financiers"}],
-                               "joined": []}}
-    row = deck.adjacent_row(v)
-    assert "lenders and financiers 1 (Capital One Financial Corp)" in row[1] and "1 company left the core members" in row[1]
-    assert deck.population_said(None) == ""
 
 
 # ---------- P0-2 a property owner's layer by the kind of property its own words name ----------
@@ -259,64 +218,3 @@ def test_a_company_whose_words_were_read_as_another_companys_says_so_where_it_is
     assert "opens on another company's name (“Toyo Tire Corporation is a Japanese tire maker.”)" in why
     assert D.unchecked_why({"name": "X Ltd"}, None) == "no description of its own is stored yet, so its membership is not checked yet"
 
-
-# ---------- P1-1 the coverage effect of moves into "Other" ----------
-def test_moves_into_other_say_what_they_take_from_the_informative_layers():
-    """Fails before: the live R66 Textiles deck's "moved into “Other textile companies” 10" said neither how many companies its informative
-    layers lost nor what share of the theme's value. Now the change log says both (deck_check still reads each move's reason)."""
-    import importlib
-    deck_check_ = importlib.import_module("deck_check")
-    entry = {"d": "2026-11-18", "cause": "rules", "counts": {"moved": 2},
-             "moved": [{"symbol": "A", "name": "Addi Industries Ltd", "from": "Garment contract manufacturers", "to": "Other textile companies",
-                        "why": "its own words don't say what “Garment contract manufacturers” is"},
-                       {"symbol": "K", "name": "Kizi Apparels Ltd", "from": "Garment contract manufacturers", "to": "Other textile companies",
-                        "why": "no words of its own are stored"}]}
-    v = {"changes": {"entries": [entry]}, "coverage": {"other_name": "Other textile companies"},
-         "members": [{"symbol": "A", "cap": 30.0}, {"symbol": "K", "cap": 10.0}, {"symbol": "B", "cap": 960.0}]}
-    row = deck.cohort_row(v)
-    assert "moved into “Other textile companies” 2 (2 companies fewer in its informative layers, 4.0% of the theme's market value): " in row[2]
-    assert not deck_check_.check_text(row[2])["counts"]["move unexplained"]
-    entry["moved"][1].pop("why")          # (guard) a move with no reason is still flagged in the new form
-    assert deck_check_.check_text(deck.cohort_row(v)[2])["counts"]["move unexplained"]
-    v["members"] = []
-    assert "moved into “Other textile companies” 2 (2 companies fewer in its informative layers): " in deck.cohort_row(v)[2]
-
-
-# ---------- P1-2 REIT metric completeness, company by company ----------
-def test_each_reit_is_said_by_its_ffo_state():
-    """Fails before: the REITs deck said only how many property owners had FFO ("not available for the N"), naming none, and said nothing of
-    its mortgage REITs. Now each company with figures is named by its state: FFO worked out (AFFO too where filed), missing in the stored
-    data (with why), or not applicable (a mortgage REIT earns on loans)."""
-    own = lambda s, **k: {"symbol": s, "name": f"{s} Trust", "revenue": 900.0, "profit": 90.0, **k}      # noqa: E731
-    v = {"region": "US", "layers": [
-        {"layer": "Office landlords", "model": {"family": "property"},
-         "companies": [own("BXP", ffo_share=50.0, p_ffo=12.0, affo_share=40.0), own("SLG", ffo_share=44.0), own("VNO")]},
-        {"layer": "Mortgage REITs", "model": {"family": "lending"}, "companies": [own("AGNC", official_industry="Real Estate Investment Trusts")]}]}
-    st = deck.ffo_states(v)
-    assert st == {"available": ["BXP Trust", "SLG Trust"], "missing": ["VNO Trust"], "na": ["AGNC Trust"], "affo": 1}
-    got = deck.not_in_sources(v)
-    assert "worked out for 2 of the 3 property owners with figures (AFFO too for 1): BXP Trust, SLG Trust" in got
-    assert "missing in the stored data for 1 (the filed gains on property sales" in got and "): VNO Trust" in got
-    assert "not applicable to the 1 mortgage REITs and other lenders with figures, which earn on loans, not on property they own: AGNC Trust" in got
-
-
-# ---------- P2 a short table chunk never takes a near-empty page ----------
-def test_a_tables_page_less_than_half_full_takes_the_part_of_its_next_row_that_fits():
-    """Fails before: the live R66 REITs deck's coverage table put two short rows on p.6 and left the page mostly empty, the next row (nearly
-    a page tall) whole on p.7. Now the page takes the part of that row that fits, the rest carried on in "<row> (continued)"; no word is
-    lost and the table takes no more pages."""
-    head, widths, w, h = deck.COVERAGE_HEAD, [1.8, 1.4, 8.9], deck.CW, deck.BOT - deck.TOP
-    long_ = " ".join(f"Company {i} Inc.: from “Layer A” to “Other”, as its own words don't say it sells what “Layer A” is;" for i in range(60))
-    rows = [["Not in the sources", "", "Property and leasing: occupancy and rent per square foot aren't in the results formats read."],
-            ["In informative layers", "142 of 195", "in a layer the map names; the other 53 in “Other”."],
-            ["Moved by what its layer is", "11", long_]]
-    while len(deck.table_pages(head, [rows[2]], widths, w, h)) > 1:          # the long row: one page whole, as the live one
-        rows[2][2] = rows[2][2].rsplit(";", 2)[0] + ";"
-    pages = deck.table_pages(head, rows, widths, w, h)
-    assert len(pages) <= 2
-    assert pages[0][-1][0] == "Moved by what its layer is" and pages[1][0][0] == "Moved by what its layer is (continued)"
-    assert " ".join(r[2] for p in pages for r in p if r[0].startswith("Moved")).split() == rows[2][2].split()
-    # (guard) a page already half full sends a row that doesn't fit to the next page whole
-    full = [[f"Row {i}", "1", "a short line of text " * 12] for i in range(6)] + [rows[2]]
-    got = deck.table_pages(head, full, widths, w, h)
-    assert all(not r[0].endswith("(continued)") for p in got for r in p) or deck.table_height(head, got[0][:-1], widths, w) < deck.FLOW_FILL * h

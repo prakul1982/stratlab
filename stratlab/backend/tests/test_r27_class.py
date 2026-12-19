@@ -10,15 +10,12 @@ import json
 
 import pytest
 
-from app import deck
 from app.intel import ai as A
 from app.intel import theme_base as B
 from app.intel import theme_check as C
 from app.intel import theme_data as D
 from tests.synth_structures_r27class import NEW, banks_in, structures
 from tests.test_export import texts
-from tests.test_r18_deck import deck_of
-from tests.test_r20_deck import test_every_rule_holds_on_every_synthetic_theme as every_rule
 from tests.test_r25_class import co
 
 
@@ -30,40 +27,6 @@ def split(theme: dict) -> tuple:
 
 def layer_of(vc, sym):
     return next(v for v in vc if sym in [c["ticker"] for c in v["companies"]])
-
-
-# ---------- 5. comparable segments, generic by sector; every deck rule on the new structures ----------
-@pytest.mark.parametrize("name,theme", list(structures()), ids=[n for n, _ in structures()])
-def test_each_sector_splits_comparable_businesses_apart_and_every_deck_rule_holds(name, theme):
-    t, vc = split(theme)
-    models = t["models"]
-    # one family a layer, never a one-company layer made by the split
-    for v in vc:
-        # lane d1 (updated on purpose): a company the map named in the layer, of a way of earning no layer has, stays there listed as
-        # "other business" (model_out), out of the layer's figures (R43), so the layer's figures stay of one family
-        fams = {C.model_family(models.get(c["ticker"])) for c in v["companies"] if t["confidence"].get(c["ticker"]) != "low"
-                and c.get("model_out") != "other"} - {""}
-        assert len(fams) <= 1, (v["layer"], fams)
-        if not v.get("official"):
-            assert len(v["companies"]) != 1 or not v.get("by_model"), v["layer"]
-    # the models that must stay apart never share a layer
-    for a, b in t["apart"]:
-        for v in vc:
-            ids = {models.get(c["ticker"]) for c in v["companies"]}
-            assert not (a in ids and b in ids) or v.get("official"), (v["layer"], a, b)
-    # every company carries its model, tags and confidence for the checks
-    for v in vc:
-        for c in v["companies"]:
-            assert {"model", "model_tags", "model_confidence"} <= set(c), c["ticker"]
-    m = {**t["map"], "value_chain": vc}
-    view, slides = deck_of(t["region"], m, t["facts"])
-    every_rule(name, view, slides)
-    tx = texts(deck.with_held(slides))          # deck89 round 2 (changed on purpose, coordinator 25 Nov: the full records are kept with the deck, on the theme's page, not printed)
-    assert "In common: they earn mainly from" in tx
-    assert "Hotels, travel and consumer services" not in tx
-    # the theme data carries each company's model for the quality gate
-    rows = [r for x in view.get("layers") or [] for r in x.get("companies") or []]
-    assert rows and all("model" in r and "model_confidence" in r and "model_tags" in r for r in rows)
 
 
 def test_the_new_structures_are_the_ones_the_brief_names():
@@ -78,8 +41,6 @@ def test_a_layer_names_how_many_of_its_companies_also_earn_another_way():
     assert oem["model"]["id"] == "manufacturing" and oem["model"]["also"] == [{"id": "lending", "n": 2}]
     assert oem["model"]["line"] == "They earn mainly from making and selling finished products of their own. 2 of the 4 also earn from interest on loans they make."
     assert layer_of(vc, "CMP0") is not oem and layer_of(vc, "CMP0")["model"]["id"] == "components"
-    view, slides = deck_of(t["region"], {**t["map"], "value_chain": vc}, t["facts"])
-    assert "In common: they earn mainly from making and selling finished products of their own. 2 of the 4 also earn from interest on loans" in texts(deck.with_held(slides))  # deck89 round 2 (changed on purpose, coordinator 25 Nov: the full records are kept with the deck, on the theme's page, not printed)
     # a tag of the layer's own family isn't news: pharma brands that also make for others are named, contract makers stay apart
     t, vc = split(dict(structures())["pharma (IN)"])
     brands = layer_of(vc, "FRM0")
@@ -187,52 +148,9 @@ def test_unknown_and_low_confidence_companies_are_listed_but_left_out_of_the_lay
     assert low["model"] == "lending" and low["model_confidence"] == "low"
     unk = next(c for c in lay["companies"] if c["ticker"] == "UNK0")
     assert unk["model"] == "lending" and unk["model_confidence"] == "low" and unk["on_industry"]
-    view, slides = deck_of(t["region"], {**t["map"], "value_chain": vc}, t["facts"])
-    block = next(x for x in view["layers"] if x["layer"] == lay["layer"])
-    assert block["n"] == 6 and block["listed"] == 7 and block["model_out"] == ["LOW0"]
-    assert all(r.get("model_out") for r in block["companies"] if r["symbol"] in ("LOW0",))
-    # the layer's median is the five lenders' and UNK0's, never LOW0's
-    six = [r for r in block["companies"] if r["symbol"].startswith("LND") or r["symbol"] == "UNK0"]
-    assert block["revenue"] == sum(r["revenue"] for r in six if r.get("revenue"))
-    assert all(st is None or st["n"] <= 6 for st in block["stats"].values())
-    page = next(s for s in slides if s.title.startswith("Layer ") and lay["layer"] in s.title)
-    cells = [str(r[0] if not isinstance(r[0], dict) else r[0].get("text")) for b in page.blocks if b["kind"] == "table" for r in b["rows"]]
-    # the lenders in the figures fill the page's rows first; a "(left out)" row comes after them, with its note (lane d1, updated on purpose:
-    # the page now shows at least 5 rows and room for them all, so LOW0's row and note are on it)
-    shown_out = [x for x in cells if x.endswith("(insufficient evidence)")]          # (updated on purpose, ex49: the mark is the reason's kind)
-    assert "Lendwell 0 Ltd" in cells and all(cells.index(x) > cells.index("Lendwell 0 Ltd") for x in shown_out)
-    assert bool(shown_out) == ("(insufficient evidence):" in deck.page_said(deck.with_held(slides), page.title))          # deck89 (changed on purpose): its notes in the appendix · deck89 round 2 (changed on purpose, coordinator 25 Nov: the full records are kept with the deck, on the theme's page, not printed)
     assert D.model_fields({"companies": [{"ticker": "X", "model": "lending", "model_tags": [], "model_confidence": "low", "model_out": True}]}, "X") == \
         {"model": "lending", "model_tags": [], "model_confidence": "low", "model_out": True}
     assert D.model_fields({"companies": [{"ticker": "X"}]}, "X") == {}
-    for b in page.blocks:
-        if b["kind"] == "hbars":
-            # rel160 (changed on purpose, deck181 RC4: the market value chart draws every listed company, one left out of the figures in grey,
-            # said with the chart; Quietfin, in the figures on its industry, as any other)
-            for c, col in zip(b["cats"], b["colors"]):
-                assert (col == deck.MUTED) == ("Vaguebank" in c), c
-            assert not any("Vaguebank" in c for c in b["cats"]) or "A grey bar" in b["how"]
-    assert "left out of this layer's figures and rankings" in texts(deck.with_held(slides))          # deck89 round 2 (changed on purpose, coordinator 25 Nov: the full records are kept with the deck, on the theme's page, not printed)
-    every_rule("banks with unsure models (IN)", view, slides)
-
-
-def test_a_left_out_company_shown_on_the_layer_page_is_marked_with_its_note():
-    from tests.synth_structures_r27class import build
-    # changed on purpose, rel106 merging deck105 (LIVE20A-017): a layer named like its theme is no layer, so the theme is "Bank lending", the layer "Lenders"
-    t = build("IN", "Bank lending", [
-        ("Lenders", "Lend.", [(f"L{i}", f"Loanco {i} Ltd", "a bank that lends", "Private Sector Bank", "lending", (), "high") for i in range(3)]
-         + [("LW", "Vaguefin Ltd", "a group", "Private Sector Bank", "lending", (), "low")]),
-        ("Fund managers", "Fees.", [(f"F{i}", f"Fundco {i} Ltd", "manages funds for fees", "Asset Management Company", "asset_management", (), "high")
-                                    for i in range(3)])], [])
-    _, vc = split(t)
-    view, slides = deck_of("IN", {**t["map"], "value_chain": vc}, t["facts"])
-    page = next(s for s in slides if s.title.startswith("Layer ") and "Lenders" in s.title)
-    cells = [str(r[0] if not isinstance(r[0], dict) else r[0].get("text")) for b in page.blocks if b["kind"] == "table" for r in b["rows"]]
-    # (updated on purpose, ex49: the mark is the reason's kind, its note says what evidence is missing)
-    assert "Vaguefin Ltd (insufficient evidence)" in cells and cells.index("Vaguefin Ltd (insufficient evidence)") == 3          # after the three counted
-    assert "(insufficient evidence): Vaguefin Ltd: its evidence shows how it earns only weakly" in deck.page_said(deck.with_held(slides), page.title)          # deck89 (changed on purpose) · deck89 round 2 (changed on purpose, coordinator 25 Nov: the full records are kept with the deck, on the theme's page, not printed)
-    assert "1 of 4 is listed but left out of this layer's figures and rankings, as its evidence shows how it earns only weakly." in texts(deck.with_held(slides))   # deck89 round 2 (changed on purpose, coordinator 25 Nov: the full records are kept with the deck, on the theme's page, not printed)
-    every_rule("lenders, one left out (IN)", view, slides)
 
 
 def test_a_low_confidence_model_moves_no_company():

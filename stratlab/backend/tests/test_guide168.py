@@ -10,13 +10,12 @@ import threading
 
 import pytest
 
-from app import deck
-from app import guide_deck as G
 from app.deckkit import primer as GP          # rm199: moved from app/guide_primer.py
 from tests.fake_theme_structures import _theme
-from tests.test_guide164 import ADVICE, all_texts, chemicals, nbfc_in, us_retail, view_of
+from tests.test_guide164 import ADVICE
 from tests.test_research_api import api  # noqa: F401  (the research API on the fake sources)
 from tests.test_theme1 import facts
+from app.deckkit import text as deckkit_text  # noqa: E402  (rm199: moved out of the v1 deck modules)
 
 YEARS = ["Mar 2022", "Mar 2023", "Mar 2024", "Mar 2025", "Mar 2026"]
 PARTS = ["Airlines", "Airports", "Online travel agents", "Hotels and resorts"]
@@ -101,57 +100,6 @@ FAKE_PRIMER = {
 }
 
 
-def airlines_in(with_primer=True):
-    """An Indian airlines and travel theme: airlines, airports, online travel agents, and hotels split into two halves by market value
-    (as the analysis deck splits them), each company with five years of figures; four tailwinds and four risks, two naming rules."""
-    def fact(i, sym, name, ind):
-        base = 2000 + i * 150
-        f = facts(sym, name, [base, base + 300, base + 650, base + 1000], [14 + i % 3, 15, 16, 17 + i % 2], [base // 14, base // 13, base // 12, base // 11],
-                  cap=120000 - i * 7000, pe=25.0 + i, industry=("Consumer Services", ind))
-        f["years"] = [{"year": "Mar 2022", "sales": base - 400, "profit": base // 20, "opm": 12, "debt": 100, "cfo": base // 16}] + f["years"]
-        return f
-    m, f = _theme("Airlines and travel", "IN", [("Airlines", "AL", "Airline", 4, "transport"), ("Airports", "AP", "Airport Services", 3, "services"),
-                                               ("Online travel agents", "OT", "Travel Support Services", 3, "platform"),
-                                               ("Hotels and resorts (larger)", "HL", "Hotels & Resorts", 3, "services"),
-                                               ("Hotels and resorts (smaller)", "HS", "Hotels & Resorts", 3, "services")], fact,
-                  summary="Airlines, airports, online travel agents and hotels carry and house India's travellers. Airlines fly passengers, airports "
-                          "charge for using runways and terminals, agents book trips online and hotels rent rooms.")
-    for x in m["value_chain"]:
-        if x["layer"].endswith("(larger)"):
-            x.update(scale="larger", sibling="Hotels and resorts (smaller)")
-        elif x["layer"].endswith("(smaller)"):
-            x.update(scale="smaller", sibling="Hotels and resorts (larger)")
-    claim = lambda t, pol="", src=None: {"text": t, "status": "current" if src else "general", "policy": pol, "source": src}      # noqa: E731
-    m["tailwinds"] = [claim("More people fly as incomes rise.", src={"headline": "Domestic air traffic rises", "at": "2026-11-20", "outlet": "A daily",
-                                                                     "url": "https://example.com/t/1"}),
-                      claim("Regional routes open new airports to scheduled flights.", "UDAN regional connectivity scheme"),
-                      claim("Online booking reaches smaller towns."), claim("New hotels open in pilgrimage and hill towns.")]
-    m["risks"] = [claim("Jet fuel prices swing with crude oil."), claim("A weaker rupee raises dollar lease rent."),
-                  claim("Engine shortages ground aircraft.", src={"headline": "Engine checks ground planes", "at": "2026-11-18", "outlet": "A daily",
-                                                                  "url": "https://example.com/t/2"}),
-                  claim("Airport charges are reset by the regulator.", "AERA tariff orders")]
-    v = view_of("IN", m, f)
-    # the airlines' stated load factor and yield, and hotels' occupancy, as the companies' own documents state them (sector_ops)
-    figs = {f"AL{i}": {"plf": {"v": 84.0 + i, "period": "Sep 2026", "as_of": "Sep 2026"}, "yield_km": {"v": 5.1 + i / 10, "period": "Sep 2026"}} for i in range(4)}
-    hfigs = {"HL0": {"room_occ": {"v": 72.0, "period": "Sep 2026"}}, "HS0": {"room_occ": {"v": 66.0, "period": "Sep 2026"}}}
-    v.setdefault("sections", {})["ops"] = {"profiles": {
-        "airline": {"fit": [{"symbol": s_, "name": s_, "layer": "Airlines"} for s_ in figs], "figs": figs, "held": []},
-        "hotel": {"fit": [{"symbol": s_, "name": s_, "layer": "Hotels"} for s_ in hfigs], "figs": hfigs, "held": []}}}
-    if with_primer:
-        v["primer"] = GP.validate(copy.deepcopy(FAKE_PRIMER), PARTS, GP.figure_ids("IN"))
-    return v
-
-
-FIX = {"airlines": airlines_in, "airlines-no-primer": lambda: airlines_in(False)}
-
-
-@pytest.fixture(scope="module")
-def air():
-    v = airlines_in()
-    slides, _ = G.guide_plan(v)
-    return v, slides
-
-
 def page(slides, title):
     return next((s for s in slides if s.title.startswith(title)), None)
 
@@ -177,139 +125,7 @@ def test_the_primer_is_checked_figures_and_advice_left_out():
     assert GP.validate({"questions": ["Why?"]}, PARTS) is None and GP.validate("nonsense", PARTS) is None
     # every word the primer keeps passes the decks' prose gate and the guide's advice words
     for t in re.findall(r"'([^']{12,})'", flat):
-        assert deck.prose_flag(t) is None and not ADVICE.search(t), t
-
-
-def test_every_page_passes_the_gates_and_shows_what_the_ai_wrote(air):
-    v, slides = air
-    gate = slides[0].gate
-    assert gate["failed"] == [] and gate["passed"] == gate["of"], gate
-    assert gate["dropped_n"] == 0 and gate["refit_n"] == 0, gate
-    for s in slides:
-        assert not deck.probe(s), (s.title, deck.probe(s))
-    for t in all_texts(slides):
-        assert "…" not in t and (deck.prose_flag(t) is None or t.startswith(G.SHOWS)) and not ADVICE.search(t.replace("shareholders", "")), t
-    assert 12 <= len(slides) <= 16, [s.title for s in slides]
-    for title in ("How the money flows", "How each part earns", "The industry's own measures", "What moves this industry", "Rules and regulators",
-                  "Questions to ask"):
-        s = page(slides, title)
-        assert s is not None, title
-        assert "written by ai from general knowledge" in " ".join(all_texts([s])).lower(), title          # labelled on every page it is on
-    pictures = {"steps", "split", "dots", "nodes", "stats", "cards", "columns", "lines", "hbars", "flow", "moneymap", "icons", "lanes",
-                "flowmap", "trend"}          # (changed on purpose, guide183: the guide's own money-flow picture and line chart)
-    for s in slides[1:]:
-        assert any(b["kind"] in pictures | ({"table"} if s.title == "Glossary" else set()) for b in s.blocks), s.title
-        assert any(str(p_).startswith(G.SHOWS) for b in s.blocks for p_ in b.get("paras") or []), s.title
-        assert not any(b["kind"] in ("waffle", "dots") for b in s.blocks), s.title          # no dot grid where a better picture exists
-
-
-def test_the_money_flow_page_is_a_diagram_of_the_actors(air):
-    v, slides = air
-    s = page(slides, "How the money flows")
-    # guide183 (changed on purpose, guide183): the guide's own money-flow picture ("flowmap"), every flow an arrow, none in a footnote
-    mm = next(b for b in s.blocks if b["kind"] == "flowmap")
-    assert len(mm["items"]) >= 4 and mm["items"][0]["title"] == "Airlines"
-    labels = {(mm["items"][f["a"]]["title"], mm["items"][f["b"]]["title"], f["text"]) for f in mm["flows"]}
-    assert ("Passengers", "Airlines", "Ticket fares") in labels and ("Airlines", "Aircraft lessors", "Lease rent in dollars") in labels
-    lay = G.flowmap_geometry(mm, mm["arrow_rows"])
-    hub_x = lay["boxes"][0][0]
-    assert lay["boxes"][1][0] < hub_x < lay["boxes"][4][0]          # who pays the airlines on the left, whom they pay on the right
-    drawn = {(mm["items"][a["of"][0]]["title"], mm["items"][a["of"][1]]["title"], a["label"]) for a in lay["arrows"]}
-    assert ("Passengers", "Hotels", "Room nights") in drawn and not lay["also"]          # a payment between two outer actors, drawn too
-    assert G.flowmap_problems(lay) == []
-    costs = next(b for b in s.blocks if b["kind"] == "icons")
-    assert [it["title"] for it in costs["items"]][:2] == ["Fuel", "Aircraft leases"]
-
-
-def test_each_part_earns_by_its_own_steps_and_the_template_only_where_the_primer_has_none(air):
-    v, slides = air
-    lanes = [ln for s in slides if s.title.startswith("How each part earns") for b in s.blocks if b["kind"] == "lanes" for ln in b["items"]]
-    by = {ln["title"]: [st["title"] for st in ln["steps"]] for ln in lanes}
-    assert by["Airlines"] == ["Offer seats", "Fill the plane", "Add extras", "Pay the costs"]
-    assert by["Airports"] == ["Charge airlines", "Serve passengers", "Lease space"]
-    assert by["Hotels and resorts"][:2] == ["Fill rooms", "Set room rates"]
-    # the agents' steps had a figure: guide172, the two left are their lane (two steps or more that pass stand)
-    assert by["Online travel agents"] == ["Draw travellers", "Take bookings"]
-    texts = " ".join(all_texts(slides))
-    assert "Clients sign up for projects" not in texts and "Fees by the hour" not in texts       # no generic service template for an airline
-    # with no primer, every lane is the template of its kind
-    bare, _ = G.guide_plan(airlines_in(False))
-    blanes = [ln for s in bare if s.title.startswith("How each part earns") for b in s.blocks if b["kind"] == "lanes" for ln in b["items"]]
-    assert blanes and all(any([st["title"] for st in ln["steps"]] == [t for t, _ in k_[2]] for k_ in G.KINDS.values()) for ln in blanes)
-    assert not page(bare, "How the money flows")
-
-
-def test_size_halves_are_one_part_and_every_part_card_says_what_it_does_and_names_its_largest(air):
-    v, slides = air
-    names = [x["layer"] for x in G.parts_of(v)]
-    assert names == PARTS and not any("(larger)" in n_ or "(smaller)" in n_ for n_ in names)
-    hotels = next(x for x in G.parts_of(v) if x["layer"] == "Hotels and resorts")
-    assert len(G.confirmed(hotels)) == 6 and len(hotels["_halves"]) == 2
-    assert not any("(larger)" in t or "(smaller)" in t for t in all_texts(slides))
-    cards = next(b for b in page(slides, "Each part in brief").blocks if b["kind"] == "cards")["items"]
-    assert [c["title"] for c in cards] == PARTS
-    for c in cards:
-        assert len(c["lines"]) == 3 and c["lines"][-1].startswith("Largest: "), c
-        assert len(c["lines"][0]) > 30 and not c["lines"][0].startswith(("Revenue", "Largest")), c          # what the part does
-        assert re.match(r"\d+ companies", c["lines"][1]), c
-    assert cards[0]["lines"][0].startswith("Airlines fly passengers")
-    # the parts' size page: a revenue split, the companies of each part, and each part's median net margin
-    s = page(slides, "The parts and their size")
-    kinds = [b["kind"] for b in s.blocks]
-    assert "split" in kinds and kinds.count("hbars") == 2
-
-
-def test_the_measures_page_shows_definitions_and_stratlab_figures_where_stored(air):
-    v, slides = air
-    s = page(slides, "The industry's own measures")
-    items = next(b for b in s.blocks if b["kind"] == "icons")["items"]
-    by = {it["title"]: it for it in items}
-    assert by["Load factor"]["sub"].startswith("StratLab: median 85.5% of the 4 companies that state it")        # 84, 85, 86, 87
-    assert by["Occupancy"]["sub"].startswith("StratLab: ") and "median" not in by["Occupancy"]["sub"]        # two companies: no median
-    assert not by["RASK and CASK"]["sub"].startswith("StratLab")          # not stored: the definition only
-    assert "Worked out as" in by["Yield"]["sub"] or by["Yield"]["sub"].startswith("StratLab")
-
-
-def test_growth_uses_every_year_and_compares_the_parts(air):
-    v, slides = air
-    s = page(slides, "How the industry has grown")
-    col = next(b for b in s.blocks if b["kind"] == "columns")
-    assert col["cats"] == YEARS
-    hb = next(b for b in s.blocks if b["kind"] == "hbars")
-    assert set(hb["cats"]) == set(PARTS) and all(isinstance(x, float) for x in hb["vals"])
-
-
-def test_moves_rules_questions_and_glossary_carry_the_primer(air):
-    v, slides = air
-    moves = page(slides, "What moves this industry")
-    drivers = next(b for b in moves.blocks if b["kind"] == "icons")["items"]
-    assert len(drivers) >= 4 and drivers[0]["title"] == "Travel demand"
-    # every tailwind and risk the map names, on a page of their own when they don't all fit under the drivers
-    flow = [it for s in slides if s.title in ("What moves this industry", "Tailwinds and risks now") for b in s.blocks if b["kind"] == "flow" for it in b["items"]]
-    assert {t[0] for it in flow for t in it["tags"][:1]} == {"Tailwind", "Risk"} and len(flow) == 8
-    rules = " ".join(all_texts([page(slides, "Rules and regulators")]))
-    assert "DGCA" in rules and "AERA" in rules and "UDAN regional connectivity scheme" in rules
-    qs = next(b for b in page(slides, "Questions to ask").blocks if b["kind"] == "icons")["items"]
-    assert len(qs) == 5 and all(q["text"].endswith("?") for q in qs)
-    gloss = " ".join(all_texts([page(slides, "Glossary")]))
-    assert "Ancillary revenue" in gloss and "Wet lease" in gloss
-
-
-@pytest.mark.parametrize("make", [nbfc_in, chemicals, us_retail, lambda: airlines_in(False)])
-def test_without_a_primer_the_guide_still_passes_and_keeps_its_fallbacks(make):
-    v = make()
-    slides, _ = G.guide_plan(v)
-    gate = slides[0].gate
-    assert gate["failed"] == [] and gate["passed"] == gate["of"], gate
-    for s in slides:
-        assert not deck.probe(s), (s.title, deck.probe(s))
-    cards = next(b for b in page(slides, "Each part in brief").blocks if b["kind"] == "cards")["items"]
-    assert all(c["lines"][-1].startswith("Largest: ") and len(c["lines"]) == 3 for c in cards)
-    assert page(slides, "Questions to ask") is not None
-
-
-def test_the_guide_version_is_bumped():
-    assert G.GUIDE_VERSION >= 3 and GP.PRIMER_VERSION >= 1
+        assert deckkit_text.prose_flag(t) is None and not ADVICE.search(t), t
 
 
 def test_the_guide_route_says_preparing_while_the_primer_is_written_then_sends_it(api, monkeypatch):

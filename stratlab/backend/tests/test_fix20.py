@@ -11,7 +11,7 @@ import pathlib
 import sys
 import threading
 
-from app import deck, stock_pages
+from app import stock_pages
 from app.intel import grounding, sec
 from app.intel import theme_changes as C
 from app.intel import theme_data as D
@@ -21,6 +21,7 @@ from tests.test_sec_us_audit_oct6 import _facts, _yr
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
 import release_gate as G  # noqa: E402
+from app.deckkit import text as deckkit_text  # noqa: E402  (rm199: moved out of the v1 deck modules)
 
 FOREIGN = {"kind": D.FOREIGN_KIND, "theme": "companies based in the US", "where": "filing",
            "text": "files its annual report with the SEC on Form 20-F, a foreign issuer's report"}
@@ -61,22 +62,6 @@ def test_fix20_a_company_based_abroad_is_said_as_one_in_the_dive_roll_and_compar
     assert lend["label"] == "adjacent participant, another kind of business than the theme's" and "abroad" not in lend
     assert D.calc_record({"symbol": "M", "model_out": "other", "out_why": "adjacent", "adjacent": HOLDING, "revenue": 1.0,
                           "profit": 0.1})["label"] == "adjacent participant, a holding company of other members"
-
-
-def test_fix20_the_core_and_adjacent_row_names_companies_based_abroad_as_such():
-    """Fails before (live R75 Restaurants): "8 companies whose principal business is another kind are adjacent participants: listed in the
-    US, based abroad 8 (Luckin Coffee Inc., ...)"."""
-    v = {"core_kind": "restaurant operators",
-         "adjacent": [{"symbol": "LKNCY", "name": "Luckin Coffee Inc.", **FOREIGN}, {"symbol": "CHA", "name": "Chagee Holdings Ltd.", **FOREIGN},
-                      {"symbol": "S", "name": "SRF Ltd", "kind": "commodity chemical and petrochemical makers"}]}
-    row = deck.adjacent_row(v)
-    assert ("2 companies listed in the US but based abroad (a foreign issuer's annual report, 20-F or 40-F) are adjacent participants "
-            "(Luckin Coffee Inc., Chagee Holdings Ltd.)") in row[1]
-    assert "1 company whose principal business is another kind are adjacent participants: commodity chemical and petrochemical makers 1 (SRF Ltd)" in row[1]
-    assert "based abroad 2" not in row[1] and "listed in the US, based abroad" not in row[1]
-    one = deck.adjacent_row({"core_kind": "x", "adjacent": [{"symbol": "L", "name": "Luckin Coffee Inc.", **FOREIGN}]})
-    assert "1 company listed in the US but based abroad (a foreign issuer's annual report, 20-F or 40-F) is an adjacent participant" in one[1]
-    assert one[2].startswith("Shown, with their layer, as adjacent")
 
 
 def test_fix20_an_adjacent_layer_based_abroad_is_not_ranked_as_another_kind_of_business():
@@ -139,12 +124,8 @@ def test_fix20_the_theme_and_the_deck_agree_on_a_us_members_name():
     assert D.member_name("US", "SCCO", "Southern Copper Corp/", "SOUTHERN COPPER CORP/", {}) == "Southern Copper Corp"
     assert D.member_name("US", "FCX", "Freeport-Mcmoran Inc", "FREEPORT-MCMORAN INC", {}) == "Freeport-McMoRan Inc"
     assert D.member_name("US", "ORLY", "O'Reilly Automotive Inc", "O REILLY AUTOMOTIVE INC", {}) == "O'Reilly Automotive Inc"
-    assert deck.clean_name("Southern Copper Corp/") == "Southern Copper Corp"
-    assert deck.clean_name("America Movil Sab De CV/") == "America Movil Sab De CV"
-    text, why = deck.tidy_text("In the layer: Southern Copper Corp/, Freeport-Mcmoran; Plywood Boards/ Laminates and/or more.")
-    assert text == "In the layer: Southern Copper Corp, Freeport-Mcmoran; Plywood Boards/ Laminates and/or more." and why
-    assert deck.tidy_text("Holding Company/ Investment Group")[0] == "Holding Company/ Investment Group"
-    assert deck.tidy_text("Southern Copper Corp/ $13.4 bn")[0] == "Southern Copper Corp $13.4 bn"
+    assert deckkit_text.clean_name("Southern Copper Corp/") == "Southern Copper Corp"
+    assert deckkit_text.clean_name("America Movil Sab De CV/") == "America Movil Sab De CV"
 
 
 # ---------- 4. a figure the filings have ----------
@@ -178,56 +159,6 @@ def test_fix20_supplying_imported_goods_states_a_distribution_and_trading_layer(
     assert not G.shares(layer, "It cuts, resizes, and polishes raw marble blocks for customers")
     assert not G.trade_said("Stock broking and trading", "importers of goods") and not G.trade_said("Power distribution", "supplies imported coal")
     assert not G.trade_said("Cement manufacturing", "supplying imported clinker")
-
-
-# ---------- the deck itself ----------
-def _us_deck():
-    """A US theme with mapped layers: one mostly of Form 20-F filers, and SEC names with filing artefacts (offline, no AI)."""
-    from app.intel import theme_base as B
-    from tests.test_export import texts
-    from tests.test_r18_deck import deck_of, facts
-    inds = ["Services-Prepackaged Software"] * 5 + ["Services-Computer Programming Services"] * 4 + ["Telephone Communications"]
-    names = ["SAP SE", "OPEN TEXT CORP", "CHECK POINT SOFTWARE TECHNOLOGIES LTD", "NICE Ltd.", "WIX.COM LTD.", "SOUTHERN COPPER CORP/",
-             "ATI INC", "FREEPORT-MCMORAN INC", "BOK FINANCIAL CORP", "AMERICA MOVIL SAB DE CV/"]
-    syms = ["SAP", "OTEX", "CHKP", "NICE", "WIX", "SCCO", "ATI", "FCX", "BOKF", "AMX"]
-    rows = [{"symbol": s, "name": n, "industry": ind, "market_cap": 100000 - i * 8000} for i, (s, n, ind) in enumerate(zip(syms, names, inds))]
-    blank = {"sector": "Network defence", "summary": "", "core": "", "value_chain": [], "sub_themes": [], "tailwinds": [], "risks": [], "generated_at": 0}
-    m = B.with_base(blank, {**blank, "placements": {"checked": True, "pending": 0}}, rows, sorted(set(inds)))
-    m["value_chain"] = [{**v, "official": False, "basis": None, "description": f"Companies of {v['layer'].lower()}."} for v in m["value_chain"]]
-    f = {}
-    for i, r in enumerate(rows):
-        f[r["symbol"]] = {**facts(r["symbol"], r["name"], [500, 600, 700, 800 + i * 20], [20.0, 21.0, 22.0, 18.0 + i], [50, 60, 70, 80 + i],
-                                  cap=r["market_cap"], pe=40.0, industry=(r["industry"],)), "region": "US", "unit": "$ million"}
-    for s in syms[:4] + ["AMX"]:
-        f[s] = {**f[s], "annual_form": "20-F", "annual_filed": "2026-03-01"}
-    v, slides = deck_of("US", m, f)
-    return v, "\f".join(texts([s]) for s in deck.with_held(slides))          # deck89 round 2 (changed on purpose, coordinator 25 Nov: the full records are kept with the deck, on the theme's page, not printed)
-
-
-def test_fix20_the_us_deck_says_its_layer_based_abroad_and_its_names_without_artefacts():
-    """Fails before: "Adjacent participants: most of its companies' principal business is of listed in the US, based abroad, not of the
-    theme's companies based in the US", and the members' SEC names printed with their artefacts."""
-    v, text = _us_deck()
-    flat = " ".join(text.split())
-    # e79 (LIVE15A-035, updated on purpose): where a company is based is its own, never its layer's: the layer of four 20-F filers is no
-    # adjacent layer (its 10-K filer, Wix, stays in its figures), each company based abroad is marked so on its row and said as an adjacent
-    # participant, never "another business"
-    assert "Adjacent participants: most of its companies are listed in the US but based abroad" not in flat
-    assert "5 companies listed in the US but based abroad (a foreign issuer's annual report, 20-F or 40-F) are adjacent participants" in flat
-    # deck89 (changed on purpose, owner 25 Nov): a layer page that shows every company (its table set close) says who is in its figures on
-    # their rows, the other four marked "(based abroad)"; a page that can't show them all says it in its roll line
-    assert "SAP SE (based abroad)" in flat and "SAP SE (another business)" not in flat
-    assert "In the layer's calculations (1 of 5): Wix.com" in flat or (flat.count("(based abroad)") >= 4 and "Wix.com" in flat)
-    assert "is of listed in the US" not in flat and "based abroad 5" not in flat
-    # (changed on purpose, rel164, 12 Dec, owner approved: fix188 makes a layer named for IT services adjacent in a theme whose name states
-    # none, and this fixture's "Computer Programming Services" layer is named so) the note may now be said for that layer; the layer of
-    # 20-F filers (Software) is still no adjacent layer, and no note says a layer is adjacent for being based abroad
-    assert deck.ADJACENT_NOTE_ABROAD not in flat
-    assert {b["layer"] for b in v["layers"] if b.get("adjacent")} <= {"IT services"}
-    names = {r["symbol"]: r["name"] for b in v["layers"] for r in b["companies"]}
-    assert names["SCCO"] == "Southern Copper Corp" and names["ATI"] == "ATI Inc" and names["FCX"] == "Freeport-McMoRan Inc"
-    assert names["BOKF"] == "BOK Financial Corp" and names["AMX"] == "America Movil SAB de CV"
-    assert "Corp/" not in flat and "Ati " not in flat and "Mcmoran" not in flat
 
 
 # ---------- LIVE14A-002 / -005: a theme's re-check never yields for ever ----------
@@ -295,26 +226,6 @@ def test_fix20_an_industry_layer_keeps_its_acronym():
     assert TB.industry_label("IT Services & Consulting") == "IT services and consulting"
     assert TB.industry_label("IT Enabled Services") == "IT-enabled services"
     assert TB.industry_label("Retail-Apparel & Accessory Stores") == "Apparel and accessory stores"
-
-
-def test_fix20_a_reason_said_of_several_companies_is_plural_and_staying_out_reads_as_one():
-    """Fails before (LIVE14A-007 / LIVE13A-021, LIVE14B-005): "Hypersoft Technologies Ltd and Innovana Thinklabs Ltd: ... as its own words
-    don't say ..."; "the last re-check moved it out, it stays where it was"."""
-    why = "its own words don’t say it sells what “X” is, nor does its official industry"
-    assert deck.reason_for(why, 2) == "their own words don’t say they sell what “X” is, nor do their official industries"
-    assert deck.reason_for(why, 1) == why
-    out = deck.reason_for("its own words hold no line that says what “M” is: the last re-check moved it out, it stays where it was", 1)
-    assert out.endswith("the last re-check moved it out of that layer, and it stays out")
-    v = {"layers": [{"layer": "Engineering R&D services", "companies": [
-        {"name": "Hypersoft Technologies Ltd", "refit": {"from": "Mid-tier digital", "why": why}},
-        {"name": "Innovana Thinklabs Ltd", "refit": {"from": "Mid-tier digital", "why": why}}]}]}
-    n, said = deck.refit_line(v)
-    assert n == 2 and "as their own words don’t say they sell" in said and "as its own words" not in said
-
-
-def test_fix20_the_low_confidence_note_says_its_tag_once():
-    assert deck.LOW_NOTE.count("low confidence") == 2 and "how it earns is read at low confidence" not in deck.LOW_NOTE
-    assert deck.PROFILE_MORE.count("{notes}") == 1
 
 
 def test_fix20_the_public_tally_names_every_state_so_it_adds_up():

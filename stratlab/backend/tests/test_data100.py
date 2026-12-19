@@ -279,19 +279,7 @@ def test_a_subsidiary_in_its_parents_combined_report_is_out_of_totals_adding_bot
     assert [d["symbol"] for d in lay["double"]] == ["CNTHP"]
     sure = [c for c in lay["companies"] if TD.in_calc(c)]
     assert lay["revenue"] == pytest.approx(sum(c["revenue"] for c in sure if c["symbol"] != "CNTHP"))
-    from app import deck
-    row = deck.parents_row({**dive, "region": "US"})
-    assert "Connecticut Light & Power Co files its annual report in Eversource Energy's combined report" in row[1]
     assert TD.filed_in({"CNTHP": {}, "ES": {}}, {"CNTHP": {"filed_with": {"cik": ES}}}, None) == {}      # no list: nothing guessed
-
-
-def test_the_deck_says_one_registrant_under_two_symbols():
-    from app import deck
-    rows = deck.confidence_rows({"duplicates": [{"symbol": "BKH", "name": "Black Hills Corp", "kept": "HZN", "kept_name": "Bright Horizon Energy Corp",
-                                                 "by": "registrant"}], "layers": []}, {"total": 2}, TODAY)
-    row = next(r for r in rows if r[0] == "Same company twice")
-    assert "Black Hills Corp is Bright Horizon Energy Corp (one registrant under two symbols on the SEC's list)" in row[1]
-    assert "under the symbol the SEC lists first" in row[2]
 
 
 # ---------- 3. a theme piece behind its rebuilt page is taken again ----------

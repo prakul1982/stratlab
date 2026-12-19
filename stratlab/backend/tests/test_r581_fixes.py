@@ -160,15 +160,6 @@ def test_a_filing_s_bracket_defining_its_own_name_is_no_line():
     assert got == "Delivers solutions to enable adaptive identity security for the enterprise"
 
 
-def test_a_layer_emptied_by_companies_leaving_the_theme_says_why():
-    from app import deck
-    got = deck.removed_said({"from": ["Identity access and broad enterprise software (larger)"], "n": 6,
-                             "went": {"": 5, "Identity access and broad enterprise software": 1}})
-    assert got.endswith(", its companies out of the theme each removed with its own reason, 5 of its 6 companies")
-    # (guard) a removal with the placement's own reason keeps it
-    assert deck.removed_said({"from": ["X"], "n": 5, "went": {"Y": 5}, "why": "renamed"}).endswith(", renamed")
-
-
 def test_a_layer_kept_from_the_published_version_is_back_not_added():
     from app.intel import theme_changes as TC
     was = {"layers": ["Life insurance"], "cos": {"A": ["A", 0, 2025, 1.0, 1.0, "e"], "P": ["P", 0, 2025, 1.0, 1.0, "e"]}}
@@ -217,7 +208,6 @@ def _bank_theme():
 
 
 def test_a_stored_pre_r58_bank_row_is_withheld_on_the_real_deck_path():
-    from app import deck
     from app.intel import theme_data as D
     from app.intel import theme_routes as T
     from tests.test_export import plain
@@ -229,10 +219,6 @@ def test_a_stored_pre_r58_bank_row_is_withheld_on_the_real_deck_path():
     assert row["revenue"] is None and row["net"] is None and "above its revenue" in row["figure_errors"][0]
     other = next(r for b in dive["layers"] for r in b["companies"] if r["symbol"] == "BK1")
     assert other["revenue"] and other["net"] is not None and not other.get("figure_errors")          # (guard) a sound bank row is kept
-    v = T.deck_view("US", m, dive)
-    slides = deck.theme_plan(v, now=NOW)[0]
-    text = " ".join(str(c) for s in slides for b in s.blocks if b.get("kind") == "table" for r in plain(b["rows"]) for c in r)
-    assert "3152" not in text.replace(",", "") and "3,152" not in text and "$80 m" not in text
 
 
 def test_a_mismatched_financial_page_is_built_again_and_its_theme_piece_taken_again(monkeypatch):

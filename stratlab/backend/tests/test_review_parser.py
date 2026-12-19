@@ -121,32 +121,6 @@ def _build(api, monkeypatch, words, answer):  # noqa: F811
     return r.json()
 
 
-@pytest.mark.parametrize("words,entry,exit_,risk,named", MATRIX, ids=[m[0][:60] for m in MATRIX])
-def test_every_phrasing_comes_out_exactly_as_its_words_say_whatever_the_ai_answered(api, monkeypatch, words, entry, exit_, risk, named):  # noqa: F811
-    first = lambda rs: [{**c, "op": c["op"].split("|")[0]} for c in rs]      # noqa: E731
-    entry_, exit_1 = first(entry), first(exit_)
-    answers = [_ai(entry_, exit_1, risk=risk, instrument=named, market="IN" if named else None)] + wrong_answers(entry_, exit_1, named)
-    if words.startswith("Buy when the 20 EMA crosses above the 50 EMA, sell when"):
-        answers.append(INSTINCT_NO_INSTRUMENT)
-    if words.startswith("Buy NIFTY 50 when the 20 EMA"):
-        answers.append(INSTINCT_NIFTY)
-    for answer in answers:
-        got = _build(api, monkeypatch, words, answer)
-        assert _eq(got["entry"], entry), (answer, got["entry"])
-        assert _eq(got["exit"], exit_), (answer, got["exit"])
-        assert got["entryJoin"] == "all" and got["side"] == "long"
-        for k, v in risk.items():
-            assert got["risk"][k] == v and k in got["mentioned"], (answer, got["risk"])
-        # a way out was said (a sell rule, or the stop the words give): the notebook doesn't ask for one or add its own
-        assert "exit" in got["mentioned"]
-        assert set(got["confirmed"]) == {"entry", "exit"}
-        if named is None:
-            # no stock, index or coin in the words: none is picked, so the notebook asks "Which stock or index?"
-            assert got["instrument"] is None and "instrument" not in got["mentioned"], answer
-        elif answer["instrument"]:
-            assert got["instrument"] == answer["instrument"]
-
-
 def test_instincts_two_answers_are_corrected_and_said():
     words = "Buy when the 20 EMA crosses above the 50 EMA, sell when it crosses back below, 3% stop loss."
     got = ai_writer.check_against_text(json.loads(json.dumps(INSTINCT_NO_INSTRUMENT)), words)

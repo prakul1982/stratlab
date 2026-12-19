@@ -6,14 +6,14 @@ it the "v1" and "shadow" modes and the shadow builds graded beside it. Now:
 - a retired mode ("v1", "shadow"), stored or set, reads as v2;
 - rollback flips a company, or every company, to its last passing build only ("last_good"; tested on the route: the mode flips what is
   served);
-- today's deck is graded once a company a day (v1_grade.py, until it goes)."""
+- today's deck and its grading (v1_grade.py) are gone."""
 import contextlib
 import time
 
 import pytest
 
 from app import db
-from app.company_engine import serve, switch, v1_grade
+from app.company_engine import serve, switch
 from app.company_engine.docs import deck
 from app.theme_engine.contracts import Finding, GateReport
 from app.theme_engine.store import MemoryBackend, Store
@@ -227,19 +227,3 @@ def test_v2_answers_202_while_the_build_runs(settings):
         time.sleep(0.05)
     assert isinstance(serve.v2_file("IN", "ACME", "pdf", store=store, builder=slow, wait=0), bytes)
 
-
-# ---------- today's deck graded ----------
-def test_todays_deck_is_graded_once_a_company_a_day(settings):
-    store = Store(MemoryBackend())
-    seen = []
-
-    def reviewer(pdf, name):
-        seen.append(pdf)
-        return {"grade": "B", "score": 88, "counts": {"P0": 0, "P1": 4, "P2": 0}, "findings": [], "pages": 20}
-    probe = [{"code": "V1 cut", "severity": "P1", "subject": "page 3", "message": "cut: a long title"}]
-    g = v1_grade.grade("IN", "ACME", store, b"%PDF", {"v": 1}, reviewer=reviewer, prober=lambda v: probe)
-    assert (g["grade"], g["score"], g["counts"], g["source"]) == ("B", 85, {"P0": 0, "P1": 5, "P2": 0}, "downloaded")
-    assert v1_grade.grade("IN", "ACME", store, b"%PDF-2", reviewer=reviewer) == g and seen == [b"%PDF"]
-    assert v1_grade.grade("IN", "OTHER", store, None, None, reviewer=reviewer) is None
-    drawn = v1_grade.grade("IN", "OTHER", store, None, {"v": 1}, reviewer=reviewer, prober=lambda v: [], drawer=lambda v: b"%PDF-drawn")
-    assert drawn["source"] == "drawn" and seen[-1] == b"%PDF-drawn"

@@ -112,27 +112,6 @@ def _call(c, method, path, body, token):
     return c.request(method.upper(), path, headers=h, json=body) if body is not None else c.request(method.upper(), path, headers=h)
 
 
-@pytest.mark.parametrize("feature,method,path,body", ROUTES, ids=[f"{r[0]}:{r[2]}" for r in ROUTES])
-def test_route_matrix(w, feature, method, path, body, monkeypatch):
-    c = w["client"]
-    need = FEATURE_PLAN[feature]
-    for who, token in ACCOUNTS.items():
-        r = _call(c, method, path, body, token)
-        if RANK[who] < RANK[need]:
-            assert r.status_code == 402, f"{feature} on {who}: {r.status_code} {r.text[:200]}"
-            d = r.json()["detail"]
-            assert d["code"] == "upgrade_required" and d["payments"] is False
-            assert PLANS[need]["name"] in d["message"] and "ask us at support@stratlab.studio for early access" in d["message"]
-        else:
-            assert r.status_code != 402, f"{feature} on {who}: refused {r.text[:200]}"
-    # the launch offer opens it for Free; the site owner always has it
-    promo_on()
-    assert _call(c, method, path, body, "free-token").status_code != 402, f"{feature} during the launch offer"
-    plans._promo.update(read_at=1e18, until=None)
-    monkeypatch.setattr(settings, "ADMIN_EMAILS", "free@example.com")
-    assert _call(c, method, path, body, "free-token").status_code != 402, f"{feature} for the owner"
-
-
 def test_every_paid_feature_is_refused_somewhere_on_the_server():
     """The features with a route above, plus where the rest are enforced (checked by their own tests)."""
     elsewhere = {"indicators": "check_features, live.session_needs", "fno": "check_features, charts, replay",

@@ -191,9 +191,6 @@ def test_a_member_no_longer_on_its_markets_list_is_listed_so_and_in_no_figure():
     old = next(c for c in lay["companies"] if c["symbol"] == "OLDT")
     assert old["now_ticker"] == "NEWT" and old["revenue"] and TD.in_calc(old)
     assert "OLDT" not in {x["symbol"] for x in dive["too_small"]}
-    # the deck says them on a page of the appendix of their own and in its method notes, never among the too small
-    from app import deck
-    assert deck.NOT_LISTED_TITLE.endswith(": no longer listed")
 
 
 def test_missing_data_never_removes_a_member():
@@ -269,28 +266,6 @@ def test_the_official_closes_file_is_read_from_the_next_host_and_a_refused_day_i
     got = OC._read_closes(d.isoformat(), lambda: files)
     assert got and len(got) > 3
     OC._asked.clear(), X.clear_cache()
-
-
-def test_the_deck_lists_a_member_no_longer_listed_once_on_its_own_appendix_page():
-    """The deck: a member no longer listed on a page of its own in the appendix, with why, in no layer table, and named in the method notes
-    as no longer listed, never among the too small or too stale."""
-    from app import deck
-    from app.intel import theme_routes as TR
-    from tests.test_r18_deck import NOW
-    dive = _drillers(lambda: _sec_list("EP7"))
-    m = {"sector": "Oil and gas", "value_chain": [], "placements": {"checked": True}}
-    slides = deck.with_held(deck.theme_plan(TR.deck_view("US", m, dive), now=NOW)[0])
-    gone = [s for s in slides if s.title.startswith(deck.NOT_LISTED_TITLE)]
-    assert len(gone) == 1 and not [s for s in slides if s.title.startswith(deck.DUST_TITLE)]
-    rows = [r for b in gone[0].blocks if b["kind"] == "table" for r in b["rows"] if not isinstance(r, dict)]
-    assert len(rows) == 1 and rows[0][0].startswith("Driller 7") and rows[0][2].startswith("no longer listed: the SEC's list")
-    others = [r for s in slides if not s.title.startswith((deck.NOT_LISTED_TITLE, deck.METHOD_TITLE)) for b in s.blocks if b["kind"] == "table"
-              for r in b["rows"] if not isinstance(r, dict) and any("Driller 7" in str(x) for x in r)]
-    assert not others
-    text = " ".join(str(p) for s in slides if s.title.startswith(deck.METHOD_TITLE) for b in s.blocks for p in (b.get("paras") or []))
-    text += " ".join(str(x) for s in slides if s.title.startswith(deck.METHOD_TITLE) for b in s.blocks for r in (b.get("rows") or [])
-                     if not isinstance(r, dict) for x in r)
-    assert "1 company no longer listed" in text or "no longer listed (not on the market's current list" in text
 
 
 def test_the_lists_rule_reads_the_secs_names_and_leaves_what_no_list_carries():

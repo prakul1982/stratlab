@@ -20,10 +20,10 @@ import re
 import pytest
 
 from app import computed
-from app import deck
-from app import guide_deck as G
 from app.deckkit import primer as GP          # rm199: moved from app/guide_primer.py
-from tests.test_guide164 import ADVICE, all_texts
+from tests.test_guide164 import ADVICE
+from app.deckkit import mark as deckkit_mark  # noqa: E402  (rm199: moved out of the v1 deck modules)
+from app.deckkit import text as deckkit_text  # noqa: E402  (rm199: moved out of the v1 deck modules)
 
 FIX = pathlib.Path(__file__).parent / "fixtures" / "guide172"
 SERVICE_TEMPLATE = ("Clients sign up for projects", "Fees by the hour", "Service providers")
@@ -121,7 +121,7 @@ def test_the_primer_gives_every_part_steps_asking_once_more_for_the_parts_it_mis
     assert GP.stored("IN", "Airlines and travel", m) == p
     # every word kept passes the decks' gate and the guide's advice words
     for t in re.findall(r"'([^']{12,})'", str(p["parts"])):
-        assert deck.prose_flag(t) is None and not ADVICE.search(t), t
+        assert deckkit_text.prose_flag(t) is None and not ADVICE.search(t), t
 
 
 def test_one_extra_call_at_most_and_none_when_every_part_has_steps(store):
@@ -147,22 +147,6 @@ def test_one_extra_call_at_most_and_none_when_every_part_has_steps(store):
     assert p["parts"]["hotels and resorts"]["steps"]       # a failed second call leaves the first answer as it was
 
 
-def test_the_guide_never_shows_the_service_template_for_hotels_and_each_part_has_its_own_steps(store):
-    v = view("air")
-    ask, _ = asker(AIR_FIRST, AIR_AGAIN)
-    v["primer"] = GP.write("IN", "Airlines and travel", map_of(v), ask)
-    slides, _ = G.guide_plan(v)
-    gate = slides[0].gate
-    assert gate["failed"] == [] and gate["passed"] == gate["of"], gate
-    lanes = lanes_of(slides)
-    assert [st["title"] for st in lanes["Hotels and resorts"]["steps"]] == ["Fill the rooms", "Host weddings and events"]
-    assert [st["title"] for st in lanes["Tour operators and holiday packagers"]["steps"]][0] == "Design packages"
-    assert set(lanes) == {"Airlines and air charter operators", "Airport operators and conglomerates", "Online travel booking and ticketing platforms",
-                          "Tour operators and holiday packagers", "Hotels and resorts"}
-    texts = " ".join(all_texts(slides))
-    assert not any(t in texts for t in SERVICE_TEMPLATE), [t for t in SERVICE_TEMPLATE if t in texts]
-
-
 def test_a_part_still_without_steps_shows_what_it_does_in_short_never_fake_steps(store):
     v = view("air")
     first = copy.deepcopy(AIR_FIRST)
@@ -170,88 +154,4 @@ def test_a_part_still_without_steps_shows_what_it_does_in_short_never_fake_steps
     ask, calls = asker(first, AIR_AGAIN)
     v["primer"] = GP.write("IN", "Airlines and travel", map_of(v), ask)
     assert "Hotels and resorts" in calls[1][1] and "Left out of the last answer: advice or forecast: target" in calls[1][1]   # told why
-    slides, _ = G.guide_plan(v)
-    assert slides[0].gate["failed"] == []
-    hotels = lanes_of(slides)["Hotels and resorts"]
-    assert hotels["steps"] == [{"title": "In short", "text": "They own or manage hotels and earn from rooms, food, events and management fees."}]
-    texts = " ".join(all_texts(slides))
-    assert not any(t in texts for t in SERVICE_TEMPLATE)
-    assert '"In short" line' in texts                                   # the page's note says where that line is from
 
-
-def test_with_no_primer_hotels_airlines_and_airports_have_their_own_kind_of_business():
-    v = view("air")
-    v["primer"] = {}
-    parts = {x["layer"]: G.kind_of(x, v["sector"]) for x in G.parts_of(v)}
-    assert parts["Hotels and resorts"] == "hospitality" and parts["Airlines and air charter operators"] == "transport"
-    assert parts["Airport operators and conglomerates"] == "infra" and parts["Tour operators and holiday packagers"] == "consumer"
-    assert G.kind_of({"layer": "IT services", "model": {"id": "project_services"}, "companies": [{"status": "core"}]}) == "services"
-    slides, _ = G.guide_plan(v)
-    assert slides[0].gate["failed"] == []
-    texts = " ".join(all_texts(slides))
-    assert not any(t in texts for t in SERVICE_TEMPLATE)
-    assert [st["title"] for st in lanes_of(slides)["Hotels and resorts"]["steps"]] == [t for t, _ in G.KINDS["hospitality"][2]]
-
-
-@pytest.mark.parametrize("name", ["air", "nbfc"])
-@pytest.mark.parametrize("with_primer", [False, True])
-def test_every_part_card_names_its_largest_companies(name, with_primer, store):
-    v = view(name)
-    if with_primer:
-        names = GP.part_names(map_of(v))
-        ans = {"parts": [{"part": n_, "what": f"Companies of this part earn in their own way, as {n_.lower()} do.",
-                          "steps": [{"step": "Step one", "line": "The first thing they do."}, {"step": "Step two", "line": "The next thing they do."}]}
-                         for n_ in names]}
-        v["primer"] = GP.validate(ans, names)
-    else:
-        v["primer"] = {}
-    slides, _ = G.guide_plan(v)
-    gate = slides[0].gate
-    assert gate["failed"] == [] and gate["passed"] == gate["of"], gate
-    cards = brief_of(slides)
-    parts = G.parts_of(v)
-    assert [c["title"] for c in cards] == [x["layer"] for x in parts[:G.PARTS_MAX]]           # every part, each once
-    for c, x in zip(cards, parts):
-        assert c["lines"][-1].startswith("Largest: "), c                                       # never dropped by the layout gate
-        shown = c["lines"][-1][len("Largest: "):].rstrip(".").split(", ")
-        assert len(shown) >= min(2, len(x["companies"])), c
-        assert "companies" in c["lines"][-2] or "company" in c["lines"][-2], c
-    for s in slides:
-        assert not deck.probe(s), (s.title, deck.probe(s))
-    if name == "air":
-        airlines = next(c for c in cards if c["title"] == "Airlines and air charter operators")
-        assert airlines["lines"][-1].startswith("Largest: InterGlobe Aviation, ")             # held out of the totals, placed by its revenue
-        note = next(p_ for s in slides if s.title.startswith("Each part in brief") for b in s.blocks for p_ in b.get("paras") or []
-                    if str(p_).startswith("What each part does"))
-        assert "a company with no market value shown, by its revenue" in note
-        hotels = next(c for c in cards if c["title"] == "Hotels and resorts")
-        assert hotels["lines"][-1] == "Largest: The Indian Hotels, ITC Hotels, Leela Palaces Hotels & Resorts."    # both halves together
-    else:
-        vehicle = next(c for c in cards if c["title"] == "Vehicle finance and small lending NBFCs")
-        assert vehicle["lines"][-1].startswith("Largest: Shriram Finance, Cholamandalam")
-
-
-def test_largest_ranks_by_market_value_and_places_a_company_without_one_by_its_revenue():
-    x = {"companies": [{"symbol": "A", "name": "Alpha Ltd", "cap": 500, "revenue": 50}, {"symbol": "B", "name": "Beta Limited", "cap": 900, "revenue": 20},
-                       {"symbol": "C", "name": "Gamma Corp", "cap": None, "revenue": 4000, "cap_excluded": "price to book out of range"},
-                       {"symbol": "D", "name": "Delta Ltd", "cap": 100, "revenue": 10, "status": "unverified"}]}
-    top, placed = G.largest(x, 3)
-    assert [c["symbol"] for c in top] == ["C", "B", "A"] and placed
-    assert [G.brief_name(c) for c in top] == ["Gamma", "Beta", "Alpha"]
-    top, placed = G.largest({"companies": [c for c in x["companies"] if c["symbol"] != "C"]}, 3)
-    assert [c["symbol"] for c in top] == ["B", "A", "D"] and not placed                      # an unverified company is still one of the part's
-
-
-def test_the_versions_are_bumped():
-    assert G.GUIDE_VERSION >= 4 and GP.PRIMER_VERSION >= 2 and GP.LIMITS["steps"][0] == 2
-
-
-def test_the_guide_footer_prints_whole_for_a_long_theme_name():
-    """foot173 (the live NBFC guide, 11 Dec: every page's footer ended "Industry guide · 11…"): the guide takes the analysis deck's footer
-    forms, so the line that prints keeps the date and says no "…"."""
-    from app import deck as D
-    f = D.footer_forms(D.theme_address("IN", "Non-bank lenders (NBFCs and housing finance companies)"),
-                       "Non-bank lenders (NBFCs and housing finance companies)", "11 Dec 2026", label="Industry guide")
-    line = D.footer_fit("StratLab", f)
-    assert line.endswith("11 Dec 2026") and "…" not in line and "Industry guide" in line
-    assert D._width(line, 9.5) <= D.FOOT_W

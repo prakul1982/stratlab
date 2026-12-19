@@ -10,7 +10,6 @@
 """
 import datetime as dt
 
-from app import deck
 from app.intel import theme_base as B
 from app.intel import theme_data as D
 from tests.test_theme1 import TODAY, facts
@@ -46,18 +45,6 @@ def test_one_issuer_under_two_listings_is_kept_once_under_the_larger():
     mpc = _row("MPC", "Marathon Petroleum Corp", 132699.0, 3000.0, 60000)
     mplx = _row("MPLX", "MPLX LP", 12998.0, 4000.0, 50000)
     assert D.same_company([mpc, mplx], about={"MPC": "MPC owns the general partner of MPLX", "MPLX": "MPLX was formed by MPC"}.get) == {}
-
-
-def test_the_deck_says_another_listing_of_one_issuer_as_that():
-    v = {"duplicates": [{"symbol": "BEPC", "name": "Brookfield Renewable Corp", "kept": "BEP", "kept_name": "Brookfield Renewable Partners L.P.",
-                         "by": "family"}]}
-    row = next(r for r in deck.confidence_rows(v, {"total": 2}, dt.date(2026, 11, 27)) if r[0] == "Same company twice")
-    assert "Brookfield Renewable Corp (BEPC) is another listing of Brookfield Renewable Partners" in row[1], row
-    assert "same latest year, revenue and net profit" not in row[1] and "larger latest revenue" in row[2], row
-    # (guard) a pair with the same filed figures is said as before
-    v["duplicates"].append({"symbol": "AILIH", "name": "Ameren Illinois Co", "kept": "AEE", "kept_name": "Ameren Corp"})
-    row = next(r for r in deck.confidence_rows(v, {"total": 2}, dt.date(2026, 11, 27)) if r[0] == "Same company twice")
-    assert "Ameren Illinois Co is Ameren Corp (the same latest year, revenue and net profit)" in row[1], row
 
 
 def _build(theme, layers, what, ind):

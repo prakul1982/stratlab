@@ -237,23 +237,6 @@ def test_691A25_a_close_under_a_hundredth_of_a_cent_never_divides_the_theme_line
     assert P.equal_weight([zero, big])[1][-1] > 0
 
 
-def test_44AECE_paging_a_table_with_tall_rows_ends_without_a_recursion():
-    """RecursionError at deck.py:80 in _width (GET /research/theme-dive/deck, 6 Nov 23:57 IST): table_pages evened its pages out by
-    calling itself with the same number of rows a page, forever; each call measured the rows again, so the stack ran out while measuring.
-    Fixed 7 Nov (R15): it evens out only to fewer rows a page than the pass before, so it ends."""
-    import sys
-    from app import deck
-    rows = [[f"Company {i} Ltd (C{i})", "Auto parts", "₹1,000 cr", "“" + " ".join(["wheel"] * (100 if i in (2, 3) else 1)) + "”",
-             "Added, not yet confirmed"] for i in range(5)]
-    old = sys.getrecursionlimit()
-    sys.setrecursionlimit(_shallow_stack())
-    try:
-        pages = deck.table_pages(deck.MEMBER_HEAD, rows, deck.MEMBER_WIDTHS, deck.W_IN - 2 * deck.M, deck.BOT - deck.TOP - 0.35, most=16)
-    finally:
-        sys.setrecursionlimit(old)
-    assert [r for p in pages for r in p] == rows
-
-
 def test_a_server_error_is_kept_with_the_build_it_happened_on(monkeypatch):
     from fastapi.testclient import TestClient
     from app import build_info

@@ -2728,39 +2728,6 @@ def drawn_file(kind: str, key: tuple, label: str, r: str, theme: str, m: dict, d
     return body
 
 
-def deck_view(r: str, m: dict, dive: dict, extra: dict | None = None) -> dict:
-    """What theme deck slides are made of (deck.theme_plan): every part of the theme's page (DECK, 5 Nov: "it doesn't contain everything
-    there is on the page about the theme"): the map's words and checks, the dive's figures and sections, and the parts the page reads on its
-    own (`extra`: news, listings, prices, business; None where they weren't read)."""
-    med = ((dive.get("sections") or {}).get("medians") or {}).get("ebitda") or {}
-    return {"region": r, "sector": m.get("sector") or dive.get("sector"), "summary": m.get("summary") or "", "core": m.get("core") or "",
-            "etfs": m.get("etfs") or [], "generated_at": m.get("generated_at") or 0, "as_of": dive.get("as_of"),
-            "unit": dive.get("unit"), "basis": dive.get("basis"), "chain": dive.get("chain") or {}, "layers": dive.get("layers") or [],
-            "subs": dive.get("subs") or [], "sections": dive.get("sections") or {}, "company_wide": dive.get("company_wide") or [],
-            "members_with_figures": dive.get("members"),
-            "members": members_of(m, dive), "tailwinds": m.get("tailwinds") or [], "risks": m.get("risks") or [],
-            "placements": m.get("placements") or {}, "figures": dive.get("figures") or {}, "median_ebitda": med.get("median"),
-            "checks": dive.get("checks") or {}, "status": dive.get("status") or {}, "with_figures": dive.get("with_figures"),
-            "membership": dive.get("membership") or {}, "coverage": coverage_of(m, dive), "parents": dive.get("parents") or [],
-            # d53 (R53): one company under two symbols merged, the adjacent participants and the core members' kind, the companies spending
-            # ahead of their revenue counted apart from the margin medians
-            "duplicates": dive.get("duplicates") or [], "adjacent": dive.get("adjacent") or [], "core_kind": dive.get("core_kind") or "",
-            "developers": dive.get("developers") or 0,
-            # r68e (R68): the core-and-adjacent rules' version and each company that joined or left the core members, with why
-            "population_rule": dive.get("population_rule"), "population_change": dive.get("population_change"),
-            "distress": dive.get("distress") or [],          # y57 (R57): companies in distress, out of every median and range, with why
-            "too_small": dive.get("too_small") or [],        # e89: the companies under the theme's size and quality floor, with why
-            # e54 (R54): each checked company's evidence state and the membership check's progress outside the figures' window
-            "evidence": dive.get("evidence") or {}, "membership_evidence": dive.get("membership_evidence"),
-            "membership_check": dive.get("membership_check") or {},
-            "evidence_down": dive.get("evidence_down") or [],          # e85: each fall from description-verified with why
-            "tally": dive.get("tally"), "tally_at": dive.get("tally_at"),          # r69e (LIVE13A-002): the one count every surface says
-            # serve170: the theme engine's known-issues notice of the version served (theme_engine/known_issues.py): the cover's line and
-            # the last page; absent for every dive v1 makes, so v1's decks are as they were
-            **({"known_issues": dive["known_issues"]} if dive.get("known_issues") else {}),
-            "news": None, "listings": None, "prices": None, "business": None, **(extra or {})}
-
-
 def apart_symbols(dive: dict | None) -> set:
     """e89: the companies a dive keeps out of every figure (theme_data's floor and a business demerged since its year: its "too_small"),
     which no price count, return median or other figure of the theme counts either."""
@@ -2774,36 +2741,6 @@ def kept_apart(r: str, theme: str, m: dict) -> set:
         return apart_symbols(((got or {}).get("value") or {}).get("dive"))
     except Exception:
         return set()
-
-
-def deck_extras(r: str, theme: str, m: dict, profile: dict, apart=()) -> dict:
-    """The parts of the theme's page that it reads on its own, as the page last read them: the latest headlines and the new listings from
-    their caches, the prices of the companies already read (no candles fetched for the deck), and the business updates on the plans that
-    have them. A part not read yet is None, and the deck says so once."""
-    out: dict = {}
-    fm = theme_base.for_figures(m)[0]
-    stamp = int(float(fm.get("generated_at") or 0))
-    hit = NEWS_CACHE.get((r, theme.lower(), stamp))
-    out["news"] = hit["items"] if hit else None
-    listed = IPO_CACHE.get((r, theme.lower(), int(float(m.get("generated_at") or 0))))
-    out["listings"] = listed["items"] if listed and listed.get("checked") else None
-    names = _map_names(fm)
-    placed = sorted({c["ticker"]: names.get(c["ticker"]) for grp in (fm.get("value_chain") or []) + (fm.get("sub_themes") or [])
-                     for c in grp.get("companies") or [] if c["ticker"] not in set(apart)}.items())         # e89: the floor's apart
-    daily = daily_rows(r) if placed else ({}, None, {})
-    if placed and (any(PRICE_CACHE.get(f"{r}:{sym}") for sym, _ in placed) or any(sym in daily[0] for sym, _ in placed)):
-        try:          # LIVE7A-002: the page's figures, its stored daily rows for the companies whose candles aren't read
-            prices = gather_prices(r, placed, bars_loader(r), bench_loader(r), budget=0.0, daily=daily)
-            out["prices"] = prices if prices.get("companies") else None
-        except Exception as e:                       # the deck is made without them, and says so
-            print("theme deck: prices not read:", type(e).__name__, str(e)[:100])
-    if r == "IN":
-        from .. import biz_updates
-        if biz_updates._allowed(profile):
-            out["business"] = business_of(r, m)
-    # rv51 (R51, P2): the theme's change log, its latest entry the deck's cohort row since the previous version (deck.cohort_row)
-    out["changes"] = theme_changes.view(r, m.get("_library") or theme, True, **removal_words(r))
-    return out
 
 
 DECK_CACHE = TTLCache(max_items=24, max_bytes=8 * 1024 * 1024)            # a theme's PDF or PowerPoint, about 200 KB
@@ -3103,7 +3040,6 @@ def theme_dive_workbook(q: str, region: str = "IN", profile=Depends(current_prof
     from fastapi.responses import Response
     return Response(body, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     headers={"Content-Disposition": f'attachment; filename="{deck_file_name(theme, r, "xlsx", market_day(r))}"'})
-
 
 
 def companies_csv(m: dict, dive: dict, r: str) -> bytes:

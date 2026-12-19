@@ -207,7 +207,7 @@ def test_the_workbook_has_a_sheet_for_each_table_and_numbers_as_numbers():
     assert isinstance(a["Price date"], datetime) and a["Price date"].date() == date(2026, 10, 5)
     col = {h: i + 1 for i, h in enumerate(head)}
     row = 1 + 1 + [r[1] for r in rows_of(ws)[1:]].index("MINEA")
-    from app.deck import INDIAN_FORMAT
+    from app.deckkit.figures import INDIAN_FORMAT  # rm199: moved out of the v1 deck modules
     assert ws.cell(row, col["Revenue (₹ crore)"]).number_format == INDIAN_FORMAT          # the decks' Indian grouping for rupees
     assert ws.cell(row, col["EBITDA margin"]).number_format == "0.0%"
     assert ws.cell(row, col["P/E"]).number_format == '0.0"x"'

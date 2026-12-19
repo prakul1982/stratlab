@@ -7,15 +7,13 @@ import copy
 
 import pytest
 
-from app import deck
 from app.intel import ai as A
 from app.intel import theme_base as B
 from app.intel import theme_check as C
 from tests.test_export import texts
 from tests.test_r17_fixes import theme_a, theme_b
-from tests.test_r18_deck import bank_theme, deck_of, maker_theme, us_list_theme
-from tests.test_r20_deck import (it_theme, long_theme, nbfc_theme, pharma_actions, pharma_theme, sparse_theme, us_map_theme,
-                                 test_every_rule_holds_on_every_synthetic_theme as every_rule)
+from tests.test_r18_deck import bank_theme, maker_theme, us_list_theme
+from tests.test_r20_deck import it_theme, long_theme, nbfc_theme, pharma_actions, pharma_theme, sparse_theme, us_map_theme
 from tests.test_theme1 import facts
 
 
@@ -185,23 +183,6 @@ def test_the_prompts_ask_for_one_way_of_earning_a_layer_and_old_maps_are_written
     assert all(len(x) == 3 and x[0] for x in C.MODELS.values()) and set(C.FAMILIES) <= {x[0] for x in C.MODELS.values()}
 
 
-# ---------- the deck says what each layer has in common; every rule still holds ----------
-def test_the_deck_states_each_layers_revenue_model_in_one_line():
-    region, m, f, models = it_mixed()
-    m = {**m, "value_chain": B.by_model(m["value_chain"], models, "IT services")}
-    v, slides = deck_of(region, m, f)
-    t = texts(deck.with_held(slides))  # deck89 round 2 (changed on purpose, coordinator 25 Nov: the full records are kept with the deck, on the theme's page, not printed)
-    assert "In common: they earn mainly from selling and installing hardware that others make." in t
-    assert "In common: they earn mainly from fees for projects and time worked for clients." in t
-    for s in slides:
-        if s.title.startswith("Layer ") and "Other IT service" not in s.title:
-            # l55 (R55, updated on purpose): the layer's membership-evidence note can take the room the card needs, and the page then says
-            # the card's words as a paragraph above its table (d1's fallback): the line is on the page either way
-            # deck89 (changed on purpose, owner 25 Nov): what its companies have in common is said among the appendix's notes, under its page
-            assert "In common: " in deck.page_said(deck.with_held(slides), s.title), s.title          # deck89 round 2 (changed on purpose, coordinator 25 Nov: the full records are kept with the deck, on the theme's page, not printed)
-    every_rule("IT services, split by model (IN)", v, slides)
-
-
 ODD = {"lending": "manufacturing", "underwriting": "manufacturing"}             # an outlier's model: hardware resale unless the layer resells
 
 
@@ -223,53 +204,6 @@ def synthetic():
 
 
 POOL = ["manufacturing", "lending", "software", "project_services", "underwriting", "capacity", "distribution"]
-
-
-@pytest.mark.parametrize("name,theme,kw", list(synthetic()), ids=[n for n, _, _ in synthetic()])
-def test_on_every_synthetic_theme_an_outlier_moves_out_and_every_rule_still_holds(name, theme, kw):
-    region, m, f = copy.deepcopy(theme)
-    own = [v for v in m["value_chain"] if not v.get("official")]
-    # each layer of the map earns one way (synthetic: one model a layer), then a company that earns another way is put in the largest layer
-    models = {c["ticker"]: POOL[i % len(POOL)] for i, v in enumerate(own) for c in v["companies"]}
-    if own:
-        big = max(own, key=lambda v: len(v["companies"]))
-        first = big["companies"][0]
-        odd_model = ODD.get(models[first["ticker"]], "hardware_resale")
-        big["companies"].append({**first, "ticker": "ODD1", "name": "Oddline Trading Ltd", "what": "resells equipment made by others"})
-        f["ODD1"] = {**f[first["ticker"]], "symbol": "ODD1", "name": "Oddline Trading Ltd"}
-        models["ODD1"] = odd_model
-    vc = B.by_model(m["value_chain"], models, m.get("sector") or name)
-    if not own:
-        assert vc == m["value_chain"]                    # the exchange's industries only (no map of its own): nothing to split by model
-    else:
-        home = next(v for v in vc if "ODD1" in [c["ticker"] for c in v["companies"]])
-        odd = next(c for c in home["companies"] if c["ticker"] == "ODD1")
-        if home["layer"].removesuffix(" (larger)").removesuffix(" (smaller)") == big["layer"]:
-            # lane d1 (updated on purpose, R43): the map's own pick, alone of a way of earning no layer of the map has, stays in its layer,
-            # listed but out of its figures as another way of earning
-            assert odd.get("model_out") == "other" and not any(v.get("model", {}).get("family") == C.model_family(models["ODD1"])
-                                                                for v in vc if not v.get("official") and isinstance(v.get("model"), dict))
-        elif home.get("official"):        # R27 (changed on purpose): alone in its family, the outlier joins "Other", never a one-company layer
-            assert home.get("basis") == "rest" and next(c for c in home["companies"] if c["ticker"] == "ODD1")["single"]
-        else:
-            assert C.model_family(models["ODD1"]) == home["model"]["family"]
-        assert not any(len(v["companies"]) == 1 and v.get("by_model") for v in vc)
-        total = sum(len(v["companies"]) for v in vc)
-        for v in vc:
-            fams = {C.model_family(models.get(c["ticker"])) for c in v["companies"] if c.get("model_out") != "other"} - {""}
-            assert len(fams) <= 1, (v["layer"], fams)
-            if not v.get("official") and v["companies"]:
-                assert v.get("model"), v["layer"]
-                n = len(v["companies"])
-                one = len({models.get(c["ticker"]) for c in v["companies"]}) == 1
-                assert not (n > 0.4 * total and n >= B.SPLIT_MIN and not one and n // 2 >= B.SPLIT_PART) or v.get("scale"), (v["layer"], n, total)
-    m["value_chain"] = vc
-    v, slides = deck_of(region, m, f, **kw)
-    every_rule(name, v, slides)
-    # lane d1 (updated on purpose): a one-layer map whose outlier now stays in its layer (R43) has one layer to show, so no value chain
-    # pages (R18) and no "In common" line to check
-    if own and any(s.title.startswith("Layer ") for s in slides):
-        assert "In common: they earn mainly from" in texts(deck.with_held(slides))          # deck89 round 2 (changed on purpose, coordinator 25 Nov: the full records are kept with the deck, on the theme's page, not printed)
 
 
 # ---------- a layer named by a stand-in ("placeholder" in the live R24 Insurance map) is nameless ----------

@@ -116,12 +116,9 @@ import re                                                                       
 
 import pytest                                                                    # noqa: E402
 
-from app import deck                                                             # noqa: E402
 from app.intel import theme_data as D                                            # noqa: E402
 from tests.synth_structures_r27class import banks_in, it_in, structures as class_structures      # noqa: E402
 from tests.synth_structures_r29 import structures as broad_structures            # noqa: E402
-from tests.test_r18_deck import deck_of                                          # noqa: E402
-from tests.test_r25_deck import EVERY, IDS                                       # noqa: E402
 
 
 def _row(sym, **kw):
@@ -144,13 +141,9 @@ def test_every_count_of_the_live_shaped_layer_comes_from_its_rows_records():
     assert [c["symbol"] for c in b["companies"] if not c["calc"]["in"]] == ["KLIC", "ICHR", "ATEYY"]
     assert b["stats"]["ebitda"]["n"] == 14 and b["stats"]["net"]["n"] == 13          # each median is of the 14
     row = D.chain_table([b])["rows"][0]
-    assert (row["n"], row["listed"]) == (14, 17) and deck.companies_cell(row["n"], row["listed"]) == "14 of 17"
+    assert (row["n"], row["listed"]) == (14, 17) and deckkit_figures.companies_cell(row["n"], row["listed"]) == "14 of 17"
     cos = b["companies"]
-    ins, outs = deck.layer_roll(b, cos)
-    assert (len(ins), len(ins) + len(outs)) == (14, 17)
-    assert deck.layer_head(b, cos, lambda x: f"${x} m").startswith("17 companies (14 in the layer's calculations)")
-    assert deck.roll_line(ins, outs)[0].count("(14 of 17)") == 1
-    assert deck.companies_cell(4, 4) == "4" and deck.companies_cell(4, None) == "4"
+    assert deckkit_figures.companies_cell(4, 4) == "4" and deckkit_figures.companies_cell(4, None) == "4"
 
 
 def test_a_company_with_a_figure_but_no_revenue_stays_in_and_one_with_none_is_out():
@@ -161,175 +154,23 @@ def test_a_company_with_a_figure_but_no_revenue_stays_in_and_one_with_none_is_ou
     assert D.calc_record({"revenue": 5, "status": "unverified", "model_out": "unknown"})["why"] == "not confirmed"
     assert D.calc_record({"revenue": 5, "model_out": "other"})["why"] == "other business"
     assert D.calc_record({"revenue": 5, "model_out": True})["why"] == "way of earning not shown"   # a dive kept before the reason was named
-    # (updated on purpose, ex49: the deck's rolls order the reasons by their precise kinds, one list: theme_data.CALC_KINDS)
-    # (changed on purpose, e89: two more reasons, under the theme's size and quality floor and an unchecked excise revenue basis)
-    assert set(D.CALC_WHY) == {"other business", "way of earning not shown", "not confirmed", "no revenue figure", "too small or too stale",
-                               "revenue basis not confirmed"} and deck.ROLL_WHY is D.CALC_KINDS
     # a row of a dive kept before the record is read the same way
     assert not D.in_calc({"revenue": 5, "model_out": "unknown"}) and D.in_calc({"revenue": 5})
     assert D.in_calc({"revenue": None, "calc": {"in": True, "why": ""}})                         # the kept record is the one read
 
 
-def _split_deck(t):
-    t = copy.deepcopy(t)
-    vc = B.by_model(t["map"]["value_chain"], t["models"], t["map"]["sector"], tags=t["tags"], confidence=t["confidence"])
-    return deck_of(t["region"], {**t["map"], "value_chain": vc}, t["facts"])
-
-
-def test_a_layer_with_companies_left_out_states_one_pair_on_every_page():
-    v, slides = _split_deck(banks_in())
-    said = deck.layer_count_statements(slides)["Retail and commercial lenders"]
-    # lane d1 (updated on purpose, R43): Quietfin 0, with no description of its own and the layer's industry, is in its figures on its industry
-    assert {p for p, _ in said} == {(6, 7)}                                       # the same two numbers wherever the layer is counted
-    where = {w.split(" (")[0] for _, w in said}
-    assert {"The value chain by layer", "Layers side by side", "Layer 1 · Retail and commercial lenders"} <= where, where
-    chain = next(b for s in slides if s.title == "The value chain by layer" for b in s.blocks if b["kind"] == "table")
-    row = next(r for r in chain["rows"] if r[0] == "Retail and commercial lenders")
-    assert row[chain["head"].index("Companies")] == "6 of 7"
-    notes = deck.page_said(deck.with_held(slides), "The value chain by layer")          # deck89 (changed on purpose): with its footnote in full in the appendix · deck89 round 2 (changed on purpose, coordinator 25 Nov: the full records are kept with the deck, on the theme's page, not printed)
-    assert deck.COMPANIES_NOTE in notes                                           # the two scopes are named where they differ
-    layer = next(x for x in v["layers"] if x["layer"] == "Retail and commercial lenders")
-    assert D.layer_counts(layer) == {"listed": 7, "n": 6, "out": {"way of earning not shown": 1}} and layer["n"] == 6
-    assert deck.layer_count_flags(slides) == []
-    assert next(x for x in slides[0].gate["items"] if x["id"] == "reconcile")["ok"]
-
-
-def test_the_gate_fails_when_two_pages_state_different_totals_for_a_layer():
-    """The live R32 Semiconductors deck: "15" in the value chain's table, "14 of 17" on the layer's page and in the appendix."""
-    v, slides = _split_deck(banks_in())
-    chain = next(b for s in slides if s.title == "The value chain by layer" for b in s.blocks if b["kind"] == "table")
-    at = chain["head"].index("Companies")
-    chain["rows"] = [[*r[:at], "5", *r[at + 1:]] if r[0] == "Retail and commercial lenders" else r for r in chain["rows"]]
-    flags = deck.layer_count_flags(slides)        # lane d1: 6 of 7 in the figures now (R43), the table edited to 5 (updated on purpose)
-    assert [f["layer"] for f in flags] == ["Retail and commercial lenders"] and "5 on “The value chain by layer”" in flags[0]["text"]
-    assert "6 of 7 on" in flags[0]["text"]
-    gate = deck.publication_gate(slides, v)
-    item = next(x for x in gate["items"] if x["id"] == "reconcile")
-    assert not item["ok"] and any(d["text"].startswith("layer counts: Retail and commercial lenders") for d in gate["dropped"])
-    # the scope named ("5 of 7") in every place is no failure, and neither is a layer whose every company is counted
-    assert deck.layer_count_flags([s for s in slides if s.title != "The value chain by layer"]) == []
-
-
-@pytest.mark.parametrize("name,v,slides", EVERY, ids=IDS)
-def test_no_synthetic_theme_states_two_counts_for_a_layer(name, v, slides):
-    assert deck.layer_count_flags(slides) == [], name
-    for layer in v["layers"]:
-        got = D.layer_counts(layer)
-        assert got["n"] == layer["n"] and got["listed"] == layer["listed"] == got["n"] + sum(got["out"].values()), (name, layer["layer"])
-    for layer, said in deck.layer_count_statements(slides).items():
-        assert len({p for p, _ in said}) == 1 and all(n <= listed for (n, listed), _ in said), (name, layer, said)
-
-
 STRUCTURES = list(class_structures()) + list(broad_structures())
 
 
-@pytest.mark.parametrize("name,theme", STRUCTURES, ids=[n for n, _ in STRUCTURES])
-def test_no_split_structure_states_two_counts_for_a_layer(name, theme):
-    v, slides = _split_deck(theme)
-    assert deck.layer_count_flags(slides) == [], name
-    assert next(x for x in slides[0].gate["items"] if x["id"] == "reconcile")["ok"], slides[0].gate["dropped"]
-    stated = deck.layer_count_statements(slides)
-    for layer in v["layers"]:
-        got = D.layer_counts(layer)
-        for (n, listed), where in stated.get(layer["layer"], []):
-            assert (n, listed) == (got["n"], got["listed"]), (name, layer["layer"], where)
-
-
-# ---------- 3. every company left out of a layer's calculations carries its reason, and the reason is the stored one ----------
-def _left_out_named(slides, title):
-    """{name: reason} as a layer's page and the appendix's roll say them (the reason before the names it is of)."""
-    texts = [p for s in slides if s.title == title for b in s.blocks if b["kind"] == "text" for p in b["paras"] if "Left out (" in p]
-    texts += [str(r[2]) for s in slides if s.title.startswith(deck.ROLL_TITLE) for b in s.blocks if b["kind"] == "table"
-              for r in b["rows"] if title.endswith("· " + str(r[0]))]
-    got = {}
-    for t in texts:
-        body = t.split("Left out (", 1)[-1].split("): ", 1)[-1] if "Left out (" in t else t.split(": ", 1)[-1]
-        body = body.split(". Every one:")[0].rstrip(".")
-        # (updated on purpose, ex49: each reason is its kind with what exactly, "different revenue model (platforms ..., the layer's retail)")
-        for part in re.split(r"; (?=(?:" + "|".join(D.CALC_KINDS) + r")(?: \([^)]*\))?: )", body):
-            why, _, names = part.partition("): ") if re.match(r"[^:]*\(", part.split(": ")[0]) else part.partition(": ")
-            why = why + ")" if "(" in why and not why.endswith(")") else why
-            assert any(why.startswith(k) for k in D.CALC_KINDS), (why, t)
-            for nm in names.split(", "):
-                if not re.match(r"(?:and )?\d+ more$", nm.split(" and ")[-1] if " and " in nm and nm.split(" and ")[-1].endswith("more") else nm):
-                    got[nm.split(" and ")[0] if nm.endswith("more") else nm] = why
-    return got
-
-
-def _reasons_carried(v, slides) -> int:
-    """How many left-out companies the deck names with the reason their row keeps, on their own row or in a roll; fails on one without."""
-    seen = 0
-    for layer in [x for x in v["layers"] if any(not D.in_calc(c) for c in x["companies"])]:
-        out = {deck._LEGAL.sub("", c["name"]).strip(" ,."): (c["name"], deck.why_label(c["calc"])) for c in layer["companies"] if not c["calc"]["in"]}
-        # (updated on purpose, ex49: the row keeps one of the four reasons and its precise kind and label)
-        assert all(c["calc"]["why"] in D.CALC_WHY and c["calc"]["kind"] in D.CALC_KINDS for c in layer["companies"] if not c["calc"]["in"])
-        page = next((s for s in slides if deck._LAYER_PAGE.match(s.title or "") and s.title.endswith("· " + layer["layer"])), None)
-        if page is None:               # a layer with no page of its own (one confirmed company, or the companies the map doesn't place)
-            continue
-        named = _left_out_named(deck.with_held(slides), page.title)  # deck89 round 2 (changed on purpose, coordinator 25 Nov: the full records are kept with the deck, on the theme's page, not printed)
-        rows = [str(r[0]) for b in page.blocks if b["kind"] == "table" for r in b["rows"]]
-        for nm, (full, why) in out.items():
-            on_row = any(r == f"{full} ({deck.ROLL_TAG[deck.label_kind(why)]})" for r in rows)
-            assert on_row or named.get(nm) == why, (layer["layer"], nm, why, named, rows)
-            seen += 1
-    return seen
-
-
-def test_every_left_out_company_of_the_it_layer_carries_its_stored_reason():
-    """The live R32 IT deck: 4 of 13 in the large-outsourcing layer's calculations; nine names with their one reason after the last of them
-    read as "TCS, Wipro, Tech Mahindra have none". Thirty listed, ten left out for three reasons: each is named under its reason."""
-    from tests.test_r35_deck import it_theme
-    region, m, f = it_theme()
-    v, slides = deck_of(region, m, f)
-    layer = next(x for x in v["layers"] if x["layer"] == "Large outsourcing")
-    assert D.layer_counts(layer) == {"listed": 30, "n": 20, "out": {"other business": 7, "way of earning not shown": 2, "not confirmed": 1}}
-    assert _reasons_carried(v, slides) == 10
-    assert {p for p, _ in deck.layer_count_statements(slides)["Large outsourcing"]} == {(20, 30)}
-    assert deck.layer_count_flags(slides) == []
-
-
-def test_every_left_out_company_of_every_structure_carries_its_stored_reason():
-    seen = sum(_reasons_carried(*_split_deck(theme)) for _, theme in STRUCTURES)
-    assert seen >= 1
-
-
-def test_the_roll_says_each_reason_before_the_companies_it_is_of():
-    # (updated on purpose, ex49: the reasons are their kinds with what exactly, theme_data.out_reason)
-    # gl50 (R50, updated on purpose): a company with no description of its own read is "not checked yet"
-    outs = [("Tata Consultancy Services", "insufficient evidence (not checked yet, no description of its own)"), ("Wipro", "insufficient evidence (not checked yet, no description of its own)"),
-            ("Tech Mahindra", "insufficient evidence (not checked yet, no description of its own)"), ("Black Box", "no figure stored")]
-    line, _ = deck.roll_line([("Infosys", ""), ("HCL Technologies", "")], outs)
-    assert line == ("In the layer's calculations (2 of 6): Infosys, HCL Technologies. Left out (4): insufficient evidence (not checked yet, no description of "
-                    "its own): Tata Consultancy Services, Wipro, Tech Mahindra; no figure stored: Black Box.")
-
-
-def test_a_company_with_no_figures_carries_its_reason_on_its_row():
-    t = copy.deepcopy(banks_in())
-    sym = t["map"]["value_chain"][0]["companies"][1]["ticker"]
-    name = t["map"]["value_chain"][0]["companies"][1]["name"]
-    f = t["facts"][sym]
-    t["facts"][sym] = {k: x for k, x in f.items() if k in ("symbol", "name", "region", "unit", "industry", "market_cap", "cap")}
-    v, slides = _split_deck(t)
-    row = next((c for x in v["layers"] for c in x["companies"] if c["symbol"] == sym), None)
-    if row is None or row["calc"]["in"]:
-        pytest.skip("the synthetic store keeps a figure for it")
-    assert {k: row["calc"][k] for k in ("in", "why", "kind")} == {"in": False, "why": "no revenue figure", "kind": "no figure stored"}      # (updated on purpose, ex49: its kind too)
-    # (changed on purpose, fix175: a company with no figure in any of its table's columns takes no row on its layer's page; it is named
-    # once in the page's note line, "No figures stored yet: ...", and its reason stays in the layer's notes and the appendix)
-    said = lambda s_: " ".join(str(p_) for b in s_.blocks for p_ in b.get("paras") or [])          # noqa: E731
-    page = next(s for s in slides if deck._LAYER_PAGE.match(s.title or "") and "No figures stored yet: " in said(s)
-                and deck.clean_name(name).rstrip(" .") in said(s))
-    assert not [r for b in page.blocks if b["kind"] == "table" for r in b["rows"] if str(r[0]).startswith(name)]
-    assert said(page).count("No figures stored yet: ") == 1
-    assert deck.layer_count_flags(slides) == []
-
-
 def test_the_versions_moved_with_the_records():
-    assert D.DIVE_TEXT == 70 and deck.THEME_DECK_VERSION == 114          # (changed on purpose, fix188, 12 Dec: dive text 70: companies recalled on a word of their description, layers of financiers or of the theme's suppliers and other-principal members out of the core figures); (changed on purpose, fix187, 12 Dec: dive text 69: a layer's line says no cause the figures don't show); (changed on purpose, rel160 merging deck181, 12 Dec: deck 114); (changed on purpose, depth184, 11 Dec: dive text 68); (changed on purpose, rel158 merging place182 and guide183, 11 Dec: dive text 67, deck 113); (changed on purpose, deck180: deck 112); (changed on purpose, deck180: dive text 66); (changed on purpose, deck177: deck 111); (changed on purpose, fix175: rules 84, EARLIER_MAX 39, deck 110); (changed on purpose, deck127: rules 81, dive text 64, deck 103, 4 Dec); rel106 (changed on purpose, rel106 merging lane-deck105 and lane-ai117 together, 3 Dec: dive text 61, each lane bumped to 60); (changed on purpose, deck105: dive text 60, deck 100, 3 Dec); rel104 (changed on purpose, rel104 merging lane-deck101 and lane-data100 together, 2 Dec: dive text 59, deck 99, each above Release 103's 57/97); deck101 (changed on purpose, every live R99 deck read again 27 Nov: dive text 58, deck 98, Release 102 taking deck 97); data100 (changed on purpose, company data wrong at the source, 27 Nov: dive text 58, deck 97); conv101 (changed on purpose: deck 97, every page's footer names the site and the theme's public page); deck99 (changed on purpose, the deck96 audit's open items, 27 Nov: dive text 57, deck 96); rel98 (fix98 and map98 together, 27 Nov: dive text 56, deck 95, changed on purpose); map98 (a company of the map's own layers whose own first business sentence states another principal business listed as other work); fix98 (changed on purpose, members no longer listed: dive text 55, deck 94); deck96 (changed on purpose, every live theme deck checked 26 Nov: dive text 54, deck 93); e90 (changed on purpose, the live R90 alcobev deck: dive text 53 so the kept dives carry the demerger and revenue-basis fixes); deck89 (changed on purpose, owner 25 Nov: the theme deck remade as research): deck 92; e89 (the owner's Alcoholic beverages deck, 25 Nov): RULES 80, PLACE_CARRY[80] = 79, EARLIER_MAX 35, dive text 52 (changed on purpose, e89); e85 (LIVE21A, the R84 decks): deck 91, dive text 51 (updated on purpose); e84 (LIVE20A, the R82 decks): RULES 79, PLACE_CARRY[79] = 78, EARLIER_MAX 34, deck 90, dive text 50, blog GEN 12 (updated on purpose); e83 (LIVE19A, the R81 decks): RULES 78, PLACE_CARRY[78] = 77, EARLIER_MAX 33, deck 89, dive text 49, blog GEN 11 (updated on purpose); e82 (LIVE18A, the R80 decks): RULES 77, PLACE_CARRY[77] = 76, EARLIER_MAX 32, deck 88, dive text 48 (updated on purpose); e81 (LIVE17A, the R79 decks): RULES 76, PLACE_CARRY[76] = 75, EARLIER_MAX 31, deck 87, dive text 47 (updated on purpose); e80 (LIVE16A, the R78 decks): RULES 75, PLACE_CARRY[75] = 74, EARLIER_MAX 30, deck 86, dive text 46 (updated on purpose); e79 (the live R77 decks): RULES 74, PLACE_CARRY[74] = 73, EARLIER_MAX 29, deck 85, dive text 45 (updated on purpose); e78 (the live R76 decks): RULES 73, PLACE_CARRY[73] = 72, EARLIER_MAX 28, deck 84, dive text 44 (updated on purpose); e77 (the live R76 decks): RULES 72, PLACE_CARRY[72] = 71, EARLIER_MAX 27, deck 83, dive text 43 (updated on purpose); fix20 (the live R75 decks): RULES 71 kept, deck 82, dive text 42 (updated on purpose); r69e (R69): RULES 71, PLACE_CARRY[71] = 70, EARLIER_MAX 26, deck 81, dive text 41 (updated on purpose); r68e (R68): deck 80, dive text 40 (updated on purpose); r67e (R67): RULES 69, PLACE_CARRY[69] = 68, EARLIER_MAX 24, deck 79, dive text 39 (updated on purpose); r66e (R66): RULES 68, PLACE_CARRY[68] = 67, EARLIER_MAX 23, deck 78, dive text 38 (updated on purpose); r65e (R65): RULES 67, PLACE_CARRY[67] = 66, EARLIER_MAX 22, deck 77, dive text 37 (updated on purpose); r64e (R64): RULES 66, PLACE_CARRY[66] = 65, EARLIER_MAX 21, deck 76, dive text 36 (updated on purpose); r63e (R63): RULES 65, PLACE_CARRY[65] = 64, EARLIER_MAX 20, deck 75, dive text 35 (updated on purpose); r62 (R62): RULES 64, PLACE_CARRY[64] = 63, EARLIER_MAX 19, deck 74, dive text 34 (updated on purpose); r60 (R60): RULES 63, PLACE_CARRY[63] = 62, EARLIER_MAX 18, deck 73, dive text 33 (updated on purpose); r59 (R59): RULES 62, PLACE_CARRY[62] = 61, EARLIER_MAX 17, deck 72, dive text 32 (updated on purpose); r582 (R58.2): RULES 61, PLACE_CARRY[61] = 60, EARLIER_MAX 16, deck 71, dive text 31 (updated on purpose); r581 (R58.1): RULES 60, PLACE_CARRY[60] = 59, EARLIER_MAX 15, deck 70, dive text 30 (updated on purpose); r58 (R58): RULES 59, PLACE_CARRY[59] = 58, EARLIER_MAX 14, deck 69, dive text 29 (updated on purpose); r572 (R57.2): RULES 58, PLACE_CARRY[58] = 57, EARLIER_MAX 13, deck 68, dive text 28 (updated on purpose); r571 (R57.1): RULES 57, PLACE_CARRY[57] = 56 (updated on purpose); p57 (R56 review): RULES 56, PLACE_CARRY[56] = 55, deck 67, dive text 27 (updated on purpose); t56 (R55 review): RULES 55, PLACE_CARRY[55] = 54, deck 66, dive text 26 (updated on purpose); v55 (R55 review): RULES 54, PLACE_CARRY[54] = 53, deck 65, dive text 25 (updated on purpose); c54 (R53 review): RULES 53, PLACE_CARRY[53] = 52, deck 64, dive text 24 (updated on purpose); d53 (R53): RULES 52, PLACE_CARRY[52] = 51, deck 63, dive text 23 (updated on purpose); gl52 (R52): RULES 51, PLACE_CARRY[51] = 50, deck 62, dive text 22 (updated on purpose); rv51 (R51): RULES 50, PLACE_CARRY[50] = 49, deck 61, dive text 21 (updated on purpose); gl50 (R50): RULES 49, PLACE_CARRY[49] = 48, deck 60, dive text 20 (updated on purpose); ex49 (R49): RULES 48, PLACE_CARRY[48] = 47, deck 59, dive text 19, precise exclusion reasons, the business-model ranking rule (updated on purpose); vr48 (R48): figures reconciled with the year's lines before any is held, the comparison basis (updated on purpose); cl48 (R48): deck 58, dive text 18, the coverage flag row and who earns another way said in layer lines (updated on purpose); vf46 (R46): dive text 17, each checked figure's source record, net above EBITDA reconciled line by line (updated on purpose); tx2 (R45/R46): RULES 45, PLACE_CARRY[45] = 44, deck 57 (dive text 17 from vf46), the taxonomy regression guard and the screening populations (updated on purpose); c1 (R44): RULES 44, PLACE_CARRY[44] = 43, deck 56, dive text 16 (55 and 15 are R44.1's), classification coverage from evidence (updated on purpose); R44 (lane v1): deck 54, dive text 14, verification states (updated on purpose); R43.1: dive text 13 (updated on purpose); lane d1: RULES 43, PLACE_CARRY[43] = 42, deck 53, dive text 12 (the outside review of the live R41 decks, updated on purpose); lane t1: deck 52, dive text 11 (LIVE7A, updated on purpose); R41: deck 51, coloured cells measured bold (updated on purpose); lane s3-r40: RULES 42, deck 50, dive text 10 (updated on purpose)  # (changed on purpose, deck119: dive text 62, deck 101, 3 Dec) # (changed on purpose, rel108 merging lane-acc123 and lane-deck119: dive text 63, deck 102) # (changed on purpose, deck171: deck 109, 11 Dec)
+    assert D.DIVE_TEXT == 70 and deckkit_versions.THEME_DECK_VERSION == 114          # (changed on purpose, fix188, 12 Dec: dive text 70: companies recalled on a word of their description, layers of financiers or of the theme's suppliers and other-principal members out of the core figures); (changed on purpose, fix187, 12 Dec: dive text 69: a layer's line says no cause the figures don't show); (changed on purpose, rel160 merging deck181, 12 Dec: deck 114); (changed on purpose, depth184, 11 Dec: dive text 68); (changed on purpose, rel158 merging place182 and guide183, 11 Dec: dive text 67, deck 113); (changed on purpose, deck180: deck 112); (changed on purpose, deck180: dive text 66); (changed on purpose, deck177: deck 111); (changed on purpose, fix175: rules 84, EARLIER_MAX 39, deck 110); (changed on purpose, deck127: rules 81, dive text 64, deck 103, 4 Dec); rel106 (changed on purpose, rel106 merging lane-deck105 and lane-ai117 together, 3 Dec: dive text 61, each lane bumped to 60); (changed on purpose, deck105: dive text 60, deck 100, 3 Dec); rel104 (changed on purpose, rel104 merging lane-deck101 and lane-data100 together, 2 Dec: dive text 59, deck 99, each above Release 103's 57/97); deck101 (changed on purpose, every live R99 deck read again 27 Nov: dive text 58, deck 98, Release 102 taking deck 97); data100 (changed on purpose, company data wrong at the source, 27 Nov: dive text 58, deck 97); conv101 (changed on purpose: deck 97, every page's footer names the site and the theme's public page); deck99 (changed on purpose, the deck96 audit's open items, 27 Nov: dive text 57, deck 96); rel98 (fix98 and map98 together, 27 Nov: dive text 56, deck 95, changed on purpose); map98 (a company of the map's own layers whose own first business sentence states another principal business listed as other work); fix98 (changed on purpose, members no longer listed: dive text 55, deck 94); deck96 (changed on purpose, every live theme deck checked 26 Nov: dive text 54, deck 93); e90 (changed on purpose, the live R90 alcobev deck: dive text 53 so the kept dives carry the demerger and revenue-basis fixes); deck89 (changed on purpose, owner 25 Nov: the theme deck remade as research): deck 92; e89 (the owner's Alcoholic beverages deck, 25 Nov): RULES 80, PLACE_CARRY[80] = 79, EARLIER_MAX 35, dive text 52 (changed on purpose, e89); e85 (LIVE21A, the R84 decks): deck 91, dive text 51 (updated on purpose); e84 (LIVE20A, the R82 decks): RULES 79, PLACE_CARRY[79] = 78, EARLIER_MAX 34, deck 90, dive text 50, blog GEN 12 (updated on purpose); e83 (LIVE19A, the R81 decks): RULES 78, PLACE_CARRY[78] = 77, EARLIER_MAX 33, deck 89, dive text 49, blog GEN 11 (updated on purpose); e82 (LIVE18A, the R80 decks): RULES 77, PLACE_CARRY[77] = 76, EARLIER_MAX 32, deck 88, dive text 48 (updated on purpose); e81 (LIVE17A, the R79 decks): RULES 76, PLACE_CARRY[76] = 75, EARLIER_MAX 31, deck 87, dive text 47 (updated on purpose); e80 (LIVE16A, the R78 decks): RULES 75, PLACE_CARRY[75] = 74, EARLIER_MAX 30, deck 86, dive text 46 (updated on purpose); e79 (the live R77 decks): RULES 74, PLACE_CARRY[74] = 73, EARLIER_MAX 29, deck 85, dive text 45 (updated on purpose); e78 (the live R76 decks): RULES 73, PLACE_CARRY[73] = 72, EARLIER_MAX 28, deck 84, dive text 44 (updated on purpose); e77 (the live R76 decks): RULES 72, PLACE_CARRY[72] = 71, EARLIER_MAX 27, deck 83, dive text 43 (updated on purpose); fix20 (the live R75 decks): RULES 71 kept, deck 82, dive text 42 (updated on purpose); r69e (R69): RULES 71, PLACE_CARRY[71] = 70, EARLIER_MAX 26, deck 81, dive text 41 (updated on purpose); r68e (R68): deck 80, dive text 40 (updated on purpose); r67e (R67): RULES 69, PLACE_CARRY[69] = 68, EARLIER_MAX 24, deck 79, dive text 39 (updated on purpose); r66e (R66): RULES 68, PLACE_CARRY[68] = 67, EARLIER_MAX 23, deck 78, dive text 38 (updated on purpose); r65e (R65): RULES 67, PLACE_CARRY[67] = 66, EARLIER_MAX 22, deck 77, dive text 37 (updated on purpose); r64e (R64): RULES 66, PLACE_CARRY[66] = 65, EARLIER_MAX 21, deck 76, dive text 36 (updated on purpose); r63e (R63): RULES 65, PLACE_CARRY[65] = 64, EARLIER_MAX 20, deck 75, dive text 35 (updated on purpose); r62 (R62): RULES 64, PLACE_CARRY[64] = 63, EARLIER_MAX 19, deck 74, dive text 34 (updated on purpose); r60 (R60): RULES 63, PLACE_CARRY[63] = 62, EARLIER_MAX 18, deck 73, dive text 33 (updated on purpose); r59 (R59): RULES 62, PLACE_CARRY[62] = 61, EARLIER_MAX 17, deck 72, dive text 32 (updated on purpose); r582 (R58.2): RULES 61, PLACE_CARRY[61] = 60, EARLIER_MAX 16, deck 71, dive text 31 (updated on purpose); r581 (R58.1): RULES 60, PLACE_CARRY[60] = 59, EARLIER_MAX 15, deck 70, dive text 30 (updated on purpose); r58 (R58): RULES 59, PLACE_CARRY[59] = 58, EARLIER_MAX 14, deck 69, dive text 29 (updated on purpose); r572 (R57.2): RULES 58, PLACE_CARRY[58] = 57, EARLIER_MAX 13, deck 68, dive text 28 (updated on purpose); r571 (R57.1): RULES 57, PLACE_CARRY[57] = 56 (updated on purpose); p57 (R56 review): RULES 56, PLACE_CARRY[56] = 55, deck 67, dive text 27 (updated on purpose); t56 (R55 review): RULES 55, PLACE_CARRY[55] = 54, deck 66, dive text 26 (updated on purpose); v55 (R55 review): RULES 54, PLACE_CARRY[54] = 53, deck 65, dive text 25 (updated on purpose); c54 (R53 review): RULES 53, PLACE_CARRY[53] = 52, deck 64, dive text 24 (updated on purpose); d53 (R53): RULES 52, PLACE_CARRY[52] = 51, deck 63, dive text 23 (updated on purpose); gl52 (R52): RULES 51, PLACE_CARRY[51] = 50, deck 62, dive text 22 (updated on purpose); rv51 (R51): RULES 50, PLACE_CARRY[50] = 49, deck 61, dive text 21 (updated on purpose); gl50 (R50): RULES 49, PLACE_CARRY[49] = 48, deck 60, dive text 20 (updated on purpose); ex49 (R49): RULES 48, PLACE_CARRY[48] = 47, deck 59, dive text 19, precise exclusion reasons, the business-model ranking rule (updated on purpose); vr48 (R48): figures reconciled with the year's lines before any is held, the comparison basis (updated on purpose); cl48 (R48): deck 58, dive text 18, the coverage flag row and who earns another way said in layer lines (updated on purpose); vf46 (R46): dive text 17, each checked figure's source record, net above EBITDA reconciled line by line (updated on purpose); tx2 (R45/R46): RULES 45, PLACE_CARRY[45] = 44, deck 57 (dive text 17 from vf46), the taxonomy regression guard and the screening populations (updated on purpose); c1 (R44): RULES 44, PLACE_CARRY[44] = 43, deck 56, dive text 16 (55 and 15 are R44.1's), classification coverage from evidence (updated on purpose); R44 (lane v1): deck 54, dive text 14, verification states (updated on purpose); R43.1: dive text 13 (updated on purpose); lane d1: RULES 43, PLACE_CARRY[43] = 42, deck 53, dive text 12 (the outside review of the live R41 decks, updated on purpose); lane t1: deck 52, dive text 11 (LIVE7A, updated on purpose); R41: deck 51, coloured cells measured bold (updated on purpose); lane s3-r40: RULES 42, deck 50, dive text 10 (updated on purpose)  # (changed on purpose, deck119: dive text 62, deck 101, 3 Dec) # (changed on purpose, rel108 merging lane-acc123 and lane-deck119: dive text 63, deck 102) # (changed on purpose, deck171: deck 109, 11 Dec)
 
 
 # ---------- 4. only layers of one way of earning are ranked together ----------
 from tests.synth_structures_r27class import build                               # noqa: E402
+from app.deckkit import figures as deckkit_figures  # noqa: E402  (rm199: moved out of the v1 deck modules)
+from app.deckkit import text as deckkit_text  # noqa: E402  (rm199: moved out of the v1 deck modules)
+from app.deckkit import versions as deckkit_versions  # noqa: E402  (rm199: moved out of the v1 deck modules)
 
 RANKING = re.compile(r"\b(?:highest|lowest|fastest|slowest)\b", re.I)
 
@@ -364,58 +205,6 @@ def utilities_live_shape():
     ], [])
 
 
-def _rankings(v, slides):
-    """[(slide title, sentence, the layers it names)] for every sentence, headline or card line that names a highest, lowest, fastest or slowest."""
-    fams = deck.layer_families(v)
-    out = []
-    for s in slides[1:]:
-        texts = [s.subtitle or ""] if s.title != "Contents" else []
-        for b in s.blocks:
-            if b["kind"] == "cards":
-                texts += [ln for it in b.get("items") or [] for ln in it.get("lines") or [] if isinstance(ln, str)]
-            elif b["kind"] == "text":
-                texts += [p for p in b.get("paras") or [] if isinstance(p, str)]
-        for t in texts:
-            t = deck.ranked_part(t)              # the layers a "Shown, not ranked" clause names are said to be outside the ranking
-            if RANKING.search(t):
-                out.append((s.title, t, deck.layers_named(t, fams)))
-    return out
-
-
-def _one_kind_only(name, v, slides):
-    fams = deck.layer_families(v)
-    for title, text, named in _rankings(v, slides):
-        assert len({fams[n] for n in named}) <= 1, (name, title, text, {n: fams[n] for n in named})
-
-
-def test_real_estate_ranks_no_developer_against_a_contractor_a_landlord_or_a_lender():
-    v, slides = _split_deck(realty_live_shape())
-    fams = deck.layer_families(v)
-    assert len(set(fams.values())) == 4, fams                                     # four ways of earning, one layer each
-    side = next(s for s in slides if s.title.startswith("Layers side by side"))
-    assert not RANKING.search(side.subtitle or ""), side.subtitle                  # live: "highest median ROCE in Engineering and construction contracts"
-    assert (v.get("chain") or {}).get("highest") is None
-    assert [r for r in _rankings(v, slides) if r[2]] == []
-    _one_kind_only("real estate", v, slides)
-    assert next(x for x in slides[0].gate["items"] if x["id"] == "headline")["ok"]
-
-
-def test_utilities_rank_only_the_layers_of_makers_against_each_other_and_say_so():
-    v, slides = _split_deck(utilities_live_shape())
-    fams = deck.layer_families(v)
-    makers = {n for n, f in fams.items() if f == "making"}
-    assert makers == {"Power and grid equipment makers", "Cables and wires makers"} and len(set(fams.values())) == 3
-    side = next(s for s in slides if s.title.startswith("Layers side by side"))
-    named = deck.layers_named(side.subtitle, fams)
-    # (updated on purpose, x57 R57 RC5 d: a Utilities theme's equipment and cable makers are adjacent participants, so their layers are
-    # adjacent layers, shown and never ranked: the side-by-side headline ranks no maker beside anything, and never a generator or a network
-    # beside a maker)
-    assert set(named) <= makers, side.subtitle                                     # never a generator or a network beside a maker
-    assert {b["layer"] for b in v["layers"] if b.get("adjacent")} == makers
-    assert all(b["adjacent"]["kind"] == "electrical equipment and cable makers" for b in v["layers"] if b.get("adjacent"))
-    _one_kind_only("utilities", v, slides)
-
-
 def test_the_one_rule_is_behind_the_side_by_side_headline():
     rows = [{"layer": "A", "roce": 10.0, "n": 8, "k": 8, "model": {"family": "making"}, "basis": "full", "intensity": 1.0},
             {"layer": "B", "roce": 30.0, "n": 8, "k": 8, "model": {"family": "generation"}, "basis": "full", "intensity": 1.0},
@@ -430,43 +219,3 @@ def test_the_one_rule_is_behind_the_side_by_side_headline():
     assert D.rank_top(far, lambda r: r["roce"], lambda r: r["k"], **kw) is None                 # unlike in asset intensity
     assert D.rank_pair(rows, lambda r: r["roce"], lambda r: r["k"], **kw) == (rows[2], rows[0])  # the pair's rule is the same one
 
-
-def test_the_gate_drops_a_ranking_across_kinds_of_business():
-    fams = {"Residential developers": "development", "Engineering and construction contracts": "construction", "Office landlords": "property",
-            "Plain layer": ""}
-    bad = "Median ROCE is highest in Engineering and construction contracts (10.7%) and lowest in Residential developers (7.7%)"
-    assert "different kinds of business" in deck.family_flag(bad, fams)
-    assert deck.family_flag("highest median ROCE in Engineering and construction contracts (10.7%)", fams) is None        # one layer named
-    assert deck.family_flag("Residential developers and Office landlords both report in March", fams) is None           # no ranking
-    assert deck.family_flag("highest in Plain layer, lowest in Office landlords", fams)                                 # no family beside one
-    v, slides = _split_deck(realty_live_shape())
-    side = next(s for s in slides if s.title.startswith("Layers side by side"))
-    side.subtitle = ("Medians by layer: highest median ROCE in Engineering and construction contracts (10.7%); fastest median revenue growth in "
-                     "Residential developers (+25%)")
-    gate = deck.publication_gate(slides, v)
-    assert not next(x for x in gate["items"] if x["id"] == "headline")["ok"]
-    assert not RANKING.search(side.subtitle or "")                                 # dropped, never shipped
-    assert any("different kinds of business" in d["why"] for d in gate["dropped"])
-
-
-@pytest.mark.parametrize("name,theme", STRUCTURES, ids=[n for n, _ in STRUCTURES])
-def test_no_structure_ranks_layers_of_different_kinds_of_business(name, theme):
-    v, slides = _split_deck(theme)
-    _one_kind_only(name, v, slides)
-    assert not [d for d in slides[0].gate["dropped"] if "different kinds of business" in d.get("why", "")]
-
-
-@pytest.mark.parametrize("name,v,slides", EVERY, ids=IDS)
-def test_no_synthetic_theme_ranks_layers_of_different_kinds_of_business(name, v, slides):
-    _one_kind_only(name, v, slides)
-
-
-def test_a_layer_said_to_be_shown_not_ranked_never_counts_as_ranked():
-    fams = {"Cables and wires makers": "making", "Power and grid equipment makers": "making", "Thermal and hydro generation": "generation"}
-    ok = ("Among the 2 layers with at least 5 companies with the figure and one kind of business, median EBITDA margin is highest in Cables and "
-          "wires makers (26.3%) and lowest in Power and grid equipment makers (23.8%). Shown, not ranked: Thermal and hydro generation (20.0%), "
-          "a different kind of business.")
-    assert deck.family_flag(ok, fams) is None
-    bad = "Median EBITDA margin is highest in Thermal and hydro generation (20%) and lowest in Cables and wires makers (18%)."
-    assert deck.family_flag(bad, fams)
-    assert "Thermal" not in deck.ranked_part(ok) and deck.ranked_part(bad) == bad

@@ -236,7 +236,6 @@ def test_a_dated_head_count_or_a_history_line_is_not_a_companys_own_words_about_
 # ---------- the live R65 decks' flags (coordinator's extra input) ----------
 def test_a_removed_layer_says_the_one_reason_its_companies_moves_give(w):
     """agro p.7: "“Commodity chemicals” removed (18 companies: 18 to “Other fertilizers and agrochemical companies”)", no reason."""
-    from app import deck
     from app.intel import theme_changes
     from scripts import deck_check
     why = "“Commodity chemicals” is made of its companies' official industry, and none of their own words says a word of its name: listed in the theme's “Other” group"
@@ -247,8 +246,6 @@ def test_a_removed_layer_says_the_one_reason_its_companies_moves_give(w):
     ev, _ = theme_changes._layer_events(was, now)
     gone = next(x for x in ev if x["kind"] == "removed")
     assert gone["why"].startswith("it is made of its companies' official industry")
-    line = deck.removed_said(gone)
-    assert deck_check.check_text(f"layers changed 1: {line}.")["counts"]["layer vanished"] == 0
     # guard: companies moved out for reasons of their own give the layer none
     now["mwhy"]["A"] = "its own words hold no line that says what “Commodity chemicals” is"
     assert "why" not in next(x for x in theme_changes._layer_events(was, now)[0] if x["kind"] == "removed")

@@ -276,34 +276,6 @@ def test_compat_fills_every_key_of_the_dive_without_a_v1_dive():
         assert b_["revenue"] == b.model.aggregates[f"layer:{ids[b_['layer']]}:revenue:sum"].value
 
 
-def test_the_v1_deck_and_guide_read_compats_view():
-    # (split out, rm199: the dive above is the engine's and stays; this view is v1's deck's and goes with it)
-    mem, comps, pages = theme()
-    b = built(mem, comps, pages)
-    from app import deck, guide_deck
-    from tests.test_r18_deck import NOW
-    v = compat.model_to_view(b.model, "IN", {"sector": "Batteries", "value_chain": []})
-    assert deck.theme_plan(v, now=NOW)[0] and guide_deck.guide_plan(v, now=NOW)[0]
-
-
-def test_the_v1_deck_and_guide_render_from_compat_on_every_synthetic_theme():
-    from app import deck, guide_deck
-    from tests.synthetic_themes_r27 import THEMES
-    from tests.test_r18_deck import NOW
-    for name, fn in THEMES:
-        region, m, f, market = fn()
-        src = D.Sources(TODAY, facts=f.get, index_rows=lambda mk=market: mk)
-        v1 = D.build(region, m["sector"], m, src)
-        b = pipeline.run(region, m["sector"], m, v1, src, f.get, None, store.Store(store.MemoryBackend()), built_at=WHEN)
-        dive = compat.model_to_dive(b.model, region, v1)
-        assert set(v1) <= set(dive), (name, set(v1) - set(dive))
-        assert dive["sections"]["medians"]["ebitda"]["median"] == b.model.aggregates["theme:ebitda:median"].value, name
-        v = compat.model_to_view(b.model, region, m, None, v1)
-        assert len(deck.theme_plan(v, now=NOW)[0]) > 5, name
-        assert len(guide_deck.guide_plan(v, now=NOW)[0]) > 5, name
-        assert b.report.passed, (name, [(x.code, x.subject, x.message) for x in b.report.findings if x.severity == "P0"])
-
-
 def test_the_v1_bridge_reads_the_map_and_dive_as_a_membership():
     from tests.synthetic_themes_r27 import chemicals_in
     region, m, f, market = chemicals_in()

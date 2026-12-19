@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 
 from app import db
 from app.theme_engine import compare_view as V
-from app.theme_engine import nightly, pipeline, serve, store, strict, switch, v1_grade
+from app.theme_engine import nightly, pipeline, serve, store, strict, switch
 from app.theme_engine.contracts import Company, Finding, GateReport, LayerDef, Membership, MembershipDecision
 from tests.theme_engine.test_r1b_engine import built, theme
 
@@ -322,54 +322,6 @@ def pdf(lines):
 
 
 DECK = pdf([["Batteries theme", "Cell makers and pack makers"], ["Cell makers", "3 companies counted"]])
-
-
-def test_v1s_grade_is_the_reviewers_deterministic_pass_on_its_deck_pdf():
-    got = v1_grade.review_pdf(DECK)
-    assert got["grade"] in ("A", "B", "C", "D", "F") and got["pages"] == 2 and set(got["counts"]) == {"P0", "P1", "P2"}
-    assert got["score"] == 100 - 3 * got["counts"]["P1"] - got["counts"]["P2"]
-    assert all(set(f) == {"code", "severity", "subject", "message"} for f in got["findings"])
-
-
-def test_a_kept_v1_deck_is_graded_once_and_otherwise_one_is_made_within_its_budget(monkeypatch):
-    st = store.Store(store.MemoryBackend())
-    reviewed = []
-    monkeypatch.setattr(v1_grade, "review_pdf", lambda body, name="v1_deck": reviewed.append(body) or {"grade": "D", "score": 60,
-                                                                                                         "counts": {"P0": 0, "P1": 13, "P2": 1}, "findings": []})
-    kept_ = lambda r, t: ("hk1", "2026-12-12T01:00:00+00:00", DECK)          # noqa: E731
-    a = v1_grade.grade("IN", "Batteries", M, V1_DIVE, st, kept_reader=kept_)
-    b = v1_grade.grade("IN", "Batteries", M, V1_DIVE, st, kept_reader=kept_)
-    assert a == b and a["source"] == "kept" and a["grade"] == "D" and len(reviewed) == 1
-    # none kept: made from v1's dive, in an idle turn, at most V1_BUILDS_PER_HOUR an hour
-    monkeypatch.setattr(v1_grade, "_builds", [])
-    made = []
-    builder = lambda r, t, m, d: made.append(t) or DECK                     # noqa: E731
-    yes = lambda: contextlib.nullcontext(True)                               # noqa: E731
-    dive = {**V1_DIVE, "as_of": "2026-12-11"}
-    for i in range(v1_grade.V1_BUILDS_PER_HOUR):
-        got = v1_grade.grade("IN", "Batteries", {**M, "generated_at": i}, dive, st, kept_reader=lambda r, t: None, builder=builder, turn=yes, now=1000.0)
-        assert got["source"] == "built"
-    assert v1_grade.grade("IN", "Batteries", {**M, "generated_at": 99}, dive, st, kept_reader=lambda r, t: None, builder=builder, turn=yes,
-                          now=1000.0) is None                                 # over the hour's budget
-    assert v1_grade.grade("IN", "Batteries", {**M, "generated_at": 0}, dive, st, kept_reader=lambda r, t: None, builder=builder, turn=yes,
-                          now=1000.0)["source"] == "built"                    # kept for that read: not made again
-    assert len(made) == v1_grade.V1_BUILDS_PER_HOUR
-    monkeypatch.setattr(v1_grade, "_builds", [])
-    assert v1_grade.grade("IN", "Batteries", {**M, "generated_at": 7}, dive, st, kept_reader=lambda r, t: None, builder=builder,
-                          turn=lambda: contextlib.nullcontext(False)) is None   # no idle turn: no deck made
-
-
-def test_the_kept_deck_is_the_newest_current_pdf_of_the_theme(monkeypatch):
-    import base64
-
-    from app import computed, sample_deck
-    rows = [{"id": "x1", "label": "Batteries (PPTX, 2026-12-12)", "at": "3"}, {"id": "x2", "label": "Solar (PDF, 2026-12-12)", "at": "2"},
-            {"id": "x3", "label": "Batteries (PDF, 2026-12-11)", "at": "1", "meta": {"old": True}},
-            {"id": "x4", "label": "batteries  (PDF, 2026-12-10)", "at": "0"}]
-    monkeypatch.setattr(computed, "entries", lambda kind, q="", region="", limit=500: rows)
-    monkeypatch.setattr(sample_deck, "current", lambda row, versions=None: not (row.get("meta") or {}).get("old"))
-    monkeypatch.setattr(computed, "get_hk", lambda kind, hk: {"value": base64.b64encode(DECK).decode()})
-    assert v1_grade.kept_deck("IN", "Batteries") == ("x4", "0", DECK)
 
 
 # ---------- Admin ----------

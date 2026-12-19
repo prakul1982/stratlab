@@ -5,8 +5,6 @@ import os
 import re
 import shutil
 
-from app import deck
-from app.deck import CW, M, TOP, Slide
 
 PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), "scripts", "deck_check.py")
 spec = importlib.util.spec_from_file_location("deck_check", PATH)
@@ -114,24 +112,3 @@ def test_the_script_reads_a_folder_reports_a_row_for_each_deck_and_exits_non_zer
     assert DC.main([str(empty)]) == 2
 
 
-def test_a_real_pdf_of_a_deck_is_read_through_pdftotext(tmp_path):
-    """A deck made by the app's own PDF writer: a clean page passes, a page with a cut headline and a broken count fails."""
-    cover = Slide("Vehicles", "India (NSE and BSE) · Theme deep dive", dark=True)
-    ok = Slide("Valuation", "The theme's median P/E is 29.9x; P/E of 96 of the 99 companies", eyebrow="Vehicles · Valuation")
-    ok.add("table", (M, TOP, CW, 1.2), head=["Company", "Layer"], rows=[["Harbour Motor", "Component and machinery makers"]], widths=[3.0, 3.0])
-    bad = Slide("Growth", "Revenue grew at 14 of 12 companies, the largest moves among the…", eyebrow="Vehicles · Growth")
-    bad.add("text", (M, TOP, CW, 0.5), paras=["No listed company is shown for x."], size=11, floor=11)
-    if not shutil.which("pdftotext"):          # the reader isn't installed here: the script says so and reads nothing
-        (tmp_path / "deck.pdf").write_bytes(deck._render([cover, ok], "foot", "t", pdf=True))
-        assert DC.main([str(tmp_path)]) == 2
-        return
-    (tmp_path / "deck.pdf").write_bytes(deck._render([cover, ok], "foot", "t", pdf=True))
-    assert DC.main([str(tmp_path)]) == 0
-    (tmp_path / "deck2.pdf").write_bytes(deck._render([cover, ok, bad], "foot", "t", pdf=True))
-    assert DC.main([str(tmp_path)]) == 1
-    r = DC.check_pages(DC.pages_of(str(tmp_path / "deck2.pdf")))
-    assert r["pages"] == 3 and r["counts"]["headline"] == 1 and r["counts"]["count"] == 1 and r["counts"]["placeholder"] == 1
-    broken = tmp_path / "broken"
-    broken.mkdir()
-    (broken / "empty.pdf").write_bytes(b"")
-    assert DC.check_file(str(broken / "empty.pdf"))["error"].startswith("could not be read") and DC.main([str(broken)]) == 1     # reported, never a crash

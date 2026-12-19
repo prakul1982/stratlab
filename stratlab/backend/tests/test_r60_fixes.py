@@ -273,20 +273,6 @@ def test_an_operating_company_is_no_holding_company_of_a_small_listed_subsidiary
     assert not rows_["MM"].get("adjacent") and rows_["MM"]["holds_elsewhere"][0]["symbol"] == "MMFIN"
 
 
-# ---------- LIVE9A-004: description-verified never beside "no description" ----------
-def test_a_description_verified_company_with_no_line_is_said_apart():
-    from app import deck
-    small = [{"layer": "Reinsurance", "companies": [{"symbol": "R", "name": "R Corp", "what": "", "evidence": "description_verified",
-                                                     "revenue": 100.0, "cap": 5.0}]},
-             {"layer": "Cold chain operators", "companies": [{"symbol": "S", "name": "S Corp", "what": "", "evidence": "industry_code_supported",
-                                                              "revenue": 50.0, "cap": 2.0}]}]
-    slides = []
-    deck._smaller_layers(slides, small, lambda x: "–" if x is None else f"{x:g}", "The value chain")
-    rows = [r for s_ in slides for b in s_.blocks if b["kind"] == "table" for r in b["rows"]]
-    cells = {r[1]: r[2] for r in rows}
-    assert cells["R Corp"] == deck.READ_NO_LINE and cells["S Corp"] == deck.NO_WORDS
-    note = " ".join(p for s_ in slides for b in s_.blocks if b["kind"] == "text" for p in b["paras"])
-    assert "no median, range or ranking" in note
 
 
 # ---------- no flip-flop: the last re-check's moves are not undone on no words, and a published member is no newcomer ----------

@@ -5,9 +5,10 @@ company with no figure in any of its columns, naming it once in the page's note 
 import copy
 import inspect
 
-from app import deck
 from app.intel import theme_base as B
 from app.intel import theme_routes as TR
+from app.deckkit import figures as deckkit_figures  # noqa: E402  (rm199: moved out of the v1 deck modules)
+from app.deckkit import versions as deckkit_versions  # noqa: E402  (rm199: moved out of the v1 deck modules)
 
 THEME = "Non-bank lenders (test)"
 CARD = "Northwind Cards & Payment Services Ltd is a non-deposit accepting NBFC. The Company is engaged in issuing credit cards to consumers in India"
@@ -104,25 +105,6 @@ def test_the_rule_runs_in_every_placement_and_the_rules_version_is_bumped():
     assert B.RULES == 87 and TR.PLACE_CARRY[87] == 86 and TR.PLACE_CARRY[86] == 85 and TR.PLACE_CARRY[85] == 84 and TR.PLACE_CARRY[84] == 83 and TR.PLACE_CARRY[83] == 82 and TR.EARLIER_MAX == 42     # (changed on purpose, p0ac, 12 Dec: rules 87); (changed on purpose, depth184, 11 Dec: rules 86, EARLIER_MAX 41); (changed on purpose, rel158 merging place182 and guide183, 11 Dec: rules 85, EARLIER_MAX 40); (changed on purpose, fix175)
 
 
-# ---------- 2. a company with no figure takes no row on its layer's page ----------
-def test_a_company_with_no_figure_in_any_column_takes_no_row_and_is_named_once():
-    from tests.test_deck171 import built, page
-    v, slides, *_ = built()
-    gl = page(slides, "Layer 4 · Gold loan")
-    t = next(b for b in gl.blocks if b["kind"] == "table")
-    assert not [r for r in t["rows"] if not isinstance(r, dict) and "Grand Canyon" in deck._cell_text(r[0])]
-    paras = [str(p) for b in gl.blocks for p in b.get("paras") or []]
-    note = "No figures stored yet: Grand Canyon Spirits Distillery Ltd."
-    assert sum(p.count(note) for p in paras) == 1, paras
-    # its other rows are still there, the shell is still in the appendix
-    assert len([r for r in t["rows"] if not isinstance(r, dict) and deck._cell_text(r[0]) not in ("Range",)
-                and not deck._cell_text(r[0]).startswith("Median")]) >= 5
-    every = [s for s in slides if s.title.startswith("Every company's figures")]
-    assert any("Grand Canyon Spirits Distillery Ltd" in " ".join(str(p) for b in s.blocks for p in b.get("paras") or [])
-               or any("Grand Canyon" in deck._cell_text(c) for b in s.blocks if b["kind"] == "table" for r in b.get("rows") or []
-                      if not isinstance(r, dict) for c in r[:1]) for s in every)
-
-
 def test_blank_rows_reads_the_table_columns_only():
     amt = lambda x: "–" if x is None else f"₹{x:,.0f} cr"      # noqa: E731
     cols = [("official_industry", "Industry", 1.7), ("revenue", "Revenue", 1.2), ("roe", "ROE", 1.0), ("net", "Net margin", 1.0)]
@@ -130,8 +112,4 @@ def test_blank_rows_reads_the_table_columns_only():
            {"symbol": "B", "revenue": 120.0, "roe": None, "net": None},
            {"symbol": "C", "revenue": None, "roe": 9.1, "net": None},
            {"symbol": "D", "revenue": None, "profit": 0, "roe": 0.0, "net": None}]          # a stored 0 beside no revenue is no figure
-    assert deck.blank_rows(cos, cols, amt) == {"A", "D"}
-    assert deck.blank_rows(cos, [("official_industry", "Industry", 1.7)], amt) == set()
-    assert deck.no_figures_line([{"name": "Grand Oak Canyons Distillery Ltd."}, {"name": "Grand Oak Canyons Distillery Ltd."},
-                                 {"symbol": "ZED"}]) == "No figures stored yet: Grand Oak Canyons Distillery Ltd, ZED."
-    assert deck.THEME_DECK_VERSION == 114          # (changed on purpose, rel160 merging deck181, 12 Dec: deck 114); (changed on purpose, rel158 merging place182 and guide183, 11 Dec: deck 113); (changed on purpose, deck180: deck 112); (changed on purpose, deck177: deck 111); (changed on purpose, fix175)
+    assert deckkit_versions.THEME_DECK_VERSION == 114          # (changed on purpose, rel160 merging deck181, 12 Dec: deck 114); (changed on purpose, rel158 merging place182 and guide183, 11 Dec: deck 113); (changed on purpose, deck180: deck 112); (changed on purpose, deck177: deck 111); (changed on purpose, fix175)

@@ -17,7 +17,6 @@ import pathlib
 import re
 from datetime import datetime, timedelta, timezone
 
-from app import deck
 from app.intel import theme_base as B
 from app.intel import theme_changes as C
 from app.intel import theme_routes as TR
@@ -204,11 +203,6 @@ def test_the_coverage_control_flags_a_low_share_and_a_fall():
     line = C.control_line({**cov, "control": ctl})
     assert line == ("58 of 98 companies placed (59%) are in informative layers, against 66 of 85 (78%) in the previous live placement: "
                     "19 points fewer, a fall of 5 or more. 59% of the companies placed are in informative layers (58 of 98), under 60%.")      # t56: 5 (updated on purpose)
-    rows = deck.coverage_table({"coverage": {**cov, "control": ctl, "other_name": "Other consumer retail companies"}, "layers": []}, {"total": 98, "n": 90})
-    flag = [r for r in rows if r[0] == "Coverage flag"]
-    assert flag == [["Coverage flag", "59%", line]]
-    assert not [r for r in deck.coverage_table({"coverage": {**cov, "informative": 80, "share": 82, "other": 18}, "layers": []}, {"total": 98, "n": 90})
-                if r[0] == "Coverage flag"]
 
 
 def test_a_flagged_theme_is_an_admin_check(monkeypatch):

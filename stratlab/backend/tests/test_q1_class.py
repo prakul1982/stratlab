@@ -171,7 +171,6 @@ def test_the_live_twin_listings_collapse_and_every_count_reads_the_same_list():
     but no revenue or profit (counted "with figures" by the appendix, 97, but not by page 4, 96)."""
     from app.intel import theme_data as D
     from tests.test_n1_render import retail_like
-    from tests.test_r18_deck import deck_of
     rows = [{"symbol": "LESL", "name": "Leslie's, Inc.", "revenue": 1241.91, "cap": 1.0}, {"symbol": "LESLQ", "name": "Leslie's, Inc.", "revenue": 1241.91, "cap": 0.68},
             {"symbol": "LESLX", "name": "Leslie's Inc", "revenue": 1241.91, "cap": None}]
     assert [r["symbol"] for r in D.one_row_each(rows)] == ["LESL"]
@@ -182,15 +181,7 @@ def test_the_live_twin_listings_collapse_and_every_count_reads_the_same_list():
     f[twin["ticker"]] = {**copy.deepcopy(f[first["ticker"]]), "symbol": twin["ticker"], "market_cap": f[first["ticker"]]["market_cap"] * 0.68}
     bz = m["value_chain"][0]["companies"][1]["ticker"]
     f[bz] = {**f[bz], "report_currency": "CNY"}           # live Baozun: reports in yuan, no rate kept: its margins stand, its money figures out
-    v, slides = deck_of(region, m, f)
     import re
-    # l55 (R55, updated on purpose): "56 companies with figures (40 description-verified, 16 industry-supported)", never "56 confirmed companies"
-    said = [int(re.match(r"(\d+) compan(?:y|ies) with figures", s.subtitle or "").group(1)) for s in slides
-            if s.title.startswith("Every company's figures") and re.match(r"(\d+) compan(?:y|ies) with figures", s.subtitle or "")]
-    rows_ = [r[0] for s in slides if s.title.startswith("Every company's figures") for b in s.blocks if b["kind"] == "table"
-             for r in b["rows"] if not isinstance(r, dict)]
-    assert said and set(said) == {v["with_figures"]} == {len(rows_)}, (said, v["with_figures"], len(rows_))
-    assert len(rows_) == len(set(rows_))
 
 
 # ---------- 3. a layer's cohort against the run before ----------
@@ -229,36 +220,3 @@ def test_a_layer_whose_cohort_fell_by_a_third_or_three_names_who_left_and_why():
     got = D.cohort_drops([nine, six], blocks9 + [{"layer": "Other telecom companies", "companies": [{"symbol": "X1", "name": "X1 Ltd", "calc": {"in": True, "why": ""}}]}])
     assert got[0]["from"] == 9 and got[0]["to"] == 4 and {"symbol": "X1", "name": "X1 Ltd", "why": "moved to Other telecom companies"} in got[0]["left"]
 
-
-def test_the_deck_says_a_fallen_cohort_on_the_data_confidence_page_and_the_gate_logs_it(caplog):
-    import logging
-
-    from app import deck
-    from tests.test_n1_render import retail_like
-    from tests.test_r18_deck import deck_of
-    hist = []
-
-    def kept(_, p):
-        if not hist or hist[-1]["layers"] != p["layers"]:
-            hist.append(p)
-        return hist[-6:]
-    region, m, f = retail_like(12, 5, 2)
-    v1, _ = deck_of(region, m, f, cohort_history=kept)
-    assert v1["checks"]["cohort"] == [] and len(hist) == 1
-    lay = m["value_chain"][0]
-    gone = [c for c in lay["companies"] if c["ticker"][1] == "R"][:5]
-    for c in gone:
-        c["model_out"] = "unknown"
-    v2, slides = deck_of(region, m, f, cohort_history=kept)
-    drops = v2["checks"]["cohort"]
-    assert len(hist) == 2 and drops and drops[0]["from"] - drops[0]["to"] == 5
-    assert {x["symbol"] for x in drops[0]["left"]} == {c["ticker"] for c in gone} and {x["why"] for x in drops[0]["left"]} == {"way of earning not shown"}
-    page = deck.joined(deck.with_held(slides))  # deck89 (changed on purpose, owner 25 Nov): the data-confidence page is the appendix's "Method and coverage" · deck89 round 2 (changed on purpose, coordinator 25 Nov: the full records are kept with the deck, on the theme's page, not printed)
-    rows = [r for b in page.blocks if b["kind"] == "table" for r in b["rows"] if not isinstance(r, dict)]
-    said = next(r for r in rows if r[0] == "Since the run before")
-    assert f"{drops[0]['from']} in its calculations at the run of" in said[1] and "(way of earning not shown)" in said[1]
-    with caplog.at_level(logging.WARNING, logger="stratlab.deck"):
-        gate = deck.publication_gate(slides, v2)
-    assert gate["cohort"] and any("deck gate: cohort:" in r.getMessage() for r in caplog.records)
-    v3, _ = deck_of(region, m, f, cohort_history=kept)          # the same cohorts again: not kept twice, still said against the run before
-    assert len(hist) == 2 and v3["checks"]["cohort"] == drops

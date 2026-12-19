@@ -14,8 +14,6 @@ from app.intel import theme_base as B
 from app.intel import theme_check as C
 from app.intel import theme_routes as T
 from tests.test_export import texts
-from tests.test_r18_deck import deck_of
-from tests.test_r20_deck import test_every_rule_holds_on_every_synthetic_theme as every_rule
 from tests.test_r25_class import co, it_mixed, layers_of
 from tests.test_research_api import api  # noqa: F401
 
@@ -144,17 +142,7 @@ def test_a_layer_resting_on_under_half_its_companies_says_so_plainly_in_the_deck
     assert mid["model"]["known"] < B.MODEL_LINE_MIN
     assert mid["model"]["line"] == (f"How they earn is shown for only {mid['model']['known']} of these {mid['model']['of']} companies; the other 3 "
                                     "are listed but left out of this layer's figures and rankings, as their evidence doesn't show how they earn.")
-    from app import deck
-    assert deck.layer_common(mid) == mid["model"]["line"]
-    assert deck.layer_common({"model": {"line": "They earn mainly from x.", "known": 3, "of": 4}}) == "In common: they earn mainly from x."
     m = {**m, "value_chain": vc}
-    v, slides = deck_of(region, m, f)
-    t = texts(deck.with_held(slides))  # deck89 round 2 (changed on purpose, coordinator 25 Nov: the full records are kept with the deck, on the theme's page, not printed)
-    assert mid["model"]["line"] in t
-    page = next(s for s in slides if s.title.startswith("Layer ") and "Cloud" in s.title)
-    lines = [x for b in page.blocks if b["kind"] == "cards" for it in b["items"] for x in it["lines"]]
-    assert not any(str(x).startswith("In common") for x in lines)
-    every_rule("IT services, sparse models (IN)", v, slides)
 
 
 # ---------- 2. a model is kept only when the evidence shows it ----------

@@ -5,7 +5,7 @@ from datetime import date
 
 from pptx import Presentation
 
-from app import checklist, company_cards, deck, deepdive, industry, report_card as rc
+from app import checklist, company_cards, deepdive, industry, report_card as rc
 from app.intel import sec
 from app.intel.screener import summary
 from tests.test_deepdive import company
@@ -48,15 +48,6 @@ def test_three_year_capex_says_how_many_years_were_summed():
     p["balance"]["rows"]["Fixed Assets"][-2] = 40          # fixed assets fell in FY24: that year's capex is cut
     n = deepdive.numbers(p)
     assert n["capex_years"] == 2
-
-
-def test_the_deck_shows_every_checklist_row():
-    v = view_for_deck()
-    row = v["checklist"]["checks"][0]
-    v["checklist"]["checks"] = [dict(row, label=f"Check {i}") for i in range(16)]
-    prs = Presentation(io.BytesIO(deck.build(v)))
-    cells = [c.text for s in prs.slides for sh in s.shapes if sh.has_table for r in sh.table.rows for c in r.cells]
-    assert all(f"Check {i}" in cells for i in range(16))
 
 
 def test_us_dividend_yield_ignores_an_older_year_when_the_latest_is_blank():

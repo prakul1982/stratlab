@@ -197,19 +197,6 @@ def test_a_company_left_in_other_before_its_words_were_stored_is_placed_by_them(
     assert rows[0]["to"] == "Gene editing developers" and "its own words say" in rows[0]["why"]
 
 
-# ---------- 4. Logistics: a description-verified company with no line to show is not "no description in its own words" ----------
-def test_a_description_verified_company_with_no_line_is_said_apart_from_one_with_no_words():
-    from app import deck
-    v = {"evidence": {"A": "description_verified", "B": "industry_code_supported"},
-         "layers": [{"layer": "Shipping", "companies": [{"symbol": "A", "name": "A Maritime Ltd", "revenue": 10.0, "what": ""},
-                                                       {"symbol": "B", "name": "B Roadways Ltd", "revenue": 5.0, "what": ""},
-                                                       {"symbol": "C", "name": "C Ports Ltd", "revenue": 7.0, "what": "C runs ports."}]}]}
-    assert deck.without_words(v) == ["B Roadways Ltd"]
-    assert deck.without_words(v, described=True) == ["A Maritime Ltd"]
-    said = deck.described_said(["A Maritime"])
-    assert "description-verified" in said and "no description" not in said
-
-
 # ---------- 1. Media: a cable operator whose principal words name its layer's work is of the theme's work ----------
 def test_a_cable_operator_in_a_cable_distribution_layer_is_not_an_adjacent_connectivity_operator():
     from app.intel import theme_data as D

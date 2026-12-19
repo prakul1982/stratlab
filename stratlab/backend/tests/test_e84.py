@@ -9,6 +9,7 @@ from app.intel import theme_base as B
 from app.intel import theme_changes as C
 from app.intel import theme_data as D
 from app.intel import theme_routes as TR
+from app.deckkit import versions as deckkit_versions  # noqa: E402  (rm199: moved out of the v1 deck modules)
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 
@@ -205,15 +206,6 @@ def test_the_live_reits_replay_puts_omega_with_the_healthcare_owners():
     assert where["OHI"] == "Healthcare property owners", where.get("OHI")
 
 
-def test_a_row_that_keeps_its_ffo_is_said_with_it_whatever_its_layers_family():
-    from app import deck
-    v = {"region": "US", "layers": [{"layer": "Mortgage REITs", "model": {"family": "lending"}, "companies": [
-        {"symbol": "OHI", "name": "Omega Healthcare Investors Inc", "revenue": 1190.0, "p_ffo": 15.5, "ffo_share": 75.0},
-        {"symbol": "AGNC", "name": "AGNC Investment Corp.", "revenue": 900.0, "official_industry": "Real Estate Investment Trusts"}]}]}
-    st = deck.ffo_states(v)
-    assert "Omega Healthcare Investors Inc" in st["available"] and "AGNC Investment Corp." in st["na"]
-
-
 def test_a_move_a_later_recheck_undoes_is_logged_on_its_day():
     """Fails before: Franklin BSP out of "Mortgage REITs" on 19 Nov and back on 20 Nov was in no entry (both dropped as undone)."""
     log = [{"d": "2026-11-19", "cause": "rules", "counts": {"moved": 1}, "moved": [
@@ -319,6 +311,4 @@ def test_a_dated_headline_row_is_no_financial_margin_and_consumer_lenders_are_sa
 
 
 def test_versions():
-    from app import blog_research, deck
     assert B.RULES == 87 and TR.PLACE_CARRY[87] == 86 and TR.PLACE_CARRY[86] == 85 and TR.PLACE_CARRY[85] == 84 and TR.PLACE_CARRY[80] == 79 and TR.PLACE_CARRY[79] == 78 and TR.EARLIER_MAX == 42          # (changed on purpose, p0ac, 12 Dec: rules 87); (changed on purpose, depth184, 11 Dec: rules 86, EARLIER_MAX 41); (changed on purpose, rel158 merging place182 and guide183, 11 Dec: rules 85, EARLIER_MAX 40); (changed on purpose, fix175: rules 84, EARLIER_MAX 39, deck 110); (changed on purpose, deck127: rules 81, dive text 64, deck 103, 4 Dec); e89 (the owner's Alcoholic beverages deck, 25 Nov): RULES 80, PLACE_CARRY[80] = 79, EARLIER_MAX 35, dive text 52 (changed on purpose, e89)
-    assert D.DIVE_TEXT == 70 and deck.THEME_DECK_VERSION == 114 and blog_research.GEN == 12          # (changed on purpose, fix188, 12 Dec: dive text 70: companies recalled on a word of their description, layers of financiers or of the theme's suppliers and other-principal members out of the core figures); (changed on purpose, fix187, 12 Dec: dive text 69: a layer's line says no cause the figures don't show); (changed on purpose, rel160 merging deck181, 12 Dec: deck 114); (changed on purpose, depth184, 11 Dec: dive text 68); (changed on purpose, rel158 merging place182 and guide183, 11 Dec: dive text 67, deck 113); (changed on purpose, deck180: deck 112); (changed on purpose, deck180: dive text 66); (changed on purpose, deck177: deck 111); (changed on purpose, fix175: rules 84, EARLIER_MAX 39, deck 110); (changed on purpose, deck127: rules 81, dive text 64, deck 103, 4 Dec); rel106 (changed on purpose, rel106 merging lane-deck105 and lane-ai117 together, 3 Dec: dive text 61, each lane bumped to 60); (changed on purpose, deck105: dive text 60, deck 100, 3 Dec); rel104 (changed on purpose, rel104 merging lane-deck101 and lane-data100 together, 2 Dec: dive text 59, deck 99, each above Release 103's 57/97); deck101 (changed on purpose, every live R99 deck read again 27 Nov: dive text 58, deck 98, Release 102 taking deck 97); data100 (changed on purpose, company data wrong at the source, 27 Nov: dive text 58, deck 97); conv101 (changed on purpose: deck 97, every page's footer names the site and the theme's public page); deck99 (changed on purpose, the deck96 audit's open items, 27 Nov: dive text 57, deck 96); rel98 (fix98 and map98 together, 27 Nov: dive text 56, deck 95, changed on purpose); map98 (a company of the map's own layers whose own first business sentence states another principal business listed as other work); fix98 (changed on purpose, members no longer listed: dive text 55, deck 94); deck96 (changed on purpose, every live theme deck checked 26 Nov: dive text 54, deck 93); e90 (changed on purpose, the live R90 alcobev deck: dive text 53 so the kept dives carry the demerger and revenue-basis fixes); deck89 (changed on purpose, owner 25 Nov: the theme deck remade as research): deck 92; e89 (the owner's Alcoholic beverages deck, 25 Nov): RULES 80, PLACE_CARRY[80] = 79, EARLIER_MAX 35, dive text 52 (changed on purpose, e89); e85 (LIVE21A, the R84 decks): deck 91, dive text 51 (updated on purpose)  # (changed on purpose, deck119: dive text 62, deck 101, 3 Dec) # (changed on purpose, rel108 merging lane-acc123 and lane-deck119: dive text 63, deck 102) # (changed on purpose, deck171: deck 109, 11 Dec)
