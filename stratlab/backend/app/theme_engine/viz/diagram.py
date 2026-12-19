@@ -53,6 +53,7 @@ def _item_h(it: dict, tw: float, size: float, fig: float = FIGURE) -> float:  # 
 
 
 def icons(items: list[dict], *, w: float, h: float, cols: int = 2, size: float = tk.BODY, title: str = "", beside: bool = False,
+          fallback: bool = False,
           how: str = "Each item is one part; its first line names it, the next says what it does.", vid: str = "icons",
           numbered: bool = False) -> Scene:
     """items: [{"badge", "title", "text", "sub", "color"}]; `cols` columns at the wide class, one at the narrow class."""
@@ -67,7 +68,14 @@ def icons(items: list[dict], *, w: float, h: float, cols: int = 2, size: float =
     cp = CARD_PAD
     figured = not marks and sum(1 for it in shown if it.get("figure")) * 2 >= len(shown)
     cards = figured and len(shown) >= CARDS_MIN and not beside
-    led = figured and beside              # findings sharing their page with a chart: a list, each led by its figure in the serif
+    if cards and fallback and not narrow(w):
+        # ui197: findings that may be a list (a theme's cover, under its tiles) are cards only where the cards fit the height given
+        k = max(1, min(4, cols + 1, len(shown)))
+        cw_ = (box.w - tk.S3 * (k - 1)) / k - 2 * CARD_PAD
+        least = sum(max(_item_h(it, cw_, tk.SMALL, FIGURE) for it in shown[r * k:(r + 1) * k]) + 2 * CARD_PAD
+                    for r in range(-(-len(shown) // k))) + tk.S3 * (-(-len(shown) // k) - 1)
+        cards = least <= box.h + 1e-6
+    led = figured and not cards and (beside or fallback)   # a list, each line led by its figure in the serif
     lead = BADGE if marks else 0.04 + tk.S1
     if led:
         lead = min(LED_MAX, max(ms.width(it.get("figure") or "", FIGURE, head=True) for it in shown) + 0.02)
@@ -213,9 +221,10 @@ def _parts(sc: Scene, box: Box, shown: list[dict], vid: str) -> Scene:
                 sc.rect(bx, y + (hh - bh) / 2, L, bh, tk.category(0), role="cat:0", tip=f"{ln['title']}: {ln.get('display') or ''}")
                 sc.text(bx + L + tk.S1, y + (hh - ms.lh(size)) / 2, vw, ln.get("display") or "", size, h=ms.lh(size), max_lines=1, bold=True,
                         color=tk.C["ink"], role="value", group=f"{vid}:revenue")
-            else:                 # no revenue stored for the part: said, never a blank row
-                sc.text(bx + tk.S2, y + (hh - ms.lh(size)) / 2, bw, "no revenue stored", size, h=ms.lh(size), max_lines=1,
-                        color=tk.C["muted"], role="note")
+            else:                 # no revenue total for the part: its own reason said (sweep198's size_why), never a blank row
+                why = ln.get("why") or "no revenue total"
+                wh = len(ms.wrap(why, size, bw + vw)) * ms.lh(size)
+                sc.text(bx + tk.S2, y + (hh - wh) / 2, bw + vw, why, size, h=wh, max_lines=2, color=tk.C["muted"], role="note")
             sc.line(bx, y, bx, y + hh, tk.C["line2"], 0.75, role="zero")
         cy = y + (hh - (len(rows) * (CHIP_H + tk.S1) - tk.S1)) / 2
         for r in rows:

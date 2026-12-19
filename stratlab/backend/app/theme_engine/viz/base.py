@@ -365,14 +365,18 @@ def span_domain(values: list[float], min_span: float = 0.1, zero: bool = False) 
 
 
 def y_axis(sc: Scene, box: Box, lo: float, hi: float, unit: str = "", vid: str = "", n: int = 4, size: float = tk.SMALL):
-    """Ticks and grid lines on the left of `box`; returns (x where the plot starts, Y(value) -> y, (lo, hi) as ticked)."""
-    ticks = nice_ticks(lo, hi, n)
+    """Ticks and grid lines on the left of `box`; returns (x where the plot starts, Y(value) -> y, (lo, hi) as ticked). ui197: as few
+    ticks as read apart (down to two) where the axis is short."""
+    lab_h = ms.lh(size)
+    py0, py1 = box.y + lab_h / 2, box.bottom - lab_h / 2
+    for k in range(n, 1, -1):
+        ticks = nice_ticks(lo, hi, k)
+        if len(ticks) < 2 or (py1 - py0) / (len(ticks) - 1) >= lab_h:
+            break
     lo, hi = min(lo, ticks[0]), max(hi, ticks[-1])
     labels = tick_text(ticks, unit)
     tw = max(ms.width(t, size) for t in labels) + tk.S1
-    lab_h = ms.lh(size)
     px0 = box.x + tw + tk.S1
-    py0, py1 = box.y + lab_h / 2, box.bottom - lab_h / 2
 
     def Y(v):
         return py1 - (v - lo) / (hi - lo) * (py1 - py0)
@@ -388,12 +392,16 @@ def y_axis(sc: Scene, box: Box, lo: float, hi: float, unit: str = "", vid: str =
 
 
 def x_axis(sc: Scene, box: Box, lo: float, hi: float, unit: str = "", vid: str = "", n: int = 4, size: float = tk.SMALL):
-    """Ticks and grid lines along the bottom of `box`; returns (y where the plot ends, X(value) -> x, (lo, hi) as ticked)."""
-    ticks = nice_ticks(lo, hi, n)
+    """Ticks and grid lines along the bottom of `box`; returns (y where the plot ends, X(value) -> x, (lo, hi) as ticked). ui197 (US
+    Cybersecurity's P/E chart at the narrow width: "no room for the value axis"): as few ticks as read apart, down to two."""
+    for k in range(n, 1, -1):
+        ticks = nice_ticks(lo, hi, k)
+        labels = tick_text(ticks, unit)
+        half = max(ms.width(t, size) for t in labels) / 2 + 0.01
+        if len(ticks) < 2 or (box.w - 2 * half) / (len(ticks) - 1) >= 2 * half + tk.S1:
+            break
     lo, hi = min(lo, ticks[0]), max(hi, ticks[-1])
-    labels = tick_text(ticks, unit)
     lab_h = ms.lh(size)
-    half = max(ms.width(t, size) for t in labels) / 2 + 0.01
     px0, px1 = box.x + half, box.right - half
     py1 = box.bottom - lab_h - tk.S1
 

@@ -7,7 +7,7 @@ from __future__ import annotations
 from ...contracts import DocSection
 from ...narrative import headlines as H
 from .. import spec as S
-from .base import Ctx, by_cap, count_spans, raw, shown_layers, usable
+from .base import Ctx, by_cap, count_spans, raw, shown_layers, size_why, usable
 from .figures import economics
 from .overview import _insight_item, kpi_tiles
 
@@ -63,7 +63,7 @@ def lanes(ctx: Ctx) -> DocSection | None:
                        "items": [S.name_cell(m, s) for s in top],
                        "sub": count_spans(ctx, f"layer:{x.def_.id}:members:count", "company counted", "companies counted"),
                        # ui197: the part's revenue, drawn as a bar beside its name (a picture of how big each part is)
-                       **({"revenue": S.ref_cell(m, rref)} if usable(ctx, rref) else {})})
+                       **({"revenue": S.ref_cell(m, rref)} if usable(ctx, rref) else {"why": S.text_cell(size_why(ctx, x.def_.id))})})
     if rest:                # the smaller parts as one last lane: each named, with its count
         lanes_.append({"key": "rest", "name": "The smaller parts", "text": S.text_cell(""),
                        "items": [[S.layer_cell(m, x.def_.id), {"text": " ("}] + count_spans(ctx, f"layer:{x.def_.id}:members:count", "company",

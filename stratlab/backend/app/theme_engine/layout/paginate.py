@@ -467,6 +467,12 @@ class _Paginator:
             ws = [columns(c0, n).w for c0, n in _widths(row)]
             tables = [st.get("table") or b.table for b in row]
             needs = [b.need(w, t) for b, w, t in zip(row, ws, tables)]
+            if len(row) > 1 and max(needs) > CONTENT.h + 1e-6:
+                # ui197 (IN Capital markets: the margins bars beside the economics table needed 6.20 in of a 5.28 in page): blocks set
+                # side by side that need more than a page so are stacked, each across the page
+                queue[0:0] = [([b], dict(st)) for b in row]
+                self.moves.append({"action": "stack", "blocks": [b.id for b in row], "why": "side by side they need more than a page"})
+                continue
             room = self.room(page)
             if max(needs) <= room + 1e-6:
                 hs = [min(max(b.ideal(w) if b.kind not in ("table", "text") else nd, nd), room) for b, w, nd in zip(row, ws, needs)]

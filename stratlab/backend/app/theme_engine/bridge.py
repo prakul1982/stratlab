@@ -80,7 +80,8 @@ def _figure(words: Any) -> str:
 
 def adapt(kind: str, meta: dict, title: str) -> tuple[str, list[dict], dict]:
     """(builder A's kind, its rows, its meta) for builder B's visual kind and meta."""
-    m = {k: v for k, v in meta.items() if k in ("top_n", "unit", "dp", "cols", "short", "headline_spans", "appendix_ok", "keep_order", "beside")}
+    m = {k: v for k, v in meta.items() if k in ("top_n", "unit", "dp", "cols", "short", "headline_spans", "appendix_ok", "keep_order", "beside",
+                                                     "fallback")}
     if kind == "kpi_tiles":
         return kind, [{"label": txt(t.get("label")), "value": t.get("value"), "sub": txt(t.get("sub")), "series": t.get("series") or []}
                       for t in meta.get("tiles") or []], m
@@ -113,6 +114,7 @@ def adapt(kind: str, meta: dict, title: str) -> tuple[str, list[dict], dict]:
         # steps each name took a box and a page of lanes ran off the page)
         return kind, [{"title": txt(x.get("name")), "sub": ", ".join(t for t in (txt(i) for i in x.get("items") or []) if t), "steps": [],
                        "chips": [t for t in (txt(i) for i in x.get("items") or []) if t], "count": txt(x.get("sub")),
+                       **({"why": txt(x.get("why"))} if txt(x.get("why")) else {}),
                        **({"value": (x.get("revenue") or {}).get("value"), "display": txt(x.get("revenue"))}
                           if isinstance(x.get("revenue"), dict) and isinstance((x.get("revenue") or {}).get("value"), (int, float)) else {})}
                       for x in meta.get("lanes") or []], m
