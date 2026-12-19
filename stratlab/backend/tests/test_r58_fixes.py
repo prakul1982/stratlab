@@ -308,19 +308,6 @@ def test_p14_a_fall_from_companies_new_to_the_theme_in_other_is_said():
     assert why.get("now an adjacent participant (another kind of business), shown apart from the core members") == 1
 
 
-# ---------- P2-8: no near-empty continuation page, no row's words lost ----------
-def test_p28_a_row_taller_than_a_page_is_carried_on_in_pieces_never_a_page_that_draws_none_of_it():
-    from app import deck as D
-    head, w = D.COVERAGE_HEAD, [1.8, 1.6, 8.0]
-    long = " ".join(f"Filed under Retail-Catalog but in another business: Company{i} Inc, a maker of things;" for i in range(120))
-    rows = [["A", "1", "short"], ["Screened out:", "", long], ["Since the previous version", "2", "On 16 Nov added 2."]]
-    pages = D.table_pages(head, rows, w, D.CW, D.BOT - D.TOP)
-    for p in pages:          # every row of every page is drawn
-        lay = D.table_layout({"head": head, "rows": p, "widths": w, "numeric": [False] * 3, "strong": (), "compact": False}, D.CW, D.BOT - D.TOP)
-        assert len(lay["rows"]) == len(p) >= 2
-    assert " ".join(r[2] for p in pages for r in p if r[0].startswith("Screened out:")) == long
-
-
 def test_p03_guard_a_layer_a_rule_did_not_make_with_its_reason_is_no_lost_layer():
     d = {"theme": "Oil and gas", "published": {"N": "Data centres, hosting and networks", "P": "Midstream"}}
     vc = [{"layer": "Midstream", "companies": [{"ticker": "P"}]},

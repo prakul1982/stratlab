@@ -1,16 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../../lib/api";
 import { useApp } from "../../lib/app";
-import { Badge, Card, CardHead, ConfirmDialog, DataTable, Field, Select, Skeleton, type Column } from "../../components/kit";
+import { Badge, Card, CardHead, ConfirmDialog, DataTable, Select, Skeleton, type Column } from "../../components/kit";
 import { CompanyFlagHolds } from "./CompanyFlagHolds";
 import { gradeText, servedText, type SwitchGrade } from "./engineCompare";
 
-/* Admin → Library → Company decks (company plan 6.1 and 6.4, app/company_engine/switch.py): which deck a company's download is.
- * v1 is today's deck (the default everywhere); in shadow, readers get today's deck exactly as before while the company engine builds the
- * company's deck behind it and grades it beside today's; v2 serves the best graded version. Each row shows today's grade beside the
- * engine's, the clean streak and the version that would be served. cdeck2b (plan 6.4): with the automatic switch on, a shadow company
- * is served v2 after 3 clean builds in a row (passed at grade A), once every golden company passes; a build that is not clean takes it back.
- * Rollback returns a company, or every company, to today's deck at once. Every change is the owner's and audited. */
+/* Admin → Library → Company decks (company plan 6.1 and 6.4, app/company_engine/switch.py): how a company's download is served.
+ * int198 (rm199 retired v1, the old deck, and shadow): the modes are "v2" (the company engine's build, the default everywhere) and
+ * "last_good" (the last passing build only: nothing is built or read). Each row shows the engine's grade, the clean streak and the
+ * version served. Rollback serves a company, or every company, its last passing build only at once. Every change is the owner's and
+ * audited. */
 
 export type CompanyRow = {
   region: string; symbol: string; name: string; mode: string; why: string; stored: string | null;
@@ -30,21 +29,21 @@ export function companyAutoLine(s: CompanySwitches): string {
   const a = s.auto;
   if (!a) return "";
   const rule = `${a.n} clean builds in a row at grade ${a.grade}`;
-  if (!a.on) return `Automatic switch to v2: off (${rule} would switch a shadow company).`;
+  if (!a.on) return `Automatic switch to v2: off (${rule} would switch a company).`;
   return `Automatic switch to v2: on, after ${rule}` + (a.golden_ready ? "." : `; waiting for the golden set: ${a.golden_waiting.join(", ")}.`);
 }
 type IssueRow = { region: string; symbol: string; name: string; mode: string; served: string; why: string; urgent: boolean; known_issues: number; grade: string | null; score: number | null };
 type Issues = { companies: IssueRow[]; shadow: IssueRow[] };
 
-const MODES = [{ value: "default", label: "Default" }, { value: "v1", label: "v1 (today's deck)" },
-  { value: "shadow", label: "Shadow (today's served, engine graded)" }, { value: "v2", label: "v2 (best graded)" }];
+const MODES = [{ value: "v2", label: "v2" }, { value: "last_good", label: "Last passing build only" }];
+/** int198: the menu's value for a stored mode (nothing stored, or a retired one the backend reads as v2, shows v2). */
+const shown = (m: string | null | undefined) => (m === "last_good" ? "last_good" : "v2");
 const WHY: Record<string, string> = { rollback_all: "every company rolled back", company: "set here", env_company: "set in the environment",
   all: "set here for every company", env: "the environment's default", default: "the default", promoted: "switched after clean builds" };
 
 export function companyGlobalLine(s: CompanySwitches): string {
   const parts = [`Every company: ${s.all?.mode ?? s.env.default} (${s.all ? "set here" : "the environment's"})`];
   if (s.rollback_all) parts.push(`rolled back by ${s.rollback_all.by || "the owner"}`);
-  parts.push(`shadow builds this hour ${s.queue.this_hour} of ${s.queue.per_hour}${s.queue.pending.length ? `, waiting: ${s.queue.pending.join(", ")}` : ""}`);
   return parts.join("; ") + ".";
 }
 
@@ -53,8 +52,6 @@ export function CompanyDeckPanel() {
   const [s, setS] = useState<CompanySwitches | null>(null);
   const [issues, setIssues] = useState<Issues | null>(null);
   const [busy, setBusy] = useState(false);
-  const [sym, setSym] = useState("");
-  const [region, setRegion] = useState("IN");
   const [ask, setAsk] = useState<null | { scope: "all" } | { scope: "company"; row: CompanyRow }>(null);
   const load = useCallback(async () => {
     try { setS(await api<CompanySwitches>("/admin/company-engine/modes")); } catch (e) { fail(e); }
@@ -71,20 +68,18 @@ export function CompanyDeckPanel() {
     if (!ask) return;
     const body = ask.scope === "all" ? { scope: "all" } : { scope: "company", region: ask.row.region, symbol: ask.row.symbol };
     setAsk(null);
-    void send("/admin/company-engine/rollback", "POST", body, ask.scope === "all" ? "Every company is back on today's deck." : "The company is back on today's deck.");
+    void send("/admin/company-engine/rollback", "POST", body, ask.scope === "all" ? "Every company is served its last passing build only." : "The company is served its last passing build only.");
   };
   const cols: Column<CompanyRow>[] = [
     { key: "c", header: "Company", rowHeader: true, wrap: true, cell: (r) => <>{r.name} ({r.symbol}, {r.region}){r.urgent && <> <Badge tone="warn" dot={false}>Urgent</Badge></>}</> },
     { key: "m", header: "Served", wrap: true, cell: (r) => `${r.mode} (${WHY[r.why] ?? r.why})${r.serve ? `; ${servedText(r.serve)}` : ""}` },
-    { key: "a", header: "Today's deck", cell: (r) => gradeText(r.v1 ?? undefined) },
-    { key: "b", header: "Engine's deck", cell: (r) => gradeText(r.v2 ?? undefined) },
+    { key: "b", header: "Grade", cell: (r) => gradeText(r.v2 ?? undefined) },
     { key: "s", header: "Clean builds", wrap: true, cell: (r) => `${r.clean_streak ?? 0} of ${r.need} (passing ${r.streak})${r.last_why ? `; ${r.last_why}` : ""}` },
-    { key: "f", header: "Last findings", wrap: true, cell: (r) => [...(r.v2?.findings ?? []).slice(0, 3).map((f) => `engine ${f.code} ${f.severity}: ${f.message}`),
-      ...(r.v1?.findings ?? []).slice(0, 2).map((f) => `today ${f.code} ${f.severity}: ${f.message}`)].join("; ") || "–" },
+    { key: "f", header: "Last findings", wrap: true, cell: (r) => (r.v2?.findings ?? []).slice(0, 3).map((f) => `${f.code} ${f.severity}: ${f.message}`).join("; ") || "–" },
     { key: "x", header: "", action: true, cell: (r) => (
       <div className="k-row">
-        <Select label={`Mode of ${r.symbol}`} small value={r.stored ?? "default"} disabled={busy} onChange={(v) => setMode(r, v)} options={MODES} />
-        <button type="button" className="btn quiet sm" disabled={busy || r.mode === "v1"} onClick={() => setAsk({ scope: "company", row: r })}>Roll back</button>
+        <Select label={`Mode of ${r.symbol}`} small value={shown(r.stored)} disabled={busy} onChange={(v) => setMode(r, v)} options={MODES} />
+        <button type="button" className="btn quiet sm" disabled={busy || r.mode === "last_good"} onClick={() => setAsk({ scope: "company", row: r })}>Roll back</button>
       </div>) },
   ];
   const issueCols: Column<IssueRow>[] = [
@@ -101,7 +96,7 @@ export function CompanyDeckPanel() {
   ];
   return (
     <Card label="Company decks" testId="company-decks">
-      <CardHead title="Company decks" info="Which deck a company's download is. In shadow, readers get today's deck exactly as before while the company engine builds the company's deck behind it (at most four an hour) and grades it beside today's. v2 serves the best graded version. Roll back returns a company, or every company, to today's deck at once." />
+      <CardHead title="Company decks" info="How a company's download is served. v2 serves the company engine's build (a build with a P0 gives way to the last passing one); Last passing build only serves the last build that passed its checks and builds nothing new. Roll back serves a company, or every company, its last passing build only at once; a company with none answers that it is not ready." />
       {!s ? <Skeleton label="Reading the company decks' switches" lines={3} /> : (
         <>
           <p className="k-small" data-testid="company-decks-global">{companyGlobalLine(s)}</p>
@@ -113,28 +108,22 @@ export function CompanyDeckPanel() {
                 {s.auto.on ? "Turn the automatic switch off" : "Turn the automatic switch on"}</button>
             </div>)}
           <div className="k-toolbar">
-            <Select label="Every company" value={s.all?.mode ?? "default"} disabled={busy} options={MODES}
+            <Select label="Every company" value={shown(s.all?.mode)} disabled={busy} options={MODES}
               onChange={(v) => void send("/admin/company-engine/mode", "PUT", { scope: "all", mode: v }, `Every company set to ${v}.`)} />
             {s.rollback_all
               ? <button type="button" className="btn quiet sm" disabled={busy} onClick={() => void send("/admin/company-engine/rollback", "DELETE", undefined, "The rollback is lifted.")}>Lift the rollback</button>
               : <button type="button" className="btn quiet sm danger" disabled={busy} onClick={() => setAsk({ scope: "all" })} data-testid="company-decks-rollback-all">Roll back every company</button>}
           </div>
-          <div className="k-toolbar">
-            <Select label="Market" value={region} onChange={setRegion} options={[{ value: "IN", label: "India" }, { value: "US", label: "US" }]} />
-            <Field label="Symbol" value={sym} onChange={(e) => setSym(e.target.value.toUpperCase())} placeholder="TCS" />
-            <button type="button" className="btn quiet sm" disabled={!sym.trim() || busy} onClick={() => { setMode({ region, symbol: sym.trim() }, "shadow"); setSym(""); }}>Shadow it</button>
-          </div>
           {issues && issues.companies.length > 0 && <DataTable label="Served with known issues, worst first" columns={issueCols} rows={issues.companies} rowKey={(r) => `${r.region}:${r.symbol}`} stack />}
-          {issues && issues.shadow.length > 0 && <DataTable label="In shadow: would be served with known issues" columns={issueCols} rows={issues.shadow} rowKey={(r) => `s:${r.region}:${r.symbol}`} stack />}
           {s.companies.length > 0 && <DataTable label="Companies and their decks" columns={cols} rows={s.companies} rowKey={(r) => `${r.region}:${r.symbol}`} stack />}
           {s.audit.length > 0 && <DataTable label="Changes, newest first" columns={auditCols} rows={s.audit.slice(0, 15)} rowKey={(a, i) => `${a.at}-${i}`} />}
           <CompanyFlagHolds />
         </>
       )}
       {ask && (
-        <ConfirmDialog title={ask.scope === "all" ? "Roll every company back to today's deck?" : `Roll ${ask.row.symbol} back to today's deck?`} confirmLabel="Roll back"
+        <ConfirmDialog title={ask.scope === "all" ? "Serve every company its last passing build only?" : `Serve ${ask.row.symbol} its last passing build only?`} confirmLabel="Roll back"
           onConfirm={rollback} onClose={() => setAsk(null)} busy={busy}>
-          {ask.scope === "all" ? "Every company's download is today's deck at once, whatever else is set. Lift the rollback here when you're ready." : "The company's download is today's deck at once."}
+          {ask.scope === "all" ? "Every company's download is its last passing build at once, whatever else is set, and nothing new is built; a company with none answers that it is not ready. Lift the rollback here when you're ready." : "The company's download is its last passing build at once and nothing new is built for it; with none, it answers that it is not ready."}
         </ConfirmDialog>
       )}
     </Card>

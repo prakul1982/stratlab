@@ -185,7 +185,8 @@ def test_every_measure_an_indian_lens_reads_from_presentations_is_asked():
     for fam in _families():
         asked = {it.key for it in C.items_for(fam)}
         for k in L.load()[fam].kpis:
-            if k.source_kind in ("page", "sector_metrics", "sec_filing") or k.reader in elsewhere or k.id in from_change:
+            # (changed on purpose, lens200: "accounts", a figure worked out from the filed accounts, is read off the stored page like "page")
+            if k.source_kind in ("page", "accounts", "sector_metrics", "sec_filing") or k.reader in elsewhere or k.id in from_change:
                 continue
             assert any(f.key in asked for f in k.figure), (fam, k.id)
 

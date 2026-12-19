@@ -1,0 +1,360 @@
+{
+ "family": "cinemas",
+ "precedence": 30,
+ "name": "Film exhibition",
+ "names": "cinemas?\\b|multiplex\\w*|film exhibition|movie theat(?:re|er)s?|movie screens?|\\bexhibitors?\\b|motion picture theaters?",
+ "theme": "cinema|multiplex|film exhibition|movie theat",
+ "vetoes": [],
+ "kpis": [
+  {
+   "id": "screens",
+   "name": "Screens",
+   "definition": "Screens open at the period's end",
+   "unit": "count",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "screens"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    1,
+    20000
+   ],
+   "core": true
+  },
+  {
+   "id": "footfalls",
+   "name": "Footfalls",
+   "definition": "Tickets sold (admissions) in the period",
+   "unit": "million",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "footfalls"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0.01,
+    2000
+   ],
+   "core": true
+  },
+  {
+   "id": "atp",
+   "name": "Average ticket price",
+   "definition": "Box office revenue over tickets sold, as stated",
+   "unit": "₹",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "atp"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    20,
+    5000
+   ],
+   "core": true
+  },
+  {
+   "id": "sph",
+   "name": "Spend per head",
+   "definition": "Food and drink revenue over admissions, as stated",
+   "unit": "₹",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "sph"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    5,
+    5000
+   ],
+   "core": true
+  },
+  {
+   "id": "occupancy",
+   "name": "Occupancy",
+   "definition": "Seats sold over seats offered, as stated",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "cinema_occupancy"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": true
+  },
+  {
+   "id": "ebitda",
+   "name": "EBITDA margin",
+   "definition": "Earnings before interest, tax, depreciation and amortisation over revenue, the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "accounts",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "ebitda"
+    }
+   ],
+   "range": [
+    -100,
+    100
+   ],
+   "core": true
+  },
+  {
+   "id": "debt_ebitda",
+   "name": "Debt / EBITDA",
+   "definition": "Borrowings at the year's end over the year's EBITDA",
+   "unit": "x",
+   "direction": "lower",
+   "period": "year",
+   "source_kind": "accounts",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "debt_ebitda"
+    }
+   ],
+   "range": [
+    -50,
+    50
+   ],
+   "core": true
+  },
+  {
+   "id": "asset_turns",
+   "name": "Asset turns",
+   "definition": "The year's revenue over the fixed assets at the year's end (net block), from the filed accounts",
+   "unit": "x",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "accounts",
+   "figure": [
+    {
+     "bucket": "working_capital",
+     "key": "fixed_asset_turnover"
+    }
+   ],
+   "reader": "ratios_table",
+   "range": [
+    0,
+    50
+   ],
+   "core": true
+  },
+  {
+   "id": "sales_1y",
+   "name": "Revenue growth",
+   "definition": "Revenue of the latest year against the year before",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "accounts",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "sales_1y"
+    }
+   ],
+   "range": [
+    -100,
+    1000
+   ],
+   "core": true
+  },
+  {
+   "id": "ev_ebitda",
+   "name": "EV/EBITDA",
+   "definition": "Enterprise value over EBITDA (the valuation basis for capital-heavy businesses)",
+   "unit": "x",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "ev_ebitda"
+    }
+   ],
+   "core": true
+  },
+  {
+   "id": "ad_revenue",
+   "name": "Advertising revenue",
+   "definition": "Revenue from advertising on screen and in the cinemas in the period",
+   "unit": "₹ crore",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "ad_revenue"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0.1,
+    100000
+   ],
+   "core": false
+  },
+  {
+   "id": "screen_pipeline",
+   "name": "Screens being added",
+   "definition": "Screens signed or being built, not yet open, as the company states them on its document's date",
+   "unit": "count",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "screen_pipeline"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    1,
+    10000
+   ],
+   "core": false
+  },
+  {
+   "id": "net_debt",
+   "name": "Net debt",
+   "definition": "Borrowings less cash and liquid investments at the period's end (negative: net cash)",
+   "unit": "₹ crore",
+   "direction": "lower",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "net_debt"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -500000,
+    2000000
+   ],
+   "core": false
+  },
+  {
+   "id": "roce",
+   "name": "Return on capital employed",
+   "definition": "Operating profit over the capital employed in the business, the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "accounts",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "roce"
+    }
+   ],
+   "range": [
+    -100,
+    200
+   ],
+   "core": false
+  }
+ ],
+ "segments": [
+  {
+   "id": "box_office",
+   "name": "Box office",
+   "means": "Tickets sold",
+   "words": [
+    "ticket",
+    "box office",
+    "admission"
+   ]
+  },
+  {
+   "id": "food_beverage",
+   "name": "Food and drink",
+   "means": "Food and drink sold in the cinemas",
+   "words": [
+    "\\bfood\\b",
+    "beverage",
+    "\\bF&B\\b",
+    "concession"
+   ]
+  },
+  {
+   "id": "advertising",
+   "name": "Advertising",
+   "means": "Advertising on screen and in the cinemas",
+   "words": [
+    "advertis",
+    "\\bad\\b"
+   ]
+  },
+  {
+   "id": "convenience_other",
+   "name": "Convenience fees and other",
+   "means": "Online booking fees, gaming and other income",
+   "words": [
+    "convenience",
+    "gaming",
+    "other operating"
+   ]
+  },
+  {
+   "id": "film_distribution",
+   "name": "Film distribution",
+   "means": "Distributing films to cinemas",
+   "words": [
+    "distribution",
+    "film",
+    "production"
+   ]
+  }
+ ],
+ "company": {
+  "valuation_basis": "ev_ebitda",
+  "flags_skip": [
+   "inventory_days_vs_sales"
+  ],
+  "flags_extra": [
+   "cwip_stuck"
+  ],
+  "peer_scatter": [
+   "ev_ebitda",
+   "ebitda_margin"
+  ]
+ }
+}

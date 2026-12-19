@@ -24,7 +24,6 @@ Layers of two companies or fewer
 2 layers of 2 member companies or fewer, 2 companies: the company, what it does and its key figures, one row each
 
 
-
  Layer                                  Company                         What it does                                                Revenue         Net margin      Year
 
 
@@ -79,13 +78,10 @@ def test_outlier_range_never_reads_a_growth_printed_with_its_base():
 # ---------- P0 3: a lender's NII / assets ----------
 def test_nii_assets_beyond_half_of_assets_is_not_meaningful():
     """The live R60 Non-bank lenders deck: "NII / assets 6588.1%", 157.6%, 486.6% and a range "12.5% to 6588.1%"."""
-    from app import deck
     from app.intel import theme_data as D
     c = {"symbol": "X", "name": "X", "nii_assets": 6588.1, "net": 0.1, "revenue": 8273.0}
     assert D.in_median(c, "nii_assets") is None
-    assert deck.not_meaningful(c, "nii_assets") and deck.co_cell(c, "nii_assets", str) == deck.NM
     ok = {**c, "nii_assets": 8.6}
-    assert D.in_median(ok, "nii_assets") == 8.6 and deck.co_cell(ok, "nii_assets", str) == "8.6%"
 
 
 # ---------- 7: an addition outside the figures says why ----------
@@ -220,29 +216,6 @@ def test_farm_inputs_are_the_core_of_a_fertilizers_theme_and_chemical_suppliers_
     assert row.startswith("outside the theme's core business (specialty and industrial chemical makers")
 
 
-def test_the_core_and_adjacent_row_says_who_is_outside_the_core_business():
-    from app import deck
-    v = {"core_kind": "fertiliser and crop-protection makers",
-         "adjacent": [{"symbol": "P", "name": "Pidilite Industries Ltd", "kind": "specialty and industrial chemical makers", "unrelated": True},
-                      {"symbol": "S", "name": "SRF Ltd", "kind": "commodity chemical and petrochemical makers"}]}
-    row = deck.adjacent_row(v)
-    assert "1 company whose principal business is another kind are adjacent participants: commodity chemical and petrochemical makers 1 (SRF Ltd)" in row[1]
-    assert "outside the theme's core business: specialty and industrial chemical makers 1 (Pidilite Industries Ltd)" in row[1]
-
-
-# ---------- P0 2: provisional members ----------
-def test_members_not_checked_yet_are_said_provisional_in_the_counts():
-    """The owner's review of the live R60 Non-bank lenders deck: 126 not checked yet 295 in informative layers."""
-    from app import deck
-    assert deck.provisional_words(125) == "; 125 of them provisional: not yet checked against their own descriptions"
-    assert deck.provisional_words(1) == "; 1 of them provisional: not yet checked against its own description" and deck.provisional_words(0) == ""
-    v = {"evidence": {"A": "description_verified", "B": "industry_code_supported"},
-         "membership_evidence": {"description_verified": 1, "industry_code_supported": 1},
-         "members": [{"symbol": s, "layer": "L"} for s in ("A", "B", "C", "D")]}
-    got = deck.informative_mix(v, 4)
-    assert got.endswith("2 not checked; 2 of them provisional: not yet checked against their own descriptions")
-
-
 # ---------- P0 3: sector metric schemas ----------
 def test_a_reits_ffo_affo_and_p_ffo_from_its_filed_lines():
     """The owner's review of the live R60 REITs deck: no FFO or AFFO."""
@@ -280,34 +253,6 @@ def test_a_pc_insurers_loss_expense_and_combined_ratios_from_its_filed_lines():
     assert (got["loss_ratio"]["v"], got["expense_ratio"]["v"], got["combined_ratio"]["v"]) == (65.0, 29.0, 94.0)
     assert "sbc_share" not in got                                # an insurer's stock pay says nothing of how it underwrites
     assert S.family_of("US", {"profile": "insurer"}) == "us"
-    from app import deck
-    assert [c[0] for c in deck.co_cols([{"loss_ratio": 65.0, "combined_ratio": 94.0, "profile": "insurer", "bank": True}])
-            if c[0] in ("loss_ratio", "combined_ratio")] == ["loss_ratio", "combined_ratio"]
-
-
-def test_a_banks_revenue_basis_is_printed_under_the_table_of_its_figure():
-    """The owner's review of the live R60 Regional banks deck: Huntington's $8.17 bn against $8.231 bn, "a stated basis visible in the deck"."""
-    from app import deck
-    hban = {"symbol": "HBAN", "name": "Huntington Bancshares Inc", "revenue": 8166.0, "cap": 25000.0,
-            "revenue_basis": {"key": "bank_nii", "words": "net interest income plus noninterest income, as filed", "standard": "US GAAP", "fte": False,
-                              "lines": [{"line": "net interest income", "value": 5991.0}, {"line": "noninterest income", "value": 2175.0}]}}
-    got = deck.basis_line([hban])
-    assert got.startswith("Revenue, as each company files it: net interest income plus noninterest income, as filed (US GAAP): all 1")
-    assert "not on the fully taxable-equivalent (FTE) basis" in got
-    assert "Huntington Bancshares Inc: net interest income $5,991 m + noninterest income $2,175 m = $8,166 m" in got
-    assert deck.basis_line([{"symbol": "X", "revenue": 1.0}]) == ""
-
-
-# ---------- P1 4: the sources of the companies add up ----------
-def test_the_universe_line_names_every_source_so_the_counts_add_up():
-    """The owner's review of the live R60 Homebuilders deck: "38 companies (29 in the exchange's industry list, 6 added by the AI)"."""
-    from app import deck
-    v = {"placements": {"base": 29, "named": 0, "added": 6},
-         "members": [{"symbol": s, "name": n, "source": "words"} for s, n in (("TPH", "Tri Pointe Homes, Inc."), ("MHK", "Mohawk Industries Inc"),
-                                                                              ("BLDR", "Builders FirstSource, Inc."))]}
-    got = deck.membership_words(v, 38)
-    assert got.startswith("38 companies (29 in the exchange's industry list, 6 added by the AI, 3 kept on their own words from other industries (Tri Pointe")
-    assert "Mohawk Industries" in got and "Builders FirstSource" in got
 
 
 # ---------- LIVE10A (the live review of R61), the theme engine's part ----------

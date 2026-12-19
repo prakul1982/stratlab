@@ -36,10 +36,3 @@ def test_a_reit_read_loses_its_payout_of_earnings_clause():
     out = A.without_clauses(read, A.EPS_PAYOUT)
     assert out["summary"] == "FY25 revenue was $5.75 billion." and out["bear"] == ["Interest coverage is 2.02 times."]
 
-
-def test_too_few_pes_say_nothing_of_peers():
-    from app import deck
-    val = {"pb": {"median": 1.1, "n": 12, "min": 0.7, "max": 1.5}, "pe": {"median": 9.0, "n": 1}, "peers": {"pe": {"n": 0}}}
-    assert deck.descriptive_line(val) == "The theme's own median P/B 1.1x (12 companies, 0.7x to 1.5x)"
-    val["pe"] = {"median": 20.0, "n": 17, "min": 10.0, "max": 40.0}
-    assert deck.descriptive_line(val).endswith("comparable peers for 0 of the 17 with a P/E, so no relative figure")

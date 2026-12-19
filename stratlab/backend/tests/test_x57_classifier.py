@@ -15,7 +15,6 @@ import pathlib
 
 import pytest
 
-from app import deck
 from app.intel import theme_base as B
 from app.intel import theme_check as C
 from app.intel import theme_data as D
@@ -221,7 +220,6 @@ def test_on_its_words_never_says_no_other_way_of_earning_unless_one_segment_is_s
     """Fails before: "(on its words): the map placed it here and its own words say the layer's name and no other way of earning" for Fiserv
     (financial solutions about half its revenue), J&J, Merck, L&T and Fortinet. Now the note says only that its words say the layer's name; a
     company whose words name another way says it also earns from it; "no other way of earning" only with one reportable segment stored."""
-    assert "no other way of earning" not in deck.ON_WORDS_NOTE
     base = {"in": True, "why": "", "by_words": True}
     model = {"model": {"id": "payments", "family": "payments"}}
     assert "no other way of earning" not in D.comparison_said(base, model)
@@ -230,9 +228,6 @@ def test_on_its_words_never_says_no_other_way_of_earning_unless_one_segment_is_s
     assert "no other way" not in D.comparison_said({**base, "segments_n": 6}, model)
     also = D.comparison_said({**base, "also_earns": ["contract_manufacturing"]}, model)
     assert also.endswith("it also earns from making products to other companies' designs and orders")
-    note = deck.also_notes([{"name": "Syngene International Ltd", "also_earns": ["contract_manufacturing"]}, {"name": "Plain Ltd"}])
-    assert note == (" Syngene International Ltd: its words name the layer's business, and it also earns from making products to other "
-                    "companies' designs and orders.")
     assert "read at low confidence" in D.comparison_said({"in": True, "why": "", "read_low": True}, model)
 
 
@@ -334,10 +329,6 @@ def test_a_parent_in_one_layer_and_its_subsidiary_in_another_add_its_revenue_onc
     assert not rows_["AMBUJA"].get("adjacent") and rows_["AMBUJA"]["holds_elsewhere"][0]["symbol"] == "ORIENT"
     pan = D.layer_block("Pan-India", [rows_["ULTRA"], rows_["AMBUJA"]], set())
     assert pan["revenue"] == 88512.0 + 40656.0 - 3000.0 and pan["double_elsewhere"][0]["name"] == "Orient Cement Ltd"
-    head = deck.layer_head(pan, pan["companies"], lambda x: f"₹{x:,.0f} cr")
-    assert "Orient Cement Ltd's revenue taken out of Ambuja Cements Ltd's, as it holds 72.7% and Orient Cement Ltd is counted in “Regional”" in head
-    assert "taken out of the parent's layer's revenue when the two are in different layers" in deck.parents_row(
-        {"parents": [{"name": "Orient Cement Ltd", "parent_name": "Ambuja Cements Ltd", "pct": 72.7, "quarter": "2026-09"}]})[2]
 
 
 # ---------- second wave: AIR-4, FMCG-5 and the release gate's "model contradicted" rows ----------

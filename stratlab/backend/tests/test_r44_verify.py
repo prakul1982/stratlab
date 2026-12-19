@@ -8,12 +8,10 @@ million on revenue of $133,188 million, a net margin of 63.8% (the live R43 Semi
 EBITDA margin is the stored page's, as the live R41 deck's appendix printed it. Every other company here is synthetic."""
 import re
 
-from app import deck
 from app.intel import theme_data as D
 from app.intel import theme_routes as T
 from scripts import deck_check
 from tests.test_export import texts
-from tests.test_r18_deck import deck_of
 from tests.test_theme1 import facts
 
 MU_SALES, MU_PROFIT, MU_EBITDA = 133188.0, 84969.0, 81.7          # Micron FY2026 (10-K, fiscal year ended Sep 2026), $ million
@@ -51,11 +49,6 @@ def semis_facts():
     return f
 
 
-def conf_rows(slides):
-    conf = deck.joined(deck.with_held(slides))  # deck89 (changed on purpose, owner 25 Nov): the data-confidence page is the appendix's "Method and coverage" · deck89 round 2 (changed on purpose, coordinator 25 Nov: the full records are kept with the deck, on the theme's page, not printed)
-    return {r[0]: r for b in conf.blocks if b["kind"] == "table" for r in b["rows"]}
-
-
 # ---------- 1. Micron FY2026: kept and marked verified, never suppressed by a generic threshold ----------
 def test_micron_fy2026_net_margin_is_verified_against_its_own_filing_and_kept(monkeypatch):
     r = D.company_row("US", "MU", micron())
@@ -66,22 +59,6 @@ def test_micron_fy2026_net_margin_is_verified_against_its_own_filing_and_kept(mo
     for cut in (60.0, 30.0, 10.0):       # the threshold only decides what is checked, never what is kept
         monkeypatch.setattr(D, "NET_UNUSUAL", cut)
         assert D.company_row("US", "MU", micron())["net"] == 63.8 and D.in_median(D.company_row("US", "MU", micron()), "net") == 63.8
-
-
-def test_the_semis_deck_counts_micron_in_the_net_margin_median_and_says_it_is_verified():
-    v, slides = deck_of("US", semis_map(), semis_facts())
-    lay = v["layers"][0]
-    assert lay["stats"]["net"]["n"] == 5 and lay["stats"]["net"]["max"] == 63.8 and lay["stats"]["net"]["median"] == 18.0
-    assert v["sections"]["medians"]["net"]["n"] == 5 and v["sections"]["medians"]["net"]["max"] == 63.8
-    ch = v["checks"]
-    assert [(x["symbol"], x["state"]) for x in ch["states"]] == [("MU", D.VERIFIED)] and [x["symbol"] for x in ch["verified"]] == ["MU"]
-    assert not ch["held"] and not ch["one_off"]
-    row = conf_rows(slides)["Verified figures"]
-    assert row[1].startswith("1 unusual figure verified against its own filed figures: Micron Technology Inc, net margin 63.8% (net profit "
-                             "$84,969 million over revenue $133,188 million, Sep 2026")
-    assert row[2] == "Kept in every median and ranking."
-    t = texts(slides)
-    assert "63.8%†" not in t and "63.8%" in t                 # the appendix shows it, unmarked
 
 
 # ---------- 2. the synthetic cases: unit mismatch (invalid), missing component (not reconciled), net above EBITDA with other income ----------
@@ -112,12 +89,6 @@ def test_a_missing_component_leaves_the_figure_not_reconciled_shown_and_out_of_t
     assert r["net"] == 70.0 and r["one_off"] and D.in_median(r, "net") is None
     assert r["verify"]["net"]["state"] == D.UNVERIFIED and r["verify"]["net"]["why"] == "no EBITDA margin is stored for the year to check it against"
     m = semis_map([{"name": "Missing Part Inc", "ticker": "MISS", "what": "makes memory chips"}])
-    v, slides = deck_of("US", m, {**semis_facts(), "MISS": f})
-    assert v["layers"][0]["stats"]["net"]["n"] == 5 and v["layers"][0]["net_all"]["n"] == 6
-    row = conf_rows(slides)["Net margin not reconciled"]
-    assert "Missing Part Inc (70.0% net: no EBITDA margin is stored for the year to check it against)" in row[1]
-    assert row[2].startswith("Marked † and left out of net-margin medians")
-    assert "70.0%†" in texts(slides)
 
 
 def realty(sym, name, other):
@@ -158,60 +129,14 @@ def test_a_margin_beyond_100_percent_is_judged_on_its_own_year_and_its_state_sai
     assert lo["ebitda"] == -250.0 and lo["verify"]["ebitda"]["state"] == D.VERIFIED
 
 
-# ---------- 3. one record, the same counts everywhere ----------
-def test_every_page_counts_the_same_records():
-    f = {**semis_facts(), "MISS": chip("MISS", "Missing Part Inc", 70.0), "UNIT": us(facts("UNIT", "Unit Slip Inc", [120.0, 125.0, 130.0, 133.188],
-                                                                                          [30.0] * 4, [80.0, 82.0, 84.0, MU_PROFIT], cap=500000))}
-    for y in f["MISS"]["years"]:
-        y["opm"] = None
-    m = semis_map([{"name": "Missing Part Inc", "ticker": "MISS", "what": "makes memory chips"}, {"name": "Unit Slip Inc", "ticker": "UNIT", "what": "makes memory chips"}])
-    v, slides = deck_of("US", m, f)
-    ch = v["checks"]
-    by = {x["symbol"]: x["state"] for x in ch["states"]}
-    assert by == {"MU": D.VERIFIED, "MISS": D.UNVERIFIED, "UNIT": D.INVALID}
-    assert [x["symbol"] for x in ch["verified"]] == ["MU"] and [x["symbol"] for x in ch["one_off"]] == ["MISS"]
-    assert [(x["symbol"], x["state"]) for x in ch["held"]] == [("UNIT", D.INVALID)]
-    rows = conf_rows(slides)
-    assert rows["Verified figures"][1].startswith("1 unusual figure") and rows["Net margin not reconciled"][1].startswith("1 net margin")
-    assert rows["Figure checks"][1].startswith("1 figure failed a check: Unit Slip Inc, net margin") and "(invalid: " in rows["Figure checks"][1]
-    t = texts(slides)
-    assert t.count("70.0%†") >= 1 and "63.8%†" not in t
-    lay = v["layers"][0]
-    assert lay["stats"]["net"]["n"] == 5            # Micron and the four chips; not the one not reconciled, not the invalid one
-
-
 # ---------- 4. coverage: "In informative layers: N of M (P%)", said once ----------
 def test_the_coverage_says_the_share_in_informative_layers_once_and_deck_check_reads_it():
     checked = {"value_chain": [{"layer": "Makers", "companies": [{"ticker": "A"}, {"ticker": "B"}, {"ticker": "C"}]},
                                {"layer": "Other x", "official": True, "basis": "rest", "companies": [{"ticker": "D"}, {"ticker": "E", "unread": True}]}]}
     assert D.layer_coverage(checked) == {"informative": 3, "placed": 5, "share": 60, "other": 2, "unread": 1, "other_name": "Other x"}
-    v, slides = deck_of("US", semis_map(), semis_facts())
-    assert v["coverage"] == {"informative": 5, "placed": 5, "share": 100, "other": 0, "unread": 0, "other_name": ""}
-    # tx2 (R46, updated on purpose): with the screening row the coverage table can need a page of its own (d1): read wherever it is
-    # deck89 (changed on purpose, owner 25 Nov): the data-confidence and coverage pages are the appendix's "Method and coverage"
-    cov = next(r for s in deck.with_held(slides) if s.title.startswith(deck.RECORDS_TITLE) for b in s.blocks if b["kind"] == "table"  # deck89 round 2 (changed on purpose, coordinator 25 Nov: the full records are kept with the deck, on the theme's page, not printed)
-               and b["head"] == deck.COVERAGE_HEAD for r in b["rows"] if r[0] == "In informative layers")
-    assert cov[1:] == ["5 of 5 (100%)", "every company in a layer the map names"]
-    view = {"members": [{"symbol": s, "layer": "Makers"} for s in "ABC"] + [{"symbol": "D", "layer": "Other x", "rest": True},
-                                                                          {"symbol": "E", "layer": "Other x", "rest": True, "unread": True}], "layers": []}
-    rows = deck.coverage_table(view, {"total": 5, "n": 5})
-    row = next(r for r in rows if r[0] == "In informative layers")
-    assert row[1] == "3 of 5 (60%)" and len(re.findall(r"\d+ of \d+", " ".join(row[1:]))) == 1
-    assert row[2].startswith("in a layer the map names; the other 2 in “Other x”, listed, never compared: 1 fit none of the map's layers; "
-                             "1 not placed yet")          # l55 (R55): apart from the membership state "not checked" (updated on purpose)
-    page = f"In informative layers   {row[1]}   {row[2]}"
-    assert deck_check.check_pages([page])["counts"]["other>40%"] == 0            # 2 of 5 outside: 40%, not over it # gl50 (R50, updated on purpose): every company outside informative layers counts, the not checked yet too
     hi = "In informative layers   40 of 100 (40%)   in a layer the map names; the other 60 in “Other”, listed, never compared: 45 fit none of the map's layers; 15 not checked yet"
     got = deck_check.check_pages([hi])
     assert got["counts"]["other>40%"] == 1 and "In informative layers 40 of 100 (40%); 60 outside them (60%)" in got["findings"][0]["text"]          # gl50 (R50, updated on purpose): every company outside informative layers counts, the not checked yet too
-
-
-def test_the_dive_and_the_deck_take_the_coverage_of_the_whole_map():
-    m = {"sector": "Pumps", "value_chain": [{"layer": "Makers", "companies": [{"ticker": "A"}, {"ticker": "B"}]},
-                                            {"layer": "Other pump companies", "official": True, "basis": "rest", "companies": [{"ticker": "C"}]}],
-         "sub_themes": [{"name": "S", "companies": [{"ticker": "D", "name": "D Co"}]}]}
-    want = {"informative": 2, "placed": 4, "share": 50, "other": 2, "unread": 0, "other_name": "Other pump companies"}
-    assert T.map_coverage(m) == want and T.deck_view("IN", m, {})["coverage"] == want      # a sub-theme-only company is in "Other" (d1)
 
 
 def test_deck_check_reads_the_count_when_its_cell_wraps_around_the_label():
@@ -236,7 +161,3 @@ def test_a_verified_loss_is_said_with_the_real_minus_in_its_reason_and_in_the_de
     extra = [{"name": "Loss Chip Inc", "ticker": "LOSS", "what": "makes memory chips"},
              {"name": "Deep Loss Inc", "ticker": "DEEP", "what": "makes memory chips"}]
     f = semis_facts() | {"LOSS": loss, "DEEP": deep}
-    v, slides = deck_of("US", semis_map(extra), f)
-    row = conf_rows(slides)["Verified figures"]
-    assert "−81.4%" in row[1] and not re.search(r"(?<![\w.])-\d", row[1])
-    assert deck_check.check_pages([texts(slides)])["counts"]["hyphen minus"] == 0

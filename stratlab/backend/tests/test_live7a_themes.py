@@ -6,12 +6,12 @@ from datetime import date, timedelta
 
 import pytest
 
-from app import deck
 from app.intel import theme_base as B
 from app.intel import theme_check as C
 from app.intel import theme_data as D
 from app.intel import theme_prices as P
 from app.intel import theme_routes as T
+from app.deckkit import figures as deckkit_figures  # noqa: E402  (rm199: moved out of the v1 deck modules)
 
 
 def _bars(start: date, end: date, f):
@@ -109,7 +109,6 @@ OWN_CASES_7A = [  # (text, name, shown): the same list as the page's (frontend/u
 def test_an_encyclopedia_lead_an_also_line_or_a_where_line_is_not_a_companys_own_words():
     for text, name, shown in OWN_CASES_7A:
         assert bool(B.own_words(text, name)) is shown, text
-    assert deck._what("Toyo Tire Corporation, commonly known as Toyo Tires, is a multinational tire maker", "TOYO Co., Ltd") == ""
 
 
 def test_a_line_cut_by_the_end_of_its_stored_description_loses_the_cut_word():
@@ -164,60 +163,15 @@ def test_a_claim_is_shown_with_a_dated_headline_only_when_the_headline_is_about_
     assert m["tailwinds"][0] == {"text": claim, "status": "general", "source": None}
 
 
-# ---------- LIVE7A-014: the deck's numbers ----------
-def test_ranges_and_medians_print_the_real_minus():
-    assert deck._span({"min": -14.1, "max": 23.6}) == "−14.1% to 23.6%" and deck.col_fmt("net", True)(-4.6) == "−4.6%"
-    assert deck._medn({"n": 4, "median": -2.0}) .startswith("−2.0%") and deck._cr(-1234) == "−1,234"
-
-
 def test_one_precision_in_a_text_a_column_and_a_chart():
-    assert deck.whole_figures("from 13.2% to 15.0%") == "from 13.2% to 15.0%" and deck.whole_figures("from 13.0% to 15.0%") == "from 13% to 15%"
-    assert deck._whole_rows([["A", "20.0%", "14.0%"], ["B", "19.6%", "16.0%"]]) == [["A", "20.0%", "14%"], ["B", "19.6%", "16%"]]
-    s = deck.Slide("t", "x")
-    s.add("hbars", (1, 1, 4, 3), cats=["a", "b"], vals=[36.0, 35.9], fmt="pct")
-    s.add("hbars", (1, 1, 4, 3), cats=["a", "b"], vals=[36.0, 21.0], fmt="pct")
-    deck.whole_deck([s])
-    assert [b["fmt"] for b in s.blocks] == ["pctk1", "pct1"] and deck._fmt("pctk1")[0](36.0) == "36.0%"
+    assert deckkit_figures.whole_figures("from 13.2% to 15.0%") == "from 13.2% to 15.0%" and deckkit_figures.whole_figures("from 13.0% to 15.0%") == "from 13% to 15%"
+    assert deckkit_figures._whole_rows([["A", "20.0%", "14.0%"], ["B", "19.6%", "16.0%"]]) == [["A", "20.0%", "14%"], ["B", "19.6%", "16%"]]
 
 
 def test_the_layer_parts_add_up_to_the_change_shown():
     assert D.round_to_sum([-2.34, 0.46, 0.34, 0.14, 0.07, 0.04], -1.3) == [-2.3, 0.5, 0.3, 0.1, 0.1, 0.0]
     got = D.round_to_sum([-2.26, 0.46, 0.34, 0.14, 0.07, 0.04], -1.2)
     assert round(sum(got), 1) == -1.2
-
-
-def test_a_row_carries_its_kept_reason_before_the_whole_company_mark_and_a_mark_s_note_only_with_its_row():
-    from tests.test_deck_look import full_view
-    v = full_view()
-    lay = v["layers"][0]
-    c0 = lay["companies"][0]
-    c0["model_out"] = "unclear"
-    c0["calc"] = {"in": False, "why": "way of earning not shown"}
-    lay["company_wide"] = [c0["symbol"]]
-    slides = deck.theme_plan(v)[0]
-    # lane d1 (updated on purpose): a layer of two companies is rows of the "Smaller layers" page, which marks a row the same way
-    s = next(x for x in slides if x.title.startswith(("Layer 1 · ", deck.SMALL_TITLE)))
-    tbl = next(b for b in s.blocks if b["kind"] == "table")
-    name = next(c_ for r in tbl["rows"] if isinstance(r, list) for c_ in r[:2] if str(c_).startswith(c0["name"]))
-    assert name.endswith("(insufficient evidence)")          # (updated on purpose, ex49: the mark is the reason's kind)
-    notes = deck.page_said(deck.with_held(slides), s.title)          # deck89 (changed on purpose, owner 25 Nov: short footnotes): with its notes in full in the appendix · deck89 round 2 (changed on purpose, coordinator 25 Nov: the full records are kept with the deck, on the theme's page, not printed)
-    whole_rows = any(str(c_).endswith("(whole company)") for r in tbl["rows"] if isinstance(r, list) for c_ in r[:2])
-    assert "(insufficient evidence):" in notes and ("(whole company):" in notes) == whole_rows          # a mark's note only with a row that carries it
-
-
-def test_the_contents_line_for_tailwinds_and_risks_uses_the_page_s_own_counts():
-    from tests.test_deck_look import full_view
-    v = full_view()
-    v["tailwinds"] = [{"text": f"Tailwind {i}", "status": "current", "source": {"headline": "h", "at": "2026-10-01", "outlet": "o", "url": ""}}
-                      for i in range(6)]
-    v["risks"] = [{"text": f"Risk {i}", "status": "general", "source": None} for i in range(6)]
-    slides = deck.theme_plan(v)[0]
-    page = next(s for s in slides if s.title == "Tailwinds and risks")
-    row = next(r for s in slides if s.title == "Contents" for b in s.blocks for r in b.get("rows") or [] if r[0] == "Tailwinds and risks")
-    # the live deck's contents said "4 tailwinds and 4 risks; 5 with a dated headline ... that shows it is still current" over a page of 2 and 2
-    # deck89 (changed on purpose, owner 25 Nov): the dated updates follow the tailwinds and risks, and the contents' line says so after them
-    assert row[1].removesuffix("; then the companies' dated updates.").rstrip(".") + "." == "4 tailwinds and 4 risks shown, 4 with a dated source; the rest are on the theme's page."
-    assert page.subtitle.startswith("4 tailwinds and 4 risks, 4 of the 8 with a dated source")
 
 
 # ---------- LIVE7A-025, LIVE7A-008, LIVE7A-017 ----------

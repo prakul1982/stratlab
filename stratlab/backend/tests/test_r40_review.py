@@ -14,68 +14,19 @@ import importlib.util
 import os
 import re
 
-from app import deck
 from app.intel import theme_base as B
 from app.intel import theme_check as C
 from app.intel import theme_data as D
-from tests.test_deck_look import full_view
 from tests.test_exact_replay import RECOVERED, live, now_layers, pre_map, replay
 from tests.test_export import texts
+from app.deckkit import fonts as deckkit_fonts  # noqa: E402  (rm199: moved out of the v1 deck modules)
+from app.deckkit import text as deckkit_text  # noqa: E402  (rm199: moved out of the v1 deck modules)
+from app.deckkit import versions as deckkit_versions  # noqa: E402  (rm199: moved out of the v1 deck modules)
 
 PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), "scripts", "deck_check.py")
 spec = importlib.util.spec_from_file_location("deck_check_r40", PATH)
 DC = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(DC)
-
-
-# ---------- 1. the repeated word ----------
-def test_the_peer_set_never_puts_one_the_beside_another_on_any_wrap():
-    for sets in ({"sector": 93, "sector_theme": 1}, {"sector": 5}, {"sector_theme": 4}):
-        words = deck.peer_set_words({"sets": sets})
-        assert "this theme" in words and "the theme" not in words and deck.untwin(words)[1] == []
-        for width in range(3, 14):                     # every line break: the last word of a line is never the first of the next
-            toks = words.split()
-            for i in range(0, len(toks), width):
-                if i + width < len(toks):
-                    assert toks[i + width - 1].lower() != toks[i + width].lower()
-    assert deck.peer_set_words({"sets": {"sector": 93, "sector_theme": 1}}) == (
-        "(own sector, similar market value: outside this theme for 93, with this theme's other companies counted for 1)")
-    assert "outside this theme" in deck.PEERS_ROW[1]
-
-
-def test_a_repeated_word_is_said_once_whatever_its_case_and_a_name_stays():
-    assert deck.untwin("outside the the theme") == ("outside the theme", ["repeated word"])
-    assert deck.untwin("The the median Of of 5") == ("The median Of 5", ["repeated word"])
-    assert deck.untwin("margins margins rose")[0] == "margins rose"
-    for clean in ("Bora Bora Resorts", "R R Kabel Ltd", "It had had a merger.", "outside this theme"):
-        assert deck.untwin(clean) == (clean, [])
-
-
-def test_a_word_repeated_after_the_text_was_repaired_is_said_once_before_the_deck_is_stored_and_counted():
-    slides = deck.theme_plan(full_view())[0]
-    gate = slides[0].gate
-    assert all(x["id"] != "prose" or "repeated word" not in x["note"] for x in gate["items"])
-    s = slides[2]
-    s.blocks.append({"kind": "text", "paras": ["Figures of of the theme's companies"], "box": (1, 1, 5, 0.5)})
-    s.subtitle = "The the largest companies"
-    lay = deck.layout_gate([s])
-    assert s.subtitle == "The largest companies" and s.blocks[-1]["paras"] == ["Figures of the theme's companies"]
-    assert len(lay["twins"]) == 2 and all(x["why"] == "repeated word" for x in lay["twins"])
-    got = deck.with_layout(gate, {**lay, "all_tidied": lay["twins"]})
-    prose = next(x for x in got["items"] if x["id"] == "prose")
-    assert prose["note"] == "2 text repairs (doubled words, punctuation, hyphens); 2 repeated words said once"
-
-
-def test_a_repeated_word_left_in_a_cell_fails_the_prose_item():
-    v = full_view()
-    slides = deck.theme_plan(v)[0]
-    t = next(s for s in slides if any(b["kind"] == "table" for b in s.blocks))
-    b = next(b for b in t.blocks if b["kind"] == "table")
-    b["rows"] = [list(r) for r in b["rows"]]
-    b["rows"][0][0] = "the the cell"
-    got = deck.publication_gate(slides, v, [])
-    prose = next(x for x in got["items"] if x["id"] == "prose")
-    assert not prose["ok"] and any(d["why"] == "text: repeated word" for d in got["dropped"])
 
 
 def test_deck_check_counts_a_repeated_word_on_a_line_and_across_a_line_break_of_running_text():
@@ -142,10 +93,6 @@ def test_another_business_is_dropped_from_the_theme_and_named_once_with_its_indu
     assert {k: counted["placements"][k] for k in ("total", "placed", "base")} == {"total": 91, "placed": 91, "base": 91}
     assert {x["ticker"] for x in live("semis")["placements"]["off_industry"]} == {"DQ", "TE", "TYGO", "FTCI", "SUNE", "ASTI", "MAXNQ"}
     v = {"placements": {"off_industry": [x for x in live_off if x["ticker"] in ("SPH", "FGPR")]}}
-    assert deck.off_industry_line(v) == ("Filed under Retail-Miscellaneous Retail but in another business: Suburban Propane Partners LP, "
-                                         "Ferrellgas Partners L P.")
-    # c1: a name ending in a full stop is not given a second one ("Madison Technologies Inc..")
-    assert deck.off_industry_line({"placements": counted["placements"]}).endswith("Amaze Holdings, Inc.")
 
 
 def test_a_company_the_map_named_is_never_dropped():
@@ -204,28 +151,6 @@ def test_a_half_showing_fewer_than_split_part_companies_in_its_figures_is_undone
 
 # ---------- 6. "Other" counted on the coverage ----------
 def test_the_coverage_says_how_many_companies_fit_none_of_the_map_s_layers_and_deck_check_flags_over_40_percent():
-    v = full_view()
-    v["members"] = ([{"symbol": f"A{i}", "layer": "Makers"} for i in range(6)]
-                    + [{"symbol": f"O{i}", "layer": "Other test companies", "rest": True} for i in range(4)]
-                    + [{"symbol": "S1", "layer": "Named in a sub-theme only"}])
-    v["coverage"] = None          # R44 (updated on purpose): the members set by hand here, so the count is taken from them (rest_count)
-    v["placements"] = {**(v.get("placements") or {}), "off_industry": [{"ticker": "PRO", "name": "Propane Co", "industry": "Retail-Miscellaneous Retail"}]}
-    # lane d1 (updated on purpose): every company is counted (a company named in a sub-theme only is in "Other" on a real map), and the row
-    # says those that fit none apart from those not checked yet
-    assert deck.rest_count(v) == (4, 11, "Other test companies", 0)
-    slides = deck.theme_plan(v)[0]
-    t = texts(deck.with_held(slides))  # deck89 round 2 (changed on purpose, coordinator 25 Nov: the full records are kept with the deck, on the theme's page, not printed)
-    # R44 (updated on purpose): the companies placed counted once, in the row's "In informative layers 7 of 11 (64%)"
-    # l55 (R55, updated on purpose): with the evidence states kept, the informative layers' companies are said by state before the "Other" group
-    assert re.search(r"in a layer the map names(?: \(by membership evidence: [^()]*\))?; the other 4 in “Other test companies”, listed, never "
-                     r"compared: 4 fit none of the map's layers", t)
-    assert "Filed under Retail-Miscellaneous Retail but in another business: Propane Co." in t
-    # c1 (R44, updated on purpose): with the "From other industries" row the coverage table may have a page of its own after the checks
-    # deck89 (changed on purpose, owner 25 Nov): the data-confidence and coverage pages are the appendix's "Method and coverage"
-    rows = [r for s in deck.with_held(slides) if s.title.startswith(deck.RECORDS_TITLE) for b in s.blocks          # deck89 round 2 (changed on purpose, coordinator 25 Nov: the full records are kept with the deck, on the theme's page, not printed)
-            if b["kind"] == "table" and b["head"] == deck.COVERAGE_HEAD for r in b["rows"]]
-    assert ["In informative layers", "7 of 11 (64%)"] == rows[[r[0] for r in rows].index("In informative layers")][:2]       # R44 (updated on purpose)
-    assert deck.coverage_table_flags(rows, v, deck.coverage(v)) == []
     low = DC.check_text("A\nB\n In no layer   40 of 100   companies fit none of the map's layers (in “Other”)\n\f")
     high = DC.check_text("A\nB\n In no layer   50 of 100   companies fit none of the map's layers (in “Other”)\n\f")
     assert low["counts"]["other>40%"] == 0 and high["counts"]["other>40%"] == 1
@@ -241,7 +166,7 @@ def test_the_deck_s_cache_key_changes_with_the_dive_text_and_the_sector_figure_r
     from app.intel import theme_routes as TR
     args = ("IN", "Automotive", "pdf", date(2026, 11, 12), 1, False, (True, False), 0)
     key = TR.deck_key(*args)
-    assert key == ("IN", "automotive", "pdf", "2026-11-12", 1, False, (True, False), B.RULES, deck.THEME_DECK_VERSION,
+    assert key == ("IN", "automotive", "pdf", "2026-11-12", 1, False, (True, False), B.RULES, deckkit_versions.THEME_DECK_VERSION,
                    f"td{D.DIVE_TEXT}", f"sm{S.VERSION}", 0)
     monkeypatch.setattr(D, "DIVE_TEXT", D.DIVE_TEXT + 1)
     assert TR.deck_key(*args) != key
@@ -250,26 +175,3 @@ def test_the_deck_s_cache_key_changes_with_the_dive_text_and_the_sector_figure_r
     monkeypatch.setattr(S, "VERSION", S.VERSION + 1)
     assert TR.deck_key(*args) != key
 
-
-def test_a_coloured_table_cell_is_measured_bold_so_its_row_holds_it_whole():
-    """R40 (live Consumer retail deck, p. 6: "Online retailers / and…"): the highest and lowest layers' names are drawn bold and coloured;
-    measured plain, the lowest one's row had a line too few at the width where bold wraps once more, and the name was cut."""
-    from app import deck as D
-    D._fonts()
-    name = "Online retailers and marketplaces"
-    for w0 in (1.43, 1.55, 1.66):
-        b = {"head": ["Layer", "Companies"], "rows": [[name, "15"], ["Home improvement", "3"]], "widths": [w0, 1.2],
-             "colors": {(0, 0): D.DOWN}, "tight": True}
-        lay = D.table_layout(b, w0 + 1.2, 9.0)
-        size, cw = lay["size"], lay["widths"][0]
-        need = len(D.wrap(name, size, cw - 0.2, True))
-        held = round((lay["heights"][1] - 0.12) / (size * 1.3 / 72))
-        assert held >= need, (w0, size, need, held)
-
-
-def test_a_paragraph_cut_to_its_lines_never_ends_on_a_joining_word():
-    from app import deck as D
-    D._fonts()
-    for w in (1.25, 1.4, 1.6, 2.0):
-        got = D.fit_paras(["Online retailers and marketplaces of every kind and size"], 11, w, 2 * D._lh(11))
-        assert got and not D._JOINER.search(got[-1].rstrip("…")), (w, got)

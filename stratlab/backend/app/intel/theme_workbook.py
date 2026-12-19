@@ -23,7 +23,7 @@ LAYER_WORDS = {"renamed": "Layer renamed", "split": "Layer split", "merged": "La
 
 
 def _money_fmt(region: str) -> str:
-    from ..deck import INDIAN_FORMAT            # the decks' own Indian grouping (DD-053)
+    from ..deckkit.figures import INDIAN_FORMAT            # the decks' own Indian grouping (DD-053)
     return INDIAN_FORMAT if region == "IN" else USD
 
 

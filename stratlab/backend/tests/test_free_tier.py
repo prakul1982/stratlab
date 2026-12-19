@@ -315,8 +315,9 @@ def test_a_free_reader_opening_a_company_basic_already_read_costs_nothing(counts
 def test_the_sample_deck_is_the_kept_theme_pdf(monkeypatch):
     from app import computed, main, sample_deck
     # (updated on purpose, blog2: each kept deck says the versions it was made under, as computed.put records them; only today's are offered)
-    now_v = {"versions": computed.versions("deck:theme")}
-    rows = [{"id": "old", "label": "India defence (PDF, 2026-11-11)", "region": "IN", "meta": {"versions": [0, 0, 0, 0]}},
+    # (changed on purpose, rm199: only a deck the theme engine drew is offered, its gate says "engine": true)
+    now_v = {"versions": computed.versions("deck:theme"), "gate": {"engine": True}}
+    rows = [{"id": "old", "label": "India defence (PDF, 2026-11-11)", "region": "IN", "meta": {"versions": [0, 0, 0, 0], "gate": {"engine": True}}},
             {"id": "a", "label": "Railways (PDF, 2026-11-10)", "region": "IN", "meta": now_v},
             {"id": "b", "label": "India defence (PPTX, 2026-11-09)", "region": "IN", "meta": now_v},
             {"id": "c", "label": "India defence (PDF, 2026-11-08)", "region": "IN", "meta": now_v}]
@@ -338,7 +339,7 @@ def test_the_sample_deck_link_downloads_the_deck_it_names_even_after_a_newer_one
     """LIVE12B-021: the Plans page read /info ("Cement"), a newer deck was kept, and the download was the newest (Oil and gas): the link
     carries the id /info named and gets that deck while it is still a current kept PDF; an id no longer kept falls back to the pick."""
     from app import computed, main
-    now_v = {"versions": computed.versions("deck:theme")}
+    now_v = {"versions": computed.versions("deck:theme"), "gate": {"engine": True}}          # (changed on purpose, rm199: engine decks only)
     rows = [{"id": "cem", "label": "Cement (PDF, 2026-11-17)", "region": "IN", "meta": now_v}]
     monkeypatch.setattr(computed, "entries", lambda kind, q="", region="", limit=500: rows if kind == "deck:theme" else [])
     monkeypatch.setattr(computed, "get_hk", lambda kind, hk: {"value": base64.b64encode(f"%PDF-{hk}".encode()).decode()})

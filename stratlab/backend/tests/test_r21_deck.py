@@ -7,15 +7,12 @@ import json
 
 import pytest
 
-from app import deck
 from app.intel import ai as A
 from app.intel import theme_base as B
 from app.intel import theme_check as C
 from app.intel import theme_data as D
 from app.intel import theme_routes as T
-from tests.test_deck_look import full_view
 from tests.test_export import plain, table_of, texts
-from tests.test_r18_deck import deck_of
 from tests.test_r20_deck import it_theme
 from tests.test_theme1 import facts
 from tests.test_research_api import api  # noqa: F401
@@ -116,8 +113,6 @@ def test_it_services_has_the_maps_layers_only_and_plain_industry_names():
     names = [v["layer"] for v in m2["value_chain"]]
     assert names[0] == "Application development and maintenance" and not any(n in ("Computers - Software & Consulting", "IT services", "IT-enabled services") for n in names)
     assert B.plain_industry("Computers - Software & Consulting") == "IT services" and B.plain_industry("IT Enabled Services") == "IT-enabled services"
-    v, slides = deck_of(region, m2, f, theme="IT services")
-    assert all(not x.get("official") or x.get("basis") == "rest" for x in v["layers"])
 
 
 def test_a_company_placed_after_the_map_has_its_own_words_and_figures_by_size():
@@ -168,7 +163,9 @@ def test_the_deck_answers_preparing_while_the_map_is_written_then_the_file_count
     from app import main as _m
     _m.app.dependency_overrides[_m.current_profile] = lambda: {"id": "u1", "_plan": "basic", "plan": "basic"}    # the api fixture clears it
     from app.intel import routes
+    from tests.engine_standin import engine_files
     monkeypatch.setattr(routes, "public_facts", lambda region, sym: None)
+    engine_files(monkeypatch)                  # (changed on purpose, rm199: the deck is the engine's; its file stood in here)
     real = T.map_for_deck
     state = {"pending": True}
 
@@ -184,62 +181,6 @@ def test_the_deck_answers_preparing_while_the_map_is_written_then_the_file_count
     state["pending"] = False
     r = api.get("/research/theme-dive/deck?q=AI%20data%20centers&region=US&format=pdf")
     assert r.status_code == 200 and r.content[:5] == b"%PDF-" and api.usage.count("deck") == 1
-
-
-# ---------- 3. charts follow the small-base rule; each layer's count shown ----------
-def test_the_layer_chart_plots_only_medians_of_three_or_more_with_their_count():
-    v = full_view()
-    v["chain"]["rows"] = [{**r, "ebitda_n": n, "n": max(n, r.get("n") or 0)} for r, n in zip(v["chain"]["rows"], (1, 3))]
-    v["chain"]["rows"][1]["ebitda"] = 12.0
-    slides_ = deck.theme_plan(v)[0]
-    s = next(x for x in slides_ if x.title == "The value chain by layer")
-    t = next(b for b in s.blocks if b["kind"] == "table")
-    # changed on purpose (R25): "N of M" beside the layer's count; deck89 (changed on purpose, owner 25 Nov: no placeholder cells): "–", and
-    # the page's note says once why ("fewer than 3 companies have the figure")
-    assert t["rows"][0][t["head"].index("EBITDA margin")] == "–" and deck.FEW_NOTE in deck.page_said(slides_, "The value chain by layer")
-    charts = [b for b in s.blocks if b["kind"] == "hbars" and str(b.get("title") or "").startswith("Median")]          # the medians' chart
-    assert not charts or all(c.endswith(("(3)",)) or int(c.rsplit("(", 1)[1][:-1]) >= 3 for b in charts for c in b["cats"])
-
-
-# ---------- 4. operating figures: a page only for three companies or more ----------
-def test_operating_figures_of_one_or_two_companies_are_a_line_in_data_confidence_not_a_page():
-    v = full_view()
-    biz = {"metric": "Total sales", "unit": "units", "span": "month", "period": "2026-09", "filed": "2026-10-01", "value": 100, "prev": 90, "year_ago": 80,
-           "change_prev": 11.1, "change_year": 25.0}
-    v["business"] = {"layers": [{"layer": "Mining", "rows": [{**biz, "symbol": "S1", "name": "Solo Co"}]}], "subs": [], "held": []}
-    slides = deck.theme_plan(v)[0]
-    assert "Operating figures" not in [s.title for s in slides]
-    rows = deck.table_with(deck.with_held(slides), deck.CONF_HEAD)["rows"]  # deck89 (changed on purpose, owner 25 Nov): the data-confidence page is the appendix's "Method and coverage" · deck89 round 2 (changed on purpose, coordinator 25 Nov: the full records are kept with the deck, on the theme's page, not printed)
-    assert ["Operating figures filed", "1 company filed operating figures between results: Solo Co.", "Too few to set side by side: no page of their own."] in rows
-    v["business"]["layers"][0]["rows"] = [{**biz, "symbol": f"S{i}", "name": f"Co {i}"} for i in range(3)]
-    assert "Operating figures" in [s.title for s in deck.theme_plan(v)[0]]
-
-
-# ---------- 5. findings in whole sentences ----------
-def test_findings_cards_never_cut_a_sentence_and_promoter_moves_read_plainly():
-    assert deck.promoter_words(0, 8, 32) == "Promoters' stake fell at 8 of 32 companies last quarter and rose at none."
-    assert deck.promoter_words(5, 2, 30) == "Promoters' stake rose at 5 of 30 companies last quarter and fell at 2."
-    assert deck.promoter_words(0, 0, 9) == "Promoters' stake was unchanged at all 9 companies with a filing last quarter."
-    long = [{"title": "What changed", "lines": ["A sentence about the quarter with many words in it, " * 6 + "end.", "Second sentence.", "Third sentence."], "note": "p. 4"}] * 6
-    fitted = deck.whole_lines(long, (deck.M, deck.TOP, deck.CW, deck.BOT - deck.TOP), 3)
-    cw, room = (deck.CW - 0.5) / 3, (deck.BOT - deck.TOP - 0.25) / 2
-    assert all(deck.card_height(it, cw, False, deck.BODY_MIN) <= room or len(it["lines"]) == 1 for it in fitted)
-    assert all(x in long[0]["lines"] for it in fitted for x in it["lines"])          # whole lines only, never a cut one
-
-
-# ---------- 6 and 10: tailwinds and risks evenly, the evidence said in the row ----------
-def test_tailwinds_and_risks_show_evenly_with_their_evidence_in_the_row():
-    v = full_view()
-    src = {"headline": "Scheme extended", "at": "2026-09-01", "outlet": "A daily", "url": "https://example.com/a"}
-    v["tailwinds"] = [{"text": f"Tailwind {i}", "status": "current", "source": src if i == 3 else None} for i in range(6)]
-    v["risks"] = [{"text": "Risk 0", "status": "general", "source": None}]
-    s = next(x for x in deck.theme_plan(v)[0] if x.title == "Tailwinds and risks")
-    items = next(b for b in s.blocks if b["kind"] == "flow")["items"]
-    kinds = [it["tags"][0][0] for it in items]
-    assert kinds[:2] == ["Tailwind", "Risk"] and kinds.count("Tailwind") <= deck.CLAIMS_EACH
-    assert items[0]["text"] == "Tailwind 3" and items[0]["tags"][1][0] == "Dated source"                 # dated evidence first
-    assert all(it["tags"][1][0] == "General background (AI, no dated source)" for it in items[1:])
-    assert "the map names fewer risks (1) than tailwinds (6)" in s.subtitle
 
 
 # ---------- 8. metric profiles by industry family ----------

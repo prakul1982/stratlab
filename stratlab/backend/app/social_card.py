@@ -74,7 +74,7 @@ def fit(d: ImageDraw.ImageDraw, text: str, f, width: float) -> str:
 
 def mark(img: Image.Image, x: int, y: int, h: int) -> None:
     """The StratLab mark, `h` pixels tall, its top left at (x, y)."""
-    from .deck import MARK_BOX, _mark_polys
+    from .deckkit.mark import MARK_BOX, _mark_polys
     bx, by, bw, bh = MARK_BOX
     s = h / bh
     layer = Image.new("RGBA", (int(bw * s) + 2, h + 2), (0, 0, 0, 0))

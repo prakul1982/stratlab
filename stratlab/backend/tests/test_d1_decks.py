@@ -4,12 +4,10 @@ company; the exact replays of the live inputs (tests/test_exact_replay.py) list 
 import importlib.util
 import os
 
-from app import deck
 from app.intel import theme_base as B
 from app.intel import theme_check as C
 from app.intel import theme_data as D
 from app.intel import theme_routes as T
-from tests.test_r18_deck import deck_of
 from tests.test_theme1 import facts
 
 
@@ -63,18 +61,6 @@ def test_a_company_with_no_words_in_no_layer_is_not_checked_yet_and_the_coverage
     assert marks == {"Q1": False, "Q2": True}
     v = {"members": [{"symbol": "A", "layer": "L"}, {"symbol": "B", "layer": "Other x", "rest": True},
                      {"symbol": "C", "layer": "Other x", "rest": True, "unread": True}], "layers": []}
-    rc = deck.rest_count(v)
-    assert rc == (2, 3, "Other x", 1)
-    words = deck.rest_words(rc, v)
-    # R44 (updated on purpose): the count of the companies placed is said once, as "In informative layers 1 of 3 (33%)"
-    # l55 (R55, updated on purpose): "not placed yet", apart from the membership state "not checked"
-    assert "1 fit none of the map's layers" in words and "1 not placed yet" in words and " of 3" not in words
-    # gl50 (R50, updated on purpose: the live Biotech deck, 73% outside informative layers, passed on the 3% that fit none): deck_check
-    # counts every company outside informative layers, the not checked yet too
-    page = f"In informative layers   1 of 3 (33%)   {words}"
-    got = deck_check.check_pages([page])
-    assert got["counts"]["other>40%"] == 1
-    assert deck_check.check_pages([f"In informative layers   3 of 4 (75%)   {words}"])["counts"]["other>40%"] == 0
     assert deck_check.check_pages(["In no layer 3 of 4 in “Other”, listed, never compared: 3 of 4 fit none of the map's layers"])["counts"]["other>40%"] == 1
 
 
@@ -130,11 +116,9 @@ def test_the_peer_pe_gap_is_said_only_against_named_like_for_like_peers():
     assert got["like"] is False and got["names"][:1] == ["Lender 0 Ltd"]
     val = {"pe": {"n": 4, "median": 20.0, "min": 20.0, "max": 20.0}, "peers": {"pe": got}}
     assert not D.relative_ok(val)                                   # descriptive: no gap stated
-    assert "mostly of other industries, so no relative figure" in deck.descriptive_line(val)
     same = [{**m, "industry": "Insurers"} for m in other]
     like = D.peers_section(rows, same)["pe"]
     assert like["like"] is True and D.relative_ok({**val, "peers": {"pe": like}})
-    assert "peers most used: Lender 0" in deck.pe_peer_line(like)
 
 
 # ---------- C. layer pages ----------
@@ -153,20 +137,6 @@ def _long_theme():
     for i, c in enumerate(big + two + one):
         f[c["ticker"]] = facts(c["ticker"], c["name"], [900, 1000, 1100, 1200 + i], [15, 16, 17, 18 + i % 3], [60, 70, 80, 90], cap=50000 - i * 900)
     return "IN", m, f
-
-
-def test_a_layer_page_shows_at_least_five_companies_and_small_layers_share_one_page():
-    """The live R41 decks: "The largest 1 of 78 by market value"; IT's and Cybersecurity's 2-company layers each a page of "– (2)"."""
-    _, slides = deck_of(*_long_theme())
-    page = next(s for s in slides if s.title.endswith("Heavy gear makers"))
-    tab = next(b for b in page.blocks if b["kind"] == "table")
-    shown = [r for r in tab["rows"] if not isinstance(r, dict) and not str(r[0]).startswith(("Median", "Range"))]
-    assert len(shown) >= deck.LAYER_ROWS_MIN
-    assert not any(s.title.endswith(("Data centres", "Towers")) for s in slides)
-    small = next(s for s in slides if s.title.startswith(deck.SMALL_TITLE))
-    rows = [r for b in small.blocks if b["kind"] == "table" for r in b["rows"]]
-    assert len(rows) == 3 and [r[0] for r in rows].count("") == 1          # the 2-company layer said on its first row
-    assert "2 layers of 2 member companies or fewer, 3 companies" in small.subtitle  # l55 (R55): the evidence states by name, never a "confirmed" total (updated on purpose)
 
 
 # ---------- D. placement rules (RULES 43) ----------
@@ -254,24 +224,3 @@ def test_a_weak_evidence_company_of_the_layer_s_industry_is_in_its_figures_on_it
     out2 = B.by_model(vc2, {**models, "XX": "manufacturing"}, "Auto", confidence={"XX": "low"})
     assert next(c for v in out2 for c in v["companies"] if c["ticker"] == "XX").get("model_out") == "unknown"
 
-
-# ---------- E. the coverage on a page of its own when the checks need the room ----------
-def test_the_checks_table_never_prints_its_heading_alone():
-    """The live R41 Semiconductors, Real estate, Telecom and Utilities decks: "Check | What it found | What the deck does" and no row, the
-    coverage table under it taking the page; now the coverage has a page of its own after the checks."""
-    import copy
-
-    from tests.test_deck_look import full_view
-    v = full_view()
-    base = v["layers"][0]
-    v["layers"] = [{**copy.deepcopy(base), "layer": f"A rather long layer name for test group number {k}"} for k in range(14)]
-    v["placements"] = {**(v.get("placements") or {}), "off_industry": [
-        {"ticker": f"X{i}", "name": f"Another Business Company {i} Holdings", "industry": "Retail-Miscellaneous Retail"} for i in range(12)]}
-    v["members"] = (v.get("members") or []) + [{"symbol": f"O{i}", "layer": "Other test companies", "rest": True} for i in range(30)]
-    slides = deck.theme_plan(v)[0]
-    conf = deck.joined(deck.with_held(slides))  # deck89 (changed on purpose, owner 25 Nov): the data-confidence page is the appendix's "Method and coverage" · deck89 round 2 (changed on purpose, coordinator 25 Nov: the full records are kept with the deck, on the theme's page, not printed)
-    rows = [r for b in conf.blocks if b["kind"] == "table" for r in b["rows"] if not isinstance(r, dict)]
-    assert len(rows) >= 3 and "Universe" in [r[0] for r in rows]
-    cov = deck.joined(deck.with_held(slides))          # deck89 (changed on purpose): the coverage table in "Method and coverage" · deck89 round 2 (changed on purpose, coordinator 25 Nov: the full records are kept with the deck, on the theme's page, not printed)
-    assert any(b["kind"] == "table" and b["head"] == deck.COVERAGE_HEAD for b in cov.blocks)
-    assert any(str(p).startswith("Counts:") for b in conf.blocks if b["kind"] == "text" for p in b.get("paras") or [])

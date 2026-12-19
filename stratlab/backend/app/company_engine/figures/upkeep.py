@@ -5,7 +5,7 @@ Called by the theme re-check job's idle turn (intel/theme_recheck.Job.tick, lead
 `tick` does at most one of these a turn:
 1. the weekly sweep (every SWEEP_EVERY_DAYS): the long pieces (keep.sweep) and the kept trades, filings and closes (figures/kept.py) of
    companies neither written nor read for keep.SWEEP_DAYS, outside the NIFTY 500, are removed;
-2. one company's month-end closes (at most CLOSES_PER_DAY a day; the market's index, company_deck.INDEX, first, once every REFILL_DAYS
+2. one company's month-end closes (at most CLOSES_PER_DAY a day; the market's index, deckkit.market.INDEX, first, once every REFILL_DAYS
    for each market a kept company is in): a company whose long piece is kept (its deck can be built) and whose
    kept closes cover fewer than WANT_MONTHS, or were last filled more than REFILL_DAYS ago, has its daily closes read once (the read the
    company page's own chart makes, research_hub.chart, its longest range) and only their month ends kept (kept.keep_closes).
@@ -101,9 +101,9 @@ def candidate(now: datetime, st: dict) -> str | None:
     es = sorted((computed.index(keep.KIND).get("entries") or {}).values(),
                 key=lambda e: -max(float(e.get("at") or 0), float(e.get("last") or 0)))[:SCAN]
     filled = st.get("filled") or {}
-    from ... import company_deck
+    from ...deckkit.market import INDEX
     for region in sorted({str(e.get("label") or "").split(":", 1)[0] for e in es if ":" in str(e.get("label") or "")}):
-        code = company_deck.INDEX.get(region, ("", ""))[0]
+        code = INDEX.get(region, ("", ""))[0]
         # the market's index first: every deck's price line is set against it
         if code and not _recent(filled.get(f"{region}:{code}"), now):
             return f"{region}:{code}"

@@ -7167,7 +7167,7 @@ def without_causes(text: str) -> str:
     guide's prose check, the one list): a sentence whose cause hangs off its end after a comma, a semicolon or a dash keeps what comes before
     it ("They earn from product sales, driven by copper costs." -> "They earn from product sales."); any other sentence that says a cause is
     left out whole. Every other sentence as it was."""
-    from ..deck import CAUSE_WORDS
+    from ..deckkit.text import CAUSE_WORDS
     t = " ".join(str(text or "").split())
     if not t or not CAUSE_WORDS.search(t):
         return t

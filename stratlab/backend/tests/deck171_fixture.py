@@ -2,7 +2,6 @@
 narrow layer table of long company names, long AI descriptions, a company with no stored figures, the catch-all "Other" group), so every
 layout rule is checked where it broke. Synthetic names and figures only: none is tuned to a real company."""
 from app.intel import theme_base as B
-from tests.test_r18_deck import deck_of
 from tests.test_theme1 import facts
 
 THEME = "Non-bank lenders (NBFCs and housing finance companies)"
@@ -82,6 +81,3 @@ def live_lenders(theme: str = THEME):
     m["placements"] = {"checked": True, "pending": 0, "placed": total, "total": total, "base": total, "named": 0, "added": 0, "confirmed": 0}
     return "IN", m, f
 
-
-def live_deck(theme: str = THEME):
-    return deck_of(*live_lenders(theme))

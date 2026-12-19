@@ -22,11 +22,11 @@ import re
 
 import pytest
 
-from app import deck, stock_pages
+from app import stock_pages
 from app.intel import sec
 from app.intel import theme_data as D
 from tests.test_export import table_of
-from tests.test_r18_deck import bank_theme, deck_of
+from tests.test_r18_deck import bank_theme
 
 SEC_FIX = pathlib.Path(__file__).parent / "fixtures" / "sec_r58"
 PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), "scripts", "deck_check.py")
@@ -37,10 +37,6 @@ spec.loader.exec_module(DC)
 
 def sec_facts(name):
     return json.loads(gzip.open(SEC_FIX / f"{name}.json.gz").read())
-
-
-def notes_rows(slides):
-    return [r for s in slides if s.title.startswith(deck.NOTES_TITLE) for b in s.blocks if b["kind"] == "table" for r in b["rows"]]
 
 
 # ---------- 1. P0: a bank's revenue basis ----------
@@ -88,29 +84,6 @@ def test_1_a_theme_row_carries_each_bank_s_basis_india_and_us():
     got = D.company_row("US", "PVT0", {**us, "revenue_basis": sec.build(sec_facts("hban"), {"sic": "6022"})["revenue_basis"]})["revenue_basis"]
     assert got["key"] == "bank_nii" and got["fte"] is False and got["lines"][0]["value"] == 5991.0
     assert "revenue_basis" not in D.company_row("IN", "X", {**f["PVT0"], "bank": False, "industry": ["Metals"]})     # not a financial (guard)
-
-
-def test_1_the_deck_says_each_bank_s_revenue_basis_and_the_fte_adjustment_its_own_total_adds():
-    hban = sec.build(sec_facts("hban"), {"sic": "6022"})["revenue_basis"]
-    region, m, f, _, _ = bank_theme()
-    for i, x in enumerate(f.values()):
-        x.update(region="US", unit="$ million")
-        if i == 0:
-            x["revenue_basis"] = {**hban, "key": "bank_net_total", "words": "total revenue net of interest expense, as filed",
-                                  "lines": [{"line": "total revenue net of interest expense", "value": 12000.0}]}
-        elif i > 1:
-            x["revenue_basis"] = hban
-    v, slides = deck_of("US", m, f)
-    row = next(r for r in notes_rows(deck.with_held(slides)) if r[0] == "Revenue")  # deck89 round 2 (changed on purpose, coordinator 25 Nov: the full records are kept with the deck, on the theme's page, not printed)
-    assert "net interest income plus noninterest income, as filed (US GAAP): " in row[1] and "every one not named below" in row[1]
-    assert "total revenue net of interest expense, as filed (US GAAP): Private Lender 0 Ltd" in row[1]
-    assert "not stored on its page yet" in row[1] and "Private Lender 1 Ltd" in row[1]
-    assert "fully taxable-equivalent (FTE)" in row[3] and "FTE adjustment" in row[3]
-    # India: a bank's revenue is its interest earned, other income apart; no word of FTE
-    region, m, f, _, _ = bank_theme()
-    v, slides = deck_of(region, m, f)
-    row = next(r for r in notes_rows(deck.with_held(slides)) if r[0] == "Revenue")  # deck89 round 2 (changed on purpose, coordinator 25 Nov: the full records are kept with the deck, on the theme's page, not printed)
-    assert "A bank's, lender's or insurer's, by the lines it is made of: interest earned" in row[1] and "FTE" not in row[3]
 
 
 def test_1_guard_no_bank_net_margin_above_100_percent():
@@ -172,52 +145,10 @@ def test_2_guard_layers_whose_names_state_no_operating_model_rank_as_before():
     assert two["highest"] == "Branded home, personal care and FMCG"                 # one operating model: ranked as before
 
 
-# ---------- 3. P1: core and adjacent populations said the same way ----------
-def test_3_no_count_line_calls_core_members_and_adjacent_participants_all_members():
-    c = {"considered": 14, "members": 14, "rejected": 0, "adjacent_members": 2}
-    assert deck.members_words(c) == "12 core members + 2 adjacent participants"
-    assert "14 members" not in deck.counts_words({**c, "rejected": 1, "considered": 15, "with_figures": 12, "counted": 12, "each": [], "adjacent": 2,
-                                                  "confirmed": None})
-    v = {"layers": [{"layer": "Large banks", "companies": [{"symbol": f"B{i}"} for i in range(12)]},
-                    {"layer": "Infrastructure financiers", "adjacent": {"kind": "non-bank financiers"}, "companies": [{"symbol": "F1"}, {"symbol": "F2"}]}]}
-    assert deck.adjacent_members(v) == 2
-    assert deck.members_words({"members": 208, "adjacent_members": 0}) == "208 members"          # no adjacent participant: as before (guard)
-
-
 # ---------- 4. P2: no sparse continuation page ----------
 FOOT = "StratLab · Medical devices · Theme deep dive · 16 Nov 2026                Not investment advice · 27 / 69"
 LIVE = pathlib.Path(__file__).parent / "fixtures" / "themes_live" / "r60b"
 _DECKS: dict = {}
-
-
-def live_deck(key):
-    """The theme's placement input as production served it (FMCG, 16 Nov 2026, rules 60) placed by the engine and built into a deck, with
-    synthetic figures for the companies the input has figures for (as lanes' offline replays build them)."""
-    if key in _DECKS:
-        return _DECKS[key]
-    import sys
-    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(__file__)), "scripts"))
-    import release_gate as G
-    from app.intel import theme_base as B
-    from tests.test_r48_reconcile import co
-    d = G.load(LIVE / f"{key}.json")
-    with G.offline():
-        out, _ = G.engine(d)
-    f, n, figs = {}, 0, d.get("figures") or {}
-    for li, v in enumerate(out["value_chain"]):
-        base = 6.0 + 3.3 * (li % 7)
-        for i, c in enumerate(v["companies"]):
-            n += 1
-            if c["ticker"] in f or c["ticker"] not in figs:
-                continue
-            g = figs[c["ticker"]] or {}
-            sales = g["revenue"] if isinstance(g.get("revenue"), (int, float)) and g["revenue"] > 0 else 1000.0 + 37 * n
-            opm = g["ebitda"] if isinstance(g.get("ebitda"), (int, float)) and abs(g["ebitda"]) <= 100 else base + (i % 3) - 1 + (n % 37) / 10
-            net = g["net"] if isinstance(g.get("net"), (int, float)) and abs(g["net"]) <= 100 else base - 4 + (n % 41) / 10
-            f[c["ticker"]] = co(c["ticker"], c.get("name") or c["ticker"], sales, opm, sales * net / 100, roce=8.0 + (n % 53) * 0.3)
-    m = B.for_figures({**out, "sector": d["theme"], "sub_themes": out.get("sub_themes") or []})[0]
-    _DECKS[key] = (d, out, *deck_of(d["region"], m, f, theme=d["theme"], about=d["evidence"].get))
-    return _DECKS[key]
 
 
 def test_4_deck_check_flags_a_continuation_page_of_one_note():
@@ -230,60 +161,8 @@ def test_4_deck_check_flags_a_continuation_page_of_one_note():
     assert DC.check_pages([other])["counts"]["sparse page"] == 0               # not a continuation page (guard)
 
 
-def test_4_a_layer_s_short_notes_go_with_its_next_companies_never_on_a_page_of_their_own():
-    # before: the offline FMCG deck's "Branded home, personal care and FMCG (notes)" held one membership note (two lines) and the footer
-    d, out, v, slides = live_deck("fmcg")
-    for s in slides:
-        if s.title.endswith("(notes)"):
-            paras = [p for b in s.blocks if b["kind"] == "text" for p in b["paras"]]
-            assert sum(len(deck.wrap(p, deck.BODY_MIN, deck.CW)) for p in paras) > getattr(deck, "SPARSE_LINES", 2), s.title
-    # deck89 (changed on purpose, owner 25 Nov: short footnotes): a layer's notes are said in full among the appendix's notes, its page keeps one
-    # line that says where; no "(notes)" page and no "(continued)" page that exists only to carry them
-    notes = deck.table_with(deck.with_held(slides), deck.NOTES_HEAD)["rows"]  # deck89 round 2 (changed on purpose, coordinator 25 Nov: the full records are kept with the deck, on the theme's page, not printed)
-    said = " ".join(r[1] for r in notes if not isinstance(r, dict) and "Branded home, personal care and FMCG" in r[0])
-    assert "Membership of its" in said
-    page = next(s for s in slides if s.title.startswith("Layer") and "Branded home, personal care and FMCG" in s.title)
-    assert any("What the marks on its rows mean" in str(p) for b in page.blocks if b["kind"] == "text" for p in b["paras"])
-
-
-# ---------- 2 (on the input production served): FMCG's branded makers never ranked against agri-processing ----------
-def test_2_fmcg_never_ranks_branded_makers_against_agri_processing():
-    d, out, v, slides = live_deck("fmcg")
-    agri = "Agri-processing and edible oil refining"
-    for b in v.get("comparisons") or []:
-        names = [g["layer"] for g in b["groups"]]
-        if agri in names and b.get("made", True):
-            assert not any(n.startswith("Branded") for n in names), (b["metric"], names)
-    blk = next(x for x in v["layers"] if x["layer"] == agri)
-    assert (blk.get("model") or {}).get("operating") == "processing"
-
-
-# ---------- 5. deck_check's "outlier range": a company counted apart is never charted beside the layer's others ----------
-def test_5_a_company_spending_ahead_of_its_revenue_is_not_charted_beside_the_layer():
-    from tests.test_r18_deck import us_list_theme
-    region, m, f = us_list_theme()
-    for x in f.values():
-        x["years"] = x["years"][-1:]                  # one year each: the layer's page charts its companies, not its margins by year
-    y = f["SEC1"]["years"][-1]
-    y.update(opm=-1080.1, profit=-y["sales"] * 30.5)  # the live Software deck's lines: −1080.1% EBITDA, −3049.5% net, on $7 m of revenue
-    f["SEC1"]["opm"] = -1080.1
-    v, slides = deck_of(region, m, f)
-    row = next(c for x in v["layers"] for c in x["companies"] if c["symbol"] == "SEC1")
-    assert row["developer"] and row["ebitda"] == -1080.1                     # kept on its row, counted apart from every median
-    for s in slides:              # before: the Software layer's chart of EBITDA margin by company, 22% ... −1080.1%
-        for b in s.blocks:
-            if b["kind"] == "hbars" and "margin" in str(b.get("title") or "").lower():
-                assert "Secure 1 Inc" not in b["cats"] and -1080.1 not in b["vals"], s.title
-
-
 # ---------- LIVE9A-012 (the live review of R59): absurd margins never printed as margins ----------
 def test_live9a_012_a_margin_beyond_100_percent_of_revenue_is_printed_nm_and_out_of_every_median():
-    assert deck.co_cell({"ebitda": -32423.1}, "ebitda", str) == "n.m."           # Atomera: $70,000 of revenue
-    assert deck.co_cell({"net": 151.3, "one_off": True}, "net", str) == "n.m.†"  # a net profit above revenue the lines don't give
-    # (changed on purpose, deck181: n.m. beyond ±100% on every page, its gain mark kept: the live FMCG and Telecom decks printed "116.0%‡" on a
-    # layer page and "n.m." in the appendix for the same company)
-    assert deck.co_cell({"net": 151.3, "gain": True}, "net", str) == "n.m.‡"     # one the filed lines cover: a gain, marked, out of the median
-    assert deck.co_cell({"net": 99.0}, "net", str) == "99.0%"                    # within ±100%: as before (guard)
     assert D.in_median({"net": 151.3}, "net") is None and D.in_median({"ebitda": -1811.0}, "ebitda") is None
     assert D.in_median({"net": 24.0}, "net") == 24.0                              # guard
     from tests.test_r18_deck import us_list_theme
@@ -291,28 +170,4 @@ def test_live9a_012_a_margin_beyond_100_percent_of_revenue_is_printed_nm_and_out
     y = f["SEC1"]["years"][-1]
     y.update(opm=-32423.1, profit=-y["sales"] * 50)
     f["SEC1"]["opm"] = -32423.1
-    v, slides = deck_of(region, m, f)
-    rows = [r for s in slides if not s.title.startswith(deck.SOURCES_TITLE)          # (the figure's source record states it, with its lines)
-            for b in s.blocks if b["kind"] == "table" for r in b["rows"] if not isinstance(r, dict) and "Secure 1 Inc" in str(r[0])]
-    assert rows and all("32423" not in " ".join(map(str, r)) for r in rows) and any("n.m." in r for r in rows)
-    notes = " ".join(p for s in slides for b in s.blocks if b["kind"] == "text" for p in b.get("paras") or [])
-    assert deck.NM_NOTE in notes
 
-
-# ---------- LIVE9A-005 (the live review of R59): one set of dates, the theme's own market's ----------
-def test_live9a_005_a_us_deck_is_dated_in_new_york_and_its_cover_says_the_close_its_multiples_are_on():
-    from datetime import datetime, timezone
-    from tests.test_r18_deck import us_list_theme
-    region, m, f = us_list_theme()
-    v, _ = deck_of(region, m, f)
-    late = datetime(2026, 11, 17, 2, 0, tzinfo=timezone.utc)        # 16 Nov 21:00 in New York, 17 Nov 07:30 in India
-    _, footer = deck.theme_plan(v, now=late)
-    assert footer.endswith("16 Nov 2026")                            # before: India's date, 17 Nov
-    assert deck.theme_plan({**v, "region": "IN"}, now=late)[1].endswith("17 Nov 2026")      # an Indian theme: India's date (guard)
-    sec_ = v.get("sections") or {}
-    v2 = {**v, "as_of": "2026-11-16", "sections": {**sec_, "valuation": {**(sec_.get("valuation") or {}), "price_at": "2026-11-13"}}}
-    assert deck.price_dates_note(v2) == "P/E at the 13 Nov 2026 close"
-    cover = deck.theme_plan(v2, now=late)[0][0]
-    tile = next(it for b in cover.blocks if b["kind"] == "stats" for it in b["items"] if it[0] == "Prices as of")
-    assert tile[1] == "16 Nov 2026" and tile[2] == "P/E at the 13 Nov 2026 close"
-    assert deck.price_dates_note({**v2, "as_of": "2026-11-13"}) == ""       # one day: nothing more said (guard)

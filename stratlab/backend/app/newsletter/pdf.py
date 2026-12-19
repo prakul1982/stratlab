@@ -43,7 +43,7 @@ def build(issue: dict, now: datetime | None = None) -> bytes:
     from reportlab.lib.styles import ParagraphStyle
     from reportlab.lib.units import mm
     from reportlab.platypus import KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
-    from ..deck import _fonts
+    from ..deckkit.fonts import _fonts
     _fonts()
     issue = write.regional_links(issue)
     region, kind = issue.get("region"), issue.get("kind") or "market"

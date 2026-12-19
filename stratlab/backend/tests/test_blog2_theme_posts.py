@@ -248,9 +248,10 @@ def test_a_theme_posts_link_is_its_live_theme_page():
 
 def test_the_sample_deck_is_never_a_deck_an_older_release_made():
     now_v = computed.versions("deck:theme")
-    old = {"id": "old", "label": "India defence (PDF, 2026-11-16)", "region": "IN", "meta": {"versions": [v - 1 if isinstance(v, int) else v for v in now_v]}}
-    unrecorded = {"id": "u", "label": "India defence (PDF, 2026-11-15)", "region": "IN", "meta": {}}
-    cur = {"id": "c", "label": "Railways (PDF, 2026-11-14)", "region": "IN", "meta": {"versions": now_v}}
+    eng = {"gate": {"engine": True}}          # (changed on purpose, rm199: only a deck the theme engine drew is offered)
+    old = {"id": "old", "label": "India defence (PDF, 2026-11-16)", "region": "IN", "meta": {"versions": [v - 1 if isinstance(v, int) else v for v in now_v], **eng}}
+    unrecorded = {"id": "u", "label": "India defence (PDF, 2026-11-15)", "region": "IN", "meta": {**eng}}
+    cur = {"id": "c", "label": "Railways (PDF, 2026-11-14)", "region": "IN", "meta": {"versions": now_v, **eng}}
     assert sample_deck.pick([old, unrecorded, cur])["id"] == "c"
     assert sample_deck.pick([old, unrecorded]) is None
 

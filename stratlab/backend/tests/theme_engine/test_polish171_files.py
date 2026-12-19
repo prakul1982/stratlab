@@ -105,31 +105,28 @@ def test_the_known_issues_line_and_last_page_carry_the_files_own_page_numbers(ba
     assert all("Made with StratLab · stratlab.studio" in files.page_text(p) for p in marked)
 
 
-def test_the_files_are_the_engines_only_under_v2_with_an_engine_version_and_keyed_apart(kept):  # noqa: F811
+def test_the_files_are_the_engines_with_an_engine_version_and_keyed_apart(kept):  # noqa: F811
+    # (changed on purpose, rm199: every mode is the engine's; only a dive with no engine version served has no file)
     k = {"engine_key": "model:abc", "engine_served": "new"}
-    assert files.key_part("IN", "Batteries", M, k, {}) == ()                                         # v1, the default
-    assert files.key_part("IN", "Batteries", M, k, {"THEME_ENGINE": "shadow"}) == ()
-    assert files.key_part("IN", "Batteries", M, k, {"THEME_ENGINE_THEMES": "IN:batteries=v2data"}) == ()
     part = files.key_part("IN", "Batteries", M, k, V2)
     assert part[:2] == ("render", "engine") and len(part) == 4
-    assert files.key_part("IN", "Batteries", M, {"engine_fallback": "v1"}, V2) == ()                 # v1's dive under v2: v1's file
-    assert files.key_part("IN", "Batteries", M, {**k, "engine_served": "v1"}, V2) == ()
+    for env in ({}, {"THEME_ENGINE": "shadow"}, {"THEME_ENGINE_THEMES": "IN:batteries=v2data"}, {"THEME_ENGINE": "last_good"}):
+        assert files.key_part("IN", "Batteries", M, k, env) == part
+    assert files.key_part("IN", "Batteries", M, {"engine_fallback": "not_ready", "engine_served": "none"}, V2) == ()
+    assert files.key_part("IN", "Batteries", M, {"engine_fallback": "v1"}, V2) == ()
     assert files.file_for("analysis", "pdf", "IN", "Batteries", M, {}, None) is None
 
 
 def _route(monkeypatch, env, drawn_body=b"%PDF-engine", fail=False):
-    from app import computed, deck, guide_deck
+    # (changed on purpose, rm199: v1's deck and guide builders are gone, so nothing of theirs is stood in; a v1 file would show in `made`)
+    from app import computed
     from app.intel import theme_routes as T
     monkeypatch.setenv("THEME_ENGINE", "v1")
     monkeypatch.setenv("THEME_ENGINE_THEMES", env)
     put, made = [], []
     monkeypatch.setattr(computed, "put", lambda *a, **k: put.append((a, k)))
     monkeypatch.setattr(computed, "get", lambda *a, **k: None)
-    monkeypatch.setattr(deck, "build_theme_gated", lambda v, pdf=False, marked=False: made.append("v1-deck") or (b"%PDF-v1", {"items": []}))
-    monkeypatch.setattr(guide_deck, "build_guide_gated", lambda v, pdf=False, marked=False: made.append("v1-guide") or (b"%PDF-v1g", {}))
     monkeypatch.setattr(files, "file_for", lambda kind, fmt, *a, **k: made.append(f"engine-{kind}-{fmt}") or (None if fail else drawn_body))
-    monkeypatch.setattr(T, "deck_view", lambda r, m, dive, extras: {})
-    monkeypatch.setattr(T, "deck_extras", lambda *a, **k: {})
     monkeypatch.setattr(T, "dive_of", lambda r, theme, m: {"as_of": "2026-12-15"})
     monkeypatch.setattr(T, "engine_dive", lambda r, theme, m, dive, profile=None: {**dive, "engine_key": "model:abc", "engine_served": "new",
                                                                                   "engine_grade": "A"})
@@ -138,7 +135,7 @@ def _route(monkeypatch, env, drawn_body=b"%PDF-engine", fail=False):
     return T, put, made
 
 
-def test_the_routes_serve_the_engines_file_under_v2_and_v1s_under_every_other_mode(monkeypatch, kept):  # noqa: F811
+def test_the_routes_serve_the_engines_file_under_every_mode(monkeypatch, kept):  # noqa: F811
     R = SimpleNamespace(IST=IST)
     m = {"sector": "Batteries", "generated_at": 1}
     T, put, made = _route(monkeypatch, "IN:batteries=v2")
@@ -148,17 +145,21 @@ def test_the_routes_serve_the_engines_file_under_v2_and_v1s_under_every_other_mo
     (args, kw), = put                                     # the analysis deck kept in the shared store, with its engine gate
     assert "render" in args[1] and kw["meta"]["gate"]["engine"] and kw["meta"]["gate"]["items"]
     assert T.deck_file(R, "IN", "Batteries", m, {"id": "u"}, "pdf", False) == b"%PDF-engine" and len(made) == 2      # kept, not drawn again
+    # (changed on purpose, rm199: v2data, shadow and the default drew v1's files; every mode is the engine's now)
     for env in ("IN:batteries=v2data", "IN:batteries=shadow", ""):
         T, put, made = _route(monkeypatch, env)
-        assert T.deck_file(R, "IN", "Batteries", m, {"id": "u"}, "pdf", False) == b"%PDF-v1"
-        assert T.guide_file(R, "IN", "Batteries", m, {"id": "u"}, "pdf") == b"%PDF-v1g"
-        assert made == ["v1-deck", "v1-guide"] and all("render" not in a[1] for a, _k in put)
+        assert T.deck_file(R, "IN", "Batteries", m, {"id": "u"}, "pdf", False) == b"%PDF-engine"
+        assert T.guide_file(R, "IN", "Batteries", m, {"id": "u"}, "pdf") == b"%PDF-engine"
+        assert made == ["engine-analysis-pdf", "engine-guide-pdf"] and all("render" in a[1] for a, _k in put)
 
 
-def test_when_the_engine_cannot_draw_the_file_v1s_is_sent_and_kept_under_no_key(monkeypatch, kept):  # noqa: F811
+def test_when_the_engine_cannot_draw_the_file_it_is_not_ready_and_nothing_is_kept(monkeypatch, kept):  # noqa: F811
+    # (changed on purpose, rm199: v1's file was sent instead; now the deck and the guide are "not ready", never v1's)
     R = SimpleNamespace(IST=IST)
     m = {"sector": "Batteries", "generated_at": 1}
     T, put, made = _route(monkeypatch, "IN:batteries=v2", fail=True)
-    assert T.deck_file(R, "IN", "Batteries", m, {"id": "u"}, "pdf", False) == b"%PDF-v1"
-    assert T.guide_file(R, "IN", "Batteries", m, {"id": "u"}, "pdf") == b"%PDF-v1g"
-    assert not put and not T.DECK_CACHE._d
+    with pytest.raises(T.DeckNotReady, match="deck isn't ready"):
+        T.deck_file(R, "IN", "Batteries", m, {"id": "u"}, "pdf", False)
+    with pytest.raises(T.DeckNotReady, match="industry guide isn't ready"):
+        T.guide_file(R, "IN", "Batteries", m, {"id": "u"}, "pdf")
+    assert not put and not T.DECK_CACHE._d and "v1-deck" not in made and "v1-guide" not in made

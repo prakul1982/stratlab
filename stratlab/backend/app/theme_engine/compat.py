@@ -5,8 +5,6 @@
   rows are the figures stage's validated rows, each figure the model refuses blanked. `company_wide` is empty: a conglomerate is counted by
   its theme segment (F5). Parts the model does not hold in release 1 (the market's peers, prices' stage counts, ownership, events, management,
   the sector and operating sections, audit notes) pass through from the v1 dive when one is given, else they are empty.
-- `model_to_view(model, region, m, extra=None, v1=None)`: what deck.theme_plan and guide_deck.guide_plan read (theme_routes.deck_view's
-  shape), made from that dive and the map.
 - `membership_from_v1(region, theme, m, dive)`: until builder A's universe/ lands, the v1 checked map and dive stand in as stage A's output
   (decided_by "rule:v1-map"), so v2data and shadow run end to end. A conglomerate (v1's company_wide) becomes a conglomerate_segment member.
 """
@@ -289,12 +287,6 @@ _EMPTY = {"duplicates": [], "too_small": [], "too_small_period": None, "core_kin
                      "with_ebitda": 0, "cohort": []},
           "notable": [], "placements": None, "figures": None, "coverage": None, "data_gaps": [], "membership_check": {}, "evidence_down": [],
           "tally": None, "tally_at": None, "population_change": None}
-
-
-def model_to_view(model: ThemeModel, region: str, m: dict, extra: dict | None = None, v1: dict | None = None) -> dict:
-    """What the v1 deck and guide read (theme_routes.deck_view), from the model's dive and the map."""
-    from ..intel import theme_routes
-    return theme_routes.deck_view(region, m, model_to_dive(model, region, v1), extra)
 
 
 # ---------- the v1 map and dive as stage A's output (until universe/ lands) ----------

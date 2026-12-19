@@ -1,0 +1,367 @@
+{
+ "family": "asset_managers",
+ "precedence": 28,
+ "name": "Asset managers",
+ "names": "asset manag\\w*|\\bAMCs?\\b|mutual funds?|fund manag\\w*|investment manag\\w*|wealth manag\\w*|alternative (?:assets|investments?)|portfolio management|\\bPMS\\b|\\bAIFs?\\b",
+ "theme": "asset manag|mutual funds?|wealth",
+ "vetoes": [
+  {
+   "says": "reconstruction|\\bARCs?\\b|property|real estate|\\bREITs?\\b|facility manag",
+   "why": "a bad-loan buyer or a property manager is not a fund manager"
+  }
+ ],
+ "kpis": [
+  {
+   "id": "aum",
+   "name": "Assets under management",
+   "definition": "Average assets the company manages for investors in the period",
+   "unit": "₹ crore",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "amc_aum"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    1,
+    100000000
+   ],
+   "core": true
+  },
+  {
+   "id": "equity_share",
+   "name": "Equity share of assets",
+   "definition": "Equity funds' share of the assets under management",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "equity_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": true
+  },
+  {
+   "id": "market_share",
+   "name": "Market share",
+   "definition": "The company's share of the industry's assets under management, as stated",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "market_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": true
+  },
+  {
+   "id": "aum_yield",
+   "name": "Revenue yield on assets",
+   "definition": "Revenue over average assets under management, as stated",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "aum_yield"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0.01,
+    3
+   ],
+   "core": true
+  },
+  {
+   "id": "sip_flows",
+   "name": "Monthly SIP flows",
+   "definition": "Money investors put in through systematic investment plans in a month",
+   "unit": "₹ crore",
+   "direction": "higher",
+   "period": "month",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "sip_flows"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    1,
+    1000000
+   ],
+   "core": true
+  },
+  {
+   "id": "opex_aum",
+   "name": "Cost to assets",
+   "definition": "Operating expenses over average assets under management, as stated",
+   "unit": "%",
+   "direction": "lower",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "opex_aum"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    20
+   ],
+   "core": true
+  },
+  {
+   "id": "aum_growth",
+   "name": "Asset growth",
+   "definition": "Assets under management against a year earlier, as stated",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "aum_growth"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -60,
+    300
+   ],
+   "core": true
+  },
+  {
+   "id": "ebitda",
+   "name": "Operating (EBITDA) margin",
+   "definition": "Earnings before interest, tax, depreciation and amortisation over revenue, the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "accounts",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "ebitda"
+    }
+   ],
+   "range": [
+    -100,
+    100
+   ],
+   "core": true
+  },
+  {
+   "id": "net_margin",
+   "name": "Net margin",
+   "definition": "Net profit over revenue, the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "accounts",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "net"
+    }
+   ],
+   "range": [
+    -500,
+    100
+   ],
+   "core": true
+  },
+  {
+   "id": "roe",
+   "name": "Return on equity",
+   "definition": "Net profit over shareholders' funds, the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "accounts",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "roe"
+    }
+   ],
+   "range": [
+    -200,
+    200
+   ],
+   "core": true
+  },
+  {
+   "id": "sales_1y",
+   "name": "Revenue growth",
+   "definition": "Revenue of the latest year against the year before",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "accounts",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "sales_1y"
+    }
+   ],
+   "range": [
+    -100,
+    1000
+   ],
+   "core": true
+  },
+  {
+   "id": "pe",
+   "name": "P/E",
+   "definition": "Price over the last twelve months' earnings per share",
+   "unit": "x",
+   "direction": "neutral",
+   "period": "ttm",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "pe"
+    }
+   ],
+   "core": true
+  },
+  {
+   "id": "investors",
+   "name": "Unique investors",
+   "definition": "Investors with money in the company's funds at the period's end",
+   "unit": "million",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "unique_investors"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0.001,
+    500
+   ],
+   "core": false
+  },
+  {
+   "id": "cost_income",
+   "name": "Cost-to-income ratio",
+   "definition": "Operating expenses over total income, as stated",
+   "unit": "%",
+   "direction": "lower",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "cost_income"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    5,
+    95
+   ],
+   "core": false
+  }
+ ],
+ "segments": [
+  {
+   "id": "equity_funds",
+   "name": "Equity funds",
+   "means": "Funds invested in shares",
+   "words": [
+    "equity",
+    "hybrid",
+    "balanced"
+   ]
+  },
+  {
+   "id": "debt_funds",
+   "name": "Debt and money market funds",
+   "means": "Funds invested in bonds and short-term lending",
+   "words": [
+    "\\bdebt\\b",
+    "liquid",
+    "money market",
+    "fixed income",
+    "bond"
+   ]
+  },
+  {
+   "id": "passive",
+   "name": "Index funds and ETFs",
+   "means": "Funds that track an index",
+   "words": [
+    "index",
+    "\\bETFs?\\b",
+    "passive"
+   ]
+  },
+  {
+   "id": "alternatives",
+   "name": "Alternatives and portfolio management",
+   "means": "Managed accounts, private and alternative funds",
+   "words": [
+    "\\bPMS\\b",
+    "\\bAIFs?\\b",
+    "alternative",
+    "portfolio management",
+    "private"
+   ]
+  },
+  {
+   "id": "wealth",
+   "name": "Wealth and advice",
+   "means": "Advising and managing wealthy clients' money",
+   "words": [
+    "wealth",
+    "advis",
+    "distribution"
+   ]
+  }
+ ],
+ "company": {
+  "valuation_basis": "pe",
+  "flags_skip": [
+   "inventory_days_vs_sales",
+   "cwip_stuck"
+  ],
+  "peer_scatter": [
+   "pe",
+   "roe"
+  ]
+ }
+}

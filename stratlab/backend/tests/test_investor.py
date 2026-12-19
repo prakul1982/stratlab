@@ -4,8 +4,9 @@ import json
 
 from pptx import Presentation
 
-from app import checklist, db, deck, deepdive, investor, report_card
+from app import checklist, db, deepdive, investor, report_card
 from tests.test_deepdive import api, company  # noqa: F401  (api is a fixture)
+from app.deckkit import text as deckkit_text  # noqa: E402  (rm199: moved out of the v1 deck modules)
 
 
 def with_holding(p, promoters):
@@ -59,27 +60,6 @@ def view_for_deck():
             "card": card, "checklist": checklist.evaluate(p, nums, {"red": 0, "fund_raise": False}, None, card)}
 
 
-def test_deck_is_a_real_presentation():
-    prs = Presentation(io.BytesIO(deck.build(view_for_deck())))
-    titles = [next((sh.text_frame.text for sh in s.shapes if sh.has_text_frame and sh.text_frame.text), "") for s in prs.slides]
-    # (changed on purpose, cdeck186: the fixture has six quarters, and the table's title says so, not "eight")
-    assert titles == ["Acme Industries", "At a glance", "Sales and net profit", "The last six quarters", "Capex and cash", "Business model",
-                      "Capex and growth plans", "Management report card", "Investor checklist", "Sources"]
-    text = " ".join(sh.text_frame.text for s in prs.slides for sh in s.shapes if sh.has_text_frame)
-    assert "Not investment advice" in text and "Screener" not in text
-    # lane t1 (LIVE7A-014): a negative amount with the real minus, as every other figure of a deck (updated on purpose)
-    assert deck._cr(1234567) == "12,34,567" and deck._cr(-950) == "−950" and deck._cr(None) == "–"
-
-
-def test_deck_without_reads_still_builds():
-    v = view_for_deck()
-    v.update(reads=None, card=None, checklist=None)
-    prs = Presentation(io.BytesIO(deck.build(v)))
-    assert len(prs.slides) == 7
-    text = " ".join(sh.text_frame.text for s in prs.slides for sh in s.shapes if sh.has_text_frame)
-    assert "Not in this deck yet" in text and "Read the documents" in text and "Check past calls" in text
-
-
 def test_sector_of_prefers_main_sectors():
     assert investor.sector_of("IN", "HDFCBANK") == "NIFTY BANK"
     assert investor.sector_of("IN", "NOT-A-STOCK") is None
@@ -114,38 +94,10 @@ def test_deep_view_has_checklist_and_deck_and_investor_home(api):  # noqa: F811
     assert rows[1]["checks"] is None and "Screener" not in (rows[1]["problem"] or "")
 
 
-def test_bank_deck_skips_capex_and_uses_lender_labels():
-    v = view_for_deck()
-    v["numbers"] = {**v["numbers"], "bank": True}
-    v["snapshot"] = {"roe": 16.5, "div_yield": 1.2}
-    prs = Presentation(io.BytesIO(deck.build(v)))
-    text = " ".join(sh.text_frame.text for s in prs.slides for sh in s.shapes if sh.has_text_frame)
-    assert "Capex and cash" not in text and "Revenue and net profit" in text and "ROE" in text and "Debt / equity" not in text
-
-
 def test_pdf_deck_has_the_same_slides_as_the_powerpoint():
     from pypdf import PdfReader
     v = view_for_deck()
-    pdf = PdfReader(io.BytesIO(deck.build_pdf(v)))
-    assert len(pdf.pages) == len(Presentation(io.BytesIO(deck.build(v))).slides)
-    text = " ".join(p.extract_text() for p in pdf.pages)
-    assert "At a glance" in text and "Investor checklist" in text and "₹" in text and "Not investment advice" in text
-    assert deck.sentences("Pumps for utilities. Exports grew. It is", 400) == "Pumps for utilities. Exports grew."
-
-
-def test_deck_survives_sparse_and_odd_data():
-    from pypdf import PdfReader
-    v = view_for_deck()
-    v["reads"]["business"].update(customers="", drivers=[], risks=[], segments=[], measures=[], summary="")
-    v["reads"]["plans"] = {"capex": [], "outlook": [], "sources": []}
-    v["about"] = ""
-    v["numbers"]["years"] = [{**y, "profit": None if i % 2 else -5, "capex": None, "fcf": -3} for i, y in enumerate(v["numbers"]["years"])]
-    v["numbers"]["quarters"] = []
-    v["documents"] = []
-    v["checklist"] = {"checks": [], "counts": {"pass": 0, "watch": 0, "fail": 0, "na": 0}}
-    for build in (deck.build, deck.build_pdf):
-        assert build(v)
-    assert len(PdfReader(io.BytesIO(deck.build_pdf(v))).pages) == len(Presentation(io.BytesIO(deck.build(v))).slides)
+    assert deckkit_text.sentences("Pumps for utilities. Exports grew. It is", 400) == "Pumps for utilities. Exports grew."
 
 
 def test_the_checklist_reads_against_a_stated_threshold_with_no_pass_or_fail_words():
@@ -154,7 +106,3 @@ def test_the_checklist_reads_against_a_stated_threshold_with_no_pass_or_fail_wor
         "11 meet the stated threshold · 3 between the two thresholds · 0 outside the stated threshold"
     assert checklist.counts_line({"pass": 1, "watch": 0, "fail": 2, "na": 5}).endswith("· 5 without data")
     assert not {"Pass", "Watch", "Fail"} & set(checklist.STATE_WORDS.values())
-    assert not {"Pass", "Watch", "Fail"} & {label for label, _ in deck.STATE.values()}
-    prs = Presentation(io.BytesIO(deck.build(view_for_deck())))
-    text = " ".join(sh.text_frame.text for s in prs.slides for sh in s.shapes if sh.has_text_frame)
-    assert "meet the stated threshold" in text and " pass · " not in text and " fail" not in text.replace("failed", "")

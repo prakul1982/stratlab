@@ -131,7 +131,8 @@ def test_golden_inputs_is_the_owners_only(monkeypatch):
 def test_golden_inputs_returns_every_stored_input(monkeypatch):
     from fastapi.responses import JSONResponse
 
-    from app import admin, computed, deepdive, golden_inputs, guide_primer
+    from app import admin, computed, deepdive, golden_inputs
+    from app.deckkit import primer as guide_primer          # rm199: moved from app/guide_primer.py
     from app.intel import routes, sector_metrics, theme_routes
     m = {"sector": "Room ACs", "generated_at": 1, "value_chain": [{"name": "Brands", "companies": [{"ticker": "VOLTAS", "what": "makes ACs"}]}]}
     monkeypatch.setattr(admin, "is_admin", lambda p: True)

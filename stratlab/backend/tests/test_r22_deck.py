@@ -6,14 +6,10 @@ import re
 
 import pytest
 
-from app import deck
 from app.intel import sec
 from app.intel import theme_base as B
 from app.intel import theme_data as D
-from tests.test_deck_look import full_view
 from tests.test_export import plain, table_of, texts
-from tests.test_r18_deck import deck_of
-from tests.test_r20_deck import ALL, test_every_rule_holds_on_every_synthetic_theme as every_rule
 from tests.test_theme1 import facts
 from tests.gl50_read import blocks as read_blocks
 
@@ -51,21 +47,12 @@ def test_a_foreign_filers_money_figures_are_converted_to_the_themes_currency_at_
     assert row["revenue"] == pytest.approx(3_800_000 * 0.032) and row["profit"] == pytest.approx(1_700_000 * 0.032)
     assert row["unit"] == "$ million" and row["currency"] == "TWD" and row["fx"] == {"rate": 0.032, "at": "2026-11-06"}
     assert row["net"] == pytest.approx(44.7, abs=0.1) and row["cap"] == 1_900_000                    # margins unchanged; market value already dollars
-    v, slides = deck_of(region, m, f)
-    foundries = next(x for x in v["layers"] if x["layer"] == "Foundries")
-    assert foundries["revenue"] == pytest.approx(3_800_000 * 0.032 + 1310 + 1320)                      # the layer's sum in dollars
-    cur = next(r for r in deck.table_with(deck.with_held(slides), deck.CONF_HEAD)["rows"] if r[0] == "Currency")  # deck89 (changed on purpose, owner 25 Nov): the data-confidence page is the appendix's "Method and coverage" · deck89 round 2 (changed on purpose, coordinator 25 Nov: the full records are kept with the deck, on the theme's page, not printed)
-    assert cur[1] == "Island Foundry Co Ltd reports in TWD, converted at 1 USD = 31.25 TWD (rate of 06 Nov 2026)." and "Every money figure in US dollars" in cur[2]
-    assert "$3,800,000" not in texts(slides) and "$3.80 tn" not in texts(slides)
 
 
 def test_with_no_rate_a_foreign_filers_money_figures_are_left_out_and_said():
     region, m, f = foreign_theme(rate=False)
     row = D.company_row("US", "FDRY", f["FDRY"])
     assert row["revenue"] is None and row["profit"] is None and row["net"] == pytest.approx(44.7, abs=0.1) and row["fx"] == {"rate": None, "at": None}
-    v, slides = deck_of(region, m, f)
-    cur = next(r for r in deck.table_with(deck.with_held(slides), deck.CONF_HEAD)["rows"] if r[0] == "Currency")  # deck89 (changed on purpose, owner 25 Nov): the data-confidence page is the appendix's "Method and coverage" · deck89 round 2 (changed on purpose, coordinator 25 Nov: the full records are kept with the deck, on the theme's page, not printed)
-    assert "No rate for Island Foundry Co Ltd: their revenue and other money figures are left out." in cur[1]
     # a rate written in the page's note is read when the page keeps no fx record
     noted = {**f["FDRY"], "currency_note": "The company reports in New Taiwan Dollar (TWD) ... to dollars at today's rate (1 USD = 32.00 TWD)."}
     assert D.report_fx(noted, "US")[1] == pytest.approx(1 / 32)
@@ -92,23 +79,6 @@ def _measures(slides):
                 for r in plain(b["rows"]):
                     out.setdefault(r[label_col], set()).add((r[val_col], r[n_col] if n_col < len(r) else ""))
     return out
-
-
-@pytest.mark.parametrize("name,v,slides", [(n, v, s) for n, (v, s) in ALL] + [("foreign filer (US)", *deck_of(*foreign_theme()))],
-                         ids=[n for n, _ in ALL] + ["foreign filer (US)"])
-def test_any_metric_shown_twice_has_one_number_and_no_count_exceeds_its_population(name, v, slides):
-    every_rule(name, v, slides)                                                     # every earlier rule, on this theme too
-    for label, seen in _measures(slides).items():
-        assert len(seen) == 1, (label, seen)
-    val = (v.get("sections") or {}).get("valuation") or {}
-    if val.get("n"):
-        assert ((val.get("pe") or {}).get("n") or 0) + (val.get("losses") or 0) <= val["n"]
-    q = (v.get("sections") or {}).get("quarter") or {}
-    if q.get("sales"):
-        assert q.get("sales_up", 0) + q.get("sales_down", 0) <= q["sales"]["n"] <= len(q.get("companies") or [])
-    t = texts(slides)
-    for a, b in re.findall(r"(\d+) of (\d+)\b", t):
-        assert int(a) <= int(b), (a, b)
 
 
 # ---------- 3, 4: layer names fit their companies; extra layers when "Other" is broad ----------

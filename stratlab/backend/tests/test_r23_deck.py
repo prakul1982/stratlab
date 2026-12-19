@@ -2,11 +2,11 @@
 a map written under an older map prompt is written again once and then reused, and one money format (no decimal at 1,000 bn or more)."""
 import pytest
 
-from app import deck
 from app.intel import ai as A
 from app.intel import routes
 from app.intel import theme_base as B
 from app.intel import theme_routes as T
+from app.deckkit import figures as deckkit_figures  # noqa: E402  (rm199: moved out of the v1 deck modules)
 
 
 def fully_placed():
@@ -76,12 +76,8 @@ def test_a_map_from_an_older_prompt_is_written_again_once_then_reused(monkeypatc
 
 
 def test_one_money_format_no_decimal_at_a_thousand_billion_or_more():
-    w = deck.whole_figures
+    w = deckkit_figures.whole_figures
     assert w("$1,947.2 bn beside $4,498.0 bn") == "$1,947 bn beside $4,498 bn"
     assert w("$999.5 bn, $12.5 bn, $1,000.5 bn, CAD 2,345.6 bn") == "$999.5 bn, $12.5 bn, $1,001 bn, CAD 2,346 bn"
     assert w("₹1,234.5 cr and ₹56.9 lakh cr") == "₹1,234.5 cr and ₹56.9 lakh cr"
-    from tests.test_r20_deck import ALL
     import re
-    for name, (_, slides) in ALL:
-        from tests.test_export import texts
-        assert not re.search(r"\d{1,3}(?:,\d{3})+\.\d+ (?:bn|billion)\b", texts(slides)), name
