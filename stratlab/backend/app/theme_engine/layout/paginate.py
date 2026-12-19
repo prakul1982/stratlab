@@ -623,8 +623,8 @@ class _Paginator:
                 break
             pl = [p for p in page.placements if p.block in ids]
             blks = [self.blocks[i] for i in ids]
-            if all(b.kind in ("table", "text") for b in blks) or any(p.part for p in pl) or any(b.kind == "tiles" for b in blks):
-                continue      # ui197 round 2: tiles never stretch past their content (breathe gives them what their figures can use)
+            if all(b.kind in ("table", "text") for b in blks) or any(p.part for p in pl) or (pictures_only and any(b.kind == "tiles" for b in blks)):
+                continue      # tiles grow only on a page under the fill rule (their figures then set larger: viz/tiles)
             # a visual beside a table grows with the row (design round 1); the table keeps its rows at the top of its box
             blks_v = [(b, p) for b, p in zip(blks, pl) if b.kind not in ("table", "text")]
             cur = pl[0].box.h

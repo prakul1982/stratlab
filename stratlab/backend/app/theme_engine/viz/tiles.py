@@ -54,11 +54,16 @@ def kpi_tiles(tiles: list[dict], *, w: float, h: float, title: str = "",
         room = bottom - pad - y - tk.S1 - sub_h - (SPARK_MIN if len([v for v in (t.get("series") or []) if v is not None]) >= 2 else 0.0)
         # round 2: the figure as large as the tile's height and width allow (a tile given more height shows a larger figure, never more
         # empty card)
-        vsize = next((z for z in (36, 30, VALUE_SIZE, tk.TITLE, tk.HEADING) if ms.width(t["value"], z, head=True) <= tw - 2 * pad
+        vsize = next((z for z in (48, 40, 36, 30, VALUE_SIZE, tk.TITLE, tk.HEADING) if ms.width(t["value"], z, head=True) <= tw - 2 * pad
                       and ms.lh(z) <= room), tk.HEADING)
         figure = any(ch.isdigit() for ch in str(t["value"]))
         if not figure:          # ui197: a value that is no figure ("Not disclosed") in the muted ink, never set as a big figure
             vsize = tk.HEADING if ms.width(t["value"], tk.HEADING) <= tw - 2 * pad else tk.BODY
+        has_line = len([v for v in (t.get("series") or []) if v is not None]) >= 2
+        if not has_line:        # round 2: a tile with no line sets its figure and sub line in the middle of the room under its label
+            spare = room - ms.lh(vsize)
+            if spare > 0.1:
+                y += spare / 2
         sc.text(x + pad, y, tw - 2 * pad, t["value"], vsize, max_lines=1, head=figure, color=tk.C["ink"] if figure else tk.C["muted"],
                 role="number")
         y += ms.lh(vsize) + tk.S1
