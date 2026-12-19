@@ -39,15 +39,14 @@ def test_the_candidate_with_no_p0_and_the_highest_score_is_served_and_v1_only_wh
     assert got["served"] == "good" and not got["urgent"]                                    # a P0 loses to any score without one
 
 
-def test_when_every_candidate_has_a_p0_the_fewest_then_the_highest_score_is_served_and_the_theme_is_urgent():
+def test_when_every_candidate_has_a_p0_nothing_is_served_and_the_theme_is_urgent():
+    # (changed on purpose, rm199, the owner: "scrap the old one fully"): a version with a P0 is never served; with none passing, nothing is
+    # (the caller answers "not ready"), the theme is urgent and why names the fewest P0
     got = best.choose([cand("new", 90, p0=2), cand("good", 95, p0=3), cand("v1", 40, p0=6)])
-    assert got["served"] == "new" and got["urgent"] and not got["legacy"] and "fewest (2)" in got["why"]
-    assert best.choose([cand("new", 80, p0=1), cand("v1", 85, p0=1)])["served"] == "v1"     # equal P0s: the higher score
-    assert best.choose([cand("new", 85, p0=1), cand("v1", 85, p0=1)])["served"] == "new"
-    # no v1 grade yet and every engine build with a P0: nothing says v1 is better or worse, so the earlier rule chooses
+    assert got["served"] is None and got["urgent"] and not got["legacy"] and "the new build the fewest, 2" in got["why"]
     got = best.choose([cand("new", 90, p0=1), cand("good", 92, p0=1)])
-    assert got["served"] is None and got["legacy"] and got["urgent"]
-    assert best.legacy(True, True) == "new" and best.legacy(False, True) == "good" and best.legacy(False, False) == "v1"
+    assert got["served"] is None and not got["legacy"] and got["urgent"] and "no build passes" in got["why"]
+    assert best.choose([])["served"] is None and best.choose([])["urgent"]
 
 
 # ---------- the notice ----------
@@ -139,7 +138,8 @@ def test_a_passing_build_is_served_and_kept_as_the_last_good_one_then_a_failing_
     assert serve.dive_for("IN", "Batteries", M, V1_DIVE, st, readers, ENV)["engine_served"] == "good" and calls == []
 
 
-def test_v1_is_served_only_when_it_genuinely_grades_better(kept, monkeypatch):
+def test_v1_is_never_served_by_the_engine_whatever_its_grade(kept, monkeypatch):
+    # (changed on purpose, rm199: v1's deck is no candidate any more; it was served when it graded better)
     mem, comps, readers = readers_for(monkeypatch)
     monkeypatch.setattr(switch, "doc_gate", gate_of(grade="B", p1=3))           # the engine's build: B (91)
     st = store.Store(store.MemoryBackend())
@@ -149,11 +149,13 @@ def test_v1_is_served_only_when_it_genuinely_grades_better(kept, monkeypatch):
     st2 = store.Store(store.MemoryBackend())
     switch._keep_findings(st2, "IN", "batteries", "v1", {"grade": "A", "score": 100, "counts": {"P0": 0, "P1": 0, "P2": 0}, "findings": []})
     got = serve.dive_for("IN", "Batteries", M, V1_DIVE, st2, readers, ENV)
-    assert got["marker"] == "v1" and got["engine_served"] == "v1" and got["engine_fallback"] == "v1" and "known_issues" not in got
-    assert served_row()["served"] == "v1"
+    assert got["engine_served"] == "new" and "engine_fallback" not in got and "known_issues" not in got
+    assert served_row()["served"] == "new" and [c["id"] for c in served_row()["candidates"]] == ["new"]
 
 
-def test_when_every_version_has_a_p0_the_fewest_is_served_with_its_notice_and_the_theme_is_urgent_in_admin(kept, monkeypatch):
+def test_when_every_version_has_a_p0_none_is_served_the_theme_is_not_ready_and_urgent_in_admin(kept, monkeypatch):
+    # (changed on purpose, rm199, the owner: "scrap the old one fully"): the version with the fewest P0 was served with its notice; now none
+    # is: the theme's own dive marked "not_ready" (its decks then answer "not ready"), and Admin lists it as urgent
     from app import admin, main
     mem, comps, readers = readers_for(monkeypatch)
     monkeypatch.setattr(pipeline, "membership_for", lambda *a, **k: (bad_of(mem), comps))
@@ -161,29 +163,26 @@ def test_when_every_version_has_a_p0_the_fewest_is_served_with_its_notice_and_th
     st = store.Store(store.MemoryBackend())
     switch._keep_findings(st, "IN", "batteries", "v1", switch.summary(v1("F")()))   # v1's deck: 3 P0
     got = serve.dive_for("IN", "Batteries", M, V1_DIVE, st, readers, ENV)
-    assert got["engine_served"] == "new" and got["members"] == 6
-    ki = got["known_issues"]
-    assert ki["count"] == 1 and ki["p0"] == 1 and ki["items"][0]["what"] == known_issues.PLAIN["M1"] and ki["source"] == "v2"
-    assert ki["items"][0]["where"] == comps["CE0"].name != "CE0"                          # the company's name, never its symbol
+    assert got["marker"] == "v1" and got["engine_fallback"] == "not_ready" and got["engine_served"] == "none" and "engine_key" not in got
+    assert "no build passes" in got["engine_not_ready"] and "known_issues" not in got
     row = served_row()
-    assert row["urgent"] and row["known_issues"] == 1 and row["served"] == "new"
-    part = serve.deck_key_part("IN", "Batteries", M, got, ENV)
-    assert part[:3] == ("engine", "v2data", got["engine_key"]) and part[3] == "issues" and part[4] == known_issues.digest(ki)
+    assert row["urgent"] and row["known_issues"] == 1 and row["served"] == "none" and [c["id"] for c in row["candidates"]] == ["new"]
+    assert serve.deck_key_part("IN", "Batteries", M, got, ENV) == ("engine", "v2data", "fallback:not_ready")
     monkeypatch.setenv("THEME_ENGINE_THEMES", ENV["THEME_ENGINE_THEMES"])       # Admin reads the mode as served, from the environment here
     c = TestClient(main.app)
     assert c.get("/admin/theme-engine/known-issues").status_code in (401, 403)
     main.app.dependency_overrides[admin.admin_profile] = lambda: {"id": "ad", "email": "owner@example.com"}
     try:
         listed = c.get("/admin/theme-engine/known-issues").json()
-        assert [(x["theme_id"], x["known_issues"], x["urgent"], x["served"]) for x in listed["themes"]] == [("batteries", 1, True, "new")]
+        assert [(x["theme_id"], x["known_issues"], x["urgent"], x["served"]) for x in listed["themes"]] == [("batteries", 1, True, "none")]
         one = c.get("/admin/theme-engine/switch/IN/batteries").json()
-        assert one["serve"]["served"] == "new" and one["urgent"] is True
+        assert one["serve"]["served"] == "none" and one["urgent"] is True
     finally:
         main.app.dependency_overrides.pop(admin.admin_profile, None)
-    # a passing build served again: the notice goes by itself, and the theme leaves Admin's list
+    # a passing build served: the theme leaves Admin's list
     monkeypatch.setattr(pipeline, "membership_for", lambda *a, **k: (mem, comps))
     got = serve.dive_for("IN", "Batteries", M, V1_DIVE, st, readers, ENV)
-    assert "known_issues" not in got and not served_row()["urgent"]
+    assert got["engine_served"] == "new" and "known_issues" not in got and not served_row()["urgent"]
     assert switch.known_issues_list()["themes"] == []
 
 

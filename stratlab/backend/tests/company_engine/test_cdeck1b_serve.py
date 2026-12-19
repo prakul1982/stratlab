@@ -150,9 +150,15 @@ def test_under_v2_the_click_answers_202_while_building_then_the_engines_file(rou
     answer[0] = b"%PDF-engine"
     r = c.get("/research/deep/ACME/deck?format=pdf")
     assert r.status_code == 200 and r.content == b"%PDF-engine"
-    answer[0] = None                                   # today's deck grades best (or the engine could not build): today's deck
-    assert c.get("/research/deep/ACME/deck?format=pdf").content == b"%PDF-today"
-    assert clicked == [("IN", "ACME", "pdf")] * 3 and queued == []
+    # (changed on purpose, rm199: under v2 today's deck is never served) nothing passes: 503 "not ready" in plain words, nothing counted
+    answer[0] = serve.not_ready("Acme Cement Ltd", "ACME")
+    r = c.get("/research/deep/ACME/deck?format=pdf")
+    assert r.status_code == 503 and r.json()["detail"]["code"] == "deck_not_ready" and "isn't ready" in r.json()["detail"]["message"]
+    answer[0] = serve.not_stored("Acme Cement Ltd", "ACME")
+    r = c.get("/research/deep/ACME/deck?format=pdf")
+    assert r.status_code == 404 and r.json()["detail"] == {"code": "figures_not_stored",
+                                                           "message": "Acme Cement Ltd's figures aren't stored yet, so there is no deck for it yet."}
+    assert clicked == [("IN", "ACME", "pdf")] * 4 and queued == []
 
 
 def test_rollback_on_the_route_flips_what_is_served(route, monkeypatch):

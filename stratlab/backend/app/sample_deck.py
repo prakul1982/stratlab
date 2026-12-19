@@ -8,6 +8,10 @@ of today's versions has passed yet, the last one that passed under an earlier re
 versions, no kept PDF was current until someone made a deck again, so /info said available:false for hours while /plans promised a sample);
 only then a current deck whose gate failed an item; when none is kept, 404 (the pages then show no link and no promise:
 GET /pricing/sample-deck/info).
+
+rm199 (the owner: "scrap the old one fully"): only a deck the theme engine drew is offered (its kept gate says "engine": true,
+theme_routes.engine_gate); a v1 deck kept from before is never handed out. Until an engine deck is kept, theme_recheck's idle turn makes
+SAMPLE_THEME's (theme_routes.refresh_sample).
 """
 import time
 import base64
@@ -24,6 +28,7 @@ router = APIRouter()
 
 KIND = "deck:theme"
 SAMPLE_THEME = ("IN", "defence")      # the market and the theme's normalised name (theme_library.normalise): "India defence"
+SAMPLE_NAME = "Defence"               # rm199: the name its deck is asked for by when no engine-drawn sample is kept yet
 
 
 def _name(label: str) -> str:
@@ -33,6 +38,11 @@ def _name(label: str) -> str:
 
 def _is_pdf(label: str) -> bool:
     return "(PDF," in (label or "")
+
+
+def engine_drawn(row: dict) -> bool:
+    """rm199: whether a kept deck was drawn by the theme engine (its gate, theme_routes.engine_gate, says so); a v1 deck is never offered."""
+    return bool(((row.get("meta") or {}).get("gate") or {}).get("engine"))
 
 
 def current(row: dict, versions: list | None = None) -> bool:
@@ -48,7 +58,7 @@ def pick(rows: list[dict], versions: list | None = None) -> dict | None:
     SAMPLE_THEME's newest, else the newest; else (LIVE15A-003) the newest PDF whose gate passed under an earlier release, kept until a deck of
     today's versions passes; else a current one whose gate failed an item; None when none of these is kept."""
     from .intel import theme_library
-    pdfs = [r for r in rows if _is_pdf(r.get("label") or "")]
+    pdfs = [r for r in rows if _is_pdf(r.get("label") or "") and engine_drawn(r)]
     now = [r for r in pdfs if current(r, versions)]
     # fix20 (LIVE14B-005: the IT services deck, the newest kept, handed out as the showcase with engine notes in it): a deck whose publication
     # gate passed every item first, SAMPLE_THEME's before any other; one with a failed item only when no clean one is kept
@@ -85,7 +95,8 @@ def chosen(deck_id: str | None = None) -> dict | None:
     try:
         rows = computed.entries(KIND)
         if deck_id:
-            same = next((r for r in rows if r.get("id") == deck_id and _is_pdf(r.get("label") or "") and (current(r) or clean(r))), None)
+            same = next((r for r in rows if r.get("id") == deck_id and _is_pdf(r.get("label") or "") and engine_drawn(r)
+                         and (current(r) or clean(r))), None)
             if same:
                 return same
         return pick(rows)

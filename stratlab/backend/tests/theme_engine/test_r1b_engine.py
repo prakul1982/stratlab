@@ -340,11 +340,15 @@ def test_v2data_serves_the_engine_on_a_pass_the_last_known_good_on_a_fail_and_v1
     monkeypatch.setattr(pipeline, "membership_for", lambda *a, **k: (bad, comps))
     got = serve.dive_for("IN", "Batteries", {"sector": "Batteries"}, v1, st, readers, env)
     assert got["engine_fallback"] == "last_known_good" and got["members"] == 6
+    # (changed on purpose, rm199: never v1's dive as the engine's; the theme's own dive, said "not ready", when no build passes)
     fresh = store.Store(store.MemoryBackend())
     got = serve.dive_for("IN", "Batteries", {"sector": "Batteries"}, v1, fresh, readers, env)
-    assert got["engine_fallback"] == "v1" and got["marker"] == "v1" and fresh.published("IN", "batteries") is None
-    monkeypatch.setattr(serve, "build", lambda *a, **k: 1 / 0)          # an engine error never breaks the page
-    assert serve.dive_for("IN", "Batteries", {"sector": "Batteries"}, v1, st, readers, env)["marker"] == "v1"
+    assert got["engine_fallback"] == "not_ready" and got["marker"] == "v1" and fresh.published("IN", "batteries") is None
+    monkeypatch.setattr(serve, "build", lambda *a, **k: 1 / 0)          # an engine error never breaks the page: the last passing build
+    got = serve.dive_for("IN", "Batteries", {"sector": "Batteries"}, v1, st, readers, env)
+    assert got["engine_fallback"] == "last_known_good" and got["members"] == 6
+    got = serve.dive_for("IN", "Batteries", {"sector": "Batteries"}, v1, fresh, readers, env)
+    assert got["engine_fallback"] == "not_ready" and got["marker"] == "v1" and "crashed" in got["engine_not_ready"]
 
 
 def test_shadow_serves_v1_and_builds_behind_within_its_hourly_budget(monkeypatch):

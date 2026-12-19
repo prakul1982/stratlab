@@ -19,9 +19,14 @@ Release 3 (switch.py): the mode served is `served_mode`: the owner's stored choi
 set from Admin) over the environment's, and a theme in shadow promoted to v2 by the automatic rule when it is on. `mode` stays the
 environment's alone. Each shadow build is graded against v1 there (switch.after_build).
 
-serve170 (best.py, known_issues.py): under v2data and v2 the version served is the best of the new build, the last good build and v1's
-deck, graded with the switch's checks (`_best`); a version served with a P0 carries the known-issues notice ("known_issues"), which the
-decks, the guide and the page show and the deck's key carries.
+serve170 (best.py, known_issues.py): under v2data and v2 the version served is the best of the new build and the last good build, graded
+with the switch's checks (`_best`).
+
+rm199 (the owner: "scrap the old one fully and let the new one take over everything"): an engine version is served only when it passes
+(its whole grade has no P0); a build that crashed or has a P0 gives way to the last passing build, and with none the dive is marked
+"engine_fallback": "not_ready" (the page shows the theme's own dive, which the map and membership are built from; the decks and the guide
+answer "not ready", never v1's files) and the choice is recorded on the switch row (served "none", urgent), where Admin lists the engine's
+problems.
 """
 from __future__ import annotations
 
@@ -310,78 +315,73 @@ def dive_for(r: str, theme: str, m: dict, dive: dict, store=None, readers=None, 
         if md == "shadow":
             shadow(r, theme, m, dive, store, readers)
             return dive
-        from . import compat, plan_gate
-        from .contracts import ThemeModel
+        from . import plan_gate
         from .store import Store
         store = store if store is not None else Store()
         live = readers is None
         readers = readers or _readers(r, theme)
         ok = plan_gate.allowed(profile)
         asker = lens_asker(store)
-        b = build(r, theme, m, dive, store, readers, asker=asker)
-        keep(b, store, r, tid)
-        if live:
+        b, crashed = None, ""
+        try:
+            b = build(r, theme, m, dive, store, readers, asker=asker)
+            keep(b, store, r, tid)
+        except Exception as e:              # rm199: a build that crashed gives way to the last passing build
+            crashed = f"the newest build crashed ({type(e).__name__}: {str(e)[:120]})"
+            print(f"theme engine: {r} {tid}: build failed: {type(e).__name__}: {str(e)[:160]}{_where(e)}")
+            b = None
+        if b is not None and live:
             note_opened(r, tid, b)
-        if asker.skipped and hasattr(readers[0], "pieces"):
+        if b is not None and asker.skipped and hasattr(readers[0], "pieces"):
             # names the lens rules left and no kept answer maps: asked behind the page (the app's own sources only, as universe/ does:
             # theme_routes.sources marks them with `pieces`), within the background builds' hourly budget and the lens's call budget
             shadow(r, theme, m, dive, store, readers)
-        # serve170: the best version served (best.py): the new build, the last good one and v1's deck, graded with the same checks
-        picked = _best(md, r, tid, theme, m, dive, b, store, readers, ok)
-        if picked is not None:
-            return picked
-        if b.report.passed:
-            shown = plan_gate.for_viewer(b.model, ok, store)
-            got = {**compat.model_to_dive(shown, r, dive), "engine_grade": b.report.grade, "engine_key": b.model_key,
-                   **({"engine_plan": "gated"} if shown is not b.model else {})}
-            return _web(md, got, shown, r, tid, store, theme, m, readers, gated=shown is not b.model)
-        ptr = store.published(r, tid)
-        kept = store.get_model(ptr["model_key"]) if ptr else None
-        if kept is not None:
-            model = ThemeModel.model_validate(kept)
-            shown = plan_gate.for_viewer(model, ok, store)
-            got = {**compat.model_to_dive(shown, r, dive), "engine_grade": ptr.get("grade"), "engine_key": ptr["model_key"],
-                   "engine_fallback": "last_known_good", **({"engine_plan": "gated"} if shown is not model else {})}
-            return _web(md, got, shown, r, tid, store, theme, m, readers, gated=shown is not model)
-        return {**dive, "engine_fallback": "v1"}
-    except Exception as e:                  # the engine never breaks a page: v1's dive
-        print("theme engine: not served, v1's dive instead:", type(e).__name__, str(e)[:160])
-        return {**dive, "engine_fallback": "v1"}
+        # serve170: the best version served (best.py): the new build and the last good one, graded with the same checks
+        return _best(md, r, tid, theme, m, dive, b, store, readers, ok, crashed)
+    except Exception as e:                  # the engine never breaks a page: the theme's own dive, said not ready (rm199)
+        print("theme engine: not served:", type(e).__name__, str(e)[:160])
+        return not_ready(dive, r, tid, theme, m, md, f"not served: {type(e).__name__}: {str(e)[:120]}")
 
 
-def _best(md: str, r: str, tid: str, theme: str, m: dict, dive: dict, b, store, readers, ok: bool) -> dict | None:
-    """serve170: the dive of the best version (best.py), with the known-issues notice when the version served has a P0, and the choice
-    recorded on the switch row. When every engine build graded has a P0 and v1's deck has no grade yet, the earlier rule chooses (the new
-    build when its model's gates pass, else the publish pointer's model, else v1), the notice still said for an engine version. None on an
-    error: dive_for then serves by the earlier rule. Never raises."""
+def not_ready(dive: dict, r: str, tid: str, theme: str, m: dict | None, md: str, why: str, cands: list | None = None,
+              new: dict | None = None) -> dict:
+    """rm199: no engine version passes: the theme's own dive (its map and members; the page shows its cards), marked "engine_fallback":
+    "not_ready", and the choice recorded on the switch row (served "none", urgent, with why and the new build's P0 count), where Admin
+    lists the engine's problems. The decks and the guide then answer "not ready" (theme_routes), never v1's files. Never raises."""
+    try:
+        from . import best
+        pick = {"served": None, "urgent": True, "legacy": False, "why": why}
+        best.record(r, tid, best.decision(list(cands or []), pick, "none", md, False, new), (m or {}).get("_library") or theme)
+    except Exception as e:
+        print("theme engine: not-ready not recorded:", type(e).__name__, str(e)[:120])
+    return {**dive, "engine_fallback": "not_ready", "engine_served": "none", "engine_not_ready": why}
+
+
+def _best(md: str, r: str, tid: str, theme: str, m: dict, dive: dict, b, store, readers, ok: bool, crashed: str = "") -> dict:
+    """serve170: the dive of the best version (best.py) and the choice recorded on the switch row. rm199: only a version that passes (no
+    P0) is served, the new build's or the last passing one's; with none (or `b` None: the build crashed, `crashed` says how, and no
+    earlier build passes), `not_ready`. Never raises."""
     try:
         from . import best, compat, known_issues, plan_gate
-        from .contracts import ThemeModel
         words = None
-        summ = best.graded(store, r, tid, b.model_key)
-        if summ is None:                                # graded once a model: the words are read only then
-            words = words_for(r, theme, m, b.model, readers)
-            summ = best.grade_build(store, r, tid, b, words)
-        new = {**summ, "id": "new", "model_key": b.model_key}
-        best.note_good(store, r, tid, b.model_key, new)
-        good, good_model = best.good_candidate(store, r, tid, b.model_key, lambda model: words_for(r, theme, m, model, readers))
-        v1c = best.v1_candidate(store, r, tid)
-        cands = [c for c in (new, good, v1c) if c]
+        new = None
+        if b is not None:
+            summ = best.graded(store, r, tid, b.model_key)
+            if summ is None:                            # graded once a model: the words are read only then
+                words = words_for(r, theme, m, b.model, readers)
+                summ = best.grade_build(store, r, tid, b, words)
+            new = {**summ, "id": "new", "model_key": b.model_key}
+            best.note_good(store, r, tid, b.model_key, new)
+        good, good_model = best.good_candidate(store, r, tid, b.model_key if b is not None else "",
+                                               lambda model: words_for(r, theme, m, model, readers))
+        cands = [c for c in (new, good) if c]
         pick = best.choose(cands)
         served = pick["served"]
-        if served is None:                              # the earlier rule (see the note)
-            ptr = store.published(r, tid)
-            kept = store.get_model(ptr["model_key"]) if ptr and ptr.get("model_key") != b.model_key else None
-            served = best.legacy(b.report.passed, kept is not None)
-            if served == "good" and (good is None or good.get("model_key") != ptr["model_key"]):
-                good = {**(best.graded(store, r, tid, ptr["model_key"]) or {"grade": ptr.get("grade")}), "id": "good", "model_key": ptr["model_key"]}
-                good_model = ThemeModel.model_validate(kept)
-        chosen = {"new": new, "good": good, "v1": v1c}.get(served)
+        chosen = {"new": new, "good": good}.get(served or "")
+        model = (b.model if served == "new" else good_model) if chosen is not None else None
+        if model is None:
+            return not_ready(dive, r, tid, theme, m, md, crashed or pick["why"], cands, new)
         best.record(r, tid, best.decision(cands, pick, served, md, False, chosen), (m or {}).get("_library") or theme)
-        if served == "v1":
-            note = known_issues.notice(v1c, None, "v1") if v1c else None
-            return {**dive, "engine_fallback": "v1", "engine_served": "v1", **({"known_issues": note} if note else {})}
-        model = b.model if served == "new" else good_model
         # polish171: under v2 the decks are the engine's own laid-out documents (files.py), so a finding on a page says that page
         note = known_issues.notice(chosen, known_issues.names_of(model), "v2", paged=md == "v2")
         shown = plan_gate.for_viewer(model, ok, store)
@@ -393,8 +393,8 @@ def _best(md: str, r: str, tid: str, theme: str, m: dict, dive: dict, b, store, 
         got = {**got, "engine_served": served, **({"engine_plan": "gated"} if shown is not model else {}), **({"known_issues": note} if note else {})}
         return _web(md, got, shown, r, tid, store, theme, m, readers, gated=shown is not model, words=words if served == "new" and words is not None else None)
     except Exception as e:
-        print("theme engine: best version not chosen, the earlier rule serves:", type(e).__name__, str(e)[:160])
-        return None
+        print("theme engine: best version not chosen:", type(e).__name__, str(e)[:160])
+        return not_ready(dive, r, tid, theme, m, md, f"the version served could not be chosen: {type(e).__name__}: {str(e)[:120]}")
 
 
 def words_for(r: str, theme: str, m: dict, model, readers) -> tuple[dict, dict | None]:

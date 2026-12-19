@@ -151,10 +151,13 @@ def test_the_routes_serve_the_engines_file_under_v2_and_v1s_under_every_other_mo
         assert made == ["v1-deck", "v1-guide"] and all("render" not in a[1] for a, _k in put)
 
 
-def test_when_the_engine_cannot_draw_the_file_v1s_is_sent_and_kept_under_no_key(monkeypatch, kept):  # noqa: F811
+def test_when_the_engine_cannot_draw_the_file_it_is_not_ready_and_nothing_is_kept(monkeypatch, kept):  # noqa: F811
+    # (changed on purpose, rm199: v1's file was sent instead; now the deck and the guide are "not ready", never v1's)
     R = SimpleNamespace(IST=IST)
     m = {"sector": "Batteries", "generated_at": 1}
     T, put, made = _route(monkeypatch, "IN:batteries=v2", fail=True)
-    assert T.deck_file(R, "IN", "Batteries", m, {"id": "u"}, "pdf", False) == b"%PDF-v1"
-    assert T.guide_file(R, "IN", "Batteries", m, {"id": "u"}, "pdf") == b"%PDF-v1g"
-    assert not put and not T.DECK_CACHE._d
+    with pytest.raises(T.DeckNotReady, match="deck isn't ready"):
+        T.deck_file(R, "IN", "Batteries", m, {"id": "u"}, "pdf", False)
+    with pytest.raises(T.DeckNotReady, match="industry guide isn't ready"):
+        T.guide_file(R, "IN", "Batteries", m, {"id": "u"}, "pdf")
+    assert not put and not T.DECK_CACHE._d and "v1-deck" not in made and "v1-guide" not in made

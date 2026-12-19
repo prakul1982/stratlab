@@ -68,17 +68,23 @@ def test_under_v2_the_dive_carries_the_web_page_header_docspec_and_scenes_at_bot
 
 
 def test_a_page_whose_gates_fail_is_not_served_the_last_page_that_passed_is(monkeypatch):
+    # (changed on purpose, rm199: a build whose page has a P0 is not served at all, its engine dive with v1's cards included; the last
+    # passing build is served whole, its page with it; with none, the theme's own dive, said "not ready", with no page)
     mem, comps, readers = setup(monkeypatch, builders(bad=True))
+    got = serve.dive_for("IN", "Batteries", {"sector": "Batteries"}, V1, store.Store(store.MemoryBackend()), readers, ENV)
+    assert "docspec_web" not in got and got["engine_fallback"] == "not_ready" and "engine_key" not in got and got["marker"] == "v1"
     st = store.Store(store.MemoryBackend())
-    got = serve.dive_for("IN", "Batteries", {"sector": "Batteries"}, V1, st, readers, ENV)
-    assert "docspec_web" not in got and got["engine_web_fallback"] == "gates" and got["web_grade"] == "F" and got["web_counts"]["P0"] == 1
-    assert got["members"] == 6                                     # the engine's dive is still served (the page shows its v1 cards)
     monkeypatch.setattr(serve_web, "doc_builders", lambda *a, **k: builders())
     good = serve.dive_for("IN", "Batteries", {"sector": "Batteries"}, V1, st, readers, ENV)
-    assert "engine_web_fallback" not in good
+    assert "engine_web_fallback" not in good and good["docspec_web"] and good["engine_served"] == "new"
+    # a new model whose page fails: the last passing build, with its page
+    fewer = mem.model_copy(update={"decisions": [d for d in mem.decisions if d.symbol != "PA2"]})
+    monkeypatch.setattr(pipeline, "membership_for", lambda *a, **k: (fewer, comps))
     monkeypatch.setattr(serve_web, "doc_builders", lambda *a, **k: builders(bad=True))
     got = serve.dive_for("IN", "Batteries", {"sector": "Batteries"}, V1, st, readers, ENV)
-    assert got["engine_web_fallback"] == "last_known_good" and got["docspec_web"] == good["docspec_web"] and got["web_grade"] == "F"
+    assert got["engine_key"] == good["engine_key"] and got["engine_fallback"] == "last_known_good"
+    # (the page is drawn here with the failing builders, so serve_web shows the last page that passed: the good build's own)
+    assert got["docspec_web"] == good["docspec_web"] and got["engine_web_fallback"] == "last_known_good"
 
 
 def test_without_docs_web_or_on_an_error_the_engines_dive_is_served_without_a_page(monkeypatch):

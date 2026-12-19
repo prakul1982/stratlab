@@ -15,7 +15,7 @@ Under v1, shadow and v2data nothing here runs: v1's renderers (deck.py, guide_de
 - Files are made on demand, as v1's are, and kept only where theme_routes keeps v1's (DECK_CACHE, bounded, and the shared store); their key
   carries `key_part` (the renderer and the versions of the stages the documents are made by), so a file of one version or renderer is
   never served for another.
-- Never raises: on any error `file_for` returns None and the route draws v1's file, kept under no key."""
+- Never raises: on any error `file_for` returns None and the route answers "not ready" (rm199: never v1's file)."""
 from __future__ import annotations
 
 from typing import Any
@@ -30,7 +30,7 @@ MIME = {"pdf": "application/pdf", "pptx": "application/vnd.openxmlformats-office
 def renders(r: str, theme: str, m: dict | None, dive: dict | None, env: dict | None = None) -> bool:
     """Whether the theme's files are the engine's own: mode v2 and an engine version served (not v1's dive, nor its fallback)."""
     dive = dive or {}
-    if not dive.get("engine_key") or dive.get("engine_fallback") == "v1" or dive.get("engine_served") == "v1":
+    if not dive.get("engine_key") or dive.get("engine_fallback") in ("v1", "not_ready") or dive.get("engine_served") in ("v1", "none"):
         return False
     from . import serve
     return serve.served_mode(r, serve.theme_id(theme, m), env) == "v2"
@@ -218,7 +218,7 @@ def title_of(kind: str, sector: str) -> str:
 def file_for(kind: str, fmt: str, r: str, theme: str, m: dict, dive: dict, profile: dict | None, marked: bool = False,
              primer: dict | None = None, store=None, readers=None) -> bytes | None:
     """The engine's file of `kind` ("analysis" | "guide") in `fmt` ("pdf" | "pptx") for the served dive, or None (not an engine version,
-    no model kept, or any error: the route then draws v1's)."""
+    no model kept, or any error: the route then answers "not ready", rm199)."""
     if kind not in KINDS or fmt not in MIME or not (dive or {}).get("engine_key"):
         return None
     try:
@@ -236,6 +236,6 @@ def file_for(kind: str, fmt: str, r: str, theme: str, m: dict, dive: dict, profi
             from ..deckkit import mark as deck
             mark = f"{deck.MADE_WITH} · {deck.theme_address(r, sector)}"
         return draw(pages_of(spec, dive.get("known_issues"), mark), fmt, title_of(kind, sector))
-    except Exception as e:                      # the download never breaks: v1's file instead
-        print("theme engine: file not drawn, v1's instead:", type(e).__name__, str(e)[:160])
+    except Exception as e:                      # the download never breaks: the route answers "not ready" (rm199)
+        print("theme engine: file not drawn:", type(e).__name__, str(e)[:160])
         return None

@@ -10,13 +10,20 @@
   switch row with the version that would be served (switch.after_build). Users see nothing of it.
 - v2: the best graded version (`v2_file`): the click starts the company's build in the background (one build at a time in the process,
   in the memory guard's turn) and waits up to CLICK_WAIT seconds; still building, the route answers 202 {"preparing": true,
-  "retry_after", "message"} and DeepDive.tsx asks again. Built, the best of the new build, the last good build and today's deck
-  (theme best.py with subject "company") is served: the engine's own laid-out document drawn by the theme engine's renderers (the
-  pages the gates checked), with the known-issues line and page when it has a P0; or today's deck when that grades best (None: the
-  route draws it). Files are kept in memory only (FILES_KEPT files, FILES_MAX_BYTES, FILES_TTL), never on disk.
+  "retry_after", "message"} and DeepDive.tsx asks again. Built, the better of the new build and the last good build (theme best.py with
+  subject "company") is served: the engine's own laid-out document drawn by the theme engine's renderers (the pages the gates checked).
+  Files are kept in memory only (FILES_KEPT files, FILES_MAX_BYTES, FILES_TTL), never on disk.
+
+rm199 (the owner: "scrap the old one fully and let the new one take over everything"): under v2 today's deck is never served. Instead:
+- a company with nothing stored to build from (no page facts and no statements: EMBASSY, LTIM and TATAMOTORS in the sweep, which drew a
+  1-page deck) has its page read with the click's other reads (reads.py "page") and the route answers 202 while they run; when they gave
+  nothing, a plain final answer, `Final` 404 "figures_not_stored";
+- a build that crashed, or whose whole grade has a P0, is not served: the last passing build is (store.good, best.py); with none, `Final`
+  503 "deck_not_ready", recorded on the company's switch row (served "none", urgent) where Admin lists the engine's problems;
+- the peers' own pages are read with the click when they are not stored (reads.py "peers"), so the peers page is not lost.
 
 The model is built from the company's stored inputs only, never a live read (inputs.collect, model/build.build with its stored readers,
-gates/company.report: builder A's), and the deck by docs/deck.py. Never raises into the route: on any error the route serves today's deck."""
+gates/company.report: builder A's), and the deck by docs/deck.py. Never raises into the route."""
 from __future__ import annotations
 
 import collections
@@ -53,6 +60,39 @@ _files: "collections.OrderedDict[tuple, tuple[float, bytes]]" = collections.Orde
 
 class NotReady(RuntimeError):
     """A part the engine needs is not in this build."""
+
+
+@dataclass
+class Final:
+    """rm199: a final answer that is not a file: the HTTP status, a code and the reader's words (said as {"code", "message"}, as every
+    other refusal is), never today's deck in its place."""
+    status: int
+    code: str
+    message: str
+
+
+def not_stored(name: str, sym: str) -> Final:
+    """The company has no stored figures to build a deck from, and the click's reads gave none (404)."""
+    who = name or sym
+    return Final(404, "figures_not_stored", f"{who}'s figures aren't stored yet, so there is no deck for it yet.")
+
+
+def not_ready(name: str, sym: str) -> Final:
+    """No build of the company passes its checks yet (503): Admin is told (the switch row's "serve", urgent)."""
+    who = name or sym
+    return Final(503, "deck_not_ready", f"{who}'s deck isn't ready: its newest build did not pass our checks and no earlier build has. "
+                                        "We have been told and are looking at it.")
+
+
+def inputs_empty(r: str, sym: str) -> bool:
+    """rm199: whether the company has nothing stored a deck is built from: no stored page facts, no long piece and no long page held (the
+    store only, never a read). False when the store cannot be read (the build then says what it has)."""
+    from . import inputs as I
+    try:
+        return not (I.page_facts(r, sym) or I.long_piece(r, sym) or I.long_page(r, sym))
+    except Exception as e:
+        print("company engine: stored inputs not looked at:", r, sym, type(e).__name__, str(e)[:120])
+        return False
 
 
 @dataclass
@@ -401,7 +441,7 @@ def _reads_first(r: str, sym: str, runners: dict | None, wait: float) -> bool:
     return reads.pending(r, sym)
 
 
-def _grade_promoted(r: str, sym: str, b: Built, store, v1c: dict | None) -> None:
+def _grade_promoted(r: str, sym: str, b: Built, store) -> None:
     """A company the automatic rule promoted is served v2 and has no shadow builds any more: each new click build is graded through the
     switch as a shadow build would be, so a build that is not clean takes it back to shadow at once. Once a build."""
     from . import switch
@@ -412,15 +452,15 @@ def _grade_promoted(r: str, sym: str, b: Built, store, v1c: dict | None) -> None
         if j.get("built") is not b or j.get("graded"):
             return
         j["graded"] = True
-        switch.after_build(r, sym, b, store, v1c)
+        switch.after_build(r, sym, b, store, None)
     except Exception as e:
         print("company engine: promoted build not graded:", type(e).__name__, str(e)[:120])
 
 
 @dataclass
 class Picked:
-    """The version a v2 click serves: the click's build, the model chosen (the new build's or the last good one's), its candidate summary
-    and the known-issues notice."""
+    """The version a v2 click serves: the click's build (None when it crashed and the last good build serves), the model chosen (the new
+    build's or the last good one's), its candidate summary and the known-issues notice."""
     built: Any
     model: Any
     chosen: dict
@@ -428,43 +468,56 @@ class Picked:
     note: Any
 
 
+def not_served(r: str, sym: str, name: str, why: str, cands: list | None = None, new: dict | None = None) -> None:
+    """rm199: no version served (no build passes, or a build or a file crashed): recorded on the company's switch row as served "none",
+    urgent, with why and the new build's P0 count, so Admin's engine problems list it (switch.known_issues_list). Never raises."""
+    from ..theme_engine import best
+    try:
+        pick = {"served": None, "urgent": True, "legacy": False, "why": why}
+        best.record(r, sym, best.decision(list(cands or []), pick, "none", "v2", False, new), name or sym, SUBJECT)
+    except Exception as e:
+        print("company engine: not-served not recorded:", type(e).__name__, str(e)[:120])
+
+
 def _pick(r: str, sym: str, name: str, store, builder, wait: float, runners: dict | None):
-    """The best graded version for a v2 click (shared by the file and the web page): the 202 body while the reads or the build run, None
-    when today's deck serves (it grades best, or the engine could not build), else Picked."""
+    """The best graded version for a v2 click (shared by the file and the web page): the 202 body while the reads or the build run,
+    Final when there is nothing to serve (no stored figures; no build passes), else Picked. Never today's deck (rm199)."""
     from ..theme_engine import best, known_issues
     if _reads_first(r, sym, runners, wait):
         return preparing(name)
+    if builder is None and inputs_empty(r, sym):          # (a build given its own builder reads no stored inputs)
+        from . import reads
+        return preparing(name) if reads.running(r, sym) else not_stored(name, sym)
     b = _built_for_click(r, sym, store, builder, wait)
     if b == "running":
         return preparing(name)
-    if b is None:
-        return None
-    summ = best.grade_build(store, r, sym, b, None, None, SUBJECT)
-    new = {**summ, "id": "new", "model_key": b.model_key}
-    best.note_good(store, r, sym, b.model_key, new, SUBJECT)
-    good, good_model = best.good_candidate(store, r, sym, b.model_key, None, None, SUBJECT)
-    v1c = best.v1_candidate(store, r, sym, SUBJECT)
-    _grade_promoted(r, sym, b, store, v1c)
-    cands = [c for c in (new, good, v1c) if c]
+    new = None
+    if b is not None:
+        summ = best.grade_build(store, r, sym, b, None, None, SUBJECT)
+        new = {**summ, "id": "new", "model_key": b.model_key}
+        best.note_good(store, r, sym, b.model_key, new, SUBJECT)
+        _grade_promoted(r, sym, b, store)
+    good, good_model = best.good_candidate(store, r, sym, b.model_key if b is not None else "", None, None, SUBJECT)
+    cands = [c for c in (new, good) if c]
     pick = best.choose(cands)
-    served = pick["served"] or best.legacy(not best.p0(new), good is not None)
-    chosen = {"new": new, "good": good, "v1": v1c}.get(served)
-    best.record(r, sym, best.decision(cands, pick, served, "v2", False, chosen), name or sym, SUBJECT)
-    if served == "v1" or chosen is None:
-        return None
-    model = b.model if served == "new" else good_model
+    served = pick["served"]
+    chosen = {"new": new, "good": good}.get(served or "")
+    model = (b.model if served == "new" else good_model) if chosen is not None else None
     if model is None:
-        return None
+        why = pick["why"] if b is not None else "the newest build crashed and no earlier build passes"
+        not_served(r, sym, name, why, cands, new)
+        return not_ready(name, sym)
+    best.record(r, sym, best.decision(cands, pick, served, "v2", False, chosen), name or sym, SUBJECT)
     note = known_issues.notice(chosen, known_issues.names_of(model, SUBJECT), "v2", paged=True, subject=SUBJECT)
     return Picked(b, model, chosen, served, note)
 
 
 def v2_file(r: str, sym: str, fmt: str, name: str = "", store=None, builder=None, wait: float = CLICK_WAIT, audience: str = "",
-            runners: dict | None = None) -> bytes | dict | None:
-    """Under v2: the served file's bytes, or the 202 body while the reads or the build run, or None (today's deck serves: it grades
-    best, or the engine could not build). `audience`: who clicked ("admin" | "owner" | "pro" | "basic" | ""): page 13 (what the price
-    assumes) is in the file only for its audience (docs/sections/assumes.allowed). `runners`: the company's missing reads (reads.py),
-    started by this click. Never raises."""
+            runners: dict | None = None) -> bytes | dict | Final | None:
+    """Under v2: the served file's bytes, or the 202 body while the reads or the build run, or a Final answer (no stored figures; no build
+    passes, or the file could not be drawn: rm199, never today's deck). None only for a format it does not draw. `audience`: who clicked
+    ("admin" | "owner" | "pro" | "basic" | ""): page 13 (what the price assumes) is in the file only for its audience
+    (docs/sections/assumes.allowed). `runners`: the company's missing reads (reads.py), started by this click. Never raises."""
     if fmt not in MIME:
         return None
     try:
@@ -484,7 +537,7 @@ def v2_file(r: str, sym: str, fmt: str, name: str = "", store=None, builder=None
         fk = (r, sym, fmt, chosen.get("model_key") or b.model_key, known_issues.digest(note), ("assumes" if wide_a else "") + ("+flags" if wide_f else ""))
         body = _file_get(fk)
         if body is None:
-            spec = b.spec if served == "new" and b.spec is not None and not wide else None
+            spec = b.spec if served == "new" and b is not None and b.spec is not None and not wide else None
             from ..theme_engine.contracts import to_json
             if spec is None and wide:
                 from . import reads
@@ -495,8 +548,9 @@ def v2_file(r: str, sym: str, fmt: str, name: str = "", store=None, builder=None
             _file_put(fk, body)
         return body
     except Exception as e:
-        print("company engine: v2 file not drawn, today's deck instead:", type(e).__name__, str(e)[:160])
-        return None
+        print("company engine: v2 file not drawn:", type(e).__name__, str(e)[:160])
+        not_served(r, sym, name, f"the file could not be drawn: {type(e).__name__}: {str(e)[:120]}")
+        return not_ready(name, sym)
 
 
 # ---------- cdeck4b (company plan 2.1, 6.2, phase 4): the company's web page under v2 ----------
@@ -525,8 +579,9 @@ def v2_web(r: str, sym: str, name: str = "", store=None, builder=None, wait: flo
            runners: dict | None = None) -> dict:
     """Under v2: the company's web page for a reader of `audience` (the deck's facts, as the deck prints them), or the 202 body while the
     reads or the build run, or {"engine_mode": "v2", "engine_web_fallback": why} when the page is not served (today's company page shows
-    as it is). The page is served only when its gates have no P0 and it agrees with the deck (parity P1). The results-day note (changes.py)
-    rides with it. Kept in memory with the files (FILES_TTL). Never raises."""
+    as it is; rm199: "not_stored" or "deck_not_ready" with the reader's words when there is nothing to serve). The page is served only
+    when its gates have no P0 and it agrees with the deck (parity P1). The results-day note (changes.py) rides with it. Kept in memory with
+    the files (FILES_TTL). Never raises."""
     import json
     try:
         if store is None:
@@ -535,8 +590,8 @@ def v2_web(r: str, sym: str, name: str = "", store=None, builder=None, wait: flo
         got = _pick(r, sym, name, store, builder, wait, runners)
         if isinstance(got, dict):
             return got
-        if got is None:
-            return {"engine_mode": "v2", "engine_web_fallback": "v1"}
+        if isinstance(got, Final):
+            return {"engine_mode": "v2", "engine_web_fallback": got.code, "message": got.message}
         from ..theme_engine import known_issues
         from . import changes as CH
         from . import reads

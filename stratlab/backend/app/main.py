@@ -5092,11 +5092,13 @@ def company_deck_reads(sym: str, region: str, base: dict) -> dict:
         want = company_reads.missing(region, sym, base.get("docs"))
         if company_reads.filings_missing(region, sym):     # cdeck3b: the pledge, results XBRL and related parties, read with the click
             want.append("filings")
+        # rm199: the company's own page when none is stored, and its peers' pages not stored (the peers page), by the same rules
+        pages = company_reads.page_runners(region, sym)
     except Exception as e:
         print("company deck reads: not checked:", type(e).__name__, str(e)[:120])
         return {}
     if not want:
-        return {}
+        return pages
     us = region == "US"
     key = f"US:{sym}" if us else sym
     p = base.get("p") or {}
@@ -5121,7 +5123,7 @@ def company_deck_reads(sym: str, region: str, base: dict) -> dict:
         report_card.store(key, got)
     def filings():
         company_reads.read_filings(region, sym)
-    return {k: fn for k, fn in (("documents", documents), ("card", card), ("filings", filings)) if k in want}
+    return {**pages, **{k: fn for k, fn in (("documents", documents), ("card", card), ("filings", filings)) if k in want}}
 
 
 def company_deck_audience(profile: dict) -> str:
@@ -5145,10 +5147,13 @@ def deep_dive_deck(symbol: str, region: str = "IN", format: str = "pptx", profil
     if why := deck_refusal(profile, "company", "pdf" if format == "pdf" else "pptx"):
         upgrade(why, "deck_limit")
     marks = {k: check_deep(profile, k, sym, region) for k in ("deepdive", "deck")}   # both limits before either counts
-    for k, mark in marks.items():
-        if mark:
-            db.add_usage(profile["id"], k)
-            db.add_usage(profile["id"], mark)
+
+    def count() -> None:
+        # rm199: counted once a file is sent (as a theme's deck is), never for a 202 or a refusal (no figures stored, no build passing)
+        for k, mark in marks.items():
+            if mark:
+                db.add_usage(profile["id"], k)
+                db.add_usage(profile["id"], mark)
     # cdeck186: and what the company page shows besides the deep dive (price, holders, peers, the AI read, events), from what is stored
     # cdeck1b (company plan 6.1): the company's mode. v1 (the default): today's deck, exactly as before. shadow: today's deck, and the
     # engine's build queued behind it and graded. v2: the best graded version, 202 while its build runs (DeepDive.tsx asks again).
@@ -5165,9 +5170,14 @@ def deep_dive_deck(symbol: str, region: str = "IN", format: str = "pptx", profil
         if isinstance(got, dict):
             return JSONResponse(status_code=202, content=got, headers={"Retry-After": str(got.get("retry_after") or 10)})
         if isinstance(got, bytes):
+            count()
             return Response(got, media_type=company_serve.MIME[fmt_],
                             headers={"Content-Disposition": f'attachment; filename="{sym}-deep-dive.{fmt_}"'})
+        # rm199: under v2 never today's deck: no figures stored (404) or no build passing (503), said plainly
+        got = got if isinstance(got, company_serve.Final) else company_serve.not_ready(name, sym)
+        err(got.status, got.code, got.message)
     view = {**deep_view(sym, base), "cover": deck_cover(sym, base), "company": company_deck.gather(sym, region, base)}
+    count()
     if format == "pdf":
         body = deck.build_pdf(view)
         if md == "shadow":

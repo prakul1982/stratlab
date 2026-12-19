@@ -162,8 +162,9 @@ def test_live15a_003_the_last_deck_that_passed_stays_the_sample_until_a_deck_of_
     """Fails before: Release 77 changed the deck's versions, every kept PDF stopped being current and /info said available:false (the
     Plans table and the Free list still promised a sample) until someone made a deck again."""
     from app import sample_deck as S
-    ok = {"items": [{"id": "a", "ok": True}]}
-    bad = {"items": [{"id": "a", "ok": False}]}
+    # (changed on purpose, rm199: only a deck the theme engine drew is offered, its gate says "engine": true)
+    ok = {"items": [{"id": "a", "ok": True}], "engine": True}
+    bad = {"items": [{"id": "a", "ok": False}], "engine": True}
     old_good = {"id": "old", "label": "India IT services (PDF, 2026-11-18)", "region": "IN", "meta": {"versions": [1], "gate": ok}}
     assert S.pick([old_good], [2])["id"] == "old"                                     # after the release: the last good one
     new_bad = {"id": "nb", "label": "Cement (PDF, 2026-11-19)", "region": "IN", "meta": {"versions": [2], "gate": bad}}
@@ -178,8 +179,8 @@ def test_live15a_003_the_link_to_the_last_good_deck_downloads_it(monkeypatch):
     import base64
     from fastapi.testclient import TestClient
     from app import computed
-    rows = [{"id": "old", "label": "India IT services (PDF, 2026-11-18)", "region": "IN",
-             "meta": {"versions": ["an earlier release"], "gate": {"items": [{"id": "a", "ok": True}]}}}]
+    rows = [{"id": "old", "label": "India IT services (PDF, 2026-11-18)", "region": "IN",       # (changed on purpose, rm199: an engine deck)
+             "meta": {"versions": ["an earlier release"], "gate": {"items": [{"id": "a", "ok": True}], "engine": True}}}]
     monkeypatch.setattr(computed, "entries", lambda kind, q="", region="", limit=500: rows if kind == "deck:theme" else [])
     monkeypatch.setattr(computed, "get_hk", lambda kind, hk: {"value": base64.b64encode(b"%PDF-old").decode()} if hk == "old" else None)
     c = TestClient(main.app)

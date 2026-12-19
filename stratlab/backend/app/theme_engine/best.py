@@ -8,9 +8,8 @@ whole gate for an engine build, v1_grade's review of v1's deck for v1):
 3. "v1": v1's deck as v1_grade graded it (the switch's kept findings, else its record), never graded here.
 
 - The candidate with no P0 and the highest score is served; on equal scores the newer build, and v1 only when it grades strictly better.
-- When every candidate has a P0, the one with the fewest P0, then the highest score, and the theme is flagged urgent (Admin).
-- When every graded candidate has a P0 and v1 has no grade yet (so nothing says v1 is better or worse), the earlier rule stands (`legacy`:
-  the new build when its model's gates pass, else the publish pointer's, else v1), and the theme is flagged urgent.
+- rm199 (the owner: "scrap the old one fully"): a candidate with a P0 is never served. When every candidate has a P0 (or there is none),
+  nothing is served (`served` None): the caller answers "not ready" and records it (served "none", urgent), and Admin lists it.
 
 Nothing here runs unless a theme is on the engine. A build's grade is worked out once and kept (at most GRADES_KEPT a theme and market,
 the newest kept, under one store key), so a page view grades a model only the first time it is served. The choice is recorded on the
@@ -179,11 +178,11 @@ def v1_candidate(store, r: str, tid: str, subject: str = "theme") -> dict | None
 
 # ---------- the rule ----------
 def choose(cands: list[dict]) -> dict:
-    """{"served": id or None, "urgent", "why", "legacy"} from graded candidates (see the module's note). `served` None with `legacy` True:
-    every candidate has a P0 and v1 has no grade, so the caller applies the earlier rule."""
+    """{"served": id or None, "urgent", "why", "legacy"} from graded candidates (see the module's note). `served` None: no candidate passes
+    (rm199: the caller answers "not ready", never a version with a P0)."""
     cands = [c for c in cands if isinstance(c, dict) and c.get("id") in PRIO]
     if not cands:
-        return {"served": None, "urgent": True, "legacy": True, "why": "no candidate has a grade yet"}
+        return {"served": None, "urgent": True, "legacy": False, "why": "no build has a grade yet"}
     clean = [c for c in cands if not p0(c)]
     if clean:
         best = max(clean, key=lambda c: (score(c), PRIO[c["id"]]))
@@ -191,12 +190,9 @@ def choose(cands: list[dict]) -> dict:
         beat = "; ".join(f"{WORDS[c['id']]} {c.get('grade') or '?'} ({score(c)}{', ' + str(p0(c)) + ' P0' if p0(c) else ''})" for c in others)
         why = f"{WORDS[best['id']]} has no P0 and the highest score ({best.get('grade') or '?'}, {score(best)})" + (f"; against {beat}" if beat else "")
         return {"served": best["id"], "urgent": False, "legacy": False, "why": why}
-    if not any(c["id"] == "v1" for c in cands):
-        return {"served": None, "urgent": True, "legacy": True,
-                "why": "every engine build graded has a P0 and v1's deck has no grade yet, so the earlier rule chose"}
-    best = min(cands, key=lambda c: (p0(c), -score(c), -PRIO[c["id"]]))
-    return {"served": best["id"], "urgent": True, "legacy": False,
-            "why": f"every candidate has a P0: {WORDS[best['id']]} has the fewest ({p0(best)}), score {score(best)}"}
+    least = min(cands, key=lambda c: (p0(c), -score(c), -PRIO[c["id"]]))
+    return {"served": None, "urgent": True, "legacy": False,
+            "why": f"no build passes: every one graded has a P0 ({WORDS[least['id']]} the fewest, {p0(least)}, score {score(least)})"}
 
 
 def legacy(new_passed: bool, has_pointer: bool) -> str:

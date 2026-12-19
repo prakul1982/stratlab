@@ -328,8 +328,9 @@ def test_fix20_the_public_tally_names_every_state_so_it_adds_up():
 def test_fix20_the_sample_deck_is_one_whose_gate_passed():
     """Fails before (LIVE14B-005): the sample was the newest kept PDF, whatever its gate said (the IT services deck with engine notes)."""
     from app import sample_deck as S
-    ok = {"items": [{"id": "a", "ok": True}, {"id": "b", "ok": True}]}
-    bad = {"items": [{"id": "a", "ok": True}, {"id": "b", "ok": False}]}
+    # (changed on purpose, rm199: only a deck the theme engine drew is offered, its gate says "engine": true)
+    ok = {"items": [{"id": "a", "ok": True}, {"id": "b", "ok": True}], "engine": True}
+    bad = {"items": [{"id": "a", "ok": True}, {"id": "b", "ok": False}], "engine": True}
     rows = [{"id": "1", "label": "India IT services (PDF, 2026-11-19)", "region": "IN", "meta": {"versions": [1], "gate": bad}},
             {"id": "2", "label": "India cement (PDF, 2026-11-18)", "region": "IN", "meta": {"versions": [1], "gate": ok}},
             {"id": "3", "label": "India defence (PDF, 2026-11-17)", "region": "IN", "meta": {"versions": [1], "gate": bad}}]
