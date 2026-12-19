@@ -91,11 +91,11 @@ def making(ctx: Ctx) -> DocSection | None:
         return None
     steps = [{"key": f"s{i}", "icon": x.get("icon") or "dot", "title": S.text_cell(x["title"], ai=True),
               "text": S.text_cell(x.get("text") or "", ai=True)} for i, x in enumerate(xs)]
-    blocks = [S.visual("nodes", "making", "From raw material to the buyer", {"steps": steps},
+    blocks = [S.visual("nodes", "making", "Step by step, to the buyer", {"steps": steps},
                        "Read the steps in order, left to right and row by row: each circle is one step, with its name and what happens there.",
                        min_h=3.6)]
     head = [{"text": "How it is made and reaches its buyer, step by step, starting with: "}, {"text": _lower_first(xs[0]["title"]), "ai": True}]
-    return S.section("making", "making", "How it is made", head, blocks)
+    return S.section("making", "making", "How it is made and delivered", head, blocks)
 
 
 def types(ctx: Ctx) -> DocSection | None:
@@ -344,7 +344,8 @@ def costs(ctx: Ctx) -> DocSection | None:
     from .depth import bridge_block, bridge_headline
     xs = (ctx.primer or {}).get("costs") or []
     unit = money_unit(ctx)
-    fall = bridge_block(ctx, "costs_bridge", span=6 if xs else 12)
+    # the bridge across the page (upright: the narrow form lies on its side), the cost lines in one row of cards under it
+    fall = bridge_block(ctx, "costs_bridge", span=12)
     if fall is not None:
         steps = [{**st, "name": PLAIN_BRIDGE.get(st["name"], st["name"])} for st in fall.meta["steps"]]
         fall = fall.model_copy(update={"title": f"Of each {unit} of revenue, where it goes", "meta": {**fall.meta, "steps": steps},
@@ -367,15 +368,17 @@ def costs(ctx: Ctx) -> DocSection | None:
                 if bare and len(bare) < len(xs) else
                 "None of these is stored as a share of revenue for the companies counted, so each is named without a number." if bare else "")
         cards = S.visual("icons", "costs", "Inside the running costs, the largest first", {"items": items, "drawn": True,
-                                                                                          "cols": (1 if len(items) <= 3 else 2) if fall
-                                                                                          else _cols(len(items))},
+                                                                                          "cols": len(items) if fall else _cols(len(items))},
                          "Each card is one of a typical company's main costs, the largest first, with its median share of revenue where "
-                         "StratLab stores one.", span=6 if fall else 12, priority=1 if fall is None else 2, min_h=3.0, excluded_note=note)
+                         "StratLab stores one.", span=12, priority=1 if fall is None else 2, min_h=1.2 if fall else 3.0, excluded_note=note)
     if fall is None and cards is None:
         _no_primer(ctx, "costs", "costs")
         return None
     lead, tail = CARD_HEADS["costs"]
-    head = bridge_headline(ctx) if fall else primer_headline(lead, xs[0]["title"], tail)
+    plain = {" goes on operating costs and ": " goes on running costs and ", " on depreciation, interest and tax": " on the wear of plant "
+             "(depreciation), interest and tax"}
+    head = ([{**x, "text": plain.get(x.get("text"), x.get("text"))} if "ref" not in x else x for x in bridge_headline(ctx)] if fall
+            else primer_headline(lead, xs[0]["title"], tail))
     return S.section("costs", "costs", f"Where each {unit} of revenue goes", head, [b for b in (fall, cards) if b is not None])
 
 
