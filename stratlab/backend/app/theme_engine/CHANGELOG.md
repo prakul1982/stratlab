@@ -5,6 +5,24 @@ and what its artifacts now hold differently. A test checks that every current ve
 
 ## release 3
 
+- 2026-12-19: lens 4, figures 4 (lens200, the owner: "the industry specific measures should be there obviously"; sweep198 found 21 of 241
+  sampled companies with no lens family). Seven new lens files, each with its measures' definition, unit, period and plausible range, its
+  segment taxonomy and its company block: oil and gas (gross refining margin, crude throughput, refinery capacity use, oil and gas output,
+  crude realisation, fuel sales volume, gas volumes a day), ports and terminals (cargo and containers handled, revenue a tonne, capacity and its use, market
+  share), logistics (shipments, freight carried, containers, revenue a shipment and a container, volume growth), exchanges and brokers
+  (average daily turnover, market share, active clients, accounts, revenue a client, cost to income), asset managers (assets under
+  management, equity share, market share, revenue yield, monthly SIP flows, cost to assets, asset growth), retail and e-commerce (stores,
+  retail area, revenue a square foot, same-store growth, GMV, take rate), film exhibition (screens, footfalls, average ticket price,
+  spend a head, occupancy). Each also reads figures worked out from the filed accounts under a new source kind "accounts" (EBITDA margin,
+  debt over EBITDA, asset turns, inventory days, debtor days, ROCE, ROE, net margin, revenue growth), which the company deck's industry
+  page shows (a "page" figure stays on the financial pages). The layers of these industries are placed by the new lenses' names (the IN
+  oil and gas, logistics, ports and shipping and capital markets themes, US oil and gas, consumer retail and railroads and trucking, the
+  cinema chains of media and entertainment, the value retail chains of consumer staples); the chemicals lens vetoes a layer named for
+  refining ("Refining and petrochemicals" is oil and gas). Figures: kpi_catalog reads each new measure from a document read and the
+  collector's presentation read by its own words and unit (new kinds "usd_rate", US dollars a barrel, and "mmscmd", gas a day; a volume named for one
+  terminal, "Container volume at CWIT", is never the company's); intel/kpi_collect asks the
+  seven families' measures (core first).
+
 - 2026-12-19: docspec 8, layout 9 (ui197 round 2 and the merge of lane-sweep198). The merge: both lanes moved docspec to 7, so it is 8
   with both lanes' changes in it. Layout 9 (ui197 round 2, the owner: "the space is not properly used and filled"): every page's drawn
   fill is measured (layout/fill.py, tools/page_fill: the share of the content area drawn on and the tallest empty band); two short pages

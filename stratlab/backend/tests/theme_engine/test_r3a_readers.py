@@ -353,9 +353,9 @@ def test_the_readers_write_every_key_the_lens_library_names_for_them():
     # us:inventory_days and us:rd_share are the US filing reader's (sector_metrics), filled before release 3
     assert want - have == {"us:inventory_days", "us:rd_share"}
     # what the readers write beyond the lens's names is kept for the lens to take up (amounts beside their shares and growths)
+    # (changed on purpose, lens200: the new lenses read asset turns, working_capital:fixed_asset_turnover, as a measure of their own)
     assert have - want == {"insurer:ape", "insurer:vnb", "ops:arpob", "ops:aum", "ops:occupancy", "working_capital:ccc",
-                           "working_capital:fixed_asset_turnover", "working_capital:fixed_assets", "working_capital:payable_days",
-                           "working_capital:wc_days"}
+                           "working_capital:fixed_assets", "working_capital:payable_days", "working_capital:wc_days"}
     # each KPI is read for the families whose lens names it, under the same bucket and key
     names = {(f, x.bucket, x.key) for f, spec in L.load().items() for k in spec.kpis for x in k.figure}
     for k in K.KPIS:

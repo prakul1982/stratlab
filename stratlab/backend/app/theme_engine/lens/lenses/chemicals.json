@@ -4,7 +4,12 @@
  "name": "Chemicals",
  "names": "chemical|chlor|alkali|soda ash|fluoro|agrochem|pigment|\\bdyes?\\b|petrochem|intermediates|surfactant|industrial gases|specialty|speciality|custom synthesis|polymer",
  "theme": "chemical",
- "vetoes": [],
+ "vetoes": [
+  {
+   "says": "refiner(?:y|ies)|refining",
+   "why": "a refiner is read through the oil and gas lens"
+  }
+ ],
  "kpis": [
   {
    "id": "gross_margin",

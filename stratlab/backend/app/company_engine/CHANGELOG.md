@@ -3,6 +3,28 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## int198 (Release 198: ui197, lens200 and rm199 together)
+
+- 2026-12-19: docspec 14 (int198). ui197 and lens200 each moved docspec to 13, so it is 14 with both lanes' changes in it (ui197's
+  ownership headline and findings list beside the scorecard; lens200's industry page named by the lens's own name).
+
+## lens200 (every company deck carries its industry's own measures: seven industries that had no lens)
+
+- 2026-12-19: docspec 13 (lens200). The industry page's titles name the family by its lens file's own name in a sentence ("The oil and
+  gas measures, latest period", "Every non-bank lenders measure"), never by its id with the underscores dropped ("oil gas", "nbfc").
+
+- 2026-12-19: identity 6, figures 7, model 10 (lens200). Identity: industries.json places the exchange, Screener and US SIC industries of
+  oil and gas and refiners, ports, logistics and shipping, exchanges, depositories and brokers, asset managers, retail and e-commerce,
+  and film exhibition in the seven new lens families (theme_engine/lens: oil_gas, ports, logistics, capital_markets, asset_managers,
+  retail, cinemas), and their theme layers place them too; ports with logistics, and exchanges and brokers with asset managers, are
+  related families (one business for the conglomerate rules). The sample's 21 companies with no family (ADANIPORTS, AMZN, ANGELONE, BPCL,
+  BSE, CDSL, CONCOR, DELHIVERY, DMART, ETERNAL, FIRSTCRY, HDFCAMC, IOC, MCX, NYKAA, ONGC, PVRINOX, SWIGGY, TRENT, WMT, XOM) now have one;
+  RELIANCE's theme layer "Refining and petrochemicals" reads it as oil and gas (it was chemicals). Figures: each lens measure is read the
+  way the others are (a measure no stored source states is "not stored yet" or "not disclosed", never a figure); the measures worked out
+  from the filed accounts (source kind "accounts": EBITDA margin, debt over EBITDA, asset turns, inventory and debtor days, ROCE, ROE, net
+  margin, revenue growth) are on the industry page, so every company of these industries shows several figures there. Model: asset
+  turns (the year's sales over its fixed assets) has its yearly history from the statements' lines (`sector.PAGE_SERIES` "over").
+
 ## merge of lane-sweep198 into lane-ui197, and ui197 round 2
 
 - 2026-12-19: docspec 13, layout 4. The merge: both lanes moved docspec to 12, so it is 13 with both lanes' changes in it. ui197 round 2:

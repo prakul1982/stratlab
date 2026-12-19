@@ -59,6 +59,18 @@ def family_measures(family: str) -> list[dict]:
     return out
 
 
+def family_word(fam: str) -> str:
+    """lens200: the family as the page's titles say it, its lens file's own name in a sentence ("oil and gas", "non-bank lenders", "IT
+    services"), never its id with the underscores dropped ("oil gas", "nbfc"); the id's words when the library has no file for it."""
+    try:
+        from ....theme_engine.lens import library
+        sp = library.get(fam)
+    except Exception:
+        sp = None
+    name = sp.name if sp is not None and sp.name else str(fam or "").replace("_", " ")
+    return name if name[:2].isupper() else name[:1].lower() + name[1:]
+
+
 def measures(ctx: Ctx) -> list[dict]:
     """The page's measures in order: the family's, each with the model's KPI (or None), then the model's others. A measure is "shown"
     when the model has at least one period of it with a plain value."""
@@ -206,7 +218,7 @@ def lens(ctx: Ctx):
     tiled = shown[:TILES_WITH_LINES] if lined else shown[:TILES_MOST] if multi else (shown + hidden)[:TILES_MOST]
     tiles = [_tile(ctx, m) for m in tiled]
     rest = [m for m in ms if m not in tiled and not m["shown"]]
-    word = fam.replace("_", " ")
+    word = family_word(fam)
     blocks = [S.visual("kpi_tiles", "lens_tiles", f"The {word} measures, latest period", {"tiles": tiles},
                        "Each tile is one of the industry's own measures: its latest value as the company disclosed it, the period it is "
                        "for and the family median where enough companies disclose it. A measure with no value says why: not stored yet, "
@@ -223,7 +235,7 @@ def lens(ctx: Ctx):
             return text(whole_clause(d, DEF_WORDS) if len(d) > DEF_WORDS else d) if d and not _digits(d) else None
         rrows = [S.row(m["id"], {"m": _name_cell(m), "what": what(m)}) for m in tiled if what(m) is not None]
         if len(rrows) >= 2:
-            rest_table = S.table("lens_rest", f"The {fam.replace('_', ' ')} measures, and what each one means", [S.col("m", "Measure"), S.col("what", "What it is")],
+            rest_table = S.table("lens_rest", f"The {word} measures, and what each one means", [S.col("m", "Measure"), S.col("what", "What it is")],
                                  rrows, "Every measure of the family, with its value or why it has none, is in the appendix.", priority=2)
     if rest:
         spans = []

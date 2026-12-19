@@ -48,12 +48,17 @@ UNIT_KIND = {"%": "pct", "% chg": "chg", "x": "x", "₹ crore": "amt", "$ millio
              "million sq ft": "num",
              # lens174: the wider measures' units (a rupee figure that needs its decimal, a lakh, a lease term in years)
              "₹ lakh": "num", "₹ lakh a year": "num", "₹ a seat km": "num", "₹ a kWh": "num", "₹ a kg": "num", "₹ a sq ft": "whole",
-             "years": "num"}
+             "years": "num",
+             # lens200: a refiner's margin and a producer's realisation, in US dollars a barrel
+             "$ a barrel": "num", "mmscmd": "num"}
 DIRECTIONS = ("higher", "lower", "neutral")
 PERIODS = ("quarter", "year", "month", "ttm")
 SOURCE_KINDS = {"page": "Filed accounts", "sector_metrics": "Filed sector figures", "sector_ops": "Filings (operating figures)",
                 "results": "Quarterly results", "annual_report": "Annual report", "presentation": "Investor presentation",
-                "monthly_filing": "Monthly sales filing", "regulator": "Regulator's data", "sec_filing": "SEC filing"}
+                "monthly_filing": "Monthly sales filing", "regulator": "Regulator's data", "sec_filing": "SEC filing",
+                # lens200: a figure worked out from the filed accounts that the family's own page shows (EBITDA margin, asset turns,
+                # inventory days): read from the stored page like "page", which the company's industry page leaves to the financial pages
+                "accounts": "Worked out from the filed accounts"}
 BUCKETS = ("figures", "lender", "insurer", "us", "working_capital", "ops")
 KPI_FIELDS = frozenset({"id", "name", "definition", "unit", "direction", "period", "source_kind", "figure", "reader", "range", "core"})
 PERIOD_TEXT = {"quarter": "Quarter", "year": "Year", "month": "Month", "ttm": "Last twelve months"}

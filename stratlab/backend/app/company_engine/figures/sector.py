@@ -36,7 +36,7 @@ ONE_BUSINESS_SOURCES = ("sector_ops", "presentation", "monthly_filing", "sector_
 SOURCE_WORDS = {"page": "the stored page", "sector_metrics": "the filed sector figures", "sector_ops": "the operating figures read from filings",
                 "results": "the quarterly results", "annual_report": "the annual report", "presentation": "the investor presentation read",
                 "monthly_filing": "the monthly sales filings (business updates)", "regulator": "the regulator's data",
-                "sec_filing": "the SEC filings"}
+                "sec_filing": "the SEC filings", "accounts": "the stored page's filed accounts"}
 # a lens source kind -> the words sector_reads.checked_in says when that source was looked in (the monthly sales filings are the business
 # updates): a KPI whose own source is not among those looked in is "not stored yet", never "not disclosed"
 OWN_SOURCE_LOOKED = {"monthly_filing": "its business updates"}
@@ -238,7 +238,9 @@ PAGE_SERIES = {"ebitda": ("ratio", "ebitda_margin"), "net": ("ratio", "net_margi
                "debt_ebitda": ("ratio", "debt_ebitda"), "debt_equity": ("ratio", "debt_equity"), "interest_cover": ("ratio", "interest_cover"),
                "sales_1y": ("growth", "sales"), "receivable_days": ("line", "receivable_days"), "inventory_days": ("line", "inventory_days"),
                "payable_days": ("line", "payable_days"), "pe": ("band", "pe"), "pb": ("band", "pb"), "ev_ebitda": ("band", "ev_ebitda"),
-               "div_yield": ("band", "div_yield")}
+               "div_yield": ("band", "div_yield"),
+               # lens200: asset turns, the year's sales over the year's fixed assets (net block), each year from the statements' lines
+               "fixed_asset_turnover": ("over", "sales/fixed_assets")}
 # a peer's yearly history from the theme engine's figures of its stored page (CompanyFigures.history: 5 years)
 PEER_SERIES = {"ebitda": "ebitda", "net": "net", "receivable_days": "receivable_days", "inventory_days": "inventory_days",
                "payable_days": "payable_days", "sales_1y": "sales"}
@@ -329,6 +331,17 @@ def page_points(kpi: lens.KPI, st, ratios, valuation, fye_month: int | None) -> 
         return _year_points(f.key, kpi.unit, (ratios.series.get(rid) or []) if ratios is not None else [])
     if where == "line":
         return _year_points(f.key, kpi.unit, st.lines.get(rid) or [])
+    if where == "over":
+        top, _, bottom = rid.partition("/")
+        below = {x.period.end: x.value for x in st.lines.get(bottom) or [] if x.usable() and x.period.end}
+        out = []
+        for a in st.lines.get(top) or []:
+            b = below.get(a.period.end)
+            if a.usable() and a.period.end and b:                       # never over a zero or a missing year
+                p = _point(f.key, R.ratio(a.value, b, 1.0), a.period.end, kpi.unit, "ratios", f"ratios:{f.key}:{a.period.label}")
+                if p is not None:
+                    out.append(p)
+        return out
     if where == "growth":
         xs = st.lines.get(rid) or []
         out = []

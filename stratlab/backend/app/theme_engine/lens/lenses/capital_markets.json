@@ -1,0 +1,382 @@
+{
+ "family": "capital_markets",
+ "precedence": 27,
+ "name": "Exchanges and brokers",
+ "names": "commodity exchanges?|\\bexchanges? (?:and|&) (?:commodity )?bourses|bourses?|(?:operates|runs) (?:a |an |the )?(?:stock |commodity )?exchange|exchange platforms?|depositor(?:y|ies)\\b|registrar and transfer|stock ?brok\\w*|\\bbroking\\b|brokerage|clearing (?:house|corporation)|market infrastructure|investment banking|merchant banking|\\bdemat\\b",
+ "theme": "capital markets?|stock market|brok|exchanges?\\b",
+ "vetoes": [
+  {
+   "says": "foreign exchange|\\bforex\\b|exchange rate|insurance brok",
+   "why": "currency dealing and insurance broking are not a market's"
+  }
+ ],
+ "kpis": [
+  {
+   "id": "adtv",
+   "name": "Average daily turnover",
+   "definition": "Value traded a day, the period's average, on the exchange or by the broker's clients",
+   "unit": "₹ crore",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "adtv"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0.1,
+    100000000
+   ],
+   "core": true
+  },
+  {
+   "id": "market_share",
+   "name": "Market share",
+   "definition": "The company's share of its market's turnover, clients or accounts, as stated",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "market_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": true
+  },
+  {
+   "id": "active_clients",
+   "name": "Active clients",
+   "definition": "Clients who traded in the period, at its end, as stated",
+   "unit": "million",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "active_clients"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0.001,
+    500
+   ],
+   "core": true
+  },
+  {
+   "id": "accounts",
+   "name": "Accounts held",
+   "definition": "Demat or trading accounts held with the company at the period's end",
+   "unit": "million",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "accounts"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0.001,
+    2000
+   ],
+   "core": true
+  },
+  {
+   "id": "revenue_per_client",
+   "name": "Revenue per client",
+   "definition": "Revenue over clients, as the company states it",
+   "unit": "₹",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "revenue_per_client"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    10,
+    1000000
+   ],
+   "core": true
+  },
+  {
+   "id": "cost_income",
+   "name": "Cost-to-income ratio",
+   "definition": "Operating expenses over total income, as stated",
+   "unit": "%",
+   "direction": "lower",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "cost_income"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    5,
+    95
+   ],
+   "core": true
+  },
+  {
+   "id": "ebitda",
+   "name": "Operating (EBITDA) margin",
+   "definition": "Earnings before interest, tax, depreciation and amortisation over revenue, the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "accounts",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "ebitda"
+    }
+   ],
+   "range": [
+    -100,
+    100
+   ],
+   "core": true
+  },
+  {
+   "id": "net_margin",
+   "name": "Net margin",
+   "definition": "Net profit over revenue, the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "accounts",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "net"
+    }
+   ],
+   "range": [
+    -500,
+    100
+   ],
+   "core": true
+  },
+  {
+   "id": "roe",
+   "name": "Return on equity",
+   "definition": "Net profit over shareholders' funds, the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "accounts",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "roe"
+    }
+   ],
+   "range": [
+    -200,
+    200
+   ],
+   "core": true
+  },
+  {
+   "id": "sales_1y",
+   "name": "Revenue growth",
+   "definition": "Revenue of the latest year against the year before",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "accounts",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "sales_1y"
+    }
+   ],
+   "range": [
+    -100,
+    1000
+   ],
+   "core": true
+  },
+  {
+   "id": "pe",
+   "name": "P/E",
+   "definition": "Price over the last twelve months' earnings per share",
+   "unit": "x",
+   "direction": "neutral",
+   "period": "ttm",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "pe"
+    }
+   ],
+   "core": true
+  },
+  {
+   "id": "orders_day",
+   "name": "Orders a day",
+   "definition": "Orders the company's clients placed a day, the period's average",
+   "unit": "million",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "orders_day"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0.001,
+    1000
+   ],
+   "core": false
+  },
+  {
+   "id": "mtf_book",
+   "name": "Margin trading book",
+   "definition": "Money lent to clients against the shares they trade, at the period's end",
+   "unit": "₹ crore",
+   "direction": "neutral",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "mtf_book"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    1,
+    1000000
+   ],
+   "core": false
+  },
+  {
+   "id": "receivable_days",
+   "name": "Debtor days",
+   "definition": "Receivables over the year's revenue, in days, from the filed accounts",
+   "unit": "days",
+   "direction": "lower",
+   "period": "year",
+   "source_kind": "accounts",
+   "figure": [
+    {
+     "bucket": "working_capital",
+     "key": "receivable_days"
+    }
+   ],
+   "reader": "ratios_table",
+   "range": [
+    0,
+    400
+   ],
+   "core": false
+  }
+ ],
+ "segments": [
+  {
+   "id": "transaction_fees",
+   "name": "Transaction fees",
+   "means": "Fees on trades in shares, derivatives and commodities",
+   "words": [
+    "transaction",
+    "trading",
+    "turnover",
+    "derivative",
+    "cash market"
+   ]
+  },
+  {
+   "id": "broking",
+   "name": "Broking",
+   "means": "Commission for placing clients' trades",
+   "words": [
+    "brok",
+    "commission"
+   ]
+  },
+  {
+   "id": "clearing_depository",
+   "name": "Clearing and depository",
+   "means": "Settling trades and keeping shares in electronic form",
+   "words": [
+    "clearing",
+    "settlement",
+    "depositor",
+    "custod",
+    "demat",
+    "registr"
+   ]
+  },
+  {
+   "id": "data_listing",
+   "name": "Data, listing and technology",
+   "means": "Fees for market data, listing and services",
+   "words": [
+    "\\bdata\\b",
+    "\\bindex",
+    "listing",
+    "technology",
+    "software"
+   ]
+  },
+  {
+   "id": "interest_float",
+   "name": "Interest on client money",
+   "means": "Interest on margin lending and clients' funds",
+   "words": [
+    "interest",
+    "margin (?:trading|funding)",
+    "\\bMTF\\b",
+    "treasury",
+    "float"
+   ]
+  },
+  {
+   "id": "distribution",
+   "name": "Distribution",
+   "means": "Selling funds and insurance to clients",
+   "words": [
+    "distribution",
+    "mutual fund",
+    "insurance",
+    "advisory"
+   ]
+  }
+ ],
+ "company": {
+  "valuation_basis": "pe",
+  "flags_skip": [
+   "inventory_days_vs_sales",
+   "cwip_stuck"
+  ],
+  "peer_scatter": [
+   "pe",
+   "roe"
+  ]
+ }
+}
