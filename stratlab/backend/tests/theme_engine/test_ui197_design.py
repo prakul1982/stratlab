@@ -139,6 +139,10 @@ def test_findings_with_figures_are_figure_led_cards():
     sc = diagram.icons(rows + rows[:1], w=12, h=3.2)
     assert sum(1 for it in sc.items if isinstance(it, Rect) and it.role == "tile") == 3 and "+18.6%" in _texts(sc, "number")
     assert check_scene(sc) == []
+    # beside a chart (the company's scorecard), a list led by its figures: no cards, the figures in the serif
+    led = diagram.icons(rows * 4, w=12, h=3.0, beside=True)
+    assert not [it for it in led.items if isinstance(it, Rect) and it.role == "tile"] and "+18.6%" in _texts(led, "number")
+    assert check_scene(led) == []
     # one or two findings stay lines (beside the table they lead)
     assert not [it for it in diagram.icons(rows, w=12, h=2.0).items if isinstance(it, Rect) and it.role == "tile"]
 

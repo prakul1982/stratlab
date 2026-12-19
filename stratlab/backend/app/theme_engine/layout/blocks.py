@@ -209,7 +209,7 @@ def _treemap(rows, meta, b):
 
 
 def _icons(rows, meta, b):
-    return diagram.icons, ([flat(r) for r in rows],), _opts(meta, "cols")
+    return diagram.icons, ([flat(r) for r in rows],), _opts(meta, "cols", "beside")
 
 
 def _lanes(rows, meta, b):

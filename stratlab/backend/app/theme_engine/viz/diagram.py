@@ -1,5 +1,6 @@
 """Diagrams for the guide (ported in spirit from v1 deck.py icons_layout / lanes_layout and guide_deck.py _b_nodes, drawn as scenes):
-- icons: items in a grid, each its name in bold and its plain line beside a short accent rule; a mark (a badge the item brings: "n.m.",
+- icons: items in a grid, each its name in bold and its plain line beside a short accent rule (ui197: three or more findings with
+  figures are cards, each led by its figure large in the serif; beside a chart, a list led by its figures); a mark (a badge the item brings: "n.m.",
   "‡") is set as text where the rule would be; numbers only when the order is the point (`numbered`): no decorative numbered circles;
 - lanes: how each part of an industry earns, a lane a part, its steps as chevrons to the right;
 - nodes: the parts in their order as numbered stops on one line.
@@ -38,6 +39,7 @@ def _fits(sc: Scene, vid: str, need: float, box: Box) -> None:
 FIGURE = 18               # ui197: a card's leading figure, in the serif (larger, 24 to 36 pt, where every card's figure fits)
 CARD_PAD = tk.S3
 CARDS_MIN = 3             # cards from three findings: one or two stay lines beside the table they lead
+LED_MAX = 1.7             # the widest a list's figure column is
 
 
 def _item_h(it: dict, tw: float, size: float, fig: float = FIGURE) -> float:  # noqa: D103
@@ -48,7 +50,7 @@ def _item_h(it: dict, tw: float, size: float, fig: float = FIGURE) -> float:  # 
     return max(BADGE, hh)
 
 
-def icons(items: list[dict], *, w: float, h: float, cols: int = 2, size: float = tk.BODY, title: str = "",
+def icons(items: list[dict], *, w: float, h: float, cols: int = 2, size: float = tk.BODY, title: str = "", beside: bool = False,
           how: str = "Each item is one part; its first line names it, the next says what it does.", vid: str = "icons",
           numbered: bool = False) -> Scene:
     """items: [{"badge", "title", "text", "sub", "color"}]; `cols` columns at the wide class, one at the narrow class."""
@@ -61,8 +63,12 @@ def icons(items: list[dict], *, w: float, h: float, cols: int = 2, size: float =
     cw = (box.w - gx * (cols - 1)) / cols
     marks = numbered or any(str(it.get("badge") or "") for it in shown)
     cp = CARD_PAD
-    cards = not marks and len(shown) >= CARDS_MIN and sum(1 for it in shown if it.get("figure")) * 2 >= len(shown)
+    figured = not marks and sum(1 for it in shown if it.get("figure")) * 2 >= len(shown)
+    cards = figured and len(shown) >= CARDS_MIN and not beside
+    led = figured and beside              # findings sharing their page with a chart: a list, each led by its figure in the serif
     lead = BADGE if marks else 0.04 + tk.S1
+    if led:
+        lead = min(LED_MAX, max(ms.width(it.get("figure") or "", FIGURE, head=True) for it in shown) + 0.02)
     tw = cw - lead - tk.S2
     if cards:                # ui197: findings with their figures as cards, each leading with its figure large (the v1 decks' tiles),
         # side by side: up to four a row, two rows alike
@@ -86,7 +92,10 @@ def icons(items: list[dict], *, w: float, h: float, cols: int = 2, size: float =
             hh = sum(max(_item_h(it, tw, size, fig) for it in shown[r * cols:(r + 1) * cols]) + 2 * cp for r in range(rows))
             if hh + tk.S3 * (rows - 1) <= box.h + 1e-6:
                 break
-    rh = [max(_item_h(it, tw, size, fig) for it in shown[r * cols:(r + 1) * cols]) + (2 * cp if cards else 0.0) for r in range(rows)]
+    if led:
+        rh = [max(max(ms.lh(FIGURE), _item_h({**it, "figure": ""}, tw, size)) for it in shown[r * cols:(r + 1) * cols]) for r in range(rows)]
+    else:
+        rh = [max(_item_h(it, tw, size, fig) for it in shown[r * cols:(r + 1) * cols]) + (2 * cp if cards else 0.0) for r in range(rows)]
     if cards and rows > 0:       # the cards share the height they are given, a row's cards alike
         spare = box.h - sum(rh) - tk.S3 * (rows - 1)
         if spare > 0:
@@ -104,10 +113,13 @@ def icons(items: list[dict], *, w: float, h: float, cols: int = 2, size: float =
             badge = str(it.get("badge") or (k + 1 if numbered else ""))
             if cards:
                 sc.rect(x, y, cw, rh[r], tk.C["card"], stroke=tk.C["line"], stroke_w=0.75, radius=0.06, role="tile")
+            elif led and it.get("figure") and ms.width(it["figure"], FIGURE, head=True) <= lead:
+                sc.text(x, y, lead, it["figure"], FIGURE, h=ms.lh(FIGURE), max_lines=1, head=True, color=tk.C["ink"], role="number",
+                        group=f"{vid}:figure:{k}")
             elif badge:               # a mark or an order: the badge as bold text in the accent, no circle
                 sc.text(x, y, BADGE, badge, tk.BODY, h=ms.lh(tk.BODY), max_lines=1, bold=True, color=tk.C["accent"], role="number")
             else:                     # design round 1: a short rule in the accent, no decorative numbered circle
-                sc.rect(x, y + 0.03, 0.04, max(ms.lh(size), _item_h(it, tw, size) - 0.06), tk.C["accent"], role="rule")
+                sc.rect(x, y + 0.03, 0.04, max(ms.lh(size), _item_h({**it, "figure": ""}, tw, size) - 0.06), tk.C["accent"], role="rule")
             tx = x + lead + tk.S2
             yy = y + (cp if cards else 0.0)
             if cards and it.get("figure"):
