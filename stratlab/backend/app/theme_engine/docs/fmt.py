@@ -51,7 +51,7 @@ LENS_UNIT_KIND = {"% chg": "chg", "₹ crore": "amt", "$ million": "amt", "days"
                   "₹ a month": "whole", "₹": "whole", "units": "whole", "count": "whole", "beds": "whole", "rooms": "whole", "MW": "whole",
                   "GWh": "whole", "million": "num", "billion": "num", "million tonnes": "num", "MTPA": "num", "GB a month": "num",
                   "million sq ft": "num", "₹ lakh": "num", "₹ lakh a year": "num", "₹ a seat km": "num", "₹ a kWh": "num", "₹ a kg": "num",
-                  "₹ a sq ft": "whole", "years": "num", "$ a barrel": "num"}
+                  "₹ a sq ft": "whole", "years": "num", "$ a barrel": "num", "mmscmd": "num"}
 
 
 def label(metric: str) -> str:

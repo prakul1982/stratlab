@@ -31,7 +31,7 @@ class Kpi(NamedTuple):
     not_names: str = ""         # ...and words that rule a name out
     kind: str = ""              # how a filed value is read: "pct", "count", "money" (₹ crore), "rate_in" (₹ per unit), "usd_m" ($ million),
                                 # "x", "gb", "days", "mtonnes", "msqft", "mw", "lakh" (₹ lakh), "years", "usd_rate" ($ a unit: lens200, a
-                                # refiner's margin a barrel); "" a segment-share KPI (its names
+                                # refiner's margin a barrel), "mmscmd" (gas, million standard cubic metres a day); "" a segment-share KPI (its names
                                 # are said by segment names)
     registry: bool = False      # the key is a metric_registry id
     of: str = ""                # a growth KPI: regex on the name of the measure whose year-on-year change it is (the change filed beside it)
@@ -864,6 +864,10 @@ KPIS = (
         "Petroleum products sold in the period, as stated",
         r"(?:domestic |total |petroleum )?(?:products? )?sales volumes?|products? sold|sales of petroleum products|marketing (?:sales|volumes?)",
         r"growth|%|share|\bgas\b|\bLNG\b", "mtonnes"),
+    Kpi("gas_volume", "Gas volumes (mmscmd)", "ops", ("oil_gas",), "mmscmd", 0.1, 1000, "quarter",
+        "Natural gas transmitted, regasified or sold in the period, a day, as stated",
+        r"(?:gas )?(?:transmission|regasification|trading|marketing|sales) volumes?|gas volumes?|\bmmscmd\b|LNG (?:volumes?|throughput)",
+        r"growth|%|capacity|utili[sz]|share|tariff|margin|\bat\b", "mmscmd"),
     Kpi("cargo_volume", "Cargo handled", "ops", ("ports",), "million tonnes", 0.01, 1500, "quarter",
         "Cargo handled at the company's ports and terminals in the period",
         r"cargo (?:volumes?|handled|throughput)|^(?:total )?cargo\b|volumes? handled|port throughput",

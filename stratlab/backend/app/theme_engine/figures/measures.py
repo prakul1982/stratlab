@@ -237,6 +237,8 @@ def in_unit(kpi: K.Kpi, m: Measure) -> float | None:
         if "$" not in u and not re.search(r"\busd\b", u, re.I):
             return None
         return m.value if _scale(u) == 1.0 else None
+    if kpi.kind == "mmscmd":                            # lens200: gas a day, million standard cubic metres
+        return m.value if re.search(r"mmscmd|mmscm\s*/\s*d|million standard cubic met(?:re|er)s? (?:per|a) day", u, re.I) else None
     if kpi.kind == "usd_m":
         if "$" not in u and not re.search(r"\busd\b", u, re.I):
             return None

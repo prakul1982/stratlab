@@ -474,6 +474,8 @@ ASKS: dict[str, tuple] = {
         ("crude_realisation", "the price realised a barrel of crude oil sold in the period, in US dollars a barrel",
          r"reali[sz]ation|reali[sz]ed price|\$ ?/ ?bbl|per barrel"),
         ("product_sales", "petroleum products sold (sales volume) in the period, in million tonnes", r"sales volume|products? sold|\bMMT\b"),
+        ("gas_volume", "natural gas transmitted, regasified or sold in the period, in million standard cubic metres a day (MMSCMD)",
+         r"\bMMSCMD\b|mmscm|gas volumes?|transmission volumes?"),
         ("net_debt", "net debt (borrowings less cash) at the period's end, in rupees, negative when the company holds net cash",
          "net (?:debt|cash|borrowings?)"),
     ),
@@ -585,7 +587,7 @@ PROFILE_ITEMS: dict[str, tuple[Item, ...]] = {
 }
 # a catalogue KPI's kind -> how the collector checks and keeps its unit
 _KIND_OF = {"pct": "pct", "money": "money", "rate_in": "rate", "lakh": "lakh", "usd_m": "usd_m", "x": "x", "days": "days", "mtonnes": "mtonnes",
-            "msqft": "msqft", "mw": "mw", "years": "years", "gb": "gb", "usd_rate": "usd_rate"}
+            "msqft": "msqft", "mw": "mw", "years": "years", "gb": "gb", "usd_rate": "usd_rate", "mmscmd": "mmscmd"}
 SEGMENT_WORDS = r"segment|revenue from operations|segment revenue"
 _NOT_SEGMENT = re.compile(r"inter-?\s?segment|eliminat|unallocat|reconcil|\btotal\b|less:|corporate|others? \(net\)|grand", re.I)
 _PLAN = re.compile(r"\b(?:target|targets|guidance|guided|planned|plans? to|expected to|expects?|aims?|by FY\s?'?\d|will be|will reach|"
@@ -1040,6 +1042,9 @@ def in_unit(kind: str, v: float, unit: str, near: str) -> tuple[float | None, st
         if sc is not None:
             return None, f"a dollar rate a barrel has no scale: {u}"
         return v, ""
+    if kind == "mmscmd":                   # lens200: natural gas, million standard cubic metres a day
+        rx = r"mmscmd|mmscm\s*/\s*d|million standard cubic met(?:re|er)s? (?:per|a) day"
+        return (v, "") if re.search(rx, u, re.I) and re.search(rx, near, re.I) else (None, f"mmscmd is not written beside it: {u or 'none'}")
     if kind == "x":                        # a multiple ("1.2x", "3.1 times")
         return (v, "") if re.search(r"^\s*(?:x|times|×)\s*$", u, re.I) and re.search(r"\d\s*(?:x|×)(?![a-z])|\btimes\b", near, re.I) else \
             (None, f"a multiple's x is not written beside it: {u or 'none'}")
@@ -1079,7 +1084,7 @@ def value_text(kind: str, v: float, word: str = "") -> str:
     return {"pct": f"{x}%", "money": f"₹ {x} crore", "rate": f"₹ {x}", "count": f"{x} {word}".strip(), "million": f"{x} million",
             "mtonnes": f"{x} million tonnes", "days": f"{x} days", "gb": f"{x} GB", "lakh": f"₹ {x} lakh", "usd_m": f"$ {x} million",
             "x": f"{x}x", "mw": f"{x} MW", "gwh": f"{x} GWh", "msqft": f"{x} million sq ft", "years": f"{x} years",
-            "billion": f"{x} billion", "usd_rate": f"$ {x}"}.get(kind, x)
+            "billion": f"{x} billion", "usd_rate": f"$ {x}", "mmscmd": f"{x} mmscmd"}.get(kind, x)
 
 
 def change_of(change, quote: str) -> float | None:

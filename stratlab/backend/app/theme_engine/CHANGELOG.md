@@ -8,7 +8,7 @@ and what its artifacts now hold differently. A test checks that every current ve
 - 2026-12-19: lens 4, figures 4 (lens200, the owner: "the industry specific measures should be there obviously"; sweep198 found 21 of 241
   sampled companies with no lens family). Seven new lens files, each with its measures' definition, unit, period and plausible range, its
   segment taxonomy and its company block: oil and gas (gross refining margin, crude throughput, refinery capacity use, oil and gas output,
-  crude realisation, fuel sales volume), ports and terminals (cargo and containers handled, revenue a tonne, capacity and its use, market
+  crude realisation, fuel sales volume, gas volumes a day), ports and terminals (cargo and containers handled, revenue a tonne, capacity and its use, market
   share), logistics (shipments, freight carried, containers, revenue a shipment and a container, volume growth), exchanges and brokers
   (average daily turnover, market share, active clients, accounts, revenue a client, cost to income), asset managers (assets under
   management, equity share, market share, revenue yield, monthly SIP flows, cost to assets, asset growth), retail and e-commerce (stores,
@@ -19,7 +19,8 @@ and what its artifacts now hold differently. A test checks that every current ve
   oil and gas, logistics, ports and shipping and capital markets themes, US oil and gas, consumer retail and railroads and trucking, the
   cinema chains of media and entertainment, the value retail chains of consumer staples); the chemicals lens vetoes a layer named for
   refining ("Refining and petrochemicals" is oil and gas). Figures: kpi_catalog reads each new measure from a document read and the
-  collector's presentation read by its own words and unit (a new kind "usd_rate", US dollars a barrel); intel/kpi_collect asks the
+  collector's presentation read by its own words and unit (new kinds "usd_rate", US dollars a barrel, and "mmscmd", gas a day; a volume named for one
+  terminal, "Container volume at CWIT", is never the company's); intel/kpi_collect asks the
   seven families' measures (core first).
 
 - 2026-12-19: docspec 7 (sweep198, every library theme built offline from production's stored inputs). A company page's headline never

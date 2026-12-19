@@ -50,7 +50,7 @@ UNIT_KIND = {"%": "pct", "% chg": "chg", "x": "x", "₹ crore": "amt", "$ millio
              "₹ lakh": "num", "₹ lakh a year": "num", "₹ a seat km": "num", "₹ a kWh": "num", "₹ a kg": "num", "₹ a sq ft": "whole",
              "years": "num",
              # lens200: a refiner's margin and a producer's realisation, in US dollars a barrel
-             "$ a barrel": "num"}
+             "$ a barrel": "num", "mmscmd": "num"}
 DIRECTIONS = ("higher", "lower", "neutral")
 PERIODS = ("quarter", "year", "month", "ttm")
 SOURCE_KINDS = {"page": "Filed accounts", "sector_metrics": "Filed sector figures", "sector_ops": "Filings (operating figures)",

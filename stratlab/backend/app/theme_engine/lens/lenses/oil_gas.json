@@ -138,6 +138,27 @@
    "core": true
   },
   {
+   "id": "gas_volume",
+   "name": "Gas volumes",
+   "definition": "Natural gas transmitted, regasified or sold in the period, a day, as stated",
+   "unit": "mmscmd",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "gas_volume"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0.1,
+    1000
+   ],
+   "core": true
+  },
+  {
    "id": "ebitda",
    "name": "EBITDA margin",
    "definition": "Earnings before interest, tax, depreciation and amortisation over revenue, the latest year",

@@ -45,8 +45,8 @@ def kpis(m) -> dict:
 
 # ---------- the lens files ----------
 @pytest.mark.parametrize("fam,want", [
-    ("oil_gas", {"grm", "throughput", "capacity_util", "production", "realisation", "sales_volume", "ebitda", "debt_ebitda",
-                 "inventory_days"}),
+    ("oil_gas", {"grm", "throughput", "capacity_util", "production", "realisation", "sales_volume", "gas_volume", "ebitda",
+                 "debt_ebitda", "inventory_days"}),
     ("ports", {"cargo_volume", "container_volume", "realisation", "capacity_util", "capacity", "market_share", "ebitda", "asset_turns"}),
     ("logistics", {"shipments", "tonnage", "container_volume", "revenue_per_shipment", "realisation_teu", "volume_growth", "ebitda",
                    "asset_turns"}),
@@ -110,7 +110,7 @@ def test_oil_and_gas_shows_its_worked_out_figures_and_names_the_refiners_measure
     m, ks, shown = _shown_and_named("bpcl")
     assert m.header.family == "oil_gas"
     assert shown["ebitda"] == 9.1 and shown["debt_ebitda"] == 1.3 and shown["inventory_days"] == 51.0 and shown["roce"] == 25.6
-    for i in ("grm", "throughput", "production", "realisation", "sales_volume"):          # never a figure no stored source states
+    for i in ("grm", "throughput", "production", "realisation", "sales_volume", "gas_volume"):          # never a figure no stored source states
         k = ks[i]
         assert k.status == "not_disclosed" and k.gap == "not_read_yet" and k.values[0].value is None
         assert k.values[0].flags[0].startswith("not stored yet")
@@ -178,8 +178,9 @@ def _doc(*ms):
 
 @pytest.mark.parametrize("fam,ms,want", [
     ("oil_gas", [("Gross refining margin", "US$ 9.8/bbl", "Q2 FY27"), ("Crude throughput", "18.2 MMT", "Q2 FY27"),
-                 ("Benchmark Singapore GRM", "$ 6.1/bbl", "Q2 FY27"), ("Crude oil price realisation", "USD 68.4 per barrel", "Q2 FY27")],
-     {"grm": 9.8, "crude_throughput": 18.2, "crude_realisation": 68.4}),
+                 ("Benchmark Singapore GRM", "$ 6.1/bbl", "Q2 FY27"), ("Crude oil price realisation", "USD 68.4 per barrel", "Q2 FY27"),
+                 ("Natural gas transmission volumes", "121.4 MMSCMD", "Q2 FY27")],
+     {"grm": 9.8, "crude_throughput": 18.2, "crude_realisation": 68.4, "gas_volume": 121.4}),
     ("ports", [("Cargo handled", "121.5 MMT", "Q2 FY27"), ("Container volumes handled", "2.6 million TEUs", "Q2 FY27"),
                ("Revenue per tonne", "₹ 640", "Q2 FY27")], {"cargo_volume": 121.5, "container_volume": 2.6, "port_realisation": 640.0}),
     ("logistics", [("Express parcel shipments", "208 million", "Q2 FY27"), ("Revenue per TEU", "₹ 16,500", "Q2 FY27")],
