@@ -105,10 +105,14 @@ def peers(ctx: Ctx):
             med_rows.append(S.row(k, {"m": text(lab), "own": cell(ctx, f"co:{sym}:{k}") if usable(ctx, f"co:{sym}:{k}") else {"text": "–"},
                                       "med": cell(ctx, f"co:peers:{k}"), "n": cell(ctx, f"co:peers:{k}#n")}))
     if med_rows:
+        named = _digit_name(ctx)
         blocks.append(S.table("peer_medians", "The company beside its peers' medians", [S.col("m", "Measure"), S.col("own", "Company", True),
-                              S.col("med", "Peer median", True), S.col("n", "Peers with it", True)], med_rows, _basis_words(ctx), priority=3))
+                              S.col("med", "Peer median", True), S.col("n", "Peers with it", True)], med_rows,
+                              _basis_words(ctx, with_name=not named), priority=3))
+        if named:           # sweep198: an industry named with a digit ("2/3 Wheelers") is printed as a name, never as a bare number (C1)
+            blocks.append(S.words("peer_basis", _basis_spans(ctx), priority=3))
     else:
-        blocks.append(S.words("peer_note", [{"text": f"Too few peers with figures to print a median (four are needed). {_basis_words(ctx)}"}],
+        blocks.append(S.words("peer_note", [{"text": "Too few peers with figures to print a median (four are needed). "}, *_basis_spans(ctx)],
                               priority=3))
     if link := [t for t in m.themes if t.name]:
         t = next((x for x in link if x.counted), link[0])
@@ -151,10 +155,26 @@ def _close_words(ctx: Ctx) -> str:
     return "at the latest close stored for each company"
 
 
-def _basis_words(ctx: Ctx) -> str:
+def _digit_name(ctx: Ctx) -> bool:
+    """Whether the peers' industry is named with a digit ("2/3 Wheelers"): its name is then printed as a name span (_basis_spans)."""
+    kind, _, what = (ctx.model.peers.basis or "").partition(":")
+    return kind == "industry" and any(ch.isdigit() for ch in what)
+
+
+def _basis_spans(ctx: Ctx) -> list[dict]:
+    """The peers' basis as spans, the industry's name a name span (its digits are part of the name, never a figure: C1). sweep198:
+    BAJAJ-AUTO, EICHERMOT, HEROMOTOCO, TVSMOTOR and OLAELEC's industry "2/3 Wheelers" printed as words failed C1 (P0)."""
+    kind, _, what = (ctx.model.peers.basis or "").partition(":")
+    if kind == "industry" and what:
+        return [{"text": "Peers: companies of the same industry ("}, {"text": what, "name": what},
+                {"text": "), the company itself left out of every median."}]
+    return [{"text": _basis_words(ctx)}]
+
+
+def _basis_words(ctx: Ctx, with_name: bool = True) -> str:
     b = ctx.model.peers.basis or ""
     kind, _, what = b.partition(":")
-    if kind == "industry" and what:
+    if kind == "industry" and what and with_name:
         return f"Peers: companies of the same industry ({what}), the company itself left out of every median."
     if kind == "theme":
         return "Peers: the companies counted in the same part of its theme, the company itself left out of every median."

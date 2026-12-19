@@ -3,6 +3,21 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## sweep198 (the engine over a wide sample of production's stored inputs: 241 companies across every family, read-only, offline)
+
+- 2026-12-19: figures 6, model 9, docspec 12 (sweep198, round 1). Figures: a stored page whose year rows are marked "(S)" (the standalone
+  accounts) is read on one basis (`long.page_rows`): every year marked reads them as the standalone accounts (IRFC, which files no
+  consolidated ones, had no year read and its appendix crashed); only the first years marked (JIOFIN's consolidated accounts start a year
+  later) leaves them out and names them as a data gap; K1 reads the source's years the same way. A lens figure outside its lens KPI's own
+  range is held in state "check" with its F7 flag (`sector.in_range`): SBICARD's stored NII over assets of 25.52% against the NBFC lens's
+  0 to 25 came through "ok" and failed K7. Model: a lender or an insurer is never valued on a multiple not for lenders, whatever its stored
+  page says (JIOFIN, an NBFC whose page is not marked a bank, carried an EV/EBITDA of 72.5x: K7). DocSpec: the appendix of a company with
+  no stored year draws no statement table (it crashed on an empty span); an industry named with a digit ("2/3 Wheelers": BAJAJ-AUTO,
+  EICHERMOT, HEROMOTOCO, TVSMOTOR, OLAELEC) is printed as a name span on the peers page, never as a bare number (C1, P0); the cash page of
+  a company with years of losses, where cash over profit means nothing, leads with its cash from operations, net profit and free cash
+  flow a small chart a line (IDEA's and OLAELEC's page was a lone table 22% full with no lead visual: L6, W6, grade C); a lens measure
+  held by its range check says "read, held by a check".
+
 ## chg197 (the "What changed since the last deck" page counts only changes a reader can see)
 
 - 2026-12-19: docspec 11 (chg197). A market multiple of the company's lens (P/E, P/B, EV/EBITDA, dividend yield: `model.build.VALUATION_NAMES`)

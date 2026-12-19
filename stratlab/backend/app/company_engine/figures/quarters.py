@@ -70,7 +70,7 @@ def quarterly(inputs: dict, lender: bool, fye_month: int = 3) -> tuple[Quarterly
                         as_of=str(piece.get("fetched_at") or "")[:10] or None)
     else:
         qs = from_page(pf)
-        basis = "standalone" if pf.get("basis") == "standalone" else "consolidated"
+        basis = L.page_basis(pf)
         src = SourceRef(kind="page", ref=f"{region}:{sym}:{basis}:quarters", hash=hashing.content_hash({"region": region, "symbol": sym, "facts": pf}),
                         as_of=str(pf.get("built_at") or "")[:10] or None)
         if qs:
