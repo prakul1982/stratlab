@@ -5,6 +5,13 @@ and what its artifacts now hold differently. A test checks that every current ve
 
 ## sweep198 (the engine over a wide sample of production's stored inputs: 241 companies across every family, read-only, offline)
 
+- 2026-12-19: flags 4, gates 6, docspec 12 (sweep198, round 2). Another's stored words cut with an ellipsis at their end are printed to
+  their last whole clause (`words.uncut`, read by docs/sections/base.quoted and the flags' quoted slots): the stored page cuts a long
+  filing's name at a word ("... APL Healthcare Limited, a…": AUROPHARMA's flags page) and a call's quote can trail off ("... within the
+  span of this year...": RELIANCE's management page); a printed ellipsis failed L1 (P0). Gates: the document's own subject's name is a
+  name, its digits never a figure (the theme engine's docs/spec.c1 sets aside `own_names`, the header's name and its short form, only
+  when it holds a digit): One 97 Communications Ltd (PAYTM) failed C1 on its cover's title and "One 97 Communications in figures".
+
 - 2026-12-19: figures 6, model 9, docspec 12 (sweep198, round 1). Figures: a stored page whose year rows are marked "(S)" (the standalone
   accounts) is read on one basis (`long.page_rows`): every year marked reads them as the standalone accounts (IRFC, which files no
   consolidated ones, had no year read and its appendix crashed); only the first years marked (JIOFIN's consolidated accounts start a year

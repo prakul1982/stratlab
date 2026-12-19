@@ -171,3 +171,51 @@ def test_the_cash_page_of_a_profitable_company_still_leads_with_cash_to_profit()
     b = serve.build("IN", "EXAMPLE", built_at=BUILT_AT, inputs=inp, readers=MB.Readers())
     cash = next(s for s in b.spec.sections if s.kind == "cash")
     assert cash.blocks[0].id == "cfo_to_profit"
+
+
+# ---------- a company named with a digit ----------
+def test_a_company_named_with_a_digit_passes_c1_and_a_digit_elsewhere_still_fails_it():
+    from app.theme_engine.docs import spec as TS
+    inp = FX.capture(symbol="PAYTM")
+    inp["page_facts"]["name"] = "One 97 Communications Ltd"
+    b, r = _grade(inp)
+    assert b.model.header.name == "One 97 Communications Ltd"
+    assert not [f for f in r.findings if f.code == "C1"], [(f.subject, f.message) for f in r.findings if f.code == "C1"]
+    assert TS.own_names(b.spec)[0] == "One 97 Communications Ltd"
+    # a bare number beside the name is still a number with no model id
+    sec = b.spec.sections[0]
+    bad = b.spec.model_copy(update={"sections": [sec.model_copy(update={"title": "One 97 Communications Ltd, 12 businesses"}),
+                                                 *b.spec.sections[1:]]})
+    assert [f for f in TS.c1(bad, b.model, __import__("app.company_engine.docs.refs", fromlist=["x"])) if "12" in f.message]
+
+
+def test_a_name_with_no_digit_is_read_as_before():
+    from app.theme_engine.docs import spec as TS
+    b = serve.build("IN", "EXAMPLE", built_at=BUILT_AT, inputs=FX.capture(), readers=MB.Readers())
+    assert TS.own_names(b.spec) == []
+
+
+# ---------- stored words cut with an ellipsis ----------
+def test_stored_words_cut_with_an_ellipsis_are_printed_to_their_last_whole_clause():
+    from app.company_engine.words import uncut
+    assert uncut("Successful completion of Pre-approval Inspection (PAI) by US FDA at Unit-IV of APL Healthcare Limited, a…") == \
+        "Successful completion of Pre-approval Inspection (PAI) by US FDA at Unit-IV of APL Healthcare Limited"
+    assert uncut("we expect commissioning of the fields within the span of this year...") == \
+        "we expect commissioning of the fields within the span of this year"
+    assert uncut("Board meeting to consider results…") == "Board meeting to consider results"
+    assert uncut("Intimation of a board meeting… to be held") == "Intimation of a board meeting… to be held"     # not at the end
+    assert uncut("") == "" and uncut("Plain words.") == "Plain words."
+
+
+def test_a_flag_quoting_a_cut_filing_name_prints_no_ellipsis():
+    from app.company_engine.flags import wording as WD
+    got = WD.spans("approvals.filed", {"date": "2026-12-10", "title": "Successful completion of Pre-approval Inspection (PAI) by US FDA "
+                                       "at Unit-IV of APL Healthcare Limited, a…"}, lambda x: {"text": "10 Dec 2026", "ref": f"x:{x}"})
+    quoted = [s for s in got if s.get("outlet") == "filing"]
+    assert quoted and not any("…" in s["text"] or "..." in s["text"] for s in quoted)
+
+
+def test_another_s_words_in_a_deck_cell_are_uncut():
+    from app.company_engine.docs.sections.base import quoted
+    assert quoted("we expect commissioning of the fields within the span of this year...", "company") == {
+        "text": "we expect commissioning of the fields within the span of this year", "outlet": "company"}
