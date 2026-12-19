@@ -11,7 +11,7 @@ from __future__ import annotations
 from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
 from . import flags as FLP
-from .base import Ctx, cell, quoted, safe, section, text, usable
+from .base import Ctx, cell, on_first_page, quoted, safe, section, text, usable
 
 ACTION_WORDS = {"upgrade": "upgraded", "downgrade": "downgraded", "reaffirm": "reaffirmed", "watch": "put on watch", "withdrawn": "withdrawn",
                 "not_cooperating": "marked issuer not cooperating", "assigned": "assigned"}
@@ -181,18 +181,35 @@ def changes(ctx: Ctx):
                                "before, a holding's move in points, or a count of what was filed.", min_h=1.6))
     blocks.append(_results_table(ctx, c))
     rows = _other_rows(ctx, c)
-    if rows:
-        cols = [S.col("what", "What"), S.col("detail", "Since the last deck"), S.col("date", "Date"), S.col("src", "Source")]
-        first = sorted(range(len(rows)), key=lambda i: (_rank(rows[i]["key"]), i))[:ROWS_ON_PAGE]
-        blocks.append(S.table("changes_other", "What else changed, as filed", cols, [rows[i] for i in sorted(first)],
-                              "Holdings are shares of the company at each quarter's end; ratings and promises are as filed and said"
-                              + ("; every change is in the appendix." if len(rows) > ROWS_ON_PAGE else "."), priority=2))
-        if len(rows) > ROWS_ON_PAGE:
-            blocks.append(S.table("changes_all", "Every change since the last deck", cols, rows, priority=3, appendix=True))
-    if not [b for b in blocks if b is not None]:
+    if not [b for b in blocks if b is not None] and not rows:
         ctx.omit("changes", "nothing new is filed or stored since the last deck")
         return None
-    return section("changes", "changes", "What changed since the last deck", _headline(ctx, c), blocks)
+    # gold196 (the recaptured golden set, 19 Dec: the results filings' margin and EPS rows made the results table taller, and the five
+    # other changes no longer fitted under it: their table went to the appendix whole): the page keeps as many of them as fit beside the
+    # tiles and the results (filings first), at least ROWS_LEAST, every one in the appendix when some are left off
+    sec = None
+    for n in range(min(ROWS_ON_PAGE, len(rows)), ROWS_LEAST - 1, -1):
+        sec = section("changes", "changes", "What changed since the last deck", _headline(ctx, c), blocks + _other_tables(rows, n))
+        if n <= ROWS_LEAST or on_first_page(sec):
+            break
+    return sec or section("changes", "changes", "What changed since the last deck", _headline(ctx, c), blocks)
+
+
+ROWS_LEAST = 2
+
+
+def _other_tables(rows: list, n: int) -> list:
+    """The other changes on the page (the first `n`, filings first, in their order) and, when some are left off, every one in the appendix."""
+    if not rows:
+        return []
+    cols = [S.col("what", "What"), S.col("detail", "Since the last deck"), S.col("date", "Date"), S.col("src", "Source")]
+    first = sorted(range(len(rows)), key=lambda i: (_rank(rows[i]["key"]), i))[:n]
+    out = [S.table("changes_other", "What else changed, as filed", cols, [rows[i] for i in sorted(first)],
+                   "Holdings are shares of the company at each quarter's end; ratings and promises are as filed and said"
+                   + ("; every change is in the appendix." if len(rows) > n else "."), priority=2)]
+    if len(rows) > n:
+        out.append(S.table("changes_all", "Every change since the last deck", cols, rows, priority=3, appendix=True))
+    return out
 
 
 def _n(c: dict, k: str) -> int:

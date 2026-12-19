@@ -14,12 +14,12 @@ CHANGELOG = Path(__file__).with_name("CHANGELOG.md")
 KIND_PREFIX = "engine:company:"
 
 COMPANY_STAGE_VERSION = {
-    "identity": 3,        # A: header, lens family with evidence, theme links, peer set
-    "figures": 4,         # B: long statements, quarters, ownership, trades, events, sector KPIs, segments, business read, prices
+    "identity": 4,        # A: header, lens family with evidence, theme links, peer set
+    "figures": 5,         # B: long statements, quarters, ownership, trades, events, sector KPIs, segments, business read, prices
     "model": 8,           # C: ratios and growth once, peer aggregates, valuation history, family baselines
     "flags": 3,           # D: the filings checks and the cover's findings
     "narrative": 4,       # E: figure-free titles with slots, the company's own-words line
-    "docspec": 9,         # F: the company deck's and web page's DocSpecs
+    "docspec": 10,         # F: the company deck's and web page's DocSpecs
     "layout": 2,          # G: pages, scenes and files (the theme engine's layout and renderers)
     "gates": 5,           # H: K, X and S checks with the reused C, N, L, D and F checks, grades
 }

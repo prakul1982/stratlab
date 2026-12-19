@@ -73,7 +73,7 @@ def rows_of(segs: list, family: str) -> list[SegmentRow]:
 
 
 def _collector_period(rec: dict, family: str) -> SegmentPeriod | None:
-    segs = [x for x in rec.get("segments") or [] if isinstance(x, dict)]
+    segs = F.without_subtotals([x for x in rec.get("segments") or [] if isinstance(x, dict)])
     if not segs:
         return None
     end = next((str(x.get("end"))[:10] for x in segs if x.get("end")), None) or period_end(str(segs[0].get("period") or ""))
@@ -94,7 +94,7 @@ def _document_period(inputs: dict, family: str) -> SegmentPeriod | None:
     docs = [d for d in biz.get("sources") or [] if isinstance(d, dict)]
     newest = max(docs, key=lambda d: str(d.get("at") or ""), default={})
     at = str(newest.get("at") or "")[:10] or None
-    rows = rows_of(segs, family)
+    rows = rows_of(F.without_subtotals(segs), family)
     return SegmentPeriod(period_end=None, label="", segments=rows,
                          source_ref=SourceRef(kind="document_read", ref=str(newest.get("url") or newest.get("title") or ""), as_of=at),
                          unit="₹ crore" if any(r.revenue is not None for r in rows) else "",

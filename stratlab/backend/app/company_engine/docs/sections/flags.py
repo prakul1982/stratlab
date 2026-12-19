@@ -19,7 +19,7 @@ from ....theme_engine.docs import spec as S
 from ...flags import rules as RL
 from ...flags import wording as W
 from ...narrative import headlines as H
-from .base import Ctx, cell, quoted, section, text, usable
+from .base import CARDS_MIN, Ctx, cell, quoted, section, text, usable
 
 AUDIENCES = ("basic", "pro", "owner", "admin")       # widest first
 DEFAULT_AUDIENCE = "admin"
@@ -301,7 +301,18 @@ def flags(ctx: Ctx):
                                "Each card is one check: what the filings show, worded as filed; under it the family's figure and two plain "
                                "readings, neither a conclusion.", priority=1 if not blocks else 2, min_h=1.2))
         blocks.append(said_table(ctx, head, "flags_said"))
-        blocks.append(all_checks_table(ctx, run))            # past what is left of the page, it goes to the appendix whole
+        if blocks[0].id == "flags_out" and len(head) < CARDS_MIN:
+            # gold196 (the recaptured golden set, 19 Dec: one check standing out, exceptional items in 3 of 7 quarters, on a page of its
+            # own; the table of every check run, too tall for what the card left, went to the appendix whole and the page was 29% drawn,
+            # W6): beside fewer than CARDS_MIN cards the page keeps the checks run, what stands out and what met its threshold first, the
+            # rest in the appendix, as when nothing stands out
+            order = sorted(run, key=lambda f: (not RL.stands_out(f), not RL.fired(f), f.measure is None))
+            blocks.append(all_checks_table(ctx, order[:BODY_ROWS]))
+            if len(order) > BODY_ROWS:
+                blocks.append(all_checks_table(ctx, order[BODY_ROWS:], appendix=True, bid="flags_more",
+                                               title="More checks run on the stored filings"))
+        else:
+            blocks.append(all_checks_table(ctx, run))        # past what is left of the page, it goes to the appendix whole
         blocks.append(sources_table(ctx, head, "flags_sources"))
     else:
         order = sorted(run, key=lambda f: (not RL.fired(f), f.measure is None))       # what met its own threshold first

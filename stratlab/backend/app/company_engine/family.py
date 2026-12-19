@@ -257,9 +257,54 @@ def industry_path(inputs: dict) -> list[str]:
 def segments_of(inputs: dict) -> list[dict]:
     seg = inputs.get("segments")
     if isinstance(seg, list) and seg:
-        return seg
+        return without_subtotals(seg)
     kc = inputs.get("kpi_collect") if isinstance(inputs.get("kpi_collect"), dict) else {}
-    return list(kc.get("segments") or [])
+    return without_subtotals(list(kc.get("segments") or []))
+
+
+_TOTAL = re.compile(r"\(\s*total\s*\)|\btotal\b", re.I)
+SUBTOTAL_TOL = 0.6                  # points of share (or 1% of a revenue) a subtotal may differ from its parts' sum by, for rounding
+
+
+def _num(v) -> float | None:
+    return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+
+
+def _stem(name: str) -> str:
+    return re.sub(r"[\s\-–—:,()]+$", "", _TOTAL.sub("", name)).strip().lower()
+
+
+def without_subtotals(segments: list | None) -> list:
+    """gold196 (the recaptured APOLLOHOSP, 19 Dec: "Apollo HealthCo (total)" 30.1% listed beside its two parts, offline 26.5% and online
+    3.7%, so a third of its revenue was counted twice, the shares summed over it, and the double count, placed in no family of the
+    company's, marked it diversified): a row whose name says it is a total and whose share (else revenue) is the sum of two or more other
+    rows, those its name leads when any (else all the others), is a subtotal of rows already listed and is left out. Shares that summed to
+    the whole with it counted (shares of the listed segments) are restated over the rows left, their own sum, rounded to 0.1. Pure."""
+    segs = [x for x in segments or [] if isinstance(x, dict)]
+    drop = set()
+    for i, s in enumerate(segs):
+        name = str(s.get("name") or "")
+        if not _TOTAL.search(name):
+            continue
+        stem = _stem(name)
+        others = [j for j, x in enumerate(segs) if j != i and j not in drop]
+        parts = [j for j in others if stem and str(segs[j].get("name") or "").strip().lower().startswith(stem)] or others
+        for key, tol in (("share_pct", SUBTOTAL_TOL), ("revenue", None)):
+            own, got = _num(s.get(key)), [_num(segs[j].get(key)) for j in parts]
+            if own is None or len(got) < 2 or any(v is None for v in got):
+                continue
+            if abs(sum(got) - own) <= (tol if tol is not None else max(0.01 * abs(own), 0.5)):
+                drop.add(i)
+            break
+    if not drop:
+        return list(segments or [])
+    kept = [s for i, s in enumerate(segs) if i not in drop]
+    shares = [_num(s.get("share_pct")) for s in segs]
+    if all(v is not None for v in shares) and abs(sum(shares) - 100.0) <= 1.0:
+        tot = sum(_num(s["share_pct"]) for s in kept)
+        if tot > 0:
+            kept = [{**s, "share_pct": round(_num(s["share_pct"]) / tot * 100, 1)} for s in kept]
+    return kept
 
 
 def pick(inputs: dict) -> FamilyPick:
