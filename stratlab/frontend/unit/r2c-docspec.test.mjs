@@ -120,10 +120,13 @@ test("the design tokens are builder A's layout/tokens.json, copied as its fronte
 
 test("the page: the switch sits where the v1 cards are, and the v2 page draws blocks generically", () => {
   const page = read("src/pages/ThemesPage.tsx"), dive = read("src/components/ThemeDive.tsx"), view = read("src/components/theme/DocSpecView.tsx");
-  assert.match(page, /isV2\(dive\) \? <ThemeV2 dive=\{dive\} \/> : <>/);
-  assert.match(page, /\{!isV2\(dive\) && <MembersCard /);
-  assert.match(page, /\{!isV2\(dive\) && <ClaimsCard /);
-  assert.match(page, /dive && !isV2\(dive\) && dive\.members > 0 &&/);
+  // (changed on purpose, e2e198: the switch is v2Dive, the engine's page unless it counts no company while the AI map is still written, when
+  // the exchange's companies list shows in its place)
+  assert.match(page, /const v2Dive = isV2\(dive\) && !\(working && dive\.members === 0\) \? dive : null;/);
+  assert.match(page, /v2Dive \? <ThemeV2 dive=\{v2Dive\} \/> : <>/);
+  assert.match(page, /\{!v2Dive && <MembersCard /);
+  assert.match(page, /\{!v2Dive && <ClaimsCard /);
+  assert.match(page, /dive && !v2Dive && dive\.members > 0 &&/);
   assert.match(dive, /export const isV2 = .*hasV2Page\(dive\)/);
   assert.match(dive, /Live: read now from today's prices, not from the theme's model\./);
   for (const b of ["VisualBlock", "TilesBlock", "TableBlock", "TextBlock", "ListBlock"]) assert.match(view, new RegExp(`<${b} `));
