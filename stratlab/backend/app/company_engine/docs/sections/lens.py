@@ -79,7 +79,10 @@ def measures(ctx: Ctx) -> list[dict]:
     out = []
     for m in fam:
         k = held.pop(m["id"], None)
-        out.append({**m, "name": (k.name if k and k.name else m["name"]), "unit": (k.unit if k and k.unit else m["unit"]), "kpi": k})
+        # int199: the unit as the company's market says it (a US company's rupee units in dollars), the lens file's when the model has none
+        from ....theme_engine.lens.library import local_unit
+        unit = k.unit if k and k.unit else local_unit(m["unit"], ctx.model.header.region)
+        out.append({**m, "name": (k.name if k and k.name else m["name"]), "unit": unit, "kpi": k})
     for kid, k in held.items():
         if k.source_kind in STATEMENT_SOURCES:            # a statements figure (EBITDA margin, ROCE, P/B): on its own page already
             continue

@@ -11,7 +11,8 @@ A_KINDS = {"share_bars", "layer_bars", "seasonality", "kpi_tiles", "value_chain"
            "margin_growth",       # (changed on purpose, design, 13 Dec: a part's page shows where its companies stand, B's scatter)
            "small_multiples", "scorecard", "treemap", "margin_waterfall",  # (changed on purpose, design, 13 Dec, round 2: five-year trends, a
 # scorecard, a treemap, the margin bridge)
-           "part_steps"}          # (changed on purpose, ui197: the guide's parts with their own steps, a lane a part, never one line of parts)
+           "part_steps",          # (changed on purpose, ui197: the guide's parts with their own steps, a lane a part, never one line of parts)
+           "icon_cards", "step_flow"}   # (changed on purpose, guide201: the explainer's cards led by drawn icons, and its illustrated steps)
 
 
 def visuals():

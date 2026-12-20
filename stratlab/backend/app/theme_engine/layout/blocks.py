@@ -220,6 +220,16 @@ def _nodes(rows, meta, b):
     return diagram.nodes, ([flat(r) for r in rows],), {}
 
 
+def _icon_cards(rows, meta, b):
+    from ..viz import illustrate
+    return illustrate.icon_cards, ([flat(r) for r in rows],), _opts(meta, "cols")
+
+
+def _steps(rows, meta, b):
+    from ..viz import illustrate
+    return illustrate.step_flow, ([flat(r) for r in rows],), {}
+
+
 # kind -> (adapter, LayoutBlock kind, min height, height per row, ideal height, max height)
 VISUALS: dict[str, tuple[Callable, str, float, float, float, float]] = {
     "share_bars": (_share, "visual", 1.4, ROW_H, 3.5, 4.6),
@@ -239,6 +249,8 @@ VISUALS: dict[str, tuple[Callable, str, float, float, float, float]] = {
     "lanes": (_lanes, "visual", 2.4, 0.0, 3.6, 5.2),
     "part_steps": (_lanes, "visual", 2.4, 0.0, 3.6, 5.2),        # ui197: each part's own steps, a lane a part (the guide's "how each part earns")
     "nodes": (_nodes, "visual", 2.0, 0.0, 2.8, 3.8),
+    "icon_cards": (_icon_cards, "visual", 1.2, 0.0, 3.6, 5.4),    # guide201: cards led by a drawn icon (the guide's explainer)
+    "step_flow": (_steps, "visual", 2.4, 0.0, 4.0, 5.4),        # guide201: how the product is made, icon circles joined by arrows
     "small_multiples": (_multiples, "visual", 2.4, 0.0, 3.8, 5.2),
     "scorecard": (_scorecard, "visual", 1.6, 0.32, 3.6, 5.2),
     "treemap": (_treemap, "visual", 2.4, 0.0, 3.6, 4.8),

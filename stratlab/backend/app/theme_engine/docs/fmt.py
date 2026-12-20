@@ -75,6 +75,10 @@ def kind_of(metric: str, method: str = "", unit: str = "") -> str:
         return "x"
     if unit in LENS_UNIT_KIND:              # a lens KPI's unit (lens/library.UNIT_KIND): "% chg", "days", "₹ a tonne", "million", ...
         return LENS_UNIT_KIND[unit]
+    if unit and unit.startswith("$"):       # int199: a US company's form of a rupee unit ("$ a sq ft") prints as the lens file's form does
+        from ..lens.library import rupee_unit
+        if rupee_unit(unit) in LENS_UNIT_KIND:
+            return LENS_UNIT_KIND[rupee_unit(unit)]
     if unit and ("₹" in unit or "$" in unit or "crore" in unit or "million" in unit):
         return "amt"
     return "num"

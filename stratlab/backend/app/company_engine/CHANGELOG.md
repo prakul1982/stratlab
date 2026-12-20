@@ -3,6 +3,15 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## int199 (Release 199: guide201 with the polish)
+
+- 2026-12-20: figures 8, docspec 15 (int199). A lens measure's money unit follows the company's market: a US company's rupee units are
+  said in dollars (lens200's retail lens printed "Average order value (₹)" and "Gross merchandise value (₹ crore)" on AMZN and WMT; now
+  "($)" and "($ million)"), in its lens KPIs, their history and family medians (figures) and on the industry page and its table of every
+  measure (docspec); an Indian company's units are as before.
+- 2026-12-20: layout 5 (guide201, merged by int199). The company deck's section pages carry a small drawn icon before their kicker (the
+  theme engine's shared paginator, layout/paginate.KICKER_ICONS).
+
 ## int198 (Release 198: ui197, lens200 and rm199 together)
 
 - 2026-12-19: docspec 14 (int198). ui197 and lens200 each moved docspec to 13, so it is 14 with both lanes' changes in it (ui197's

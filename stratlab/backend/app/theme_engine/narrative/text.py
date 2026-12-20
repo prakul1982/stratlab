@@ -55,6 +55,18 @@ def split_sentences(text: str) -> list[str]:
     return [s.strip() for s in deck._SENT.split(re.sub(r"\s+", " ", str(text or "")).strip()) if s.strip()]
 
 
+def join_and(xs) -> str:
+    """int199: a list in a sentence: commas and one final "and" ("a, b and c"); when an item holds an "and" or a comma of its own
+    ("offices and shops"), the items are set apart with semicolons ("households; offices and shops; and builders and projects"), so no
+    item runs into the next."""
+    xs = [str(x).strip() for x in xs or [] if str(x or "").strip()]
+    if len(xs) <= 1:
+        return xs[0] if xs else ""
+    if any(re.search(r"\band\b|,", x) for x in xs):
+        return f"{xs[0]}, and {xs[1]}" if len(xs) == 2 else "; ".join(xs[:-1]) + "; and " + xs[-1]
+    return ", ".join(xs[:-1]) + " and " + xs[-1]
+
+
 def plural(name: str) -> bool:
     from ...deckkit.text import plural_name
     return plural_name(name)

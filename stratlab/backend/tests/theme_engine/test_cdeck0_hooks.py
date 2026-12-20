@@ -111,7 +111,8 @@ def _pg(body: int, appendix: int = 2):
 
 def test_a_company_deck_has_a_body_of_16_to_26_pages():
     assert design.BODY_PAGES["company"] == (16, 26)
-    assert design.BODY_PAGES["analysis"] == (22, 30) and design.BODY_PAGES["guide"] == (12, 15)          # the theme's, unchanged
+    # (changed on purpose, guide201: the guide's body range takes the explainer's pages, 12 to 22)
+    assert design.BODY_PAGES["analysis"] == (22, 30) and design.BODY_PAGES["guide"] == (12, 22)          # the theme's
     assert [f.message for f in design.page_checks("company", [], _pg(20))] == []
     assert [f.message for f in design.page_checks("company", [], _pg(12))] == ["12 body pages, fewer than 16"]
     assert [f.message for f in design.page_checks("company", [], _pg(27))] == ["27 body pages, more than 26"]

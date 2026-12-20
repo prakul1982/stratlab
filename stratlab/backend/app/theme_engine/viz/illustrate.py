@@ -1,0 +1,221 @@
+"""guide201 (owner, 19 Dec: "pictorial depiction is the fastest and easiest way to understand"; "Drawn icons and simple illustrations of the
+steps"): the guide's illustrated pictures, beside viz/diagram's word cards.
+
+- icon_cards: items as cards, each led by its drawn icon (viz/icons) on a disc at its left: the products and their buyers, the product
+  types, the cost lines, what moves the industry, the words to know;
+- step_flow: how the product is made and reaches its buyer, as icon circles joined by arrows, each with its name and one plain line under
+  it; the rows wrap and balance (seven steps: four, then three, centred), an arrow turning down between rows; at the narrow class the steps
+  run down the page.
+
+Both take the largest sizes at which every item fits the height given and share what height is left; words are wrapped whole and what does
+not fit is reported (L1), never cut. An item with neither a name nor a line is dropped and named; an icon key the library does not draw is
+drawn as a neutral dot and counted (viz/icons.draw)."""
+from __future__ import annotations
+
+import math
+
+from ..layout import measure as ms
+from ..layout import tokens as tk
+from ..layout.scene import Scene
+from . import icons as I
+from .base import frame, narrow
+from .diagram import _fits, _usable
+
+CARD_GROW = (18.0, 16.0, 15.0, 14.0, 13.0, 12.0, 11.0)      # an icon card's name size, the largest that fits (its line a point under, 11 pt at least)
+ICON_D = (1.0, 0.9, 0.78, 0.66, 0.56, 0.46, 0.4)           # an icon card's disc, the largest that suits its card
+CARD_SPARE = 1.0                            # the most a row of cards grows by to share the height given
+
+
+def _words(it: dict, size: float, tw: float) -> list[tuple[str, str, float, bool]]:
+    out = []
+    if it.get("title"):
+        out.append(("title", it["title"], size, True))
+    if it.get("text"):
+        out.append(("text", it["text"], max(tk.SMALL, size - 1), False))
+    if it.get("sub"):
+        out.append(("sub", it["sub"], tk.SMALL, False))
+    return out
+
+
+def _words_h(it: dict, size: float, tw: float) -> float:
+    ws = _words(it, size, tw)
+    return sum(len(ms.wrap(t, z, tw, b)) * ms.lh(z) for _, t, z, b in ws) + tk.S1 * max(0, len(ws) - 1)
+
+
+def icon_cards(items: list[dict], *, w: float, h: float, cols: int = 0, title: str = "",
+               how: str = "Each card is one item: its drawing, its name and what it is.", vid: str = "icon_cards") -> Scene:
+    """items [{"icon", "title", "text", "sub"}]; `cols` columns at the wide class (by the count when 0), one at the narrow class."""
+    sc, box = frame("icon_cards", w, h, title, how, vid)
+    shown = _usable(sc, items)
+    if not shown:
+        return sc
+    n = len(shown)
+    if narrow(w):
+        cols = 1
+    elif not cols:
+        cols = n if n <= 3 else 2 if n == 4 else 3 if n <= 9 else 4 if n <= 12 else 5
+    cols = max(1, min(cols, n))
+    rows = -(-n // cols)
+    gx = gy = tk.S3
+    cw = (box.w - gx * (cols - 1)) / cols
+
+    def pad_of(size):          # a card set small (12 pt or under) keeps less air round its words
+        return tk.S3 if size > 12 else tk.S2
+
+    def card_h(it, size, d):
+        pad = pad_of(size)
+        return max(d, _words_h(it, size, cw - 2 * pad - d - tk.S3)) + 2 * pad
+
+    plan = None
+    for size in CARD_GROW:
+        for d in ICON_D:
+            if d > cw * 0.3 and d != ICON_D[-1]:
+                continue
+            rh = [max(card_h(it, size, d) for it in shown[r * cols:(r + 1) * cols]) for r in range(rows)]
+            if sum(rh) + gy * (rows - 1) <= box.h + 1e-6:
+                plan = (size, d, rh)
+                break
+        if plan:
+            break
+    if plan is None:
+        size, d = CARD_GROW[-1], ICON_D[-1]
+        plan = (size, d, [max(card_h(it, size, d) for it in shown[r * cols:(r + 1) * cols]) for r in range(rows)])
+    size, d, rh = plan
+    pad = pad_of(size)
+    _fits(sc, vid, sum(rh) + gy * (rows - 1), box)
+    spare = box.h - sum(rh) - gy * (rows - 1)
+    if spare > 0:
+        rh = [x + min(spare / rows, CARD_SPARE) for x in rh]
+    y = box.y + max(0.0, (box.h - sum(rh) - gy * (rows - 1)) / 2)     # what height is still left: above and below the cards alike
+    for r in range(rows):
+        for c in range(cols):
+            k = r * cols + c
+            if k >= n:
+                break
+            it = shown[k]
+            x = box.x + c * (cw + gx)
+            tw = cw - 2 * pad - d - tk.S3
+            sc.rect(x, y, cw, rh[r], tk.C["card"], stroke=tk.C["line"], stroke_w=0.75, radius=0.06, role="tile")
+            wh = _words_h(it, size, tw)
+            body = max(d, wh)
+            top = y + max(pad, (rh[r] - body) / 2)
+            I.draw(sc, it.get("icon"), x + pad + d / 2, top + d / 2, d)
+            yy = top + (body - wh) / 2
+            for key, t, z, b in _words(it, size, tw):
+                got = sc.text(x + pad + d + tk.S3, yy, tw, t, z, bold=b,
+                              color=tk.C["ink"] if key == "title" else tk.C["ink2"] if key == "text" else tk.C["muted"], role="label")
+                yy += got.need_h() + tk.S1
+        y += rh[r] + gy
+    sc.meta["cols"] = cols
+    sc.meta["form"] = "icon_cards"
+    return sc
+
+
+STEP_CELL = 1.75            # the narrowest a step of the flow is laid out in, across
+STEP_D = (1.4, 1.25, 1.1, 1.0, 0.9, 0.8, 0.7, 0.6, 0.5)
+STEP_SIZES = (18.0, 16.0, 15.0, 14.0, 13.0, 12.0)
+ROW_GAP = 0.42              # the least room between two rows of the flow (the arrow that turns runs in it)
+ARROW_W = 1.6
+
+
+def _arrow(sc: Scene, x1, y1, x2, y2, col, head=0.085) -> None:
+    sc.line(x1, y1, x2, y2, col, ARROW_W, role="arrow")
+    a = math.atan2(y2 - y1, x2 - x1)
+    c, s = math.cos(a), math.sin(a)
+    sc.poly([(x2 + 0.02 * c, y2 + 0.02 * s), (x2 - head * c + head * 0.6 * s, y2 - head * s - head * 0.6 * c),
+             (x2 - head * c - head * 0.6 * s, y2 - head * s + head * 0.6 * c)], col, role="arrow")
+
+
+def step_flow(items: list[dict], *, w: float, h: float, title: str = "",
+              how: str = "Read the steps in order, left to right and row by row: each circle is one step, with its name and what happens "
+                         "there.", vid: str = "step_flow") -> Scene:
+    """items [{"icon", "title", "text"}] in order."""
+    sc, box = frame("step_flow", w, h, title, how, vid)
+    shown = _usable(sc, items)
+    if not shown:
+        return sc
+    n = len(shown)
+    col, disc = tk.C["muted"], tk.C["bar"]
+    if narrow(w):
+        d = 0.5
+        tw = box.w - d - tk.S3
+        hs = []
+        for it in shown:
+            hh = len(ms.wrap(it.get("title") or "", tk.BODY, tw, True)) * ms.lh(tk.BODY)
+            if it.get("text"):
+                hh += tk.S1 + len(ms.wrap(it["text"], tk.SMALL, tw)) * ms.lh(tk.SMALL)
+            hs.append(max(d, hh))
+        gap = max(tk.S3, min(0.5, (box.h - sum(hs)) / max(1, n - 1)))
+        _fits(sc, vid, sum(hs) + tk.S3 * (n - 1), box)
+        y = box.y
+        for i, (it, hh) in enumerate(zip(shown, hs)):
+            if i < n - 1:
+                _arrow(sc, box.x + d / 2, y + d + 0.05, box.x + d / 2, y + hh + gap - 0.05, col)
+            I.draw(sc, it.get("icon"), box.x + d / 2, y + d / 2, d, disc=disc, ink=tk.C["white"])
+            t = sc.text(box.x + d + tk.S3, y, tw, it.get("title") or "", tk.BODY, bold=True, color=tk.C["ink"], role="name")
+            if it.get("text"):
+                sc.text(box.x + d + tk.S3, y + t.need_h() + tk.S1, tw, it["text"], tk.SMALL, color=tk.C["ink2"], role="label")
+            y += hh + gap
+        sc.meta["orientation"] = "down"
+        return sc
+    cap = max(1, int(box.w // STEP_CELL))
+    nrows = -(-n // cap)
+    per = -(-n // nrows)
+    rows_ = [shown[i:i + per] for i in range(0, n, per)]
+    cw = box.w / per
+    tw = cw - 2 * tk.S2
+
+    def row_h(row, d, ts):
+        hh = 0.0
+        for it in row:
+            x = len(ms.wrap(it.get("title") or "", ts, tw, True)) * ms.lh(ts)
+            if it.get("text"):
+                x += tk.S1 + len(ms.wrap(it["text"], max(tk.SMALL, ts - 1), tw)) * ms.lh(max(tk.SMALL, ts - 1))
+            hh = max(hh, x)
+        return d + tk.S3 + hh
+    pick = None
+    for ts in STEP_SIZES:
+        for d in STEP_D:
+            if d > cw * 0.62:
+                continue
+            hs = [row_h(r, d, ts) for r in rows_]
+            if sum(hs) + ROW_GAP * (len(rows_) - 1) <= box.h + 1e-6:
+                pick = (ts, d, hs)
+                break
+        if pick:
+            break
+    if pick is None:
+        ts, d = STEP_SIZES[-1], STEP_D[-1]
+        pick = (ts, d, [row_h(r, d, ts) for r in rows_])
+    ts, d, hs = pick
+    _fits(sc, vid, sum(hs) + ROW_GAP * (len(rows_) - 1), box)
+    spare = max(0.0, box.h - sum(hs) - ROW_GAP * (len(rows_) - 1))
+    gap = ROW_GAP + (min(spare / 2, 0.45) if len(rows_) > 1 else 0.0)
+    used = sum(hs) + gap * (len(rows_) - 1)
+    y = box.y + max(0.0, (box.h - used) / 2)
+    prev = None                     # the last circle of the row before: (cx, cy, the turn's x)
+    for r, row in enumerate(rows_):
+        x0 = box.x + (box.w - cw * len(row)) / 2
+        cy = y + d / 2
+        centres = [x0 + cw * (i + 0.5) for i in range(len(row))]
+        if prev is not None:        # the arrow turning down from the row before: right, down, left above this row, down into its first
+            px, py, turn = prev
+            mid = y - gap / 2
+            sc.line(px + d / 2 + 0.06, py, turn, py, col, ARROW_W, role="arrow")
+            sc.line(turn, py, turn, mid, col, ARROW_W, role="arrow")
+            sc.line(turn, mid, centres[0], mid, col, ARROW_W, role="arrow")
+            _arrow(sc, centres[0], mid, centres[0], y - 0.06, col)
+        for i, (it, cx) in enumerate(zip(row, centres)):
+            if i < len(row) - 1:
+                _arrow(sc, cx + d / 2 + 0.08, cy, centres[i + 1] - d / 2 - 0.08, cy, col)
+            I.draw(sc, it.get("icon"), cx, cy, d, disc=disc, ink=tk.C["white"])
+            yy = y + d + tk.S3
+            t = sc.text(cx - tw / 2, yy, tw, it.get("title") or "", ts, bold=True, align="center", color=tk.C["ink"], role="name")
+            if it.get("text"):
+                sc.text(cx - tw / 2, yy + t.need_h() + tk.S1, tw, it["text"], max(tk.SMALL, ts - 1), align="center", color=tk.C["ink2"],
+                        role="label")
+        prev = (centres[-1], cy, min(box.right - 0.03, centres[-1] + cw / 2 - 0.03))
+        y += hs[r] + gap
+    sc.meta["orientation"] = "across"
+    sc.meta["rows"] = [len(r) for r in rows_]
+    return sc
