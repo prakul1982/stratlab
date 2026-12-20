@@ -162,3 +162,14 @@ def test_a_piece_kept_before_its_earlier_quarters_is_read_once_more_on_the_worke
     now[0] += S.HIST_RETRY
     get("BANKA", "bank")
     assert len(queued) == 2 and not S.hist_due(kept, "bank") and not S.hist_due({**kept, "hist_v": 0}, "us")
+
+
+def test_a_company_s_deck_inputs_queue_its_earlier_quarters_once_too(monkeypatch):
+    from app.company_engine import inputs as I
+    kept = {"family": "insurer", "end": "2026-09-30", "metrics": {"solvency": {"v": 1.9}}}
+    queued = []
+    monkeypatch.setattr(S, "stored", lambda region, symbol: kept)
+    monkeypatch.setattr(S, "queue", lambda region, symbol, family, again=False: queued.append((symbol, family, again)))
+    monkeypatch.setattr(S, "_hist_tried", {})
+    assert I._sector_metrics("IN", "LIFEA") is kept and I._sector_metrics("IN", "LIFEA") is kept
+    assert queued == [("LIFEA", "insurer", "hist")]

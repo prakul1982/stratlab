@@ -888,6 +888,17 @@ def hist_due(piece: dict | None, family: str) -> bool:
             and int(piece.get("hist_v") or 0) < HIST_V)
 
 
+def want_history(region: str, symbol: str, piece: dict | None, family: str = "") -> bool:
+    """hist201: a kept piece due its earlier quarters (hist_due) queued for one more read on the worker (whoever reads it is served it as
+    it is: a dive, a company's deck), tried at most once a HIST_RETRY when the read fails. Whether it was queued."""
+    family = family or str((piece or {}).get("family") or "")
+    if not hist_due(piece, family) or time.time() - _hist_tried.get((region, symbol), 0.0) < HIST_RETRY:
+        return False
+    _hist_tried[(region, symbol)] = time.time()
+    queue(region, symbol, family, again="hist")
+    return True
+
+
 def reader(region: str, fresh: bool = False, budget: float = BUDGET):
     """A dive's reader: (symbol, family) -> the stored piece, read now while the budget lasts, else queued for the worker (None, said as
     pending). With `fresh` (a Refresh) a stored piece is read again while the budget lasts."""
@@ -896,9 +907,7 @@ def reader(region: str, fresh: bool = False, budget: float = BUDGET):
     def get(symbol: str, family: str):
         kept = stored(region, symbol)
         if kept is not None and not fresh:
-            if hist_due(kept, family) and time.time() - _hist_tried.get((region, symbol), 0.0) >= HIST_RETRY:
-                _hist_tried[(region, symbol)] = time.time()     # hist201: its earlier quarters read once, on the worker (the dive is
-                queue(region, symbol, family, again="hist")     # served as it is), tried at most once a HIST_RETRY when the read fails
+            want_history(region, symbol, kept, family)      # hist201: its earlier quarters read once, on the worker
             return kept
         if until[0] is None:
             until[0] = time.time() + budget

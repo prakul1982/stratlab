@@ -238,7 +238,9 @@ def collect(region: str, sym: str, today: date | None = None) -> dict:
 
 def _sector_metrics(region: str, sym: str):
     from ..intel import sector_metrics
-    return sector_metrics.stored(region, sym)
+    got = sector_metrics.stored(region, sym)
+    sector_metrics.want_history(region, sym, got)     # hist201: a lender's or insurer's earlier quarters read once, on the worker
+    return got
 
 
 def size(data: dict) -> int:
