@@ -11,7 +11,10 @@ gates/run.held_under_a): a page a reader finds wrong is never a clean build, wha
 - W5 a count of one with a plural ("1 changes of its officers filed", "1 were met"), and a lender's "Revenue ... were" (its "Sales ... were"
   with the noun changed and the verb not);
 - W6 a half-empty page: a page whose cards, tiles or lines need under half of it, their boxes stretched to fill it (the layout's own fill,
-  D1, reads the boxes, so a page of one card reads as full).
+  D1, reads the boxes, so a page of one card reads as full);
+- W7 (fix200) a title's figure its own chart draws differently: the title states a measure of the company's (its cash from operations to
+  net profit) that a chart on the same page draws, as a figure the chart does not draw (the live MSFT deck: "131.0% of net profit over
+  five years", the years added up, over a chart whose latest point read 136.8%).
 
 Pure: each reads the document's JSON (and the model for W3, the laid-out pages for W6). Nothing here changes a document."""
 from __future__ import annotations
@@ -21,7 +24,7 @@ from typing import Any, Iterator
 
 from ...theme_engine.contracts import Contract, Finding, to_json
 
-READER_CODES = frozenset({"W1", "W2", "W3", "W4", "W5", "W6"})
+READER_CODES = frozenset({"W1", "W2", "W3", "W4", "W5", "W6", "W7"})
 SENTENCE_WORDS = 3
 ONE_ROW_MIN = 4                 # W3: a column only one row fills, in a table of this many rows or more
 HALF = 0.5                      # W6: a page its blocks' drawn content fills under half of
@@ -275,10 +278,61 @@ def w6(spec: dict) -> list[Finding]:
     return out
 
 
+# ---------- W7 ----------
+SPAN_YEARS = re.compile(r"_\d+y$")
+
+
+def _refs(x, out: set) -> set:
+    if isinstance(x, dict):
+        if isinstance(x.get("ref"), str):
+            out.add(x["ref"])
+        for v in x.values():
+            _refs(v, out)
+    elif isinstance(x, list):
+        for v in x:
+            _refs(v, out)
+    return out
+
+
+def _own_measure(ref: str, sym: str) -> str | None:
+    """The company's own measure a figure's id names, its period and span left off ("rs:cfo_to_profit@Jun 2026" and
+    "co:MSFT:cfo_to_profit_5y" are both "cfo_to_profit"); None for a peer's, a median's or another's figure."""
+    head, _, rest = ref.partition(":")
+    if head in ("rs", "st", "q"):
+        key = rest
+    elif head == "co" and sym and rest.startswith(f"{sym}:"):
+        key = rest[len(sym) + 1:]
+    else:
+        return None
+    return SPAN_YEARS.sub("", key.split("@", 1)[0]) or None
+
+
+def w7(spec: dict, model=None) -> list[Finding]:
+    sym = str(getattr(getattr(model, "header", None), "symbol", "") or "")
+    out = []
+    for s in spec.get("sections") or []:
+        drawn = set()
+        for b in s.get("blocks") or []:
+            if b.get("kind") != "table":
+                drawn |= _refs(b.get("meta"), set())
+        by_measure: dict[str, set] = {}
+        for r in drawn:
+            k = _own_measure(r, sym)
+            if k:
+                by_measure.setdefault(k, set()).add(r)
+        for sp in s.get("headline_spans") or []:
+            r = sp.get("ref") if isinstance(sp, dict) else None
+            k = _own_measure(r, sym) if isinstance(r, str) else None
+            if k and k in by_measure and r not in by_measure[k]:
+                out.append(_f("W7", f"company:{s.get('id')}", f"the title states {k} as '{sp.get('text')}' ({r}), a figure its chart does "
+                                                               f"not draw (the chart draws {sorted(by_measure[k])[-1]})"))
+    return out
+
+
 def check(spec: Any, model=None, laid: bool = True) -> list[Finding]:
-    """W1-W6 on one company document (W6 only when it is laid out)."""
+    """W1-W7 on one company document (W6 only when it is laid out)."""
     js = _doc(spec)
-    out = w1(js) + w2(js) + w3(js, model) + w4(js) + w5(js)
+    out = w1(js) + w2(js) + w3(js, model) + w4(js) + w5(js) + w7(js, model)
     if laid:
         out += w6(js)
     return out

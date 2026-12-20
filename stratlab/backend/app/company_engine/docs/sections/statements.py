@@ -120,7 +120,9 @@ def cash(ctx: Ctx):
     if not blocks or blocks[0] is None:
         ctx.omit("cash", "no year has both cash from operations and net profit")
         return None
-    return section("cash", "cash", "Profit into cash", H.cash(ctx.model, ctx.sym, ctx.Y), blocks)
+    # fix200: the title states the chart's own figures (its latest point and its first), never the years added up beside it
+    drawn = len(pts) >= 2 and blocks[0].id == "cfo_to_profit"
+    return section("cash", "cash", "Profit into cash", H.cash(ctx.model, ctx.sym, ctx.Y, pts[0]["label"] if drawn else None, drawn), blocks)
 
 
 def working_capital(ctx: Ctx):

@@ -3,6 +3,15 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## fix200 (the guide's lists keep their names' capitals; the money map left out of the explainer)
+
+- 2026-12-20: docspec 10 (fix200). The primer's items said in a guide title keep their own capitals; only a plain common phrase's first
+  letter goes to lower case (text.in_sentence): "Its main types: Ordinary Portland Cement, Portland Pozzolana Cement, Portland Slag Cement
+  and white cement" (was "ordinary Portland Cement, portland Pozzolana Cement, ..."), in the makes, types and step-flow titles. A name in
+  title case, an acronym or a word written with a capital elsewhere in the list keeps its capital. In the explainer's order the "How the
+  money moves" page is left out, said in the omitted list: the primer's flows name the buyers, dealers, cost lines and taxes that the
+  explainer's pages already draw; a guide with no explainer keeps the map.
+
 ## int199 (Release 199: guide201 with the polish)
 
 - 2026-12-20: narrative 6, docspec 9, layout 10 (guide201, merged by int199; guide201 bumped none, so each moves once for it). Narrative:

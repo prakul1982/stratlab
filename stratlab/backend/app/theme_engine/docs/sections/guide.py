@@ -59,8 +59,10 @@ def _cols(n: int, wide: bool = True) -> int:
 
 
 def _names(xs: list[dict], most: int = 3) -> str:
-    from ...narrative.text import join_and
-    return join_and([_lower_first(x["title"]) for x in xs[:most]])
+    """fix200: the primer's items in a sentence keep their own capitals, a plain common phrase's first letter in lower case
+    (narrative/text.in_sentence: "Ordinary Portland Cement, Portland Pozzolana Cement and white cement")."""
+    from ...narrative.text import in_sentence, join_and
+    return join_and(in_sentence([x["title"] for x in xs[:most]]))
 
 
 # int199: the lens families that sell a service, not a made product: their step flow's title says how they serve their customers
@@ -73,12 +75,13 @@ def making_headline(ctx: Ctx, n: int) -> list[dict]:
     its buyers, in seven steps" (the primer's first product); a service names whom it serves: "How private banks serve households and
     small businesses, in five steps" (the primer's first two buyers). Never "step by step, starting with: <the first step>"."""
     import re
-    from ...narrative.text import join_and, number_word, plural
+    from ...narrative.text import in_sentence, join_and, number_word, plural
     p = ctx.primer or {}
     steps = f", in {number_word(n)} steps" if 2 <= n <= 12 else ""
     theme = re.sub(r"\s*\([^)]*\)", "", ctx.model.header.name or "").strip() or "the industry"
-    made = [_lower_first(x["title"]) for x in (p.get("makes") or [])[:1] if x.get("title")]
-    buyers = [_lower_first(x["title"]) for x in (p.get("buyers") or [])[:2] if x.get("title")]
+    # fix200: a product's or a buyer's own capitals kept (a name: "Ordinary Portland Cement"), a plain phrase in lower case
+    made = in_sentence([x["title"] for x in p.get("makes") or [] if x.get("title")])[:1]
+    buyers = in_sentence([x["title"] for x in p.get("buyers") or [] if x.get("title")])[:2]
     if str(ctx.model.lens.family or "") in SERVICE_FAMILIES:
         pl = plural(theme)
         if buyers:
@@ -177,6 +180,19 @@ def money_flow(ctx: Ctx) -> DocSection | None:
     head = (primer_headline("Money flows to ", a[0]["name"], ", from those it serves, and on to those that serve it") if a
             else H.for_section("money_flow", ctx.model))
     return S.section("money_flow", "money_flow", "How the money moves", head, blocks)
+
+
+def money_said(ctx: Ctx) -> None:
+    """fix200 (the live Cement guide's page 12 of 20: "Cement makers" in a box with dealers, builders, government, fuel suppliers,
+    transporters and equipment makers round it, and "Also, from ..." lines under it): in the explainer's order the money map is left out,
+    said in the omitted list. The primer's money flow is 4-7 actors and 4-9 flows, most to or from the industry, each 1-4 words of what
+    the money is for, and no icon: its payers are the buyers and dealers of pages one and two (who buys it, how it reaches them), its
+    payees the costs of "where each rupee goes" (fuel, freight, parts) and the rules' taxes, so the page said again what the explainer had
+    drawn. A guide with no explainer (a primer kept before it) still draws the map, as the picture of who pays whom (PLAIN_SECTIONS)."""
+    if (ctx.primer or {}).get("money_flow"):
+        ctx.omit("money_flow", "who pays whom is drawn by the explainer's pages: who buys it, how it reaches its buyers and where each unit "
+                               "of revenue goes")
+    return None
 
 
 def lanes(ctx: Ctx) -> DocSection | None:
@@ -520,5 +536,5 @@ def glossary(ctx: Ctx) -> DocSection | None:
     return None
 
 
-__all__ = ["makes", "making", "types", "why", "words", "money_flow", "lanes", "earns", "numbers", "costs", "drivers", "rules", "industry_figures",
+__all__ = ["makes", "making", "types", "why", "words", "money_flow", "money_said", "lanes", "earns", "numbers", "costs", "drivers", "rules", "industry_figures",
            "questions", "glossary"]

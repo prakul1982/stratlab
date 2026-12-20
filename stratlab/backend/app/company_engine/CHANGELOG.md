@@ -3,6 +3,14 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## fix200 (a page's title states its own chart's figures)
+
+- 2026-12-20: narrative 6, docspec 16, gates 7 (fix200). The cash page's title states the chart's own figures, the latest year's cash
+  from operations to net profit and the first year drawn ("Cash from operations was 136.8% of net profit in Jun 2026, from 122.4% in
+  Jun 2022"); it said the five or ten years added up ("131.0% of net profit over five years") over a chart of a point a year whose latest
+  read 136.8% (MSFT). The years added up stay the cover's finding and the flags'. Gates: W7 (P1, a reader-visible defect that holds the
+  grade under A) finds a title that states a company measure its own page's chart draws, as a figure the chart does not draw.
+
 ## int199 (Release 199: guide201 with the polish)
 
 - 2026-12-20: figures 8, docspec 15 (int199). A lens measure's money unit follows the company's market: a US company's rupee units are
