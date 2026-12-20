@@ -35,7 +35,8 @@ test("save a theme in one click, then update, rename and remove it from the save
   // a fake Basic user of its own for each run (--repeat-each, retries): nothing saved before (load-<n> is Basic when n % 3 is 1)
   const n = (phone ? 52 : 4) + 3 * (info.repeatEachIndex + 3 * info.retry);
   const errors = await open(page, n);
-  await expect(page.getByRole("heading", { name: "The whole chain in one table" })).toBeVisible({ timeout: 90_000 });
+  // (changed on purpose, e2e198: rm199 serves the engine's page: its ready line "Figures from the theme's model" (theme-v2-asof), not v1's "The whole chain in one table" heading)
+  await expect(page.getByTestId("theme-v2-asof")).toBeVisible({ timeout: 90_000 });
   const list = page.locator("#saved-themes");
   await expect(list).toHaveCount(0);                                     // nothing saved yet: no empty card
   // one click

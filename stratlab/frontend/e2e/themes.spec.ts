@@ -28,7 +28,8 @@ async function open(page: Page, n: number, scheme: "light" | "dark" = "light", u
   const welcome = page.getByRole("dialog", { name: "What brings you here?" });
   const answered = await welcome.waitFor({ timeout: 4000 }).then(async () => { await welcome.getByRole("button", { name: /^All of it/ }).click(); return true; }).catch(() => false);
   if (answered) await page.goto(url);
-  if (url === THEME_URL) await expect(page.getByRole("heading", { name: "The whole chain in one table" })).toBeVisible({ timeout: 90_000 });
+  // (changed on purpose, e2e198: rm199 serves the engine's page: its ready line "Figures from the theme's model" (theme-v2-asof), not v1's "The whole chain in one table" heading)
+  if (url === THEME_URL) await expect(page.getByTestId("theme-v2-asof")).toBeVisible({ timeout: 90_000 });
   return errors;
 }
 
@@ -36,78 +37,74 @@ test("the theme page is a deep dive made of tables, with each company only where
   const phone = info.project.name === "phone";
   const errors = await open(page, phone ? 280 : 277);
   const main = page.locator("main").first();
-  // THEMES: every company of the theme's official industries (Iron & Steel, the mining industries) is in it, by layer, whatever the AI
-  // said; the AI's additions from other industries are marked (NTPC kept in its own words, ONGC left out by its own); Vedanta, which the
-  // map doesn't name, is listed under its own industry
-  const members = page.locator("#theme-members");
-  // l55 (R55, updated on purpose): the evidence states by the deck's names, never "confirmed"
-  await expect(members.getByTestId("theme-counts")).toHaveText(/^6 companies: 5 from the official industry list, 1 added \(1 description-verified\)\.$/);
-  await expect(members).toContainText("Official industries: Iron & Steel");
-  // e54: what each company's place rests on, the deck's states and counts (never an official-industry record said confirmed by its words)
-  await expect(members.getByTestId("theme-evidence")).toHaveText(/^Membership checked \d+ of \d+: \d+ description-verified · \d+ industry-supported( · \d+ [a-z' -]+)*; \d+ not checked\./);   // r69e (updated on purpose): the states add up to those checked
-  // (updated on purpose, fix15 LIVE12A-007: a layer whose companies are all in the theme the same way says it once over its table, so the
-  // state is on its row or in that line)
-  await expect(members.getByTestId("member-evidence").or(members.getByTestId("layer-by-once")).first())
-    .toHaveText(/^((Every company in this layer is in the theme by: )?(Official industry|Named in the theme's list) · )?(Description-verified|Industry-supported \(official industry only\)|Not checked)\.?$/);
-  await expect(members.getByTestId("layer-evidence").first()).toHaveText(/^\d+ description-verified · \d+ industry-supported · (\d+ [a-z' -]+ · )*\d+ not checked$/);
-  // R21: Vedanta, which the map doesn't name, is placed in the map's own layer that fits it (mining), never in an exchange-industry layer
-  // beside the map's
-  await expect(members.getByRole("heading", { name: /official industry/ })).toHaveCount(0);
-  await expect(members.getByRole("table", { name: /Coal and metal mining: companies in the theme/ })).toContainText("Vedanta");
-  // r60 (R60, updated on purpose: the owner's R59 review P0): a layer the map named whose one company's own words say what it is stays, so
-  // NTPC ("generates electricity ... power generation") keeps "Power generation", said to be one company; it is still marked as added
-  await expect(members.getByRole("row").filter({ hasText: "NTPC" }).first()).toContainText("Added");
+  // (changed on purpose, e2e198: rm199 serves the engine's page (DocSpecView, data-testid theme-v2) for every theme; v1's cards (#theme-members,
+  // #theme-chain, #layer-n, #theme-subs, #theme-claims, #numbers-*) are gone. The same facts are asserted on the engine's page: who is in the
+  // theme and in which part, the chain in one table, a part's companies, the tailwinds and risks, the theme's numbers as tables, a sortable
+  // table of every company. v1-only wording (evidence states, sub-themes, "In its own words" rows) has no engine equivalent on this page.)
+  const v2 = page.getByTestId("theme-v2");
+  const section = (name: string) => v2.getByRole("region", { name, exact: true });
+  // THEMES: every company of the theme's official industries (Iron & Steel, the mining industries) is in it, by part, whatever the AI said;
+  // NTPC, from another industry, is kept in its own words; ONGC is left out by its own; Vedanta, which the map doesn't name, is in the
+  // mining part
+  await expect(section("India steel and mining").getByTestId("te-headline")).toHaveText(/^India steel and mining: 6 companies counted, .*3 parts make it up$/);
+  const every = section("Appendix").getByRole("table", { name: "Every company counted, with its figures" });
+  const names = (await every.locator("tbody tr").allInnerTexts()).map((t) => t.split(/\t|\n|₹|–/)[0].trim());
+  const at = (n: string) => names.indexOf(n);
+  for (const n of ["Coal and metal mining", "Vedanta", "Coal India", "Steel making", "Tata Steel", "JSW Steel", "Steel Authority of India", "Power generation", "NTPC"])
+    expect(at(n), `${n} in the every-company table: ${names.join(" | ")}`).toBeGreaterThanOrEqual(0);
+  // R21: Vedanta is placed in the map's own layer that fits it (mining), never in an exchange-industry layer beside the map's
+  expect(at("Vedanta")).toBeGreaterThan(at("Coal and metal mining"));
+  expect(at("Vedanta")).toBeLessThan(at("Steel making"));
+  // r60: a layer the map named whose one company's own words say what it is stays, so NTPC keeps "Power generation", one company
+  expect(at("NTPC")).toBeGreaterThan(at("Power generation"));
+  await expect(main).not.toContainText("Oil and Natural Gas");
   // the whole chain in one table, with the basis said
-  const chain = page.getByRole("table", { name: /value chain by layer/i });
-  await expect(chain.locator("thead th")).toHaveText([/^Layer$/, /^i?Companies$/, /^i?Revenue$/, /^i?EBITDA margin$/, /^Net margin$/, /^i?ROCE$/]);
-  // r60 (R60, updated on purpose: the owner's R59 review P0): the map's two layers of more than one company (R21: Vedanta placed in one of
-  // them) and NTPC's one-company "Power generation", kept on its own words, shown with no median (r582 had it in Other, outside the chain)
+  const chain = section("The value chain").getByRole("table", { name: "Each part's size" });
+  await expect(chain.locator("thead th")).toHaveText([/^Part$/, /^Companies counted$/, /^Revenue$/, /^Market value$/, /^Median EBITDA margin$/]);
+  // r60: the map's two parts of more than one company (R21: Vedanta placed in one of them) and NTPC's one-company "Power generation", kept
+  // on its own words, shown with no median
   await expect(chain.locator("tbody tr")).toHaveCount(3);
-  await expect(chain.locator("tbody tr").filter({ hasText: "Power generation" })).toHaveCount(1);
-  await expect(main).toContainText("Consolidated accounts where the company files them");
-  // a layer: its companies in their own words, the median and the range as rows; the wrong placement (ONGC under steel) isn't there
-  const steel = page.locator("#layer-1");
-  await expect(steel).toContainText("Steel making");
-  // (changed on purpose, site87, owner: no fold that hides a list's items: on a phone a layer's tables show at once, each a block sized to the screen)
+  await expect(chain.locator("tbody tr").filter({ hasText: "Power generation" })).toHaveText(/^Power generation\s*1\s*–\s*–\s*–$/);
+  await expect(section("The value chain")).toContainText("A part below its floor of companies is a list: it has no median and no total.");
+  await expect(main).toContainText(/Source: company filings \(years to \d{1,2} [A-Z][a-z]{2} \d{4}\)/);
+  // a part: its companies in a table, the wrong placement (ONGC under steel) isn't there; nothing folded away on a phone (site87)
+  const steel = section("Steel making");
+  const steelCos = steel.getByRole("table", { name: "Its companies" });
+  await expect(steelCos.locator("tbody tr")).toHaveCount(3);                  // Tata Steel, JSW Steel, SAIL
+  for (const n of ["Tata Steel", "JSW Steel", "Steel Authority of India"]) await expect(steelCos).toContainText(n);
   await expect(steel.getByTestId("phone-fold")).toHaveCount(0);
-  await expect(steel.getByRole("table").first().locator("tbody tr")).toHaveCount(5);        // Tata Steel, JSW Steel, SAIL, Median, Range
-  await expect(steel).toContainText("In its own words");
-  await expect(steel.locator('tr[data-kind="median"]')).toContainText("Median");
-  await expect(steel.locator('tr[data-kind="range"]')).toContainText("Range");
-  // LIVE6-001: the layer says how many it lists and how many are in its calculations; the median is of those
-  await expect(steel.getByTestId("layer-count")).toHaveText(/^\d+ companies listed, \d+ in the layer's calculations/);
-  await expect(steel.locator('tr[data-kind="median"]')).toContainText("in the layer's calculations");
   // LIVE6-017: the section links come before the companies
   const navY = await page.getByRole("navigation", { name: "On this page" }).first().evaluate((e) => e.getBoundingClientRect().top + window.scrollY);
-  const memY = await members.evaluate((e) => e.getBoundingClientRect().top + window.scrollY);
-  expect(navY, "section links above the companies").toBeLessThan(memY);
-  await expect(main).not.toContainText("Oil and Natural Gas");
-  // (updated on purpose, fix20 LIVE14A-006: a sub-theme no listed company fits is left out of the page, not listed as empty; was
-  // LIVE9A-022's one line naming the empty sub-themes)
-  await expect(page.locator("#theme-subs").getByTestId("subs-empty")).toHaveCount(0);
-  await expect(page.locator("#theme-subs")).not.toContainText(/No listed company is shown for/);
-  // claims: the one an old scheme rests on is gone, the rest is marked general background
-  const claims = page.locator("#theme-claims");
+  const pageY = await v2.evaluate((e) => e.getBoundingClientRect().top + window.scrollY);
+  expect(navY, "section links above the companies").toBeLessThan(pageY);
+  // claims: the one an old scheme rests on is gone, the rest is marked general background, the missing dated source said once
+  const claims = section("Tailwinds and risks");
   await expect(claims).toContainText("General background");
   await expect(claims).not.toContainText("old steel scheme");
-  await expect(claims.getByText(/no dated headline was found/)).toHaveCount(1);         // said once under the table (LIVE3-017)
+  await expect(claims.getByTestId("te-headline")).toHaveText("1 tailwind and 1 risk, none with a dated source");
   // the theme in numbers: sections that are tables
-  for (const id of ["numbers-size", "numbers-growth", "numbers-valuation", "numbers-quarter", "numbers-balance", "numbers-price", "numbers-ownership", "numbers-events", "numbers-management", "numbers-leaders"]) {
-    await expect(page.locator(`#${id}`)).toBeVisible();
-    expect(await page.locator(`#${id} table`).count(), `${id} has a table`).toBeGreaterThan(0);
+  for (const name of ["Size and valuation", "Balance sheets", "The latest quarters", "Events", "Prices"]) {
+    await expect(section(name)).toBeVisible();
+    expect(await section(name).locator("table").count(), `${name} has a table`).toBeGreaterThan(0);
   }
-  const val = page.locator("#numbers-valuation");
-  await expect(val.getByRole("rowheader", { name: "P/E", exact: true })).toBeVisible();
-  // LIVE6-017 (updated on purpose): a measure no company has a figure for is no row: every row shown has a median or a range
-  for (const row of await val.getByRole("table").first().locator("tbody tr").all()) {
-    const cells = (await row.locator("td").allInnerTexts()).slice(0, 2).map((t) => t.trim());
+  const val = section("Size and valuation").getByRole("table", { name: "Size and valuation, part by part" });
+  await expect(val.locator("thead th")).toContainText(["Part", "Market value", "Three largest, share", "P/E", "P/B"]);
+  // LIVE6-017: a measure no company has a figure for is no row: every row shown has a figure
+  for (const row of await val.locator("tbody tr").all()) {
+    const cells = (await row.locator("td").allInnerTexts()).map((t) => t.trim());
     expect(cells.some((t) => t !== "–" && t !== ""), `a valuation row with figures: ${cells.join(" | ")}`).toBe(true);
   }
   await expect(page.locator("#numbers-listings")).toBeVisible();
-  const leaders = page.locator("#numbers-leaders table");
-  if (phone) await page.locator("#numbers-leaders").getByLabel("Sort by").selectOption({ label: "Market value" });          // a phone's cards have no header row: the Sort by box does it
-  else await leaders.getByRole("button", { name: /Market value/ }).click();
-  await expect(leaders.locator("th[aria-sort]").filter({ hasText: "Market value" })).toHaveAttribute("aria-sort", /ascending|descending/);
+  // every company, sortable by market value
+  if (phone) await section("Appendix").locator(".te-block").filter({ has: page.getByRole("table", { name: "Every company counted, with its figures" }) }).getByLabel("Sort the table by").selectOption({ label: "Market value, high to low" });  // a phone's cards have no header row
+  else await every.getByRole("button", { name: "Sort Market value" }).click();
+  if (!phone) await expect(every.locator("th[aria-sort]").filter({ hasText: "Market value" })).toHaveAttribute("aria-sort", /ascending|descending/);
+  // (changed on purpose, e2e198: a phone's cards carry no aria-sort; on both, the companies now read in market-value order)
+  const byCap = ["NTPC", "JSW Steel", "Coal India", "Tata Steel", "Vedanta", "Steel Authority of India"];
+  await expect(async () => {
+    const order = (await every.locator("tbody tr").allInnerTexts()).map((t) => t.split(/\t|\n|₹|–/)[0].trim()).filter((n) => byCap.includes(n));
+    expect([byCap.join(" | "), [...byCap].reverse().join(" | ")]).toContain(order.join(" | "));
+  }).toPass({ timeout: 10_000 });
   // no stat tiles: figures are in tables
   expect(await page.locator(".k-stat").count()).toBe(0);
   // sane
@@ -142,20 +139,28 @@ test("a theme whose AI read is slow shows its official companies within seconds,
   await expect(working).toBeVisible();
   await expect(working.locator(".k-working-bar")).toBeVisible();
   await expect(page.getByText("The theme couldn't be mapped")).toHaveCount(0);
-  // R15 (owner, 7 Nov: "it was vanishing all the data for a sec and then bringing it all back"): once the base's figures are shown, they
-  // stay on the page while the map arrives and the figures are read again; watched every 50 ms in the page
-  await expect(page.getByRole("heading", { name: "The whole chain in one table" })).toBeVisible({ timeout: 30_000 });
+  // R15 (owner, 7 Nov: "it was vanishing all the data for a sec and then bringing it all back"): what is shown stays on the page while the
+  // map arrives and the figures are read again; watched every 50 ms in the page
+  // (changed on purpose, e2e198: rm199 serves the engine's page, which has figures only once the map is in: until then the exchange's
+  // companies list (#theme-members) is what is shown, and the engine's page (theme-v2) takes its place; neither may blank on the way. v1's
+  // "The whole chain in one table" (#theme-chain) of the base figures is gone; the engine's page must not stand in for the list with
+  // "0 companies counted" while the map is written)
+  await page.waitForTimeout(5000);                                             // the base's figures are read (the map comes at 35 s)
+  await expect(members).toContainText("Tata Steel");
+  await expect(page.getByTestId("theme-v2")).toHaveCount(0);
+  await expect(page.getByText(/\b0 companies counted\b/)).toHaveCount(0);
   await page.evaluate(() => {
     const w = window as unknown as { __blanked: number };
     w.__blanked = 0;
-    setInterval(() => { if (!document.getElementById("theme-chain")) w.__blanked++; }, 50);
+    setInterval(() => { if (!document.getElementById("theme-members") && !document.querySelector('[data-testid="theme-v2"]')) w.__blanked++; }, 50);
   });
   // the AI's map arrives behind the page, with no reload and no error on the way
   await expect(page.getByText("Steel makers depend on ore and coal from miners")).toBeVisible({ timeout: 90_000 });
   await expect(page.getByText("The theme couldn't be mapped")).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "The whole chain in one table" })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("theme-v2-asof")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("table", { name: "Every company counted, with its figures" })).toContainText("Tata Steel");
   await page.waitForTimeout(3000);                                             // the figures' second read is in
-  expect(await page.evaluate(() => (window as unknown as { __blanked: number }).__blanked), "the figures vanished while read again").toBe(0);
+  expect(await page.evaluate(() => (window as unknown as { __blanked: number }).__blanked), "the companies or figures vanished while read again").toBe(0);
   // and when the reads are done, no loading bar is left on the page (R15: "after finishing it's still loading")
   await expect(page.locator(".k-working-bar")).toHaveCount(0, { timeout: 60_000 });
   expect(errors).toEqual([]);

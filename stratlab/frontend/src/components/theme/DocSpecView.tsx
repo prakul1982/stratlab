@@ -22,7 +22,7 @@ function BlockView({ section, block, scenes, cls, region }: { section: DocSectio
     : <ListBlock block={block} />;
   const action = blockHeadlineSpans(block);
   return (
-    <div className="te-block" data-span={webSpan(block, role)} data-kind={block.kind} data-role={role}>
+    <div className="te-block" data-span={webSpan(block, role)} data-kind={block.kind} data-role={role} data-wide={role === "table" && tableColumns(block).length >= 7 ? "" : undefined}>
       {action.length > 0 && <p className="te-action" data-testid="te-block-headline"><Spans spans={action} region={region} /></p>}
       {block.title && role !== "visual" && <h3 className="te-block-title">{block.title}</h3>}
       {body}
