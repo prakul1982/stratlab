@@ -142,3 +142,23 @@ def test_the_earlier_quarters_fill_the_history_never_replacing_a_kept_figure_unl
     assert by["2026-06-30"]["gnpa_f"]["v"] == 1.19 and by["2026-06-30"]["gnpa_f"]["restated"] == {"v": 1.17, "source": "a"}
     same = S.with_history({"end": "2026-06-30", "metrics": {"gnpa_f": {"v": 1.2, "source": "c"}}}, old)
     assert same["metrics"]["gnpa_f"]["restated"] == {"v": 1.17, "source": "a"}                      # the latest period restated
+
+
+def test_a_piece_kept_before_its_earlier_quarters_is_read_once_more_on_the_worker_never_in_the_dive_s_time(monkeypatch):
+    kept = {"family": "bank", "end": "2026-09-30", "metrics": {"gnpa_f": {"v": 1.1}}}
+    queued, now = [], [2_000_000_000.0]
+    monkeypatch.setattr(S, "stored", lambda region, symbol: kept)
+    monkeypatch.setattr(S, "queue", lambda region, symbol, family, again=False: queued.append((symbol, family, again)))
+    monkeypatch.setattr(S, "read", lambda *a: (_ for _ in ()).throw(AssertionError("read in the dive's time")))
+    monkeypatch.setattr(S.time, "time", lambda: now[0])
+    monkeypatch.setattr(S, "_hist_tried", {})
+    get = S.reader("IN")
+    assert get("BANKA", "bank") is kept and get("BANKA", "bank") is kept
+    assert queued == [("BANKA", "bank", "hist")]                       # once, however many dives ask, until HIST_RETRY has passed
+    now[0] += S.HIST_RETRY
+    get("BANKA", "bank")
+    assert len(queued) == 2
+    kept["hist_v"] = S.HIST_V
+    now[0] += S.HIST_RETRY
+    get("BANKA", "bank")
+    assert len(queued) == 2 and not S.hist_due(kept, "bank") and not S.hist_due({**kept, "hist_v": 0}, "us")

@@ -320,6 +320,8 @@ def _year_before(rows: list[dict], end: date) -> dict | None:
 
 
 BACKFILL = 3                    # hist201: earlier quarters' own filings read at most, a read, for the figures one filing states alone
+HIST_V = 1                      # hist201: a bank's or insurer's piece read with its earlier quarters; one kept before is read once more, on
+                                # the worker (hist_due), never in a dive's own time, never again once read so
 POINT_KEYS = {"bank": ("gnpa_f", "nnpa_f", "cet1", "nim", "casa"), "insurer": ("solvency",)}
 
 
@@ -717,6 +719,8 @@ def read(region: str, symbol: str, family: str) -> dict | None:
             old = stored(region, symbol) or {}
             have = {str(h.get("end")) for h in [old] + list(old.get("history") or []) if isinstance(h, dict) and h.get("end")}
             got = read_india(symbol, family, nse, have=have, backfill=BACKFILL)
+            if got.get("metrics"):
+                got = {**got, "hist_v": HIST_V}
     except Exception as e:
         print("sector metrics: not read:", region, symbol, type(e).__name__, str(e)[:100])
         return None
@@ -839,7 +843,13 @@ def _work():
                 _worker["on"] = False
                 return
             region, symbol, family, *again = _q.pop(0)
-        if again and again[0]:
+        if again and again[0] == "hist":
+            # hist201: a bank's or insurer's piece kept before its earlier quarters were read: read once more, with them
+            if hist_due(stored(region, symbol), family):
+                from .. import memguard
+                with memguard.heavy("sector metrics: earlier quarters"):
+                    read(region, symbol, family)
+        elif again and again[0]:
             # r69e: a property owner's piece read again for its FFO lines, once (it is kept with them), in the memory guard's turn; e79: or
             # for the revenue its shares are of ("rev": a piece read before that revenue was kept with it)
             if not (fresh_piece if again[0] == "rev" else current_piece)(stored(region, symbol)):
@@ -867,6 +877,17 @@ def queue(region: str, symbol: str, family: str, again: bool | str = False) -> N
     threading.Thread(target=_work, name="sector-metrics", daemon=True).start()
 
 
+HIST_RETRY = 86400.0
+_hist_tried: dict = {}
+
+
+def hist_due(piece: dict | None, family: str) -> bool:
+    """hist201: a bank's or insurer's piece with figures of a period, kept before its read kept the earlier quarters' own figures (no
+    "hist_v")."""
+    return (family in ("bank", "insurer") and isinstance(piece, dict) and bool(piece.get("metrics")) and bool(piece.get("end"))
+            and int(piece.get("hist_v") or 0) < HIST_V)
+
+
 def reader(region: str, fresh: bool = False, budget: float = BUDGET):
     """A dive's reader: (symbol, family) -> the stored piece, read now while the budget lasts, else queued for the worker (None, said as
     pending). With `fresh` (a Refresh) a stored piece is read again while the budget lasts."""
@@ -875,6 +896,9 @@ def reader(region: str, fresh: bool = False, budget: float = BUDGET):
     def get(symbol: str, family: str):
         kept = stored(region, symbol)
         if kept is not None and not fresh:
+            if hist_due(kept, family) and time.time() - _hist_tried.get((region, symbol), 0.0) >= HIST_RETRY:
+                _hist_tried[(region, symbol)] = time.time()     # hist201: its earlier quarters read once, on the worker (the dive is
+                queue(region, symbol, family, again="hist")     # served as it is), tried at most once a HIST_RETRY when the read fails
             return kept
         if until[0] is None:
             until[0] = time.time() + budget
