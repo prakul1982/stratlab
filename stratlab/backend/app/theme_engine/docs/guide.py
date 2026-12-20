@@ -10,10 +10,11 @@ from .sections.base import Ctx, assemble, ctx_for
 
 # guide201 (owner, 19 Dec: "a proper explanatory thing wherein someone with no knowledge about the sector understands"): the explainer first
 # (what it makes and who buys it, how it is made, its types, where ₹100 of revenue goes, why it behaves as it does, how each part earns, the
-# words to know, the questions to ask), then the numbers pages (who pays whom, the parts and their largest companies, the industry in
-# figures, the measures, the tailwinds and risks, what moved it and the rules). The theme in figures (the cover section) opens the numbers
+# words to know, the questions to ask), then the numbers pages (the parts and their largest companies, the industry in figures, the
+# measures, the tailwinds and risks, what moved it and the rules). fix200: who pays whom is left out of this order (G.money_said: the
+# explainer's pages draw its payers and payees), said in the omitted list. The theme in figures (the cover section) opens the numbers
 # pages; the dark cover still reads its tiles (files.cover_page finds the section by its id)
-SECTIONS = (G.makes, G.making, G.types, G.costs, G.why, G.earns, G.words, G.questions, overview.cover, G.money_flow, G.lanes,
+SECTIONS = (G.makes, G.making, G.types, G.costs, G.why, G.earns, G.words, G.questions, overview.cover, G.money_said, G.lanes,
             G.numbers, G.industry_figures, stories.claims, G.drivers, G.rules)
 
 

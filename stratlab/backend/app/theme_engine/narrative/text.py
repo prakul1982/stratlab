@@ -67,6 +67,31 @@ def join_and(xs) -> str:
     return ", ".join(xs[:-1]) + " and " + xs[-1]
 
 
+_SMALL_WORDS = frozenset({"a", "an", "and", "as", "at", "by", "for", "from", "in", "of", "on", "or", "the", "to", "with"})
+
+
+def in_sentence(xs) -> list[str]:
+    """fix200 (the live Cement guide: "Its main types: ordinary Portland Cement, portland Pozzolana Cement, portland Slag Cement"): items
+    said inside a sentence keep their own capitals; an item's first letter goes to lower case only when the item is a plain common phrase
+    ("Home builders" -> "home builders"). It keeps its capital when its first word is an acronym or has a capital after its first letter
+    ("OPC", "Pan-India"), when the item is a name in title case (two or more words beyond the small ones and acronyms, each capitalised:
+    "Ordinary Portland Cement", "Portland Slag Cement"; "Split AC" is a plain phrase), or when its first word is written with a capital inside any item of the list, so is a name
+    ("Portland cement" beside "Ordinary Portland Cement")."""
+    xs = [str(x).strip() for x in xs or [] if str(x or "").strip()]
+    named = {w for x in xs for w in re.findall(r"[A-Za-z][\w-]*", x)[1:] if w[:1].isupper()}
+
+    def one(x: str) -> str:
+        words = re.findall(r"[A-Za-z][\w-]*", x)
+        if not words or not words[0][:1].isupper():
+            return x
+        w0 = words[0]
+        big = [w for w in words if w.lower() not in _SMALL_WORDS and not w.isupper()]       # an acronym ("AC") says nothing of the case
+        if (len(w0) > 1 and any(c.isupper() for c in w0[1:])) or w0 in named or (len(big) >= 2 and all(w[:1].isupper() for w in big)):
+            return x
+        return x[:1].lower() + x[1:]
+    return [one(x) for x in xs]
+
+
 def plural(name: str) -> bool:
     from ...deckkit.text import plural_name
     return plural_name(name)
