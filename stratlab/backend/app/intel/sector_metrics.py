@@ -848,7 +848,11 @@ def _work():
             if hist_due(stored(region, symbol), family):
                 from .. import memguard
                 with memguard.heavy("sector metrics: earlier quarters"):
-                    read(region, symbol, family)
+                    got = read(region, symbol, family)
+                # rel202: the catch-up says what it kept, or why not, in the logs (R201's reads left no line either way)
+                print("sector metrics earlier quarters:", region, symbol,
+                      f"{len((got or {}).get('earlier') or [])} earlier quarter(s) kept" if (got or {}).get("metrics")
+                      else ((got or {}).get("none") or "not read (the exchange feed didn't answer)"))
         elif again and again[0]:
             # r69e: a property owner's piece read again for its FFO lines, once (it is kept with them), in the memory guard's turn; e79: or
             # for the revenue its shares are of ("rev": a piece read before that revenue was kept with it)
