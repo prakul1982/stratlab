@@ -5,7 +5,27 @@ Kept in the repository (stratlab/docs/engine/) so it survives a machine restart.
 
 Read this file first, then act. Do not re-derive state from the long handoff log; it is history only.
 
-## 0a. State at 17 Dec 2026 01:00 UTC (latest; read before section 0)
+## 0b. State at 20 Dec 2026 17:00 UTC (latest; read before 0a)
+
+- Live: Release 201 (main df0ca4d); Release 202 (PR 560: bank catch-up log line + Vite 8.3.7) in CI, merges itself on green.
+- **The new engines serve everything.** rm199 (R198) deleted the v1 deck code (`deck.py`, `company_deck.py`, `guide_deck.py`, the v1_grade
+  files). Modes are `v2` and `last_good` only; stored v1/shadow values read as v2. A missing input answers 202, then 404
+  `figures_not_stored`; a failed build serves the last passing build, else 503 `deck_not_ready`. Build log lines still say "shadow"
+  (wording only).
+- Releases, 19-20 Dec:
+  - R197: v1 design restored + page fill (`tools.page_fill`).
+  - R198: rm199, lens200 (7 lens families) and int198.
+  - R199: guide201, the beginner's explainer guide (8 pages, 91 drawn icons, PRIMER_VERSION 4).
+  - R200: fix200 (list capitals, money map dropped from explainer guides, cash headline = chart points, gate W7).
+  - R201: hist201 (quarterly `series` per lens measure, max 12 periods; one-time catch-up of 3 earlier filings per bank/insurer on the
+    sector-metrics worker; per-period family median where 3+ hold it).
+- Open:
+  - Verify R201's catch-up fills (HDFCBANK showed 1-2 periods on 20 Dec; the exchange feed refused requests that Sunday). Monday
+    04:30 UTC check: trig_01RVNr6tVCCWgM5bjkVSa8Sm.
+  - Not built (owner may pick): ask-the-deck, comparison deck, Excel model, MF scheme level, WhatsApp, tax calendar button, exit survey.
+- The repo's merge job (tests.yml `merge`) merges claude/* PRs once backend, frontend, browser and ui-lint are green.
+
+## 0a. State at 17 Dec 2026 01:00 UTC (read before section 0)
 
 - Live: Release 181 (main b7a01c6). All five company-deck phases are built and live, shadow-only: users still get today's company deck; the auto switch is OFF.
   - R176 widened measures (core on lens page, extended in appendix/guide). R177-178 phase 2 (full depth, price line). R179 phase 3 "What most investors miss" v1. R180 phase 4 (what changed, results-day notes stored only, company web page, theme roll-up admin-only, X-ray themes/cards). R181 phase 5 (annual reports: rules finder 10/day, quote-checked AI extract <= 4 calls/company/yr, 25/day).
