@@ -275,6 +275,36 @@ def get(family: str) -> LensSpec | None:
     return load().get(str(family or ""))
 
 
+# int199: a lens measure's money unit follows the company's market. The lens files are written in rupees ("₹", "₹ crore", "₹ a sq ft");
+# a US company or theme says the same measure in dollars ("$", "$ million", "$ a sq ft"), never "Average order value (₹)" on a US deck.
+# The figure readers take a rupee measure only from a rupee amount (figures/measures.in_unit), so a US value is never a converted one.
+US_UNITS = (("₹ crore", "$ million"), ("₹ lakh", "$ thousand"), ("₹", "$"))
+
+
+def local_unit(unit: str, region: str | None) -> str:
+    """`unit` as the market of `region` says it: a rupee unit is in dollars for "US"; every other unit, and every Indian one, as it is."""
+    u = str(unit or "")
+    if str(region or "").upper() != "US" or "₹" not in u:
+        return u
+    return next((to + u[len(fr):] for fr, to in US_UNITS if u.startswith(fr)), u.replace("₹", "$"))
+
+
+def rupee_unit(unit: str) -> str:
+    """The lens file's own (rupee) unit of a unit local_unit gave ("$ a sq ft" -> "₹ a sq ft"), so it prints as UNIT_KIND says; "$ million"
+    and "$ a barrel", units the lens files hold in dollars themselves, stay."""
+    u = str(unit or "")
+    if not u.startswith("$") or u in UNIT_KIND:
+        return u
+    return next((fr + u[len(to):] for fr, to in US_UNITS if to != "$" and u.startswith(to)), "₹" + u[1:])
+
+
+def local_kpi(k: "KPI", region: str | None) -> "KPI":
+    """The KPI with its unit as the market of `region` says it (local_unit)."""
+    from dataclasses import replace
+    u = local_unit(k.unit, region)
+    return k if u == k.unit else replace(k, unit=u)
+
+
 def interface() -> list[dict]:
     """The reader interface as a table: one row per (family, KPI), with the FigureValue keys it reads and the reader that fills it."""
     return [{"family": fam, "kpi": k.id, "name": k.name, "unit": k.unit, "period": k.period, "source_kind": k.source_kind,
@@ -434,7 +464,7 @@ def apply(model: ThemeModel, segment_maps: dict | None = None) -> ThemeModel:
         sp = load()[fam]
         members = _whole(model, [s for x in model.layers if fams[x.def_.id]["family"] == fam for s in x.members])
         rows = []
-        for k in sp.kpis:
+        for k in (local_kpi(x, model.header.region) for x in sp.kpis):          # int199: a US theme's money units in dollars
             vals = {s: in_range(k, figure_of(model.companies[s].figures, k)) for s in members}
             a = A.median(f"family:{fam}", k.id, vals, unit=k.unit)
             aggs[a.id] = a

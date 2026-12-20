@@ -3,6 +3,23 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## int199 (Release 199: guide201 with the polish)
+
+- 2026-12-20: narrative 6, docspec 9, layout 10 (guide201, merged by int199; guide201 bumped none, so each moves once for it). Narrative:
+  the primer asks for the beginner's explainer (what the industry makes and who buys it, how it is made, its product types, cost lines,
+  drivers and words to know, each with a drawn icon key, and questions with what good looks like); steps that fit any business, or the
+  same steps given to two parts, are left out and the part asked once more. DocSpec: the guide opens with the explainer's eight pages,
+  then the numbers pages (a primer with no explainer keeps the earlier order). Layout: two new kinds drawn in code, icon cards and the
+  step flow (icon circles joined by arrows, rows that wrap and balance), and a small drawn icon before each section's kicker (analysis
+  deck and guide). int199's polish, as global rules, in the same versions: the step flow's title is a sentence that names what is made
+  and counts its steps in words ("How grey cement is made and reaches its buyers, in seven steps"; a service names whom it serves:
+  "How private banks serve households and small businesses, in five steps"), never "step by step, starting with: quarry limestone";
+  a list in a sentence is joined with commas and one final "and", and when an item holds an "and" of its own the items are set apart
+  with semicolons ("households; offices and shops; and builders and projects"; text.join_and, used by the guide, layer_text and blurbs).
+- 2026-12-20: lens 5 (int199). A lens measure's money unit follows the theme's market: a US theme's rupee units are said in dollars
+  ("$", "$ million", "$ a sq ft", "$ thousand" for a lakh; library.local_unit), in its KPI rows and family medians; the lens files stay
+  in rupees, and a rupee measure is still read only from a rupee amount, so no value is converted.
+
 ## release 3
 
 - 2026-12-19: membership 10 (int198, the owner's decision on lens200's four suppliers). A company whose main business is another lens

@@ -490,7 +490,7 @@ def _verbs(acts: str) -> str | None:
             got.append(v)
     if not got:
         return None
-    return got[0] if len(got) == 1 else ", ".join(got[:-1]) + " and " + got[-1]
+    return T.join_and(got)          # int199: an item holding its own "and" is set apart with semicolons
 
 
 def _activity(rest: str) -> str | None:

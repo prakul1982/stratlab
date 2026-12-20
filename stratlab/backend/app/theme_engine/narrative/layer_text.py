@@ -46,7 +46,7 @@ def _list(xs, n: int = 4) -> str:
     xs = [x for x in xs if T.figure_free(x) and not T.placeholder(x)][:n]
     if not xs:
         return ""
-    return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " and " + xs[-1]
+    return T.join_and(xs)          # int199: an item holding its own "and" is set apart with semicolons
 
 
 def _def(model: ThemeModel, layer_id: str):

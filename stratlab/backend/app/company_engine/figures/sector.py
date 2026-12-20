@@ -221,7 +221,7 @@ def company_lens(fig: CompanyFigures, family: str, diversified: bool, lender: bo
     raw = next((d for d in lens.load_raw().values() if d.get("family") == family), {})
     block = lens.company_block(family)
     basis = block["valuation_basis"] if isinstance(raw.get("company"), dict) else FAMILY_VALUATION.get(family, "pb" if lender else "pe")
-    kpis = [lens_kpi(fig, k, family, diversified, region, sym, notes) for k in spec.kpis]
+    kpis = [lens_kpi(fig, lens.local_kpi(k, region), family, diversified, region, sym, notes) for k in spec.kpis]   # int199: market's units
     gaps = [DataGap(section="lens", what=f"{k.name} ({k.id}): " + (k.values[0].flags[0] if k.values and k.values[0].flags else k.gap or ""),
                     why=k.gap) for k in kpis if k.status != "populated" and k.gap]
     return CompanyLens(family=family, kpis=kpis, valuation_basis=basis, pages=list(block["pages"]), skip=list(block["skip"]),
@@ -465,7 +465,8 @@ def with_history(lz: CompanyLens, inputs: dict, row: dict | None, st=None, ratio
     spec = lens.get(lz.family)
     if spec is None:
         return lz
-    by = {k.id: k for k in spec.kpis}
+    region = str(inputs.get("region") or "")
+    by = {k.id: lens.local_kpi(k, region) for k in spec.kpis}          # int199: a US company's money units in dollars
     out = []
     for k in lz.kpis:
         kpi = by.get(k.id)

@@ -59,8 +59,36 @@ def _cols(n: int, wide: bool = True) -> int:
 
 
 def _names(xs: list[dict], most: int = 3) -> str:
-    names = [_lower_first(x["title"]) for x in xs[:most]]
-    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+    from ...narrative.text import join_and
+    return join_and([_lower_first(x["title"]) for x in xs[:most]])
+
+
+# int199: the lens families that sell a service, not a made product: their step flow's title says how they serve their customers
+SERVICE_FAMILIES = {"airlines", "asset_managers", "banks", "capital_markets", "cinemas", "hospitals", "hotels", "insurance", "it_services",
+                    "logistics", "nbfc", "payments", "ports", "real_estate", "reits", "retail", "software", "telecom"}
+
+
+def making_headline(ctx: Ctx, n: int) -> list[dict]:
+    """int199: the step flow's title says what is made and counts its steps in words, as a sentence: "How grey cement is made and reaches
+    its buyers, in seven steps" (the primer's first product); a service names whom it serves: "How private banks serve households and
+    small businesses, in five steps" (the primer's first two buyers). Never "step by step, starting with: <the first step>"."""
+    import re
+    from ...narrative.text import join_and, number_word, plural
+    p = ctx.primer or {}
+    steps = f", in {number_word(n)} steps" if 2 <= n <= 12 else ""
+    theme = re.sub(r"\s*\([^)]*\)", "", ctx.model.header.name or "").strip() or "the industry"
+    made = [_lower_first(x["title"]) for x in (p.get("makes") or [])[:1] if x.get("title")]
+    buyers = [_lower_first(x["title"]) for x in (p.get("buyers") or [])[:2] if x.get("title")]
+    if str(ctx.model.lens.family or "") in SERVICE_FAMILIES:
+        pl = plural(theme)
+        if buyers:
+            return [{"text": f"How {_lower_first(theme)} {'serve' if pl else 'serves'} "}, {"text": join_and(buyers), "ai": True},
+                    {"text": steps}]
+        return [{"text": f"How {_lower_first(theme)} {'serve their' if pl else 'serves its'} customers{steps}"}]
+    subject = made[0] if made else _lower_first(theme)
+    pl = plural(subject)
+    return [{"text": "How "}, {"text": subject, **({"ai": True} if made else {})},
+            {"text": f" {'are made and reach their' if pl else 'is made and reaches its'} buyers{steps}"}]
 
 
 def makes(ctx: Ctx) -> DocSection | None:
@@ -94,7 +122,7 @@ def making(ctx: Ctx) -> DocSection | None:
     blocks = [S.visual("nodes", "making", "Step by step, to the buyer", {"steps": steps},
                        "Read the steps in order, left to right and row by row: each circle is one step, with its name and what happens there.",
                        min_h=3.6)]
-    head = [{"text": "How it is made and reaches its buyer, step by step, starting with: "}, {"text": _lower_first(xs[0]["title"]), "ai": True}]
+    head = making_headline(ctx, len(steps))
     return S.section("making", "making", "How it is made and delivered", head, blocks)
 
 
