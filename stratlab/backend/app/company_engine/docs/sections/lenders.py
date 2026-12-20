@@ -113,24 +113,21 @@ def _page(ctx: Ctx, pid: str):
     lined = [m for m in ms if len(m["labels"]) >= L.LINE_MIN][:PANELS_MOST]
     blocks = []
     if len(lined) >= 2:
-        groups = []
-        for m in lined:
-            pts = [{"label": L.period_words(lab), "value": raw(ctx, f"kpi:{m['id']}@{lab}"), "cell": cell(ctx, f"kpi:{m['id']}@{lab}")}
-                   for lab in m["labels"]]
-            g = {"name": L._label(m), "key": m["id"], "points": pts}
-            if m["median"]:
-                g["median"] = cell(ctx, m["median_ref"])
-            groups.append(g)
+        groups = [L.line_group(ctx, m) for m in lined]
         blocks.append(S.visual("small_multiples", f"{pid}_lines", f"{title}, period by period",
                                {"groups": groups, "shared": False, "cols": 2 if len(groups) <= 4 else 3},
                                "A small chart a measure, each on its own scale, a point a period as the company disclosed it"
-                               + ("; the dashed line is the family median." if any(g.get("median") for g in groups) else "."), min_h=3.4))
+                               + ("; the dashed line is the family median." if any(g.get("median") or g.get("median_line") for g in groups)
+                                  else "."), min_h=3.4))
     elif len(lined) == 1:
-        m = lined[0]
-        pts = [{"label": L.period_words(lab), "value": raw(ctx, f"kpi:{m['id']}@{lab}"), "cell": cell(ctx, f"kpi:{m['id']}@{lab}")}
-               for lab in m["labels"]]
-        blocks.append(S.visual("time_line", f"{pid}_line", f"{L._label(m)}, period by period", {"points": pts},
-                               "A point a period, as the company disclosed it; the latest is in bold.", min_h=2.8))
+        # hist201: one measure over its periods is the same panel as two or more (its name, its latest point labelled, the family median
+        # in each period dashed), one panel across the page; a time line labelled its latest with the chart's own title read
+        # "CASA ratio, period by period 32.0%" (the HDFCBANK fixture of a real presentation's stated quarters)
+        g = L.line_group(ctx, lined[0])
+        blocks.append(S.visual("small_multiples", f"{pid}_lines", f"{L._label(lined[0])}, period by period",
+                               {"groups": [g], "shared": False, "cols": 1},
+                               "A point a period, as the company disclosed it, its latest labelled"
+                               + ("; the dashed line is the family median." if g.get("median") or g.get("median_line") else "."), min_h=2.8))
     elif pid in ("lenders_capital", "insurers_solvency") and len(_years(ctx, "st:net_worth")) >= CAPITAL_YEARS:
         ys = _years(ctx, "st:net_worth")
         items = [{"name": y, "value": raw(ctx, f"st:net_worth@{y}"), "cell": cell(ctx, f"st:net_worth@{y}")} for y in ys]
@@ -144,6 +141,10 @@ def _page(ctx: Ctx, pid: str):
                                "Each tile is one measure's latest value as the company disclosed it, with its period and the family "
                                "median where enough companies disclose it.", priority=1 if not blocks else 2, min_h=1.7))
     blocks.append(_table(ctx, pid, title, ms) if lined else _latest(ctx, pid, title, ms))
+    if not lined:
+        note = L.history_note(ms, f"{pid}_history")      # hist201: said plainly, never a line drawn from too few points
+        if note is not None:
+            blocks.append(note)
     if pid == "lenders_capital":
         from .base import year_table
         yrs = [y for y in ctx.years[-TABLE_PERIODS:] if usable(ctx, f"st:net_worth@{y}") or usable(ctx, f"rs:roe@{y}")]
@@ -151,7 +152,7 @@ def _page(ctx: Ctx, pid: str):
             blocks.append(year_table(ctx, "lender_returns", "Capital and returns by year", yrs,
                                      [("Net worth", "st:net_worth"), ("Net profit", "st:profit"), ("Return on equity", "rs:roe"),
                                       ("Return on assets", "rs:roa")], "From the filed statements; the returns worked out once.", priority=3))
-    return section(pid, pid, title, _headline(ctx, ms), blocks)
+    return section(pid, pid, title, _headline(ctx, ms, {m["id"] for m in lined}), blocks)
 
 
 def _latest(ctx: Ctx, pid: str, title: str, ms: list[dict]):
@@ -195,7 +196,9 @@ def _end(ctx: Ctx, label: str) -> str:
     return ""
 
 
-def _headline(ctx: Ctx, ms: list[dict]) -> list[dict] | None:
+def _headline(ctx: Ctx, ms: list[dict], drawn: set | None = None) -> list[dict] | None:
+    """The page's title: its lead measure from its first period drawn (hist201, W7: only a measure the page draws as a line), else against
+    the family median, else its latest value."""
     m = ctx.model
     for x in ms:
         name = x["name"]
@@ -203,7 +206,7 @@ def _headline(ctx: Ctx, ms: list[dict]) -> list[dict] | None:
             continue
         kid, last = x["id"], x["labels"][-1]
         ws = []
-        if len(x["labels"]) >= L.LINE_MIN:
+        if len(x["labels"]) >= L.LINE_MIN and kid in (drawn or set()):
             first = x["labels"][0]
             ws.append([name + " was ", H.Ref(f"kpi:{kid}@{last}"), " in " + L.mid(L.period_words(last)) + ", from ", H.Ref(f"kpi:{kid}@{first}"),
                        " in " + L.mid(L.period_words(first))])

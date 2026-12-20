@@ -183,6 +183,11 @@ def _multiples(rows, meta, b):
             v, d = cell(meds[g["name"]])
             if v is not None:
                 g["median"] = {"value": v, "display": d}
+    lines = meta.get("median_lines") or {}     # hist201 (additive): the median in each period, a dashed line through them
+    for g in groups:
+        if isinstance(lines.get(g["name"]), list):
+            g["median_line"] = [({"value": cell(c)[0], "display": cell(c)[1]} if c is not None and cell(c)[0] is not None else None)
+                                for c in lines[g["name"]]]
     return multiples.small_multiples, (groups,), _opts(meta, "shared", "unit", "cols")
 
 

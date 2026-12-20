@@ -36,11 +36,14 @@ def small_multiples(groups: list[dict], *, w: float, h: float, shared: bool = Tr
     sc, box = frame("small_multiples", w, h, title, how, vid)
     shown = []
     for g in groups:
-        pts = [p for p in g.get("points") or [] if p.get("value") is not None]
+        keep = [i for i, p in enumerate(g.get("points") or []) if p.get("value") is not None]
+        pts = [g["points"][i] for i in keep]
         if len(pts) < 2:
             drop(sc, g.get("name", "?"), "fewer than two years")
         else:
-            shown.append({**g, "points": pts})
+            ml = g.get("median_line")
+            ml = [ml[i] if i < len(ml) else None for i in keep] if isinstance(ml, list) and len(ml) == len(g.get("points") or []) else None
+            shown.append({**g, "points": pts, "median_line": ml})
     box = note(sc, box, names_note("Fewer than two years", [d.member for d in sc.dropped]))
     if not shown:
         return sc
@@ -53,7 +56,8 @@ def small_multiples(groups: list[dict], *, w: float, h: float, shared: bool = Tr
     ph = (box.h - PANEL_GAP * (rows - 1)) / rows
     size = tk.SMALL
     lab_h = ms.lh(size)
-    allv = [p["value"] for g in shown for p in g["points"]] + [_median(g) for g in shown if _median(g) is not None]
+    allv = [p["value"] for g in shown for p in g["points"]] + [_median(g) for g in shown if _median(g) is not None] + \
+        [v for g in shown for v in _median_line(g) if v is not None]
     glo, ghi = span_domain(allv, 0.15)
     sc.meta.update({"panels": n, "cols": cols, "shared": shared})
     for i, g in enumerate(shown):
@@ -72,7 +76,9 @@ def small_multiples(groups: list[dict], *, w: float, h: float, shared: bool = Tr
             if not beside:
                 top = my + lab_h + tk.S1
         pts = g["points"]
-        lo, hi = (glo, ghi) if shared else span_domain([p["value"] for p in pts] + ([med] if med is not None else []), 0.15)
+        mline = _median_line(g)
+        lo, hi = (glo, ghi) if shared else span_domain([p["value"] for p in pts] + ([med] if med is not None else []) +
+                                                       [v for v in mline if v is not None], 0.15)
         last = show(pts[-1]["value"], pts[-1].get("display"))
         lw = ms.width(last, size, True) + tk.S1
         py0, py1 = top + lab_h / 2 + 0.02, y0 + ph - lab_h - tk.S1
@@ -101,7 +107,13 @@ def small_multiples(groups: list[dict], *, w: float, h: float, shared: bool = Tr
         sc.line(px0, py1, px1, py1, tk.C["line2"], 0.75, role="axis")
         if lo < 0 < hi:
             sc.line(px0, Y(0), px1, Y(0), tk.C["ink2"], 0.75, role="zero")
-        if med is not None:
+        if sum(1 for v in mline if v is not None) >= 2:
+            # hist201: the family's median in each period, a dashed line through the periods three or more companies hold (a gap where
+            # fewer do), never a value filled in between
+            for k in range(len(mline) - 1):
+                if mline[k] is not None and mline[k + 1] is not None:
+                    sc.line(X(k), Y(mline[k]), X(k + 1), Y(mline[k + 1]), tk.C["muted"], 0.9, dash=[0.05, 0.04], role="median")
+        elif med is not None:
             sc.line(px0, Y(med), px1, Y(med), tk.C["muted"], 0.75, dash=[0.05, 0.04], role="median")
         for k in range(len(pts) - 1):
             sc.line(X(k), Y(pts[k]["value"]), X(k + 1), Y(pts[k + 1]["value"]), tk.category(0), 1.6, role="series")
@@ -131,6 +143,16 @@ def _unit(pts: list[dict], unit: str) -> str:
     """The unit a panel's own display strings print with ("%" for 14.3%, "x" for 2.4x), else the chart's."""
     ends = {str(p.get("display") or "").strip()[-1:] for p in pts if p.get("display")}
     return "%" if ends == {"%"} else "x" if ends == {"x"} else unit if unit in ("%", "x") else ""
+
+
+def _median_line(g: dict) -> list:
+    """hist201 (additive): a panel's family median in each of its periods ({"median_line": [{"value", "display"} | None, ...]}, one a
+    point), [] when the group carries none."""
+    ml = g.get("median_line")
+    if not isinstance(ml, list):
+        return []
+    return [float(x["value"]) if isinstance(x, dict) and isinstance(x.get("value"), (int, float)) and not isinstance(x.get("value"), bool)
+            else None for x in ml]
 
 
 def _median(g: dict) -> float | None:
