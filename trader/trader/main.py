@@ -17,7 +17,7 @@ urllib3.util.connection.HAS_IPV6 = False
 from . import config, risk
 from .broker import Broker
 from .store import Mirror, Store
-from .strategies import BankNiftyCredit, CrudeMini, ExpiryZone, GoldPetal, NiftyCredit, NiftyIntraday, UsdInr, ValueAdjust
+from .strategies import BankNiftyCredit, CrudeMini, ExpiryZone, Forecast, GoldPetal, NiftyCredit, NiftyIntraday, UsdInr, ValueAdjust
 from .kite_token import IST, todays_token
 
 
@@ -189,7 +189,7 @@ def main() -> None:
                         time.sleep(config.LOOP_SECONDS)
                         continue
                     for cls, insts in ((NiftyCredit, nfo), (BankNiftyCredit, nfo), (NiftyIntraday, nfo), (ExpiryZone, nfo), (ValueAdjust, nfo), (GoldPetal, mcx),
-                                       (CrudeMini, mcx), (UsdInr, cds)):
+                                       (CrudeMini, mcx), (UsdInr, cds), (Forecast, mcx)):
                         if cls.name in config.STRATEGIES:
                             try:     # one strategy's failure doesn't stop the others
                                 cls(kite, shadow if cls.name in config.SHADOW else broker, store).step(now, insts)

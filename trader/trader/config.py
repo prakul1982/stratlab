@@ -22,14 +22,15 @@ DATABASE_URL = _env("DATABASE_URL")
 # For a run without StratLab (tests, a one-off): a token given directly.
 KITE_ACCESS_TOKEN = _env("KITE_ACCESS_TOKEN")
 
-# Risk limits, in rupees ("semi-aggressive" on a 1L account: 2.5% a trade, 5% a day, a hard stop at 75k).
-MAX_RISK_PER_TRADE = _num("TRADER_MAX_RISK_PER_TRADE", 2500)
-MAX_DAILY_LOSS = _num("TRADER_MAX_DAILY_LOSS", 5000)
-MAX_OPEN_RISK = _num("TRADER_MAX_OPEN_RISK", 15000)
+# Risk limits, in rupees on a 1L base (the owner asked for more aggression on 19 Dec 2026): 4% a trade, 8% a day,
+# 25% open at once, a hard stop at 75k. All but the floor grow with the account (size_mult, x1.3 at 1.3L).
+MAX_RISK_PER_TRADE = _num("TRADER_MAX_RISK_PER_TRADE", 4000)
+MAX_DAILY_LOSS = _num("TRADER_MAX_DAILY_LOSS", 8000)
+MAX_OPEN_RISK = _num("TRADER_MAX_OPEN_RISK", 25000)
 EQUITY_FLOOR = _num("TRADER_EQUITY_FLOOR", 75000)
 
 # Which strategies run (comma separated).
-STRATEGIES = [s.strip() for s in _env("TRADER_STRATEGIES", "nifty_spread,banknifty_spread,nifty_intraday,expiry_zone,value_adjust,gold_petal,crude_mini,usdinr").split(",") if s.strip()]
+STRATEGIES = [s.strip() for s in _env("TRADER_STRATEGIES", "nifty_spread,banknifty_spread,nifty_intraday,expiry_zone,value_adjust,gold_petal,crude_mini,usdinr,forecast").split(",") if s.strip()]
 
 LOOP_SECONDS = int(_num("TRADER_LOOP_SECONDS", 60))
 
@@ -38,7 +39,8 @@ SUPABASE_URL = _env("SUPABASE_URL")
 SUPABASE_SERVICE_KEY = _env("SUPABASE_SERVICE_KEY")
 
 # Credit spreads are sized by their worst case (the guide: 1-5% of the account per trade).
-MAX_LOSS_PER_SPREAD = _num("TRADER_MAX_LOSS_PER_SPREAD", 5000)
+# Several lots when the cap allows (1 lot of a 100-wide Nifty spread loses at most ~5-6k).
+MAX_LOSS_PER_SPREAD = _num("TRADER_MAX_LOSS_PER_SPREAD", 7500)
 
 # Days with no new credit spreads (scheduled jumps: Budget, election results, RBI policy). Comma-separated ISO dates.
 SKIP_DAYS = {d.strip() for d in _env("TRADER_SKIP_DAYS", "2027-02-01").split(",") if d.strip()}
@@ -48,7 +50,7 @@ SKIP_DAYS = {d.strip() for d in _env("TRADER_SKIP_DAYS", "2027-02-01").split(","
 SHADOW = {x.strip() for x in _env("TRADER_SHADOW", "nifty_intraday,expiry_zone,value_adjust").split(",") if x.strip()}
 
 # Block an entry whose margin is more than this share of the account, or more than what is free.
-MAX_MARGIN_FRAC = _num("TRADER_MAX_MARGIN_FRAC", 0.40)
+MAX_MARGIN_FRAC = _num("TRADER_MAX_MARGIN_FRAC", 0.60)
 DRAWDOWN_HALVE = _num("TRADER_DRAWDOWN_HALVE", 0.10)
 
 # Profits are put to work: every rupee limit above scales with the account over BASE_EQUITY (1.3L -> x1.3), up to

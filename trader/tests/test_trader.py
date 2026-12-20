@@ -65,8 +65,8 @@ def test_iv_rank():
 
 
 def test_gold_size_respects_risk():
-    lots = GoldPetal.size(280)                         # 1.5 x 280 = 420 a lot; 2500 / 420 -> 5
-    assert lots == 5 and lots * 420 <= config.MAX_RISK_PER_TRADE
+    lots = GoldPetal.size(280)                         # 1.5 x 280 = 420 a lot; 4000 / 420 -> 9
+    assert lots == 9 and lots * 420 <= config.MAX_RISK_PER_TRADE
     assert GoldPetal.size(5000) == 0                   # too volatile for the limit
 
 
@@ -209,8 +209,9 @@ def test_usdinr_without_gtt_watches_its_stop():
 
 
 def test_crude_sizing_uses_barrels():
-    assert CrudeMini.size(130) == 1                    # 1.5 x 130 x 10 = 1950 a lot
-    assert CrudeMini.size(200) == 0                    # 3000 a lot: over the limit
+    assert CrudeMini.size(130) == 2                    # 1.5 x 130 x 10 = 1950 a lot; 4000 -> 2
+    assert CrudeMini.size(245) == 1                    # 3675 a lot (crude in Dec 2026): 1
+    assert CrudeMini.size(300) == 0                    # 4500 a lot: over the limit
 
 
 def test_kite_calls_use_ipv4_only():
@@ -551,9 +552,9 @@ def test_limits_grow_with_profits():
     store = Store(None, "paper")
     risk.update_drawdown(MarginKite(130000), store)              # 30k of profit on the 1L start
     assert float(store.get("size_mult")) == pytest.approx(1.3)
-    assert budget(store, "nifty_spread", 2500) == pytest.approx(3250)
-    assert risk.can_open(MarginKite(130000), store, "x", 3200, 0)          # 3,200 fits the grown 3,250 cap
-    assert not risk.can_open(MarginKite(130000), store, "x", 3300, 0)
+    assert budget(store, "nifty_spread", 4000) == pytest.approx(5200)
+    assert risk.can_open(MarginKite(130000), store, "x", 5100, 0)          # 5,100 fits the grown 5,200 cap
+    assert not risk.can_open(MarginKite(130000), store, "x", 5300, 0)
     risk.update_drawdown(MarginKite(500000), store)
     assert float(store.get("size_mult")) == pytest.approx(config.MAX_GROW)
 
@@ -596,3 +597,85 @@ def test_equity_ignores_negative_premium_from_options_sold():
             m["equity"]["utilised"]["option_premium"] = -132645.25     # 17 Dec: the owner sold his options
             return m
     assert risk.equity(K(133791.35)) == pytest.approx(133791.35)
+
+
+def test_flat_market_sells_a_put_spread_a_full_move_out():
+    kite, store = FakeKite(), Store(None, "paper")
+    kite.closes = [25000] * 80                                       # no trend
+    em = NiftyCredit.expected_move(25751, 14.5, 42)                  # ~1267: 1.0 EM -> short 24500
+    S, L = sym(24500, "PE"), sym(24400, "PE")
+    kite.prices = {S: (45, 46), L: (24, 25), sym(24450, "PE"): (35, 36)}    # w100 credit 20: 80 x 65 = 5200 a lot
+    NiftyCredit(kite, Broker(kite, store, live=False), store).step(datetime(2026, 12, 16, 10, 0), chain())
+    st = store.get("nifty_spread")
+    assert st["open"] and st["direction"] == "neutral" and st["short"]["tradingsymbol"] == S
+    assert abs(24500 - (25751 - em)) < 50
+
+
+def test_spread_takes_several_lots_when_the_cap_allows():
+    kite, store = FakeKite(), Store(None, "paper")
+    store.put("size_mult", 2.0)                                      # cap 7500 x 2 = 15000
+    S, L = sym(24750, "PE"), sym(24650, "PE")
+    kite.prices = {S: (60, 61), L: (34, 35), sym(24700, "PE"): (47, 48)}    # 4875 a lot -> 3 lots
+    NiftyCredit(kite, Broker(kite, store, live=False), store).step(datetime(2026, 12, 16, 10, 0), chain())
+    st = store.get("nifty_spread")
+    assert st["qty"] == 3 * 65 and st["risk"] == pytest.approx(3 * 4875)
+
+
+def _crude_mcx():
+    return [{"name": "CRUDEOILM", "segment": "MCX-FUT", "expiry": date(2027, 1, 18), "tradingsymbol": "CRUDEOILM27JANFUT",
+             "exchange": "MCX", "lot_size": 1, "tick_size": 1.0, "instrument_token": 9}]
+
+
+class CrudeKite(FakeKite):
+    def historical_data(self, token, frm, to, interval, continuous=False):
+        days = [datetime(2026, 12, 18) - timedelta(days=29 - i) for i in range(30)]
+        rows = [{"date": d, "open": 7500, "high": 7550, "low": 7450, "close": 7500} for d in days]   # ATR 100
+        rows[-1]["high"] = 7580                                       # Friday 18 Dec's high
+        return rows
+
+
+def test_forecast_crude_short_target_and_deadline():
+    from trader.strategies import Forecast, FORECAST_CALLS
+    calls = [c for c in FORECAST_CALLS if c["id"] == "crude_dec25"]
+    kite, store = CrudeKite(), Store(None, "paper")
+    kite.prices = {"CRUDEOILM27JANFUT": (7544, 7545)}
+    f = Forecast(kite, Broker(kite, store, live=False), store, calls)
+    f.step(datetime(2026, 12, 20, 10, 0), _crude_mcx())               # before the window: nothing
+    assert not store.get("forecast_crude_dec25")
+    f.step(datetime(2026, 12, 21, 9, 30), _crude_mcx())
+    st = store.get("forecast_crude_dec25")
+    # stop 7580 + 0.15 x 100 = 7595: 51 points x 10 = 510 a lot; capped at 4 lots
+    assert st["open"] and st["stop"] == pytest.approx(7595, abs=1) and st["qty"] == 4
+    assert st["target"] == pytest.approx(7580 * 0.935)
+    kite.prices = {"CRUDEOILM27JANFUT": (7086, 7087)}                  # target reached
+    f.step(datetime(2026, 12, 23, 14, 0), _crude_mcx())
+    st = store.get("forecast_crude_dec25")
+    assert not st["open"] and st["last_pnl"] == pytest.approx((7544 - 7087) * 10 * 4)
+    assert store.get("stats")["forecast"]["wins"] == 1
+    # deadline: a fresh run that never reaches the target is closed after the end day
+    kite2, store2 = CrudeKite(), Store(None, "paper")
+    kite2.prices = {"CRUDEOILM27JANFUT": (7544, 7545)}
+    f2 = Forecast(kite2, Broker(kite2, store2, live=False), store2, calls)
+    f2.step(datetime(2026, 12, 21, 9, 30), _crude_mcx())
+    f2.step(datetime(2026, 12, 26, 10, 0), _crude_mcx())
+    assert not store2.get("forecast_crude_dec25")["open"]
+
+
+def test_forecast_skips_when_already_wrong():
+    from trader.strategies import Forecast, FORECAST_CALLS
+    calls = [c for c in FORECAST_CALLS if c["id"] == "crude_dec25"]
+    kite, store = CrudeKite(), Store(None, "paper")
+    kite.prices = {"CRUDEOILM27JANFUT": (7620, 7621)}                  # above the 18 Dec high + buffer
+    Forecast(kite, Broker(kite, store, live=False), store, calls).step(datetime(2026, 12, 21, 9, 30), _crude_mcx())
+    st = store.get("forecast_crude_dec25")
+    assert st["done"] and not st.get("open")
+
+
+def test_gtt_fired_reads_the_status():
+    from trader.strategies import gtt_fired
+
+    class K:
+        def get_gtt(self, gid):
+            return {"status": {"1": "active", "2": "triggered"}[gid]}
+    assert gtt_fired(K(), "1") is False and gtt_fired(K(), "2") is True
+    assert gtt_fired(K(), None) is None and gtt_fired(K(), "paper") is None
