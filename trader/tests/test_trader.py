@@ -634,7 +634,7 @@ class CrudeKite(FakeKite):
         return rows
 
 
-def test_forecast_crude_short_target_and_deadline():
+def test_forecast_waits_for_the_price_then_trades():
     from trader.strategies import Forecast, FORECAST_CALLS
     calls = [c for c in FORECAST_CALLS if c["id"] == "crude_dec25"]
     kite, store = CrudeKite(), Store(None, "paper")
@@ -642,23 +642,37 @@ def test_forecast_crude_short_target_and_deadline():
     f = Forecast(kite, Broker(kite, store, live=False), store, calls)
     f.step(datetime(2026, 12, 20, 10, 0), _crude_mcx())               # before the window: nothing
     assert not store.get("forecast_crude_dec25")
-    f.step(datetime(2026, 12, 21, 9, 30), _crude_mcx())
+    f.step(datetime(2026, 12, 21, 9, 30), _crude_mcx())               # above the previous day's low: waits
     st = store.get("forecast_crude_dec25")
-    # stop 7580 + 0.15 x 100 = 7595: 51 points x 10 = 510 a lot; capped at 4 lots
-    assert st["open"] and st["stop"] == pytest.approx(7595, abs=1) and st["qty"] == 4
+    assert not st.get("open") and not st.get("done")
+    kite.prices = {"CRUDEOILM27JANFUT": (7440, 7441)}                  # breaks the 7450 low: confirmed
+    f.step(datetime(2026, 12, 21, 11, 15), _crude_mcx())
+    st = store.get("forecast_crude_dec25")
+    # stop ~7595: ~155 points x 10 = ~1550 a lot -> 2 lots under 4000; room to 7087 is 353 >= 2 x 155
+    assert st["open"] and st["stop"] == pytest.approx(7595, abs=1) and st["qty"] == 2
     assert st["target"] == pytest.approx(7580 * 0.935)
     kite.prices = {"CRUDEOILM27JANFUT": (7086, 7087)}                  # target reached
     f.step(datetime(2026, 12, 23, 14, 0), _crude_mcx())
     st = store.get("forecast_crude_dec25")
-    assert not st["open"] and st["last_pnl"] == pytest.approx((7544 - 7087) * 10 * 4)
+    assert not st["open"] and st["last_pnl"] == pytest.approx((7440 - 7087) * 10 * 2)
     assert store.get("stats")["forecast"]["wins"] == 1
-    # deadline: a fresh run that never reaches the target is closed after the end day
+
+
+def test_forecast_deadline_and_too_little_room():
+    from trader.strategies import Forecast, FORECAST_CALLS
+    calls = [c for c in FORECAST_CALLS if c["id"] == "crude_dec25"]
+    kite, store = CrudeKite(), Store(None, "paper")
+    kite.prices = {"CRUDEOILM27JANFUT": (7440, 7441)}
+    f = Forecast(kite, Broker(kite, store, live=False), store, calls)
+    f.step(datetime(2026, 12, 21, 9, 30), _crude_mcx())
+    assert store.get("forecast_crude_dec25")["open"]
+    f.step(datetime(2026, 12, 26, 10, 0), _crude_mcx())               # past the end day: out
+    assert not store.get("forecast_crude_dec25")["open"]
     kite2, store2 = CrudeKite(), Store(None, "paper")
-    kite2.prices = {"CRUDEOILM27JANFUT": (7544, 7545)}
-    f2 = Forecast(kite2, Broker(kite2, store2, live=False), store2, calls)
-    f2.step(datetime(2026, 12, 21, 9, 30), _crude_mcx())
-    f2.step(datetime(2026, 12, 26, 10, 0), _crude_mcx())
-    assert not store2.get("forecast_crude_dec25")["open"]
+    kite2.prices = {"CRUDEOILM27JANFUT": (7200, 7201)}                  # 113 left to the target vs 395 of risk
+    Forecast(kite2, Broker(kite2, store2, live=False), store2, calls).step(datetime(2026, 12, 21, 9, 30), _crude_mcx())
+    st = store2.get("forecast_crude_dec25")
+    assert not st.get("open") and not st.get("done")
 
 
 def test_forecast_skips_when_already_wrong():

@@ -930,19 +930,22 @@ class UsdInr(TrendFuture):
 
 # ----------------------------------------------------------------------------------------------------------------
 # Dated calls from the owner's source (TradeLikeBerlin, "time cycles & behavioural analysis", whiteboard of 18 Dec
-# 2026). Unverified forecasts, so each one is a small, defined-risk bet with a hard stop that says "the call was
-# wrong", a target from the call itself and a deadline; hits and misses are logged ("forecast_result") to judge the
-# source. Calls with no direction (#6: crude "a sharp trending move of 33%+ after 27 Dec") or no price level
+# 2026). Unverified forecasts, so a call is never followed blindly: it is traded only when the price confirms it
+# (a break below the previous day's low, the daily trend not up, and at least 2:1 room to the call's target), as a
+# small defined-risk bet with a hard stop that says "the call was wrong", a target from the call and a deadline.
+# Until confirmed it waits, checked every 15 minutes; a price through the stop first cancels the call. Hits and
+# misses are logged ("forecast_result") to judge the source. Calls with no direction (#6: crude "a sharp trending move of 33%+ after 27 Dec") or no price level
 # (#1: 24 Dec "trend reversal" in gold) are left to the trend strategies.
 FORECAST_CALLS = (
     # #5: by 25 Dec crude falls at least 6.5% from Friday 18 Dec's high. Wrong if it trades above that high.
     {"id": "crude_dec25", "symbol": "CRUDEOILM", "mult": 10, "max_lots": 4, "direction": "down",
-     "start": "2026-12-21", "end": "2026-12-25", "ref_day": "2026-12-18", "target_pct": 0.065,
+     "start": "2026-12-21", "entry_until": "2026-12-24", "end": "2026-12-25", "ref_day": "2026-12-18",
+     "target_pct": 0.065,
      "stop": "ref_high", "note": "TLB 18/12 #5"},
     # #2/#3/#4: gold flat to 30 Dec, a 3%+ one-day fall on 31 Dec or 1 Jan, 6-7% within 9-10 days after 1 Jan.
-    # Entered on 30 Dec; stop 1.5 ATR above; target 6.5% down; out by 13 Jan.
+    # From 30 Dec once the fall shows; stop 1.5 ATR above; target 6.5% down; out by 13 Jan.
     {"id": "gold_jan", "symbol": "GOLDPETAL", "mult": 1, "max_lots": 40, "direction": "down",
-     "start": "2026-12-30", "end": "2027-01-13", "target_pct": 0.065, "stop": "atr", "enter_after": "15:00",
+     "start": "2026-12-30", "entry_until": "2027-01-05", "end": "2027-01-13", "target_pct": 0.065, "stop": "atr", "enter_after": "15:00",
      "note": "TLB 18/12 #2-#4"},
 )
 
@@ -954,6 +957,7 @@ class Forecast:
     STOP_ATR = 1.5
     REF_BUFFER_ATR = 0.15       # a stop just above the reference high, not on it
     MIN_DAYS = 5
+    MIN_RR = 2.0                # reward to the target at least twice the risk to the stop
 
     def __init__(self, kite, broker, store, calls=FORECAST_CALLS):
         self.kite, self.broker, self.store, self.calls = kite, broker, store, calls
@@ -968,9 +972,10 @@ class Forecast:
                 if now.minute % 2 == 0 and st.get("checked") != now.strftime("%Y-%m-%d %H:%M"):
                     st["checked"] = now.strftime("%Y-%m-%d %H:%M")
                     self.manage(c, key, st, now)
-            elif not st.get("done") and c["start"] <= now.date().isoformat() <= c["end"] \
-                    and now.strftime("%H:%M") >= c.get("enter_after", "09:20"):
-                st["done"] = True           # one attempt per call; whatever happens is logged
+            elif not st.get("done") and c["start"] <= now.date().isoformat() <= c.get("entry_until", c["end"]) \
+                    and now.strftime("%H:%M") >= c.get("enter_after", "09:20") and now.minute % 15 == 0 \
+                    and st.get("tried") != now.strftime("%Y-%m-%d %H:%M"):
+                st["tried"] = now.strftime("%Y-%m-%d %H:%M")
                 self.store.put(key, st)
                 self.enter(c, key, now, mcx)
 
@@ -990,6 +995,17 @@ class Forecast:
             target = entry * (1 - c["target_pct"])
         return stop, target
 
+    @staticmethod
+    def confirmed(done: list[dict], px: float) -> bool:
+        """The price agrees with a 'down' call: under the previous day's low, and the daily trend not up."""
+        return bool(done) and px < done[-1]["low"] and indicators.trend(done) != "up"
+
+    def _finish(self, key: str, **info) -> None:
+        st = self.store.get(key) or {}
+        st["done"] = True
+        self.store.put(key, st)
+        self.store.log("forecast_skipped", key, **info)
+
     def enter(self, c: dict, key: str, now: datetime, mcx: list[dict]) -> None:
         name = key
         inst = self._contract(c, mcx, now.date())
@@ -997,7 +1013,7 @@ class Forecast:
             self.store.log("no_contracts", name)
             return
         inst = _slim(inst)
-        rows = self.kite.historical_data(int(inst["instrument_token"]), now - timedelta(days=60), now, "day")
+        rows = self.kite.historical_data(int(inst["instrument_token"]), now - timedelta(days=120), now, "day")
         done = [r for r in rows if r["date"].date() < now.date()]
         atr = indicators.atr(done)
         ref = next((r for r in done if r["date"].date().isoformat() == c.get("ref_day")), None)
@@ -1009,9 +1025,28 @@ class Forecast:
         ltp = float(q["last_price"])
         px = _best(q, "buy") or ltp                     # selling: the bid
         stop, target = self.levels(c, px, atr, ref["high"] if ref else None)
-        if px >= stop or px <= target:
-            self.store.log("forecast_skipped", name, reason="price already past the stop or the target", price=px,
-                           stop=round(stop, 2), target=round(target, 2), call=c["note"])
+        if px >= stop:
+            self._finish(key, reason="price went through the stop first: the call is wrong", price=px,
+                         stop=round(stop, 2), call=c["note"])
+            return
+        if px <= target:
+            self._finish(key, reason="the target was reached before the price confirmed", price=px, call=c["note"])
+            return
+        if not self.confirmed(done, px):
+            st = self.store.get(key) or {}
+            if st.get("waiting") != now.date().isoformat():
+                st["waiting"] = now.date().isoformat()
+                self.store.put(key, st)
+                self.store.log("forecast_waiting", name, reason="price doesn't confirm the call yet", price=px,
+                               prev_low=done[-1]["low"], call=c["note"])
+            return
+        if (px - target) < self.MIN_RR * (stop - px):
+            st = self.store.get(key) or {}
+            if st.get("waiting_rr") != now.date().isoformat():
+                st["waiting_rr"] = now.date().isoformat()
+                self.store.put(key, st)
+                self.store.log("forecast_waiting", name, reason="too little room to the target for the risk",
+                               price=px, stop=round(stop, 2), target=round(target, 2), call=c["note"])
             return
         per_lot = (stop - px) * c["mult"]
         cap = budget(self.store, "forecast", config.MAX_RISK_PER_TRADE)
