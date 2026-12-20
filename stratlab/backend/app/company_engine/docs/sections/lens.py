@@ -205,19 +205,19 @@ def line_group(ctx: Ctx, m: dict) -> dict:
     return g
 
 
-HISTORY_WORDS = {0: "none", 1: "one", 2: "two"}
+HISTORY_WORDS = {0: "No", 1: "One", 2: "Two"}
 
 
-def history_note(ms: list[dict], wid: str):
-    """hist201: with no measure over LINE_MIN periods or more, a plain line that the history fills as quarters are read (how many periods
-    the deepest measure holds, in words: no digit that is not a figure, C1), never a line drawn from too few points."""
+def history_note(ms: list[dict]) -> str:
+    """hist201: with no measure over LINE_MIN periods or more, a plain sentence that the history fills as quarters are read (how many
+    periods the deepest measure holds, in words: no digit that is not a figure, C1), the note line under the page's tiles or table (never a
+    block of its own: the TCS fixture's industry page left a page of it alone), never a line drawn from too few points; "" when a measure
+    has a line."""
     most = max((len(m["labels"]) for m in ms), default=0)
     if most >= LINE_MIN:
-        return None
-    return S.words(wid, [{"text": f"History: {HISTORY_WORDS.get(most, 'one')} period{'' if most == 1 else 's'} of these measures "
-                                  "stored so far. Each measure is drawn period by period, with the family median, once three of its "
-                                  "periods are stored; the history fills as each quarter's results and presentations are read. Nothing "
-                                  "is filled in between."}], priority=2)
+        return ""
+    return (f" {HISTORY_WORDS.get(most, 'One')} period{'' if most == 1 else 's'} of these measures {'is' if most == 1 else 'are'} stored so "
+            "far: each is drawn period by period, with the family median, from its third; the history fills as quarters are read.")
 
 
 def _tile(ctx: Ctx, m: dict) -> dict:
@@ -261,6 +261,7 @@ def lens(ctx: Ctx):
                        "Each tile is one of the industry's own measures: its latest value as the company disclosed it, the period it is "
                        "for and the family median where enough companies disclose it. A measure with no value says why: not stored yet, "
                        "not disclosed (looked for, not found) or not applicable.",
+                       (history_note(shown) if shown and len(groups) < 2 and not ctx.on_variants else "").strip(),
                        min_h=1.6 if lined else 2.3 if any(len(t["series"]) >= 2 for t in tiles) else 1.9)]
     rest_table = None
     if not multi and len(groups) < 2:
@@ -311,10 +312,7 @@ def lens(ctx: Ctx):
                                + ("; the dashed line is the family median." if any(g.get("median") or g.get("median_line") for g in groups)
                                   else "."),
                                priority=2, min_h=1.9))
-    elif shown and not ctx.on_variants:
-        note = history_note(shown, "lens_history")
-        if note is not None:
-            blocks.append(note)
+
     rows = []
     for m in ms:
         kid = m["id"]

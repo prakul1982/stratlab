@@ -141,10 +141,6 @@ def _page(ctx: Ctx, pid: str):
                                "Each tile is one measure's latest value as the company disclosed it, with its period and the family "
                                "median where enough companies disclose it.", priority=1 if not blocks else 2, min_h=1.7))
     blocks.append(_table(ctx, pid, title, ms) if lined else _latest(ctx, pid, title, ms))
-    if not lined:
-        note = L.history_note(ms, f"{pid}_history")      # hist201: said plainly, never a line drawn from too few points
-        if note is not None:
-            blocks.append(note)
     if pid == "lenders_capital":
         from .base import year_table
         yrs = [y for y in ctx.years[-TABLE_PERIODS:] if usable(ctx, f"st:net_worth@{y}") or usable(ctx, f"rs:roe@{y}")]
@@ -165,7 +161,7 @@ def _latest(ctx: Ctx, pid: str, title: str, ms: list[dict]):
                                     "med": cell(ctx, m["median_ref"]) if m["median"] else text("–")}))
     return S.table(f"{pid}_table", f"{title}: every measure stored", [S.col("m", "Measure"), S.col("latest", "Latest"),
                    S.col("period", "Period"), S.col("what", "What it is"), S.col("med", "Family median")], rows,
-                   "As disclosed in the company's results, presentations or regulatory filings.", priority=2)
+                   "As disclosed in the company's results, presentations or regulatory filings.", L.history_note(ms).strip(), priority=2)
 
 
 def _table(ctx: Ctx, pid: str, title: str, ms: list[dict]):

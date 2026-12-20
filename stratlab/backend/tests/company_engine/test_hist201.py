@@ -108,9 +108,8 @@ def test_with_fewer_than_three_periods_a_page_keeps_its_tiles_and_table_and_says
         sec = _section(spec, sid)
         assert not [b for b in sec.blocks if b.meta.get("groups")]          # no line drawn from too few points
         assert [b for b in sec.blocks if b.meta.get("tiles")] and _blocks(sec, "table")
-        note = next(b for b in sec.blocks if b.id == f"{sid}_history")
-        said = "".join(sp.get("text", "") for r in note.rows for sp in r["spans"])
-        assert words in said and "fills as each quarter" in said and not any(ch.isdigit() for ch in said)
+        said = next(b for b in sec.blocks if b.id == f"{sid}_table").excluded_note     # the note line under the table
+        assert words in said.lower() and "fills as quarters are read" in said and not any(ch.isdigit() for ch in said)
 
 
 def test_the_renderer_draws_the_median_through_the_periods_that_hold_it_and_never_between_a_gap():
@@ -150,6 +149,6 @@ def test_the_hdfcbank_fixture_of_a_real_presentation_s_quarters_draws_casa_over_
     g = next(g for x in fund.blocks for g in (x.meta.get("groups") or []))
     assert g["key"] == "casa" and g["points"][-1]["cell"]["ref"] == "kpi:casa@Sep 2026"
     quality = _section(b.spec, "lenders_quality")
-    assert any(x.id == "lenders_quality_history" for x in quality.blocks)          # one period of NPA stored: said, not drawn
+    assert "One period of these measures is stored so far" in next(x for x in quality.blocks if x.id == "lenders_quality_table").excluded_note
     r = run.whole(b, b.spec)
     assert r.counts["P0"] == 0 and not [f for f in r.findings if f.code == "W7"]
