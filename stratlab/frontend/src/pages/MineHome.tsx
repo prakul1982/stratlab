@@ -49,13 +49,32 @@ const dateLine = () => new Date().toLocaleDateString("en-GB", { weekday: "long",
 const firstSentence = (t: string) => { const m = t.length > 110 ? t.match(/^.{20,}?[.!?](?=\s)/) : null; return m ? m[0] : t; };
 const dayNum = (iso: string) => { const [y, m, d] = iso.split("-").map(Number); const t = new Date(y, m - 1, d); return { d: t.getDate(), m: monthShort(t), w: t.toLocaleDateString("en-GB", { weekday: "short" }) }; };
 
+const PENDING_KEY = `${LAYOUT_KEY}:pending`;
+const pendingStamp = () => { try { return localStorage.getItem(PENDING_KEY); } catch { return null; } };
+
 export function MineHome() {
   const { setSpace, session, markets, me, savePrefs } = useApp();
   useEffect(() => { setSpace("mine", false); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   // the account's layout; this browser's copy (kept from before, and while the account loads) until one is saved there
   const [raw, setRaw] = usePersisted<Layout>(LAYOUT_KEY, DEFAULT_LAYOUT);
   const saved = me?.prefs?.mine;
-  const layout = useMemo(() => cleanLayout(saved ?? raw), [saved, raw]);
+  // a change not yet confirmed by the account (the page closed or reloaded while it was being sent) is this browser's to keep: it
+  // wins over the account's older copy and is sent again, instead of the older layout coming back (e2e mine-home: four quick moves,
+  // then a reload, showed the third)
+  const [pending, setPending] = useState(() => pendingStamp() != null);
+  const layout = useMemo(() => cleanLayout(pending ? raw : (saved ?? raw)), [pending, saved, raw]);
+  const sendLayout = (next: Layout) => {
+    const stamp = String(Date.now());
+    try { localStorage.setItem(PENDING_KEY, stamp); } catch { /* private mode: the account's copy decides */ }
+    setPending(true);
+    void savePrefs({ mine: next }, true).then((ok) => {
+      if (ok && pendingStamp() === stamp) { try { localStorage.removeItem(PENDING_KEY); } catch { /* private mode */ } setPending(false); }
+    });
+  };
+  const resent = useRef(false);
+  useEffect(() => {
+    if (pending && me && !resent.current) { resent.current = true; sendLayout(cleanLayout(raw)); }
+  }, [pending, me]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [customise, setCustomise] = useState(false);
   // the calendars (the money calendar, market events, results) are below the first screen: they are read once the page has
   // painted, so the net worth, holdings and prices at the top get the connections first (R9R-010)
@@ -80,7 +99,7 @@ export function MineHome() {
     return "Your money, the markets and what is coming up, in one place.";
   }, [markets, now]);
 
-  const change = (next: Layout) => { setRaw(next); void savePrefs({ mine: next }, true); };
+  const change = (next: Layout) => { setRaw(next); sendLayout(next); };
   const cardFor = (id: CardId) => ({
     networth: <NetWorthCard />, pnl: <PnlCard />, paper: <PaperCard />, markets: <MarketsCard later={later} />, coming: <ComingCard rows={coming} />, watch: <WatchCard />,
     saved: <SavedList id="mine-saved" title="Saved searches and reads" />,

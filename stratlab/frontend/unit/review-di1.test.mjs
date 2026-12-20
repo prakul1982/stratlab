@@ -96,7 +96,11 @@ test("DI-005: My space's cards are drawn in the chosen order, each row filled", 
 test("DI-006: the layout is kept on the account", () => {
   const mine = read("src/pages/MineHome.tsx");
   assert.match(mine, /const saved = me\?\.prefs\?\.mine;/);
-  assert.match(mine, /const change = \(next: Layout\) => \{ setRaw\(next\); void savePrefs\(\{ mine: next \}, true\); \};/);
+  // (changed on purpose, R199 mine-home race: a change still goes to the account, through sendLayout, which keeps it in this browser
+  // as pending until the account confirms it, so a reload mid-save doesn't bring the older layout back)
+  assert.match(mine, /const change = \(next: Layout\) => \{ setRaw\(next\); sendLayout\(next\); \};/);
+  assert.match(mine, /void savePrefs\(\{ mine: next \}, true\)\.then\(\(ok\) => \{/);
+  assert.match(mine, /cleanLayout\(pending \? raw : \(saved \?\? raw\)\)/);
   assert.match(mine, /It is kept with your account, so your phone and laptop show the same My space\./);
   assert.deepEqual(cleanLayout({ order: ["markets", "x"], hidden: ["watch"] }).order.slice(0, 2), ["markets", "networth"]);
 });
