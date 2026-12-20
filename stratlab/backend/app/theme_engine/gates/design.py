@@ -6,7 +6,8 @@ On a document's laid-out pages (`pages`: the analysis deck and the guide, as gat
 - D2 (P1) a "continued" page: a page a section could not fit on one and that has no finding of its own (or a title saying "continued");
 - D3 (P1) the same kind of chart leading two pages in a row ("no two plain bar charts in a row"); round 2: word cards too (icons, lanes,
   nodes), so the guide is covered as the deck is;
-- D4 (P1) a deck's body (its pages before the appendix) outside its range: the analysis deck 22-30 pages, the guide at most 15, and with
+- D4 (P1) a deck's body (its pages before the appendix) outside its range: the analysis deck 22-30 pages, the guide at most 22 (guide201:
+  15 before the beginner's explainer's eight pages: what it makes, how, its types, where each rupee goes, why, the words, the questions), and with
   its primer's pages (how each part earns) at least 12 (round 2: the appendix keeps every company, owner decision 10, and is not counted);
 On the documents themselves (`docs`: DocSpecs or their JSON):
 - D5 (P1) a page title that states no finding: a section's headline with no figure, company, part or primer statement in it (the
@@ -34,7 +35,11 @@ polish171, the classes of problem read on the live hospital and private-bank dec
 - D17 (P1, on the pages) a caption that says what is not drawn: the cover tiles' "line under a margin" with no line drawn;
 - D18 (P1, on the pages) a chart with ranges (whiskers) and no labelled value axis;
 - D19 (P1) a lender's page charting its cash from operations (it swings with deposits and loans: its own measures are drawn instead);
-- D20 (P1, on the pages) the seasons drawn on a page beside another picture or a table (a table on a page supports its finding)."""
+- D20 (P1, on the pages) the seasons drawn on a page beside another picture or a table (a table on a page supports its finding).
+guide201, the guide's explainer (owner, 19 Dec):
+- D21 (P2) an icon key the library does not draw (viz/icons: drawn as a neutral dot), counted a key;
+- D22 (P1) how each part earns told with steps that would fit any business, or the same steps given to two parts;
+- D23 (P2) the words to know with fewer than ten words (guide_primer.GLOSSARY_MIN)."""
 from __future__ import annotations
 
 import re
@@ -43,8 +48,8 @@ from typing import Any
 from ..contracts import Finding
 
 MIN_FILL = 0.60
-MAX_PAGES = {"analysis": 32, "guide": 18}          # (round 1; kept for reference)
-BODY_PAGES = {"analysis": (22, 30), "guide": (12, 15)}   # round 2 (the coordinator): body pages only; the appendix keeps every company
+MAX_PAGES = {"analysis": 32, "guide": 24}          # guide201: 24 (the explainer's pages)          # (round 1; kept for reference)
+BODY_PAGES = {"analysis": (22, 30), "guide": (12, 22)}   # round 2 (the coordinator): body pages only; the appendix keeps every company
 BODY_PAGES["company"] = (16, 26)    # cdeck0 (company plan 3.2 and section 4, additive): a company deck's body; its appendix keeps every statement
 NO_FINDING_OK = frozenset({"appendix"})
 
@@ -394,8 +399,53 @@ def lender_cash_findings(model, kind: str, spec: Any) -> list[Finding]:
     return out
 
 
+def explainer_findings(kind: str, spec: Any) -> list[Finding]:
+    """guide201: D21-D23 on a guide's explainer (see the module's note)."""
+    from ...deckkit import primer as GP          # int199: rm199 moved guide_primer to deckkit.primer
+    from ..viz import icons as I
+    out: list[Finding] = []
+    seen: list = []
+    # D23 reads a guide built on the explainer's primer (PRIMER_VERSION 4): a primer kept before it asked for eight words at most
+    explained = any(s.get("id") in ("makes", "making", "types") for s in _sections(spec))
+    for s in _sections(spec):
+        sid = s.get("id") or ""
+        for b in s.get("blocks") or []:
+            meta = b.get("meta") or {}
+            drawn = (meta.get("items") or []) if meta.get("drawn") else (meta.get("steps") or []) if b.get("kind") == "nodes" else []
+            for it in drawn:
+                if isinstance(it, dict) and it.get("icon") != I.FALLBACK and not I.known(it.get("icon")):
+                    out.append(Finding(code="D21", severity="P2", subject=f"{kind}:{sid}.{b.get('id')}",
+                                       message=f"icon '{it.get('icon') or ''}' is not drawn by the library (a neutral dot)"))
+                elif isinstance(it, dict) and it.get("icon") == I.FALLBACK:
+                    out.append(Finding(code="D21", severity="P2", subject=f"{kind}:{sid}.{b.get('id')}", message="no icon named (a neutral dot)"))
+            if b.get("id") in ("earns", "earns_more"):
+                for part in meta.get("parts") or []:
+                    steps = [{"title": _plain_text(x.get("title"))} for x in part.get("steps") or []]
+                    names = {x["title"].lower() for x in steps}
+                    if steps and GP.generic_steps(steps):
+                        out.append(_f("D22", f"{kind}:{sid}:{part.get('key')}", "steps that would fit any business: "
+                                      + ", ".join(x["title"] for x in steps)[:120]))
+                    elif names and any(len(names & o) * 3 >= 2 * min(len(names), len(o)) for o in seen):
+                        out.append(_f("D22", f"{kind}:{sid}:{part.get('key')}", "the same steps as another part: "
+                                      + ", ".join(x["title"] for x in steps)[:120]))
+                    if names:
+                        seen.append(names)
+            if b.get("id") == "glossary" and explained and len(meta.get("items") or []) < GP.GLOSSARY_MIN:
+                out.append(Finding(code="D23", severity="P2", subject=f"{kind}:{sid}",
+                                   message=f"{len(meta.get('items') or [])} words to know, fewer than {GP.GLOSSARY_MIN}"))
+    return out
+
+
+def _plain_text(c) -> str:
+    if isinstance(c, dict):
+        return str(c.get("text") or "")
+    if isinstance(c, list):
+        return "".join(_plain_text(x) for x in c)
+    return str(c or "")
+
+
 def doc_checks(model, docs: dict) -> list[Finding]:
-    """D5-D10 and D12-D16 and D19 on each document."""
+    """D5-D10 and D12-D16 and D19 on each document; guide201: D21-D23 on the guide."""
     from ..narrative import blurbs as BL
     out: list[Finding] = []
     named: set = set()
@@ -406,6 +456,8 @@ def doc_checks(model, docs: dict) -> list[Finding]:
         out += thin_medians(model, kind, spec)
         out += price_date_findings(model, kind, spec) + raw_marked(model, kind, spec) + empty_column_findings(kind, spec)
         out += lender_cash_findings(model, kind, spec)
+        if kind == "guide":
+            out += explainer_findings(kind, spec)
         for s in _sections(spec):
             sid = s.get("id") or ""
             subj = f"{kind}:{sid}"

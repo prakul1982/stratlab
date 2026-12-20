@@ -1171,17 +1171,42 @@ def footer_parts(footer: str, n: int, of: int) -> tuple[str, str]:
     return left.rstrip(), right
 
 
+# guide201 (owner, 19 Dec: "Drawn icons ... make the deck more engaging and good looking"): a small drawn icon (viz/icons) before the kicker
+# of a section's pages, one a section, by its id's first word (the analysis deck's, the guide's and the company deck's sections); a section
+# not named here keeps its kicker alone
+KICKER_ICONS = {
+    "layer": "factory", "profile": "building", "money_flow": "rupee", "value_chain": "truck", "economics": "percent", "bridge": "coins",
+    "balance": "scale", "growth_margin": "chart", "trend_margin": "chart", "trend_revenue": "chart", "size_valuation": "pie", "price": "tag",
+    "quarter": "calendar", "scorecard": "bars", "sector_lens": "meter", "claims": "bulb",
+    "business": "factory", "events": "calendar", "financials": "bars", "findings": "bulb", "lenders_capital": "shield",
+    "lenders_funding": "bank", "lenders_quality": "shield", "lens": "meter", "management": "people", "margins": "percent", "ownership": "pie",
+    "quarters": "calendar", "risks": "question", "segments": "box", "valuation": "tag",
+    "makes": "box", "making": "gear", "types": "box", "costs": "coins", "why": "bulb", "earns": "rupee", "glossary": "book",
+    "questions": "question", "lanes": "factory", "numbers": "meter", "numbers_means": "meter", "numbers_words": "meter",
+    "industry_figures": "bars", "drivers": "chart", "rules": "gavel"}
+KICKER_ICON_D = 0.25
+
+
+def kicker_icon(section: str) -> str:
+    return KICKER_ICONS.get(str(section or "").split(":", 1)[0], "")
+
+
 def _frame(page: PagePlan, n: int, of: int, footer: str, subject: str = "") -> Scene:
     """A page's frame. ui197 (the owner, of the round-1 white pages: "the previous ones had good design"): the v1 decks' frame again,
     on the new layout: warm paper; the deck's subject and the section's name in small capitals over the page's action title (its finding
     in one sentence, with its figure: the section's headline), set in the serif on up to two lines; the StratLab mark at the top right;
     a rule and the source line at the foot, "Not investment advice" and the page number on the right."""
     sc = Scene(tk.PAGE_W, tk.PAGE_H, kind="page", id=f"page{n}", bg=tk.C["paper"])
-    kicker = kicker_of(subject, page.title if page.headline else "")
+    icon = kicker_icon(page.section) if page.kind != "appendix" else ""
+    ind = KICKER_ICON_D + tk.S2 if icon else 0.0
+    kicker = kicker_of(subject, page.title if page.headline else "", tk.CONTENT_W - MARK_ROOM - ind)
     title = page.headline or page.title
     tw = tk.CONTENT_W - MARK_ROOM
     if kicker:
-        sc.text(tk.MARGIN, KICKER_Y, tw, kicker, tk.KICKER, max_lines=1, h=ms.lh(tk.KICKER), bold=True, color=tk.C["muted"],
+        if icon:
+            from ..viz import icons as I
+            I.draw(sc, icon, tk.MARGIN + KICKER_ICON_D / 2, KICKER_Y + ms.lh(tk.KICKER) / 2, KICKER_ICON_D, role="kicker_icon")
+        sc.text(tk.MARGIN + ind, KICKER_Y, tw - ind, kicker, tk.KICKER, max_lines=1, h=ms.lh(tk.KICKER), bold=True, color=tk.C["muted"],
                 role="kicker")
     size = title_size(title, tw)
     sc.text(tk.MARGIN, TITLE_Y, tw, title, size, max_lines=2, h=min(2 * ms.lh(size), tk.CONTENT_Y - TITLE_Y - tk.S2), head=True,

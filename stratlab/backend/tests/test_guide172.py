@@ -100,6 +100,26 @@ def brief_of(slides):
     return [it for s in slides if s.title.startswith("Each part in brief") for b in s.blocks if b["kind"] == "cards" for it in b["items"]]
 
 
+# guide201: the explainer's lists of an answer that has them all (what it makes, its buyers, how it is made, its types, ten words, questions)
+EXPLAINED = {
+    "makes": [{"product": "Air travel", "icon": "plane", "line": "Seats on flights between cities."},
+              {"product": "Hotel stays", "icon": "bed", "line": "Rooms for travellers and guests."}],
+    "buyers": [{"who": "Travellers", "icon": "person", "line": "People who travel for work or holidays."},
+               {"who": "Companies", "icon": "building", "line": "Firms that send staff on trips."}],
+    "making": [{"step": "Lease aircraft", "icon": "plane", "line": "Airlines lease planes from lessors."},
+               {"step": "Plan routes", "icon": "globe", "line": "They choose the cities to fly between."},
+               {"step": "Offer seats", "icon": "card", "line": "Travellers book seats online and through agents."},
+               {"step": "Fly passengers", "icon": "plane", "line": "Crews fly the planes on the schedule."}],
+    "types": [{"name": "Full-service airlines", "icon": "plane", "line": "Meals and lounges are part of the fare."},
+              {"name": "Low-cost airlines", "icon": "tag", "line": "A low fare, with extras charged on their own."}],
+    "glossary": [{"term": w, "icon": "book", "means": f"An industry word for {w.lower()}."} for w in
+                 ("Load factor", "Yield", "Occupancy", "Room rate", "Slot", "Lessor", "Sector", "Codeshare", "Hub", "Fare class")],
+    "questions": [{"question": q, "good": "A steady answer over the years.", "figure": ""} for q in
+                  ("How full are its flights?", "What does it earn per seat?", "How many planes does it lease?")],
+}
+AIR_FIRST_EXPLAINED = {}            # the first answer, checked: AIR_FIRST holds none of the explainer
+
+
 def test_the_primer_gives_every_part_steps_asking_once_more_for_the_parts_it_missed(store):
     v = view("air")
     m = map_of(v)
@@ -116,7 +136,9 @@ def test_the_primer_gives_every_part_steps_asking_once_more_for_the_parts_it_mis
     assert '"parts"' in calls[1][0] and '"money_flow"' not in calls[1][0]
     assert [st["title"] for st in p["parts"]["tour operators and holiday packagers"]["steps"]][:2] == ["Design packages", "Contract in bulk"]
     assert p["parts"]["airlines and air charter operators"]["steps"][0]["title"] == "Offer seats"         # the answer not asked for is ignored
-    assert GP.missing_parts(p, names) == [] and p["asked_again"] == ["Tour operators and holiday packagers"]
+    # (changed on purpose, guide201: the same second call also asks for the explainer's lists the first answer lacked)
+    assert GP.missing_parts(p, names) == [] and p["asked_again"][0] == "Tour operators and holiday packagers"
+    assert "Airlines and air charter operators" not in p["asked_again"] and set(p["asked_again"][1:]) == set(GP.missing_explainer(AIR_FIRST_EXPLAINED))
     # kept: the guide reads it back, and nothing asks again
     assert GP.stored("IN", "Airlines and travel", m) == p
     # every word kept passes the decks' gate and the guide's advice words
@@ -128,6 +150,7 @@ def test_one_extra_call_at_most_and_none_when_every_part_has_steps(store):
     m = map_of(view("air"))
     full = copy.deepcopy(AIR_FIRST)
     full["parts"] += AIR_AGAIN["parts"][:1]
+    full.update(EXPLAINED)          # (changed on purpose, guide201: nothing missing now includes the explainer's lists)
     ask, calls = asker(full)
     GP.write("IN", "Airlines and travel", m, ask)
     assert len(calls) == 1                                  # nothing missing: no second call
