@@ -159,6 +159,14 @@ def adapt(kind: str, meta: dict, title: str) -> tuple[str, list[dict], dict]:
                                                                                            for g in meta.get("groups") or []
                                                                                            if isinstance(g.get("median"), dict)}}
                                                                                           if any(isinstance(g.get("median"), dict)
+                                                                                                 for g in meta.get("groups") or []) else {}),
+                                                                                       # hist201 (additive): the median in each period
+                                                                                       **({"median_lines": {txt(g.get("name")): [
+                                                                                           num(c.get("value"), c) if isinstance(c, dict) else None
+                                                                                           for c in g["median_line"]]
+                                                                                           for g in meta.get("groups") or []
+                                                                                           if isinstance(g.get("median_line"), list)}}
+                                                                                          if any(isinstance(g.get("median_line"), list)
                                                                                                  for g in meta.get("groups") or []) else {})}
     if kind == "scorecard":             # design round 2: a part a row, a measure a column, each cell shaded by where it stands
         return kind, [{"name": txt(r.get("name")), "cells": {k: num((c or {}).get("value"), c) for k, c in (r.get("cells") or {}).items()}}

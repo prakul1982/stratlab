@@ -87,6 +87,14 @@ MAX_FIGURES = 60                # figures of one reply checked (and held ones ke
 AGAIN_SHARE = 0.5               # lens174: reads of a document already read, for the measures added to the family since, take at most this
                                 # share of a day's reads (a newer document, or a company not yet read, always has the rest)
 KINDS = ("presentation",)
+# hist201 (the owner: "Start bank history"): every quarter a kept figure's own quote states (a table row's other period columns, a sentence
+# naming earlier periods) is kept too, each checked as a figure of its own, in the record's "series" (a measure's points by period, at
+# most SERIES_MOST, oldest dropped); no further AI read: the quote the latest figure was kept on already holds them
+SERIES_V = 1                    # a record read before its series were kept has them added from its document's text (no AI) when the text is at hand
+SERIES_MOST = 12                # periods a measure keeps
+SERIES_DAYS = 1100              # an earlier column is kept up to this long before the document was filed (twelve quarters and a lag)
+_BASIS = re.compile(r"\b(standalone|consolidated)\b", re.I)
+_SIGNED = re.compile(r"(?<![A-Za-z0-9])[-−]\s*\d|\(\s*\d")
 
 
 class Item(NamedTuple):
@@ -1101,8 +1109,9 @@ def change_of(change, quote: str) -> float | None:
 
 
 # ---------- checking one figure ----------
-def check_figure(it: Item, f: dict, text: str, packed, filed: date) -> tuple[dict | None, str]:
-    """The figure as kept ({"key", "name", "value", "v", "period", "label", "change", "quote", "stated"}), or None and why it is held."""
+def check_figure(it: Item, f: dict, text: str, packed, filed: date, oldest: int = 400) -> tuple[dict | None, str]:
+    """The figure as kept ({"key", "name", "value", "v", "period", "label", "change", "quote", "stated", "basis"}), or None and why it is
+    held. `oldest`: the most days before the filing its period may end (hist201: an earlier column of a kept row, SERIES_DAYS)."""
     quote = " ".join(str(f.get("quote") or "").split())[:400]
     if not quote or len(re.findall(r"[A-Za-z]", quote)) < 3:
         return None, "no quote with words"
@@ -1133,7 +1142,7 @@ def check_figure(it: Item, f: dict, text: str, packed, filed: date) -> tuple[dic
         per = period_of(f.get("period"))
         if per is None:
             return None, f"no period is named: {str(f.get('period'))[:30]}"
-        if per[0] > filed or (filed - per[0]).days > 400:
+        if per[0] > filed or (filed - per[0]).days > oldest:
             return None, f"{canonical(*per)} is not a period this document, filed {filed.isoformat()}, reports"
         why = column(w, per, quote, before, it.kind == "pct", filed)
         if why:
@@ -1147,11 +1156,57 @@ def check_figure(it: Item, f: dict, text: str, packed, filed: date) -> tuple[dic
     out = {"key": it.key, "name": it.name, "value": value_text(it.kind, v, it.word), "v": round(v, 4), "period": canonical(*per),
            "label": label_words(*per), "end": per[0].isoformat(), "span": per[1], "quote": quote,
            "stated": f"{w[0]} {str(f.get('unit') or '').strip()}".strip()[:60]}
+    b = basis_of(text, at)
+    if b:
+        out["basis"] = b
     if it.change:
         ch = change_of(f.get("change"), quote)
         if ch is not None:
             out["change"] = f"{ch:+g}% YoY"
     return out, ""
+
+
+def basis_of(text: str, at: tuple[int, int]) -> str:
+    """hist201: "standalone" or "consolidated" as the page a quote is on says it (the nearest mention before it within WINDOW, else after it
+    within AFTER), "" when the page says neither: a measure's line never joins the two."""
+    before = _BASIS.findall(text[max(0, at[0] - WINDOW):at[0]])
+    if before:
+        return before[-1].lower()
+    after = _BASIS.findall(text[at[1]:at[1] + AFTER])
+    return after[0].lower() if after else ""
+
+
+def stated_periods(it: Item, fig: dict, text: str, packed, filed: date) -> list[dict]:
+    """hist201: the other periods a kept figure's own quote states its measure for: a table row's other period columns (the headings
+    above it, laid one way only) or the other periods a sentence names, each checked as a figure of its own (check_figure, up to
+    SERIES_DAYS back). Never a plan, never a row with a signed figure (its sign could not be told per column)."""
+    quote = str(fig.get("quote") or "")
+    if it.plan or not quote or not it.keep or _SIGNED.search(quote) or not fig.get("end"):
+        return []
+    at = locate(quote, text, packed)
+    if at is None:
+        return []
+    toks = numbers(quote, it.kind == "pct")
+    in_quote = [(d, s) for d, s, _, _ in labels(_THOUSANDS.sub(" ", quote))]
+    before = text[max(0, at[0] - WINDOW):at[0]]
+    heads = in_quote if len(in_quote) >= 2 else [] if len(in_quote) == 1 else heading(before)
+    if len(heads) < 2:
+        return []
+    own = (date.fromisoformat(str(fig["end"])[:10]), str(fig.get("span") or "point"))
+    stated = str(fig.get("stated") or "")
+    unit = stated.split(" ", 1)[1] if " " in stated else ""
+    out = []
+    for i, h in enumerate(heads):
+        if _same(h, own):
+            continue
+        j = i if len(toks) == len(heads) else aligned(len(toks), heading_cols(before), h) if len(in_quote) < 2 else None
+        if j is None or j >= len(toks):
+            continue
+        got, _why = check_figure(it, {"value": toks[j][0], "unit": unit, "period": canonical(*h), "quote": quote}, text, packed, filed,
+                                 oldest=SERIES_DAYS)
+        if got is not None:
+            out.append(got)
+    return out
 
 
 def check_segments(segs: list, text: str, packed, filed: date) -> tuple[list[dict], str]:
@@ -1249,10 +1304,15 @@ def read(symbol: str, family: str, doc: dict, text: str, ask, segments: bool = F
     src = {"title": str(doc.get("title") or "Investor presentation")[:120], "at": str(doc.get("filed_at") or "")[:10],
            "url": str(doc.get("link") or doc.get("url") or ""), "kind": str(doc.get("kind") or "presentation")}
     by_key = {it.key: it for it in its}
-    measures, held, seen = [], [], set()
+    measures, held, seen, extra = [], [], set(), []
     for f in (got.get("figures") or [])[:MAX_FIGURES] if isinstance(got, dict) else []:
         it = by_key.get(str((f or {}).get("key") or "")) if isinstance(f, dict) else None
-        if it is None or it.key in seen:
+        if it is None:
+            continue
+        if it.key in seen:              # hist201: a second figure of a kept measure, for another period it states, goes to its series
+            fig, _why = check_figure(it, f, text, packed, filed, oldest=SERIES_DAYS) if not it.plan else (None, "")
+            if fig is not None:
+                extra.append({**fig, "source": src})
             continue
         fig, why = check_figure(it, f, text, packed, filed)
         if fig is None:
@@ -1270,13 +1330,123 @@ def read(symbol: str, family: str, doc: dict, text: str, ask, segments: bool = F
             held.append({"key": "ebitda_q", "value": e["stated"], "why": f"EBITDA over volume is ₹{worked:,.0f} a tonne, the document states "
                                                                          f"₹{stated['v']:,.0f}: not one scope"})
     measures = [m for m in measures if by_key[m["key"]].keep]
+    series = series_of(measures, extra, by_key, text, packed, filed, src)
     segs, seg_why = ([], "")
     if segments:
         segs, seg_why = check_segments((got.get("segments") or []) if isinstance(got, dict) else [], text, packed, filed)
         segs = [{**s, "source": src} for s in segs]
         if seg_why:
             held.append({"key": "segments", "value": "", "why": seg_why})
-    return {"measures": measures, "segments": segs, "held": held[:MAX_FIGURES], "asked": sorted(by_key) + (["segments"] if segments else [])}
+    return {"measures": measures, "segments": segs, "held": held[:MAX_FIGURES], "asked": sorted(by_key) + (["segments"] if segments else []),
+            "series": series}
+
+
+SERIES_FIELDS = ("end", "span", "period", "label", "v", "value", "basis")
+
+
+def _slim_point(m: dict) -> dict:
+    out = {k: m[k] for k in SERIES_FIELDS if m.get(k) is not None}
+    src = m.get("source") if isinstance(m.get("source"), dict) else {}
+    out["source"] = {k: src[k] for k in ("at", "kind", "url") if src.get(k)}
+    return out
+
+
+def series_of(measures: list[dict], extra: list[dict], by_key: dict, text: str, packed, filed: date, src: dict) -> dict:
+    """hist201: {key: [points, oldest first]} of one document: each kept figure, the other periods its quote states (stated_periods) and
+    any further period of it the reply gave and the checks kept; one point a period (the kept figure's own first), of the kept figure's
+    span (or a date) and basis."""
+    out: dict[str, dict] = {}
+    for m in measures:
+        it = by_key.get(m["key"])
+        if it is None or not it.keep:
+            continue
+        pts = out.setdefault(m["key"], {})
+        own = [m] + [{**x, "source": src} for x in stated_periods(it, m, text, packed, filed)]
+        for x in own + [x for x in extra if x["key"] == m["key"]]:
+            if m.get("basis") and x.get("basis") and x["basis"] != m["basis"]:
+                continue                                   # never a line joining standalone and consolidated
+            if "point" not in (x.get("span"), m.get("span")) and x.get("span") != m.get("span"):
+                continue                                   # one span a line: a quarter's occupancy never beside a half year's
+            pts.setdefault((x["end"][:7], x.get("span") or "point"), _slim_point(x))
+    return {k: [v[p] for p in sorted(v)][-SERIES_MOST:] for k, v in out.items() if v}
+
+
+def _same_value(a: dict, b: dict) -> bool:
+    try:
+        va, vb = float(a["v"]), float(b["v"])
+    except (KeyError, TypeError, ValueError):
+        return False
+    shown = min((str(a.get("value") or ""), str(b.get("value") or "")), key=lambda t: len(t.partition(".")[2]))
+    return _equal(va, vb, re.sub(r"[^\d.]", "", shown) or "0")
+
+
+def merged_series(old: dict | None, new: dict | None) -> dict:
+    """hist201: a measure's stored points with a newer read's (both {key: [points]}): a period kept once is never replaced by a later read
+    of it that states the same figure (its first filing and date stay), nor by a read of the same document; a later document that states
+    another figure for it restates it: the new figure is kept with the one it replaces ("restated": {"v", "value", "at", "url"}). At most
+    SERIES_MOST periods a measure, the oldest dropped."""
+    out = {k: list(v) for k, v in (old or {}).items() if isinstance(v, list)}
+    for key, pts in (new or {}).items():
+        by = {p["end"][:7]: p for p in out.get(key, []) if isinstance(p, dict) and p.get("end")}
+        for p in pts or []:
+            if not isinstance(p, dict) or not p.get("end"):
+                continue
+            k = p["end"][:7]                    # one point a month: a quarter's figure and a column dated its end are one period
+            was = by.get(k)
+            if was is None:
+                by[k] = p
+                continue
+            ws, ps = was.get("source") or {}, p.get("source") or {}
+            if _same_value(was, p) or ws.get("url") == ps.get("url") or str(ps.get("at") or "") < str(ws.get("at") or ""):
+                continue
+            by[k] = {**p, "restated": {"v": was.get("v"), "value": was.get("value"), "at": ws.get("at"), "url": ws.get("url")}}
+        out[key] = [by[k] for k in sorted(by)][-SERIES_MOST:]
+    return out
+
+
+def seeded_series(rec: dict) -> dict:
+    """hist201: the series a record read before series were kept holds already: its earlier documents' figures (oldest first) and its
+    latest document's, one point a period each, merged by merged_series' rule."""
+    got: dict = {}
+    docs = [h for h in reversed(rec.get("history") or []) if isinstance(h, dict)]
+    docs.append({"measures": rec.get("measures") or [], "doc": rec.get("doc") or {}})
+    for h in docs:
+        d = h.get("doc") if isinstance(h.get("doc"), dict) else {}
+        one: dict = {}
+        for m in h.get("measures") or []:
+            if isinstance(m, dict) and m.get("key") and m.get("end") and m.get("v") is not None:
+                p = _slim_point(m)
+                if not p["source"] and d.get("url"):
+                    p["source"] = {"at": str(d.get("filed_at") or "")[:10], "kind": d.get("kind") or "presentation", "url": d["url"]}
+                one.setdefault(m["key"], []).append(p)
+        got = merged_series(got, one)
+    return got
+
+
+def reseries(rec: dict, text: str, family: str) -> int:
+    """hist201: a record read before series were kept, its series added from its document's text with no AI read: every kept figure's own
+    quote's other periods (stated_periods), merged over what its earlier documents hold. The points added (`rec` changed in place)."""
+    doc = rec.get("doc") if isinstance(rec.get("doc"), dict) else {}
+    try:
+        filed = date.fromisoformat(str(doc.get("filed_at"))[:10])
+    except ValueError:
+        return 0
+    by_key = {it.key: it for it in items_for(family)}
+    packed = compact(text)
+    src = {"title": str(doc.get("title") or "Investor presentation")[:120], "at": str(doc.get("filed_at") or "")[:10],
+           "url": str(doc.get("url") or ""), "kind": str(doc.get("kind") or "presentation")}
+    ms = []
+    for m in rec.get("measures") or []:
+        if isinstance(m, dict) and m.get("key") in by_key and m.get("quote"):
+            if not m.get("basis") and locate(str(m["quote"]), text, packed) is not None:
+                b = basis_of(text, locate(str(m["quote"]), text, packed))
+                m = {**m, "basis": b} if b else m
+            ms.append(m)
+    base = rec.get("series") if isinstance(rec.get("series"), dict) else seeded_series(rec)
+    before = sum(len(v) for v in base.values())
+    rec["series"] = merged_series(base, series_of(ms, [], by_key, text, packed, filed, src))
+    rec["series_v"] = SERIES_V
+    return sum(len(v) for v in rec["series"].values()) - before
 
 
 # ---------- what is kept ----------
@@ -1537,6 +1707,17 @@ def tick(now: datetime | None = None, store=None, ask=None, env: dict | None = N
                 rec.pop("none", None)
                 done.append(_read_one(sym, w, doc, url, text[:MAX_CHARS], ask, wanted, rec, now))
             text = ""
+        elif rec.get("series_v") != SERIES_V and str((rec.get("doc") or {}).get("url") or "") == url and rec.get("measures"):
+            # hist201: the document read before series were kept: its other periods added from its text (the index's, or the exchange's
+            # read this turn), no AI read and none of the day's reads; a document whose text is not at hand waits for its next read
+            if not text:
+                try:
+                    text = st.text(doc["id"], MAX_CHARS) if st is not None and doc.get("id") is not None else ""
+                except Exception as e:
+                    print("sector figures: document text not read:", sym, type(e).__name__, str(e)[:100])
+            if text:
+                done.append({"symbol": sym, "outcome": "series", "added": reseries(rec, text[:MAX_CHARS], w.get("fam") or rec.get("family") or "")})
+            text = ""
         if json.dumps(rec, sort_keys=True) != before:
             save(sym, rec)
     if looked:
@@ -1584,7 +1765,9 @@ def _read_one(sym: str, w: dict, doc: dict, url: str, text: str, ask, wanted: se
         n = int((rec.get("tried") or {}).get("n") or 0) + 1 if (rec.get("tried") or {}).get("url") == url else 1
         rec["tried"] = {"url": url, "n": n, "at": ts, "why": f"{type(e).__name__}: {str(e)[:120]}"}
         return {"symbol": sym, "outcome": "failed", "why": rec["tried"]["why"]}
+    base = rec.get("series") if isinstance(rec.get("series"), dict) and rec.get("series_v") == SERIES_V else seeded_series(rec)
     with_history(rec, url)
+    got = {**got, "series": merged_series(base, got.get("series")), "series_v": SERIES_V}
     rec.update({"v": VERSION, "family": w.get("fam") or "", "doc": {"url": url, "title": doc.get("title"), "filed_at": str(doc.get("filed_at"))[:10],
                                                                    "kind": doc.get("kind") or "presentation"},
                 "read_at": now.isoformat(timespec="seconds"), **got})

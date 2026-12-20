@@ -190,6 +190,36 @@ def _name_cell(m: dict) -> dict:
     return {"text": _label(m), "name": m["id"]}
 
 
+def line_group(ctx: Ctx, m: dict) -> dict:
+    """A measure's panel of a small-multiples chart: a point a period it holds (its latest last: the same "kpi:<id>@<period>" its tile and
+    table print), the family median beside its name and (hist201) the family's median in each of its periods, a dashed line, where three
+    or more companies of the family hold that period (LensKpi.medians, "kpi:<id>:median@<period>"); a period with fewer is a gap in it."""
+    kid = m["id"]
+    pts = [{"label": period_words(lab), "value": raw(ctx, f"kpi:{kid}@{lab}"), "cell": cell(ctx, f"kpi:{kid}@{lab}")} for lab in m["labels"]]
+    g = {"name": _label(m), "key": kid, "points": pts}
+    if m["median"]:                         # cdeck2b (company plan section 4, page 4): the family median, a dashed line in the panel
+        g["median"] = cell(ctx, m["median_ref"])
+    line = [cell(ctx, f"kpi:{kid}:median@{lab}") if usable(ctx, f"kpi:{kid}:median@{lab}") else None for lab in m["labels"]]
+    if sum(1 for x in line if x is not None) >= 2:
+        g["median_line"] = line
+    return g
+
+
+HISTORY_WORDS = {0: "No", 1: "One", 2: "Two"}
+
+
+def history_note(ms: list[dict]) -> str:
+    """hist201: with no measure over LINE_MIN periods or more, a plain sentence that the history fills as quarters are read (how many
+    periods the deepest measure holds, in words: no digit that is not a figure, C1), the note line under the page's tiles or table (never a
+    block of its own: the TCS fixture's industry page left a page of it alone), never a line drawn from too few points; "" when a measure
+    has a line."""
+    most = max((len(m["labels"]) for m in ms), default=0)
+    if most >= LINE_MIN:
+        return ""
+    return (f" {HISTORY_WORDS.get(most, 'One')} period{'' if most == 1 else 's'} of these measures {'is' if most == 1 else 'are'} stored so "
+            "far: each is drawn period by period, with the family median, from its third; the history fills as quarters are read.")
+
+
 def _tile(ctx: Ctx, m: dict) -> dict:
     if not m["shown"]:
         sub = "read, held by a check" if m["held"] else SHORT.get(m["gap"], SHORT["not_disclosed"])
@@ -216,11 +246,7 @@ def lens(ctx: Ctx):
     for m in shown:
         if len(m["labels"]) < LINE_MIN or m["id"] in ctx.on_variants:      # cdeck2b: a lender's or insurer's own pages draw these over time
             continue
-        pts = [{"label": period_words(lab), "value": raw(ctx, f"kpi:{m['id']}@{lab}"), "cell": cell(ctx, f"kpi:{m['id']}@{lab}")} for lab in m["labels"]]
-        g = {"name": _label(m), "key": m["id"], "points": pts}
-        if m["median"]:                     # cdeck2b (company plan section 4, page 4): the family median, a dashed line in the panel
-            g["median"] = cell(ctx, m["median_ref"])
-        groups.append(g)
+        groups.append(line_group(ctx, m))
         if len(groups) >= LINES_MOST:
             break
     # with lines over time to draw, the tiles are the disclosed measures (at most TILES_WITH_LINES) and the rest are named in a line
@@ -235,6 +261,7 @@ def lens(ctx: Ctx):
                        "Each tile is one of the industry's own measures: its latest value as the company disclosed it, the period it is "
                        "for and the family median where enough companies disclose it. A measure with no value says why: not stored yet, "
                        "not disclosed (looked for, not found) or not applicable.",
+                       (history_note(shown) if shown and len(groups) < 2 and not ctx.on_variants else "").strip(),
                        min_h=1.6 if lined else 2.3 if any(len(t["series"]) >= 2 for t in tiles) else 1.9)]
     rest_table = None
     if not multi and len(groups) < 2:
@@ -282,8 +309,10 @@ def lens(ctx: Ctx):
         blocks.append(S.visual("small_multiples", "lens_lines", "The measures over time", {"groups": groups, "shared": False,
                                                                                           "cols": min(len(groups), 4) if len(groups) <= 4 else 3},
                                "A small chart a measure, each on its own scale, a point a period as the company disclosed it"
-                               + ("; the dashed line is the family median." if any(g.get("median") for g in groups) else "."),
+                               + ("; the dashed line is the family median." if any(g.get("median") or g.get("median_line") for g in groups)
+                                  else "."),
                                priority=2, min_h=1.9))
+
     rows = []
     for m in ms:
         kid = m["id"]
@@ -314,7 +343,8 @@ def lens(ctx: Ctx):
     blocks.append(S.table("lens_table", f"Every {word} measure", tcols, rows,
                           "As the company disclosed it in its results, presentations or regulatory filings; the family median is printed "
                           "only where enough companies of the family disclose the measure.", priority=3 if lines else 2, appendix=lines))
-    return section("lens", "lens", "The industry's own measures", _headline(ctx, shown), blocks)
+    return section("lens", "lens", "The industry's own measures", _headline(ctx, shown, {g["key"] for g in groups} if len(groups) >= 2 else set()),
+                   blocks)
 
 
 def _short(t: str, n: int) -> str:
@@ -328,7 +358,9 @@ def _digits(t: str) -> bool:
     return any(ch.isdigit() for ch in str(t or ""))
 
 
-def _headline(ctx: Ctx, shown: list[dict]) -> list[dict] | None:
+def _headline(ctx: Ctx, shown: list[dict], drawn: set | None = None) -> list[dict] | None:
+    """The page's title: its lead measure's latest value against the family median, or from its first period when the page draws that
+    measure's line (hist201, W7: never a period's figure the page does not draw), else its latest value."""
     m, sym = ctx.model, ctx.sym
     heads = [x for x in shown if x["id"] not in ctx.variant_heads] or shown       # cdeck2b: a lender page leads with the others
     for x in heads:
@@ -340,7 +372,7 @@ def _headline(ctx: Ctx, shown: list[dict]) -> list[dict] | None:
         if x["median"]:
             ws.append([name + " was ", H.Ref(f"kpi:{kid}@{last}"), " in " + mid(period_words(last)) + ", against a family median of ",
                        H.Ref(x["median_ref"])])
-        if len(x["labels"]) >= LINE_MIN:
+        if len(x["labels"]) >= LINE_MIN and kid in (drawn or set()):
             first = x["labels"][0]
             ws.append([name + " was ", H.Ref(f"kpi:{kid}@{last}"), " in " + mid(period_words(last)) + ", from ", H.Ref(f"kpi:{kid}@{first}"), " in " + mid(period_words(first))])
         ws.append([name + " was ", H.Ref(f"kpi:{kid}@{last}"), " in " + mid(period_words(last))])

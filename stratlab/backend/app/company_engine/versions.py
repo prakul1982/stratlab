@@ -15,13 +15,13 @@ KIND_PREFIX = "engine:company:"
 
 COMPANY_STAGE_VERSION = {
     "identity": 6,        # A: header, lens family with evidence, theme links, peer set
-    "figures": 8,         # B: long statements, quarters, ownership, trades, events, sector KPIs, segments, business read, prices
+    "figures": 9,         # B: long statements, quarters, ownership, trades, events, sector KPIs, segments, business read, prices
     "model": 10,           # C: ratios and growth once, peer aggregates, valuation history, family baselines
     "flags": 4,           # D: the filings checks and the cover's findings
     "narrative": 6,       # E: figure-free titles with slots, the company's own-words line
-    "docspec": 16,        # F: the company deck's and web page's DocSpecs
-    "layout": 5,          # G: pages, scenes and files (the theme engine's layout and renderers)
-    "gates": 7,           # H: K, X and S checks with the reused C, N, L, D and F checks, grades
+    "docspec": 17,        # F: the company deck's and web page's DocSpecs
+    "layout": 6,          # G: pages, scenes and files (the theme engine's layout and renderers)
+    "gates": 8,           # H: K, X and S checks with the reused C, N, L, D and F checks, grades
 }
 
 

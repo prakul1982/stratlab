@@ -3,6 +3,23 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## hist201 (bank history: a lens measure over its quarters, with the family median in each)
+
+- 2026-12-20: figures 9 (hist201). A lens measure's history reads the sector collector's new per-measure series (every period a kept
+  presentation figure's own table row or sentence states, at most twelve a measure, a restated period at its restated figure) before the
+  latest and earlier documents' figures, and the filed sector figures' earlier quarters a results read now keeps (a bank's gross and net NPA,
+  CET1, NIM and CASA where filed; an insurer's solvency). A measure's line is on one basis: a point whose source says the other of
+  standalone and consolidated is left out of its history and of a peer's (so of the family's medians); a filed figure says standalone.
+- 2026-12-20: docspec 17 (hist201). The industry page's and a lender's or insurer's pages' charts carry the family median in each period
+  (a dashed line through the periods three or more companies hold, a gap where fewer do), beside the latest median by the panel's name; a
+  page with no measure over three periods says plainly how many periods are stored and that the history fills as quarters are read. A
+  title states a measure from its first period only when its page draws that measure's line (the insurer fixture's industry page said
+  "VNB margin was ... from 26.0% in Dec 2024", a period the page does not draw; now against the family median).
+- 2026-12-20: layout 6 (hist201). A small-multiples panel draws the per-period median as a dashed line through its points (the theme
+  engine's viz/multiples, additive: a theme chart carries none and is drawn as before).
+- 2026-12-20: gates 8 (hist201). W7 reads a title's industry measure ("kpi:<id>@<period>") as it reads a statement figure: a title stating a
+  measure its page draws, as a figure the page does not draw, is found (a family median is no measure of the company's).
+
 ## fix200 (a page's title states its own chart's figures)
 
 - 2026-12-20: narrative 6, docspec 16, gates 7 (fix200). The cash page's title states the chart's own figures, the latest year's cash

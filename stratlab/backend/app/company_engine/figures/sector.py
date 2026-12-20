@@ -256,47 +256,83 @@ def _label_of(end: str | None) -> str:
         return ""
 
 
-def _point(key: str, v, end: str | None, unit: str, kind: str, ref: str, as_of: str | None = None) -> FigureValue | None:
+def _point(key: str, v, end: str | None, unit: str, kind: str, ref: str, as_of: str | None = None, basis: str = "") -> FigureValue | None:
     if not isinstance(v, (int, float)) or isinstance(v, bool) or not end or not _label_of(end):
         return None
     return FigureValue(key=key, value=round(float(v), 4), unit=unit, period=Period(label=_label_of(end), end=str(end)[:10]),
-                       source=SourceRef(kind=kind, ref=ref, as_of=as_of or str(end)[:10]))
+                       source=SourceRef(kind=kind, ref=ref, as_of=as_of or str(end)[:10]),
+                       **({"basis": basis} if basis in ("standalone", "consolidated") else {}))
 
 
 def _keys(kpi: lens.KPI) -> set[str]:
     return {f.key for f in kpi.figure}
 
 
-def sector_points(kpi: lens.KPI, piece: dict | None) -> list[FigureValue]:
-    """The KPI's figures in the filed sector figures (intel/sector_metrics: the latest period and the earlier ones kept in `history`)."""
+def basis_word(t) -> str:
+    """hist201: "standalone" or "consolidated" as a source's words say it, "" when they say neither."""
+    t = str(t or "").lower()
+    return "standalone" if "standalone" in t else "consolidated" if "consolidated" in t else ""
+
+
+def sector_pairs(kpi: lens.KPI, piece: dict | None) -> list[tuple[FigureValue, str]]:
+    """The KPI's figures in the filed sector figures (intel/sector_metrics: the latest period and the earlier ones kept in `history`), each
+    with its basis (the filing's words: "standalone" or "consolidated")."""
     if not isinstance(piece, dict):
         return []
     keys, out = _keys(kpi), []
     for per in [{"end": piece.get("end"), "metrics": piece.get("metrics")}] + [h for h in piece.get("history") or [] if isinstance(h, dict)]:
         for mid, m in (per.get("metrics") or {}).items():
             if (mid in keys or SECTOR_KEYS.get(mid) in keys) and isinstance(m, dict):
-                p = _point(kpi.figure[0].key, m.get("v"), per.get("end"), kpi.unit, "sector_metrics", str(m.get("source") or ""))
+                b = basis_word(m.get("source"))
+                p = _point(kpi.figure[0].key, m.get("v"), per.get("end"), kpi.unit, "sector_metrics", str(m.get("source") or ""), basis=b)
                 if p is not None:
-                    out.append(p)
+                    out.append((p, b))
                     break
     return out
 
 
-def collected_points(kpi: lens.KPI, rec: dict | None) -> list[FigureValue]:
-    """The KPI's figures the sector collector read from the company's presentations (the latest and the earlier ones it kept)."""
+def sector_points(kpi: lens.KPI, piece: dict | None) -> list[FigureValue]:
+    return [p for p, _ in sector_pairs(kpi, piece)]
+
+
+def collected_pairs(kpi: lens.KPI, rec: dict | None) -> list[tuple[FigureValue, str]]:
+    """The KPI's figures the sector collector read from the company's presentations, each with its basis as its page says it: hist201's
+    series first (every period a kept figure's quote states, a restated period at its restated figure), then the latest document's
+    figures and the earlier documents' it kept."""
     if not isinstance(rec, dict):
         return []
     keys, out = _keys(kpi), []
+    series = rec.get("series") if isinstance(rec.get("series"), dict) else {}
+    for key in sorted(keys):
+        for x in series.get(key) or []:
+            if isinstance(x, dict):
+                src = x.get("source") if isinstance(x.get("source"), dict) else {}
+                p = _point(kpi.figure[0].key, x.get("v"), x.get("end"), kpi.unit, "presentation", str(src.get("url") or ""),
+                           str(src.get("at") or "")[:10] or None, basis=str(x.get("basis") or ""))
+                if p is not None:
+                    out.append((p, str(x.get("basis") or "")))
     for r in [rec] + [h for h in rec.get("history") or [] if isinstance(h, dict)]:
         doc = r.get("doc") if isinstance(r.get("doc"), dict) else {}
         for m in r.get("measures") or []:
             if isinstance(m, dict) and m.get("key") in keys:
                 src = m.get("source") if isinstance(m.get("source"), dict) else {}
                 p = _point(kpi.figure[0].key, m.get("v"), m.get("end"), kpi.unit, "presentation", str(src.get("url") or doc.get("url") or ""),
-                           str(src.get("at") or doc.get("filed_at") or "")[:10] or None)
+                           str(src.get("at") or doc.get("filed_at") or "")[:10] or None, basis=str(m.get("basis") or ""))
                 if p is not None:
-                    out.append(p)
+                    out.append((p, str(m.get("basis") or "")))
     return out
+
+
+def collected_points(kpi: lens.KPI, rec: dict | None) -> list[FigureValue]:
+    return [p for p, _ in collected_pairs(kpi, rec)]
+
+
+def one_basis(*lists: list[tuple[FigureValue, str]]) -> list[list[FigureValue]]:
+    """hist201: a measure's points on one basis: the basis of its latest point whose source says one; a point whose source says the other is
+    left out (never a line joining standalone and consolidated figures); a point whose source says neither stays."""
+    known = [(p.period.end or "", b) for xs in lists for p, b in xs if b]
+    keep = max(known)[1] if known else ""
+    return [[p for p, b in xs if not (keep and b and b != keep)] for xs in lists]
 
 
 def business_points(kpi: lens.KPI, current: FigureValue | None, row: dict | None) -> list[FigureValue]:
@@ -381,8 +417,8 @@ def kpi_history(kpi: lens.KPI, current: FigureValue | None, inputs: dict, row: d
     """The KPI over its stored periods (see the module's phase 2 note)."""
     kc = inputs.get("kpi_collect") if isinstance(inputs.get("kpi_collect"), dict) else None
     sm = inputs.get("sector_metrics") if isinstance(inputs.get("sector_metrics"), dict) else None
-    return merged_history([sector_points(kpi, sm), collected_points(kpi, kc), business_points(kpi, current, row),
-                           page_points(kpi, st, ratios, valuation, fye_month)], current)
+    filed, collected = one_basis(sector_pairs(kpi, sm), collected_pairs(kpi, kc))
+    return merged_history([filed, collected, business_points(kpi, current, row), page_points(kpi, st, ratios, valuation, fye_month)], current)
 
 
 def peer_history(kpi: lens.KPI, peer: dict) -> dict[str, float]:
@@ -390,7 +426,8 @@ def peer_history(kpi: lens.KPI, peer: dict) -> dict[str, float]:
     yearly history (PEER_SERIES), state "ok" only."""
     from ..model import ratios as R
     out: dict[str, float] = {}
-    for p in sector_points(kpi, peer.get("sector_metrics")) + collected_points(kpi, peer.get("kpi_collect")):
+    filed, collected = one_basis(sector_pairs(kpi, peer.get("sector_metrics")), collected_pairs(kpi, peer.get("kpi_collect")))
+    for p in filed + collected:
         out.setdefault(p.period.end[:7], p.value)
     fig = peer.get("figures")
     f = next((f for f in kpi.figure if f.bucket in ("figures", "working_capital") and f.key in PEER_SERIES), None)

@@ -319,9 +319,24 @@ def _year_before(rows: list[dict], end: date) -> dict | None:
     return next((r for r in rows if 350 <= (end - r["end"]).days <= 380), None)
 
 
-def read_india(symbol: str, family: str, nse, fetch=None, pause: float = PAUSE) -> dict:
+BACKFILL = 3                    # hist201: earlier quarters' own filings read at most, a read, for the figures one filing states alone
+HIST_V = 1                      # hist201: a bank's or insurer's piece read with its earlier quarters; one kept before is read once more, on
+                                # the worker (hist_due), never in a dive's own time, never again once read so
+POINT_KEYS = {"bank": ("gnpa_f", "nnpa_f", "cet1", "nim", "casa"), "insurer": ("solvency",)}
+
+
+def point_figures(family: str, p: dict, filed: str = "", kind: str = "") -> dict:
+    """hist201: the figures one results filing states on its own (a bank's gross and net NPA and CET1, NIM and CASA where filed; an
+    insurer's solvency), each {"v", "period", "source"}: what an earlier quarter's filing gives with no other filing beside it."""
+    got = bank_figures(p, filed=filed) if family == "bank" else insurer_figures(p, None, kind, filed=filed)
+    return {k: got[k] for k in POINT_KEYS.get(family, ()) if k in got}
+
+
+def read_india(symbol: str, family: str, nse, fetch=None, pause: float = PAUSE, have: set | None = None, backfill: int = 0) -> dict:
     """A bank's or an insurer's figures from the exchange: its results list, then the latest filing, the one a year before and, for a bank
-    whose latest has no balance sheet, the latest half-year filing and the one a year before (five reads at most)."""
+    whose latest has no balance sheet, the latest half-year filing and the one a year before (five reads at most). hist201: with
+    `backfill`, the earlier quarters' filings of the last HISTORY_MAX that `have` (the period ends already kept, ISO) lacks give their own
+    figures (point_figures) in "earlier", at most `backfill` further reads (a filing already read here, the year before's, costs none)."""
     from .. import shareholders
     fetch = fetch or (lambda url: shareholders.fetch_xbrl(nse, url))
     data = nse._get(LIST_PATH, {"index": "equities", "symbol": symbol, "type": "Integrated Filing- Financials"}, referer=REFERER, circuit="metrics")
@@ -354,7 +369,19 @@ def read_india(symbol: str, family: str, nse, fetch=None, pause: float = PAUSE) 
         got = bank_figures(cur, ago, half, half_ago, filed=top["filed"])
     else:
         got = insurer_figures(cur, ago, top["kind"], filed=top["filed"])
-    return {"family": family, "kind": top["kind"], "end": cur["end"], "metrics": got}
+    earlier, spent = [], 0
+    for r in rows[1:HISTORY_MAX + 1] if backfill else []:
+        if r["end"].isoformat() in (have or set()):
+            continue
+        if r["url"] not in docs:
+            if spent >= backfill:
+                continue
+            spent += 1
+        d = doc(r)
+        pts = point_figures(family, d, r["filed"], r["kind"]) if d and d.get("end") == r["end"].isoformat() else {}
+        if pts:
+            earlier.append({"end": d["end"], "metrics": pts})
+    return {"family": family, "kind": top["kind"], "end": cur["end"], "metrics": got, **({"earlier": earlier} if earlier else {})}
 
 
 # ---------- the SEC's company facts ----------
@@ -689,7 +716,11 @@ def read(region: str, symbol: str, family: str) -> dict | None:
             nse = getattr(feed, "nse", feed)
             if nse is None:
                 return None
-            got = read_india(symbol, family, nse)
+            old = stored(region, symbol) or {}
+            have = {str(h.get("end")) for h in [old] + list(old.get("history") or []) if isinstance(h, dict) and h.get("end")}
+            got = read_india(symbol, family, nse, have=have, backfill=BACKFILL)
+            if got.get("metrics"):
+                got = {**got, "hist_v": HIST_V}
     except Exception as e:
         print("sector metrics: not read:", region, symbol, type(e).__name__, str(e)[:100])
         return None
@@ -706,17 +737,45 @@ def read(region: str, symbol: str, family: str) -> dict | None:
 HISTORY_MAX = 11                # cdeck2a: earlier periods' figures kept beside the latest (12 periods in all)
 
 
+def _restated(m: dict, was: dict | None) -> dict:
+    """hist201: a period's figure read again: the one kept, as first filed, when it states the same figure (any field the new read adds
+    beside it), the new one when nothing was kept, else the new one with the one it replaces (the filing restated it: "restated":
+    {"v", "source"})."""
+    if not isinstance(was, dict) or was.get("v") is None or m.get("v") is None:
+        return m
+    if abs(float(m["v"]) - float(was["v"])) < 1e-9:
+        return {**m, **was}
+    return {**m, "restated": {"v": was["v"], "source": was.get("source")}}
+
+
 def with_history(new: dict, old: dict | None) -> dict:
     """cdeck2a (company plan 4, page 4: a measure over 8 to 12 periods): `new` with the figures of the period `old` held (when it is an
     earlier one) kept in `new["history"]`: [{"end", "metrics": {key: {"v", "period", "source", "unit", "base"}}}], newest first, one per period,
-    at most HISTORY_MAX. The figures themselves are as they were read; nothing is worked out again."""
+    at most HISTORY_MAX. The figures themselves are as they were read; nothing is worked out again. hist201: the earlier quarters' own
+    figures a read gave (`new["earlier"]`) fill a period's figures it lacks, never replacing one kept; a figure read again that states
+    another value than the one kept keeps that one beside it ("restated")."""
+    earlier = [h for h in new.pop("earlier", None) or [] if isinstance(h, dict) and h.get("end")] if isinstance(new, dict) else []
     if not isinstance(old, dict):
-        return new
+        old = {}
+    if old.get("end") and old.get("end") == new.get("end"):
+        new = {**new, "metrics": {k: _restated(m, (old.get("metrics") or {}).get(k)) if isinstance(m, dict) else m
+                                  for k, m in (new.get("metrics") or {}).items()}}
     hist = [h for h in old.get("history") or [] if isinstance(h, dict) and h.get("end")]
     if old.get("end") and old.get("metrics") and old.get("end") != new.get("end"):
-        slim = {k: {f: m[f] for f in ("v", "period", "source", "unit", "base") if m.get(f) is not None}
+        slim = {k: {f: m[f] for f in ("v", "period", "source", "unit", "base", "restated") if m.get(f) is not None}
                 for k, m in (old.get("metrics") or {}).items() if isinstance(m, dict) and m.get("v") is not None}
         hist = [{"end": old["end"], "metrics": slim}] + hist
+    for e in earlier:
+        at = next((h for h in hist if str(h["end"]) == str(e["end"])), None)
+        if at is None:
+            hist.append({"end": e["end"], "metrics": dict(e.get("metrics") or {})})
+        else:
+            mets = dict(at.get("metrics") or {})
+            for k, m in (e.get("metrics") or {}).items():
+                mets[k] = _restated(m, mets[k]) if k in mets else m
+            hist[hist.index(at)] = {**at, "metrics": mets}
+    if not hist:
+        return new
     seen, out = {new.get("end")}, []
     for h in sorted(hist, key=lambda h: str(h["end"]), reverse=True):
         if h["end"] in seen or (new.get("end") and str(h["end"]) > str(new.get("end"))):
@@ -784,7 +843,13 @@ def _work():
                 _worker["on"] = False
                 return
             region, symbol, family, *again = _q.pop(0)
-        if again and again[0]:
+        if again and again[0] == "hist":
+            # hist201: a bank's or insurer's piece kept before its earlier quarters were read: read once more, with them
+            if hist_due(stored(region, symbol), family):
+                from .. import memguard
+                with memguard.heavy("sector metrics: earlier quarters"):
+                    read(region, symbol, family)
+        elif again and again[0]:
             # r69e: a property owner's piece read again for its FFO lines, once (it is kept with them), in the memory guard's turn; e79: or
             # for the revenue its shares are of ("rev": a piece read before that revenue was kept with it)
             if not (fresh_piece if again[0] == "rev" else current_piece)(stored(region, symbol)):
@@ -812,6 +877,28 @@ def queue(region: str, symbol: str, family: str, again: bool | str = False) -> N
     threading.Thread(target=_work, name="sector-metrics", daemon=True).start()
 
 
+HIST_RETRY = 86400.0
+_hist_tried: dict = {}
+
+
+def hist_due(piece: dict | None, family: str) -> bool:
+    """hist201: a bank's or insurer's piece with figures of a period, kept before its read kept the earlier quarters' own figures (no
+    "hist_v")."""
+    return (family in ("bank", "insurer") and isinstance(piece, dict) and bool(piece.get("metrics")) and bool(piece.get("end"))
+            and int(piece.get("hist_v") or 0) < HIST_V)
+
+
+def want_history(region: str, symbol: str, piece: dict | None, family: str = "") -> bool:
+    """hist201: a kept piece due its earlier quarters (hist_due) queued for one more read on the worker (whoever reads it is served it as
+    it is: a dive, a company's deck), tried at most once a HIST_RETRY when the read fails. Whether it was queued."""
+    family = family or str((piece or {}).get("family") or "")
+    if not hist_due(piece, family) or time.time() - _hist_tried.get((region, symbol), 0.0) < HIST_RETRY:
+        return False
+    _hist_tried[(region, symbol)] = time.time()
+    queue(region, symbol, family, again="hist")
+    return True
+
+
 def reader(region: str, fresh: bool = False, budget: float = BUDGET):
     """A dive's reader: (symbol, family) -> the stored piece, read now while the budget lasts, else queued for the worker (None, said as
     pending). With `fresh` (a Refresh) a stored piece is read again while the budget lasts."""
@@ -820,6 +907,7 @@ def reader(region: str, fresh: bool = False, budget: float = BUDGET):
     def get(symbol: str, family: str):
         kept = stored(region, symbol)
         if kept is not None and not fresh:
+            want_history(region, symbol, kept, family)      # hist201: its earlier quarters read once, on the worker
             return kept
         if until[0] is None:
             until[0] = time.time() + budget

@@ -14,7 +14,9 @@ gates/run.held_under_a): a page a reader finds wrong is never a clean build, wha
   D1, reads the boxes, so a page of one card reads as full);
 - W7 (fix200) a title's figure its own chart draws differently: the title states a measure of the company's (its cash from operations to
   net profit) that a chart on the same page draws, as a figure the chart does not draw (the live MSFT deck: "131.0% of net profit over
-  five years", the years added up, over a chart whose latest point read 136.8%).
+  five years", the years added up, over a chart whose latest point read 136.8%). hist201: an industry measure too ("kpi:gnpa@Sep 2026"):
+  a lender page's title states the latest and first periods its chart draws, never another period's figure; a family median is no
+  measure of the company's.
 
 Pure: each reads the document's JSON (and the model for W3, the laid-out pages for W6). Nothing here changes a document."""
 from __future__ import annotations
@@ -302,6 +304,8 @@ def _own_measure(ref: str, sym: str) -> str | None:
         key = rest
     elif head == "co" and sym and rest.startswith(f"{sym}:"):
         key = rest[len(sym) + 1:]
+    elif head == "kpi" and ":median" not in rest:      # hist201: an industry measure of the company's, never its family median
+        key = "kpi:" + rest
     else:
         return None
     return SPAN_YEARS.sub("", key.split("@", 1)[0]) or None
