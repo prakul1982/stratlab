@@ -27,7 +27,6 @@ from zoneinfo import ZoneInfo
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from . import tax_pass  # noqa: E402  (pass146: the tax pass unlocks the tax features)
 from . import family
-from . import company_deck  # noqa: E402  (cdeck186: the company page's other sections in the company deck)
 from fastapi.concurrency import run_in_threadpool
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
@@ -74,7 +73,7 @@ from . import last_session
 from . import money_itr, money_us_routes
 from . import rules, rules_watch
 from . import suggest
-from . import admin, audit, compute, invoices, pricing, basket, platform_check, billing, checklist, db, deck, deepdive, fixtures, importer, industry, investor, report_card, universes
+from . import admin, audit, compute, invoices, pricing, basket, platform_check, billing, checklist, db, deepdive, fixtures, importer, industry, investor, report_card, universes
 from .ai_providers import last_from_cache
 from .ai_providers import health as ai_health
 from . import ai_admin, ai_providers, library_admin
@@ -3440,9 +3439,9 @@ def _keep_reads(sym: str, items, insider, days: int) -> None:
         kept.keep_filings("IN", sym, items, days)
         if insider is not None and not getattr(insider, "stale_at", None):
             kept.keep_trades("IN", sym, list(insider), filings_mod.DEALS_DAYS)
-        from . import company_deck
-        kept.keep_closes("IN", sym, company_deck._bars_from_cache(sym, "IN"), "the server's daily candles")
-        kept.keep_closes("IN", company_deck.INDEX["IN"][0], company_deck._index_from_cache("IN"), "the server's daily candles")
+        from .deckkit import market as market_cache
+        kept.keep_closes("IN", sym, market_cache.bars_from_cache(sym, "IN"), "the server's daily candles")
+        kept.keep_closes("IN", market_cache.INDEX["IN"][0], market_cache.index_from_cache("IN"), "the server's daily candles")
     except Exception as e:
         print("company kept: not kept:", sym, type(e).__name__, str(e)[:100])
 
@@ -5069,20 +5068,6 @@ def tax_export_file(fy: int = Query(..., ge=2000, le=2100), format: str = Query(
                     headers={"Content-Disposition": f'attachment; filename="{name}.csv"'})
 
 
-def deck_cover(sym: str, base: dict) -> str:
-    """The deck cover's description: the first paragraph of the one the company page leads "What they do" with (its
-    encyclopedia entry, as the page last read it), else the first of the filed profile (DD-053: the cover opened with the
-    profile's history paragraph, the page's second). Never a fresh call to the encyclopedia while the deck is made."""
-    p = base.get("p") or {}
-    try:
-        w = research_hub.wiki.company(p.get("name") or sym, cached=True)
-    except Exception:
-        w = None
-    text = str((w or {}).get("extract") or p.get("about") or "")
-    first = next((x.strip() for x in re.split(r"\n\s*\n|\n", text) if len(x.strip()) > 30), text.strip())
-    return first[:1200]
-
-
 def company_deck_reads(sym: str, region: str, base: dict) -> dict:
     """cdeck2b (company plan 6.3, one click): the reads a company's deck is missing (its business read, its report card), as callables
     the company engine's reads.py runs in the background within its shared daily budget. They are stored for everyone and count as the
@@ -5092,11 +5077,13 @@ def company_deck_reads(sym: str, region: str, base: dict) -> dict:
         want = company_reads.missing(region, sym, base.get("docs"))
         if company_reads.filings_missing(region, sym):     # cdeck3b: the pledge, results XBRL and related parties, read with the click
             want.append("filings")
+        # rm199: the company's own page when none is stored, and its peers' pages not stored (the peers page), by the same rules
+        pages = company_reads.page_runners(region, sym)
     except Exception as e:
         print("company deck reads: not checked:", type(e).__name__, str(e)[:120])
         return {}
     if not want:
-        return {}
+        return pages
     us = region == "US"
     key = f"US:{sym}" if us else sym
     p = base.get("p") or {}
@@ -5121,7 +5108,7 @@ def company_deck_reads(sym: str, region: str, base: dict) -> dict:
         report_card.store(key, got)
     def filings():
         company_reads.read_filings(region, sym)
-    return {k: fn for k, fn in (("documents", documents), ("card", card), ("filings", filings)) if k in want}
+    return {**pages, **{k: fn for k, fn in (("documents", documents), ("card", card), ("filings", filings)) if k in want}}
 
 
 def company_deck_audience(profile: dict) -> str:
@@ -5145,40 +5132,35 @@ def deep_dive_deck(symbol: str, region: str = "IN", format: str = "pptx", profil
     if why := deck_refusal(profile, "company", "pdf" if format == "pdf" else "pptx"):
         upgrade(why, "deck_limit")
     marks = {k: check_deep(profile, k, sym, region) for k in ("deepdive", "deck")}   # both limits before either counts
-    for k, mark in marks.items():
-        if mark:
-            db.add_usage(profile["id"], k)
-            db.add_usage(profile["id"], mark)
-    # cdeck186: and what the company page shows besides the deep dive (price, holders, peers, the AI read, events), from what is stored
-    # cdeck1b (company plan 6.1): the company's mode. v1 (the default): today's deck, exactly as before. shadow: today's deck, and the
-    # engine's build queued behind it and graded. v2: the best graded version, 202 while its build runs (DeepDive.tsx asks again).
+
+    def count() -> None:
+        # rm199: counted once a file is sent (as a theme's deck is), never for a 202 or a refusal (no figures stored, no build passing)
+        for k, mark in marks.items():
+            if mark:
+                db.add_usage(profile["id"], k)
+                db.add_usage(profile["id"], mark)
+    # rm199 (the owner: "scrap the old one fully and let the new one take over everything"): the company engine's deck only (company
+    # plan 6.1). "v2" (the default): the best graded version, 202 while its reads or its build run (DeepDive.tsx asks again);
+    # "last_good" (the rollback): the last passing build only. Never today's deck: no figures stored (404) or no build passing (503) is
+    # said plainly.
     md = company_serve.served_mode(region, sym)
+    last_good = md == "last_good"
     fmt_ = "pdf" if format == "pdf" else "pptx"
     name = (base.get("p") or {}).get("name") or sym
     # cdeck2b (company plan 6.3): one click. The engine's deck never asks the reader to press another button: the reads it is missing
-    # start with the click (shadow builds wait for them too)
-    if md in ("v2", "shadow") and (runners := company_deck_reads(sym, region, base)):
-        company_serve.start_reads(region, sym, runners)        # v2 waits for them (202 meanwhile); a shadow build waits for them
-    if md == "v2":
-        aud = company_deck_audience(profile)
-        got = company_serve.v2_file(region, sym, fmt_, name, **({"audience": aud} if company_serve.wide(aud) else {}))
-        if isinstance(got, dict):
-            return JSONResponse(status_code=202, content=got, headers={"Retry-After": str(got.get("retry_after") or 10)})
-        if isinstance(got, bytes):
-            return Response(got, media_type=company_serve.MIME[fmt_],
-                            headers={"Content-Disposition": f'attachment; filename="{sym}-deep-dive.{fmt_}"'})
-    view = {**deep_view(sym, base), "cover": deck_cover(sym, base), "company": company_deck.gather(sym, region, base)}
-    if format == "pdf":
-        body = deck.build_pdf(view)
-        if md == "shadow":
-            company_serve.shadow(region, sym, name, pdf=body, view=view)
-        return Response(body, media_type="application/pdf",
-                        headers={"Content-Disposition": f'attachment; filename="{sym}-deep-dive.pdf"'})
-    body = deck.build(view)
-    if md == "shadow":
-        company_serve.shadow(region, sym, name, view=view)
-    return Response(body, media_type="application/vnd.openxmlformats-officedocument.presentationml.presentation",
-                    headers={"Content-Disposition": f'attachment; filename="{sym}-deep-dive.pptx"'})
+    # start with the click (rm199: the company's own page and its peers' pages too, when they are not stored)
+    if not last_good and (runners := company_deck_reads(sym, region, base)):
+        company_serve.start_reads(region, sym, runners)        # the click waits for them (202 meanwhile)
+    aud = company_deck_audience(profile)
+    got = company_serve.v2_file(region, sym, fmt_, name, last_good=last_good, **({"audience": aud} if company_serve.wide(aud) else {}))
+    if isinstance(got, dict):
+        return JSONResponse(status_code=202, content=got, headers={"Retry-After": str(got.get("retry_after") or 10)})
+    if isinstance(got, bytes):
+        count()
+        return Response(got, media_type=company_serve.MIME[fmt_],
+                        headers={"Content-Disposition": f'attachment; filename="{sym}-deep-dive.{fmt_}"'})
+    got = got if isinstance(got, company_serve.Final) else company_serve.not_ready(name, sym)
+    err(got.status, got.code, got.message)
 
 
 @app.get("/research/deep/{symbol}/web")
@@ -5191,9 +5173,7 @@ def deep_dive_web(symbol: str, region: str = "IN", open: bool = False, profile=D
     (`open=1`). Built from what is stored only: no live read, and no read started (the deck's click starts those)."""
     region = deep_region(region)
     sym = deep_symbol(symbol, region)
-    md = company_serve.served_mode(region, sym)
-    if md != "v2":
-        return ok({"engine_mode": md})
+    md = company_serve.served_mode(region, sym)          # rm199: "v2" or "last_good" (the rollback): the engine's page either way
     if deck_refusal(profile, "company", "pdf"):
         return ok({"engine_mode": "v2", "locked": True})
     mark = f"deck:{region}:{sym}"
@@ -5204,7 +5184,7 @@ def deep_dive_web(symbol: str, region: str = "IN", open: bool = False, profile=D
         if got := check_deep(profile, "deck", sym, region):
             db.add_usage(profile["id"], "deck")
             db.add_usage(profile["id"], got)
-    got = company_serve.v2_web(region, sym, "", audience=company_deck_audience(profile))
+    got = company_serve.v2_web(region, sym, "", audience=company_deck_audience(profile), last_good=md == "last_good")
     if got.get("preparing"):
         return JSONResponse(status_code=202, content=got, headers={"Retry-After": str(got.get("retry_after") or 10)})
     return ok(got)

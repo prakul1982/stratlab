@@ -87,7 +87,7 @@ _RUN_IN = re.compile(r"\s+Business(?:\s+(?:Overview|Segments?|Verticals?|Highlig
 
 def _sentences_ok(t: str, name: str, model: ThemeModel | None, limit: int) -> str:
     from ...intel import theme_base as B
-    from ... import guide_primer as P
+    from ...deckkit import primer as P
     keep = []
     t = re.sub(r"\b(Ltd|Inc|Corp|Co|Pvt)\.\s+\(", r"\1 (", str(t or ""))        # "Asahi India Glass Ltd. (AIS) is": one sentence
     t = re.sub(r"(?<=[a-z]{3})\.(?=[A-Z][a-z])", ". ", t)       # "touch-points.The ICICI group": two sentences, no space between

@@ -355,7 +355,7 @@ def two_company_layers(monkeypatch):
     """The test theme's layers have two companies with figures: these tests check how a post is written and stored, so they lower the
     floors to two (R25 raised them to three; the floor itself is checked in test_a_layer_of_two_companies_is_never_notable). (updated on
     purpose, blog2: a theme post's table is the deck's, so the deck's floor is lowered with the dive's)"""
-    from app import deck
+    from app.deckkit import figures as deck          # rm199: the deck's figure rules moved out of deck.py
     monkeypatch.setattr(D, "COMPARE_MIN", 2)
     monkeypatch.setattr(D, "MIN_BASE", 2)
     monkeypatch.setattr(deck, "MIN_BASE", 2)

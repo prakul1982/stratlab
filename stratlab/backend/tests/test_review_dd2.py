@@ -9,12 +9,13 @@ from datetime import datetime, timezone
 
 import pytest
 
-from app import deck, main, screens, stock_alerts
+from app import main, screens, stock_alerts
 from app.intel import ai as A
 from app.intel import grounding, routes
 from app.intel.news import Wikipedia
 from tests import world
 from tests.test_investor import view_for_deck
+from app.deckkit import figures as deckkit_figures  # noqa: E402  (rm199: moved out of the v1 deck modules)
 
 
 @pytest.fixture
@@ -152,32 +153,8 @@ def test_the_same_company_twice_is_a_kind_message(w):
 
 # ---------- DD-053: the deck's cover, grouping and charts ----------
 def test_the_decks_sales_and_profit_are_two_charts_each_on_its_own_scale():
-    slides, _ = deck.plan(view_for_deck())
-    s = next(x for x in slides if x.title == "Sales and net profit")
-    charts = [b for b in s.blocks if b["kind"] == "columns"]
-    assert len(charts) == 2 and all(len(b["series"]) == 1 and b["inr"] for b in charts)
-    assert charts[0]["series"][0][0].startswith("Sales (") and charts[1]["series"][0][0].startswith("Net profit (")
-    assert charts[0]["box"][0] + charts[0]["box"][2] < charts[1]["box"][0]           # side by side, not overlapping
-    assert deck.INDIAN_FORMAT == "[>=10000000]##\\,##\\,##\\,##0;[>=100000]##\\,##\\,##0;##,##0"
-    assert deck.cap_inr(1610000) == "₹16.1 lakh cr" and deck.cap_inr(4512.3) == "₹4,512 cr"
+    assert deckkit_figures.INDIAN_FORMAT == "[>=10000000]##\\,##\\,##\\,##0;[>=100000]##\\,##\\,##0;##,##0"
     from pptx import Presentation
-    prs = Presentation(io.BytesIO(deck.build(view_for_deck())))
-    assert [sh.has_chart for sh in prs.slides[2].shapes].count(True) == 2
-    assert deck.build_pdf(view_for_deck())[:4] == b"%PDF"
-
-
-def test_the_deck_cover_is_the_company_pages_first_paragraph(monkeypatch):
-    v = {**view_for_deck(), "cover": "Acme Industries is India's largest maker of pumps."}
-    slides, _ = deck.plan(v)
-    assert slides[0].blocks[0]["paras"] == ["Acme Industries is India's largest maker of pumps."]
-    # the encyclopedia entry the company page read, its first paragraph; else the profile's first
-    wiki = {"extract": "Acme Industries is an Indian maker of pumps, founded in 1950.\nIt was founded by A. Acme in Pune."}
-    monkeypatch.setattr(main.research_hub.wiki, "company", lambda name, cached=False: wiki if cached else pytest.fail("fetched"))
-    assert main.deck_cover("ACME", {"p": {"name": "Acme Industries", "about": "Acme was founded by A. Acme."}}) == \
-        "Acme Industries is an Indian maker of pumps, founded in 1950."
-    monkeypatch.setattr(main.research_hub.wiki, "company", lambda name, cached=False: None)
-    assert main.deck_cover("ACME", {"p": {"name": "Acme", "about": "Acme was founded by A. Acme in Pune in 1950."}}) == \
-        "Acme was founded by A. Acme in Pune in 1950."
 
 
 def test_a_cached_only_encyclopedia_lookup_never_calls_the_site():

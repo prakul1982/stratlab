@@ -59,6 +59,18 @@ def family_measures(family: str) -> list[dict]:
     return out
 
 
+def family_word(fam: str) -> str:
+    """lens200: the family as the page's titles say it, its lens file's own name in a sentence ("oil and gas", "non-bank lenders", "IT
+    services"), never its id with the underscores dropped ("oil gas", "nbfc"); the id's words when the library has no file for it."""
+    try:
+        from ....theme_engine.lens import library
+        sp = library.get(fam)
+    except Exception:
+        sp = None
+    name = sp.name if sp is not None and sp.name else str(fam or "").replace("_", " ")
+    return name if name[:2].isupper() else name[:1].lower() + name[1:]
+
+
 def measures(ctx: Ctx) -> list[dict]:
     """The page's measures in order: the family's, each with the model's KPI (or None), then the model's others. A measure is "shown"
     when the model has at least one period of it with a plain value."""
@@ -146,9 +158,18 @@ def mid(t: str) -> str:
                                                                    "Nov", "Dec")} else t
 
 
+_BALANCE_OVER = re.compile(r"^\s*((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* (?:19|20)\d{2}),\s*over the (?:fiscal )?year to "
+                           r"((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* (?:19|20)\d{2})\s*$", re.I)
+
+
 def period_words(label: str) -> str:
     """A measure's period as printed: its month and year, with a span said in words ("6 months to Sep 2026, annualised" prints "half year
-    to Sep 2026, annualised"): no digit is printed that is not a period's month and year (C1)."""
+    to Sep 2026, annualised"): no digit is printed that is not a period's month and year (C1). int198: a balance over a year's flow (US
+    inventory days, "Dec 2025, over the fiscal year to Dec 2025") is said once, "year to Dec 2025", so a tile's period stays on one line;
+    a balance dated before the year's end keeps both ("Sep 2025; year to Dec 2025")."""
+    b = _BALANCE_OVER.match(str(label or ""))
+    if b:
+        return f"year to {b.group(2)}" if b.group(1) == b.group(2) else f"{b.group(1)}; year to {b.group(2)}"
     t = _SPAN.sub(lambda m: SPAN_WORDS.get(m.group(1), "months to "), str(label or ""))
     if _digits(_MONTH_YEAR.sub("", t)):
         got = _MONTH_YEAR.findall(t)
@@ -206,7 +227,7 @@ def lens(ctx: Ctx):
     tiled = shown[:TILES_WITH_LINES] if lined else shown[:TILES_MOST] if multi else (shown + hidden)[:TILES_MOST]
     tiles = [_tile(ctx, m) for m in tiled]
     rest = [m for m in ms if m not in tiled and not m["shown"]]
-    word = fam.replace("_", " ")
+    word = family_word(fam)
     blocks = [S.visual("kpi_tiles", "lens_tiles", f"The {word} measures, latest period", {"tiles": tiles},
                        "Each tile is one of the industry's own measures: its latest value as the company disclosed it, the period it is "
                        "for and the family median where enough companies disclose it. A measure with no value says why: not stored yet, "
@@ -223,7 +244,7 @@ def lens(ctx: Ctx):
             return text(whole_clause(d, DEF_WORDS) if len(d) > DEF_WORDS else d) if d and not _digits(d) else None
         rrows = [S.row(m["id"], {"m": _name_cell(m), "what": what(m)}) for m in tiled if what(m) is not None]
         if len(rrows) >= 2:
-            rest_table = S.table("lens_rest", f"The {fam.replace('_', ' ')} measures, and what each one means", [S.col("m", "Measure"), S.col("what", "What it is")],
+            rest_table = S.table("lens_rest", f"The {word} measures, and what each one means", [S.col("m", "Measure"), S.col("what", "What it is")],
                                  rrows, "Every measure of the family, with its value or why it has none, is in the appendix.", priority=2)
     if rest:
         spans = []
@@ -232,11 +253,14 @@ def lens(ctx: Ctx):
             if not ms_:
                 continue
             spans.append({"text": (" " if spans else "") + STATUS[gap] + ": "})
+            # int198: the measures with no value are one compact line, their names only (units and why are in the table of every
+            # measure), so a family with many such measures (retail names eleven) never pushes the page's charts onto a second page
             for i, m in enumerate(ms_):
-                spans += ([{"text": ", " if i < len(ms_) - 1 else " and "}] if i else []) + [_name_cell(m)]
+                spans += ([{"text": ", " if i < len(ms_) - 1 else " and "}] if i else []) + [{"text": m["name"], "name": m["id"]}]
             spans.append({"text": "."})
         if rest_table is None:
-            blocks.append(S.words("lens_missing", spans + [{"text": " Why, for each, is in the table of every measure."}], priority=2))
+            blocks.append(S.words("lens_missing", spans + [{"text": " Why each has no value is in the table of every measure."}],
+                                  priority=2))
     if rest_table is not None:
         blocks.append(rest_table)
     if len(groups) < 2 and ctx.on_variants:

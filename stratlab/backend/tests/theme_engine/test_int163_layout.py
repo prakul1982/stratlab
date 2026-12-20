@@ -67,7 +67,7 @@ def test_a_foreign_reporters_amounts_carry_the_themes_currency_and_never_mix_a_t
     from app.theme_engine.gates.figures import f9
     from app.theme_engine.model.build import build_model
     from tests.theme_engine import r2b_fixtures as F
-    from tests.theme_engine.r3c_switch_run import golden_model
+    from tests.theme_engine.golden_model import golden_model          # rm199: moved out of the deleted r3c_switch_run.py
     _d, mem, _model, figs, _about = golden_model("us-reits")
     g = figs["GRTUF"]
     assert g.fx.currency == "CAD" and g.figures["cap"].currency == "USD" and g.figures["revenue"].currency == "USD"

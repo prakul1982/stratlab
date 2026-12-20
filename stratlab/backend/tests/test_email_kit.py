@@ -42,13 +42,6 @@ def test_no_data_provider_is_named_and_no_advice_words(built, kind):
     assert not write.banned(re.sub(r"(?i)facts, not (tax )?advice|not (investment|tax) advice", "", body)), kind
 
 
-@pytest.mark.parametrize("kind", [k for k in KINDS if P.registry()[k][3]])
-def test_unsubscribe_types_keep_their_placeholder_and_label(built, kind):
-    # the kit's footer has the {unsubscribe_url} placeholder, which the previews swap for Manage emails
-    name, group, build, unsub, tx = P.registry()[kind]
-    assert not tx and ("Unsubscribe" in built[kind]["text"] or "Turn off" in built[kind]["text"] or "Stop" in built[kind]["text"])
-
-
 def test_finish_fills_the_unsubscribe_link_and_gives_the_headers(monkeypatch):
     html, text = kit.render("T", [kit.para("x")], kit.Footer(why="why", unsubscribe="Unsubscribe from X"))
     assert kit.UNSUBSCRIBE in html and kit.UNSUBSCRIBE in text

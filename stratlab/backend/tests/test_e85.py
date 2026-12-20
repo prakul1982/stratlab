@@ -251,13 +251,6 @@ def test_a_reason_quoting_how_a_company_is_held_or_cut_after_its_subsidiaries_is
     assert "together with its subsidiaries" not in why and "specialty finance company" in why
 
 
-def test_a_row_placed_on_words_a_page_does_not_quote_is_not_marked_on_its_words():
-    """Fails on R84: Welltower "(on its words)" in the REITs deck beside "industry-supported" on its page."""
-    from app import deck as K
-    assert K.on_words({"by_words": True, "evidence": "description_verified"})
-    assert not K.on_words({"by_words": True, "evidence": "industry_code_supported"})
-
-
 def test_a_foreign_issuer_in_a_us_banks_layer_goes_to_the_foreign_banks_layer():
     """Fails on R84: UBS in "Custody and asset servicing banks", Banco Santander (Brasil) in "Mid-sized banks", HSBC and RBC apart."""
     vc = [{"layer": "Foreign banking groups earning loan interest", "companies": [{"ticker": "HSBC", "cap": 200}, {"ticker": "RY", "cap": 180}]},
@@ -382,20 +375,6 @@ def test_a_hotel_reit_s_words_say_property_is_its_business():
     assert not B.PROPERTY_SAYS.search("We operate casinos and hotels owned by third parties under management contracts")   # guard
 
 
-def test_the_decks_rule_says_list_supported_members_count_as_they_do():
-    """Fails on R84: "Only description-verified and industry-supported companies count" beside 6 list-supported core members with figures."""
-    from app import deck as K
-    assert "list-supported" in K.EVIDENCE_RULE_SAID
-
-
-def test_ffo_columns_only_in_a_reit_themes_value_chain():
-    """Fails on R84: the US Insurance deck's value chain carried P/FFO."""
-    from app import deck as K
-    rows = [{"layer": "A", "p_ffo": 14.0, "combined_ratio": 95.0}]
-    assert [c[0] for c in K.chain_family_cols(rows, "Insurance")] == ["combined_ratio"]
-    assert "p_ffo" in [c[0] for c in K.chain_family_cols(rows, "Real estate investment trusts")]
-
-
 def test_every_fall_from_description_verified_is_kept_with_its_reason():
     """Fails on R84: Software's 467 -> 395 fell with no reason in the deck or the change log."""
     from app.intel import theme_changes as C
@@ -417,9 +396,6 @@ def test_no_company_outside_the_stated_evidence_states_is_in_a_calculation_cohor
     states the deck's rule names (deck.EVIDENCE_RULE_SAID); not checked and other work are in none."""
     import glob
     import pathlib
-    from app import deck as K
-    for s_ in ("Description-verified", "industry-supported", "list-supported"):
-        assert s_ in K.EVIDENCE_RULE_SAID
     ok = {"description_verified", "industry_code_supported", "list_supported"}
     seen = 0
     for p in sorted(glob.glob(str(pathlib.Path(__file__).parent / "fixtures" / "themes_live" / "*" / "*.json"))):
@@ -455,14 +431,6 @@ def test_a_property_developers_layer_in_a_theme_of_another_business_is_folded_wi
     hotels = [{"layer": "Hotel property owners (lodging REITs)", "companies": [{"ticker": "HST"}]}]
     assert B.fold_scope_layers(hotels, "Hotels and casinos", "Hotels and casinos") == hotels          # guard: the theme's own kind
     assert B.PROPERTY_SAYS.search("The company is engaged in the construction of residential and commercial buildings")
-
-
-def test_a_small_share_of_companies_with_figures_says_its_selection_and_bias():
-    """Fails on R84: Biotech's figures of 85 of 807 core companies with no word of how they were chosen."""
-    from app import deck as K
-    line = K.selection_said({"n": 85, "total": 807, "share": 71, "of_what": "the theme's market value"})
-    assert line.startswith("The figures are of 85 of the theme's 807 companies") and "lean towards larger" in line
-    assert K.selection_said({"n": 60, "total": 100}) == ""
 
 
 def test_deck_check_fails_a_stated_cohort_rule_its_population_breaks_and_layer_words_only_warns():

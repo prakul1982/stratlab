@@ -76,7 +76,9 @@ test("the company page shows its header, price and tables while the news and the
   page.on("request", (r) => { const u = new URL(r.url()); if (u.pathname.startsWith("/research/company/")) asked.push(u.pathname + u.search); });
   const errors = await open(page, "/research/IN/TCS", [[/\/research\/company\/IN\/TCS\/more$/, held], [/\/research\/company\/IN\/TCS\/ai(\?|$)/, held]]);
   await expect(page.getByRole("heading", { name: /Tata Consultancy/ }).first()).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText("Prices as of")).toBeVisible();
+  // (changed on purpose, e2e198: rm199 serves the company engine's page, whose Dates row also reads "Prices as of …; figures to …": the
+  // header's own price line is the one asked for here)
+  await expect(page.getByText(/^Prices as of [^;]+$/)).toBeVisible();
   await expect(page.locator("#co-numbers")).toBeVisible();
   await expect(page.locator("#co-news")).toContainText("Loading the latest news");           // only the news card waits
   await expect(page.locator("#co-news .inv-news-row")).toHaveCount(0);

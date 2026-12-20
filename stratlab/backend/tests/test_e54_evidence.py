@@ -17,9 +17,10 @@ import json
 import re
 from datetime import date
 
-from app import deck, public_themes
+from app import public_themes
 from app.intel import theme_base, theme_changes as TC, theme_data as D, theme_routes as TR
-from tests.test_d53_fixes import DC, inputs, replay, synthetic_deck
+from tests.test_d53_fixes import DC, inputs, replay
+from app.deckkit import figures as deckkit_figures  # noqa: E402  (rm199: moved out of the v1 deck modules)
 
 WORDS = D._stems("Medical devices implants catheters surgical instruments")
 
@@ -46,95 +47,6 @@ def test_each_company_has_one_evidence_state_and_an_industry_code_is_never_its_o
     assert D.evidence_counts({"A": "description_verified", "B": "industry_code_supported"})["industry_code_supported"] == 1
 
 
-def test_the_universe_line_never_says_an_industry_code_is_confirmed_by_its_own_description_and_its_counts_add_up():
-    """Fails before: "100 checked (...): 100 confirmed by their own description, 0 not; 122 not checked yet" beside 18 companies with
-    figures and no words of their own (the live R53 Medical devices deck, p.4)."""
-    v = {"placements": {"base": 217, "added": 5}, "membership": {"placed": 100, "confirmed": 100, "not_confirmed": 0}, "membership_evidence": {"description_verified": 82, "industry_code_supported": 18}}
-    said = deck.membership_words(v, 222)
-    # l55 (R55, the owner's review of the live R54 decks, updated on purpose): each state by its name, never "confirmed"
-    assert ("membership checked 100 of 222 (the map's own picks, then the largest by market value): 82 description-verified, 18 "
-            "industry-supported, 122 not checked") in said
-    # the companies the membership check reached beyond the figures' window are among those checked
-    v2 = {**v, "membership_check": {"outside": {f"X{i}": "industry_code_supported" for i in range(50)} | {"Y": "description_verified"}}}
-    said2 = deck.membership_words(v2, 222)
-    assert "membership checked 151 of 222 (the map's own picks, then the largest by market value, and 51 more reached by the membership check)" in said2
-    assert "83 description-verified, 68 industry-supported, 71 not checked" in said2          # l55 (updated on purpose)
-    c = deck.reconciled_counts(v2, {"total": 222, "n": 76})
-    assert (c["checked"], c["confirmed"], c["split"]) == (151, 151, (83, 68))
-    assert deck.counts_words(c).startswith("Considered 222 · membership checked 151 of 222: 83 description-verified, 68 industry-supported, "
-                                           "71 not checked · with figures 76")          # l55 (updated on purpose)
-
-
-def test_the_membership_row_counts_the_industry_only_companies_and_every_wordless_one_is_among_them():
-    v = {"layers": [{"layer": "L", "companies": [{"symbol": "A", "name": "Alpha Inc", "status": "core", "revenue": 10.0, "what": "We make implants."},
-                                                 {"symbol": "B", "name": "Beta Inc", "status": "core", "revenue": 12.0, "what": None}]}],
-         "membership": {"placed": 2, "confirmed": 2, "not_confirmed": 0}, "membership_evidence": {"description_verified": 1, "industry_code_supported": 1}, "checks": {}}
-    rows = {r[0]: r for r in deck.confidence_rows(v, {"total": 2}, date(2026, 11, 14))}
-    # l55 (R55, updated on purpose): by the state's name
-    assert rows["Membership"][1] == ("1 of the 2 membership-checked are industry-supported (kept on their official industry only). "
-                                     "1 company with figures has no description in its own words yet: Beta Inc.")          # r69e (LIVE13B-009, updated on purpose): one company has
-    assert "1 description-verified, 1 industry-supported, 0 not checked" in rows["Universe"][1] and "confirmed" not in rows["Universe"][1]
-
-
-def test_on_the_live_r52_medical_devices_inputs_no_company_without_words_is_counted_as_confirmed_by_them():
-    """Fails before: every confirmed company was "confirmed by their own description", 214 of them with no words of their own shown."""
-    d = inputs("inputs_r52/meddev.json")
-    v, slides = synthetic_deck(d, replay(inputs("inputs_r52/meddev.json")))
-    ev = v["membership_evidence"]
-    assert sum(ev.values()) == v["membership"]["placed"]
-    wordless = deck.without_words(v)
-    assert len(wordless) <= ev["industry_code_supported"] + ev["list_supported"]
-    every = {c["symbol"]: c for b in v["layers"] for c in b["companies"]}
-    # r62 (updated on purpose, LIVE10A-004: an encyclopedia's ranking or a cut sentence is never printed as a company's own words; HCA's stored
-    # text is an encyclopedia's, "As of 2024, HCA Healthcare is ranked #61 on the Fortune 500"): a company confirmed by its own description
-    # shows those words, or, with no sentence of its own work a table can show, is said so on the deck (r60a), never quoted with another text
-    # (updated on purpose, e81, LIVE17A-002: a US record whose stored words are an encyclopedia's (read before the extract was kept apart:
-    # Boston Scientific's "... is an American biotechnology and biomedical engineering firm ...", Stryker's, Edwards') quotes none of them;
-    # every other one is quoted)
-    short = [c for c in every.values() if c.get("evidence") == "description_verified" and not c.get("what")]
-    assert len([c for c in short if theme_base.quotable(d["evidence"].get(c["symbol"]) or "", "US")]) <= 1
-    for c in every.values():
-        if c.get("evidence") == "description_verified" and c.get("what"):
-            assert "Fortune 500" not in c["what"], c["name"]
-    from tests.test_export import texts
-    t = "\f".join(texts([s]) for s in slides)
-    assert DC.check_text(t)["counts"]["evidence state"] == 0 and DC.check_text(t)["counts"]["population mismatch"] == 0
-
-
-# ---------- 2. core vs adjacent populations ----------
-def test_every_count_says_its_population_and_the_layers_add_up_to_core_plus_adjacent_on_the_live_r52_inputs():
-    """Fails before: "Companies, by count 183 of 222" beside an "Each layer" row of 222 companies with figures, nothing said of the 39
-    adjacent participants among them; the share of market value counted them in."""
-    d = inputs("inputs_r52/meddev.json")
-    v, slides = synthetic_deck(d, replay(inputs("inputs_r52/meddev.json")))
-    pop = deck.population(v)
-    assert pop["adjacent"] == 39 and pop["core"] == v["members_with_figures"]
-    cov = deck.coverage(v)
-    rows = {r[0]: r for r in deck.coverage_table(v, cov)}
-    assert rows["Companies, by count"][2].endswith("the theme's core members only, the 39 adjacent participants with figures apart")
-    assert rows["Each layer"][2].startswith(f"{pop['core']} core members + 39 adjacent participants = {pop['core'] + 39} with figures (adjacent layers: "
-                                            "Diagnostic and genetic testing labs, Hospital and care facility operators); companies with figures:")
-    # (changed on purpose, fix158: place182 added pharmaceutical packaging to the kinds of business a company's own first sentence may state
-    # as its principal one (theme_data.PRINCIPAL_KINDS, RC1); West Pharmaceutical's, "a designer and manufacturer of injectable pharmaceutical
-    # packaging and delivery systems", names no word of "Medical devices", so it is unverified, in no figure, the reason said: 183 became 182)
-    assert "with figures 182 core members" in deck.counts_words(deck.reconciled_counts(v, cov))
-    wst = next(c for b in v["layers"] for c in b["companies"] if c["symbol"] == "WST")
-    assert wst["status"] == "unverified" and wst["other_work"]["kind"] == "packaging" and wst["calc"]["in"] is False
-    assert [c["symbol"] for b in v["layers"] for c in b["companies"]
-            if c.get("status") == "unverified" and (c.get("other_work") or {}).get("kind") == "packaging"] == ["WST"]
-    # the share of market value is the core members'
-    adj = {x["symbol"] for x in v["adjacent"]}
-    vs = deck.value_share(v)
-    assert vs["value_with"] == sum(m.get("cap") or 0 for m in v["members"] if m["symbol"] not in adj and m.get("revenue") is not None
-                                   and (v["status"].get(m["symbol"]) != "unverified"))
-    names = [r[0] for s in slides if s.title.startswith(("The value chain by layer", "Layers side by side")) for b in s.blocks
-             if b["kind"] == "table" for r in b["rows"] if not isinstance(r, dict)]
-    assert "Hospital and care facility operators (adjacent)" in names and "Implantable devices" in names
-    foot = deck.page_said(deck.with_held(slides), "The value chain by layer")          # deck89 (changed on purpose): with its footnote in full in the appendix · deck89 round 2 (changed on purpose, coordinator 25 Nov: the full records are kept with the deck, on the theme's page, not printed)
-    assert deck.ADJACENT_NOTE in foot and f"The theme's totals are of its {pop['core']:,} core members with figures." in foot
-    assert deck.layer_count_flags(slides) == []                    # a layer's mark never makes its counts look like another layer's
-
-
 # ---------- 3. consolidated figures and ways of earning ----------
 def _layer(name, fam, mid, cos):
     return {"layer": name, "model": {"id": mid, "family": fam, "line": ""}, "companies": cos}
@@ -142,26 +54,6 @@ def _layer(name, fam, mid, cos):
 
 def _c(sym, tags=(), **kw):
     return {"symbol": sym, "name": f"{sym.title()} Corp", "status": "core", "revenue": 100.0, "model_tags": list(tags), "calc": {"in": True}, **kw}
-
-
-def test_whole_company_figures_of_another_way_of_earning_are_said_on_the_row_and_in_the_layers_notes():
-    """Fails before: a card lender that also processes payments, and a software house that also runs platforms, stood in their layers'
-    medians with nothing said (the live R53 Payments and Software decks)."""
-    lend = _layer("Card issuers and consumer lenders", "lending", "lending", [_c("COF", ["payments"]), _c("SYF"), _c("AXP", ["payments"], company_wide=True)])
-    got = deck.consolidated_of(lend)
-    assert [(c["symbol"], t) for c, t in got] == [("COF", ["payments"])]          # a company already marked a whole company is said so by that mark
-    note = deck.consolidated_note(got, True)
-    assert note == ("(consolidated): Cof Corp also earns from fees on the value or number of payments they process. Its figures are the whole "
-                    "company's, consolidated (no segment figures are stored), so the layer's medians include those other businesses.")
-    assert deck.consolidated_layers([lend]) == [("Card issuers and consumer lenders", 1)]
-    assert deck.consolidated_of(_layer("L", "lending", "lending", [_c("X", ["lending"])])) == []          # its own way of earning: nothing
-    soft = _layer("Enterprise software", "software", "software", [_c("MSFT")])
-    pay = _layer("Merchant acquiring and processing", "payments", "payments", [_c("FI")])
-    note2 = deck.profiles_note([{"layer": x["layer"]} for x in (lend, soft, pay)], {x["layer"]: x for x in (lend, soft, pay)})
-    assert note2.startswith("These layers earn in 3 different ways: interest on loans they make; licences and subscriptions for software they own; "
-                            "fees on the value or number of payments they process.")
-    assert "never ranked against each other: a ranking is made only among layers of one way of earning" in note2
-    assert deck.profiles_note([{"layer": "Enterprise software"}], {"Enterprise software": soft}) == ""
 
 
 # ---------- 4. the membership check moves on ----------
@@ -197,12 +89,6 @@ def test_each_stored_read_keeps_what_was_checked_and_the_checked_share_after_it(
     assert (two["checked"], two["step"]) == (226, 63) and two["history"] == [["2026-11-07", 163, 250, 0], ["2026-11-14", 226, 250, 0]]
     # the deck says the progress, and the tally adds up to the theme's companies
     v = {"membership": {"placed": 100, "confirmed": 100, "not_confirmed": 0}, "membership_evidence": {"industry_code_supported": 100}, "membership_check": two}
-    row = deck.progress_row(v, {"total": 250})
-    assert row[0] == "Membership checked" and row[1] == "226 of 250 (90%)"          # h56 (updated on purpose: 63 a read)
-    assert "24 not checked; the next 24 by market value checked each time the theme's figures are stored" in row[2]          # l55, h56 (updated on purpose)
-    assert row[2].endswith("Checked share after each stored version: 65% (07 Nov 2026) → 90% (14 Nov 2026).")
-    t = deck.evidence_tally(v, 250)
-    assert t["checked"] + t["membership_unverified"] == 250 and t["industry_code_supported"] == 226
 
 
 # ---------- the public page and the deck gate ----------
@@ -228,19 +114,6 @@ def test_the_public_page_says_each_companys_evidence_state_from_the_stored_dive(
     # (updated on purpose, LIVE10A-007: each cell carries its column's name for the phone's stacked rows)
     assert re.search(r'<td class="l" data-label="Ticker">B</td>.*?<td class="l" data-label="Membership">industry-supported \(official industry only\)</td>', page, re.S)
     assert re.search(r'<td class="l" data-label="Ticker">D</td>.*?<td class="l" data-label="Membership">not checked</td>', page, re.S) and "3 companies in 1 layer" in page
-
-
-def test_a_coverage_table_continued_on_the_next_page_is_checked_as_one_table():
-    """Fails before: the continued page alone lacked "Companies, by count", and the gate called the coverage unreconciled."""
-    rows = [["Screening", "10 considered", "x"], ["Companies, by count", "8 of 10", "y"]]
-    more = [["Each figure", "", "EBITDA margin 8"]]
-    assert deck.coverage_table_flags(rows + more, {"members_with_figures": 8}, {"total": 10}) == []
-    one, two = deck.Slide("Coverage", "x"), deck.Slide("Coverage, continued", "x")
-    one.add("table", (0, 0, 1, 1), head=deck.COVERAGE_HEAD, rows=rows)
-    two.add("table", (0, 0, 1, 1), head=deck.COVERAGE_HEAD, rows=more)
-    v = {"members_with_figures": 8, "placements": {"total": 10}, "members": [], "with_figures": 8}
-    got = deck.publication_gate([one, two], v)
-    assert not [x for x in got["dropped"] if x.get("why") == "coverage does not reconcile"], got["dropped"]
 
 
 def test_deck_check_finds_evidence_state_contradictions_and_population_mismatches():

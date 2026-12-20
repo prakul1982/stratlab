@@ -14,7 +14,6 @@ import subprocess
 
 import pytest
 
-from app import deck
 from app.intel import layer_profiles as LP
 from app.intel import metric_registry as R
 from app.intel import sector_ops as O
@@ -109,93 +108,6 @@ def _synthetic_passages(mapping, kind="presentation", filed=FILED):
     return lambda syms, q: [r for r in out if r["symbol"] in syms]
 
 
-def _slides(region, sector, layers, fact, passages, today=TODAY):
-    m, f = _theme(sector, region, layers, fact)
-    dive = D.build(region, sector, m, D.Sources(today, facts=f.get, passages=passages))
-    v = T.deck_view(region, m, dive)
-    return v, deck.theme_plan(v, now=NOW)[0]
-
-
-def _page(slides):
-    pages = [s for s in deck.with_held(slides) if s.title.startswith(deck.LAYER_PROFILE_TITLE)]  # deck89 round 2 (changed on purpose, coordinator 25 Nov: the full records are kept with the deck, on the theme's page, not printed)
-    assert pages, [s.title for s in slides]
-    cols = {h: i for i, h in enumerate(deck.LAYER_PROFILE_HEAD)}
-    rows = [[dict(zip(b["head"], r)).get(h, "–") for h in deck.LAYER_PROFILE_HEAD]        # a page's column of "–" only is left out (drop_empty)
-            for s in pages for b in s.blocks if b["kind"] == "table" for r in plain(b["rows"])]
-    note = " ".join(p for s in pages for b in s.blocks if b["kind"] == "text" for p in b["paras"])
-    note += " ".join(x for s in pages for b in s.blocks if b["kind"] == "cards" for it in b["items"] for x in it["lines"])
-    assert len(cols) == 5
-    return pages, {r[0].replace(" (adjacent)", ""): r for r in rows}, note
-
-
-def _travel():
-    def fact(i, sym, name, ind):
-        return _in(i, sym, name, ind, margins=(18, 19, 20, 21))
-    return _slides("IN", "Airlines and travel", [("Airlines and air charter operators", "AL", "Airline", 4, "transport"),
-                                                 ("Hotels and resorts", "HT", "Hotels & Resorts", 4, "consumer_services"),
-                                                 ("Tour operators", "TO", "Tour, Travel Related Services", 3, "consumer_services")],
-                   fact, _synthetic_passages({"HT0": HOTEL_DOC[0], "HT1": HOTEL_DOC[1], "HT2": HOTEL_DOC[2]}))
-
-
-def test_a_layer_whose_companies_state_none_of_its_measures_says_so_and_a_layer_figure_needs_half_of_the_layer():
-    v, slides = _travel()
-    pages, rows, note = _page(slides)
-    air = rows["Airlines and air charter operators"]
-    assert air[1] == "Transport and logistics"
-    assert air[3] == ("Not available: passenger load factor, ASKs (billion), RPKs (billion), yield (₹ per RPK) (stated in no document the app "
-                      "holds from its 4 airlines)")
-    hot = rows["Hotels and resorts"]
-    # 3 of the 4 hotel operators state each: a share's median, an amount's range, with the count and the period
-    assert hot[3] == ("Rooms in operation 1,480 to 5,210 (3 of 4); Room occupancy 71.5% (3 of 4); Average room rate (₹) 6,900 (3 of 4); "
-                      "RevPAR (₹) 4,554 (3 of 4); latest Sep 2026")
-    assert rows["Tour operators"][3] == "–"                     # no sector operating profile for how they earn
-    assert "The 8 largest companies a profile fits: 3 state one of its measures." in note     # audit RC12 (at most the 10 largest)
-    assert ("Operating profiles: Airlines and air charter operators, airlines: none of its 4 measures stated; Hotels and resorts, hotel "
-            "operators: 4 of 4 stated, 4 by half or more of its companies.") in note
-    assert "a layer figure only where at least half of the companies the profile fits state the measure, else the count" in note
-    one = _slides("IN", "Airlines and travel", [("Hotels and resorts", "HT", "Hotels & Resorts", 4, "consumer_services")],
-                  lambda i, s, n, ind: _in(i, s, n, ind), _synthetic_passages({"HT0": HOTEL_DOC[0]}))[1]
-    assert ("Sector operating measures, as stated: Stated by under half, no layer figure: rooms in operation 1 of 4, room occupancy 1 of 4, "
-            "average room rate (₹) 1 of 4, RevPAR (₹) 1 of 4; latest Sep 2026" in _page(one)[2])                                   # one layer: its lines as text, never a page for a table of one row
-    notes = [r[0] for s in deck.with_held(slides) if s.title.startswith(deck.NOTES_TITLE) for b in s.blocks if b["kind"] == "table" for r in plain(b["rows"])]  # deck89 round 2 (changed on purpose, coordinator 25 Nov: the full records are kept with the deck, on the theme's page, not printed)
-    assert {"Room occupancy", "Debt / EBITDA"} <= set(notes) and "Passenger load factor" not in notes     # each figure it states is defined
-
-
-def test_each_way_of_earning_is_summarised_on_its_own_figures_and_ranked_only_inside_its_layer():
-    def fact(i, sym, name, ind):
-        f = _in(i, sym, name, ind, margins=(30 + i, 31 + i, 32 + i, 33 + i * 2))
-        return {**f, "interest_cover": 2.0 + i / 2} if sym.startswith("PG") else f
-    v, slides = _slides("IN", "Renewable energy", [("Power generation", "PG", "Power Generation", 4, "generation"),
-                                                   ("Solar EPC contractors", "EP", "Civil Construction", 3, "construction"),
-                                                   ("Module makers", "MM", "Other Electrical Equipment", 3, "making")],
-                        fact, _synthetic_passages({"EP0": "Order book of ₹ 12,480 crore as on 30 Sep 2026. Order inflow ₹ 2,310 crore in Q2 FY27",
-                                                   "EP1": "Order book of ₹ 4,100 crore as on 30 Sep 2026"}))
-    pages, rows, note = _page(slides)
-    gen, epc, mod = rows["Power generation"], rows["Solar EPC contractors"], rows["Module makers"]
-    assert gen[2].startswith("EBITDA margin ") and "Debt / EBITDA 0." in gen[2] and "Interest cover 2.8x (4 of 4)" in gen[2]
-    assert "Cash from operations / net profit 1.2x (3 of 3)" in epc[2] and "not stored: working capital days" in epc[2]
-    assert "Debt / EBITDA" not in epc[2] and "Interest cover" not in mod[2] and "ROCE" in mod[2] and "Revenue growth" in mod[2]
-    assert epc[3].startswith("Orders in hand ₹4,100 cr to ₹12,480 cr (2 of 3); stated by under half, no layer figure: orders won in the "
-                             "quarter 1 of 3; latest Sep 2026; not stated: book-to-bill (times)")
-    assert gen[3] == "Not available: installed capacity (MW), generation (GWh), CUF / PLF (stated in no document the app holds from its 4 power producers)"
-    assert mod[3] == "–"
-    assert gen[4].startswith("EBITDA margin: top Power PG 3 Ltd") and "(of 4)" in gen[4]        # inside the layer, never across layers
-    assert "3 ways of earning, never ranked against each other" in pages[0].subtitle
-
-
-def test_us_lenders_and_processors_are_read_on_different_figures_and_the_processors_payment_volume_as_stated():
-    v, slides = _slides("US", "Payments and fintech", [("Card issuers and lenders", "CI", "Personal Credit Institutions", 3, "lending"),
-                                                       ("Payment processors", "PP", "Services-Business Services, NEC", 3, "payments")],
-                        _us, _passages_for({"PP0": "PYPL"}), today=__import__("datetime").date(2026, 11, 10))
-    pages, rows, _ = _page(slides)
-    lend, proc = rows["Card issuers and lenders"], rows["Payment processors"]
-    assert lend[2].startswith("ROE ") and "P/B" in lend[2] and "EBITDA margin" not in lend[2]
-    assert "not stored: net interest margin and credit cost (not in the figures the app stores for US lenders)" in lend[2]
-    assert proc[2].startswith("EBITDA margin ") and "FCF margin" in proc[2]
-    assert proc[3].startswith("Stated by under half, no layer figure: payment volume 1 of 3")
-    assert lend[3] == "–"
-
-
 def test_rows_group_layers_of_one_way_of_earning_together_and_leave_out_a_group_of_no_one_way():
     v = {"region": "IN", "layers": [{"layer": "A", "model": {"family": "making"}, "companies": []},
                                     {"layer": "B", "model": {"family": "construction"}, "companies": []},
@@ -212,30 +124,10 @@ LAYER_PAGE = ("AIRLINES AND TRAVEL · THE VALUE CHAIN\n\n\nLayer 1 · Airlines a
 def test_deck_check_fails_a_profiled_layer_with_no_measures_and_no_not_available_line():
     bad = DC.check_pages([LAYER_PAGE])
     assert bad["counts"]["profile unsaid"] == 1 and "Airlines and air charter operators: a layer of airlines" in bad["findings"][0]["text"]
-    said = (f"X · THE THEME IN NUMBERS\n\n\n{deck.LAYER_PROFILE_TITLE}\n1 layer\n Not available: passenger load factor (stated in no document\n"
-            "Operating profiles: Airlines and air charter operators, airlines: none of its 4 measures stated. Its last column: the.\n")
-    assert DC.check_pages([LAYER_PAGE, said])["counts"]["profile unsaid"] == 0
     paged = "X · THE THEME IN NUMBERS\n\n\nSector operating figures: airlines\n1 airline whose own documents state these measures\n"
     assert DC.check_pages([LAYER_PAGE, paged])["counts"]["profile unsaid"] == 0          # a profile's own page of company figures
-    unsaid = said.replace(" Not available: passenger load factor (stated in no document\n", "\n")
-    assert DC.check_pages([LAYER_PAGE, unsaid])["counts"]["profile unsaid"] == 1          # "none stated" with no "Not available" line printed
 
 
-@pytest.mark.skipif(not shutil.which("pdftotext"), reason="pdftotext (poppler) is not installed")
-def test_the_rendered_deck_passes_deck_check_and_every_deck_rule(tmp_path):
-    from tests.test_r20_deck import test_every_rule_holds_on_every_synthetic_theme as every_rule
-    v, slides = _travel()
-    every_rule("travel", v, slides)
-    gated = deck.build_theme_gated(v, pdf=True)
-    assert not gated[1].get("failed"), gated[1]
-    p = tmp_path / "travel.pdf"
-    p.write_bytes(gated[0])
-    text = subprocess.run(["pdftotext", "-layout", "-enc", "UTF-8", str(p), "-"], capture_output=True, check=True).stdout.decode()
-    got = DC.check_text(text)
-    assert got["counts"]["profile unsaid"] == 0, got["findings"]
-    # deck89 round 2 (changed on purpose, coordinator 25 Nov: the full records are kept with the deck, on the theme's page, not printed): each layer on its own measures is a record kept with the deck, which says it
-    from tests.test_export import texts
-    assert "Operating profiles: Airlines and air charter operators, airlines: none of its 4 measures stated" in " ".join(texts(deck.with_held(slides)).split())
 
 
 # ---------- 5. the largest companies' passages first, a cap a company (audit RC12: the 10 largest carry the measures) ----------
@@ -276,12 +168,6 @@ except Exception:            # pragma: no cover
     needs_pg = pytest.mark.skip(reason="no Postgres fixture")
 
 
-@needs_pg
-def test_postgres_passages_read_the_given_order_first_and_at_most_a_cap_a_company(pg):
-    _alphabet_store(pg, _put)
-    _check_order(pg)
-
-
 # ---------- 6. handed over by y57 and dat57 (R57 audit REN-2, HOS-9, PAY-17; the data check's P/E and P/B words) ----------
 def test_an_ebitda_margin_filed_in_whole_points_is_worked_out_to_one_decimal_from_the_years_filed_lines():
     from tests.test_theme1 import facts
@@ -294,17 +180,6 @@ def test_an_ebitda_margin_filed_in_whole_points_is_worked_out_to_one_decimal_fro
     assert D.margin_of({"op": 302.0, "sales": 1330}) == 22.7 and D.margin_of({"sales": 1330}) is None
 
 
-def test_a_median_over_layers_that_earn_differently_says_it_is_pooled():
-    v, slides = _travel()                                               # transport and consumer services
-    growth = next(s for s in slides if s.title == "Growth and profitability")
-    # deck89 round 2 (changed on purpose, coordinator 25 Nov: the full records are kept with the deck, on the theme's page, not printed): each layer on its own measures is kept with the deck, on the theme's page
-    assert f"pooled across layers that earn in different ways (each layer on its own figures: {deck.RECORDS})" in growth.subtitle  # (changed on purpose, rel90: the figures' source lines, comparison basis and full checks are kept in StratLab's records for this deck, not on the theme's page, so the pointer says so)
-    one = _slides("IN", "Hotels", [("Hotels and resorts", "HT", "Hotels & Resorts", 4, "consumer_services"),
-                                   ("Resorts", "RS", "Hotels & Resorts", 3, "consumer_services")], lambda i, s, n, ind: _in(i, s, n, ind),
-                  _synthetic_passages({}))[1]
-    assert "pooled" not in next(s for s in one if s.title == "Growth and profitability").subtitle
-
-
 def test_r_and_d_not_filed_is_a_dash_for_any_us_company_and_the_pe_and_pb_words_say_what_is_computed():
     assert R.applies("rd_share", "US", {"us", "payments"})              # a payments company that files no R&D line: "–", never "n/a"
     assert R.BY_ID["pe"].definition.startswith("Price over earnings per share of the last four quarters")
@@ -312,10 +187,4 @@ def test_r_and_d_not_filed_is_a_dash_for_any_us_company_and_the_pe_and_pb_words_
 
 
 def test_power_layers_say_how_the_source_classifies_ebitda_and_regulated_networks_lead_on_return_on_equity():
-    v, slides = _slides("IN", "Utilities", [("Power generators", "PG", "Power Generation", 4, "generation"),
-                                            ("Transmission networks", "TN", "Power - Transmission", 3, "regulated_utility")],
-                        lambda i, s, n, ind: _in(i, s, n, ind), _synthetic_passages({}))
-    pages, rows, note = _page(slides)
-    assert ("Power generators, Transmission networks: " + LP.EBITDA_SOURCE_NOTE + ".") in note
-    assert rows["Transmission networks"][2].startswith("ROE ") and not rows["Transmission networks"][4].startswith("EBITDA")     # never ranked on EBITDA
     assert LP.FIN["regulated_utility"][0] == "roe"

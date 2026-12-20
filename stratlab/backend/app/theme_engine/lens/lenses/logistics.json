@@ -1,0 +1,408 @@
+{
+ "family": "logistics",
+ "precedence": 26,
+ "name": "Logistics",
+ "names": "(?:contract|container|integrated|end-to-end|third-party|express|e-commerce|cold chain|rail|road|freight) logistics|logistics (?:services?|service providers?|providers?|compan(?:y|ies)|operators?|solutions?|parks?|carriers?|networks?|firms?)|freight|courier|express (?:parcel|delivery|cargo|transport)|parcel deliver\\w*|warehousing (?:and|&)|supply chain managers?|rail container|container (?:train|rail|freight)|inland (?:container )?depot|\\bCFS\\b|\\bICD\\b|truck(?:ing|load)|\\bLTL\\b|road transport|railroads?|intermodal|shipping|ship owners?|tankers?|dry bulk|vessel owners?|cold chain|\\b3PL\\b|third-party logistics|last-mile",
+ "theme": "logistic|freight|trucking|railroad|shipping",
+ "vetoes": [
+  {
+   "says": "airlines?|aviation|shipbuild|ship repair",
+   "why": "airlines and shipbuilders have their own lenses"
+  }
+ ],
+ "kpis": [
+  {
+   "id": "shipments",
+   "name": "Shipments",
+   "definition": "Shipments, parcels or consignments carried in the period",
+   "unit": "million",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "shipments"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0.001,
+    5000
+   ],
+   "core": true
+  },
+  {
+   "id": "tonnage",
+   "name": "Freight carried",
+   "definition": "Freight carried or handled in the period",
+   "unit": "million tonnes",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "freight_tonnage"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0.01,
+    2000
+   ],
+   "core": true
+  },
+  {
+   "id": "container_volume",
+   "name": "Containers handled",
+   "definition": "Containers handled in the period, in million twenty-foot equivalent units",
+   "unit": "million",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "container_volume"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0.001,
+    100
+   ],
+   "core": true
+  },
+  {
+   "id": "revenue_per_shipment",
+   "name": "Revenue per shipment",
+   "definition": "Revenue over shipments carried, as stated",
+   "unit": "₹",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "revenue_per_shipment"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    5,
+    100000
+   ],
+   "core": true
+  },
+  {
+   "id": "realisation_teu",
+   "name": "Revenue per container",
+   "definition": "Revenue over containers handled, as stated",
+   "unit": "₹",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "realisation_teu"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    500,
+    500000
+   ],
+   "core": true
+  },
+  {
+   "id": "volume_growth",
+   "name": "Volume growth",
+   "definition": "Volumes carried against the same period a year earlier, as stated",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "volume_growth"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -50,
+    100
+   ],
+   "core": true
+  },
+  {
+   "id": "ebitda",
+   "name": "EBITDA margin",
+   "definition": "Earnings before interest, tax, depreciation and amortisation over revenue, the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "accounts",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "ebitda"
+    }
+   ],
+   "range": [
+    -100,
+    100
+   ],
+   "core": true
+  },
+  {
+   "id": "asset_turns",
+   "name": "Asset turns",
+   "definition": "The year's revenue over the fixed assets at the year's end (net block), from the filed accounts",
+   "unit": "x",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "accounts",
+   "figure": [
+    {
+     "bucket": "working_capital",
+     "key": "fixed_asset_turnover"
+    }
+   ],
+   "reader": "ratios_table",
+   "range": [
+    0,
+    50
+   ],
+   "core": true
+  },
+  {
+   "id": "receivable_days",
+   "name": "Debtor days",
+   "definition": "Receivables over the year's revenue, in days, from the filed accounts",
+   "unit": "days",
+   "direction": "lower",
+   "period": "year",
+   "source_kind": "accounts",
+   "figure": [
+    {
+     "bucket": "working_capital",
+     "key": "receivable_days"
+    }
+   ],
+   "reader": "ratios_table",
+   "range": [
+    0,
+    400
+   ],
+   "core": true
+  },
+  {
+   "id": "roce",
+   "name": "Return on capital employed",
+   "definition": "Operating profit over the capital employed in the business, the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "accounts",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "roce"
+    }
+   ],
+   "range": [
+    -100,
+    200
+   ],
+   "core": true
+  },
+  {
+   "id": "ev_ebitda",
+   "name": "EV/EBITDA",
+   "definition": "Enterprise value over EBITDA (the valuation basis for capital-heavy businesses)",
+   "unit": "x",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "ev_ebitda"
+    }
+   ],
+   "core": true
+  },
+  {
+   "id": "warehouse_space",
+   "name": "Warehouse space",
+   "definition": "Warehouse space the company runs at the period's end",
+   "unit": "million sq ft",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "warehouse_space"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0.01,
+    1000
+   ],
+   "core": false
+  },
+  {
+   "id": "fleet",
+   "name": "Fleet",
+   "definition": "Trucks, rakes, aircraft or vessels the company runs at the period's end",
+   "unit": "count",
+   "direction": "neutral",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "vehicle_fleet"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    1,
+    100000
+   ],
+   "core": false
+  },
+  {
+   "id": "sales_1y",
+   "name": "Revenue growth",
+   "definition": "Revenue of the latest year against the year before",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "accounts",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "sales_1y"
+    }
+   ],
+   "range": [
+    -100,
+    1000
+   ],
+   "core": false
+  },
+  {
+   "id": "debt_ebitda",
+   "name": "Debt / EBITDA",
+   "definition": "Borrowings at the year's end over the year's EBITDA",
+   "unit": "x",
+   "direction": "lower",
+   "period": "year",
+   "source_kind": "accounts",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "debt_ebitda"
+    }
+   ],
+   "range": [
+    -50,
+    50
+   ],
+   "core": false
+  }
+ ],
+ "segments": [
+  {
+   "id": "express",
+   "name": "Express parcels",
+   "means": "Parcels delivered to homes and businesses",
+   "words": [
+    "express",
+    "parcel",
+    "courier",
+    "e-?commerce",
+    "last-mile"
+   ]
+  },
+  {
+   "id": "freight",
+   "name": "Road freight",
+   "means": "Full and part truckloads",
+   "words": [
+    "freight",
+    "truck",
+    "\\bFTL\\b",
+    "\\bPTL\\b",
+    "\\bLTL\\b",
+    "\\broad\\b"
+   ]
+  },
+  {
+   "id": "rail_container",
+   "name": "Rail and containers",
+   "means": "Containers moved by rail and handled at depots",
+   "words": [
+    "\\brail",
+    "container",
+    "\\bEXIM\\b",
+    "\\bICD\\b",
+    "\\bCFS\\b"
+   ]
+  },
+  {
+   "id": "warehousing",
+   "name": "Warehousing and supply chain",
+   "means": "Storing and handling goods for others",
+   "words": [
+    "warehous",
+    "supply chain",
+    "contract logistics",
+    "\\b3PL\\b",
+    "cold chain"
+   ]
+  },
+  {
+   "id": "shipping",
+   "name": "Shipping",
+   "means": "Ships that carry cargo",
+   "words": [
+    "shipping",
+    "tanker",
+    "vessel",
+    "dry bulk",
+    "fleet"
+   ]
+  },
+  {
+   "id": "forwarding",
+   "name": "Freight forwarding",
+   "means": "Arranging cargo on others' ships and planes",
+   "words": [
+    "forwarding",
+    "\\bNVOCC\\b",
+    "customs",
+    "multimodal"
+   ]
+  }
+ ],
+ "company": {
+  "valuation_basis": "ev_ebitda",
+  "flags_skip": [
+   "inventory_days_vs_sales"
+  ],
+  "flags_extra": [
+   "receivable_days_rise"
+  ],
+  "peer_scatter": [
+   "ev_ebitda",
+   "sales_growth"
+  ]
+ }
+}

@@ -27,12 +27,16 @@ test("LIVE14A-008: the sortable 'Every company' table fits its card at 1280 and 
   for (const width of [1440, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     await signedIn(page, width === 1280 ? 238 : 235, THEME_URL);
-    await expect(page.getByRole("heading", { name: "The whole chain in one table" })).toBeVisible({ timeout: 90_000 });
-    const box = page.locator("#numbers-leaders .k-tbl-wrap").first();
+    // (changed on purpose, e2e198: rm199 serves the engine's page: its ready line "Figures from the theme's model" (theme-v2-asof), not v1's
+    // "The whole chain in one table" heading; v1's 'Every company' table (#numbers-leaders) is the engine's "Every company counted, with its
+    // figures" table in the Appendix, held to the same fit)
+    await expect(page.getByTestId("theme-v2-asof")).toBeVisible({ timeout: 90_000 });
+    const box = page.locator(".k-tbl-wrap").filter({ has: page.getByRole("table", { name: "Every company counted, with its figures" }) }).first();
     await box.scrollIntoViewIfNeeded();
+    // (changed on purpose, e2e198: the engine's tables sort by a button laid over the header's words (.k-th-auto), held to one line the same)
     const m = await box.evaluate((el) => {
       const t = el.querySelector("table") as HTMLElement;
-      const heads = [...el.querySelectorAll("thead .k-th-sort")].map((b) => ({ text: (b as HTMLElement).innerText, h: (b as HTMLElement).getBoundingClientRect().height,
+      const heads = [...el.querySelectorAll("thead .k-th-sort, thead .k-th-auto")].map((b) => ({ text: (b as HTMLElement).innerText, h: (b as HTMLElement).getBoundingClientRect().height,
         w: Math.round((b.closest("th") as HTMLElement).getBoundingClientRect().width) }));
       const was = t.style.width;
       t.style.width = "min-content";
@@ -42,6 +46,7 @@ test("LIVE14A-008: the sortable 'Every company' table fits its card at 1280 and 
     });
     expect(m.natural, `room left for longer names and figures at ${width}`).toBeLessThanOrEqual(m.client * 0.88);
     expect(m.scroll, `the table scrolls sideways at ${width}`).toBeLessThanOrEqual(m.client + 1);
+    expect(m.heads.length, "the table has sortable headers").toBeGreaterThan(4);
     for (const h of m.heads) expect(h.h, `"${h.text}" wraps at ${width}`).toBeLessThan(30);
   }
 });

@@ -151,8 +151,8 @@ def results_days(region: str, sym: str) -> dict:
 
 
 def price_bars(region: str, sym: str) -> list[dict] | None:
-    from .. import company_deck
-    bars = company_deck._bars_from_cache(sym, region)
+    from ..deckkit.market import bars_from_cache
+    bars = bars_from_cache(sym, region)
     return [{"t": str(b.get("t"))[:10], "c": b.get("c")} for b in bars or [] if isinstance(b, dict) and b.get("c") is not None] or None
 
 
@@ -170,12 +170,12 @@ def peers(region: str, sym: str) -> dict | None:
 def kept_pieces(region: str, sym: str) -> dict | None:
     """cdeck2a: the kept trades, filings and month-end closes (figures/kept.py), each None when not kept."""
     from .figures import kept
-    from .. import company_deck
+    from ..deckkit.market import INDEX
     got = {"trades": kept.stored(kept.TRADES_KIND, region, sym), "filings": kept.stored(kept.FILINGS_KIND, region, sym),
            "closes": kept.stored(kept.CLOSES_KIND, region, sym)}
     if not any(got.values()):
         return None
-    code, name = company_deck.INDEX.get(region, ("", ""))
+    code, name = INDEX.get(region, ("", ""))
     idx = kept.stored(kept.CLOSES_KIND, region, code) if code else None
     got["index"] = {"code": code, "name": name, "closes": idx} if idx else None
     return got

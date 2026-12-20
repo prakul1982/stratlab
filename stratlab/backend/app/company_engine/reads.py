@@ -14,7 +14,15 @@ seconds and then builds with what it has. A deck built without a read drops the 
 ("not read yet"); the next click after they land gets the fuller deck (its inputs changed, so its model key did).
 
 The read functions themselves (`runners`: kind -> a no-argument callable that reads and stores) come from the caller (main.py, which holds
-the document readers and the AI clients); this module only decides, bounds and records. State is in memory and bounded (JOBS_KEPT)."""
+the document readers and the AI clients); this module only decides, bounds and records. State is in memory and bounded (JOBS_KEPT).
+
+rm199 (the sweep: 41 decks lost their peers page, and three companies with nothing stored drew a 1-page deck): two more reads, of stored
+company pages, by the same rules (`page_runners`):
+- "page": the company's own page (its reported figures) when none is stored, read first, so a company with nothing stored is built from
+  its page once it lands, or said plainly to have no figures stored (serve.not_stored);
+- "peers": the pages of the deck's peer set (the stored index's peers, at most PEER_PAGES of them, model/peers.MAX_PEERS) that are not
+  stored, one at a time, each kept where every company page is kept (stock_pages, its own bounds and per-minute builds); a busy minute
+  stops the round and the rest are read on a later click."""
 from __future__ import annotations
 
 import collections
@@ -23,13 +31,19 @@ import threading
 import time
 from datetime import datetime, timezone
 
-KINDS = ("documents", "card", "filings")
+KINDS = ("page", "documents", "card", "filings", "peers")
 READS_PER_DAY = 60
 READ_WAIT_MAX = 90.0
 READ_AGAIN = 6 * 3600.0
 READS_AT_ONCE = 1
 JOBS_KEPT = 200
-WORDS = {"documents": "the company's documents (its business, capex plans and measures)",
+PEER_PAGES = 15                  # peers whose pages one click reads at most (model/peers.MAX_PEERS: the peers a deck lists)
+BUSY_TRIES = 3                   # a page read that finds the minute's page builds used up waits BUSY_PAUSE and tries again, this many times
+BUSY_PAUSE = 20.0
+RUNNING_MAX = 600.0              # seconds a running read still counts as running for a company with nothing stored (serve.inputs_empty)
+WORDS = {"page": "the company's own page (its reported figures)",
+         "peers": "the peers' own pages (their figures, for the peers page)",
+         "documents": "the company's documents (its business, capex plans and measures)",
          "card": "the promises from its calls (the management report card)",
          "filings": "its shareholding and results filings (the promoter pledge, related parties, exceptional items)"}
 
@@ -101,6 +115,80 @@ def read_filings(r: str, sym: str, fill=None, now: datetime | None = None) -> di
     except Exception as e:
         print("company engine reads: filings not noted:", type(e).__name__, str(e)[:120])
     return got
+
+
+def _stored_page(r: str, sym: str) -> dict | None:
+    from ..intel import routes
+    got = routes.public_facts(r, sym) if callable(routes.public_facts) else None
+    return got if isinstance(got, dict) and got else None
+
+
+def page_missing(r: str, sym: str) -> bool:
+    """rm199: whether the company's own page is not stored (the store only). False when the store cannot be read."""
+    try:
+        return _stored_page(r, sym) is None
+    except Exception as e:
+        print("company engine reads: page not looked at:", type(e).__name__, str(e)[:120])
+        return False
+
+
+def peers_missing(r: str, sym: str, limit: int = PEER_PAGES) -> list[str]:
+    """rm199: the deck's peers (the stored index's, in its order, at most `limit`) whose pages are not stored. [] when none is missing or
+    the peers cannot be read."""
+    try:
+        from . import inputs as I
+        got = I.peers(r, sym) or {}
+        syms = [str(m.get("symbol")) for m in got.get("members") or [] if m.get("symbol") and m.get("symbol") != sym][:limit]
+        return [s for s in syms if _stored_page(r, s) is None]
+    except Exception as e:
+        print("company engine reads: peers not looked at:", type(e).__name__, str(e)[:120])
+        return []
+
+
+def read_page(r: str, sym: str, build=None, tries: int = BUSY_TRIES, pause: float = BUSY_PAUSE, sleep=time.sleep) -> bool:
+    """One stored company page read (routes.build_page: stored where every company page is, within the pages' per-minute builds); True
+    when a page is stored after it. A busy minute is waited out `tries` times; then stock_pages.Busy is raised."""
+    from .. import stock_pages
+    from ..intel import routes
+    for k in range(max(1, tries)):
+        try:
+            (build or routes.build_page)(r, sym)
+            break
+        except stock_pages.Busy:
+            if k + 1 >= max(1, tries):
+                raise
+            sleep(pause)
+    return _stored_page(r, sym) is not None
+
+
+def read_peer_pages(r: str, sym: str, peers: list[str] | None = None, build=None, sleep=time.sleep) -> dict:
+    """rm199: the missing peers' pages, one at a time (this runs on the reads' one thread; the list is read when the round starts, after
+    the company's own page); a minute still busy after its waits ends the round (the rest are read on a later click).
+    {"read": [...], "left": [...]}."""
+    from .. import stock_pages
+    todo = list(peers if peers is not None else peers_missing(r, sym))
+    done = []
+    for i, p in enumerate(todo):
+        try:
+            if read_page(r, p, build, sleep=sleep):
+                done.append(p)
+        except stock_pages.Busy:
+            return {"read": done, "left": todo[i:]}
+        except Exception as e:                  # one peer's page that can't be read: the others still are
+            print(f"company engine reads: {r} {p} peer page not read: {type(e).__name__}: {str(e)[:120]}")
+    return {"read": done, "left": []}
+
+
+def page_runners(r: str, sym: str) -> dict:
+    """rm199: the page reads the click adds to its other reads: "page" (the company's own page, when none is stored) and "peers" (the
+    peers' pages not stored). Empty when nothing is missing. Never raises."""
+    out = {}
+    if page_missing(r, sym):
+        out["page"] = lambda: read_page(r, sym)
+        out["peers"] = lambda: read_peer_pages(r, sym)            # the peers are known once the company's own page is in
+    elif peers_missing(r, sym):
+        out["peers"] = lambda: read_peer_pages(r, sym)
+    return out
 
 
 def _today(now: float) -> str:
@@ -175,6 +263,14 @@ def pending(r: str, sym: str, now: float | None = None) -> bool:
     now = time.time() if now is None else now
     j = _jobs.get((r, sym))
     return bool(j and j["state"] == "running" and now - j["started"] < READ_WAIT_MAX)
+
+
+def running(r: str, sym: str, now: float | None = None) -> bool:
+    """rm199: whether the company's reads are still running (RUNNING_MAX at most): a company with nothing stored waits for its page read
+    however long it takes within that, before it is said to have no figures stored."""
+    now = time.time() if now is None else now
+    j = _jobs.get((r, sym))
+    return bool(j and j["state"] == "running" and now - j["started"] < RUNNING_MAX)
 
 
 def wait(r: str, sym: str, most: float = READ_WAIT_MAX, step: float = 0.5) -> bool:

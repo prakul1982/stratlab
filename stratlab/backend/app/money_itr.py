@@ -809,7 +809,7 @@ def to_pdf(g: dict) -> bytes:
     from reportlab.lib.styles import ParagraphStyle
     from reportlab.lib.units import mm
     from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
-    from .deck import _fonts
+    from .deckkit.fonts import _fonts
     _fonts()
     y = g["y"]
     from reportlab.pdfbase.pdfmetrics import stringWidth

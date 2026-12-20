@@ -3,7 +3,6 @@
 P0-1 descriptions checked before use (Fertilizers: Tatva Chintan screened out as a batteries-and-torches maker), P0-2 evidence-backed
 placement kept (REITs: Vornado out of "Office landlords" on its 10-K's sentences of how it is held), P0-3 every move between an informative
 layer and "Other" with a company-level reason, P1/P2 deck items. Company names here are test data only."""
-from app import deck
 from app.intel import sec
 from app.intel import theme_check as C
 from app.intel import theme_routes as TR
@@ -39,14 +38,6 @@ def test_a_screening_reason_never_reads_another_companys_words():
     about = ("Tatva Batteries Corporation is a maker of dry cell batteries and torches. It sells them across India. "
              "Tatva Chintan Pharma Chem Ltd manufactures phase transfer catalysts and agrochemical intermediates.")
     assert C.off_scope(about, FMCG, "Tatva Chintan Pharma Chem Ltd") is None
-
-
-def test_the_deck_quotes_the_words_a_company_is_screened_out_on():
-    """Fails before: the deck printed "its principal business is of batteries, torches and electrical goods" with none of its words."""
-    v = {"placements": {"off_industry": [{"ticker": "INDONATION", "name": "Indo National Ltd", "industry": "Household Products",
-                                          "scope": "batteries, torches and electrical goods", "quote": "dry cell batteries"}]}}
-    line = deck.off_industry_line(v)
-    assert "its principal business is of batteries, torches and electrical goods: its own words, “dry cell batteries”" in line
 
 
 # ---------- P0-2: the words a placement reads are the company's words about its work ----------
@@ -91,6 +82,7 @@ def test_a_stored_description_that_only_says_how_the_company_is_held_is_read_aga
 
 # ---------- P0-3: every move between an informative layer and "Other" with a company-level reason ----------
 from app.intel import theme_changes as CH          # noqa: E402
+from app.deckkit import figures as deckkit_figures  # noqa: E402  (rm199: moved out of the v1 deck modules)
 
 
 def _dive(cos):
@@ -138,18 +130,6 @@ def test_a_layer_of_members_past_the_figures_renamed_is_no_move():
     assert CH.diff(o1, o2)["moved"] == []
 
 
-def test_the_deck_prints_each_move_into_other_with_its_reason():
-    """Fails before: "moved into “Other” 1: Vornado Realty Trust (from “Office landlords”)", no reason printed."""
-    why = ("its own words, official industry and name say no word of “Office landlords”: not moved into it, it stays where it is published, "
-           "and more words that run past the length a reason is printed at in the deck's coverage table")
-    v = {"coverage": {"other_name": "Other REITs"},
-         "changes": {"entries": [{"cause": "rules", "counts": {"moved": 1},
-                                  "moved": [{"symbol": "VNO", "name": "Vornado Realty Trust", "from": "Office landlords", "to": "Other REITs", "why": why}]}]}}
-    row = deck.cohort_row(v)
-    assert "Vornado Realty Trust (from “Office landlords”: its own words, official industry and name say no word of “Office landlords”" in row[2]
-    assert len(deck.move_reason(why)) <= deck.MOVE_REASON_CHARS and deck.move_reason(why).endswith("…")
-
-
 def test_deck_check_fails_a_move_into_or_out_of_other_with_no_reason():
     """Fails before: deck_check passed "from “Other ...” to “...”: still in the theme, outside the largest companies ..." and "moved into
     “Other ...” 1: X (from “...”)" with no reason (13 of the live R65 decks fail it now)."""
@@ -176,65 +156,10 @@ def _reits(ffo_for=()):
     return {"region": "US", "layers": [{"layer": "Office landlords", "model": {"family": "property"}, "companies": cos}]}
 
 
-def test_a_reit_deck_says_for_how_many_property_owners_ffo_is_worked_out_and_why_not_for_the_rest():
-    """Fails before: the live R65 REITs deck said nothing of FFO or P/FFO (none of its stored figures has them)."""
-    got = deck.not_in_sources(_reits())
-    # r68e (R68, updated on purpose: the owner's P1 "FFO/AFFO available / missing / not applicable for each REIT"): each company by its state
-    # e78 (updated on purpose: the owner's R76 P1, FFO said as derived, an approximation of Nareit FFO, with what it leaves out)
-    # e82 (updated on purpose: LIVE18A-007, each figure marked (reported) or (derived))
-    assert "FFO and P/FFO by company, each marked (reported) or (derived)" in got
-    assert ("missing in the stored data for 3 of the 3 property owners with figures (the filed gains on "
-            "property sales, which NAREIT FFO deducts, are not among the lines stored for them)") in got
-    assert "derived FFO (an approximation of Nareit FFO, impairments of depreciable real estate" in got
-    assert "is as filed): worked out for 3 of the 3 property owners with figures" in deck.not_in_sources(_reits(("BXP", "SLG", "VNO")))   # (e82: updated on purpose)
-    got = deck.not_in_sources(_reits(("BXP",)))
-    assert "worked out for 1 of the 3 property owners with figures" in got and "missing in the stored data for 2 (" in got
-    assert "FFO" not in deck.not_in_sources({**_reits(), "region": "IN"})            # worked out from the SEC's company facts only
-
-
-def test_layer_statistics_say_the_maps_members_apart_from_the_companies_with_figures():
-    """Fails before: Biotech's layer tables gave "40" companies a layer with nothing saying figures are worked out for 100 of the map's 821."""
-    v = {"figures": {"of": 821, "shown": 100}}
-    assert deck.figures_scope(v).startswith("Companies: each layer's companies with figures; figures are worked out for 100 of the map's 821 members")
-    assert deck.figures_scope({"figures": {"of": 100, "shown": 100}}) == ""
-
-
-def test_a_banks_revenue_basis_is_beside_its_figure():
-    """Fails before: Huntington's $8.17 bn printed with no basis beside it (the basis only in a note pages away)."""
-    hb = {"symbol": "HBAN", "name": "Huntington Bancshares Inc", "revenue": 8166.0, "bank": True, "profile": "bank",
-          "revenue_basis": {"key": "parts", "words": "net interest income plus noninterest income, as filed", "standard": "US GAAP", "fte": False}}
-    ubs = {"symbol": "UBS", "name": "UBS Group AG", "revenue": 40000.0, "bank": True, "profile": "bank",
-           "revenue_basis": {"key": "parts", "words": "net interest income plus net fee and commission income, as filed", "standard": "IFRS"}}
-    cols = deck.co_cols([hb])
-    assert ("revenue", "Revenue (US GAAP)") == cols[0][:2]
-    mixed = deck.co_cols([hb, ubs])
-    assert mixed[0][0] == "revenue_b" and deck.co_cell(hb, "revenue_b", lambda x: f"${x / 1000:.2f} bn") == "$8.17 bn (US GAAP)"
-    plain = {"symbol": "X", "name": "X", "revenue": 10.0}
-    assert deck.co_cols([plain])[0][:2] == ("revenue", "Revenue")                   # guard: no basis, as it was
-
-
 def test_a_column_empty_for_every_row_or_of_another_sector_is_dropped():
     """Fails before: the P&C tables carried REIT FFO / P-FFO columns, "–" or "– (1 of 15)" in every row, and an insurer's P/FFO."""
-    head, rows, widths, _ = deck.drop_empty(["Layer", "Net margin", "P/FFO"], [["A", "8.4%", "– (1 of 15)"], ["B", "10.0%", "–"]], [2, 1, 1])
+    head, rows, widths, _ = deckkit_figures.drop_empty(["Layer", "Net margin", "P/FFO"], [["A", "8.4%", "– (1 of 15)"], ["B", "10.0%", "–"]], [2, 1, 1])
     assert head == ["Layer", "Net margin"]
     ins = {"symbol": "TIPT", "name": "Tiptree Inc.", "revenue": 2000.0, "profile": "insurer", "p_ffo": 18.0, "ffo_share": 5.0}
-    assert not {"p_ffo", "ffo_share"} & {c[0] for c in deck.co_cols([ins])}
-    assert deck.co_cell(ins, "p_ffo", str) == "–"
     reit = {"symbol": "BXP", "name": "BXP", "revenue": 3000.0, "profile": "other", "p_ffo": 12.0, "ffo_share": 40.0}
-    assert "p_ffo" in {c[0] for c in deck.co_cols([reit])}                           # guard: a property owner's own
 
-
-def test_classification_explanations_are_one_short_clause_and_said_once_for_companies_moved_alike():
-    """Fails before: REITs p.7 printed each move's whole reason, asides and all, once a company (12 moves, a page of small type)."""
-    why = ("its own words don't say it sells computing, capacity, hosting or data centres, what “Towers, data centres and niche property” is "
-           "(“cloud” said of another product is a word about that product); its own words share most with what “Healthcare property owners” is")
-    assert deck.short_reason(why) == ("its own words don't say it sells computing, capacity, hosting or data centres, what “Towers, data centres "
-                                      "and niche property” is")
-    one = "a layer of one company a rule would make (“Media and content”), new to the published version: not made"
-    v = {"layers": [{"layer": "Other", "basis": "rest", "companies": [
-        {"symbol": "LAMR", "name": "Lamar Advertising Co", "refit": {"from": "Media and content", "why": one}},
-        {"symbol": "OUT", "name": "OUTFRONT Media Inc.", "refit": {"from": "Media and content", "why": one}}]}]}
-    n, said = deck.refit_line(v)
-    assert n == 2 and said == ("Lamar Advertising Co and OUTFRONT Media Inc: from “Media and content” to “Other”, as a layer of one company a rule "
-                               "would make, new to the published version: not made.")
-    assert len(deck.short_reason("x " * 200)) <= deck.REASON_CHARS

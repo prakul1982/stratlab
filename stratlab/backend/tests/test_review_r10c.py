@@ -5,7 +5,7 @@ import re
 
 import httpx
 
-from app import checklist, deck, deepdive, main, report_card, screens, stock_pages as sp
+from app import checklist, deepdive, main, report_card, screens, stock_pages as sp
 from app.intel import ai as A
 from app.intel import key_facts, routes, sec
 from app.intel.company import _series
@@ -52,9 +52,6 @@ def test_deep_view_deck_and_valuation_blank_a_failed_cap(monkeypatch):
     snap = view["snapshot"]
     assert snap["market_cap_cr"] is None and snap["pe"] is None and snap["cap_note"].startswith("Market cap unavailable")
     assert view["valuation"]["pe"] is None                          # no P/E worked out from the market value either
-    slides, _ = deck.plan(view)
-    tiles = dict(next(b for b in slides[0].blocks if b["kind"] == "stats")["items"])
-    assert tiles["Market cap"] == "Unavailable"
 
 
 def test_india_snap_check_matches_the_public_page():
@@ -155,12 +152,6 @@ def test_public_page_crore_in_indian_grouping():
 def test_grounding_crore_as_the_page_writes_it():
     assert page_value(310000, "cr") == "₹3.1 lakh cr"
     assert page_value(3472.4, "cr") == "₹3,472 cr"
-
-
-def test_deck_never_prints_minus_zero():
-    # changed on purpose (lane t1, LIVE7A-014): a negative amount with the real minus, as every other figure of the deck
-    assert deck._cr(-0.3) == "0" and deck._cr(-1234567) == "−12,34,567"
-    assert deck._plain(-0.3, 1, 0) == "0" and deck._plain(-1.6, 1, 0) == "−2" and deck._plain(None, 1, 0) == "–"
 
 
 def test_ayr_share_count_blanks_cap_and_yield():

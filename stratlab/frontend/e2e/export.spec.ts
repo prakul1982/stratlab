@@ -64,7 +64,8 @@ async function clickAll(page: Page, where: string) {
 test("R21: a theme's first deck shows the loading bar while the AI map is written, then saves the file", async ({ page }, info) => {
   test.setTimeout(240_000);
   const phone = info.project.name === "phone";
-  const errors = await open(page, THEME, "The whole chain in one table", as(0, phone));
+  // (changed on purpose, e2e198: rm199 serves the engine's page, whose ready line is "Figures from the theme's model", not v1's "The whole chain in one table")
+  const errors = await open(page, THEME, "Figures from the theme's model", as(0, phone));
   let asked = 0;
   await page.route("**/research/theme-dive/deck?**", async (route) => {
     asked += 1;
@@ -89,7 +90,8 @@ test("R21: a theme's first deck shows the loading bar while the AI map is writte
 test("themes: Slides (PDF), Slides (PowerPoint) and the companies' CSV each save a file", async ({ page }, info) => {
   test.setTimeout(240_000);
   const phone = info.project.name === "phone";
-  const errors = await open(page, THEME, "The whole chain in one table", as(0, phone));
+  // (changed on purpose, e2e198: rm199 serves the engine's page, whose ready line is "Figures from the theme's model", not v1's "The whole chain in one table")
+  const errors = await open(page, THEME, "Figures from the theme's model", as(0, phone));
   const box = page.getByTestId("theme-downloads");
   await expect(box).toBeVisible();
   const [pdf] = await Promise.all([page.waitForEvent("download"), box.getByRole("button", { name: "Slides (PDF)" }).click()]);
@@ -117,7 +119,8 @@ test("a Free account's theme deck is a PDF, and its PowerPoint button is locked 
   test.setTimeout(180_000);
   const i = 20 + (info.project.name === "phone" ? 1 : 0);
   const who = sessionAs(`export-${i}`, `u-export-${i}`, `export${i}@example.com`);
-  const errors = await open(page, THEME, "The whole chain in one table", who);
+  // (changed on purpose, e2e198: rm199 serves the engine's page, whose ready line is "Figures from the theme's model", not v1's "The whole chain in one table")
+  const errors = await open(page, THEME, "Figures from the theme's model", who);
   const box = page.getByTestId("theme-downloads");
   const lock = box.getByTestId("pptx-locked");
   await expect(lock).toHaveText("🔒 PowerPoint: on Basic", { timeout: 30_000 });

@@ -9,11 +9,10 @@ import io
 
 import pytest
 
-from app import deck
 from app.intel import theme_data as D
 from tests import deck171_fixture as F
-from tests.test_deck163b import full_page
-from tests.test_r18_deck import TODAY, bank_facts, deck_of
+from tests.test_r18_deck import TODAY, bank_facts
+from app.deckkit import versions as deckkit_versions  # noqa: E402  (rm199: moved out of the v1 deck modules)
 
 
 # ---------- 1. a bank's P/E in the theme's figures ----------
@@ -73,107 +72,11 @@ LONGER = {"Housing finance": "Housing finance companies, affordable-housing lend
           "Microfinance lenders": "Microfinance lenders, small finance companies and joint-liability group lenders in rural India"}
 
 
-def nbfc(drop: int = 0):
-    """The live NBFC shape: long layer names, a lender's columns, the "Other" group, a long note, and in each layer one company without a
-    P/E, P/B or gross NPA, so the medians carry their counts ("1.6x (7 of 8)") as on the live deck. `drop`: the first layers left out."""
-    r, m, f = F.live_lenders()
-    m = copy.deepcopy(m)
-    m["value_chain"] = m["value_chain"][drop:]
-    for v in m["value_chain"]:
-        if drop:              # seven rows, two of them with layer names of three lines (the live 4 and 3)
-            v["layer"] = LONGER.get(v["layer"], v["layer"])
-        for c in [c for c in v["companies"] if c["ticker"] != "GLX"][:1]:
-            x = f[c["ticker"]]
-            x["pe"] = x["pb"] = None
-            x["lender"] = {**x["lender"], "gnpa": None, "nnpa": None}
-    n = sum(len(v["companies"]) for v in m["value_chain"])
-    m["placements"].update(placed=n, total=n, base=n)
-    return deck_of(r, m, f)
-
-
-@pytest.mark.parametrize("drop", [0, 1])
-def test_the_layers_table_stays_on_one_page_when_it_fits(drop):
-    """Fails before: 8 rows over "(1 of 2)" and "(2 of 2)" (4 and 4), 7 rows likewise (4 and 3), each page about half empty."""
-    v, slides = nbfc(drop)
-    pages = [s for s in slides if s.title.startswith("Layers side by side")]
-    assert [s.title for s in pages] == ["Layers side by side"]
-    s = pages[0]
-    t = next(b for b in s.blocks if b["kind"] == "table")
-    assert len(t["rows"]) == 8 - drop and any("(" in str(c) and " of " in str(c) for r in t["rows"] for c in r)
-    assert "Infrastructure and power-sector financiers" in [r[0] for r in t["rows"]] or drop
-    # the run the deck made before: rows at their natural size need two pages
-    avail = deck.BOT - deck.TOP - deck.FOOT_H - 0.07
-    assert len(deck.table_pages(t["head"], t["rows"], t["widths"], deck.CW, avail)) == 2
-    # every row drawn whole, the table filling its page (no half-empty page), nothing cut
-    lay = deck.table_layout(t, t["box"][2], t["box"][3])
-    assert len(lay["rows"]) == len(t["rows"]) and t["box"][1] + t["box"][3] <= deck.BOT - deck.FOOT_H + 1e-6
-    assert any(b["kind"] in ("columns", "hbars") for b in s.blocks) or full_page(s)
-    assert not [x for x in deck.probe(s) if x["kind"] in ("cut", "broken", "rows", "overflow")]
-    # the layers' medians charted: under the table with a readable plot, on the page after it, or on the value chain's page
-    i = slides.index(s)
-    cols = [b for b in s.blocks if b["kind"] == "columns"]
-    assert all(deck.plot_height(b) >= deck.SIDE_PLOT_MIN - 1e-6 for b in cols)
-    assert cols or slides[i + 1].title == "Median ROE and Net margin by layer" or \
-        any(b["kind"] == "hbars" for x in slides if x.title.startswith(("The value chain by layer", "Median ")) for b in x.blocks)
-
-
-def test_a_short_table_keeps_its_natural_layout():
-    """A layers' table that fits one page at its natural size is drawn as before (no "dense")."""
-    v, slides = deck_of(*F.live_lenders())
-    s = next(s for s in slides if s.title.startswith("Layers side by side"))
-    assert s.title == "Layers side by side"
-    assert not next(b for b in s.blocks if b["kind"] == "table").get("dense")
-
-
 def test_the_versions_are_bumped():
-    assert deck.THEME_DECK_VERSION == 114 and D.DIVE_TEXT == 70        # (changed on purpose, fix188, 12 Dec: dive text 70: companies recalled on a word of their description, layers of financiers or of the theme's suppliers and other-principal members out of the core figures); (changed on purpose, fix187, 12 Dec: dive text 69: a layer's line says no cause the figures don't show); (changed on purpose, rel160 merging deck181, 12 Dec: deck 114); (changed on purpose, depth184, 11 Dec: dive text 68); (changed on purpose, rel158 merging place182 and guide183, 11 Dec: dive text 67, deck 113); (changed on purpose, deck180: deck 112, dive text 66)
+    assert deckkit_versions.THEME_DECK_VERSION == 114 and D.DIVE_TEXT == 70        # (changed on purpose, fix188, 12 Dec: dive text 70: companies recalled on a word of their description, layers of financiers or of the theme's suppliers and other-principal members out of the core figures); (changed on purpose, fix187, 12 Dec: dive text 69: a layer's line says no cause the figures don't show); (changed on purpose, rel160 merging deck181, 12 Dec: deck 114); (changed on purpose, depth184, 11 Dec: dive text 68); (changed on purpose, rel158 merging place182 and guide183, 11 Dec: dive text 67, deck 113); (changed on purpose, deck180: deck 112, dive text 66)
 
 
 # ---------- 3. a headline its outlet cut, in the deck and the guide ----------
 CUT = ("Hormuz disruption emerges as key risk for India; chemical sector faces feedstock, energy and export cost pre…")
 WHOLE = "Hormuz disruption emerges as key risk for India; chemical sector faces feedstock, energy and export cost"
 
-
-@pytest.mark.parametrize("given", [CUT, CUT.replace("…", "..."), CUT.replace("…", ". . ."), CUT.replace("…", "&#8230;"),
-                                   CUT.replace("…", "&hellip;"), CUT + "​", CUT + " "])
-def test_a_headline_cut_mid_word_ends_on_its_last_whole_word(given):
-    """Fails before: "... export cost pre… · 09 Dec 2026 · ET Chemicals" on the live Chemicals deck (p.23) and guide (p.14)."""
-    assert deck.whole_headline(given) == WHOLE
-    assert not deck.ELLIPSIS.search(deck.whole_headline(given))
-
-
-def test_a_cut_after_a_whole_word_keeps_it():
-    assert deck.whole_headline("Excise fees planned from April...") == "Excise fees planned from April"      # deck177's case
-    assert deck.whole_headline("Costs rise 5%…") == "Costs rise 5%"
-    assert deck.whole_headline("Fees rise for…") == "Fees rise"            # never on a joining word
-    assert deck.whole_headline("Plain headline") == "Plain headline"
-
-
-def test_the_gate_catches_the_printed_cut_headline():
-    gate = {"passed": 2, "of": 2, "items": [{"id": "prose", "ok": True}, {"id": "layout", "ok": True, "dropped": 0}]}
-    got = deck.printed_ellipsis(gate, [f"{CUT} · 09 Dec 2026 · ET Chemicals"])
-    assert not next(x for x in got["items"] if x["id"] == "layout")["ok"] and got["printed"]
-
-
-def chem_view():
-    v, _ = deck_of(*F.live_lenders())
-    v = copy.deepcopy(v)
-    v["risks"] = [{"text": "A disruption in the Strait of Hormuz raises feedstock, energy and freight costs for the companies.", "status": "current",
-                   "source": {"headline": CUT, "at": "2026-12-09", "outlet": "ET Chemicals", "url": "https://example.com/hormuz"}}]
-    return v
-
-
-def test_the_deck_and_the_guide_print_the_headline_whole():
-    from app import guide_deck as G
-    v = chem_view()
-    slides = deck.theme_plan(copy.deepcopy(v))[0]
-    s = next(s for s in slides if s.title.startswith("Tailwinds and risks"))
-    seen: list = []
-    deck._render([s], "stratlab.studio · Test · 11 Dec 2026", "t", pdf=True, seen=seen)
-    said = " ".join(seen)
-    assert WHOLE in said and "cost pre" not in said and not deck.ELLIPSIS.search(said)
-    gpdf, ggate = G.build_guide_gated(copy.deepcopy(v), pdf=True)
-    assert "printed" not in ggate, ggate.get("printed")
-    from pypdf import PdfReader
-    text = " ".join(p.extract_text() or "" for p in PdfReader(io.BytesIO(gpdf)).pages)
-    assert "…" not in text and "cost pre" not in text

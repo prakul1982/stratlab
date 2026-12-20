@@ -252,20 +252,3 @@ STRUCTURES = {"chemicals (IN)": chemicals_in, "real estate (IN)": real_estate_in
               "consumer retail (US)": retail_us, "utilities and power (IN)": utilities_in, "metals and mining (IN)": metals_in}
 SECTOR_THEMES = {"semiconductors (US)": semis_us, "insurers by type (IN)": insurers_in, "banks, NII / assets (IN)": banks_in, "defence (IN)": defence_in}
 
-
-def deck_of(region, m, f, extra=None, metrics=None):
-    """The dive, the deck's view and its slides for a synthetic theme (the business updates and other page parts in `extra`)."""
-    from app import deck
-    from app.intel import theme_data as D
-    from app.intel import theme_routes as T
-    from tests.test_r18_deck import NOW
-    from tests.test_theme1 import TODAY
-    dive = D.build(region, m["sector"], m, D.Sources(TODAY, facts=f.get, **({"metrics": metrics} if metrics else {})))
-    v = T.deck_view(region, m, dive, extra)
-    return v, deck.theme_plan(v, now=NOW)[0]
-
-
-def build(name):
-    """A named synthetic theme's (view, slides)."""
-    region, m, f, kw = {**STRUCTURES, **SECTOR_THEMES}[name]()
-    return deck_of(region, m, f, **kw)

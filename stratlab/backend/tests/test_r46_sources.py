@@ -18,12 +18,12 @@ P2: a short "Questions the figures raise" card goes under the part's chart, the 
 import copy
 import re
 
-from app import deck, deepdive, stock_pages
+from app import deepdive, stock_pages
 from app.intel import theme_data as D
 from scripts import deck_check
 from tests.test_export import texts
-from tests.test_r18_deck import deck_of
 from tests.test_theme1 import facts
+from app.deckkit import text as deckkit_text  # noqa: E402  (rm199: moved out of the v1 deck modules)
 
 BUILT = "2026-11-10T05:00:00+00:00"
 
@@ -122,12 +122,10 @@ def test_a_us_record_names_the_annual_report_and_says_when_its_form_is_not_store
               annual_filed="2026-10-28", built_at=BUILT)
     src = D.company_row("US", "CHIP", f)["source"]
     assert src["document"] == "10-K annual report filed with the SEC" and src["filed"] == "2026-10-28" and src["page"] == "/stocks/us/CHIP"
-    assert deck.source_words(src) == "10-K annual report filed with the SEC, filed 28 Oct 2026; Mar 2026; page /stocks/us/CHIP, built 10 Nov 2026"
     f.pop("annual_form")
     assert D.company_row("US", "CHIP", f)["source"]["document"] == "annual report filed with the SEC (its form is not stored on the page)"
     g = facts("PLAIN", "Plain Co", [80, 90, 95, 100], [30] * 4, [8, 9, 9, 70])
     assert D.company_row("IN", "PLAIN", g)["source"]["document"] == "annual results (consolidated or standalone is not stored on the page)"
-    assert deck.source_words(None) == "source not stored"
 
 
 # ---------- P0 and P1 in the deck ----------
@@ -140,85 +138,3 @@ def realty_theme():
          "sub_themes": [], "placements": {"checked": True, "pending": 0, "left_out": 0, "placed": len(cos)}}
     return m, f
 
-
-def conf_rows(slides):
-    conf = deck.joined(deck.with_held(slides))  # deck89 (changed on purpose, owner 25 Nov): the data-confidence page is the appendix's "Method and coverage" · deck89 round 2 (changed on purpose, coordinator 25 Nov: the full records are kept with the deck, on the theme's page, not printed)
-    return {r[0]: r for b in conf.blocks if b["kind"] == "table" for r in b["rows"]}
-
-
-def test_the_deck_keeps_the_reconciled_developers_and_shows_each_figures_source_record():
-    m, f = realty_theme()
-    v, slides = deck_of("IN", m, f)
-    ch = v["checks"]
-    assert [x["symbol"] for x in ch["verified"]] == ["DEV1", "DEV2", "DEV3"] and [x["symbol"] for x in ch["one_off"]] == ["DEV4"]
-    assert v["layers"][0]["stats"]["net"]["n"] == 7                  # the three verified kept in the net margin's median; the one not, out
-    assert all(x["source"]["document"] == "annual results, consolidated" and x["lines"] for x in ch["states"])
-    rows = conf_rows(slides)
-    vf = rows["Verified figures"][1]
-    assert vf.startswith("3 unusual figures verified against their own filed figures: Estate Bridge Ltd, net margin 25% (net profit ₹250 crore "
-                         "over revenue ₹1,000 crore, Mar 2026: 25%; above EBITDA by ₹130 crore: other income ₹50 crore and items after tax ₹152 crore; "
-                         "annual results, consolidated); Estate Credit Ltd, net margin 24% (")
-    assert "a tax credit ₹120 crore" in vf and "items before tax ₹170 crore" in vf
-    assert vf.endswith(f"Each one's document, stored page and lines: {deck.RECORDS}.")          # deck89 round 2 (changed on purpose, coordinator 25 Nov: the full records are kept with the deck, on the theme's page, not printed)  # (changed on purpose, rel90: the figures' source lines, comparison basis and full checks are kept in StratLab's records for this deck, not on the theme's page, so the pointer says so)
-    nb = rows["Net above EBITDA margin"][1]
-    assert nb.startswith("Net margin above the EBITDA margin at 1 company, that the year's stored lines don't cover: Estate Old Ltd (25% net, 12% EBITDA).")
-    # (updated on purpose, ex49: each company named with the lines it still needs)
-    assert ("1 company whose stored page holds no profit before tax or tax rate (built before these lines were kept; read again once rebuilt), "
-            "each still missing: Estate Old Ltd: profit before tax, tax rate.") in nb
-    assert "no stored figure that explains it" not in texts(slides)
-    # the appendix's source page: one row per checked figure, verified first, each with its document, page, lines and what they show
-    page = next(s for s in deck.held(slides) if s.title == deck.SOURCES_TITLE)          # deck89 round 2 (changed on purpose, coordinator 25 Nov: the full records are kept with the deck, on the theme's page, not printed)
-    assert page.eyebrow.endswith("Appendix") and page.subtitle.startswith("4 checked figures, 3 verified")
-    tab = next(b for b in page.blocks if b["kind"] == "table")
-    by = {r[0]: r for r in tab["rows"]}
-    assert [r[0] for r in tab["rows"]] == ["Estate Bridge Ltd (DEV1)", "Estate Credit Ltd (DEV2)", "Estate Sale Ltd (DEV3)", "Estate Old Ltd (DEV4)"]
-    one = by["Estate Bridge Ltd (DEV1)"]
-    assert one[1:] == ["Net margin 25%, verified", "annual results, consolidated; Mar 2026; page built 10 Nov 2026",
-                       "₹ crore: revenue 1,000; net profit 250; operating profit 120; EBITDA margin 12%; other income 50; interest 30; depreciation 10; "
-                       "profit before tax 130; tax rate 25%", "above EBITDA by 130: covered by other income 50, items after tax 152"]
-    assert by["Estate Credit Ltd (DEV2)"][4] == "above EBITDA by 120: covered by other income 20, a tax credit 120"
-    old = by["Estate Old Ltd (DEV4)"]
-    assert old[1] == "Net margin 25%, not reconciled" and old[3].endswith("other income 50; profit before tax not stored; tax rate not stored")
-    assert old[4] == ("above EBITDA by 130; other income 50 covers part; still missing: profit before tax and tax rate (the stored page was "
-                      "built before profit before tax and tax rate were kept; read again once it is rebuilt)")          # (updated on purpose, ex49)
-    note = next(b for b in page.blocks if b["kind"] == "text")["paras"][0]
-    assert note.startswith("Each company's year as its stored page holds it (/stocks/in/SYMBOL), in the filing's unit.")
-    contents = next(s for s in slides if s.title == "Contents")
-    apx = next(r for b in contents.blocks if b["kind"] == "table" for r in b["rows"] if r[0] == "Appendix")
-    assert f"every figure's source lines are {deck.RECORDS}" in apx[1]  # (changed on purpose, rel90: kept in StratLab's records for this deck, not on the theme's page)          # deck89 round 2 (changed on purpose, coordinator 25 Nov: the full records are kept with the deck, on the theme's page, not printed)
-    got = deck_check.check_pages(["\n".join(x for x in texts(slides).split("\n") if x != "None")])      # (texts lists a card's empty fields as None)
-    assert not deck_check.failed(got, strict=True), got["findings"][:3]
-    assert not deck.CAUSE_WORDS.search(texts(slides))
-
-
-# ---------- P2: a short questions card under the part's chart, never alone on a page ----------
-def test_a_short_questions_card_goes_under_the_chart_rather_than_alone_on_a_page(monkeypatch):
-    from tests import test_r25_deck as T
-    v = copy.deepcopy(dict(T.families())["insurers with filed figures"][0])
-    names = ["Brokers", "Web aggregators", "Distribution and aggregation", "Life insurance underwriting", "General insurance underwriting",
-             "Health insurance underwriting", "Reinsurance", "Other insurance companies"]
-    v["layers"] = [{**copy.deepcopy(v["layers"][i % len(v["layers"])]), "layer": n} for i, n in enumerate(names)]
-    q = "Is the latest year's growth in the layers the base or the business? The deck holds only this one comparison."
-    monkeypatch.setattr(deck, "economics_questions", lambda *a, **k: [q])
-    slides = deck.theme_plan(v)[0]
-    titles = [s.title for s in slides]
-    assert "Questions the figures raise" not in titles                 # the live R45 Insurance deck's p.14: one question alone on a page
-    # deck89 (changed on purpose, owner 25 Nov: no page of one chart): the layers' medians are charted under the "Layers side by side" table
-    # when there is room, the card beside the chart (else under it, the chart made shorter, as before)
-    chart = next(s for s in slides if any(b["kind"] == "columns" for b in s.blocks) and any(b["kind"] == "cards" for b in s.blocks))
-    cards = [it for b in chart.blocks if b["kind"] == "cards" for it in b["items"]]
-    assert cards and cards[0]["title"] == "Questions the figures raise" and cards[0]["lines"] == [q]
-    col = next(b for b in chart.blocks if b["kind"] == "columns")
-    card = next(b for b in chart.blocks if b["kind"] == "cards")
-    beside = col["box"][0] + col["box"][2] <= card["box"][0]
-    assert col["box"][3] >= (1.7 if beside else deck.CHART_MIN) and (beside or col["box"][1] + col["box"][3] <= card["box"][1])          # nothing overlaps
-    assert chart.subtitle.endswith("; the questions the figures raise beside it" if beside else "; the questions the figures raise under it")
-    # a card too tall for the chart to keep CHART_MIN still gets a page of its own (deck89, changed on purpose: or, beside the chart, the
-    # questions that fit there and the rest in full among the appendix's notes; never one lost)
-    many = [q + f" ({i})" for i in range(5)]
-    monkeypatch.setattr(deck, "economics_questions", lambda *a, **k: many)
-    slides = deck.theme_plan(v)[0]
-    shown = [ln for s in slides if not deck.is_appendix(s) for b in s.blocks if b["kind"] == "cards" for it in b["items"]
-             if it.get("title") == "Questions the figures raise" for ln in it["lines"]]
-    noted = [r[1] for r in (deck.table_with(slides, deck.NOTES_HEAD) or {}).get("rows") or [] if not isinstance(r, dict)]
-    assert all(x in shown or any(x in n for n in noted) for x in many)

@@ -4,12 +4,13 @@ import json
 import pathlib
 import sys
 
-from app import computed, deck, public_themes
+from app import computed, public_themes
 from app.intel import theme_base, theme_changes, theme_data, theme_library, theme_recheck, theme_routes
 from tests.test_r66e_fixes import keep, payload, w  # noqa: F401 (the stored-library fixture)
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
 import deck_check  # noqa: E402
+from app.deckkit import versions as deckkit_versions  # noqa: E402  (rm199: moved out of the v1 deck modules)
 
 # the live stored words of LIVE17A-002 (encyclopedia extracts run into a US record read before e57/e80, no "wiki" field kept)
 QCOM = ("Qualcomm Incorporated is an American multinational corporation headquartered in San Diego, California, and incorporated in Delaware. "
@@ -274,19 +275,6 @@ def test_e81_the_members_tables_listed_twice_symbols_are_read_from_the_index_not
     assert theme_routes.dive_duplicates("IN", "ship") == {"ESBA"}
 
 
-# ---------- 7. the R79 deck checks ----------
-def test_e81_each_layer_of_one_profile_names_itself_and_not_available_is_said_once():
-    from app.intel import sector_ops
-    pid = next(iter(sector_ops.BY_PROFILE))
-    rows = [{"layer": f"Hotels and resorts ({h})", "ops": {"profile": pid, "measures": [], "none": ["a", "b"]}} for h in ("larger", "smaller")]
-    got = deck.profile_summary(rows)
-    text = "Each layer on its own measures\n" + got + " Not in this table (no one way of earning): Other hotel companies."
-    said = {}
-    for m in deck_check._PROFILES_LINE.finditer(deck_check.flat_text(text)):
-        for item in m.group(1).split("; "):
-            name, _, rest = item.partition(": ")
-            said[name.rsplit(", ", 1)[0].strip().lower()] = rest
-    assert {"hotels and resorts (larger)", "hotels and resorts (smaller)"} <= set(said)
 
 
 def test_e81_a_quote_cut_in_a_change_log_ends_at_a_clause_never_inside_a_word():
@@ -305,7 +293,7 @@ def test_e81_deck_check_reads_a_reason_after_a_name_ending_in_inc():
 def test_e81_versions():
     from app.intel import sector_metrics
     assert theme_base.RULES == 87 and theme_routes.PLACE_CARRY[87] == 86 and theme_routes.PLACE_CARRY[86] == 85 and theme_routes.PLACE_CARRY[85] == 84 and theme_routes.PLACE_CARRY[80] == 79 and theme_routes.PLACE_CARRY[79] == 78 and theme_routes.PLACE_CARRY[78] == 77 and theme_routes.PLACE_CARRY[77] == 76 and theme_routes.PLACE_CARRY[76] == 75 and theme_routes.EARLIER_MAX == 42          # (changed on purpose, p0ac, 12 Dec: rules 87); (changed on purpose, depth184, 11 Dec: rules 86, EARLIER_MAX 41); (changed on purpose, rel158 merging place182 and guide183, 11 Dec: rules 85, EARLIER_MAX 40); (changed on purpose, fix175: rules 84, EARLIER_MAX 39, deck 110); (changed on purpose, deck127: rules 81, dive text 64, deck 103, 4 Dec); e89 (the owner's Alcoholic beverages deck, 25 Nov): RULES 80, PLACE_CARRY[80] = 79, EARLIER_MAX 35, dive text 52 (changed on purpose, e89); e84 (LIVE20A, the R82 decks): RULES 79, PLACE_CARRY[79] = 78, EARLIER_MAX 34, deck 90, dive text 50, blog GEN 12 (updated on purpose); (e83 (LIVE19A, the R81 decks): RULES 78, PLACE_CARRY[78] = 77, EARLIER_MAX 33, deck 89, dive text 49, blog GEN 11 (updated on purpose); e82 RULES 77, PLACE_CARRY[77] = 76, EARLIER_MAX 32, deck 88, dive text 48)
-    assert theme_data.DIVE_TEXT == 70 and deck.THEME_DECK_VERSION == 114 and sector_metrics.VERSION == 3          # (changed on purpose, fix188, 12 Dec: dive text 70: companies recalled on a word of their description, layers of financiers or of the theme's suppliers and other-principal members out of the core figures); (changed on purpose, fix187, 12 Dec: dive text 69: a layer's line says no cause the figures don't show); (changed on purpose, rel160 merging deck181, 12 Dec: deck 114); (changed on purpose, depth184, 11 Dec: dive text 68); (changed on purpose, rel158 merging place182 and guide183, 11 Dec: dive text 67, deck 113); (changed on purpose, deck180: deck 112); (changed on purpose, deck180: dive text 66); (changed on purpose, deck177: deck 111); (changed on purpose, fix175: rules 84, EARLIER_MAX 39, deck 110); (changed on purpose, deck127: rules 81, dive text 64, deck 103, 4 Dec); rel106 (changed on purpose, rel106 merging lane-deck105 and lane-ai117 together, 3 Dec: dive text 61, each lane bumped to 60); (changed on purpose, deck105: dive text 60, deck 100, 3 Dec); rel104 (changed on purpose, rel104 merging lane-deck101 and lane-data100 together, 2 Dec: dive text 59, deck 99, each above Release 103's 57/97); deck101 (changed on purpose, every live R99 deck read again 27 Nov: dive text 58, deck 98, Release 102 taking deck 97); data100 (changed on purpose, company data wrong at the source, 27 Nov: dive text 58, deck 97); conv101 (changed on purpose: deck 97, every page's footer names the site and the theme's public page); deck99 (changed on purpose, the deck96 audit's open items, 27 Nov: dive text 57, deck 96); rel98 (fix98 and map98 together, 27 Nov: dive text 56, deck 95, changed on purpose); map98 (a company of the map's own layers whose own first business sentence states another principal business listed as other work); fix98 (changed on purpose, members no longer listed: dive text 55, deck 94); deck96 (changed on purpose, every live theme deck checked 26 Nov: dive text 54, deck 93); e90 (changed on purpose, the live R90 alcobev deck: dive text 53 so the kept dives carry the demerger and revenue-basis fixes); deck89 (changed on purpose, owner 25 Nov: the theme deck remade as research): deck 92; e89 (the owner's Alcoholic beverages deck, 25 Nov): RULES 80, PLACE_CARRY[80] = 79, EARLIER_MAX 35, dive text 52 (changed on purpose, e89); e85 (LIVE21A, the R84 decks): deck 91, dive text 51 (updated on purpose); e84 (LIVE20A, the R82 decks): RULES 79, PLACE_CARRY[79] = 78, EARLIER_MAX 34, deck 90, dive text 50, blog GEN 12 (updated on purpose); e83 (LIVE19A, the R81 decks): RULES 78, PLACE_CARRY[78] = 77, EARLIER_MAX 33, deck 89, dive text 49, blog GEN 11 (updated on purpose)  # (changed on purpose, deck119: dive text 62, deck 101, 3 Dec) # (changed on purpose, rel108 merging lane-acc123 and lane-deck119: dive text 63, deck 102) # (changed on purpose, deck171: deck 109, 11 Dec)
+    assert theme_data.DIVE_TEXT == 70 and deckkit_versions.THEME_DECK_VERSION == 114 and sector_metrics.VERSION == 3          # (changed on purpose, fix188, 12 Dec: dive text 70: companies recalled on a word of their description, layers of financiers or of the theme's suppliers and other-principal members out of the core figures); (changed on purpose, fix187, 12 Dec: dive text 69: a layer's line says no cause the figures don't show); (changed on purpose, rel160 merging deck181, 12 Dec: deck 114); (changed on purpose, depth184, 11 Dec: dive text 68); (changed on purpose, rel158 merging place182 and guide183, 11 Dec: dive text 67, deck 113); (changed on purpose, deck180: deck 112); (changed on purpose, deck180: dive text 66); (changed on purpose, deck177: deck 111); (changed on purpose, fix175: rules 84, EARLIER_MAX 39, deck 110); (changed on purpose, deck127: rules 81, dive text 64, deck 103, 4 Dec); rel106 (changed on purpose, rel106 merging lane-deck105 and lane-ai117 together, 3 Dec: dive text 61, each lane bumped to 60); (changed on purpose, deck105: dive text 60, deck 100, 3 Dec); rel104 (changed on purpose, rel104 merging lane-deck101 and lane-data100 together, 2 Dec: dive text 59, deck 99, each above Release 103's 57/97); deck101 (changed on purpose, every live R99 deck read again 27 Nov: dive text 58, deck 98, Release 102 taking deck 97); data100 (changed on purpose, company data wrong at the source, 27 Nov: dive text 58, deck 97); conv101 (changed on purpose: deck 97, every page's footer names the site and the theme's public page); deck99 (changed on purpose, the deck96 audit's open items, 27 Nov: dive text 57, deck 96); rel98 (fix98 and map98 together, 27 Nov: dive text 56, deck 95, changed on purpose); map98 (a company of the map's own layers whose own first business sentence states another principal business listed as other work); fix98 (changed on purpose, members no longer listed: dive text 55, deck 94); deck96 (changed on purpose, every live theme deck checked 26 Nov: dive text 54, deck 93); e90 (changed on purpose, the live R90 alcobev deck: dive text 53 so the kept dives carry the demerger and revenue-basis fixes); deck89 (changed on purpose, owner 25 Nov: the theme deck remade as research): deck 92; e89 (the owner's Alcoholic beverages deck, 25 Nov): RULES 80, PLACE_CARRY[80] = 79, EARLIER_MAX 35, dive text 52 (changed on purpose, e89); e85 (LIVE21A, the R84 decks): deck 91, dive text 51 (updated on purpose); e84 (LIVE20A, the R82 decks): RULES 79, PLACE_CARRY[79] = 78, EARLIER_MAX 34, deck 90, dive text 50, blog GEN 12 (updated on purpose); e83 (LIVE19A, the R81 decks): RULES 78, PLACE_CARRY[78] = 77, EARLIER_MAX 33, deck 89, dive text 49, blog GEN 11 (updated on purpose)  # (changed on purpose, deck119: dive text 62, deck 101, 3 Dec) # (changed on purpose, rel108 merging lane-acc123 and lane-deck119: dive text 63, deck 102) # (changed on purpose, deck171: deck 109, 11 Dec)
 
 
 # ---------- owner P0-a (R79 REITs deck): the FFO Camden reports, $744.8 m, first; the derived proxy with its gains deducted ----------
@@ -345,9 +333,6 @@ def test_e81_a_layers_ffo_medians_are_of_one_basis_and_a_reported_ffo_is_marked_
     rows = [row("CPT", 13.0, "reported"), row("ESS", 20.0, "reported"), row("MAA", 15.0, "reported"), row("X", 40.0, "derived")]
     b = theme_data.layer_block("Residential landlords", rows, set())
     assert b["ffo_basis"] == "reported" and b["ffo_apart"] == 1 and b["stats"]["p_ffo"]["median"] == 15.0
-    assert deck.co_cell({**rows[0], "official_industry": "Real Estate Investment Trusts"}, "p_ffo", None) == "13.0x (reported)"
-    # (updated on purpose, e82 LIVE18A-007: a derived figure is marked derived on its cell, under a column that names neither)
-    assert deck.co_cell({**rows[3], "official_industry": "Real Estate Investment Trusts"}, "p_ffo", None) == "40.0x (derived)"
 
 
 # ---------- owner P0-b (R79 Textiles and IT services decks): a stored figure never decides a company's layer ----------
@@ -377,8 +362,6 @@ def test_e81_a_company_that_crosses_into_the_core_members_is_named_with_why_in_t
     assert pc["core"] == [1, 3]
     assert {x["symbol"]: x["why"] for x in pc["core_in"]} == {"NEW": "it is new to the theme",
                                                                "TOST": "its figures are stored now (it had none in the previous version)"}
-    said = deck.population_said(pc)
-    assert "Core members with figures 1 to 3" in said and "Toast (its figures are stored now" in said
     assert theme_changes.snapshot(dive)["core"] == ["NEW", "TOST", "V"]
 
 

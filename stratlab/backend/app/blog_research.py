@@ -632,7 +632,7 @@ def theme_source(dive: dict, theme: str, region: str) -> dict:
     value chain's rows (each layer's companies in its calculations "of" those it lists, each median with how many companies it is of), the
     chain's own comparison (its line, the layers it ranks and those it shows without ranking), the theme's counts (in the theme, core members
     with figures, adjacent participants), the years the figures are of, each layer's companies with their own words, and the basis."""
-    from .deck import is_lender_set, population
+    from .deckkit.figures import is_lender_set, population
     from .intel import theme_data as td
     layers, unplaced = _row_shown(dive)
     by = {x.get("layer"): x for x in layers}
@@ -824,7 +824,7 @@ def half_up_pc(v, whole: bool = False) -> str:
 def _cells(src: dict):
     """(format of each figure, the value chain table's (head, rows)) as the theme's deck writes them (deck.py "The value chain by layer"):
     each median with its base, none under 3 companies; a layer's companies "of" those it lists; revenue its companies added together."""
-    from .deck import _medn, _times, _whole_rows, adjacent_label, companies_cell, drop_empty
+    from .deckkit.figures import _medn, _times, _whole_rows, adjacent_label, companies_cell, drop_empty
     from .deepdive import money
     whole, unit = bool(src.get("whole")), src.get("unit") or ("₹ crore" if (src.get("region") or "IN") == "IN" else "$ million")
     fmt = {"ebitda": lambda x: half_up_pc(x, whole), "pb": _times}
@@ -854,7 +854,7 @@ def theme_post_from(src: dict, now: datetime | None = None) -> dict:
     show in the chain's own words (the layers it ranks, those it shows without ranking and why); each layer's median by the deck's floor as a
     chart; every layer's figures in the deck's table, each median with the companies it is of; who is in each layer, each company with its
     own words; links to the theme's page and its deck; the method."""
-    from .deck import adjacent_label, bar_marks, compare_note, decimal_units, whole_figures, ADJACENT_NOTE, COMPANIES_NOTE
+    from .deckkit.figures import adjacent_label, bar_marks, compare_note, decimal_units, whole_figures, ADJACENT_NOTE, COMPANIES_NOTE
     from .intel import theme_data as td
     now = now or datetime.now(timezone.utc)
     region = src.get("region") or "IN"

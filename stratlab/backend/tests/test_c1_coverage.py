@@ -2,7 +2,6 @@
 industry, never forced; a layer named by how its companies earn says why it is never ranked; a company the map names from another industry
 says why it is in the theme, apart from whether it is in its layer's figures. Proven on the exact replay of the live Release 43 placement
 inputs (tests/test_exact_replay.py) and on made-up rows."""
-from app import deck
 from app.intel import theme_base as B
 from app.intel import theme_data as D
 from tests import test_exact_replay as T
@@ -93,7 +92,6 @@ def test_a_layer_named_by_how_its_companies_earn_says_why_it_is_never_ranked():
     assert {"MU", "INTC", "IPGP", "PLAB"} <= {c["ticker"] for c in v["companies"]}
     assert v["model"]["by_how"] and B.BY_HOW_SAID in v["model"]["line"]
     assert not D.headline_ok(12, 12, v["model"])
-    assert B.BY_HOW_SAID in deck.layer_common(v)
     assert B.BY_HOW_SAID.rstrip(".").split(": ", 1)[1] == D.RANK_WHY["how"].replace("they earn", "its companies earn")
 
 
@@ -110,26 +108,3 @@ def test_theme_membership_and_comparison_are_two_records_each_with_its_reason():
     assert "never ranked" in D.comparison_said({"in": True, "why": ""}, {"model": {"by_how": True}})
     assert D.comparison_said({"in": True, "why": ""}, {"model": {"id": "x"}}).startswith("in its layer's figures")
 
-
-def test_the_coverage_page_says_which_companies_are_in_the_theme_from_other_industries_and_why():
-    why = ("the theme's map names it in one of its own layers, from another industry (Financial Technology (Fintech)); its own words say "
-           "what that layer's name says")
-    v = {"layers": [
-        {"layer": "Distribution and aggregation", "companies": [
-            {"symbol": "PB", "name": "PB Fintech Ltd", "map_industry": "Financial Technology (Fintech)", "status": "exposure",
-             "theme": {"in": True, "status": "exposure", "by": "other_industry", "why": why},
-             "calc": {"in": True, "why": ""},
-             "comparison": "in its layer's figures: confirmed, how it earns shown and of the layer's kind, with a figure"}]},
-        {"layer": "Life insurance underwriting", "companies": [
-            {"symbol": "L", "name": "Life Co", "status": "core", "theme": {"in": True, "by": "industry", "why": "filed under Life Insurance"},
-             "calc": {"in": True, "why": ""}}]}]}
-    n, line = deck.other_industry_line(v)
-    assert n == 1
-    assert line == ("In “Distribution and aggregation”, a layer of the theme's map, all its companies of other industries: PB Fintech Ltd "
-                    "(Financial Technology (Fintech)): membership: the theme's map names it in one of its own layers, from another industry; "
-                    "its own words say what that layer's name says; comparison: in its layer's figures: confirmed, how it earns shown and "
-                    "of the layer's kind, with a figure.")
-    rows = deck.coverage_table(v, {"total": 2, "n": 2})
-    assert [deck.COVERAGE_KINDS[8], "1", line] in rows
-    assert not deck.coverage_table_flags(rows, v, {"total": 2, "n": 2})
-    assert deck.other_industry_line({"layers": v["layers"][1:]}) == (0, "")

@@ -33,7 +33,8 @@ test("a theme read is offered as already read, says when it was updated, and Ref
     d.refresh_off = false;
     await r.fulfill({ response: res, json: d });
   });
-  const errors = await open(page, url, "The whole chain in one table", me.session);
+  // (changed on purpose, e2e198: rm199 serves the engine's page, whose ready line is "Figures from the theme's model", not v1's "The whole chain in one table")
+  const errors = await open(page, url, "Figures from the theme's model", me.session);
   const head = page.getByTestId("stored-stamp").first();
   await expect(head.getByTestId("stored-at")).toHaveText(/^Last updated \d{1,2} [A-Z][a-z]{2}/, { timeout: 90_000 });
   await expect(head.getByTestId("refresh-left")).toHaveText("1 left today");

@@ -1,0 +1,361 @@
+{
+ "family": "ports",
+ "precedence": 25,
+ "name": "Ports and terminals",
+ "names": "\\bports?\\b|container terminals?|terminal operators?|port terminals?|cargo terminals?|\\bberths?\\b|harbou?rs?|cargo handling|maritime services|marine services|dredg",
+ "theme": "\\bports?\\b",
+ "vetoes": [
+  {
+   "says": "port-linked|\\brail\\b|\\broad\\b|truck|express|courier|airports?",
+   "why": "a carrier tied to ports moves the cargo: the logistics lens"
+  }
+ ],
+ "kpis": [
+  {
+   "id": "cargo_volume",
+   "name": "Cargo handled",
+   "definition": "Cargo handled at the company's ports and terminals in the period",
+   "unit": "million tonnes",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "cargo_volume"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0.01,
+    1500
+   ],
+   "core": true
+  },
+  {
+   "id": "container_volume",
+   "name": "Containers handled",
+   "definition": "Containers handled in the period, in million twenty-foot equivalent units",
+   "unit": "million",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "container_volume"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0.001,
+    100
+   ],
+   "core": true
+  },
+  {
+   "id": "realisation",
+   "name": "Revenue per tonne",
+   "definition": "Port revenue over cargo handled, as stated",
+   "unit": "₹ a tonne",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "port_realisation"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    20,
+    10000
+   ],
+   "core": true
+  },
+  {
+   "id": "capacity_util",
+   "name": "Capacity use",
+   "definition": "Cargo handled over cargo capacity, annualised, as stated",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "capacity_util"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    130
+   ],
+   "core": true
+  },
+  {
+   "id": "capacity",
+   "name": "Cargo capacity",
+   "definition": "Cargo the company's ports can handle in a year, at the period's end",
+   "unit": "MTPA",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "port_capacity"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    1,
+    3000
+   ],
+   "core": true
+  },
+  {
+   "id": "market_share",
+   "name": "Market share",
+   "definition": "The company's share of the country's port cargo, as stated",
+   "unit": "%",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "market_share"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    0,
+    100
+   ],
+   "core": true
+  },
+  {
+   "id": "ebitda",
+   "name": "EBITDA margin",
+   "definition": "Earnings before interest, tax, depreciation and amortisation over revenue, the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "accounts",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "ebitda"
+    }
+   ],
+   "range": [
+    -100,
+    100
+   ],
+   "core": true
+  },
+  {
+   "id": "debt_ebitda",
+   "name": "Debt / EBITDA",
+   "definition": "Borrowings at the year's end over the year's EBITDA",
+   "unit": "x",
+   "direction": "lower",
+   "period": "year",
+   "source_kind": "accounts",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "debt_ebitda"
+    }
+   ],
+   "range": [
+    -50,
+    50
+   ],
+   "core": true
+  },
+  {
+   "id": "asset_turns",
+   "name": "Asset turns",
+   "definition": "The year's revenue over the fixed assets at the year's end (net block), from the filed accounts",
+   "unit": "x",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "accounts",
+   "figure": [
+    {
+     "bucket": "working_capital",
+     "key": "fixed_asset_turnover"
+    }
+   ],
+   "reader": "ratios_table",
+   "range": [
+    0,
+    50
+   ],
+   "core": true
+  },
+  {
+   "id": "roce",
+   "name": "Return on capital employed",
+   "definition": "Operating profit over the capital employed in the business, the latest year",
+   "unit": "%",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "accounts",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "roce"
+    }
+   ],
+   "range": [
+    -100,
+    200
+   ],
+   "core": true
+  },
+  {
+   "id": "ev_ebitda",
+   "name": "EV/EBITDA",
+   "definition": "Enterprise value over EBITDA (the valuation basis for capital-heavy businesses)",
+   "unit": "x",
+   "direction": "neutral",
+   "period": "year",
+   "source_kind": "page",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "ev_ebitda"
+    }
+   ],
+   "core": true
+  },
+  {
+   "id": "volume_growth",
+   "name": "Cargo growth",
+   "definition": "Cargo handled against the same period a year earlier, as stated",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "volume_growth"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -50,
+    100
+   ],
+   "core": false
+  },
+  {
+   "id": "net_debt",
+   "name": "Net debt",
+   "definition": "Borrowings less cash and liquid investments at the period's end (negative: net cash)",
+   "unit": "₹ crore",
+   "direction": "lower",
+   "period": "quarter",
+   "source_kind": "presentation",
+   "figure": [
+    {
+     "bucket": "ops",
+     "key": "net_debt"
+    }
+   ],
+   "reader": "presentations",
+   "range": [
+    -500000,
+    2000000
+   ],
+   "core": false
+  },
+  {
+   "id": "sales_1y",
+   "name": "Revenue growth",
+   "definition": "Revenue of the latest year against the year before",
+   "unit": "% chg",
+   "direction": "higher",
+   "period": "year",
+   "source_kind": "accounts",
+   "figure": [
+    {
+     "bucket": "figures",
+     "key": "sales_1y"
+    }
+   ],
+   "range": [
+    -100,
+    1000
+   ],
+   "core": false
+  }
+ ],
+ "segments": [
+  {
+   "id": "ports",
+   "name": "Ports and terminals",
+   "means": "Handling ships' cargo at ports",
+   "words": [
+    "\\bports?\\b",
+    "terminal",
+    "cargo",
+    "\\bSEZ\\b"
+   ]
+  },
+  {
+   "id": "logistics",
+   "name": "Logistics",
+   "means": "Moving cargo by rail and road, and storing it",
+   "words": [
+    "logistic",
+    "\\brail\\b",
+    "truck",
+    "warehous",
+    "\\bICD\\b"
+   ]
+  },
+  {
+   "id": "marine",
+   "name": "Marine services",
+   "means": "Tugs, dredging and offshore vessels",
+   "words": [
+    "marine",
+    "dredg",
+    "\\btugs?\\b",
+    "vessel",
+    "offshore"
+   ]
+  },
+  {
+   "id": "land",
+   "name": "Land and industrial parks",
+   "means": "Land leased and developed around the ports",
+   "words": [
+    "\\bland\\b",
+    "industrial (?:park|zone)",
+    "real estate",
+    "econom\\w* zone"
+   ]
+  }
+ ],
+ "company": {
+  "valuation_basis": "ev_ebitda",
+  "flags_skip": [
+   "inventory_days_vs_sales"
+  ],
+  "flags_extra": [
+   "cwip_stuck"
+  ],
+  "peer_scatter": [
+   "ev_ebitda",
+   "ebitda_margin"
+  ]
+ }
+}

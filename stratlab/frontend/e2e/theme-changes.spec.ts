@@ -34,7 +34,8 @@ async function withShortLog(page: Page) {
 test("theme: Pro sees 'What changed' and saves the theme as an Excel workbook", async ({ page }, info) => {
   test.setTimeout(240_000);
   const phone = info.project.name === "phone";
-  const errors = await open(page, THEME, "The whole chain in one table", pro(phone));
+  // (changed on purpose, e2e198: rm199 serves the engine's page, whose ready line is "Figures from the theme's model", not v1's "The whole chain in one table")
+  const errors = await open(page, THEME, "Figures from the theme's model", pro(phone));
   const card = page.getByTestId("theme-changes");
   await expect(card.getByRole("heading", { name: "What changed" })).toBeVisible();
   // the theme's first stored read: nothing to compare yet, said plainly
@@ -55,7 +56,8 @@ test("theme: Free sees the latest refresh's summary with the plan note, and the 
   await withShortLog(page);
   let asked = 0;
   await page.route("**/research/theme-dive/workbook?*", (r) => { asked++; return r.fallback(); });
-  const errors = await open(page, THEME, "The whole chain in one table", free(phone));
+  // (changed on purpose, e2e198: rm199 serves the engine's page, whose ready line is "Figures from the theme's model", not v1's "The whole chain in one table")
+  const errors = await open(page, THEME, "Figures from the theme's model", free(phone));
   const card = page.getByTestId("theme-changes");
   await expect(card.getByText("Latest refresh", { exact: true })).toBeVisible();
   await expect(card.getByText("4 companies added, 3 companies removed.")).toBeVisible();

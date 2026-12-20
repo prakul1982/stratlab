@@ -178,11 +178,3 @@ def metals_mining_in():
 THEMES = (("chemicals (IN)", chemicals_in), ("real estate (IN)", real_estate_in), ("telecom (IN)", telecom_in), ("telecom (US)", telecom_us),
           ("consumer retail (US)", retail_us), ("utilities and power (IN)", utilities_in), ("metals and mining (IN)", metals_mining_in))
 
-
-def decks():
-    """Every R27 synthetic theme as (name, view, slides), built as the route builds a deck."""
-    from tests.test_r18_deck import deck_of
-    for name, fn in THEMES:
-        region, m, f, market = fn()
-        v, slides = deck_of(region, m, f, index_rows=(lambda mk=market: mk))
-        yield name, v, slides

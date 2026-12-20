@@ -1,11 +1,11 @@
 """deck127: LIVE22 A deck findings (membership evidence, foreign-listed size, headline margin) and the bank page's filed NPA."""
-from app import deck
 from app.intel import company, theme_base, theme_check, theme_data as td, theme_routes
+from app.deckkit import versions as deckkit_versions  # noqa: E402  (rm199: moved out of the v1 deck modules)
 
 
 def test_rules_81_carries_80_so_the_must_lists_reach_stored_maps():
     assert theme_base.RULES == 87 and theme_routes.PLACE_CARRY[87] == 86 and theme_routes.PLACE_CARRY[86] == 85 and theme_routes.PLACE_CARRY[85] == 84 and theme_routes.PLACE_CARRY[81] == 80 and theme_routes.EARLIER_MAX >= 36  # (changed on purpose, p0ac, 12 Dec: rules 87); (changed on purpose, depth184, 11 Dec: rules 86); (changed on purpose, rel158 merging place182 and guide183, 11 Dec: rules 85); (changed on purpose, fix175: rules 84, EARLIER_MAX 39, deck 110)
-    assert td.DIVE_TEXT == 70 and deck.THEME_DECK_VERSION == 114  # (changed on purpose, fix188, 12 Dec: dive text 70: companies recalled on a word of their description, layers of financiers or of the theme's suppliers and other-principal members out of the core figures); (changed on purpose, fix187, 12 Dec: dive text 69: a layer's line says no cause the figures don't show); (changed on purpose, rel160 merging deck181, 12 Dec: deck 114); (changed on purpose, depth184, 11 Dec: dive text 68); (changed on purpose, rel158 merging place182 and guide183, 11 Dec: dive text 67, deck 113); (changed on purpose, deck180: deck 112); (changed on purpose, deck180: dive text 66); (changed on purpose, deck177: deck 111); (changed on purpose, fix175: rules 84, EARLIER_MAX 39, deck 110); (changed on purpose, deck171: deck 109, 11 Dec)
+    assert td.DIVE_TEXT == 70 and deckkit_versions.THEME_DECK_VERSION == 114  # (changed on purpose, fix188, 12 Dec: dive text 70: companies recalled on a word of their description, layers of financiers or of the theme's suppliers and other-principal members out of the core figures); (changed on purpose, fix187, 12 Dec: dive text 69: a layer's line says no cause the figures don't show); (changed on purpose, rel160 merging deck181, 12 Dec: deck 114); (changed on purpose, depth184, 11 Dec: dive text 68); (changed on purpose, rel158 merging place182 and guide183, 11 Dec: dive text 67, deck 113); (changed on purpose, deck180: deck 112); (changed on purpose, deck180: dive text 66); (changed on purpose, deck177: deck 111); (changed on purpose, fix175: rules 84, EARLIER_MAX 39, deck 110); (changed on purpose, deck171: deck 109, 11 Dec)
 
 
 def test_finance_business_is_not_a_cement_member_but_is_a_lenders():
@@ -26,23 +26,6 @@ def test_size_says_what_the_us_listed_abroad_are_worth():
     assert size["abroad_listed"]["names"][0]["symbol"] == "TSM"
     assert "abroad_listed" not in td.size_section(rows)
     cap = lambda x: f"${x / 1e12:.2f} tn"      # noqa: E731
-    said = deck.abroad_words(size, cap)
-    assert "2 US-listed companies based abroad (TSMC, ASML)" in said and "$2.35 tn more and outside it" in said
-    assert deck.abroad_words({}, cap) == ""
-
-
-def test_margin_tile_leads_with_the_margin_together_when_the_median_is_far():
-    sec = {"medians": {"ebitda": {"median": 12.3, "n": 40}}, "margins": {"years": ["FY25", "FY26"], "ebitda": [30.0, 33.4], "n": 40}}
-    ebm = lambda x: f"{x:.1f}%"      # noqa: E731
-    tiles = deck.findings_tiles({"sections": sec}, {}, ebm, lambda x: str(x))
-    t = next(x for x in tiles if x[0].startswith("EBITDA margin"))
-    assert t[0] == "EBITDA margin, together" and t[1] == "33.4%" and "Revenue-weighted over 40 companies, FY26" in t[2] and "12.3%" in t[2]
-    sec["margins"]["ebitda"] = [12.0, 13.1]
-    tiles = deck.findings_tiles({"sections": sec}, {}, ebm, lambda x: str(x))
-    assert next(x for x in tiles if "EBITDA margin" in x[0])[0] == "Median EBITDA margin"
-    assert deck.cover_margin(sec, 12.3, ebm) == ("Median EBITDA margin", "12.3%")
-    sec["margins"]["ebitda"] = [30.0, 33.4]
-    assert deck.cover_margin(sec, 12.3, ebm)[0] == "EBITDA margin, together"
 
 
 def test_bank_page_reads_the_filed_npa_when_its_table_is_older(monkeypatch):
@@ -65,11 +48,6 @@ def test_filed_npa_reads_the_stored_figures(monkeypatch):
     assert company.filed_npa("SBIN") == {"gnpa": (1.4, "Sep 2026")}
     monkeypatch.setattr(sector_metrics, "stored", lambda r, s: None)
     assert company.filed_npa("SBIN") == {}
-
-
-def test_p_ffo_prints_one_decimal_in_every_place():
-    assert deck.sector_fmt("p_ffo")(14.7) == "14.7x" and deck.col_fmt("p_ffo")(14.7) == "14.7x"
-    assert deck.sector_fmt("p_ffo")(14.70) == deck.col_fmt("p_ffo")(14.7)
 
 
 def _defence_dive(segs):
@@ -102,15 +80,3 @@ def test_a_diversified_company_with_a_small_theme_segment_is_adjacent_not_core()
     assert dive["population_rule"] == td.POPULATION == 4
     assert "BFG" not in [x["symbol"] for x in dive["sections"]["size"]["biggest"]]
 
-
-def test_the_size_page_and_cover_say_the_us_listed_abroad_beside_the_total():
-    from datetime import datetime, timezone
-    from tests.test_m2_text import updates_view, texts
-    v = updates_view()
-    size = v["sections"]["size"]
-    size["abroad_listed"] = {"n": 5, "total_cap": 2.9e6, "names": [{"symbol": "TSM", "name": "TSMC", "cap": 1.95e6}, {"symbol": "ASML", "name": "ASML", "cap": 0.5e6}]}
-    slides = deck.theme_plan(v, now=datetime(2026, 11, 7, tzinfo=timezone.utc))[0]
-    everything = texts(slides)
-    assert "US-listed, based abroad" in everything and "TSMC" in everything and "and 3 more" in everything
-    assert "5 US-listed companies based abroad (TSMC, ASML and 3 more) are worth" in everything          # (changed on purpose, deck171: no ellipsis on a page)
-    assert slides[0].gate["passed"] == slides[0].gate["of"], slides[0].gate["dropped"]

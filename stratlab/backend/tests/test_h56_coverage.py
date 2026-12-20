@@ -11,13 +11,12 @@ import os
 import shutil
 from datetime import date
 
-from app import deck
 from app import supply_extract as X
 from app.intel import theme_changes as TC
 from app.intel import theme_data as D
 from app.intel import theme_routes as TR
 from tests.test_export import texts
-from tests.test_r17_fixes import deck_of, theme_a
+from tests.test_r17_fixes import theme_a
 
 PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), "scripts", "deck_check.py")
 spec = importlib.util.spec_from_file_location("deck_check_h56", PATH)
@@ -41,8 +40,6 @@ def test_the_history_point_is_the_tallys_count_never_the_windows_companies_not_c
     got = TR.membership_check("Drug makers", m, m, dive, None, lambda s: None, date(2026, 11, 14))
     assert (got["checked"], got["total"]) == (19, 20) and got["history"] == [["2026-11-14", 19, 20, 19]]
     v = {"membership_evidence": D.evidence_counts(window), "membership_check": got}
-    t = deck.evidence_tally(v, 20)
-    assert (t["checked"], t["total"], t["description_verified"]) == (19, 20, 19)
 
 
 def test_a_history_point_kept_without_the_tallys_counts_is_left_out_and_the_last_point_is_the_decks_own_figure():
@@ -50,14 +47,8 @@ def test_a_history_point_kept_without_the_tallys_counts_is_left_out_and_the_last
     Nov 2026)", the points kept from the window's count."""
     ev = {"description_verified": 19, "membership_unverified": 1}
     old = {"membership_evidence": ev, "membership_check": {"outside": {}, "history": [["2026-11-14", 20, 20], ["2026-11-14", 20, 20]]}}
-    row = deck.progress_row(old, {"total": 20})
-    assert row[1] == "19 of 20 (95%)" and "after each stored version" not in row[2] and "100% (14 Nov 2026)" not in row[2]
     # points with the tally's counts: the last one is this read's, said with the counts the row states
     new = {"membership_evidence": ev, "membership_check": {"outside": {}, "history": [["2026-11-07", 10, 20, 10], ["2026-11-14", 20, 20, 20]]}}
-    row = deck.progress_row(new, {"total": 20})
-    assert "Checked share after each stored version: 50% (07 Nov 2026) → 95% (14 Nov 2026)." in row[2]
-    assert row[2].startswith("Description-verified 19 of 20 (95%); description-verified share after each stored version: 50% (07 Nov 2026) → "
-                             "95% (14 Nov 2026). By state: 19 description-verified, 0 industry-supported, 1 not checked")
     # the snapshot keeps only such points, and the next read carries them on
     snap = TC.snapshot({"membership_check": {"outside": {}, "history": [["2026-11-07", 10, 20], ["2026-11-14", 19, 20, 19]]}, "layers": []}, [])
     assert snap["ev_hist"] == [["2026-11-14", 19, 20, 19]]
@@ -82,11 +73,9 @@ def test_a_large_theme_is_checked_in_about_three_stored_reads_each_bounded():
     assert seen == [424, 629, 820]          # the 601 past the window in three stored reads (60 a read before: ten)
     one = TR.membership_check("Drug makers", m, m, dive, None, lambda s: None, date(2026, 11, 7))
     v = {"membership_evidence": D.evidence_counts(window), "membership_check": one, "evidence": window}
-    assert "396 not checked; the next 205 by market value checked each time the theme's figures are stored" in deck.progress_row(v, {"total": 820})[2]
     # a company the check reached that is still not checked (no answer, no words of its own) is never said to be among the next
     w2 = {f"C{i:03d}": "description_verified" for i in range(19)} | {"C019": "membership_unverified"}
     v2 = {"membership_evidence": D.evidence_counts(w2), "membership_check": {"outside": {}}, "evidence": w2}
-    assert "1 not checked; each checked again once its own words are read" in deck.progress_row(v2, {"total": 20})[2]
 
 
 def test_a_company_kept_on_its_label_is_checked_again_once_its_own_description_is_stored():
@@ -114,44 +103,6 @@ def test_the_description_reads_cover_the_companies_kept_on_labels_and_grow_with_
     monkeypatch.setattr(TR, "evidence_reader", lambda region, names: (lambda syms: asked.extend(syms) or ({}, set())))
     got = TR.describe_unplaced("IN", out, {}, kept)
     assert got == asked == ["U002", "U000", "P0"]          # the one to place first, then those placed with no words, largest first
-
-
-# ---------- 3. the description-verified share first ----------
-def _partial():
-    region, m, f = theme_a()
-    v, _ = deck_of(region, m, f)
-    v = copy.deepcopy(v)
-    first = max(v["layers"], key=lambda b: len(b["companies"]))["layer"]
-    v["members"] = list(v["members"]) + [{"symbol": f"XTRA{i}", "name": f"Extra {i} Ltd", "layer": first, "official": False, "industry": None,
-                                          "what": None, "cap": 10.0 - i, "revenue": None} for i in range(10)]
-    v["placements"] = {**(v.get("placements") or {}), "total": 30}
-    v["coverage"] = {"informative": 30, "placed": 30, "share": 100, "other": 0, "unread": 0, "other_name": ""}
-    v["membership_check"] = {"outside": {"XTRA0": "description_verified", "XTRA1": "industry_code_supported"},
-                             "history": [["2026-11-07", 20, 30, 3], ["2026-11-14", 22, 30, 4]]}
-    return v
-
-
-def test_the_coverage_and_the_universe_lead_with_the_description_verified_share():
-    """Fails before: "Membership checked 22 of 30 (73%)" the only share, a larger checked count read as more verified."""
-    v = _partial()
-    slides = deck.theme_plan(v)[0]
-    rows = [r for s in deck.with_held(slides) for b in s.blocks if b["kind"] == "table" for r in b.get("rows") or [] if not isinstance(r, dict)]  # deck89 round 2 (changed on purpose, coordinator 25 Nov: the full records are kept with the deck, on the theme's page, not printed)
-    mc = next(r for r in rows if r[0] == "Membership checked")          # (no row added: the coverage table keeps its length)
-    assert mc[1] == "22 of 30 (73%)" and mc[2].startswith(
-        "Description-verified 4 of 30 (13%); description-verified share after each stored version: 10% (07 Nov 2026) → 13% (14 Nov 2026). "
-        "By state: 4 description-verified, 16 industry-supported, 2 own words describe other work, 8 not checked")
-    uni = next(r for r in rows if r[0] == "Universe")
-    assert "; description-verified 4 of 30 (13%); membership checked 22 of 30" in uni[1]
-    assert "description-verified 4 of 30 (13%)" in texts(deck.with_held(slides))  # deck89 round 2 (changed on purpose, coordinator 25 Nov: the full records are kept with the deck, on the theme's page, not printed)
-    if shutil.which("pdftotext"):          # the deck as a reader gets it: each history ends on its row's share
-        path = os.path.join(os.environ.get("TMPDIR", "/tmp"), f"h56-{os.getpid()}.pdf")
-        with open(path, "wb") as fh:
-            fh.write(deck._render(slides, "foot", "t", pdf=True))
-        try:
-            r = DC.check_pages(DC.pages_of(path))
-        finally:
-            os.remove(path)
-        assert r["counts"]["history end"] == 0 and r["counts"]["evidence counts"] == 0, [f for f in r["findings"] if f["kind"] in ("history end", "evidence counts")]
 
 
 # ---------- 4. deck_check ----------

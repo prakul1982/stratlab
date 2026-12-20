@@ -7,6 +7,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 from app.intel import theme_base as B
+from app.deckkit import figures as deckkit_figures  # noqa: E402  (rm199: moved out of the v1 deck modules)
 
 
 def _rows(vc):
@@ -129,24 +130,6 @@ def test_3c_a_page_read_with_no_revenue_is_a_page_read(monkeypatch):
     monkeypatch.setattr(TD, "company_row", lambda region, sym, f: rows.get(sym))
     fig = TR._figures_reader("US")
     assert fig("ERAS") == {"read": True} and fig("NONE") == {} and fig("AMGN")["revenue"] == 33000.0
-
-
-# ---------- 4. a read of the 34 decks ----------
-def test_4a_the_growth_question_asks_what_the_layers_companies_sell_never_what_banks_make(monkeypatch):
-    """Fails before: 17 live R64 decks, Regional banks, P&C insurance, REITs, NBFCs, Software and Utilities among them, asked "Is the
-    difference in demand, in prices, or in the products each layer's companies make?" of layers of banks, insurers and landlords, which
-    make no products. The question asks what each layer's companies offer, whatever their business ("sell" reads as advice: test_r17)."""
-    from app import deck as D
-    from app.intel import theme_data as TD
-    lay = lambda name, g: {"layer": name, "model": {"id": "lending"}, "companies": [   # noqa: E731
-        {"name": f"{name} {i}", "symbol": f"{name[:2]}{i}", "sales_1y": g + i, "calc": {"in": True}} for i in range(6)]}
-    shown = [lay("Commercial and business banks", 12.0), lay("Foreign banking groups", 4.0)]
-    # (the two layers ranked as comparable: the ranking's own rules are other tests')
-    monkeypatch.setattr(TD, "rank_pair", lambda gm, *a, **k: (max(gm, key=lambda t: t[1]), min(gm, key=lambda t: t[1])))
-    qs = D.economics_questions({"chain": {}}, shown, {}, D._pc)
-    q = next(x for x in qs if x.startswith("Median revenue growth in the latest year"))
-    assert q.endswith("Is the difference in demand, in prices, or in what each layer's companies offer?"), q
-    assert not any("companies make?" in x for x in qs)
 
 
 def test_4b_a_coverage_fall_says_why_for_the_members_past_the_figures_window():

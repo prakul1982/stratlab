@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Card, CardHead, usePhone } from "../kit";
-import { blockHeadlineSpans, blockKey, blockRole, cellText, headlineSpans, sourceLine, spanOf, widthClass, type Block, type DocSection, type DocSpecWeb, type SceneSet, type WidthClass } from "./docspec";
+import { tableColumns, blockHeadlineSpans, blockKey, blockRole, cellText, headlineSpans, sourceLine, spanOf, widthClass, type Block, type DocSection, type DocSpecWeb, type SceneSet, type WidthClass } from "./docspec";
 import { Spans } from "./blocks/Spans";
 import { TableBlock } from "./blocks/TableBlock";
 import { ListBlock, TextBlock } from "./blocks/TextBlock";
@@ -22,7 +22,7 @@ function BlockView({ section, block, scenes, cls, region }: { section: DocSectio
     : <ListBlock block={block} />;
   const action = blockHeadlineSpans(block);
   return (
-    <div className="te-block" data-span={spanOf(block)} data-kind={block.kind} data-role={role}>
+    <div className="te-block" data-span={webSpan(block, role)} data-kind={block.kind} data-role={role} data-wide={role === "table" && tableColumns(block).length >= 7 ? "" : undefined}>
       {action.length > 0 && <p className="te-action" data-testid="te-block-headline"><Spans spans={action} region={region} /></p>}
       {block.title && role !== "visual" && <h3 className="te-block-title">{block.title}</h3>}
       {body}
@@ -35,6 +35,12 @@ function BlockView({ section, block, scenes, cls, region }: { section: DocSectio
 /* cdeck4b (company plan 2.1, phase 4): the company page draws the company deck's web DocSpec ("company_web") with the same view: `subject`
  * "company" names it as the company's (its test id, its as-of line and what was left out), and `after(section)` adds the page's own
  * controls under a section (the sliders of "What the price assumes"), which only pick among the server's cells. */
+/** int198 fix (ui-lint R27/R29): a table of five or more columns takes the whole row on a desktop, whatever its print span; half a row
+ *  shows four columns at most, and a hidden column is a broken table. */
+function webSpan(block: Block, role: string): 12 | 8 | 6 | 4 {
+  return role === "table" && tableColumns(block).length >= 5 ? 12 : spanOf(block);
+}
+
 export function DocSpecView({ spec, scenes, region, subject = "theme", after }: { spec: DocSpecWeb; scenes?: Record<string, SceneSet> | null;
   region?: string; subject?: "theme" | "company"; after?: (section: DocSection) => ReactNode }) {
   const cls = widthClass(usePhone());

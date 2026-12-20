@@ -4,7 +4,7 @@ company's shown line its own words about its work under its own name (RC6), and 
 like the review's cases, from the live dives' own rows."""
 import inspect
 
-from app import deck, stock_pages
+from app import stock_pages
 from app.intel import theme_base as B
 from app.intel import theme_data as T
 
@@ -186,12 +186,6 @@ def test_a_layer_s_segment_is_the_one_its_own_name_says():
     assert T.layer_segment(segs, "FMCG (Fast Moving Consumer Goods)", "Branded packaged foods manufacturing") is None
 
 
-def test_the_deck_never_takes_a_whole_company_figure_out_twice():
-    assert deck._wide_revenue({"companies": [{"symbol": "GRASIM", "revenue": 175431.0, "company_wide": True}], "company_wide": ["GRASIM"],
-                               "whole_out": [{"symbol": "GRASIM"}]}) == (0.0, 0)
-    assert deck._wide_revenue({"companies": [{"symbol": "GRASIM", "revenue": 100.0, "company_wide": True}], "company_wide": ["GRASIM"]}) == (100.0, 1)
-
-
 class _Holders:
     def __init__(self, rows):
         self.rows = rows
@@ -239,13 +233,6 @@ def test_a_high_price_to_book_borne_out_by_profit_and_return_on_equity_keeps_its
     assert stock_pages.cap_problem(maxf) == "price to book out of range"
 
 
-def test_the_deck_s_largest_shares_say_how_many_have_no_market_value():
-    size = {"no_value_n": 1, "no_value": [{"symbol": "NESTLEIND", "name": "Nestle India Limited"}]}
-    assert deck.no_value_words(size, short=True) == "; 1 more has none"
-    src = inspect.getsource(deck._glance) + inspect.getsource(deck._numbers)
-    assert src.count("no_value_words(size, short=True)") >= 3
-
-
 # ---------- RC6: what a company does, under its own name ----------
 def test_a_shown_line_says_the_work_under_the_company_s_own_name():
     def shown(name, text):
@@ -266,23 +253,6 @@ def test_a_shown_line_says_the_work_under_the_company_s_own_name():
                        ("Tata Consultancy Services Limited", "TCS is an IT services, consulting and business solutions organization"),
                        ("Larsen & Toubro Limited", "L&T is a major technology, engineering, construction company")):
         assert shown(name, text) == text, name          # its own initials, or its name, are its own
-    assert deck._what("Incorporated in the year 1998, Indraprastha Gas Limited (IGL) is in the business of city gas distribution",
-                      "Indraprastha Gas Limited").startswith("Indraprastha Gas Limited (IGL) is")
-
-
-def test_no_placeholder_and_no_phrase_cut_in_a_what_it_does_cell():
-    assert deck.READ_NO_LINE == "–"
-    t = ("Bombay Dyeing & Manufacturing Company is currently engaged in the business of Real Estate Development, Polyester Staple Fibre and "
-         "Retail (Textiles)")
-    cell = deck.layer_cell(deck._what(t, "Bombay Dyeing & Manufacturing Company Ltd"), "Other textile companies", 110)
-    assert "business of Real;" not in cell and AMONG_NOT(cell)
-    hf = ("HFCL Ltd (Himachal Futuristic Communications Limited) is a diverse telecom infrastructure enabler with active interest spanning telecom "
-          "infrastructure development, system integration, and manufacture")
-    assert "among its work: manufacture" not in deck.layer_cell(deck._what(hf, "HFCL Limited"), "Fibre and cable manufacturing", 110)
-
-
-def AMONG_NOT(cell):
-    return deck.AMONG not in cell or not cell.split(deck.AMONG)[0].rstrip("; ").endswith(" Real")
 
 
 # ---------- RC12: one-off years and gains marked ----------
