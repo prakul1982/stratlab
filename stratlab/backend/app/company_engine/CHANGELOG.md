@@ -3,6 +3,13 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## web203 (a lender's top line in the peers' and the scorecard's columns)
+
+- 2026-12-21: docspec 18 (web203). A lender's or an insurer's peers table, scorecard ("beside the median of its peers"), peers' scatter
+  axes and peers headline name its top line as its revenue ("Revenue growth, five years"), as the deck's lens words it everywhere else,
+  never "Sales growth" (the owner on HDFC Bank's page), and its waterfall is "Where the revenue of the year to <Y> went", revenue on the
+  left; any other company's words are as before. The PDF and the web page both change.
+
 ## hist201 (bank history: a lens measure over its quarters, with the family median in each)
 
 - 2026-12-20: figures 9 (hist201). A lens measure's history reads the sector collector's new per-measure series (every period a kept

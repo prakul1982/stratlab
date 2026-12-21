@@ -115,7 +115,7 @@ export function ColumnChart({ pts, highlightLast, height, label, compact }: { pt
 }
 
 // ---------- bars across (a ranking, a share) ----------
-export function HBars({ pts, label, color, scaleMax }: { pts: Pt[]; label: string; color?: (i: number) => string; scaleMax?: number }) {
+export function HBars({ pts, label, color, scaleMax, highlightLast }: { pts: Pt[]; label: string; color?: (i: number) => string; scaleMax?: number; highlightLast?: boolean }) {
   const { on, el } = useTip();
   const max = scaleMax || Math.max(...pts.map((p) => Math.abs(p.value ?? 0)), 0) || 1;
   return (
@@ -123,9 +123,9 @@ export function HBars({ pts, label, color, scaleMax }: { pts: Pt[]; label: strin
       {pts.map((p, i) => (
         <div key={i} className="wc-hrow" role="listitem">
           <span className="wc-hlab">{p.label}</span>
-          <span className="wc-htrack"><span className="wc-hbar" style={{ width: `${(Math.abs(p.value ?? 0) / max) * 100}%`, background: color?.(i) }}
+          <span className="wc-htrack"><span className={`wc-hbar${highlightLast && i < pts.length - 1 ? " soft" : ""}`} style={{ width: `${(Math.abs(p.value ?? 0) / max) * 100}%`, background: color?.(i) }}
             {...on(p.label, [{ label, value: p.text, color: color?.(i) }])} /></span>
-          <span className="wc-hval"><Num p={p} /></span>
+          <span className={`wc-hval${highlightLast && i === pts.length - 1 ? " strong" : ""}`}><Num p={p} /></span>
         </div>
       ))}
       {el}
@@ -195,14 +195,69 @@ function ScatterChart({ block, scene }: { block: Block; scene?: SceneJSON | null
 
 // ---------- waterfall (bars across, each from where the last ended) ----------
 function Waterfall({ block }: { block: Block }) {
+  const phone = usePhone();
+  return phone ? <WaterfallAcross block={block} /> : <WaterfallColumns block={block} />;
+}
+
+const fallClass = (s: { kind: string; value: number }) => (s.kind === "total" ? "total" : s.value >= 0 ? "up" : "down");
+const fallLegend = (steps: { kind: string; value: number }[]) => [{ label: "Total", color: "var(--series-1)", on: true },
+  { label: "Adds", color: "var(--up)", on: steps.some((x) => x.kind === "delta" && x.value >= 0) },
+  { label: "Takes away", color: "var(--down)", on: steps.some((x) => x.kind === "delta" && x.value < 0) }].filter((x) => x.on).map(({ on: _on, ...x }) => x);
+
+/** Words split into lines of at most `w` px at `size` (a column's label under it). */
+function wrap(t: string, w: number, size: number): string[] {
+  const out: string[] = [];
+  for (const word of t.split(" ")) {
+    const last = out[out.length - 1];
+    if (last && textWidth(`${last} ${word}`, size) <= w) out[out.length - 1] = `${last} ${word}`;
+    else out.push(word);
+  }
+  return out;
+}
+
+function WaterfallColumns({ block }: { block: Block }) {
+  const { steps, unit } = waterfallOf(block);
+  const [ref, W] = useWidth<HTMLDivElement>(900, 300);
+  const { on, el } = useTip();
+  const n = steps.length, band = W / Math.max(1, n), bw = Math.min(64, band * 0.6);
+  const labels = steps.map((s) => wrap(s.name, band - 6, CHART_PX.tick));
+  const lines = Math.max(1, ...labels.map((l) => l.length));
+  const H = heightOf("waterfall", n, false), PT = 22, PB = 8 + lines * 14;
+  const vals = steps.flatMap((s) => [s.from, s.to]);
+  const y = linear(Math.min(0, ...vals), Math.max(0, ...vals) || 1, H - PB, PT);
+  return (
+    <Frame kind="waterfall" unit={unit} label={block.title || "Waterfall"} legend={fallLegend(steps)}
+      table={{ head: ["Step", "Figure"], rows: steps.map((s) => [s.name, <span key="v" className="te-num" data-ref={s.ref}>{s.text}</span>]) }}>
+      <div className="wc-plot" ref={ref}>
+        <svg className="wc-svg" width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={block.title || "Waterfall"}>
+          <line x1={0} x2={W} y1={y(0)} y2={y(0)} className="wc-axisline" />
+          {steps.map((s, i) => {
+            const cx = band * (i + 0.5), top = y(Math.max(s.from, s.to)), h = Math.max(1, Math.abs(y(s.from) - y(s.to))), cls = fallClass(s);
+            const next = steps[i + 1];
+            return (
+              <g key={i} className="wc-mark" {...on(s.name, [{ label: s.kind === "total" ? "Total" : s.value >= 0 ? "Adds" : "Takes away", value: s.text, color: `var(--${cls === "total" ? "series-1" : cls})` }])}>
+                <rect x={cx - bw / 2} y={top} width={bw} height={h} rx={2} className={`wc-fcol ${cls}`} />
+                {next && <line x1={cx + bw / 2} x2={cx + band - bw / 2} y1={y(s.to)} y2={y(s.to)} className="wc-connector" />}
+                <text x={cx} y={top - 6} textAnchor="middle" className={`wc-val${s.kind === "total" ? " strong" : ""}`} data-ref={s.ref}>{s.text}</text>
+                {labels[i].map((ln, k) => <text key={k} x={cx} y={H - PB + 16 + k * 14} textAnchor="middle" className="wc-tick">{ln}</text>)}
+              </g>
+            );
+          })}
+        </svg>
+        {el}
+      </div>
+    </Frame>
+  );
+}
+
+function WaterfallAcross({ block }: { block: Block }) {
   const { steps, unit } = waterfallOf(block);
   const { on, el } = useTip();
   const vals = steps.flatMap((s) => [s.from, s.to]);
   const lo = Math.min(0, ...vals), hi = Math.max(0, ...vals), span = hi - lo || 1;
   const pc = (v: number) => ((v - lo) / span) * 100;
   return (
-    <Frame kind="waterfall" unit={unit} label={block.title || "Waterfall"} legend={[{ label: "Total", color: "var(--series-1)", on: true }, { label: "Adds", color: "var(--up)", on: steps.some((x) => x.kind === "delta" && x.value >= 0) },
-        { label: "Takes away", color: "var(--down)", on: steps.some((x) => x.kind === "delta" && x.value < 0) }].filter((x) => x.on).map(({ on: _on, ...x }) => x)}
+    <Frame kind="waterfall" unit={unit} label={block.title || "Waterfall"} legend={fallLegend(steps)}
       table={{ head: ["Step", "Figure"], rows: steps.map((s) => [s.name, <span key="v" className="te-num" data-ref={s.ref}>{s.text}</span>]) }}>
       <div className="wc-plot wc-hbars wc-fall">
         {steps.map((s, i) => {
@@ -568,8 +623,10 @@ export function WebChart({ kind, block, scene, region, money }: { kind: NativeKi
     case "flag_strip": return <Strip block={block} />;
     case "share_bars": case "seasonality": {
       const c = columnsOf(block, money);
-      if (kind === "share_bars" && !shareAsColumns(block))
-        return <Frame kind="bars" unit={c.unit} label={block.title || "Bars"} table={ptTable(c.pts, "Item", "Figure")}><HBars pts={c.pts} label={block.title || "Bars"} /></Frame>;
+      // a bar a period, oldest at the top as the server's words say, the latest highlighted; a ranking, bars across as given
+      if (kind === "share_bars")
+        return <Frame kind="bars" unit={c.unit} label={block.title || "Bars"} table={ptTable(c.pts, shareAsColumns(block) ? "Period" : "Item", "Figure")}>
+          <HBars pts={c.pts} label={block.title || "Bars"} highlightLast={shareAsColumns(block) && c.pts.length > 1} /></Frame>;
       return (
         <Frame kind="columns" unit={c.unit} label={block.title || "Columns"} table={ptTable(c.pts, kind === "seasonality" ? "Quarter" : "Period", "Figure")}>
           <ColumnChart pts={c.pts} highlightLast={c.highlightLast} height={heightOf("columns", c.pts.length, phone)} label={block.title || "Columns"} />

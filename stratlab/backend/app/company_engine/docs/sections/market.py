@@ -5,7 +5,7 @@ from __future__ import annotations
 from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
 from .. import refs as R
-from .base import Ctx, card_cols, cell, dated, name_cell, quoted, raw, section, text, usable
+from .base import Ctx, card_cols, cell, dated, name_cell, quoted, raw, section, text, top_line, usable
 from .opening import BASIS_LABEL, basis
 
 PEERS_MIN = 4
@@ -55,7 +55,7 @@ def peers(ctx: Ctx):
     members = [p for p in m.peers.members if any(f.usable() for f in p.figures.values())]
     # a column two or more of the companies fill (cfix191: a column that one row alone fills, the company's or a peer's, compares nothing:
     # the live MARUTI deck's "Sales growth, five years" filled for the company only, gates/reading W3)
-    cols = [(k, lab) for k, lab in PEER_COLS if not (lender and k in LENDER_SKIP)
+    cols = [(k, top_line(ctx, lab)) for k, lab in PEER_COLS if not (lender and k in LENDER_SKIP)
             and sum(1 for s in [sym] + [p.symbol for p in members] if usable(ctx, f"co:{s}:{k}")) >= 2]
     if not members or not cols:
         ctx.omit("peers", "no peer has figures stored" if not members else "no measure is shared with the peers")
@@ -75,9 +75,9 @@ def peers(ctx: Ctx):
                         "cells": {"x": cell(ctx, f"co:{s}:{x}"), "y": cell(ctx, f"co:{s}:{y}")},
                         "group": H.short_name(m, sym) if s == sym else "Peers"})
         else:
-            dropped.append({"member": s, "why": f"no {_label(x)} or {_label(y)} stored"})
+            dropped.append({"member": s, "why": f"no {_label(x, ctx)} or {_label(y, ctx)} stored"})
     blocks = []
-    xl, yl = _label(x), _label(y)
+    xl, yl = _label(x, ctx), _label(y, ctx)
     if len(pts) >= 3:
         # cfix191 (the live MARUTI deck's "P/E (%)"): each axis names its own measure's unit (a multiple "x", a return "%"), never the
         # chart's one default unit for both
@@ -92,7 +92,7 @@ def peers(ctx: Ctx):
             items = [{"name": H.short_name(m, s), "value": raw(ctx, f"co:{s}:{k}"), "cell": cell(ctx, f"co:{s}:{k}")} for s in syms
                      if usable(ctx, f"co:{s}:{k}")]
             if len(items) >= 2:
-                what = BASIS_LABEL[k][0] if k in BASIS_LABEL else _label(k)
+                what = BASIS_LABEL[k][0] if k in BASIS_LABEL else _label(k, ctx)
                 blocks.append(S.visual("share_bars", "peer_bars", f"{what} of the company and its peers",
                                        {"items": items, "top_n": len(items)}, "A bar a company, the largest at the top.", min_h=2.0))
                 break
@@ -118,7 +118,7 @@ def peers(ctx: Ctx):
         t = next((x for x in link if x.counted), link[0])
         blocks.append(S.words("theme_link", [{"text": f"Part of the {t.name} theme" + (f", in its {t.layer_name} part" if t.layer_name else "")
                                                        + ": its deck compares the whole part.", **({"url": t.url} if t.url else {})}], priority=3))
-    measures = list({k: HEAD_WORDS[k] for k in [x, *HEAD_WORDS] if k in HEAD_WORDS and k in dict(cols)}.items())   # the scatter's first
+    measures = list({k: top_line(ctx, HEAD_WORDS[k]) for k in [x, *HEAD_WORDS] if k in HEAD_WORDS and k in dict(cols)}.items())   # the scatter's first
     head = H.peers(m, sym, b, METRIC_WORDS.get(b, "earnings"), measures) if len(members) >= PEERS_MIN else H.first(
         m, [H.Name(sym), " is valued at ", H.Ref(f"co:{sym}:{b}"), " " + METRIC_WORDS.get(b, "earnings") + " at the close of ",
             H.Ref("header:prices_as_of")],
@@ -133,12 +133,13 @@ def _marked(ctx: Ctx, pts: list[dict], x: str, y: str) -> str:
     company is not drawn and which of its measures is missing."""
     if any(p["symbol"] == ctx.sym for p in pts):
         return "The company is marked."
-    gone = [_label(k) for k in (x, y) if not usable(ctx, f"co:{ctx.sym}:{k}")]
+    gone = [_label(k, ctx) for k in (x, y) if not usable(ctx, f"co:{ctx.sym}:{k}")]
     return f"{H.short_name(ctx.model, ctx.sym)} is not drawn: no {' or '.join(gone) or 'figure'} of its own is stored."
 
 
-def _label(k: str) -> str:
-    return dict(PEER_COLS).get(k, k.replace("_", " ").capitalize())
+def _label(k: str, ctx: Ctx | None = None) -> str:
+    words = dict(PEER_COLS).get(k, k.replace("_", " ").capitalize())
+    return top_line(ctx, words) if ctx is not None else words
 
 
 def _axis(ctx: Ctx, k: str, label: str) -> str:

@@ -41,6 +41,12 @@
 .wc-hval { font-size: 13px; color: var(--ink); text-align: right; white-space: nowrap; }
 .wc-fbar { position: absolute; top: 0; bottom: 0; border-radius: 3px; outline: none; }
 .wc-fbar.total { background: var(--series-1); }
+.wc-hbar.soft { background: color-mix(in srgb, var(--series-1) 42%, var(--card)); }
+.wc-hval.strong { font-weight: 600; }
+.wc-fcol.total { fill: var(--series-1); }
+.wc-fcol.up { fill: var(--up); }
+.wc-fcol.down { fill: var(--down); }
+.wc-connector { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 2; }
 .wc-fbar.up { background: var(--up); }
 .wc-fbar.down { background: var(--down); }
 .wc-hbar:focus-visible, .wc-fbar:focus-visible, .wc-seg:focus-visible, .wc-tile:focus-visible { box-shadow: 0 0 0 2px var(--ink); }

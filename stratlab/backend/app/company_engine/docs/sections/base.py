@@ -306,3 +306,11 @@ def source_words(src) -> str:
     """A source's kind in words ("Investor presentation"), never its id or URL (printed as a link where one is)."""
     k = str(getattr(src, "kind", "") or "").lower()
     return DOC_WORDS.get(k, "The company's documents")
+
+
+def top_line(ctx: Ctx, words: str) -> str:
+    """web203 (the owner on HDFC Bank's page: its peers' column said "Sales growth, five years"): a lender's or an insurer's top line is its
+    revenue, as the deck's lens names it everywhere else (narrative/headlines.revenue_words), never its "sales"; anyone else's words as they are."""
+    if not (ctx.lender or ctx.insurer):
+        return words
+    return words.replace("Sales", "Revenue").replace("sales", "revenue")
