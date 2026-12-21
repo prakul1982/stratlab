@@ -105,6 +105,13 @@
 .wc-heatgrid thead th.wc-colaxis { text-align: center; color: var(--ink); font-weight: 600; border-bottom: 1px solid var(--line); }
 .wc-heatgrid tbody th { text-align: left; font-weight: 600; color: var(--ink); }
 .wc-heatgrid td.wc-heatcell { color: var(--ink); font-weight: 600; }
+.wc-heatcards { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.wc-heatcard { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.wc-heatcard-name { display: block; font-size: 13px; font-weight: 600; color: var(--ink); margin-bottom: 6px; }
+.wc-heatcard dl { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.wc-heatcard .wc-heatcell { display: flex; justify-content: space-between; gap: 8px; padding: 4px 8px; border-radius: 4px; font-size: 12px; }
+.wc-heatcard dt { color: var(--ink-2); }
+.wc-heatcard dd { margin: 0; color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 .wc-heatkey { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 8px 0 0; font-size: 12px; color: var(--ink-2); }
 .wc-heatramp { display: inline-block; width: 120px; height: 10px; border-radius: 3px; border: 1px solid var(--line); }
 .wc-mk { color: var(--series-1); font-size: 14px; }

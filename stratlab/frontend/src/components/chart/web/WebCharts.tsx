@@ -502,9 +502,26 @@ function HeatGrid({ block, s }: { block: Block; s: Score }) {
   const shade = (t: number) => `color-mix(in srgb, var(--series-1) ${Math.round(10 + Math.max(0, t) * 52)}%, var(--card))`;
   const grid = h.mode === "grid";
   const lower = s.cols.filter((c) => c.better === "lower").map((c) => c.label);
+  const phone = usePhone();
+  // web205 (the cement theme's parts side by side at 390: one column showing, the rest scrolled out of sight): on a phone a grid of more
+  // than three columns is a card a row, each measure and its shaded figure two to a line
+  const cards = phone && s.cols.length > 3;
   return (
     <div className="wc wc-heat" data-chart="heatmap" data-mode={h.mode}>
-      <div className="wc-tablewrap">
+      {cards ? (
+        <ul className="wc-heatcards" aria-label={block.title || "Grid"}>
+          {s.rows.map((r, i) => (
+            <li key={i} className="wc-heatcard">
+              <span className="wc-heatcard-name">{r.name}</span>
+              <dl>{r.cells.map((c, j) => (
+                <div key={j} className="wc-heatcell" data-heat={h.share[i][j] < 0 ? undefined : h.share[i][j].toFixed(2)} style={h.share[i][j] < 0 ? undefined : { background: shade(h.share[i][j]) }}>
+                  <dt>{s.cols[j].label}</dt><dd>{c.text ? <Num p={c} /> : "–"}</dd>
+                </div>
+              ))}</dl>
+            </li>
+          ))}
+        </ul>
+      ) : <div className="wc-tablewrap">
         <table className={`k-table wc-score wc-heatgrid${grid ? " is-grid" : ""}`} aria-label={block.title || "Grid"} style={grid ? { maxWidth: `${200 + s.cols.length * 150}px` } : undefined}>
           <thead>
             {grid && h.colAxis ? (
@@ -526,7 +543,7 @@ function HeatGrid({ block, s }: { block: Block; s: Score }) {
             ))}</tr>
           ))}</tbody>
         </table>
-      </div>
+      </div>}
       <div className="wc-heatkey" aria-label="Shading key">
         {grid ? <span className="te-num" data-ref={h.lo.ref}>{h.lo.text}</span> : <span>Weaker</span>}
         <span className="wc-heatramp" style={{ background: `linear-gradient(90deg, ${shade(0)}, ${shade(1)})` }} aria-hidden="true" />
@@ -754,12 +771,24 @@ function Price({ block, money }: { block: Block; money?: string }) {
   const p = priceOf(block);
   const phone = usePhone();
   const marks = [...new Map(p.markers.map((m) => [m.name, m])).values()];
+  const hasIndex = p.index.some((v) => v != null);
+  const n = p.values.length;
+  // the band (tenth to ninetieth) as a shaded area under a flat line at its top, its median a dashed reference line, the index a grey line
+  const series = [
+    ...(p.band ? [{ label: "Tenth to ninetieth percentile", values: p.values.map(() => p.band!.hi.value), color: "transparent", width: 0,
+      area: { base: p.band.lo.value as number, color: "color-mix(in srgb, var(--series-1) 16%, transparent)" }, inTooltip: false, inLegend: false }] : []),
+    { label: p.name, values: p.values, color: "var(--series-1)" },
+    ...(hasIndex ? [{ label: p.indexName || "Index", values: p.index, color: "var(--muted)", width: 1.5 }] : []),
+  ];
+  const fmt = (v: number) => { const i = p.values.indexOf(v); return i >= 0 && p.texts[i] ? p.texts[i] : tickText(v, p.kind === "price" ? "" : p.kind); };
   return (
     <div className="wc" data-chart="price">
-      <div className="wc-head"><span className="wc-unit">{unitWords("price", money)}</span>
-        {marks.length > 0 && <span className="wc-muted wc-small">{marks.map((m) => `${m.key}: ${m.name}`).join(" · ")}</span>}</div>
-      <XYChart series={[{ label: p.name, values: p.values, color: "var(--series-1)" }]} times={p.times} format={(v) => p.texts[p.values.indexOf(v)] || plainTick(v)}
-        height={heightOf("line", 0, phone)} ariaLabel={block.title || "Price"} ranges={false} legend={false}
+      <div className="wc-head"><span className="wc-unit">{p.kind === "price" ? unitWords("price", money) : unitWords(p.kind, money)}</span>
+        {marks.length > 0 && <span className="wc-muted wc-small">{marks.map((m) => `${m.key}: ${m.name}`).join(" · ")}</span>}
+        {p.band && <span className="wc-muted wc-small">Shaded: <span className="te-num" data-ref={p.band.lo.ref}>{p.band.lo.text}</span> to <span className="te-num" data-ref={p.band.hi.ref}>{p.band.hi.text}</span>{p.band.median ? <>; dashed: median <span className="te-num" data-ref={p.band.median.ref}>{p.band.median.text}</span></> : null}</span>}</div>
+      <XYChart series={series} times={p.times} format={fmt} height={heightOf("line", n, phone)} ariaLabel={block.title || "Price"} ranges={false} zoom={false}
+        legend={hasIndex} include={p.band ? [p.band.lo.value, p.band.hi.value] : undefined}
+        refs={p.band?.median?.value != null ? [{ v: p.band.median.value, dash: true, color: "var(--muted)" }] : []}
         xMarkers={p.markers.map((m) => ({ x: m.i, label: m.key, dash: true }))} />
     </div>
   );

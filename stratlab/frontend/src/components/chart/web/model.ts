@@ -409,7 +409,10 @@ export function stripOf(b: Block): StripRow[] {
   }).filter((r) => r.value.value != null);
 }
 
-export type PriceLine = { times: string[]; values: (number | null)[]; texts: string[]; name: string; markers: { i: number; name: string; key: string }[] };
+export type PriceLine = { times: string[]; values: (number | null)[]; texts: string[]; name: string; markers: { i: number; name: string; key: string }[];
+  /** web205 (the words promise "the grey line is its index", "the shaded band ... and the dashed line is its median"): the index rebased
+   *  to the line's first point, by date; the band's ends and median; the line's cell kind (a multiple counts in times, not rupees) */
+  kind: string; index: (number | null)[]; indexName: string; band: { lo: Pt; hi: Pt; median: Pt | null } | null };
 export function priceOf(b: Block): PriceLine {
   const m = meta(b);
   const line = list(m.line);
@@ -420,7 +423,18 @@ export function priceOf(b: Block): PriceLine {
     if (i < 0) i = times.length - 1;
     return { i, name: txt(k.name), key: txt(k.key) };
   });
-  return { times, values: line.map((p) => num(p.value) ?? num(p.cell)), texts: line.map((p) => txt(p.cell)), name: txt(m.line_name) || "Close", markers };
+  const idx = new Map(list(m.index).map((p) => [String(p.date ?? ""), num(p.value) ?? num(p.cell)] as const));
+  const bd = isObj(m.band) ? m.band : null;
+  const end = (x: unknown, label: string): Pt | null => {
+    if (!isObj(x)) return null;
+    const c = x.cell ?? x.value;
+    const v = num(x.value) ?? num(x.cell);
+    return v == null ? null : { label, value: v, text: txt(c), ref: ref(c), kind: kindOf(c) };
+  };
+  const lo = bd ? end(bd.lo, "Tenth percentile") : null, hi = bd ? end(bd.hi, "Ninetieth percentile") : null;
+  return { times, values: line.map((p) => num(p.value) ?? num(p.cell)), texts: line.map((p) => txt(p.cell)), name: txt(m.line_name) || "Close", markers,
+    kind: line.map((p) => kindOf(p.cell)).find(Boolean) ?? "price", index: times.map((t) => idx.get(t) ?? null), indexName: txt(m.index_name),
+    band: lo && hi ? { lo, hi, median: bd ? end(bd.median, "Median") : null } : null };
 }
 
 // ---------- sizes ----------
