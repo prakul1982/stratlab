@@ -78,7 +78,7 @@
 /* compact tables */
 .wc-tablewrap { overflow-x: auto; }
 .wc-table, .wc-score { width: auto; min-width: min(100%, 420px); }
-.wc-score th, .wc-score td { padding: 8px 12px; font-size: 13px; }
+.wc-score thead th, .wc-score tbody th, .wc-score td { padding: 8px 12px; font-size: 13px; }
 .wc-score td.num, .wc-table td.num, .wc-score th.num, .wc-table th.num { text-align: right; }
 .wc-score td.wc-best { background: var(--blue-soft); font-weight: 600; }
 .wc-mk { color: var(--series-1); font-size: 14px; }
