@@ -94,7 +94,7 @@ for (const [name, url, ready] of [["theme", THEME_URL, "theme-v2"], ["company", 
           expect(h.axis).toBe("Exit multiple");
         }
         // one measure over its periods takes the block's width, with the family median drawn as the note says
-        const cet1 = page.getByTestId("te-section-lenders_capital").locator("figure.te-visual");
+        const cet1 = page.getByTestId("te-section-lenders_capital").locator('figure.te-visual[data-native="small_multiples"]');
         const w = await cet1.evaluate((el) => [el.getBoundingClientRect().width, el.querySelector(".wc-plot svg")!.getBoundingClientRect().width]);
         expect(w[1], "the CET1 chart spans its block").toBeGreaterThan(w[0] * 0.95);
         await expect(cet1.locator(".wc-medline")).toHaveCount(1);
