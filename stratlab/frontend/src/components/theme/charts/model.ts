@@ -1,0 +1,336 @@
+/* web203 (owner, 21 Dec: "make it a proper visual, not a photo"): the engine pages' visuals as web charts drawn from the block's own data
+ * (the DocSpec block's meta: its points, bars, steps and cells), never the PDF scene's picture. This file only reads what the server sent
+ * into plain chart models (every printed figure is the cell's display string with its model id, as everywhere on the page); the drawing is
+ * in WebCharts.tsx. Positions are worked out here (a bar's length, a running total's top), but no figure is formatted or printed of our own:
+ * the one exception is a numeric axis's tick (as every chart in the app draws them), which names its unit.
+ *
+ * Sizing (owner: "proper sizing is needed"): chart text is CHART_PX (11 to 13 px, never scaled with the width: every SVG here is drawn at
+ * its real width, viewBox = its pixels), and each chart's height suits its content (heightOf). */
+import { cellRef, cellText, type Block, type SceneJSON } from "../docspec";
+
+/** The chart text sizes, in CSS px (the page's chart text: 11 to 13). */
+export const CHART_PX = { tick: 11, label: 12, value: 12, strong: 13 } as const;
+
+/** The visual kinds drawn as web charts. A kind not here falls back to the server's scene, drawn in the site's colours at its own size. */
+export const NATIVE_KINDS = [
+  "kpi_tiles", "icons", "value_chain", "nodes", "lanes", "money_flow", "scatter", "small_multiples", "share_bars", "layer_bars", "time_line",
+  "waterfall", "segment_mix", "treemap", "ownership_bars", "seasonality", "valuation_dots", "event_line", "price_events", "scorecard",
+  "matrix", "flag_strip",
+] as const;
+export type NativeKind = (typeof NATIVE_KINDS)[number];
+const NATIVE = new Set<string>(NATIVE_KINDS);
+
+const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
+const list = (x: unknown): Record<string, unknown>[] => (Array.isArray(x) ? x.filter(isObj) : []);
+const meta = (b: Block) => (isObj(b.meta) ? b.meta : {});
+
+/** A cell's number (its "value"), or a bare number; null when it has none. */
+export function num(c: unknown): number | null {
+  if (typeof c === "number") return Number.isFinite(c) ? c : null;
+  if (isObj(c) && typeof c.value === "number" && Number.isFinite(c.value)) return c.value;
+  return null;
+}
+/** A cell's printed text, or "" when it has none (never the dash a table prints for a gap). */
+export const txt = (c: unknown): string => (c == null ? "" : Array.isArray(c) && c.length === 0 ? "" : cellText(c));
+const ref = (c: unknown) => cellRef(c);
+/** The cell's kind ("pct", "amt", "x", "price", "count", "chg", "date"). */
+export const kindOf = (c: unknown): string => (isObj(c) && typeof c.kind === "string" ? c.kind : "");
+
+/** One printed figure of a chart: what it is (a year, a company), its number for drawing, the server's text and model id. */
+export type Pt = { label: string; value: number | null; text: string; ref?: string; kind?: string };
+
+/** Points of a list of {label|name, value, cell}: the number is the cell's (else the item's), the text the cell's. */
+export function pointsOf(items: unknown): Pt[] {
+  return list(items).map((it) => {
+    const c = it.cell ?? it.value;
+    return { label: txt(it.label ?? it.name), value: num(it.cell) ?? num(it.value), text: txt(c), ref: ref(c), kind: kindOf(c) };
+  }).filter((p) => p.label || p.text);
+}
+
+/** The words that name a unit on an axis, from the cells' kind and the page's money unit (the header's "₹ crore"). */
+export function unitWords(kind: string | undefined, money = "₹ crore"): string {
+  switch (kind) {
+    case "pct": return "%";
+    case "chg": return "% change";
+    case "x": return "times (x)";
+    case "amt": return money;
+    case "price": return money.startsWith("$") ? "$ a share" : "₹ a share";
+    case "count": return "number";
+    default: return "";
+  }
+}
+
+/** Whether a block is drawn as a web chart (its kind is covered and it has the data to draw). */
+export function nativeKind(b: Block): NativeKind | null {
+  if (!NATIVE.has(b.kind)) return null;
+  const m = meta(b);
+  const has: Record<string, () => boolean> = {
+    kpi_tiles: () => list(m.tiles).length > 0 || (b.rows ?? []).length > 0,
+    icons: () => list(m.items).length > 0,
+    value_chain: () => list(m.stages).length > 0,
+    nodes: () => list(m.parts).length > 0,
+    lanes: () => list(m.lanes).length > 0,
+    money_flow: () => list(m.items).length > 0,
+    scatter: () => list(m.points).some((p) => typeof p.x === "number" && typeof p.y === "number"),
+    small_multiples: () => list(m.groups).some((g) => list(g.points).length > 0),
+    share_bars: () => pointsOf(m.items).some((p) => p.value != null),
+    layer_bars: () => list(m.layers).length > 0,
+    time_line: () => pointsOf(m.points).some((p) => p.value != null),
+    waterfall: () => list(m.steps).length >= 2,
+    segment_mix: () => pointsOf(m.items).length > 0 || list(m.groups).length > 0,
+    treemap: () => pointsOf(m.items).some((p) => (p.value ?? 0) > 0),
+    ownership_bars: () => list(m.bars).length > 0,
+    seasonality: () => pointsOf(m.quarters).length > 0,
+    valuation_dots: () => list(m.dots).length > 0,
+    event_line: () => list(m.items).length > 0,
+    price_events: () => list(m.line).length > 1,
+    scorecard: () => list(m.rows).length > 0 && list(m.cols).length > 0,
+    matrix: () => list(m.rows).length > 0 && list(m.cols).length > 0,
+    flag_strip: () => list(m.groups).length > 0,
+  };
+  return has[b.kind]?.() ? (b.kind as NativeKind) : null;
+}
+
+// ---------- the models ----------
+export type Columns = { pts: Pt[]; highlightLast: boolean; unit: string };
+/** Columns a period each (sales by year, a quarter's share): the latest highlighted when the order is time's. */
+export function columnsOf(b: Block, money?: string): Columns {
+  const m = meta(b);
+  const pts = pointsOf(b.kind === "seasonality" ? m.quarters : b.kind === "time_line" ? m.points : m.items);
+  return { pts, highlightLast: b.kind !== "seasonality" && pts.length > 1, unit: unitWords(pts.find((p) => p.kind)?.kind, money) };
+}
+
+/** share_bars: a bar a period in time's order (keep_order) draws as columns; a ranking draws as bars across. */
+export const shareAsColumns = (b: Block) => meta(b).keep_order === true;
+
+export type Multiple = { name: string; pts: Pt[] };
+export function multiplesOf(b: Block): { groups: Multiple[]; shared: boolean; unit: string } {
+  const m = meta(b);
+  const groups = list(m.groups).map((g) => ({ name: txt(g.name) || txt(g.key), pts: pointsOf(g.points) })).filter((g) => g.pts.length > 0);
+  const kind = groups.flatMap((g) => g.pts).find((p) => p.kind)?.kind;
+  return { groups, shared: m.shared === true, unit: unitWords(kind) };
+}
+
+export type Dot = { name: string; x: number; y: number; xt: string; yt: string; xref?: string; yref?: string; group: string; size: number | null };
+export type Scatter = { dots: Dot[]; groups: string[]; self: string | null; xLabel: string; yLabel: string; xUnit: string; yUnit: string;
+  medians: { x: number; y: number } | null };
+/** A scatter: a dot a company, its group's colour; the company of a company page (its own group beside "Peers") is the one marked; the
+ *  medians are the server's (the scene's meta), drawn as dashed lines. */
+export function scatterOf(b: Block, scene?: SceneJSON | null): Scatter {
+  const m = meta(b);
+  const dots: Dot[] = list(m.points).filter((p) => typeof p.x === "number" && typeof p.y === "number").map((p) => {
+    const c = isObj(p.cells) ? p.cells : {};
+    return { name: txt(p.name) || String(p.key ?? p.symbol ?? ""), x: p.x as number, y: p.y as number, xt: txt(c.x), yt: txt(c.y), xref: ref(c.x), yref: ref(c.y),
+      group: txt(p.group), size: num(p.size) };
+  });
+  const groups = [...new Set(dots.map((d) => d.group))];
+  const self = groups.includes("Peers") ? groups.find((g) => g && g !== "Peers") ?? null : null;
+  const md = isObj(scene?.meta) && isObj(scene?.meta?.medians) ? (scene!.meta!.medians as Record<string, unknown>) : null;
+  const medians = md && typeof md.x === "number" && typeof md.y === "number" ? { x: md.x, y: md.y } : null;
+  const first = list(m.points).find((p) => isObj(p.cells));
+  const cx = first && isObj(first.cells) ? (first.cells as Record<string, unknown>) : {};
+  const unitOf = (k: string) => k === "pct" || k === "chg" ? "%" : k === "x" ? "x" : "";
+  return { dots, groups, self, xLabel: txt(m.x_label), yLabel: txt(m.y_label), xUnit: unitOf(kindOf(cx.x)), yUnit: unitOf(kindOf(cx.y)), medians };
+}
+
+export type Step = { name: string; kind: "total" | "delta"; value: number; text: string; ref?: string; from: number; to: number };
+/** A waterfall's steps with where each bar starts and ends: a total stands on zero, a step moves the running total by its value. */
+export function waterfallOf(b: Block): { steps: Step[]; unit: string } {
+  let run = 0;
+  const raw = list(meta(b).steps);
+  const steps = raw.map((s) => {
+    const v = num(s.value) ?? num(s.cell) ?? 0;
+    const kind = s.kind === "total" ? "total" : "delta";
+    const from = kind === "total" ? 0 : run;
+    const to = kind === "total" ? v : run + v;
+    run = to;
+    return { name: txt(s.name), kind, value: v, text: txt(s.cell), ref: ref(s.cell), from, to } as Step;
+  });
+  const k = raw.map((s) => kindOf(s.cell)).find(Boolean);
+  return { steps, unit: typeof meta(b).unit === "string" && meta(b).unit ? String(meta(b).unit) === "%" ? "% of revenue" : String(meta(b).unit) : unitWords(k) };
+}
+
+export type StackRow = { name: string; parts: Pt[]; total: number };
+/** Bars split into parts (who owns the shares a quarter; revenue by segment a period): each part's width is its share of the bar's parts. */
+export function stacksOf(b: Block): { rows: StackRow[]; keys: string[]; unit: string } {
+  const m = meta(b);
+  const src = b.kind === "ownership_bars" ? list(m.bars).map((r) => ({ name: txt(r.name), parts: pointsOf(r.parts) }))
+    : list(m.groups).length ? list(m.groups).map((g) => ({ name: txt(g.name), parts: pointsOf(g.items) }))
+      : [{ name: "", parts: pointsOf(m.items) }];
+  // a bar of shares (each part a % of the whole) is drawn against the whole, 100, when its parts are not all of it (a quarter whose filing
+  // states only the promoters' holding is a bar 39% long, never a full bar)
+  const rows = src.map((r) => {
+    const sum = r.parts.reduce((s, p) => s + Math.max(0, p.value ?? 0), 0);
+    const shares = r.parts.length > 0 && r.parts.every((p) => p.kind === "pct") && sum <= 100.5;
+    return { ...r, total: shares ? 100 : sum };
+  }).filter((r) => r.parts.length);
+  const keys: string[] = [];
+  for (const r of rows) for (const p of r.parts) if (!keys.includes(p.label)) keys.push(p.label);
+  return { rows, keys, unit: unitWords(rows.flatMap((r) => r.parts).find((p) => p.kind)?.kind) };
+}
+
+export type DotRow = { group: string; dots: Pt[]; median: Pt | null };
+export function dotsOf(b: Block): { rows: DotRow[]; max: number; metric: string } {
+  const m = meta(b);
+  const meds = isObj(m.medians) ? m.medians : {};
+  const rows: DotRow[] = [];
+  for (const d of list(m.dots)) {
+    const g = txt(d.group);
+    let r = rows.find((x) => x.group === g);
+    if (!r) { const mc = meds[g]; r = { group: g, dots: [], median: mc ? { label: "Median", value: num(mc), text: txt(mc), ref: ref(mc) } : null }; rows.push(r); }
+    r.dots.push({ label: txt(d.name), value: num(d.x) ?? num(d.cell), text: txt(d.cell), ref: ref(d.cell), kind: kindOf(d.cell) });
+  }
+  const max = Math.max(0, ...rows.flatMap((r) => [...r.dots.map((d) => d.value ?? 0), r.median?.value ?? 0]));
+  return { rows, max, metric: txt(m.metric) };
+}
+
+export type LayerBar = { name: string; median: Pt; lo: number | null; hi: number | null; loT: string; hiT: string; n: string };
+export function layerBarsOf(b: Block): { rows: LayerBar[]; min: number; max: number; unit: string } {
+  const rows = list(meta(b).layers).map((l) => {
+    const c = isObj(l.cells) ? l.cells : {};
+    return { name: txt(l.name), median: { label: "Median", value: num(c.median) ?? num(l.median), text: txt(c.median), ref: ref(c.median), kind: kindOf(c.median) },
+      lo: num(c.lo) ?? num(l.lo), hi: num(c.hi) ?? num(l.hi), loT: txt(c.lo), hiT: txt(c.hi), n: txt(c.n) };
+  });
+  const vals = rows.flatMap((r) => [r.median.value, r.lo, r.hi]).filter((v): v is number => v != null);
+  return { rows, min: Math.min(0, ...vals), max: Math.max(0, ...vals), unit: unitWords(rows.find((r) => r.median.kind)?.median.kind) };
+}
+
+export type Score = { cols: { id: string; label: string; better: string }[]; rows: { name: string; cells: Pt[]; best: boolean[] }[] };
+/** A scorecard (the company beside its peers' median; a grid of the price's assumptions): a compact table; where a column says which way
+ *  is better and has two figures, the better one is marked (the shading only orders the cells of a column). */
+export function scorecardOf(b: Block): Score {
+  const m = meta(b);
+  const cols = list(m.cols).map((c) => ({ id: String(c.id ?? ""), label: txt(c.label), better: String(c.better ?? "") }));
+  const rows = list(m.rows).map((r) => {
+    const cells = isObj(r.cells) ? r.cells : {};
+    return { name: txt(r.name), cells: cols.map((c) => ({ label: c.label, value: num(cells[c.id]), text: txt(cells[c.id]), ref: ref(cells[c.id]) })), best: cols.map(() => false) };
+  });
+  if (rows.length === 2) cols.forEach((c, i) => {
+    const [a, z] = [rows[0].cells[i].value, rows[1].cells[i].value];
+    if (a == null || z == null || a === z || !c.better) return;
+    const first = c.better === "lower" ? a < z : a > z;
+    rows[first ? 0 : 1].best[i] = true;
+  });
+  return { cols, rows };
+}
+
+export type Event = { date: string; dateRef?: string; iso: string; name: string; what: string };
+export function eventsOf(b: Block): Event[] {
+  return list(meta(b).items).map((it) => ({ date: txt(it.date), dateRef: ref(it.date), iso: isObj(it.date) && typeof it.date.value === "string" ? it.date.value : "",
+    name: txt(it.name), what: txt(it.kind) }));
+}
+
+export type FlowStep = { name: string; text: string; sub: string; extra?: string[]; size?: Pt | null };
+/** The parts of a chain or a method, in order: value_chain's stages, nodes' parts, lanes' parts. */
+export function stepsOf(b: Block): FlowStep[] {
+  const m = meta(b);
+  if (b.kind === "value_chain") return list(m.stages).map((s) => ({ name: txt(s.name), text: txt(s.text), sub: txt(s.sub) }));
+  if (b.kind === "nodes") return list(m.parts).map((p) => ({ name: txt(p.name), text: txt(p.what), sub: "", extra: list(p.products).map((x) => txt(x.name ?? x)).filter(Boolean) }));
+  return list(m.lanes).map((l) => ({ name: txt(l.name), text: txt(l.text), sub: txt(l.sub), extra: (Array.isArray(l.items) ? l.items : []).map((x) => txt(x)).filter(Boolean),
+    size: l.revenue ? { label: "Revenue", value: num(l.revenue), text: txt(l.revenue), ref: ref(l.revenue) } : null }));
+}
+
+export type Flow = { from: string; to: string; text: string; ref?: string };
+export function moneyOf(b: Block): { parties: { title: string; text: string }[]; flows: Flow[] } {
+  const m = meta(b);
+  const parties = list(m.items).map((i) => ({ title: txt(i.title), text: txt(i.text) }));
+  const flows = list(m.flows).map((f) => {
+    const a = typeof f.a === "number" ? parties[f.a]?.title ?? "" : "", z = typeof f.b === "number" ? parties[f.b]?.title ?? "" : "";
+    const spans = Array.isArray(f.text) ? f.text : [f.text];
+    return { from: a, to: z, text: txt(f.text), ref: spans.map((s) => ref(s)).find(Boolean) };
+  }).filter((f) => f.from && f.to);
+  return { parties, flows };
+}
+
+export type CardItem = { title: string; text: unknown; sub: string; badge: string };
+export function cardsOf(b: Block): { items: CardItem[]; cols: number } {
+  const m = meta(b);
+  const items = list(m.items).map((i) => ({ title: txt(i.title), text: i.text ?? i.claim, sub: txt(i.sub), badge: txt(i.badge) || txt(i.tag) }));
+  return { items, cols: typeof m.cols === "number" ? m.cols : 2 };
+}
+
+export type Tile = { x: number; y: number; w: number; h: number; p: Pt; i: number };
+/** A treemap's tiles in a unit square (squarified: rows laid along the shorter side), the largest first. */
+export function treemapOf(b: Block, aspect = 2): Tile[] {
+  const pts = pointsOf(meta(b).items).map((p, i) => ({ p, i })).filter((t) => (t.p.value ?? 0) > 0).sort((a, z) => (z.p.value ?? 0) - (a.p.value ?? 0));
+  const total = pts.reduce((s, t) => s + (t.p.value ?? 0), 0);
+  const out: Tile[] = [];
+  let x = 0, y = 0, w = 1, h = 1;
+  let rest = pts.map((t) => ({ ...t, a: ((t.p.value ?? 0) / total) * aspect }));
+  const worst = (row: { a: number }[], side: number) => {
+    const s = row.reduce((t, r) => t + r.a, 0), mx = Math.max(...row.map((r) => r.a)), mn = Math.min(...row.map((r) => r.a));
+    return Math.max((side * side * mx) / (s * s), (s * s) / (side * side * mn));
+  };
+  while (rest.length) {
+    const side = Math.min(w * aspect, h);
+    const row = [rest[0]];
+    let i = 1;
+    while (i < rest.length && worst([...row, rest[i]], side) <= worst(row, side)) row.push(rest[i++]);
+    rest = rest.slice(i);
+    const s = row.reduce((t, r) => t + r.a, 0);
+    if (w * aspect >= h) {                    // a column on the left, as tall as the space
+      const cw = s / h / aspect;
+      let yy = y;
+      for (const r of row) { const rh = (r.a / s) * h; out.push({ x, y: yy, w: cw, h: rh, p: r.p, i: r.i }); yy += rh; }
+      x += cw; w -= cw;
+    } else {                                  // a row on top, as wide as the space
+      const rh = s / (w * aspect);
+      let xx = x;
+      for (const r of row) { const cw = (r.a / s) * w; out.push({ x: xx, y, w: cw, h: rh, p: r.p, i: r.i }); xx += cw; }
+      y += rh; h -= rh;
+    }
+  }
+  return out;
+}
+
+export function matrixOf(b: Block): { cols: { id: string; name: string }[]; rows: { name: string; marks: Record<string, string> }[] } {
+  const m = meta(b);
+  const cols = list(m.cols).map((c) => ({ id: String(c.id ?? ""), name: txt(c.name) }));
+  const rows = list(m.rows).map((r) => {
+    const mk = isObj(r.marks) ? r.marks : {};
+    return { name: txt(r.name), marks: Object.fromEntries(cols.map((c) => [c.id, mk[c.id] ? (isObj(mk[c.id]) && (mk[c.id] as Record<string, unknown>).basis === "segment" ? "own" : "part") : ""])) };
+  });
+  return { cols, rows };
+}
+
+export type StripRow = { name: string; value: Pt; median: Pt; p10: Pt; p90: Pt; out: boolean; lo: number; hi: number };
+/** A check a row on its own scale: the family's tenth to ninetieth as a band, its median a tick, the company a dot. */
+export function stripOf(b: Block): StripRow[] {
+  const P = (c: unknown, label: string): Pt => ({ label, value: num(c), text: txt(c), ref: ref(c) });
+  return list(meta(b).groups).map((g) => {
+    const r = { name: txt(g.name), value: P(g.value, "The company"), median: P(g.median, "Family median"), p10: P(g.p10, "Family's tenth"), p90: P(g.p90, "Family's ninetieth"), out: !!g.out };
+    const vs = [r.value, r.median, r.p10, r.p90].map((p) => p.value).filter((v): v is number => v != null);
+    const lo = Math.min(...vs), hi = Math.max(...vs), pad = (hi - lo) * 0.08 || Math.abs(hi) * 0.1 || 1;
+    return { ...r, lo: lo - pad, hi: hi + pad };
+  }).filter((r) => r.value.value != null);
+}
+
+export type PriceLine = { times: string[]; values: (number | null)[]; texts: string[]; name: string; markers: { i: number; name: string; key: string }[] };
+export function priceOf(b: Block): PriceLine {
+  const m = meta(b);
+  const line = list(m.line);
+  const times = line.map((p) => String(p.date ?? ""));
+  const markers = list(m.markers).map((k) => {
+    const d = String(k.date ?? "");
+    let i = times.findIndex((t) => t >= d);
+    if (i < 0) i = times.length - 1;
+    return { i, name: txt(k.name), key: txt(k.key) };
+  });
+  return { times, values: line.map((p) => num(p.value) ?? num(p.cell)), texts: line.map((p) => txt(p.cell)), name: txt(m.line_name) || "Close", markers };
+}
+
+// ---------- sizes ----------
+/** A chart's plot height for its content and width (px): never a sliver, never a tall block. */
+export function heightOf(kind: string, n: number, phone: boolean): number {
+  switch (kind) {
+    case "columns": return phone ? 200 : 240;
+    case "multiple": return phone ? 150 : 160;
+    case "line": return phone ? 210 : 260;
+    case "scatter": return phone ? 260 : 290;
+    case "waterfall": return phone ? 230 : 270;
+    case "treemap": return phone ? 220 : 260;
+    case "dots": return Math.min(320, 34 + n * (phone ? 46 : 40));
+    case "strip": return Math.min(360, 20 + n * 40);
+    default: return 240;
+  }
+}
