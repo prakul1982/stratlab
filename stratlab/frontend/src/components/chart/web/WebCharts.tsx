@@ -289,11 +289,32 @@ function Stacks({ block }: { block: Block }) {
   const { on, el } = useTip();
   const color = (k: string) => CAT(keys.indexOf(k));
   const single = rows.length === 1;
-  if (single && !rows[0].name) return (
-    <Frame title={block.title} kind="segment_share" unit={unit} label={block.title || "Shares"} table={ptTable(rows[0].parts, "Part", "Figure")}>
-      <HBars pts={rows[0].parts} label={block.title || "Share"} color={(i) => CAT(keys.indexOf(rows[0].parts[i].label))} scaleMax={rows[0].total === 100 ? 100 : undefined} />
-    </Frame>
-  );
+  const ink = (k: string) => `var(--wc-cat-${(keys.indexOf(k) % 8) + 1}-ink)`;
+  // web205 (TCS's "Where the money comes from": the words said "one bar, split by ..." under three separate bars): one whole split into
+  // its parts is one bar, each part its colour and figure, with a key that names every part and its figure
+  if (single && !rows[0].name) {
+    const r = rows[0];
+    return (
+      <Frame title={block.title} kind="segment_share" unit={unit} label={block.title || "Shares"} table={ptTable(r.parts, "Part", "Figure")}>
+        <div className="wc-plot wc-stacks">
+          <span className="wc-sbar wc-sbar-one">
+            {r.parts.map((p, j) => {
+              const w = r.total ? (Math.max(0, p.value ?? 0) / r.total) * 100 : 0;
+              return (
+                <span key={j} className="wc-seg" style={{ width: `${w}%`, background: color(p.label) }} {...on(p.label, [{ label: p.label, value: p.text, color: color(p.label) }])}>
+                  {w >= 14 && <span className="wc-segval" style={{ color: ink(p.label) }}>{p.text}</span>}
+                </span>
+              );
+            })}
+          </span>
+          <ul className="wc-skey">
+            {r.parts.map((p, j) => <li key={j}><span className="wc-sw" style={{ background: color(p.label) }} aria-hidden="true" /><span className="wc-skname">{p.label}</span> <Num p={p} /></li>)}
+          </ul>
+          {el}
+        </div>
+      </Frame>
+    );
+  }
   return (
     <Frame title={block.title} kind={block.kind === "ownership_bars" ? "ownership" : "segment_stack"} unit={unit} label={block.title || "Bars"} legend={keys.map((k) => ({ label: k, color: color(k) }))}
       table={{ head: ["", ...keys], rows: rows.map((r) => [r.name || "Latest", ...keys.map((k) => { const p = r.parts.find((x) => x.label === k); return p ? <Num key={k} p={p} /> : "–"; })]) }}>
@@ -306,7 +327,7 @@ function Stacks({ block }: { block: Block }) {
                 const w = r.total ? (Math.max(0, p.value ?? 0) / r.total) * 100 : 0;
                 return (
                   <span key={j} className="wc-seg" style={{ width: `${w}%`, background: color(p.label) }} {...on(`${r.name ? `${r.name}: ` : ""}${p.label}`, [{ label: p.label, value: p.text, color: color(p.label) }])}>
-                    {w >= 12 && block.kind !== "ownership_bars" && <span className="wc-segval">{p.text}</span>}
+                    {w >= 12 && block.kind !== "ownership_bars" && <span className="wc-segval" style={{ color: ink(p.label) }}>{p.text}</span>}
                   </span>
                 );
               })}
@@ -421,9 +442,9 @@ function Strip({ block }: { block: Block }) {
   const rows = stripOf(block);
   const [ref, W] = useWidth<HTMLDivElement>(640, 240);
   const { on, el } = useTip();
-  const ROW = 44, H = rows.length * ROW + 6, PL = 6, PR = 10;
+  const ROW = 54, H = rows.length * ROW + 4, PL = 6, PR = 10;
   return (
-    <Frame title={block.title} kind="flag_strip" label={block.title || "Checks"} legend={[{ label: "The company", color: "var(--series-1)" }, { label: "Beyond the family's tenth", color: "var(--orange)" }, { label: "Family median", color: "var(--ink)" }]}
+    <Frame title={block.title} kind="flag_strip" label={block.title || "Checks"} legend={[{ label: "The company", color: "var(--series-1)" }, { label: "Beyond the family's tenth", color: "var(--orange)" }, { label: "Family median", color: "var(--ink)" }, { label: "Family's tenth to ninetieth", color: "color-mix(in srgb, var(--series-1) 28%, var(--card))" }]}
       table={{ head: ["Check", "The company", "Family median", "Tenth", "Ninetieth"], rows: rows.map((r) => [r.name, <Num key="a" p={r.value} />, <Num key="b" p={r.median} />, r.p10.text || "–", r.p90.text || "–"]) }}>
       <div className="wc-plot" ref={ref}>
         <svg className="wc-svg" width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={block.title || "Checks"}>
@@ -433,6 +454,11 @@ function Strip({ block }: { block: Block }) {
               <g key={i}>
                 <text x={PL} y={cy - 12} className="wc-lab">{r.name} <tspan className="wc-muted">· <tspan data-ref={r.value.ref}>{r.value.text}</tspan></tspan></text>
                 {r.p10.value != null && r.p90.value != null && <rect x={X(r.p10.value)} y={cy - 5} width={Math.max(2, X(r.p90.value) - X(r.p10.value))} height={10} rx={3} className="wc-band" />}
+                {/* web205: the band's ends say their figures, so a row's scale can be read */}
+                {r.p10.value != null && r.p90.value != null && X(r.p90.value) - X(r.p10.value) > textWidth(r.p10.text, CHART_PX.tick) + textWidth(r.p90.text, CHART_PX.tick) + 16 && <>
+                  <text x={X(r.p10.value)} y={cy + 20} className="wc-tick" data-ref={r.p10.ref}>{r.p10.text}</text>
+                  <text x={X(r.p90.value)} y={cy + 20} textAnchor="end" className="wc-tick" data-ref={r.p90.ref}>{r.p90.text}</text>
+                </>}
                 {r.median.value != null && <line x1={X(r.median.value)} x2={X(r.median.value)} y1={cy - 8} y2={cy + 8} className="wc-medtick" />}
                 <circle cx={X(r.value.value!)} cy={cy} r={6} fill={r.out ? "var(--orange)" : "var(--series-1)"} className="wc-dot wc-mark"
                   {...on(r.name, [{ label: "The company", value: r.value.text }, { label: "Family median", value: r.median.text, color: "var(--ink)" },

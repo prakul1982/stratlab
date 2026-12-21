@@ -33,7 +33,7 @@
 .wc-col { fill: var(--series-1); }
 .wc-col.soft { fill: color-mix(in srgb, var(--series-1) 42%, var(--card)); }
 .wc-dot { stroke: var(--card); stroke-width: 1.5; }
-.wc-band { fill: color-mix(in srgb, var(--series-1) 18%, var(--card)); }
+.wc-band { fill: color-mix(in srgb, var(--series-1) 28%, var(--card)); }
 .wc-mark { cursor: default; outline: none; }
 .wc-mark:focus-visible rect, .wc-mark:focus-visible circle, circle.wc-mark:focus-visible { stroke: var(--ink); stroke-width: 2; }
 .wc-mark:hover .wc-col.soft { fill: color-mix(in srgb, var(--series-1) 62%, var(--card)); }
@@ -68,7 +68,12 @@
 .wc-sbar { display: flex; height: 26px; border-radius: 4px; overflow: hidden; background: var(--line); }
 .wc-seg { position: relative; display: flex; align-items: center; justify-content: center; min-width: 0; outline: none; }
 .wc-seg + .wc-seg { box-shadow: inset 1px 0 0 var(--card); }
-.wc-segval { font-size: 12px; color: #FFFFFF; font-weight: 600; white-space: nowrap; overflow: hidden; text-shadow: 0 0 2px rgba(0, 0, 0, .45); font-variant-numeric: tabular-nums; }
+.wc-segval { font-size: 12px; color: #FFFFFF; font-weight: 600; white-space: nowrap; overflow: hidden; font-variant-numeric: tabular-nums; }
+.wc-sbar-one { height: 30px; }
+.wc-skey { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 13px; color: var(--ink-2); }
+.wc-skey li { display: inline-flex; align-items: center; gap: 6px; }
+.wc-sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+.wc-skname { color: var(--muted); }
 
 /* treemap */
 .wc-tree { position: relative; overflow: hidden; border-radius: 6px; }

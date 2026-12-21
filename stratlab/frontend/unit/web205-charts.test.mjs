@@ -96,3 +96,12 @@ test("a grid whose words promise a shading is a heatmap with its axes named", ()
   assert.equal(M.scorecardOf({ ...b, how_to_read: "", meta: { ...b.meta, heat: true, row_axis: "Rate", col_axis: "Multiple" } }).heat.rowAxis, "Rate");
   assert.equal(M.scorecardOf({ ...b, how_to_read: "A column a measure; the shading only orders the two cells of a column." }).heat, null);
 });
+
+test("a row of blocks the spans leave unfilled gives its last block the rest: no block beside empty space", async () => {
+  const D = await import("../src/components/theme/docspec.ts");
+  assert.deepEqual(D.fillRows([6, 12]), [12, 12]);           // the cement layer's scatter alone over a full-width table
+  assert.deepEqual(D.fillRows([8, 4, 12]), [8, 4, 12]);
+  assert.deepEqual(D.fillRows([6, 6, 6]), [6, 6, 12]);
+  assert.deepEqual(D.fillRows([4, 6]), [4, 8]);
+  assert.deepEqual(D.fillRows([12, 4]), [12, 12]);
+});
