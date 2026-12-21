@@ -343,10 +343,21 @@ def not_served(r: str, sym: str, name: str, why: str, cands: list | None = None,
         print("company engine: not-served not recorded:", type(e).__name__, str(e)[:120])
 
 
+def _want_history(r: str, sym: str) -> None:
+    """rel203: a click on a lender's or insurer's deck or page queues its earlier quarters once (sector_metrics.want_history), whether the
+    file is built now or served as kept: R201 queued them only while the deck's inputs were read, so a kept deck never asked. Never raises."""
+    try:
+        from ..intel import sector_metrics
+        sector_metrics.want_history(r, sym, sector_metrics.stored(r, sym))
+    except Exception:
+        pass
+
+
 def _pick(r: str, sym: str, name: str, store, builder, wait: float, runners: dict | None, last_good: bool = False):
     """The best graded version for a click (shared by the file and the web page): the 202 body while the reads or the build run, Final
     when there is nothing to serve (no stored figures; no build passes), else Picked. Never today's deck (rm199). `last_good` (the
     rollback): the last passing build only, nothing read or built."""
+    _want_history(r, sym)
     from ..theme_engine import best, known_issues
     b = None
     new = None
