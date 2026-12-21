@@ -686,7 +686,8 @@ export function Panel({ g, height, label, full }: { g: Multiple; height: number;
           const trough = !cols && (prev != null || next != null) && (prev == null || v < prev) && (next == null || v < next);
           // (a trough too near the x labels keeps its label over it)
           const under = trough && y(v) + 21 <= height - PB + 2;
-          const vy = cols ? (below ? top + h + 13 : top - 6) : under ? y(v) + 17 : y(v) - 9;
+          // (a negative column's figure under its end where there is room above the x labels, else just over the zero line)
+          const vy = cols ? (below ? (top + h + 16 <= height - PB + 2 ? top + h + 13 : top - 6) : top - 6) : under ? y(v) + 17 : y(v) - 9;
           const tw2 = textWidth(p.text, last ? CHART_PX.strong : CHART_PX.value) / 2;
           const anchor = last && cx(i) + tw2 > W ? "end" : i === 0 && cx(i) - tw2 < PL ? "start" : "middle";
           return (
