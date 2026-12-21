@@ -35,6 +35,17 @@ Read this file first, then act. Do not re-derive state from the long handoff log
     pictures. Report and next steps: scratchpad lanes20/web203-report.md. If the machine was replaced, the lane is lost: redo it from that
     brief (owner screenshots 21 Dec: HDFCBANK peers heatmap giant on dark; theme scatter tiny in a white box).
   - The daily deck check routine (trig_01DjGNGMQJvhKubk85yEkxWe) is paused to save usage; re-enable it after Wednesday's reset.
+- **21 Dec 11:20 UTC (usage 99%, all work stopped until the Wed 10:30 IST reset):**
+  - Live: R204 (0f40ea9): native web charts (web203), the a11y fix, bank history. HDFCBANK's NPA/CET1 now draw 5 quarters with the bank
+    median.
+  - R205 PR 563 (web205, the web pages polished on real data) is in CI and merges itself on green. After the reset: check the live HDFCBANK page
+    (capital, quarters, assumes) in dark and light.
+  - Leftovers: the assumes 6-row table duplicates the heatmap; RELIANCE's measures table is mostly n/a; flag strip bands; long line labels; the
+    'earlier quarters kept' log counts after with_history (reads 0); a line chart's Table button on its own row; the bank waterfall's
+    'sales' title.
+  - Paused to save usage: the daily deck check (trig_01DjGNGMQJvhKubk85yEkxWe) and the 12h health check (trig_01EM7ja5RVaNqmcFUNMmsVR1).
+    RE-ENABLE BOTH after the reset.
+  - Then: the owner's "full deep check of everything".
 
 ## 0a. State at 17 Dec 2026 01:00 UTC (read before section 0)
 
