@@ -55,6 +55,13 @@ class Broker:
                 mine = list(self.store.get("my_symbols") or [])
                 if inst["tradingsymbol"] not in mine:
                     self.store.put("my_symbols", (mine + [inst["tradingsymbol"]])[-200:])
+                try:                                    # the IP Zerodha just accepted: the reference for IP alerts
+                    from .main import outbound_ip
+                    ip = outbound_ip()
+                    if not ip.startswith("unknown"):
+                        self.store.put("good_ip", ip)
+                except Exception:
+                    pass
                 self.store.log("order_filled", strategy, order_id=oid, avg=last["average_price"],
                                seconds=round(time.monotonic() - t0, 1), **info)
                 return float(last["average_price"])

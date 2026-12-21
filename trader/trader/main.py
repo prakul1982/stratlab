@@ -25,6 +25,19 @@ from .kite_token import IST, todays_token
 # other stands by, so the two never trade at once.
 HOST = os.environ.get("TRADER_HOST") or ("railway" if os.environ.get("RAILWAY_ENVIRONMENT") or os.environ.get("RAILWAY_SERVICE_ID") else "mac")
 KNOWN_IPS = {x.strip() for x in os.environ.get("TRADER_KNOWN_IPS", "").split(",") if x.strip()}
+WHITELISTED_IP = os.environ.get("TRADER_WHITELISTED_IP", "106.219.123.30")
+
+
+def check_ip(store, ip: str) -> None:
+    """Alert (once per new address) when the outbound IP is not the one Zerodha last accepted an order from. The
+    home connection's IPv4 is dynamic, so a router restart moves it and every order is refused until it is
+    whitelisted again in the Kite developer console."""
+    good = store.get("good_ip") or WHITELISTED_IP
+    if ip.startswith("unknown") or ip == good or ip in KNOWN_IPS or store.get("ip_alerted") == ip:
+        return
+    store.put("ip_alerted", ip)
+    store.log("ALERT_ip_changed", None, old=good, new=ip,
+              note="Zerodha will refuse orders until the new IP is whitelisted in Kite")
 
 
 def _connect():
@@ -120,6 +133,8 @@ def main() -> None:
     store = Store(conn, config.MODE, Mirror(config.SUPABASE_URL, config.SUPABASE_SERVICE_KEY))
     my_ip = outbound_ip()
     store.log("started", None, mode=config.MODE, strategies=config.STRATEGIES, outbound_ip=my_ip)
+    if any(x != "none" for x in config.STRATEGIES):
+        check_ip(store, my_ip)
     kite, token_in_use, inst_day, nfo, mcx, cds = None, None, None, [], [], []
     import threading
     threading.Thread(target=_watchdog, daemon=True).start()
@@ -165,11 +180,8 @@ def main() -> None:
                         continue
                     if active and now.minute % 30 == 0 and store.get("ip_slot") != now.strftime("%H:%M"):
                         store.put("ip_slot", now.strftime("%H:%M"))
-                        ip = outbound_ip()
-                        if ip != my_ip and not ip.startswith("unknown") and ip not in KNOWN_IPS:
-                            store.log("ALERT_ip_changed", None, old=my_ip, new=ip,
-                                      note="Zerodha will refuse orders until the new IP is whitelisted in Kite")
-                            my_ip = ip
+                        my_ip = outbound_ip()
+                        check_ip(store, my_ip)
                     if active and config.LIVE and now.minute % 15 == 0 and store.get("dd_slot") != now.strftime("%H:%M"):
                         store.put("dd_slot", now.strftime("%H:%M"))
                         risk.update_drawdown(kite, store)

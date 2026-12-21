@@ -693,3 +693,17 @@ def test_gtt_fired_reads_the_status():
             return {"status": {"1": "active", "2": "triggered"}[gid]}
     assert gtt_fired(K(), "1") is False and gtt_fired(K(), "2") is True
     assert gtt_fired(K(), None) is None and gtt_fired(K(), "paper") is None
+
+
+def test_ip_alert_against_last_accepted_ip():
+    from trader.main import check_ip
+    store = Store(None, "paper")
+    alerts = lambda: [e for e in store.events if e["kind"] == "ALERT_ip_changed"]
+    check_ip(store, "106.219.123.30")              # the whitelisted one: quiet
+    assert not alerts()
+    check_ip(store, "106.219.120.57")              # moved after a restart: alert, once
+    check_ip(store, "106.219.120.57")
+    assert len(alerts()) == 1 and alerts()[0]["detail"]["new"] == "106.219.120.57"
+    store.put("good_ip", "106.219.120.57")         # an order filled from it: it is now the reference
+    check_ip(store, "106.219.120.57")
+    assert len(alerts()) == 1
