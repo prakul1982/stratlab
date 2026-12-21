@@ -1,7 +1,7 @@
 import tokens from "../../../lib/designTokens.json";
 import { flatten, pickScene, sceneBox, sceneLabel, type Block, type SceneSet, type WidthClass } from "../docspec";
-import { nativeKind } from "../charts/model";
-import { WebChart } from "../charts/WebCharts";
+import { nativeKind } from "../../chart/web/model";
+import { FRAMED, WebChart } from "../../chart/web/WebCharts";
 
 const FAM = tokens.type.web_families;
 
@@ -32,7 +32,7 @@ export function VisualBlock({ block, scenes, cls, region, money }: { block: Bloc
   if (native) {
     return (
       <figure className="te-visual" data-scene={block.id} data-native={native}>
-        {block.title && native !== "kpi_tiles" && <h3 className="te-block-title">{block.title}</h3>}
+        {block.title && native !== "kpi_tiles" && !FRAMED.has(native) && <h3 className="te-block-title">{block.title}</h3>}
         <WebChart kind={native} block={block} scene={sc} region={region} money={money} />
         {(block.how_to_read || block.excluded_note || (sc?.dropped ?? []).length > 0) && (
           <figcaption className="k-note">

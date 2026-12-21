@@ -1,12 +1,12 @@
 import { useState, type FocusEvent, type PointerEvent as RPointerEvent, type ReactNode } from "react";
-import { XYChart } from "../../chart/XYChart";
-import { ChartTip, Legend, TipRow } from "../../chart/parts";
-import { linear, textWidth, useWidth } from "../../chart/core";
+import { XYChart } from "../XYChart";
+import { ChartTip, Legend, TipRow } from "../parts";
+import { linear, textWidth, useWidth } from "../core";
 import { niceDomain, plainTick } from "../../../lib/chartFormat";
 import { usePhone } from "../../kit";
-import type { Block, SceneJSON, Span } from "../docspec";
-import { Spans } from "../blocks/Spans";
-import { TilesBlock } from "../blocks/TilesBlock";
+import type { Block, SceneJSON, Span } from "../../theme/docspec";
+import { Spans } from "../../theme/blocks/Spans";
+import { TilesBlock } from "../../theme/blocks/TilesBlock";
 import {
   CHART_PX, cardsOf, columnsOf, dotsOf, eventsOf, heightOf, layerBarsOf, matrixOf, moneyOf, multiplesOf, priceOf, scatterOf, scorecardOf,
   shareAsColumns, stacksOf, stepsOf, stripOf, treemapOf, txt, unitWords, waterfallOf, type NativeKind, type Pt,
@@ -49,17 +49,22 @@ function useTip() {
 type TableT = { head: string[]; rows: ReactNode[][] };
 
 /** A chart's frame: its unit (what the axis counts), its legend, a "Table" switch to the same figures as a table, and the plot. */
-function Frame({ kind, unit, legend, table, label, children }: { kind: string; unit?: string; legend?: { label: string; color: string; dash?: boolean }[];
+function Frame({ title, kind, unit, legend, table, label, children }: { title?: string; kind: string; unit?: string; legend?: { label: string; color: string; dash?: boolean }[];
   table?: TableT; label: string; children: ReactNode }) {
   const [asTable, setAsTable] = useState(false);
   return (
     <div className="wc" data-chart={kind}>
-      {(unit || (legend && legend.length > 1) || table) && (
-        <div className="wc-head">
-          {unit ? <span className="wc-unit">{unit}</span> : <span />}
-          {legend && legend.length > 1 && <Legend items={legend.map((l) => ({ ...l, bar: !l.dash }))} />}
+      {(title || table) && (
+        <div className="wc-title">
+          {title ? <h3 className="te-block-title">{title}</h3> : <span />}
           {table && <button type="button" className="ch-btn wc-tbtn" aria-pressed={asTable} aria-label={`${asTable ? "Hide" : "Show"} the figures as a table`}
             onClick={() => setAsTable((v) => !v)}>Table</button>}
+        </div>
+      )}
+      {(unit || (legend && legend.length > 1)) && (
+        <div className="wc-head">
+          {unit && <span className="wc-unit">{unit}</span>}
+          {legend && legend.length > 1 && <Legend items={legend.map((l) => ({ ...l, bar: !l.dash }))} />}
         </div>
       )}
       {asTable && table ? (
@@ -164,7 +169,7 @@ function ScatterChart({ block, scene }: { block: Block; scene?: SceneJSON | null
   const table: TableT = { head: ["Company", s.xLabel || "x", s.yLabel || "y"], rows: s.dots.map((d) => [d.name, <span key="x" className="te-num" data-ref={d.xref}>{d.xt}</span>,
     <span key="y" className="te-num" data-ref={d.yref}>{d.yt}</span>]) };
   return (
-    <Frame kind="scatter" legend={legend ? [...legend, ...(s.medians ? [{ label: "Median", color: "var(--muted)", dash: true }] : [])] : undefined} table={table}
+    <Frame title={block.title} kind="scatter" legend={legend ? [...legend, ...(s.medians ? [{ label: "Median", color: "var(--muted)", dash: true }] : [])] : undefined} table={table}
       label={block.title || "Scatter"}>
       <div className="wc-plot" ref={ref}>
         <svg className="wc-svg" width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${block.title || "Scatter"}: ${s.yLabel} against ${s.xLabel}`}>
@@ -226,7 +231,7 @@ function WaterfallColumns({ block }: { block: Block }) {
   const vals = steps.flatMap((s) => [s.from, s.to]);
   const y = linear(Math.min(0, ...vals), Math.max(0, ...vals) || 1, H - PB, PT);
   return (
-    <Frame kind="waterfall" unit={unit} label={block.title || "Waterfall"} legend={fallLegend(steps)}
+    <Frame title={block.title} kind="waterfall" unit={unit} label={block.title || "Waterfall"} legend={fallLegend(steps)}
       table={{ head: ["Step", "Figure"], rows: steps.map((s) => [s.name, <span key="v" className="te-num" data-ref={s.ref}>{s.text}</span>]) }}>
       <div className="wc-plot" ref={ref}>
         <svg className="wc-svg" width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={block.title || "Waterfall"}>
@@ -257,7 +262,7 @@ function WaterfallAcross({ block }: { block: Block }) {
   const lo = Math.min(0, ...vals), hi = Math.max(0, ...vals), span = hi - lo || 1;
   const pc = (v: number) => ((v - lo) / span) * 100;
   return (
-    <Frame kind="waterfall" unit={unit} label={block.title || "Waterfall"} legend={fallLegend(steps)}
+    <Frame title={block.title} kind="waterfall" unit={unit} label={block.title || "Waterfall"} legend={fallLegend(steps)}
       table={{ head: ["Step", "Figure"], rows: steps.map((s) => [s.name, <span key="v" className="te-num" data-ref={s.ref}>{s.text}</span>]) }}>
       <div className="wc-plot wc-hbars wc-fall">
         {steps.map((s, i) => {
@@ -285,12 +290,12 @@ function Stacks({ block }: { block: Block }) {
   const color = (k: string) => CAT(keys.indexOf(k));
   const single = rows.length === 1;
   if (single && !rows[0].name) return (
-    <Frame kind="segment_share" unit={unit} label={block.title || "Shares"} table={ptTable(rows[0].parts, "Part", "Figure")}>
+    <Frame title={block.title} kind="segment_share" unit={unit} label={block.title || "Shares"} table={ptTable(rows[0].parts, "Part", "Figure")}>
       <HBars pts={rows[0].parts} label={block.title || "Share"} color={(i) => CAT(keys.indexOf(rows[0].parts[i].label))} scaleMax={rows[0].total === 100 ? 100 : undefined} />
     </Frame>
   );
   return (
-    <Frame kind={block.kind === "ownership_bars" ? "ownership" : "segment_stack"} unit={unit} label={block.title || "Bars"} legend={keys.map((k) => ({ label: k, color: color(k) }))}
+    <Frame title={block.title} kind={block.kind === "ownership_bars" ? "ownership" : "segment_stack"} unit={unit} label={block.title || "Bars"} legend={keys.map((k) => ({ label: k, color: color(k) }))}
       table={{ head: ["", ...keys], rows: rows.map((r) => [r.name || "Latest", ...keys.map((k) => { const p = r.parts.find((x) => x.label === k); return p ? <Num key={k} p={p} /> : "–"; })]) }}>
       <div className="wc-plot wc-stacks">
         {rows.map((r, i) => (
@@ -301,7 +306,7 @@ function Stacks({ block }: { block: Block }) {
                 const w = r.total ? (Math.max(0, p.value ?? 0) / r.total) * 100 : 0;
                 return (
                   <span key={j} className="wc-seg" style={{ width: `${w}%`, background: color(p.label) }} {...on(`${r.name ? `${r.name}: ` : ""}${p.label}`, [{ label: p.label, value: p.text, color: color(p.label) }])}>
-                    {w >= 12 && <span className="wc-segval">{p.text}</span>}
+                    {w >= 12 && block.kind !== "ownership_bars" && <span className="wc-segval">{p.text}</span>}
                   </span>
                 );
               })}
@@ -322,7 +327,7 @@ function Treemap({ block }: { block: Block }) {
   const tiles = treemapOf(block, W / H);
   const { on, el } = useTip();
   return (
-    <Frame kind="treemap" label={block.title || "Treemap"} legend={undefined} table={ptTable(tiles.map((t) => t.p), "Part", "Share")}>
+    <Frame title={block.title} kind="treemap" label={block.title || "Treemap"} legend={undefined} table={ptTable(tiles.map((t) => t.p), "Part", "Share")}>
       <div className="wc-plot wc-tree" ref={ref} style={{ height: H }}>
         {tiles.map((t, k) => {
           const big = t.w * W > 80 && t.h * H > 40;
@@ -351,7 +356,7 @@ function DotRows({ block }: { block: Block }) {
   const X = linear(0, dom.max, PL, W - PR);
   const unit = rows[0]?.dots[0]?.kind === "x" ? "x" : rows[0]?.dots[0]?.kind === "pct" ? "%" : "";
   return (
-    <Frame kind="dots" unit={metric ? `${metric}${unit === "x" ? " (x)" : ""}` : undefined} label={block.title || "Dots"}
+    <Frame title={block.title} kind="dots" unit={metric ? `${metric}${unit === "x" ? " (x)" : ""}` : undefined} label={block.title || "Dots"}
       legend={[{ label: "A company", color: "var(--series-1)" }, { label: "The part's median", color: "var(--ink)" }]}
       table={{ head: ["Company", "Part", metric || "Figure"], rows: rows.flatMap((r) => [...r.dots.map((d) => [d.label, r.group, <Num key="v" p={d} />]),
         ...(r.median ? [[`Median, ${r.group}`, r.group, <Num key="m" p={r.median} />]] : [])]) }}>
@@ -387,7 +392,7 @@ function LayerBars({ block }: { block: Block }) {
   const { on, el } = useTip();
   const span = max - min || 1, pc = (v: number) => ((v - min) / span) * 100;
   return (
-    <Frame kind="layer_bars" unit={unit} label={block.title || "Bars"} legend={[{ label: "Median company", color: "var(--series-1)" }, { label: "Lowest to highest", color: "var(--muted)", dash: true }]}
+    <Frame title={block.title} kind="layer_bars" unit={unit} label={block.title || "Bars"} legend={[{ label: "Median company", color: "var(--series-1)" }, { label: "Lowest to highest", color: "var(--muted)", dash: true }]}
       table={{ head: ["Part", "Median", "Lowest", "Highest", "Companies"], rows: rows.map((r) => [r.name, <Num key="m" p={r.median} />, r.loT || "–", r.hiT || "–", r.n || "–"]) }}>
       <div className="wc-plot wc-hbars">
         {rows.map((r, i) => {
@@ -417,7 +422,7 @@ function Strip({ block }: { block: Block }) {
   const { on, el } = useTip();
   const ROW = 44, H = rows.length * ROW + 6, PL = 6, PR = 10;
   return (
-    <Frame kind="flag_strip" label={block.title || "Checks"} legend={[{ label: "The company", color: "var(--series-1)" }, { label: "Beyond the family's tenth", color: "var(--orange)" }, { label: "Family median", color: "var(--ink)" }]}
+    <Frame title={block.title} kind="flag_strip" label={block.title || "Checks"} legend={[{ label: "The company", color: "var(--series-1)" }, { label: "Beyond the family's tenth", color: "var(--orange)" }, { label: "Family median", color: "var(--ink)" }]}
       table={{ head: ["Check", "The company", "Family median", "Tenth", "Ninetieth"], rows: rows.map((r) => [r.name, <Num key="a" p={r.value} />, <Num key="b" p={r.median} />, r.p10.text || "–", r.p90.text || "–"]) }}>
       <div className="wc-plot" ref={ref}>
         <svg className="wc-svg" width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={block.title || "Checks"}>
@@ -556,7 +561,7 @@ function Multiples({ block }: { block: Block }) {
   const phone = usePhone();
   const labels = [...new Set(groups.flatMap((g) => g.pts.map((p) => p.label)))];
   return (
-    <Frame kind="small_multiples" unit={unit ? `${unit}, each on its own scale` : undefined} label={block.title || "Small multiples"}
+    <Frame title={block.title} kind="small_multiples" unit={unit ? `${unit}, each on its own scale` : undefined} label={block.title || "Small multiples"}
       table={{ head: ["", ...labels], rows: groups.map((g) => [g.name, ...labels.map((l) => { const p = g.pts.find((x) => x.label === l); return p ? <Num key={l} p={p} /> : "–"; })]) }}>
       <div className="wc-multi">
         {groups.map((g, i) => (
@@ -600,6 +605,9 @@ function Price({ block, money }: { block: Block; money?: string }) {
   );
 }
 
+/** The kinds whose frame carries the block's title beside its "Table" switch (the figure's own head row). */
+export const FRAMED = new Set(["scatter", "small_multiples", "waterfall", "segment_mix", "ownership_bars", "treemap", "valuation_dots", "layer_bars", "flag_strip", "share_bars", "seasonality"]);
+
 /** The web chart for a visual block of a covered kind (model.nativeKind). */
 export function WebChart({ kind, block, scene, region, money }: { kind: NativeKind; block: Block; scene?: SceneJSON | null; region?: string; money?: string }) {
   const phone = usePhone();
@@ -625,10 +633,10 @@ export function WebChart({ kind, block, scene, region, money }: { kind: NativeKi
       const c = columnsOf(block, money);
       // a bar a period, oldest at the top as the server's words say, the latest highlighted; a ranking, bars across as given
       if (kind === "share_bars")
-        return <Frame kind="bars" unit={c.unit} label={block.title || "Bars"} table={ptTable(c.pts, shareAsColumns(block) ? "Period" : "Item", "Figure")}>
+        return <Frame title={block.title} kind="bars" unit={c.unit} label={block.title || "Bars"} table={ptTable(c.pts, shareAsColumns(block) ? "Period" : "Item", "Figure")}>
           <HBars pts={c.pts} label={block.title || "Bars"} highlightLast={shareAsColumns(block) && c.pts.length > 1} /></Frame>;
       return (
-        <Frame kind="columns" unit={c.unit} label={block.title || "Columns"} table={ptTable(c.pts, kind === "seasonality" ? "Quarter" : "Period", "Figure")}>
+        <Frame title={block.title} kind="columns" unit={c.unit} label={block.title || "Columns"} table={ptTable(c.pts, kind === "seasonality" ? "Quarter" : "Period", "Figure")}>
           <ColumnChart pts={c.pts} highlightLast={c.highlightLast} height={heightOf("columns", c.pts.length, phone)} label={block.title || "Columns"} />
         </Frame>
       );

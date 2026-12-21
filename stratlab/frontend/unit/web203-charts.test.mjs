@@ -12,7 +12,7 @@ register("data:text/javascript," + encodeURIComponent(`export async function res
   try { return await next(s, c); } catch (e) { if (/^\\.\\.?\\//.test(s) && !/\\.\\w+$/.test(s)) return next(s + ".ts", c); throw e; } }`));
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
-const M = await import("../src/components/theme/charts/model.ts");
+const M = await import("../src/components/chart/web/model.ts");
 const c = (text, value, kind = "amt", ref = `r:${text}`) => ({ text, value, kind, ref, state: "ok" });
 const V = (kind, meta, extra = {}) => ({ kind, id: kind, visual: true, title: `A ${kind}`, meta, ...extra });
 
@@ -112,14 +112,14 @@ test("sizing: chart text is 11 to 13 px, and a chart's height suits its content"
     assert.ok(M.heightOf("dots", 40, phone) <= 320, "many rows of dots stop at a screen's share");
   }
   // every font size the chart styles set is 11 to 13 px
-  const css = read("src/components/theme/charts/charts.css");
+  const css = read("src/components/chart/web/charts.css");
   const sizes = [...css.matchAll(/font-size:\s*([\d.]+)px/g)].map((m) => Number(m[1]));
   assert.ok(sizes.length > 10);
   for (const s of sizes) assert.ok(s >= 11 && s <= 14, `font-size ${s}px`);
 });
 
 test("the charts take the site's tokens in light and dark; no white panel; the categorical palette is the deck's, checked", () => {
-  const css = read("src/components/theme/charts/charts.css");
+  const css = read("src/components/chart/web/charts.css");
   const tokens = JSON.parse(read("src/lib/designTokens.json"));
   const light = [...css.matchAll(/^:root \{([^}]*)\}/gm)][0][1];
   tokens.categorical.forEach((h, i) => assert.match(light, new RegExp(`--wc-cat-${i + 1}: #${h};`, "i")));
@@ -133,7 +133,7 @@ test("the charts take the site's tokens in light and dark; no white panel; the c
   assert.doesNotMatch(doc, /\.te-visual-art svg \{[^}]*[ ;{]width: 100%/);
   const vb = read("src/components/theme/blocks/VisualBlock.tsx");
   assert.match(vb, /siteColor\(/);                                       // a fallback scene's colours are the site's variables
-  const wc = read("src/components/theme/charts/WebCharts.tsx");
+  const wc = read("src/components/chart/web/WebCharts.tsx");
   assert.doesNotMatch(wc, /<img\b/);
   assert.match(wc, /viewBox=\{`0 0 \$\{W\} \$\{/);                       // drawn at its real width: its text is the size it says
 });

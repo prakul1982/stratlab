@@ -7,7 +7,9 @@
 @media (prefers-color-scheme: dark) { :root:not([data-theme]) { --wc-cat-1: #2760DA; --wc-cat-2: #1EA47A; --wc-cat-3: #F0AB43; --wc-cat-4: #C6C2C4; --wc-cat-5: #3EB6FC; --wc-cat-6: #8770A9; --wc-cat-7: #B3432A; --wc-cat-8: #C97915; } }
 
 .wc { margin: 0; min-width: 0; }
-.wc-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0 0 6px; min-height: 32px; }
+.wc-title { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; margin: 0 0 6px; }
+.wc-title > .te-block-title { margin: 0; }
+.wc-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0 0 6px; }
 .wc-head .ch-legend { flex: 1 1 auto; font-size: 12px; }
 .wc-unit { font-size: 12px; color: var(--muted); }
 .wc-tbtn { margin-left: auto; }

@@ -6,7 +6,7 @@ import { TableBlock } from "./blocks/TableBlock";
 import { ListBlock, TextBlock } from "./blocks/TextBlock";
 import { TilesBlock } from "./blocks/TilesBlock";
 import { VisualBlock } from "./blocks/VisualBlock";
-import { nativeKind } from "./charts/model";
+import { nativeKind } from "../chart/web/model";
 import "./docspec.css";
 
 /* The theme page from the server's web DocSpec (theme engine release 2): every section is a card, its headline the server's words and

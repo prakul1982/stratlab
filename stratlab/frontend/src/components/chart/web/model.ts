@@ -6,7 +6,7 @@
  *
  * Sizing (owner: "proper sizing is needed"): chart text is CHART_PX (11 to 13 px, never scaled with the width: every SVG here is drawn at
  * its real width, viewBox = its pixels), and each chart's height suits its content (heightOf). */
-import { cellRef, cellText, type Block, type SceneJSON } from "../docspec";
+import { cellRef, cellText, type Block, type SceneJSON } from "../../theme/docspec";
 
 /** The chart text sizes, in CSS px (the page's chart text: 11 to 13). */
 export const CHART_PX = { tick: 11, label: 12, value: 12, strong: 13 } as const;
