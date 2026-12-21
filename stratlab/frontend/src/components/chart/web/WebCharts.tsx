@@ -776,7 +776,7 @@ function Price({ block, money }: { block: Block; money?: string }) {
   // the band (tenth to ninetieth) as a shaded area under a flat line at its top, its median a dashed reference line, the index a grey line
   const series = [
     ...(p.band ? [{ label: "Tenth to ninetieth percentile", values: p.values.map(() => p.band!.hi.value), color: "transparent", width: 0,
-      area: { base: p.band.lo.value as number, color: "color-mix(in srgb, var(--series-1) 16%, transparent)" }, inTooltip: false, inLegend: false }] : []),
+      area: { base: p.band.lo.value as number, pos: "var(--series-1)" }, inTooltip: false, inLegend: false }] : []),
     { label: p.name, values: p.values, color: "var(--series-1)" },
     ...(hasIndex ? [{ label: p.indexName || "Index", values: p.index, color: "var(--muted)", width: 1.5 }] : []),
   ];
@@ -786,7 +786,7 @@ function Price({ block, money }: { block: Block; money?: string }) {
       <div className="wc-head"><span className="wc-unit">{p.kind === "price" ? unitWords("price", money) : unitWords(p.kind, money)}</span>
         {marks.length > 0 && <span className="wc-muted wc-small">{marks.map((m) => `${m.key}: ${m.name}`).join(" · ")}</span>}
         {p.band && <span className="wc-muted wc-small">Shaded: <span className="te-num" data-ref={p.band.lo.ref}>{p.band.lo.text}</span> to <span className="te-num" data-ref={p.band.hi.ref}>{p.band.hi.text}</span>{p.band.median ? <>; dashed: median <span className="te-num" data-ref={p.band.median.ref}>{p.band.median.text}</span></> : null}</span>}</div>
-      <XYChart series={series} times={p.times} format={fmt} height={heightOf("line", n, phone)} ariaLabel={block.title || "Price"} ranges={false} zoom={false}
+      <XYChart series={series} times={p.times} format={fmt} axisFormat={p.kind === "price" ? undefined : (v) => tickText(v, p.kind)} height={heightOf("line", n, phone)} ariaLabel={block.title || "Price"} ranges={false} zoom={false}
         legend={hasIndex} include={p.band ? [p.band.lo.value, p.band.hi.value] : undefined}
         refs={p.band?.median?.value != null ? [{ v: p.band.median.value, dash: true, color: "var(--muted)" }] : []}
         xMarkers={p.markers.map((m) => ({ x: m.i, label: m.key, dash: true }))} />
