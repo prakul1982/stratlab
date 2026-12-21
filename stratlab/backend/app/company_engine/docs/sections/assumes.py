@@ -95,8 +95,10 @@ def assumes(ctx: Ctx):
             tiles.append({"label": label, "value": cell(ctx, ref), "sub": [{"text": f"{grow} a year"}], "series": []})
     if tiles:
         blocks.append(S.visual("kpi_tiles", "assumes_history", f"The {grow} the company delivered", {"tiles": tiles},
-                               "Compound growth a year over the years named, from the filed statements; the family median is over the "
-                               "same years.", priority=2, min_h=1.5))
+                               # web205: the family median's words only beside a family median tile (the notes say what is drawn)
+                               "Compound growth a year over the years named, from the filed statements"
+                               + ("; the family median is over the same years." if usable(ctx, "assume:family_median") else "."),
+                               priority=2, min_h=1.5))
     named = [n for n in a.inputs_named if n and not any(ch.isdigit() for ch in n)]
     words = [{"text": "Arithmetic on today's price, not a forecast. "}]
     if a.note and not any(ch.isdigit() for ch in a.note):

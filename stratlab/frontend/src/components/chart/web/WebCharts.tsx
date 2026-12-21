@@ -639,8 +639,9 @@ export function Panel({ g, height, label, full }: { g: Multiple; height: number;
   const cols = g.mode === "columns";
   const vals = [...g.pts.map((p) => p.value), ...g.med.map((m) => m?.value ?? null)].filter((v): v is number => v != null);
   // a line keeps a little air above and below (a point never sits on the frame's edge)
+  // (more below than above: a trough's label sits under its point)
   const vlo = Math.min(...vals), vhi = Math.max(...vals), air = cols ? 0 : (vhi - vlo) * 0.06;
-  const d = axisTicks(vlo - air, vhi + air, cols);
+  const d = axisTicks(vlo - air * 2.5, vhi + air, cols);
   const ticks = d.ticks;
   const tw = Math.max(...ticks.map((t) => textWidth(tickText(t, g.kind), CHART_PX.tick)), 16);
   const PL = tw + 6, PR = 4, PT = 20, PB = 26;
@@ -676,18 +677,23 @@ export function Panel({ g, height, label, full }: { g: Multiple; height: number;
           const tip = on(p.label, [{ label: g.name, value: p.text }, ...(med ? [{ label: "Family median", value: med.text, color: "var(--muted)" }] : [])]);
           const base = zero ?? y(d.min);
           const top = Math.min(y(v), base), h = Math.max(1, Math.abs(y(v) - base));
-          const showV = last || (full && fits(p.text));
+          // the first and the latest figure of a panel are printed (its start and its end), every figure that fits on a full-width one
+          // (the first only where it has room: within two of its panel's bands, so it never sits over its neighbours)
+          const showV = last || (i === 0 && textWidth(p.text, CHART_PX.value) <= band * 2 - 4) || (full && fits(p.text));
           const below = cols && v < 0;
           // a line's label sits under a point lower than its neighbours (a trough), else over it, so the line never runs through it
           const prev = g.pts[i - 1]?.value, next = g.pts[i + 1]?.value;
           const trough = !cols && (prev != null || next != null) && (prev == null || v < prev) && (next == null || v < next);
-          const vy = cols ? (below ? top + h + 13 : top - 6) : trough ? y(v) + 17 : y(v) - 9;
-          const anchor = last && cx(i) + textWidth(p.text, CHART_PX.strong) / 2 > W ? "end" : "middle";
+          // (a trough too near the x labels keeps its label over it)
+          const under = trough && y(v) + 21 <= height - PB + 2;
+          const vy = cols ? (below ? top + h + 13 : top - 6) : under ? y(v) + 17 : y(v) - 9;
+          const tw2 = textWidth(p.text, last ? CHART_PX.strong : CHART_PX.value) / 2;
+          const anchor = last && cx(i) + tw2 > W ? "end" : i === 0 && cx(i) - tw2 < PL ? "start" : "middle";
           return (
             <g key={i} className="wc-mark" {...tip}>
               {cols ? <rect x={cx(i) - bw / 2} y={top} width={bw} height={h} rx={2} className={last ? "wc-col" : "wc-col soft"} />
                 : <circle cx={cx(i)} cy={y(v)} r={last ? 4.5 : 3} className={last ? "wc-pt last" : "wc-pt"} />}
-              {showV && <text x={anchor === "end" ? W - PR : cx(i)} y={vy} textAnchor={anchor} className={`wc-val${last ? " strong" : ""}`} data-ref={p.ref}>{p.text}</text>}
+              {showV && <text x={anchor === "end" ? W - PR : anchor === "start" ? PL : cx(i)} y={vy} textAnchor={anchor} className={`wc-val${last ? " strong" : ""}`} data-ref={p.ref}>{p.text}</text>}
             </g>
           );
         })}
