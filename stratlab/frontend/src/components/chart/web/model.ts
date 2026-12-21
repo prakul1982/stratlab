@@ -106,7 +106,7 @@ export const shareAsColumns = (b: Block) => meta(b).keep_order === true;
 /** A panel of small multiples: its points, the family median in each of its periods where the server sent one (the dashed line; a period
  *  with none is a gap), and how it is drawn: a ratio or a multiple (a level) as a line with its points, an amount or a change as columns
  *  from zero (web205: a change below zero is a column below the zero line). */
-export type Multiple = { name: string; pts: Pt[]; med: (Pt | null)[]; kind: string; mode: "line" | "columns" };
+export type Multiple = { name: string; pts: Pt[]; med: (Pt | null)[]; kind: string; mode: "line" | "columns"; unit: string };
 const atOf = (r?: string) => (r && r.includes("@") ? r.slice(r.lastIndexOf("@") + 1) : "");
 export function multiplesOf(b: Block): { groups: Multiple[]; shared: boolean; unit: string; median: boolean } {
   const m = meta(b);
@@ -123,10 +123,11 @@ export function multiplesOf(b: Block): { groups: Multiple[]; shared: boolean; un
     if (!med.some(Boolean) && line.length === pts.length) med = line.map((c) => one(c, "Family median"));
     if (!med.some(Boolean) && g.median != null && num(g.median) != null) med = pts.map(() => one(g.median, "Family median"));
     const mode: Multiple["mode"] = kind === "pct" || kind === "x" ? "line" : "columns";
-    return { name: txt(g.name) || txt(g.key), pts, med, kind, mode };
+    return { name: txt(g.name) || txt(g.key), pts, med, kind, mode, unit: unitWords(kind) };
   }).filter((g) => g.pts.length > 0);
-  const kind = groups.flatMap((g) => g.pts).find((p) => p.kind)?.kind;
-  return { groups, shared: m.shared === true, unit: unitWords(kind), median: groups.some((g) => g.med.some(Boolean)) };
+  // one unit over the panels only when every panel counts in it (revenue in ₹ crore beside its growth in % is said panel by panel)
+  const units = new Set(groups.map((g) => g.unit));
+  return { groups, shared: m.shared === true, unit: units.size === 1 ? [...units][0] : "", median: groups.some((g) => g.med.some(Boolean)) };
 }
 
 /** web205: how many panels of small multiples sit side by side in a row `width` px wide: as many as fit at `min` px each, then evened out
@@ -138,28 +139,39 @@ export function panelCols(n: number, width: number, min = 240, gap = 24): number
   return Math.ceil(n / rows);
 }
 
-/** web205: the x labels of a panel that are printed: the first and the last always (anchored inside the panel, so neighbours never touch),
- *  and between them every k-th that keeps `gap` px clear of the ones kept. `centres` are the points' x, `widths` their labels' widths. */
-export function xLabels(centres: number[], widths: number[], left: number, right: number, gap = 8): { i: number; x: number; anchor: "start" | "middle" | "end" }[] {
+/** web205: the x labels of a panel that are printed, each centred under its point but kept inside the panel (the first and the last
+ *  pushed in from the edges, so neighbouring panels' labels never touch): the first and the last always, and between them every k-th that
+ *  keeps `gap` px clear of the ones kept. `centres` are the points' x, `widths` their labels' widths. Returns each label's left edge. */
+export function xLabels(centres: number[], widths: number[], left: number, right: number, gap = 8): { i: number; x: number }[] {
   const n = centres.length;
   if (!n) return [];
-  const box = (i: number, anchor: string) => {
-    const x = anchor === "start" ? left : anchor === "end" ? right : centres[i];
-    const a = anchor === "start" ? x : anchor === "end" ? x - widths[i] : x - widths[i] / 2;
-    return { x, a, z: a + widths[i] };
-  };
-  const first = { i: 0, anchor: "start" as const, ...box(0, "start") };
-  if (n === 1) return [{ i: 0, x: centres[0], anchor: "middle" }];
-  const last = { i: n - 1, anchor: "end" as const, ...box(n - 1, "end") };
-  if (first.z + gap > last.a) return [{ i: n - 1, x: last.x, anchor: "end" }];      // no room for both: the latest alone
-  const kept: { i: number; x: number; a: number; z: number; anchor: "start" | "middle" | "end" }[] = [first];
+  const box = (i: number) => { const a = Math.min(Math.max(left, centres[i] - widths[i] / 2), Math.max(left, right - widths[i])); return { i, a, z: a + widths[i] }; };
+  if (n === 1) return [{ i: 0, x: box(0).a }];
+  const first = box(0), last = box(n - 1);
+  if (first.z + gap > last.a) return [{ i: n - 1, x: last.a }];      // no room for both: the latest alone
+  const kept = [first];
   const step = Math.max(1, Math.ceil((Math.max(...widths) + gap) / Math.max(1, (right - left) / n)));
   for (let i = step; i < n - 1; i += step) {
-    const b = { i, anchor: "middle" as const, ...box(i, "middle") };
+    const b = box(i);
     if (b.a >= kept[kept.length - 1].z + gap && b.z + gap <= last.a) kept.push(b);
   }
   kept.push(last);
-  return kept.map(({ i, x, anchor }) => ({ i, x, anchor }));
+  return kept.map(({ i, a }) => ({ i, x: a }));
+}
+
+/** web205: a panel's axis: two to four round ticks whose lowest is at or under the data and whose highest is at or over it (the gridlines
+ *  bracket the marks), from zero when the panel counts from zero. */
+export function axisTicks(lo: number, hi: number, zero: boolean): { min: number; max: number; ticks: number[] } {
+  if (!Number.isFinite(lo) || !Number.isFinite(hi)) { lo = 0; hi = 1; }
+  if (zero) { lo = Math.min(lo, 0); hi = Math.max(hi, 0); }
+  if (hi === lo) { const d = Math.abs(hi) * 0.1 || 1; hi += d; if (!zero || lo !== 0) lo -= d; }
+  const raw = (hi - lo) / 3;
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  let step = [1, 2, 2.5, 5, 10].map((k) => k * mag).find((x) => x >= raw) ?? 10 * mag;
+  const make = (st: number) => { const a = Math.floor(lo / st + 1e-9) * st, z = Math.ceil(hi / st - 1e-9) * st; const t: number[] = []; for (let v = a; v <= z + st / 2; v += st) t.push(Math.round(v / st) * st); return t; };
+  let ticks = make(step);
+  while (ticks.length > 4) { step *= 2; ticks = make(step); }
+  return { min: ticks[0], max: ticks[ticks.length - 1], ticks };
 }
 
 /** web205: an axis tick in the unit the panel counts (12%, +4%, 1.9x, 95,000): three at most. */

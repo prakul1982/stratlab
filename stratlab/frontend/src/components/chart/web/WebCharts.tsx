@@ -9,7 +9,7 @@ import { Spans } from "../../theme/blocks/Spans";
 import { TilesBlock } from "../../theme/blocks/TilesBlock";
 import {
   CHART_PX, cardsOf, columnsOf, dotsOf, eventsOf, heightOf, layerBarsOf, matrixOf, moneyOf, multiplesOf, priceOf, scatterOf, scorecardOf,
-  heatShare, panelCols, shareAsColumns, stacksOf, stepsOf, stripOf, tickText, treemapOf, txt, unitWords, waterfallOf, xLabels, type Multiple, type NativeKind, type Score, type Pt,
+  axisTicks, heatShare, panelCols, shareAsColumns, stacksOf, stepsOf, stripOf, tickText, treemapOf, txt, unitWords, waterfallOf, xLabels, type Multiple, type NativeKind, type Score, type Pt,
 } from "./model";
 import "./charts.css";
 
@@ -473,7 +473,7 @@ function Scorecard({ block }: { block: Block }) {
 function HeatGrid({ block, s }: { block: Block; s: Score }) {
   const h = s.heat!;
   const lo = h.lo.value as number, hi = h.hi.value as number;
-  const shade = (v: number | null) => `color-mix(in srgb, var(--series-1) ${Math.round(8 + heatShare(v, lo, hi) * 47)}%, var(--card))`;
+  const shade = (v: number | null) => `color-mix(in srgb, var(--series-1) ${Math.round(10 + heatShare(v, lo, hi) * 52)}%, var(--card))`;
   return (
     <div className="wc wc-heat" data-chart="heatmap">
       <div className="wc-tablewrap">
@@ -604,13 +604,15 @@ export function Panel({ g, height, label, full }: { g: Multiple; height: number;
   const { on, el } = useTip();
   const cols = g.mode === "columns";
   const vals = [...g.pts.map((p) => p.value), ...g.med.map((m) => m?.value ?? null)].filter((v): v is number => v != null);
-  const d = niceDomain(Math.min(...vals), Math.max(...vals), 3, cols);
-  const ticks = d.ticks.length > 3 ? d.ticks.filter((_, i, a) => i === 0 || i === a.length - 1 || i === Math.floor(a.length / 2)) : d.ticks;
+  const d = axisTicks(Math.min(...vals), Math.max(...vals), cols);
+  const ticks = d.ticks;
   const tw = Math.max(...ticks.map((t) => textWidth(tickText(t, g.kind), CHART_PX.tick)), 16);
   const PL = tw + 6, PR = 4, PT = 20, PB = 22;
   const y = linear(d.min, d.max, height - PB, PT);
   const n = g.pts.length, band = (W - PL - PR) / Math.max(1, n);
-  const cx = (i: number) => PL + band * (i + 0.5);
+  // columns sit in bands; a line's points run edge to edge, inset by half their end labels so each label centres under its point
+  const w0 = textWidth(g.pts[0]?.label ?? "", CHART_PX.tick) / 2 + 2, w1 = Math.max(textWidth(g.pts[n - 1]?.label ?? "", CHART_PX.tick) / 2, textWidth(g.pts[n - 1]?.text ?? "", CHART_PX.strong) / 2) + 2;
+  const cx = (i: number) => (cols || n < 2 ? PL + band * (i + 0.5) : PL + w0 + ((W - PR - w1 - PL - w0) * i) / (n - 1));
   const bw = Math.min(full ? 48 : 28, band * 0.62);
   const xl = xLabels(g.pts.map((_, i) => cx(i)), g.pts.map((p) => textWidth(p.label, CHART_PX.tick)), PL, W - PR);
   const zero = d.min <= 0 && d.max >= 0 ? y(0) : null;
@@ -652,7 +654,7 @@ export function Panel({ g, height, label, full }: { g: Multiple; height: number;
             </g>
           );
         })}
-        {xl.map((l) => <text key={l.i} x={l.x} y={height - 6} textAnchor={l.anchor} className="wc-tick wc-xtick">{g.pts[l.i].label}</text>)}
+        {xl.map((l) => <text key={l.i} x={l.x} y={height - 6} textAnchor="start" className="wc-tick wc-xtick">{g.pts[l.i].label}</text>)}
       </svg>
       {el}
     </div>
@@ -667,7 +669,7 @@ function Multiples({ block }: { block: Block }) {
   const one = groups.length === 1;
   const cols = panelCols(groups.length, W);
   // the words over the panels say only what is drawn: "each on its own scale" with two panels or more on their own scales
-  const head = unit ? (one || shared ? unit : `${unit}, each on its own scale`) : undefined;
+  const head = one || shared ? unit || undefined : unit ? `${unit}, each on its own scale` : "Each on its own scale";
   const legend = median ? [{ label: one ? groups[0].name : "The company", color: "var(--series-1)" }, { label: "Family median", color: "var(--muted)", dash: true }] : undefined;
   const table: TableT = { head: ["", ...labels], rows: groups.flatMap((g) => [[g.name, ...labels.map((l) => { const p = g.pts.find((x) => x.label === l); return p ? <Num key={l} p={p} /> : "–"; })],
     ...(g.med.some(Boolean) ? [[`${g.name}: family median`, ...labels.map((l) => { const i = g.pts.findIndex((x) => x.label === l); const m = i >= 0 ? g.med[i] : null; return m ? <Num key={l} p={m} /> : "–"; })]] : [])]) };
@@ -676,7 +678,7 @@ function Multiples({ block }: { block: Block }) {
       <div className="wc-multi" ref={ref} data-cols={cols} style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
         {groups.map((g, i) => (
           <div key={i} className="wc-multi-one">
-            {!one && <span className="wc-multi-name">{g.name}</span>}
+            {!one && <span className="wc-multi-name">{g.name}{!unit && g.unit ? <span className="wc-multi-unit">, {g.unit}</span> : null}</span>}
             <Panel g={g} full={one} height={one ? heightOf("columns", 0, phone) : heightOf("multiple", 0, phone)} label={`${g.name}: ${block.title || ""}`} />
           </div>
         ))}
