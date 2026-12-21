@@ -6,16 +6,18 @@ import { TableBlock } from "./blocks/TableBlock";
 import { ListBlock, TextBlock } from "./blocks/TextBlock";
 import { TilesBlock } from "./blocks/TilesBlock";
 import { VisualBlock } from "./blocks/VisualBlock";
+import { nativeKind } from "../chart/web/model";
 import "./docspec.css";
 
 /* The theme page from the server's web DocSpec (theme engine release 2): every section is a card, its headline the server's words and
  * figures, its blocks drawn by kind (a visual from its scene, tiles, a table, text). The page formats, counts and lays out nothing of its own:
  * the figures are the model's, printed as the analysis deck and the guide print them (gates/parity.py checks that on the server). */
 
-function BlockView({ section, block, scenes, cls, region }: { section: DocSection; block: Block; scenes: Record<string, SceneSet>; cls: WidthClass; region?: string }) {
+function BlockView({ section, block, scenes, cls, region, money }: { section: DocSection; block: Block; scenes: Record<string, SceneSet>; cls: WidthClass; region?: string; money?: string }) {
   const set = scenes[blockKey(section, block)];
-  const role = blockRole(block, set);
-  const body = role === "visual" ? <VisualBlock block={block} scenes={set} cls={cls} />
+  // web203: a visual the page draws as a web chart from its own data is a visual whether or not a scene came with it
+  const role = block.visual && nativeKind(block) ? "visual" : blockRole(block, set);
+  const body = role === "visual" ? <VisualBlock block={block} scenes={set} cls={cls} region={region} money={money} />
     : role === "tiles" ? <TilesBlock block={block} />
     : role === "table" ? <TableBlock block={block} region={region} />
     : role === "text" ? <TextBlock block={block} region={region} />
@@ -48,6 +50,7 @@ export function DocSpecView({ spec, scenes, region, subject = "theme", after }: 
   const asOf = spec.header?.prices_as_of;
   const source = sourceLine(spec.header);
   const co = subject === "company";
+  const money = typeof spec.header?.unit === "string" && spec.header.unit ? spec.header.unit : undefined;
   return (
     <div className="te-page" data-testid={co ? "company-v2" : "theme-v2"} data-theme-id={spec.theme_id}>
       {asOf != null && <p className="k-note" data-testid={co ? "company-v2-asof" : "theme-v2-asof"}>{co ? "Figures from the company's filings" : "Figures from the theme's model"}, prices to the {cellText(asOf)} close.</p>}
@@ -58,7 +61,7 @@ export function DocSpecView({ spec, scenes, region, subject = "theme", after }: 
             {s.title && <CardHead title={s.title} />}
             {head.length > 0 && <p className="k-lede" data-testid="te-headline"><Spans spans={head} region={region} /></p>}
             <div className="te-blocks">
-              {(s.blocks ?? []).map((b, i) => <BlockView key={b.id || `${b.kind}-${i}`} section={s} block={b} scenes={sc} cls={cls} region={region} />)}
+              {(s.blocks ?? []).map((b, i) => <BlockView key={b.id || `${b.kind}-${i}`} section={s} block={b} scenes={sc} cls={cls} region={region} money={money} />)}
             </div>
             {after?.(s)}
             <p className="te-source" data-testid="te-source">{source}</p>
