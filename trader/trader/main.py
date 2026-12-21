@@ -126,6 +126,11 @@ def ip_test(kite, store) -> None:
                   message=hist.get("status_message"))
     except Exception as e:
         store.log("test_order", None, ok="not allowed to place orders" not in str(e), error=f"{type(e).__name__}: {e}")
+        if "not allowed to place orders" in str(e):
+            return
+    ip = outbound_ip()                  # Zerodha took the order past its IP check: this address is whitelisted
+    if not ip.startswith("unknown"):
+        store.put("good_ip", ip)
 
 
 def main() -> None:
