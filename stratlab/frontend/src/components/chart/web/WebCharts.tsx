@@ -36,7 +36,7 @@ function useTip() {
   const hide = () => setTip(null);
   const on = (heading: string, rows: TipRowT[]) => ({
     onPointerEnter: (e: RPointerEvent<Element>) => show(e, heading, rows), onPointerLeave: hide, onFocus: (e: FocusEvent<Element>) => show(e, heading, rows), onBlur: hide,
-    tabIndex: 0, "aria-label": `${heading}: ${rows.map((x) => `${x.label} ${x.value}`).join(", ")}`,
+    tabIndex: 0, role: "img", "aria-label": `${heading}: ${rows.map((x) => `${x.label} ${x.value}`).join(", ")}`,     // rel204 a11y: a named mark is an image (axe aria-prohibited-attr)
   });
   const el = tip ? (
     <ChartTip left={tip.left} top={tip.top} flip={tip.left > 60} heading={tip.heading}>
@@ -332,7 +332,7 @@ function Treemap({ block }: { block: Block }) {
         {tiles.map((t, k) => {
           const big = t.w * W > 80 && t.h * H > 40;
           return (
-            <div key={k} className="wc-tile" style={{ left: `${t.x * 100}%`, top: `${t.y * 100}%`, width: `${t.w * 100}%`, height: `${t.h * 100}%`, background: CAT(t.i) }}
+            <div key={k} className="wc-tile" style={{ left: `${t.x * 100}%`, top: `${t.y * 100}%`, width: `${t.w * 100}%`, height: `${t.h * 100}%`, background: CAT(t.i), color: `var(--wc-cat-${(t.i % 8) + 1}-ink)` }}
               {...on(t.p.label, [{ label: "Share", value: t.p.text, color: CAT(t.i) }])}>
               {big && <><span className="wc-tname">{t.p.label}</span><span className="wc-tval te-num" data-ref={t.p.ref}>{t.p.text}</span></>}
             </div>

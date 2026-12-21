@@ -2,6 +2,10 @@
    is the deck's (layout/tokens.json "categorical", checked by palette_report: every pair at least 10 apart under normal, protan, deutan and
    tritan vision, contrast at least 2 on the card) and, in dark, its colours moved in lightness until each has contrast 3 on the dark card
    with every pair still at least 11 apart under the same four simulations. Chart text is 11 to 13 px. */
+/* rel204 a11y: each category colour carries the text colour that keeps 4.5:1 on it (white or black, measured per theme) */
+:root { --wc-cat-1-ink: #FFFFFF; --wc-cat-2-ink: #000000; --wc-cat-3-ink: #000000; --wc-cat-4-ink: #000000; --wc-cat-5-ink: #000000; --wc-cat-6-ink: #FFFFFF; --wc-cat-7-ink: #FFFFFF; --wc-cat-8-ink: #000000; }
+:root[data-theme="dark"] { --wc-cat-1-ink: #FFFFFF; --wc-cat-2-ink: #000000; --wc-cat-3-ink: #000000; --wc-cat-4-ink: #000000; --wc-cat-5-ink: #000000; --wc-cat-6-ink: #000000; --wc-cat-7-ink: #FFFFFF; --wc-cat-8-ink: #000000; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme]) { --wc-cat-1-ink: #FFFFFF; --wc-cat-2-ink: #000000; --wc-cat-3-ink: #000000; --wc-cat-4-ink: #000000; --wc-cat-5-ink: #000000; --wc-cat-6-ink: #000000; --wc-cat-7-ink: #FFFFFF; --wc-cat-8-ink: #000000; } }
 :root { --wc-cat-1: #1F4FB5; --wc-cat-2: #1E8A80; --wc-cat-3: #E49F36; --wc-cat-4: #B9A5B4; --wc-cat-5: #3A9AFF; --wc-cat-6: #483E69; --wc-cat-7: #7B361B; --wc-cat-8: #CB7913; }
 :root[data-theme="dark"] { --wc-cat-1: #2760DA; --wc-cat-2: #1EA47A; --wc-cat-3: #F0AB43; --wc-cat-4: #C6C2C4; --wc-cat-5: #3EB6FC; --wc-cat-6: #8770A9; --wc-cat-7: #B3432A; --wc-cat-8: #C97915; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme]) { --wc-cat-1: #2760DA; --wc-cat-2: #1EA47A; --wc-cat-3: #F0AB43; --wc-cat-4: #C6C2C4; --wc-cat-5: #3EB6FC; --wc-cat-6: #8770A9; --wc-cat-7: #B3432A; --wc-cat-8: #C97915; } }
@@ -67,8 +71,8 @@
 /* treemap */
 .wc-tree { position: relative; overflow: hidden; border-radius: 6px; }
 .wc-tile { position: absolute; box-sizing: border-box; border: 1px solid var(--card); padding: 6px 8px; display: flex; flex-direction: column; gap: 2px; overflow: hidden; outline: none; }
-.wc-tname { font-size: 12px; color: #FFFFFF; line-height: 1.25; text-shadow: 0 0 2px rgba(0, 0, 0, .45); }
-.wc-tval { font-size: 13px; color: #FFFFFF; font-weight: 600; text-shadow: 0 0 2px rgba(0, 0, 0, .45); }
+.wc-tname { font-size: 12px; color: inherit; line-height: 1.25; }
+.wc-tval { font-size: 13px; color: inherit; font-weight: 600; }
 
 /* small multiples */
 .wc-multi { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px 20px; }
