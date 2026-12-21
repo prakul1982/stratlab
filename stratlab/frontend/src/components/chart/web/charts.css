@@ -1,0 +1,137 @@
+/* web203: the engine pages' web charts (WebCharts.tsx). Every colour is a site token, so light and dark both hold; the categorical palette
+   is the deck's (layout/tokens.json "categorical", checked by palette_report: every pair at least 10 apart under normal, protan, deutan and
+   tritan vision, contrast at least 2 on the card) and, in dark, its colours moved in lightness until each has contrast 3 on the dark card
+   with every pair still at least 11 apart under the same four simulations. Chart text is 11 to 13 px. */
+:root { --wc-cat-1: #1F4FB5; --wc-cat-2: #1E8A80; --wc-cat-3: #E49F36; --wc-cat-4: #B9A5B4; --wc-cat-5: #3A9AFF; --wc-cat-6: #483E69; --wc-cat-7: #7B361B; --wc-cat-8: #CB7913; }
+:root[data-theme="dark"] { --wc-cat-1: #2760DA; --wc-cat-2: #1EA47A; --wc-cat-3: #F0AB43; --wc-cat-4: #C6C2C4; --wc-cat-5: #3EB6FC; --wc-cat-6: #8770A9; --wc-cat-7: #B3432A; --wc-cat-8: #C97915; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme]) { --wc-cat-1: #2760DA; --wc-cat-2: #1EA47A; --wc-cat-3: #F0AB43; --wc-cat-4: #C6C2C4; --wc-cat-5: #3EB6FC; --wc-cat-6: #8770A9; --wc-cat-7: #B3432A; --wc-cat-8: #C97915; } }
+/* rel204 a11y: each category colour carries the text colour that keeps 4.5:1 on it (white or black, measured per theme) */
+:root { --wc-cat-1-ink: #FFFFFF; --wc-cat-2-ink: #000000; --wc-cat-3-ink: #000000; --wc-cat-4-ink: #000000; --wc-cat-5-ink: #000000; --wc-cat-6-ink: #FFFFFF; --wc-cat-7-ink: #FFFFFF; --wc-cat-8-ink: #000000; }
+:root[data-theme="dark"] { --wc-cat-1-ink: #FFFFFF; --wc-cat-2-ink: #000000; --wc-cat-3-ink: #000000; --wc-cat-4-ink: #000000; --wc-cat-5-ink: #000000; --wc-cat-6-ink: #000000; --wc-cat-7-ink: #FFFFFF; --wc-cat-8-ink: #000000; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme]) { --wc-cat-1-ink: #FFFFFF; --wc-cat-2-ink: #000000; --wc-cat-3-ink: #000000; --wc-cat-4-ink: #000000; --wc-cat-5-ink: #000000; --wc-cat-6-ink: #000000; --wc-cat-7-ink: #FFFFFF; --wc-cat-8-ink: #000000; } }
+
+.wc { margin: 0; min-width: 0; }
+.wc-title { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; margin: 0 0 6px; }
+.wc-title > .te-block-title { margin: 0; }
+.wc-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0 0 6px; }
+.wc-head .ch-legend { flex: 1 1 auto; font-size: 12px; }
+.wc-unit { font-size: 12px; color: var(--muted); }
+.wc-tbtn { margin-left: auto; }
+.wc-small { font-size: 12px; }
+.wc-muted { color: var(--muted); fill: var(--muted); }
+.wc-plot { position: relative; min-width: 0; }
+.wc-svg { display: block; max-width: 100%; overflow: visible; font-family: var(--sans); font-variant-numeric: tabular-nums; }
+.wc-svg text { font-family: var(--sans); }
+.wc-tick { font-size: 11px; fill: var(--muted); }
+.wc-axis { font-size: 12px; fill: var(--muted); }
+.wc-val, .wc-lab { font-size: 12px; fill: var(--ink-2); }
+.wc-val.strong, .wc-lab.strong { font-size: 13px; font-weight: 600; fill: var(--ink); }
+.wc-grid { stroke: var(--line); stroke-width: 1; }
+.wc-axisline { stroke: var(--line-2); stroke-width: 1; }
+.wc-median line { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 3; }
+.wc-medtick { stroke: var(--ink); stroke-width: 2.5; }
+.wc-col { fill: var(--series-1); }
+.wc-col.soft { fill: color-mix(in srgb, var(--series-1) 42%, var(--card)); }
+.wc-dot { stroke: var(--card); stroke-width: 1.5; }
+.wc-band { fill: color-mix(in srgb, var(--series-1) 18%, var(--card)); }
+.wc-mark { cursor: default; outline: none; }
+.wc-mark:focus-visible rect, .wc-mark:focus-visible circle, circle.wc-mark:focus-visible { stroke: var(--ink); stroke-width: 2; }
+.wc-mark:hover .wc-col.soft { fill: color-mix(in srgb, var(--series-1) 62%, var(--card)); }
+
+/* bars across: a label, the bar, its figure (also the waterfall's and the parts' medians) */
+.wc-hbars { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.wc-hrow { display: grid; grid-template-columns: minmax(96px, 30%) minmax(0, 1fr) auto; align-items: center; gap: 10px; font-size: 13px; min-height: 24px; }
+.wc-hlab { color: var(--ink-2); overflow-wrap: anywhere; line-height: 1.3; }
+.wc-htrack { position: relative; height: 16px; border-radius: 3px; background: color-mix(in srgb, var(--line) 55%, transparent); }
+.wc-hbar { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--series-1); outline: none; }
+.wc-hval { font-size: 13px; color: var(--ink); text-align: right; white-space: nowrap; }
+.wc-fbar { position: absolute; top: 0; bottom: 0; border-radius: 3px; outline: none; }
+.wc-fbar.total { background: var(--series-1); }
+.wc-hbar.soft { background: color-mix(in srgb, var(--series-1) 42%, var(--card)); }
+.wc-hval.strong { font-weight: 600; }
+.wc-fcol.total { fill: var(--series-1); }
+.wc-fcol.up { fill: var(--up); }
+.wc-fcol.down { fill: var(--down); }
+.wc-connector { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 2; }
+.wc-fbar.up { background: var(--up); }
+.wc-fbar.down { background: var(--down); }
+.wc-hbar:focus-visible, .wc-fbar:focus-visible, .wc-seg:focus-visible, .wc-tile:focus-visible { box-shadow: 0 0 0 2px var(--ink); }
+.wc-fall .is-total .wc-hlab { font-weight: 600; color: var(--ink); }
+.wc-range { position: absolute; top: 7px; height: 2px; background: var(--muted); }
+
+/* bars split into parts */
+.wc-stacks { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.wc-srow { display: grid; grid-template-columns: minmax(72px, 16%) minmax(0, 1fr); align-items: center; gap: 10px; font-size: 13px; }
+.wc-srow:has(> .wc-sbar:only-child) { grid-template-columns: minmax(0, 1fr); }
+.wc-sbar { display: flex; height: 26px; border-radius: 4px; overflow: hidden; background: var(--line); }
+.wc-seg { position: relative; display: flex; align-items: center; justify-content: center; min-width: 0; outline: none; }
+.wc-seg + .wc-seg { box-shadow: inset 1px 0 0 var(--card); }
+.wc-segval { font-size: 12px; color: #FFFFFF; font-weight: 600; white-space: nowrap; overflow: hidden; text-shadow: 0 0 2px rgba(0, 0, 0, .45); font-variant-numeric: tabular-nums; }
+
+/* treemap */
+.wc-tree { position: relative; overflow: hidden; border-radius: 6px; }
+.wc-tile { position: absolute; box-sizing: border-box; border: 1px solid var(--card); padding: 6px 8px; display: flex; flex-direction: column; gap: 2px; overflow: hidden; outline: none; }
+.wc-tname { font-size: 12px; color: inherit; line-height: 1.25; }
+.wc-tval { font-size: 13px; color: inherit; font-weight: 600; }
+
+/* small multiples */
+.wc-multi { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px 20px; }
+.wc-multi-one { min-width: 0; }
+.wc-multi-name { display: block; font-size: 13px; font-weight: 600; color: var(--ink); margin-bottom: 2px; }
+
+/* compact tables */
+.wc-tablewrap { overflow-x: auto; }
+.wc-table, .wc-score { width: auto; min-width: min(100%, 420px); }
+.wc-score thead th, .wc-score tbody th, .wc-score td { padding: 8px 12px; font-size: 13px; }
+.wc-score td.num, .wc-table td.num, .wc-score th.num, .wc-table th.num { text-align: right; }
+.wc-score td.wc-best { background: var(--blue-soft); font-weight: 600; }
+.wc-mk { color: var(--series-1); font-size: 14px; }
+.wc-mk.part { color: var(--muted); }
+
+/* steps in order */
+.wc-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; counter-reset: wc; }
+.wc-step { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper-2); min-width: 0; }
+.wc-stepn { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--series-1); color: var(--on-blue); font-size: 12px; font-weight: 600; }
+.wc-stepname { font-size: 13px; font-weight: 600; color: var(--ink); }
+.wc-steptext { font-size: 13px; color: var(--ink-2); line-height: 1.4; }
+.wc-stepsub { font-size: 12px; color: var(--muted); }
+.wc-stepsize { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: 13px; }
+.wc-stepbar { display: block; height: 8px; border-radius: 3px; background: var(--series-1); min-width: 2px; }
+@media (min-width: 900px) { .wc-step:not(:last-child)::after { content: "→"; position: absolute; right: -11px; top: 12px; color: var(--muted); font-size: 13px; } }
+
+/* who pays whom */
+.wc-flows { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.wc-flow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(120px, 1.1fr) minmax(0, 1fr); align-items: center; gap: 10px; font-size: 13px; }
+.wc-party { padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper-2); color: var(--ink); overflow-wrap: anywhere; }
+.wc-arrow { position: relative; text-align: center; padding-bottom: 6px; color: var(--ink); font-weight: 600; border-bottom: 2px solid var(--series-1); }
+.wc-arrow::after { content: ""; position: absolute; right: -2px; bottom: -6px; border: 5px solid transparent; border-left: 8px solid var(--series-1); }
+.wc-parties { margin: 12px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px 16px; font-size: 13px; }
+.wc-parties dt { font-weight: 600; color: var(--ink); }
+.wc-parties dd { margin: 0; color: var(--muted); }
+
+/* finding cards: as tall as their words, no taller */
+.wc-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px 14px; align-items: start; }
+.wc-cards.one { grid-template-columns: minmax(0, 1fr); }
+.wc-card { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px 10px 14px; border-left: 3px solid var(--orange); background: var(--paper-2); border-radius: 0 8px 8px 0; min-width: 0; }
+.wc-badge { align-self: flex-start; font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.wc-cardtitle { font-size: 13px; font-weight: 600; color: var(--ink); }
+.wc-cardtext { font-size: 13px; color: var(--ink-2); line-height: 1.45; }
+.wc-cardsub { font-size: 12px; color: var(--muted); }
+
+/* dated events */
+.wc-events { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+@media (min-width: 900px) { .wc-events { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; } }
+.wc-event { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 0 0 0 18px; font-size: 13px; }
+.wc-event::before { content: ""; position: absolute; left: 2px; top: 5px; width: 8px; height: 8px; border-radius: 50%; background: var(--series-1); }
+.wc-event::after { content: ""; position: absolute; left: 5px; top: 16px; bottom: -10px; width: 2px; background: var(--line-2); }
+.wc-event:last-child::after { display: none; }
+@media (min-width: 900px) { .wc-event:nth-last-child(2):nth-child(odd)::after { display: none; } }
+.wc-edate { font-weight: 600; color: var(--ink); min-width: 84px; }
+.wc-ename { color: var(--ink-2); }
+.wc-ewhat { flex-basis: 100%; color: var(--muted); font-size: 12px; }
+.wc-srow > .wc-hlab:empty { display: none; }
+@media (max-width: 640px) {
+  .wc-hrow { grid-template-columns: minmax(80px, 34%) minmax(0, 1fr) auto; gap: 8px; }
+  .wc-flow { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .wc-arrow { text-align: left; }
+}

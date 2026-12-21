@@ -5,7 +5,7 @@ from ....theme_engine.docs import spec as S
 from ...gates.advice import banned_in
 from ...narrative import findings as FI
 from ...narrative import headlines as H
-from .base import DISCLAIMER, ai_use, Ctx, card_cols, cell, dated, on_first_page, quoted, raw, section, series, text, tile, usable
+from .base import DISCLAIMER, ai_use, Ctx, card_cols, cell, dated, on_first_page, quoted, raw, section, series, text, tile, top_line, usable
 
 BASIS_LABEL = {"pe": ("P/E", "earnings"), "pb": ("P/B", "book value"), "ev_ebitda": ("EV/EBITDA", "EBITDA"), "p_ev": ("P/EV", "embedded value")}
 
@@ -133,7 +133,7 @@ SCORE_MIN = 3
 def findings(ctx: Ctx):
     m, sym = ctx.model, ctx.sym
     items = FI.items(m, ctx.lender or ctx.insurer)
-    cols = [(k, lab, b) for k, lab, b in SCORE_COLS if not ((ctx.lender or ctx.insurer) and k in LENDER_SKIP)
+    cols = [(k, top_line(ctx, lab), b) for k, lab, b in SCORE_COLS if not ((ctx.lender or ctx.insurer) and k in LENDER_SKIP)
             and usable(ctx, f"co:{sym}:{k}") and usable(ctx, f"co:peers:{k}")]
     blocks = []
     if len(cols) >= SCORE_MIN:
@@ -219,8 +219,8 @@ def business(ctx: Ctx):
     steps = _steps(ctx)
     ebitda = [] if ctx.lender or ctx.insurer else _steps(ctx, FROM_EBITDA)
     if reconciles(steps):
-        lead = S.visual("waterfall", "where_sales_went", f"Where the sales of the year to {Y} went", {"steps": steps, "unit": ""},
-                        "Sales on the left; each cost drawn down and other income up, to the profit before tax left.", min_h=2.8)
+        lead = S.visual("waterfall", "where_sales_went", f"Where the {top_line(ctx, 'sales')} of the year to {Y} went", {"steps": steps, "unit": ""},
+                        top_line(ctx, "Sales on the left; each cost drawn down and other income up, to the profit before tax left."), min_h=2.8)
     elif reconciles(ebitda):               # the costs line is not stored: from the operating profit (EBITDA) as filed
         lead = S.visual("waterfall", "where_sales_went", f"From operating profit to profit before tax, the year to {Y}",
                         {"steps": ebitda, "unit": ""}, "Operating profit (EBITDA) on the left; other income drawn up and depreciation and "

@@ -25,6 +25,17 @@ Read this file first, then act. Do not re-derive state from the long handoff log
   - Not built (owner may pick): ask-the-deck, comparison deck, Excel model, MF scheme level, WhatsApp, tax calendar button, exit survey.
 - The repo's merge job (tests.yml `merge`) merges claude/* PRs once backend, frontend, browser and ui-lint are green.
 
+- **21 Dec 05:00 UTC update** (usage at 97% for the week, resets Wed 10:30 IST; work may pause until then):
+  - Live: R203 (51136a4); R204 PR 562 in CI. R204 adds per-quarter drop-out counts to the 'sector metrics earlier quarters:' log line, and
+    HIST_V 2 so every bank/insurer is re-read. After it is live, open IN bank decks (GET) and read those lines: R203's reads kept
+    0 earlier quarters for ICICIBANK, AXISBANK, KOTAKBANK and SBIN. Fix the cause the counts show. The exchange refuses the sandbox (403),
+    so it can't be reproduced locally.
+  - Lane web203 (worktree .claude/worktrees/web203, branch lane-web203, local, not pushed): the owner wants the web pages' charts drawn as
+    native interactive web charts in the site's tokens (light and dark), at the page's text size, with no white panels and no scaled
+    pictures. Report and next steps: scratchpad lanes20/web203-report.md. If the machine was replaced, the lane is lost: redo it from that
+    brief (owner screenshots 21 Dec: HDFCBANK peers heatmap giant on dark; theme scatter tiny in a white box).
+  - The daily deck check routine (trig_01DjGNGMQJvhKubk85yEkxWe) is paused to save usage; re-enable it after Wednesday's reset.
+
 ## 0a. State at 17 Dec 2026 01:00 UTC (read before section 0)
 
 - Live: Release 181 (main b7a01c6). All five company-deck phases are built and live, shadow-only: users still get today's company deck; the auto switch is OFF.

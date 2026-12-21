@@ -320,7 +320,7 @@ def _year_before(rows: list[dict], end: date) -> dict | None:
 
 
 BACKFILL = 3                    # hist201: earlier quarters' own filings read at most, a read, for the figures one filing states alone
-HIST_V = 1                      # hist201: a bank's or insurer's piece read with its earlier quarters; one kept before is read once more, on
+HIST_V = 2                      # hist201: a bank's or insurer's piece read with its earlier quarters; one kept before is read once more, on
                                 # the worker (hist_due), never in a dive's own time, never again once read so
 POINT_KEYS = {"bank": ("gnpa_f", "nnpa_f", "cet1", "nim", "casa"), "insurer": ("solvency",)}
 
@@ -370,18 +370,30 @@ def read_india(symbol: str, family: str, nse, fetch=None, pause: float = PAUSE, 
     else:
         got = insurer_figures(cur, ago, top["kind"], filed=top["filed"])
     earlier, spent = [], 0
+    why = {"rows": len(rows), "held": 0, "over": 0, "unread": 0, "other_end": 0, "no_figures": 0}   # rel204: where each quarter drops out
     for r in rows[1:HISTORY_MAX + 1] if backfill else []:
         if r["end"].isoformat() in (have or set()):
+            why["held"] += 1
             continue
         if r["url"] not in docs:
             if spent >= backfill:
+                why["over"] += 1
                 continue
             spent += 1
         d = doc(r)
-        pts = point_figures(family, d, r["filed"], r["kind"]) if d and d.get("end") == r["end"].isoformat() else {}
+        if not d:
+            why["unread"] += 1
+            continue
+        if d.get("end") != r["end"].isoformat():
+            why["other_end"] += 1
+            continue
+        pts = point_figures(family, d, r["filed"], r["kind"])
         if pts:
             earlier.append({"end": d["end"], "metrics": pts})
-    return {"family": family, "kind": top["kind"], "end": cur["end"], "metrics": got, **({"earlier": earlier} if earlier else {})}
+        else:
+            why["no_figures"] += 1
+    return {"family": family, "kind": top["kind"], "end": cur["end"], "metrics": got, **({"earlier": earlier} if earlier else {}),
+            **({"earlier_why": why} if backfill else {})}
 
 
 # ---------- the SEC's company facts ----------
@@ -852,7 +864,7 @@ def _work():
                 # rel202: the catch-up says what it kept, or why not, in the logs (R201's reads left no line either way)
                 print("sector metrics earlier quarters:", region, symbol,
                       f"{len((got or {}).get('earlier') or [])} earlier quarter(s) kept" if (got or {}).get("metrics")
-                      else ((got or {}).get("none") or "not read (the exchange feed didn't answer)"))
+                      else ((got or {}).get("none") or "not read (the exchange feed didn't answer)"), (got or {}).get("earlier_why") or "")
         elif again and again[0]:
             # r69e: a property owner's piece read again for its FFO lines, once (it is kept with them), in the memory guard's turn; e79: or
             # for the revenue its shares are of ("rev": a piece read before that revenue was kept with it)
