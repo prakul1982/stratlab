@@ -268,7 +268,10 @@ export function layerBarsOf(b: Block): { rows: LayerBar[]; min: number; max: num
 
 export type Score = { cols: { id: string; label: string; better: string }[]; rows: { name: string; cells: Pt[]; best: boolean[] }[];
   /** web205: a grid shaded by its values (the price's assumptions: "the darker the cell, the higher ..."), with its two axes named */
-  heat: null | { rowAxis: string; colAxis: string; lo: Pt; hi: Pt } };
+  heat: null | { rowAxis: string; colAxis: string; lo: Pt; hi: Pt;
+    /** "grid": one scale over every cell (one measure, as the price's growth needed); "columns": each column ordered on its own, darker the
+     *  better by the column's own direction (the theme's parts side by side, a measure a column) */
+    mode: "grid" | "columns"; share: number[][] } };
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 /** A scorecard (the company beside its peers' median; a grid of the price's assumptions): a compact table; where a column says which way
  *  is better and has two figures, the better one is marked (the shading only orders the cells of a column). */
@@ -285,9 +288,21 @@ export function scorecardOf(b: Block): Score {
   const axes = /a row an? ([^,;:]+?),\s*a column an? ([^,;:.]+)/i.exec(how);
   const cells = rows.flatMap((r) => r.cells).filter((c) => c.value != null);
   const isHeat = (m.heat === true || /the darker the cell/i.test(how)) && cells.length >= 2;
-  const heat = isHeat ? {
-    rowAxis: txt(m.row_axis) || (axes ? cap(axes[1].trim()) : ""), colAxis: txt(m.col_axis) || (axes ? cap(axes[2].trim()) : ""),
-    lo: cells.reduce((a, c) => ((c.value as number) < (a.value as number) ? c : a)), hi: cells.reduce((a, c) => ((c.value as number) > (a.value as number) ? c : a)),
+  const cellKinds = new Set(list(m.rows).flatMap((r) => (isObj(r.cells) ? Object.values(r.cells) : []).filter((c) => num(c) != null).map((c) => kindOf(c))));
+  const lo = cells.length ? cells.reduce((a, c) => ((c.value as number) < (a.value as number) ? c : a)) : null;
+  const hi = cells.length ? cells.reduce((a, c) => ((c.value as number) > (a.value as number) ? c : a)) : null;
+  const grid = cellKinds.size <= 1;
+  const share = rows.map((r) => r.cells.map((c, j) => {
+    if (c.value == null) return -1;
+    if (grid) return heatShare(c.value, lo!.value as number, hi!.value as number);
+    const col = rows.map((x) => x.cells[j].value).filter((v): v is number => v != null);
+    const a = Math.min(...col), z = Math.max(...col);
+    const t = heatShare(c.value, a, z);
+    return cols[j].better === "lower" ? 1 - t : t;
+  }));
+  const heat = isHeat && lo && hi ? {
+    rowAxis: txt(m.row_axis) || (axes ? cap(axes[1].trim()) : ""), colAxis: grid ? txt(m.col_axis) || (axes ? cap(axes[2].trim()) : "") : "",
+    lo, hi, mode: grid ? "grid" as const : "columns" as const, share,
   } : null;
   if (heat) return { cols, rows, heat };
   if (rows.length === 2) cols.forEach((c, i) => {

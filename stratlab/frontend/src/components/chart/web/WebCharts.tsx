@@ -9,7 +9,7 @@ import { Spans } from "../../theme/blocks/Spans";
 import { TilesBlock } from "../../theme/blocks/TilesBlock";
 import {
   CHART_PX, cardsOf, columnsOf, dotsOf, eventsOf, heightOf, layerBarsOf, matrixOf, moneyOf, multiplesOf, priceOf, scatterOf, scorecardOf,
-  axisTicks, heatShare, panelCols, shareAsColumns, stacksOf, stepsOf, stripOf, tickText, treemapOf, txt, unitWords, waterfallOf, xLabels, type Multiple, type NativeKind, type Score, type Pt,
+  axisTicks, panelCols, shareAsColumns, stacksOf, stepsOf, stripOf, tickText, treemapOf, txt, unitWords, waterfallOf, xLabels, type Multiple, type NativeKind, type Score, type Pt,
 } from "./model";
 import "./charts.css";
 
@@ -401,6 +401,7 @@ function LayerBars({ block }: { block: Block }) {
             <div key={i} className="wc-hrow">
               <span className="wc-hlab">{r.name}{r.n ? <span className="wc-muted"> ({r.n})</span> : null}</span>
               <span className="wc-htrack">
+                {min < 0 && max > 0 && <span className="wc-zeromark" style={{ left: `${pc(0)}%` }} aria-hidden="true" />}
                 {r.lo != null && r.hi != null && <span className="wc-range" style={{ left: `${pc(r.lo)}%`, width: `${Math.max(0.5, pc(r.hi) - pc(r.lo))}%` }} />}
                 <span className="wc-fbar total" style={{ left: `${pc(a)}%`, width: `${Math.max(0.6, pc(z) - pc(a))}%` }}
                   {...on(r.name, [{ label: "Median", value: r.median.text }, ...(r.loT ? [{ label: "Lowest", value: r.loT, color: "var(--muted)" }] : []), ...(r.hiT ? [{ label: "Highest", value: r.hiT, color: "var(--muted)" }] : [])])} />
@@ -472,32 +473,39 @@ function Scorecard({ block }: { block: Block }) {
  * light and dark both hold and the cell's text keeps its contrast); a key under it gives the lightest and darkest cells' figures. */
 function HeatGrid({ block, s }: { block: Block; s: Score }) {
   const h = s.heat!;
-  const lo = h.lo.value as number, hi = h.hi.value as number;
-  const shade = (v: number | null) => `color-mix(in srgb, var(--series-1) ${Math.round(10 + heatShare(v, lo, hi) * 52)}%, var(--card))`;
+  const shade = (t: number) => `color-mix(in srgb, var(--series-1) ${Math.round(10 + Math.max(0, t) * 52)}%, var(--card))`;
+  const grid = h.mode === "grid";
+  const lower = s.cols.filter((c) => c.better === "lower").map((c) => c.label);
   return (
-    <div className="wc wc-heat" data-chart="heatmap">
+    <div className="wc wc-heat" data-chart="heatmap" data-mode={h.mode}>
       <div className="wc-tablewrap">
-        <table className="k-table wc-score wc-heatgrid" aria-label={block.title || "Grid"} style={{ maxWidth: `${200 + s.cols.length * 150}px` }}>
+        <table className={`k-table wc-score wc-heatgrid${grid ? " is-grid" : ""}`} aria-label={block.title || "Grid"} style={grid ? { maxWidth: `${200 + s.cols.length * 150}px` } : undefined}>
           <thead>
-            <tr>
-              <th scope="col" rowSpan={2} className="wc-corner">{h.rowAxis || <span className="sr-only">Row</span>}</th>
-              <th scope="colgroup" colSpan={s.cols.length} className="wc-colaxis">{h.colAxis}</th>
-            </tr>
-            <tr>{s.cols.map((c) => <th key={c.id} scope="col" className="num">{c.label}</th>)}</tr>
+            {grid && h.colAxis ? (
+              <>
+                <tr>
+                  <th scope="col" rowSpan={2} className="wc-corner">{h.rowAxis || <span className="sr-only">Row</span>}</th>
+                  <th scope="colgroup" colSpan={s.cols.length} className="wc-colaxis">{h.colAxis}</th>
+                </tr>
+                <tr>{s.cols.map((c) => <th key={c.id} scope="col" className="num">{c.label}</th>)}</tr>
+              </>
+            ) : (
+              <tr><th scope="col" className="wc-corner">{h.rowAxis || <span className="sr-only">Row</span>}</th>{s.cols.map((c) => <th key={c.id} scope="col" className="num">{c.label}</th>)}</tr>
+            )}
           </thead>
           <tbody>{s.rows.map((r, i) => (
-            <tr key={i}><th scope="row" className="num">{r.name}</th>{r.cells.map((c, j) => (
-              <td key={j} className="num wc-heatcell" data-heat={c.value == null ? undefined : heatShare(c.value, lo, hi).toFixed(2)}
-                style={c.value == null ? undefined : { background: shade(c.value) }}>{c.text ? <Num p={c} /> : "–"}</td>
+            <tr key={i}><th scope="row" className={grid ? "num" : undefined}>{r.name}</th>{r.cells.map((c, j) => (
+              <td key={j} className="num wc-heatcell" data-heat={h.share[i][j] < 0 ? undefined : h.share[i][j].toFixed(2)}
+                style={h.share[i][j] < 0 ? undefined : { background: shade(h.share[i][j]) }}>{c.text ? <Num p={c} /> : "–"}</td>
             ))}</tr>
           ))}</tbody>
         </table>
       </div>
       <div className="wc-heatkey" aria-label="Shading key">
-        <span className="te-num" data-ref={h.lo.ref}>{h.lo.text}</span>
-        <span className="wc-heatramp" style={{ background: `linear-gradient(90deg, ${shade(lo)}, ${shade(hi)})` }} aria-hidden="true" />
-        <span className="te-num" data-ref={h.hi.ref}>{h.hi.text}</span>
-        <span className="wc-muted">lighter is lower, darker is higher</span>
+        {grid ? <span className="te-num" data-ref={h.lo.ref}>{h.lo.text}</span> : <span>Weaker</span>}
+        <span className="wc-heatramp" style={{ background: `linear-gradient(90deg, ${shade(0)}, ${shade(1)})` }} aria-hidden="true" />
+        {grid ? <span className="te-num" data-ref={h.hi.ref}>{h.hi.text}</span> : <span>Stronger</span>}
+        <span className="wc-muted">{grid ? "lighter is lower, darker is higher" : `each column on its own, darker where the figure is better${lower.length ? ` (lower is better for ${lower.join(" and ")})` : ""}`}</span>
       </div>
     </div>
   );
@@ -604,10 +612,12 @@ export function Panel({ g, height, label, full }: { g: Multiple; height: number;
   const { on, el } = useTip();
   const cols = g.mode === "columns";
   const vals = [...g.pts.map((p) => p.value), ...g.med.map((m) => m?.value ?? null)].filter((v): v is number => v != null);
-  const d = axisTicks(Math.min(...vals), Math.max(...vals), cols);
+  // a line keeps a little air above and below (a point never sits on the frame's edge)
+  const vlo = Math.min(...vals), vhi = Math.max(...vals), air = cols ? 0 : (vhi - vlo) * 0.06;
+  const d = axisTicks(vlo - air, vhi + air, cols);
   const ticks = d.ticks;
   const tw = Math.max(...ticks.map((t) => textWidth(tickText(t, g.kind), CHART_PX.tick)), 16);
-  const PL = tw + 6, PR = 4, PT = 20, PB = 22;
+  const PL = tw + 6, PR = 4, PT = 20, PB = 26;
   const y = linear(d.min, d.max, height - PB, PT);
   const n = g.pts.length, band = (W - PL - PR) / Math.max(1, n);
   // columns sit in bands; a line's points run edge to edge, inset by half their end labels so each label centres under its point
@@ -632,8 +642,6 @@ export function Panel({ g, height, label, full }: { g: Multiple; height: number;
           </g>
         ))}
         {zero != null && <line x1={PL} x2={W - PR} y1={zero} y2={zero} className="wc-zero" />}
-        {segs.map((s, i) => (s.length > 1 ? <polyline key={i} points={s.join(" ")} className="wc-medline" /> :
-          <line key={i} x1={Number(s[0].split(",")[0]) - band * 0.4} x2={Number(s[0].split(",")[0]) + band * 0.4} y1={Number(s[0].split(",")[1])} y2={Number(s[0].split(",")[1])} className="wc-medline" />))}
         {!cols && line && <polyline points={line} className="wc-line" />}
         {g.pts.map((p, i) => {
           if (p.value == null) return null;
@@ -644,7 +652,10 @@ export function Panel({ g, height, label, full }: { g: Multiple; height: number;
           const top = Math.min(y(v), base), h = Math.max(1, Math.abs(y(v) - base));
           const showV = last || (full && fits(p.text));
           const below = cols && v < 0;
-          const vy = cols ? (below ? top + h + 13 : top - 6) : y(v) - 9;
+          // a line's label sits under a point lower than its neighbours (a trough), else over it, so the line never runs through it
+          const prev = g.pts[i - 1]?.value, next = g.pts[i + 1]?.value;
+          const trough = !cols && (prev != null || next != null) && (prev == null || v < prev) && (next == null || v < next);
+          const vy = cols ? (below ? top + h + 13 : top - 6) : trough ? y(v) + 17 : y(v) - 9;
           const anchor = last && cx(i) + textWidth(p.text, CHART_PX.strong) / 2 > W ? "end" : "middle";
           return (
             <g key={i} className="wc-mark" {...tip}>
@@ -654,6 +665,9 @@ export function Panel({ g, height, label, full }: { g: Multiple; height: number;
             </g>
           );
         })}
+        {/* the family median over the marks, so a column never hides it */}
+        {segs.map((s, i) => (s.length > 1 ? <polyline key={i} points={s.join(" ")} className="wc-medline" /> :
+          <line key={i} x1={Number(s[0].split(",")[0]) - band * 0.4} x2={Number(s[0].split(",")[0]) + band * 0.4} y1={Number(s[0].split(",")[1])} y2={Number(s[0].split(",")[1])} className="wc-medline" />))}
         {xl.map((l) => <text key={l.i} x={l.x} y={height - 6} textAnchor="start" className="wc-tick wc-xtick">{g.pts[l.i].label}</text>)}
       </svg>
       {el}
@@ -688,17 +702,18 @@ function Multiples({ block }: { block: Block }) {
 }
 
 // ---------- lines (the app's own chart) ----------
+/* web205 (the cement theme's "EBITDA margin together, year by year": a line whose top point sat over the top tick, ticks without their
+ * unit, its Table switch floating mid-right on a row of its own): a line over periods is a full-width panel, its title beside its Table
+ * switch, ticks in its unit bracketing the data, its latest point labelled. */
 function Line({ block }: { block: Block }) {
-  const { pts, unit } = columnsOf(block);
+  const { pts } = columnsOf(block);
   const phone = usePhone();
-  const texts = new Map(pts.map((p) => [p.value, p.text]));
+  const kind = pts.find((p) => p.kind)?.kind ?? "";
+  const g: Multiple = { name: block.title || "Value", pts, med: pts.map(() => null), kind, mode: "line", unit: unitWords(kind) };
   return (
-    <div className="wc" data-chart="line">
-      {unit && <div className="wc-head"><span className="wc-unit">{unit}</span></div>}
-      <XYChart series={[{ label: block.title || "Value", values: pts.map((p) => p.value), color: "var(--series-1)" }]} axisLabels={pts.map((p) => p.label)}
-        labels={pts.map((p) => p.label)} format={(v) => texts.get(v) ?? plainTick(v)} height={heightOf("line", 0, phone)} ariaLabel={block.title || "Line"} zoom={false}
-        ranges={false} tableX="Period" legend={false} />
-    </div>
+    <Frame title={block.title} kind="line" unit={g.unit || undefined} label={block.title || "Line"} table={ptTable(pts, "Period", "Figure")}>
+      <Panel g={g} full height={heightOf("columns", 0, phone)} label={block.title || "Line"} />
+    </Frame>
   );
 }
 
@@ -718,7 +733,7 @@ function Price({ block, money }: { block: Block; money?: string }) {
 }
 
 /** The kinds whose frame carries the block's title beside its "Table" switch (the figure's own head row). */
-export const FRAMED = new Set(["scatter", "small_multiples", "waterfall", "segment_mix", "ownership_bars", "treemap", "valuation_dots", "layer_bars", "flag_strip", "share_bars", "seasonality"]);
+export const FRAMED = new Set(["time_line", "scatter", "small_multiples", "waterfall", "segment_mix", "ownership_bars", "treemap", "valuation_dots", "layer_bars", "flag_strip", "share_bars", "seasonality"]);
 
 /** The web chart for a visual block of a covered kind (model.nativeKind). */
 export function WebChart({ kind, block, scene, region, money }: { kind: NativeKind; block: Block; scene?: SceneJSON | null; region?: string; money?: string }) {
