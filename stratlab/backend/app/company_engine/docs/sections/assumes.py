@@ -70,7 +70,9 @@ def assumes(ctx: Ctx):
             if i is not None:
                 cells[f"m{j}"] = cell(ctx, f"assume:growth@{i}")
         sc_rows.append({"key": f"r{rates.index(rate)}", "name": cell(ctx, f"assume:rate@{first_of_rate[rate]}"), "cells": cells})
-    blocks = [S.visual("scorecard", "assumes_grid", f"The {grow} a year over ten years today's price needs", {"rows": sc_rows, "cols": cols},
+    blocks = [S.visual("scorecard", "assumes_grid", f"The {grow} a year over ten years today's price needs", {"rows": sc_rows, "cols": cols,
+                       # web205: drawn as a heatmap, its axes named (the web page's corner and column header)
+                       "heat": True, "row_axis": "Discount rate", "col_axis": "Exit multiple"},
                        "A row a discount rate, a column an exit multiple: each cell is the growth a year for ten years that would make "
                        "today's price add up at those inputs; the darker the cell, the higher the growth it needs. Arithmetic on today's "
                        "price, not a forecast.", min_h=2.0)]

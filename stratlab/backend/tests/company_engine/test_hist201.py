@@ -149,6 +149,7 @@ def test_the_hdfcbank_fixture_of_a_real_presentation_s_quarters_draws_casa_over_
     g = next(g for x in fund.blocks for g in (x.meta.get("groups") or []))
     assert g["key"] == "casa" and g["points"][-1]["cell"]["ref"] == "kpi:casa@Sep 2026"
     quality = _section(b.spec, "lenders_quality")
-    assert "One period of these measures is stored so far" in next(x for x in quality.blocks if x.id == "lenders_quality_table").excluded_note
+    # (changed on purpose, web205: the note says only what the block holds, never a promise beside a drawn chart)
+    assert "One period of these measures is stored, so none of them is drawn period by period here" in next(x for x in quality.blocks if x.id == "lenders_quality_table").excluded_note
     r = run.whole(b, b.spec)
     assert r.counts["P0"] == 0 and not [f for f in r.findings if f.code == "W7"]

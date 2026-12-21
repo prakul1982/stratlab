@@ -103,12 +103,71 @@ export function columnsOf(b: Block, money?: string): Columns {
 /** share_bars: a bar a period in time's order (keep_order) draws as columns; a ranking draws as bars across. */
 export const shareAsColumns = (b: Block) => meta(b).keep_order === true;
 
-export type Multiple = { name: string; pts: Pt[] };
-export function multiplesOf(b: Block): { groups: Multiple[]; shared: boolean; unit: string } {
+/** A panel of small multiples: its points, the family median in each of its periods where the server sent one (the dashed line; a period
+ *  with none is a gap), and how it is drawn: a ratio or a multiple (a level) as a line with its points, an amount or a change as columns
+ *  from zero (web205: a change below zero is a column below the zero line). */
+export type Multiple = { name: string; pts: Pt[]; med: (Pt | null)[]; kind: string; mode: "line" | "columns" };
+const atOf = (r?: string) => (r && r.includes("@") ? r.slice(r.lastIndexOf("@") + 1) : "");
+export function multiplesOf(b: Block): { groups: Multiple[]; shared: boolean; unit: string; median: boolean } {
   const m = meta(b);
-  const groups = list(m.groups).map((g) => ({ name: txt(g.name) || txt(g.key), pts: pointsOf(g.points) })).filter((g) => g.pts.length > 0);
+  const groups = list(m.groups).map((g) => {
+    const pts = pointsOf(g.points);
+    const kind = pts.find((p) => p.kind)?.kind ?? "";
+    // web205 (owner: "the dashed line is the family median, but no median is drawn"): the median of each period, matched to its point by
+    // the period its model id names ("kpi:cet1:median@Sep 2025" beside "kpi:cet1@Sep 2025"), else in order when one a point; else the
+    // family's latest median across the panel (the one figure the server sent)
+    const line = Array.isArray(g.median_line) ? g.median_line : [];
+    const byAt = new Map(line.map((c) => [atOf(ref(c)), c] as const).filter(([k]) => k));
+    const one = (c: unknown, label: string): Pt | null => (num(c) == null ? null : { label, value: num(c), text: txt(c), ref: ref(c), kind: kindOf(c) });
+    let med: (Pt | null)[] = pts.map((p) => (byAt.has(atOf(p.ref)) ? one(byAt.get(atOf(p.ref)), "Family median") : null));
+    if (!med.some(Boolean) && line.length === pts.length) med = line.map((c) => one(c, "Family median"));
+    if (!med.some(Boolean) && g.median != null && num(g.median) != null) med = pts.map(() => one(g.median, "Family median"));
+    const mode: Multiple["mode"] = kind === "pct" || kind === "x" ? "line" : "columns";
+    return { name: txt(g.name) || txt(g.key), pts, med, kind, mode };
+  }).filter((g) => g.pts.length > 0);
   const kind = groups.flatMap((g) => g.pts).find((p) => p.kind)?.kind;
-  return { groups, shared: m.shared === true, unit: unitWords(kind) };
+  return { groups, shared: m.shared === true, unit: unitWords(kind), median: groups.some((g) => g.med.some(Boolean)) };
+}
+
+/** web205: how many panels of small multiples sit side by side in a row `width` px wide: as many as fit at `min` px each, then evened out
+ *  so the rows hold the same number (five panels in a row of four are three and two... never four and one): 2 → halves, 3 → thirds. */
+export function panelCols(n: number, width: number, min = 240, gap = 24): number {
+  if (n <= 1) return 1;
+  const fit = Math.max(1, Math.min(n, Math.floor((width + gap) / (min + gap))));
+  const rows = Math.ceil(n / fit);
+  return Math.ceil(n / rows);
+}
+
+/** web205: the x labels of a panel that are printed: the first and the last always (anchored inside the panel, so neighbours never touch),
+ *  and between them every k-th that keeps `gap` px clear of the ones kept. `centres` are the points' x, `widths` their labels' widths. */
+export function xLabels(centres: number[], widths: number[], left: number, right: number, gap = 8): { i: number; x: number; anchor: "start" | "middle" | "end" }[] {
+  const n = centres.length;
+  if (!n) return [];
+  const box = (i: number, anchor: string) => {
+    const x = anchor === "start" ? left : anchor === "end" ? right : centres[i];
+    const a = anchor === "start" ? x : anchor === "end" ? x - widths[i] : x - widths[i] / 2;
+    return { x, a, z: a + widths[i] };
+  };
+  const first = { i: 0, anchor: "start" as const, ...box(0, "start") };
+  if (n === 1) return [{ i: 0, x: centres[0], anchor: "middle" }];
+  const last = { i: n - 1, anchor: "end" as const, ...box(n - 1, "end") };
+  if (first.z + gap > last.a) return [{ i: n - 1, x: last.x, anchor: "end" }];      // no room for both: the latest alone
+  const kept: { i: number; x: number; a: number; z: number; anchor: "start" | "middle" | "end" }[] = [first];
+  const step = Math.max(1, Math.ceil((Math.max(...widths) + gap) / Math.max(1, (right - left) / n)));
+  for (let i = step; i < n - 1; i += step) {
+    const b = { i, anchor: "middle" as const, ...box(i, "middle") };
+    if (b.a >= kept[kept.length - 1].z + gap && b.z + gap <= last.a) kept.push(b);
+  }
+  kept.push(last);
+  return kept.map(({ i, x, anchor }) => ({ i, x, anchor }));
+}
+
+/** web205: an axis tick in the unit the panel counts (12%, +4%, 1.9x, 95,000): three at most. */
+export function tickText(v: number, kind: string): string {
+  const r = Math.abs(v) >= 100 ? Math.round(v) : Math.round(v * 10) / 10;
+  const plain = Math.abs(r) >= 1000 ? Math.abs(r).toLocaleString("en-IN") : String(Math.abs(r));
+  const sign = r < 0 ? "\u2212" : kind === "chg" && r > 0 ? "+" : "";
+  return `${sign}${plain}${kind === "pct" || kind === "chg" ? "%" : kind === "x" ? "x" : ""}`;
 }
 
 export type Dot = { name: string; x: number; y: number; xt: string; yt: string; xref?: string; yref?: string; group: string; size: number | null };
@@ -195,7 +254,10 @@ export function layerBarsOf(b: Block): { rows: LayerBar[]; min: number; max: num
   return { rows, min: Math.min(0, ...vals), max: Math.max(0, ...vals), unit: unitWords(rows.find((r) => r.median.kind)?.median.kind) };
 }
 
-export type Score = { cols: { id: string; label: string; better: string }[]; rows: { name: string; cells: Pt[]; best: boolean[] }[] };
+export type Score = { cols: { id: string; label: string; better: string }[]; rows: { name: string; cells: Pt[]; best: boolean[] }[];
+  /** web205: a grid shaded by its values (the price's assumptions: "the darker the cell, the higher ..."), with its two axes named */
+  heat: null | { rowAxis: string; colAxis: string; lo: Pt; hi: Pt } };
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 /** A scorecard (the company beside its peers' median; a grid of the price's assumptions): a compact table; where a column says which way
  *  is better and has two figures, the better one is marked (the shading only orders the cells of a column). */
 export function scorecardOf(b: Block): Score {
@@ -205,14 +267,28 @@ export function scorecardOf(b: Block): Score {
     const cells = isObj(r.cells) ? r.cells : {};
     return { name: txt(r.name), cells: cols.map((c) => ({ label: c.label, value: num(cells[c.id]), text: txt(cells[c.id]), ref: ref(cells[c.id]) })), best: cols.map(() => false) };
   });
+  // web205: a grid whose words promise a shading ("the darker the cell") or whose meta says so is drawn as a heatmap, its row and column
+  // axes named from the meta or the server's own words ("A row a discount rate, a column an exit multiple")
+  const how = typeof b.how_to_read === "string" ? b.how_to_read : "";
+  const axes = /a row an? ([^,;:]+?),\s*a column an? ([^,;:.]+)/i.exec(how);
+  const cells = rows.flatMap((r) => r.cells).filter((c) => c.value != null);
+  const isHeat = (m.heat === true || /the darker the cell/i.test(how)) && cells.length >= 2;
+  const heat = isHeat ? {
+    rowAxis: txt(m.row_axis) || (axes ? cap(axes[1].trim()) : ""), colAxis: txt(m.col_axis) || (axes ? cap(axes[2].trim()) : ""),
+    lo: cells.reduce((a, c) => ((c.value as number) < (a.value as number) ? c : a)), hi: cells.reduce((a, c) => ((c.value as number) > (a.value as number) ? c : a)),
+  } : null;
+  if (heat) return { cols, rows, heat };
   if (rows.length === 2) cols.forEach((c, i) => {
     const [a, z] = [rows[0].cells[i].value, rows[1].cells[i].value];
     if (a == null || z == null || a === z || !c.better) return;
     const first = c.better === "lower" ? a < z : a > z;
     rows[first ? 0 : 1].best[i] = true;
   });
-  return { cols, rows };
+  return { cols, rows, heat: null };
 }
+
+/** web205: a heat cell's share of the grid's range, 0 (the lowest) to 1 (the highest). */
+export const heatShare = (v: number | null, lo: number, hi: number) => (v == null ? 0 : hi === lo ? 0.5 : Math.max(0, Math.min(1, (v - lo) / (hi - lo))));
 
 export type Event = { date: string; dateRef?: string; iso: string; name: string; what: string };
 export function eventsOf(b: Block): Event[] {

@@ -216,8 +216,10 @@ def history_note(ms: list[dict]) -> str:
     most = max((len(m["labels"]) for m in ms), default=0)
     if most >= LINE_MIN:
         return ""
-    return (f" {HISTORY_WORDS.get(most, 'One')} period{'' if most == 1 else 's'} of these measures {'is' if most == 1 else 'are'} stored so "
-            "far: each is drawn period by period, with the family median, from its third; the history fills as quarters are read.")
+    # web205 (owner: "'One period of these measures is stored so far…' shows while a chart with several periods is drawn"): the note says
+    # only what this block holds, the latest period of each measure, and that none of these is drawn over time here
+    return (f" {HISTORY_WORDS.get(most, 'One')} period{'' if most == 1 else 's'} of these measures {'is' if most == 1 else 'are'} stored, so "
+            "none of them is drawn period by period here; the history fills as quarters are read.")
 
 
 def _tile(ctx: Ctx, m: dict) -> dict:

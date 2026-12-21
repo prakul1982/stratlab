@@ -9,7 +9,7 @@ import { Spans } from "../../theme/blocks/Spans";
 import { TilesBlock } from "../../theme/blocks/TilesBlock";
 import {
   CHART_PX, cardsOf, columnsOf, dotsOf, eventsOf, heightOf, layerBarsOf, matrixOf, moneyOf, multiplesOf, priceOf, scatterOf, scorecardOf,
-  shareAsColumns, stacksOf, stepsOf, stripOf, treemapOf, txt, unitWords, waterfallOf, type NativeKind, type Pt,
+  heatShare, panelCols, shareAsColumns, stacksOf, stepsOf, stripOf, tickText, treemapOf, txt, unitWords, waterfallOf, xLabels, type Multiple, type NativeKind, type Score, type Pt,
 } from "./model";
 import "./charts.css";
 
@@ -449,6 +449,7 @@ function Strip({ block }: { block: Block }) {
 // ---------- compact tables: the scorecard, who sells what ----------
 function Scorecard({ block }: { block: Block }) {
   const s = scorecardOf(block);
+  if (s.heat) return <HeatGrid block={block} s={s} />;
   return (
     <div className="wc" data-chart="scorecard">
       <div className="wc-tablewrap">
@@ -460,6 +461,43 @@ function Scorecard({ block }: { block: Block }) {
             ))}</tr>
           ))}</tbody>
         </table>
+      </div>
+    </div>
+  );
+}
+
+/* web205 (owner: "the header row has no labels", "the caption promises 'the darker the cell, the higher', but no shading is shown",
+ * "narrow in a wide card"): a grid of figures as a heatmap: the corner names the rows' axis and a header over the columns names theirs;
+ * each cell is shaded in one hue by where its figure sits between the grid's lowest and highest (the site's blue mixed into the card, so
+ * light and dark both hold and the cell's text keeps its contrast); a key under it gives the lightest and darkest cells' figures. */
+function HeatGrid({ block, s }: { block: Block; s: Score }) {
+  const h = s.heat!;
+  const lo = h.lo.value as number, hi = h.hi.value as number;
+  const shade = (v: number | null) => `color-mix(in srgb, var(--series-1) ${Math.round(8 + heatShare(v, lo, hi) * 47)}%, var(--card))`;
+  return (
+    <div className="wc wc-heat" data-chart="heatmap">
+      <div className="wc-tablewrap">
+        <table className="k-table wc-score wc-heatgrid" aria-label={block.title || "Grid"} style={{ maxWidth: `${200 + s.cols.length * 150}px` }}>
+          <thead>
+            <tr>
+              <th scope="col" rowSpan={2} className="wc-corner">{h.rowAxis || <span className="sr-only">Row</span>}</th>
+              <th scope="colgroup" colSpan={s.cols.length} className="wc-colaxis">{h.colAxis}</th>
+            </tr>
+            <tr>{s.cols.map((c) => <th key={c.id} scope="col" className="num">{c.label}</th>)}</tr>
+          </thead>
+          <tbody>{s.rows.map((r, i) => (
+            <tr key={i}><th scope="row" className="num">{r.name}</th>{r.cells.map((c, j) => (
+              <td key={j} className="num wc-heatcell" data-heat={c.value == null ? undefined : heatShare(c.value, lo, hi).toFixed(2)}
+                style={c.value == null ? undefined : { background: shade(c.value) }}>{c.text ? <Num p={c} /> : "–"}</td>
+            ))}</tr>
+          ))}</tbody>
+        </table>
+      </div>
+      <div className="wc-heatkey" aria-label="Shading key">
+        <span className="te-num" data-ref={h.lo.ref}>{h.lo.text}</span>
+        <span className="wc-heatramp" style={{ background: `linear-gradient(90deg, ${shade(lo)}, ${shade(hi)})` }} aria-hidden="true" />
+        <span className="te-num" data-ref={h.hi.ref}>{h.hi.text}</span>
+        <span className="wc-muted">lighter is lower, darker is higher</span>
       </div>
     </div>
   );
@@ -555,19 +593,91 @@ function Events({ block }: { block: Block }) {
   );
 }
 
-// ---------- small multiples: a small column chart a company ----------
-function Multiples({ block }: { block: Block }) {
-  const { groups, unit } = multiplesOf(block);
-  const phone = usePhone();
-  const labels = [...new Set(groups.flatMap((g) => g.pts.map((p) => p.label)))];
+// ---------- small multiples: a panel a measure ----------
+/* web205 (owner, the live HDFCBANK page: "a tiny 5-bar chart in the left quarter of a full-width card", "the x labels of adjacent panels
+ * run into each other", "no y-axis or gridlines", "the dashed line is the family median, but no median is drawn"): one measure takes the
+ * block's whole width; two or more share the row evenly (panelCols); each panel has light gridlines with two or three ticks in its unit,
+ * a zero line where it counts from zero (a negative change below it), its latest value labelled, the family median dashed where the server
+ * sent it, and x labels that stay inside the panel (xLabels). */
+export function Panel({ g, height, label, full }: { g: Multiple; height: number; label: string; full?: boolean }) {
+  const [ref, W] = useWidth<HTMLDivElement>(full ? 640 : 280, 120);
+  const { on, el } = useTip();
+  const cols = g.mode === "columns";
+  const vals = [...g.pts.map((p) => p.value), ...g.med.map((m) => m?.value ?? null)].filter((v): v is number => v != null);
+  const d = niceDomain(Math.min(...vals), Math.max(...vals), 3, cols);
+  const ticks = d.ticks.length > 3 ? d.ticks.filter((_, i, a) => i === 0 || i === a.length - 1 || i === Math.floor(a.length / 2)) : d.ticks;
+  const tw = Math.max(...ticks.map((t) => textWidth(tickText(t, g.kind), CHART_PX.tick)), 16);
+  const PL = tw + 6, PR = 4, PT = 20, PB = 22;
+  const y = linear(d.min, d.max, height - PB, PT);
+  const n = g.pts.length, band = (W - PL - PR) / Math.max(1, n);
+  const cx = (i: number) => PL + band * (i + 0.5);
+  const bw = Math.min(full ? 48 : 28, band * 0.62);
+  const xl = xLabels(g.pts.map((_, i) => cx(i)), g.pts.map((p) => textWidth(p.label, CHART_PX.tick)), PL, W - PR);
+  const zero = d.min <= 0 && d.max >= 0 ? y(0) : null;
+  const medPath = g.med.map((m, i) => (m?.value == null ? null : `${cx(i)},${y(m.value)}`));
+  const segs: string[][] = [];
+  medPath.forEach((p, i) => { if (!p) return; if (i === 0 || !medPath[i - 1]) segs.push([]); segs[segs.length - 1].push(p); });
+  const line = g.pts.map((p, i) => (p.value == null ? null : `${cx(i)},${y(p.value)}`)).filter(Boolean).join(" ");
+  const fits = (s: string) => textWidth(s, CHART_PX.value) <= band - 4;
+  const lastI = n - 1;
   return (
-    <Frame title={block.title} kind="small_multiples" unit={unit ? `${unit}, each on its own scale` : undefined} label={block.title || "Small multiples"}
-      table={{ head: ["", ...labels], rows: groups.map((g) => [g.name, ...labels.map((l) => { const p = g.pts.find((x) => x.label === l); return p ? <Num key={l} p={p} /> : "–"; })]) }}>
-      <div className="wc-multi">
+    <div className="wc-plot" ref={ref}>
+      <svg className="wc-svg" width={W} height={height} viewBox={`0 0 ${W} ${height}`} role="img" aria-label={label}>
+        {ticks.map((t) => (
+          <g key={t}>
+            <line x1={PL} x2={W - PR} y1={y(t)} y2={y(t)} className="wc-grid" />
+            <text x={PL - 6} y={y(t) + 4} textAnchor="end" className="wc-tick">{tickText(t, g.kind)}</text>
+          </g>
+        ))}
+        {zero != null && <line x1={PL} x2={W - PR} y1={zero} y2={zero} className="wc-zero" />}
+        {segs.map((s, i) => (s.length > 1 ? <polyline key={i} points={s.join(" ")} className="wc-medline" /> :
+          <line key={i} x1={Number(s[0].split(",")[0]) - band * 0.4} x2={Number(s[0].split(",")[0]) + band * 0.4} y1={Number(s[0].split(",")[1])} y2={Number(s[0].split(",")[1])} className="wc-medline" />))}
+        {!cols && line && <polyline points={line} className="wc-line" />}
+        {g.pts.map((p, i) => {
+          if (p.value == null) return null;
+          const v = p.value, last = i === lastI;
+          const med = g.med[i];
+          const tip = on(p.label, [{ label: g.name, value: p.text }, ...(med ? [{ label: "Family median", value: med.text, color: "var(--muted)" }] : [])]);
+          const base = zero ?? y(d.min);
+          const top = Math.min(y(v), base), h = Math.max(1, Math.abs(y(v) - base));
+          const showV = last || (full && fits(p.text));
+          const below = cols && v < 0;
+          const vy = cols ? (below ? top + h + 13 : top - 6) : y(v) - 9;
+          const anchor = last && cx(i) + textWidth(p.text, CHART_PX.strong) / 2 > W ? "end" : "middle";
+          return (
+            <g key={i} className="wc-mark" {...tip}>
+              {cols ? <rect x={cx(i) - bw / 2} y={top} width={bw} height={h} rx={2} className={last ? "wc-col" : "wc-col soft"} />
+                : <circle cx={cx(i)} cy={y(v)} r={last ? 4.5 : 3} className={last ? "wc-pt last" : "wc-pt"} />}
+              {showV && <text x={anchor === "end" ? W - PR : cx(i)} y={vy} textAnchor={anchor} className={`wc-val${last ? " strong" : ""}`} data-ref={p.ref}>{p.text}</text>}
+            </g>
+          );
+        })}
+        {xl.map((l) => <text key={l.i} x={l.x} y={height - 6} textAnchor={l.anchor} className="wc-tick wc-xtick">{g.pts[l.i].label}</text>)}
+      </svg>
+      {el}
+    </div>
+  );
+}
+
+function Multiples({ block }: { block: Block }) {
+  const { groups, unit, median, shared } = multiplesOf(block);
+  const phone = usePhone();
+  const [ref, W] = useWidth<HTMLDivElement>(960, 200);
+  const labels = [...new Set(groups.flatMap((g) => g.pts.map((p) => p.label)))];
+  const one = groups.length === 1;
+  const cols = panelCols(groups.length, W);
+  // the words over the panels say only what is drawn: "each on its own scale" with two panels or more on their own scales
+  const head = unit ? (one || shared ? unit : `${unit}, each on its own scale`) : undefined;
+  const legend = median ? [{ label: one ? groups[0].name : "The company", color: "var(--series-1)" }, { label: "Family median", color: "var(--muted)", dash: true }] : undefined;
+  const table: TableT = { head: ["", ...labels], rows: groups.flatMap((g) => [[g.name, ...labels.map((l) => { const p = g.pts.find((x) => x.label === l); return p ? <Num key={l} p={p} /> : "–"; })],
+    ...(g.med.some(Boolean) ? [[`${g.name}: family median`, ...labels.map((l) => { const i = g.pts.findIndex((x) => x.label === l); const m = i >= 0 ? g.med[i] : null; return m ? <Num key={l} p={m} /> : "–"; })]] : [])]) };
+  return (
+    <Frame title={block.title} kind="small_multiples" unit={head} legend={legend} label={block.title || "Small multiples"} table={table}>
+      <div className="wc-multi" ref={ref} data-cols={cols} style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
         {groups.map((g, i) => (
           <div key={i} className="wc-multi-one">
-            <span className="wc-multi-name">{g.name}</span>
-            <ColumnChart pts={g.pts} highlightLast height={heightOf("multiple", 0, phone)} label={`${g.name}: ${block.title || ""}`} compact />
+            {!one && <span className="wc-multi-name">{g.name}</span>}
+            <Panel g={g} full={one} height={one ? heightOf("columns", 0, phone) : heightOf("multiple", 0, phone)} label={`${g.name}: ${block.title || ""}`} />
           </div>
         ))}
       </div>
