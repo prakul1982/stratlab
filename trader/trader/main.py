@@ -185,6 +185,13 @@ def main() -> None:
                     if active and config.LIVE and now.minute % 15 == 0 and store.get("dd_slot") != now.strftime("%H:%M"):
                         store.put("dd_slot", now.strftime("%H:%M"))
                         risk.update_drawdown(kite, store)
+                    if active and config.LIVE and control.get("reset_peak") and \
+                            store.get("reset_peak_done") != str(control.get("reset_peak")):
+                        # owner's own trades or withdrawals moved the account: start the drawdown count from here
+                        store.put("reset_peak_done", str(control.get("reset_peak")))
+                        store.put("equity_peak", 0)
+                        risk.update_drawdown(kite, store)
+                        store.log("peak_reset", None, peak=store.get("equity_peak"), note=str(control.get("reset_peak")))
                     if control.get("ip_test") == now.date().isoformat() and \
                             store.get("ip_test_done") != f"{now.date()}@{my_ip}":
                         store.put("ip_test_done", f"{now.date()}@{my_ip}")
