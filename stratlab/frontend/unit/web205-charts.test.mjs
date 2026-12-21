@@ -68,13 +68,14 @@ test("x labels stay inside their panel and never touch", () => {
   }
 });
 
-test("an axis brackets its data with two to four round ticks, from zero for columns", () => {
-  const a = M.axisTicks(14.71, 19.96, false);
-  assert.ok(a.ticks.length >= 2 && a.ticks.length <= 4 && a.min <= 14.71 && a.max >= 19.96, JSON.stringify(a));
-  const b = M.axisTicks(0.4, 10.6, true);
-  assert.equal(b.min, 0);
-  const n = M.axisTicks(-3.2, 9.4, true);
-  assert.ok(n.min < 0 && n.ticks.includes(0), "a negative change is below a zero tick");
+test("an axis has two or three round ticks inside a domain that holds the data, from zero for columns", () => {
+  for (const [lo, hi, zero] of [[14.71, 19.96, false], [0, 95132, true], [0.4, 10.6, true], [-3.2, 9.4, true], [20.9, 28, false], [0.9, 1.5, false]]) {
+    const a = M.axisTicks(lo, hi, zero);
+    assert.ok(a.ticks.length >= 2 && a.ticks.length <= 3, JSON.stringify(a));
+    assert.ok(a.min <= lo && a.max >= hi && a.ticks.every((t) => t >= a.min && t <= a.max), JSON.stringify(a));
+    if (zero) assert.ok(a.min <= 0 && a.ticks.includes(0), "columns count from a zero tick");
+  }
+  assert.ok(M.axisTicks(-3.2, 9.4, true).min < 0, "a negative change is below zero");
   assert.equal(M.tickText(-5, "chg"), "\u22125%");
   assert.equal(M.tickText(100000, "amt"), "1,00,000");
 });

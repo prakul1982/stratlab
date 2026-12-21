@@ -159,19 +159,20 @@ export function xLabels(centres: number[], widths: number[], left: number, right
   return kept.map(({ i, a }) => ({ i, x: a }));
 }
 
-/** web205: a panel's axis: two to four round ticks whose lowest is at or under the data and whose highest is at or over it (the gridlines
- *  bracket the marks), from zero when the panel counts from zero. */
+/** web205 (owner: "light gridlines with 2–3 ticks"): a panel's axis: its domain the data with a little air (from zero when the panel counts
+ *  from zero, a negative change below it), and two or three round ticks inside it. */
 export function axisTicks(lo: number, hi: number, zero: boolean): { min: number; max: number; ticks: number[] } {
   if (!Number.isFinite(lo) || !Number.isFinite(hi)) { lo = 0; hi = 1; }
-  if (zero) { lo = Math.min(lo, 0); hi = Math.max(hi, 0); }
-  if (hi === lo) { const d = Math.abs(hi) * 0.1 || 1; hi += d; if (!zero || lo !== 0) lo -= d; }
-  const raw = (hi - lo) / 3;
-  const mag = 10 ** Math.floor(Math.log10(raw));
-  let step = [1, 2, 2.5, 5, 10].map((k) => k * mag).find((x) => x >= raw) ?? 10 * mag;
-  const make = (st: number) => { const a = Math.floor(lo / st + 1e-9) * st, z = Math.ceil(hi / st - 1e-9) * st; const t: number[] = []; for (let v = a; v <= z + st / 2; v += st) t.push(Math.round(v / st) * st); return t; };
-  let ticks = make(step);
-  while (ticks.length > 4) { step *= 2; ticks = make(step); }
-  return { min: ticks[0], max: ticks[ticks.length - 1], ticks };
+  if (hi === lo) { const d = Math.abs(hi) * 0.1 || 1; hi += d; lo -= zero && lo === 0 ? 0 : d; }
+  const air = (Math.max(hi, zero ? 0 : hi) - Math.min(lo, zero ? 0 : lo)) * 0.06;
+  const min = zero ? (lo < 0 ? lo - air : 0) : lo - air;
+  const max = zero && hi <= 0 ? 0 : hi + air;
+  const span = max - min;
+  const steps: number[] = [];
+  for (let e = Math.floor(Math.log10(span / 4)) - 1; e <= Math.ceil(Math.log10(span)) + 1; e++) for (const k of [1, 2, 2.5, 5]) steps.push(k * 10 ** e);
+  const inside = (st: number) => { const t: number[] = []; for (let v = Math.ceil(min / st - 1e-9) * st; v <= max + 1e-9; v += st) t.push(Math.round(v / st) * st); return t; };
+  const best = steps.map(inside).find((t) => t.length >= 2 && t.length <= 3) ?? inside(steps.find((st) => inside(st).length <= 3) ?? span);
+  return { min, max, ticks: best.map((v) => (Math.abs(v) < 1e-9 ? 0 : v)) };
 }
 
 /** web205: an axis tick in the unit the panel counts (12%, +4%, 1.9x, 95,000): three at most. */

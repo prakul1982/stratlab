@@ -640,8 +640,8 @@ export function Panel({ g, height, label, full }: { g: Multiple; height: number;
   const vals = [...g.pts.map((p) => p.value), ...g.med.map((m) => m?.value ?? null)].filter((v): v is number => v != null);
   // a line keeps a little air above and below (a point never sits on the frame's edge)
   // (more below than above: a trough's label sits under its point)
-  const vlo = Math.min(...vals), vhi = Math.max(...vals), air = cols ? 0 : (vhi - vlo) * 0.06;
-  const d = axisTicks(vlo - air * 2.5, vhi + air, cols);
+  const vlo = Math.min(...vals), vhi = Math.max(...vals), air = cols ? 0 : (vhi - vlo) * 0.08;
+  const d = axisTicks(vlo - air, vhi, cols);
   const ticks = d.ticks;
   const tw = Math.max(...ticks.map((t) => textWidth(tickText(t, g.kind), CHART_PX.tick)), 16);
   const PL = tw + 6, PR = 4, PT = 20, PB = 26;
