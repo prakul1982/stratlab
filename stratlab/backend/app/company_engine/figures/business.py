@@ -121,6 +121,20 @@ def _target(r: dict, dollars: bool = False) -> str:
     return f"{lo:g}{sep}{unit}" if hi in (None, lo) else f"{lo:g} to {hi:g}{sep}{unit}"
 
 
+_A_SHARE = re.compile(r"\bper (?:diluted |common )?share\b|\ba share\b|\bEPS\b", re.I)
+
+
+def per_share(r: dict) -> bool:
+    """R211 (UnitedHealth's "net earnings of $24.65 to $25.15 per share" was printed "$25 mn", set beside a profit of $12.1 bn and called met): an outlook
+    for each share kept as an amount of the company's: no filed total settles it."""
+    return str(r.get("unit") or "") in ("million", "crore") and r.get("low") is not None and abs(float(r["low"])) < 1000 and bool(_A_SHARE.search(str(r.get("what") or "")))
+
+
+def _each(r: dict, dollars: bool) -> str:
+    lo, hi, c = r["low"], r.get("high"), "$" if dollars else "₹"
+    return f"{c}{lo:,.2f} a share" if hi in (None, lo) else f"{c}{lo:,.2f} to {c}{hi:,.2f} a share"
+
+
 def promises(inputs: dict, tables: dict | None, lender: bool, fye: int) -> tuple[list[Promise], list[DataGap]]:
     card = inputs.get("report_card") if isinstance(inputs.get("report_card"), dict) else None
     if not card:
@@ -139,6 +153,10 @@ def promises(inputs: dict, tables: dict | None, lender: bool, fye: int) -> tuple
         if not isinstance(r, dict) or not str(r.get("what") or "").strip():
             continue
         act = r.get("actual")
+        if per_share(r):
+            out.append(Promise(what=str(r["what"]).strip(), period=str(r.get("period") or ""), target=_each(r, dollars), actual="", result="unchecked",
+                               quote=str(r.get("quote") or ""), said_on=_day(r.get("said_at")), source_ref=_src(r.get("source"), "transcript")))
+            continue
         out.append(Promise(what=str(r["what"]).strip(), period=str(r.get("period") or ""), target=_target(r, dollars),
                            actual="" if act is None else _amount(act, str(r.get("unit") or ""), dollars),
                            result=r.get("result") if r.get("result") in ("met", "missed", "pending", "unchecked") else "unchecked",

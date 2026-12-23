@@ -291,6 +291,13 @@ def test_a_unit_the_name_says_is_said_once():
     assert L.family_word("oil_gas") == "oil and gas"
 
 
+def test_an_outlook_for_each_share_is_never_set_beside_the_whole_profit():
+    from app.company_engine.figures import business as B
+    r = {"metric": "profit", "low": 24.65, "high": 25.15, "unit": "million", "period": "FY25", "what": "Net earnings outlook per share for 2025"}
+    assert B.per_share(r) and B._each(r, True) == "$24.65 to $25.15 a share"
+    assert not B.per_share({**r, "what": "Net earnings outlook for 2025", "low": 24650.0}) and not B.per_share({**r, "unit": "%"})
+
+
 # ---------- when it is read ----------
 @pytest.fixture
 def wired(monkeypatch):

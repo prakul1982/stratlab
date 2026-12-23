@@ -44,7 +44,8 @@ def method(ctx: Ctx):
                                                                    + ", in " + R.amount_unit(m) + ".")}))
     if ctx.family:
         ev = next((e for e in h.family_evidence if e.text and not _digits(e.text)), None)
-        rows.append(S.row("family", {"what": text("Family"), "text": text(f"Read as a company of the {ctx.family.replace('_', ' ')} family"
+        from .lens import family_word
+        rows.append(S.row("family", {"what": text("Family"), "text": text(f"Read as a company of the {family_word(ctx.family, h.region)} family"
                                                                           + (f", from {_evidence(ev.kind)}: {ev.text}" if ev else "") + ".")}))
     if m.peers.basis:
         rows.append(S.row("peers", {"what": text("Peers"), "text": text(_peer_words(m.peers.basis))}))
@@ -186,7 +187,7 @@ def _digits(t: str) -> bool:
 
 
 def _evidence(kind: str) -> str:
-    return {"theme_layer": "the theme it is counted in", "industry": "its exchange industry", "words": "its own description"}.get(kind, kind)
+    return {"theme_layer": "the theme it is counted in", "industry": "its filed industry", "words": "its own description"}.get(kind, kind)
 
 
 def _peer_words(basis: str) -> str:
